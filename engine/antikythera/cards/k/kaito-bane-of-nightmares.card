@@ -5,7 +5,7 @@ card "Kaito, Bane of Nightmares" {
   loyalty 4
   pronoun he
   ninjutsu {1}{U}{B}
-  static during your turn, as long as this has one or more loyalty counters, this: base 3/4, add subtype Ninja, add type creature, has hexproof
+  static during your turn, as long as this has one or more loyalty counters, this: base 3/4, add subtype Ninja, set type creature, has hexproof
   loyalty +1: emblem "Kaito, Bane of Nightmares emblem"
   loyalty 0: surveil 2; then draw count each opponents lost life this turn cards
   loyalty -2: tap target creature; put 2 stun counters on target 1
