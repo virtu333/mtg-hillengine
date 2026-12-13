@@ -367,6 +367,10 @@ export function PhaseBarTiles({ className = "" }: { className?: string } = {}) {
   );
 }
 
+/** Room for one row of the editor: ten 28px tiles, the lit one at 6.5rem,
+ *  the gaps and group breaks, and the popover's padding. */
+export const PHASE_STOP_EDITOR_WIDTH_PX = 472;
+
 /**
  * Both sides' stops at once: a row of tiles for your turns and a row for
  * opponents' turns, so a stop for the other side can be set ahead of time.
@@ -380,9 +384,12 @@ export function PhaseStopEditor() {
           <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
             {t(side === "mine" ? "phaseStop.rowMine" : "phaseStop.rowTheirs")}
           </span>
-          <div className="flex flex-wrap items-center gap-1 pb-1">
+          <div className="flex items-center gap-1 pb-1">
             {PHASE_TILE_ORDER.map((phase) => (
-              <PhaseDot key={phase} phase={phase} density="bar" side={side} />
+              <Fragment key={phase}>
+                {PHASE_GROUP_BREAK_BEFORE[phase] && <span aria-hidden className="w-[5px]" />}
+                <PhaseDot phase={phase} density="bar" side={side} />
+              </Fragment>
             ))}
           </div>
         </div>

@@ -1,6 +1,10 @@
 import type { GameLogEntry, LogCategory, LogSegment } from "../adapter/types";
 
-export function segmentsToPlainText(segments: LogSegment[]): string {
+/** `playerName` swaps the engine's seat name for the one the board shows. */
+export function segmentsToPlainText(
+  segments: LogSegment[],
+  playerName?: (playerId: number) => string,
+): string {
   return segments
     .map((segment) => {
       switch (segment.type) {
@@ -9,7 +13,7 @@ export function segmentsToPlainText(segments: LogSegment[]): string {
         case "CardName":
           return segment.value.name;
         case "PlayerName":
-          return segment.value.name;
+          return playerName ? playerName(segment.value.player_id) : segment.value.name;
         case "Number":
           return String(segment.value);
         case "Mana":

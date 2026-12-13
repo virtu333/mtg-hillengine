@@ -16,7 +16,13 @@ import { useGameStore } from "../../stores/gameStore.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
 import { LifeBar } from "../controls/LifeBar.tsx";
 import { LifeTotal } from "../controls/LifeTotal.tsx";
-import { PhaseBarTiles, PhaseCurrentTile, PhaseStopEditor, PHASE_TILE_ORDER } from "../controls/PhaseStopBar.tsx";
+import {
+  PHASE_STOP_EDITOR_WIDTH_PX,
+  PhaseBarTiles,
+  PhaseCurrentTile,
+  PhaseStopEditor,
+  PHASE_TILE_ORDER,
+} from "../controls/PhaseStopBar.tsx";
 import { PriorityModeChip } from "../controls/PriorityModeChip.tsx";
 import { PopoverMenu } from "../menu/PopoverMenu.tsx";
 import { UnderAttackOverlay } from "./UnderAttackOverlay.tsx";
@@ -489,7 +495,7 @@ export function PlayerBar({
               sides, so the other side's stops can be set ahead of time. */}
           <PopoverMenu
             ariaLabel={t("phaseStop.editorAria")}
-            menuWidthPx={372}
+            menuWidthPx={PHASE_STOP_EDITOR_WIDTH_PX}
             ownsActivationKeys
             triggerClassName="relative -ml-1 flex h-7 w-5 shrink-0 items-center justify-center rounded-[7px] text-sm font-bold text-slate-500 hover:text-white"
           >
@@ -517,7 +523,7 @@ export function PlayerBar({
         <div className={`${layout === "compact" ? "flex" : "hidden"} shrink-0 items-center`}>
           <PopoverMenu
             ariaLabel={t("phaseStop.chipAria", { phase: step.step })}
-            menuWidthPx={248}
+            menuWidthPx={PHASE_STOP_EDITOR_WIDTH_PX}
             ownsActivationKeys
             focusWhenTriggerHidden={shownPhaseControl}
             triggerClassName="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border border-white/10 bg-slate-950/90 text-sm font-bold text-slate-300 hover:border-white/20 hover:text-white before:absolute before:-inset-[3px] before:content-[''] touch-tablet:before:-inset-[9px]"
@@ -540,7 +546,7 @@ export function PlayerBar({
         {layout === "collapsed" ? (
           <PopoverMenu
             ariaLabel={t("playerBar.moreAria")}
-            menuWidthPx={248}
+            menuWidthPx={PHASE_STOP_EDITOR_WIDTH_PX}
             ownsActivationKeys
             // The trailing content is unmounted while collapsed, so a mana
             // spend or badge loss inside the popover is invisible to the

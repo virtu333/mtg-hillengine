@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { EngineSnapshot, GameLogEntry } from "../../../adapter/types.ts";
 import { useGameStore } from "../../../stores/gameStore.ts";
+import { useMultiplayerStore } from "../../../stores/multiplayerStore.ts";
 import { usePreferencesStore } from "../../../stores/preferencesStore.ts";
 import { useUiStore } from "../../../stores/uiStore.ts";
 import {
@@ -222,6 +223,8 @@ describe("GameLogPanel", () => {
   });
 
   it("keeps an engine-authored active player in a coalesced timeline divider", () => {
+    // The divider names the seat the way the board does.
+    useMultiplayerStore.setState({ playerNames: new Map([[1, "Chandra"]]) });
     useGameStore.setState({
       logHistory: [
         entry(0, "", {
@@ -251,6 +254,7 @@ describe("GameLogPanel", () => {
     expect(divider).toBeInTheDocument();
     expect(divider).toHaveAttribute("data-boundary", "Turn");
     expect(divider).toHaveClass("border-cyan-700/70", "font-bold", "tracking-[0.14em]");
+    useMultiplayerStore.setState({ playerNames: new Map() });
   });
 
   it("renders typed presentation metadata and segments as a readable visual hierarchy", () => {

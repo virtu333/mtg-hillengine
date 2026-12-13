@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 
 import { LOG_CATEGORIES, type GameLogEntry, type LogCategory, type ObjectId } from "../../adapter/types.ts";
 import { useIsMobile } from "../../hooks/useIsMobile.ts";
+import { usePlayerId } from "../../hooks/usePlayerId.ts";
+import { getPlayerDisplayName } from "../../stores/multiplayerStore.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { usePreferencesStore } from "../../stores/preferencesStore.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
@@ -62,6 +64,7 @@ export function GameLogPanel() {
   const inspectObjectSticky = useUiStore((s) => s.inspectObjectSticky);
   const gameSessionGeneration = useGameStore((s) => s.gameSessionGeneration);
   const isMobile = useIsMobile();
+  const viewer = usePlayerId();
 
   const [view, setView] = useState<LogView>("timeline");
   const [searchQuery, setSearchQuery] = useState("");
@@ -313,7 +316,7 @@ export function GameLogPanel() {
                   : "my-2 border-y border-gray-700/80 bg-gray-800/30 px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-gray-300"}
               >
                 {row.divider.turnSegments
-                  ? `${segmentsToPlainText(row.divider.turnSegments)} · `
+                  ? `${segmentsToPlainText(row.divider.turnSegments, (id) => getPlayerDisplayName(id, viewer))} · `
                   : row.divider.turn > 0 && `${t("log.turnChip", { turn: row.divider.turn })} · `}
                 {t(`phaseName.${row.divider.phase}`)}
               </div>

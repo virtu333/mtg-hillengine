@@ -39,6 +39,7 @@ function ReorderCardItem({
   cardName,
   move,
   canMove,
+  showMoveControls = true,
   children,
 }: {
   id: ObjectId;
@@ -46,6 +47,8 @@ function ReorderCardItem({
   cardName: string;
   move: (from: number, to: number) => void;
   canMove: (from: number, to: number) => boolean;
+  /** Off when there is nothing to reorder (a single card). */
+  showMoveControls?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation("game");
@@ -108,7 +111,7 @@ function ReorderCardItem({
       }}
     >
       {children}
-      <div ref={moveControlsRef} className="flex items-center gap-1">
+      <div ref={moveControlsRef} className={showMoveControls ? "flex items-center gap-1" : "hidden"}>
         <button
           type="button"
           aria-label={t("cardChoice.reorder.moveEarlier", { card: cardName, position: index + 1 })}
@@ -157,7 +160,8 @@ export function ReorderableTopChoice({
   const { order, setOrder, move, canMove } = useReorderCards(cards);
   const [restSet, setRestSet] = useState<Set<ObjectId>>(new Set());
   const scrollRef = useHorizontalScroll<HTMLDivElement>({ drag: false });
-  const allowsReordering = exactKeepCount === undefined || exactKeepCount > 1;
+  const allowsReordering =
+    cards.length > 1 && (exactKeepCount === undefined || exactKeepCount > 1);
 
   const toggleRest = useCallback((id: ObjectId) => {
     const next = new Set(restSet);
@@ -247,9 +251,12 @@ export function ReorderableTopChoice({
               cardName={obj.name}
               move={moveKept}
               canMove={canMoveKept}
+              showMoveControls={allowsReordering}
             >
               <div
-                className={`relative rounded-lg ring-2 transition ${
+                // The card itself flips between the two piles, like the button below it.
+                onClick={() => toggleRest(id)}
+                className={`relative cursor-pointer rounded-lg ring-2 transition ${
                   isRest ? "opacity-50 ring-red-400/70" : keepRing
                 }`}
                 {...hoverProps(id)}
