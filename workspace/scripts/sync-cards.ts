@@ -1,8 +1,8 @@
 /**
- * Downloads Scryfall's Oracle Cards bulk file and writes a slim card list to data/cards.json.
+ * Downloads Scryfall's Oracle Cards bulk file and writes a slim card list to DATA_DIR/cards.json (default ./data).
  * Run: npm run cards:sync
  */
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -66,9 +66,13 @@ async function main() {
   }
   cards.sort((a, b) => a.name.localeCompare(b.name));
   const db: CardDb = { updatedAt: meta.updated_at, cards };
-  const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'cards.json');
+  // Same lookup as the server: CARDS_FILE, else DATA_DIR/cards.json, else ./data/cards.json.
+  const dataDir = process.env.DATA_DIR ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
+  const out = process.env.CARDS_FILE ?? path.join(dataDir, 'cards.json');
   mkdirSync(path.dirname(out), { recursive: true });
-  writeFileSync(out, JSON.stringify(db));
+  // Write then rename, so an interrupted sync never leaves a half-written file.
+  writeFileSync(`${out}.tmp`, JSON.stringify(db));
+  renameSync(`${out}.tmp`, out);
   console.log(`Wrote ${cards.length} cards to ${out}`);
 }
 
