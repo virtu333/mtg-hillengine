@@ -185,6 +185,9 @@ pub(super) struct AbilityMana {
     exile: bool,
     /// "{T}, Mill a card: Add {C}." (Millikin): cards milled as a cost.
     mill: u32,
+    /// "Tap an untapped creature you control" (Springleaf Drum, Gene
+    /// Pollinator): the permanent payment taps for the cost.
+    tap_other: Option<ObjId>,
     /// How many times it may be activated now.
     times: u8,
     /// The kinds each mana it adds may be.
@@ -213,6 +216,8 @@ pub(super) struct Activation {
     pub rest: bool,
     pub exile: bool,
     pub mill: u32,
+    /// The other permanent tapped for its cost (`AbilityMana::tap_other`).
+    pub tap_other: Option<ObjId>,
     /// The mana it adds, colors chosen (CR 106.1b), triggered mana
     /// abilities' included.
     pub mana: SmallVec<[Mana; 4]>,
@@ -270,7 +275,11 @@ impl GameState {
                     continue;
                 }
                 if let Some(m) = self.usable_mana_ability(p, id, *a, ab) {
-                    out.push(m);
+                    if Self::taps_other_for_mana(&ab.cost) {
+                        self.push_tap_other(p, id, m, &ab.cost, &mut out);
+                    } else {
+                        out.push(m);
+                    }
                 }
             }
         }
@@ -278,6 +287,47 @@ impl GameState {
             self.boosted_taps(p, exclude, &mut out);
         }
         out
+    }
+
+    /// Whether `cost` taps one other permanent the payer chooses ("{T},
+    /// Tap an untapped creature you control: Add one mana of any color.",
+    /// Springleaf Drum; CR 605.1a), which payment can choose itself.
+    fn taps_other_for_mana(cost: &crate::card::Cost) -> bool {
+        matches!(cost.sacrifice, Some(SacCost::Filter(_)))
+            && cost.chosen == crate::card::ChosenCost::Tap
+            && cost.count <= 1
+            && cost.sacrifice_any == 0
+            && !cost.different_names
+    }
+
+    /// `m` once for each permanent its cost could tap (at most three):
+    /// those that make no mana of their own first, so payment keeps its
+    /// mana sources where it can (CR 302.6 doesn't apply: the tapped
+    /// permanent's own {T} isn't being paid, so a summoning-sick creature
+    /// will do).
+    fn push_tap_other(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        m: AbilityMana,
+        cost: &crate::card::Cost,
+        out: &mut Vec<AbilityMana>,
+    ) {
+        let Some(SacCost::Filter(f)) = &cost.sacrifice else {
+            return;
+        };
+        let sources = self.mana_sources(p);
+        let mut cands: Vec<ObjId> = self
+            .sacrifice_candidates(p, f, id)
+            .into_iter()
+            .filter(|c| *c != id && self.objects.get(*c).is_some_and(|o| !o.tapped))
+            .collect();
+        cands.sort_by_key(|c| sources.iter().any(|(s, _)| s == c));
+        for c in cands.into_iter().take(3) {
+            let mut one = m.clone();
+            one.tap_other = Some(c);
+            out.push(one);
+        }
     }
 
     /// Plain sources (`mana_sources`) whose mana triggered mana abilities
@@ -317,6 +367,7 @@ impl GameState {
                 rest: false,
                 exile: false,
                 mill: 0,
+                tap_other: None,
                 times: 1,
                 out: made,
                 tie,
@@ -772,7 +823,8 @@ impl GameState {
             || cost.evidence > 0
             || cost.behold.is_some()
             || cost.reveal_hand
-            || !matches!(cost.sacrifice, None | Some(SacCost::This))
+            || !(matches!(cost.sacrifice, None | Some(SacCost::This))
+                || Self::taps_other_for_mana(cost))
             || cost.mana.has_x()
         {
             return None;
@@ -807,7 +859,7 @@ impl GameState {
         } else {
             MAX_TIMES
         };
-        let sac = cost.sacrifice.is_some();
+        let sac = matches!(cost.sacrifice, Some(SacCost::This));
         let counters = cost.remove_counters.is_some() || cost.put_counters.is_some();
         let times = if cost.tap || sac || ab.once_ever || counters || once || cost.mill > 0 {
             1
@@ -854,6 +906,7 @@ impl GameState {
             rest,
             exile: cost.exile_cards.is_some(),
             mill: cost.mill,
+            tap_other: None,
             times,
             out,
             tie,
@@ -1136,7 +1189,9 @@ impl GameState {
         }
         let mut abilities = self.ability_mana(p, exclude);
         if !gone.is_empty() {
-            abilities.retain(|a| !(a.tap && gone.contains(&a.id)));
+            abilities.retain(|a| {
+                !(a.tap && gone.contains(&a.id)) && !a.tap_other.is_some_and(|o| gone.contains(&o))
+            });
         }
         if abilities.is_empty() {
             return None;
@@ -1237,6 +1292,7 @@ fn plan_with_abilities(
                 && k.rep.out == a.out
                 && k.rep.times == a.times
                 && k.rep.tap == a.tap
+                && k.rep.tap_other == a.tap_other
         }) {
             Some(k) => {
                 k.members.push(a);
@@ -1323,6 +1379,17 @@ fn plan_with_abilities(
             .iter()
             .any(|a| (a.tap || a.sac) && on.iter().filter(|id| **id == a.id).count() > 1)
         {
+            continue;
+        }
+        // A permanent tapped for one activation's cost can't also be
+        // tapped or sacrificed for another's (or tapped twice).
+        if acts.iter().enumerate().any(|(i, a)| {
+            a.tap_other.is_some_and(|o| {
+                acts.iter().enumerate().any(|(j, b)| {
+                    (b.id == o && (b.tap || b.sac)) || (j != i && b.tap_other == Some(o))
+                })
+            })
+        }) {
             continue;
         }
         let ability_life: u32 = acts.iter().map(|a| a.life).sum();
@@ -1434,6 +1501,9 @@ fn matching(
     for a in acts {
         if a.tap || a.sac {
             consumed.push(a.id);
+        }
+        if let Some(o) = a.tap_other {
+            consumed.push(o);
         }
     }
     // Units: activations' mana first (it is made anyway), then the pool,
@@ -1579,6 +1649,7 @@ fn matching(
             rest: a.rest,
             exile: a.exile,
             mill: a.mill,
+            tap_other: a.tap_other,
             mana: out.iter().map(|k| some_mana(*k)).collect(),
         })
         .collect();

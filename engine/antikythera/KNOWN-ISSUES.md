@@ -306,6 +306,12 @@ wrong thing in some case.
   - A granted mana ability with a spend restriction (Clement, the
     Worrywort's Frogs) isn't used by automatic payment; the player
     activates it by hand first.
+  - A printed activated mana ability with a spend restriction (Great
+    Hall of the Biblioplex, Tablet of Discovery's {R}{R}, Hydro
+    Channeler) isn't used by automatic payment either: the planner
+    (`mana_made_into`) gives up on `Effect::SpendOnly`, having no spend
+    to check the restriction against. The player activates it by hand
+    first.
   - "Card types among spells you've cast this turn" (April O'Neil,
     Hacktivist) reads the cast cards' printed types, not the spells as
     they were on the stack. Only an effect changing a spell's types

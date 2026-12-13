@@ -14409,6 +14409,13 @@ impl GameState {
             if act.tap {
                 self.tap(act.id);
             }
+            // "Tap an untapped creature you control" (Springleaf Drum).
+            if let Some(o) = act.tap_other
+                && self.objects.contains_key(o)
+            {
+                self.tap(o);
+                self.note_tapped_for_cost(o);
+            }
             if act.life > 0 {
                 self.pay_life(p, i32::try_from(act.life).unwrap_or(i32::MAX));
             }
