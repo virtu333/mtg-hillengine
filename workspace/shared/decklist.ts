@@ -70,6 +70,7 @@ export function parseDecklist(text: string): ParseResult {
 /** Strip Arena set/collector suffixes like " (MOM) 123" and trailing foil/markers. */
 function cleanName(s: string): string {
   return s
+    .replace(/\s+\*[A-Z]+\*\s*$/i, '')
     .replace(/\s+\([A-Z0-9]{2,6}\)\s*[\w-]*\s*$/i, '')
     .replace(/\s+\*[A-Z]+\*\s*$/i, '')
     .replace(/\s*\/{2,3}\s*/g, ' // ')

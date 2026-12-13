@@ -162,7 +162,8 @@ function MatchForm({ sessionId, match, versions, last, onClose, onDone }: { sess
     setErr('');
     const played = games.filter((g) => g.winner !== null);
     if (played.some((g) => g.aOnPlay === null)) { setErr('Mark who was on the play in each game.'); return; }
-    const body = { sessionId, aVersionId: a, bVersionId: b, aPlayer, bPlayer, venue, complete: true, games: played.map((g) => ({ aOnPlay: g.aOnPlay, winner: g.winner, lossReason: g.lossReason.trim() || undefined })) };
+    // Keep engine data (turns, seeds) and an unfinished match's state when editing.
+    const body = { sessionId, aVersionId: a, bVersionId: b, aPlayer, bPlayer, venue, complete: match?.complete ?? true, games: played.map((g, i) => ({ ...(match?.games[i] ?? {}), aOnPlay: g.aOnPlay, winner: g.winner, lossReason: g.lossReason.trim() || undefined })) };
     try {
       if (match) await api(`/matches/${match.id}`, { method: 'PATCH', body });
       else await api('/matches', { body });

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.ts';
-import { exportMtgo } from '../../shared/decklist.ts';
+import { exportArena } from '../../shared/decklist.ts';
 import { go, Modal, useApi, useDebounced, useToast } from '../ui.tsx';
 import type { CardInfo, DeckDetail, DeckSummary, Entry, Issue } from '../types.ts';
 
@@ -146,7 +146,7 @@ export function ImportModal({ deck, onClose, onDone }: { deck?: DeckDetail; onCl
   const [name, setName] = useState(deck?.deck.name ?? '');
   const [kind, setKind] = useState<'ours' | 'gauntlet'>(deck?.deck.kind ?? 'ours');
   const [share, setShare] = useState(deck?.deck.fieldShare !== undefined ? String(Math.round(deck.deck.fieldShare * 100)) : '');
-  const [text, setText] = useState(latest ? exportMtgo(latest) : '');
+  const [text, setText] = useState(latest ? exportArena(latest) : '');
   const [notes, setNotes] = useState('');
   const [preview, setPreview] = useState<Preview | null>(null);
   const [err, setErr] = useState('');
@@ -158,7 +158,7 @@ export function ImportModal({ deck, onClose, onDone }: { deck?: DeckDetail; onCl
     if (!debounced.trim()) { setPreview(null); return; }
     api<Preview>('/parse', { body: { text: debounced, format } }).then(setPreview).catch(() => setPreview(null));
   }, [debounced, format]);
-  const unchanged = useMemo(() => !!latest && text === exportMtgo(latest), [latest, text]);
+  const unchanged = useMemo(() => !!latest && text === exportArena(latest), [latest, text]);
 
   const save = async () => {
     setBusy(true); setErr('');

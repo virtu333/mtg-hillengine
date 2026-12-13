@@ -71,7 +71,9 @@ export function compileGuide(lists: DeckLists, branches: GuideBranch[], minMain 
   // A conditional branch needs a plain fallback for the same opponent.
   for (const b of branches) {
     if (!b.condition?.trim()) continue;
-    const fallback = branches.some((o) => o !== b && o.opponent.trim().toLowerCase() === b.opponent.trim().toLowerCase() && !o.condition?.trim() && sidesOverlap(o.side, b.side));
+    const plain = branches.filter((o) => o !== b && o.opponent.trim().toLowerCase() === b.opponent.trim().toLowerCase() && !o.condition?.trim());
+    const covered = (s: 'play' | 'draw') => plain.some((o) => o.side === 'either' || o.side === s);
+    const fallback = b.side === 'either' ? covered('play') && covered('draw') : covered(b.side);
     if (!fallback) issues.push({ level: 'error', message: `"${label(b)}" has no fallback for when the condition isn't met.` });
   }
 

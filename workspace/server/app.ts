@@ -3,9 +3,9 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { CardIndex, CardInfo } from '../shared/cards.ts';
 import { canonicalDeck, diffDecks, exportArena, exportMtgo, parseDecklist, resolveNames, count, type DeckLists } from '../shared/decklist.ts';
 import { checkDeck, FORMATS } from '../shared/legality.ts';
-import { compileGuide } from '../shared/guide.ts';
+import { compileGuide, type GuideBranch } from '../shared/guide.ts';
 import { buildMatrix, matchMode } from '../shared/analytics.ts';
-import { validateGameRecord, type GameRecord } from '../shared/engine.ts';
+import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { questionScore, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode } from '../shared/model.ts';
 import type { Store } from './store.ts';
 
@@ -47,6 +47,31 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
   }
 
   // ---------- helpers ----------
+  const minMainOf = (deck?: Deck) => FORMATS[deck?.format ?? 'standard']?.minMain ?? 60;
+  const cleanEntries = (es: unknown, where: string): GuideBranch['ins'] => {
+    if (!Array.isArray(es)) throw bad(`${where} must be a list.`);
+    return es.map((e: any) => {
+      if (!e || typeof e.name !== 'string' || !e.name.trim() || !Number.isInteger(e.qty) || e.qty <= 0) throw bad(`${where} needs a card name and a positive count.`);
+      return { name: e.name, qty: e.qty };
+    });
+  };
+  const cleanBranches = (brs: unknown): GuideBranch[] => {
+    if (!Array.isArray(brs)) throw bad('branches must be a list.');
+    return brs.map((br: any) => {
+      if (!br || typeof br !== 'object') throw bad('Each matchup must be an object.');
+      const side = br.side ?? 'either';
+      if (!['play', 'draw', 'either'].includes(side)) throw bad('Side must be play, draw or either.');
+      return {
+        id: typeof br.id === 'string' && br.id ? br.id : store.newId(),
+        opponent: typeof br.opponent === 'string' ? br.opponent : '',
+        side,
+        condition: typeof br.condition === 'string' && br.condition.trim() ? br.condition : undefined,
+        ins: cleanEntries(br.ins ?? [], 'ins'),
+        outs: cleanEntries(br.outs ?? [], 'outs'),
+        note: typeof br.note === 'string' && br.note ? br.note : undefined,
+      };
+    });
+  };
   const versionsOf = (deckId: string) => store.all<DeckVersion>('versions').filter((v) => v.deckId === deckId).sort((a, b) => a.number - b.number);
   const latestOf = (deckId: string) => versionsOf(deckId).at(-1);
   const mustGet = <T>(col: Parameters<Store['get']>[0], id: string, what: string) => {
@@ -67,6 +92,8 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
       return { lists: { main: r.main, side: r.side, companion: r.companion }, unreadable: p.unreadable, unknown: r.unknown, source };
     }
     if (Array.isArray(body.main)) {
+      const problems = entryProblems(body);
+      if (problems.length) throw bad(problems[0]);
       const r = resolveNames({ main: body.main, side: body.side ?? [], companion: body.companion }, cards);
       return { lists: { main: r.main, side: r.side, companion: r.companion }, unreadable: [], unknown: r.unknown, source: 'edit' };
     }
@@ -92,7 +119,7 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
       deck: deck ? { id: deck.id, name: deck.name } : undefined,
       version: v ? { id: v.id, number: v.number } : undefined,
       stale: !!(latest && v && latest.id !== v.id),
-      compiled: v ? compileGuide(v, g.branches, FORMATS[deck?.format ?? 'standard']?.minMain ?? 60) : null,
+      compiled: v ? compileGuide(v, g.branches, minMainOf(deck)) : null,
     };
   };
 
@@ -221,6 +248,7 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
     if (!m.aVersionId || !store.get('versions', m.aVersionId)) throw bad('Pick our deck version.');
     if (!m.bVersionId || !store.get('versions', m.bVersionId)) throw bad("Pick the opponent's deck version.");
     if (!Array.isArray(m.games)) throw bad('Games must be a list.');
+    if (m.complete && !m.games.length) throw bad('A finished match needs at least one game.');
     m.games.forEach((g, i) => {
       if (!['a', 'b', 'draw'].includes(g.winner)) throw bad(`Game ${i + 1} needs a winner.`);
       if (typeof g.aOnPlay !== 'boolean') throw bad(`Game ${i + 1}: who was on the play?`);
@@ -302,7 +330,7 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
   app.post('/api/guides', async (c) => {
     const b = await readJson(c);
     const v = mustGet<DeckVersion>('versions', b.deckVersionId, 'Version');
-    let branches = b.branches;
+    let branches = b.branches === undefined ? undefined : cleanBranches(b.branches);
     if (b.copyFrom) {
       const src = mustGet<Guide>('guides', b.copyFrom, 'Guide');
       branches = structuredClone(src.branches);
@@ -314,7 +342,7 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
     const g = mustGet<Guide>('guides', c.req.param('id'), 'Guide');
     const b = await readJson(c);
     if (g.frozen && b.frozen !== false) throw new HttpError(409, 'This guide is frozen. Make a copy to change it.');
-    if (Array.isArray(b.branches)) g.branches = b.branches.map((br: any) => ({ ...br, id: br.id || store.newId() }));
+    if (b.branches !== undefined) g.branches = cleanBranches(b.branches);
     if (b.frozen === true) {
       const view = guideView(g);
       if (!view.compiled?.ok) throw bad('Fix the errors before freezing the guide.');
@@ -337,7 +365,7 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
     const v = mustGet<DeckVersion>('versions', p.deckVersionId, 'Version');
     const deck = mustGet<Deck>('decks', v.deckId, 'Deck');
     const later = store.all<Packet>('packets').some((o) => o.lineage === p.lineage && o.release > p.release);
-    const compiled = p.guideSnapshot ? compileGuide(v, p.guideSnapshot) : null;
+    const compiled = p.guideSnapshot ? compileGuide(v, p.guideSnapshot, minMainOf(deck)) : null;
     return c.json({ ...p, superseded: later, deck, version: versionView(v, deck), cards: cardMap([v]), compiled });
   });
   app.post('/api/packets', async (c) => {
@@ -351,7 +379,7 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
     if (b.guideId) {
       const g = mustGet<Guide>('guides', b.guideId, 'Guide');
       if (g.deckVersionId !== v.id) throw bad('That sideboard guide is for a different version of the deck.');
-      if (!compileGuide(v, g.branches).ok) throw bad('The sideboard guide has errors. Fix them first.');
+      if (!compileGuide(v, g.branches, minMainOf(deck)).ok) throw bad('The sideboard guide has errors. Fix them first.');
       snapshot = structuredClone(g.branches);
     }
     const prev = b.lineage ? store.all<Packet>('packets').filter((p) => p.lineage === b.lineage) : [];
@@ -383,7 +411,7 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
 
   function versionForSeat(seat: GameRecord['seats'][number], engine: string): DeckVersion {
     if (seat.deckVersionId) return mustGet<DeckVersion>('versions', seat.deckVersionId, 'Version');
-    const parsed = typeof seat.deck === 'string' ? (() => { const p = parseDecklist(seat.deck as string); return resolveNames(p, cards); })() : resolveNames(seat.deck as DeckLists, cards);
+    const parsed = typeof seat.deck === 'string' ? (() => { const p = parseDecklist(seat.deck as string); return resolveNames(p, cards); })() : resolveNames({ main: (seat.deck as DeckLists).main, side: (seat.deck as DeckLists).side ?? [], companion: (seat.deck as DeckLists).companion }, cards);
     const lists: DeckLists = { main: parsed.main, side: parsed.side, companion: parsed.companion };
     const hash = deckHash(lists);
     const hit = store.all<DeckVersion>('versions').find((v) => v.hash === hash);
@@ -412,7 +440,7 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
       if (!store.all<Player>('players').some((p) => p.name.toLowerCase() === s.player.toLowerCase())) store.put('players', { id: store.newId(), name: s.player, createdAt: now() });
     }
     const games = rec.games.map((g, i) => ({ number: g.number ?? i + 1, aOnPlay: g.onPlay === 0, winner: g.winner === null ? 'draw' : g.winner === 0 ? 'a' : 'b', turns: g.turns, seed: g.seed } as Match['games'][number]));
-    const downgrade: SessionMode | undefined = rec.usedManualMode ? 'exploration' : rec.downgradeTo;
+    const downgrade: SessionMode | undefined = rec.usedManualMode || rec.downgradeTo === 'exploration' ? 'exploration' : undefined;
     const m: Match = {
       id: existing?.id ?? store.newId(), sessionId, aVersionId: a.id, bVersionId: b.id, aPlayer: rec.seats[0].player, bPlayer: rec.seats[1].player,
       games, complete: rec.complete, modeOverride: downgrade ?? existing?.modeOverride, source: 'engine',
@@ -423,7 +451,7 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
     if (existing) m.games.forEach((g, i) => { if (existing.games[i]?.lossReason) g.lossReason = existing.games[i].lossReason; });
     store.put('matches', m);
     const s = store.get<Session>('sessions', sessionId)!;
-    return { created: !existing, matchId: m.id, sessionId, counts: matchMode(m, new Map([[s.id, s]])) !== 'exploration' };
+    return { created: !existing, matchId: m.id, sessionId, counts: m.complete && matchMode(m, new Map([[s.id, s]])) !== 'exploration' };
   }
 
   return app;

@@ -47,7 +47,22 @@ function GuideEditor({ id, onChanged }: { id: string; onChanged: () => void }) {
   const [from, setFrom] = useState('');
   const toast = useToast();
   const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const pending = useRef<GuideBranch[] | null>(null);
+  const seq = useRef(0);
+  /** Send any unsaved edit now. Only the newest response updates the compile result. */
+  const flush = useRef(async () => {});
+  flush.current = async () => {
+    window.clearTimeout(timer.current);
+    const next = pending.current;
+    if (!next) return;
+    pending.current = null;
+    const mine = ++seq.current;
+    try {
+      const g = await api<GuideView>(`/guides/${id}`, { method: 'PATCH', body: { branches: next } });
+      if (mine === seq.current) setData((d) => d && { ...d, compiled: g.compiled });
+    } catch (e: any) { toast(e.message); }
+  };
+  useEffect(() => () => { void flush.current(); }, []);
   const opponents = useApi<DeckSummary[]>('/decks').data?.filter((d) => d.kind === 'gauntlet').map((d) => d.name) ?? [];
   if (!data) return null;
   const branches = data.branches;
@@ -58,16 +73,15 @@ function GuideEditor({ id, onChanged }: { id: string; onChanged: () => void }) {
 
   const save = (next: GuideBranch[]) => {
     setData({ ...data, branches: next });
+    pending.current = next;
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(async () => {
-      try { const g = await api<GuideView>(`/guides/${id}`, { method: 'PATCH', body: { branches: next } }); setData((d) => d && { ...d, compiled: g.compiled }); }
-      catch (e: any) { toast(e.message); }
-    }, 400);
+    timer.current = window.setTimeout(() => { void flush.current(); }, 400);
   };
   const update = (patch: Partial<GuideBranch>) => save(branches.map((x) => (x.id === b.id ? { ...x, ...patch } : x)));
   const add = () => { const nb: GuideBranch = { id: crypto.randomUUID(), opponent: '', side: 'either', ins: [], outs: [] }; save([...branches, nb]); setSel(nb.id); };
   const remove = () => { save(branches.filter((x) => x.id !== b.id)); setSel(null); };
   const freeze = async (on: boolean) => {
+    await flush.current();
     try { await api(`/guides/${id}`, { method: 'PATCH', body: { frozen: on } }); reload(); onChanged(); toast(on ? 'Frozen' : 'Unfrozen'); }
     catch (e: any) { toast(e.message); }
   };

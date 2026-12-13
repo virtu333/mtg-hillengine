@@ -53,7 +53,7 @@ export interface GameRecord {
    * Set by the engine when the game itself broke the session's rules, such as a takeback,
    * revealed hand or manual state edit. Downgrades the match to exploration.
    */
-  downgradeTo?: SessionMode;
+  downgradeTo?: Extract<SessionMode, 'exploration'>;
   /** True if any card was played in manual mode because the engine doesn't support it. */
   usedManualMode?: boolean;
   startedAt?: string;
@@ -78,6 +78,7 @@ export function validateGameRecord(r: any): string[] {
   else r.seats.forEach((s: any, i: number) => {
     if (!s?.player) p.push(`seats[${i}].player is required.`);
     if (!s?.deck && !s?.deckVersionId) p.push(`seats[${i}] needs deck or deckVersionId.`);
+    if (s?.deck && typeof s.deck !== 'string') p.push(...entryProblems(s.deck, `seats[${i}].deck`));
   });
   if (!Array.isArray(r.games)) p.push('games must be an array.');
   else r.games.forEach((g: any, i: number) => {
@@ -85,5 +86,21 @@ export function validateGameRecord(r: any): string[] {
     if (![0, 1, null].includes(g?.winner)) p.push(`games[${i}].winner must be 0, 1, or null.`);
   });
   if (typeof r.complete !== 'boolean') p.push('complete must be true or false.');
+  if (r.complete === true && Array.isArray(r.games) && r.games.length === 0) p.push('A complete match needs at least one game.');
+  if (r.downgradeTo !== undefined && r.downgradeTo !== 'exploration') p.push('downgradeTo can only be "exploration".');
+  return p;
+}
+
+/** Problems with a `{ main, side }` list sent as JSON. Quantities must be positive whole numbers. */
+export function entryProblems(lists: any, where = 'deck'): string[] {
+  const p: string[] = [];
+  if (!lists || typeof lists !== 'object' || !Array.isArray(lists.main)) return [`${where}.main must be a list of { name, qty }.`];
+  if (lists.side !== undefined && !Array.isArray(lists.side)) p.push(`${where}.side must be a list of { name, qty }.`);
+  for (const zone of ['main', 'side'] as const) {
+    (lists[zone] ?? []).forEach((e: any, i: number) => {
+      if (!e || typeof e.name !== 'string' || !e.name.trim()) p.push(`${where}.${zone}[${i}].name is required.`);
+      if (!Number.isInteger(e?.qty) || e.qty <= 0) p.push(`${where}.${zone}[${i}].qty must be a positive whole number.`);
+    });
+  }
   return p;
 }

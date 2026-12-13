@@ -58,7 +58,7 @@ export function buildMatrix(decks: Deck[], versions: DeckVersion[], sessions: Se
   let excluded = 0;
 
   for (const m of matches) {
-    if (!m.complete || !opts.modes.includes(matchMode(m, sById))) { excluded++; continue; }
+    if (!m.complete || !m.games.length || !opts.modes.includes(matchMode(m, sById))) { excluded++; continue; }
     const result = matchResult(m);
     for (const side of ['a', 'b'] as const) {
       const me = vById.get(side === 'a' ? m.aVersionId : m.bVersionId);
