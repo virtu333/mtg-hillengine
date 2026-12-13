@@ -1,0 +1,204 @@
+//! hillsim: simulated matchups for the team's decks on Antikythera.
+//!
+//! `hillsim run A.txt B.txt [C.txt ...]` plays every pairing of the decks
+//! with seat-swapped seed pairs, runs an identical-list control for each
+//! deck, prints a table and writes a JSON report the workspace can ingest.
+
+mod pilot;
+mod stats;
+mod study;
+mod trust;
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Instant;
+
+use clap::{Parser, Subcommand};
+use serde::Serialize;
+
+use study::{Control, ENGINE_REV, Side, Study};
+use trust::Trust;
+
+#[derive(Parser)]
+#[command(name = "hillsim", version, about = "Simulated matchups on Antikythera")]
+struct Cli {
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// Play every pairing of two or more decks, plus a control per deck.
+    Run {
+        /// Deck files (Arena/MTGO text). The file name is the deck's name.
+        #[arg(required = true, num_args = 2..)]
+        decks: Vec<PathBuf>,
+        /// Seed pairs per pairing. Each pair is two games, seats swapped.
+        /// 1,200 pairs give about plus or minus 2 points on a game win rate.
+        #[arg(long, default_value_t = 1200)]
+        pairs: u32,
+        /// First seed; pairs use seed, seed+1, ...
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Pilot for every deck: pilot, pilot-aggro, greedy, random, mcts:N.
+        #[arg(long, default_value = "pilot")]
+        pilot: String,
+        /// Pilot for one deck, as NAME=PILOT (NAME is the file name without .txt).
+        #[arg(long = "pilot-for", value_name = "NAME=PILOT")]
+        pilot_for: Vec<String>,
+        /// Games in each deck's identical-list control (0 to skip).
+        #[arg(long, default_value_t = 1000)]
+        controls: u32,
+        /// Card trust file (tab-separated name, status, note).
+        #[arg(long)]
+        trust: Option<PathBuf>,
+        /// Where to write the JSON report.
+        #[arg(long, default_value = "hillsim-report.json")]
+        out: PathBuf,
+        /// Also write every game as CSV next to the report.
+        #[arg(long)]
+        games_csv: bool,
+        /// Worker threads (default: all cores).
+        #[arg(long)]
+        threads: Option<usize>,
+    },
+}
+
+#[derive(Serialize)]
+struct Report {
+    tool: Named,
+    engine: Named,
+    label: &'static str,
+    studies: Vec<Study>,
+    controls: Vec<Control>,
+    seconds: f64,
+}
+
+#[derive(Serialize)]
+struct Named {
+    name: &'static str,
+    version: String,
+}
+
+fn main() {
+    if let Err(e) = real_main() {
+        eprintln!("hillsim: {e}");
+        std::process::exit(1);
+    }
+}
+
+fn real_main() -> Result<(), String> {
+    let Cmd::Run { decks, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads } = Cli::parse().cmd;
+    if let Some(n) = threads {
+        rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
+    }
+    // Engine panics are caught and counted per game; keep stderr quiet.
+    std::panic::set_hook(Box::new(|_| {}));
+
+    let start = Instant::now();
+    let pool = Arc::new(antikythera_dsl::builtin_pool());
+    let trust = match &trust {
+        Some(p) => Trust::load(p)?,
+        None => Trust::default(),
+    };
+    let loaded: Vec<study::DeckIn> = decks.iter().map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
+    let mut pilots: Vec<String> = vec![pilot; loaded.len()];
+    for spec in &pilot_for {
+        let (name, p) = spec.split_once('=').ok_or_else(|| format!("--pilot-for {spec}: expected NAME=PILOT"))?;
+        let i = loaded.iter().position(|d| d.name == name).ok_or_else(|| format!("--pilot-for: no deck named {name}"))?;
+        pilots[i] = p.to_string();
+    }
+    for p in &pilots {
+        if pilot::by_name(p, 0).is_none() {
+            return Err(format!("unknown pilot {p}; use one of {}", pilot::NAMES));
+        }
+    }
+    let sides: Vec<Side> = loaded.iter().zip(&pilots).map(|(deck, pilot)| Side { deck, pilot }).collect();
+
+    let mut studies = Vec::new();
+    for i in 0..sides.len() {
+        for j in i + 1..sides.len() {
+            let s = study::run_matchup(&pool, &sides[i], &sides[j], seed, pairs, &trust);
+            print_study(&s);
+            studies.push(s);
+        }
+    }
+    let mut ctl = Vec::new();
+    if controls > 0 {
+        for s in &sides {
+            let c = study::run_control(&pool, s, seed, controls);
+            println!(
+                "control {} vs itself ({}): seat 0 won {:.1}% [{:.1}-{:.1}] of {}  {}  on the play won {:.1}%{}",
+                c.deck,
+                c.pilot,
+                c.seat0_rate.p * 100.0,
+                c.seat0_rate.lo * 100.0,
+                c.seat0_rate.hi * 100.0,
+                c.seat0.n(),
+                if c.pass { "pass" } else { "FAIL" },
+                c.on_play_rate.p * 100.0,
+                if c.unresolved.total() > 0 { format!("  unresolved {}", c.unresolved.total()) } else { String::new() }
+            );
+            ctl.push(c);
+        }
+    }
+    if games_csv {
+        let path = out.with_extension("games.csv");
+        let mut csv = String::from("study,a,b,seed,a_seat,a_on_play,end,turns,decisions\n");
+        for s in &studies {
+            for r in &s.rows {
+                csv.push_str(&format!(
+                    "{},{},{},{},{},{},{:?},{},{}\n",
+                    s.id, s.a.name, s.b.name, r.seed, r.a_seat, r.a_on_play, r.end, r.turns, r.decisions
+                ));
+            }
+        }
+        std::fs::write(&path, csv).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
+    let report = Report {
+        tool: Named { name: "hillsim", version: env!("CARGO_PKG_VERSION").into() },
+        engine: Named { name: "antikythera", version: ENGINE_REV.into() },
+        label: "exploratory simulation",
+        studies,
+        controls: ctl,
+        seconds: start.elapsed().as_secs_f64(),
+    };
+    let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+    std::fs::write(&out, json).map_err(|e| format!("{}: {e}", out.display()))?;
+    println!("wrote {} ({:.1}s)", out.display(), report.seconds);
+    Ok(())
+}
+
+fn print_study(s: &Study) {
+    let pct = |r: &study::Record3| {
+        let i = r.interval();
+        if r.n() == 0 { "-".to_string() } else { format!("{:.1}%", i.p * 100.0) }
+    };
+    println!(
+        "{} ({}) vs {} ({}): {:.1}% [{:.1}-{:.1}] over {} games; on the play {}, on the draw {}; {:.1} turns; {:.1}s",
+        s.a.name,
+        s.a.pilot,
+        s.b.name,
+        s.b.pilot,
+        s.win_rate.p * 100.0,
+        s.win_rate.lo * 100.0,
+        s.win_rate.hi * 100.0,
+        s.games.n(),
+        pct(&s.on_play),
+        pct(&s.on_draw),
+        s.mean_turns,
+        s.seconds
+    );
+    if s.unresolved.total() > 0 {
+        println!(
+            "  unresolved: {} unfinished, {} engine errors; win rate could be {:.1}-{:.1}%",
+            s.unresolved.unfinished,
+            s.unresolved.engine_errors,
+            s.unresolved_range.0 * 100.0,
+            s.unresolved_range.1 * 100.0
+        );
+    }
+    if !s.replay_check.starts_with("ok") {
+        println!("  {}", s.replay_check);
+    }
+}
