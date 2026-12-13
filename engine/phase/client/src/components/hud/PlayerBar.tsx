@@ -16,7 +16,7 @@ import { useGameStore } from "../../stores/gameStore.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
 import { LifeBar } from "../controls/LifeBar.tsx";
 import { LifeTotal } from "../controls/LifeTotal.tsx";
-import { PhaseBarTiles, PhaseCurrentTile, PHASE_TILE_ORDER } from "../controls/PhaseStopBar.tsx";
+import { PhaseBarTiles, PhaseCurrentTile, PhaseStopEditor, PHASE_TILE_ORDER } from "../controls/PhaseStopBar.tsx";
 import { PriorityModeChip } from "../controls/PriorityModeChip.tsx";
 import { PopoverMenu } from "../menu/PopoverMenu.tsx";
 import { UnderAttackOverlay } from "./UnderAttackOverlay.tsx";
@@ -485,6 +485,20 @@ export function PlayerBar({
         >
           {stepChip}
           <PhaseBarTiles />
+          {/* The tiles set stops for the turn in progress; this opens both
+              sides, so the other side's stops can be set ahead of time. */}
+          <PopoverMenu
+            ariaLabel={t("phaseStop.editorAria")}
+            menuWidthPx={372}
+            ownsActivationKeys
+            triggerClassName="relative -ml-1 flex h-7 w-5 shrink-0 items-center justify-center rounded-[7px] text-sm font-bold text-slate-500 hover:text-white"
+          >
+            {() => (
+              <div className="p-2">
+                <PhaseStopEditor />
+              </div>
+            )}
+          </PopoverMenu>
         </div>
         {/* Narrow: the current step alone, named while there is room. Its
             group never shrinks below the 28px tile face. */}
@@ -513,11 +527,8 @@ export function PlayerBar({
                 className="flex flex-col gap-2 p-2"
                 onClick={() => close()}
               >
-                <span className="text-[11px] font-semibold text-slate-300">
-                  {t("phaseStop.sheetTitle")}
-                </span>
-                <div data-testid="bar-phase-stops" className="flex flex-wrap gap-1">
-                  <PhaseBarTiles className="flex-wrap" />
+                <div data-testid="bar-phase-stops">
+                  <PhaseStopEditor />
                 </div>
               </div>
             )}
@@ -559,8 +570,8 @@ export function PlayerBar({
                   {mana}
                   {trailing}
                 </div>
-                <div data-testid="bar-phase-stops" className="flex flex-wrap gap-1">
-                  <PhaseBarTiles className="flex-wrap" />
+                <div data-testid="bar-phase-stops">
+                  <PhaseStopEditor />
                 </div>
               </div>
             )}

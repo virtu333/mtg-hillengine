@@ -202,6 +202,9 @@ describe("ReplacementModal", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Decline/ })).toBeInTheDocument();
     expect(screen.queryByText(/~/)).not.toBeInTheDocument();
-    expect(screen.getAllByText("Clone")).toHaveLength(2);
+    // A plain choice about one card: the card names the dialog once, and no
+    // replacement-effect vocabulary shows.
+    expect(screen.getAllByText("Clone")).toHaveLength(1);
+    expect(screen.queryByText("Replacement Effects")).not.toBeInTheDocument();
   });
 });

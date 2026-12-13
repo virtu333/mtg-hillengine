@@ -1,36 +1,19 @@
-import type { ParseKeys } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { Phase, PhaseStopScope } from "../../adapter/types";
+import type { Phase } from "../../adapter/types";
 import { useSeatColor } from "../../hooks/useSeatColor.ts";
 import { useGameStore } from "../../stores/gameStore";
-import { usePreferencesStore } from "../../stores/preferencesStore";
 import { DialogShell } from "../modal/DialogShell.tsx";
 import { PhaseIconFor } from "./phaseIcons.tsx";
 import {
   PHASE_KEY,
   PHASE_TILE_ORDER,
-  SCOPE_DOT_CLASS,
-  usePhaseStopCycle,
+  SIDE_BAR_CLASS,
+  type StopSide,
+  usePhaseStopSide,
+  useTurnSide,
 } from "./PhaseStopBar.tsx";
-
-const SCOPE_SHORT_KEY = {
-  AllTurns: "phaseStop.scopeShortAllTurns",
-  OwnTurn: "phaseStop.scopeShortOwnTurn",
-  OpponentsTurns: "phaseStop.scopeShortOpponentsTurns",
-} as const satisfies Record<PhaseStopScope, ParseKeys<"game">>;
-
-// Same hue axis as SCOPE_DOT_CLASS in PhaseStopBar.tsx (keep in sync): amber =
-// all turns, emerald = own turns, rose = opponents' turns. Full class strings
-// because Tailwind only sees statically analyzable names. The pill always
-// carries its text label, so color reinforces the scope rather than encoding
-// it alone.
-const SCOPE_PILL_CLASS: Record<PhaseStopScope, string> = {
-  AllTurns: "border-amber-400/40 bg-amber-400/10 text-amber-300",
-  OwnTurn: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300",
-  OpponentsTurns: "border-rose-400/40 bg-rose-400/10 text-rose-300",
-};
 
 /**
  * Compact persistent phase display for mobile, where the desktop PhaseDot
@@ -52,17 +35,13 @@ export function MobilePhaseChip({
   const [sheetOpen, setSheetOpen] = useState(false);
   const phase = useGameStore((s) => s.gameState?.phase);
   const activePlayer = useGameStore((s) => s.gameState?.active_player);
-  const phaseStops = usePreferencesStore((s) => s.phaseStops);
+  const turnSide = useTurnSide();
   // Unconditional hook call (before the early return); resolves NEUTRAL for
   // an absent player, which is never rendered thanks to the guard below.
   const turnSeatColor = useSeatColor(activePlayer);
 
   if (phase === undefined) return null;
 
-  // The chip is the current phase's row, collapsed: its stop mark mirrors the
-  // desktop PhaseDot exactly — shown only when THIS phase has an armed stop,
-  // in that stop's scope color. Stops on other phases surface in the sheet.
-  const currentStop = phase === "Untap" ? undefined : phaseStops.find((s) => s.phase === phase);
 
   const phaseLabel = compact ? t(`phaseShortName.${phase}`) : t(`phaseName.${phase}`);
 
@@ -92,12 +71,7 @@ export function MobilePhaseChip({
           <PhaseIconFor phase={phase} />
         </span>
         <span>{phaseLabel}</span>
-        {currentStop && (
-          <span
-            aria-hidden
-            className={`absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${SCOPE_DOT_CLASS[currentStop.scope]}`}
-          />
-        )}
+        {phase !== "Untap" && <CurrentStopMark phase={phase} side={turnSide} />}
       </button>
       {sheetOpen && <PhaseStopSheet onClose={() => setSheetOpen(false)} />}
     </>
@@ -128,53 +102,71 @@ function PhaseStopSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** The chip's stop mark: shown only when the current step has a stop on the
+ *  side whose turn it is, in that side's colour, like the desktop tile. */
+function CurrentStopMark({ phase, side }: { phase: Phase; side: StopSide }) {
+  const { on } = usePhaseStopSide(phase, side);
+  if (!on) return null;
+  return (
+    <span
+      aria-hidden
+      className={`absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${SIDE_BAR_CLASS[side]}`}
+    />
+  );
+}
+
 function PhaseStopRow({ phase }: { phase: Phase }) {
   const { t } = useTranslation("game");
   const currentPhase = useGameStore((s) => s.gameState?.phase);
-  const { stop, cyclePhase } = usePhaseStopCycle(phase);
-
   const isActive = phase === currentPhase;
-  const hasStop = stop !== undefined;
   const key = PHASE_KEY[phase];
 
   return (
-    <li>
-      <button
-        type="button"
-        onClick={cyclePhase}
-        aria-pressed={hasStop}
-        className={`flex w-full items-center gap-3 rounded-[10px] border px-3 py-2 text-left transition-colors duration-150 ${
+    <li
+      className={`flex w-full items-center gap-3 rounded-[10px] border px-3 py-2 ${
+        isActive ? "border-cyan-300/45 bg-cyan-950/60" : "border-transparent"
+      }`}
+    >
+      <span
+        aria-hidden
+        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border ${
           isActive
-            ? "border-cyan-300/45 bg-cyan-950/60"
-            : "border-transparent hover:bg-white/5"
-        }`}
+            ? "border-cyan-300/45 bg-cyan-950/82 text-white"
+            : "border-white/10 bg-white/5 text-slate-400"
+        } [&>svg]:h-3.5 [&>svg]:w-3.5`}
       >
-        <span
-          aria-hidden
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border ${
-            isActive
-              ? "border-cyan-300/45 bg-cyan-950/82 text-white"
-              : "border-white/10 bg-white/5 text-slate-400"
-          } [&>svg]:h-3.5 [&>svg]:w-3.5`}
-        >
-          <PhaseIconFor phase={phase} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-slate-100">
-            {t(`phaseStop.${key}Label`)}
-          </span>
-          <span className="block truncate text-[11px] text-slate-400">
-            {t(`phaseStop.${key}Description`)}
-          </span>
-        </span>
-        <span
-          className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-            stop ? SCOPE_PILL_CLASS[stop.scope] : "border-white/10 text-slate-500"
-          }`}
-        >
-          {stop ? t(SCOPE_SHORT_KEY[stop.scope]) : t("phaseStop.scopeShortOff")}
-        </span>
-      </button>
+        <PhaseIconFor phase={phase} />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-100">
+        {t(`phaseStop.${key}Label`)}
+      </span>
+      <SideToggle phase={phase} side="mine" />
+      <SideToggle phase={phase} side="theirs" />
     </li>
+  );
+}
+
+const SIDE_PILL_ON: Record<StopSide, string> = {
+  mine: "border-emerald-400/50 bg-emerald-400/15 text-emerald-200",
+  theirs: "border-rose-400/50 bg-rose-400/15 text-rose-200",
+};
+
+function SideToggle({ phase, side }: { phase: Phase; side: StopSide }) {
+  const { t } = useTranslation("game");
+  const { on, toggle } = usePhaseStopSide(phase, side);
+  const label = t(`phaseStop.${PHASE_KEY[phase]}Label`);
+  const sideLabel = t(side === "mine" ? "phaseStop.rowMine" : "phaseStop.rowTheirs");
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={on}
+      aria-label={`${label}, ${sideLabel}`}
+      className={`min-h-9 shrink-0 rounded-full border px-3 text-[11px] font-semibold ${
+        on ? SIDE_PILL_ON[side] : "border-white/10 text-slate-500 hover:text-slate-300"
+      }`}
+    >
+      {t(side === "mine" ? "phaseStop.sideShortMine" : "phaseStop.sideShortTheirs")}
+    </button>
   );
 }

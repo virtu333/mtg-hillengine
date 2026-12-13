@@ -433,12 +433,13 @@ describe("PlayerHud", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Show more bar details" }));
     expect(screen.getByLabelText("Speed 3")).toBeInTheDocument();
-    // The phase stops travel with it, so no stop became unreachable.
+    // The phase stops travel with it, both sides of them, so no stop became
+    // unreachable.
     expect(
       within(screen.getByTestId("bar-phase-stops")).getAllByRole("button", {
         name: /^Phase stop:/,
       }),
-    ).toHaveLength(11);
+    ).toHaveLength(22);
   });
 
   it("fills the turn owner's identity block with the seat colour on their own turn", () => {

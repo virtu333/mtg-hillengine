@@ -1,8 +1,9 @@
 import type { ParseKeys, TFunction } from "i18next";
-import type { Phase, PhaseStop, PhaseStopScope } from "../../adapter/types";
+import type { Phase, PhaseStopScope } from "../../adapter/types";
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsCompactHeight } from "../../hooks/useIsCompactHeight.ts";
+import { useStateDisplay } from "../../hooks/useStateDisplay.ts";
 import { useGameStore } from "../../stores/gameStore";
 import { usePreferencesStore } from "../../stores/preferencesStore";
 import { GameplayTooltip } from "../ui/GameplayTooltip.tsx";
@@ -55,32 +56,38 @@ export const PHASE_KEY = {
 
 type PhaseTranslate = TFunction<"game">;
 
-const SCOPE_TOOLTIP_KEY = {
-  AllTurns: "phaseStop.scopeAllTurns",
-  OwnTurn: "phaseStop.scopeOwnTurn",
-  OpponentsTurns: "phaseStop.scopeOpponentsTurns",
-} as const satisfies Record<PhaseStopScope, ParseKeys<"game">>;
+/** Whose turns a stop applies to. A phase's stop is one engine `PhaseStop`
+ *  whose scope covers either side or both; the UI edits each side on its own,
+ *  as MTGO and Arena keep separate stops for your turn and the opponent's. */
+export type StopSide = "mine" | "theirs";
 
-// Scope hue, shared with the mobile sheet's scope pills (MobilePhaseChip.tsx —
-// keep the two maps' hues in sync): amber = all turns (the established "stop
-// armed" color), emerald = own turns (TurnStatusLine's "you act" tone), rose =
-// opponents' turns. Deliberately NOT seat colors: a scope is a standing
-// preference over many games and (in multiplayer) many opponents, so it must
-// not borrow any one seat's identity color.
-export const SCOPE_DOT_CLASS: Record<PhaseStopScope, string> = {
-  AllTurns: "bg-amber-400",
-  OwnTurn: "bg-emerald-400",
-  OpponentsTurns: "bg-rose-400",
+const SIDE_TOOLTIP_KEY = {
+  mine: { on: "phaseStop.sideOnMine", off: "phaseStop.sideOffMine" },
+  theirs: { on: "phaseStop.sideOnTheirs", off: "phaseStop.sideOffTheirs" },
+} as const satisfies Record<StopSide, Record<"on" | "off", ParseKeys<"game">>>;
+
+/** The stop-bar hue for each side: emerald for your turns (the "you act"
+ *  tone), rose for opponents' turns, matching the turn plate colours. */
+export const SIDE_BAR_CLASS: Record<StopSide, string> = {
+  mine: "bg-emerald-400",
+  theirs: "bg-rose-400",
 };
 
-/** The same scope hue as a tile border. A stop is an outline plus a bar in the
- *  scope colour (mock-up `stops`), not the old 4px dot. Keep the three maps'
- *  hues in sync; Tailwind needs the full literal class names. */
-export const SCOPE_BORDER_CLASS: Record<PhaseStopScope, string> = {
-  AllTurns: "border-amber-400",
-  OwnTurn: "border-emerald-400",
-  OpponentsTurns: "border-rose-400",
+export const SIDE_BORDER_CLASS: Record<StopSide, string> = {
+  mine: "border-emerald-400",
+  theirs: "border-rose-400",
 };
+
+function scopeCovers(scope: PhaseStopScope, side: StopSide): boolean {
+  return scope === "AllTurns" || scope === (side === "mine" ? "OwnTurn" : "OpponentsTurns");
+}
+
+function scopeFor(mine: boolean, theirs: boolean): PhaseStopScope | null {
+  if (mine && theirs) return "AllTurns";
+  if (mine) return "OwnTurn";
+  if (theirs) return "OpponentsTurns";
+  return null;
+}
 
 function phaseTileIndex(phase: Phase | undefined): number {
   if (phase === undefined) return -1;
@@ -118,54 +125,58 @@ function usePhaseFlash(isActive: boolean, speed: number): boolean {
 function getPhaseTooltip(
   t: PhaseTranslate,
   phase: Phase,
-  scope: PhaseStopScope | undefined,
+  side: StopSide,
+  on: boolean,
   isActive: boolean,
 ): string {
   const key = PHASE_KEY[phase];
   return t("phaseStop.tooltip", {
     label: t(`phaseStop.${key}Label`),
     description: t(`phaseStop.${key}Description`),
-    stopText: scope ? t(SCOPE_TOOLTIP_KEY[scope]) : t("phaseStop.tooltipNoStop"),
+    stopText: t(SIDE_TOOLTIP_KEY[side][on ? "on" : "off"]),
     activeText: isActive ? ` ${t("phaseStop.tooltipCurrentPhase")}` : "",
   });
 }
 
 /**
- * Single authority for reading and cycling one phase's stop:
- * off → AllTurns → OwnTurn → OpponentsTurns → off. Shared by the desktop
- * PhaseDot buttons and the mobile phase-stop sheet rows.
+ * Single authority for reading and toggling one phase's stop on one side.
+ * The engine keeps one scoped stop per phase; this maps the two independent
+ * toggles (your turns, opponents' turns) onto that scope. Shared by the
+ * desktop tiles and the mobile phase-stop sheet.
  *
  * Updates in place so array order is preserved — `useGameplayPreferencesSync`
  * dedupes by positional comparison, so appending would reorder and force a
  * redundant engine dispatch even when the set of stops is unchanged.
  */
-export function usePhaseStopCycle(phase: Phase): {
-  stop: PhaseStop | undefined;
-  cyclePhase: () => void;
+export function usePhaseStopSide(phase: Phase, side: StopSide): {
+  on: boolean;
+  toggle: () => void;
 } {
   const phaseStops = usePreferencesStore((s) => s.phaseStops);
   const setPhaseStops = usePreferencesStore((s) => s.setPhaseStops);
   const stop = phaseStops.find((s) => s.phase === phase);
+  const mine = stop !== undefined && scopeCovers(stop.scope, "mine");
+  const theirs = stop !== undefined && scopeCovers(stop.scope, "theirs");
+  const on = side === "mine" ? mine : theirs;
 
-  const cyclePhase = () => {
-    if (stop === undefined) {
-      setPhaseStops([...phaseStops, { phase, scope: "AllTurns" }]);
-      return;
+  const toggle = () => {
+    const next = side === "mine" ? scopeFor(!mine, theirs) : scopeFor(mine, !theirs);
+    if (next === null) {
+      setPhaseStops(phaseStops.filter((s) => s.phase !== phase));
+    } else if (stop === undefined) {
+      setPhaseStops([...phaseStops, { phase, scope: next }]);
+    } else {
+      setPhaseStops(phaseStops.map((s) => (s.phase === phase ? { phase, scope: next } : s)));
     }
-    const next: PhaseStopScope | null =
-      stop.scope === "AllTurns"
-        ? "OwnTurn"
-        : stop.scope === "OwnTurn"
-          ? "OpponentsTurns"
-          : null; // OpponentsTurns → off
-    setPhaseStops(
-      next === null
-        ? phaseStops.filter((s) => s.phase !== phase)
-        : phaseStops.map((s) => (s.phase === phase ? { phase, scope: next } : s)),
-    );
   };
 
-  return { stop, cyclePhase };
+  return { on, toggle };
+}
+
+/** The side whose turn is in progress, as the table shows it: your own and a
+ *  teammate's turns are "mine", every other seat's "theirs". */
+export function useTurnSide(): StopSide {
+  return useStateDisplay().turn === "theirs" ? "theirs" : "mine";
 }
 
 /**
@@ -189,9 +200,14 @@ export function usePhaseStopCycle(phase: Phase): {
 function PhaseDot({
   phase,
   density = "row",
+  side,
 }: {
   phase: Phase;
   density?: "row" | "bar";
+  /** The side this tile's stop is for. Omitted, it follows the turn in
+   *  progress: on your turn the tiles set your stops, on an opponent's turn
+   *  theirs. */
+  side?: StopSide;
 }) {
   const { t } = useTranslation("game");
   const tooltipId = useId();
@@ -201,22 +217,26 @@ function PhaseDot({
   const startedThisTurn = useGameStore(
     (s) => s.gameState?.steps_started_this_turn?.[phase] ?? 0,
   );
-  const { stop, cyclePhase } = usePhaseStopCycle(phase);
+  const turnSide = useTurnSide();
+  const stopSide = side ?? turnSide;
+  // A fixed-side row shows the turn's progress only on the side whose turn it is.
+  const showsTurn = stopSide === turnSide;
+  const { on: hasStop, toggle } = usePhaseStopSide(phase, stopSide);
 
-  const isActive = phase === currentPhase;
-  const hasStop = stop !== undefined;
+  const isActive = showsTurn && phase === currentPhase;
   const tileIndex = PHASE_TILE_ORDER.indexOf(phase);
   const currentIndex = phaseTileIndex(currentPhase);
-  const isDone = !isActive && startedThisTurn > 0;
+  const isDone = showsTurn && !isActive && startedThisTurn > 0;
   const isLater =
-    !isActive
+    showsTurn
+    && !isActive
     && !isDone
     && tileIndex >= 0
     && currentPhase !== undefined
     && tileIndex > currentIndex;
   const speed = usePreferencesStore(s => s.animationSpeedMultiplier);
   const flash = usePhaseFlash(isActive, speed);
-  const tooltip = getPhaseTooltip(t, phase, stop?.scope, isActive);
+  const tooltip = getPhaseTooltip(t, phase, stopSide, hasStop, isActive);
 
   // The slim bar uses 28px tiles (mock-up `.tile`); the row density stays the
   // landscape phone's larger, tap-friendlier size.
@@ -236,8 +256,8 @@ function PhaseDot({
       : hasStop
         ? "bg-white/8 text-slate-200 hover:border-white/20 hover:text-white"
         : "bg-transparent text-slate-500 hover:border-white/10 hover:bg-white/5 hover:text-slate-200";
-  const border = stop
-    ? SCOPE_BORDER_CLASS[stop.scope]
+  const border = hasStop
+    ? SIDE_BORDER_CLASS[stopSide]
     : isActive ? "border-cyan-300/45" : "border-transparent";
   const dimmed = isLater && !hasStop ? "opacity-55" : "";
   const iconClass =
@@ -248,7 +268,7 @@ function PhaseDot({
   return (
     <button
       type="button"
-      onClick={cyclePhase}
+      onClick={toggle}
       onKeyDown={event => {
         if (event.key === " " || event.key === "Enter") event.stopPropagation();
       }}
@@ -258,7 +278,7 @@ function PhaseDot({
       data-phase-current={isActive ? "true" : undefined}
       data-phase-done={isDone ? "true" : undefined}
       data-phase-dimmed={isLater && !hasStop ? "true" : undefined}
-      data-phase-stop={stop?.scope}
+      data-phase-stop={hasStop ? stopSide : undefined}
       className={`group relative flex items-center justify-center border transition-colors duration-150 ${sizing} ${border} ${fill} ${dimmed} ${flash ? "phase-tile-flash" : ""}`}
       style={flash ? { animationDuration: `${PHASE_FLASH_MS * speed}ms` } : undefined}
     >
@@ -282,11 +302,11 @@ function PhaseDot({
           className="pointer-events-none absolute inset-x-0.5 bottom-0.5 h-0.5 rounded-sm bg-cyan-400/55"
         />
       )}
-      {stop && (
+      {hasStop && (
         <span
           aria-hidden
           data-phase-stop-bar
-          className={`pointer-events-none absolute inset-x-0.5 -bottom-1 h-1 rounded-sm ${SCOPE_DOT_CLASS[stop.scope]}`}
+          className={`pointer-events-none absolute inset-x-0.5 -bottom-1 h-1 rounded-sm ${SIDE_BAR_CLASS[stopSide]}`}
         />
       )}
       <GameplayTooltip id={tooltipId}>
@@ -342,6 +362,30 @@ export function PhaseBarTiles({ className = "" }: { className?: string } = {}) {
           )}
           <PhaseDot phase={phase} density="bar" />
         </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Both sides' stops at once: a row of tiles for your turns and a row for
+ * opponents' turns, so a stop for the other side can be set ahead of time.
+ */
+export function PhaseStopEditor() {
+  const { t } = useTranslation("game");
+  return (
+    <div data-testid="phase-stop-editor" className="flex flex-col gap-1.5">
+      {(["mine", "theirs"] as const).map((side) => (
+        <div key={side} className="flex flex-col gap-1">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+            {t(side === "mine" ? "phaseStop.rowMine" : "phaseStop.rowTheirs")}
+          </span>
+          <div className="flex flex-wrap items-center gap-1 pb-1">
+            {PHASE_TILE_ORDER.map((phase) => (
+              <PhaseDot key={phase} phase={phase} density="bar" side={side} />
+            ))}
+          </div>
+        </div>
       ))}
     </div>
   );

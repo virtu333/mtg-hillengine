@@ -36,6 +36,9 @@ export function DebugActions() {
   const allowDebug = useGameStore(
     (s) => s.gameState?.format_config?.allow_debug_actions === true,
   );
+  // The engine's own gate: off in every shared-server game that is not a
+  // sandbox, where the server refuses debug actions from every seat.
+  const debugMode = useGameStore((s) => s.gameState?.debug_mode === true);
   const isHost = localPlayerId === 0;
   const hasPermission =
     !debugPermitted || debugPermitted.length === 0 || debugPermitted.includes(localPlayerId);
@@ -59,6 +62,14 @@ export function DebugActions() {
       setStatus({ type: "error", message: t("sandboxTools.actionFailed", { action: action.type }) });
     }
   };
+
+  if (!debugMode) {
+    return (
+      <div className="px-2 py-3 text-xs text-gray-500">
+        {t("sandboxTools.offInThisGame")}
+      </div>
+    );
+  }
 
   if (!hasPermission) {
     return (

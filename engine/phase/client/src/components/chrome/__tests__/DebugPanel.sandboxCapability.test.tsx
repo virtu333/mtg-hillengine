@@ -80,6 +80,8 @@ vi.mock("../../../services/cardNames", () => ({ getCardNames: async () => [] }))
  */
 function nativeAiSandboxState() {
   return {
+    // A single-user server seeds both, as for desktop solo.
+    debug_mode: true,
     debug_permitted: [0],
     players: [{}, {}],
     format_config: { allow_debug_actions: false },

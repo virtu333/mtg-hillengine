@@ -44,33 +44,32 @@ describe("MobilePhaseChip", () => {
     // not as a step that can hold a stop. Cleanup can have a priority window.
     expect(screen.getByText(/Untap step/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Untap step/ })).toBeNull();
-    expect(screen.getByRole("button", { name: /Cleanup step/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cleanup step, Your turns" })).toBeInTheDocument();
   });
 
-  it("cycles a step's stop scope from the sheet and shows the scope as text", () => {
+  it("sets your-turn and opponents'-turn stops separately from the sheet", () => {
     render(<MobilePhaseChip />);
     fireEvent.click(screen.getByRole("button", { name: /Current phase/ }));
 
-    const row = screen.getByRole("button", { name: /First main phase/ });
-    expect(row).toHaveAttribute("aria-pressed", "false");
-    expect(row).toHaveTextContent("Off");
+    const mine = screen.getByRole("button", { name: "First main phase, Your turns" });
+    const theirs = screen.getByRole("button", { name: "First main phase, Opponents' turns" });
+    expect(mine).toHaveAttribute("aria-pressed", "false");
+    expect(theirs).toHaveAttribute("aria-pressed", "false");
 
-    // off → AllTurns
-    fireEvent.click(row);
+    fireEvent.click(theirs);
+    expect(usePreferencesStore.getState().phaseStops).toEqual([
+      { phase: "PreCombatMain", scope: "OpponentsTurns" },
+    ]);
+    expect(theirs).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(mine);
     expect(usePreferencesStore.getState().phaseStops).toEqual([
       { phase: "PreCombatMain", scope: "AllTurns" },
     ]);
-    expect(row).toHaveAttribute("aria-pressed", "true");
-    expect(row).toHaveTextContent("All turns");
 
-    // AllTurns → OwnTurn → OpponentsTurns → off
-    fireEvent.click(row);
-    expect(row).toHaveTextContent("My turns");
-    fireEvent.click(row);
-    expect(row).toHaveTextContent("Opponents' turns");
-    fireEvent.click(row);
+    fireEvent.click(theirs);
+    fireEvent.click(mine);
     expect(usePreferencesStore.getState().phaseStops).toEqual([]);
-    expect(row).toHaveTextContent("Off");
   });
 
   it("marks the chip with the current phase's stop, colored by scope", () => {

@@ -539,11 +539,20 @@
     "tooltip": "Phase stop: {{label}}. {{description}} {{stopText}}{{activeText}}",
     "chipAria": "Current phase: {{phase}}. Open phase stop settings.",
     "sheetTitle": "Turn phases",
-    "sheetSubtitle": "Tap a step to change when auto-pass stops there.",
+    "sheetSubtitle": "Where auto-pass stops, on your turns and on opponents' turns.",
     "scopeShortOff": "Off",
     "scopeShortAllTurns": "All turns",
     "scopeShortOwnTurn": "My turns",
-    "scopeShortOpponentsTurns": "Opponents' turns"
+    "scopeShortOpponentsTurns": "Opponents' turns",
+    "sideOnMine": "Stops on your turns.",
+    "sideOffMine": "Passes on your turns. Click to stop here.",
+    "sideOnTheirs": "Stops on opponents' turns.",
+    "sideOffTheirs": "Passes on opponents' turns. Click to stop here.",
+    "sideShortMine": "Mine",
+    "sideShortTheirs": "Theirs",
+    "rowMine": "Your turns",
+    "rowTheirs": "Opponents' turns",
+    "editorAria": "Stops for both turns"
   },
   "phaseTracker": {
     "turn": "Turn {{number}}"
@@ -2976,6 +2985,7 @@
   },
   "sandboxTools": {
     "permissionDenied": "Debug actions are disabled for this seat. The host can grant permission from their own Debug panel.",
+    "offInThisGame": "Sandbox tools are off in this game.",
     "actionsTitle": "Debug Actions",
     "clickModeDescription": "Click Mode: when ON, click any card on the board, in a hand, or in a zone viewer to open a debug menu for it (move zones, modify P/T, add counters, remove) instead of playing it normally. A banner appears at the top while it's active.",
     "clickModeOn": "● Click Mode ON",

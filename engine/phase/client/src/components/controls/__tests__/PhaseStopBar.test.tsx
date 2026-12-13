@@ -8,6 +8,7 @@ import {
   CombatPhaseIndicator,
   PhaseIndicatorLeft,
   PhaseIndicatorRight,
+  PhaseStopEditor,
   PhaseTick,
 } from "../PhaseStopBar.tsx";
 
@@ -21,7 +22,7 @@ describe("PhaseStopBar", () => {
     cleanup();
   });
 
-  it("cycles the selected stop through its four scope states", () => {
+  it("toggles the stop for the side whose turn it is, keeping the other side's", () => {
     render(<PhaseIndicatorLeft />);
 
     const mainPhase = screen.getByRole("button", {
@@ -30,46 +31,56 @@ describe("PhaseStopBar", () => {
 
     expect(mainPhase).not.toHaveAttribute("title");
     expect(mainPhase).toHaveAttribute("aria-label", expect.stringContaining("Play lands and cast spells before combat."));
-    expect(mainPhase).toHaveAttribute("aria-label", expect.stringContaining("No stop set: click to pause auto-pass here."));
+    expect(mainPhase).toHaveAttribute("aria-label", expect.stringContaining("Passes on your turns. Click to stop here."));
     expect(mainPhase).toHaveAttribute("aria-label", expect.stringContaining("Current phase."));
     expect(mainPhase).toHaveAttribute("aria-pressed", "false");
 
-    // off → AllTurns
-    fireEvent.click(mainPhase);
-    expect(usePreferencesStore.getState().phaseStops).toEqual([
-      { phase: "PreCombatMain", scope: "AllTurns" },
-    ]);
-    expect(mainPhase).toHaveAttribute("aria-pressed", "true");
-    expect(mainPhase).toHaveAttribute("aria-label", expect.stringContaining("Stops on every turn."));
-
-    // AllTurns → OwnTurn
+    // Your turn: the tile sets your-turn stops.
     fireEvent.click(mainPhase);
     expect(usePreferencesStore.getState().phaseStops).toEqual([
       { phase: "PreCombatMain", scope: "OwnTurn" },
     ]);
-    expect(mainPhase).toHaveAttribute("aria-label", expect.stringContaining("Stops only on your turns."));
+    expect(mainPhase).toHaveAttribute("aria-pressed", "true");
+    expect(mainPhase).toHaveAttribute("aria-label", expect.stringContaining("Stops on your turns."));
 
-    // OwnTurn → OpponentsTurns
+    // An opponents'-turn stop set elsewhere stays when your side is cleared.
+    act(() => {
+      usePreferencesStore.setState({ phaseStops: [{ phase: "PreCombatMain", scope: "AllTurns" }] });
+    });
     fireEvent.click(mainPhase);
     expect(usePreferencesStore.getState().phaseStops).toEqual([
       { phase: "PreCombatMain", scope: "OpponentsTurns" },
     ]);
-    expect(mainPhase).toHaveAttribute(
-      "aria-label",
-      expect.stringContaining("Stops only on opponents' turns."),
-    );
-
-    // OpponentsTurns → off
-    fireEvent.click(mainPhase);
-    expect(usePreferencesStore.getState().phaseStops).toEqual([]);
     expect(mainPhase).toHaveAttribute("aria-pressed", "false");
-    expect(mainPhase).toHaveAttribute("aria-label", expect.stringContaining("No stop set: click to pause auto-pass here."));
   });
 
-  it("cycles a stop in place, preserving array order", () => {
+  it("sets each side on its own in the two-row editor", () => {
+    render(<PhaseStopEditor />);
+    const upkeeps = screen.getAllByRole("button", { name: /Phase stop: Upkeep step\./ });
+    expect(upkeeps).toHaveLength(2);
+    const [mine, theirs] = upkeeps;
+    expect(theirs).toHaveAttribute("aria-label", expect.stringContaining("Passes on opponents' turns."));
+
+    // Only the opponent's upkeep: the case a single set of stops can't express.
+    fireEvent.click(theirs);
+    expect(usePreferencesStore.getState().phaseStops).toEqual([
+      { phase: "Upkeep", scope: "OpponentsTurns" },
+    ]);
+    expect(mine).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(mine);
+    expect(usePreferencesStore.getState().phaseStops).toEqual([
+      { phase: "Upkeep", scope: "AllTurns" },
+    ]);
+
+    fireEvent.click(theirs);
+    fireEvent.click(mine);
+    expect(usePreferencesStore.getState().phaseStops).toEqual([]);
+  });
+
+  it("toggles a stop in place, preserving array order", () => {
     // Order matters: `useGameplayPreferencesSync` dedupes by positional comparison, so
-    // cycling must not move the touched stop to the end of the array. Seed two
-    // stops and cycle the first — it must stay at index 0.
+    // a toggle must not move the touched stop to the end of the array.
     usePreferencesStore.setState({
       phaseStops: [
         { phase: "Upkeep", scope: "AllTurns" },
@@ -81,7 +92,7 @@ describe("PhaseStopBar", () => {
     fireEvent.click(screen.getByRole("button", { name: /Phase stop: Upkeep step\./ }));
 
     expect(usePreferencesStore.getState().phaseStops).toEqual([
-      { phase: "Upkeep", scope: "OwnTurn" },
+      { phase: "Upkeep", scope: "OpponentsTurns" },
       { phase: "PreCombatMain", scope: "AllTurns" },
     ]);
   });
@@ -345,19 +356,19 @@ describe("PhaseStopBar", () => {
     ).toHaveAttribute("data-phase-current", "true");
   });
 
-  it("outlines a stopped tile and replaces the dot with a scope-coloured bar", () => {
+  it("outlines a stopped tile and marks it with its side's colour", () => {
     usePreferencesStore.setState({
-      phaseStops: [{ phase: "Draw", scope: "OpponentsTurns" }],
+      phaseStops: [{ phase: "Draw", scope: "OwnTurn" }],
     });
 
     render(<PhaseIndicatorLeft />);
 
     const draw = screen.getByRole("button", { name: /Phase stop: Draw step\./ });
-    expect(draw).toHaveClass("border-rose-400");
+    expect(draw).toHaveClass("border-emerald-400");
 
     const bar = draw.querySelector("[data-phase-stop-bar]");
     expect(bar).not.toBeNull();
-    expect(bar).toHaveClass("bg-rose-400");
+    expect(bar).toHaveClass("bg-emerald-400");
     expect(bar).toHaveClass("h-1");
     // The old 4px dot is gone: the stop is the outline plus this bar.
     expect(draw.querySelector(".rounded-full")).toBeNull();
