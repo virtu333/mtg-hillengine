@@ -162,7 +162,11 @@ impl GreedyAgent {
         match t {
             Target::Player(p) => {
                 if helps_target {
-                    return i32::MIN / 2;
+                    // "Put a +1/+1 counter on each creature target player
+                    // controls" (Practiced Offense): aim it at yourself.
+                    // Scoring every player alike picked player 0 from
+                    // either seat, a seat bias in mirror matches.
+                    return if p == me { 1 } else { i32::MIN / 2 };
                 }
                 if p == opp {
                     // Face damage: good when it ends the game, otherwise modest.
