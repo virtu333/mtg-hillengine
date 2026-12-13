@@ -1,16 +1,25 @@
 //! Records which engine commit and which hillsim sources this binary was built from.
 fn main() {
-    // The last commit that touched the vendored engine. Card definitions
-    // are identified separately by antikythera_dsl::card_db_hash().
+    // The last commit that touched the vendored engine, marked "-dirty"
+    // when it has uncommitted changes. Card definitions are identified
+    // separately by antikythera_dsl::card_db_hash().
+    println!("cargo:rerun-if-changed=../engine/antikythera");
     println!("cargo:rerun-if-changed=../.git/HEAD");
-    let rev = std::process::Command::new("git")
-        .args(["log", "-1", "--format=%H", "--", "../engine/antikythera"])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+    println!("cargo:rerun-if-changed=../.git/index");
+    let git = |args: &[&str]| {
+        std::process::Command::new("git")
+            .args(args)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+    };
+    let mut rev = git(&["log", "-1", "--format=%H", "--", "../engine/antikythera"])
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "unknown".into());
+    if git(&["status", "--porcelain", "--", "../engine/antikythera"]).is_some_and(|s| !s.is_empty()) {
+        rev.push_str("-dirty");
+    }
     println!("cargo:rustc-env=ENGINE_REV={rev}");
 
     // The pilots' code is part of a study's identity: hash the sources, so

@@ -70,9 +70,9 @@ describe('simulated results', () => {
     greedy.studies[0].a.pilot = 'greedy'; greedy.studies[0].b.pilot = 'greedy';
     greedy.studies[0].games = rec(10, 90);
     await call('POST', '/api/ingest/sim', greedy);
-    const m = (await call('GET', '/api/analytics/sim-matrix?pilot=greedy')).json;
-    expect(m.pilots.sort()).toEqual(['greedy', 'pilot']);
-    expect(m.pilot).toBe('greedy');
+    const m = (await call('GET', `/api/analytics/sim-matrix?pilot=${encodeURIComponent('greedy, game 1')}`)).json;
+    expect(m.pilots.sort()).toEqual(['greedy, game 1', 'pilot, game 1']);
+    expect(m.pilot).toBe('greedy, game 1');
     const cells = m.rows.flatMap((r: any) => Object.values(r.cells)) as any[];
     expect(cells.every((c) => c.pilot === 'greedy')).toBe(true);
   });
@@ -81,7 +81,9 @@ describe('simulated results', () => {
     const r = report('bo3');
     Object.assign(r.studies[0], { unit: 'bo3', matches: rec(30, 18, 2), post_board: rec(20, 30), match_points: 1.84 });
     await call('POST', '/api/ingest/sim', r);
-    const m = (await call('GET', '/api/analytics/sim-matrix')).json;
+    await call('POST', '/api/ingest/sim', report('g1'));
+    const m = (await call('GET', '/api/analytics/sim-matrix?pilot=pilot')).json;
+    expect(m.pilots.sort()).toEqual(['pilot', 'pilot, game 1']);
     const cells = m.rows.flatMap((row: any) => Object.values(row.cells)) as any[];
     const a = cells.find((c) => !c.flipped), b = cells.find((c) => c.flipped);
     expect(a.matchPoints).toBeCloseTo(1.84);

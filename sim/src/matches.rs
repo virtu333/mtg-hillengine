@@ -198,8 +198,14 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
                         unresolved.engine_errors += 1;
                     }
                     if unresolved.samples.len() < 5 {
-                        unresolved.samples.push((*seed, why));
+                        let first = m.as_ref().ok().and_then(|m| m.game1_on_play).map_or(String::new(), |s| {
+                            format!(" (seat {s} on the play in game 1)")
+                        });
+                        unresolved.samples.push((*seed, format!("{why}{first}")));
                     }
+                    // Its games stay out of the game records too, so every
+                    // record covers the same matches.
+                    continue;
                 }
             }
             if let Ok(m) = m {

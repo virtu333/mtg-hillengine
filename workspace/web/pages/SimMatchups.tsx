@@ -64,7 +64,7 @@ function Detail({ c, title }: { c: SimCell; title: string }) {
       <div className="small">
         <div>Controls: this deck {control(c.controls.me)}, opponent {control(c.controls.opp)}.</div>
         {!s.replayCheck.startsWith('ok') && <div style={{ color: 'var(--bad)' }}>Replay check {s.replayCheck}.</div>}
-        {unresolved > 0 && <div>{unresolved} games ended without a result; the win rate could be {pct(c.flipped ? 1 - s.unresolvedRange[1] : s.unresolvedRange[0])}–{pct(c.flipped ? 1 - s.unresolvedRange[0] : s.unresolvedRange[1])}.</div>}
+        {unresolved > 0 && <div>{unresolved} {s.unit === 'bo3' ? 'matches' : 'games'} ended without a result; the win rate could be {pct(c.flipped ? 1 - s.unresolvedRange[1] : s.unresolvedRange[0])}–{pct(c.flipped ? 1 - s.unresolvedRange[0] : s.unresolvedRange[1])}.</div>}
         {c.unverified + c.oppUnverified > 0 && <div>Unverified cards: {c.unverified} in this deck, {c.oppUnverified} in the opponent's.</div>}
         <div className="muted">{s.engine.name} {s.engine.version.slice(0, 9)} · {s.pairs * 2} {s.unit === 'bo3' ? 'matches' : 'games'} from seed {s.baseSeed} · {s.meanTurns.toFixed(1)} turns a game · {s.digest.slice(0, 12)}</div>
       </div>

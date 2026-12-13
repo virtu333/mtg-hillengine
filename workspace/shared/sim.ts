@@ -139,8 +139,9 @@ export interface SimCell {
 
 export interface SimMatrix { rows: { deck: Deck; cells: Record<Id, SimCell> }[]; columns: Deck[]; pilots: string[]; pilot: string }
 
-/** The pilot both sides used, or "a / b" when they differ. */
-export const pilotKey = (s: Pick<SimStudy, 'aPilot' | 'bPilot'>) => (s.aPilot === s.bPilot ? s.aPilot : [s.aPilot, s.bPilot].sort().join(' / '));
+/** The pilot both sides used (or "a / b" when they differ), with the unit when it isn't best of three. */
+export const pilotKey = (s: Pick<SimStudy, 'aPilot' | 'bPilot' | 'unit'>) =>
+  (s.aPilot === s.bPilot ? s.aPilot : [s.aPilot, s.bPilot].sort().join(' / ')) + (s.unit === 'bo3' ? '' : ', game 1');
 
 const flip = (r: Record3): Record3 => ({ w: r.l, l: r.w, d: r.d });
 const mp = (r: Record3) => (r.w + r.l + r.d ? (3 * r.w + r.d) / (r.w + r.l + r.d) : undefined);
