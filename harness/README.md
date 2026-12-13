@@ -17,7 +17,7 @@ against a separate checkout of the engine.
 | `scenarios/standard/` | 338 rules scenarios covering every card in the top 16 Standard decks (see `docs/standard-card-check.md`) |
 | `decks/meta-2026-12-13/` | The 16 MTGGoldfish Standard archetype lists the card check used |
 | `card-trust/standard.tsv` | Per-card trust status for those decks; rebuilt by `card-trust/build.py` |
-| `patches/` | Antikythera fixes found by the card check, as `git format-patch` files against upstream ee7b1e9a0 |
+| `patches/` | Antikythera fixes found by the card check, as `git format-patch` files against upstream ee7b1e9a0 (already applied to `engine/antikythera`) |
 | `sa-engine/bakeoff.rs` | Random-play driver for SA-engine on our decks, with an event-stream hash for determinism checks |
 | `gorge/bakeoff_cov_test.go` | gorge coverage check for a name list, using the same predicate as its `make report` |
 | `bench/run_speed.sh` | One-core throughput on the bake-off decks for Antikythera, SA-engine, gorge and Forge |
