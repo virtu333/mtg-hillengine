@@ -1,0 +1,17 @@
+import type { CardInfo } from '../shared/cards.ts';
+import type { DiffLine, Entry } from '../shared/decklist.ts';
+import type { Issue } from '../shared/legality.ts';
+import type { GuideResult } from '../shared/guide.ts';
+import type { Deck, DeckVersion, Guide } from '../shared/model.ts';
+
+export type { CardInfo, Entry, Issue };
+export type * from '../shared/model.ts';
+
+export interface DeckSummary extends Deck {
+  latest?: { id: string; number: number; checksum: string; createdAt: string; mainCount: number; sideCount: number; errors: number; firstIssue?: string };
+  matchesOnLatest: number;
+}
+export interface VersionView extends DeckVersion { checksum: string; mainCount: number; sideCount: number; issues: Issue[]; diff: DiffLine[] }
+export interface DeckDetail { deck: Deck; versions: VersionView[]; guides: { id: string; deckVersionId: string; frozen: boolean }[]; cards: Record<string, CardInfo> }
+export interface VersionRef { id: string; deckId: string; number: number; deckName: string; kind: 'ours' | 'gauntlet'; checksum: string; latest: boolean }
+export interface GuideView extends Guide { deck?: { id: string; name: string }; version?: { id: string; number: number }; stale: boolean; compiled: GuideResult | null }

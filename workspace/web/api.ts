@@ -1,0 +1,23 @@
+const TOKEN_KEY = 'cw.token';
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string, public body?: unknown) { super(message); }
+}
+
+let onAuthNeeded: () => void = () => {};
+export const setAuthHandler = (fn: () => void) => { onAuthNeeded = fn; };
+export const setToken = (t: string) => localStorage.setItem(TOKEN_KEY, t);
+
+export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; text?: boolean } = {}): Promise<T> {
+  const token = localStorage.getItem(TOKEN_KEY);
+  const res = await fetch(`/api${path}`, {
+    method: opts.method ?? (opts.body === undefined ? 'GET' : 'POST'),
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+  });
+  if (res.status === 401) { onAuthNeeded(); throw new ApiError(401, 'Team password required.'); }
+  if (opts.text && res.ok) return (await res.text()) as T;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, data.error ?? `Request failed (${res.status}).`, data);
+  return data as T;
+}
