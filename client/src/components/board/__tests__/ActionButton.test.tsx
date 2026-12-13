@@ -1,0 +1,801 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { GameState, PassDestination, StackRunPause, WaitingFor } from "../../../adapter/types";
+import { dispatchAction, dispatchResolveAll } from "../../../game/dispatch.ts";
+import { useGameStore } from "../../../stores/gameStore";
+import { useMultiplayerDraftStore } from "../../../stores/multiplayerDraftStore";
+import { useMultiplayerStore } from "../../../stores/multiplayerStore";
+import { usePreferencesStore } from "../../../stores/preferencesStore";
+import { usePriorityAttentionStore } from "../../../stores/priorityAttentionStore";
+import { useUiStore } from "../../../stores/uiStore";
+import {
+  buildGameState,
+  buildPassOffer,
+  buildPlayers,
+  buildPriorityWaitingFor,
+  buildStackEntry,
+} from "../../../test/factories/gameStateFactory.ts";
+import { ActionButton } from "../ActionButton";
+
+vi.mock("../../../game/dispatch.ts", () => ({
+  dispatchAction: vi.fn(),
+  dispatchResolveAll: vi.fn(),
+}));
+
+function blockerPrompt(): WaitingFor {
+  return {
+    type: "DeclareBlockers",
+    data: {
+      player: 0,
+      valid_blocker_ids: [100],
+      valid_block_targets: { "100": [200] },
+    },
+  };
+}
+
+function attackerPrompt(): WaitingFor {
+  const target = { type: "Player", data: 1 } as const;
+  return {
+    type: "DeclareAttackers",
+    data: {
+      player: 0,
+      valid_attacker_ids: [100],
+      valid_attack_targets: [target],
+      valid_attack_targets_by_attacker: { "100": [target] },
+    },
+  };
+}
+
+function multiTargetAttackerPrompt(): WaitingFor {
+  const one = { type: "Player", data: 1 } as const;
+  const two = { type: "Player", data: 2 } as const;
+  return {
+    type: "DeclareAttackers",
+    data: {
+      player: 0,
+      valid_attacker_ids: [100],
+      valid_attack_targets: [one, two],
+      valid_attack_targets_by_attacker: { "100": [one, two] },
+    },
+  };
+}
+
+function priorityPrompt(player = 0): WaitingFor {
+  return buildPriorityWaitingFor({ data: { player } });
+}
+
+function spellStackEntry(controller = 0) {
+  return buildStackEntry({
+    id: 1,
+    source_id: 1,
+    controller,
+    kind: { type: "Spell", data: { card_id: 1 } },
+  });
+}
+
+function createGameState(waitingFor: WaitingFor): GameState {
+  return buildGameState({
+    turn_number: 4,
+    active_player: 1,
+    phase: "DeclareBlockers",
+    players: buildPlayers([{ id: 0, turns_taken: 2 }, { id: 1, turns_taken: 2 }]),
+    priority_player: 0,
+    next_object_id: 201,
+    rng_seed: 42,
+    combat: {
+      attackers: [{ object_id: 200, defending_player: 0, attack_target: { type: "Player", data: 0 } }],
+      blocker_assignments: {},
+      blocker_to_attacker: {},
+      blockers_declared_by: [],
+      pending_blocker_declaration_events: [],
+      damage_assignments: {},
+      first_strike_done: false,
+      damage_step_index: null,
+      pending_damage: [],
+      regular_damage_done: false,
+    },
+    waiting_for: waitingFor,
+    auto_pass: { 0: { type: "UntilTurnBoundary", until: "EndOfCurrentTurn" } },
+  });
+}
+
+const initialVisualPreference = usePreferencesStore.getState().priorityAlertVisual;
+
+describe("ActionButton", () => {
+  beforeEach(() => {
+    const waitingFor = blockerPrompt();
+    useGameStore.setState({
+      gameState: createGameState(waitingFor),
+      waitingFor,
+      legalActions: [],
+    });
+    useUiStore.setState({
+      combatMode: null,
+      selectedAttackers: [],
+      pendingBlocker: null,
+      blockerAssignments: new Map(),
+      combatClickHandler: null,
+    });
+    useMultiplayerStore.setState({ actionPending: false });
+    useMultiplayerDraftStore.setState({ matchPairing: null });
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("keeps blocker controls available while pass-until-end-of-turn is armed", () => {
+    render(<ActionButton />);
+
+    expect(screen.getByRole("button", { name: "Block with None" })).toBeInTheDocument();
+    expect(screen.queryByText("Auto-Passing to End Step...")).not.toBeInTheDocument();
+  });
+
+  it("keeps attacker controls available while pass-until-end-of-turn is armed", () => {
+    const waitingFor = attackerPrompt();
+    useGameStore.setState({
+      gameState: {
+        ...createGameState(waitingFor),
+        phase: "DeclareAttackers",
+        active_player: 0,
+      },
+      waitingFor,
+    });
+
+    render(<ActionButton />);
+
+    expect(screen.getByRole("button", { name: "Attack with All" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Attack with None" })).toBeInTheDocument();
+    expect(screen.queryByText("Auto-Passing to End Step...")).not.toBeInTheDocument();
+  });
+
+  it("shows resolve when turn decision controller differs from priority player (issue #1218)", () => {
+    useGameStore.setState({
+      gameMode: "online",
+      gameState: {
+        ...createGameState(priorityPrompt()),
+        turn_decision_controller: 1,
+        active_player: 0,
+        stack: [spellStackEntry()],
+      },
+      waitingFor: priorityPrompt(),
+      legalActions: [],
+    });
+    useMultiplayerStore.setState({ activePlayerId: 1, actionPending: false });
+
+    render(<ActionButton />);
+
+    expect(screen.getByRole("button", { name: "Resolve" })).toBeInTheDocument();
+  });
+
+  it("keeps priority actions available when end-of-turn auto-pass pauses for an opponent's stack object", () => {
+    useGameStore.setState({
+      gameMode: "online",
+      gameState: {
+        ...createGameState(priorityPrompt()),
+        phase: "PostCombatMain",
+        active_player: 0,
+        stack: [spellStackEntry(1)],
+      },
+      waitingFor: priorityPrompt(),
+      legalActions: [],
+    });
+    useMultiplayerStore.setState({ activePlayerId: 0, actionPending: false });
+
+    render(<ActionButton />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
+    expect(vi.mocked(dispatchAction)).toHaveBeenCalledWith({ type: "PassPriority" });
+    expect(screen.getByRole("button", { name: "Auto-Passing to End Step..." })).toBeInTheDocument();
+  });
+
+  it("does not block Resolve All behind client-side drain state", () => {
+    useGameStore.setState({
+      gameMode: "online",
+      gameState: {
+        ...createGameState(priorityPrompt()),
+        phase: "PostCombatMain",
+        auto_pass: {},
+        stack: [spellStackEntry()],
+      },
+      waitingFor: priorityPrompt(),
+      legalActions: [],
+    });
+    useMultiplayerStore.setState({ activePlayerId: 0, actionPending: false });
+
+    render(<ActionButton />);
+
+    expect(screen.getByRole("button", { name: "Resolve" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Resolve All" })).toBeEnabled();
+  });
+
+  it("starts the same engine consent transaction for local hotseat", () => {
+    useGameStore.setState({
+      gameMode: "local",
+      gameState: {
+        ...createGameState(priorityPrompt()),
+        phase: "PostCombatMain",
+        auto_pass: {},
+        stack: [spellStackEntry()],
+      },
+      waitingFor: priorityPrompt(),
+      legalActions: [],
+    });
+
+    render(<ActionButton />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Resolve All/ }));
+    expect(vi.mocked(dispatchResolveAll)).toHaveBeenLastCalledWith(0);
+  });
+
+  it("starts the same engine consent transaction for AI games", () => {
+    useGameStore.setState({
+      gameMode: "ai",
+      gameState: {
+        ...createGameState(priorityPrompt()),
+        phase: "PostCombatMain",
+        auto_pass: {},
+        stack: [spellStackEntry()],
+      },
+      waitingFor: priorityPrompt(),
+      legalActions: [],
+    });
+
+    render(<ActionButton />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Resolve All/ }));
+    expect(vi.mocked(dispatchResolveAll)).toHaveBeenLastCalledWith(0);
+  });
+
+  it("leaves native AI Resolve All seat ownership to the server", () => {
+    useGameStore.setState({
+      gameMode: "native-ai",
+      gameState: {
+        ...createGameState(priorityPrompt()),
+        phase: "PostCombatMain",
+        auto_pass: {},
+        stack: [spellStackEntry()],
+      },
+      waitingFor: priorityPrompt(),
+      legalActions: [],
+    });
+
+    render(<ActionButton />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Resolve All/ }));
+    expect(vi.mocked(dispatchResolveAll)).toHaveBeenLastCalledWith(0);
+  });
+
+  it("uses the live controller's bot seat binding for a Bot draft match", () => {
+    useGameStore.setState({
+      gameMode: "draft-match",
+      gameState: {
+        ...createGameState(priorityPrompt()),
+        phase: "PostCombatMain",
+        auto_pass: {},
+        stack: [spellStackEntry()],
+      },
+      waitingFor: priorityPrompt(),
+      legalActions: [],
+    });
+    useMultiplayerDraftStore.setState({ matchPairing: { type: "Bot" } as never });
+
+    render(<ActionButton />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Resolve All/ }));
+    expect(vi.mocked(dispatchResolveAll)).toHaveBeenLastCalledWith(0);
+  });
+
+  it("claims no AI seats for a vs-human draft match", () => {
+    useGameStore.setState({
+      gameMode: "draft-match",
+      gameState: {
+        ...createGameState(priorityPrompt()),
+        phase: "PostCombatMain",
+        auto_pass: {},
+        stack: [spellStackEntry()],
+      },
+      waitingFor: priorityPrompt(),
+      legalActions: [],
+    });
+    useMultiplayerDraftStore.setState({ matchPairing: { type: "HumanHost" } as never });
+
+    render(<ActionButton />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Resolve All/ }));
+    expect(vi.mocked(dispatchResolveAll)).toHaveBeenLastCalledWith(0);
+  });
+
+  it("surfaces an armed UntilStackEmpty session with a cancel affordance while an opponent holds priority", () => {
+    useGameStore.setState({
+      gameMode: "online",
+      gameState: {
+        ...createGameState(priorityPrompt(1)),
+        phase: "PostCombatMain",
+        auto_pass: { 0: { type: "UntilStackEmpty", initial_stack_len: 1 } },
+        stack: [spellStackEntry(1)],
+      },
+      waitingFor: priorityPrompt(1),
+      legalActions: [],
+    });
+    useMultiplayerStore.setState({ activePlayerId: 0, actionPending: false });
+
+    render(<ActionButton />);
+
+    const cancel = screen.getByRole("button", { name: "Resolving Stack..." });
+    expect(cancel).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Resolve" })).not.toBeInTheDocument();
+    fireEvent.click(cancel);
+    expect(vi.mocked(dispatchAction)).toHaveBeenCalledWith({ type: "CancelAutoPass" });
+  });
+
+  it("keeps UntilStackEmpty cancel-only when the local player holds priority", () => {
+    useGameStore.setState({
+      gameMode: "online",
+      gameState: {
+        ...createGameState(priorityPrompt()),
+        phase: "PostCombatMain",
+        active_player: 0,
+        auto_pass: { 0: { type: "UntilStackEmpty", initial_stack_len: 1 } },
+        stack: [spellStackEntry(1)],
+      },
+      waitingFor: priorityPrompt(),
+      legalActions: [],
+    });
+    useMultiplayerStore.setState({ activePlayerId: 0, actionPending: false });
+
+    render(<ActionButton />);
+
+    expect(screen.getByRole("button", { name: "Resolving Stack..." })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Resolve" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Resolve All" })).not.toBeInTheDocument();
+  });
+
+  // The viewer's own Resolve All overlay with priority on `priorityHolder`.
+  // `stack_run_pause` and `pass_destination` are the engine's projection.
+  function ownStackRunState(
+    priorityHolder: number,
+    passDestination: PassDestination | null,
+    stackRunPause?: StackRunPause,
+  ) {
+    const gameState = createGameState(priorityPrompt(priorityHolder));
+    return {
+      gameMode: "online" as const,
+      gameState: {
+        ...gameState,
+        phase: "PostCombatMain",
+        active_player: 0,
+        auto_pass: { 0: { type: "UntilStackEmpty", initial_stack_len: 3, policy: "Committed" } },
+        stack: [spellStackEntry()],
+        derived: {
+          ...gameState.derived,
+          pass_destination: passDestination,
+          ...(stackRunPause ? { stack_run_pause: stackRunPause } : {}),
+        },
+      } as GameState,
+      waitingFor: priorityPrompt(priorityHolder),
+      legalActions: [],
+    };
+  }
+
+  it("renders Resolve beside the cancel when the engine publishes the viewer's own run pause", () => {
+    useGameStore.setState(ownStackRunState(0, { type: "Resolve" }, "FullControl"));
+    useMultiplayerStore.setState({ activePlayerId: 0, actionPending: false });
+
+    render(<ActionButton />);
+
+    const resolve = screen.queryByRole("button", { name: "Resolve" });
+    expect(resolve).not.toBeNull();
+    expect(resolve).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Resolving Stack..." })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /^Resolve All/ })).toBeNull();
+    fireEvent.click(resolve as HTMLElement);
+    expect(vi.mocked(dispatchAction)).toHaveBeenLastCalledWith({ type: "PassPriority" });
+  });
+
+  it("keeps the run-pause Resolve disabled when the engine withholds the pass", () => {
+    useGameStore.setState(ownStackRunState(0, null, "FullControl"));
+    useMultiplayerStore.setState({ activePlayerId: 0, actionPending: false });
+
+    render(<ActionButton />);
+
+    const resolve = screen.queryByRole("button", { name: "Resolve" });
+    expect(resolve).not.toBeNull();
+    expect(resolve).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Resolving Stack..." })).toBeEnabled();
+  });
+
+  it("does not infer a run pause from the viewer's Full Control preference", () => {
+    const state = ownStackRunState(0, { type: "Resolve" });
+    useGameStore.setState({
+      ...state,
+      gameState: { ...state.gameState, priority_passing_modes: { 0: "FullControl" } } as GameState,
+    });
+    useMultiplayerStore.setState({ activePlayerId: 0, actionPending: false });
+
+    render(<ActionButton />);
+
+    expect(screen.getByRole("button", { name: "Resolving Stack..." })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Resolve" })).toBeNull();
+  });
+
+  it("shows only Resolving Stack... while the viewer's run waits on another seat", () => {
+    useGameStore.setState(ownStackRunState(1, null));
+    useMultiplayerStore.setState({ activePlayerId: 0, actionPending: false });
+
+    render(<ActionButton />);
+
+    expect(screen.getByRole("button", { name: "Resolving Stack..." })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Resolve" })).toBeNull();
+  });
+
+  // CR 723.5: the viewer (seat 1) controls seat 0's turn, and its own run waits
+  // at seat 0's window, which the viewer answers for seat 0.
+  it("renders the run-pause Resolve at a controlled seat's window inside the controller's own run", () => {
+    const state = ownStackRunState(0, { type: "Resolve" }, "FullControl");
+    useGameStore.setState({
+      ...state,
+      gameState: {
+        ...state.gameState,
+        turn_decision_controller: 1,
+        auto_pass: { 1: { type: "UntilStackEmpty", initial_stack_len: 2, policy: "Committed" } },
+      } as GameState,
+    });
+    useMultiplayerStore.setState({ activePlayerId: 1, actionPending: false });
+
+    render(<ActionButton />);
+
+    const resolve = screen.queryByRole("button", { name: "Resolve" });
+    expect(resolve).not.toBeNull();
+    expect(resolve).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Resolving Stack..." })).toBeEnabled();
+    fireEvent.click(resolve as HTMLElement);
+    expect(vi.mocked(dispatchAction)).toHaveBeenLastCalledWith({ type: "PassPriority" });
+  });
+
+  it("does not surface an AI recheck session as a human Resolving Stack control", () => {
+    useGameStore.setState({
+      gameMode: "ai",
+      gameState: {
+        ...createGameState(priorityPrompt()),
+        phase: "PostCombatMain",
+        auto_pass: {
+          0: {
+            type: "UntilStackEmpty",
+            initial_stack_len: 1,
+            policy: "RecheckNoMeaningfulPriorityAction",
+          },
+        },
+        stack: [spellStackEntry()],
+      },
+      waitingFor: priorityPrompt(),
+      legalActions: [],
+    });
+
+    render(<ActionButton />);
+
+    expect(screen.getByRole("button", { name: "Resolve" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Resolving Stack..." })).not.toBeInTheDocument();
+  });
+
+  it("no longer client-gates Confirm/Skip on a must-attack creature (engine is the authority)", () => {
+    const target = { type: "Player", data: 1 } as const;
+    const wf: WaitingFor = {
+      type: "DeclareAttackers",
+      data: {
+        player: 0,
+        valid_attacker_ids: [100],
+        valid_attack_targets: [target],
+        valid_attack_targets_by_attacker: { "100": [target] },
+        attacker_constraints: { "100": { kind: "MustAttack", defenders: [] } },
+      },
+    };
+    useGameStore.setState({
+      gameState: { ...createGameState(wf), phase: "DeclareAttackers", active_player: 0, auto_pass: {} },
+      waitingFor: wf,
+      legalActions: [],
+    });
+    useUiStore.setState({ selectedAttackers: [], blockerAssignments: new Map() });
+
+    render(<ActionButton />);
+    // Discriminating: the old build DISABLED "Attack with None" whenever a
+    // must-attack creature was unselected. The engine now rejects illegal
+    // submissions, so the client must NOT veto — the button stays enabled.
+    expect(screen.getByRole("button", { name: "Attack with None" })).toBeEnabled();
+
+    // Selecting the creature enables Confirm, which dispatches the exact engine
+    // action shape with the engine-provided target (no client default target).
+    act(() => {
+      useUiStore.setState({ selectedAttackers: [100] });
+    });
+    const confirm = screen.getByRole("button", { name: "Confirm Attackers (1)" });
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+    expect(vi.mocked(dispatchAction)).toHaveBeenCalledWith({
+      type: "DeclareAttackers",
+      data: { attacks: [[100, target]] },
+    });
+  });
+
+  it("Cancel returns focus to a Confirm Attackers opener its activation never focused", () => {
+    const wf = multiTargetAttackerPrompt();
+    useGameStore.setState({
+      gameState: { ...createGameState(wf), phase: "DeclareAttackers", active_player: 0, auto_pass: {} },
+      waitingFor: wf,
+      legalActions: [],
+    });
+    useUiStore.setState({ selectedAttackers: [100], blockerAssignments: new Map() });
+
+    render(<ActionButton />);
+    const confirm = screen.getByRole("button", { name: "Confirm Attackers (1)" });
+    screen.getByRole("button", { name: "Clear Attackers" }).focus();
+    expect(confirm).not.toHaveFocus();
+
+    // fireEvent moves no focus, so this is Safari's unfocused pointer activation
+    // (the button opens the picker but activeElement never reaches it).
+    fireEvent.click(confirm);
+    const dialog = screen.getByRole("dialog", { name: "Choose Attack Target" });
+    expect(dialog).toHaveFocus();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog", { name: "Choose Attack Target" })).not.toBeInTheDocument();
+    expect(confirm).toHaveFocus();
+  });
+
+  it("Cancel keeps focus where the player moved it", () => {
+    const wf = multiTargetAttackerPrompt();
+    useGameStore.setState({
+      gameState: { ...createGameState(wf), phase: "DeclareAttackers", active_player: 0, auto_pass: {} },
+      waitingFor: wf,
+      legalActions: [],
+    });
+    useUiStore.setState({ selectedAttackers: [100], blockerAssignments: new Map() });
+
+    render(<ActionButton />);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Attackers (1)" }));
+    const dialog = screen.getByRole("dialog", { name: "Choose Attack Target" });
+    expect(dialog).toHaveFocus();
+
+    const elsewhere = screen.getByRole("button", { name: "Clear Attackers" });
+    elsewhere.focus();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    expect(elsewhere).toHaveFocus();
+  });
+
+  it("keeps a selected attacker with empty engine support unsubmitted", () => {
+    const target = { type: "Player", data: 1 } as const;
+    const wf: WaitingFor = {
+      type: "DeclareAttackers",
+      data: {
+        player: 0,
+        valid_attacker_ids: [100, 101],
+        valid_attack_targets: [target],
+        valid_attack_targets_by_attacker: { "100": [target], "101": [] },
+      },
+    };
+    useGameStore.setState({
+      gameState: { ...createGameState(wf), phase: "DeclareAttackers", active_player: 0, auto_pass: {} },
+      waitingFor: wf,
+      legalActions: [],
+    });
+    useUiStore.setState({ selectedAttackers: [100, 101], blockerAssignments: new Map() });
+    vi.mocked(dispatchAction).mockClear();
+
+    render(<ActionButton />);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Attackers (2)" }));
+
+    expect(vi.mocked(dispatchAction)).not.toHaveBeenCalled();
+    expect(screen.getByText("No shared target — switch to Distribute to aim each attacker.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Distribute" }));
+    expect(screen.getByRole("button", { name: "Assign 2 more" })).toBeDisabled();
+  });
+
+  it("does not client-gate Block with None on an unassigned must-block creature", () => {
+    const wf: WaitingFor = {
+      type: "DeclareBlockers",
+      data: {
+        player: 0,
+        valid_blocker_ids: [100],
+        valid_block_targets: { "100": [200] },
+        blocker_constraints: { "100": { kind: "MustBlock" } },
+      },
+    };
+    useGameStore.setState({ gameState: createGameState(wf), waitingFor: wf, legalActions: [] });
+    useUiStore.setState({ selectedAttackers: [], blockerAssignments: new Map() });
+
+    render(<ActionButton />);
+    expect(screen.getByRole("button", { name: "Block with None" })).toBeEnabled();
+  });
+
+  it("submits every selected blocker pair without client-side requirement gating", () => {
+    const wf: WaitingFor = {
+      type: "DeclareBlockers",
+      data: {
+        player: 0,
+        valid_blocker_ids: [100],
+        valid_block_targets: { "100": [200, 201] },
+        blocker_constraints: { "100": { kind: "MustBlock" } },
+      },
+    };
+    useGameStore.setState({ gameState: createGameState(wf), waitingFor: wf, legalActions: [] });
+    useUiStore.setState({
+      selectedAttackers: [],
+      blockerAssignments: new Map([[100, new Set([200, 201])]]),
+    });
+
+    render(<ActionButton />);
+    const confirm = screen.getByRole("button", { name: "Confirm Blockers (2)" });
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+    expect(vi.mocked(dispatchAction)).toHaveBeenCalledWith({
+      type: "DeclareBlockers",
+      data: { assignments: [[100, 200], [100, 201]] },
+    });
+  });
+
+  it("clears a pending blocker when the engine supplies a new declaration prompt", () => {
+    render(<ActionButton />);
+
+    act(() => useUiStore.getState().combatClickHandler?.(100));
+    expect(screen.getByText("Select the attacker this blocker should defend against")).toBeInTheDocument();
+    expect(useUiStore.getState().pendingBlocker).toBe(100);
+
+    const nextPrompt = blockerPrompt();
+    act(() => {
+      useGameStore.setState({
+        gameState: createGameState(nextPrompt),
+        waitingFor: nextPrompt,
+      });
+    });
+
+    expect(screen.queryByText("Select the attacker this blocker should defend against")).not.toBeInTheDocument();
+    expect(useUiStore.getState().pendingBlocker).toBeNull();
+  });
+
+  it("Reset Blocks also drops a pending blocker", () => {
+    render(<ActionButton />);
+
+    act(() => useUiStore.getState().combatClickHandler?.(100));
+    act(() => useUiStore.getState().combatClickHandler?.(200));
+    expect(screen.getByText("Select the attacker this blocker should defend against")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reset Blocks" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset Blocks" }));
+
+    expect(screen.queryByText("Select the attacker this blocker should defend against")).not.toBeInTheDocument();
+    expect(useUiStore.getState().pendingBlocker).toBeNull();
+    expect(useUiStore.getState().blockerAssignments.size).toBe(0);
+  });
+
+  it("shows blocker controls when turn decision controller differs from blocking player (issue #1199)", () => {
+    useGameStore.setState({
+      gameMode: "online",
+      gameState: createGameState(blockerPrompt()),
+      waitingFor: blockerPrompt(),
+      legalActions: [],
+    });
+    useGameStore.setState((state) => ({
+      gameState: state.gameState
+        ? {
+            ...state.gameState,
+            turn_decision_controller: 1,
+            active_player: 0,
+          }
+        : state.gameState,
+    }));
+    useMultiplayerStore.setState({ activePlayerId: 1, actionPending: false });
+
+    render(<ActionButton />);
+
+    expect(screen.getByRole("button", { name: "Block with None" })).toBeInTheDocument();
+  });
+
+  describe("priority attention", () => {
+    beforeEach(() => {
+      usePriorityAttentionStore.getState().publish({ cue: "none", chimeCount: 0 });
+      usePreferencesStore.setState({ priorityAlertVisual: true });
+      useMultiplayerStore.setState({ activePlayerId: 0, isSpectator: false, actionPending: false });
+      useGameStore.setState({
+        gameMode: "online",
+        gameState: {
+          ...createGameState(priorityPrompt()),
+          phase: "PreCombatMain",
+          active_player: 0,
+          turn_decision_controller: 0,
+          auto_pass: {},
+        },
+        waitingFor: priorityPrompt(),
+      });
+    });
+
+    afterEach(() => {
+      usePriorityAttentionStore.getState().publish({ cue: "none", chimeCount: 0 });
+      usePreferencesStore.setState({ priorityAlertVisual: initialVisualPreference });
+    });
+
+    it.each(["empty", "stack"] as const)("cues only the primary %s-stack action and tracks alert state", (stackMode) => {
+      if (stackMode === "stack") {
+        useGameStore.setState((state) => ({
+          gameState: { ...state.gameState!, stack: [spellStackEntry()] },
+        }));
+      } else {
+        // The engine names where an empty-stack pass leads; the button only renders it.
+        useGameStore.setState((state) => ({
+          gameState: {
+            ...state.gameState!,
+            derived: {
+              ...state.gameState!.derived,
+              pass_destination: { type: "Step", data: "BeginCombat" },
+            },
+          },
+        }));
+      }
+      render(<ActionButton />);
+      const primary = screen.getByRole("button", { name: stackMode === "stack" ? "Resolve" : "Begin Combat" });
+      const secondary = screen.getByRole("button", { name: stackMode === "stack" ? "Resolve All" : "Pass turn" });
+      expect(primary).not.toHaveClass("priority-attention-glow");
+
+      act(() => usePriorityAttentionStore.getState().publish({ cue: "announced", chimeCount: 1 }));
+      expect(primary).toHaveClass("priority-attention-glow");
+      expect(primary).not.toHaveClass("priority-attention-glow-escalated");
+      expect(secondary).not.toHaveClass("priority-attention-glow");
+
+      act(() => usePriorityAttentionStore.getState().publish({ cue: "reminded", chimeCount: 1 }));
+      expect(primary).toHaveClass("priority-attention-glow", "priority-attention-glow-escalated");
+      expect(secondary).not.toHaveClass("priority-attention-glow");
+
+      act(() => usePreferencesStore.getState().setPriorityAlertVisual(false));
+      expect(primary).not.toHaveClass("priority-attention-glow");
+      expect(primary).not.toHaveClass("priority-attention-glow-escalated");
+
+      act(() => usePreferencesStore.getState().setPriorityAlertVisual(true));
+      expect(primary).toHaveClass("priority-attention-glow", "priority-attention-glow-escalated");
+
+      act(() => usePriorityAttentionStore.getState().publish({ cue: "none", chimeCount: 1 }));
+      expect(primary).not.toHaveClass("priority-attention-glow");
+      expect(primary).not.toHaveClass("priority-attention-glow-escalated");
+    });
+  });
+
+  describe("the stack's pass control follows the engine's pass offer", () => {
+    function stackWindow(derived: Record<string, unknown>) {
+      vi.mocked(dispatchAction).mockClear();
+      useMultiplayerStore.setState({ activePlayerId: 0, isSpectator: false, actionPending: false });
+      useGameStore.setState({
+        gameMode: "online",
+        gameState: {
+          ...createGameState(priorityPrompt()),
+          phase: "PreCombatMain",
+          active_player: 0,
+          turn_decision_controller: 0,
+          auto_pass: {},
+          stack: [spellStackEntry(1)],
+          derived,
+        } as GameState,
+        waitingFor: priorityPrompt(),
+      });
+    }
+
+    it("disables Resolve while the engine withholds the pass", () => {
+      stackWindow({ pass_destination: null, pass_submission: null });
+      render(<ActionButton />);
+
+      const resolve = screen.getByRole("button", { name: "Resolve" });
+      expect(resolve).toBeDisabled();
+      fireEvent.click(resolve);
+      expect(dispatchAction).not.toHaveBeenCalled();
+    });
+
+    it("enables Resolve for a live engine offer and sends the pass", () => {
+      stackWindow({ ...buildPassOffer({ type: "Resolve" }) });
+      render(<ActionButton />);
+
+      const resolve = screen.getByRole("button", { name: "Resolve" });
+      expect(resolve).toBeEnabled();
+      fireEvent.click(resolve);
+      expect(dispatchAction).toHaveBeenCalledWith({ type: "PassPriority" });
+    });
+  });
+});

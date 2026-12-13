@@ -1,0 +1,526 @@
+{
+  "actions": {
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "close": "Cerrar",
+    "closeNamed": "Cerrar {{name}}"
+  },
+  "debug": {
+    "copyDisplaySnapshot": "Copiar instantánea de pantalla (no restaurable)",
+    "exportAuthoritative": "Exportar estado de juego autoritativo",
+    "exportAuthoritativeTitle": "Descarga el estado propiedad del motor que se usa para diagnosticar y restaurar esta partida"
+  },
+  "quantityRef": {
+    "highestNumber": "el número más alto",
+    "lowestNumber": "el número más bajo",
+    "chosenNumber": "el número elegido",
+    "energyPaidOrLostThisTurn": "energía pagada o perdida este turno"
+  },
+  "scryOutcome": {
+    "title": "Adivinación completada",
+    "you": "Tú",
+    "result": "{{player}} — {{top}} arriba · {{bottom}} abajo"
+  },
+  "modal": {
+    "defaultEyebrow": "Herramienta del espacio de trabajo"
+  },
+  "pausedBanner": {
+    "message": "Partida en pausa — {{reason}}",
+    "resume": "Reanudar partida"
+  },
+  "fullscreen": {
+    "enter": "Activar pantalla completa",
+    "exit": "Salir de pantalla completa"
+  },
+  "nativeEngineProgress": {
+    "title": "Actualizando el motor nativo",
+    "resolving": "Buscando el servidor local correcto…",
+    "downloadingBinary": "Descargando el servidor actualizado…",
+    "verifying": "Verificando el servidor…",
+    "downloadingData": "Descargando datos del juego…",
+    "spawning": "Iniciando el servidor local…",
+    "ready": "Motor nativo listo",
+    "failed": "No se pudo preparar el motor nativo"
+  },
+  "engineBadge": {
+    "native": "Motor nativo",
+    "nativeTooltip": "Esta partida usa el motor nativo de la aplicación de escritorio.",
+    "inBrowser": "Motor del navegador",
+    "inBrowserTooltip": "Motor nativo no disponible: esta partida se ejecuta en el navegador.",
+    "versionMismatchTooltip": "Versión del motor nativo incompatible: esta partida se ejecuta en el navegador.",
+    "notAttemptedTooltip": "Esta partida se ejecuta en el navegador: no se usó el motor nativo."
+  },
+  "buildBadge": {
+    "downloading": "descargando… {{progress}}%",
+    "checking": "comprobando…",
+    "updating": "actualizando…",
+    "updatePending": "actualización pendiente tras la partida",
+    "cards": "cartas {{age}} ({{commit}})",
+    "cardDataTitle": "Datos de cartas generados el {{date}} desde {{commit}}",
+    "desktopAppVersion": "Aplicación de escritorio v{{version}}",
+    "checkForUpdates": "Buscar actualizaciones",
+    "updaterDebugInfo": "Información de depuración del actualizador",
+    "updaterIssue": "Problema del actualizador: {{error}}",
+    "updateIssue": "problema de actualización",
+    "updated": "actualizado"
+  },
+  "offlineBadge": {
+    "label": "Sin conexión",
+    "servicesPaused": "Las actualizaciones y los servicios en línea están en pausa.",
+    "forced": "Trabajar sin conexión está activado.",
+    "connection": "No hay conexión de red."
+  },
+  "comboDetector": {
+    "label": "Detector de combos (experimental)",
+    "title": "Detectar bucles infinitos: terminar bucles obligatorios automáticamente, ofrecer atajos para los bucles que controla un jugador y mostrar recursos ∞ (desactivado por defecto)",
+    "off": "Desactivado",
+    "interactive": "Interactivo"
+  },
+  "gameMenu": {
+    "sections": {
+      "view": "Vista",
+      "tools": "Herramientas",
+      "game": "Partida"
+    },
+    "reportCard": "Informar de una carta",
+    "menu": "Menú de la partida",
+    "sandboxTools": "Herramientas de sandbox",
+    "sandboxToolsTitle": "Herramientas de sandbox — configura cualquier estado del tablero (`)",
+    "openSandboxTools": "Abrir herramientas de sandbox",
+    "clickMode": "Modo clic",
+    "clickModeButton": "Botón de modo clic",
+    "shown": "Visible",
+    "hidden": "Oculto",
+    "openGameLog": "Abrir el registro de la partida",
+    "closeGameLog": "Cerrar el registro de la partida",
+    "settings": "Ajustes",
+    "boardLayoutSplit": "Dividido",
+    "boardLayoutLegacy": "Legacy",
+    "switchToSplitView": "Cambiar a vista de mesa dividida",
+    "switchToLegacyView": "Cambiar a vista legacy enfocada",
+    "multiplayerSplitLayoutNudge": {
+      "message": "Ve a todos los oponentes a la vez con la vista de mesa dividida.",
+      "trySplit": "Probar vista dividida",
+      "dismiss": "Ahora no"
+    },
+    "helpShortcuts": "Ayuda y atajos",
+    "showAiHand": "Mostrar la mano de la IA",
+    "hideAiHand": "Ocultar la mano de la IA",
+    "requestTakeback": "Solicitar repetición",
+    "undoLastAction": "Deshacer última acción",
+    "concede": "Conceder",
+    "backToDraft": "Volver al Draft",
+    "mainMenu": "Menú principal",
+    "cards": "cartas {{commit}}",
+    "cardDataTitle": "Datos de cartas: {{date}}"
+  },
+  "volume": {
+    "deviceBlocked": "Audio no disponible — el servidor de audio del sistema no responde. Reinicia la aplicación para reintentar.",
+    "mediaUnavailable": "Audio no disponible — a este sistema le faltan los componentes multimedia necesarios para reproducir sonido. Instala los paquetes de complementos de GStreamer de tu distribución y reinicia la aplicación.",
+    "mute": "Silenciar",
+    "unmute": "Activar sonido",
+    "volume": "Volumen"
+  },
+  "hostControl": {
+    "collapse": "Contraer",
+    "expand": "Expandir panel del anfitrión",
+    "seatHost": "Anfitrión",
+    "seatPlayer": "Jugador",
+    "seatOpen": "Abierto",
+    "seatAi": "IA ({{difficulty}})",
+    "teamLabel": "Equipo {{number}}",
+    "waiting": "Esperando…",
+    "seatLabel": "Asiento {{id}}",
+    "addAi": "Añadir IA",
+    "chooseDeck": "Select a deck",
+    "seatRemovalPending": "Wait for the seat removal to finish before editing seats.",
+    "remove": "Quitar",
+    "human": "Humano",
+    "kick": "Expulsar",
+    "replaceAi": "Reemplazar con IA",
+    "random": "Aleatorio",
+    "connecting": "Conectando…",
+    "cancelHosting": "Cancelar hospedaje",
+    "kickConfirm": "¿Expulsar a {{name}} de la sala?",
+    "replaceConfirm": "¿Reemplazar a {{name}} con IA? Esto lo elimina de la sala.",
+    "fallbackPlayerName": "Jugador {{number}}",
+    "seatsOccupied": "{{occupied}}/{{total}} asientos ocupados",
+    "startGame": "Empezar partida",
+    "startNow": "Empezar ahora",
+    "fillWithAi": "Rellenar con IA",
+    "hordeNeedsAiSeat": "No queda ningún asiento de IA para la Horda, así que Iniciar fallará. Reemplaza a un jugador con IA o vuelve a hospedar con un asiento extra para la IA.",
+    "hordeSeat": "Horda",
+    "joinLinkCopied": "Enlace de partida copiado",
+    "copyJoinLink": "Copiar enlace de partida: {{joinShare}}"
+  },
+  "grantDebug": {
+    "heading": "Sandbox: Permisos de depuración",
+    "description": "Otorga a otros jugadores la capacidad de enviar acciones de depuración. Sus acciones se registran públicamente.",
+    "playerLabel": "Jugador {{number}}",
+    "revoke": "REVOCAR",
+    "grant": "OTORGAR"
+  },
+  "help": {
+    "eyebrow": "Ayuda",
+    "title": "Ayuda y atajos",
+    "subtitle": "Flujo de Magic digital para jugadores de papel: paradas, prioridad, pasar y herramientas de recuperación.",
+    "closeHelp": "Cerrar ayuda",
+    "searchPlaceholder": "Buscar en la ayuda o los atajos",
+    "whatCanIDo": "¿Qué puedo hacer ahora?",
+    "recoveryTitle": "Herramientas de recuperación",
+    "recoveryDescription": "Si una carta funciona mal, exporta el estado primero. El panel de depuración avanzada está disponible cuando necesites inspeccionar o ajustar la partida.",
+    "copyState": "Copiar estado",
+    "exportState": "Exportar estado",
+    "exportReplay": "Exportar repetición",
+    "openAdvancedDebug": "Abrir depuración avanzada",
+    "sections": {
+      "Flow": "Flujo",
+      "Shortcuts": "Atajos",
+      "Recovery": "Recuperación"
+    },
+    "status": {
+      "copied": "Estado de la partida copiado al portapapeles.",
+      "copyFailed": "No se pudo copiar el estado de la partida.",
+      "exported": "Se exportó {{filename}}.",
+      "exportedTo": "Se exportó a {{path}}.",
+      "exportRequested": "Exportación solicitada: {{filename}}.",
+      "exportFailed": "No se pudo exportar el estado de la partida.",
+      "exportFailedDetail": "No se pudo exportar el estado de la partida. {{detail}}",
+      "replayExported": "Repetición guardada como {{filename}}.",
+      "replayExportUnavailable": "No hay ninguna grabación de repetición disponible para esta partida.",
+      "replayExportFailed": "No se pudo exportar la repetición."
+    },
+    "prompt": {
+      "starting": "La partida se está iniciando o restaurando el estado.",
+      "gameOver": "La partida ha terminado.",
+      "mulliganDecide": "Elige si conservar esta mano inicial o hacer un mulligan.",
+      "mulliganWaitDecide": "Esperando a que otro jugador decida su mano inicial.",
+      "mulliganBottom": "Elige cartas para poner en el fondo tras conservar una mano de mulligan.",
+      "mulliganWaitBottom": "Esperando a que otro jugador termine su mulligan.",
+      "openingHandBottom": "Elige una carta para poner en el fondo antes de que empiecen los mulligans normales.",
+      "openingHandWait": "Esperando a que otro jugador resuelva su mano inicial.",
+      "waitOther": "Esperando a que otro jugador actúe.",
+      "priorityStack": "Tienes prioridad con algo en la pila. <Resolver> pasa la prioridad para que el objeto superior se resuelva.",
+      "priorityAutoPass": "Tienes prioridad. El cliente puede pasar automáticamente si no hay opciones de interacción a menos que haya una parada o el Control total activado.",
+      "priorityActions": "Tienes prioridad. Puedes usar las cartas disponibles o pasar para mantener el turno en marcha.",
+      "priorityPass": "Tienes prioridad. <Pasar> continúa al siguiente paso o jugador.",
+      "manaPayment": "Paga el maná del hechizo o la habilidad pendiente. Pulsa T para girar las tierras disponibles.",
+      "targetSelection": "Elige el objetivo legal resaltado o cancela si el aviso lo permite.",
+      "declareAttackers": "Elige atacantes y luego confírmalos. También puedes no atacar con ninguno.",
+      "declareBlockers": "Elige bloqueadores y asígnalos a los atacantes, luego confirma los bloqueadores.",
+      "chooseXValue": "Elige un valor para X antes de continuar con el hechizo o la habilidad.",
+      "payAmountChoice": "Elige cuánto del recurso solicitado pagar.",
+      "default": "La partida está esperando tu elección. Sigue el aviso activo para continuar."
+    },
+    "entries": {
+      "automaticPhaseSkips": {
+        "title": "Saltos de fase automáticos",
+        "body": "Los saltos de fase son automáticos. Usa paradas o el Control total cuando quieras usar la prioridad al estilo del juego de cartas físico."
+      },
+      "phaseStops": {
+        "title": "Paradas de fase",
+        "body": "Una parada se detiene antes de ese paso, similar a decir que puedes/quieres actuar antes del combate, antes de robar o antes del paso final en el papel."
+      },
+      "fullControl": {
+        "title": "Control total",
+        "body": "El Control total evita que se omitan las ventanas de prioridad, incluidos los momentos en que el cliente digital normalmente mantendría la partida en marcha."
+      },
+      "resolve": {
+        "title": "Resolver",
+        "body": "<Resolver> significa que pasas la prioridad para que el hechizo o la habilidad superior de la pila se resuelva si todos los demás también pasan."
+      },
+      "passToEnd": {
+        "title": "Pasar hasta el final",
+        "body": "Pasar hasta el final sigue pasando la prioridad durante el turno a menos que lo interrumpa una elección, una parada o el Control total."
+      },
+      "manaPayment": {
+        "title": "Pago de maná",
+        "body": "Durante el pago de maná, puedes girar tierras manualmente o pulsar T para girar las tierras disponibles."
+      },
+      "combatDeclarations": {
+        "title": "Declaraciones de combate",
+        "body": "La partida solicita atacantes y bloqueadores solo durante los pasos de declaración. Elige criaturas y luego confirma la declaración."
+      },
+      "openHelp": {
+        "title": "Abrir la ayuda",
+        "body": "Abre esta hoja de ayuda."
+      },
+      "passPriority": {
+        "title": "Pasar prioridad",
+        "body": "Pasa la prioridad o avanza por el aviso de prioridad actual."
+      },
+      "undo": {
+        "title": "Deshacer",
+        "body": "Deshaz la última acción local que no haya revelado información oculta."
+      },
+      "cancel": {
+        "title": "Cancelar",
+        "body": "Cancela la selección actual, el pago de maná, la selección de objetivos o el pase automático cuando esté disponible."
+      },
+      "advancedDebugPanel": {
+        "title": "Panel de depuración avanzada",
+        "body": "Abre el panel de depuración avanzada. La mayoría de los jugadores deberían empezar primero por las Herramientas de recuperación."
+      },
+      "toggleClickMode": {
+        "title": "Alternar modo clic",
+        "body": "En partidas con herramientas de sandbox, activa o desactiva el modo clic. Mientras está activo, al hacer clic en una carta se abre su menú de depuración (zonas, F/R, contadores, palabras clave) en lugar de jugarla."
+      },
+      "reportOrExportState": {
+        "title": "Informar o exportar el estado",
+        "body": "Si una carta funciona mal, exporta el estado actual de la partida para poder reproducir la posición exacta del tablero."
+      },
+      "boardRightClickMenu": {
+        "title": "Menú del tablero con clic derecho",
+        "body": "En escritorio, haz clic derecho en un espacio vacío del tablero para acceder al registro de la partida, las herramientas de recuperación/depuración y los ajustes de fondo."
+      }
+    },
+    "flowNudge": {
+      "message": "Los saltos de fase son automáticos. Usa paradas o el Control total cuando quieras ventanas de prioridad al estilo del papel.",
+      "dismiss": "Descartar",
+      "learnFlow": "Conocer el flujo"
+    },
+    "sandboxNudge": {
+      "message": "Configura cualquier estado del tablero con <tools>Herramientas de sandbox</tools> — añade cartas y fichas, cambia vidas y contadores, copia permanentes o salta fases. Ábrelo en cualquier momento con la tecla <key>`</key>.",
+      "dismiss": "Descartar",
+      "open": "Abrir Herramientas de sandbox"
+    },
+    "reportCardNudge": {
+      "message": "¿Una carta se muestra o juega mal? Toca la <flag>bandera de reporte</flag> arriba a la izquierda para reportarla y poder corregirla.",
+      "dismiss": "Descartar",
+      "open": "Reportar carta",
+      "debugPrompt": "¿Una carta se muestra o juega mal? Repórtala para que podamos corregirla."
+    }
+  },
+  "splash": {
+    "ready": "Listo",
+    "loading": "Cargando..."
+  },
+  "turnBanner": {
+    "turn": "Turno {{number}}",
+    "yourTurn": "Tu turno",
+    "opponentTurn": "Turno de {{name}}"
+  },
+  "diceRoll": {
+    "rollingForFirst": "Tirada para ver quién empieza",
+    "tieReroll": "Empate: ¡a tirar de nuevo!",
+    "versus": "VS",
+    "skip": "Toca para omitir",
+    "continue": "Toca para continuar",
+    "skipClick": "Haz clic para omitir",
+    "continueClick": "Haz clic para continuar",
+    "you": "Tú",
+    "youWonRoll": "Ganaste la tirada",
+    "playerWonRoll": "{{name}} ganó la tirada",
+    "heads": "Cara",
+    "tails": "Cruz",
+    "coinFlip": "Lanzamiento de moneda",
+    "wonCoinFlip": "{{name}} ganó el lanzamiento",
+    "lostCoinFlip": "{{name}} perdió el lanzamiento",
+    "ignoredDie": "Ignorado"
+  },
+  "chrome": {
+    "back": "Atrás",
+    "settings": "Ajustes",
+    "languageSettings": "Idioma ({{lang}}) — abrir ajustes",
+    "languageTitle": "Idioma: {{lang}}",
+    "statusBanner": {
+      "dismiss": "Descartar este mensaje",
+      "severity": {
+        "info": "Aviso",
+        "warning": "Atención",
+        "critical": "Importante"
+      }
+    }
+  },
+  "errorBoundary": {
+    "heading": "Algo salió mal",
+    "body": "La aplicación encontró un error inesperado y no puede continuar en esta pantalla. Recargar suele solucionarlo.",
+    "reload": "Recargar"
+  },
+  "stateCodec": {
+    "actionInterrupted": "La transmisión del estado se interrumpió durante la acción",
+    "submissionNotSent": "Se está restableciendo la transmisión del estado; esta acción no se ha enviado.",
+    "reconnectSubmissionNotSent": "Se está restableciendo la conexión; esta acción no se ha enviado."
+  },
+  "actionError": {
+    "title": "{{action}} falló",
+    "skipTarget": "Omitir objetivo",
+    "genericAction": "Acción",
+    "unknownEngineError": "Error desconocido del motor"
+  },
+  "troubleshooting": {
+    "title": "Solución de problemas",
+    "intro": "Prueba la señalización PeerJS y TURN con dos conexiones temporales y mensajes pequeños. Las comprobaciones duran hasta 35 segundos y no modifican la partida.",
+    "run": "Ejecutar comprobaciones",
+    "rerun": "Repetir",
+    "running": "Comprobando…",
+    "export": "Descargar informe",
+    "privacy": "El informe JSON solo contiene observaciones técnicas. Excluye el contenido de la partida, identificadores de jugadores, códigos de sala, credenciales y registros de consola. El historial reciente permanece en esta pestaña hasta una hora, incluso al recargar.",
+    "history": "Eventos recientes: {{count}}. Los eventos pasados no demuestran un fallo actual.",
+    "observed": "Observado {{time}}",
+    "saved": "Informe guardado.",
+    "requested": "Descarga solicitada. Revisa tus descargas.",
+    "failed": "No se pudo guardar el informe. Inténtalo de nuevo.",
+    "cancelled": "Guardado cancelado.",
+    "runnerFailed": "No se pudieron completar las comprobaciones. Inténtalo de nuevo.",
+    "checks": {
+      "connectivity": "Conexión de red",
+      "visibility": "Visibilidad de la página",
+      "support": "Compatibilidad del navegador",
+      "engine": "Instancias del motor local",
+      "peer": "Conexión con jugadores",
+      "route": "Ruta de conexión",
+      "directory": "Servicio de salas",
+      "mode": "Motor de la partida",
+      "credentials": "Credenciales TURN nuevas",
+      "signaling": "Señalización PeerJS",
+      "relay": "Ida y vuelta de mensajes TURN"
+    },
+    "reasons": {
+      "online": "El navegador indica que está conectado. Esto no confirma el acceso a internet.",
+      "offline": "El navegador indica que está desconectado. Comprueba tu conexión de red.",
+      "visible": "La página está visible.",
+      "hidden": "Vuelve a esta pestaña; las pestañas en segundo plano pueden ralentizarse.",
+      "supported": "WebAssembly y WebRTC están disponibles.",
+      "unsupported": "WebAssembly o WebRTC no está disponible. Algunas comprobaciones no pueden ejecutarse.",
+      "noEngine": "No hay ninguna instancia local del motor registrada. No se comprobó su estado.",
+      "engineReady": "Una instancia local del motor respondió. Puede no ser el motor que ejecuta tu partida.",
+      "engineWaiting": "Una instancia local del motor no está lista. Espera y repite las comprobaciones.",
+      "probeFailed": "La prueba falló. Si se repite, guarda el informe antes de salir.",
+      "probeTimeout": "El motor no respondió a tiempo. Espera y reintenta; guarda el informe si se repite.",
+      "noPeer": "No hay ningún par activo registrado. No se comprobó su estado.",
+      "peerConnected": "La conexión con el jugador está abierta. El trabajo pendiente se registra en el informe.",
+      "peerWaiting": "La conexión con el jugador sigue conectándose o está desconectada. Espera y comprueba de nuevo.",
+      "peerDisconnectedDuringCheck": "La conexión del jugador se desconectó durante estas comprobaciones. Guarda este informe antes de intentarlo de nuevo.",
+      "relayConnectionFailed": "La conexión de retransmisión falló durante la configuración o transferencia. La categoría siguiente identifica el error notificado por PeerJS.",
+      "peerFailed": "El transporte notificó un error. Guarda el informe si el problema se repite.",
+      "relayed": "Esta conexión usa un relé. Es normal y no indica un fallo.",
+      "statsUnavailable": "Los detalles de la ruta no están disponibles. Esto no demuestra un fallo.",
+      "directoryReached": "El directorio devolvió una respuesta HTTP correcta. Solo comprueba accesibilidad, no el estado de la partida.",
+      "directoryFailed": "La comprobación del directorio no tuvo éxito. Comprueba tu conexión y reintenta.",
+      "modeNotChecked": "Aquí no se comprueba el estado de los motores de partida WebSocket o nativos, aunque aparezcan instancias locales.",
+      "direct": "La conexión observada es directa y no usa un relé.",
+      "draftModeNotChecked": "Estas comprobaciones no verifican el motor que ejecuta una partida de draft; puede ser local o remoto.",
+      "networkUnsupported": "Este navegador no puede ejecutar la prueba de relay PeerJS. Prueba un navegador actualizado con WebRTC.",
+      "credentialsReady": "Se obtuvieron credenciales TURN nuevas. El acceso al relay se comprueba por separado abajo.",
+      "credentialsFailed": "No se pudieron obtener credenciales TURN nuevas o no contenían un relay utilizable. Reintenta y descarga el informe para soporte si continúa. Puede deberse a una VPN, un filtro o una interrupción del servicio.",
+      "credentialsTimeout": "El servicio de credenciales TURN no respondió a tiempo. Comprueba la red, reintenta y descarga el informe si continúa.",
+      "prerequisiteFailed": "La prueba de relay no pudo ejecutarse porque fallaron las credenciales o la señalización. Esto no demuestra un fallo del transporte TURN.",
+      "signalingReady": "Ambos peers temporales se registraron en PeerJS. La prueba de relay también comprueba el envío de ofertas y respuestas.",
+      "signalingFailed": "Falló la señalización PeerJS. Puede deberse a un filtro de red, una VPN o el servicio. Prueba otra red y descarga el informe si se repite.",
+      "signalingTimeout": "PeerJS no registró ambos peers temporales a tiempo. Comprueba las restricciones de red o VPN, prueba otra red y guarda el informe si se repite.",
+      "relayReady": "El mensaje esperado regresó mediante candidatos de relay seleccionados. Este navegador puede usar TURN ahora.",
+      "relayEvidenceUnavailable": "No se pudo verificar el resultado de relay con las estadísticas de candidatos seleccionados. Descarga el informe; esto no demuestra que TURN esté caído.",
+      "relayNoCandidates": "No se observaron candidatos de relay antes del fallo o del tiempo límite. TURN puede estar bloqueado o no disponible. Prueba otra red y comparte el informe con soporte.",
+      "relayNoEcho": "Se observaron candidatos de relay, pero no regresó el mensaje esperado. Prueba otra red y descarga el informe si se repite."
+    },
+    "statuses": {
+      "pass": "Correcto",
+      "warning": "Atención",
+      "unavailable": "Sin comprobar",
+      "error": "Error"
+    },
+    "pastEngine": "Un motor local no estaba listo anteriormente. Si se repite, guarda el informe antes de salir.",
+    "pastDisconnect": "Se registró una desconexión inesperada anteriormente. Si se repite, guarda el informe antes de salir.",
+    "limitations": "Esta prueba en el mismo dispositivo comprueba la ruta de retransmisión de este navegador ahora. No verifica a otro jugador, la estabilidad de toda una partida ni cada transporte UDP/TCP por separado.",
+    "pastSetup": "Se registró un problema anterior al establecer una conexión. Consulta la etapa en el informe; esto no demuestra una interrupción actual.",
+    "pastRoute": "Ruta seleccionada anteriormente: local {{local}}, remota {{remote}}.",
+    "unknownRoute": "no disponible",
+    "duration": "Duración: {{duration, number}} ms",
+    "routeEvidence": "Candidatos seleccionados: local {{local}}, remoto {{remote}}. Protocolo del candidato: {{protocol}} (no el transporte entre cliente y TURN).",
+    "iceErrors": "Códigos de error ICE: {{codes}}",
+    "credentialDetail": "Resultado de credenciales: {{reason}}",
+    "httpStatus": "Estado HTTP: {{status}}",
+    "connectionId": "Conexión de diagnóstico: {{id}}",
+    "relayProtocol": "Transporte del cliente a TURN: {{protocol}}",
+    "peerError": "Categoría de error PeerJS: {{code}}",
+    "credentialFailures": {
+      "http": "El servicio devolvió un error HTTP",
+      "network": "Falló la solicitud de red",
+      "invalid": "Respuesta de credenciales no válida",
+      "no-turn": "No se proporcionó un relay TURN",
+      "aborted": "Solicitud cancelada"
+    }
+  },
+  "savedDeckLibraryBusy": {
+    "description": "Otra pestaña de Phase está ocupada. Cierra las demás pestañas de Phase e inténtalo de nuevo.",
+    "title": {
+      "save": "No se pudo guardar el mazo",
+      "clone": "No se pudo clonar el mazo",
+      "import": "No se pudo importar el mazo",
+      "delete": "No se pudo eliminar el mazo",
+      "organize": "No se pudo actualizar la organización del mazo",
+      "updateFeeds": "No se pudieron actualizar los feeds de mazos",
+      "restore": "No se pudo restaurar la copia de seguridad",
+      "applyCloud": "No se pudieron aplicar los mazos de la nube",
+      "autosaveDraft": "No se pudo autoguardar el mazo del draft"
+    }
+  },
+  "savedDeckLibraryStorageFailure": {
+    "description": "Phase no pudo acceder al almacenamiento del navegador. Inténtalo de nuevo en un momento."
+  },
+  "savedDeckChanged": {
+    "description": "Este mazo cambió antes de que se ejecutara tu acción, así que no se cambió nada. Revisa el mazo e inténtalo de nuevo."
+  },
+  "colorPicker": {
+    "square": "Saturation and brightness",
+    "squareKeys": "Use left and right arrows for saturation and up and down arrows for brightness. Hold Shift for larger steps.",
+    "squareValue": "{{saturation}}% saturation, {{brightness}}% brightness",
+    "hue": "Hue",
+    "hex": "Hex color",
+    "invalidHex": "Enter 3 or 6 hexadecimal digits, optionally starting with #."
+  },
+  "sleeves": {
+    "button": "Sleeves",
+    "rename": "Cambiar el nombre de {{name}}",
+    "custom": "Imagen personalizada {{number}}",
+    "library": "Fundas personalizadas",
+    "uploadImages": "Subir imágenes personalizadas en Ajustes → Datos",
+    "manageImages": "Gestionar imágenes personalizadas en Ajustes → Datos",
+    "delete": "Eliminar",
+    "deleteNamed": "Eliminar {{name}}",
+    "deleteTitle": "¿Eliminar la funda personalizada?",
+    "deleteMessage": "¿Eliminar esta imagen de este dispositivo?",
+    "deleteUsed": "Esta imagen se usa en {{uses}}. Las selecciones afectadas usarán otro reverso de carta.",
+    "upload": "Subir una imagen para la funda",
+    "saving": "Guardando funda…",
+    "errors": {
+      "secureContext": "Las fundas personalizadas requieren una conexión segura (HTTPS o localhost).",
+      "limit": "Puedes guardar hasta 3 imágenes personalizadas. Elimina una antes de añadir otra.",
+      "type": "Elige una imagen PNG, JPEG o WebP.",
+      "size": "Elige una imagen de 5 MB como máximo.",
+      "dimensions": "Elige una imagen de hasta 4096 píxeles por lado.",
+      "decode": "No se pudo leer la imagen o convertirla a WebP.",
+      "storage": "No se pudo guardar la funda en este dispositivo."
+    },
+    "title": "Fundas de cartas",
+    "deck": "Funda del mazo",
+    "profile": "Funda del perfil",
+    "inherit": "Usar la del perfil",
+    "default": "Reverso predeterminado",
+    "showOpponents": "Mostrar las fundas de los oponentes",
+    "patterns": {
+      "Panel": "Panel",
+      "Slash": "Slash",
+      "Waves": "Waves",
+      "Dunes": "Dunes",
+      "Facets": "Facets",
+      "Orbit": "Orbit",
+      "Lattice": "Lattice"
+    },
+    "colors": {
+      "slate": "Pizarra",
+      "coral": "Coral",
+      "lagoon": "Laguna",
+      "moss": "Musgo",
+      "dune": "Duna",
+      "frost": "Escarcha",
+      "orbit": "Órbita",
+      "lattice": "Enrejado"
+    },
+    "color": "Color",
+    "customColor": "Custom color",
+    "yourImage": "Your image",
+    "noImage": "None"
+  }
+}

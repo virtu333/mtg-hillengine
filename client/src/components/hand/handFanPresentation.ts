@@ -1,0 +1,99 @@
+import type { CSSProperties } from "react";
+
+import { fanGeometry, spreadFactor } from "../card/fanGeometry.ts";
+
+/** Width one fan may occupy. CSS owns the value: `92vw` everywhere except on
+ *  desktop, where `--hand-fan-width-budget` is the viewport minus the corner
+ *  column's reserve and the pile cluster's reserve (floored so the cards stay
+ *  usable). Sharing one variable keeps the fan's card-size cap in step with the
+ *  hand row's insets without duplicating the arithmetic here. */
+const HAND_FAN_WIDTH_BUDGET = "var(--hand-fan-width-budget, 92vw)";
+/** The most of one card the next may be tightened to cover. A hand large
+ *  enough that the fan's own profile covers more keeps the profile's figure:
+ *  the card-width cap below is computed from it. */
+const HAND_MAX_OVERLAP = 0.8;
+
+/** Resting cards sit mostly below the viewport edge, matching Arena's shallow
+ *  bottom ribbon while leaving the battlefield vertically unobstructed. */
+export const HAND_FAN_RESTING_Y = 48;
+export const HAND_FAN_HOVER_Y = 38;
+export const HAND_CARD_HEIGHT_SCALE = 1.4;
+export const OPPONENT_CARD_SCALE = 0.78;
+const COMPACT_HEIGHT_VERTICAL_SCALE = 0.5;
+/** Opponent cards render at 0.78x the base card while the standard hand renders
+ *  at 1.4x. Scale the mirrored vertical depth by the same 0.78 / 1.4 ratio. */
+export const OPPONENT_HAND_VERTICAL_SCALE = OPPONENT_CARD_SCALE / HAND_CARD_HEIGHT_SCALE;
+
+export interface HandFanVerticalMetrics {
+  arcScale: number;
+  hoverY: number;
+  restingY: number;
+}
+
+/** Short landscape viewports shrink cards to 75% of their normal size. Scale
+ *  the fan's vertical offsets with them so the same proportional amount of each
+ *  card remains visible instead of fixed pixel offsets swallowing the card. */
+export function handFanVerticalMetrics(
+  isCompactHeight: boolean,
+  cardScale = 1,
+): HandFanVerticalMetrics {
+  const viewportScale = isCompactHeight ? COMPACT_HEIGHT_VERTICAL_SCALE : 1;
+  const scale = viewportScale * cardScale;
+  return {
+    arcScale: scale,
+    hoverY: HAND_FAN_HOVER_Y * scale,
+    restingY: HAND_FAN_RESTING_Y * scale,
+  };
+}
+
+/** How much of one card the wide profile has the next one cover. */
+function profileOverlap(totalCards: number): number {
+  return totalCards > 1 ? 1 - (spreadFactor(totalCards, "wide") - 1) / (totalCards - 1) : 0;
+}
+
+/** One authoritative wide, shallow geometry profile for both player and
+ *  opponent hands on every viewport. Mobile still uses its drawer for the
+ *  local player's interaction surface. */
+export function handFanGeometry(
+  totalCards: number,
+  cardWidthVar = "--hand-card-w",
+  verticalScale = 1,
+  /** Separately seated runs in the row (exile wing, hand, graveyard wing,
+   *  companion). The first card of each starts clear of the run before it. */
+  sections = 1,
+) {
+  const geometry = fanGeometry(totalCards, cardWidthVar, "wide");
+  const maxOverlap = Number(Math.max(HAND_MAX_OVERLAP, profileOverlap(totalCards)).toFixed(4));
+  // Tighten spacing within the same budget that caps the card widths: each run
+  // takes one whole card, and the rest share what is left.
+  const overlap = cardWidthVar === "--hand-card-w" && totalCards > sections
+    ? `calc(max(calc(var(${cardWidthVar}) * -${maxOverlap}), min(${geometry.overlap}, calc((${HAND_FAN_WIDTH_BUDGET} - var(${cardWidthVar})${sections > 1 ? ` * ${sections}` : ""}) / ${totalCards - sections} - var(${cardWidthVar})))))`
+    : geometry.overlap;
+  return {
+    ...geometry,
+    overlap,
+    arc: (index: number) => geometry.arc(index) * verticalScale,
+  };
+}
+
+/** Preserve the normal responsive hand-card size until the complete wide fan
+ *  would exceed the width budget, then shrink cards just enough to fit. */
+export function playerHandFanSizingStyle(totalCards: number, sections = 1): CSSProperties {
+  // Each seam between runs gives back the overlap the profile would have taken.
+  const spread = spreadFactor(totalCards, "wide") + Math.max(0, sections - 1) * profileOverlap(totalCards);
+  const widthCap = `calc(${HAND_FAN_WIDTH_BUDGET} / ${spread.toFixed(2)})`;
+  return {
+    "--hand-card-w": `min(calc(var(--card-w) * var(--hand-card-scale)), ${widthCap})`,
+    "--hand-card-h": `calc(var(--hand-card-w) * ${HAND_CARD_HEIGHT_SCALE})`,
+  } as CSSProperties;
+}
+
+/** The mirrored opponent surface's card size, in the same custom properties
+ *  its fan measures with. Sized by the base card, not the hand's responsive
+ *  budget. */
+export function opponentHandFanSizingStyle(): CSSProperties {
+  return {
+    "--opponent-hand-card-w": `calc(var(--card-w) * ${OPPONENT_CARD_SCALE})`,
+    "--opponent-hand-card-h": `calc(var(--card-h) * ${OPPONENT_CARD_SCALE})`,
+  } as CSSProperties;
+}

@@ -1,0 +1,361 @@
+/**
+ * Draft Pod Lobby — 8-seat grid with bot-fill controls and start button.
+ *
+ * Displays the current pod state as an 8-seat grid where each seat shows:
+ * - Host (seat 0): always filled, highlighted
+ * - Connected guests: display name + connected indicator
+ * - Empty seats: "Waiting..." or "Bot" if bot-fill is enabled
+ *
+ * Host-only controls:
+ * - Bot-fill toggle (fill remaining seats with bots on start)
+ * - Start Draft button (enabled when at least 2 seats are filled or bot-fill is on)
+ * - Kick player buttons for connected guests
+ *
+ * Guest view:
+ * - Read-only seat grid with their seat highlighted
+ * - Waiting for host to start
+ */
+
+import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+
+import type { SeatPublicView } from "../../adapter/draft-adapter";
+import { menuButtonClass } from "../menu/buttonStyles";
+import { DRAFT_OFFLINE_ERROR, useMultiplayerDraftStore } from "../../stores/multiplayerDraftStore";
+import { useDraftPodStore } from "../../stores/draftPodStore";
+import { useEffectiveOffline } from "../../stores/connectivityStore";
+import { draftKindLabels } from "./draftKind";
+import { BotIndicator } from "./BotIndicator";
+import { copyText } from "../../services/copyText";
+
+// ── Seat Card ─────────────────────────────────────────────────────────
+
+interface SeatCardProps {
+  seat: SeatPublicView;
+  isHost: boolean;
+  isLocalSeat: boolean;
+  /**
+   * Will an empty seat actually receive a bot? NOT the host's checkbox, which
+   * is only a request: the answer also needs the engine to have published a
+   * procedure at all, so a seat is never labelled "Bot" on the strength of a
+   * request whose effect is still unknown. Labelling an empty seat "Bot" when
+   * none arrives promises the host a player that never comes, and tells them a
+   * short pod is accounted for when it is not.
+   */
+  botFillWillSeatBots: boolean;
+  canKick: boolean;
+  onKick: () => void;
+}
+
+function SeatCard({
+  seat,
+  isHost,
+  isLocalSeat,
+  botFillWillSeatBots,
+  canKick,
+  onKick,
+}: SeatCardProps) {
+  const { t } = useTranslation("draft");
+  const isEmpty = !seat.display_name;
+  const seatLabel = isEmpty
+    ? botFillWillSeatBots
+      ? t("lobby.botSeat")
+      : t("lobby.waitingSeat")
+    : seat.display_name;
+  const botLabel = t("lobby.botSeat");
+
+  const borderColor = isLocalSeat
+    ? "border-emerald-400/40"
+    : seat.connected
+      ? "border-white/20"
+      : isEmpty
+        ? "border-white/8"
+        : "border-amber-400/30";
+
+  const bgColor = isLocalSeat
+    ? "bg-emerald-400/8"
+    : seat.connected
+      ? "bg-white/5"
+      : isEmpty
+        ? "bg-white/2"
+        : "bg-amber-400/5";
+
+  return (
+    <div
+      className={`relative flex flex-col items-center gap-2 rounded-[16px] border p-4 backdrop-blur-md ${borderColor} ${bgColor}`}
+    >
+      {/* Seat number */}
+      <div className="text-xs font-medium text-white/40">
+        {t("lobby.seatNumber", { number: seat.seat_index + 1 })}
+      </div>
+
+      {/* Status indicator */}
+      <div className="flex items-center gap-2">
+        <div
+          className={`h-2 w-2 rounded-full ${
+            seat.connected
+              ? "bg-emerald-400"
+              : isEmpty && botFillWillSeatBots
+                ? "bg-blue-400/60"
+                : isEmpty
+                  ? "bg-white/20"
+                  : "bg-amber-400"
+          }`}
+        />
+        <span
+          className={`text-sm font-medium ${
+            isEmpty ? "italic text-white/40" : "text-white/80"
+          }`}
+        >
+          {seatLabel}
+        </span>
+        {seat.is_bot && <BotIndicator label={botLabel} />}
+      </div>
+
+      {/* Role badge */}
+      {seat.seat_index === 0 && (
+        <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+          {t("lobby.hostBadge")}
+        </span>
+      )}
+
+      {/* Kick button (host only, not for self or empty seats) */}
+      {canKick && !isEmpty && !isLocalSeat && isHost && (
+        <button
+          onClick={onKick}
+          className="absolute right-2 top-2 rounded px-1.5 py-0.5 text-[10px] text-red-300/60 transition-colors hover:bg-red-400/10 hover:text-red-300"
+        >
+          {t("lobby.kick")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ── DraftPodLobby ─────────────────────────────────────────────────────
+
+interface DraftPodLobbyProps {
+  /** The page's exit. It leaves the session once, and goes home only if no successor took the tab while it waited. */
+  onLeave: () => void;
+}
+
+export function DraftPodLobby({ onLeave }: DraftPodLobbyProps) {
+  const { t } = useTranslation("draft");
+  const effectiveOffline = useEffectiveOffline();
+  const role = useMultiplayerDraftStore((s) => s.role);
+  const seats = useMultiplayerDraftStore((s) => s.seats);
+  const joined = useMultiplayerDraftStore((s) => s.joined);
+  const total = useMultiplayerDraftStore((s) => s.total);
+  const roomCode = useMultiplayerDraftStore((s) => s.roomCode);
+  const seatIndex = useMultiplayerDraftStore((s) => s.seatIndex);
+  const error = useMultiplayerDraftStore((s) => s.error);
+  const kickPlayer = useMultiplayerDraftStore((s) => s.kickPlayer);
+
+  const botFillEnabled = useDraftPodStore((s) => s.botFillEnabled);
+  const toggleBotFill = useDraftPodStore((s) => s.toggleBotFill);
+  const startDraft = useDraftPodStore((s) => s.startDraft);
+  const config = useDraftPodStore((s) => s.config);
+  const poolMode = useDraftPodStore((s) => s.poolMode);
+  const cubeForm = useDraftPodStore((s) => s.cubeForm);
+  const allowedPodSizes = useDraftPodStore((s) => s.allowedPodSizes);
+  const packDistribution = useDraftPodStore((s) => s.packDistribution);
+
+  // `lobby.draftKind` interpolates the kind into a sentence, so a raw enum reads
+  // "CommanderDraft Draft" once Commander is selectable. `draftKindLabels` is the
+  // single authority for that rendering, shared with the landing page's resume card.
+  //
+  // DEFERRED(out of scope): `config.kind` is HOST INTENT, not the pod's kind. A guest
+  // never populates its local config, so it reads the store's `"Premier"` default
+  // rather than the pod's real kind — pre-existing behaviour (a guest in a Sealed
+  // pod already reads "Premier Draft" today). The engine-published authority is
+  // `multiplayerDraftStore`'s `view.kind`; switching to it is a behavioural change
+  // on a shared surface and is out of scope here.
+  const kindLabel = draftKindLabels(t);
+
+  const isHost = role === "host";
+  const filledSeats = seats.filter((s) => s.display_name).length;
+  // Will bot fill actually pad this pod? The host's checkbox is a REQUEST; this
+  // is the answer, and the two are not the same value. Every distribution the
+  // engine ships now seats bots — a shared-stack pod included, where
+  // `resolve_shared_stack_bot_turns` drives the seat the reducer used to refuse
+  // — so the only thing standing between the request and the answer is whether
+  // the engine has published a procedure yet.
+  //
+  // `null` distribution — the procedure has not loaded — is the conservative
+  // side deliberately: assume no padding, so Start stays gated on the humans'
+  // own seat count and no empty seat is labelled "Bot" on a promise the engine
+  // has not yet made. It fails CLOSED for both consumers, the `canStart` gate
+  // below and `SeatCard`'s label.
+  //
+  // Read from the DISTRIBUTION the engine published, never from `config.kind`
+  // and never from a `human_seats` scalar — that scalar is a per-kind constant
+  // that merely correlates with the question anyone actually wants answered,
+  // and `startDraftInner` carries the same rule for the same reason.
+  const botFillPadsThePod = botFillEnabled && packDistribution !== null;
+  // The engine publishes the exact legal seat counts for this procedure and
+  // tournament format. No client-side floor or fallback: `null` disables the
+  // button until the engine answers, while bot fill remains an explicit path
+  // that pads the pod before draft creation.
+  const canStart =
+    !effectiveOffline
+    && isHost
+    && (botFillPadsThePod || (allowedPodSizes?.includes(filledSeats) ?? false));
+  const errorMessage = error === DRAFT_OFFLINE_ERROR ? t("offline.startUnavailable") : error;
+
+  // Build a full 8-seat grid (pad with empty seats if the adapter
+  // hasn't sent all seats yet)
+  const displaySeats: SeatPublicView[] = [];
+  for (let i = 0; i < (total || config.podSize); i++) {
+    displaySeats.push(
+      seats[i] ?? {
+        seat_index: i,
+        display_name: "",
+        is_bot: false,
+        connected: false,
+        has_submitted_deck: false,
+      },
+    );
+  }
+
+  const handleStart = useCallback(async () => {
+    await startDraft();
+  }, [startDraft]);
+
+  const handleCopyCode = useCallback(() => {
+    if (roomCode) {
+      void copyText(roomCode);
+    }
+  }, [roomCode]);
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="menu-display text-2xl text-white">{t("lobby.title")}</h2>
+          <p className="mt-1 text-sm text-white/50">
+            {poolMode === "cube"
+              ? cubeForm?.cubeName ?? config.setName
+              : config.setName || config.setCode} &mdash;{" "}
+            {t("lobby.draftKind", { kind: kindLabel[config.kind] })}
+          </p>
+        </div>
+
+        {/* Room code display */}
+        {roomCode && (
+          <button
+            onClick={handleCopyCode}
+            className="group flex flex-col items-end gap-0.5"
+            title={t("lobby.copyRoomCodeTitle")}
+          >
+            <span className="text-xs text-white/40">{t("lobby.roomCode")}</span>
+            <span className="font-mono text-lg font-bold tracking-wider text-emerald-300 transition-colors group-hover:text-emerald-200">
+              {roomCode}
+            </span>
+            <span className="text-[10px] text-white/30 transition-colors group-hover:text-white/50">
+              {t("lobby.clickToCopy")}
+            </span>
+          </button>
+        )}
+      </div>
+
+      {/* Seat count */}
+      <div className="text-sm text-white/60">
+        {t("lobby.seatsFilled", {
+          current: joined || filledSeats,
+          total: total || config.podSize,
+        })}
+      </div>
+
+      {/* Seat grid — 4x2 for 8 seats */}
+      <div className="grid grid-cols-4 gap-3">
+        {displaySeats.map((seat) => (
+          <SeatCard
+            key={seat.seat_index}
+            seat={seat}
+            isHost={isHost}
+            isLocalSeat={seat.seat_index === seatIndex}
+            botFillWillSeatBots={botFillPadsThePod}
+            canKick={isHost && seat.seat_index !== 0}
+            onKick={() => kickPlayer(seat.seat_index)}
+          />
+        ))}
+      </div>
+
+      {/* Error display */}
+      {effectiveOffline && (
+        <div className="rounded-lg border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-sm text-amber-100">
+          {t("offline.unavailableDescription")}
+        </div>
+      )}
+
+      {errorMessage && (
+        <div className="rounded-lg border border-red-400/20 bg-red-400/5 px-4 py-3 text-sm text-red-300">
+          {errorMessage}
+        </div>
+      )}
+
+      {/* Host controls */}
+      {isHost && (
+        <div className="flex items-center gap-4">
+          {/* Bot-fill toggle, rendered for EVERY procedure. It was once hidden
+              for a shared-stack pod, on the correct reading of an engine that
+              refused a bot seat there; that refusal is gone and a Winston pod
+              now seats and drives a bot like any other, so hiding the control
+              would be the mirror of the old defect — withholding a capability
+              the engine does have. Nothing per-kind is asked here at all, which
+              is why there is no predicate left to keep in step with
+              `botFillPadsThePod`. */}
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-white/70">
+            <input
+              type="checkbox"
+              checked={botFillEnabled}
+              onChange={toggleBotFill}
+              className="accent-emerald-400"
+            />
+            {t("lobby.fillWithBots")}
+          </label>
+
+          <div className="flex-1" />
+
+          {/* Leave button */}
+          <button
+            onClick={onLeave}
+            className={menuButtonClass({ tone: "red", size: "sm" })}
+          >
+            {t("lobby.leave")}
+          </button>
+
+          {/* Start Draft button */}
+          <button
+            onClick={handleStart}
+            disabled={!canStart}
+            className={menuButtonClass({
+              tone: "emerald",
+              size: "md",
+              disabled: !canStart,
+            })}
+          >
+            {t("lobby.startDraft")}
+          </button>
+        </div>
+      )}
+
+      {/* Guest controls */}
+      {!isHost && (
+        <div className="flex items-center gap-4">
+          <p className="text-sm italic text-white/50">
+            {t("lobby.waitingForHost")}
+          </p>
+          <div className="flex-1" />
+          <button
+            onClick={onLeave}
+            className={menuButtonClass({ tone: "red", size: "sm" })}
+          >
+            {t("lobby.leave")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,432 @@
+{
+  "supplementary": {
+    "title": "Talie dodatkowe",
+    "section": "Sekcja",
+    "attraction_deck": "Atrakcje",
+    "contraption_deck": "Machiny",
+    "sticker_sheets": "Arkusze naklejek",
+    "chooseEntry": "Wybierz pozycję",
+    "add": "Dodaj"
+  },
+  "search": {
+    "title": "Szukaj",
+    "subtitle": "Dodaj karty do bieżącej listy.",
+    "reset": "Resetuj",
+    "textPlaceholder": "Szukaj kart...",
+    "allTypes": "Wszystkie typy",
+    "cardType": "Typ karty",
+    "browseFormatFilter": "Legalny w formacie",
+    "cmcMax": "Maks. CMC:",
+    "sets": "Dodatki",
+    "addSetPlaceholder": "Dodaj kod dodatku...",
+    "addSet": "Dodaj",
+    "removeSet": "Usuń {{name}}",
+    "emptyHint": "Dodaj filtr, aby rozpocząć przeglądanie",
+    "searching": "Wyszukiwanie...",
+    "searchFailed": "Wyszukiwanie nie powiodło się",
+    "results_one": "{{count}} wynik",
+    "results_other": "{{count}} wyników",
+    "browseFormat": {
+      "all": "Wszystkie karty"
+    }
+  },
+  "filters": {
+    "title": "Filtry",
+    "close": "Zamknij filtry",
+    "done": "Gotowe",
+    "search": "Szukaj"
+  },
+  "deck": {
+    "backToDeck": "Powrót do talii",
+    "listView": "Widok listy",
+    "stackView": "Widok stosu",
+    "groupType": "Typ",
+    "groupColor": "Kolor",
+    "groupByType": "Grupuj według typu",
+    "groupByColor": "Grupuj według koloru"
+  },
+  "tabs": {
+    "ariaLabel": "Powierzchnia kreatora talii",
+    "deck": "Talia",
+    "info": "Informacje"
+  },
+  "toolbar": {
+    "menu": "Menu",
+    "deckBuilder": "Kreator talii",
+    "untitledDeck": "Talia bez tytułu",
+    "deckName": "Nazwa talii",
+    "format": "Format",
+    "bracket": "Poziom",
+    "saved": "Zapisano ✓",
+    "clone": "Klonuj",
+    "cloneTitle": "Zapisz kopię pod nową nazwą",
+    "loadDeck": "Wczytaj talię...",
+    "nameToSave": "Nazwij talię, aby ją zapisać",
+    "savedToastTitle": "Talia zapisana",
+    "savedToastDescription": "„{{name}}” została zapisana w twoich taliach.",
+    "clonedToastTitle": "Talia sklonowana",
+    "clonedToastDescription": "Kopia została zapisana jako „{{name}}”."
+  },
+  "unsaved": {
+    "title": "Niezapisane zmiany",
+    "dismiss": "Zamknij okno dialogowe",
+    "bodyLeaving": "Masz niezapisane zmiany w tej talii. Zapisać je przed wyjściem?",
+    "bodyLoading": "Masz niezapisane zmiany w tej talii. Zapisać je przed wczytaniem innej talii?",
+    "discard": "Odrzuć",
+    "saveAndContinue": "Zapisz i kontynuuj"
+  },
+  "saveConflict": {
+    "title": "Talia zmieniona w innym miejscu",
+    "bodyChanged": "Talia „{{name}}” została zmieniona w innym miejscu od czasu, gdy ten edytor ją otworzył lub ostatnio zapisał, więc nic nie zostało zapisane. Wczytaj zapisaną wersję, aby ją zobaczyć (niezapisane zmiany zostaną odrzucone), albo zapisz swoją wersję mimo to.",
+    "bodyDeleted": "Talia „{{name}}” została usunięta w innym miejscu od czasu, gdy ten edytor ją otworzył lub ostatnio zapisał, więc nic nie zostało zapisane. Zapisz swoją wersję mimo to.",
+    "loadSaved": "Wczytaj zapisaną wersję",
+    "saveMine": "Zapisz moją wersję"
+  },
+  "card": {
+    "finishFoil": "Foliowana",
+    "finishEtched": "Foliowana z efektem trawienia",
+    "finishSurge": "Foliowana z efektem fali",
+    "moveToSideboard": "Przenieś jedną kartę {{name}} do zaplecza",
+    "moveToMain": "Przenieś jedną kartę {{name}} do talii głównej",
+    "removeOne": "Usuń jedną kartę {{name}}",
+    "addOne": "Dodaj jedną kartę {{name}}",
+    "copyLimit": "{{name}} osiągnęła limit kopii",
+    "makeCommander": "Ustaw {{name}} jako dowódcę",
+    "makeCommanderTitle": "Ustaw jako mojego dowódcę",
+    "chooseArtFor": "Wybierz grafikę dla {{name}}",
+    "alternateArtTap": "Dostępna alternatywna grafika — dotknij, aby wybrać",
+    "alternateArtRightClick": "Dostępna alternatywna grafika — kliknij prawym przyciskiem, aby wybrać",
+    "unsupportedExpand_one": "{{count}} nieobsługiwana mechanika; rozwiń szczegóły",
+    "unsupportedExpand_other": "{{count}} nieobsługiwanych mechanik; rozwiń szczegóły",
+    "unsupportedTitle_one": "{{count}} nieobsługiwana mechanika — kliknij, aby rozwinąć",
+    "unsupportedTitle_other": "{{count}} nieobsługiwanych mechanik — kliknij, aby rozwinąć",
+    "unsupportedReasonsHeading": "Dlaczego ta karta nie jest obsługiwana",
+    "parseItemUnsupported": "Nieobsługiwane",
+    "moveToTarget": "Przenieś jedną kartę {{name}} do {{target}}"
+  },
+  "grid": {
+    "allFormats": "Wszystkie",
+    "addCard": "Dodaj {{name}}",
+    "notLegal": "{{name}} - Niedozwolona w formacie {{format}}",
+    "notFormat": "Nie {{format}}"
+  },
+  "deckList": {
+    "currentList": "Bieżąca lista",
+    "import": "Importuj",
+    "importTitle": "Importuj talię z tekstu (format MTGA lub .dck)",
+    "export": "Eksportuj",
+    "exportTitle": "Eksportuj talię",
+    "mainTab": "Główna ({{count}})",
+    "sideboardTab": "Zaplecze ({{count}})",
+    "mainDeckHeading_one": "Talia główna ({{count}} karta)",
+    "mainDeckHeading_other": "Talia główna ({{count}} kart)",
+    "sideboardUnlimited": "Zaplecze ({{count}})",
+    "sideboardLimited": "Zaplecze ({{count}}/{{max}})",
+    "sideboardExceeds": "Zaplecze przekracza limit {{max}} kart",
+    "sideboardEmptyHint": "Najedź na kartę z talii głównej i kliknij →, aby ją tu przenieść.",
+    "group": {
+      "Creatures": "Stwory",
+      "Planeswalkers": "Planeswalkery",
+      "Instants": "Sztuczki",
+      "Sorceries": "Czary",
+      "Artifacts": "Artefakty",
+      "Enchantments": "Zaklęcia",
+      "Battles": "Bitwy",
+      "Lands": "Ziemie",
+      "Other": "Inne"
+    },
+    "colorGroup": {
+      "White": "Biały",
+      "Blue": "Niebieski",
+      "Black": "Czarny",
+      "Red": "Czerwony",
+      "Green": "Zielony",
+      "Multicolor": "Wielokolorowy",
+      "Colorless": "Bezbarwny",
+      "Lands": "Ziemie"
+    },
+    "importModalTitle": "Importuj talię",
+    "pastePlaceholder": "Wklej listę talii (format MTGA lub .dck)...",
+    "fromFile": "Z pliku",
+    "parse": "Przetwórz",
+    "parsing": "Przetwarzanie…",
+    "parseError": "Nie znaleziono kart. Wklej talię w formacie MTGA lub .dck.",
+    "exportModalTitle": "Eksportuj talię",
+    "saveToFile": "Zapisz do pliku",
+    "copied": "Skopiowano!",
+    "copy": "Kopiuj",
+    "maybeboardTab": "Maybeboard ({{count}})",
+    "mainName": "Główna",
+    "sideboardName": "Zaplecze",
+    "maybeboardName": "Maybeboard",
+    "maybeboard": "Maybeboard ({{count}})",
+    "maybeboardEmptyHint": "Karty, które rozważasz. Dotknij → Maybeboard na karcie talii, aby ją tu umieścić.",
+    "commanderHeading": "Dowódca",
+    "removeCommander": "Usuń {{name}} jako dowódcę"
+  },
+  "moveList": {
+    "empty": "Pusto"
+  },
+  "stack": {
+    "deckView": "Widok talii",
+    "visualDeckStack": "Wizualny stos talii",
+    "mainBadge": "Główna {{count}}",
+    "sideboardBadge": "Zaplecze {{count}}",
+    "emptyHint": "Dodane karty pojawią się tutaj jako kaskadowy stos.",
+    "commanderBadge": "Dowódca",
+    "commanderLane": "Dowódca",
+    "mainDeckLane": "Talia główna",
+    "noCommander": "Nie wybrano dowódcy.",
+    "mainEmpty": "Karty talii głównej pojawią się tutaj.",
+    "cardCount_one": "{{count}} karta",
+    "cardCount_other": "{{count}} kart",
+    "mainSideBadge": "{{main}} główna + {{side}} zaplecze",
+    "groupCards_one": "{{count}} karta",
+    "groupCards_other": "{{count}} kart",
+    "group": {
+      "Creatures": "Stwory",
+      "Planeswalkers": "Planeswalkery",
+      "Instants": "Sztuczki",
+      "Sorceries": "Czary",
+      "Artifacts": "Artefakty",
+      "Enchantments": "Zaklęcia",
+      "Battles": "Bitwy",
+      "Lands": "Ziemie",
+      "Other": "Inne"
+    },
+    "colorGroup": {
+      "White": "Biały",
+      "Blue": "Niebieski",
+      "Black": "Czarny",
+      "Red": "Czerwony",
+      "Green": "Zielony",
+      "Multicolor": "Wielokolorowy",
+      "Colorless": "Bezbarwny",
+      "Lands": "Ziemie"
+    },
+    "sideboardGroup": "Zaplecze",
+    "addOne": "Dodaj jedną kartę {{name}}",
+    "copyLimit": "{{name}} osiągnęła limit kopii",
+    "removeOne": "Usuń jedną kartę {{name}}",
+    "removeCommander": "Usuń {{name}} jako dowódcę",
+    "maybeboardBadge": "Maybeboard {{count}}",
+    "mainName": "Główna",
+    "sideboardName": "Zaplecze",
+    "maybeboardName": "Maybeboard",
+    "mainMaybeBadge": "{{main}} główna + {{side}} maybe",
+    "maybeboardGroup": "Maybeboard"
+  },
+  "printingPicker": {
+    "title": "Wybierz grafikę",
+    "noPrintings": "Brak alternatywnych wydań dla tej karty.",
+    "filterPlaceholder": "Filtruj według dodatku lub numeru kolekcjonerskiego…",
+    "filterAriaLabel": "Filtruj wydania",
+    "count_one": "{{count}} wydanie",
+    "count_other": "{{count}} wydań",
+    "countMatching_one": "{{count}} wydanie pasujące do „{{query}}”",
+    "countMatching_other": "{{count}} wydań pasujących do „{{query}}”",
+    "useDefault": "Użyj domyślnej",
+    "noMatches": "Żadne wydanie nie pasuje do filtra.",
+    "noImage": "Brak obrazu",
+    "showMore_one": "Pokaż więcej (pozostało {{count}})",
+    "showMore_other": "Pokaż więcej (pozostało {{count}})"
+  },
+  "stats": {
+    "formatLegality": "Dozwolenie w formacie",
+    "engineCoverage": "Obsługa silnika",
+    "unsupportedTitle": "Nieobsługiwane:\n{{list}}"
+  },
+  "commanderPanel": {
+    "heading": "Dowódca",
+    "noCommander": "Nie wybrano dowódcy",
+    "remove": "Usuń",
+    "identity": "Tożsamość:",
+    "setAsCommander": "Ustaw jako dowódcę:",
+    "cardCount": "{{count}}/{{expected}} kart",
+    "cardCountNoMinimum_one": "{{count}} karta",
+    "cardCountNoMinimum_few": "{{count}} karty",
+    "cardCountNoMinimum_many": "{{count}} kart",
+    "cardCountNoMinimum_other": "{{count}} karty",
+    "singletonViolations": "Naruszenia zasady singletona: {{cards}}",
+    "colorViolations": "Naruszenia tożsamości kolorów: {{cards}}",
+    "signatureSpell": {
+      "heading": "Czar sygnaturowy",
+      "noSignatureSpell": "Nie wybrano czaru sygnaturowego",
+      "setAsSignatureSpell": "Ustaw jako czar sygnaturowy:",
+      "remove": "Usuń czar sygnaturowy",
+      "mustBeInstantOrSorcery": "Czar sygnaturowy musi być błyskawicznym lub czarem",
+      "outsideColorIdentity": "{{name}}: poza tożsamością kolorów Przysięgołamacza"
+    },
+    "companion": {
+      "heading": "Towarzysz",
+      "noCompanion": "Nie wybrano towarzysza",
+      "remove": "Usuń towarzysza"
+    }
+  },
+  "manaCurve": {
+    "title": "Krzywa many",
+    "colors": "Kolory"
+  },
+  "legality": {
+    "legal": "Dozwolona",
+    "banned": "Zakazana",
+    "restricted": "Ograniczona",
+    "notLegal": "Niedozwolona"
+  },
+  "finish": {
+    "label": "Wykończenie",
+    "normal": "Zwykłe"
+  },
+  "contextMenu": {
+    "chooseArt": "Wybierz grafikę…",
+    "noAlternates": "Brak alternatywnych wydań",
+    "clearOverride": "Wyczyść nadpisanie grafiki"
+  },
+  "bracket": {
+    "card": {
+      "estimatedLabel": "Szacowany bracket",
+      "tierName": "B{{tier}} {{label}}",
+      "tierShort": "B{{tier}}",
+      "declaredNone": "Zadeklarowano: brak",
+      "declared": "Zadeklarowano: B{{tier}} {{label}}",
+      "youMarker": "Ty",
+      "belowFloor": "Zadeklarowano B{{declared}}, ale ta talia nie może być niższa niż B{{floor}}. SI gra zadeklarowanym B{{declared}}.",
+      "partialCoverage_one": "Nie znaleziono {{count}} nazwy karty; zliczenia mogą być zaniżone",
+      "partialCoverage_few": "Nie znaleziono {{count}} nazw kart; zliczenia mogą być zaniżone",
+      "partialCoverage_many": "Nie znaleziono {{count}} nazw kart; zliczenia mogą być zaniżone",
+      "partialCoverage_other": "Nie znaleziono {{count}} nazwy karty; zliczenia mogą być zaniżone",
+      "combosUnchecked": "Kombinacje dwóch kart nie były sprawdzane w tej wersji. Odpowiedz na pytanie o kombinacje powyżej, aby je uwzględnić.",
+      "tabsLabel": "Szczegóły bracketu",
+      "tabWhy": "Dlaczego B{{tier}}",
+      "tabBringDown": "Jak obniżyć",
+      "commanderTag": "Dowódca",
+      "listComma": ", ",
+      "listOr": " lub ",
+      "why": {
+        "nothingRaises": "Nic w tej talii nie podnosi jej powyżej B2, od którego zaczyna się każde szacowanie.",
+        "rulesOutB1": "Przez to nie można zadeklarować B1:"
+      },
+      "reason": {
+        "cardRule": "{{axis}}: {{count}}",
+        "comboStandalone": "Kombinacja dwóch kart",
+        "comboEarly": "Wczesna kombinacja dwóch kart",
+        "ownerAnswer": "Twoja odpowiedź o kombinacjach",
+        "ownerIntended": "Wskazano, że ta talia ma zamierzoną kombinację dwóch kart.",
+        "ownerIntendedEarly": "Wskazano, że ta talia ma wczesną kombinację dwóch kart.",
+        "ownerIntendedLate": "Wskazano, że ta talia ma kombinację dwóch kart, która składa się późno.",
+        "comboFromTable": "(kombinacja)"
+      },
+      "combo": {
+        "assembles": "składa się za {{cost}} many"
+      },
+      "explain": {
+        "cardRule": "B{{tier}} dopuszcza do {{allowed}}; ta talia ma {{observed}}.",
+        "cardRuleNone": "B{{tier}} nie dopuszcza żadnej; ta talia ma {{observed}}.",
+        "comboStandalone": "B1 i B2 nie dopuszczają zamierzonych nieskończonych kombinacji dwóch kart.",
+        "comboEarly": "B3 dopuszcza kombinacje dwóch kart tylko wtedy, gdy składają się późno (więcej niż {{ceiling}} many).",
+        "ownerAnswer": "phase nie może sprawdzić tej odpowiedzi; korzysta z tego, co wskazano. Zmień ją w pytaniu o kombinacje powyżej."
+      },
+      "source": "{{document}}, {{published}} ↗",
+      "ladder": {
+        "removeAll_one": "Usuń ją:",
+        "removeAll_few": "Usuń wszystkie {{count}}:",
+        "removeAll_many": "Usuń wszystkie {{count}}:",
+        "removeAll_other": "Usuń wszystkie {{count}}:",
+        "removeSome_one": "Usuń {{count}} z:",
+        "removeSome_few": "Usuń {{count}} z:",
+        "removeSome_many": "Usuń {{count}} z:",
+        "removeSome_other": "Usuń {{count}} z:",
+        "breakCombo": "Rozbij kombinację",
+        "removeOneOf": "Usuń jedną z:",
+        "removeThis": "Usuń:",
+        "replaceCommander_one": "Aby zejść niżej, potrzebny jest też inny dowódca:",
+        "replaceCommander_few": "Aby zejść niżej, potrzebni są też inni dowódcy ({{count}}):",
+        "replaceCommander_many": "Aby zejść niżej, potrzebnych jest też {{count}} innych dowódców:",
+        "replaceCommander_other": "Aby zejść niżej, potrzebnych jest też {{count}} innych dowódców:",
+        "changeComboAnswer": "Zmień swoją odpowiedź o kombinacjach w pytaniu powyżej.",
+        "footnote": "B2 to najniższy wynik szacowania; B1 zależy od motywu talii."
+      }
+    },
+    "unavailable": "Szacowanie poziomu wymaga danych kart, które nie zostały jeszcze wczytane.",
+    "addCommander": "Dodaj dowódcę, aby zobaczyć szacowany poziom.",
+    "axis": {
+      "gameChangers": "Game Changers",
+      "massLandDenial": "Masowe niszczenie lądów",
+      "extraTurns": "Dodatkowe tury",
+      "efficientTutors": "Efektywne tutory"
+    },
+    "combo": {
+      "attribution": "Dane kombinacji: {{attribution}}, migawka z {{date}}",
+      "outcome": {
+        "wins": "Wygrywa grę",
+        "unbounded": "Nieograniczone: {{resource}}"
+      },
+      "resource": {
+        "mana": "mana",
+        "damage": "obrażenia",
+        "lifeLoss": "utrata życia",
+        "lifegain": "zyskiwanie życia",
+        "mill": "mielenie",
+        "draw": "dobieranie kart",
+        "tokens": "żetony",
+        "combat": "fazy walki",
+        "turns": "tury"
+      }
+    },
+    "dataVersion": "Dane: {{version}}",
+    "aboutBrackets": "O poziomach ↗",
+    "estimatedChip": "Szacowany: B{{tier}}",
+    "estimatedChipFull": "Szacowany poziom: B{{tier}} {{label}}",
+    "manualChip": "B{{tier}}",
+    "manualChipFull": "Zadeklarowany poziom: B{{tier}} {{label}}"
+  },
+  "bracketPicker": {
+    "ariaLabel": "Poziom talii",
+    "unrated": "Bez oceny"
+  },
+  "signals": {
+    "title": "Sygnały talii",
+    "disclaimer": "Statystyki opisowe z przeanalizowanego tekstu kart w talii. Nie są kryteriami poziomu i nigdy nie zmieniają oszacowania.",
+    "avgManaValue": "Średnia wartość many (karty niebędące lądami): {{value}}",
+    "notMeasurable": "niemierzalna",
+    "noCommander": "Dodaj dowódcę, aby zobaczyć sygnały talii.",
+    "unavailable": "Sygnały talii wymagają danych kart, które nie zostały jeszcze wczytane.",
+    "unresolved": "Nie znaleziono {{n}} nazw kart w danych kart.",
+    "kind": {
+      "counterspells": "Kontry",
+      "spot_removal": "Punktowe usuwanie",
+      "sweepers": "Czyszczenie stołu",
+      "card_advantage": "Przewaga kart",
+      "free_interaction": "Darmowa interakcja",
+      "mana_producers": "Źródła many",
+      "land_fetch": "Wyszukiwanie lądów",
+      "rituals": "Rytuały",
+      "extra_land_drops": "Dodatkowe zagrania lądów"
+    }
+  },
+  "comboBarometer": {
+    "ariaLabel": "Nieskończona kombinacja dwóch kart",
+    "question": "Celowa nieskończona kombinacja dwóch kart?",
+    "undeclared": "Bez odpowiedzi",
+    "noneIntended": "Brak zamierzonych",
+    "intended": "Zamierzona",
+    "windowAriaLabel": "Kiedy można ją złożyć?",
+    "windowUnstated": "Nie określono",
+    "windowEarly": "Wczesna faza gry",
+    "windowLate": "Tylko późna faza gry"
+  },
+  "warnings": {
+    "commanderCount": "Talia ma {{count}} kart (potrzeba dokładnie {{expected}})",
+    "singleton": "{{name}}: wiele kopii (format singleton)",
+    "colorIdentity": "{{name}}: poza tożsamością kolorów dowódcy",
+    "minimumCount": "Talia ma {{count}} kart (minimum 60)",
+    "maxCopies": "{{name}}: {{count}} kopii (maks. 4)",
+    "companionInMain": "{{name}} jest twoim towarzyszem, ale znajduje się też w talii głównej — to narusza jego warunek budowy talii. Usuń go z talii głównej, aby użyć go jako towarzysza."
+  },
+  "switcher": {
+    "starred": "Ulubione",
+    "unfiled": "Bez folderu",
+    "searchPlaceholder": "Szukaj talii…",
+    "noMatches": "Brak talii"
+  }
+}

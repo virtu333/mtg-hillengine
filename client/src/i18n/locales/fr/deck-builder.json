@@ -1,0 +1,432 @@
+{
+  "supplementary": {
+    "title": "Decks supplémentaires",
+    "section": "Section",
+    "attraction_deck": "Attractions",
+    "contraption_deck": "Engins",
+    "sticker_sheets": "Feuilles d’autocollants",
+    "chooseEntry": "Choisir une entrée",
+    "add": "Ajouter"
+  },
+  "search": {
+    "title": "Rechercher",
+    "subtitle": "Ajoutez des cartes à la liste actuelle.",
+    "reset": "Réinitialiser",
+    "textPlaceholder": "Rechercher des cartes...",
+    "allTypes": "Tous les types",
+    "cardType": "Type de carte",
+    "browseFormatFilter": "Légal en format",
+    "cmcMax": "CMC max :",
+    "sets": "Extensions",
+    "addSetPlaceholder": "Ajouter un code d'extension...",
+    "addSet": "Ajouter",
+    "removeSet": "Retirer {{name}}",
+    "emptyHint": "Ajoutez un filtre pour commencer à parcourir",
+    "searching": "Recherche...",
+    "searchFailed": "Échec de la recherche",
+    "results_one": "{{count}} résultat",
+    "results_other": "{{count}} résultats",
+    "browseFormat": {
+      "all": "Toutes les cartes"
+    }
+  },
+  "filters": {
+    "title": "Filtres",
+    "close": "Fermer les filtres",
+    "done": "Terminé",
+    "search": "Rechercher"
+  },
+  "deck": {
+    "backToDeck": "Retour au deck",
+    "listView": "Vue en liste",
+    "stackView": "Vue en pile",
+    "groupType": "Type",
+    "groupColor": "Couleur",
+    "groupByType": "Grouper par type",
+    "groupByColor": "Grouper par couleur"
+  },
+  "tabs": {
+    "ariaLabel": "Surface du constructeur de deck",
+    "deck": "Deck",
+    "info": "Infos"
+  },
+  "toolbar": {
+    "menu": "Menu",
+    "deckBuilder": "Constructeur de deck",
+    "untitledDeck": "Deck sans titre",
+    "deckName": "Nom du deck",
+    "format": "Format",
+    "bracket": "Palier",
+    "saved": "Enregistré ✓",
+    "clone": "Cloner",
+    "cloneTitle": "Enregistrer une copie sous un nouveau nom",
+    "loadDeck": "Charger un deck...",
+    "nameToSave": "Nommez le deck pour l'enregistrer",
+    "savedToastTitle": "Deck enregistré",
+    "savedToastDescription": "« {{name}} » a été enregistré dans vos decks.",
+    "clonedToastTitle": "Deck dupliqué",
+    "clonedToastDescription": "Une copie a été enregistrée sous « {{name}} »."
+  },
+  "unsaved": {
+    "title": "Modifications non enregistrées",
+    "dismiss": "Fermer la boîte de dialogue",
+    "bodyLeaving": "Vous avez des modifications non enregistrées sur ce deck. Les enregistrer avant de quitter ?",
+    "bodyLoading": "Vous avez des modifications non enregistrées sur ce deck. Les enregistrer avant de charger un autre deck ?",
+    "discard": "Abandonner",
+    "saveAndContinue": "Enregistrer et continuer"
+  },
+  "saveConflict": {
+    "title": "Deck modifié ailleurs",
+    "bodyChanged": "« {{name}} » a été modifié ailleurs depuis que cet éditeur l'a ouvert ou enregistré pour la dernière fois, donc rien n'a été enregistré. Chargez la version enregistrée pour la voir (vos modifications non enregistrées seront abandonnées), ou enregistrez votre version quand même.",
+    "bodyDeleted": "« {{name}} » a été supprimé ailleurs depuis que cet éditeur l'a ouvert ou enregistré pour la dernière fois, donc rien n'a été enregistré. Enregistrez votre version quand même.",
+    "loadSaved": "Charger la version enregistrée",
+    "saveMine": "Enregistrer ma version"
+  },
+  "card": {
+    "finishFoil": "Premium",
+    "finishEtched": "Premium gravé",
+    "finishSurge": "Surge Foil",
+    "moveToSideboard": "Déplacer un {{name}} vers la réserve",
+    "moveToMain": "Déplacer un {{name}} vers le deck principal",
+    "removeOne": "Retirer un {{name}}",
+    "addOne": "Ajouter un {{name}}",
+    "copyLimit": "{{name}} est à la limite de copies",
+    "makeCommander": "Faire de {{name}} le commandant",
+    "makeCommanderTitle": "En faire mon commandant",
+    "chooseArtFor": "Choisir l'illustration pour {{name}}",
+    "alternateArtTap": "Illustration alternative disponible — touchez pour choisir",
+    "alternateArtRightClick": "Illustration alternative disponible — clic droit pour choisir",
+    "unsupportedExpand_one": "{{count}} mécanique non prise en charge ; développer les détails",
+    "unsupportedExpand_other": "{{count}} mécaniques non prises en charge ; développer les détails",
+    "unsupportedTitle_one": "{{count}} mécanique non prise en charge — cliquez pour développer",
+    "unsupportedTitle_other": "{{count}} mécaniques non prises en charge — cliquez pour développer",
+    "unsupportedReasonsHeading": "Pourquoi cette carte n'est pas prise en charge",
+    "parseItemUnsupported": "Non prise en charge",
+    "moveToTarget": "Déplacer un {{name}} vers {{target}}"
+  },
+  "grid": {
+    "allFormats": "Tous",
+    "addCard": "Ajouter {{name}}",
+    "notLegal": "{{name}} - Non légal en {{format}}",
+    "notFormat": "Non {{format}}"
+  },
+  "deckList": {
+    "currentList": "Liste actuelle",
+    "import": "Importer",
+    "importTitle": "Importer un deck depuis du texte (format MTGA ou .dck)",
+    "export": "Exporter",
+    "exportTitle": "Exporter le deck",
+    "mainTab": "Principal ({{count}})",
+    "sideboardTab": "Réserve ({{count}})",
+    "mainDeckHeading_one": "Deck principal ({{count}} carte)",
+    "mainDeckHeading_other": "Deck principal ({{count}} cartes)",
+    "sideboardUnlimited": "Réserve ({{count}})",
+    "sideboardLimited": "Réserve ({{count}}/{{max}})",
+    "sideboardExceeds": "La réserve dépasse la limite de {{max}} cartes",
+    "sideboardEmptyHint": "Survolez une carte du deck principal et cliquez sur → pour la déplacer ici.",
+    "group": {
+      "Creatures": "Créatures",
+      "Planeswalkers": "Planeswalkers",
+      "Instants": "Éphémères",
+      "Sorceries": "Rituels",
+      "Artifacts": "Artefacts",
+      "Enchantments": "Enchantements",
+      "Battles": "Batailles",
+      "Lands": "Terrains",
+      "Other": "Autres"
+    },
+    "colorGroup": {
+      "White": "Blanc",
+      "Blue": "Bleu",
+      "Black": "Noir",
+      "Red": "Rouge",
+      "Green": "Vert",
+      "Multicolor": "Multicolore",
+      "Colorless": "Incolore",
+      "Lands": "Terrains"
+    },
+    "importModalTitle": "Importer un deck",
+    "pastePlaceholder": "Collez la liste du deck (format MTGA ou .dck)...",
+    "fromFile": "Depuis un fichier",
+    "parse": "Analyser",
+    "parsing": "Analyse…",
+    "parseError": "Aucune carte trouvée. Collez un deck au format MTGA ou .dck.",
+    "exportModalTitle": "Exporter le deck",
+    "saveToFile": "Enregistrer dans un fichier",
+    "copied": "Copié !",
+    "copy": "Copier",
+    "maybeboardTab": "Maybeboard ({{count}})",
+    "mainName": "Principal",
+    "sideboardName": "Réserve",
+    "maybeboardName": "Maybeboard",
+    "maybeboard": "Maybeboard ({{count}})",
+    "maybeboardEmptyHint": "Cartes que vous envisagez. Touchez → Maybeboard sur une carte du deck pour la placer ici.",
+    "commanderHeading": "Commandant",
+    "removeCommander": "Retirer {{name}} comme commandant"
+  },
+  "moveList": {
+    "empty": "Vide"
+  },
+  "stack": {
+    "deckView": "Vue du deck",
+    "visualDeckStack": "Pile visuelle du deck",
+    "mainBadge": "Principal {{count}}",
+    "sideboardBadge": "Réserve {{count}}",
+    "emptyHint": "Les cartes ajoutées apparaîtront ici sous forme de pile décalée.",
+    "commanderBadge": "Commandant",
+    "commanderLane": "Commandant",
+    "mainDeckLane": "Deck principal",
+    "noCommander": "Aucun commandant sélectionné.",
+    "mainEmpty": "Les cartes du deck principal apparaîtront ici.",
+    "cardCount_one": "{{count}} carte",
+    "cardCount_other": "{{count}} cartes",
+    "mainSideBadge": "{{main}} principal + {{side}} réserve",
+    "groupCards_one": "{{count}} carte",
+    "groupCards_other": "{{count}} cartes",
+    "group": {
+      "Creatures": "Créatures",
+      "Planeswalkers": "Planeswalkers",
+      "Instants": "Éphémères",
+      "Sorceries": "Rituels",
+      "Artifacts": "Artefacts",
+      "Enchantments": "Enchantements",
+      "Battles": "Batailles",
+      "Lands": "Terrains",
+      "Other": "Autres"
+    },
+    "colorGroup": {
+      "White": "Blanc",
+      "Blue": "Bleu",
+      "Black": "Noir",
+      "Red": "Rouge",
+      "Green": "Vert",
+      "Multicolor": "Multicolore",
+      "Colorless": "Incolore",
+      "Lands": "Terrains"
+    },
+    "sideboardGroup": "Réserve",
+    "addOne": "Ajouter un {{name}}",
+    "copyLimit": "{{name}} est à la limite de copies",
+    "removeOne": "Retirer un {{name}}",
+    "removeCommander": "Retirer {{name}} comme commandant",
+    "maybeboardBadge": "Maybeboard {{count}}",
+    "mainName": "Principal",
+    "sideboardName": "Réserve",
+    "maybeboardName": "Maybeboard",
+    "mainMaybeBadge": "{{main}} principal + {{side}} maybe",
+    "maybeboardGroup": "Maybeboard"
+  },
+  "printingPicker": {
+    "title": "Choisir l'illustration",
+    "noPrintings": "Aucune impression alternative disponible pour cette carte.",
+    "filterPlaceholder": "Filtrer par extension ou numéro de collection…",
+    "filterAriaLabel": "Filtrer les impressions",
+    "count_one": "{{count}} impression",
+    "count_other": "{{count}} impressions",
+    "countMatching_one": "{{count}} impression correspondant à « {{query}} »",
+    "countMatching_other": "{{count}} impressions correspondant à « {{query}} »",
+    "useDefault": "Utiliser par défaut",
+    "noMatches": "Aucune impression ne correspond à votre filtre.",
+    "noImage": "Pas d'image",
+    "showMore_one": "Afficher plus ({{count}} restante)",
+    "showMore_other": "Afficher plus ({{count}} restantes)"
+  },
+  "stats": {
+    "formatLegality": "Légalité du format",
+    "engineCoverage": "Couverture du moteur",
+    "unsupportedTitle": "Non prises en charge :\n{{list}}"
+  },
+  "commanderPanel": {
+    "heading": "Commandant",
+    "noCommander": "Aucun commandant sélectionné",
+    "remove": "Retirer",
+    "identity": "Identité :",
+    "setAsCommander": "Définir comme commandant :",
+    "cardCount": "{{count}}/{{expected}} cartes",
+    "cardCountNoMinimum_one": "{{count}} carte",
+    "cardCountNoMinimum_few": "{{count}} cartes",
+    "cardCountNoMinimum_many": "{{count}} cartes",
+    "cardCountNoMinimum_other": "{{count}} cartes",
+    "singletonViolations": "Violations du singleton : {{cards}}",
+    "colorViolations": "Violations de l'identité de couleur : {{cards}}",
+    "signatureSpell": {
+      "heading": "Sort signature",
+      "noSignatureSpell": "Aucun sort signature sélectionné",
+      "setAsSignatureSpell": "Définir comme sort signature :",
+      "remove": "Supprimer le sort signature",
+      "mustBeInstantOrSorcery": "Le sort signature doit être un éphémère ou un rituel",
+      "outsideColorIdentity": "{{name}} : hors de l'identité de couleur du Briseur de serment"
+    },
+    "companion": {
+      "heading": "Compagnon",
+      "noCompanion": "Aucun compagnon sélectionné",
+      "remove": "Retirer le compagnon"
+    }
+  },
+  "manaCurve": {
+    "title": "Courbe de mana",
+    "colors": "Couleurs"
+  },
+  "legality": {
+    "legal": "Légal",
+    "banned": "Banni",
+    "restricted": "Restreint",
+    "notLegal": "Non légal"
+  },
+  "finish": {
+    "label": "Finition",
+    "normal": "Normale"
+  },
+  "contextMenu": {
+    "chooseArt": "Choisir l'illustration…",
+    "noAlternates": "Aucune impression alternative",
+    "clearOverride": "Effacer le remplacement d'illustration"
+  },
+  "bracket": {
+    "card": {
+      "estimatedLabel": "Bracket estimé",
+      "tierName": "B{{tier}} {{label}}",
+      "tierShort": "B{{tier}}",
+      "declaredNone": "Déclaré : aucun",
+      "declared": "Déclaré : B{{tier}} {{label}}",
+      "youMarker": "Vous",
+      "belowFloor": "Vous avez déclaré B{{declared}}, mais ce deck ne peut pas être inférieur à B{{floor}}. L’IA joue votre B{{declared}} déclaré.",
+      "partialCoverage_one": "{{count}} nom de carte n’a pas été trouvé ; les décomptes peuvent être trop bas",
+      "partialCoverage_few": "{{count}} noms de cartes n’ont pas été trouvés ; les décomptes peuvent être trop bas",
+      "partialCoverage_many": "{{count}} noms de cartes n’ont pas été trouvés ; les décomptes peuvent être trop bas",
+      "partialCoverage_other": "{{count}} noms de cartes n’ont pas été trouvés ; les décomptes peuvent être trop bas",
+      "combosUnchecked": "Les combos de deux cartes n’ont pas été vérifiés dans cette version. Répondez à la question sur les combos ci-dessus pour les inclure.",
+      "tabsLabel": "Détails du bracket",
+      "tabWhy": "Pourquoi B{{tier}}",
+      "tabBringDown": "Le baisser",
+      "commanderTag": "Commandant",
+      "listComma": ", ",
+      "listOr": " ou ",
+      "why": {
+        "nothingRaises": "Rien dans ce deck ne le place au-dessus de B2, où commence toute estimation.",
+        "rulesOutB1": "Ces éléments excluent de déclarer B1 :"
+      },
+      "reason": {
+        "cardRule": "{{axis}} : {{count}}",
+        "comboStandalone": "Combo de deux cartes",
+        "comboEarly": "Combo précoce de deux cartes",
+        "ownerAnswer": "Votre réponse sur les combos",
+        "ownerIntended": "Vous avez indiqué que ce deck contient un combo de deux cartes intentionnel.",
+        "ownerIntendedEarly": "Vous avez indiqué que ce deck contient un combo de deux cartes en début de partie.",
+        "ownerIntendedLate": "Vous avez indiqué que ce deck contient un combo de deux cartes qui se met en place tardivement.",
+        "comboFromTable": "(combo)"
+      },
+      "combo": {
+        "assembles": "se met en place pour {{cost}} mana"
+      },
+      "explain": {
+        "cardRule": "B{{tier}} autorise jusqu’à {{allowed}} ; ce deck en compte {{observed}}.",
+        "cardRuleNone": "B{{tier}} n’en autorise aucune ; ce deck en compte {{observed}}.",
+        "comboStandalone": "B1 et B2 n’autorisent pas les combos infinis de deux cartes intentionnels.",
+        "comboEarly": "B3 n’autorise les combos de deux cartes que s’ils se mettent en place tardivement (plus de {{ceiling}} mana).",
+        "ownerAnswer": "phase ne peut pas vérifier cette réponse ; il utilise ce que vous avez indiqué. Modifiez-la dans la question sur les combos ci-dessus."
+      },
+      "source": "{{document}}, {{published}} ↗",
+      "ladder": {
+        "removeAll_one": "Retirez-la :",
+        "removeAll_few": "Retirez les {{count}} :",
+        "removeAll_many": "Retirez les {{count}} :",
+        "removeAll_other": "Retirez les {{count}} :",
+        "removeSome_one": "Retirez {{count}} parmi :",
+        "removeSome_few": "Retirez {{count}} parmi :",
+        "removeSome_many": "Retirez {{count}} parmi :",
+        "removeSome_other": "Retirez {{count}} parmi :",
+        "breakCombo": "Briser le combo",
+        "removeOneOf": "Retirez l’une de :",
+        "removeThis": "Retirez :",
+        "replaceCommander_one": "Descendre davantage exige aussi un autre commandant :",
+        "replaceCommander_few": "Descendre davantage exige aussi {{count}} autres commandants :",
+        "replaceCommander_many": "Descendre davantage exige aussi {{count}} autres commandants :",
+        "replaceCommander_other": "Descendre davantage exige aussi {{count}} autres commandants :",
+        "changeComboAnswer": "Modifiez votre réponse sur les combos dans la question ci-dessus.",
+        "footnote": "B2 est le plus bas que l’estimation puisse donner ; B1 dépend du thème du deck."
+      }
+    },
+    "unavailable": "L'estimation du palier nécessite des données de cartes qui ne sont pas encore chargées.",
+    "addCommander": "Ajoutez un commandant pour voir l'estimation de votre palier.",
+    "axis": {
+      "gameChangers": "Game Changers",
+      "massLandDenial": "Déni massif de terrains",
+      "extraTurns": "Tours supplémentaires",
+      "efficientTutors": "Tuteurs efficaces"
+    },
+    "combo": {
+      "attribution": "Données de combos : {{attribution}}, instantané du {{date}}",
+      "outcome": {
+        "wins": "Gagne la partie",
+        "unbounded": "{{resource}} sans limite"
+      },
+      "resource": {
+        "mana": "mana",
+        "damage": "blessures",
+        "lifeLoss": "perte de points de vie",
+        "lifegain": "gain de points de vie",
+        "mill": "meule",
+        "draw": "pioche de cartes",
+        "tokens": "jetons",
+        "combat": "phases de combat",
+        "turns": "tours"
+      }
+    },
+    "dataVersion": "Données : {{version}}",
+    "aboutBrackets": "À propos des paliers ↗",
+    "estimatedChip": "Estimé : B{{tier}}",
+    "estimatedChipFull": "Palier estimé : B{{tier}} {{label}}",
+    "manualChip": "B{{tier}}",
+    "manualChipFull": "Palier déclaré : B{{tier}} {{label}}"
+  },
+  "bracketPicker": {
+    "ariaLabel": "Palier du deck",
+    "unrated": "Non classé"
+  },
+  "signals": {
+    "title": "Indicateurs du deck",
+    "disclaimer": "Statistiques descriptives tirées du texte de carte analysé du deck. Elles ne constituent pas des critères de palier et ne modifient jamais l’estimation.",
+    "avgManaValue": "Valeur de mana moyenne (hors terrains) : {{value}}",
+    "notMeasurable": "non mesurable",
+    "noCommander": "Ajoutez un commandant pour voir les indicateurs du deck.",
+    "unavailable": "Les indicateurs du deck nécessitent des données de cartes, qui ne sont pas encore chargées.",
+    "unresolved": "{{n}} noms de carte sont introuvables dans les données de cartes.",
+    "kind": {
+      "counterspells": "Contresorts",
+      "spot_removal": "Gestion ciblée",
+      "sweepers": "Nettoyeurs de table",
+      "card_advantage": "Avantage de cartes",
+      "free_interaction": "Interaction gratuite",
+      "mana_producers": "Producteurs de mana",
+      "land_fetch": "Recherche de terrains",
+      "rituals": "Rituels",
+      "extra_land_drops": "Terrains supplémentaires par tour"
+    }
+  },
+  "comboBarometer": {
+    "ariaLabel": "Combo infinie à deux cartes",
+    "question": "Combo infinie intentionnelle à deux cartes ?",
+    "undeclared": "Sans réponse",
+    "noneIntended": "Aucune prévue",
+    "intended": "Prévue",
+    "windowAriaLabel": "Quand peut-elle être assemblée ?",
+    "windowUnstated": "Non précisé",
+    "windowEarly": "Début de partie",
+    "windowLate": "Fin de partie uniquement"
+  },
+  "warnings": {
+    "commanderCount": "Le deck contient {{count}} cartes (il en faut exactement {{expected}})",
+    "singleton": "{{name}} : plusieurs copies (format singleton)",
+    "colorIdentity": "{{name}} : en dehors de l'identité de couleur du commandant",
+    "minimumCount": "Le deck contient {{count}} cartes (minimum 60)",
+    "maxCopies": "{{name}} : {{count}} copies (max 4)",
+    "companionInMain": "{{name}} est votre compagnon mais figure aussi dans le deck principal — cela enfreint sa condition de construction. Retirez-le du deck principal pour l'utiliser comme compagnon."
+  },
+  "switcher": {
+    "starred": "Favoris",
+    "unfiled": "Non classé",
+    "searchPlaceholder": "Rechercher des decks…",
+    "noMatches": "Aucun deck trouvé"
+  }
+}
