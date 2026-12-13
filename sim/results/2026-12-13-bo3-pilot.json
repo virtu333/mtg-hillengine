@@ -1,0 +1,658 @@
+{
+  "tool": {
+    "name": "hillsim",
+    "version": "0.1.0"
+  },
+  "engine": {
+    "name": "antikythera",
+    "version": "1c811ebb55a9d5e8fc7c337584b4c7ebfd2e4f9a"
+  },
+  "label": "exploratory simulation",
+  "studies": [
+    {
+      "id": "9e1903e3723bbdeb",
+      "a": {
+        "name": "azorius-momo-a",
+        "hash": "80b034a14301",
+        "pilot": "pilot",
+        "list": "# Azorius Momo, version A. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype (7-day paper view). Not a real player's list.\nDeck\n4 Momo, Friendly Flier\n4 Sage of the Skies\n4 Steamcore Scholar\n4 Quantum Riddler\n4 Starfield Shepherd\n2 The Wondrous Wasp\n1 Guiding Hydra\n1 Nurturing Pixie\n4 Daydream\n4 Practiced Offense\n1 Erode\n1 Get Lost\n2 Seam Rip\n4 Springleaf Drum\n4 Floodfarm Verge\n3 Gleaming Bastion\n4 Hallowed Fountain\n2 Multiversal Passage\n1 Island\n6 Plains\nSideboard\n2 Seam Rip\n1 Spell Pierce\n2 No More Lies\n1 Rest in Peace\n2 Spider-Sense\n2 Clarion Conqueror\n1 Pyrrhic Strike\n2 Avatar's Wrath\n2 The Theorist, Jace Beleren\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "azorius-momo-b",
+        "hash": "b20ae17185f3",
+        "pilot": "pilot",
+        "list": "# Azorius Momo, version B: -1 Practiced Offense, -1 The Wondrous Wasp, +1 Get Lost, +1 Erode. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype (7-day paper view). Not a real player's list.\nDeck\n4 Momo, Friendly Flier\n4 Sage of the Skies\n4 Steamcore Scholar\n4 Quantum Riddler\n4 Starfield Shepherd\n1 The Wondrous Wasp\n1 Guiding Hydra\n1 Nurturing Pixie\n4 Daydream\n3 Practiced Offense\n2 Erode\n2 Get Lost\n2 Seam Rip\n4 Springleaf Drum\n4 Floodfarm Verge\n3 Gleaming Bastion\n4 Hallowed Fountain\n2 Multiversal Passage\n1 Island\n6 Plains\nSideboard\n2 Seam Rip\n1 Spell Pierce\n2 No More Lies\n1 Rest in Peace\n2 Spider-Sense\n2 Clarion Conqueror\n1 Pyrrhic Strike\n2 Avatar's Wrath\n2 The Theorist, Jace Beleren\n",
+        "unverified": []
+      },
+      "base_seed": 1,
+      "pairs": 1200,
+      "unit": "bo3",
+      "games": {
+        "w": 3024,
+        "l": 3008,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.5020833333333333,
+        "lo": 0.4756221481214934,
+        "hi": 0.5285445185451733
+      },
+      "unresolved_range": [
+        0.5020833333333333,
+        0.5020833333333333
+      ],
+      "on_play": {
+        "w": 1558,
+        "l": 1455,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 1466,
+        "l": 1553,
+        "d": 0
+      },
+      "game1": {
+        "w": 1216,
+        "l": 1184,
+        "d": 0
+      },
+      "post_board": {
+        "w": 1808,
+        "l": 1824,
+        "d": 0
+      },
+      "matches": {
+        "w": 1205,
+        "l": 1195,
+        "d": 0
+      },
+      "match_points": 1.50625,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 14.002320954907162,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Nobody sideboards yet: post-board games are main-deck games."
+      ],
+      "digest": "188c12d4748996dc5f3764e0074f6521edcd4be7a988202ab29f90d7830b499a",
+      "replay_check": "ok: first 20 pairs replayed identically",
+      "seconds": 9.405735409
+    },
+    {
+      "id": "d98da644b39d7107",
+      "a": {
+        "name": "azorius-momo-a",
+        "hash": "80b034a14301",
+        "pilot": "pilot",
+        "list": "# Azorius Momo, version A. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype (7-day paper view). Not a real player's list.\nDeck\n4 Momo, Friendly Flier\n4 Sage of the Skies\n4 Steamcore Scholar\n4 Quantum Riddler\n4 Starfield Shepherd\n2 The Wondrous Wasp\n1 Guiding Hydra\n1 Nurturing Pixie\n4 Daydream\n4 Practiced Offense\n1 Erode\n1 Get Lost\n2 Seam Rip\n4 Springleaf Drum\n4 Floodfarm Verge\n3 Gleaming Bastion\n4 Hallowed Fountain\n2 Multiversal Passage\n1 Island\n6 Plains\nSideboard\n2 Seam Rip\n1 Spell Pierce\n2 No More Lies\n1 Rest in Peace\n2 Spider-Sense\n2 Clarion Conqueror\n1 Pyrrhic Strike\n2 Avatar's Wrath\n2 The Theorist, Jace Beleren\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "jund-sacrifice",
+        "hash": "8da2aedc11a3",
+        "pilot": "pilot",
+        "list": "# Jund Sacrifice. Built 2026-12-13 by rounding MTGGoldfish's average copies\n# per card for the archetype. Not a real player's list.\nDeck\n4 Gene Pollinator\n4 Greedy Freebooter\n4 Biotech Specialist\n4 The Sackville-Bagginses\n3 Umbral Collar Zealot\n2 Magda, the Hoardmaster\n1 The Ooze\n1 Wolverine, Fierce Fighter\n1 Smaug the Magnificent\n4 Lively Dirge\n4 Obsessive Pursuit\n4 Torch the Tower\n2 Witherbloom Charm\n1 Deadly Precision\n4 Blooming Marsh\n4 Starting Town\n3 Overgrown Tomb\n3 Blood Crypt\n3 Stomping Ground\n2 Blazemire Verge\n1 Wastewood Verge\n1 Thornspire Verge\nSideboard\n2 Duress\n1 Deathmark\n1 Bitter Triumph\n2 Engineered Explosives\n2 Chandra, Spark Hunter\n1 Fire Magic\n1 Test of Courage\n1 Strategic Betrayal\n1 Vicious Rivalry\n1 Guerrilla Gorilla\n1 Leatherhead, Swamp Stalker\n1 Q, Stacking the Deck\n",
+        "unverified": [
+          {
+            "name": "Deadly Precision",
+            "status": "unchecked"
+          },
+          {
+            "name": "Magda, the Hoardmaster",
+            "status": "unchecked"
+          },
+          {
+            "name": "Overgrown Tomb",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "pairs": 1200,
+      "unit": "bo3",
+      "games": {
+        "w": 4587,
+        "l": 837,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.9329166666666666,
+        "lo": 0.9196569861720753,
+        "hi": 0.946176347161258
+      },
+      "unresolved_range": [
+        0.9329166666666666,
+        0.9329166666666666
+      ],
+      "on_play": {
+        "w": 1596,
+        "l": 280,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 2991,
+        "l": 557,
+        "d": 0
+      },
+      "game1": {
+        "w": 2035,
+        "l": 365,
+        "d": 0
+      },
+      "post_board": {
+        "w": 2552,
+        "l": 472,
+        "d": 0
+      },
+      "matches": {
+        "w": 2239,
+        "l": 161,
+        "d": 0
+      },
+      "match_points": 2.79875,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 12.089601769911505,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Nobody sideboards yet: post-board games are main-deck games.",
+        "3 cards across the two decks are not verified."
+      ],
+      "digest": "8015b95e84590d439bc622df9801c36fa24d89332b1d4bebcb14e5d927177f74",
+      "replay_check": "ok: first 20 pairs replayed identically",
+      "seconds": 5.107816277
+    },
+    {
+      "id": "ae489d8059ddfb54",
+      "a": {
+        "name": "azorius-momo-a",
+        "hash": "80b034a14301",
+        "pilot": "pilot",
+        "list": "# Azorius Momo, version A. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype (7-day paper view). Not a real player's list.\nDeck\n4 Momo, Friendly Flier\n4 Sage of the Skies\n4 Steamcore Scholar\n4 Quantum Riddler\n4 Starfield Shepherd\n2 The Wondrous Wasp\n1 Guiding Hydra\n1 Nurturing Pixie\n4 Daydream\n4 Practiced Offense\n1 Erode\n1 Get Lost\n2 Seam Rip\n4 Springleaf Drum\n4 Floodfarm Verge\n3 Gleaming Bastion\n4 Hallowed Fountain\n2 Multiversal Passage\n1 Island\n6 Plains\nSideboard\n2 Seam Rip\n1 Spell Pierce\n2 No More Lies\n1 Rest in Peace\n2 Spider-Sense\n2 Clarion Conqueror\n1 Pyrrhic Strike\n2 Avatar's Wrath\n2 The Theorist, Jace Beleren\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "6db8cd47aeae",
+        "pilot": "pilot",
+        "list": "# Mono-Green Landfall. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype. Not a real player's list.\nDeck\n4 Llanowar Elves\n4 Sazh's Chocobo\n4 Carnivorous Cultivator\n4 Mossborn Hydra\n4 Icetill Explorer\n3 Mightform Harmonizer\n3 Esper Origins\n4 Earthbender Ascension\n3 Sapling Nursery\n3 Ba Sing Se\n1 Demolition Field\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\nSideboard\n3 Hard-Hitting Question\n3 Meltstrider's Resolve\n2 Test of Courage\n2 Karn, Argent Defender\n2 Torpor Orb\n2 Warg Tactics\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 87 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "pairs": 1200,
+      "unit": "bo3",
+      "games": {
+        "w": 4101,
+        "l": 1765,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.7920833333333334,
+        "lo": 0.7702905320388982,
+        "hi": 0.8138761346277685
+      },
+      "unresolved_range": [
+        0.7920833333333334,
+        0.7920833333333334
+      ],
+      "on_play": {
+        "w": 1791,
+        "l": 675,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 2310,
+        "l": 1090,
+        "d": 0
+      },
+      "game1": {
+        "w": 1688,
+        "l": 712,
+        "d": 0
+      },
+      "post_board": {
+        "w": 2413,
+        "l": 1053,
+        "d": 0
+      },
+      "matches": {
+        "w": 1901,
+        "l": 499,
+        "d": 0
+      },
+      "match_points": 2.37625,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 12.603307193999319,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Nobody sideboards yet: post-board games are main-deck games.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "5fb6628bc8c923a86f7546deffcce5939c59c6d989ba8c56cd88dce78c4d973d",
+      "replay_check": "ok: first 20 pairs replayed identically",
+      "seconds": 5.664289497
+    },
+    {
+      "id": "7c6361ac9101564a",
+      "a": {
+        "name": "azorius-momo-b",
+        "hash": "b20ae17185f3",
+        "pilot": "pilot",
+        "list": "# Azorius Momo, version B: -1 Practiced Offense, -1 The Wondrous Wasp, +1 Get Lost, +1 Erode. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype (7-day paper view). Not a real player's list.\nDeck\n4 Momo, Friendly Flier\n4 Sage of the Skies\n4 Steamcore Scholar\n4 Quantum Riddler\n4 Starfield Shepherd\n1 The Wondrous Wasp\n1 Guiding Hydra\n1 Nurturing Pixie\n4 Daydream\n3 Practiced Offense\n2 Erode\n2 Get Lost\n2 Seam Rip\n4 Springleaf Drum\n4 Floodfarm Verge\n3 Gleaming Bastion\n4 Hallowed Fountain\n2 Multiversal Passage\n1 Island\n6 Plains\nSideboard\n2 Seam Rip\n1 Spell Pierce\n2 No More Lies\n1 Rest in Peace\n2 Spider-Sense\n2 Clarion Conqueror\n1 Pyrrhic Strike\n2 Avatar's Wrath\n2 The Theorist, Jace Beleren\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "jund-sacrifice",
+        "hash": "8da2aedc11a3",
+        "pilot": "pilot",
+        "list": "# Jund Sacrifice. Built 2026-12-13 by rounding MTGGoldfish's average copies\n# per card for the archetype. Not a real player's list.\nDeck\n4 Gene Pollinator\n4 Greedy Freebooter\n4 Biotech Specialist\n4 The Sackville-Bagginses\n3 Umbral Collar Zealot\n2 Magda, the Hoardmaster\n1 The Ooze\n1 Wolverine, Fierce Fighter\n1 Smaug the Magnificent\n4 Lively Dirge\n4 Obsessive Pursuit\n4 Torch the Tower\n2 Witherbloom Charm\n1 Deadly Precision\n4 Blooming Marsh\n4 Starting Town\n3 Overgrown Tomb\n3 Blood Crypt\n3 Stomping Ground\n2 Blazemire Verge\n1 Wastewood Verge\n1 Thornspire Verge\nSideboard\n2 Duress\n1 Deathmark\n1 Bitter Triumph\n2 Engineered Explosives\n2 Chandra, Spark Hunter\n1 Fire Magic\n1 Test of Courage\n1 Strategic Betrayal\n1 Vicious Rivalry\n1 Guerrilla Gorilla\n1 Leatherhead, Swamp Stalker\n1 Q, Stacking the Deck\n",
+        "unverified": [
+          {
+            "name": "Deadly Precision",
+            "status": "unchecked"
+          },
+          {
+            "name": "Magda, the Hoardmaster",
+            "status": "unchecked"
+          },
+          {
+            "name": "Overgrown Tomb",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "pairs": 1200,
+      "unit": "bo3",
+      "games": {
+        "w": 4608,
+        "l": 762,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.9425,
+        "lo": 0.93021415724642,
+        "hi": 0.95478584275358
+      },
+      "unresolved_range": [
+        0.9425,
+        0.9425
+      ],
+      "on_play": {
+        "w": 1563,
+        "l": 261,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 3045,
+        "l": 501,
+        "d": 0
+      },
+      "game1": {
+        "w": 2049,
+        "l": 351,
+        "d": 0
+      },
+      "post_board": {
+        "w": 2559,
+        "l": 411,
+        "d": 0
+      },
+      "matches": {
+        "w": 2262,
+        "l": 138,
+        "d": 0
+      },
+      "match_points": 2.8275,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 12.60875232774674,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Nobody sideboards yet: post-board games are main-deck games.",
+        "3 cards across the two decks are not verified."
+      ],
+      "digest": "0b3e947a1ba3ab031f5679da708512abc79ee3f759726bc7d888086074944e97",
+      "replay_check": "ok: first 20 pairs replayed identically",
+      "seconds": 5.804310117
+    },
+    {
+      "id": "51d6b1cc901726c6",
+      "a": {
+        "name": "azorius-momo-b",
+        "hash": "b20ae17185f3",
+        "pilot": "pilot",
+        "list": "# Azorius Momo, version B: -1 Practiced Offense, -1 The Wondrous Wasp, +1 Get Lost, +1 Erode. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype (7-day paper view). Not a real player's list.\nDeck\n4 Momo, Friendly Flier\n4 Sage of the Skies\n4 Steamcore Scholar\n4 Quantum Riddler\n4 Starfield Shepherd\n1 The Wondrous Wasp\n1 Guiding Hydra\n1 Nurturing Pixie\n4 Daydream\n3 Practiced Offense\n2 Erode\n2 Get Lost\n2 Seam Rip\n4 Springleaf Drum\n4 Floodfarm Verge\n3 Gleaming Bastion\n4 Hallowed Fountain\n2 Multiversal Passage\n1 Island\n6 Plains\nSideboard\n2 Seam Rip\n1 Spell Pierce\n2 No More Lies\n1 Rest in Peace\n2 Spider-Sense\n2 Clarion Conqueror\n1 Pyrrhic Strike\n2 Avatar's Wrath\n2 The Theorist, Jace Beleren\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "6db8cd47aeae",
+        "pilot": "pilot",
+        "list": "# Mono-Green Landfall. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype. Not a real player's list.\nDeck\n4 Llanowar Elves\n4 Sazh's Chocobo\n4 Carnivorous Cultivator\n4 Mossborn Hydra\n4 Icetill Explorer\n3 Mightform Harmonizer\n3 Esper Origins\n4 Earthbender Ascension\n3 Sapling Nursery\n3 Ba Sing Se\n1 Demolition Field\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\nSideboard\n3 Hard-Hitting Question\n3 Meltstrider's Resolve\n2 Test of Courage\n2 Karn, Argent Defender\n2 Torpor Orb\n2 Warg Tactics\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 87 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "pairs": 1200,
+      "unit": "bo3",
+      "games": {
+        "w": 3834,
+        "l": 2119,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.7145833333333333,
+        "lo": 0.6903197452485849,
+        "hi": 0.7388469214180818
+      },
+      "unresolved_range": [
+        0.7145833333333333,
+        0.7145833333333333
+      ],
+      "on_play": {
+        "w": 1752,
+        "l": 882,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 2082,
+        "l": 1237,
+        "d": 0
+      },
+      "game1": {
+        "w": 1548,
+        "l": 852,
+        "d": 0
+      },
+      "post_board": {
+        "w": 2286,
+        "l": 1267,
+        "d": 0
+      },
+      "matches": {
+        "w": 1715,
+        "l": 685,
+        "d": 0
+      },
+      "match_points": 2.14375,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 13.129178565429195,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Nobody sideboards yet: post-board games are main-deck games.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "ad776ed25ad0404d9f083d0d80c2fedcd6d66fba52908313fe1b35bc013eadb5",
+      "replay_check": "ok: first 20 pairs replayed identically",
+      "seconds": 6.571949943
+    },
+    {
+      "id": "789c52fab6eede7f",
+      "a": {
+        "name": "jund-sacrifice",
+        "hash": "8da2aedc11a3",
+        "pilot": "pilot",
+        "list": "# Jund Sacrifice. Built 2026-12-13 by rounding MTGGoldfish's average copies\n# per card for the archetype. Not a real player's list.\nDeck\n4 Gene Pollinator\n4 Greedy Freebooter\n4 Biotech Specialist\n4 The Sackville-Bagginses\n3 Umbral Collar Zealot\n2 Magda, the Hoardmaster\n1 The Ooze\n1 Wolverine, Fierce Fighter\n1 Smaug the Magnificent\n4 Lively Dirge\n4 Obsessive Pursuit\n4 Torch the Tower\n2 Witherbloom Charm\n1 Deadly Precision\n4 Blooming Marsh\n4 Starting Town\n3 Overgrown Tomb\n3 Blood Crypt\n3 Stomping Ground\n2 Blazemire Verge\n1 Wastewood Verge\n1 Thornspire Verge\nSideboard\n2 Duress\n1 Deathmark\n1 Bitter Triumph\n2 Engineered Explosives\n2 Chandra, Spark Hunter\n1 Fire Magic\n1 Test of Courage\n1 Strategic Betrayal\n1 Vicious Rivalry\n1 Guerrilla Gorilla\n1 Leatherhead, Swamp Stalker\n1 Q, Stacking the Deck\n",
+        "unverified": [
+          {
+            "name": "Deadly Precision",
+            "status": "unchecked"
+          },
+          {
+            "name": "Magda, the Hoardmaster",
+            "status": "unchecked"
+          },
+          {
+            "name": "Overgrown Tomb",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "6db8cd47aeae",
+        "pilot": "pilot",
+        "list": "# Mono-Green Landfall. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype. Not a real player's list.\nDeck\n4 Llanowar Elves\n4 Sazh's Chocobo\n4 Carnivorous Cultivator\n4 Mossborn Hydra\n4 Icetill Explorer\n3 Mightform Harmonizer\n3 Esper Origins\n4 Earthbender Ascension\n3 Sapling Nursery\n3 Ba Sing Se\n1 Demolition Field\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\nSideboard\n3 Hard-Hitting Question\n3 Meltstrider's Resolve\n2 Test of Courage\n2 Karn, Argent Defender\n2 Torpor Orb\n2 Warg Tactics\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 87 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "pairs": 1200,
+      "unit": "bo3",
+      "games": {
+        "w": 1198,
+        "l": 4456,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.10708333333333334,
+        "lo": 0.09070322273782402,
+        "hi": 0.12346344392884265
+      },
+      "unresolved_range": [
+        0.10708333333333334,
+        0.10708333333333334
+      ],
+      "on_play": {
+        "w": 816,
+        "l": 2697,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 382,
+        "l": 1759,
+        "d": 0
+      },
+      "game1": {
+        "w": 495,
+        "l": 1905,
+        "d": 0
+      },
+      "post_board": {
+        "w": 703,
+        "l": 2551,
+        "d": 0
+      },
+      "matches": {
+        "w": 257,
+        "l": 2143,
+        "d": 0
+      },
+      "match_points": 0.32125,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 13.233993632826317,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Nobody sideboards yet: post-board games are main-deck games.",
+        "4 cards across the two decks are not verified."
+      ],
+      "digest": "b7be3df6befce4c35e669e4a2e2ee465805777863b87e6e30ab95db048443e60",
+      "replay_check": "ok: first 20 pairs replayed identically",
+      "seconds": 5.551301229
+    }
+  ],
+  "controls": [
+    {
+      "deck": "azorius-momo-a",
+      "hash": "80b034a14301",
+      "pilot": "pilot",
+      "unit": "bo3",
+      "games": 4000,
+      "seat0": {
+        "w": 1992,
+        "l": 2008,
+        "d": 0
+      },
+      "seat0_rate": {
+        "p": 0.498,
+        "lo": 0.4825143176264067,
+        "hi": 0.5134895202876606
+      },
+      "on_play": {
+        "w": 2084,
+        "l": 1916,
+        "d": 0
+      },
+      "on_play_rate": {
+        "p": 0.521,
+        "lo": 0.5055057789218985,
+        "hi": 0.5364539229803945
+      },
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "pass": true,
+      "digest": "05090ed8adeb1fe4aa6ced1bec0fc9c8bc80482d6dd5491a96b5a281647094e0"
+    },
+    {
+      "deck": "azorius-momo-b",
+      "hash": "b20ae17185f3",
+      "pilot": "pilot",
+      "unit": "bo3",
+      "games": 4000,
+      "seat0": {
+        "w": 1967,
+        "l": 2033,
+        "d": 0
+      },
+      "seat0_rate": {
+        "p": 0.49175,
+        "lo": 0.4762722969707052,
+        "hi": 0.5072435344248224
+      },
+      "on_play": {
+        "w": 2029,
+        "l": 1971,
+        "d": 0
+      },
+      "on_play_rate": {
+        "p": 0.50725,
+        "lo": 0.49175694533706626,
+        "hi": 0.5227291422244396
+      },
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "pass": true,
+      "digest": "a508ded043684de0b689b80be35f7f710dab271a742c16ceca0ba64c81d26442"
+    },
+    {
+      "deck": "jund-sacrifice",
+      "hash": "8da2aedc11a3",
+      "pilot": "pilot",
+      "unit": "bo3",
+      "games": 4000,
+      "seat0": {
+        "w": 2026,
+        "l": 1974,
+        "d": 0
+      },
+      "seat0_rate": {
+        "p": 0.5065,
+        "lo": 0.49100734578788124,
+        "hi": 0.5219801809913999
+      },
+      "on_play": {
+        "w": 2052,
+        "l": 1948,
+        "d": 0
+      },
+      "on_play_rate": {
+        "p": 0.513,
+        "lo": 0.4975050323768924,
+        "hi": 0.52847002118167
+      },
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "pass": true,
+      "digest": "4af3662b3cb699bcc4a0b22125a2f87735eca11cbffff46962d58cfd3a4a4057"
+    },
+    {
+      "deck": "mono-green-landfall",
+      "hash": "6db8cd47aeae",
+      "pilot": "pilot",
+      "unit": "bo3",
+      "games": 4000,
+      "seat0": {
+        "w": 1929,
+        "l": 2071,
+        "d": 0
+      },
+      "seat0_rate": {
+        "p": 0.48225,
+        "lo": 0.46678905853946917,
+        "hi": 0.49774500294787827
+      },
+      "on_play": {
+        "w": 2087,
+        "l": 1913,
+        "d": 0
+      },
+      "on_play_rate": {
+        "p": 0.52175,
+        "lo": 0.5062560524177813,
+        "hi": 0.5372022102667366
+      },
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "pass": false,
+      "digest": "e33035508210e75076664a9fd6323721097d01009c81992ec425cfe066683684"
+    }
+  ],
+  "seconds": 92.661114634
+}

@@ -4,6 +4,9 @@
 //! `status` and an optional `note`. Status is one of the spec's levels:
 //! unsupported, compiles, tested, verified. A card that isn't in the file
 //! is "unchecked". Without a file, every card is unchecked.
+//!
+//! "fixed-in-fork" counts as verified: hillsim runs on the team's fork,
+//! where those fixes are in.
 
 use std::collections::HashMap;
 
@@ -63,7 +66,7 @@ impl Trust {
                     .get(&key(n))
                     .cloned()
                     .unwrap_or_else(|| ("unchecked".into(), String::new()));
-                (status != "verified").then(|| CardStatus { name: n.clone(), status, note })
+                (status != "verified" && status != "fixed-in-fork").then(|| CardStatus { name: n.clone(), status, note })
             })
             .collect()
     }

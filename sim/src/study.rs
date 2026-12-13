@@ -39,6 +39,8 @@ pub const ENGINE_REV: &str = env!("ENGINE_REV");
 
 pub struct DeckIn {
     pub name: String,
+    /// The deck with its sideboard, for matches.
+    pub md: antikythera_match::MatchDeck,
     pub text: String,
     pub main: Vec<CardRef>,
     pub hash: String,
@@ -64,10 +66,11 @@ pub fn load_deck(pool: &CardPool, path: &std::path::Path) -> Result<DeckIn, Stri
     names.sort();
     names.dedup();
     let name = path.file_stem().map_or_else(|| "deck".into(), |s| s.to_string_lossy().into_owned());
-    Ok(DeckIn { name, text, main: resolved.main, hash, names })
+    let md = antikythera_match::MatchDeck::parse(&name, &text, pool).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(DeckIn { name, md, text, main: resolved.main, hash, names })
 }
 
-pub fn sha_hex(s: &str) -> String {
+pub(crate) fn sha_hex(s: &str) -> String {
     hex::encode(Sha256::digest(s.as_bytes()))
 }
 
@@ -106,6 +109,7 @@ pub fn play_game(
         starting_life: 20,
         seed,
         logging: false,
+        ..GameConfig::default()
     };
     let mut engine = Engine::new(pool.clone(), &config);
     let starting_seat = engine.state().starting_player.0;
@@ -240,9 +244,9 @@ pub struct Study {
     pub unit: &'static str,
     /// All games, from A's side. Resolved games only.
     pub games: Record3,
-    /// A's game win rate (draws half), paired-seed interval.
+    /// A's win rate (draws half) in the study's unit, paired-seed interval.
     pub win_rate: Interval,
-    /// The range A's win rate could take if every unresolved game went
+    /// The range A's win rate could take if every unresolved game or match went
     /// one way or the other.
     pub unresolved_range: (f64, f64),
     pub on_play: Record3,
@@ -251,6 +255,9 @@ pub struct Study {
     /// Empty until best-of-three exists.
     pub post_board: Option<Record3>,
     pub matches: Option<Record3>,
+    /// Match points per round (3 a win, 1 a draw), the spec's primary
+    /// endpoint. Best of three only.
+    pub match_points: Option<f64>,
     pub unresolved: Unresolved,
     pub mean_turns: f64,
     pub label: &'static str,
@@ -305,11 +312,12 @@ fn errors_of(pool: &Arc<CardPool>, a: &Side, b: &Side, rows: &[GameRow]) -> Vec<
         .collect()
 }
 
-pub fn study_id(a: &Side, b: &Side, base_seed: u64, pairs: u32) -> String {
+pub fn study_id(a: &Side, b: &Side, base_seed: u64, pairs: u32, unit: &str) -> String {
     sha_hex(&format!(
-        "hillsim {} {} engine {ENGINE_REV} a {} {} b {} {} seed {base_seed} pairs {pairs} unit game1 cap {MAX_DECISIONS}",
+        "hillsim {} {} engine {ENGINE_REV} cards {} a {} {} b {} {} seed {base_seed} pairs {pairs} unit {unit} cap {MAX_DECISIONS}",
         env!("CARGO_PKG_VERSION"),
         env!("HILLSIM_SOURCE"),
+        antikythera_dsl::card_db_hash(),
         a.deck.hash,
         a.pilot,
         b.deck.hash,
@@ -391,7 +399,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
     let (am, bm) = (meta(a), meta(b));
     let mut caveats = vec![
         "Pilots are level-1 heuristics, not yet measured against people.".to_string(),
-        "Game 1 only: no sideboards and no match points until best-of-three lands.".to_string(),
+        "Game 1 only: no sideboards and no match points.".to_string(),
     ];
     let unverified = am.unverified.len() + bm.unverified.len();
     if unverified > 0 {
@@ -408,7 +416,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
         ));
     }
     Study {
-        id: study_id(a, b, base_seed, pairs),
+        id: study_id(a, b, base_seed, pairs, "game1"),
         a: am,
         b: bm,
         base_seed,
@@ -422,6 +430,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
         game1: games,
         post_board: None,
         matches: None,
+        match_points: None,
         unresolved,
         mean_turns,
         label: "exploratory simulation",
@@ -441,6 +450,8 @@ pub struct Control {
     pub deck: String,
     pub hash: String,
     pub pilot: String,
+    /// "game1" or "bo3": what `games` counts.
+    pub unit: &'static str,
     pub games: u32,
     /// From seat 0's side.
     pub seat0: Record3,
@@ -506,6 +517,7 @@ pub fn run_control(pool: &Arc<CardPool>, side: &Side, base_seed: u64, games: u32
         deck: side.deck.name.clone(),
         hash: side.deck.hash.clone(),
         pilot: side.pilot.to_string(),
+        unit: "game1",
         games,
         seat0,
         // A control with most games unresolved checks nothing.
@@ -530,9 +542,10 @@ mod tests {
         load_deck(pool, &path).unwrap()
     }
 
-    /// The control that found greedy's seat bias (run with --release).
+    /// The control that found greedy's seat bias, fixed in the fork (run
+    /// with --release).
     #[test]
-    fn pilot_passes_the_azorius_control_where_greedy_fails() {
+    fn azorius_control_passes_for_pilot_and_greedy() {
         let pool = Arc::new(antikythera_dsl::builtin_pool());
         let d = deck(&pool, "azorius-momo-a.txt");
         let games = if cfg!(debug_assertions) { 60 } else { 1000 };
@@ -540,7 +553,7 @@ mod tests {
         assert!(pilot.pass, "{:?}", pilot.seat0_rate);
         if !cfg!(debug_assertions) {
             let greedy = run_control(&pool, &Side { deck: &d, pilot: "greedy" }, 1, games);
-            assert!(!greedy.pass && greedy.seat0_rate.p > 0.6, "{:?}", greedy.seat0_rate);
+            assert!(greedy.pass, "{:?}", greedy.seat0_rate);
         }
     }
 
@@ -553,6 +566,11 @@ mod tests {
         let (sa, sb) = (Side { deck: &a, pilot: "pilot" }, Side { deck: &b, pilot: "pilot" });
         let pairs = if cfg!(debug_assertions) { 10 } else { 100 };
         let s = run_matchup(&pool, &sa, &sb, 7, pairs, &Trust::default());
+        let m = crate::matches::run_matchup(&pool, &sa, &sb, 7, pairs / 2, &Trust::default());
+        assert!(m.replay_check.starts_with("ok"), "{}", m.replay_check);
+        assert_eq!(m.rows.iter().filter(|r| r.a_on_play).count() > 0, true);
+        let mm = m.matches.unwrap();
+        assert_eq!(mm.n() + m.unresolved.total(), pairs);
         let on_play = s.rows.iter().filter(|r| r.a_on_play).count();
         assert_eq!(on_play, pairs as usize);
         assert!(s.rows.chunks(2).all(|p| p[0].a_on_play != p[1].a_on_play));
