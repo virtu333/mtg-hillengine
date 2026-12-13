@@ -1,0 +1,56 @@
+# Clayton's Wizards workspace
+
+The team's testing workspace: decklists with versions, sessions and match results, matchup numbers, sideboard guides, the question backlog, and event packets. It needs no rules engine. Whichever engine wins the bake-off reports games to it through one endpoint (see [docs/engine-adapter.md](docs/engine-adapter.md)).
+
+Mockups: https://claude.ai/artifact/ByeziMa3icCsGp23kQJ6kd
+
+## Run it
+
+Requires Node 22.13 or later.
+
+```sh
+cd workspace
+npm install
+npm run cards:sync   # downloads Scryfall's Oracle cards to data/cards.json (about 12 MB)
+npm run dev          # API on :8787, app on http://localhost:5173
+```
+
+For the team, build once and run one process:
+
+```sh
+npm run build
+TEAM_PASSWORD=... npm start   # serves the app and API on :8787
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TEAM_PASSWORD` | unset | Shared password for the app and API. Unset means no login; only do that on a private machine. |
+| `PORT` | 8787 | |
+| `DATA_DIR` | `./data` | Where `workspace.sqlite` and `cards.json` live. Back this folder up. |
+
+Re-run `npm run cards:sync` after a set release or a ban announcement.
+
+## What's here
+
+| Screen | What it does |
+|---|---|
+| Decks | Paste an Arena or MTGO list. Each edit makes a new immutable version with a diff and a note. Legality check for Standard (60 minimum, 15 sideboard, copy limits including "any number" cards, banned and not-legal cards). Export back to Arena or MTGO text. |
+| Sessions | A session has a mode: controlled test, rehearsal, or exploration. Exploration never counts. Matches are entered by hand (MTGO, Arena, paper) or arrive from the engine. A single match can be marked "don't count". |
+| Matchups | Match win rate per pairing with a 95% Wilson interval, game 1 vs post-board, play vs draw, and tagged loss reasons. Cells under 3 matches show only the record. The field column weights by each gauntlet deck's field share. |
+| Sideboarding | Per-matchup ins and outs for the current version, checked against the 75: counts, cards not in the list, deck size, overlapping matchups, a required unknown-opponent plan. Shows the swap from one post-board configuration to another. A guide can be frozen. Editing the deck marks the old guide stale. |
+| Questions | The test backlog, ordered by chance the answer changes the decision × cost of being wrong ÷ hours. The captain can move one to the top with a reason. |
+| Packets | A frozen release for one pilot and event: list with checksum, frozen sideboard guide, keeps, risks, minority view. Changes make a new release. Prints cleanly. |
+
+Legality uses Scryfall's current status, so a list is checked as of the last card sync, not a future event date.
+
+## Layout
+
+```
+shared/   pure TypeScript used by both sides: decklist parsing, legality, guide compiler, stats, analytics, engine record types
+server/   Hono API on node:sqlite (one JSON document table)
+web/      React app
+scripts/  card sync
+test/     vitest: parsing, legality, guides, stats, and the API end to end
+```
+
+`npm test` runs the tests. `npm run typecheck` checks types.

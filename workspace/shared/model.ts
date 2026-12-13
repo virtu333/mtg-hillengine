@@ -1,0 +1,137 @@
+/** Workspace records. Stored as JSON documents by the server. */
+import type { DeckLists, Entry } from './decklist.ts';
+import type { GuideBranch } from './guide.ts';
+
+export type Id = string;
+
+export interface Player { id: Id; name: string; createdAt: string }
+
+export interface Deck {
+  id: Id;
+  name: string;
+  format: string;
+  /** "ours" for lists the team may register; "gauntlet" for opponents' lists. */
+  kind: 'ours' | 'gauntlet';
+  /** Expected share of the field, 0..1, for gauntlet decks. Used to weight matchups. */
+  fieldShare?: number;
+  archived?: boolean;
+  createdAt: string;
+}
+
+export interface DeckVersion extends DeckLists {
+  id: Id;
+  deckId: Id;
+  number: number;
+  parentId?: Id;
+  /** sha-256 of the canonical list, first 12 hex chars shown as the checksum. */
+  hash: string;
+  notes: string;
+  source: 'arena' | 'mtgo' | 'text' | 'edit' | 'engine';
+  createdBy?: string;
+  createdAt: string;
+}
+
+/** How a session's results may be used. See the spec's "Session modes and evidence labels". */
+export type SessionMode = 'exploration' | 'controlled' | 'rehearsal';
+
+export const MODE_INFO: Record<SessionMode, { label: string; allows: string; counts: string; isData: boolean }> = {
+  exploration: { label: 'Exploration', allows: 'Open hands, coaching, takebacks, forced draws', counts: 'Ideas and drills. Never a win-rate sample.', isData: false },
+  controlled: { label: 'Controlled test', allows: 'Frozen lists and guides, normal information, no coaching, every assigned match counted', counts: 'Human comparative evidence', isData: true },
+  rehearsal: { label: 'Tournament rehearsal', allows: 'Event clock, paper procedure, no assistance', counts: 'Readiness: pace and execution', isData: true },
+};
+
+export interface Session {
+  id: Id;
+  title: string;
+  date: string;
+  mode: SessionMode;
+  questionId?: Id;
+  notes: string;
+  endedAt?: string;
+  createdAt: string;
+}
+
+export interface Game {
+  number: number;
+  /** True when side A was on the play. */
+  aOnPlay: boolean;
+  winner: 'a' | 'b' | 'draw';
+  turns?: number;
+  /** Tag for why the loser lost, e.g. "flood", "screw", "Glissa unanswered". */
+  lossReason?: string;
+  seed?: string;
+}
+
+export interface Match {
+  id: Id;
+  sessionId: Id;
+  /** Side A: usually our deck. */
+  aVersionId: Id;
+  bVersionId: Id;
+  aPlayer?: string;
+  bPlayer?: string;
+  games: Game[];
+  /** Set false while the match is still being played. Only complete matches count. */
+  complete: boolean;
+  /** A takeback or revealed hand downgrades a match to exploration. */
+  modeOverride?: SessionMode;
+  source: 'manual' | 'engine';
+  /** Where a manual match was played: MTGO, Arena, paper. */
+  venue?: string;
+  engine?: { name: string; version: string; recordId?: string; seed?: string };
+  notes: string;
+  tags: string[];
+  createdAt: string;
+}
+
+export interface Question {
+  id: Id;
+  number: number;
+  title: string;
+  /** The decision the answer feeds, e.g. "Register Izzet or Golgari". */
+  decision: string;
+  owner: string;
+  /** Chance the answer changes the decision, 0..1. */
+  pChange: number;
+  /** Cost of being wrong: 1 low, 3 medium, 10 high. */
+  cost: number;
+  hours: number;
+  status: 'open' | 'testing' | 'answered' | 'dropped';
+  answer?: string;
+  /** Captain's manual placement: lower comes first. Requires a reason. */
+  captainRank?: number;
+  captainReason?: string;
+  createdAt: string;
+}
+
+export const questionScore = (q: Pick<Question, 'pChange' | 'cost' | 'hours'>) => (q.hours > 0 ? (q.pChange * q.cost) / q.hours : 0);
+
+export interface Guide {
+  id: Id;
+  deckVersionId: Id;
+  branches: GuideBranch[];
+  frozen: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Packet {
+  id: Id;
+  event: string;
+  date: string;
+  pilot: string;
+  deckVersionId: Id;
+  guideId?: Id;
+  /** Copy of the guide's branches at freeze time, so later edits never change a release. */
+  guideSnapshot?: GuideBranch[];
+  hardKeeps: string;
+  risks: string;
+  minorityView: string;
+  release: number;
+  /** Packets with the same lineage are releases of one packet. */
+  lineage: Id;
+  checksum: string;
+  createdAt: string;
+}
+
+export type { Entry };
