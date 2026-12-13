@@ -635,3 +635,16 @@ scenario "Preacher of the Schism: the defender has the most life, a token and no
   assert life A 10
 }
 
+
+scenario "Kaito, Bane of Nightmares under a later \"loses all abilities\" on his turn: still a creature, no hexproof" {
+  battlefield A: "Kaito, Bane of Nightmares" with 4 loyalty
+  battlefield B: 3 "Island", "Icetill Explorer"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaito, Bane of Nightmares" ability 4 targeting "Icetill Explorer"
+  turn 1 B: cast "Tishana's Tidebinder" in response to "Kaito, Bane of Nightmares"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Kaito, Bane of Nightmares"
+  run_to turn 1 postcombat_main
+  assert is "Kaito, Bane of Nightmares" creature
+  assert has not "Kaito, Bane of Nightmares" hexproof
+}

@@ -1907,10 +1907,17 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
     {
         return true;
     }
-    // Existence: b removes the ability generating a from a's source.
-    if let (Origin::Static { source, .. }, true) =
-        (a.origin, b_targets.contains(&a.source.unwrap_or_default()))
-    {
+    // Existence: b removes the ability generating a from a's source. An
+    // effect that already applied in an earlier layer keeps existing
+    // whatever b does (CR 613.6), so it doesn't depend on b and the two
+    // apply in timestamp order: Kaito, Bane of Nightmares is a creature
+    // with hexproof on his turn, and a later "loses all abilities" takes
+    // the hexproof but leaves him a creature.
+    if let (Origin::Static { source, .. }, true, false) = (
+        a.origin,
+        b_targets.contains(&a.source.unwrap_or_default()),
+        a.started,
+    ) {
         let removes = b.parts.iter().any(|p| {
             matches!(
                 p,
