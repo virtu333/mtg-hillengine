@@ -95,7 +95,7 @@ sideboarded, and the full `GameRecord`), game wins, and the match end.
 **Workspace mapping.** `antikythera_match::ingest::to_workspace` turns a
 match record into the body of the workspace's `POST /api/ingest/match`:
 engine `antikythera` with version `<engine>+cards.<hash prefix>`, a record
-id from the match seed and deck hashes, the registered 75 per seat, and
+id hashed from the match seed, decks, pilots and format, the registered 75 per seat, and
 per game the seat on the play, the winner (null for a draw or the
 decision limit), turns, seed and end reason. An aborted match is sent as
 `complete: false` so it never counts. `aky match --workspace-out` writes
@@ -107,7 +107,9 @@ work owns, so they never mix with human matches.
 ("+1/+1 counter on each creature target player controls"), greedy scored
 both players alike and took player 0 from either seat, so seat 1 buffed
 its opponent. In an Azorius Momo mirror seat 0 won 72%. Greedy now aims
-those spells at itself; the mirror is 295 to 305 over 600 games.
+those spells at itself; the mirror is 295 to 305 over 600 games. This
+changes greedy games where such a spell comes up, so `aky sim --agent
+greedy` results can differ from upstream's; random-agent results don't.
 
 Measurements are in `harness/results/match-2026-12-13.txt`.
 

@@ -23,15 +23,28 @@ fn deck(info: &crate::DeckInfo) -> Value {
     json!({ "main": list(&info.main), "side": list(&info.sideboard) })
 }
 
-/// The record id: the match seed and both deck hashes, so the same match
-/// sent twice updates one workspace match.
+fn short(h: &str) -> &str {
+    h.get(..12).unwrap_or(h)
+}
+
+/// The record id: everything that decides the match (seed, decks,
+/// pilots, format, a fixed game-1 seat), hashed, so the same match sent
+/// twice updates one workspace match and a different run never
+/// overwrites it.
 pub fn record_id(m: &MatchRecord) -> String {
-    format!(
-        "aky-{:016x}-{}-{}",
+    use sha2::{Digest, Sha256};
+    let key = format!(
+        "{}\n{}\n{}\n{}\n{}\n{}\n{}\n{:?}",
         m.seed,
-        &m.decks[0].hash[..12],
-        &m.decks[1].hash[..12]
-    )
+        m.decks[0].hash,
+        m.decks[1].hash,
+        m.pilots[0],
+        m.pilots[1],
+        m.best_of,
+        m.max_games,
+        m.game1_on_play
+    );
+    format!("aky-{}", &hex::encode(Sha256::digest(key.as_bytes()))[..24])
 }
 
 /// The ingest body. `players` are the names the workspace shows for each
@@ -61,7 +74,7 @@ pub fn to_workspace(m: &MatchRecord, players: [&str; 2], session_id: Option<&str
     let mut body = json!({
         "engine": {
             "name": ENGINE_NAME,
-            "version": format!("{}+cards.{}", m.engine_version, &m.card_db[..12]),
+            "version": format!("{}+cards.{}", m.engine_version, short(&m.card_db)),
         },
         "recordId": record_id(m),
         "seats": [
@@ -69,7 +82,7 @@ pub fn to_workspace(m: &MatchRecord, players: [&str; 2], session_id: Option<&str
             { "player": players[1], "deck": deck(&m.decks[1]) },
         ],
         "games": games,
-        "complete": !matches!(m.end, MatchEnd::Aborted { .. }),
+        "complete": !m.games.is_empty() && !matches!(m.end, MatchEnd::Aborted { .. }),
     });
     if let Some(s) = session_id {
         body["sessionId"] = json!(s);

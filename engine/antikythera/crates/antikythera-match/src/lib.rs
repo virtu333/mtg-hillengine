@@ -41,7 +41,7 @@ use antikythera_agents::{Agent, by_name};
 use antikythera_core::card::{CardPool, CardRef};
 use antikythera_core::engine::{Engine, GameConfig};
 use antikythera_core::ids::PlayerId;
-use antikythera_core::record::{Checkpoint, GameRecord};
+use antikythera_core::record::{Checkpoint, DecisionNote, GameRecord};
 use antikythera_core::state::GameResult;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -367,6 +367,17 @@ fn pilot_seed(seed: u64, number: u32, seat: usize) -> u64 {
     derive(seed, 2 + seat as u64, u64::from(number))
 }
 
+/// Whether `current` plays other cards than the registered main deck
+/// (order ignored).
+fn changed(registered: &MatchDeck, current: &MatchDeck) -> bool {
+    let sorted = |v: &[CardRef]| {
+        let mut v: Vec<u32> = v.iter().map(|c| c.0).collect();
+        v.sort_unstable();
+        v
+    };
+    sorted(&registered.main) != sorted(&current.main)
+}
+
 /// Check a sideboard configuration against the registered deck.
 pub fn check_sideboard(
     registered: &MatchDeck,
@@ -405,7 +416,7 @@ fn play_game(
     pilots: &mut [&mut dyn Pilot; 2],
     max_decisions: u32,
     checkpoints: bool,
-) -> (GameEnd, Engine, Vec<Checkpoint>) {
+) -> (GameEnd, Engine, Vec<Checkpoint>, Vec<DecisionNote>) {
     let mut engine = Engine::new(pool.clone(), config);
     let marks: RefCell<Vec<Checkpoint>> = RefCell::new(Vec::new());
     let last_turn = std::cell::Cell::new(u32::MAX);
@@ -455,14 +466,17 @@ fn play_game(
             marks.push(last);
         }
     }
-    (end, engine, marks)
+    (end, engine, marks, notes)
 }
 
 /// Play a match between `decks[0]` piloted by `pilots[0]` and `decks[1]`
 /// piloted by `pilots[1]`.
 ///
+/// A panic inside a pilot's controller is caught with the engine's and
+/// recorded as `GameEnd::Panic` too; the message tells them apart.
+///
 /// # Panics
-/// If `config.best_of` is 0.
+/// If `config.best_of` or `config.max_games` is 0.
 #[allow(clippy::too_many_lines)] // one pass over the match, in order
 pub fn play_match(
     pool: &Arc<CardPool>,
@@ -471,6 +485,7 @@ pub fn play_match(
     config: &MatchConfig,
 ) -> MatchRecord {
     assert!(config.best_of > 0, "best_of must be at least 1");
+    assert!(config.max_games > 0, "max_games must be at least 1");
     let mut pilots = pilots;
     let need = config.best_of / 2 + 1;
     let card_db = antikythera_dsl::card_db_hash().to_string();
@@ -565,7 +580,7 @@ pub fn play_match(
         };
         let [p0, p1] = &mut pilots;
         let mut seats: [&mut dyn Pilot; 2] = [&mut **p0, &mut **p1];
-        let (end, engine, marks) = play_game(
+        let (end, engine, marks, notes) = play_game(
             pool,
             &game_config,
             &mut seats,
@@ -575,6 +590,7 @@ pub fn play_match(
         let mut record = GameRecord::from_engine(&engine, pool, &game_config);
         record.card_db = Some(card_db.clone());
         record.checkpoints = marks;
+        record.notes = notes;
         record.meta.extend([
             ("match_seed".to_string(), config.seed.to_string()),
             ("game".to_string(), number.to_string()),
@@ -601,7 +617,10 @@ pub fn play_match(
                 state.players[0].mulligans_taken,
                 state.players[1].mulligans_taken,
             ],
-            sideboarded: [current[0] != *decks[0], current[1] != *decks[1]],
+            sideboarded: [
+                changed(decks[0], &current[0]),
+                changed(decks[1], &current[1]),
+            ],
             record,
         });
         if fault {

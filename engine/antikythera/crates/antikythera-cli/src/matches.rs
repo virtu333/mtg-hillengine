@@ -147,15 +147,29 @@ pub fn verify(path: &Path) -> Result<()> {
         std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
     let pool = Arc::new(builtin_pool());
     let mut games: Vec<(String, GameRecord)> = Vec::new();
+    let push_match = |m: MatchRecord, games: &mut Vec<(String, GameRecord)>| {
+        for g in m.games {
+            if matches!(g.end, antikythera_match::GameEnd::Panic { .. }) {
+                // Replaying it would panic again; its record stops at the
+                // panicking action.
+                println!(
+                    "match seed {} game {}: ended in an engine panic, not replayed",
+                    m.seed, g.number
+                );
+                continue;
+            }
+            games.push((format!("match seed {} game {}", m.seed, g.number), g.record));
+        }
+    };
     if let Ok(g) = serde_json::from_str::<GameRecord>(&text) {
         games.push(("game".to_string(), g));
+    } else if let Ok(m) = serde_json::from_str::<MatchRecord>(&text) {
+        push_match(m, &mut games);
     } else {
         for (i, line) in text.lines().filter(|l| !l.trim().is_empty()).enumerate() {
             let m: MatchRecord =
                 serde_json::from_str(line).with_context(|| format!("line {}", i + 1))?;
-            for g in m.games {
-                games.push((format!("match seed {} game {}", m.seed, g.number), g.record));
-            }
+            push_match(m, &mut games);
         }
     }
     let here = antikythera_dsl::card_db_hash();
@@ -171,7 +185,14 @@ pub fn verify(path: &Path) -> Result<()> {
             unchecked += 1;
             continue;
         }
-        match g.verify(pool.clone()) {
+        let checked =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| g.verify(pool.clone())));
+        let Ok(checked) = checked else {
+            bad += 1;
+            println!("{label}: replay panicked");
+            continue;
+        };
+        match checked {
             Ok(None) => ok += 1,
             Ok(Some((cp, found))) => {
                 bad += 1;

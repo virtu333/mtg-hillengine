@@ -342,3 +342,30 @@ fn workspace_body_has_the_ingest_shape() {
         .sum();
     assert_eq!(main, 60);
 }
+
+#[test]
+fn record_id_tells_runs_apart() {
+    use antikythera_match::ingest::record_id;
+    let config = MatchConfig {
+        seed: 4,
+        ..MatchConfig::default()
+    };
+    let a = run(&config, &mut greedy(), &mut greedy());
+    let again = run(&config, &mut greedy(), &mut greedy());
+    let other_pilot = run(
+        &config,
+        &mut AgentPilot::new("random").unwrap(),
+        &mut greedy(),
+    );
+    let fixed = run(
+        &MatchConfig {
+            game1_on_play: Some(0),
+            ..config
+        },
+        &mut greedy(),
+        &mut greedy(),
+    );
+    assert_eq!(record_id(&a), record_id(&again));
+    assert_ne!(record_id(&a), record_id(&other_pilot));
+    assert_ne!(record_id(&a), record_id(&fixed));
+}
