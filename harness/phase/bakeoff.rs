@@ -102,15 +102,28 @@ fn play(
             let session = phase_ai::session::AiSession::arc_from_game(&state);
             loop {
                 let run = run_ai_actions_headless(&mut state, &players, &cfgs, &mut rng, &session);
-                if run.results.is_empty() {
-                    break;
-                }
                 for r in &run.results {
                     format!("{:?}", r.action).hash(&mut h);
                 }
                 actions += run.results.len();
                 if actions >= MAX_ACTIONS {
                     break;
+                }
+                // Stop on the driver's own stop reason, not only on an empty batch:
+                // a failed or stuck AI must count as an error, not as unfinished.
+                match &run.stop {
+                    phase_ai::auto_play::AiActionsStop::ActionSafetyCapReached { .. }
+                    | phase_ai::auto_play::AiActionsStop::ActionBudgetReached { .. }
+                        if !run.results.is_empty() => {}
+                    phase_ai::auto_play::AiActionsStop::NoEligibleAiActor
+                        if matches!(state.waiting_for, WaitingFor::GameOver { .. }) => break,
+                    other => {
+                        if std::env::var("BAKEOFF_DIAG").is_ok() {
+                            eprintln!("seed {seed}: AI stopped: {:?}", other);
+                        }
+                        error = true;
+                        break;
+                    }
                 }
             }
         }
@@ -193,11 +206,15 @@ fn main() {
             "Easy" => AiDifficulty::Easy,
             "Medium" => AiDifficulty::Medium,
             "Hard" => AiDifficulty::Hard,
-            _ => AiDifficulty::VeryHard,
+            "VeryHard" => AiDifficulty::VeryHard,
+            other => panic!("unknown --difficulty {other}"),
         })
-    } else {
+    } else if mode == "random" {
         None
+    } else {
+        panic!("unknown --mode {mode} (random or ai)");
     };
+    assert!(games > 0, "--games must be at least 1");
     let print_hashes = args.iter().any(|s| s == "--hashes");
 
     let t0 = Instant::now();
@@ -230,6 +247,18 @@ fn main() {
         println!("legal_actions at opening: {:.1} us", t.elapsed().as_secs_f64() * 1e6 / n as f64);
     }
 
+    // resolve_deck_list skips names it doesn't know, so check nothing was dropped.
+    {
+        let payload = resolve_deck_list(&db, &ComboTable::default(), &list);
+        let count = |e: &Vec<engine::game::deck_loading::DeckEntry>| e.iter().map(|x| x.count as usize).sum::<usize>();
+        for (label, want, got) in [
+            ("first deck", list.player.main_deck.len() + list.player.sideboard.len(), count(&payload.player.main_deck) + count(&payload.player.sideboard)),
+            ("second deck", list.opponent.main_deck.len() + list.opponent.sideboard.len(), count(&payload.opponent.main_deck) + count(&payload.opponent.sideboard)),
+        ] {
+            assert_eq!(want, got, "{label}: {want} cards listed but {got} resolved; a name is not in card-data.json");
+        }
+    }
+
     let start = Instant::now();
     let (mut w0, mut w1, mut draws, mut unfinished, mut errors) = (0, 0, 0, 0, 0);
     let (mut turns, mut acts) = (0u64, 0u64);
@@ -240,10 +269,8 @@ fn main() {
             (true, Some(PlayerId(0))) => w0 += 1,
             (true, Some(_)) => w1 += 1,
             (true, None) => draws += 1,
+            _ if o.error => errors += 1,
             _ => unfinished += 1,
-        }
-        if o.error {
-            errors += 1;
         }
         turns += o.turns as u64;
         acts += o.actions as u64;
@@ -255,7 +282,7 @@ fn main() {
     let secs = start.elapsed().as_secs_f64();
     println!("mode {mode}{} games {games} seed {seed}",
         if ai.is_some() { format!(" ({diff})") } else { String::new() });
-    println!("wins: P1 {w0}  P2 {w1}  draws {draws}  unfinished {unfinished}  stuck/errors {errors}");
+    println!("wins: P1 {w0}  P2 {w1}  draws {draws}  unfinished (hit the action cap) {unfinished}  stuck/errors {errors}");
     println!("mean turns {:.1}, mean decisions {:.0}", turns as f64 / games as f64, acts as f64 / games as f64);
     println!("{games} games in {secs:.2}s on one thread: {:.2} games/s, {:.0} decisions/s",
         games as f64 / secs, acts as f64 / secs);

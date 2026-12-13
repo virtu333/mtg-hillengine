@@ -4,7 +4,7 @@
 # Needs: cargo build --profile server-release -p phase-ai --example bakeoff
 # (after copying harness/phase/bakeoff.rs to crates/phase-ai/examples/).
 set -euo pipefail
-P=$1; OUT=$(realpath -m "$2")
+P=$(realpath "$1"); OUT=$(realpath -m "$2")
 H=$(cd "$(dirname "$0")/.." && pwd)
 D=$H/decks
 B=$P/target/server-release/examples/bakeoff

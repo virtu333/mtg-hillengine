@@ -42,7 +42,7 @@ Build:
 - SA-engine: copy `sa-engine/bakeoff.rs` into `crates/mtg-engine/examples/`, then `cargo build --release --example bakeoff --example loadcheck`
 - gorge: `GOTOOLCHAIN=auto make build fetch-cards compile-cards` (needs Go 1.25.8; `GOTOOLCHAIN=auto` downloads it)
 - Forge: `mvn -B -pl forge-gui-desktop -am package -DskipTests`
-- Phase: `./scripts/setup.sh` (downloads MTGJSON and builds the card data; its WASM step needs more than 14 GB of RAM for the debug build, which the harness does not use). Then copy `phase/bakeoff.rs` into `crates/phase-ai/examples/` and `cargo build --profile server-release -p phase-ai --example bakeoff`
+- Phase: `./scripts/gen-card-data.sh` (downloads MTGJSON and writes `client/public/card-data.json` and `coverage-data.json`; the harness needs nothing else, so skip `setup.sh`, whose debug WASM step needs more than 14 GB of memory and which skips card data when `tilt` is installed). Then copy `phase/bakeoff.rs` into `crates/phase-ai/examples/` and `cargo build --profile server-release -p phase-ai --example bakeoff`
 
 Then:
 

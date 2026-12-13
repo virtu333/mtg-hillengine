@@ -1,4 +1,4 @@
-harness/data/standard-names-2026-12-01.txt: 5473 names; supported 5037 (92.0%), defined-with-gaps 436, no definition 0
+harness/data/standard-names-2026-12-01.txt: 5473 names; supported 5019 (91.7%), defined-with-gaps 454, no definition 0
 set TRK: {'total_cards': 311, 'supported_cards': 263, 'coverage_pct': 84.56591639871382}
 azorius-momo-a.txt: 72/75 cards supported (main+side); not: 1 Pyrrhic Strike (SB), 2 The Theorist, Jace Beleren (SB)
 azorius-momo-b.txt: 72/75 cards supported (main+side); not: 1 Pyrrhic Strike (SB), 2 The Theorist, Jace Beleren (SB)
