@@ -1,0 +1,42 @@
+# Phase on Railway
+
+Two Railway services run the vendored Phase engine (`engine/phase`) next to the workspace:
+
+| Service | Image | Port | What it is |
+|---|---|---|---|
+| `phase-server` | `ghcr.io/virtu333/phase-server:latest` | 9374 | Game server (WebSocket at `/ws`). Posts finished matches to the workspace. |
+| `phase-web` | `ghcr.io/virtu333/phase-web:latest` | 8080 | Browser client on nginx, behind the team password (user `team`). |
+
+The images are built by `.github/workflows/phase-images.yml` on every push to `main` that touches `engine/phase/` or this folder, and can be run by hand from the Actions tab. The release WASM build needs more memory than Railway's builders reliably give, so it runs on GitHub and Railway only pulls the images. A full build takes a while (Rust server, card data from MTGJSON, release WASM, Vite).
+
+## One-time setup
+
+1. Run the "Phase images" workflow once (Actions tab, Run workflow), so the images exist.
+2. On GitHub, open each package (profile → Packages → `phase-server`, `phase-web`) → Package settings → Change visibility → Public. Railway can pull private images only on its Pro plan.
+3. In the Railway project that has the workspace, add `phase-server`: New → Docker Image → `ghcr.io/virtu333/phase-server:latest`.
+   - Attach a volume at `/data` (game database).
+   - Variables:
+     - `PHASE_NO_SANDBOX` = `1`
+     - `PHASE_FIXED_STOPS` = `1` (MTGO-style stops)
+     - `PHASE_WORKSPACE_URL` = `http://${{workspace.RAILWAY_PRIVATE_DOMAIN}}:8787` (use the workspace service's name in place of `workspace`)
+     - `PHASE_WORKSPACE_TOKEN` = `${{workspace.TEAM_PASSWORD}}`
+     - `PHASE_ALLOWED_ORIGIN` = `https://${{phase-web.RAILWAY_PUBLIC_DOMAIN}}`
+   - Networking → Generate Domain, port 9374. Health check path `/health`.
+4. Add `phase-web`: New → Docker Image → `ghcr.io/virtu333/phase-web:latest`.
+   - Variables:
+     - `TEAM_PASSWORD` = `${{workspace.TEAM_PASSWORD}}`
+     - `PHASE_MULTIPLAYER_SERVER_URL` = `wss://${{phase-server.RAILWAY_PUBLIC_DOMAIN}}/ws`
+   - Networking → Generate Domain, port 8080.
+5. Optional, for redeploys right after each build: Railway project → Settings → Tokens → create a project token, and save it on GitHub as the repository secret `RAILWAY_TOKEN`. Without it, redeploy the two services by hand after a build.
+
+## Build locally
+
+```sh
+docker build -f deploy/phase/Dockerfile --build-context deploy=deploy/phase --target server -t phase-server engine/phase
+docker build -f deploy/phase/Dockerfile --build-context deploy=deploy/phase --target web -t phase-web engine/phase
+```
+
+## Known gaps
+
+- Server-hosted drafts are off: the build doesn't produce `draft-pools.json`, so the server logs a warning at start. Constructed play is unaffected.
+- The game server has no password of its own. `PHASE_ALLOWED_ORIGIN` keeps other websites' pages from opening game sockets, but a non-browser client that knows the address can still connect.
