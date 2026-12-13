@@ -1,0 +1,90 @@
+name: Preview Server Artifacts
+
+on:
+  workflow_call:
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      SERVER_ARTIFACT_MINISIGN_PRIVATE_KEY:
+        required: true
+    inputs:
+      fingerprint:
+        required: true
+        type: string
+      commit:
+        required: true
+        type: string
+      card_data_sha256:
+        required: true
+        type: string
+      card_data_hash16:
+        required: true
+        type: string
+      draft_pools_sha256:
+        required: true
+        type: string
+      draft_pools_hash16:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      fingerprint:
+        description: Engine fingerprint (16 hex characters)
+        required: true
+        type: string
+      commit:
+        description: Commit whose server source is compiled
+        required: true
+        type: string
+      card_data_sha256:
+        description: SHA-256 of uncompressed card-data.json
+        required: true
+        type: string
+      card_data_hash16:
+        description: First 16 hex characters of card-data.json SHA-256
+        required: true
+        type: string
+      draft_pools_sha256:
+        description: SHA-256 of uncompressed draft-pools.json
+        required: true
+        type: string
+      draft_pools_hash16:
+        description: First 16 hex characters of draft-pools.json SHA-256
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-server-${{ inputs.fingerprint }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/preview-server-build.yml
+    with:
+      fingerprint: ${{ inputs.fingerprint }}
+      commit: ${{ inputs.commit }}
+      card_data_sha256: ${{ inputs.card_data_sha256 }}
+      card_data_hash16: ${{ inputs.card_data_hash16 }}
+      draft_pools_sha256: ${{ inputs.draft_pools_sha256 }}
+      draft_pools_hash16: ${{ inputs.draft_pools_hash16 }}
+
+  publish:
+    needs: build
+    uses: ./.github/workflows/preview-server-publish.yml
+    with:
+      already_published: ${{ needs.build.outputs.already_published == 'true' }}
+      fingerprint: ${{ inputs.fingerprint }}
+      commit: ${{ inputs.commit }}
+      card_data_sha256: ${{ inputs.card_data_sha256 }}
+      card_data_hash16: ${{ inputs.card_data_hash16 }}
+      draft_pools_sha256: ${{ inputs.draft_pools_sha256 }}
+      draft_pools_hash16: ${{ inputs.draft_pools_hash16 }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      SERVER_ARTIFACT_MINISIGN_PRIVATE_KEY: ${{ secrets.SERVER_ARTIFACT_MINISIGN_PRIVATE_KEY }}

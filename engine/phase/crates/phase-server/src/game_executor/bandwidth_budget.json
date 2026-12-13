@@ -1,0 +1,61 @@
+{
+  "schema": 2,
+  "scenario": "four_seat_scripted_round_v1",
+  "update_procedure": "see bandwidth_budget_tests.rs module docs",
+  "tolerance_pct": {
+    "json_bytes": 1.0,
+    "wire_bytes": 2.0
+  },
+  "seats": [
+    {
+      "seat": 0,
+      "updates": 187,
+      "json_bytes": 14265413,
+      "wire_bytes": 1224006
+    },
+    {
+      "seat": 1,
+      "updates": 187,
+      "json_bytes": 14428812,
+      "wire_bytes": 1246679
+    },
+    {
+      "seat": 2,
+      "updates": 187,
+      "json_bytes": 14349309,
+      "wire_bytes": 1230239
+    },
+    {
+      "seat": 3,
+      "updates": 187,
+      "json_bytes": 14483201,
+      "wire_bytes": 1236318
+    }
+  ],
+  "codec_seats": [
+    {
+      "seat": 0,
+      "updates": 187,
+      "json_bytes": 987682,
+      "wire_bytes": 290757
+    },
+    {
+      "seat": 1,
+      "updates": 187,
+      "json_bytes": 993460,
+      "wire_bytes": 293825
+    },
+    {
+      "seat": 2,
+      "updates": 187,
+      "json_bytes": 1002672,
+      "wire_bytes": 294007
+    },
+    {
+      "seat": 3,
+      "updates": 187,
+      "json_bytes": 1031153,
+      "wire_bytes": 296971
+    }
+  ]
+}

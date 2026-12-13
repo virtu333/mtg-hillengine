@@ -1,0 +1,849 @@
+//! CR 613.1 + CR 611.2c + CR 400.7a: a continuous effect that grants a keyword to an
+//! object on the STACK must actually land on that object.
+//!
+//! THE DEFECT (task #125). A triggered ability whose `GenericEffect` grants a keyword to
+//! `TriggeringSource` registers a transient continuous effect (TCE) whose `affected` filter
+//! is `TargetFilter::SpecificObject { id }` (`effects/effect.rs::register_transient_effect`).
+//! The layer pass then computes the ZONES it must scan for that filter's affected population
+//! via `layers::continuous_effect_scan_zones`. `SpecificObject` is an IDENTITY reference — it
+//! carries no zone marker — so `TargetFilter::extract_in_zone()` returned `None` for it, the
+//! accumulated zone set came back empty, and the pass fell back to `[Zone::Battlefield]`.
+//!
+//! A spell on the stack is not in `Zone::Battlefield`, so it was never in the scanned
+//! population and the grant was **silently dropped**. The effect resolved, the TCE was
+//! registered, and nothing happened.
+//!
+//! THE CLASS IS EXACTLY 2 FACES, and the discriminator is the battlefield/stack line.
+//! Measured over the card-data export: 16 faces carry the identical
+//! `AddKeyword → TriggeringSource` AST shape, but 14 of them fire on BATTLEFIELD trigger
+//! modes (Crews / SaddlesOrCrews / Attacks / ChangesZone), where `TriggeringSource` resolves
+//! to a battlefield permanent and the grant landed fine. Only the 2 `SpellCast` faces aim at
+//! a STACK object:
+//!
+//!   * Taigam, Ojutai Master — grants `Rebound` to the instant/sorcery just cast.
+//!   * Waystone's Guidance   — grants `Mobilize 1` to the first creature spell each turn.
+//!
+//! Both are exercised below from their VERBATIM Oracle text through the real cast pipeline.
+//! `ogre_battledriver_*` is the BATTLEFIELD REGRESSION WITNESS: the same AST shape on the
+//! battlefield side of the line, which must be UNCHANGED by the fix.
+//!
+//! THE TWO FACES ARE NOT EQUALLY BROKEN — measured, and worth stating precisely, because the
+//! naive reading ("both cards are dead") is wrong. Both faces drop the grant while the spell
+//! is ON THE STACK. But `ObjectId` is stable across the stack → battlefield move, so a
+//! PERMANENT spell picks the grant back up from the battlefield scan the instant it resolves.
+//! Consequently Waystone's mobilize reached the creature even pre-fix, and only TAIGAM had a
+//! broken end-to-end outcome — rebound is the one keyword here that must FUNCTION while the
+//! spell is still on the stack (CR 702.88a). Each test below states which side of that line it
+//! is on, and no test in this file claims to witness a defect it did not actually go red on.
+//!
+//! CR references (each grep-verified against docs/MagicCompRules.txt):
+//!
+//! - CR 613.1: an object's characteristics are computed by applying all applicable continuous
+//!   effects in layers. It speaks of OBJECTS, not permanents.
+//! - CR 611.2c: the set of objects a resolution-generated continuous effect affects is
+//!   determined when the effect begins, and does not change afterward.
+//! - CR 400.7a: effects from triggered abilities that change the characteristics of a PERMANENT
+//!   SPELL on the stack continue to apply to the permanent that spell becomes.
+//! - CR 702.88a: rebound is a static ability that FUNCTIONS WHILE THE SPELL IS ON THE STACK; a
+//!   rebound spell cast from hand is exiled as it resolves instead of being put into its
+//!   owner's graveyard, and offers a next-upkeep recast.
+//! - CR 608.2n: an instant/sorcery goes to its owner's graveyard as the final step of
+//!   resolution — the destination rebound displaces. This is what makes the Exile assertion a
+//!   real end-to-end discriminator rather than a restatement of the keyword assertion.
+
+use engine::ai_support::legal_actions_for_viewer;
+use engine::game::combat::AttackTarget;
+use engine::game::engine::EngineError;
+use engine::game::functioning_abilities::active_static_definitions;
+use engine::game::keywords::stack_has_split_second;
+use engine::game::scenario::{GameScenario, Outcome, P0, P1};
+use engine::types::ability::{ContinuousModification, DelayedTriggerCondition, TargetRef};
+use engine::types::actions::GameAction;
+use engine::types::card_type::CoreType;
+use engine::types::events::GameEvent;
+use engine::types::game_state::{CastPaymentMode, GameState, StackEntryKind, WaitingFor};
+use engine::types::identifiers::ObjectId;
+use engine::types::keywords::Keyword;
+use engine::types::mana::{parse_mtgjson_mana_cost, ManaColor, ManaType, ManaUnit};
+use engine::types::phase::Phase;
+use engine::types::statics::StaticMode;
+use engine::types::zones::Zone;
+use engine::types::PlayerId;
+
+/// Taigam, Ojutai Master — 3/4. VERBATIM Oracle text (verified against card-data.json).
+const TAIGAM: &str = "Instant, sorcery, and Dragon spells you control can't be countered.\nWhenever you cast an instant or sorcery spell from your hand, if Taigam attacked this turn, that spell gains rebound.";
+
+/// Waystone's Guidance — enchantment. VERBATIM Oracle text (verified against card-data.json).
+const WAYSTONES_GUIDANCE: &str = "Attacking tokens you control get +1/+0.\nWhenever you cast your first creature spell each turn, that spell gains mobilize 1.";
+
+/// Ogre Battledriver — 3/3. VERBATIM Oracle text (verified against card-data.json).
+/// The BATTLEFIELD-side member of the same AST class: `AddKeyword(Haste) → TriggeringSource`.
+const OGRE_BATTLEDRIVER: &str = "Whenever another creature you control enters, that creature gets +2/+0 and gains haste until end of turn. (It can attack and {T} this turn.)";
+
+/// Does `id` carry a keyword of the same KIND as `probe`? Mirrors the engine's own
+/// `keywords::has_keyword`, which compares by discriminant — so `Mobilize(_)` matches any N.
+fn has_kw(state: &GameState, id: ObjectId, probe: &Keyword) -> bool {
+    state
+        .objects
+        .get(&id)
+        .is_some_and(|o| engine::game::keywords::has_keyword(o, probe))
+}
+
+/// Put Taigam on the battlefield, swing with him (so his `AttackedThisTurn`
+/// intervening-if is TRUE), and return to a main phase holding `spell` in hand.
+///
+/// `attacks` is the axis that turns the intervening-if on and off — it is the
+/// CR 603.4 control, not a convenience.
+///
+/// The scenario is PLACED at `PreCombatMain` via `at_phase` rather than advanced into it:
+/// advancing from turn 1 would run the draw step against an empty library, decking the player
+/// and ending the game before a single spell could be cast.
+fn taigam_board(
+    spell_is_instant: bool,
+    attacks: bool,
+) -> (engine::game::scenario::GameRunner, ObjectId, ObjectId) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let taigam = scenario
+        .add_creature_from_oracle(P0, "Taigam, Ojutai Master", 3, 4, TAIGAM)
+        .id();
+    let spell = if spell_is_instant {
+        scenario
+            .add_spell_to_hand_from_oracle(P0, "Test Instant", true, "You gain 3 life.")
+            .id()
+    } else {
+        // NEGATIVE CONTROL vehicle: a CREATURE spell. Taigam's `valid_card` is
+        // Or[Instant, Sorcery], so his trigger must NOT fire for this one.
+        scenario
+            .add_creature_to_hand_from_oracle(P0, "Test Creature", 2, 2, "")
+            .id()
+    };
+    let mut runner = scenario.build();
+
+    if attacks {
+        runner.advance_to_combat();
+        runner
+            .declare_attackers(&[(taigam, AttackTarget::Player(P1))])
+            .expect("Taigam must be able to attack");
+        runner.combat_damage();
+        runner.advance_to_phase(Phase::PostCombatMain);
+    }
+
+    (runner, taigam, spell)
+}
+
+// ===========================================================================
+// HARNESS POSITIVE CONTROL — makes every zero below meaningful.
+// ===========================================================================
+
+/// PREMISE. Taigam's trigger must actually FIRE: after committing the cast, the stack must
+/// hold TWO entries — the spell itself and Taigam's triggered ability on top of it.
+///
+/// Without this, a missing `Rebound` below could mean "the trigger never fired" (a targeting
+/// or intervening-if bug) rather than "the grant was dropped by the layer pass". This is the
+/// assertion that localizes the defect to the LAYER and not to the trigger machinery.
+#[test]
+fn premise_taigam_trigger_fires_when_he_attacked() {
+    let (mut runner, taigam, spell) = taigam_board(true, true);
+    runner.cast(spell).commit();
+
+    assert!(
+        runner.state().objects.contains_key(&taigam),
+        "PREMISE: Taigam must still be alive — this is NOT the purged-source seam"
+    );
+    assert_eq!(
+        runner.state().stack.len(),
+        2,
+        "PREMISE: the stack must hold the spell AND Taigam's triggered ability. If this is 1 \
+         the trigger never fired and every assertion in this file is testing the wrong seam."
+    );
+}
+
+/// CR 603.4 FIRST-CHECK CONTROL. If Taigam did NOT attack, the intervening-if is false and
+/// the ability never triggers — so the spell must not gain rebound for a reason that has
+/// nothing to do with the layer pass. This is what stops the fix from being a blanket
+/// "grant rebound to everything".
+#[test]
+fn taigam_that_did_not_attack_never_triggers() {
+    let (mut runner, _taigam, spell) = taigam_board(true, false);
+    runner.cast(spell).commit();
+
+    assert_eq!(
+        runner.state().stack.len(),
+        1,
+        "CR 603.4: with Taigam not having attacked, the intervening-if is FALSE at the trigger \
+         event and only the spell itself is on the stack"
+    );
+    runner.advance_until_stack_empty();
+    assert_eq!(
+        runner.state().objects[&spell].zone,
+        Zone::Graveyard,
+        "CR 608.2n: an instant with no rebound goes to the graveyard"
+    );
+}
+
+// ===========================================================================
+// FACE 1 — Taigam, Ojutai Master. PRIMARY WITNESS, RED before the fix.
+// ===========================================================================
+
+/// PRIMARY WITNESS — RED before the fix.
+///
+/// Taigam attacked, so his trigger fires and resolves. Resolving it registers a TCE granting
+/// `Rebound` to the spell — which is ON THE STACK. Pre-fix the layer pass scanned only
+/// `Zone::Battlefield` for the `SpecificObject` affected filter, never saw the stack object,
+/// and the keyword never appeared.
+///
+/// This asserts the keyword on the STACK OBJECT ITSELF, at the moment CR 702.88a says rebound
+/// must function ("a static ability that functions while the spell is on the stack") — before
+/// the spell resolves.
+#[test]
+fn taigam_grants_rebound_to_the_spell_while_it_is_on_the_stack() {
+    let (mut runner, _taigam, spell) = taigam_board(true, true);
+    runner.cast(spell).commit();
+
+    // Resolve ONLY Taigam's triggered ability (top of stack). The spell stays on the stack
+    // underneath it — which is exactly where rebound has to be live.
+    runner.resolve_top();
+
+    assert_eq!(
+        runner.state().objects[&spell].zone,
+        Zone::Stack,
+        "PREMISE: the spell must still be ON THE STACK when we look for the granted keyword"
+    );
+    assert!(
+        has_kw(runner.state(), spell, &Keyword::Rebound),
+        "CR 613.1 + CR 702.88a: Taigam's resolved trigger grants rebound to the spell, and \
+         rebound is a static ability that FUNCTIONS WHILE THE SPELL IS ON THE STACK. Pre-fix \
+         the layer pass scanned only Zone::Battlefield for the SpecificObject affected filter, \
+         so the grant was silently dropped and this read []."
+    );
+}
+
+/// END-TO-END WITNESS — RED before the fix.
+///
+/// The keyword assertion above could in principle be satisfied without the rest of the rules
+/// engine noticing. This drives the DOWNSTREAM rules behavior: a spell that has rebound as it
+/// resolves is EXILED instead of going to the graveyard (CR 702.88a displacing CR 608.2n), and
+/// arms exactly one next-upkeep recast (CR 603.7a).
+///
+/// Pre-fix: `mercy zone = Graveyard`, zero delayed triggers.
+#[test]
+fn taigam_granted_rebound_exiles_the_spell_and_arms_the_recast_cr_702_88a() {
+    let (mut runner, _taigam, spell) = taigam_board(true, true);
+    runner.cast(spell).commit();
+    runner.advance_until_stack_empty();
+
+    assert_eq!(
+        runner.state().objects[&spell].zone,
+        Zone::Exile,
+        "CR 702.88a: a spell that has rebound as it resolves is EXILED instead of being put \
+         into its owner's graveyard (CR 608.2n displaced). Pre-fix the grant never landed, so \
+         the spell resolved normally into the graveyard."
+    );
+    assert_eq!(
+        runner.state().delayed_triggers.len(),
+        1,
+        "CR 603.7a + CR 702.88a: rebound arms exactly one next-upkeep 'you may cast this card \
+         from exile' delayed triggered ability"
+    );
+}
+
+/// NEGATIVE CONTROL — the fix must not FABRICATE grants.
+///
+/// Taigam's `valid_card` is Or[Instant, Sorcery]. Casting a CREATURE spell with an attacking
+/// Taigam on board must not trigger him at all, so the creature spell must never gain rebound.
+/// A fix that made every stack object eligible for every TCE would fail here.
+#[test]
+fn taigam_does_not_grant_rebound_to_a_creature_spell() {
+    let (mut runner, _taigam, creature) = taigam_board(false, true);
+    runner.cast(creature).commit();
+
+    assert_eq!(
+        runner.state().stack.len(),
+        1,
+        "Taigam triggers only on instant/sorcery spells — a creature spell must not trigger him"
+    );
+    runner.advance_until_stack_empty();
+    assert!(
+        !has_kw(runner.state(), creature, &Keyword::Rebound),
+        "the fix must widen the layer pass's ZONE DOMAIN, not its affected set — a spell \
+         Taigam never triggered on must not acquire rebound"
+    );
+}
+
+// ===========================================================================
+// FACE 2 — Waystone's Guidance. SECOND WITNESS, RED before the fix.
+// ===========================================================================
+
+/// SECOND FACE — RED before the fix. This is what converts the defect from a single-card
+/// anecdote into a measured 2-face CLASS: a different keyword (`Mobilize 1`, not `Rebound`),
+/// a different trigger constraint (`NthSpellThisTurn`, not an intervening-if), a different
+/// spell type (creature, not instant) — and the identical inert grant.
+#[test]
+fn waystones_guidance_grants_mobilize_to_the_creature_spell_on_the_stack() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    scenario
+        .add_creature_from_oracle(P0, "Waystone's Guidance", 0, 0, WAYSTONES_GUIDANCE)
+        .as_enchantment();
+    let creature = scenario
+        .add_creature_to_hand_from_oracle(P0, "Test Creature", 2, 2, "")
+        .id();
+    let mut runner = scenario.build();
+
+    runner.cast(creature).commit();
+    assert_eq!(
+        runner.state().stack.len(),
+        2,
+        "PREMISE: Waystone's Guidance must trigger on the first creature spell cast this turn. \
+         If this is 1 the trigger never fired and the assertion below tests the wrong seam."
+    );
+
+    // Resolve ONLY the triggered ability; the creature spell stays on the stack beneath it.
+    runner.resolve_top();
+
+    assert_eq!(
+        runner.state().objects[&creature].zone,
+        Zone::Stack,
+        "PREMISE: the creature spell must still be on the stack when the grant is applied"
+    );
+    assert!(
+        has_kw(
+            runner.state(),
+            creature,
+            &Keyword::Mobilize(engine::types::ability::QuantityExpr::Fixed { value: 1 })
+        ),
+        "CR 613.1: the resolved trigger grants mobilize 1 to the creature SPELL. Pre-fix the \
+         layer pass never scanned the stack for the SpecificObject affected filter, so the \
+         grant was silently dropped — the identical inertness Taigam shows with rebound."
+    );
+}
+
+/// CR 400.7a REGRESSION PIN — GREEN BOTH BEFORE AND AFTER. **This is NOT a witness.**
+///
+/// "Effects from spells, activated abilities, and triggered abilities that change the
+/// characteristics or controller of a permanent spell on the stack continue to apply to the
+/// permanent that spell becomes."
+///
+/// MEASURED, AND IT CORRECTS THE ORIGINAL PREMISE. This assertion passed BEFORE the fix. The
+/// reason is that `ObjectId` is stable across the stack → battlefield move, so the moment the
+/// creature spell resolves, the very same `SpecificObject` TCE is picked up by the (already
+/// working) battlefield scan and the grant lands. So Waystone's Guidance was NOT inert
+/// end-to-end the way Taigam is:
+///
+///   * BOTH faces drop the grant during the STACK WINDOW — that is the 2-face class, and it is
+///     witnessed by the sibling test above, which DID go red.
+///   * Only TAIGAM has a broken observable OUTCOME, because rebound is the one keyword that
+///     must FUNCTION while the spell is on the stack (CR 702.88a). Mobilize is an attack
+///     trigger, so its stack-window absence was unobservable at end state.
+///
+/// It is kept because it locks the CR 400.7a carry-over that the fix must not break: the
+/// zone-domain widening re-scans the TCE in the object's CURRENT zone every pass, so a
+/// regression that pinned the scan to `Zone::Stack` (rather than following the object) would
+/// break exactly here while leaving the stack-window witness green.
+#[test]
+fn waystones_granted_mobilize_survives_onto_the_permanent_cr_400_7a() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    scenario
+        .add_creature_from_oracle(P0, "Waystone's Guidance", 0, 0, WAYSTONES_GUIDANCE)
+        .as_enchantment();
+    let creature = scenario
+        .add_creature_to_hand_from_oracle(P0, "Test Creature", 2, 2, "")
+        .id();
+    let mut runner = scenario.build();
+
+    runner.cast(creature).commit();
+    runner.advance_until_stack_empty();
+
+    assert_eq!(
+        runner.state().objects[&creature].zone,
+        Zone::Battlefield,
+        "PREMISE: the creature spell must have resolved onto the battlefield"
+    );
+    assert!(
+        has_kw(
+            runner.state(),
+            creature,
+            &Keyword::Mobilize(engine::types::ability::QuantityExpr::Fixed { value: 1 })
+        ),
+        "CR 400.7a: a triggered ability's effect that changed the characteristics of a PERMANENT \
+         SPELL on the stack continues to apply to the permanent that spell becomes. The creature \
+         must still have mobilize 1 on the battlefield — otherwise the grant is useless, since \
+         mobilize is an attack trigger that can never fire on a spell."
+    );
+}
+
+// ===========================================================================
+// BATTLEFIELD REGRESSION WITNESS — must be GREEN both before AND after.
+// ===========================================================================
+
+/// REGRESSION WITNESS — the battlefield side of the same AST class.
+///
+/// Ogre Battledriver carries the IDENTICAL `GenericEffect{ static_abilities: [AddKeyword →
+/// ParentTarget], target: TriggeringSource }` shape as Taigam and Waystone. The only
+/// difference is that its `TriggeringSource` resolves to a battlefield permanent. It stands
+/// for the 14 faces in the class that already worked.
+///
+/// This must pass BEFORE the fix (proving the battlefield path was never broken) and AFTER
+/// (proving the zone-domain widening did not disturb it). The fix changes what zone a
+/// `SpecificObject` filter is scanned in; for a battlefield object that zone is still
+/// `Zone::Battlefield`, so this behavior must be byte-for-byte unchanged.
+#[test]
+fn ogre_battledriver_still_grants_haste_on_the_battlefield() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    scenario
+        .add_creature_from_oracle(P0, "Ogre Battledriver", 3, 3, OGRE_BATTLEDRIVER)
+        .id();
+    let entering = scenario
+        .add_creature_to_hand_from_oracle(P0, "Test Creature", 2, 2, "")
+        .id();
+    let mut runner = scenario.build();
+
+    runner.cast(entering).commit();
+    runner.advance_until_stack_empty();
+
+    assert_eq!(
+        runner.state().objects[&entering].zone,
+        Zone::Battlefield,
+        "PREMISE: the creature must have entered the battlefield"
+    );
+    assert!(
+        has_kw(runner.state(), entering, &Keyword::Haste),
+        "REGRESSION: Ogre Battledriver's haste grant is the BATTLEFIELD member of the same AST \
+         class. It worked before the stack fix and must still work after — the fix widens the \
+         SCAN ZONE of a SpecificObject filter to the object's actual zone, which for a \
+         battlefield permanent is still Zone::Battlefield."
+    );
+    assert_eq!(
+        runner.state().objects[&entering].power,
+        Some(4),
+        "REGRESSION: the +2/+0 rides on the SAME TCE as the haste grant — if the zone-domain \
+         change had disturbed the battlefield population, the pump would vanish with it"
+    );
+}
+
+// Printed continuous grants with a spell noun shared by two types.
+const SAMUT: &str = "Instant and sorcery spells you control have split second. (As long as a spell with split second is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)";
+const FIRESONG: &str = "Red instant and sorcery spells you control have lifelink.\nWhenever a white instant or sorcery spell causes you to gain life, Firesong and Sunspeaker deals 3 damage to target creature or player.";
+const PESTILENT_SPIRIT: &str = "Menace, deathtouch\nInstant and sorcery spells you control have deathtouch. (Any amount of damage they deal to a creature is enough to destroy it.)";
+const PREY_UPON: &str = "Target creature you control fights target creature you don't control. (Each deals damage equal to its power to the other.)";
+
+fn assert_static_keyword_grant(state: &GameState, source: ObjectId, keyword: &Keyword) {
+    let source = &state.objects[&source];
+    let grant = ContinuousModification::AddKeyword {
+        keyword: keyword.clone(),
+    };
+    assert!(
+        active_static_definitions(state, source).any(|def| {
+            def.mode == StaticMode::Continuous && def.modifications.contains(&grant)
+        }),
+        "{} should have an active {keyword:?} grant",
+        source.name
+    );
+}
+
+const BOLT: (&str, &str) = (
+    "Lightning Bolt",
+    "Lightning Bolt deals 3 damage to any target.",
+);
+const SPIKE: (&str, &str) = (
+    "Lava Spike",
+    "Lava Spike deals 3 damage to target player or planeswalker.",
+);
+const SHOCK: (&str, &str) = ("Shock", "Shock deals 2 damage to any target.");
+
+fn red_spell(
+    scenario: &mut GameScenario,
+    caster: PlayerId,
+    (name, oracle): (&str, &str),
+    ty: CoreType,
+    subtypes: &[&str],
+) -> ObjectId {
+    scenario
+        .add_spell_to_hand_from_oracle(caster, name, ty == CoreType::Instant, oracle)
+        .with_mana_cost(parse_mtgjson_mana_cost("{R}"))
+        .with_subtypes(subtypes.to_vec())
+        .id()
+}
+
+fn seed_mana(scenario: &mut GameScenario, player: PlayerId, colors: &[ManaType]) {
+    scenario.with_mana_pool(
+        player,
+        colors
+            .iter()
+            .map(|&color| ManaUnit::new(color, ObjectId(0), false, vec![]))
+            .collect(),
+    );
+}
+
+fn assert_live_spell(state: &GameState, spell: ObjectId, caster: PlayerId, ty: CoreType) {
+    assert!(state.stack.iter().any(|entry| entry.id == spell
+        && entry.controller == caster
+        && matches!(entry.kind, StackEntryKind::Spell { .. })));
+    let object = &state.objects[&spell];
+    assert_eq!(object.zone, Zone::Stack);
+    assert_eq!(object.controller, caster);
+    assert_eq!(object.card_types.core_types, [ty]);
+}
+
+fn assert_resolved(outcome: &Outcome, spell: ObjectId, zone: Zone) {
+    outcome.assert_zone(&[spell], zone);
+    assert!(outcome.state().stack.is_empty());
+    assert!(matches!(
+        outcome.final_waiting_for(),
+        WaitingFor::Priority { .. }
+    ));
+}
+
+fn samut_board() -> (GameScenario, ObjectId) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let samut = scenario
+        .add_creature_from_oracle(P1, "Samut, Tyrant of Naktamun", 2, 1, SAMUT)
+        .as_legendary()
+        .with_subtypes(vec!["Human", "Wizard"])
+        .with_mana_cost(parse_mtgjson_mana_cost("{1}{U}"))
+        .controlled_by(P0)
+        .id();
+    (scenario, samut)
+}
+
+fn samut_responses(scenario: &mut GameScenario) -> (ObjectId, ObjectId, ObjectId) {
+    let shock = red_spell(scenario, P1, SHOCK, CoreType::Instant, &[]);
+    let pyromancer = scenario
+        .add_creature_from_oracle(
+            P1,
+            "Prodigal Pyromancer",
+            1,
+            1,
+            "{T}: This creature deals 1 damage to any target.",
+        )
+        .with_subtypes(vec!["Human", "Wizard"])
+        .with_mana_cost(parse_mtgjson_mana_cost("{2}{R}"))
+        .id();
+    let mountain = scenario.add_basic_land(P1, ManaColor::Red);
+    seed_mana(scenario, P1, &[ManaType::Red]);
+    (shock, pyromancer, mountain)
+}
+
+fn shock_offer(actions: &[GameAction], shock: ObjectId) -> bool {
+    actions.iter().any(
+        |action| matches!(action, GameAction::CastSpell { object_id, .. } if *object_id == shock),
+    )
+}
+
+fn pyromancer_offer(actions: &[GameAction], pyromancer: ObjectId) -> Option<&GameAction> {
+    actions.iter().find(|action| matches!(action, GameAction::ActivateAbility { source_id, ability_index: 0, .. } if *source_id == pyromancer))
+}
+
+#[test]
+fn samut_grants_split_second_to_both_spell_types_and_limits_priority_responses() {
+    for (spell, ty, subtypes) in [
+        (BOLT, CoreType::Instant, &[][..]),
+        (SPIKE, CoreType::Sorcery, &["Arcane"][..]),
+    ] {
+        let (mut scenario, samut) = samut_board();
+        let burn = red_spell(&mut scenario, P0, spell, ty, subtypes);
+        let (shock, pyromancer, mountain) = samut_responses(&mut scenario);
+        seed_mana(&mut scenario, P0, &[ManaType::Red]);
+        let mut runner = scenario.build();
+
+        let mut cast = runner.cast(burn).target_player(P1).commit();
+        assert_live_spell(cast.state(), burn, P0, ty);
+        assert_eq!(cast.state().objects[&samut].owner, P1);
+        assert_eq!(cast.state().objects[&samut].controller, P0);
+        assert!(
+            has_kw(cast.state(), burn, &Keyword::SplitSecond),
+            "{}",
+            spell.0
+        );
+        assert!(stack_has_split_second(cast.state()));
+
+        // CR 702.61a / CR 702.61b: the opponent reaches priority with an
+        // otherwise-legal instant, nonmana activation and mana activation.
+        cast.act(GameAction::PassPriority).unwrap();
+        assert!(matches!(
+            cast.state().waiting_for,
+            WaitingFor::Priority { player: P1 }
+        ));
+        assert_live_spell(cast.state(), burn, P0, ty);
+        let (actions, _, actions_by_object) = legal_actions_for_viewer(cast.state(), P1);
+        assert!(!shock_offer(&actions, shock));
+        assert!(pyromancer_offer(&actions, pyromancer).is_none());
+        let err = cast
+            .act(GameAction::ActivateAbility {
+                source_id: pyromancer,
+                ability_index: 0,
+                payment_mode: CastPaymentMode::Auto,
+            })
+            .expect_err("ordinary nonmana activation is prohibited");
+        assert!(matches!(err, EngineError::ActionNotAllowed(message)
+            if message == "Split second prevents activating a non-mana ability"));
+        assert!(!cast.state().objects[&pyromancer].tapped);
+        assert_eq!(cast.state().stack.len(), 1);
+        let mana = actions_by_object
+            .get(&mountain)
+            .and_then(|actions| {
+                actions
+                    .iter()
+                    .find(|action| matches!(action, GameAction::TapLandForMana { .. }))
+            })
+            .cloned()
+            .expect("Mountain can still make mana");
+        let before = cast.state().players[1].mana_pool.total();
+        cast.act(mana).unwrap();
+        assert_eq!(cast.state().players[1].mana_pool.total(), before + 1);
+
+        let outcome = cast.resolve();
+        outcome.assert_life_delta(P1, -3);
+        assert_resolved(&outcome, burn, Zone::Graveyard);
+        assert!(!stack_has_split_second(outcome.state()));
+        runner.act(GameAction::PassPriority).unwrap();
+        assert!(matches!(
+            runner.state().waiting_for,
+            WaitingFor::Priority { player: P1 }
+        ));
+        let (actions, _, _) = legal_actions_for_viewer(runner.state(), P1);
+        assert!(shock_offer(&actions, shock));
+        assert!(pyromancer_offer(&actions, pyromancer).is_some());
+    }
+}
+
+#[test]
+fn samut_limits_the_grant_by_spell_controller_and_type() {
+    let (mut scenario, samut) = samut_board();
+    let bolt = red_spell(&mut scenario, P1, BOLT, CoreType::Instant, &[]);
+    seed_mana(&mut scenario, P1, &[ManaType::Red]);
+    let mut runner = scenario.build();
+    runner.act(GameAction::PassPriority).unwrap();
+    assert!(matches!(
+        runner.state().waiting_for,
+        WaitingFor::Priority { player: P1 }
+    ));
+    let cast = runner.cast(bolt).target_player(P0).commit();
+    assert_live_spell(cast.state(), bolt, P1, CoreType::Instant);
+    assert_eq!(cast.state().objects[&samut].zone, Zone::Battlefield);
+    assert_eq!(cast.state().objects[&samut].owner, P1);
+    assert_eq!(cast.state().objects[&samut].controller, P0);
+    assert_static_keyword_grant(cast.state(), samut, &Keyword::SplitSecond);
+    assert!(!has_kw(cast.state(), bolt, &Keyword::SplitSecond));
+    let outcome = cast.resolve();
+    outcome.assert_life_delta(P0, -3);
+    assert_resolved(&outcome, bolt, Zone::Graveyard);
+
+    let (mut scenario, samut) = samut_board();
+    let bears = scenario
+        .add_creature_to_hand_from_oracle(P0, "Grizzly Bears", 2, 2, "")
+        .with_subtypes(vec!["Bear"])
+        .with_mana_cost(parse_mtgjson_mana_cost("{1}{G}"))
+        .id();
+    let (shock, pyromancer, _) = samut_responses(&mut scenario);
+    seed_mana(&mut scenario, P0, &[ManaType::Green, ManaType::Green]);
+    let mut runner = scenario.build();
+    let mut cast = runner.cast(bears).commit();
+    assert_live_spell(cast.state(), bears, P0, CoreType::Creature);
+    assert_static_keyword_grant(cast.state(), samut, &Keyword::SplitSecond);
+    assert!(!has_kw(cast.state(), bears, &Keyword::SplitSecond));
+    cast.act(GameAction::PassPriority).unwrap();
+    assert!(matches!(
+        cast.state().waiting_for,
+        WaitingFor::Priority { player: P1 }
+    ));
+    let (actions, _, _) = legal_actions_for_viewer(cast.state(), P1);
+    assert!(shock_offer(&actions, shock));
+    cast.act(
+        pyromancer_offer(&actions, pyromancer)
+            .expect("Pyromancer can respond")
+            .clone(),
+    )
+    .unwrap();
+    let target = TargetRef::Player(P0);
+    assert!(
+        matches!(&cast.state().waiting_for, WaitingFor::TargetSelection { player: P1, target_slots, .. }
+        if target_slots.len() == 1 && target_slots[0].legal_targets.contains(&target))
+    );
+    cast.act(GameAction::ChooseTarget {
+        target: Some(target),
+    })
+    .unwrap();
+    assert!(cast.state().objects[&pyromancer].tapped);
+    assert!(matches!(cast.state().stack.last(), Some(entry)
+        if entry.controller == P1 && matches!(&entry.kind, StackEntryKind::ActivatedAbility { source_id, .. } if *source_id == pyromancer)));
+    let outcome = cast.resolve();
+    outcome.assert_life_delta(P0, -1);
+    assert_resolved(&outcome, bears, Zone::Battlefield);
+}
+
+fn add_firesong(scenario: &mut GameScenario) -> ObjectId {
+    scenario
+        .add_creature_from_oracle(P0, "Firesong and Sunspeaker", 4, 6, FIRESONG)
+        .as_legendary()
+        .with_subtypes(vec!["Minotaur", "Cleric"])
+        .with_mana_cost(parse_mtgjson_mana_cost("{4}{R}{W}"))
+        .id()
+}
+
+fn add_pestilent_spirit(scenario: &mut GameScenario) -> ObjectId {
+    scenario
+        .add_creature(P0, "Pestilent Spirit", 3, 2)
+        .from_oracle_text_with_keywords(&["Menace", "Deathtouch"], PESTILENT_SPIRIT)
+        .with_subtypes(vec!["Spirit"])
+        .with_mana_cost(parse_mtgjson_mana_cost("{2}{B}"))
+        .id()
+}
+
+#[test]
+fn printed_lifelink_grants_gain_life_when_qualifying_spells_deal_damage() {
+    for (firesong, spell, ty, subtypes) in [
+        (false, BOLT, CoreType::Instant, &[][..]),
+        (true, BOLT, CoreType::Instant, &[][..]),
+        (true, SPIKE, CoreType::Sorcery, &["Arcane"][..]),
+    ] {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let source = if firesong {
+            add_firesong(&mut scenario)
+        } else {
+            scenario
+                .add_creature_from_oracle(
+                    P0,
+                    "Heartflame Duelist",
+                    3,
+                    1,
+                    "Instant and sorcery spells you control have lifelink.",
+                )
+                .with_subtypes(vec!["Human", "Knight"])
+                .with_mana_cost(parse_mtgjson_mana_cost("{1}{W}"))
+                .id()
+        };
+        let burn = red_spell(&mut scenario, P0, spell, ty, subtypes);
+        seed_mana(&mut scenario, P0, &[ManaType::Red]);
+        let mut runner = scenario.build();
+        let cast = runner.cast(burn).target_player(P1).commit();
+        assert_live_spell(cast.state(), burn, P0, ty);
+        assert!(
+            has_kw(cast.state(), burn, &Keyword::Lifelink),
+            "{} from {}",
+            spell.0,
+            cast.state().objects[&source].name
+        );
+        // CR 702.15b: the spell's controller gains life as the spell deals damage.
+        let outcome = cast.resolve();
+        outcome.assert_life_delta(P1, -3);
+        outcome.assert_life_delta(P0, 3);
+        assert_resolved(&outcome, burn, Zone::Graveyard);
+    }
+}
+
+fn add_dreadmaw(scenario: &mut GameScenario) -> ObjectId {
+    scenario.add_creature_from_oracle(P1, "Colossal Dreadmaw", 6, 6, "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)")
+        .with_subtypes(vec!["Dinosaur"])
+        .with_mana_cost(parse_mtgjson_mana_cost("{4}{G}{G}"))
+        .id()
+}
+
+#[test]
+fn pestilent_spirit_makes_damage_from_a_spell_lethal() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    add_pestilent_spirit(&mut scenario);
+    let dreadmaw = add_dreadmaw(&mut scenario);
+    let bolt = red_spell(&mut scenario, P0, BOLT, CoreType::Instant, &[]);
+    seed_mana(&mut scenario, P0, &[ManaType::Red]);
+    let mut runner = scenario.build();
+    let cast = runner.cast(bolt).target_object(dreadmaw).commit();
+    assert_live_spell(cast.state(), bolt, P0, CoreType::Instant);
+    assert!(has_kw(cast.state(), bolt, &Keyword::Deathtouch));
+
+    // CR 702.2b / CR 704.5h: 3 damage from the spell destroys the 6/6.
+    let outcome = cast.resolve();
+    assert!(outcome.events().iter().any(|event| matches!(event,
+        GameEvent::DamageDealt { source_id, target: TargetRef::Object(target), amount: 3, .. }
+            if *source_id == bolt && *target == dreadmaw)));
+    outcome.assert_zone(&[dreadmaw], Zone::Graveyard);
+    assert_resolved(&outcome, bolt, Zone::Graveyard);
+}
+
+#[test]
+fn a_green_fight_spell_gets_no_firesong_lifelink_and_fighters_deal_the_damage() {
+    for (add_source, keyword, granted) in [
+        (
+            add_firesong as fn(&mut GameScenario) -> ObjectId,
+            Keyword::Lifelink,
+            false,
+        ),
+        (add_pestilent_spirit, Keyword::Deathtouch, true),
+    ] {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let source = add_source(&mut scenario);
+        let bears = scenario
+            .add_creature(P0, "Grizzly Bears", 2, 2)
+            .with_subtypes(vec!["Bear"])
+            .with_mana_cost(parse_mtgjson_mana_cost("{1}{G}"))
+            .id();
+        let dreadmaw = add_dreadmaw(&mut scenario);
+        let prey = scenario
+            .add_spell_to_hand_from_oracle(P0, "Prey Upon", false, PREY_UPON)
+            .with_mana_cost(parse_mtgjson_mana_cost("{G}"))
+            .id();
+        seed_mana(&mut scenario, P0, &[ManaType::Green]);
+        let mut runner = scenario.build();
+        let cast = runner
+            .cast(prey)
+            .target_objects(&[bears, dreadmaw])
+            .commit();
+        assert_live_spell(cast.state(), prey, P0, CoreType::Sorcery);
+        assert_eq!(cast.state().objects[&prey].color, [ManaColor::Green]);
+        assert_eq!(cast.state().objects[&source].zone, Zone::Battlefield);
+        assert_static_keyword_grant(cast.state(), source, &keyword);
+        assert_eq!(has_kw(cast.state(), prey, &keyword), granted);
+
+        // CR 701.14a + CR 702.2b: each fighter deals damage equal to its
+        // power, so deathtouch depends on the fighter that dealt the damage.
+        let outcome = cast.resolve();
+        outcome.assert_zone(&[bears], Zone::Graveyard);
+        outcome.assert_zone(&[dreadmaw], Zone::Battlefield);
+        assert_eq!(outcome.state().objects[&dreadmaw].damage_marked, 2);
+        assert!(outcome.events().iter().any(|event| matches!(event,
+            GameEvent::DamageDealt { source_id, target: TargetRef::Object(target), amount: 2, .. }
+                if *source_id == bears && *target == dreadmaw)));
+        assert_resolved(&outcome, prey, Zone::Graveyard);
+    }
+}
+
+#[test]
+fn cast_through_time_exiles_a_spell_cast_from_its_controllers_hand() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    scenario.add_creature_from_oracle(P0, "Cast Through Time", 0, 0,
+        "Instant and sorcery spells you control have rebound. (Exile the spell as it resolves if you cast it from your hand. At the beginning of your next upkeep, you may cast that card from exile without paying its mana cost.)")
+        .as_enchantment()
+        .with_mana_cost(parse_mtgjson_mana_cost("{4}{U}{U}{U}"));
+    let bolt = red_spell(&mut scenario, P0, BOLT, CoreType::Instant, &[]);
+    seed_mana(&mut scenario, P0, &[ManaType::Red]);
+    let mut runner = scenario.build();
+    let cast = runner.cast(bolt).target_player(P1).commit();
+    assert_live_spell(cast.state(), bolt, P0, CoreType::Instant);
+    assert!(has_kw(cast.state(), bolt, &Keyword::Rebound));
+
+    // CR 702.88a: resolution exiles the spell and arms its controller's recast.
+    let outcome = cast.resolve();
+    outcome.assert_life_delta(P1, -3);
+    assert_resolved(&outcome, bolt, Zone::Exile);
+    let [recast] = outcome.state().delayed_triggers.as_slice() else {
+        panic!("expected one scheduled rebound recast");
+    };
+    assert_eq!(recast.source_id, bolt);
+    assert_eq!(recast.controller, P0);
+    assert!(matches!(
+        recast.condition,
+        DelayedTriggerCondition::AtNextPhaseForPlayer {
+            phase: Phase::Upkeep,
+            player: P0,
+            ..
+        }
+    ));
+}

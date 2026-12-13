@@ -1,0 +1,569 @@
+{
+  "modal": {
+    "title": "Ajustes",
+    "subtitle": "Ajusta la jugabilidad, los gráficos, el audio y los valores predeterminados del multijugador."
+  },
+  "tabs": {
+    "gameplay": "Jugabilidad",
+    "ai": "Oponentes IA",
+    "experimental": "Experimental",
+    "visual": "Visual",
+    "combat": "Ritmo",
+    "audio": "Audio",
+    "multiplayer": "Multijugador",
+    "data": "Datos"
+  },
+  "experimental": {
+    "title": "Experimental",
+    "tournaments": "Torneos",
+    "showTournaments": "Mostrar torneos en la navegación",
+    "showTournamentsDescription": "Los torneos aún están en desarrollo y pueden cambiar sin previo aviso."
+  },
+  "gameplay": {
+    "collapseLands": "Contraer Lands",
+    "collapseSupport": "Contraer Support",
+    "collapseZoneOptions": {
+      "auto": "Automático",
+      "on": "Siempre activado",
+      "off": "Siempre desactivado"
+    },
+    "title": "Jugabilidad",
+    "language": "Idioma",
+    "cardSize": "Tamaño de las cartas",
+    "commandZone": "Zona de mando",
+    "autoPass": "Auto-Pass",
+    "skipLowUsePriorityWindows": "Omitir ventanas de prioridad de poco uso (experimental)",
+    "skipLowUsePriorityWindowsDescription": "Pasa el mantenimiento, el robo y el final con la pila vacía en cada turno, aunque pudieras lanzar un instantáneo o usar una habilidad. Las paradas de fase y el Control total siguen pausando.",
+    "priorityAlerts": "Alertas de prioridad",
+    "priorityAlertVisual": "Brillo",
+    "priorityAlertSound": "Sonido",
+    "priorityAlertTitle": "Título de la pestaña",
+    "unCardActions": "Un-card actions",
+    "unCardActionsToggle": "Play Un-card actions",
+    "unCardActionsDescription": "Join in the silly parts of Unglued, Unhinged, Unstable and Unfinity cards: say-it prompts (Rod of Spanking), the Gotcha! button, and a menu of gestures. Off by default. Prompts and menu entries only appear when a card in the game uses them.",
+    "confirmActivations": "Confirmar habilidades",
+    "confirmActivationsToggle": "Preguntar antes de activar habilidades",
+    "confirmActivationsDescription": "Pedir confirmación antes de activar una habilidad propia de una carta, incluidas las de lealtad, equipar impreso y tramar desde la mano, o antes de ninjutsu. Desactivado por defecto. No añade ningún paso a las habilidades de maná ni a girar tierras. Las habilidades que otorga otra carta no siempre se confirman. Tripular, estación y ensillar conservan su propia selección de criaturas.",
+    "priorityAlertsDescription": "Recibe un aviso cuando recuperas la prioridad tras una espera. El sonido suena si estás en otra pestaña o ventana, o cuando una ventana en el turno de un oponente queda sin responder durante {{seconds}} segundos; entonces su brillo también se intensifica. Brillo también hace latir el borde del recuadro «Tu prioridad» mientras la decisión sea tuya; con Brillo desactivado, el borde se queda fijo.",
+    "logDockSide": "Posición del registro de la partida",
+    "spellPayment": "Pago de hechizos",
+    "manualManaPayment": "Pago manual de maná para hechizos",
+    "spellPaymentOptions": {
+      "auto": "Automático",
+      "autoExceptSacrificialMana": "Preguntar antes de sacrificar",
+      "manual": "Manual"
+    },
+    "nativeEngine": "Usar el motor nativo para partidas locales y multijugador alojado",
+    "nativeEngineDescription": "Usa el motor descargado para partidas locales contra IA y partidas que alojes mediante una sala. Los invitados siguen conectándose mediante la conexión punto a punto de la sala. Usa el motor integrado cuando no está disponible.",
+    "boardBackground": "Fondo del tablero",
+    "boardBackgroundGroups": {
+      "automatic": "Automático",
+      "battlefields": "Campos de batalla",
+      "plain": "Liso",
+      "custom": "Personalizado",
+      "off": "Desactivado"
+    },
+    "boardBackgroundOptions": {
+      "autoMatchDeck": "Automático (según el mazo)",
+      "random": "Aleatorio",
+      "customUrl": "URL personalizada",
+      "none": "Ninguno"
+    },
+    "commandZoneOptions": {
+      "compact": "Compacto",
+      "inline": "En línea",
+      "auto": "Automático"
+    },
+    "cardSizeOptions": {
+      "small": "Pequeño",
+      "medium": "Mediano",
+      "large": "Grande"
+    },
+    "logDockSideOptions": {
+      "left": "Izquierda",
+      "right": "Derecha"
+    }
+  },
+  "visual": {
+    "title": "Visual",
+    "vfxQuality": "Calidad de los efectos visuales",
+    "cardAnimationStyle": "Animaciones de cartas",
+    "keywordStrip": "Tira de palabras clave",
+    "showKeywords": "Mostrar palabras clave en las cartas del campo de batalla",
+    "opponentHoverPreview": "Vista previa al pasar el cursor sobre el oponente",
+    "showOpponentBoard": "Mostrar el tablero del oponente al pasar el cursor sobre el HUD",
+    "multiplayerBoardLayout": "Diseño de tablero multijugador",
+    "multiplayerBoardLayoutOptions": {
+      "auto": "Automático",
+      "focused": "Oponente enfocado",
+      "split": "Mesa dividida"
+    },
+    "cardPreviewDelay": "Retardo al pasar el cursor",
+    "cardPreviewDelayInstant": "Instantáneo",
+    "cardPreviewDelayValue": "{{ms}} ms",
+    "cardPreviewDelayHint": "Espera este tiempo tras pasar el cursor sobre una carta antes de mostrar la vista previa.",
+    "cardPreview": "Vista previa de la carta al pasar el cursor",
+    "cardPreviewOptions": {
+      "follow": "Seguir el cursor",
+      "side": "Anclar al lateral",
+      "shift": "Mantén Shift"
+    },
+    "cardPreviewHint": {
+      "follow": "La vista previa ampliada sigue al cursor mientras pasas sobre una carta.",
+      "side": "La vista previa se ancla al borde de la pantalla para que nunca tape el tablero.",
+      "shift": "La vista previa solo aparece mientras mantienes pulsada la tecla Shift, como en Tabletop Simulator."
+    },
+    "draftCardPreview": "Vista previa de cartas durante el draft",
+    "draftCardPreviewOff": "Desactivada",
+    "draftCardPreviewHint": "Solo se aplica durante el draft y la construcción de tu mazo de draft.",
+    "draftDoubleClickConfirmPick": "Confirmar elección con doble clic en draft",
+    "draftDoubleClickConfirmPickOptions": {
+      "disabled": "Desactivado",
+      "enabled": "Activado"
+    },
+    "cardPreviewFooter": "Información de la vista previa",
+    "showCardPreviewFooter": "Mostrar información bajo las vistas previas",
+    "cardPreviewFooterHint": "Incluye el nombre de la carta, las habilidades activadas disponibles y los atajos de teclado. Alt sigue abriendo los detalles de análisis cuando está oculto.",
+    "foilCards": "Cartas foil",
+    "showFoilEffects": "Mostrar efectos foil",
+    "foilEffectsHint": "Si desactivas esta opción, las cartas foil se muestran sin efectos. Con el movimiento reducido, el efecto foil sigue visible y permanece estático.",
+    "ownerCardArt": "Ilustraciones de los propietarios",
+    "showOwnerPrintings": "Mostrar las cartas tal como las eligieron sus propietarios",
+    "ownerPrintingsHint": "Usa la ilustración elegida por el propietario de cada carta cuando esté disponible. Desactiva esta opción para usar tus propias preferencias de ilustración.",
+    "cardArtPreferences": "Preferencias de ilustración de cartas",
+    "clearArtOverrides_one": "Borrar todas las anulaciones de ilustración ({{count}})",
+    "clearArtOverrides_other": "Borrar todas las anulaciones de ilustración ({{count}})",
+    "clearArtOverridesConfirm_one": "¿Borrar la anulación de ilustración? ({{count}})",
+    "clearArtOverridesConfirm_other": "¿Borrar las {{count}} anulaciones de ilustración?",
+    "clearArtOverridesAction": "Borrar",
+    "vfxQualityOptions": {
+      "full": "Completa",
+      "reduced": "Reducida",
+      "minimal": "Mínima"
+    },
+    "cardAnimationStyleOptions": {
+      "webgl": "Nuevas",
+      "classic": "Clásicas"
+    },
+    "cardAnimationPreviewHintHover": "Pasa el cursor para ver",
+    "cardAnimationPreviewHintTap": "Toca para ver"
+  },
+  "flexLayout": {
+    "title": "Diseño flexible",
+    "description": "Arrastra los paneles y HUD a cualquier lugar y cambia el tamaño de las zonas del tablero.",
+    "edit": "Personalizar diseño…",
+    "done": "Listo",
+    "reset": "Restablecer diseño",
+    "preset": "Preajuste",
+    "hint": "Arrastra cualquier panel para moverlo. Arrastra las barras brillantes para redimensionar zonas.",
+    "align": {
+      "left": "Alinear a la izquierda",
+      "center": "Centrar",
+      "right": "Alinear a la derecha"
+    },
+    "presets": {
+      "default": {
+        "label": "Diseño 1",
+        "description": "El diseño equilibrado estándar."
+      },
+      "layout2": {
+        "label": "Diseño 2",
+        "description": "Un campo de batalla más grande con las manos recogidas."
+      },
+      "layout3": {
+        "label": "Diseño 3",
+        "description": "Un tercio inferior más alto."
+      }
+    },
+    "zones": {
+      "playerHud": "Tu HUD",
+      "opponentHud": "HUD del rival",
+      "stackPanel": "Pila",
+      "logPanel": "Registro",
+      "actionRail": "Acciones",
+      "playerPiles": "Tus zonas",
+      "opponentPiles": "Zonas del rival"
+    }
+  },
+  "audio": {
+    "title": "Audio",
+    "muteAll": "Silenciar todo",
+    "muteAllAudio": "Silenciar todo el audio",
+    "globalVolume": "Volumen global",
+    "sfxVolume": "Volumen de efectos",
+    "musicVolume": "Volumen de la música"
+  },
+  "audioTheme": {
+    "title": "Tema de audio",
+    "theme": "Tema",
+    "importTheme": "Importar tema",
+    "loading": "Cargando...",
+    "import": "Importar",
+    "importFailed": "No se pudo importar el tema",
+    "customThemes": "Temas personalizados",
+    "remove": "Quitar"
+  },
+  "multiplayer": {
+    "title": "Multijugador",
+    "displayName": "Nombre visible",
+    "displayNamePlaceholder": "Introduce tu nombre",
+    "serverSelectionNote": "La selección de servidor se trasladó a la sala de espera — abre Multijugador y usa el chip de servidor (o \"Elegir servidor\" en modo P2P) para cambiar de región, configurar una instancia autoalojada o probar la conectividad."
+  },
+  "sync": {
+    "title": "Sincronización en la nube",
+    "description": "Inicia sesión para sincronizar tus mazos, preferencias y suscripciones de feeds entre dispositivos. Tus datos se alojan en tu cuenta y se actualizan automáticamente cuando cambian.",
+    "signInWith": "Iniciar sesión con {{provider}}",
+    "signOut": "Cerrar sesión",
+    "signedInAs": "Sesión iniciada como {{name}}",
+    "syncNow": "Sincronizar ahora",
+    "statusSyncing": "Sincronizando…",
+    "statusPaused": "La sincronización en la nube está en pausa mientras estás sin conexión.",
+    "statusError": "Error de sincronización",
+    "lastSynced": "Última sincronización: {{time}}",
+    "never": "nunca",
+    "conflictTitle": "Ambas copias tienen cambios",
+    "conflictBody": "Este dispositivo y tu cuenta en la nube tienen datos y no podemos determinar cuál es la actual. Elige una copia o conserva ambas colecciones de mazos.",
+    "keepCloud": "Usar la nube",
+    "keepLocal": "Conservar este dispositivo",
+    "keepBothDecks": "Conservar ambas colecciones de mazos",
+    "savesNote": "Las partidas guardadas y las cachés permanecen en este dispositivo.",
+    "diffDecks": "Mazos: {{added}} añadidos, {{modified}} modificados, {{removed}} eliminados",
+    "diffPrefs": "Las preferencias difieren",
+    "diffFeeds": "Las suscripciones a feeds difieren",
+    "diffOther": "Otros ajustes difieren",
+    "providerDiscord": "Discord",
+    "providerGoogle": "Google"
+  },
+  "data": {
+    "title": "Copia de seguridad y restauración",
+    "description": "Exportar agrupa tus preferencias, mazos importados y suscripciones a feeds en un único archivo JSON. Importar los restaura en otra máquina. Las cachés de IndexedDB (caché de feeds, caché de audio, partidas guardadas) no se incluyen — esas se reconstruyen automáticamente.",
+    "exportBackup": "Exportar copia de seguridad…",
+    "importBackup": "Importar copia de seguridad…",
+    "importModeTitle": "Importar copia de seguridad",
+    "importModeMessage": "Reemplazar todo con la copia de seguridad (destructivo), o fusionar — conservar los mazos existentes y añadir los nuevos de la copia.",
+    "importOverwrite": "Reemplazar todo",
+    "importMerge": "Fusionar",
+    "importConfirm": "¿Sobrescribir las preferencias y mazos existentes?\n\nAceptar: reemplazar todo con la copia de seguridad (destructivo).\nCancelar: fusionar — conservar los mazos existentes y añadir los nuevos de la copia de seguridad.",
+    "backupDownloaded": "Copia de seguridad descargada.",
+    "imported_one": "Se importó {{count}} mazo.",
+    "imported_other": "Se importaron {{count}} mazos.",
+    "importedWithPreferences_one": "Se importó {{count}} mazo y las preferencias.",
+    "importedWithPreferences_other": "Se importaron {{count}} mazos y las preferencias.",
+    "skippedMalformed_one": "Se omitió {{count}} entrada con formato incorrecto.",
+    "skippedMalformed_other": "Se omitieron {{count}} entradas con formato incorrecto.",
+    "telemetry": "Enviar informes anónimos de fallos y uso",
+    "telemetryDescription": "Ayuda a corregir fallos y priorizar la compatibilidad de cartas. Sin cuenta ni datos personales, solo recuentos de errores y resúmenes de partida."
+  },
+  "visualPacks": {
+    "title": "Catálogo visual sin conexión",
+    "description": "Elige las imágenes que quieres conservar en este dispositivo. El catálogo de tarjetas se almacena en caché desde Scryfall y cada imagen se descarga directamente desde Scryfall.",
+    "offlineUnavailable": "Las descargas de red no están disponibles sin conexión. Vuelve a conectarte para actualizar el catálogo o instalar, sincronizar, reparar o reanudar imágenes.",
+    "availability": {
+      "loading": "Comprobando el soporte del catálogo visual sin conexión...",
+      "browser": "Este navegador no ofrece las funciones de almacenamiento local necesarias para descargar imágenes sin conexión.",
+      "browserFuture": "Usa un navegador de escritorio actual con Cache Storage, IndexedDB y compatibilidad con descompresión gzip.",
+      "unsupported": "Esta aplicación de escritorio es demasiado antigua para administrar catálogos visuales sin conexión. Actualiza la aplicación para continuar.",
+      "empty": "Aún no se ha descargado ningún catálogo visual confiable.",
+      "invalid": "No se podía confiar en el catálogo visual local. Actualízalo antes de continuar."
+    },
+    "selector": {
+      "title": "Selección de catálogo",
+      "core": "Reverso de carta y símbolos de maná",
+      "printing": "Impresiones de la colección",
+      "complete": "Todas las imágenes actuales de cartas en inglés",
+      "curated": "Una imagen por carta",
+      "deck_library": "Biblioteca de mazos",
+      "curatedNote": "Una imagen por carta, elegida por tus Preferencias de ilustración de cartas en la pestaña Visual. Si las cambias allí, esta selección las sigue.",
+      "curatedDefaultNote": "Una imagen por carta. No tienes reglas de ilustración, así que se descarga la ilustración predeterminada de cada carta: añade reglas en Preferencias de ilustración de cartas, en la pestaña Visual, para elegir otras ediciones.",
+      "deckLibraryNote": "Una imagen por cada carta usada en la biblioteca compartida de mazos, incluidos los preconstruidos de Commander para IA. Sigue las Preferencias de ilustración de cartas. Tras instalarse, la aplicación descarga las incorporaciones y elimina las imágenes que ya no se necesitan mientras está en ejecución; quitar este paquete detiene esa sincronización.",
+      "driftNone": "Tus imágenes instaladas ya coinciden con estos ajustes.",
+      "driftSummary": "Tus imágenes instaladas están desactualizadas: {{add}} por añadir, {{remove}} por quitar, {{refresh}} por actualizar.",
+      "setCode": "Código de colección",
+      "setPlaceholder": "por ej. fin",
+      "language": "Idioma de la imagen",
+      "currentRoot": "Raíz del catálogo actual: {{root}}",
+      "invalidSet": "Ingrese un código de juego de caracteres válido de tres a seis."
+    },
+    "actions": {
+      "estimate": "Descarga de presupuesto",
+      "estimating": "Analizando el catálogo de Scryfall…",
+      "estimateCurated": "Recalcular tamaño",
+      "estimatingCurated": "Calculando el tamaño…",
+      "install": "Instalar selección",
+      "sync": "Sincronizar imágenes",
+      "cancel": "Cancelar operación",
+      "resume": "Reanudar operación",
+      "retry": "Inténtalo de nuevo",
+      "refresh": "Comprobar catálogo de Scryfall",
+      "refreshing": "Comprobando el catálogo de Scryfall…",
+      "verifyMetadata": "Verificar metadatos",
+      "verifyFull": "Verificar todos los archivos",
+      "repair": "Reparación seleccionada",
+      "removeSelected": "Eliminar seleccionado",
+      "removeComplete": "Eliminar catálogo completo",
+      "removeAll": "Eliminar todos los elementos visuales sin conexión"
+    },
+    "estimate": {
+      "title": "Análisis de la instantánea de Scryfall",
+      "progressTitle": "Progreso del análisis del catálogo",
+      "curatedTitle": "Descarga estimada",
+      "headroomWarning": "Esto supera el espacio libre que informa este navegador. Aun así puedes instalarlo: si se queda sin espacio, la descarga puede reanudarse y conserva todo lo ya guardado.",
+      "evictionWarning": "Este navegador no ha concedido almacenamiento persistente, por lo que puede borrar estas imágenes cuando al dispositivo le quede poco espacio.",
+      "progress": "{{downloaded}} MB de {{total}} MB leídos · {{records}} cartas analizadas · {{images}} imágenes encontradas"
+    },
+    "metrics": {
+      "assetRecords": "Registros de imágenes",
+      "estimatedImageBytes": "Tamaño estimado de descarga",
+      "availableBytes": "Espacio libre disponible",
+      "uniqueObjects": "Imágenes por descargar",
+      "logicalImageBytes": "Bytes de imagen lógica",
+      "uniqueImageBytes": "Bytes de imagen únicos",
+      "shardCount": "fragmentos",
+      "shardBytes": "Bytes de fragmentos"
+    },
+    "operation": {
+      "title": "Operación actual",
+      "states": {
+        "downloading": "Descargando",
+        "cancel_requested": "Cancelación solicitada",
+        "finalizing": "Finalizando",
+        "failed": "Error: listo para reanudar",
+        "terminated": "Detenido: esta operación no se puede reanudar",
+        "completed": "Completado",
+        "cancelled": "Cancelado"
+      },
+      "id": "Operación",
+      "root": "raíz del catálogo",
+      "packs": "Paquetes: {{current}} de {{total}}",
+      "objects": "Imágenes: {{current}} de {{total}}",
+      "objectsUnknown": "Imágenes descargadas: {{current}}",
+      "scanNote": "El total aumenta mientras se analiza la instantánea de Scryfall. Las imágenes ya descargadas permanecen locales y se omiten al reanudar.",
+      "estimateNote": "El total quedó fijado al iniciar esta descarga. Las imágenes ya descargadas permanecen locales y se omiten al reanudar.",
+      "finalizing": "Finalizando la instalación del catálogo"
+    },
+    "status": {
+      "title": "Estado del catálogo instalado",
+      "root": "raíz del catálogo",
+      "epoch": "Época",
+      "revision": "Revisión instalada",
+      "selectorCount": "Selectores",
+      "shardCount": "fragmentos",
+      "installed": "Paquetes instalados",
+      "noneInstalled": "No hay paquetes visuales instalados.",
+      "upgradeAvailable": "Actualización disponible",
+      "receiptRoot": "Instalado desde la instantánea: {{root}}",
+      "membershipDigest": "Huella de la selección: {{digest}}",
+      "storageUsage": "Almacenamiento usado por este sitio",
+      "persistence": "Protección contra borrado",
+      "persistenceState": {
+        "persisted": "Concedida: este navegador conservará estas imágenes",
+        "best_effort": "No concedida: este navegador puede borrar estas imágenes cuando quede poco espacio",
+        "unsupported": "Este navegador no lo indica"
+      }
+    },
+    "verification": {
+      "revision": "Revisión instalada verificada {{revision}}.",
+      "healthy": "No se encontraron problemas de verificación.",
+      "issues": {
+        "missing_root_witness": "Falta el testigo de raíz del catálogo",
+        "invalid_root_witness": "Testigo de raíz de catálogo no válido",
+        "receipt_metadata": "Los metadatos del recibo difieren del catálogo confiable",
+        "missing_shard": "Falta un fragmento de catálogo",
+        "invalid_shard": "Fragmento de catálogo no válido",
+        "missing_object": "Objeto de imagen faltante",
+        "invalid_object_metadata": "Metadatos de objetos de imagen no válidos",
+        "corrupt_object": "Objeto de imagen corrupto",
+        "dependency_drift": "Los registros de dependencia instalados difieren del catálogo de confianza",
+        "projection_drift": "Los registros de búsqueda instalados difieren del catálogo confiable"
+      }
+    },
+    "removal": {
+      "committed": "Eliminación confirmada en la revisión {{revision}}.",
+      "inProgress": "Eliminando elementos visuales sin conexión…"
+    },
+    "cleanup": {
+      "malformed_entry": "No se pudo recuperar una entrada de caché con formato incorrecto",
+      "unsafe_entry": "Una entrada de caché insegura no se modificó",
+      "remove_failed": "No se pudo eliminar un archivo de caché",
+      "catalog_state": "No se pudo recuperar el estado del catálogo histórico"
+    },
+    "packs": {
+      "core": "Reverso de carta y símbolos de maná",
+      "complete": "Todas las imágenes actuales de cartas en inglés",
+      "curated": "Una imagen por carta",
+      "deckLibrary": "Biblioteca de mazos",
+      "printing": "Impresiones de {{set}}",
+      "locale": "Impresiones de {{set}} ({{language}})"
+    },
+    "errors": {
+      "unsupported_shell": "Esta versión de la aplicación no admite catálogos visuales sin conexión.",
+      "unauthorized": "Esta ventana no puede administrar catálogos visuales sin conexión.",
+      "unavailable": "La gestión del catálogo visual sin conexión no está disponible temporalmente.",
+      "invalid_input": "La selección de catálogo solicitada no es válida.",
+      "conflict": "Esta selección está desactualizada: el catálogo o tus preferencias de ilustración cambiaron después de hacerla. Vuelve a calcularla e inténtalo de nuevo.",
+      "cancelled": "La operación fue cancelada.",
+      "network": "La solicitud de red del catálogo falló.",
+      "storage": "El catálogo no se pudo escribir en el almacenamiento del dispositivo.",
+      "insufficient_storage": "No hay espacio suficiente: esta descarga necesita al menos {{required}}, pero solo hay {{available}} libres.",
+      "trust": "No se puede confiar en la respuesta del catálogo.",
+      "emit": "La aplicación no pudo informar el progreso del catálogo.",
+      "internal": "No se pudo completar la operación del catálogo."
+    },
+    "confirm": {
+      "cascadeTitle": "¿Eliminar paquetes dependientes?",
+      "cascadeMessage": "Otros paquetes instalados dependen de {{selection}}. ¿Eliminar la selección congelada y sus dependientes?",
+      "cascadeAction": "Eliminar dependientes",
+      "completeTitle": "¿Eliminar este catálogo completo?",
+      "completeMessage": "¿Eliminar todos los paquetes instalados de la raíz del catálogo {{selection}}?",
+      "allTitle": "¿Eliminar todos los elementos visuales sin conexión?",
+      "allMessage": "¿Eliminar todos los paquetes visuales instalados en este dispositivo?",
+      "removeAction": "Quitar"
+    }
+  },
+  "resetAll": {
+    "confirm": "¿Restablecer todas las preferencias a sus valores predeterminados? Esto borra todos los ajustes de este diálogo.",
+    "button": "Restablecer todas las preferencias",
+    "confirmAction": "Restablecer"
+  },
+  "pacing": {
+    "title": "Ritmo",
+    "resetSection": "Restablecer sección",
+    "animationSpeed": "Velocidad de animación",
+    "animationSpeedDescription": "Velocidad principal — más alta es más rápida. Todo a la derecha omite las animaciones por completo.",
+    "hint": "Los controles deslizantes por categoría se multiplican sobre la Velocidad de animación. Haz doble clic en cualquier control deslizante — o toca el <glyph>↺</glyph> que tiene al lado — para restablecerlo.",
+    "instant": "Instantáneo",
+    "slowest": "Lo más lento",
+    "resetSliderLabel": "Restablecer {{label}} al valor predeterminado",
+    "atDefault": "En el valor predeterminado",
+    "resetToDefault": "Restablecer al valor predeterminado",
+    "labels": {
+      "effects": "Ritmo de efectos",
+      "combat": "Ritmo de combate",
+      "banners": "Ritmo de carteles"
+    },
+    "descriptions": {
+      "effects": "Lanzamientos de hechizos, cambios de zona, muertes, cambios de vida, contadores, girar/enderezar.",
+      "combat": "Tiempo del daño de combate: cuánto permanecen bloqueadores y atacantes antes de que se resuelva el daño.",
+      "banners": "Visualización del cartel de inicio de turno."
+    }
+  },
+  "offlinePreparation": {
+    "title": "Preparación sin conexión",
+    "description": "Prepara este dispositivo para juego local sin conexión antes de activar Trabajar sin conexión.",
+    "prepare": "Preparar sin conexión",
+    "preparing": "Preparando…",
+    "workOffline": "Trabajar sin conexión",
+    "checklistLabel": "Lista de preparación sin conexión",
+    "visualWarning": "Los paquetes visuales instalados necesitan atención. Ábrelos para repararlos; el juego local sigue disponible.",
+    "cardArtMissing": "No hay imágenes de cartas instaladas. Las cartas se mostrarán sin ilustración sin conexión: instala un paquete en Paquetes visuales, abajo.",
+    "cardArtInstalled": "Imágenes de cartas en caché: {{packs}}",
+    "incompleteTitle": "La preparación sin conexión está incompleta",
+    "incompleteMessage": "Falta: {{capabilities}}. ¿Activar Trabajar sin conexión de todos modos?",
+    "confirmOffline": "Activar Trabajar sin conexión",
+    "states": {
+      "needs-preparation": "Prepara este dispositivo antes de trabajar sin conexión.",
+      "preparing": "Preparando capacidades de juego local…",
+      "ready": "Este dispositivo está listo para jugar sin conexión.",
+      "failed": "Algunas capacidades necesarias no están listas.",
+      "reconnect-required": "Vuelve a conectarte antes de preparar el juego sin conexión.",
+      "reload-or-relaunch-required": "Recarga la aplicación o reinicia el escritorio y vuelve a preparar."
+    },
+    "capabilities": {
+      "appShell": "Aplicación",
+      "browserEngine": "Motor y base de cartas",
+      "scryfallSearch": "Datos de búsqueda",
+      "preconCatalog": "Mazos preconstruidos",
+      "bundledAiCatalog": "Catálogo de mazos de IA",
+      "deckLibrary": "Biblioteca de mazos instalada",
+      "coreVisuals": "Reverso de carta y símbolos de maná",
+      "nativeEngine": "Motor nativo"
+    },
+    "capabilityStates": {
+      "ready": "Listo",
+      "not-ready": "No listo",
+      "reload-required": "Debe recargarse",
+      "not-applicable": "No aplicable",
+      "not-installed": "No instalado"
+    }
+  },
+  "artChain": {
+    "emptyState": "Usando la ilustración predeterminada de Scryfall. Añade reglas a continuación para personalizar.",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "remove": "Quitar",
+    "unreachable": "Las reglas por debajo de \"{{rule}}\" son inalcanzables — siempre coincide.",
+    "addRule": "Añadir regla",
+    "setInputPlaceholder": "Código o nombre de colección…",
+    "addSet": "Añadir colección",
+    "rulesPriorityNote": "Las reglas se prueban de arriba a abajo. Gana la primera coincidencia. “Impresión de origen” usa la colección de un sobre de draft o una importación de mazo cuando está disponible. Las anulaciones por carta (clic derecho en el constructor de mazos) siempre tienen prioridad.",
+    "setEntry": "Colección: {{name}} ({{code}})",
+    "rules": {
+      "sourcePrinting": "Impresión de origen",
+      "newest": "Impresión más reciente",
+      "oldest": "Impresión más antigua",
+      "preferBorderless": "Preferir sin marco",
+      "preferExtended": "Preferir ilustración extendida"
+    }
+  },
+  "llm": {
+    "title": "Oponentes LLM",
+    "intro": "Opcional. Si conectas Phase a un proveedor de LLM, puedes ceder un asiento de IA —o los bots de un draft— a ese modelo en lugar de la IA integrada. Nada de esto se usa hasta que actives un proveedor y lo asignes a un asiento; ante cualquier fallo se vuelve a la IA integrada en plena partida.",
+    "empty": "No hay proveedores configurados. La IA integrada controla todos los asientos.",
+    "addProvider": "Añadir proveedor",
+    "unnamed": "Proveedor sin nombre",
+    "name": "Nombre",
+    "namePlaceholder": "Nombra este proveedor (p. ej. «Claude»)",
+    "enable": "Activar este proveedor",
+    "remove": "Eliminar este proveedor",
+    "provider": "Proveedor",
+    "model": "Modelo",
+    "modelId": "ID del modelo",
+    "customModel": "Personalizado…",
+    "modelPlaceholder": "ID del modelo (p. ej. gpt-5, claude-sonnet-5)",
+    "endpoint": "Endpoint",
+    "endpointPlaceholder": "https://tu-servidor/v1",
+    "jevEndpointPlaceholder": "Por defecto, tu servidor multijugador",
+    "jevEndpointHint": "Jev se alcanza a través de un servidor multijugador de phase, que reenvía cada solicitud a TypeSafe. Tu clave viaja solo dentro de esa solicitud y nunca se guarda en el servidor.",
+    "apiKey": "Clave de API",
+    "apiKeyPlaceholder": "Pega tu clave de API",
+    "apiKeyOptional": "Opcional para servidores locales",
+    "apiKeyMissing": "Vuelve a introducir tu clave de API. Las claves no se conservan al recargar salvo que lo actives, y este proveedor no se usa para los asientos de IA ni para los bots del draft hasta que lo hagas.",
+    "apiKeyStorage": "Se mantiene solo en memoria por defecto, así que tendrás que volver a introducirla tras recargar salvo que actives «Recordar para esta pestaña». Cuando está activado, la clave se guarda en sessionStorage (legible por scripts de este origen y posiblemente escrita en disco por el navegador para restaurar la sesión) hasta que se cierre la pestaña. Las claves de API quedan siempre excluidas de la copia de seguridad y de la sincronización en la nube, y exigen un endpoint https:// salvo que el servidor esté en localhost.",
+    "apiKeyGet": "Obtener una clave",
+    "rememberApiKey": "Recordar para esta pestaña (sessionStorage)",
+    "messageThreads": {
+      "label": "Recordar decisiones anteriores",
+      "hint": "Los asientos de IA con dificultad Media o superior mantienen su partida en un hilo de mensajes de Anthropic, para que el modelo parta de su razonamiento anterior."
+    },
+    "test": "Probar conexión",
+    "testing": "Probando…",
+    "testOk": "Conectado.",
+    "defaultPrompt": {
+      "connected": "Conectado. ¿Usarlo como tu oponente predeterminado?",
+      "ready": "¿Usar este proveedor como tu oponente predeterminado?",
+      "action": "Usar como predeterminado",
+      "badge": "Oponente predeterminado"
+    },
+    "defaultOpponent": {
+      "label": "Oponente predeterminado",
+      "hint": "Los oponentes de IA usan este proveedor salvo que elijas otro para un asiento al preparar una partida. Incluye al oponente de las partidas de draft.",
+      "engine": "IA integrada del motor"
+    },
+    "draftToggle": {
+      "label": "Usar para los bots del draft",
+      "hint": "Los asientos de bot de un draft eligen con el modelo, usando el contexto de sets del formato.",
+      "profile": "Proveedor para el draft"
+    },
+    "testHint": "Envía una petición real y comprueba la respuesta igual que lo haría un turno de partida.",
+    "errors": {
+      "engineUnavailable": "No se pudo cargar el motor.",
+      "requestNotBuilt": "Este proveedor no está configurado por completo.",
+      "undecodable": "El endpoint respondió, pero no con algo que la partida pueda usar.",
+      "emptyBody": "El endpoint devolvió una respuesta vacía.",
+      "cancelled": "La prueba se canceló.",
+      "timedOut": "El endpoint no respondió a tiempo.",
+      "unreachable": "No se pudo contactar con el endpoint. Comprueba la URL y que el proveedor permita peticiones desde el navegador.",
+      "oversized": "El endpoint devolvió muchos más datos de los que cabe esperar de una respuesta de chat."
+    }
+  }
+}

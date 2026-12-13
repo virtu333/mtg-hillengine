@@ -1,0 +1,1401 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { AttackTarget, GameObject, ObjectCounterDisplay, PlayerId } from "../../../adapter/types.ts";
+import { useCardImage } from "../../../hooks/useCardImage.ts";
+import { useGameStore } from "../../../stores/gameStore.ts";
+import { usePreferencesStore } from "../../../stores/preferencesStore.ts";
+import { useUiStore } from "../../../stores/uiStore.ts";
+import { buildGameObject, buildObjectMap, gameObjectFactory } from "../../../test/factories/gameObjectFactory.ts";
+import { buildGameState, gameStateFactory } from "../../../test/factories/gameStateFactory.ts";
+import { CardPreview } from "../CardPreview.tsx";
+import { GameCardPreview } from "../GameCardPreview.tsx";
+
+vi.mock("../../../hooks/useCardImage.ts", () => ({
+  useCardImage: vi.fn((cardName: string, options?: { oracleId?: string }) => ({
+    src: `${options?.oracleId ?? cardName}.png`,
+    isLoading: false,
+    isRotated: false,
+    isFlip: false,
+  })),
+  useCardBackImage: () => ({ src: "card-back.png", isLoading: false }),
+}));
+
+vi.mock("../../../hooks/useEngineCardData.ts", () => ({
+  useEngineCardData: () => null,
+  useCardParseDetails: (name: string | null) => (name == null ? null : []),
+  useCardRulings: () => [],
+}));
+
+function battlefieldObject(overrides: Partial<GameObject> = {}): GameObject {
+  return buildGameObject({
+    id: 101,
+    card_id: 1,
+    zone: "Battlefield",
+    name: "Pithing Needle",
+    mana_cost: { type: "Cost", shards: [], generic: 1 },
+    ...overrides,
+  });
+}
+
+function gameStateWithObject(object: GameObject) {
+  return buildGameState({
+    objects: buildObjectMap(object),
+    next_object_id: 102,
+    battlefield: [object.id],
+    next_timestamp: 2,
+  });
+}
+
+afterEach(() => {
+  cleanup();
+  document.querySelectorAll("[data-hand-card]").forEach((node) => node.remove());
+  vi.clearAllMocks();
+  Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1280 });
+  Object.defineProperty(window, "innerHeight", { configurable: true, writable: true, value: 768 });
+  useGameStore.setState({
+    gameState: null, gameId: null, gameMode: null, spellCosts: {}, legalActionsByObject: {}, gameSessionGeneration: 0,
+  });
+  usePreferencesStore.setState({ animationSpeedMultiplier: 1, showCardPreviewFooter: true });
+  useUiStore.getState().dismissPreview();
+  useUiStore.setState({ handZoomSourceId: null, handZoomOwner: null });
+});
+
+describe("CardPreview chosen attributes", () => {
+  it("clamps an explicit preview position into the viewport", () => {
+    Object.defineProperty(window, "innerHeight", { configurable: true, writable: true, value: 768 });
+    const { container } = render(<CardPreview cardName="Pithing Needle" position={{ x: 20, y: 20 }} />);
+
+    const preview = container.querySelector<HTMLElement>("[data-card-preview]");
+    expect(preview).not.toBeNull();
+    expect(preview?.style.left).toBe("40px");
+    expect(preview?.style.top).toBe("16px");
+    expect(screen.getAllByAltText("Pithing Needle").length).toBeGreaterThan(0);
+  });
+
+  it("keeps the desktop preview mounted while its exit easing completes", async () => {
+    const { container, rerender } = render(
+      <CardPreview cardName="Pithing Needle" position={{ x: 20, y: 20 }} />,
+    );
+
+    rerender(<CardPreview cardName={null} position={{ x: 20, y: 20 }} />);
+
+    expect(container.querySelector("[data-card-preview]")).not.toBeNull();
+    await waitFor(() => {
+      expect(container.querySelector("[data-card-preview]")).toBeNull();
+    });
+  });
+
+  it("anchors a hand preview to the viewport bottom and grows from its source card", () => {
+    const object = battlefieldObject({ zone: "Hand" });
+    useGameStore.setState({ gameState: gameStateWithObject(object), spellCosts: {} });
+    const source = document.createElement("div");
+    source.dataset.handCard = "";
+    source.dataset.handRotation = "-4";
+    source.dataset.objectId = "101";
+    Object.defineProperty(source, "offsetWidth", { configurable: true, value: 120 });
+    source.matches = vi.fn((selector) => selector === ":hover");
+    source.getBoundingClientRect = () => ({
+      bottom: 748,
+      height: 168,
+      left: 220,
+      right: 340,
+      top: 580,
+      width: 120,
+      x: 220,
+      y: 580,
+      toJSON: () => ({}),
+    });
+    document.body.appendChild(source);
+
+    const { container } = render(
+      <CardPreview cardName="Pithing Needle" objectId={101} handSourceObjectId={101} />,
+    );
+
+    const preview = container.querySelector<HTMLElement>("[data-card-preview]");
+    expect(preview).not.toBeNull();
+    expect(preview?.style.bottom).toBe("0px");
+    expect(preview?.style.transformOrigin).toBe("50% 100%");
+    expect(screen.getByAltText("Pithing Needle").parentElement!).toHaveClass(
+      "w-[clamp(190px,18vw,300px)]",
+    );
+    source.remove();
+  });
+
+  describe.each([
+    { name: "desktop hover", width: 1440, height: 900, touch: false },
+    { name: "tablet hover", width: 1024, height: 768, touch: false },
+    { name: "phone touch scrub", width: 390, height: 740, touch: true },
+  ])("publishes the hand zoom source: $name", ({ width, height, touch }) => {
+    function handSource() {
+      const source = document.createElement("div");
+      source.dataset.handCard = "";
+      source.dataset.handRotation = "3";
+      source.dataset.objectId = "101";
+      if (touch) source.dataset.handTouchActive = "true";
+      Object.defineProperty(source, "offsetWidth", { configurable: true, value: 100 });
+      source.matches = vi.fn((selector) => !touch && selector === ":hover");
+      source.getBoundingClientRect = () => ({
+        bottom: height - 10, height: 140, left: 200, right: 300, top: height - 150,
+        width: 100, x: 200, y: height - 150, toJSON: () => ({}),
+      });
+      document.body.appendChild(source);
+      return source;
+    }
+
+    it("names the source card while the zoom shows and clears it when it unmounts", () => {
+      Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
+      Object.defineProperty(window, "innerHeight", { configurable: true, writable: true, value: height });
+      const object = battlefieldObject({ zone: "Hand" });
+      useGameStore.setState({ gameState: gameStateWithObject(object), spellCosts: {} });
+      const source = handSource();
+
+      const { unmount } = render(<CardPreview cardName="Pithing Needle" objectId={101} handSourceObjectId={101} />);
+      expect(useUiStore.getState().handZoomSourceId).toBe(101);
+
+      unmount();
+      expect(useUiStore.getState().handZoomSourceId).toBeNull();
+      source.remove();
+    });
+  });
+
+  it("does not claim a hand card when the preview is docked to the side", () => {
+    const object = battlefieldObject({ zone: "Hand" });
+    useGameStore.setState({ gameState: gameStateWithObject(object), spellCosts: {} });
+    const source = document.createElement("div");
+    source.dataset.handCard = "";
+    source.dataset.objectId = "101";
+    source.matches = vi.fn((selector) => selector === ":hover");
+    document.body.appendChild(source);
+
+    render(<CardPreview cardName="Pithing Needle" objectId={101} handSourceObjectId={101} dockSide />);
+
+    expect(useUiStore.getState().handZoomSourceId).toBeNull();
+    source.remove();
+  });
+
+  it("uses the bottom-anchored hand animation for an active mobile scrub", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 500 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, writable: true, value: 440 });
+    const source = document.createElement("div");
+    source.dataset.handCard = "";
+    source.dataset.handTouchActive = "true";
+    source.dataset.handRotation = "5";
+    source.dataset.objectId = "101";
+    Object.defineProperty(source, "offsetWidth", { configurable: true, value: 90 });
+    source.matches = vi.fn(() => false);
+    source.getBoundingClientRect = () => ({
+      bottom: 432,
+      height: 126,
+      left: 180,
+      right: 270,
+      top: 306,
+      width: 90,
+      x: 180,
+      y: 306,
+      toJSON: () => ({}),
+    });
+    document.body.appendChild(source);
+
+    const { container } = render(
+      <CardPreview cardName="Pithing Needle" handSourceObjectId={101} />,
+    );
+
+    const preview = container.querySelector<HTMLElement>("[data-card-preview]");
+    expect(preview).not.toBeNull();
+    expect(preview?.style.bottom).toBe("0px");
+    expect(preview).toHaveClass("pointer-events-none");
+    expect(screen.getByAltText("Pithing Needle").parentElement!).toHaveClass(
+      "w-[clamp(190px,18vw,300px)]",
+    );
+    source.remove();
+  });
+
+  it("hands off a stationary blue preview before despawning for direct card drag", async () => {
+    const object = battlefieldObject({ zone: "Hand" });
+    useGameStore.setState({ gameState: gameStateWithObject(object), spellCosts: {} });
+    const source = document.createElement("div");
+    source.dataset.handCard = "";
+    source.dataset.handTouchActive = "true";
+    source.dataset.objectId = String(object.id);
+    Object.defineProperty(source, "offsetWidth", { configurable: true, value: 120 });
+    source.matches = vi.fn(() => false);
+    source.getBoundingClientRect = () => ({
+      bottom: 748,
+      height: 168,
+      left: 220,
+      right: 340,
+      top: 580,
+      width: 120,
+      x: 220,
+      y: 580,
+      toJSON: () => ({}),
+    });
+    document.body.appendChild(source);
+    useUiStore.setState({
+      mobileHandGesture: {
+        objectId: object.id,
+        phase: "preview",
+        sourceOrigin: {
+          bottom: 748,
+          centerX: 280,
+          height: 168,
+          rotation: 0,
+          top: 580,
+          width: 120,
+        },
+        offsetX: 12,
+        offsetY: -30,
+        playable: true,
+        castReady: false,
+      },
+    });
+
+    const { container } = render(
+      <CardPreview
+        cardName={object.name}
+        objectId={object.id}
+        handSourceObjectId={object.id}
+      />,
+    );
+
+    expect(
+      container.querySelector('[data-mobile-hand-preview-state="playable"]'),
+    ).toHaveClass("ring-cyan-400");
+    expect(
+      container.querySelector('[data-mobile-hand-preview-wobble="true"]'),
+    ).not.toBeNull();
+
+    act(() => {
+      useUiStore.getState().setMobileHandGesture({
+        objectId: object.id,
+        phase: "drag",
+        sourceOrigin: {
+          bottom: 748,
+          centerX: 280,
+          height: 168,
+          rotation: 0,
+          top: 580,
+          width: 120,
+        },
+        offsetX: 16,
+        offsetY: -90,
+        playable: true,
+        castReady: true,
+      });
+    });
+
+    expect(container.querySelector("[data-card-preview]")).not.toBeNull();
+    expect(
+      container.querySelector("[data-mobile-hand-preview-wobble]"),
+    ).toBeNull();
+    await waitFor(() => {
+      expect(container.querySelector("[data-card-preview]")).toBeNull();
+    });
+    source.remove();
+  });
+
+  it("uses the normal preview when the matching board hand card is not hovered", () => {
+    const object = battlefieldObject({ zone: "Hand" });
+    useGameStore.setState({ gameState: gameStateWithObject(object), spellCosts: {} });
+    const source = document.createElement("div");
+    source.dataset.handCard = "";
+    source.dataset.objectId = "101";
+    source.matches = vi.fn(() => false);
+    document.body.appendChild(source);
+
+    const { container } = render(
+      <CardPreview
+        cardName="Pithing Needle"
+        objectId={object.id}
+        handSourceObjectId={101}
+      />,
+    );
+
+    const preview = container.querySelector<HTMLElement>("[data-card-preview]");
+    expect(preview).not.toBeNull();
+    expect(preview?.style.bottom).toBe("");
+    expect(screen.getByAltText("Pithing Needle")).not.toHaveClass(
+      "w-[clamp(190px,18vw,300px)]",
+    );
+    source.remove();
+  });
+
+  it("reuses one preview layer during rapid hand scrubbing", async () => {
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      writable: true,
+      value: 500,
+    });
+    const first = battlefieldObject({
+      id: 101,
+      zone: "Hand",
+      name: "First Card",
+      printed_ref: { oracle_id: "oracle-first", face_name: "First Card" },
+    });
+    const second = battlefieldObject({
+      id: 102,
+      zone: "Hand",
+      name: "Second Card",
+      printed_ref: { oracle_id: "oracle-second", face_name: "Second Card" },
+    });
+    useGameStore.setState({
+      gameState: buildGameState({
+        objects: buildObjectMap(first, second),
+        next_object_id: 103,
+      }),
+      spellCosts: {},
+    });
+
+    const firstSource = document.createElement("div");
+    firstSource.dataset.handCard = "";
+    firstSource.dataset.handTouchActive = "true";
+    firstSource.dataset.objectId = String(first.id);
+    firstSource.getBoundingClientRect = () => ({
+      bottom: 748,
+      height: 168,
+      left: 220,
+      right: 340,
+      top: 580,
+      width: 120,
+      x: 220,
+      y: 580,
+      toJSON: () => ({}),
+    });
+    const secondSource = firstSource.cloneNode() as HTMLElement;
+    secondSource.dataset.objectId = String(second.id);
+    secondSource.getBoundingClientRect = () => ({
+      ...firstSource.getBoundingClientRect(),
+      left: 320,
+      right: 440,
+      x: 320,
+    });
+    document.body.append(firstSource, secondSource);
+
+    useUiStore.setState({ inspectedObjectId: first.id });
+    const { rerender } = render(
+      <CardPreview
+        cardName={first.name}
+        objectId={first.id}
+        handSourceObjectId={first.id}
+      />,
+    );
+
+    firstSource.removeAttribute("data-hand-touch-active");
+    secondSource.dataset.handTouchActive = "true";
+    useUiStore.setState({ inspectedObjectId: second.id });
+    rerender(
+      <CardPreview
+        cardName={second.name}
+        objectId={second.id}
+        handSourceObjectId={second.id}
+      />,
+    );
+
+    expect(screen.getByAltText("Second Card")).toHaveAttribute(
+      "src",
+      "oracle-second.png",
+    );
+    expect(document.querySelectorAll("[data-card-preview]")).toHaveLength(1);
+    await waitFor(() => {
+      expect(screen.queryByAltText("First Card")).toBeNull();
+    });
+  });
+
+  it("hides the informational footer without hiding the card art", () => {
+    const object = battlefieldObject({
+      chosen_attributes: [{ type: "CardName", value: "Lightning Bolt" }],
+    });
+    useGameStore.setState({ gameState: gameStateWithObject(object), spellCosts: {} });
+    usePreferencesStore.setState({ showCardPreviewFooter: false });
+    useUiStore.setState({ inspectedObjectId: object.id, altHeld: false });
+
+    render(<CardPreview cardName="Pithing Needle" position={{ x: 20, y: 20 }} />);
+
+    expect(screen.getByAltText("Pithing Needle")).toBeInTheDocument();
+    expect(screen.queryByText("Chosen")).not.toBeInTheDocument();
+    expect(screen.queryByText("Card name: Lightning Bolt")).not.toBeInTheDocument();
+  });
+
+  it("shows a persisted chosen card name for a battlefield permanent", () => {
+    const object = battlefieldObject({
+      chosen_attributes: [{ type: "CardName", value: "Lightning Bolt" }],
+    });
+    useGameStore.setState({ gameState: gameStateWithObject(object), spellCosts: {} });
+    useUiStore.setState({ inspectedObjectId: object.id, altHeld: false });
+
+    render(<CardPreview cardName="Pithing Needle" position={{ x: 20, y: 20 }} />);
+
+    expect(screen.getByText("Chosen")).toBeInTheDocument();
+    expect(screen.getByText("Card name: Lightning Bolt")).toBeInTheDocument();
+  });
+
+  it("renders keyword reminder tooltips for battlefield permanents", () => {
+    const object = battlefieldObject({
+      keywords: ["Flying", { Ward: { type: "Mana", data: { type: "Cost", shards: [], generic: 2 } } }],
+      base_keywords: ["Flying", { Ward: { type: "Mana", data: { type: "Cost", shards: [], generic: 2 } } }],
+    });
+    useGameStore.setState({ gameState: gameStateWithObject(object), spellCosts: {} });
+    useUiStore.setState({ inspectedObjectId: object.id, altHeld: false });
+
+    render(<CardPreview cardName="Pithing Needle" position={{ x: 20, y: 20 }} />);
+
+    expect(screen.getByText("Flying")).toBeInTheDocument();
+    expect(screen.getByText("Ward").closest("[aria-describedby]")).not.toBeNull();
+    expect(screen.getAllByAltText("2").length).toBeGreaterThan(0);
+    expect(screen.getByText(/creatures with flying or reach/)).toBeInTheDocument();
+    expect(screen.getByText(/ward cost/)).toBeInTheDocument();
+  });
+
+  it("renders mana symbols in battlefield preview ability text", () => {
+    const object = battlefieldObject({
+      abilities: [
+        {
+          description: "{G}, {T}: Add {G}.",
+          effects: [],
+          targets: [],
+          cost: { type: "Tap" },
+          timing: "AnyTime",
+          kind: "Activated",
+        },
+      ],
+    });
+    useGameStore.setState({
+      gameState: gameStateWithObject(object),
+      legalActionsByObject: {
+        [String(object.id)]: [
+          {
+            type: "ActivateAbility",
+            data: { source_id: object.id, ability_index: 0 },
+          },
+        ],
+      },
+      spellCosts: {},
+    });
+    useUiStore.setState({ inspectedObjectId: object.id, altHeld: false });
+
+    render(<CardPreview cardName="Pithing Needle" position={{ x: 20, y: 20 }} />);
+
+    expect(screen.getByText(/Activate/)).toBeInTheDocument();
+    expect(screen.getAllByAltText("T").length).toBeGreaterThan(0);
+    expect(screen.getAllByAltText("G").length).toBeGreaterThan(0);
+  });
+
+  it("passes token lookup metadata to the mobile preview image hook", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 500 });
+    const object = battlefieldObject({
+      display_source: "Token",
+      name: "Elf Warrior",
+      power: 2,
+      toughness: 2,
+      color: ["Green"],
+      card_types: { supertypes: [], core_types: ["Creature"], subtypes: ["Elf", "Warrior"] },
+      token_image_ref: {
+        scryfall_id: "token-printing-id",
+        scryfall_oracle_id: "token-oracle-id",
+        face_name: "Elf Warrior",
+        preset_id: "elf-warrior-token",
+      },
+    });
+    useGameStore.setState({ gameState: gameStateWithObject(object), spellCosts: {} });
+    useUiStore.setState({ inspectedObjectId: object.id, altHeld: false });
+
+    render(<CardPreview cardName="Elf Warrior" />);
+
+    expect(useCardImage).toHaveBeenCalledWith("Elf Warrior", expect.objectContaining({
+      isToken: true,
+      tokenFilters: expect.objectContaining({
+        colors: ["Green"],
+        power: 2,
+        subtypes: ["Elf", "Warrior"],
+        toughness: 2,
+      }),
+      tokenImageRef: object.token_image_ref,
+    }));
+  });
+});
+
+// MAJOR-1 (CR 602.5): CardPreview is the SECOND `blocked_abilities` consumer and
+// had no coverage before this change. It renders every prohibiting source name via
+// preview.fromSource, joined, dropping ids absent from `objects`.
+describe("CardPreview blocked abilities", () => {
+  function inspectWith(object: GameObject, sources: GameObject[] = []) {
+    const gameState = buildGameState({
+      objects: buildObjectMap(object, ...sources),
+      next_object_id: 999,
+      battlefield: [object.id],
+      next_timestamp: 2,
+    });
+    useGameStore.setState({ gameState, spellCosts: {} });
+    useUiStore.setState({ inspectedObjectId: object.id, altHeld: false });
+    return render(<CardPreview cardName={object.name} position={{ x: 20, y: 20 }} />);
+  }
+
+  it("renders both prohibiting source names when two sources block one ability", () => {
+    const object = battlefieldObject({
+      id: 101,
+      name: "Grim Monolith",
+      abilities: [
+        {
+          description: "{T}: draw",
+          effects: [],
+          targets: [],
+          cost: { type: "Tap" },
+          timing: "AnyTime",
+          kind: "Activated",
+        },
+      ],
+      blocked_abilities: [
+        { ability_index: 0, sources: [201, 202], type: "CantBeActivated" },
+      ],
+    });
+    inspectWith(object, [
+      buildGameObject({ id: 201, name: "Needle A" }),
+      buildGameObject({ id: 202, name: "Needle B" }),
+    ]);
+
+    expect(screen.getByText(/\(from Needle A, Needle B\)/)).toBeInTheDocument();
+  });
+
+  it("renders a single prohibiting source name", () => {
+    const object = battlefieldObject({
+      id: 101,
+      name: "Grim Monolith",
+      abilities: [],
+      blocked_abilities: [
+        { ability_index: 0, sources: [201], type: "CantBeActivated" },
+      ],
+    });
+    inspectWith(object, [buildGameObject({ id: 201, name: "Needle A" })]);
+
+    expect(screen.getByText(/\(from Needle A\)/)).toBeInTheDocument();
+  });
+
+  it("drops a departed source id and renders no fromSource span", () => {
+    const object = battlefieldObject({
+      id: 101,
+      name: "Grim Monolith",
+      abilities: [],
+      // source 999 is absent from `objects` — the departed-source guard drops it.
+      blocked_abilities: [
+        { ability_index: 0, sources: [999], type: "Prohibited" },
+      ],
+    });
+    inspectWith(object);
+
+    expect(screen.queryByText(/\(from/)).not.toBeInTheDocument();
+  });
+
+  // CR 201.5: the blocked row labels the ability with the engine's own description, which
+  // ships `~` as the self-reference token — the same leak the activate read-out above was
+  // fixed for. Description is abridged from the reported Kilo board dump (object 110): the
+  // engine text continues "Its controller may search their library for a basic land card, put
+  // it onto the battlefield, then shuffle." — elided because that tail carries no `~` and so
+  // moves neither assertion below.
+  it("substitutes ~ with the source name in the blocked-ability read-out", () => {
+    const object = battlefieldObject({
+      id: 110,
+      name: "Ghost Quarter",
+      abilities: [
+        {
+          description: "{T}, Sacrifice ~: Destroy target land.",
+          effects: [],
+          targets: [],
+          cost: { type: "Tap" },
+          timing: "AnyTime",
+          kind: "Activated",
+        },
+      ],
+      blocked_abilities: [
+        { ability_index: 0, sources: [201], type: "CantBeActivated" },
+      ],
+    });
+    const { container } = inspectWith(object, [
+      buildGameObject({ id: 201, name: "Needle A" }),
+    ]);
+
+    // Reach-guard: proves the row rendered at all, so the negative below is not vacuous.
+    expect(container.textContent).toContain("{T}, Sacrifice Ghost Quarter: Destroy target land.");
+    expect(container.textContent).not.toContain("~");
+  });
+});
+
+// CR 732.2a / CR 701.34a: the hover status box under the full card render is the
+// THIRD counter render site (after PermanentCard's pill and ArtCropCard's badge).
+// An accepted counter-growth ∞ loop annotates the pumped row in
+// `derived.counter_display` and deliberately leaves the object's real count
+// finite (engine.rs `materialize_object_growth_shortcut`: "the object's real
+// counter count is NOT mutated ... this only marks the pill to render ∞"), so a
+// site that reads `obj.counters` alone shows a stale pre-shortcut number.
+//
+// Values taken from the real 4p playtest dump where the bug was observed
+// (`.kilo-dump/game-state-turn-1-2026-07-22T20-04-12-617Z.json`): Pentad Prism is
+// object 409 with `counters = {"charge": 2}`; accepting the Kilo/Freed/Relic
+// proliferate loop marks (409, charge) unbounded — asserted end-to-end from that
+// board by the engine test
+// `kilo_accept_marks_pentad_charge_as_unbounded_display_target`.
+//
+// Matched pair: the ONLY difference between the two cases is the engine mark, so
+// it is the discriminator.
+describe("CardPreview unbounded counters", () => {
+  // `null` means "a frame that arrived with no `derived.counter_display` at all" — the object's
+  // own `counters` map stays populated either way, so a site that fell back to it would show a
+  // pill in that case. It must not.
+  function inspectPentadPrism(display: ObjectCounterDisplay | null) {
+    const object = battlefieldObject({
+      id: 409,
+      name: "Pentad Prism",
+      counters: { charge: 2 },
+    });
+    const gameState = gameStateWithObject(object);
+    gameState.derived = display ? { counter_display: { 409: display } } : {};
+    useGameStore.setState({ gameState, spellCosts: {} });
+    useUiStore.setState({ inspectedObjectId: object.id, altHeld: false });
+    return render(<CardPreview cardName="Pentad Prism" position={{ x: 20, y: 20 }} />);
+  }
+
+  it("renders ∞ for a counter the engine marks as unbounded", () => {
+    const { container } = inspectPentadPrism({
+      pills: [{ counter: "charge", count: 2, magnitude: "Unbounded" }],
+    });
+
+    expect(container.textContent).toContain("charge: ∞");
+    expect(container.textContent).not.toContain("charge: 2");
+  });
+
+  it("renders the finite count when the counter is not marked unbounded", () => {
+    // `magnitude` omitted exactly as the engine omits the serde default.
+    const { container } = inspectPentadPrism({ pills: [{ counter: "charge", count: 2 }] });
+
+    expect(container.textContent).toContain("charge: 2");
+    expect(container.textContent).not.toContain("∞");
+  });
+
+  // THE NO-FALLBACK MATCHED PAIR. `counter_display` is the SINGLE authority: an object carrying
+  // real counters with no projection entry renders NO row. This is what catches this render site
+  // re-introducing `Object.entries(obj.counters)`, and it is worthless without its positive twin
+  // — alone it would also pass on a panel that rendered nothing at all.
+  it("renders no counter row for an object with counters but no projection entry", () => {
+    const { container } = inspectPentadPrism(null);
+
+    expect(container.textContent).not.toContain("charge");
+    expect(container.textContent).not.toContain("∞");
+  });
+
+  it("renders the row for that SAME object once the projection carries it", () => {
+    const { container } = inspectPentadPrism({ pills: [{ counter: "charge", count: 2 }] });
+
+    expect(container.textContent).toContain("charge: 2");
+  });
+
+  // LOW: the ∞ row and its TOOLTIP must agree — a badge saying ∞ over a tooltip
+  // interpolating the finite count contradicts itself (mirrors ArtCropCard.test.tsx:353).
+  it("the ∞ status row's tooltip agrees with the badge", () => {
+    const { container } = inspectPentadPrism({
+      pills: [{ counter: "charge", count: 2, magnitude: "Unbounded" }],
+    });
+
+    // `GameplayTooltip` renders its lines through `createPortal(…, document.body)`, so the
+    // summary is NOT inside `container` — query it via `screen`, exactly as the tooltip
+    // assertion this mirrors does (ArtCropCard.test.tsx:353-368). `container` still carries
+    // the badge, so both halves of the agreement are asserted against their real roots.
+    expect(container.textContent).toContain("charge: ∞");
+    expect(screen.getByText(/∞ charge counters/i)).toBeInTheDocument();
+    expect(screen.queryByText(/2 charge counters/i)).not.toBeInTheDocument();
+  });
+
+  // REGRESSION (F2) — this test used to assert the GAP, and now asserts its fix. The ∞ counter
+  // targets are derived by `analysis::resource::grown_beneficial_counter_deltas` over the two
+  // frames `game::engine::drive_one_period_frames` produces, and its BEFORE frame is a clone of
+  // the LIVE state. A pair that grows 0 → 1 across the driven period is therefore registered
+  // while the live object carries none of that counter. While the channel published bare counter
+  // TYPES, every display mode iterated `obj.counters` and such a mark rendered NOWHERE — a real,
+  // accepted, registered ∞ that was invisible.
+  //
+  // The engine now publishes a self-sufficient ROW carrying the live count (`0` when absent), so
+  // the display renders it without synthesizing anything: the frontend still must NOT invent a
+  // counter row the engine did not publish, and it does not — the ENGINE decided this row exists.
+  // Pinned end-to-end on the engine side by
+  // `loop_counter_growth::plus_one_counter_growth_registers_a_target_the_bearer_does_not_yet_carry`.
+  //
+  // DISCRIMINATOR: `charge: 2` in the same frame is the paired positive — it proves the finite
+  // path still renders finitely, so this is not a component that started drawing ∞ for
+  // everything, and it makes the `oil: 0` negative non-vacuous.
+  it("renders a marked counter the object does not carry, with count 0 (F2 regression)", () => {
+    const { container } = inspectPentadPrism({
+      pills: [
+        { counter: "oil", count: 0, magnitude: "Unbounded" },
+        { counter: "charge", count: 2 },
+      ],
+    });
+
+    expect(container.textContent).toContain("oil: ∞");
+    expect(container.textContent).toContain("charge: 2");
+    // The ∞ must not be bought by showing a bogus finite count for a counter that is absent.
+    expect(container.textContent).not.toContain("oil: 0");
+  });
+});
+
+describe("CardPreview activate labels", () => {
+  function inspect(object: GameObject, abilityIndexes: number[]) {
+    useGameStore.setState({
+      gameState: gameStateWithObject(object),
+      legalActionsByObject: {
+        [String(object.id)]: abilityIndexes.map((ability_index) => ({
+          type: "ActivateAbility" as const,
+          data: { source_id: object.id, ability_index },
+        })),
+      },
+      spellCosts: {},
+    });
+    useUiStore.setState({ inspectedObjectId: object.id, altHeld: false });
+    return render(<CardPreview cardName={object.name} position={{ x: 20, y: 20 }} />);
+  }
+
+  // CR 201.5: the engine ships the self-reference as `~`; the hover panel must show the
+  // card's own name. Live defect on the reported Kilo board: Pentad Prism read
+  // "Activate — Remove a charge counter from ~".
+  it("substitutes ~ with the source name in the activate-label list", () => {
+    const object = battlefieldObject({
+      id: 409,
+      name: "Pentad Prism",
+      abilities: [
+        {
+          description: "Remove a charge counter from ~: Add one mana of any color.",
+          effects: [], targets: [], cost: { type: "RemoveCounter" },
+          timing: "AnyTime", kind: "Activated",
+        },
+      ],
+    });
+    const { container } = inspect(object, [0]);
+
+    expect(screen.getByText(/Remove a charge counter from Pentad Prism/)).toBeInTheDocument();
+    expect(container.textContent).not.toContain("~");
+  });
+
+  // MULTI-AUTHORITY HOSTILE (Identity/Provenance contract 1): two abilities whose cost
+  // text differs ONLY by the `~` token. `activateLabels` dedups on `rawLabel`, so
+  // substitution must happen BEFORE the dedup or the panel shows two rows that render
+  // identically — one of them still carrying a raw `~`.
+  it("collapses two rows whose cost text differs only by the ~ token", () => {
+    const object = battlefieldObject({
+      id: 409,
+      name: "Pentad Prism",
+      abilities: [
+        {
+          description: "Remove a charge counter from ~: Add one mana of any color.",
+          effects: [], targets: [], cost: { type: "RemoveCounter" },
+          timing: "AnyTime", kind: "Activated",
+        },
+        {
+          description: "Remove a charge counter from Pentad Prism: Add {C}.",
+          effects: [], targets: [], cost: { type: "RemoveCounter" },
+          timing: "AnyTime", kind: "Activated",
+        },
+      ],
+    });
+    const { container } = inspect(object, [0, 1]);
+
+    // Pre-fix the two raw labels differ => 2 rows, one showing `~`.
+    expect(screen.getAllByText(/Activate/)).toHaveLength(1);
+    expect(container.textContent).not.toContain("~");
+  });
+});
+
+describe("CardPreview card back sleeve", () => {
+  // A face-down permanent previews as its owner's sleeve. The lookup is by
+  // object id, so it must follow the game the preview was opened in and, once a
+  // different game has reused the id, keep the sleeve the preview opened with.
+  const sleeve = { type: "Pattern", pattern: "Orbit", color: "#336699" } as const;
+
+  function sleevedState() {
+    const object = battlefieldObject({ face_down: true, name: "Pithing Needle" });
+    const state = gameStateWithObject(object);
+    state.players[0] = { ...state.players[0], sleeve };
+    state.card_back_seats = { [object.id]: 0 };
+    return { object, state };
+  }
+
+  it("shows the owner's sleeve on a face-down permanent's preview", () => {
+    const { object, state } = sleevedState();
+    useGameStore.setState({ gameState: state, spellCosts: {} });
+
+    render(<CardPreview cardName="Pithing Needle" objectId={object.id} position={{ x: 20, y: 20 }} />);
+
+    expect(screen.getAllByRole("img").some((img) => (img as HTMLImageElement).src.startsWith("data:image/svg+xml"))).toBe(true);
+  });
+
+  it("follows a sleeve change in the game it is open in", () => {
+    const { object, state } = sleevedState();
+    useGameStore.setState({ gameState: state, spellCosts: {}, gameSessionGeneration: 5 });
+    const sleeveSrc = () => screen.queryAllByRole("img")
+      .map((img) => (img as HTMLImageElement).src)
+      .find((src) => src.startsWith("data:image/svg+xml"));
+
+    render(
+      <CardPreview cardName="Pithing Needle" objectId={object.id} objectGeneration={5} position={{ x: 20, y: 20 }} />,
+    );
+    const opened = sleeveSrc();
+    expect(opened).toBeDefined();
+
+    // The same game, same generation: the seat's sleeve changes, so the preview shows the new one.
+    const changed = sleevedState();
+    changed.state.players[0] = { ...changed.state.players[0], sleeve: { type: "Pattern", pattern: "Waves", color: "#cc3333" } };
+    act(() => {
+      useGameStore.setState({ gameState: changed.state });
+    });
+
+    expect(sleeveSrc()).toBeDefined();
+    expect(sleeveSrc()).not.toBe(opened);
+  });
+
+  it("keeps the sleeve it opened with, not the replacement game's, while the preview closes", () => {
+    const { object, state } = sleevedState();
+    useGameStore.setState({ gameState: state, spellCosts: {}, gameSessionGeneration: 5 });
+    const sleeveSrc = () => screen.queryAllByRole("img")
+      .map((img) => (img as HTMLImageElement).src)
+      .find((src) => src.startsWith("data:image/svg+xml"));
+
+    render(
+      <CardPreview cardName="Pithing Needle" objectId={object.id} objectGeneration={5} position={{ x: 20, y: 20 }} />,
+    );
+    const opened = sleeveSrc();
+    expect(opened).toBeDefined();
+
+    // A new game reuses the id for a card whose seat has a different sleeve.
+    const replacement = sleevedState();
+    replacement.state.players[0] = { ...replacement.state.players[0], sleeve: { type: "Pattern", pattern: "Waves", color: "#cc3333" } };
+    act(() => {
+      useGameStore.setState({ gameState: replacement.state, gameSessionGeneration: 6 });
+    });
+
+    // The same sleeve, not none and not the replacement's (a different pattern and colour).
+    expect(sleeveSrc()).toBe(opened);
+  });
+});
+
+describe("CardPreview report control through a restore", () => {
+  // A closing preview retains the old card, while reports read the current
+  // game's turn and mode. Replacing the game dismisses the inspection and clears
+  // Alt, but Alt can be pressed again while the preview is still closing: that
+  // exiting preview must not offer Report for a game it no longer belongs to.
+  const object = battlefieldObject({ id: 409, name: "Walking Ballista" });
+  const reports = () => screen.queryAllByRole("button", { name: /report/i });
+
+  it("offers no report on the exiting preview when Alt is pressed after the game was replaced", () => {
+    useGameStore.setState({
+      gameState: gameStateWithObject(object),
+      spellCosts: {},
+      gameId: "game-a",
+      gameMode: "local",
+      gameSessionGeneration: 5,
+    });
+    useUiStore.setState({ inspectedObjectId: object.id, altHeld: true });
+    render(<GameCardPreview />);
+    // Reach guard: the parsed panel and its Report button show in the game the preview opened in.
+    expect(screen.getByText(/Vanilla/)).toBeInTheDocument();
+    expect(reports().length).toBeGreaterThan(0);
+
+    act(() => {
+      useGameStore.setState({ gameState: gameStateWithObject(object), gameId: "game-b", gameSessionGeneration: 6 });
+    });
+    // The replacement dismisses the inspection and clears Alt.
+    expect(useUiStore.getState().altHeld).toBe(false);
+    act(() => useUiStore.setState({ altHeld: true }));
+
+    // The old preview is still on its way out and its parsed panel is showing again, without Report.
+    expect(document.querySelector("[data-card-preview]")).not.toBeNull();
+    expect(screen.getByText(/Vanilla/)).toBeInTheDocument();
+    expect(reports()).toHaveLength(0);
+  });
+});
+
+// A preview that outlives its game (a restore replaces the game while the preview closes)
+// must keep the fields it shows from that game: none of the rows below may switch to the
+// replacement game's value for the same object id. One row per battlefield footer field
+// exercised here (power and toughness, counters, attack declaration, blocking source's name,
+// activate labels); each row changes only that field in the replacement.
+describe("CardPreview keeps its battlefield footer fields through a restore", () => {
+  const ID = 409;
+  const ATTACK = { type: "Player", data: 1 } as const;
+  const combat = {
+    attackers: [{ object_id: ID, defending_player: 1, attack_target: ATTACK }],
+    blocker_assignments: {}, blocker_to_attacker: {}, blockers_declared_by: [],
+    pending_blocker_declaration_events: [], damage_assignments: {}, first_strike_done: false,
+    damage_step_index: null, pending_damage: [], regular_damage_done: false,
+  };
+  const ability = {
+    description: "{4}: Put a +1/+1 counter on ~.",
+    effects: [], targets: [], cost: { type: "Tap" }, timing: "AnyTime", kind: "Activated",
+  } as const;
+
+  type Position = {
+    objects: GameObject[];
+    pills: ObjectCounterDisplay["pills"];
+    attacking: boolean;
+    actions: number[];
+  };
+  const old: Position = {
+    objects: [
+      battlefieldObject({
+        id: ID, name: "Walking Ballista", power: 5, toughness: 6, abilities: [ability],
+        blocked_abilities: [{ ability_index: 0, sources: [201], type: "CantBeActivated" }],
+      }),
+      battlefieldObject({ id: 201, name: "Pithing Needle" }),
+    ],
+    pills: [{ counter: "+1/+1", count: 1 }],
+    attacking: true,
+    actions: [0],
+  };
+
+  function open(position: Position, gameSessionGeneration = 5) {
+    useGameStore.setState({
+      gameState: buildGameState({
+        objects: buildObjectMap(...position.objects),
+        battlefield: position.objects.map((o) => o.id),
+        combat: position.attacking ? combat : null,
+        derived: {
+          counter_display: { [ID]: { pills: position.pills } },
+          attack_targets: position.attacking ? { [ID]: ATTACK } : {},
+        },
+      }),
+      legalActionsByObject: {
+        [String(ID)]: position.actions.map((ability_index) => ({
+          type: "ActivateAbility" as const,
+          data: { source_id: ID, ability_index },
+        })),
+      },
+      spellCosts: {},
+      gameSessionGeneration,
+    });
+  }
+
+  const rows: { field: string; kept: RegExp; replacement: Partial<Position> }[] = [
+    { field: "power and toughness", kept: /5\/6/, replacement: { objects: [battlefieldObject({ id: ID, name: "Walking Ballista", power: 7, toughness: 8, abilities: [ability], blocked_abilities: old.objects[0].blocked_abilities }), old.objects[1]] } },
+    { field: "counters", kept: /\+1\/\+1: 1/, replacement: { pills: [{ counter: "+1/+1", count: 2 }] } },
+    { field: "attack declaration", kept: /Attacking/, replacement: { attacking: false } },
+    { field: "blocking source's name", kept: /Pithing Needle/, replacement: { objects: [old.objects[0], battlefieldObject({ id: 201, name: "Torpor Orb" })] } },
+    { field: "activate labels", kept: /Activate/, replacement: { actions: [] } },
+  ];
+
+  it.each(rows)("$field", ({ kept, replacement }) => {
+    open(old);
+    const { container } = render(
+      <CardPreview cardName="Walking Ballista" objectId={ID} objectGeneration={5} position={{ x: 20, y: 20 }} />,
+    );
+    // Reach guard: the row shows before the restore, so keeping it below is not vacuous.
+    expect(container.textContent).toMatch(kept);
+    const before = container.textContent;
+
+    act(() => {
+      open({ ...old, ...replacement }, 6);
+    });
+
+    expect(container.textContent).toBe(before);
+  });
+});
+
+// The static source behind a P/T bonus lives in two reads of the old game: the attribution map and
+// the object map that resolves each reference. The replacement keeps object 301 resolvable as a
+// different card, so reading either live changes the footer. Its own legal position: Walking
+// Ballista with one +1/+1 counter and its controller's Glorious Anthem: no combat, no prohibition on
+// its abilities, and only the activation payable without mana offered.
+describe("CardPreview keeps the source behind a P/T bonus through a restore", () => {
+  const ID = 409;
+  const SOURCE = 301;
+  // "Creatures you control get +1/+1."
+  const anthem = () => gameObjectFactory.withId(SOURCE).named("Glorious Anthem").enchantment().onBattlefield().params({
+    controller: 0, owner: 0,
+    static_definitions: [{
+      mode: "Continuous", affected: { type: "Typed", type_filters: ["Creature"], controller: "You", properties: [] },
+      modifications: [{ type: "AddPower", value: 1 }, { type: "AddToughness", value: 1 }],
+    }],
+  }).build();
+  // "Creature tokens you control get +1/+1 and have vigilance." A different card under the other
+  // player: it gives Walking Ballista nothing, so no attribution is published for it.
+  const virtue = () => gameObjectFactory.withId(SOURCE).named("Intangible Virtue").enchantment().onBattlefield().params({
+    controller: 1, owner: 1,
+    static_definitions: [{
+      mode: "Continuous",
+      affected: { type: "Typed", type_filters: ["Creature"], controller: "You", properties: [{ type: "Token" }] },
+      modifications: [{ type: "AddPower", value: 1 }, { type: "AddToughness", value: 1 }, { type: "AddKeyword", keyword: "Vigilance" }],
+    }],
+  }).build();
+  // Walking Ballista's two activated abilities (display fields only: the footer reads their
+  // description and cost): "{4}: Put a +1/+1 counter on this creature." and "Remove a +1/+1
+  // counter from this creature: It deals 1 damage to any target."
+  const abilities = [
+    {
+      description: "{4}: Put a +1/+1 counter on ~.",
+      effects: [], targets: [], cost: { type: "Mana", cost: { type: "Cost", shards: [], generic: 4 } },
+      timing: "AnyTime", kind: "Activated",
+    },
+    {
+      description: "Remove a +1/+1 counter from ~: It deals 1 damage to any target.",
+      effects: [], targets: [],
+      cost: { type: "RemoveCounter", counter_type: { type: "OfType", data: "P1P1" }, count: 1, selection: "SingleObject" },
+      timing: "AnyTime", kind: "Activated",
+    },
+  ] as const;
+  // Walking Ballista is printed 0/0 and entered on turn 1 with one +1/+1 counter
+  // through its entry replacement (CR 614.1c). The counter adds +1/+1 (CR 122.1a).
+  const ballista = (power: number) => gameObjectFactory.withId(ID).named("Walking Ballista").onBattlefield().params({
+    card_types: { core_types: ["Artifact", "Creature"], subtypes: ["Construct"] },
+    counters: { P1P1: 1 }, power, toughness: power, base_power: 0, base_toughness: 0,
+    entered_battlefield_turn: 1, abilities: [...abilities],
+  }).build();
+
+  function open(under: "old" | "replacement", gameSessionGeneration: number) {
+    const first = under === "old";
+    useGameStore.setState({
+      gameState: gameStateFactory.withPlayers(0, 1).withObjects(ballista(first ? 2 : 1), first ? anthem() : virtue()).build({
+        attribution: first
+          ? {
+              [String(ID)]: {
+                by_layer: {
+                  ModifyPT: [0, 1].map((mod_index) => ({ type: "Static" as const, data: { source: SOURCE, def_index: 0, mod_index } })),
+                },
+              },
+            }
+          : {},
+        derived: { counter_display: { [ID]: { pills: [{ counter: "P1P1", count: 1 }] } } },
+      }),
+      // No mana is available, so the {4} ability is not offered; removing the counter costs none and is.
+      legalActionsByObject: {
+        [String(ID)]: [{ type: "ActivateAbility" as const, data: { source_id: ID, ability_index: 1 } }],
+      },
+      spellCosts: {},
+      gameSessionGeneration,
+    });
+  }
+  const preview = (generation: number) => (
+    <CardPreview cardName="Walking Ballista" objectId={ID} objectGeneration={generation} position={{ x: 20, y: 20 }} />
+  );
+
+  it("keeps the old Glorious Anthem and its +1/+1 on the closing footer", () => {
+    open("old", 5);
+    const { container } = render(preview(5));
+    // Reach guard: the footer shows the bonus and its source before the restore.
+    expect(container.textContent).toMatch(/2\/2/);
+    expect(container.textContent).toMatch(/\+1\/\+1 from Glorious Anthem/);
+    const before = container.textContent;
+
+    act(() => {
+      open("replacement", 6);
+    });
+
+    expect(container.textContent).toBe(before);
+  });
+
+  it("shows the replacement game's P/T and attribution on a fresh inspection", () => {
+    open("old", 5);
+    open("replacement", 6);
+    const { container } = render(preview(6));
+
+    // One counter and no bonus: 1/1, and neither card is named as a source.
+    expect(container.textContent).toMatch(/1\/1/);
+    expect(container.textContent).not.toMatch(/2\/2|Glorious Anthem|Intangible Virtue/);
+  });
+});
+
+describe("CardPreview nameless permanent", () => {
+  // CR 709.5: a permanent with a shared type line doesn't have the name of a
+  // half it hasn't unlocked, and CR 709.5d gives a copy of a Room neither
+  // unlocked designation — so it has no name at all. The hover must still
+  // answer with the card. An empty name is a real permanent; only `null`
+  // means "there is nothing to preview".
+  function namelessRoomCopy(overrides: Partial<GameObject> = {}): GameObject {
+    return battlefieldObject({
+      name: "",
+      printed_ref: { oracle_id: "greenhouse-oracle-id", face_name: "Greenhouse" },
+      ...overrides,
+    });
+  }
+
+  it("previews a battlefield permanent whose name is empty", () => {
+    const object = namelessRoomCopy();
+    useGameStore.setState({ gameState: gameStateWithObject(object), spellCosts: {} });
+
+    const { container } = render(
+      <CardPreview cardName="" objectId={object.id} position={{ x: 20, y: 20 }} />,
+    );
+
+    expect(container.querySelector("[data-card-preview]")).not.toBeNull();
+    // The identity the art is resolved FROM is the object's `printed_ref`,
+    // never the name — the empty name reaches the hook untouched beside it.
+    expect(useCardImage).toHaveBeenCalledWith(
+      "",
+      expect.objectContaining({
+        oracleId: "greenhouse-oracle-id",
+        faceName: "Greenhouse",
+      }),
+    );
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(
+      "greenhouse-oracle-id.png",
+    );
+  });
+
+  it("measures a hand origin for a nameless card the same way", () => {
+    // The hand-origin gate asks the same question as the render gate. Left
+    // asking for truthiness it withholds `measuredHandOrigin`, and the preview
+    // never mounts — the same defect on the other branch.
+    const object = namelessRoomCopy({ zone: "Hand" });
+    useGameStore.setState({ gameState: gameStateWithObject(object), spellCosts: {} });
+    const source = document.createElement("div");
+    source.dataset.handCard = "";
+    source.dataset.handRotation = "-4";
+    source.dataset.objectId = String(object.id);
+    Object.defineProperty(source, "offsetWidth", { configurable: true, value: 120 });
+    source.matches = vi.fn((selector) => selector === ":hover");
+    source.getBoundingClientRect = () => ({
+      bottom: 748, height: 168, left: 220, right: 340, top: 580, width: 120,
+      x: 220, y: 580, toJSON: () => ({}),
+    });
+    document.body.appendChild(source);
+
+    const { container } = render(
+      <CardPreview cardName="" objectId={object.id} handSourceObjectId={object.id} />,
+    );
+
+    const preview = container.querySelector<HTMLElement>("[data-card-preview]");
+    expect(preview).not.toBeNull();
+    expect(preview?.style.bottom).toBe("0px");
+    source.remove();
+  });
+});
+
+describe("CardPreview attack target flag", () => {
+  const ATTACKER = 100;
+  const NON_ATTACKER = 300;
+
+  afterEach(() => {
+    // The spectator row sets `gameMode`; a leaked "spectate" would suppress every
+    // second-person assertion in the rows that follow.
+    useGameStore.setState({ gameMode: null });
+  });
+
+  /** `projected` is the engine's `attack_targets` entry; `null` models an ended relation. */
+  function previewAttacker(
+    previewed: number,
+    attackTarget: AttackTarget,
+    defendingPlayer: PlayerId,
+    projected: AttackTarget | null = attackTarget,
+  ) {
+    const objects = [
+      battlefieldObject({ id: ATTACKER, name: "Grizzly Bears" }),
+      battlefieldObject({
+        id: NON_ATTACKER,
+        name: "Pithing Needle",
+        chosen_attributes: [{ type: "CardName", value: "Lightning Bolt" }],
+      }),
+      battlefieldObject({ id: 201, name: "Jace Beleren", controller: 0, owner: 0 }),
+      battlefieldObject({ id: 202, name: "Jace Beleren", controller: 2, owner: 2 }),
+      battlefieldObject({ id: 203, name: "Invasion of Kaldheim", controller: 0, owner: 0 }),
+    ];
+    useGameStore.setState({
+      gameState: buildGameState({
+        objects: buildObjectMap(...objects),
+        battlefield: objects.map((o) => o.id),
+        combat: {
+          attackers: [
+            { object_id: ATTACKER, defending_player: defendingPlayer, attack_target: attackTarget },
+          ],
+          blocker_assignments: {},
+          blocker_to_attacker: {},
+          blockers_declared_by: [],
+          pending_blocker_declaration_events: [],
+          damage_assignments: {},
+          first_strike_done: false,
+          damage_step_index: null,
+          pending_damage: [],
+          regular_damage_done: false,
+        },
+        derived: { attack_targets: projected ? { [ATTACKER]: projected } : {} },
+      }),
+      spellCosts: {},
+    });
+    useUiStore.setState({ inspectedObjectId: previewed, altHeld: false });
+    render(<CardPreview cardName="Grizzly Bears" position={{ x: 20, y: 20 }} />);
+  }
+
+  it("flags an attack on the viewer's planeswalker", () => {
+    previewAttacker(ATTACKER, { type: "Planeswalker", data: 201 }, 0);
+    expect(screen.getByText("⚔ Attacking your planeswalker Jace Beleren")).toBeInTheDocument();
+  });
+
+  it("flags an attack on the viewer", () => {
+    previewAttacker(ATTACKER, { type: "Player", data: 0 }, 0);
+    expect(screen.getByText("⚔ Attacking you")).toBeInTheDocument();
+  });
+
+  it("names another player, and that player's planeswalker", () => {
+    previewAttacker(ATTACKER, { type: "Player", data: 2 }, 2);
+    expect(screen.getByText("⚔ Attacking Opp 3")).toBeInTheDocument();
+    cleanup();
+
+    previewAttacker(ATTACKER, { type: "Planeswalker", data: 202 }, 2);
+    expect(screen.getByText("⚔ Attacking Opp 3's planeswalker Jace Beleren")).toBeInTheDocument();
+  });
+
+  it("addresses a spectator in the third person, though seat 0 is their resolved id", () => {
+    // `usePlayerId()` answers seat 0 in spectate mode, so only the spectator gate keeps the
+    // viewer-relative arms from telling a spectator that seat 0's attackers target them.
+    useGameStore.setState({ gameMode: "spectate" });
+    previewAttacker(ATTACKER, { type: "Player", data: 0 }, 0);
+    expect(screen.getByText("⚔ Attacking Opp 1")).toBeInTheDocument();
+    expect(screen.queryByText("⚔ Attacking you")).toBeNull();
+    cleanup();
+
+    previewAttacker(ATTACKER, { type: "Planeswalker", data: 201 }, 0);
+    expect(screen.getByText("⚔ Attacking Opp 1's planeswalker Jace Beleren")).toBeInTheDocument();
+    expect(screen.queryByText(/your planeswalker/)).toBeNull();
+  });
+
+  it("reads the engine's current target: a planeswalker removed from combat is not named", () => {
+    // CR 506.4c: the declared target still names Jace, but the engine dropped the relation, so the
+    // creature is attacking without attacking any player, planeswalker, or battle.
+    previewAttacker(ATTACKER, { type: "Planeswalker", data: 202 }, 2, null);
+    expect(
+      screen.getByText("⚔ Attacking, but not any player, planeswalker, or battle"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Jace Beleren/)).toBeNull();
+    cleanup();
+
+    // Positive sibling: the same declaration while the relation is live names the planeswalker.
+    previewAttacker(ATTACKER, { type: "Planeswalker", data: 202 }, 2);
+    expect(screen.getByText("⚔ Attacking Opp 3's planeswalker Jace Beleren")).toBeInTheDocument();
+  });
+
+  it("names the battle being attacked", () => {
+    previewAttacker(ATTACKER, { type: "Battle", data: 203 }, 1);
+    expect(screen.getByText("⚔ Attacking battle Invasion of Kaldheim")).toBeInTheDocument();
+  });
+
+  it("shows no flag on a creature that is not attacking", () => {
+    previewAttacker(NON_ATTACKER, { type: "Player", data: 0 }, 0);
+    // Reach guard: the info panel rendered for the previewed object.
+    expect(screen.getByText("Card name: Lightning Bolt")).toBeInTheDocument();
+    expect(screen.queryByText(/Attacking/)).toBeNull();
+  });
+});
+
+it("retires the exact NEO 34 front before independently loading the back", () => {
+  const oracleId = "9d9b52b2-2edc-4f7f-a8d9-e024b1398847";
+  const printingId = "a11a33ae-e7fa-4bd4-8cd8-3a3239a29bcc";
+  const printing = { set_code: "neo", collector_number: "34", resolved_finish: { foil: "standard" } } as const;
+  const frontName = "The Restoration of Eiganjo";
+  const backName = "Architect of Restoration";
+  const url = (side: string) => `https://cards.scryfall.io/normal/${side}/a/1/${printingId}.jpg?1783923920`;
+  const front = battlefieldObject({ name: frontName, printing, printed_ref: { oracle_id: oracleId, face_name: frontName } });
+  const back = battlefieldObject({ name: backName, printed_ref: { oracle_id: oracleId, face_name: backName } });
+  const object = { ...front, back_face: back };
+  useGameStore.setState({ gameState: gameStateWithObject(object) });
+  const advance = vi.fn();
+  const mock = vi.mocked(useCardImage);
+  const previous = mock.getMockImplementation()!;
+  mock.mockImplementation((name, options) => {
+    if (!options?.ownerPrinting) return previous(name, options);
+    const faceIndex = options.faceIndex ?? 0;
+    const src = url(faceIndex === 1 ? "back" : "front");
+    return {
+      src, isLoading: false, isRotated: false, isFlip: false, advanceFailedSource: advance,
+      ownerFace: { oracleId, printingId, faceIndex, generation: name, printing: options.ownerPrinting, source: { kind: "remote", src } },
+    };
+  });
+  const load = (node: HTMLElement, src: string) => {
+    Object.defineProperties(node, {
+      decode: { value: undefined },
+      currentSrc: { value: src }, complete: { value: true },
+      naturalWidth: { value: 488 }, naturalHeight: { value: 680 },
+    });
+    fireEvent.load(node);
+  };
+  try {
+    const { container } = render(<CardPreview cardName={frontName} objectId={object.id} backFaceName={backName} position={{ x: 20, y: 20 }} />);
+    const frontImage = screen.getByAltText(frontName);
+    expect(frontImage).toHaveAttribute("src", url("front"));
+    load(frontImage, url("front"));
+    expect(frontImage.nextElementSibling).toHaveAttribute("data-card-foil", "standard");
+    fireEvent.keyDown(window, { key: "Control" });
+    const backImage = screen.getByAltText(backName);
+    expect(backImage).toHaveAttribute("src", url("back"));
+    expect(container.querySelector("[data-card-foil]")).toBeNull();
+    fireEvent.load(frontImage);
+    fireEvent.error(frontImage);
+    expect(advance).not.toHaveBeenCalled();
+    expect(container.querySelector("[data-card-foil]")).toBeNull();
+    load(backImage, url("back"));
+    fireEvent.error(frontImage);
+    expect(backImage.nextElementSibling).toHaveAttribute("data-card-foil", "standard");
+  } finally {
+    mock.mockImplementation(previous);
+  }
+});
+
+it.each(["modal", "compact"] as const)("paints the admitted face in the mobile %s preview", (mobileLayout) => {
+  Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 500 });
+  const name = "Eternal Witness";
+  const oracleId = "30b24e8e-3b0e-4d8e-90f3-f66eb7c1858c";
+  const printingId = "39704000-65d3-4d39-849e-a3b617376bbc";
+  const src = `https://cards.scryfall.io/normal/front/3/9/${printingId}.jpg?1783915632`;
+  const printing = { set_code: "cmm", collector_number: "286", resolved_finish: { foil: "standard" } } as const;
+  const object = battlefieldObject({ name, printing, printed_ref: { oracle_id: oracleId, face_name: name } });
+  useGameStore.setState({ gameState: gameStateWithObject(object) });
+  const mock = vi.mocked(useCardImage);
+  const previous = mock.getMockImplementation()!;
+  mock.mockImplementation((cardName, options) => options?.ownerPrinting ? {
+    src, isLoading: false, isRotated: false, isFlip: false,
+    ownerFace: { printing: options.ownerPrinting, oracleId, printingId, faceIndex: 0, generation: printingId, source: { kind: "remote", src } },
+  } : previous(cardName, options));
+  try {
+    const { container, unmount } = render(<CardPreview cardName={name} objectId={object.id} mobileLayout={mobileLayout} />);
+    const image = screen.getByAltText(name);
+    expect(image).toHaveAttribute("src", src);
+    expect(container.querySelector("[data-card-foil]")).toBeNull();
+    Object.defineProperties(image, {
+      decode: { value: undefined }, currentSrc: { value: src }, complete: { value: true },
+      naturalWidth: { value: 488 }, naturalHeight: { value: 680 },
+    });
+    fireEvent.load(image);
+    expect(image.nextElementSibling).toHaveAttribute("data-card-foil", "standard");
+    unmount();
+    expect(image).not.toBeInTheDocument();
+    expect(container.querySelector("[data-card-foil]")).toBeNull();
+  } finally {
+    mock.mockImplementation(previous);
+  }
+});
+
+describe("responsive preview ceiling", () => {
+  it("repositions an open desktop preview using the scaled face on resize and visible resume", () => {
+    const width = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    const height = Object.getOwnPropertyDescriptor(window, "innerHeight");
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    const size = (w: number, h: number) => {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: w });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: h });
+    };
+    try {
+      size(1920, 1080);
+      usePreferencesStore.setState({ showCardPreviewFooter: false, animationSpeedMultiplier: 0 });
+      const { container } = render(<CardPreview cardName="Pithing Needle" dockSide dockPosition="middle-right" />);
+      const preview = container.querySelector<HTMLElement>("[data-card-preview]")!;
+      const offset = () => Number(preview.style.top.match(/- ([\d.]+)px/)?.[1]);
+      expect(offset()).toBeCloseTo(330.4);
+      act(() => { size(2560, 1440); window.dispatchEvent(new Event("resize")); });
+      expect(offset()).toBeCloseTo(440.5333333333);
+      hidden.mockReturnValue(true);
+      act(() => { size(3840, 2160); document.dispatchEvent(new Event("visibilitychange")); });
+      expect(offset()).toBeCloseTo(440.5333333333);
+      hidden.mockReturnValue(false);
+      act(() => document.dispatchEvent(new Event("visibilitychange")));
+      expect(offset()).toBeCloseTo(660.8);
+    } finally {
+      hidden.mockRestore();
+      if (width) Object.defineProperty(window, "innerWidth", width);
+      else Reflect.deleteProperty(window, "innerWidth");
+      if (height) Object.defineProperty(window, "innerHeight", height);
+      else Reflect.deleteProperty(window, "innerHeight");
+    }
+  });
+});
