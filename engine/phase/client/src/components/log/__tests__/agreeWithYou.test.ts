@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { agreeWithYou } from "../LogEntry.tsx";
+import { agreeWithYou } from "../../../viewmodel/agreeWithYou.ts";
 
 describe("agreeWithYou", () => {
   it.each([
