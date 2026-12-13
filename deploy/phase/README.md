@@ -16,7 +16,8 @@ The images are built by `.github/workflows/phase-images.yml` on every push to `m
 3. In the Railway project that has the workspace, add `phase-server`: New → Docker Image → `ghcr.io/virtu333/phase-server:latest`.
    - Attach a volume at `/data` (game database).
    - Variables:
-     - `PHASE_NO_SANDBOX` = `true`
+     - `PHASE_NO_SANDBOX` = `1`
+     - `PHASE_FIXED_STOPS` = `1` (MTGO-style stops)
      - `PHASE_WORKSPACE_URL` = `http://${{workspace.RAILWAY_PRIVATE_DOMAIN}}:8787` (use the workspace service's name in place of `workspace`)
      - `PHASE_WORKSPACE_TOKEN` = `${{workspace.TEAM_PASSWORD}}`
      - `PHASE_ALLOWED_ORIGIN` = `https://${{phase-web.RAILWAY_PUBLIC_DOMAIN}}`
