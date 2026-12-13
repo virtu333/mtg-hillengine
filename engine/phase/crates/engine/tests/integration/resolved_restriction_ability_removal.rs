@@ -596,7 +596,7 @@ fn assert_graveyard_quote(
 }
 
 #[test]
-fn kethis_resolves_full_play_permission_but_cannot_play_graveyard_cards() {
+fn kethis_grant_lets_graveyard_cards_present_at_resolution_be_played() {
     use engine::ai_support::legal_actions;
     use engine::game::casting::{can_cast_object_now, spell_objects_available_to_cast};
     use engine::types::ability::CardPlayMode;
@@ -672,31 +672,27 @@ Draw two cards."#,
     runner.advance_until_stack_empty();
     assert_priority(&runner, P0);
 
+    // CR 611.2c + CR 113.6: the grant reaches the legendary cards in the
+    // graveyard as it resolves; each can then be played from there this turn.
     assert_eq!(runner.state().objects[&creature].zone, Zone::Graveyard);
-    assert!(!spell_objects_available_to_cast(runner.state(), P0).contains(&creature));
-    assert!(!can_cast_object_now(runner.state(), P0, creature));
-    let card_id = runner.state().objects[&creature].card_id;
-    assert!(runner
-        .act(GameAction::CastSpell {
-            object_id: creature,
-            card_id,
-            targets: vec![],
-            payment_mode: CastPaymentMode::Auto,
-        })
-        .is_err());
+    assert!(spell_objects_available_to_cast(runner.state(), P0).contains(&creature));
+    assert!(can_cast_object_now(runner.state(), P0, creature));
 
     assert_eq!(runner.state().objects[&land].zone, Zone::Graveyard);
-    assert!(!legal_actions(runner.state()).iter().any(|action| matches!(
+    assert!(legal_actions(runner.state()).iter().any(|action| matches!(
         action, GameAction::PlayLand { object_id, .. } if *object_id == land
     )));
     let card_id = runner.state().objects[&land].card_id;
-    assert!(runner
+    runner
         .act(GameAction::PlayLand {
             object_id: land,
-            card_id
+            card_id,
         })
-        .is_err());
+        .expect("play the land from the graveyard");
+    assert_eq!(runner.state().objects[&land].zone, Zone::Battlefield);
 
+    // CR 611.2c: a legendary card put into the graveyard after the grant
+    // resolved did not get it.
     assert_eq!(runner.state().objects[&later].zone, Zone::Battlefield);
     runner.cast(rites).sacrifice_with(&[later]).resolve();
     assert_eq!(runner.state().objects[&later].zone, Zone::Graveyard);
@@ -725,7 +721,7 @@ Draw two cards."#,
 }
 
 #[test]
-fn case_solves_and_resolves_full_cast_permission_but_graveyard_card_cannot_cast() {
+fn case_solves_and_its_grant_lets_graveyard_creature_be_cast() {
     use engine::game::casting::{can_cast_object_now, spell_objects_available_to_cast};
     use engine::types::ability::CardPlayMode;
 
@@ -788,19 +784,13 @@ fn case_solves_and_resolves_full_cast_permission_but_graveyard_card_cannot_cast(
         assert_priority(&runner, P0);
 
         assert_eq!(runner.state().objects[&target].zone, Zone::Graveyard);
-        assert_eq!(
-            spell_objects_available_to_cast(runner.state(), P0).contains(&target),
-            permission_control
-        );
-        assert_eq!(
-            can_cast_object_now(runner.state(), P0, target),
-            permission_control
-        );
-        if permission_control {
+        // CR 611.2c + CR 113.6: the creature card in the graveyard gained
+        // "You may cast this card from your graveyard" until end of turn.
+        assert!(spell_objects_available_to_cast(runner.state(), P0).contains(&target));
+        assert!(can_cast_object_now(runner.state(), P0, target));
+        if !permission_control {
             runner.cast(target).resolve();
             assert_eq!(runner.state().objects[&target].zone, Zone::Battlefield);
-        } else {
-            assert!(runner.cast(target).try_resolve().is_err());
         }
     }
 }

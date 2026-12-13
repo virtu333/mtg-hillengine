@@ -2645,6 +2645,7 @@ fn quoted_static_rides_a_trick(definition: &StaticDefinition) -> bool {
         StaticMode::Continuous
         | StaticMode::DamageNotRemovedDuringCleanup
         | StaticMode::LethalDamageDeterminedByPower
+        | StaticMode::DamageCantBePrevented { .. }
         | StaticMode::CantAttackOrBlock
         | StaticMode::AttackOnlyNeighbor
         | StaticMode::CantBecomeSuspected

@@ -12114,14 +12114,15 @@ fn questing_beast_mixed() {
             &["Creature"],
             &["Beast"],
         );
-    // "can't be prevented" now parses as an ability (Effect::AddRestriction) rather than replacement
-    assert_eq!(r.abilities.len(), 1);
-    assert!(matches!(
-        *r.abilities[0].effect,
-        Effect::AddRestriction { .. }
-    ));
-    // Should have static and trigger
-    assert!(!r.statics.is_empty());
+    // CR 615.12: on a permanent, "can't be prevented" is a static ability, not
+    // a spell effect that would never resolve.
+    assert!(r.abilities.is_empty());
+    assert!(r.statics.iter().any(|s| matches!(
+        s.mode,
+        StaticMode::DamageCantBePrevented {
+            damage: crate::types::ability::DamageKindFilter::CombatOnly
+        }
+    )));
     assert!(!r.triggers.is_empty());
 }
 
@@ -14701,6 +14702,7 @@ fn choose_one_conditional_choose_both_modal_metadata() {
             },
             max_choices: 2,
             otherwise_max_choices: 1,
+            min_choices: None,
         }]
     );
     assert!(r.parse_warnings.is_empty());
@@ -14818,6 +14820,7 @@ fn conditional_modal_max_reuses_static_condition_parser() {
             },
             max_choices: 2,
             otherwise_max_choices: 1,
+            min_choices: _,
         }
     ));
     assert!(r.parse_warnings.is_empty());
@@ -14971,6 +14974,7 @@ fn conditional_modal_max_supports_compound_presence_conditions() {
             },
             max_choices: 2,
             otherwise_max_choices: 1,
+            min_choices: _,
         }
     ));
     assert!(r.parse_warnings.is_empty());
@@ -15070,6 +15074,7 @@ fn conditional_modal_max_supports_kicker_condition() {
             },
             max_choices: 3,
             otherwise_max_choices: 1,
+            min_choices: _,
         }
     ));
     assert!(r.parse_warnings.is_empty());
@@ -15101,6 +15106,7 @@ fn conditional_modal_max_supports_additional_cost_paid_condition() {
             },
             max_choices: 2,
             otherwise_max_choices: 1,
+            min_choices: _,
         }
     ));
     assert!(r.parse_warnings.is_empty());
@@ -15127,6 +15133,7 @@ fn conditional_modal_max_supports_life_threshold_conditions() {
             },
             max_choices: 2,
             otherwise_max_choices: 1,
+            min_choices: _,
         }
     ));
     assert!(exact.parse_warnings.is_empty());
@@ -15150,6 +15157,7 @@ fn conditional_modal_max_supports_life_threshold_conditions() {
             },
             max_choices: 3,
             otherwise_max_choices: 1,
+            min_choices: _,
         }
     ));
     assert!(opponent_gap.parse_warnings.is_empty());
@@ -15184,6 +15192,7 @@ fn triggered_conditional_modal_max_supports_dash_delimiter() {
             },
             max_choices: 3,
             otherwise_max_choices: 1,
+            min_choices: _,
         }
     ));
     assert!(r.parse_warnings.is_empty());
@@ -15292,6 +15301,7 @@ fn conditional_modal_max_accepts_you_lead_before_count_override() {
             },
             max_choices: 2,
             otherwise_max_choices: 1,
+            min_choices: Some(2),
         }]
     );
     assert!(r.parse_warnings.is_empty(), "{:?}", r.parse_warnings);
@@ -15438,6 +15448,7 @@ fn conditional_modal_override_rejects_unprinted_shapes() {
             },
             max_choices: 2,
             otherwise_max_choices: 1,
+            min_choices: _,
         }]
     ));
 }
@@ -16408,6 +16419,7 @@ fn triggered_modal_commander_condition_caps_choose_both() {
             },
             max_choices: 2,
             otherwise_max_choices: 1,
+            min_choices: None,
         }]
     );
     assert!(r.parse_warnings.is_empty());

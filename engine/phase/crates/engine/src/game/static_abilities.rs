@@ -120,6 +120,18 @@ pub fn build_static_registry() -> HashMap<StaticMode, StaticAbilityHandler> {
     // CR 120.6 + CR 704.5g + CR 613.11: rule modification read at query time by
     // game/lethal_damage.rs::lethal_damage_basis.
     registry.insert(StaticMode::LethalDamageDeterminedByPower, handle_rule_mod);
+    // CR 615.12: read by `replacement::has_damage_prevention_restriction`; the
+    // damage-kind axis is a closed set, so every value is registered by key.
+    for damage in [
+        crate::types::ability::DamageKindFilter::Any,
+        crate::types::ability::DamageKindFilter::CombatOnly,
+        crate::types::ability::DamageKindFilter::NoncombatOnly,
+    ] {
+        registry.insert(
+            StaticMode::DamageCantBePrevented { damage },
+            handle_rule_mod,
+        );
+    }
     registry.insert(StaticMode::MustAttack, handle_rule_mod);
     registry.insert(StaticMode::MustBlock, handle_rule_mod);
     // Note: CantDraw is a data-carrying variant — runtime enforcement is in

@@ -1329,15 +1329,17 @@ pub fn modal_choice_for_player(
                 condition,
                 max_choices,
                 otherwise_max_choices,
+                min_choices,
             } => {
-                let cap = if modal_selection_condition_matches(
-                    state, player, source_id, condition, context,
-                ) {
-                    *max_choices
+                if modal_selection_condition_matches(state, player, source_id, condition, context) {
+                    effective.max_choices = *max_choices;
+                    // CR 700.2: "choose both instead" is exactly that many modes.
+                    if let Some(min) = min_choices {
+                        effective.min_choices = *min;
+                    }
                 } else {
-                    *otherwise_max_choices
-                };
-                effective.max_choices = cap;
+                    effective.max_choices = *otherwise_max_choices;
+                }
             }
             // CR 700.2b + CR 603.3c: the selection override is read when the modes are chosen (as a modal trigger is put on the stack); the outcome is latched in the chosen mode.
             ModalSelectionConstraint::ConditionalSelection {

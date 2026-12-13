@@ -68,6 +68,7 @@ fn kirk_full_oracle_parses_modal_enters_or_attacks_trigger() {
         ModalSelectionConstraint::ConditionalMaxChoices {
             max_choices: 3,
             otherwise_max_choices: 1,
+            min_choices: None,
             ..
         }
     )));

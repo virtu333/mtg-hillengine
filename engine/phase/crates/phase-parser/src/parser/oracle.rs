@@ -17,13 +17,13 @@ use crate::types::ability::{
     AbilityKind, AbilityTag, ActivationManaPaymentRestriction, ActivationRestriction,
     AdditionalCost, CardPlayMode, CastFromZoneDriver, CastManaSpentMetric, CastTimingPermission,
     CastingPermission, CastingRestriction, ChoiceType, ChosenSubtypeKind, ContinuousModification,
-    ControllerRef, CostReduction, CounterSourceRider, DamageRedirectTarget,
-    DelayedTriggerCondition, DelayedTriggerLifetime, Duration, Effect, EffectScope, FilterProp,
-    GuardReading, LingeringCastBudget, ModalChoice, ParitySource, ParsedCondition,
-    PermissionGrantee, PlayerFilter, QuantityExpr, QuantityRef, ReplacementDefinition,
-    ReplacementMode, ResolutionCastWindow, SolveCondition, SpellCastingOption, StaticCondition,
-    StaticDefinition, SubAbilityLink, TapStateChange, TargetFilter, TriggerCondition,
-    TriggerDefinition, TypeFilter, TypedFilter, UnloweredGuard, VoteSubject,
+    ControllerRef, CounterSourceRider, DamageRedirectTarget, DelayedTriggerCondition,
+    DelayedTriggerLifetime, Duration, Effect, EffectScope, FilterProp, GuardReading,
+    LingeringCastBudget, ModalChoice, ParitySource, ParsedCondition, PermissionGrantee,
+    PlayerFilter, QuantityExpr, QuantityRef, ReplacementDefinition, ReplacementMode,
+    ResolutionCastWindow, SolveCondition, SpellCastingOption, StaticCondition, StaticDefinition,
+    SubAbilityLink, TapStateChange, TargetFilter, TriggerCondition, TriggerDefinition, TypeFilter,
+    TypedFilter, UnloweredGuard, VoteSubject,
 };
 use crate::types::ability_visit::{
     granter_symbols, visit_ability_def_scoped, visit_direct_effect_ability_payloads,
@@ -8081,23 +8081,14 @@ fn parse_normalized_oracle_ir(
                 let mut activation_restrictions = constraints.restrictions;
                 activation_restrictions.push(ActivationRestriction::OnlyOnce);
                 ir.shell.activation_restrictions = activation_restrictions;
+                // CR 702.193a-b: the keyword's own "reduced by this permanent's
+                // mana cost if it entered this turn" is applied by the engine
+                // from this tag (`casting::collect_activation_cost_modifiers`),
+                // because it reduces by typed mana (CR 118.7b-d), which a
+                // generic `CostReduction` cannot express. `shell.stages` stays
+                // EMPTY: `ShellStage::ExtractCostReduction` would strip a node
+                // out of the `sub_ability` chain.
                 ir.shell.ability_tag = Some(AbilityTag::PowerUp);
-                // CR 702.193b + CR 602.2b + CR 601.2f + CR 302.6: the activation cost's
-                // generic mana is reduced by the source's mana value if it entered this turn.
-                //
-                // Stamped explicitly from the keyword definition, which is why
-                // `shell.stages` stays EMPTY here: this is the one site in the
-                // family that does not derive the reduction from the chain, and
-                // `ShellStage::ExtractCostReduction` would both overwrite this
-                // value and strip a node out of the `sub_ability` chain.
-                ir.shell.cost_reduction = Some(CostReduction {
-                    mode: crate::types::statics::CostModifyMode::Reduce,
-                    amount_per: 1,
-                    count: QuantityExpr::Ref {
-                        qty: QuantityRef::SelfManaValue,
-                    },
-                    condition: Some(ParsedCondition::SourceEnteredThisTurn),
-                });
                 emitter.ability_ir_at_route(item_line, ir, OuterRoute::Activated);
                 i += 1;
                 continue;

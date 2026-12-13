@@ -719,6 +719,7 @@ mod tests {
                 },
                 max_choices: 2,
                 otherwise_max_choices: 1,
+                min_choices: None,
             }],
             ..ModalChoice::default()
         });

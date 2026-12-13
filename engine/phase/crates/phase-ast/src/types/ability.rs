@@ -7257,7 +7257,7 @@ pub enum TypeFilter {
 
 /// Filter for damage type on trigger definitions.
 /// CR 120.2a + CR 120.2b: Damage is dealt as a result of combat (combat damage) or as an effect of a spell or ability (noncombat damage).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum DamageKindFilter {
     /// Matches both combat and noncombat damage.
     #[default]
@@ -39871,6 +39871,13 @@ pub enum ModalSelectionConstraint {
         condition: ModalSelectionCondition,
         max_choices: usize,
         otherwise_max_choices: usize,
+        /// CR 700.2: the minimum that applies while `condition` holds. A
+        /// mandatory override that names an exact count ("Choose one. If this
+        /// spell's additional cost was paid, choose both instead." — Pyrrhic
+        /// Strike) raises the minimum with the maximum; a permissive one ("you
+        /// may choose both instead") leaves the printed minimum. `None` keeps it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        min_choices: Option<usize>,
     },
     /// CR 700.2b + CR 603.3c: a conditional override of how the mode(s) are
     /// selected, evaluated as the modal is announced (a triggered modal: as it is

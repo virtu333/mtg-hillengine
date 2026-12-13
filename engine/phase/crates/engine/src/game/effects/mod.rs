@@ -14375,6 +14375,7 @@ fn static_mode_reads_filter_population(
         // Filter-free: nothing to read.
         StaticMode::Continuous
         | StaticMode::DamageNotRemovedDuringCleanup
+        | StaticMode::DamageCantBePrevented { .. }
         | StaticMode::LethalDamageDeterminedByPower
         | StaticMode::CantAttack
         | StaticMode::CantBlock
@@ -26675,6 +26676,7 @@ fn target_choice_positions_read_created_referent(
                         condition: ModalSelectionCondition::Static { condition },
                         max_choices: _,
                         otherwise_max_choices: _,
+                        min_choices: _,
                     }
                     | ModalSelectionConstraint::ConditionalSelection {
                         condition,
@@ -26685,6 +26687,7 @@ fn target_choice_positions_read_created_referent(
                         condition: ModalSelectionCondition::AdditionalCostPaid { .. },
                         max_choices: _,
                         otherwise_max_choices: _,
+                        min_choices: _,
                     }
                     | ModalSelectionConstraint::DifferentTargetPlayers
                     | ModalSelectionConstraint::NoRepeatThisTurn
@@ -68090,6 +68093,7 @@ mod tests {
                             },
                             max_choices: 2,
                             otherwise_max_choices: 1,
+                            min_choices: None,
                         }],
                         ..ModalChoice::default()
                     });

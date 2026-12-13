@@ -683,6 +683,13 @@ pub(crate) fn is_static_pattern(lower: &str) -> bool {
         return true;
     }
 
+    // CR 615.12: a permanent's printed "Damage can't be prevented." line is a
+    // static ability. The duration form ("... this turn") and the anaphoric form
+    // ("The damage can't be prevented.") do not match and stay effects.
+    if super::oracle_static::is_damage_cant_be_prevented_static(lower) {
+        return true;
+    }
+
     // CR 509.1c: A printed permanent forced-block ("lure") static, "All creatures
     // able to block <self/enchanted creature> do so" (Ochran Assassin, Breaker of
     // Armies, Lure), routes to the static parser — NOT the one-shot spell form

@@ -774,6 +774,7 @@ fn triggered_commander_modal_cap_uses_controller_board_state() {
                 },
                 max_choices: 2,
                 otherwise_max_choices: 1,
+                min_choices: None,
             }],
             ..Default::default()
         }),

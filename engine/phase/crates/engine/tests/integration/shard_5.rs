@@ -313,6 +313,8 @@ mod targets_only_counts_different_targets;
 mod tataru_taru;
 mod tchaka_venerable_king;
 mod team_game_winners;
+mod team_meta_the_theorist_bounce;
+mod team_meta_triage;
 mod teamwork_aggregate_legal_actions;
 mod teamwork_keyword;
 mod teamwork_origin_composition;

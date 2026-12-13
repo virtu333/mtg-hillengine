@@ -10373,6 +10373,30 @@ fn extract_if_condition_negated_cast_from_hand() {
     );
 }
 
+/// CR 603.4 + CR 601.2: a named card's personal pronoun ("if you cast him",
+/// Uldaros Theorix) is the same zoneless cast check as "if you cast it".
+#[test]
+fn extract_if_condition_cast_personal_pronoun() {
+    for text in [
+        "if you cast him, draw a card.",
+        "if you cast her, draw a card.",
+    ] {
+        let (cleaned, cond) = extract_if_condition(text);
+        assert!(
+            matches!(
+                cond,
+                Some(TriggerCondition::WasCast {
+                    zone: None,
+                    controller: None,
+                    owner: None,
+                })
+            ),
+            "{text}: expected zoneless WasCast, got {cond:?}",
+        );
+        assert_eq!(cleaned.trim(), "draw a card", "{text}");
+    }
+}
+
 /// CR 603.4 + CR 601.2 + CR 404.1: "if you cast it from your hand" — positive
 /// zone-specific cast check hoisted as `WasCast { zone: Hand, caster=you,
 /// owner=you }`. The owner-specific zone scopes both axes.
