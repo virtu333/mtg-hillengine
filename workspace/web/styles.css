@@ -38,6 +38,8 @@ button:disabled { cursor: default; opacity: .5; }
 .btn.ghost { border-color: transparent; background: transparent; }
 .btn.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .btn.danger { color: var(--bad); }
+.btn.mic { min-width: 32px; color: var(--muted); }
+.btn.mic.rec { color: #fff; background: var(--bad); border-color: var(--bad); font-variant-numeric: tabular-nums; }
 .link { background: none; border: none; padding: 0; color: var(--accent); }
 
 .input, .select, .textarea { height: 40px; border: 1px solid var(--field); border-radius: 8px; padding: 0 12px; background: var(--surface); min-width: 0; }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.ts';
 import { exportArena } from '../../shared/decklist.ts';
-import { go, Modal, useApi, useDebounced, useToast } from '../ui.tsx';
+import { fmtDate, go, Modal, useApi, useDebounced, useToast } from '../ui.tsx';
 import type { CardInfo, DeckDetail, DeckSummary, Entry, Issue } from '../types.ts';
 
 export function DecksPage({ id }: { id?: string }) {
@@ -39,7 +39,7 @@ export function DecksPage({ id }: { id?: string }) {
 function DeckLink({ d, on }: { d: DeckSummary; on: boolean }) {
   return (
     <a href={`#/decks/${d.id}`} className={on ? 'on' : ''} style={{ flexDirection: 'column', gap: 2 }}>
-      <span style={{ display: 'flex', justifyContent: 'space-between' }}>{d.name}<span className="muted" style={{ fontWeight: 400 }}>v{d.latest?.number}</span></span>
+      <span style={{ display: 'flex', justifyContent: 'space-between' }}>{d.name}<span className="muted" style={{ fontWeight: 400 }}>{d.latest ? `v${d.latest.number}` : ''}</span></span>
       {!!d.latest?.errors && <span className="small bad" style={{ fontWeight: 400 }}>Not legal</span>}
     </a>
   );
@@ -61,6 +61,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
   const [exporting, setExporting] = useState(false);
   if (error) return <div className="card bad">{error}</div>;
   if (!data) return null;
+  if (!data.versions.length) return <NoList data={data} onChange={() => { reload(); onChange(); }} />;
   const latest = data.versions.at(-1)!;
   const v = data.versions.find((x) => x.number === vn) ?? latest;
   const errors = v.issues.filter((i) => i.level === 'error');
@@ -95,6 +96,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
         <CardTable title="Main" n={v.mainCount} entries={sortEntries(v.main, data.cards)} cards={data.cards} />
         <CardTable title="Sideboard" n={v.sideCount} entries={sortEntries(v.side, data.cards)} cards={data.cards} />
       </div>
+      {data.deck.kind === 'ours' && <CardNotes deckId={data.deck.id} />}
       {editing && <ImportModal deck={data} onClose={() => setEditing(false)} onDone={() => { setEditing(false); setVn(null); reload(); onChange(); }} />}
       {exporting && <ExportModal versionId={v.id} onClose={() => setExporting(false)} />}
     </section>
@@ -201,5 +203,46 @@ export function ImportModal({ deck, onClose, onDone }: { deck?: DeckDetail; onCl
       {err && <div className="bad">{err}</div>}
       <div className="bar"><div className="grow" /><button className="btn primary" disabled={busy || !name.trim() || !text.trim()} onClick={save}>Save</button></div>
     </Modal>
+  );
+}
+
+/** A deck named while logging a match, with no list yet. */
+function NoList({ data, onChange }: { data: DeckDetail; onChange: () => void }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <section className="card col" style={{ flex: '999 1 520px', gap: 20 }} aria-label={data.deck.name}>
+      <div className="bar"><h2>{data.deck.name}</h2><div className="grow" /><button className="btn small" onClick={() => setEditing(true)}>Add list</button></div>
+      <div className="muted">No list yet.</div>
+      {editing && <ImportModal deck={data} onClose={() => setEditing(false)} onDone={() => { setEditing(false); onChange(); }} />}
+    </section>
+  );
+}
+
+interface CardNote { name: string; main: number; side: number; notes: { matchId: string; date: string; opponent: string; result: string; game: number; text: string }[] }
+
+/** What match notes say about each card in the newest list, most-discussed first. */
+function CardNotes({ deckId }: { deckId: string }) {
+  const { data } = useApi<CardNote[]>(`/decks/${deckId}/card-notes`);
+  const [open, setOpen] = useState<string | null>(null);
+  if (!data?.length) return null;
+  return (
+    <div className="col" style={{ gap: 4 }}>
+      <h3 style={{ fontSize: 16, marginBottom: 8 }}>In match notes</h3>
+      {data.map((c) => (
+        <div key={c.name} className="col" style={{ gap: 6 }}>
+          <button className="link" style={{ color: 'var(--ink)', textAlign: 'left', display: 'flex', gap: 12, padding: '6px 0' }} onClick={() => setOpen(open === c.name ? null : c.name)} aria-expanded={open === c.name}>
+            <span style={{ flex: 1 }}>{c.name}</span>
+            <span className="muted small">{[c.main && `${c.main} main`, c.side && `${c.side} side`].filter(Boolean).join(', ')}</span>
+            <span className="muted small" style={{ width: 24, textAlign: 'right' }}>{c.notes.length}</span>
+          </button>
+          {open === c.name && c.notes.map((n, i) => (
+            <div key={i} className="small" style={{ paddingLeft: 12, borderLeft: '2px solid var(--line)' }}>
+              <span className="muted">{fmtDate(n.date)} · vs {n.opponent} {n.result}{n.game ? ` · G${n.game}` : ''}</span>
+              <div>{n.text}</div>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }

@@ -47,12 +47,14 @@ To run the same image elsewhere: `docker build -t workspace . && docker run -p 8
 
 | Screen | What it does |
 |---|---|
-| Decks | Paste an Arena or MTGO list. Each edit makes a new immutable version with a diff and a note. Legality check for Standard (60 minimum, 15 sideboard, copy limits including "any number" cards, banned and not-legal cards). Export back to Arena or MTGO text. |
-| Sessions | A session has a mode: controlled test, rehearsal, or exploration. Exploration never counts. Matches are entered by hand (MTGO, Arena, paper) or arrive from the engine. A single match can be marked "don't count". |
-| Matchups | Match win rate per pairing with a 95% Wilson interval, game 1 vs post-board, play vs draw, and tagged loss reasons. Cells under 3 matches show only the record. The field column weights by each gauntlet deck's field share. |
+| Decks | Paste an Arena or MTGO list. Each edit makes a new immutable version with a diff and a note. Legality check for Standard (60 minimum, 15 sideboard, copy limits including "any number" cards, banned and not-legal cards). Export back to Arena or MTGO text. Under the list, **In match notes** shows what the team wrote about each card, most-discussed first, so the last few slots can be argued from notes. Short names count ("Preacher", "Ral") when only one card in the 75 uses them. |
+| Sessions | A session has a mode: controlled test, leagues and ladder, rehearsal, or exploration. Exploration never counts. Matches are entered by hand (MTGO, Arena, paper) or arrive from the engine. A single match can be marked "don't count". **Log match** records a league or ladder match without setting up a session: it goes to that day's ladder session. The opponent's deck is typed by name; a new name adds it to the gauntlet with no list. Each game has a note, the match has takeaways and loss reasons (the ones from the team's sheets), and each game or the whole match can have voice recordings. **Export** downloads the log as CSV in the sheet's columns. |
+| Matchups | Match win rate per pairing with a 95% Wilson interval, game 1 vs post-board, play vs draw, and tagged loss reasons. Cells under 3 matches show only the record. The field column weights by each gauntlet deck's field share. Opening a cell shows every note and recording for that pairing, newest first. |
 | Sideboarding | Per-matchup ins and outs for the current version, checked against the 75: counts, cards not in the list, deck size, overlapping matchups, a required unknown-opponent plan. Shows the swap from one post-board configuration to another. A guide can be frozen. Editing the deck marks the old guide stale. |
 | Questions | The test backlog, ordered by chance the answer changes the decision × cost of being wrong ÷ hours. The captain can move one to the top with a reason. |
 | Packets | A frozen release for one pilot and event: list with checksum, frozen sideboard guide, keeps, risks, minority view. Changes make a new release. Prints cleanly. |
+
+Voice recordings are stored in `DATA_DIR/voice` (the Railway volume). They are not transcribed yet; see [docs/roadmap.md](docs/roadmap.md).
 
 Legality uses Scryfall's current status, so a list is checked as of the last card sync, not a future event date.
 

@@ -32,6 +32,11 @@ export function matchResult(m: Match): 'a' | 'b' | 'draw' {
   return a > b ? 'a' : b > a ? 'b' : 'draw';
 }
 
+/** The opponent's deck: from the exact list when known, otherwise the archetype. */
+export function opponentDeckId(m: Pick<Match, 'bVersionId' | 'bDeckId'>, versions: Map<string, DeckVersion>): string | undefined {
+  return (m.bVersionId && versions.get(m.bVersionId)?.deckId) || m.bDeckId;
+}
+
 /** Cells with fewer matches are shown as a bare record and left out of the field estimate. */
 export const MIN_MATCHES = 3;
 
@@ -61,15 +66,18 @@ export function buildMatrix(decks: Deck[], versions: DeckVersion[], sessions: Se
     if (!m.complete || !m.games.length || !opts.modes.includes(matchMode(m, sById))) { excluded++; continue; }
     const result = matchResult(m);
     for (const side of ['a', 'b'] as const) {
-      const me = vById.get(side === 'a' ? m.aVersionId : m.bVersionId);
-      const opp = vById.get(side === 'a' ? m.bVersionId : m.aVersionId);
-      if (!me || !opp) continue;
+      const me = side === 'a' ? vById.get(m.aVersionId) : m.bVersionId ? vById.get(m.bVersionId) : undefined;
+      const oppDeck = side === 'a' ? opponentDeckId(m, vById) : vById.get(m.aVersionId)?.deckId;
+      if (!me || !oppDeck || !dById.has(oppDeck)) continue;
       const row = rows.get(me.deckId);
       if (!row) continue;
       if (opts.currentOnly && me.number !== latest.get(me.deckId)) continue;
-      if (me.deckId === opp.deckId) continue; // mirrors of the same deck say nothing about it
-      colIds.add(opp.deckId);
-      const cell = (row.cells[opp.deckId] ??= emptyCell());
+      if (me.deckId === oppDeck) continue; // mirrors of the same deck say nothing about it
+      colIds.add(oppDeck);
+      const cell = (row.cells[oppDeck] ??= emptyCell());
+      // Match-level reasons are written from side A's point of view.
+      const matchReasons = side === 'a' ? (m.lossReasons ?? []).filter((x) => x.trim()) : [];
+      let lostAny = false;
       bump(cell.matches, result === 'draw' ? 'd' : result === side ? 'w' : 'l');
       const sorted = [...m.games].sort((x, y) => x.number - y.number);
       sorted.forEach((g, i) => {
@@ -79,10 +87,12 @@ export function buildMatrix(decks: Deck[], versions: DeckVersion[], sessions: Se
         const onPlay = side === 'a' ? g.aOnPlay : !g.aOnPlay;
         bump(onPlay ? cell.onPlay : cell.onDraw, r);
         if (r === 'l') {
-          const tag = g.lossReason?.trim() || 'Untagged';
-          cell.lossReasons[tag] = (cell.lossReasons[tag] ?? 0) + 1;
+          lostAny = true;
+          const tag = g.lossReason?.trim() || (matchReasons.length ? '' : 'Untagged');
+          if (tag) cell.lossReasons[tag] = (cell.lossReasons[tag] ?? 0) + 1;
         }
       });
+      if (lostAny) for (const tag of matchReasons) cell.lossReasons[tag] = (cell.lossReasons[tag] ?? 0) + 1;
     }
   }
   for (const row of rows.values()) {

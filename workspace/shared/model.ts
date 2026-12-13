@@ -32,13 +32,17 @@ export interface DeckVersion extends DeckLists {
 }
 
 /** How a session's results may be used. See the spec's "Session modes and evidence labels". */
-export type SessionMode = 'exploration' | 'controlled' | 'rehearsal';
+export type SessionMode = 'exploration' | 'controlled' | 'rehearsal' | 'ladder';
 
 export const MODE_INFO: Record<SessionMode, { label: string; allows: string; counts: string; isData: boolean }> = {
   exploration: { label: 'Exploration', allows: 'Open hands, coaching, takebacks, forced draws', counts: 'Ideas and drills. Never a win-rate sample.', isData: false },
   controlled: { label: 'Controlled test', allows: 'Frozen lists and guides, normal information, no coaching, every assigned match counted', counts: 'Human comparative evidence', isData: true },
   rehearsal: { label: 'Tournament rehearsal', allows: 'Event clock, paper procedure, no assistance', counts: 'Readiness: pace and execution', isData: true },
+  ladder: { label: 'Leagues and ladder', allows: 'Real opponents on MTGO or Arena', counts: 'Field evidence: real opponents, unknown lists', isData: true },
 };
+
+/** Loss reasons the team already uses in its sheets. Free text is allowed too. */
+export const LOSS_REASONS = ['Matchup', 'Correct lines', 'Sideboarding', 'Op deck familiarity', 'Mana utilization', 'Mulligans and draws'] as const;
 
 export interface Session {
   id: Id;
@@ -59,6 +63,8 @@ export interface Game {
   turns?: number;
   /** Tag for why the loser lost, e.g. "flood", "screw", "Glissa unanswered". */
   lossReason?: string;
+  /** What happened and what mattered, in the logger's words. */
+  note?: string;
   seed?: string;
 }
 
@@ -67,7 +73,10 @@ export interface Match {
   sessionId: Id;
   /** Side A: usually our deck. */
   aVersionId: Id;
-  bVersionId: Id;
+  /** The opponent's exact list, when known. */
+  bVersionId?: Id;
+  /** The opponent's deck (archetype). Always set; for ladder opponents it is often the only thing known. */
+  bDeckId?: Id;
   aPlayer?: string;
   bPlayer?: string;
   games: Game[];
@@ -79,8 +88,23 @@ export interface Match {
   /** Where a manual match was played: MTGO, Arena, paper. */
   venue?: string;
   engine?: { name: string; version: string; recordId?: string; seed?: string };
+  /** Macro takeaways for the matchup. */
   notes: string;
+  /** Match-level loss reasons, e.g. "Sideboarding". See LOSS_REASONS. */
+  lossReasons?: string[];
   tags: string[];
+  createdAt: string;
+}
+
+/** A recorded voice note about a match or one of its games. Audio lives in DATA_DIR/voice. */
+export interface VoiceNote {
+  id: Id;
+  /** Unset until the match it was recorded for is saved. */
+  matchId?: Id;
+  /** Game number, or 0 for the whole match. */
+  game: number;
+  mime: string;
+  bytes: number;
   createdAt: string;
 }
 
