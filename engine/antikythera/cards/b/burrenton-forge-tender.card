@@ -1,0 +1,8 @@
+card "Burrenton Forge-Tender" {
+  oracle_id 70bb275b-3458-4690-a50f-b231fbf0bccb
+  cost {W}
+  type Creature — Kithkin Wizard
+  pt 1/1
+  keywords protection from red
+  activated sacrifice this: prevent all damage chosen red source would deal this turn
+}

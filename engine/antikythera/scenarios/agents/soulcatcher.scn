@@ -1,0 +1,33 @@
+scenario "Soulcatcher grows when another flier dies" {
+  battlefield A: "Soulcatcher", 3 "Swamp"
+  battlefield B: "Wind Drake"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wind Drake"
+  assert counters "Soulcatcher" +1/+1 1
+  assert power "Soulcatcher" 2
+}
+
+scenario "Soulcatcher ignores a creature without flying" {
+  battlefield A: "Soulcatcher", 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert power "Soulcatcher" 1
+}
+
+scenario "Soulcatcher grows when an opponent kills a flier you control" {
+  battlefield A: "Soulcatcher", "Wind Drake"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Wind Drake"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Wind Drake"
+  assert power "Soulcatcher" 2
+}

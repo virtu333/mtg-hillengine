@@ -1,0 +1,28 @@
+scenario "Bilbo adds one to life gained" {
+  battlefield A: "Bilbo, Birthday Celebrant", 3 "Plains"
+  hand A: "Renewed Faith"
+  turn 1 A: cast "Renewed Faith"
+  run_to turn 1 postcombat_main
+  assert life A 27
+}
+
+scenario "Bilbo's ability needs 111 life" {
+  battlefield A: "Bilbo, Birthday Celebrant", "Plains", "Swamp", "Forest", 2 "Island"
+  illegal turn 1 A: activate "Bilbo, Birthday Celebrant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bilbo, Birthday Celebrant"
+}
+
+scenario "Bilbo exiles himself to put creatures onto the battlefield at 111 life" {
+  life A 111
+  battlefield A: "Bilbo, Birthday Celebrant", "Plains", "Swamp", "Forest", 2 "Island"
+  library A: "Grizzly Bears", "Hill Giant", "Forest"
+  turn 1 A: activate "Bilbo, Birthday Celebrant"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Bilbo, Birthday Celebrant"
+  assert exile A contains "Bilbo, Birthday Celebrant"
+}

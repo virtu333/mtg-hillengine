@@ -1,0 +1,9 @@
+card "God-Eternal Rhonas" {
+  oracle_id fc4f2cdb-966c-4576-8b37-b3d138f5710e
+  cost {3}{G}{G}
+  type Legendary Creature — Zombie God
+  pt 5/5
+  keywords deathtouch
+  triggered when this enters: double the power of each other creature you control until end of turn; those creatures gain vigilance until end of turn
+  triggered when this dies or is put into exile from battlefield: you may put this into library 3 from top
+}

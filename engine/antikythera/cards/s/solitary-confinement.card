@@ -1,0 +1,9 @@
+card "Solitary Confinement" {
+  oracle_id d41ab41d-07c8-4f6d-be5e-7aec9f5f6365
+  cost {2}{W}
+  type Enchantment
+  triggered at beginning of your upkeep: sacrifice this unless you discard 1 card
+  skip your draw step
+  you have shroud
+  replace damage to you: prevent
+}

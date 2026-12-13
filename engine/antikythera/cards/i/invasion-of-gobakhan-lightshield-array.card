@@ -1,0 +1,14 @@
+card "Invasion of Gobakhan // Lightshield Array" {
+  oracle_id 86c32a56-3272-4738-b0b3-a8aa49a17ce4
+  layout transform
+  cost {1}{W}
+  type Battle — Siege
+  defense 3
+  triggered when this enters: look at hand of target opponent exiling may nonland card; owner may play it remains first costs {2} more
+  face "Lightshield Array" {
+    type Enchantment
+    color white
+    triggered at beginning of your end step: put 1 +1/+1 counters on all creature that attacked this turn
+    activated sacrifice this: all creature you control gain hexproof and indestructible until end of turn
+  }
+}

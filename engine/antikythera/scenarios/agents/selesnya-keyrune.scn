@@ -1,0 +1,19 @@
+scenario "becomes a 3/3 Wolf until end of turn" {
+  battlefield A: "Selesnya Keyrune", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Selesnya Keyrune"
+  run_to turn 1 combat_damage
+  assert is "Selesnya Keyrune" creature
+  assert power "Selesnya Keyrune" 3
+  assert toughness "Selesnya Keyrune" 3
+  assert is "Selesnya Keyrune" green
+}
+scenario "taps for mana" {
+  battlefield A: "Selesnya Keyrune", "Grizzly Bears"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Selesnya Keyrune"
+  assert power "Grizzly Bears" 5
+}

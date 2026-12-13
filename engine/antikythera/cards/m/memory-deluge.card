@@ -1,0 +1,7 @@
+card "Memory Deluge" {
+  oracle_id e6fd55f2-7e26-469c-a44a-ea2eb90e19a9
+  cost {2}{U}{U}
+  type Instant
+  flashback {5}{U}{U}
+  spell: dig count where mana spent take 2 card rest bottom random reword
+}

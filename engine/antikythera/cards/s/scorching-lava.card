@@ -1,0 +1,7 @@
+card "Scorching Lava" {
+  oracle_id e42fb51e-254a-43ac-ad02-9f0fad0f4c8a
+  cost {1}{R}
+  type Instant
+  kicker {R}
+  spell: deal 2 damage to any target; if kicked, if target 1 is creature, target 1 can't be regenerated and this turn, replace target 1 dies: exile
+}

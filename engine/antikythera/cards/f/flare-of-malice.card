@@ -1,0 +1,7 @@
+card "Flare of Malice" {
+  oracle_id 4ce156f8-6b0b-41ce-9e8f-b2735c757406
+  cost {2}{B}{B}
+  type Instant
+  alternative cost sacrifice nontoken black creature
+  spell: each opponent sacrifices 1 creature or planeswalker with greatest mana value
+}

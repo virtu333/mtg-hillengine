@@ -1,0 +1,30 @@
+scenario "Goblin Morningstar high roll attaches to the new Goblin" {
+  seed 1
+  battlefield A: 2 "Mountain"
+  hand A: "Goblin Morningstar"
+  turn 1 A: cast "Goblin Morningstar"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Goblin"
+  assert attached "Goblin Morningstar" to "Goblin"
+  assert power "Goblin" 2
+  assert has "Goblin" trample
+}
+
+scenario "Goblin Morningstar low roll leaves it unattached" {
+  seed 2
+  battlefield A: 2 "Mountain"
+  hand A: "Goblin Morningstar"
+  turn 1 A: cast "Goblin Morningstar"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Goblin"
+  assert power "Goblin" 1
+  assert has not "Goblin" trample
+}
+
+scenario "Goblin Morningstar equips for 1R" {
+  battlefield A: "Goblin Morningstar", "Grizzly Bears", 2 "Mountain"
+  turn 1 A: activate "Goblin Morningstar" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Goblin Morningstar" to "Grizzly Bears"
+  assert power "Grizzly Bears" 3
+}

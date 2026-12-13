@@ -1,0 +1,13 @@
+scenario "Marshaling the Troops gains 4 life per creature tapped" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Serra Angel", 2 "Forest"
+  hand A: "Marshaling the Troops"
+  turn 1 precombat_main A: cast "Marshaling the Troops"
+  turn 1 precombat_main A: choose "Grizzly Bears"
+  turn 1 precombat_main A: choose "Hill Giant"
+  turn 1 precombat_main A: choose done
+  run_to turn 1 begin_combat
+  assert life A 28
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert untapped "Serra Angel"
+}

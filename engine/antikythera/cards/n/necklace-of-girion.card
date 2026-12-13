@@ -1,0 +1,7 @@
+card "Necklace of Girion" {
+  oracle_id 9f970385-e7c6-40bf-999e-7015693c2250
+  cost {2}{G}
+  type Legendary Artifact
+  triggered whenever you cast green spell and whenever Forest you control enters: put 1 +1/+1 counter on target creature you control
+  activated {T}: add {G}
+}

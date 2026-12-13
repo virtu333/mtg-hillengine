@@ -1,0 +1,27 @@
+# "Whenever you draw your first card during each of your draw steps, draw
+# a card. Then if you have nine or more cards in hand, you may play the
+# exiled card without paying its mana cost."
+
+scenario "Wiretapping: the draw step's first draw draws one more" {
+  battlefield A: "Wiretapping"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert hand A count 2
+}
+
+scenario "Wiretapping: other draws don't trigger it" {
+  battlefield A: "Wiretapping", 3 "Island"
+  hand A: "Divination"
+  start turn 3 A upkeep
+  turn 3 A: cast "Divination"
+  run_to turn 3 postcombat_main
+  assert hand A count 4
+}
+
+scenario "Wiretapping: an opponent's draw step doesn't trigger it" {
+  battlefield A: "Wiretapping"
+  start turn 2 B upkeep
+  run_to turn 2 precombat_main
+  assert hand A count 0
+  assert hand B count 1
+}

@@ -1,0 +1,22 @@
+scenario "sound the call wolf counts copies in every graveyard" {
+  battlefield A: 3 "Forest"
+  hand A: "Sound the Call"
+  graveyard A: "Sound the Call"
+  graveyard B: "Sound the Call", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Sound the Call"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wolf"
+  assert power "Wolf" 4
+  assert toughness "Wolf" 4
+}
+
+scenario "sound the call wolf alone is 2/2" {
+  battlefield A: 3 "Forest"
+  hand A: "Sound the Call"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Sound the Call"
+  run_to turn 1 postcombat_main
+  assert power "Wolf" 2
+  assert toughness "Wolf" 2
+}

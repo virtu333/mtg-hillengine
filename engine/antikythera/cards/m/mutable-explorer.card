@@ -1,0 +1,8 @@
+card "Mutable Explorer" {
+  oracle_id 34b93a66-de1e-4133-a479-e0d90ba94a3a
+  cost {2}{G}
+  type Creature — Shapeshifter
+  pt 1/1
+  keywords changeling
+  triggered when this enters: create 1 tapped "Mutavault land"
+}

@@ -1,0 +1,7 @@
+card "Blood Sun" {
+  oracle_id 1534d90f-fc88-42dc-bf01-8b0986485e78
+  cost {2}{R}
+  type Enchantment
+  triggered when this enters: draw 1 card
+  static all land: loses all abilities except mana abilities
+}

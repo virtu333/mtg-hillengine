@@ -1,0 +1,9 @@
+card "Manor Gargoyle" {
+  oracle_id edb6c7ea-b4e1-4cb7-b5a9-8c5644a2aad9
+  cost {5}
+  type Artifact Creature — Gargoyle
+  pt 4/4
+  keywords defender
+  static this: has indestructible as long as this is with defender
+  activated {1}: until end of turn, this loses defender and gains flying
+}

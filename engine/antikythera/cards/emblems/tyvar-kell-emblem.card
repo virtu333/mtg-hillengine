@@ -1,0 +1,3 @@
+emblem "Tyvar Kell emblem" {
+  triggered whenever you cast Elf spell: it gains haste until end of turn and you draw 2 cards
+}

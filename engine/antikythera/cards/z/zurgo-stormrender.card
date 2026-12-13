@@ -1,0 +1,8 @@
+card "Zurgo Stormrender" {
+  oracle_id 0f93d88c-9d2e-416d-a10b-99483360b1fb
+  cost {R}{W}{B}
+  type Legendary Creature — Orc Warrior
+  pt 3/3
+  mobilize 1
+  triggered whenever creature token you control leaves the battlefield: draw 1 card if it was attacking; otherwise, each opponent loses 1 life
+}

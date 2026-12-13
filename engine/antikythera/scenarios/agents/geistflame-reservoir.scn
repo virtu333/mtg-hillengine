@@ -1,0 +1,26 @@
+scenario "Geistflame Reservoir deals damage equal to the charge counters removed" {
+  battlefield A: "Geistflame Reservoir" with 3 charge, 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Geistflame Reservoir" x 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert counters "Geistflame Reservoir" charge 0
+}
+
+scenario "Geistflame Reservoir removing two of three counters deals 2" {
+  battlefield A: "Geistflame Reservoir" with 3 charge, 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Geistflame Reservoir" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert counters "Geistflame Reservoir" charge 1
+}
+
+scenario "Geistflame Reservoir gets a charge counter for an instant" {
+  battlefield A: "Geistflame Reservoir", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Geistflame Reservoir" charge 1
+}

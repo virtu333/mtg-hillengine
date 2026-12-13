@@ -1,0 +1,19 @@
+scenario "Erratic Cyclops gets +X/+0 for the spell's mana value" {
+  battlefield A: "Erratic Cyclops", "Mountain", 3 "Island"
+  hand A: "Divination"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Divination"
+  run_to turn 3 postcombat_main
+  assert power "Erratic Cyclops" 3
+  assert toughness "Erratic Cyclops" 8
+}
+scenario "Erratic Cyclops ignores a creature spell and wears off" {
+  battlefield A: "Erratic Cyclops", "Mountain", "Mountain"
+  hand A: "Shock", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Shock" targeting player B
+  run_to turn 3 postcombat_main
+  assert power "Erratic Cyclops" 1
+  run_to turn 4 upkeep
+  assert power "Erratic Cyclops" 0
+}

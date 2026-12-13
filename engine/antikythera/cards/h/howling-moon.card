@@ -1,0 +1,7 @@
+card "Howling Moon" {
+  oracle_id a814d4c7-2ec0-4278-8704-23b39dcead4e
+  cost {2}{G}
+  type Enchantment
+  triggered at beginning of your combat step: target Wolf or Werewolf you control gets +2/+2 until end of turn
+  triggered whenever an opponent casts their second spell each turn: create 1 "2/2 green Wolf creature"
+}

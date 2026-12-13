@@ -1,0 +1,17 @@
+card "Aang, Swift Savior // Aang and La, Ocean's Fury" {
+  oracle_id cbf09050-39d0-463b-96db-9e22011ae0d8
+  layout transform
+  cost {1}{W}{U}
+  type Legendary Creature — Human Avatar Ally
+  pt 2/3
+  keywords flash, flying
+  triggered when this enters: airbend up to 1 another target creature or spell
+  activated waterbend {8}: transform this
+  face "Aang and La, Ocean's Fury" {
+    type Legendary Creature — Avatar Spirit Ally
+    pt 5/5
+    pronoun they
+    keywords reach, trample
+    triggered whenever this attacks: put 1 +1/+1 counter on each tapped creature you control
+  }
+}

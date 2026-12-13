@@ -1,0 +1,13 @@
+scenario "Zhalfirin Crusader redirects 1 damage" {
+  battlefield A: "Zhalfirin Crusader", 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_blockers A: block "Grizzly Bears" with "Zhalfirin Crusader"
+  turn 2 declare_blockers A: activate "Zhalfirin Crusader" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 19
+  assert damage "Zhalfirin Crusader" 1
+  assert battlefield A contains "Zhalfirin Crusader"
+  assert graveyard B contains "Grizzly Bears"
+}

@@ -1,0 +1,7 @@
+card "Abomination" {
+  oracle_id 2c57c4e9-0a46-45d6-92db-9203fb722b60
+  cost {3}{B}{B}
+  type Creature — Horror
+  pt 2/6
+  triggered whenever this blocks or becomes blocked by a green or white creature: delayed that creature: destroy it at end of combat
+}

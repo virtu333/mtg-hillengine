@@ -1,0 +1,8 @@
+card "Emissary of Despair" {
+  oracle_id 4efa1654-c822-4477-ad24-f379ed7ecb11
+  cost {1}{B}{B}
+  type Creature — Spirit
+  pt 2/1
+  keywords flying
+  triggered whenever this deals combat damage to a player: that player loses count each artifact they control life
+}

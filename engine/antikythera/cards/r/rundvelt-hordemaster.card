@@ -1,0 +1,8 @@
+card "Rundvelt Hordemaster" {
+  oracle_id 1e080c7d-102c-4d28-bcb9-62b36d400d13
+  cost {1}{R}
+  type Creature — Goblin Warrior
+  pt 1/1
+  static other Goblin you control: +1/+1
+  triggered whenever this or Goblin you control dies: exile top 1 card; if it is Goblin creature card, may cast that card next turn
+}

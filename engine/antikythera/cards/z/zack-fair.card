@@ -1,0 +1,8 @@
+card "Zack Fair" {
+  oracle_id e84d146a-1c67-49df-b062-622794e45c42
+  cost {W}
+  type Legendary Creature — Human Soldier
+  pt 0/1
+  enters with 1 +1/+1 counter
+  activated {1}, sacrifice this: target creature you control gains indestructible until end of turn; put this creature counters on that target 1 and attach 1 Equipment attached to this to target 1 chosen
+}

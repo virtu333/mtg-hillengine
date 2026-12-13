@@ -1,0 +1,8 @@
+card "Body of Knowledge" {
+  oracle_id 7fc6a5c1-f0da-42f6-93d0-6d94467e2ac0
+  cost {3}{U}{U}
+  type Creature — Avatar
+  static this: cda pt hand
+  hand size none
+  triggered whenever this is dealt damage: draw that much cards
+}

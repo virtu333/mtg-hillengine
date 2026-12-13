@@ -1,0 +1,20 @@
+scenario "chapters I and II drain 2" {
+  battlefield A: 4 "Swamp"
+  hand A: "Chainer's Torment"
+  turn 1 A: cast "Chainer's Torment"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 18
+  assert counters "Chainer's Torment" lore 1
+}
+
+scenario "chapter III makes a token of half your life and it hurts you" {
+  battlefield A: "Chainer's Torment" with 2 lore
+  life A 15
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Nightmare Horror"
+  assert power "Nightmare Horror" 8
+  assert toughness "Nightmare Horror" 8
+  assert life A 7
+  assert graveyard A contains "Chainer's Torment"
+}

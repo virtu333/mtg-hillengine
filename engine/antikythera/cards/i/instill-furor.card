@@ -1,0 +1,7 @@
+card "Instill Furor" {
+  oracle_id 5726c4b1-0613-4724-b1fc-2e7f398bf1af
+  cost {1}{R}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { triggered at beginning of your end step: sacrifice this unless this is that attacked this turn }
+}

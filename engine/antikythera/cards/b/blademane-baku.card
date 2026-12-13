@@ -1,0 +1,8 @@
+card "Blademane Baku" {
+  oracle_id 9ca64b8e-e9d2-41b3-b229-6fcdc48a8371
+  cost {1}{R}
+  type Creature — Spirit
+  pt 1/1
+  triggered whenever you cast Spirit or Arcane spell: you may put 1 ki counter on this
+  activated {1}, remove X ki counters from this: this gets +2/+0 count foreach counters removed until end of turn
+}

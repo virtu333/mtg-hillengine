@@ -1,0 +1,7 @@
+card "Greenbelt Rampager" {
+  oracle_id c63a17b8-d183-48c7-bb04-edbfffba1e03
+  cost {G}
+  type Creature — Elephant
+  pt 3/4
+  triggered whenever this enters: pay 2 energy; if you can't, return this creature to hand and you get 1 energy
+}

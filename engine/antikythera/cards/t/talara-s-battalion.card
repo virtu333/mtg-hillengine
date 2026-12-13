@@ -1,0 +1,8 @@
+card "Talara's Battalion" {
+  oracle_id 08c7a6f5-7e25-4f8d-9e4a-aec7248e45fa
+  cost {1}{G}
+  type Creature — Elf Warrior
+  pt 4/3
+  cast only if cast another green spell this turn
+  keywords trample
+}

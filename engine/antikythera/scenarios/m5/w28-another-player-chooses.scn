@@ -1,0 +1,28 @@
+# Another player decides as the effect resolves (CR 608.2d): Distant
+# Memories ("Any opponent may have you put that card into your hand. If
+# no player does, you draw three cards.").
+
+scenario "distant memories: the opponent lets you have the exiled card" {
+  battlefield A: 4 "Island"
+  hand A: "Distant Memories"
+  library A: "Forest", "Hill Giant", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Distant Memories"
+  turn 1 A: choose "Hill Giant"
+  turn 1 B: accept "Distant Memories"
+  run_to turn 1 end
+  assert hand A contains "Hill Giant"
+  assert hand A count 1
+}
+
+scenario "distant memories: no one does, so you draw three" {
+  battlefield A: 4 "Island"
+  hand A: "Distant Memories"
+  library A: "Forest", "Hill Giant", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Distant Memories"
+  turn 1 A: choose "Hill Giant"
+  turn 1 B: decline "Distant Memories"
+  run_to turn 1 end
+  assert hand A count 3
+  assert hand A lacks "Hill Giant"
+  assert exile A contains "Hill Giant"
+}

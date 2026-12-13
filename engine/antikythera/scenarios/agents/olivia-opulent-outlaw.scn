@@ -1,0 +1,23 @@
+scenario "outlaw combat damage makes a Treasure" {
+  battlefield A: "Olivia, Opulent Outlaw"
+  turn 1 A: attack "Olivia, Opulent Outlaw"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Treasure"
+  assert life B 17
+  assert life A 23
+}
+scenario "sacrificing two Treasures puts counters on each creature" {
+  battlefield A: "Olivia, Opulent Outlaw", "Grizzly Bears", 2 "Treasure", 3 "Plains"
+  turn 1 A: activate "Olivia, Opulent Outlaw" sacrificing "Treasure"
+  run_to turn 1 begin_combat
+  assert counters "Olivia, Opulent Outlaw" +1/+1 2
+  assert counters "Grizzly Bears" +1/+1 2
+  assert power "Grizzly Bears" 4
+  assert battlefield A contains 0 "Treasure"
+}
+scenario "a non-outlaw dealing damage makes no Treasure" {
+  battlefield A: "Olivia, Opulent Outlaw", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Treasure"
+}

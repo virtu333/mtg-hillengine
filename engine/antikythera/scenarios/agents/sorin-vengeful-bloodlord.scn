@@ -1,0 +1,32 @@
+scenario "Sorin's plus ability pings the player" {
+  battlefield A: "Sorin, Vengeful Bloodlord"
+  turn 1 precombat_main A: activate "Sorin, Vengeful Bloodlord" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert counters "Sorin, Vengeful Bloodlord" loyalty 6
+}
+
+scenario "Sorin's minus X reanimates a creature as a Vampire" {
+  battlefield A: "Sorin, Vengeful Bloodlord"
+  graveyard A: "Grizzly Bears", "Serra Angel"
+  turn 1 precombat_main A: activate "Sorin, Vengeful Bloodlord" ability 2 x 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert is "Grizzly Bears" Vampire
+  assert graveyard A contains "Serra Angel"
+  assert counters "Sorin, Vengeful Bloodlord" loyalty 2
+}
+
+scenario "Sorin gives lifelink during your turn only" {
+  battlefield A: "Sorin, Vengeful Bloodlord", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" lifelink
+  assert life A 22
+  assert life B 18
+  run_to turn 2 postcombat_main
+  assert has not "Grizzly Bears" lifelink
+  assert life A 19
+}

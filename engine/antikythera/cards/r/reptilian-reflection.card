@@ -1,0 +1,6 @@
+card "Reptilian Reflection" {
+  oracle_id 73f6619c-9d92-434e-9f06-52e0ff15cb5e
+  cost {2}{R}
+  type Enchantment
+  triggered whenever you cycle a card: you may this becomes 5/4 Dinosaur creature with trample, haste in addition until end of turn
+}

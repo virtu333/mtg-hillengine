@@ -1,0 +1,6 @@
+token "0/1 colorless Prism artifact creature" {
+  name "Prism"
+  type Artifact Creature — Prism
+  pt 0/1
+  color
+}

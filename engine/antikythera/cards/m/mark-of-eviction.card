@@ -1,0 +1,7 @@
+card "Mark of Eviction" {
+  oracle_id d9193641-a7f4-40d3-ac62-15015acece4e
+  cost {U}
+  type Enchantment — Aura
+  enchant creature
+  triggered at beginning of your upkeep step: return attached and all Aura attached to that creature to hand
+}

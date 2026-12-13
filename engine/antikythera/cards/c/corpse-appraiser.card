@@ -1,0 +1,7 @@
+card "Corpse Appraiser" {
+  oracle_id bd3cdd9b-aa67-4bf5-80c8-53574d2c221e
+  cost {U}{B}{R}
+  type Creature — Vampire Rogue
+  pt 3/3
+  triggered when this enters: exile up to 1 target creature card from a graveyard; if card is put into exile this way, dig 3 then take card rest graveyard reword
+}

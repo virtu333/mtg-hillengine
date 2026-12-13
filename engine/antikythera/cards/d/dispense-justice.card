@@ -1,0 +1,9 @@
+card "Dispense Justice" {
+  oracle_id a47bf064-b810-43d0-89a5-13c107a317b0
+  cost {2}{W}
+  type Instant
+  spell {
+    target player sacrifices 1 attacking creature
+    label "Metalcraft" that target 1 sacrifices 2 attacking creature instead if metalcraft
+  }
+}

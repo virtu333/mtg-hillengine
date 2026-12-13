@@ -1,0 +1,6 @@
+token "2/2 white Nymph enchantment creature" {
+  name "Nymph"
+  type Enchantment Creature — Nymph
+  pt 2/2
+  color white
+}

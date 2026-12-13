@@ -1,0 +1,23 @@
+scenario "Adanto Vanguard gets +2/+0 only while attacking" {
+  battlefield A: "Adanto Vanguard"
+  start turn 3 A precombat_main
+  assert power "Adanto Vanguard" 1
+  turn 3 declare_attackers A: attack "Adanto Vanguard"
+  run_to turn 3 declare_blockers
+  assert power "Adanto Vanguard" 3
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert power "Adanto Vanguard" 1
+}
+scenario "Adanto Vanguard pays 4 life to survive lethal damage" {
+  battlefield A: "Adanto Vanguard"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 declare_attackers B: attack "Hill Giant"
+  turn 2 declare_blockers A: block "Hill Giant" with "Adanto Vanguard"
+  turn 2 declare_blockers A: activate "Adanto Vanguard"
+  run_to turn 2 postcombat_main
+  assert life A 16
+  assert has "Adanto Vanguard" indestructible
+  assert battlefield A contains "Adanto Vanguard"
+}

@@ -1,0 +1,8 @@
+card "Nyota Uhura, Communications" {
+  oracle_id d89f34e4-8628-4faf-89e6-c9c16023ae8b
+  cost {2}{U}
+  type Legendary Creature — Human Officer
+  pt 2/4
+  label "Hailing Frequencies" as this enters choose number between 0 and 10
+  label "Open a Channel" triggered whenever an opponent casts with mana value equal chosen number spell: you draw 1 card
+}

@@ -1,0 +1,10 @@
+card "Littjara Mirrorlake" {
+  oracle_id 3b577179-10d0-43f1-ac17-9dd2d12c965d
+  type Land
+  enters tapped
+  mana {U}
+  activated {2}{G}{G}{U}, {T}, sacrifice this, sorcery: create token copy of target creature you control with exceptions
+  except {
+    enters with 1 +1/+1 counters
+  }
+}

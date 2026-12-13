@@ -1,0 +1,7 @@
+card "Ulamog's Despoiler" {
+  oracle_id e0457123-7ba1-44fa-8e0d-6f1f17534b29
+  cost {6}
+  type Creature — Eldrazi Processor
+  pt 5/5
+  as this enters: you may put 2 cards an opponent owns from exile into graveyard chosen; if you do, enters with 4 +1/+1 counters
+}

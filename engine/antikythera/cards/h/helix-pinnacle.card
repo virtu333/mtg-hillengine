@@ -1,0 +1,8 @@
+card "Helix Pinnacle" {
+  oracle_id 9ddc5a06-b4e1-459a-9e39-7cd1aa994fe1
+  cost {G}
+  type Enchantment
+  keywords shroud
+  activated {X}: put X tower counters on this
+  triggered at beginning of your upkeep if there are 100 or more tower counters on this: you win game
+}

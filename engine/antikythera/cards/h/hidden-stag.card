@@ -1,0 +1,7 @@
+card "Hidden Stag" {
+  oracle_id 70c32155-dc07-45cb-bceb-e19d3ebc915d
+  cost {1}{G}
+  type Enchantment
+  triggered whenever an opponent plays a land if this is enchantment: this becomes 3/2 Elk Beast creature indefinitely
+  triggered whenever you play a land if this is creature: this becomes enchantment indefinitely
+}

@@ -1,0 +1,18 @@
+scenario "a creature and a legendary creature together bite" {
+  battlefield A: "Hill Giant", "Isamaru, Hound of Konda", "Mountain", "Forest"
+  battlefield B: "Serra Angel"
+  hand A: "Friendly Rivalry"
+  turn 1 A: cast "Friendly Rivalry" targeting "Hill Giant", "Isamaru, Hound of Konda", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert damage "Hill Giant" 0
+}
+scenario "one creature alone is not enough for Serra Angel" {
+  battlefield A: "Hill Giant", "Mountain", "Forest"
+  battlefield B: "Serra Angel"
+  hand A: "Friendly Rivalry"
+  turn 1 A: cast "Friendly Rivalry" targeting "Hill Giant", none, "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 3
+  assert battlefield B contains "Serra Angel"
+}

@@ -1,0 +1,16 @@
+scenario "Harmonious Archon makes non-Archon creatures 3/3 and keeps itself 4/5" {
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Harmonious Archon"
+  turn 1 A: cast "Harmonious Archon"
+  run_to turn 1 postcombat_main
+  assert power "Harmonious Archon" 4
+  assert toughness "Harmonious Archon" 5
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert power "Serra Angel" 3
+  assert toughness "Serra Angel" 3
+  assert battlefield A contains 2 "Human"
+  assert power oldest A "Human" 3
+  assert toughness newest A "Human" 3
+}

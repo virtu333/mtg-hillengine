@@ -1,0 +1,7 @@
+card "Hisoka, Minamo Sensei" {
+  oracle_id b69701d6-8e46-4184-991b-9f5e95a5e16d
+  cost {2}{U}{U}
+  type Legendary Creature — Human Wizard
+  pt 1/3
+  activated {2}{U}, discard 1 card: counter target spell if target 1 is with mana value equal to count where mana value of the discarded card
+}

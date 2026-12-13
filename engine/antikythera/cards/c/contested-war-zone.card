@@ -1,0 +1,7 @@
+card "Contested War Zone" {
+  oracle_id ed73de2b-d7f4-48d9-9be2-aa9d111b7aa7
+  type Land
+  triggered whenever creature deals combat damage to you: controller of that creature gains control of this
+  mana {C}
+  activated {1}, {T}: all attacking creature get +1/+0 until end of turn
+}

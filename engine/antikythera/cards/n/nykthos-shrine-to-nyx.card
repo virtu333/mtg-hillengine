@@ -1,0 +1,6 @@
+card "Nykthos, Shrine to Nyx" {
+  oracle_id 84dc18f0-8225-4b40-a165-b10321e41769
+  type Legendary Land
+  mana {C}
+  activated {2}, {T}: add any count equal devotion chosen
+}

@@ -1,0 +1,20 @@
+scenario "X damage to a creature and its controller draws X" {
+  battlefield A: "Nin, the Pain Artist", "Island", "Mountain", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  library B: "Island", "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Nin, the Pain Artist" x 2 targeting "Hill Giant"
+  run_to turn 3 begin_combat
+  assert damage "Hill Giant" 2
+  assert hand B count 2
+  assert tapped "Nin, the Pain Artist"
+}
+scenario "X of zero draws nothing" {
+  battlefield A: "Nin, the Pain Artist", "Island", "Mountain"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Nin, the Pain Artist" x 0 targeting "Hill Giant"
+  run_to turn 3 begin_combat
+  assert damage "Hill Giant" 0
+  assert hand B count 0
+}

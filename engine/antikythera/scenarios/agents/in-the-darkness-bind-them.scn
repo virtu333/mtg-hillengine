@@ -1,0 +1,20 @@
+scenario "chapter I makes a Wraith and tempts" {
+  battlefield A: "Island", "Swamp", "Mountain", 2 "Forest"
+  hand A: "In the Darkness Bind Them"
+  turn 1 precombat_main A: cast "In the Darkness Bind Them"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wraith"
+  assert power "Wraith" 3
+  assert has "Wraith" menace
+  assert tempted A 1
+}
+scenario "chapter IV steals a creature" {
+  battlefield A: "In the Darkness Bind Them" with 3 lore
+  battlefield B: "Hill Giant" tapped
+  turn 1 precombat_main A: trigger "In the Darkness Bind Them" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert untapped "Hill Giant"
+  assert has "Hill Giant" haste
+  assert tempted A 1
+}

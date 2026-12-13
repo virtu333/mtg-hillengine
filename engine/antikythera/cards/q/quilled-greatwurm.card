@@ -1,0 +1,9 @@
+card "Quilled Greatwurm" {
+  oracle_id 01635d21-aeda-4754-9d94-68fcd0cd6556
+  cost {4}{G}{G}
+  type Creature — Wurm
+  pt 7/7
+  keywords trample
+  triggered whenever creature you control deals combat damage during your turn: put that much +1/+1 counters on it
+  cast from graveyard with remove 6 counters from among creature you control
+}

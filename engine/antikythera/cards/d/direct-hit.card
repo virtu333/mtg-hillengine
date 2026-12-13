@@ -1,0 +1,6 @@
+card "Direct Hit" {
+  oracle_id f6b0adcb-4676-4d9f-83ae-a2ff3cdfd84b
+  cost {2}{R}
+  type Sorcery
+  spell: deal 5 damage to target creature
+}

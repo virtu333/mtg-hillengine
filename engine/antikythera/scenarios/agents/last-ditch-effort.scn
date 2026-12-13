@@ -1,0 +1,32 @@
+scenario "sacrifice two creatures, deal 2 damage to a player" {
+  battlefield A: "Mountain", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Last-Ditch Effort"
+  turn 1 A: cast "Last-Ditch Effort" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+}
+scenario "sacrifice none deals no damage" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  hand A: "Last-Ditch Effort"
+  turn 1 A: cast "Last-Ditch Effort" targeting player B
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "damage kills a targeted creature" {
+  battlefield A: "Mountain", "Serra Angel", "Wind Drake"
+  battlefield B: "Grizzly Bears"
+  hand A: "Last-Ditch Effort"
+  turn 1 A: cast "Last-Ditch Effort" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}

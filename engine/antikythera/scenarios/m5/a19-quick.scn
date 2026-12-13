@@ -1,0 +1,144 @@
+// Nineteenth wave, agent a: cards written with small wording forms (CR
+// 303.4f, 701.25, 602.2, 506.2, 613.1b).
+
+scenario "Asinine Antics: a Cursed Role on each creature an opponent controls" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Asinine Antics"
+  turn 1 A: cast "Asinine Antics"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Cursed"
+  assert power "Hill Giant" 1
+  assert toughness "Serra Angel" 1
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Asinine Antics: flash for {2} more on the opponent's turn" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Asinine Antics"
+  start turn 2 B
+  turn 2 upkeep A: cast "Asinine Antics"
+  run_to turn 2 end
+  assert power "Hill Giant" 1
+}
+
+scenario "Asinine Antics: no flash with four lands" {
+  battlefield A: 4 "Island"
+  hand A: "Asinine Antics"
+  start turn 2 B
+  illegal turn 2 upkeep A: cast "Asinine Antics"
+  run_to turn 2 end
+  assert hand A contains "Asinine Antics"
+}
+
+scenario "Say Its Name: mill three, then return a creature card" {
+  battlefield A: 2 "Forest"
+  library A: "Grizzly Bears", "Shock", "Forest", "Plains"
+  hand A: "Say Its Name"
+  turn 1 A: cast "Say Its Name"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Say Its Name"
+}
+
+scenario "Say Its Name: three copies in the graveyard find Altanak in the library" {
+  battlefield A: 2 "Forest"
+  graveyard A: 3 "Say Its Name"
+  library A: "Plains", "Altanak, the Thrice-Called"
+  turn 1 A: activate "Say Its Name"
+  run_to turn 1 end
+  assert battlefield A contains "Altanak, the Thrice-Called"
+  assert exile A contains 3 "Say Its Name"
+}
+
+scenario "Say Its Name: two copies can't pay the cost" {
+  battlefield A: 2 "Forest"
+  graveyard A: 2 "Say Its Name"
+  library A: "Altanak, the Thrice-Called"
+  illegal turn 1 A: activate "Say Its Name"
+  run_to turn 1 end
+  assert graveyard A contains 2 "Say Its Name"
+}
+
+scenario "Say Its Name: Altanak found in the hand" {
+  battlefield A: 2 "Forest"
+  graveyard A: 3 "Say Its Name"
+  hand A: "Altanak, the Thrice-Called"
+  turn 1 A: activate "Say Its Name"
+  turn 1 A: choose "Altanak, the Thrice-Called"
+  run_to turn 1 end
+  assert battlefield A contains "Altanak, the Thrice-Called"
+}
+
+scenario "Chandra, Chill of Compliance: a surveilled instant goes to hand" {
+  battlefield A: "Chandra, Chill of Compliance"
+  library A: "Shock", "Plains"
+  turn 1 A: activate "Chandra, Chill of Compliance" ability 1
+  turn 1 A: surveil "Shock"
+  run_to turn 1 end
+  assert hand A contains "Shock"
+  assert graveyard A lacks "Shock"
+  assert counters "Chandra, Chill of Compliance" loyalty 4
+}
+
+scenario "Chandra, Chill of Compliance: a surveilled creature stays in the graveyard" {
+  battlefield A: "Chandra, Chill of Compliance"
+  library A: "Grizzly Bears", "Plains"
+  turn 1 A: activate "Chandra, Chill of Compliance" ability 1
+  turn 1 A: surveil "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A lacks "Grizzly Bears"
+}
+
+scenario "Chandra, Chill of Compliance: a card kept on top stays there" {
+  battlefield A: "Chandra, Chill of Compliance"
+  library A: "Shock", "Plains"
+  turn 1 A: activate "Chandra, Chill of Compliance" ability 1
+  turn 1 A: surveil none
+  run_to turn 1 end
+  assert hand A lacks "Shock"
+  assert library A contains "Shock"
+}
+
+scenario "Chandra, Chill of Compliance: -X taps and stuns" {
+  battlefield A: "Chandra, Chill of Compliance"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Chandra, Chill of Compliance" ability 3 x 2 targeting "Hill Giant"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 2
+  assert counters "Chandra, Chill of Compliance" loyalty 1
+}
+
+scenario "Contested Game Ball: the attacker takes it, untapped" {
+  battlefield A: "Contested Game Ball" tapped
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert battlefield B contains "Contested Game Ball"
+  assert untapped "Contested Game Ball"
+}
+
+scenario "Contested Game Ball: draw and a point counter; the fifth sacrifices it for a Treasure" {
+  battlefield A: "Contested Game Ball" with 4 point, 2 "Plains"
+  library A: "Island", "Plains"
+  turn 1 A: activate "Contested Game Ball"
+  run_to turn 1 end
+  assert hand A count 1
+  assert graveyard A contains "Contested Game Ball"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Contested Game Ball: four counters keep it" {
+  battlefield A: "Contested Game Ball" with 2 point, 2 "Plains"
+  turn 1 A: activate "Contested Game Ball"
+  run_to turn 1 end
+  assert counters "Contested Game Ball" point 3
+  assert battlefield A lacks "Treasure"
+}

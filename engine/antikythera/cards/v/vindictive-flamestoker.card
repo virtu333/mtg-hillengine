@@ -1,0 +1,8 @@
+card "Vindictive Flamestoker" {
+  oracle_id 7ed9a887-9942-4482-942e-b3b05feb6342
+  cost {R}
+  type Creature — Phyrexian Wizard
+  pt 1/2
+  triggered whenever you cast noncreature spell: put 1 oil counter on this
+  activated {6}{R}, sacrifice this, reduced {1} each oil counters on this: discard hand then draw 4 cards
+}

@@ -1,0 +1,9 @@
+card "Sigurd, Jarl of Ravensthorpe" {
+  oracle_id eedd74c4-42d1-41ba-9051-dc518e45ebbb
+  cost {R}{G}{W}
+  type Legendary Creature — Human Warrior
+  pt 3/3
+  keywords vigilance, trample, lifelink
+  boast {1}: put 1 lore counter on target Saga you control or remove 1 lore counter from target 1
+  triggered whenever you put a lore counter on Saga you control: put 1 +1/+1 counter on up to 1 another target creature
+}

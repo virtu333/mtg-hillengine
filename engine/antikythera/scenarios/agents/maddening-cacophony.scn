@@ -1,0 +1,17 @@
+scenario "Maddening Cacophony mills eight" {
+  battlefield A: 2 "Island"
+  hand A: "Maddening Cacophony"
+  turn 1 A: cast "Maddening Cacophony"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 8
+  assert library B count 32
+}
+scenario "Maddening Cacophony kicked mills half rounded up" {
+  battlefield A: 6 "Island"
+  hand A: "Maddening Cacophony"
+  library B: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Maddening Cacophony" kicked
+  run_to turn 1 postcombat_main
+  assert graveyard B count 4
+  assert library B count 3
+}

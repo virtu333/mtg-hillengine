@@ -1,0 +1,8 @@
+card "North Wind Avatar" {
+  oracle_id b408c345-b308-4920-8494-4f204d856aa3
+  cost {2}{U}{U}{R}
+  type Creature — Dragon Spirit Avatar
+  pt 5/5
+  keywords flying
+  triggered when this enters if you cast it: you may wish
+}

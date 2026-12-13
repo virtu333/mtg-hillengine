@@ -1,0 +1,9 @@
+card "Iwamori of the Open Fist" {
+  oracle_id 35734003-0c94-4a0c-9441-ab989e73bb11
+  cost {2}{G}{G}
+  type Legendary Creature — Human Monk
+  pt 5/5
+  short_name "Iwamori"
+  keywords trample
+  triggered when this enters: each opponent does you may put legendary creature card from hand onto battlefield
+}

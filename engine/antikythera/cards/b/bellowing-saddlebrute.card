@@ -1,0 +1,7 @@
+card "Bellowing Saddlebrute" {
+  oracle_id e1e5ad8c-d425-44ad-a8f6-e9290667f6f5
+  cost {3}{B}
+  type Creature — Orc Warrior
+  pt 4/5
+  label "Raid" triggered whenever this enters: you lose 4 life unless attacked this turn
+}

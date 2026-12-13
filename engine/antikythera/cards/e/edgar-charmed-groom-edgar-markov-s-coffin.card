@@ -1,0 +1,14 @@
+card "Edgar, Charmed Groom // Edgar Markov's Coffin" {
+  oracle_id 96cb97ca-4ce0-4d33-86fb-4db4ce1956be
+  layout transform
+  cost {2}{W}{B}
+  type Legendary Creature — Vampire Noble
+  pt 4/4
+  static other Vampire you control: +1/+1
+  triggered when this dies: return this to battlefield transformed
+  face "Edgar Markov's Coffin" {
+    type Legendary Artifact
+    color black white
+    triggered at beginning of your upkeep: create 1 "1/1 white and black Vampire creature with lifelink" and put 1 bloodline counter on this; then if there are 3 or more bloodline counters on this, remove count where bloodline counters on this bloodline counters from this and transform this
+  }
+}

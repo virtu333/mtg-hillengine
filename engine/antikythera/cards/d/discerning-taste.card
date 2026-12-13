@@ -1,0 +1,6 @@
+card "Discerning Taste" {
+  oracle_id 1896c513-ec48-4c8f-9acb-30bc6357fce2
+  cost {2}{B}
+  type Sorcery
+  spell: dig 4 take card rest graveyard; you gain count equal greatest power graveyarded this way life
+}

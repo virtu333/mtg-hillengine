@@ -1,0 +1,26 @@
+scenario "Golden-Tail Trainer discounts Equipment by its power" {
+  battlefield A: "Golden-Tail Trainer" with 1 +1/+1, 2 "Plains"
+  hand A: "Loxodon Warhammer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Loxodon Warhammer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Loxodon Warhammer"
+}
+
+scenario "Golden-Tail Trainer pumps other modified creatures when attacking" {
+  battlefield A: "Golden-Tail Trainer" with 1 +1/+1, "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Golden-Tail Trainer"
+  run_to turn 1 declare_blockers
+  assert power "Grizzly Bears" 5
+  assert power "Hill Giant" 3
+  assert power "Golden-Tail Trainer" 2
+}
+
+scenario "Golden-Tail Trainer cannot discount below its power" {
+  battlefield A: "Golden-Tail Trainer", 1 "Plains"
+  hand A: "Loxodon Warhammer"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Loxodon Warhammer"
+  run_to turn 1 postcombat_main
+}

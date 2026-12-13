@@ -1,0 +1,9 @@
+card "Bifur, Melodic Rider" {
+  oracle_id b8d563e4-e2bc-4e8b-8841-6655beff9138
+  cost {4}{R/W}{R/W}
+  type Legendary Creature — Dwarf Bard
+  pt 4/5
+  storied
+  triggered whenever this enters or attacks: put 1 +1/+1 counter on target creature
+  trigger again Dwarf you control as long as enduring story
+}

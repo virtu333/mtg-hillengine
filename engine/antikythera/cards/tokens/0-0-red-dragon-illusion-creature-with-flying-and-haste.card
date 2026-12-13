@@ -1,0 +1,7 @@
+token "0/0 red Dragon Illusion creature with flying and haste" {
+  name "Dragon Illusion"
+  type Creature — Dragon Illusion
+  pt 0/0
+  color red
+  keywords flying, haste
+}

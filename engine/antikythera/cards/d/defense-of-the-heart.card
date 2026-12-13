@@ -1,0 +1,6 @@
+card "Defense of the Heart" {
+  oracle_id e7e1b166-9267-426d-897d-24903327b48d
+  cost {3}{G}
+  type Enchantment
+  triggered at beginning of your upkeep if opponent controls 3 creature: sacrifice this, search up to 2 creature card to battlefield that card
+}

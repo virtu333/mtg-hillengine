@@ -1,0 +1,9 @@
+card "Kitesail Larcenist" {
+  oracle_id 2452be47-cc23-47f7-a3a1-fec900bb0119
+  cost {2}{U}
+  type Creature — Human Pirate
+  pt 2/3
+  keywords flying
+  ward {1}
+  triggered when this enters: for each player, choose up to 1 another target artifact or creature that player controls; for as long as this remains, the chosen targets become Treasure artifact with ability { activated {T}, sacrifice this: add any } and lose all other abilities
+}

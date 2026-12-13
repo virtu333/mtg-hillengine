@@ -1,0 +1,9 @@
+card "Stormtide Leviathan" {
+  oracle_id 131a7475-0b9e-46eb-9ade-fef1b9820184
+  cost {5}{U}{U}{U}
+  type Creature — Leviathan
+  pt 8/8
+  keywords islandwalk
+  static plural every land: add land Island
+  static creature without flying without islandwalk: has can't attack
+}

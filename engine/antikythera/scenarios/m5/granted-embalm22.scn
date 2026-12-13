@@ -1,0 +1,85 @@
+# Cursecloth Wrappings: "{T}: Target creature card in your graveyard gains
+# embalm until end of turn. The embalm cost is equal to its mana cost."
+# (CR 702.128a): this turn its owner may exile it from the graveyard and
+# pay its mana cost, as a sorcery, to create a token that's a copy of it,
+# except it's a white Zombie in addition to its other types and has no
+# mana cost (CR 707.9b), so its mana value is 0 (CR 202.3).
+
+scenario "Cursecloth Wrappings: Hill Giant embalmed for {3}{R} is a white Zombie Giant 4/4 with mana value 0" {
+  battlefield A: "Cursecloth Wrappings", 4 "Mountain", 2 "Swamp"
+  graveyard A: "Hill Giant"
+  hand A: "Reckoner's Bargain"
+  library A: 5 "Swamp"
+  turn 1 A: activate "Cursecloth Wrappings" targeting "Hill Giant"
+  turn 1 A: activate "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile A contains "Hill Giant"
+  assert graveyard A count 0
+  assert battlefield A contains "Hill Giant"
+  assert is "Hill Giant" Zombie
+  assert is "Hill Giant" Giant
+  assert is "Hill Giant" white
+  assert is not "Hill Giant" red
+  assert power "Hill Giant" 4
+  assert toughness "Hill Giant" 4
+  assert tapped "Cursecloth Wrappings"
+  turn 1 postcombat_main A: cast "Reckoner's Bargain" sacrificing "Hill Giant"
+  run_to turn 1 end
+  assert life A 20
+  assert hand A count 2
+}
+
+scenario "Cursecloth Wrappings: the embalm cost is the card's mana cost; {3} isn't enough for Hill Giant" {
+  battlefield A: "Cursecloth Wrappings", 3 "Mountain"
+  graveyard A: "Hill Giant"
+  turn 1 A: activate "Cursecloth Wrappings" targeting "Hill Giant"
+  illegal turn 1 A: activate "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "Cursecloth Wrappings: without the grant the card has no embalm" {
+  battlefield A: "Cursecloth Wrappings", 4 "Mountain"
+  graveyard A: "Hill Giant"
+  illegal turn 1 A: activate "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Cursecloth Wrappings: embalm only as a sorcery" {
+  battlefield A: "Cursecloth Wrappings", 4 "Mountain"
+  graveyard A: "Hill Giant"
+  turn 1 A: activate "Cursecloth Wrappings" targeting "Hill Giant"
+  illegal turn 1 end A: activate "Hill Giant"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Cursecloth Wrappings: the grant ends with the turn" {
+  battlefield A: "Cursecloth Wrappings", 4 "Mountain"
+  graveyard A: "Hill Giant"
+  library A: 5 "Swamp"
+  turn 1 A: activate "Cursecloth Wrappings" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  illegal turn 3 A: activate "Hill Giant"
+  run_to turn 3 end
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Cursecloth Wrappings: only a creature card can gain embalm" {
+  battlefield A: "Cursecloth Wrappings"
+  graveyard A: "Shock"
+  illegal turn 1 A: activate "Cursecloth Wrappings" targeting "Shock"
+  run_to turn 1 end
+  assert untapped "Cursecloth Wrappings"
+}
+
+scenario "Cursecloth Wrappings: Zombies you control get +1/+1" {
+  battlefield A: "Cursecloth Wrappings", "Gravecrawler", "Grizzly Bears"
+  battlefield B: "Gravecrawler"
+  run_to turn 1 end
+  assert power A "Gravecrawler" 3
+  assert power B "Gravecrawler" 2
+  assert power "Grizzly Bears" 2
+}

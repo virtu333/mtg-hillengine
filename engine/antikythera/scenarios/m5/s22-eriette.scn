@@ -1,0 +1,92 @@
+# "Lifelink / Whenever an Aura you control becomes attached to a nonland
+# permanent an opponent controls with mana value less than or equal to
+# that Aura's mana value, gain control of that permanent for as long as
+# that Aura is attached to it." (Eriette, the Beguiler; CR 701.3a, 303.4,
+# 611.2b, 613.1b).
+
+scenario "Eriette: Pacifism on an opponent's Grizzly Bears takes it" {
+  battlefield A: "Eriette, the Beguiler", 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Pacifism"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Pacifism" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+  assert attached "Pacifism" to "Grizzly Bears"
+}
+
+scenario "Eriette: with the Aura gone, the permanent goes back" {
+  battlefield A: "Eriette, the Beguiler", 4 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Pacifism", "Disenchant"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Pacifism" targeting "Grizzly Bears"
+  turn 2 A: wait
+  turn 2 A: cast "Disenchant" targeting "Pacifism"
+  run_to turn 2 end
+  assert graveyard A contains "Pacifism"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Eriette: a permanent with greater mana value than the Aura stays" {
+  battlefield A: "Eriette, the Beguiler", 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Pacifism"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Pacifism" targeting "Hill Giant"
+  run_to turn 2 end
+  assert attached "Pacifism" to "Hill Giant"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Eriette: an Aura on an opponent's land takes nothing" {
+  battlefield A: "Eriette, the Beguiler", "Forest"
+  battlefield B: "Plains"
+  hand A: "Wild Growth"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Wild Growth" targeting "Plains"
+  run_to turn 2 end
+  assert attached "Wild Growth" to "Plains"
+  assert battlefield B contains "Plains"
+}
+
+scenario "Eriette: an Aura on your own creature changes nothing" {
+  battlefield A: "Eriette, the Beguiler", "Plains", "Grizzly Bears"
+  hand A: "Holy Strength"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Holy Strength" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Eriette: an opponent's Aura on its own creature takes nothing" {
+  battlefield A: "Eriette, the Beguiler"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand B: "Holy Strength"
+  start turn 3 B precombat_main
+  turn 3 B: cast "Holy Strength" targeting "Grizzly Bears"
+  run_to turn 3 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Eriette: without Eriette, nothing is taken" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Pacifism"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Pacifism" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Eriette: lifelink" {
+  battlefield A: "Eriette, the Beguiler"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Eriette, the Beguiler"
+  run_to turn 2 postcombat_main
+  assert life B 16
+  assert life A 24
+}

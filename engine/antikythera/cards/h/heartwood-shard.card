@@ -1,0 +1,6 @@
+card "Heartwood Shard" {
+  oracle_id 64d4bdc5-ff40-469d-bb25-82de0a49dfa4
+  cost {3}
+  type Artifact
+  activated {3}, {T} or {G}, {T}: target creature gains trample until end of turn
+}

@@ -1,0 +1,25 @@
+scenario "an artifact you control has the ability: {2}, sacrifice it" {
+  battlefield A: "Food Fight", "Ornithopter", 2 "Mountain"
+  turn 1 A: activate "Ornithopter" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert tapped oldest "Mountain"
+  # 1 plus the one Food Fight you control.
+  assert life B 18
+}
+
+scenario "an opponent's artifact doesn't get the ability" {
+  battlefield A: "Food Fight", 2 "Mountain"
+  battlefield B: "Ornithopter", 2 "Mountain"
+  start turn 2 B
+  illegal turn 2 B: activate "Ornithopter" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Ornithopter"
+}
+
+scenario "two Food Fights: the damage counts both" {
+  battlefield A: 2 "Food Fight", "Ornithopter", 2 "Mountain"
+  turn 1 A: activate "Ornithopter" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}

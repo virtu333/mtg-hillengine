@@ -1,0 +1,28 @@
+# "Enchanted land is a 4/5 green Spirit creature with vigilance and haste.
+# It's still a land. If enchanted land would be destroyed, instead
+# sacrifice this Aura and that land gains indestructible until end of
+# turn." (CR 614.1a)
+
+scenario "Harmonious Emergence: a 4/5 with vigilance and haste" {
+  battlefield A: "Forest", "Harmonious Emergence" on "Forest"
+  run_to turn 1 precombat_main
+  assert is "Forest" creature
+  assert power "Forest" 4
+  assert toughness "Forest" 5
+  assert has "Forest" vigilance
+}
+
+scenario "Harmonious Emergence: lethal damage destroys nothing; the Aura goes" {
+  battlefield A: "Forest", "Harmonious Emergence" on "Forest"
+  battlefield B: 6 "Mountain"
+  hand B: "Lightning Bolt", "Flame Slash"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Flame Slash" targeting "Forest"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Forest"
+  assert graveyard A contains "Harmonious Emergence"
+  assert has "Forest" indestructible
+  assert is not "Forest" creature
+}

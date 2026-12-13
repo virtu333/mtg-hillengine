@@ -1,0 +1,16 @@
+scenario "Greenhilt Trainee pumps a creature once its power is 4" {
+  battlefield A: "Greenhilt Trainee" with 2 +1/+1, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Greenhilt Trainee" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 6
+  assert tapped "Greenhilt Trainee"
+}
+
+scenario "Greenhilt Trainee cannot activate with power below 4" {
+  battlefield A: "Greenhilt Trainee", "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Greenhilt Trainee" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+}

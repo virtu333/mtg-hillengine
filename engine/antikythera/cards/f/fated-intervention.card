@@ -1,0 +1,6 @@
+card "Fated Intervention" {
+  oracle_id 6f85342b-b55b-461b-a3dc-17815e02d04d
+  cost {2}{G}{G}{G}
+  type Instant
+  spell: create 2 "3/3 green Centaur enchantment creature"; if your turn, scry 2
+}

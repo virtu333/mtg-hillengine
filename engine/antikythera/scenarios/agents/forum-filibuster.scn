@@ -1,0 +1,17 @@
+scenario "Forum Filibuster returns an Aura onto the new Inkling" {
+  battlefield A: "Forum Filibuster"
+  graveyard A: "Sinister Strength"
+  start turn 3 A
+  run_to turn 3 draw
+  assert battlefield A contains "Inkling"
+  assert battlefield A contains "Sinister Strength"
+  assert attached "Sinister Strength" to "Inkling"
+  assert power "Inkling" 5
+}
+scenario "Forum Filibuster with nothing to return" {
+  battlefield A: "Forum Filibuster"
+  start turn 3 A
+  run_to turn 3 draw
+  assert battlefield A contains 1 "Inkling"
+  assert power "Inkling" 2
+}

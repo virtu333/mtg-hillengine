@@ -1,0 +1,7 @@
+card "Bloodfire Enforcers" {
+  oracle_id 5e4facd9-d416-4ade-ba71-6da32b12a891
+  cost {3}{R}
+  type Creature — Human Monk
+  pt 5/2
+  static this: has first strike, trample as long as there is instant card in your graveyard and there is sorcery card in your graveyard
+}

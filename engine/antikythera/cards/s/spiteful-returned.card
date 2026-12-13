@@ -1,0 +1,9 @@
+card "Spiteful Returned" {
+  oracle_id e7e60afe-5ddf-406b-86e1-e82e2a660432
+  cost {1}{B}
+  type Enchantment Creature — Zombie
+  pt 1/1
+  bestow {3}{B}
+  triggered whenever this or enchanted creature attacks: defending player loses 2 life
+  static enchanted: +1/+1
+}

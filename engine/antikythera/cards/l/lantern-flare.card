@@ -1,0 +1,7 @@
+card "Lantern Flare" {
+  oracle_id 06a1c404-d76f-4206-8740-7ad7488fac33
+  cost {1}{W}
+  type Instant
+  cleave {X}{R}{W}: deal X damage to target creature or planeswalker and you gain X life
+  spell: deal count where creature you control damage to target creature or planeswalker and you gain count where creature you control life
+}

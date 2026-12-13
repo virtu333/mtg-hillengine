@@ -1,0 +1,23 @@
+scenario "Resistance Reunited pumps the target and protects equipped creatures" {
+  battlefield A: 3 "Plains", "Lightning Spear", "Grizzly Bears", "Hill Giant"
+  hand A: "Resistance Reunited"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lightning Spear" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Resistance Reunited" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert power "Hill Giant" 5
+  assert has "Grizzly Bears" indestructible
+  assert has not "Hill Giant" indestructible
+}
+
+scenario "Resistance Reunited does not protect creatures that are not equipped" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: "Lightning Spear", "Hill Giant" 
+  hand A: "Resistance Reunited"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Resistance Reunited" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 4
+  assert has not "Hill Giant" indestructible
+}

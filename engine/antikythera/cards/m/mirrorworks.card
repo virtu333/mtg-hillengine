@@ -1,0 +1,6 @@
+card "Mirrorworks" {
+  oracle_id fd9c4ebe-cc9c-427c-8105-adb1703c191b
+  cost {5}
+  type Artifact
+  triggered whenever another nontoken artifact you control enters: you may pay {2}; if you do, create token copy of that artifact
+}

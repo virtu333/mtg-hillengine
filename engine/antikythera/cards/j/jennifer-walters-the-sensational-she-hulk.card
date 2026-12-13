@@ -1,0 +1,17 @@
+card "Jennifer Walters // The Sensational She-Hulk" {
+  oracle_id c867a778-97ef-4872-b890-b088b96a1281
+  layout modal_dfc
+  cost {1}{W}
+  type Legendary Creature — Human Advisor Hero
+  pt 2/3
+  opponents can't cast spells during your turn
+  activated {3}{G}{W}{W}, sorcery: transform this
+  face "The Sensational She-Hulk" {
+    cost {3}{G}{W}{W}
+    type Legendary Creature — Gamma Hero
+    pt 6/6
+    keywords reach, trample
+    opponents can't cast spells during your turn
+    triggered do once each turn whenever creature you control is dealt damage: you may deal that much damage to any target
+  }
+}

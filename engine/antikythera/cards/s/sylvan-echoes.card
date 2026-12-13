@@ -1,0 +1,6 @@
+card "Sylvan Echoes" {
+  oracle_id 6d19e2bb-2e5f-4e55-bb86-de01ea35263d
+  cost {G}
+  type Enchantment
+  triggered whenever you clash and win: you may draw 1 card
+}

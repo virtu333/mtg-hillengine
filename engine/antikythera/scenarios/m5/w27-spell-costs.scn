@@ -1,0 +1,105 @@
+scenario "Centaur Omenreader: tapped, creature spells cost {2} less" {
+  battlefield A: "Centaur Omenreader" tapped, 4 "Forest"
+  start turn 1 A precombat_main
+  hand A: "Craw Wurm"
+  turn 1 A: cast "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Craw Wurm"
+}
+scenario "Centaur Omenreader: untapped, no reduction" {
+  battlefield A: "Centaur Omenreader", 4 "Forest"
+  hand A: "Craw Wurm"
+  illegal turn 1 A: cast "Craw Wurm"
+  run_to turn 1 begin_combat
+}
+scenario "Urza's Incubator: creature spells of the chosen type cost {2} less" {
+  battlefield A: 7 "Forest"
+  hand A: "Urza's Incubator", "Craw Wurm"
+  turn 1 A: cast "Urza's Incubator"
+  turn 1 A: choose Wurm
+  turn 1 A: wait
+  turn 1 A: cast "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Craw Wurm"
+}
+scenario "Spellbreaker Behemoth: a creature spell with power 5 can't be countered" {
+  battlefield A: "Spellbreaker Behemoth", 6 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Craw Wurm"
+  hand B: "Counterspell"
+  turn 1 A: cast "Craw Wurm"
+  turn 1 B: cast "Counterspell" targeting "Craw Wurm" in response to "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Craw Wurm"
+}
+scenario "Spellbreaker Behemoth: a smaller creature spell can be countered" {
+  battlefield A: "Spellbreaker Behemoth", 2 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Counterspell"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "Thryx: a spell with mana value 5 costs {1} less and can't be countered" {
+  battlefield A: "Thryx, the Sudden Storm", 5 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Craw Wurm"
+  hand B: "Counterspell"
+  turn 1 A: cast "Craw Wurm"
+  turn 1 B: cast "Counterspell" targeting "Craw Wurm" in response to "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Craw Wurm"
+}
+scenario "Thryx: a cheaper spell can be countered" {
+  battlefield A: "Thryx, the Sudden Storm", 2 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Counterspell"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "Cunning Nightbonder: a spell with flash costs {1} less and can't be countered" {
+  battlefield A: "Cunning Nightbonder", "Island"
+  battlefield B: 2 "Island"
+  hand A: "Spectral Sailor"
+  hand B: "Counterspell"
+  turn 1 A: cast "Spectral Sailor"
+  turn 1 B: cast "Counterspell" targeting "Spectral Sailor" in response to "Spectral Sailor"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Spectral Sailor"
+}
+scenario "Paladin Class: opponents' spells cost {1} more during your turn" {
+  battlefield A: "Paladin Class"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  illegal turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 end
+}
+scenario "Paladin Class: not during their own turn" {
+  battlefield A: "Paladin Class"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 begin_combat
+  assert life A 17
+}
+scenario "Gran-Gran: three Lessons make noncreature spells cheaper" {
+  battlefield A: "Gran-Gran", 2 "Island"
+  graveyard A: 3 "Aang's Journey"
+  hand A: "Divination"
+  turn 1 A: cast "Divination"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Divination"
+}
+scenario "Gran-Gran: two Lessons don't" {
+  battlefield A: "Gran-Gran", 2 "Island"
+  graveyard A: 2 "Aang's Journey"
+  hand A: "Divination"
+  illegal turn 1 A: cast "Divination"
+  run_to turn 1 begin_combat
+}

@@ -1,0 +1,37 @@
+scenario "enters and mills four cards" {
+  battlefield A: 3 "Swamp"
+  hand A: "Doombot Harbinger"
+  library A: "Forest", "Forest", "Forest", "Forest", "Plains"
+  turn 1 precombat_main A: cast "Doombot Harbinger"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 4 "Forest"
+  assert battlefield A contains "Doombot Harbinger"
+}
+
+scenario "dies, exiles itself, returns a creature card to hand" {
+  battlefield A: "Doombot Harbinger"
+  graveyard A: "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Lightning Bolt" targeting "Doombot Harbinger"
+  turn 2 precombat_main A: accept "Doombot Harbinger"
+  turn 2 precombat_main A: trigger "Doombot Harbinger" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Doombot Harbinger"
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+}
+
+scenario "declining leaves it in the graveyard" {
+  battlefield A: "Doombot Harbinger"
+  graveyard A: "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Lightning Bolt" targeting "Doombot Harbinger"
+  turn 2 precombat_main A: decline "Doombot Harbinger"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Doombot Harbinger"
+  assert graveyard A contains "Grizzly Bears"
+}

@@ -1,0 +1,8 @@
+card "Oran-Rief Hydra" {
+  oracle_id 1b065a17-14a4-433f-a6c8-2c8212f505c7
+  cost {4}{G}{G}
+  type Creature — Hydra
+  pt 5/5
+  keywords trample
+  label "Landfall" triggered whenever land you control enters: put 1 +1/+1 counter on this; if that land is Forest, put 2 +1/+1 counters on this instead
+}

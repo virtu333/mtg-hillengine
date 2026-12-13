@@ -1,0 +1,18 @@
+scenario "Avacyn prevents damage from the chosen color" {
+  battlefield A: "Avacyn, Guardian Angel", "Grizzly Bears", 2 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 2 precombat_main A: activate "Avacyn, Guardian Angel" targeting "Grizzly Bears"
+  turn 2 precombat_main A: choose red
+  start turn 2 A precombat_main
+  turn 2 begin_combat B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+scenario "Avacyn cannot target herself" {
+  battlefield A: "Avacyn, Guardian Angel", 2 "Plains"
+  start turn 2 A precombat_main
+  illegal turn 2 precombat_main A: activate "Avacyn, Guardian Angel" targeting "Avacyn, Guardian Angel"
+  run_to turn 2 end
+}

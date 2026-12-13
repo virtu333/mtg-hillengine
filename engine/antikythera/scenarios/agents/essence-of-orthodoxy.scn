@@ -1,0 +1,30 @@
+scenario "Essence of Orthodoxy incubates for itself and other Phyrexians" {
+  battlefield A: "Plains", "Plains", "Plains", "Plains", "Plains"
+  hand A: "Essence of Orthodoxy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Essence of Orthodoxy"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Essence of Orthodoxy"
+  assert battlefield A contains 1 "Incubator"
+  assert counters "Incubator" +1/+1 2
+}
+
+scenario "Essence of Orthodoxy ignores a non-Phyrexian entering" {
+  battlefield A: "Essence of Orthodoxy", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Incubator"
+}
+
+scenario "Essence of Orthodoxy incubates when another Phyrexian enters" {
+  battlefield A: "Essence of Orthodoxy", "Swamp", "Swamp", "Swamp"
+  hand A: "Bloated Processor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloated Processor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bloated Processor"
+  assert battlefield A contains 1 "Incubator"
+}

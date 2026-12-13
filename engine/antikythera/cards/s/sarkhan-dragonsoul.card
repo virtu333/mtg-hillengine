@@ -1,0 +1,9 @@
+card "Sarkhan, Dragonsoul" {
+  oracle_id c2c1e44c-2a19-466f-a6d5-4cb71a940b86
+  cost {4}{R}{R}
+  type Legendary Planeswalker — Sarkhan
+  loyalty 5
+  loyalty +2: deal 1 damage to each opponent and each creature your opponents control
+  loyalty -3: deal 4 damage to target player or planeswalker
+  loyalty -9: search any number Dragon creature card to battlefield
+}

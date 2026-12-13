@@ -1,0 +1,21 @@
+scenario "enters with a Squirrel and a Crab" {
+  battlefield A: 4 "Island", "Plains"
+  hand A: "Specimen Collector"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Specimen Collector"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Squirrel"
+  assert battlefield A contains 1 "Crab"
+}
+scenario "dies and copies a token" {
+  battlefield A: "Specimen Collector", "Squirrel", "Crab"
+  hand B: "Shock"
+  battlefield B: "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Specimen Collector"
+  turn 2 A: trigger "Specimen Collector" targeting "Crab"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Specimen Collector"
+  assert battlefield A contains 2 "Crab"
+  assert battlefield A contains 1 "Squirrel"
+}

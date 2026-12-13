@@ -1,0 +1,24 @@
+scenario "damage to an opponent is doubled" {
+  battlefield A: "Fiendish Duo", "Mountain"
+  hand A: "Shock"
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "damage to the controller is not doubled" {
+  battlefield A: "Fiendish Duo"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "combat damage to an opponent is doubled" {
+  battlefield A: "Fiendish Duo"
+  turn 1 declare_attackers A: attack "Fiendish Duo"
+  run_to turn 1 postcombat_main
+  assert life B 10
+}

@@ -1,0 +1,27 @@
+scenario "Greenbelt Rampager stays when two energy are paid" {
+  battlefield A: "Forest"
+  hand A: "Greenbelt Rampager"
+  energy A: 3
+  turn 1 A: cast "Greenbelt Rampager"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Greenbelt Rampager"
+  assert energy A 1
+}
+scenario "Greenbelt Rampager returns to hand and gives energy if it can't be paid" {
+  battlefield A: "Forest"
+  hand A: "Greenbelt Rampager"
+  energy A: 1
+  turn 1 A: cast "Greenbelt Rampager"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Greenbelt Rampager"
+  assert battlefield A lacks "Greenbelt Rampager"
+  assert energy A 2
+}
+scenario "Greenbelt Rampager with no energy at all" {
+  battlefield A: "Forest"
+  hand A: "Greenbelt Rampager"
+  turn 1 A: cast "Greenbelt Rampager"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Greenbelt Rampager"
+  assert energy A 1
+}

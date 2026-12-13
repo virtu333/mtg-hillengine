@@ -1,0 +1,28 @@
+scenario "surveil on the battlefield does not return it" {
+  battlefield A: "Island", "Blood Operative"
+  hand A: "Consider"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consider"
+  run_to turn 1 end
+  assert life A 20
+}
+scenario "surveil returns it from the graveyard for 3 life" {
+  battlefield A: "Island"
+  graveyard A: "Blood Operative"
+  hand A: "Consider"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consider"
+  run_to turn 1 end
+  assert life A 17
+  assert hand A contains "Blood Operative"
+  assert graveyard A lacks "Blood Operative"
+}
+scenario "enters exiles a card from a graveyard" {
+  battlefield A: 4 "Swamp"
+  hand A: "Blood Operative"
+  graveyard B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Operative"
+  run_to turn 1 end
+  assert exile B contains "Grizzly Bears"
+}

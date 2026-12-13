@@ -1,0 +1,9 @@
+card "God-Eternal Oketra" {
+  oracle_id 3b03358d-f87e-4939-afc9-5ee3f044146a
+  cost {3}{W}{W}
+  type Legendary Creature — Zombie God
+  pt 3/6
+  keywords double strike
+  triggered whenever you cast creature spell: create 1 "4/4 black Zombie Warrior creature with vigilance"
+  triggered when this dies or is put into exile from battlefield: you may put this into library 3 from top
+}

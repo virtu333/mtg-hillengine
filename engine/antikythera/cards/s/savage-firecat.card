@@ -1,0 +1,9 @@
+card "Savage Firecat" {
+  oracle_id 084e11d9-dd1d-4e8e-afc1-9be4ee04a510
+  cost {3}{R}{R}
+  type Creature — Elemental Cat
+  pt 0/0
+  keywords trample
+  enters with 7 +1/+1 counters
+  triggered whenever you tap land for mana: remove 1 +1/+1 counter from this
+}

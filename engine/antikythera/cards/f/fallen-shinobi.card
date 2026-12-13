@@ -1,0 +1,8 @@
+card "Fallen Shinobi" {
+  oracle_id 4fc5f871-a809-4a4a-adfb-eb4cd52837c8
+  cost {3}{U}{B}
+  type Creature — Zombie Ninja
+  pt 5/4
+  ninjutsu {2}{U}{B}
+  triggered whenever this deals combat damage to a player: that player exiles top 2 cards; may play those cards this turn free
+}

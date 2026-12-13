@@ -1,0 +1,6 @@
+card "Last-Ditch Effort" {
+  oracle_id cdd8d7cf-28f2-4a4d-a373-40d48bff615b
+  cost {R}
+  type Instant
+  spell: sacrifice any number creature chosen; deal count that many sacrificed this way damage to any target
+}

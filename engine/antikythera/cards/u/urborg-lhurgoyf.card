@@ -1,0 +1,8 @@
+card "Urborg Lhurgoyf" {
+  oracle_id f84d8217-51a4-49ba-9df6-d080ed38f37d
+  cost {1}{G}
+  type Creature — Lhurgoyf
+  kicker {U} and {B}
+  as this enters: mill count each 3 times kicked cards
+  static this: cda pt graveyard creature +1
+}

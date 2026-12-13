@@ -1,0 +1,8 @@
+card "Llanowar Loamspeaker" {
+  oracle_id 08377424-619e-48ae-bc3c-fb199cd77cf9
+  cost {1}{G}
+  type Creature — Elf Druid
+  pt 1/3
+  mana any
+  activated {T}, sorcery: target land you control becomes 3/3 Elemental creature with haste until end of turn
+}

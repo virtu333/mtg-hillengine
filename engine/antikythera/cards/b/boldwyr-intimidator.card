@@ -1,0 +1,9 @@
+card "Boldwyr Intimidator" {
+  oracle_id 6ad1d8d0-06c0-4804-af5f-60ffb358f371
+  cost {5}{R}{R}
+  type Creature — Giant Warrior
+  pt 5/5
+  static Coward: has ability { can't block Warrior }
+  activated {R}: target creature becomes Coward
+  activated {2}{R}: target creature becomes Warrior
+}

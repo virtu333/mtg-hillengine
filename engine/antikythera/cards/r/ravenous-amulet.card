@@ -1,0 +1,7 @@
+card "Ravenous Amulet" {
+  oracle_id 87424e20-00ab-4f6d-a905-1955897b358e
+  cost {2}
+  type Artifact
+  activated {1}, {T}, sacrifice creature, sorcery: draw 1 card and put 1 soul counter on this
+  activated {4}, {T}, sacrifice this: each opponent loses count equal soul counters on this life
+}

@@ -1,0 +1,17 @@
+scenario "aura gives +2/+2 and flying" {
+  battlefield A: "Grizzly Bears", "Consecrated by Blood" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+  assert has "Grizzly Bears" flying
+}
+
+scenario "sacrifice two other creatures to regenerate" {
+  battlefield A: "Grizzly Bears", 2 "Hill Giant", "Consecrated by Blood" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 2 "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}

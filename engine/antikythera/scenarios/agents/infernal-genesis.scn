@@ -1,0 +1,27 @@
+scenario "Infernal Genesis makes tokens equal to the milled card's mana value" {
+  battlefield A: "Infernal Genesis"
+  library A: "Serra Angel", "Plains", "Plains"
+  start turn 1 A upkeep
+  run_to turn 1 draw
+  assert graveyard A contains "Serra Angel"
+  assert battlefield A contains 5 "Minion"
+}
+
+scenario "Infernal Genesis makes none for a land" {
+  battlefield A: "Infernal Genesis"
+  library A: "Plains", "Plains", "Plains"
+  start turn 1 A upkeep
+  run_to turn 1 draw
+  assert graveyard A contains "Plains"
+  assert battlefield A lacks "Minion"
+}
+
+scenario "Infernal Genesis works in an opponent's upkeep for that player" {
+  battlefield A: "Infernal Genesis"
+  library B: "Grizzly Bears", "Plains", "Plains"
+  start turn 2 B upkeep
+  run_to turn 2 draw
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains 2 "Minion"
+  assert battlefield A lacks "Minion"
+}

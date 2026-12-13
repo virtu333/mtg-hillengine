@@ -1,0 +1,22 @@
+scenario "Llanowar Mentor discards a card to make a Llanowar Elves token" {
+  battlefield A: "Llanowar Mentor", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Llanowar Mentor" discarding "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert graveyard A contains "Grizzly Bears"
+  assert tapped "Llanowar Mentor"
+}
+scenario "Llanowar Elves tokens tap for mana" {
+  battlefield A: "Llanowar Elves", "Grizzly Bears"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 5
+}
+scenario "Llanowar Mentor can't activate without a card to discard" {
+  battlefield A: "Llanowar Mentor", "Forest"
+  illegal turn 1 A: activate "Llanowar Mentor"
+  run_to turn 1 postcombat_main
+  assert untapped "Llanowar Mentor"
+}

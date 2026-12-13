@@ -1,0 +1,25 @@
+scenario "Yawgmoth Demon sacrificing an artifact avoids the drawback" {
+  battlefield A: "Yawgmoth Demon", "Food"
+  start turn 3 A upkeep
+  turn 3 upkeep A: accept "Yawgmoth Demon"
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Food"
+  assert untapped "Yawgmoth Demon"
+  assert life A 20
+}
+scenario "Yawgmoth Demon declining taps it and hurts you" {
+  battlefield A: "Yawgmoth Demon", "Food"
+  start turn 3 A upkeep
+  turn 3 upkeep A: decline "Yawgmoth Demon"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Food"
+  assert tapped "Yawgmoth Demon"
+  assert life A 18
+}
+scenario "Yawgmoth Demon with no artifact taps and hurts you" {
+  battlefield A: "Yawgmoth Demon"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert tapped "Yawgmoth Demon"
+  assert life A 18
+}

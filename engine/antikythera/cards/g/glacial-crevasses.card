@@ -1,0 +1,6 @@
+card "Glacial Crevasses" {
+  oracle_id 88e0551a-ada0-41d9-b5c3-39257ce56c3e
+  cost {2}{R}
+  type Enchantment
+  activated sacrifice snow Mountain: prevent all combat damage this turn
+}

@@ -1,0 +1,25 @@
+scenario "Infernal Kirin discards cards with the Spirit spell's mana value" {
+  battlefield A: "Infernal Kirin", 3 "Swamp"
+  hand A: "Gravelighter"
+  hand B: "Wind Drake", "Murder", "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gravelighter"
+  turn 1 A: trigger "Infernal Kirin" targeting player B
+  turn 1 A: choose "Gravelighter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wind Drake"
+  assert graveyard B contains "Murder"
+  assert hand B count 2
+  assert hand B contains "Hill Giant"
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Infernal Kirin ignores non-Spirit spells" {
+  battlefield A: "Infernal Kirin", "Mountain"
+  hand A: "Shock"
+  hand B: "Grizzly Bears", "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+}

@@ -1,0 +1,28 @@
+scenario "bite after pump" {
+  battlefield A: "Grizzly Bears", 4 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Hunter's Mark"
+  turn 1 A: cast "Hunter's Mark" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A lacks "Grizzly Bears"
+  assert power "Grizzly Bears" 3
+}
+
+scenario "discount against blue permanent" {
+  battlefield A: "Grizzly Bears", "Forest"
+  battlefield B: "Wind Drake"
+  hand A: "Hunter's Mark"
+  turn 1 A: cast "Hunter's Mark" targeting "Grizzly Bears", "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wind Drake"
+}
+
+scenario "no discount against nonblue" {
+  battlefield A: "Grizzly Bears", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Hunter's Mark"
+  illegal turn 1 A: cast "Hunter's Mark" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B lacks "Hill Giant"
+}

@@ -1,0 +1,9 @@
+card "Evolved Sleeper" {
+  oracle_id 12367806-5924-485c-814a-5b67dd79235e
+  cost {B}
+  type Creature — Human
+  pt 1/1
+  activated {B}: this becomes Human Cleric base 2/2 indefinitely
+  activated {1}{B}: if this is Cleric, put 1 deathtouch counter on this and this becomes Phyrexian Human Cleric base 3/3 indefinitely
+  activated {1}{B}{B}: if this is Phyrexian, put 1 +1/+1 counter on this then you draw 1 card, and you lose 1 life
+}

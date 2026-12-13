@@ -1,0 +1,8 @@
+card "Deathless Behemoth" {
+  oracle_id 78ee8cd8-de12-440f-8890-a78ab40b6be4
+  cost {6}
+  type Creature — Eldrazi
+  pt 6/6
+  keywords vigilance
+  activated sacrifice 2 Eldrazi Scion, from graveyard, sorcery: return this to hand
+}

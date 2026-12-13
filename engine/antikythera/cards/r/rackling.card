@@ -1,0 +1,7 @@
+card "Rackling" {
+  oracle_id 41d116d7-3b1e-4777-b3c0-54f8ca6b2785
+  cost {4}
+  type Artifact Creature — Phyrexian Construct
+  pt 2/2
+  triggered at beginning of each opponent's upkeep step: deal count where 3 minus their hand damage to that player
+}

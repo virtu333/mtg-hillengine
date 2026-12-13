@@ -1,0 +1,7 @@
+card "Brood Keeper" {
+  oracle_id c123f45d-a8db-405f-93ef-7227e826790c
+  cost {3}{R}
+  type Creature — Human Shaman
+  pt 2/3
+  triggered whenever Aura becomes attached to this: create 1 "2/2 red Dragon creature with flying and firebreathing (noun creature)" it has
+}

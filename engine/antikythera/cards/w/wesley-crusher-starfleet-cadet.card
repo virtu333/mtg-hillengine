@@ -1,0 +1,13 @@
+card "Wesley Crusher, Starfleet Cadet" {
+  oracle_id 5c3cbb08-cbe1-42f5-9ac7-e558b85648bb
+  cost {2}{U}{U}
+  type Legendary Creature — Human Officer
+  pt 2/2
+  keywords flash
+  triggered when this enters: choose two {
+    mode: counter target noncreature spell unless its controller pays {2}
+    mode: return target creature with mana value 2 or less to hand
+    mode: target creature can't be blocked
+    mode: target player draws 2 cards then target 1 discards 2 cards
+  }
+}

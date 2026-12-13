@@ -1,0 +1,23 @@
+scenario "each player loots" {
+  battlefield A: "Geier Reach Sanitarium", "Plains", "Plains"
+  hand A: "Forest"
+  hand B: "Island"
+  library A: "Mountain"
+  library B: "Swamp"
+  turn 1 A: activate "Geier Reach Sanitarium"
+  run_to turn 1 postcombat_main
+  assert tapped "Geier Reach Sanitarium"
+  assert hand A count 1
+  assert hand B count 1
+  assert graveyard A count 1
+  assert graveyard B count 1
+}
+
+scenario "taps for colorless mana" {
+  battlefield A: "Geier Reach Sanitarium", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Geier Reach Sanitarium"
+}

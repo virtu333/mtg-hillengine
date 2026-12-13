@@ -1,0 +1,9 @@
+card "Wild Slash" {
+  oracle_id f76a0e5b-74c1-4ee8-b502-e8b988086de4
+  cost {R}
+  type Instant
+  label "Ferocious" spell {
+    if you control creature with power 4 or greater, damage can't be prevented this turn
+    deal 2 damage to any target
+  }
+}

@@ -1,0 +1,10 @@
+card "Stuffy Doll" {
+  oracle_id 499dceab-1890-49c8-b35d-b059a1dc950f
+  cost {5}
+  type Artifact Creature — Construct
+  pt 0/1
+  keywords indestructible
+  as this enters choose player
+  triggered whenever this is dealt damage: it deals that much damage to chosen player
+  activated {T}: this deals 1 damage to this
+}

@@ -1,0 +1,7 @@
+token "green Treefolk creature with reach and lands cda" {
+  name "Treefolk"
+  type Creature — Treefolk
+  color green
+  keywords reach
+  static this: cda pt count land you control
+}

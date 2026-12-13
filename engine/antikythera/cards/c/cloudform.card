@@ -1,0 +1,7 @@
+card "Cloudform" {
+  oracle_id 2b9384a0-db2d-49e2-b121-6b81a0d77722
+  cost {1}{U}{U}
+  type Enchantment
+  triggered when this enters: become aura; manifest and attach this
+  static enchanted: has flying, hexproof
+}

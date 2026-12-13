@@ -1,0 +1,10 @@
+card "Grozoth" {
+  oracle_id 8ecbc87e-a63e-4afc-b5eb-2fc3dcd685f5
+  cost {6}{U}{U}{U}
+  type Creature — Leviathan
+  pt 9/9
+  keywords defender
+  triggered when this enters: you may search any number with mana value 9 card reveal to hand
+  activated {4}: this loses defender until end of turn
+  transmute {1}{U}{U}
+}

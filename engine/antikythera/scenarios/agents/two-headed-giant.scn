@@ -1,0 +1,31 @@
+scenario "Two-Headed Giant: two heads give double strike" {
+  seed 1
+  battlefield A: "Two-Headed Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Two-Headed Giant"
+  run_to turn 1 declare_blockers
+  assert has "Two-Headed Giant" double_strike
+  assert has not "Two-Headed Giant" menace
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "Two-Headed Giant: two tails give menace" {
+  seed 2
+  battlefield A: "Two-Headed Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Two-Headed Giant"
+  run_to turn 1 declare_blockers
+  assert has "Two-Headed Giant" menace
+  assert has not "Two-Headed Giant" double_strike
+}
+
+scenario "Two-Headed Giant: one of each gives nothing" {
+  seed 3
+  battlefield A: "Two-Headed Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Two-Headed Giant"
+  run_to turn 1 declare_blockers
+  assert has not "Two-Headed Giant" menace
+  assert has not "Two-Headed Giant" double_strike
+}

@@ -1,0 +1,6 @@
+token "2/2 colorless Scarecrow artifact creature" {
+  name "Scarecrow"
+  type Artifact Creature — Scarecrow
+  pt 2/2
+  color
+}

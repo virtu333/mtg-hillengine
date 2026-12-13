@@ -1,0 +1,18 @@
+scenario "lone creature gets +2/+0, deathtouch and lifelink" {
+  battlefield A: "Deadly Wanderings", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert has "Grizzly Bears" deathtouch
+  assert has "Grizzly Bears" lifelink
+  assert life B 16
+  assert life A 24
+}
+
+scenario "two creatures get nothing" {
+  battlefield A: "Deadly Wanderings", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 2
+  assert has not "Hill Giant" deathtouch
+  assert has not "Grizzly Bears" lifelink
+}

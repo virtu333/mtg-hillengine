@@ -1,0 +1,8 @@
+card "The Magic Mirror" {
+  oracle_id 9acf2701-2ba1-46fa-ad4a-b130a58181d3
+  cost {6}{U}{U}{U}
+  type Legendary Artifact
+  this spell costs {1} less count each graveyard instant or sorcery
+  hand size none
+  triggered at beginning of your upkeep step: put 1 knowledge counter on this then draw count each knowledge counters on this cards
+}

@@ -1,0 +1,8 @@
+card "Sisterhood of Karn" {
+  oracle_id b32484ee-c7d8-472d-818f-2c37783d028a
+  cost {1}{G}
+  type Creature — Cleric
+  pt 0/0
+  enters with 1 +1/+1 counter
+  label "Paradox" triggered whenever you cast a spell from anywhere other than your hand: double the number of +1/+1 counters on this
+}

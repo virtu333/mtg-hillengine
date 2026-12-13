@@ -1,0 +1,29 @@
+scenario "Tatsumasa returns when the Dragon Spirit token dies" {
+  battlefield A: "Tatsumasa, the Dragon's Fang", 6 "Island", 2 "Mountain"
+  hand A: "Lightning Bolt", "Lightning Bolt"
+  turn 1 A: activate "Tatsumasa, the Dragon's Fang"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Dragon Spirit"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Dragon Spirit"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Dragon Spirit"
+  assert battlefield A contains "Tatsumasa, the Dragon's Fang"
+}
+scenario "Tatsumasa stays in exile while the token lives, even on a later turn" {
+  battlefield A: "Tatsumasa, the Dragon's Fang", 6 "Island"
+  turn 1 A: activate "Tatsumasa, the Dragon's Fang"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Dragon Spirit"
+  assert exile A contains "Tatsumasa, the Dragon's Fang"
+}
+scenario "the token leaving another way doesn't return Tatsumasa" {
+  battlefield A: "Tatsumasa, the Dragon's Fang", 6 "Island", "Island"
+  hand A: "Unsummon"
+  turn 1 A: activate "Tatsumasa, the Dragon's Fang"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Dragon Spirit"
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Dragon Spirit"
+  assert exile A contains "Tatsumasa, the Dragon's Fang"
+}

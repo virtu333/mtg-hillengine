@@ -1,0 +1,8 @@
+card "Honored Hierarch" {
+  oracle_id ae42fa8a-b0f6-43dc-a4c6-e2531890ca3a
+  cost {G}
+  type Creature — Human Druid
+  pt 1/1
+  renown 1
+  static as long as renowned, this: has vigilance, has ability { activated {T}: add any }
+}

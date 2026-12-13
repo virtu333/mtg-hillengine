@@ -1,0 +1,8 @@
+card "Molten Exhale" {
+  oracle_id 82aa1402-4b1c-4343-aba5-dd3271cc1ac5
+  cost {1}{R}
+  type Sorcery
+  flash if behold cost
+  additional cost may behold Dragon
+  spell: deal 4 damage to target creature or planeswalker
+}

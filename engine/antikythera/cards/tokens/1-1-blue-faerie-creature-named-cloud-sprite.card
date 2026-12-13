@@ -1,0 +1,8 @@
+token "1/1 blue Faerie creature named Cloud Sprite" {
+  name "Cloud Sprite"
+  type Creature — Faerie
+  pt 1/1
+  color blue
+  keywords flying
+  can block only creature with flying
+}

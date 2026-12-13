@@ -1,0 +1,24 @@
+scenario "Ceta Sanctuary with one color loots" {
+  battlefield A: "Ceta Sanctuary", "Grizzly Bears"
+  hand A: "Shock"
+  start turn 3 A
+  run_to turn 3 draw
+  assert hand A count 2
+  assert graveyard A count 1
+}
+
+scenario "Ceta Sanctuary with red and green draws two" {
+  battlefield A: "Ceta Sanctuary", "Grizzly Bears", "Hill Giant"
+  hand A: "Shock"
+  start turn 3 A
+  run_to turn 3 draw
+  assert hand A count 3
+}
+
+scenario "Ceta Sanctuary without red or green does nothing" {
+  battlefield A: "Ceta Sanctuary", "Serra Angel"
+  hand A: "Shock"
+  start turn 3 A
+  run_to turn 3 draw
+  assert hand A count 2
+}

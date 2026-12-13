@@ -1,0 +1,7 @@
+token "2/2 black and green Wolf creature with when this token dies, put a loyalty counter on each Garruk you control" {
+  name "Wolf"
+  type Creature — Wolf
+  pt 2/2
+  color black green
+  triggered whenever this dies: put 1 loyalty counter on each Garruk you control
+}

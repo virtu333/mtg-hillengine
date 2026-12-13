@@ -1,0 +1,7 @@
+card "Endless Swarm" {
+  oracle_id c62a9e10-cfc6-48cc-a3f7-68d624182a5a
+  cost {5}{G}{G}{G}
+  type Sorcery
+  spell: create count each hand "1/1 green Snake creature"
+  keywords epic
+}

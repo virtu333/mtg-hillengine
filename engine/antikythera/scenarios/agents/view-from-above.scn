@@ -1,0 +1,19 @@
+scenario "view from above: with a white permanent it returns to hand" {
+  battlefield A: "Island", "Island", "Serra Angel", "Grizzly Bears"
+  hand A: "View from Above"
+  turn 1 A: cast "View from Above" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" flying
+  assert hand A contains "View from Above"
+  assert graveyard A lacks "View from Above"
+}
+
+scenario "view from above: without a white permanent it goes to the graveyard" {
+  battlefield A: "Island", "Island", "Grizzly Bears"
+  hand A: "View from Above"
+  turn 1 A: cast "View from Above" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" flying
+  assert graveyard A contains "View from Above"
+  assert hand A count 0
+}

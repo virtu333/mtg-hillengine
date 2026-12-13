@@ -1,0 +1,8 @@
+card "General's Kabuto" {
+  oracle_id cf17889e-9201-4af7-bc2a-9539b04fea15
+  cost {4}
+  type Artifact — Equipment
+  static equipped: has shroud
+  replace combat damage to equipped: prevent
+  equip {2}
+}

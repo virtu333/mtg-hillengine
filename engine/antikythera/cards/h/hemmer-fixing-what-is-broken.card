@@ -1,0 +1,8 @@
+card "Hemmer, Fixing What Is Broken" {
+  oracle_id 83d8e98d-ab97-40b1-820a-2d193a5ed261
+  cost {W}{U}
+  type Legendary Creature — Aenar Artificer
+  pt 2/3
+  static during your turn, Spacecraft you control: has hexproof
+  triggered whenever this becomes tapped: draw 1 card then discard 1 card
+}

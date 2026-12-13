@@ -1,0 +1,9 @@
+card "Body Launderer" {
+  oracle_id eaca2576-020b-4af4-b348-6d1b56116c41
+  cost {2}{B}{B}
+  type Creature — Ogre Rogue
+  pt 3/3
+  keywords deathtouch
+  triggered whenever another nontoken creature you control dies: this connives
+  triggered when this dies: return another target non-Rogue creature with power at most count equal power card from your graveyard to battlefield
+}

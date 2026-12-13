@@ -1,0 +1,6 @@
+card "Bad Deal" {
+  oracle_id 47258c3e-b4a7-466d-9464-3924f75d9293
+  cost {4}{B}{B}
+  type Sorcery
+  spell: you draw 2 cards and each opponent discards 2 cards; each player loses 2 life
+}

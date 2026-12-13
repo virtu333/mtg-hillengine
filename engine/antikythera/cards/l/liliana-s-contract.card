@@ -1,0 +1,7 @@
+card "Liliana's Contract" {
+  oracle_id 6858702a-e563-4dcb-a50d-65406cea7c86
+  cost {3}{B}{B}
+  type Enchantment
+  triggered when this enters: you draw 4 card, and you lose 4 life
+  triggered at beginning of your upkeep if you control 4 differently named Demon: you win game
+}

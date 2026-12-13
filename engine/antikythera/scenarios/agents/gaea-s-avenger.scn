@@ -1,0 +1,12 @@
+scenario "Gaea's Avenger counts opponents' artifacts only" {
+  battlefield A: "Gaea's Avenger", "Sol Ring"
+  battlefield B: "Ornithopter", "Mind Stone"
+  assert power "Gaea's Avenger" 3
+  assert toughness "Gaea's Avenger" 3
+}
+
+scenario "Gaea's Avenger with no opposing artifacts" {
+  battlefield A: "Gaea's Avenger", "Sol Ring"
+  assert power "Gaea's Avenger" 1
+  assert toughness "Gaea's Avenger" 1
+}

@@ -1,0 +1,8 @@
+card "Archetype of Endurance" {
+  oracle_id 79254223-3fa6-4b7c-8163-1e48bf5cb708
+  cost {6}{G}{G}
+  type Enchantment Creature — Boar
+  pt 6/5
+  static creature you control: has hexproof
+  static creature your opponents control: loses hexproof, cant have hexproof
+}

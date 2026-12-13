@@ -1,0 +1,20 @@
+scenario "Supplant Form returns the target creature to its owner's hand" {
+  battlefield A: 6 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Supplant Form"
+  turn 1 A: cast "Supplant Form" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Serra Angel"
+  assert battlefield B lacks "Serra Angel"
+  assert graveyard A contains "Supplant Form"
+}
+scenario "Supplant Form: you create a token copy of the returned creature" {
+  battlefield A: 6 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Supplant Form"
+  turn 1 A: cast "Supplant Form" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Serra Angel"
+  assert battlefield A contains "Serra Angel"
+  assert has "Serra Angel" flying
+}

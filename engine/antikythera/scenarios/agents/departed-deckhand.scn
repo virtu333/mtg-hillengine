@@ -1,0 +1,34 @@
+scenario "Departed Deckhand is sacrificed when a spell targets it" {
+  battlefield A: "Departed Deckhand"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Departed Deckhand"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Departed Deckhand"
+}
+scenario "Departed Deckhand can't be blocked except by Spirits" {
+  battlefield A: "Departed Deckhand"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Departed Deckhand"
+  illegal turn 1 declare_blockers B: block "Departed Deckhand" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "Departed Deckhand lets a Spirit block it" {
+  battlefield A: "Departed Deckhand"
+  battlefield B: "Benevolent Ancestor"
+  turn 1 A: attack "Departed Deckhand"
+  turn 1 B: block "Departed Deckhand" with "Benevolent Ancestor"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+scenario "Departed Deckhand's ability makes another creature unblockable except by Spirits" {
+  battlefield A: "Departed Deckhand", "Grizzly Bears", 4 "Island"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Departed Deckhand" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 declare_blockers B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

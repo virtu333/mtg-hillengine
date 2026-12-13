@@ -1,0 +1,8 @@
+card "Lord of the Undead" {
+  oracle_id 7714af0e-41d9-4609-967f-27233b46055f
+  cost {1}{B}{B}
+  type Creature — Zombie
+  pt 2/2
+  static other Zombie creature: +1/+1
+  activated {1}{B}, {T}: return target Zombie card from your graveyard to hand
+}

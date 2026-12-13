@@ -1,0 +1,35 @@
+scenario "base P/T becomes that of a colorless creature entering" {
+  battlefield A: "Eldrazi Mimic", 4 "Plains"
+  hand A: "Juggernaut"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Juggernaut"
+  run_to turn 1 combat_damage
+  assert power "Eldrazi Mimic" 5
+  assert toughness "Eldrazi Mimic" 3
+}
+scenario "a colored creature does not trigger it" {
+  battlefield A: "Eldrazi Mimic", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert power "Eldrazi Mimic" 2
+  assert toughness "Eldrazi Mimic" 1
+}
+scenario "declining leaves it alone" {
+  battlefield A: "Eldrazi Mimic", 4 "Plains"
+  hand A: "Juggernaut"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Juggernaut"
+  turn 1 A: decline "Eldrazi Mimic"
+  run_to turn 1 combat_damage
+  assert power "Eldrazi Mimic" 2
+}
+scenario "wears off at end of turn" {
+  battlefield A: "Eldrazi Mimic", 4 "Plains"
+  hand A: "Juggernaut"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Juggernaut"
+  run_to turn 2 upkeep
+  assert power "Eldrazi Mimic" 2
+}

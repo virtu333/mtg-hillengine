@@ -1,0 +1,8 @@
+card "Hexgold Halberd" {
+  oracle_id c43b176a-9001-4fe4-bd9b-809880134067
+  cost {1}{R}
+  type Artifact — Equipment
+  for mirrodin
+  static during your turn, enchanted: has first strike, trample
+  equip {2}{R}
+}

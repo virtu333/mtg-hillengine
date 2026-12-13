@@ -1,0 +1,15 @@
+scenario "Trostani's Summoner creates a Knight, a Centaur, and a Rhino" {
+  battlefield A: 6 "Plains", "Forest"
+  hand A: "Trostani's Summoner"
+  turn 1 A: cast "Trostani's Summoner"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Knight"
+  assert battlefield A contains "Centaur"
+  assert battlefield A contains "Rhino"
+  assert power "Knight" 2
+  assert power "Centaur" 3
+  assert power "Rhino" 4
+  assert has "Knight" vigilance
+  assert has "Rhino" trample
+  assert has not "Centaur" trample
+}

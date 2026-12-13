@@ -1,0 +1,6 @@
+card "Staff of the Flame Magus" {
+  oracle_id fc71710a-8294-4370-89da-7ab1c2b38d19
+  cost {3}
+  type Artifact
+  triggered whenever you cast red spell or whenever Mountain you control enters: you gain 1 life
+}

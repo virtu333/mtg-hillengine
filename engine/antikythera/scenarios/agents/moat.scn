@@ -1,0 +1,17 @@
+scenario "Moat stops ground creatures from attacking but not fliers" {
+  battlefield A: "Moat", "Grizzly Bears", "Wind Drake"
+  illegal turn 1 A: attack "Grizzly Bears"
+  turn 1 A: attack "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Moat affects the opponent's creatures too" {
+  battlefield A: "Moat"
+  battlefield B: "Hill Giant", "Serra Angel"
+  start turn 2 B
+  illegal turn 2 B: attack "Hill Giant"
+  turn 2 B: attack "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert life A 16
+}

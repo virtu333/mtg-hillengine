@@ -1,0 +1,19 @@
+scenario "combat damage by an Officer draws and makes an Officer" {
+  battlefield A: "Captain Janeway, Endgame"
+  library A: "Forest", "Forest"
+  turn 1 A: attack "Captain Janeway, Endgame"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert battlefield A contains "Officer"
+  assert life B 17
+}
+scenario "pay to be unblockable" {
+  battlefield A: "Grizzly Bears", "Captain Janeway, Endgame", 2 "Plains"
+  battlefield B: "Serra Angel"
+  library A: "Forest", "Forest"
+  turn 1 precombat_main A: activate "Captain Janeway, Endgame"
+  turn 1 A: attack "Captain Janeway, Endgame"
+  illegal turn 1 B: block "Captain Janeway, Endgame" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}

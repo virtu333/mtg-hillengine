@@ -1,0 +1,7 @@
+card "Treacherous Terrain" {
+  oracle_id eced76b8-b29a-4c89-b77a-cbae99f56cb7
+  cost {6}{R}{G}
+  type Sorcery
+  spell: deal count equal their land damage to each opponent
+  basic landcycling {2}
+}

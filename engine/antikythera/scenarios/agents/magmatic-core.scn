@@ -1,0 +1,17 @@
+scenario "End step damage divided by age counters" {
+  battlefield A: "Magmatic Core" with 3 age
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 end A: trigger "Magmatic Core" targeting "Grizzly Bears", "Hill Giant" dividing 2, 1
+  run_to turn 1 cleanup
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Cumulative upkeep adds an age counter" {
+  battlefield A: "Magmatic Core", 2 "Mountain"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert counters "Magmatic Core" age 1
+  assert tapped A "Mountain"
+}

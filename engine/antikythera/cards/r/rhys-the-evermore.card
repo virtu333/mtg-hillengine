@@ -1,0 +1,9 @@
+card "Rhys, the Evermore" {
+  oracle_id 9f013b5d-fff0-4c50-8621-158b6dc34834
+  cost {1}{W}
+  type Legendary Creature — Elf Warrior
+  pt 2/2
+  keywords flash
+  triggered when this enters: another target creature you control gains persist until end of turn
+  activated {W}, {T}, sorcery: remove any number counters from target creature you control
+}

@@ -1,0 +1,9 @@
+card "Fumiko the Lowblood" {
+  oracle_id cba58942-b98c-45aa-8651-7dc666e31c93
+  cost {2}{R}{R}
+  type Legendary Creature — Human Samurai
+  pt 3/2
+  short_name "Fumiko"
+  bushido count where attacking creature
+  static creature your opponents control: has attacks each combat if able
+}

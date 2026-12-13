@@ -1,0 +1,10 @@
+scenario "attack gains life and pumps team" {
+  battlefield A: "Blossoming Bogbeast", "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Blossoming Bogbeast"
+  run_to turn 1 declare_blockers
+  assert life A 22
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+  assert has "Grizzly Bears" trample
+  assert power "Blossoming Bogbeast" 5
+}

@@ -1,0 +1,8 @@
+card "Braulios of Pheres Band" {
+  oracle_id 70e247e5-6ca4-458c-9519-d19b400955f6
+  cost {3}{G}{G}
+  type Legendary Creature — Centaur Scout
+  short_name "Braulios"
+  static this: cda pt count land you control
+  triggered whenever this attacks: draw 1 card then you may put land card from hand onto battlefield
+}

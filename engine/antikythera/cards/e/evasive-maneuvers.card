@@ -1,0 +1,9 @@
+card "Evasive Maneuvers" {
+  oracle_id 3b2f1364-56e7-461a-b03f-0e14d83b0f5e
+  cost {W}
+  type Instant
+  spell {
+    target blocking creature you control gets +2/+2
+    draw 1 cards
+  }
+}

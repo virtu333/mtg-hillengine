@@ -1,0 +1,82 @@
+# Corrupted on a target's controller (feature-08): "if its controller is
+# poisoned", "if its controller has three or more poison counters".
+
+scenario "Corrupted Resolve: counters a poisoned player's spell" {
+  poison B: 1
+  battlefield A: 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Corrupted Resolve"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Corrupted Resolve" targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Corrupted Resolve: an unpoisoned player's spell resolves" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Corrupted Resolve"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Corrupted Resolve" targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Bring the Ending: three poison counters, countered outright" {
+  poison B: 3
+  battlefield A: 2 "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Bring the Ending"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Bring the Ending" targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Bring the Ending: fewer poison counters, they may pay {2}" {
+  poison B: 2
+  battlefield A: 2 "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Bring the Ending"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Bring the Ending" targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Jace, the Perfected Mind: -2 draws three with a graveyard of twenty" {
+  battlefield A: "Jace, the Perfected Mind"
+  graveyard B: 17 "Island"
+  library B: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, the Perfected Mind" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Jace, the Perfected Mind: -2 draws one otherwise" {
+  battlefield A: "Jace, the Perfected Mind"
+  graveyard B: 16 "Island"
+  library B: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, the Perfected Mind" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Kazuul: an attack on you makes an Ogre unless they pay {3}" {
+  battlefield A: "Kazuul, Tyrant of the Cliffs"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Ogre"
+}

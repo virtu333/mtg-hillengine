@@ -1,0 +1,8 @@
+card "Kotis, the Fangkeeper" {
+  oracle_id 2eb2f6a2-e31a-4d3e-93ce-100394899014
+  cost {1}{B}{G}{U}
+  type Legendary Creature — Zombie Warrior
+  pt 2/1
+  keywords indestructible
+  triggered whenever this deals combat damage to a player: exile top count where damage dealt cards of their; cast free any number spell from among them with mana value up to count where damage dealt
+}

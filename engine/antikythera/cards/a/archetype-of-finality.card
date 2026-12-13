@@ -1,0 +1,8 @@
+card "Archetype of Finality" {
+  oracle_id eb4e9ce9-1917-46b1-b01c-645f5920ef9c
+  cost {4}{B}{B}
+  type Enchantment Creature — Gorgon
+  pt 2/3
+  static creature you control: has deathtouch
+  static creature your opponents control: loses deathtouch, cant have deathtouch
+}

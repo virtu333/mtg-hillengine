@@ -1,0 +1,19 @@
+scenario "Reaver Drone costs 1 life each upkeep when it is the only colorless creature" {
+  battlefield A: "Reaver Drone"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert life A 19
+}
+scenario "Reaver Drone costs nothing with another colorless creature" {
+  battlefield A: 2 "Reaver Drone"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert life A 20
+}
+scenario "A colored creature does not count" {
+  battlefield A: "Reaver Drone", "Grizzly Bears"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert life A 19
+  assert is "Reaver Drone" creature
+}

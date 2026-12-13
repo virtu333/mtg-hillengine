@@ -1,0 +1,7 @@
+card "The Blackstaff of Waterdeep" {
+  oracle_id a4faed58-4b1b-4cab-8a12-4fcd20b320ab
+  cost {U}
+  type Legendary Artifact
+  keywords may choose not to untap
+  label "Animate Walking Statue" activated {1}{U}, {T}, sorcery: another target nontoken artifact you control becomes 4/4 artifact creature for as long as this remains tapped
+}

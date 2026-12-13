@@ -1,0 +1,8 @@
+card "Towering Titan" {
+  oracle_id a95309ac-f920-474d-81b5-0f68c8a54f34
+  cost {4}{G}{G}
+  type Creature — Giant
+  pt 0/0
+  enters with count where total toughness other creature you control +1/+1 counters
+  activated sacrifice creature with defender: each creature gains trample until end of turn
+}

@@ -1,0 +1,9 @@
+scenario "other creatures with counters gain flying and haste" {
+  battlefield A: "Winged Hive Tyrant", "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  run_to turn 1 precombat_main
+  assert has "Grizzly Bears" flying
+  assert has "Grizzly Bears" haste
+  assert has not "Hill Giant" flying
+  assert has not "Hill Giant" haste
+  assert has "Winged Hive Tyrant" flying
+}

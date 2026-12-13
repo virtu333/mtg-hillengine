@@ -1,0 +1,23 @@
+scenario "Underworld Cerberus dies: exiled, all creature cards return to hands" {
+  battlefield A: "Underworld Cerberus", 3 "Swamp"
+  graveyard A: "Grizzly Bears", "Shock"
+  graveyard B: "Hill Giant"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Underworld Cerberus"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Underworld Cerberus"
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Shock"
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Underworld Cerberus can't be blocked by two creatures" {
+  battlefield A: "Underworld Cerberus"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Underworld Cerberus"
+  illegal turn 1 B: block "Underworld Cerberus" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}

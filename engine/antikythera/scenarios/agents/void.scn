@@ -1,0 +1,17 @@
+scenario "Void destroys artifacts and creatures of the chosen mana value and discards nonland cards of it" {
+  battlefield A: 3 "Swamp", 2 "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Mind Stone", "Serra Angel"
+  hand A: "Void"
+  hand B: "Shock", "Counterspell", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Void" targeting player B
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Mind Stone"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+  assert graveyard B contains "Counterspell"
+  assert hand B contains "Shock"
+  assert hand B contains "Forest"
+}

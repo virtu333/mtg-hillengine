@@ -1,0 +1,45 @@
+# Dungeon Crawler: enters tapped; returns from the graveyard when you complete a dungeon.
+
+scenario "Dungeon Crawler enters tapped" {
+  battlefield A: "Swamp"
+  hand A: "Dungeon Crawler"
+  turn 1 A: cast "Dungeon Crawler"
+  run_to turn 1 postcombat_main
+  assert tapped "Dungeon Crawler"
+}
+
+scenario "Dungeon Crawler returns to hand when a dungeon is completed" {
+  battlefield A: 20 "Island", "Secret Door"
+  graveyard A: "Dungeon Crawler"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  run_to turn 1 postcombat_main
+  assert completed A 1
+  assert hand A contains "Dungeon Crawler"
+  assert graveyard A lacks "Dungeon Crawler"
+}
+
+scenario "Dungeon Crawler may stay in the graveyard" {
+  battlefield A: 20 "Island", "Secret Door"
+  graveyard A: "Dungeon Crawler"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: decline "Dungeon Crawler"
+  run_to turn 1 postcombat_main
+  assert completed A 1
+  assert graveyard A contains "Dungeon Crawler"
+}

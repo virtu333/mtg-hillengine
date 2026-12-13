@@ -1,0 +1,6 @@
+card "Predatory Advantage" {
+  oracle_id 24547885-2e2c-4118-9d5e-4058471f289b
+  cost {3}{R}{G}
+  type Enchantment
+  triggered at beginning of each opponent's end step if for that player didn't cast creature spell this turn: create 1 "2/2 green Lizard creature"
+}

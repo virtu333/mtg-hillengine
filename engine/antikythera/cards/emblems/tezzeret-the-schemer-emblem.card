@@ -1,0 +1,3 @@
+emblem "Tezzeret the Schemer emblem" {
+  triggered at beginning of your combat step: target artifact you control becomes artifact creature base 5/5 indefinitely
+}

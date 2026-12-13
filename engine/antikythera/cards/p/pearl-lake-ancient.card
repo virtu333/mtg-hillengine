@@ -1,0 +1,10 @@
+card "Pearl Lake Ancient" {
+  oracle_id b7ae125c-955b-4cfd-9aeb-e6572c0d4d3d
+  cost {5}{U}{U}
+  type Creature — Leviathan
+  pt 6/7
+  keywords flash
+  this spell can't be countered
+  keywords prowess
+  activated return 3 land you control: return this to its owner's hand
+}

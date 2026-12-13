@@ -1,0 +1,22 @@
+scenario "sacrificed creature's power makes that many Pests" {
+  hand A: "Tend the Pests"
+  battlefield A: "Swamp", "Forest", "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tend the Pests" sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains 3 "Pest"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "a Pest dying gains life" {
+  hand A: "Tend the Pests", "Lightning Bolt"
+  battlefield A: "Swamp", "Forest", "Mountain", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tend the Pests" sacrificing "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting oldest "Pest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Pest"
+  assert life A 21
+}

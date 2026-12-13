@@ -1,0 +1,7 @@
+card "Orcish Librarian" {
+  oracle_id 3a05904d-5439-446d-a2a1-1475c9c7371d
+  cost {1}{R}
+  type Creature — Orc
+  pt 1/1
+  activated {R}, {T}: look at top 8 exile 4 at random rest top
+}

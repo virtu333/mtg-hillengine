@@ -1,0 +1,7 @@
+card "Enduring Ideal" {
+  oracle_id d2045055-197c-436a-9874-199db5fe1c96
+  cost {5}{W}{W}
+  type Sorcery
+  spell: search enchantment card to battlefield
+  keywords epic
+}

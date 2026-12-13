@@ -1,0 +1,9 @@
+card "Iymrith, Desert Doom" {
+  oracle_id d5efba91-8400-41a3-91c6-cb5e81f07976
+  cost {3}{U}{U}
+  type Legendary Creature — Dragon
+  pt 5/5
+  keywords flying
+  static this: has ward {4} as long as this is untapped
+  triggered whenever this deals combat damage to a player: draw 1 card; then if hand fewer than 3, draw count equal difference 3 hand cards
+}

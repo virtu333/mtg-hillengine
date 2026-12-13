@@ -1,0 +1,10 @@
+card "Mercurial Pretender" {
+  oracle_id 07d0bd24-7731-4abb-9dc6-912aa17943f2
+  cost {4}{U}
+  type Creature — Shapeshifter
+  pt 0/0
+  enters as copy of creature you control
+  except {
+    activated {2}{U}{U}: return this to hand
+  }
+}

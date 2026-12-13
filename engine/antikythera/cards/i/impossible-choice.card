@@ -1,0 +1,9 @@
+card "Impossible Choice" {
+  oracle_id e277ed07-2113-4465-a45c-a64490814c1d
+  cost {2}{B}
+  type Instant
+  choose one {
+    mode "Surgical Separation": destroy target creature; its controller creates 2 "1/1 red Officer creature"
+    mode "Remain Fused": you draw 2 cards and each player loses 2 life
+  }
+}

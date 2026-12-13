@@ -1,0 +1,15 @@
+scenario "equipped attacker doubles its power" {
+  battlefield A: "Two-Handed Axe" on "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+scenario "sweeping cleave gives double strike" {
+  battlefield A: "Grizzly Bears", 2 "Mountain"
+  hand A: "Two-Handed Axe"
+  turn 1 A: cast "Sweeping Cleave" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Two-Handed Axe"
+}

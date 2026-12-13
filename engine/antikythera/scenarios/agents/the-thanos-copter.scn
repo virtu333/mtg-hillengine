@@ -1,0 +1,18 @@
+scenario "enters as a creature, hits, draws" {
+  battlefield A: 6 "Plains"
+  hand A: "The Thanos-Copter"
+  library A: "Island", "Island", "Island"
+  hand B:
+  turn 1 A: cast "The Thanos-Copter"
+  turn 1 declare_attackers A: attack "The Thanos-Copter"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert hand A count 1
+  assert is "The Thanos-Copter" creature
+}
+scenario "not a creature next turn" {
+  battlefield A: "The Thanos-Copter"
+  start turn 3 A precombat_main
+  assert is not "The Thanos-Copter" creature
+  assert is "The Thanos-Copter" artifact
+}

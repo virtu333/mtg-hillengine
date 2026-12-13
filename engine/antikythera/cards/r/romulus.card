@@ -1,0 +1,7 @@
+card "Romulus" {
+  oracle_id 14c4ad24-7f38-409b-8ef0-341f233982da
+  type Land — Planet
+  enters tapped
+  triggered when this enters: you gains 1 life
+  mana {U} or {B}
+}

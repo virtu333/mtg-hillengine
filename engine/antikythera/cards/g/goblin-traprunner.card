@@ -1,0 +1,7 @@
+card "Goblin Traprunner" {
+  oracle_id fbdffef0-9119-4650-9f92-58e8a664db6f
+  cost {3}{R}
+  type Creature — Goblin
+  pt 4/2
+  triggered whenever this attacks: flip 3 coins; create count foreach flip you win tapped and attacking "1/1 red Goblin creature"
+}

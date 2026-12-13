@@ -1,0 +1,9 @@
+card "Kylox's Voltstrider" {
+  oracle_id e7b746c8-1b32-42ed-8328-4e16274209d8
+  cost {1}{U}{R}
+  type Artifact — Vehicle
+  pt 4/4
+  activated collect evidence 6: this becomes artifact creature until end of turn
+  triggered whenever this attacks: cast now instant or sorcery spell from among cards exiled with it bottom instead
+  crew 2
+}

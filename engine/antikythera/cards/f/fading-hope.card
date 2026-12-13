@@ -1,0 +1,6 @@
+card "Fading Hope" {
+  oracle_id 64883ef2-c536-42e2-b52f-cfd1984fcdfd
+  cost {U}
+  type Instant
+  spell: return target creature to hand; if target 1 was with mana value 3 or less, scry 1
+}

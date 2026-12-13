@@ -1,0 +1,29 @@
+scenario "equipped untapped: untapped creatures get +0/+2" {
+  battlefield A: "Sword of the Paruns", "Grizzly Bears", "Hill Giant", "Serra Angel" tapped, 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sword of the Paruns" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert attached "Sword of the Paruns" to "Grizzly Bears"
+  assert toughness "Hill Giant" 5
+  assert toughness "Grizzly Bears" 4
+  assert power "Serra Angel" 4
+  assert toughness "Serra Angel" 4
+}
+
+scenario "equipped tapped: tapped creatures get +2/+0" {
+  battlefield A: "Sword of the Paruns" on "Grizzly Bears", "Grizzly Bears" tapped, "Hill Giant", "Serra Angel" tapped
+  start turn 1 A precombat_main
+  assert power "Grizzly Bears" 4
+  assert power "Serra Angel" 6
+  assert power "Hill Giant" 3
+  assert toughness "Hill Giant" 3
+}
+
+scenario "activated ability toggles equipped creature" {
+  battlefield A: "Sword of the Paruns" on "Grizzly Bears", "Grizzly Bears", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sword of the Paruns" ability 1
+  run_to turn 1 begin_combat
+  assert tapped "Grizzly Bears"
+  assert power "Grizzly Bears" 4
+}

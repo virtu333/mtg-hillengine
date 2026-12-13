@@ -1,0 +1,7 @@
+card "Coveted Prize" {
+  oracle_id 56204530-7ab5-4610-9570-fba2673725ad
+  cost {4}{B}
+  type Sorcery
+  this spell costs {1} less count each party
+  spell: search card to hand; if full party, cast free spell from hand with mana value up to 4
+}

@@ -1,0 +1,14 @@
+card "Jacob Hauken, Inspector // Hauken's Insight" {
+  oracle_id 16d2a56a-7181-4ef3-866b-10dd8615d9e9
+  layout transform
+  cost {1}{U}
+  type Legendary Creature — Human Advisor
+  pt 0/2
+  activated {T}: draw 1 card, then exile 1 card from hand face down; may look remains that card; you may pay {4}{U}{U}; if you do, transform this
+  face "Hauken's Insight" {
+    type Legendary Enchantment
+    color blue
+    triggered at beginning of your upkeep: exile top 1 card face down; may look remains that card
+    play exiled your turn once free lands and spells
+  }
+}

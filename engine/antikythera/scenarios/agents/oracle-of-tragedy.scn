@@ -1,0 +1,33 @@
+scenario "Oracle of Tragedy enters: loot mode" {
+  battlefield A: 2 "Island"
+  hand A: "Oracle of Tragedy", "Forest"
+  library A: "Plains", "Plains", "Plains"
+  turn 1 A: cast "Oracle of Tragedy"
+  turn 1 A: trigger "Oracle of Tragedy" mode 1
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+scenario "Oracle of Tragedy enters: shuffle mode takes only mana value 3 or greater" {
+  battlefield A: 2 "Island"
+  hand A: "Oracle of Tragedy"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  library A: "Plains"
+  turn 1 A: cast "Oracle of Tragedy"
+  turn 1 A: trigger "Oracle of Tragedy" mode 2 targeting "Hill Giant", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Hill Giant"
+  assert graveyard A lacks "Serra Angel"
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "Oracle of Tragedy dies: draw mode" {
+  battlefield A: "Oracle of Tragedy", "Mountain"
+  hand A: "Forest"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  library A: "Plains", "Plains", "Plains"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Oracle of Tragedy"
+  turn 1 A: trigger "Oracle of Tragedy" mode 1
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Oracle of Tragedy"
+  assert hand A count 1
+}

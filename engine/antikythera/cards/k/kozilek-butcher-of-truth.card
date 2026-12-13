@@ -1,0 +1,9 @@
+card "Kozilek, Butcher of Truth" {
+  oracle_id 7b8528b0-71eb-4c9e-bed9-aa2d2e84038f
+  cost {10}
+  type Legendary Creature — Eldrazi
+  pt 12/12
+  triggered when you cast this: draw 4 cards
+  annihilator 4
+  triggered whenever this is put into a graveyard from anywhere: owner of this shuffles graveyard into library
+}

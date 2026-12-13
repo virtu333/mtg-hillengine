@@ -1,0 +1,6 @@
+card "Distant Memories" {
+  oracle_id 12c78cc4-7fbe-4639-bef7-bf959a0d6d68
+  cost {2}{U}{U}
+  type Sorcery
+  spell: search card to exile; any opponent may have you return that created card to hand; if no one does, draw 3 cards
+}

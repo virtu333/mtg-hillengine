@@ -1,0 +1,8 @@
+card "Chrome Host Seedshark" {
+  oracle_id 837c5d0e-0a33-4f9d-ae25-68a687bdf640
+  cost {2}{U}
+  type Creature — Phyrexian Shark
+  pt 2/4
+  keywords flying
+  triggered whenever you cast noncreature spell: incubate count where mana value of that spell
+}

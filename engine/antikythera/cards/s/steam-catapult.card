@@ -1,0 +1,7 @@
+card "Steam Catapult" {
+  oracle_id b6ea0c70-022a-43e4-aa40-3dc6a8b3b21e
+  cost {3}{W}{W}
+  type Creature — Human Soldier
+  pt 2/3
+  activated {T}, during your turn before attackers: destroy target tapped creature
+}

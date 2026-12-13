@@ -1,0 +1,17 @@
+card "Jace, Vryn's Prodigy // Jace, Telepath Unbound" {
+  oracle_id 594f6881-c059-46f8-aa4e-7151d502de73
+  layout transform
+  cost {1}{U}
+  type Legendary Creature — Human Wizard
+  pt 0/2
+  pronoun he
+  activated {T}: draw 1 card, then discard 1 card; if 5 cards in your graveyard, exile this then return this to battlefield transformed under its owner's control
+  face "Jace, Telepath Unbound" {
+    type Legendary Planeswalker — Jace
+    loyalty 5
+    color blue
+    loyalty +1: up to 1 target creature gets -2/-0 until your next turn
+    loyalty -3: may cast target instant or sorcery card from your graveyard this turn exile instead your
+    loyalty -9: emblem "Jace, Telepath Unbound emblem"
+  }
+}

@@ -1,0 +1,7 @@
+card "Pure Energy" {
+  oracle_id f4831eee-fef6-4fef-a174-400a25d0837d
+  cost {1}{W}
+  type Sorcery
+  spell: distribute 2 +1/+1 counters among 1 to 2 target creatures
+  beam me up {2}{W}
+}

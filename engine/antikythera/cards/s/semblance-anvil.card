@@ -1,0 +1,7 @@
+card "Semblance Anvil" {
+  oracle_id bbd0c406-c995-46e0-898d-375fdbede203
+  cost {3}
+  type Artifact
+  label "Imprint" triggered when this enters: you may exile 1 nonland card from your hand chosen
+  spells that shares card type with exiled card you cast cost {2} less
+}

@@ -1,0 +1,6 @@
+card "Landslide" {
+  oracle_id f15761cf-2ac5-4458-957c-15badb1dda50
+  cost {R}
+  type Sorcery
+  spell: sacrifice any number Mountain chosen; deal count that many sacrificed this way damage to target player or planeswalker
+}

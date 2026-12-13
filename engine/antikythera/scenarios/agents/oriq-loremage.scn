@@ -1,0 +1,23 @@
+scenario "Oriq Loremage: an instant found gives a counter" {
+  battlefield A: "Oriq Loremage"
+  library A: "Forest", "Lightning Bolt", "Island"
+  turn 1 A: activate "Oriq Loremage"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lightning Bolt"
+  assert counters "Oriq Loremage" +1/+1 1
+  assert power "Oriq Loremage" 4
+  assert library A count 2
+}
+
+scenario "Oriq Loremage: a land found gives no counter" {
+  battlefield A: "Oriq Loremage"
+  library A: "Forest", "Lightning Bolt", "Island"
+  turn 1 A: activate "Oriq Loremage"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Island"
+  assert library A contains "Lightning Bolt"
+  assert counters "Oriq Loremage" +1/+1 0
+  assert power "Oriq Loremage" 3
+}

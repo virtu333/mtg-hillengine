@@ -1,0 +1,7 @@
+card "Breath of Fury" {
+  oracle_id fdaa0faf-e7ee-48b3-9330-de0fc3792ad3
+  cost {2}{R}{R}
+  type Enchantment — Aura
+  enchant creature you control
+  triggered when enchanted creature deals combat damage to a player: sacrifice it and attach this to chosen creature you control; if you do, untap all creature you control and after this phase, additional combat phase
+}

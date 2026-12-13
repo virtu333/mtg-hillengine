@@ -1,0 +1,8 @@
+card "Arlinn, Voice of the Pack" {
+  oracle_id a15b83df-91b7-49f0-9bec-5776a3dac8bd
+  cost {4}{G}{G}
+  type Legendary Planeswalker — Arlinn
+  loyalty 7
+  replace each thatare Wolf creature or Werewolf creature you control enters: with 1 +1/+1 counter
+  loyalty -2: create 1 "2/2 green Wolf creature"
+}

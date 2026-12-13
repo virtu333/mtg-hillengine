@@ -1,0 +1,7 @@
+card "For the Ancestors" {
+  oracle_id 4caa3c55-41b3-48a3-b6a8-4d23aff7d00d
+  cost {2}{G}
+  type Instant
+  spell: choose creature type; dig 6 take any of chosen type card may revealing rest bottom random
+  flashback {3}{G}
+}

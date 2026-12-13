@@ -1,0 +1,6 @@
+card "Exponential Growth" {
+  oracle_id 18616f70-e30c-4ff7-b62a-55939a96ca1b
+  cost {X}{X}{G}{G}
+  type Sorcery
+  spell: until end of turn, double target creature power x times
+}

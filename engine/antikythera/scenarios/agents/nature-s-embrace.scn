@@ -1,0 +1,17 @@
+scenario "enchanted creature gets +2/+2" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  hand A: "Nature's Embrace"
+  turn 1 A: cast "Nature's Embrace" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Nature's Embrace" to "Grizzly Bears"
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+}
+
+scenario "enchanted land taps for two mana of one color" {
+  battlefield A: "Forest", 2 "Mountain", "Nature's Embrace" on "Forest"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}

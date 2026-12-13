@@ -1,0 +1,10 @@
+card "Quakebringer" {
+  oracle_id bbe41a21-f8ad-4e5c-88d8-2a41dfd32d13
+  cost {3}{R}{R}
+  type Creature — Giant Berserker
+  pt 5/4
+  short_name "Quakebringer"
+  opponents can't gain life
+  triggered from graveyard at beginning of your upkeep only if on battlefield or in graveyard and you control Giant: this deals 2 damage to each opponent
+  foretell {2}{R}{R}
+}

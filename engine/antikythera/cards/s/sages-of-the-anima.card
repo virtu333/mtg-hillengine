@@ -1,0 +1,9 @@
+card "Sages of the Anima" {
+  oracle_id d6c008c7-6c87-4677-ba0e-6d95f10d10bc
+  cost {3}{G}{U}
+  type Creature — Elf Wizard
+  pt 3/4
+  replace you draw: effects {
+    dig 3 reveal take all creature card rest bottom
+  }
+}

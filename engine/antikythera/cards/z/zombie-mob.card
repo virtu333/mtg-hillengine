@@ -1,0 +1,8 @@
+card "Zombie Mob" {
+  oracle_id c56f0f4c-c85a-4931-b22a-42dc5d1dc7dd
+  cost {2}{B}{B}
+  type Creature — Zombie
+  pt 2/0
+  enters with count each graveyard creature +1/+1 counters
+  triggered whenever this enters: exile all creature card from graveyard of you
+}

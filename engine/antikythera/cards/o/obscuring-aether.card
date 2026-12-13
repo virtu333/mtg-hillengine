@@ -1,0 +1,7 @@
+card "Obscuring Aether" {
+  oracle_id 70bfb805-2009-44c8-b5bd-2ca281637566
+  cost {G}
+  type Enchantment
+  spells face-down creature you cast cost {1} less
+  activated {1}{G}: turn face down this
+}

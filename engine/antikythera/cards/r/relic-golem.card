@@ -1,0 +1,8 @@
+card "Relic Golem" {
+  oracle_id 14d9bb24-df7b-4f41-aeca-aad639b280db
+  cost {3}
+  type Artifact Creature — Golem
+  pt 6/6
+  can't attack or block unless opponent graveyard 8 or more
+  activated {2}, {T}: target player mills 2 cards
+}

@@ -1,0 +1,7 @@
+card "Confounding Conundrum" {
+  oracle_id f86b9a01-62fc-4120-8914-5054ed48d37e
+  cost {1}{U}
+  type Enchantment
+  triggered when this enters: draw 1 card
+  triggered whenever land an opponent controls enters if for that player had other land enter this turn: they returns 1 land they control
+}

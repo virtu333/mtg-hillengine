@@ -1,0 +1,10 @@
+card "Michelangelo, On the Scene" {
+  oracle_id e0e3feb8-2add-41c9-839c-587af6ca8f93
+  cost {4}{G}{G}
+  type Legendary Creature — Mutant Ninja Turtle
+  pt 2/2
+  pronoun he
+  keywords trample
+  enters with count each land you control +1/+1 counters
+  triggered when this dies: return this card to your hand
+}

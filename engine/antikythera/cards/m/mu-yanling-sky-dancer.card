@@ -1,0 +1,9 @@
+card "Mu Yanling, Sky Dancer" {
+  oracle_id 1e825298-7c99-40cc-81c9-280cc7ed98d3
+  cost {1}{U}{U}
+  type Legendary Planeswalker — Yanling
+  loyalty 2
+  loyalty +2: until your next turn, up to one target creature gets -2/-0 and loses flying
+  loyalty -3: create 1 "4/4 blue Elemental Bird creature with flying"
+  loyalty -8: emblem "Mu Yanling, Sky Dancer emblem"
+}

@@ -1,0 +1,7 @@
+card "Warhost's Frenzy" {
+  oracle_id a0218a14-8301-4484-aed5-90334349620e
+  cost {2}{R}
+  type Instant
+  kicker {B}
+  spell: each creature you control gets +2/+0 until end of turn; if kicked, delayed this: whenever creature you control dies this turn, draw 1 card
+}

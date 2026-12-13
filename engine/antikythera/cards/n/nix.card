@@ -1,0 +1,6 @@
+card "Nix" {
+  oracle_id fe1a9af0-1774-4d54-b59f-f42dc8afcbe9
+  cost {U}
+  type Instant
+  spell: counter target spell if no mana spent it
+}

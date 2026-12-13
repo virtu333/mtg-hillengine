@@ -1,0 +1,45 @@
+scenario "Gate Smasher attaches to a creature with toughness 4 or greater" {
+  battlefield A: "Gate Smasher", 3 "Mountain", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gate Smasher" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert attached "Gate Smasher" to "Craw Wurm"
+  assert power "Craw Wurm" 9
+}
+
+scenario "Gate Smasher's equip can target a small creature but doesn't attach" {
+  battlefield A: "Gate Smasher", 3 "Mountain", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gate Smasher" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Gate Smasher falls off when the toughness drops below 4" {
+  battlefield A: "Gate Smasher", 3 "Mountain", "Craw Wurm", "Swamp"
+  hand A: "Disfigure"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gate Smasher" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Disfigure" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert power "Craw Wurm" 4
+  assert battlefield A contains "Gate Smasher"
+}
+
+scenario "O-Naginata attaches to a creature with power 3 or greater" {
+  battlefield A: "O-Naginata", 2 "Mountain", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "O-Naginata" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "O-Naginata" to "Hill Giant"
+  assert power "Hill Giant" 6
+}
+
+scenario "O-Naginata doesn't attach to a creature with power 2" {
+  battlefield A: "O-Naginata", 2 "Mountain", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "O-Naginata" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+}

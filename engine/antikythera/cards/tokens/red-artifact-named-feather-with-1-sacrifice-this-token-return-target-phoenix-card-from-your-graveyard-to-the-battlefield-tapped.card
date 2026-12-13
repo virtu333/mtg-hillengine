@@ -1,0 +1,6 @@
+token "red artifact named Feather with \"{1}, Sacrifice this token: Return target Phoenix card from your graveyard to the battlefield tapped.\"" {
+  name "Feather"
+  type Artifact
+  color red
+  activated {1}, sacrifice this: return target Phoenix card from your graveyard to battlefield tapped
+}

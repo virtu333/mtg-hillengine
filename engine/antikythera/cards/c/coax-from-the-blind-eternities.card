@@ -1,0 +1,6 @@
+card "Coax from the Blind Eternities" {
+  oracle_id 63488c95-c249-40d8-a579-3ca311ed57ca
+  cost {2}{U}
+  type Sorcery
+  spell: you may wish reveal Eldrazi card or exile
+}

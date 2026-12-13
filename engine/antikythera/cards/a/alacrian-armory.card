@@ -1,0 +1,7 @@
+card "Alacrian Armory" {
+  oracle_id 3fa2d51c-d549-4287-ac3b-76bc72bcd8bc
+  cost {3}{W}
+  type Artifact
+  static creature you control: +0/+1, has vigilance
+  triggered at beginning of your combat: choose up to 1 target Mount or Vehicle you control; if target 1 is Mount, target 1 becomes saddled; if target 1 is Vehicle, target 1 becomes artifact creature until end of turn
+}

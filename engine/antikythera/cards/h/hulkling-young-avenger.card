@@ -1,0 +1,15 @@
+card "Hulkling, Young Avenger" {
+  oracle_id c92f20c4-838d-43a1-8a71-dae205789d94
+  cost {2}{R}{R}
+  type Legendary Creature — Kree Skrull Hero
+  pronoun he
+  pt 4/4
+  keywords flying
+  triggered whenever you cast a noncreature spell: this becomes a copy of up to 1 another target creature with exceptions until end of turn
+  except {
+    named this
+    pt 4/4
+    keywords flying
+    triggered whenever you cast a noncreature spell: this becomes a copy of up to 1 another target creature with exceptions until end of turn
+  }
+}

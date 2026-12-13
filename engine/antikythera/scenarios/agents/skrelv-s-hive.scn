@@ -1,0 +1,26 @@
+scenario "hive upkeep" {
+  battlefield A: "Skrelv's Hive"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert life A 19
+  assert battlefield A contains "Phyrexian Mite"
+}
+scenario "hive no lifelink without poison" {
+  battlefield A: "Skrelv's Hive", "Phyrexian Mite"
+  battlefield B: "Hill Giant"
+  start turn 3 A declare_attackers
+  turn 3 declare_attackers A: attack "Phyrexian Mite"
+  run_to turn 3 postcombat_main
+  assert life A 20
+}
+scenario "hive corrupted lifelink" {
+  battlefield A: "Skrelv's Hive", "Phyrexian Mite"
+  poison B: 3
+  start turn 3 A
+  turn 3 A: attack "Phyrexian Mite"
+  run_to turn 3 postcombat_main
+  assert poison B 4
+  assert life B 19
+  # 1 lost in the upkeep, 1 gained by lifelink
+  assert life A 20
+}

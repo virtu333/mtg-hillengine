@@ -1,0 +1,9 @@
+card "Chatterfang, Squirrel General" {
+  oracle_id f15b3b76-d38a-48db-bb44-3296183c8641
+  cost {2}{G}
+  type Legendary Creature — Squirrel Warrior
+  pt 3/3
+  keywords forestwalk
+  replace tokens created under your control: plus that many "1/1 green Squirrel creature"
+  activated {B}, sacrifice X Squirrel: target creature gets +1/-1 X until end of turn
+}

@@ -1,0 +1,14 @@
+scenario "Asari Captain attacking alone gets bonus per Samurai or Warrior" {
+  battlefield A: "Asari Captain", "Akki Avalanchers"
+  start turn 3 A
+  turn 3 A: attack "Asari Captain"
+  run_to turn 3 declare_blockers
+  assert power "Asari Captain" 6
+}
+scenario "Asari Captain with two attackers does not trigger" {
+  battlefield A: "Asari Captain", "Akki Avalanchers"
+  start turn 3 A
+  turn 3 A: attack "Asari Captain", "Akki Avalanchers"
+  run_to turn 3 declare_blockers
+  assert power "Asari Captain" 4
+}

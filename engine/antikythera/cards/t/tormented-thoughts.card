@@ -1,0 +1,7 @@
+card "Tormented Thoughts" {
+  oracle_id 18aee20d-ab73-4fdb-a65c-101beae5fcf5
+  cost {2}{B}
+  type Sorcery
+  additional cost sacrifice creature
+  spell: target player discards count equal power of the sacrificed creature cards
+}

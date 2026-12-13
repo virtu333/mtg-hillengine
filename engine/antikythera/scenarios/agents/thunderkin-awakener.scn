@@ -1,0 +1,25 @@
+scenario "Thunderkin Awakener returns a lesser-toughness Elemental attacking, sacrificed at end step" {
+  battlefield A: "Thunderkin Awakener"
+  graveyard A: "Bloodpyre Elemental", "Hill Giant"
+  start turn 3 A
+  turn 3 A: attack "Thunderkin Awakener"
+  turn 3 A: trigger "Thunderkin Awakener" targeting "Bloodpyre Elemental"
+  run_to turn 3 combat_damage
+  assert battlefield A contains "Bloodpyre Elemental"
+  assert tapped "Bloodpyre Elemental"
+  assert graveyard A contains "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 15
+  run_to turn 4 untap
+  assert graveyard A contains "Bloodpyre Elemental"
+  assert battlefield A lacks "Bloodpyre Elemental"
+}
+scenario "Thunderkin Awakener cannot return a non-Elemental" {
+  battlefield A: "Thunderkin Awakener"
+  graveyard A: "Hill Giant"
+  start turn 3 A
+  turn 3 A: attack "Thunderkin Awakener"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert life B 19
+}

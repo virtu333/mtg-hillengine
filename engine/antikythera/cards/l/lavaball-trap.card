@@ -1,0 +1,7 @@
+card "Lavaball Trap" {
+  oracle_id a9cdfb6c-6087-4b0d-b8a5-175f3546b23a
+  cost {6}{R}{R}
+  type Instant — Trap
+  alternative cost {3}{R}{R}, if opponent had 2 land enter this turn
+  spell: destroy 2 target land; this deals 4 damage to each creature
+}

@@ -1,0 +1,8 @@
+card "Vortex Elemental" {
+  oracle_id 4acb586c-dd87-452c-b3d8-728a4396aae6
+  cost {U}
+  type Creature — Elemental
+  pt 0/1
+  activated {U}: put this and each creature blocking or blocked by it on top of library then those players shuffle
+  activated {3}{U}{U}: target creature blocks this this turn if able
+}

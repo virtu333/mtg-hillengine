@@ -1,0 +1,7 @@
+card "Boonweaver Giant" {
+  oracle_id 79eed0c6-1853-4032-9d12-aebf5e15e78c
+  cost {6}{W}
+  type Creature — Giant Monk
+  pt 4/4
+  triggered when this enters: you may search graveyard, hand, or library Aura card to battlefield attached to this
+}

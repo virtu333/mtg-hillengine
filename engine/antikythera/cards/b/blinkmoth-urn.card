@@ -1,0 +1,6 @@
+card "Blinkmoth Urn" {
+  oracle_id 08497e8f-3521-48e4-a1e7-c192b485d891
+  cost {5}
+  type Artifact
+  triggered at beginning of each player's first main if this is untapped: that player does add {C} count each artifact they control
+}

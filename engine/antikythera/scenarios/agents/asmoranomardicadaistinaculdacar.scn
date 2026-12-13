@@ -1,0 +1,26 @@
+scenario "after a discard it can be cast for {B/R}, and finds the Cookbook" {
+  battlefield A: 3 "Mountain"
+  hand A: "Asmoranomardicadaistinaculdacar", "Tormenting Voice", "Forest"
+  library A: "Island", "Island", "Island", "The Underworld Cookbook"
+  turn 1 precombat_main A: cast "Tormenting Voice" discarding "Forest"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Asmoranomardicadaistinaculdacar" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Asmoranomardicadaistinaculdacar"
+  assert hand A contains "The Underworld Cookbook"
+}
+scenario "without a discard it can't be cast" {
+  battlefield A: 2 "Mountain"
+  hand A: "Asmoranomardicadaistinaculdacar"
+  illegal turn 1 precombat_main A: cast "Asmoranomardicadaistinaculdacar" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Asmoranomardicadaistinaculdacar"
+}
+scenario "two Foods make a creature deal 6 damage to itself" {
+  battlefield A: "Asmoranomardicadaistinaculdacar", 2 "Food"
+  battlefield B: "Serra Angel"
+  turn 1 precombat_main A: activate "Asmoranomardicadaistinaculdacar" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A lacks "Food"
+}

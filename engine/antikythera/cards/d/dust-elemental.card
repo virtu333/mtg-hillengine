@@ -1,0 +1,8 @@
+card "Dust Elemental" {
+  oracle_id 4d08e822-6535-44b7-a100-e5e1e8f5c3e3
+  cost {2}{W}{W}
+  type Creature — Elemental
+  pt 6/6
+  keywords flash, flying, fear
+  triggered when this enters: return 3 creature you control to hand chosen
+}

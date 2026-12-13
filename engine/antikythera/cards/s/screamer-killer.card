@@ -1,0 +1,8 @@
+card "Screamer-Killer" {
+  oracle_id fb839b8c-a2b3-42fb-a7a2-8552b7656004
+  cost {4}{R}
+  type Creature — Tyranid
+  pt 5/5
+  keywords trample
+  label "Bio-Plasmic Scream" triggered whenever you cast creature with mana value 5 or greater spell: deal 5 damage to any target
+}

@@ -1,0 +1,81 @@
+scenario "Extinction Event: odd exiles each creature with odd mana value" {
+  battlefield A: "Grizzly Bears", 5 "Swamp"
+  battlefield B: "Hill Giant", "Serra Angel", "Llanowar Elves", "Memnite"
+  hand A: "Extinction Event"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Extinction Event"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert exile B contains "Llanowar Elves"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Memnite"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Extinction Event: even exiles mana value 0, 2, and 4" {
+  battlefield A: "Grizzly Bears", 5 "Swamp"
+  battlefield B: "Hill Giant", "Serra Angel", "Memnite"
+  hand A: "Extinction Event"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Extinction Event"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Memnite"
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "Lifecraft Awakening: a noncreature artifact becomes a 0/0 Construct with the counters" {
+  battlefield A: "Sol Ring", 3 "Forest"
+  hand A: "Lifecraft Awakening"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lifecraft Awakening" x 2 targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert is "Sol Ring" creature
+  assert is "Sol Ring" "Construct"
+  assert power "Sol Ring" 2
+  assert toughness "Sol Ring" 2
+}
+
+scenario "Lifecraft Awakening: a Vehicle only gets the counters" {
+  battlefield A: "Smuggler's Copter", 3 "Forest"
+  hand A: "Lifecraft Awakening"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lifecraft Awakening" x 2 targeting "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert is not "Smuggler's Copter" creature
+  assert counters "Smuggler's Copter" +1/+1 2
+}
+
+scenario "Lifecraft Awakening: an artifact creature keeps its own power" {
+  battlefield A: "Ornithopter", 3 "Forest"
+  hand A: "Lifecraft Awakening"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lifecraft Awakening" x 2 targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert power "Ornithopter" 2
+  assert toughness "Ornithopter" 4
+}
+
+scenario "Stenn, Paranoid Partisan: the chosen type's spells cost {1} less" {
+  battlefield A: 2 "Plains", 2 "Island"
+  hand A: "Stenn, Paranoid Partisan", "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stenn, Paranoid Partisan"
+  turn 1 A: choose "7"
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+}
+
+scenario "Stenn, Paranoid Partisan exiles itself and returns at the next end step" {
+  battlefield A: "Stenn, Paranoid Partisan", 2 "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stenn, Paranoid Partisan"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Stenn, Paranoid Partisan"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Stenn, Paranoid Partisan"
+}

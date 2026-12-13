@@ -1,0 +1,8 @@
+card "Incinerator of the Guilty" {
+  oracle_id 9b7d037f-3269-4e3b-9744-a977acb69c67
+  cost {4}{R}{R}
+  type Creature — Dragon
+  pt 6/6
+  keywords flying, trample
+  triggered whenever this deals combat damage to a player: you may collect evidence X; when you do, this deals X damage to each creature or planeswalker that player controls
+}

@@ -1,0 +1,10 @@
+card "Black Panther, Most Dangerous" {
+  oracle_id 7ba593fd-93db-452f-ad80-7f0f37afb09d
+  cost {2}{W}
+  type Legendary Creature — Human Warrior Hero
+  pt 3/3
+  short_name "Black Panther"
+  pronoun he
+  triggered whenever this is dealt damage: deal that much damage to another target any
+  power-up {5}{W}{W}: put 2 +1/+1 counters on this; each other creature you control gets +2/+2 until end of turn
+}

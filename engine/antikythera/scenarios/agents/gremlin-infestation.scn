@@ -1,0 +1,19 @@
+scenario "Gremlin Infestation burns the artifact's controller at my end step" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Sol Ring"
+  hand A: "Gremlin Infestation"
+  turn 1 A: cast "Gremlin Infestation" targeting "Sol Ring"
+  run_to turn 1 cleanup
+  assert life B 18
+  assert attached "Gremlin Infestation" to "Sol Ring"
+}
+scenario "Gremlin Infestation makes a Gremlin when the artifact is destroyed" {
+  battlefield A: 2 "Plains", "Gremlin Infestation" on "Sol Ring"
+  battlefield B: "Sol Ring"
+  hand A: "Disenchant"
+  turn 1 A: cast "Disenchant" targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sol Ring"
+  assert graveyard A contains "Gremlin Infestation"
+  assert battlefield A contains "Gremlin"
+}

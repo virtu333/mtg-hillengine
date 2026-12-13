@@ -1,0 +1,6 @@
+card "Circle of Protection: Artifacts" {
+  oracle_id 2e61e9c0-a2b9-4a24-8cb0-5160accce183
+  cost {1}{W}
+  type Enchantment
+  activated {2}: this turn, replace damage from chosen artifact source to you: prevent next time
+}

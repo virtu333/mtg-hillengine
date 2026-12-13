@@ -1,0 +1,21 @@
+scenario "Flagstones of Trokair fetches a Plains when it goes to the graveyard" {
+  battlefield A: "Flagstones of Trokair"
+  battlefield B: 3 "Mountain"
+  hand B: "Stone Rain"
+  library A: "Plains", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Stone Rain" targeting "Flagstones of Trokair"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Flagstones of Trokair"
+  assert battlefield A contains "Plains"
+  assert tapped "Plains"
+}
+
+scenario "Flagstones of Trokair taps for white" {
+  battlefield A: "Flagstones of Trokair"
+  hand A: "Serra Angel"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Serra Angel"
+  run_to turn 1 begin_combat
+  assert untapped "Flagstones of Trokair"
+}

@@ -1,0 +1,14 @@
+scenario "Haytham Kenway exiles a creature and pumps other Knights" {
+  battlefield A: "Zhalfirin Knight", 2 "Plains", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Haytham Kenway"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Haytham Kenway"
+  turn 1 A: trigger "Haytham Kenway" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert exile B contains "Hill Giant"
+  assert power "Zhalfirin Knight" 4
+  assert toughness "Zhalfirin Knight" 4
+  assert power "Haytham Kenway" 3
+}

@@ -1,0 +1,10 @@
+card "Valgavoth, Terror Eater" {
+  oracle_id cae3ec72-436d-4086-9dcb-17b3d92ad5c4
+  cost {6}{B}{B}{B}
+  type Legendary Creature — Elder Demon
+  pt 9/9
+  keywords flying, lifelink
+  ward sacrifice 3 nonland permanent
+  replace card you didnt control put into an opponent's graveyard: exile
+  play exiled your turn pay life lands and spells
+}

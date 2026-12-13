@@ -1,0 +1,6 @@
+card "Repulsive Mutation" {
+  oracle_id 611bfaa6-b098-48d9-9e49-1e7dc8687f15
+  cost {X}{G}{U}
+  type Instant
+  spell: put X +1/+1 counters on target creature you control; then counter up to 1 target spell unless its controller pays {X} count equal greatest power creature you control
+}

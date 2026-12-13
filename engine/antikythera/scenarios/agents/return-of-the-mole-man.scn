@@ -1,0 +1,27 @@
+scenario "landfall mills two" {
+  battlefield A: "Return of the Mole Man"
+  hand A: "Forest"
+  library A: "Grizzly Bears", "Hill Giant", "Island"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert library A lacks "Hill Giant"
+}
+scenario "sacrifice for a Moloid per permanent card in the graveyard (the sacrificed enchantment counts)" {
+  battlefield A: "Return of the Mole Man", 6 "Forest"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Lightning Bolt"
+  turn 1 A: activate "Return of the Mole Man"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Moloid"
+  assert battlefield A lacks "Return of the Mole Man"
+  assert power newest A "Moloid" 1
+}
+scenario "not at instant speed" {
+  battlefield A: "Return of the Mole Man", 6 "Forest"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A begin_combat
+  illegal turn 1 begin_combat A: activate "Return of the Mole Man"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Return of the Mole Man"
+}

@@ -1,0 +1,4 @@
+emblem "Tamiyo, the Moon Sage emblem" {
+  hand size none
+  triggered whenever a card is put into your graveyard from anywhere: you may return it to your hand
+}

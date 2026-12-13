@@ -1,0 +1,8 @@
+card "Type-2 Phaser" {
+  oracle_id 9d4d3682-e904-412d-b8ae-734962865dfb
+  cost {2}
+  type Artifact — Equipment
+  triggered when this enters: tap target creature an opponent controls and put 1 stun counters on target 1
+  static enchanted: +3/+0
+  equip {3}
+}

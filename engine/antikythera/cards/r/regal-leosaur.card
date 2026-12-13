@@ -1,0 +1,8 @@
+card "Regal Leosaur" {
+  oracle_id fc445b1d-229d-4cf3-8203-8872d8957a15
+  cost {R}{W}
+  type Creature — Dinosaur Cat
+  pt 2/2
+  mutate {1}{R/W}{R/W}
+  triggered whenever this mutates: each other creature you control gets +2/+1
+}

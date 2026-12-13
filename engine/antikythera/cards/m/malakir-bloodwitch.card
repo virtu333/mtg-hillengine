@@ -1,0 +1,8 @@
+card "Malakir Bloodwitch" {
+  oracle_id 870e199e-1d54-44ec-8e24-f24af93ae9c5
+  cost {3}{B}{B}
+  type Creature — Vampire Shaman
+  pt 4/4
+  keywords flying, protection from white
+  triggered whenever this enters: each opponent loses count equal Vampire you control life; you gain count equal life lost this way life
+}

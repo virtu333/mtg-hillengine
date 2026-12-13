@@ -1,0 +1,26 @@
+scenario "Vile Redeemer: pay {C} for a Scion per nontoken creature that died this turn" {
+  battlefield A: "Grizzly Bears", "Llanowar Elves", "Soldier", 2 "Mountain", 3 "Forest", "Wastes"
+  hand A: "Shock", "Lightning Bolt", "Vile Redeemer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Soldier"
+  turn 1 A: wait
+  turn 1 A: cast "Vile Redeemer"
+  turn 1 A: accept "Vile Redeemer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Eldrazi Scion"
+  assert battlefield A contains "Vile Redeemer"
+}
+
+scenario "Vile Redeemer: not paying makes no Scions" {
+  battlefield A: "Grizzly Bears", 2 "Forest", "Mountain", "Wastes"
+  hand A: "Shock", "Vile Redeemer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Vile Redeemer"
+  turn 1 A: decline "Vile Redeemer"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Eldrazi Scion"
+}

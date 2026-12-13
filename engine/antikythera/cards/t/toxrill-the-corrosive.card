@@ -1,0 +1,10 @@
+card "Toxrill, the Corrosive" {
+  oracle_id c71b2325-bde6-4364-a93b-8477ffeb25d8
+  cost {5}{B}{B}
+  type Legendary Creature — Slug Horror
+  pt 7/7
+  triggered at beginning of every end step: put 1 slime counter on each creature you don't control
+  static creature you don't control: -1/-1 count each slime counters on them
+  triggered whenever creature you don't control with slime counter dies: create 1 "1/1 black Slug creature"
+  activated {U}{B}, sacrifice Slug: draw 1 card
+}

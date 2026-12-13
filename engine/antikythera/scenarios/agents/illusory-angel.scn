@@ -1,0 +1,18 @@
+scenario "cannot be cast without another spell" {
+  battlefield A: 3 "Island", "Mountain"
+  hand A: "Illusory Angel"
+  illegal turn 1 A: cast "Illusory Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Illusory Angel"
+}
+scenario "can be cast after another spell this turn" {
+  battlefield A: 3 "Island", "Mountain"
+  hand A: "Illusory Angel", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Illusory Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Illusory Angel"
+  assert life B 18
+  assert has "Illusory Angel" flying
+}

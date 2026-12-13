@@ -1,0 +1,707 @@
+# The eighteenth wave's cost changes and casting restrictions (CR 601.2f,
+# 601.3, 702.8): scaled "unless its controller pays", counted reductions
+# of spells and activated abilities, flash under a condition, an
+# early-turn casting ban.
+
+# Swallowed by Leviathan: "Choose target spell. Surveil 2, then counter
+# the chosen spell unless its controller pays {1} for each card in your
+# graveyard." The surveilled cards count.
+scenario "Swallowed by Leviathan: the surveilled cards raise the price" {
+  battlefield A: 4 "Forest"
+  battlefield B: 3 "Island"
+  graveyard B: "Opt"
+  library B: "Hill Giant", "Craw Wurm"
+  hand A: "Grizzly Bears"
+  hand B: "Swallowed by Leviathan"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Swallowed by Leviathan" targeting A "Grizzly Bears" in response to "Grizzly Bears"
+  turn 1 B: surveil "Hill Giant", "Craw Wurm"
+  run_to turn 1 begin_combat
+  # Three cards in B's graveyard: A's two spare lands can't pay {3}.
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Swallowed by Leviathan: an empty graveyard costs nothing" {
+  battlefield A: 2 "Forest"
+  battlefield B: 3 "Island"
+  library B: "Hill Giant", "Craw Wurm"
+  hand A: "Grizzly Bears"
+  hand B: "Swallowed by Leviathan"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Swallowed by Leviathan" targeting A "Grizzly Bears" in response to "Grizzly Bears"
+  turn 1 B: surveil none
+  run_to turn 1 begin_combat
+  # Swallowed by Leviathan is still on the stack as it resolves: {0}.
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# Repulsive Mutation: "Put X +1/+1 counters on target creature you
+# control. Then counter up to one target spell unless its controller pays
+# mana equal to the greatest power among creatures you control." The
+# payment is the power after the counters, not the spell's X.
+scenario "Repulsive Mutation: the price is the greatest power after the counters" {
+  battlefield A: 3 "Forest"
+  battlefield B: 2 "Forest", 2 "Island", "Grizzly Bears"
+  hand A: "Grizzly Bears"
+  hand B: "Repulsive Mutation"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Repulsive Mutation" x 2 targeting B "Grizzly Bears", A "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters B "Grizzly Bears" +1/+1 2
+  # B's Grizzly Bears is 4/4: A's one spare land can't pay {4}.
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Repulsive Mutation: a price that can be paid" {
+  battlefield A: 6 "Forest"
+  battlefield B: 2 "Forest", 2 "Island", "Grizzly Bears"
+  hand A: "Grizzly Bears"
+  hand B: "Repulsive Mutation"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Repulsive Mutation" x 1 targeting B "Grizzly Bears", A "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  # 3/3: A pays {3} of its four spare lands.
+  assert counters B "Grizzly Bears" +1/+1 1
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# Captain Mar-Vell, Space-Born: "As long as an opponent has cast a spell
+# this turn, you may cast spells as though they had flash."
+scenario "Captain Mar-Vell: flash after an opponent's spell" {
+  battlefield A: "Captain Mar-Vell, Space-Born", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Grizzly Bears" in response to "Shock"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 18
+}
+
+scenario "Captain Mar-Vell: no flash before an opponent's spell" {
+  battlefield A: "Captain Mar-Vell, Space-Born", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 2 B precombat_main
+  illegal turn 2 precombat_main A: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Captain Mar-Vell: the caster's own spell doesn't count" {
+  battlefield A: "Captain Mar-Vell, Space-Born", 3 "Forest"
+  hand A: "Grizzly Bears", "Giant Growth"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Giant Growth" targeting "Captain Mar-Vell, Space-Born"
+  illegal turn 2 end A: cast "Grizzly Bears"
+  run_to turn 2 cleanup
+  assert hand A contains "Grizzly Bears"
+}
+
+# Glamdring, Foe-hammer: "Instant and sorcery spells you cast cost {X}
+# less to cast, where X is equipped creature's power."
+scenario "Glamdring: equipped creature's power off a sorcery" {
+  battlefield A: "Glamdring, Foe-hammer", "Hill Giant", 2 "Plains", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Act of Treason"
+  turn 1 A: activate "Glamdring, Foe-hammer" targeting "Hill Giant"
+  turn 1 A: cast "Act of Treason" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  # {2}{R} less 3: {R}.
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Glamdring: unattached, no reduction" {
+  battlefield A: "Glamdring, Foe-hammer", "Hill Giant", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Act of Treason"
+  illegal turn 1 A: cast "Act of Treason" targeting B "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Act of Treason"
+}
+
+scenario "Glamdring: not a creature spell" {
+  battlefield A: "Glamdring, Foe-hammer", "Hill Giant", 2 "Plains", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Glamdring, Foe-hammer" targeting "Hill Giant"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+}
+
+# Gleam of Death: "Mill six cards, then put all instant and sorcery cards
+# from among them into your hand."
+scenario "Gleam of Death: every instant and sorcery milled" {
+  battlefield A: 4 "Island"
+  hand A: "Glamdring, Foe-hammer"
+  library A: "Opt", "Grizzly Bears", "Act of Treason", "Forest", "Giant Growth", "Hill Giant", "Craw Wurm"
+  turn 1 A: cast "Gleam of Death"
+  run_to turn 1 end
+  assert hand A contains "Opt"
+  assert hand A contains "Act of Treason"
+  assert hand A contains "Giant Growth"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert library A count 1
+}
+
+# Beluna Grandsquall: "Permanent spells you cast that have an Adventure
+# cost {1} less to cast."
+scenario "Beluna Grandsquall: an adventurer creature costs {1} less" {
+  battlefield A: "Beluna Grandsquall", 4 "Forest"
+  hand A: "Beanstalk Wurm"
+  turn 1 A: cast "Beanstalk Wurm"
+  run_to turn 1 end
+  assert battlefield A contains "Beanstalk Wurm"
+}
+
+scenario "Beluna Grandsquall: not the Adventure spell" {
+  battlefield A: "Beluna Grandsquall", "Forest"
+  hand A: "Beanstalk Wurm"
+  illegal turn 1 A: cast "Plant Beans"
+  run_to turn 1 end
+  assert hand A contains "Beanstalk Wurm"
+}
+
+scenario "Beluna Grandsquall: not a permanent spell without an Adventure" {
+  battlefield A: "Beluna Grandsquall", 5 "Forest"
+  hand A: "Craw Wurm"
+  illegal turn 1 A: cast "Craw Wurm"
+  run_to turn 1 end
+  assert hand A contains "Craw Wurm"
+}
+
+# Seek Thrills: "Mill seven cards. Then put all cards that have an
+# Adventure from among the milled cards into your hand."
+scenario "Seek Thrills: the adventurers milled go to hand" {
+  battlefield A: 2 "Forest", 2 "Island", 2 "Mountain"
+  hand A: "Beluna Grandsquall"
+  library A: "Beanstalk Wurm", "Grizzly Bears", "Opt", "Forest", "Act of Treason", "Hill Giant", "Giant Growth", "Craw Wurm"
+  turn 1 A: cast "Seek Thrills"
+  run_to turn 1 end
+  assert hand A contains "Beanstalk Wurm"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Giant Growth"
+  assert library A count 1
+}
+
+# Cloud, Planet's Champion: "During your turn, as long as Cloud is
+# equipped, it has double strike and indestructible." and "Equip abilities
+# you activate that target Cloud cost {2} less to activate."
+scenario "Cloud: equipped for free on your turn, double strike" {
+  battlefield A: "Cloud, Planet's Champion", "Short Sword"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Short Sword" targeting "Cloud, Planet's Champion"
+  turn 3 A: attack "Cloud, Planet's Champion"
+  run_to turn 3 end
+  # Short Sword's equip {1} costs {0}: 5/5 double strike, 10 damage.
+  assert life B 10
+  assert has "Cloud, Planet's Champion" indestructible
+}
+
+scenario "Cloud: not on the opponent's turn" {
+  battlefield A: "Cloud, Planet's Champion", "Short Sword" on "Cloud, Planet's Champion"
+  start turn 2 B precombat_main
+  run_to turn 2 postcombat_main
+  assert has not "Cloud, Planet's Champion" indestructible
+  assert has not "Cloud, Planet's Champion" double_strike
+}
+
+scenario "Cloud: unequipped, no double strike" {
+  battlefield A: "Cloud, Planet's Champion"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Cloud, Planet's Champion"
+  run_to turn 3 end
+  assert life B 16
+  assert has not "Cloud, Planet's Champion" indestructible
+}
+
+# Jace Reawakened: "You can't cast Jace Reawakened during your first,
+# second, or third turns of the game."
+scenario "Jace Reawakened: not on your third turn" {
+  battlefield A: 2 "Island"
+  hand A: "Jace Reawakened"
+  start turn 5 A precombat_main
+  illegal turn 5 A: cast "Jace Reawakened"
+  run_to turn 5 end
+  assert hand A contains "Jace Reawakened"
+}
+
+scenario "Jace Reawakened: on your fourth turn" {
+  battlefield A: 2 "Island"
+  hand A: "Jace Reawakened"
+  library A: "Opt", "Act of Treason"
+  start turn 7 A precombat_main
+  turn 7 A: cast "Jace Reawakened"
+  turn 7 A: activate "Jace Reawakened" ability 1
+  run_to turn 7 end
+  assert counters "Jace Reawakened" loyalty 4
+  assert graveyard A contains "Opt"
+}
+
+scenario "Jace Reawakened: plot a card from hand" {
+  battlefield A: "Jace Reawakened" with 3 loyalty
+  hand A: "Opt", "Craw Wurm"
+  turn 1 A: activate "Jace Reawakened" ability 2
+  run_to turn 1 end
+  assert exile A contains "Opt"
+  assert hand A contains "Craw Wurm"
+  assert counters "Jace Reawakened" loyalty 4
+}
+
+# Agatha of the Vile Cauldron: "Activated abilities of creatures you
+# control cost {X} less to activate, where X is Agatha's power. This
+# effect can't reduce the mana in that cost to less than one mana."
+scenario "Agatha: her own pump costs {X} less" {
+  battlefield A: "Agatha of the Vile Cauldron" with 3 +1/+1, "Grizzly Bears", "Mountain", "Forest"
+  turn 1 A: activate "Agatha of the Vile Cauldron"
+  run_to turn 1 postcombat_main
+  # {4}{R}{G} less {4}: {R}{G}.
+  assert power "Grizzly Bears" 3
+  assert has "Grizzly Bears" trample
+}
+
+scenario "Agatha: a power-1 Agatha takes off only {1}" {
+  battlefield A: "Agatha of the Vile Cauldron", "Duskworker", "Plains"
+  illegal turn 1 A: activate "Duskworker"
+  run_to turn 1 postcombat_main
+  assert power "Duskworker" 2
+}
+
+scenario "Agatha: a power-1 Agatha, {3} becomes {2}" {
+  battlefield A: "Agatha of the Vile Cauldron", "Duskworker", 2 "Plains"
+  turn 1 A: activate "Duskworker"
+  run_to turn 1 postcombat_main
+  assert power "Duskworker" 3
+}
+
+scenario "Agatha: never below one mana" {
+  battlefield A: "Agatha of the Vile Cauldron" with 5 +1/+1, "Duskworker"
+  illegal turn 1 A: activate "Duskworker"
+  run_to turn 1 postcombat_main
+  assert power "Duskworker" 2
+}
+
+scenario "Agatha: one mana is enough" {
+  battlefield A: "Agatha of the Vile Cauldron" with 5 +1/+1, "Duskworker", "Plains"
+  turn 1 A: activate "Duskworker"
+  run_to turn 1 postcombat_main
+  assert power "Duskworker" 3
+}
+
+scenario "Agatha: not an opponent's creature" {
+  battlefield B: "Agatha of the Vile Cauldron" with 5 +1/+1
+  battlefield A: "Duskworker", "Plains"
+  illegal turn 1 A: activate "Duskworker"
+  run_to turn 1 postcombat_main
+  assert power "Duskworker" 2
+}
+
+# Firion, Wild Rose Warrior: "Whenever a nontoken Equipment you control
+# enters, create a token that's a copy of it, except it has "This
+# Equipment's equip abilities cost {2} less to activate." Sacrifice that
+# token at the beginning of the next upkeep."
+scenario "Firion: a token copy that equips for {2} less" {
+  battlefield A: "Firion, Wild Rose Warrior", "Plains"
+  hand A: "Short Sword"
+  turn 1 A: cast "Short Sword"
+  turn 1 postcombat_main A: activate "Short Sword" targeting "Firion, Wild Rose Warrior"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Short Sword"
+  assert power "Firion, Wild Rose Warrior" 4
+}
+
+scenario "Firion: the original's equip cost is unchanged" {
+  battlefield A: "Firion, Wild Rose Warrior", "Short Sword"
+  illegal turn 1 A: activate "Short Sword" targeting "Firion, Wild Rose Warrior"
+  run_to turn 1 end
+  assert power "Firion, Wild Rose Warrior" 3
+}
+
+scenario "Firion: the token is sacrificed at the next upkeep" {
+  battlefield A: "Firion, Wild Rose Warrior", "Plains"
+  hand A: "Short Sword"
+  turn 1 A: cast "Short Sword"
+  run_to turn 2 draw
+  assert battlefield A contains 1 "Short Sword"
+}
+
+scenario "Firion: equipped creatures you control have haste" {
+  battlefield A: "Firion, Wild Rose Warrior", "Short Sword", "Forest", 2 "Plains"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: activate "Short Sword" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 17
+}
+
+# The Pride of Hull Clade: "This spell costs {X} less to cast, where X is
+# the total toughness of creatures you control."
+scenario "The Pride of Hull Clade: total toughness off the cost" {
+  battlefield A: "Craw Wurm", "Hill Giant", "Forest"
+  hand A: "The Pride of Hull Clade"
+  illegal turn 1 A: cast "The Pride of Hull Clade"
+  run_to turn 1 end
+  # {10}{G} less 4 + 3: {3}{G} is more than one Forest.
+  assert hand A contains "The Pride of Hull Clade"
+}
+
+scenario "The Pride of Hull Clade: cast for {G}" {
+  battlefield A: "Craw Wurm", 2 "Hill Giant", "Grizzly Bears", "Forest"
+  hand A: "The Pride of Hull Clade"
+  turn 1 A: cast "The Pride of Hull Clade"
+  run_to turn 1 end
+  # 4 + 3 + 3 + 2 = 12 toughness: {10} off, {G} left.
+  assert battlefield A contains "The Pride of Hull Clade"
+}
+
+scenario "The Pride of Hull Clade: the pumped attacker draws by its toughness" {
+  battlefield A: "The Pride of Hull Clade", 2 "Island", 2 "Forest", "Grizzly Bears"
+  library A: "Opt", "Opt", "Opt", "Opt", "Opt", "Opt"
+  start turn 3 A precombat_main
+  turn 3 A: activate "The Pride of Hull Clade" targeting "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 end
+  assert life B 17
+  assert hand A count 2
+}
+
+# Molten Exhale: "You may cast this spell as though it had flash if you
+# behold a Dragon as an additional cost to cast it."
+scenario "Molten Exhale: at instant speed, beholding a Dragon" {
+  battlefield A: "Shivan Dragon", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Molten Exhale"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: cast "Molten Exhale" targeting B "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Molten Exhale: at sorcery speed the behold may be declined" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Molten Exhale", "Shivan Dragon"
+  turn 1 A: cast "Molten Exhale" other_cost targeting B "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert unknown B "Shivan Dragon"
+}
+
+scenario "Molten Exhale: no Dragon, no flash" {
+  battlefield A: "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Molten Exhale"
+  start turn 2 B precombat_main
+  illegal turn 2 precombat_main A: cast "Molten Exhale" targeting B "Hill Giant"
+  run_to turn 2 end
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Molten Exhale: a sorcery without a Dragon" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Molten Exhale"
+  turn 1 A: cast "Molten Exhale" other_cost targeting B "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Molten Exhale: a Dragon card in hand, at instant speed" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Molten Exhale", "Shivan Dragon"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: cast "Molten Exhale" other_cost targeting B "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+  # The behold was paid (the Dragon card revealed), "nothing" not taken.
+  assert known B "Shivan Dragon"
+}
+
+# Heirloom Epic: "{4}, {T}: Draw a card. For each mana in this ability's
+# activation cost, you may tap an untapped creature you control rather
+# than pay that mana. Activate only as a sorcery."
+scenario "Heirloom Epic: four creatures pay the {4}" {
+  battlefield A: "Heirloom Epic", 4 "Grizzly Bears"
+  library A: "Opt", "Act of Treason"
+  turn 1 A: activate "Heirloom Epic"
+  run_to turn 1 end
+  assert hand A contains "Opt"
+  assert tapped "Heirloom Epic"
+}
+
+scenario "Heirloom Epic: creatures and lands together" {
+  battlefield A: "Heirloom Epic", 2 "Grizzly Bears", 2 "Island"
+  library A: "Opt", "Act of Treason"
+  turn 1 A: activate "Heirloom Epic"
+  run_to turn 1 end
+  assert hand A contains "Opt"
+}
+
+scenario "Heirloom Epic: three creatures are too few" {
+  battlefield A: "Heirloom Epic", 3 "Grizzly Bears"
+  illegal turn 1 A: activate "Heirloom Epic"
+  run_to turn 1 end
+  assert hand A count 0
+}
+
+scenario "Heirloom Epic: artifacts don't help" {
+  battlefield A: "Heirloom Epic", 3 "Grizzly Bears", "Short Sword"
+  illegal turn 1 A: activate "Heirloom Epic"
+  run_to turn 1 end
+  assert hand A count 0
+}
+
+scenario "Heirloom Epic: only as a sorcery" {
+  battlefield A: "Heirloom Epic", 4 "Grizzly Bears"
+  start turn 2 B precombat_main
+  illegal turn 2 precombat_main A: activate "Heirloom Epic"
+  run_to turn 2 end
+  assert hand A count 0
+}
+
+# Jace's Machinations: "Until end of turn, you may activate loyalty
+# abilities of Jace planeswalkers you control on any player's turn any
+# time you could cast an instant." and "Empower Jace 8."
+scenario "Jace's Machinations: a Jace's loyalty ability on the opponent's turn" {
+  battlefield A: "Jace Reawakened" with 3 loyalty, 3 "Island"
+  hand A: "Jace's Machinations"
+  library A: "Opt", "Act of Treason"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: cast "Jace's Machinations"
+  turn 2 precombat_main A: activate "Jace Reawakened" ability 1
+  run_to turn 2 end
+  assert counters "Jace Reawakened" loyalty 4
+  assert graveyard A contains "Opt"
+  assert counters "Jace" loyalty 8
+}
+
+scenario "Jace's Machinations: still once each turn" {
+  battlefield A: "Jace Reawakened" with 3 loyalty, 3 "Island"
+  hand A: "Jace's Machinations"
+  library A: "Opt", "Act of Treason", "Opt"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: cast "Jace's Machinations"
+  turn 2 precombat_main A: activate "Jace Reawakened" ability 1
+  illegal turn 2 postcombat_main A: activate "Jace Reawakened" ability 1
+  run_to turn 2 end
+  assert counters "Jace Reawakened" loyalty 4
+}
+
+scenario "Jace's Machinations: not another planeswalker" {
+  battlefield A: "Ajani Goldmane" with 4 loyalty, 3 "Island"
+  hand A: "Jace's Machinations"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: cast "Jace's Machinations"
+  illegal turn 2 postcombat_main A: activate "Ajani Goldmane" ability 1
+  run_to turn 2 end
+  assert counters "Ajani Goldmane" loyalty 4
+}
+
+scenario "Jace's Machinations: without it, sorcery speed" {
+  battlefield A: "Jace Reawakened" with 3 loyalty
+  start turn 2 B precombat_main
+  illegal turn 2 precombat_main A: activate "Jace Reawakened" ability 1
+  run_to turn 2 end
+  assert counters "Jace Reawakened" loyalty 3
+}
+
+scenario "Jace's Machinations: it ends with the turn" {
+  battlefield A: "Jace Reawakened" with 3 loyalty, 3 "Island"
+  hand A: "Jace's Machinations"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: cast "Jace's Machinations"
+  illegal turn 3 upkeep A: activate "Jace Reawakened" ability 1
+  run_to turn 3 draw
+  assert counters "Jace Reawakened" loyalty 3
+}
+
+# Elvish Refueler: "During your turn, as long as you haven't activated an
+# exhaust ability this turn, you may activate exhaust abilities as though
+# they haven't been activated."
+scenario "Elvish Refueler: its exhaust ability again on a later turn" {
+  battlefield A: "Elvish Refueler", 2 "Forest"
+  turn 1 A: activate "Elvish Refueler"
+  turn 3 A: activate "Elvish Refueler"
+  run_to turn 3 end
+  assert counters "Elvish Refueler" +1/+1 2
+}
+
+scenario "Elvish Refueler: once a turn" {
+  battlefield A: "Elvish Refueler", 4 "Forest"
+  turn 1 A: activate "Elvish Refueler"
+  illegal turn 1 postcombat_main A: activate "Elvish Refueler"
+  run_to turn 1 end
+  assert counters "Elvish Refueler" +1/+1 1
+}
+
+scenario "Elvish Refueler: not on the opponent's turn" {
+  battlefield A: "Elvish Refueler", "Camera Launcher", 6 "Forest"
+  turn 1 A: activate "Camera Launcher"
+  illegal turn 2 precombat_main A: activate "Camera Launcher"
+  run_to turn 2 end
+  assert counters "Camera Launcher" +1/+1 1
+}
+
+scenario "Elvish Refueler: another permanent's exhaust ability" {
+  battlefield A: "Elvish Refueler", "Camera Launcher", 3 "Forest"
+  turn 1 A: activate "Camera Launcher"
+  turn 3 A: activate "Camera Launcher"
+  run_to turn 3 end
+  assert counters "Camera Launcher" +1/+1 2
+}
+
+scenario "Elvish Refueler: without it, exhaust is once" {
+  battlefield A: "Camera Launcher", 3 "Forest"
+  turn 1 A: activate "Camera Launcher"
+  illegal turn 3 A: activate "Camera Launcher"
+  run_to turn 3 end
+  assert counters "Camera Launcher" +1/+1 1
+}
+
+# Redshift, Rocketeer Chief: "{T}: Add X mana of any one color, where X
+# is Redshift's power. Spend this mana only to activate abilities." and
+# "Exhaust — {10}{R}{G}: Put any number of permanent cards from your hand
+# onto the battlefield."
+scenario "Redshift: its mana pays for an ability" {
+  battlefield A: "Redshift, Rocketeer Chief" with 1 +1/+1, "Duskworker"
+  turn 1 A: activate "Redshift, Rocketeer Chief"
+  turn 1 A: choose green
+  turn 1 A: activate "Duskworker"
+  run_to turn 1 postcombat_main
+  assert power "Duskworker" 3
+}
+
+scenario "Redshift: not for a spell" {
+  battlefield A: "Redshift, Rocketeer Chief"
+  hand A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Redshift: permanent cards from hand onto the battlefield" {
+  battlefield A: "Redshift, Rocketeer Chief", 10 "Forest", "Mountain", "Plains"
+  hand A: "Craw Wurm", "Short Sword", "Opt", "Island"
+  turn 1 A: activate "Redshift, Rocketeer Chief" ability 2
+  run_to turn 1 end
+  assert battlefield A contains "Craw Wurm"
+  assert battlefield A contains "Short Sword"
+  assert battlefield A contains "Island"
+  assert hand A contains "Opt"
+}
+
+# Arachne, Psionic Weaver: "As Arachne enters, look at an opponent's hand,
+# then choose a card type other than creature." and "Spells of the chosen
+# type cost {1} more to cast."
+scenario "Arachne: instants cost {1} more" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Arachne, Psionic Weaver"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Arachne, Psionic Weaver"
+  # Artifact, battle, enchantment, instant: the fourth.
+  turn 1 A: choose "4"
+  illegal turn 2 precombat_main B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert known A "Lightning Bolt"
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Arachne: other types cost as usual" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Arachne, Psionic Weaver"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Arachne, Psionic Weaver"
+  # Sorcery: the eighth.
+  turn 1 A: choose "8"
+  turn 2 precombat_main B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A 17
+}
+
+scenario "Arachne: creature isn't offered" {
+  battlefield A: 3 "Plains", 2 "Forest"
+  hand A: "Arachne, Psionic Weaver", "Grizzly Bears"
+  turn 1 A: cast "Arachne, Psionic Weaver"
+  # The third is enchantment, not creature.
+  turn 1 A: choose "3"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# Officious Interrogation: "This spell costs {W}{U} more to cast for each
+# target beyond the first. Choose any number of target players.
+# Investigate X times, where X is the total number of creatures those
+# players control."
+scenario "Officious Interrogation: two players, every creature counted" {
+  battlefield A: 2 "Plains", 2 "Island", 2 "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Officious Interrogation"
+  turn 1 A: cast "Officious Interrogation" targeting player A, player B
+  run_to turn 1 end
+  assert battlefield A contains 3 "Clue"
+}
+
+scenario "Officious Interrogation: one player" {
+  battlefield A: "Plains", "Island", 2 "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Officious Interrogation"
+  turn 1 A: cast "Officious Interrogation" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains 1 "Clue"
+}
+
+scenario "Officious Interrogation: a second target costs {W}{U} more" {
+  battlefield A: "Plains", "Island", "Island", 2 "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Officious Interrogation"
+  illegal turn 1 A: cast "Officious Interrogation" targeting player A, player B
+  run_to turn 1 end
+  assert hand A contains "Officious Interrogation"
+}
+
+# The Skullspore Nexus: "Whenever one or more nontoken creatures you
+# control die, create a green Fungus Dinosaur creature token with base
+# power and toughness each equal to the total power of those creatures."
+scenario "The Skullspore Nexus: the dead creatures' total power" {
+  battlefield A: "The Skullspore Nexus", "Hill Giant", "Grizzly Bears", 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 end
+  # A's Grizzly Bears died (Hill Giant survives; B's Bears is not counted).
+  assert power "Fungus Dinosaur" 2
+  assert toughness "Fungus Dinosaur" 2
+}
+
+scenario "The Skullspore Nexus: two die together, one token" {
+  battlefield A: "The Skullspore Nexus", 2 "Grizzly Bears", "Llanowar Elves", 4 "Mountain"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Fungus Dinosaur"
+  assert power "Fungus Dinosaur" 5
+}
+
+scenario "The Skullspore Nexus: costs {X} less" {
+  battlefield A: "Craw Wurm", "Hill Giant", 4 "Forest"
+  hand A: "The Skullspore Nexus"
+  turn 1 A: cast "The Skullspore Nexus"
+  run_to turn 1 end
+  # {6}{G}{G} less 6 (Craw Wurm's power): {G}{G}.
+  assert battlefield A contains "The Skullspore Nexus"
+}
+
+scenario "The Skullspore Nexus: doubles a creature's power" {
+  battlefield A: "The Skullspore Nexus", "Hill Giant", 2 "Forest"
+  turn 1 A: activate "The Skullspore Nexus" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 6
+}

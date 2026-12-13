@@ -1,0 +1,9 @@
+card "Ugin, the Spirit Dragon" {
+  oracle_id eecb3047-a563-441a-9175-200421981ac3
+  cost {8}
+  type Legendary Planeswalker — Ugin
+  loyalty 7
+  loyalty +2: deal 3 damage to any target
+  loyalty -X: exile each single colored permanent with mana value X or less
+  loyalty -10: you gain 7 life, draw 7 cards, then put up to 7 permanent card from hand onto battlefield chosen
+}

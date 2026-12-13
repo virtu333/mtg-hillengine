@@ -1,0 +1,45 @@
+scenario "Pull from Eternity puts a face-up exiled card into its owner's graveyard" {
+  battlefield A: "Plains"
+  exile B: "Grizzly Bears"
+  hand A: "Pull from Eternity"
+  turn 1 A: cast "Pull from Eternity" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+scenario "Riftsweeper shuffles a face-up exiled card into its owner's library" {
+  battlefield A: "Forest", "Forest"
+  exile B: "Grizzly Bears"
+  hand A: "Riftsweeper"
+  library B: "Island"
+  turn 1 A: cast "Riftsweeper"
+  turn 1 A: trigger "Riftsweeper" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library B contains "Grizzly Bears"
+  assert exile B lacks "Grizzly Bears"
+}
+scenario "Rootcoil Creeper returns a card with flashback you own from exile" {
+  battlefield A: "Rootcoil Creeper", "Forest", "Island"
+  exile A: "Think Twice", "Grizzly Bears"
+  start turn 2 A
+  turn 2 A: activate "Rootcoil Creeper" ability 3 targeting "Think Twice"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Think Twice"
+}
+scenario "Rootcoil Creeper can't return a card without flashback" {
+  battlefield A: "Rootcoil Creeper", "Forest", "Island"
+  exile A: "Grizzly Bears"
+  start turn 2 A
+  illegal turn 2 A: activate "Rootcoil Creeper" ability 3 targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Grizzly Bears"
+}
+scenario "Catapult Fodder transforms with three creatures that each have toughness greater than their power" {
+  battlefield A: "Catapult Fodder // Catapult Captain", "Wall of Wood", "Wall of Stone"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Catapult Captain"
+}
+scenario "Catapult Fodder doesn't transform with two" {
+  battlefield A: "Catapult Fodder // Catapult Captain", "Wall of Wood", "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Catapult Fodder"
+}

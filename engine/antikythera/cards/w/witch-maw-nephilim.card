@@ -1,0 +1,8 @@
+card "Witch-Maw Nephilim" {
+  oracle_id 26edbbb8-331e-42a6-a550-acc7e9efb32c
+  cost {G}{W}{U}{B}
+  type Creature — Nephilim
+  pt 1/1
+  triggered whenever you cast spell: you may put 2 +1/+1 counters on this
+  triggered whenever this attacks: this gains trample until end of turn if this is with power 10 or greater
+}

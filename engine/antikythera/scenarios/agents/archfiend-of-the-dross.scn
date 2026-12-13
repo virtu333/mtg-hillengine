@@ -1,0 +1,24 @@
+scenario "Archfiend of the Dross drains the controller of a dying opposing creature" {
+  battlefield A: "Archfiend of the Dross" with 4 oil
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  start turn 1 A
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 18
+}
+scenario "Archfiend of the Dross loses the game when out of oil counters" {
+  battlefield A: "Archfiend of the Dross" with 1 oil
+  start turn 3 A
+  run_to turn 3 draw
+  assert winner B
+}
+scenario "Archfiend of the Dross upkeep removes a counter" {
+  battlefield A: "Archfiend of the Dross" with 2 oil
+  start turn 3 A
+  run_to turn 3 draw
+  assert counters "Archfiend of the Dross" oil 1
+  assert not game_over
+}

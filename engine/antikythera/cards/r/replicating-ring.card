@@ -1,0 +1,7 @@
+card "Replicating Ring" {
+  oracle_id 1ff00f5b-4bf9-4724-8bb5-6b9a9eb0ec7f
+  cost {3}
+  type Snow Artifact
+  mana any
+  triggered at beginning of your upkeep: put 1 night counter on this; then if this has 8 or more night counters, remove all night counters from this worded all of them and create 8 "colorless snow artifact named Replicated Ring"
+}

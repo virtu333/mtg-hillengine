@@ -1,0 +1,9 @@
+card "Storm, Windrider" {
+  oracle_id 06e9287b-56d4-443e-97ba-b5dcdc4fa989
+  cost {1}{G}{W}{W}
+  type Legendary Creature — Mutant Hero
+  pt 4/4
+  keywords flying
+  ban attacking you or blocking yours creature with flying
+  triggered whenever you cast spell that targets one or more creature: those targeted creatures gain flying until end of turn
+}

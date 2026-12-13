@@ -1,0 +1,8 @@
+card "The World Tree" {
+  oracle_id 3437d504-bf62-4c27-b15f-f6330182ff7e
+  type Land
+  enters tapped
+  mana {G}
+  static as long as you control 6 land, land you control: has ability { mana any }
+  activated {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}, {T}, sacrifice this: search any number God card to battlefield
+}

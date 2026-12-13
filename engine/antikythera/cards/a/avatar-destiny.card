@@ -1,0 +1,8 @@
+card "Avatar Destiny" {
+  oracle_id ecb81888-589b-4486-a444-e0c26384854e
+  cost {2}{G}{G}
+  type Enchantment — Aura
+  enchant creature you control
+  static enchanted creature: +1/+1 count each graveyard creature, add subtype Avatar
+  triggered when enchanted creature dies: mill count equal power of it cards; return this to owner's hand and put up to 1 creature card from among milled this way cards onto battlefield chosen
+}

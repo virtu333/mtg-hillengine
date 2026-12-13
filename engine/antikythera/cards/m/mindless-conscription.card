@@ -1,0 +1,6 @@
+card "Mindless Conscription" {
+  oracle_id bf65e547-9d81-4f4b-8adb-46aee9088906
+  cost {2}{B}
+  type Enchantment
+  triggered whenever this enters and whenever you draw your third card each turn: amass Zombies 3
+}

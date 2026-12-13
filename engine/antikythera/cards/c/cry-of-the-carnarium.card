@@ -1,0 +1,6 @@
+card "Cry of the Carnarium" {
+  oracle_id 1b9a5170-39c0-4cbf-a041-f3c15f1359ae
+  cost {1}{B}{B}
+  type Sorcery
+  spell: all creatures get -2/-2 until end of turn; exile all creature card from graveyard of each player put there from battlefield this turn; this turn, replace creature dies: exile
+}

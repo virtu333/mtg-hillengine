@@ -1,0 +1,13 @@
+card "Search for Azcanta // Azcanta, the Sunken Ruin" {
+  oracle_id f74c4d96-bc4a-4d32-9519-a753d192144e
+  layout transform
+  cost {1}{U}
+  type Legendary Enchantment
+  triggered at beginning of your upkeep: surveil 1; then if you have 7 cards in your graveyard, you may transform this
+  face "Azcanta, the Sunken Ruin" {
+    type Legendary Land
+    activated {T}: add {U}
+    activated {2}{U}, {T}: dig 4 take noncreature, nonland card may revealing rest bottom
+  }
+
+}

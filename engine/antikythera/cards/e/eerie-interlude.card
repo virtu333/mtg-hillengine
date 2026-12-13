@@ -1,0 +1,6 @@
+card "Eerie Interlude" {
+  oracle_id 0634091a-a74c-4cea-b6d1-7324a725554a
+  cost {2}{W}
+  type Instant
+  spell: exile any number of target creature you control; delayed target 1: return those cards to battlefield at beginning of the next end step
+}

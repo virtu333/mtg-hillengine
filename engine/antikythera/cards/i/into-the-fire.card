@@ -1,0 +1,9 @@
+card "Into the Fire" {
+  oracle_id e7f735ce-e53b-40c0-b449-1f28fdfb2484
+  cost {2}{R}
+  type Sorcery
+  choose one {
+    mode: deal 2 damage to each andlist creature or planeswalker or battle
+    mode: put any number card from hand on bottom of library chosen then draw count that many plus 1 discarded this way cards
+  }
+}

@@ -1,0 +1,8 @@
+card "Tilonalli's Skinshifter" {
+  oracle_id 23df9146-9fce-4769-b017-87aa36c79300
+  cost {2}{R}
+  type Creature — Human Shaman
+  pt 0/1
+  keywords haste
+  triggered whenever this attacks: this becomes a copy of another target nonlegendary attacking late creature until end of turn
+}

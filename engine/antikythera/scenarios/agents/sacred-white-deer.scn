@@ -1,0 +1,13 @@
+scenario "sacred white deer gains 4 life with a Yanggu planeswalker" {
+  battlefield A: "Sacred White Deer", "Jiang Yanggu, Wildcrafter", 4 "Forest"
+  turn 1 A: activate "Sacred White Deer"
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert tapped "Sacred White Deer"
+}
+scenario "sacred white deer cannot activate without a Yanggu planeswalker" {
+  battlefield A: "Sacred White Deer", 4 "Forest"
+  illegal turn 1 A: activate "Sacred White Deer"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}

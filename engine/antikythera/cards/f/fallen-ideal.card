@@ -1,0 +1,8 @@
+card "Fallen Ideal" {
+  oracle_id 4b8183e6-4ff2-4254-9ee0-0ebbf8cef4a3
+  cost {2}{B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has flying, has ability { activated sacrifice creature: this gets +2/+1 until end of turn }
+  triggered whenever this dies: return this to hand
+}

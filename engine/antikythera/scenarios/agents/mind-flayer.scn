@@ -1,0 +1,23 @@
+scenario "mind flayer steals a creature while it stays" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Mind Flayer"
+  start turn 1 A
+  turn 1 A: cast "Mind Flayer"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+}
+scenario "mind flayer dying returns the creature" {
+  battlefield A: 5 "Island", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Mind Flayer", "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "Mind Flayer"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Mind Flayer"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}

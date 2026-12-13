@@ -1,0 +1,21 @@
+scenario "Shrine of Burning Rage gets a counter at upkeep" {
+  battlefield A: "Shrine of Burning Rage"
+  run_to turn 1 draw
+  assert counters "Shrine of Burning Rage" charge 1
+}
+
+scenario "Shrine of Burning Rage gets a counter on a red spell" {
+  battlefield A: "Shrine of Burning Rage", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Shrine of Burning Rage" charge 2
+}
+
+scenario "Shrine of Burning Rage sacrifices to deal damage equal to counters" {
+  battlefield A: "Shrine of Burning Rage" with 4 charge, 3 "Plains"
+  turn 1 A: activate "Shrine of Burning Rage" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard A contains "Shrine of Burning Rage"
+}

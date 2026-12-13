@@ -1,0 +1,8 @@
+card "Rix Maadi Reveler" {
+  oracle_id bad5b8d4-9089-4ebd-8eaa-07552737c527
+  cost {1}{R}
+  type Creature — Human Shaman
+  pt 2/2
+  spectacle {2}{B}{R}
+  triggered when this enters: discard 1 card, then draw 1 card; if this spectacle paid, instead discard hand, then draw 3 cards
+}

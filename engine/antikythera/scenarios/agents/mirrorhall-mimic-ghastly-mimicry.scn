@@ -1,0 +1,21 @@
+scenario "mirrorhall mimic enters as a Spirit copy" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Mirrorhall Mimic"
+  turn 1 A: cast "Mirrorhall Mimic"
+  turn 1 A: copy B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power A "Hill Giant" 3
+  assert toughness A "Hill Giant" 3
+  assert is A "Hill Giant" Spirit
+  assert is A "Hill Giant" Giant
+}
+scenario "ghastly mimicry copies enchanted creature each upkeep" {
+  battlefield A: "Hill Giant", 5 "Island"
+  graveyard A: "Mirrorhall Mimic"
+  turn 1 A: cast "Mirrorhall Mimic" disturbed targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert is newest A "Hill Giant" Spirit
+  assert graveyard A lacks "Mirrorhall Mimic"
+}

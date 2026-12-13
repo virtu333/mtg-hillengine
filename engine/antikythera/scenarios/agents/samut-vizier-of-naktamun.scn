@@ -1,0 +1,26 @@
+scenario "Samut: a creature that entered this turn deals combat damage, draw" {
+  battlefield A: "Mountain", "Forest", "Forest"
+  hand A: "Samut, Vizier of Naktamun"
+  turn 1 A: cast "Samut, Vizier of Naktamun"
+  turn 1 A: attack "Samut, Vizier of Naktamun"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 1
+  assert untapped "Samut, Vizier of Naktamun"
+}
+scenario "Samut: a creature that was already there draws nothing" {
+  battlefield A: "Samut, Vizier of Naktamun", "Grizzly Bears"
+  turn 1 A: attack "Samut, Vizier of Naktamun", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A count 0
+}
+scenario "Samut: another creature cast this turn with haste draws" {
+  battlefield A: "Samut, Vizier of Naktamun", "Mountain"
+  hand A: "Raging Goblin"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: attack "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand A count 1
+}

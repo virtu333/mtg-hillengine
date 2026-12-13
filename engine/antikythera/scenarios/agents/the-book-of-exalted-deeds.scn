@@ -1,0 +1,31 @@
+scenario "The Book creates an Angel after you gained 3 life" {
+  battlefield A: "The Book of Exalted Deeds", "Plains"
+  hand A: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Healing Salve" targeting player A
+  run_to turn 1 cleanup
+  assert life A 23
+  assert battlefield A contains "Angel"
+}
+
+scenario "The Book does nothing without 3 life gained" {
+  battlefield A: "The Book of Exalted Deeds"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert battlefield A lacks "Angel"
+}
+
+scenario "The enlightened Angel keeps you from losing" {
+  life A 2
+  battlefield A: "The Book of Exalted Deeds", 3 "Plains", "Serra Angel"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Book of Exalted Deeds" targeting "Serra Angel"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 upkeep
+  assert counters "Serra Angel" enlightened 1
+  assert exile A contains "The Book of Exalted Deeds"
+  assert life A -1
+  assert not game_over
+}

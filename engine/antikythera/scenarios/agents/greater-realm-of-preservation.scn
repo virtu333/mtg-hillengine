@@ -1,0 +1,19 @@
+scenario "Prevents the next damage from a chosen red source" {
+  battlefield A: "Greater Realm of Preservation", 2 "Plains"
+  battlefield B: "Mountain", 2 "Mountain"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: activate "Greater Realm of Preservation"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+scenario "Does not stop a white source" {
+  battlefield A: "Greater Realm of Preservation", 2 "Plains"
+  battlefield B: "Serra Angel"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Greater Realm of Preservation"
+  turn 2 B: attack "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert life A 16
+}

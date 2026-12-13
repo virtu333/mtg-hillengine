@@ -1,0 +1,20 @@
+scenario "other Humans get +1/+1 and lifelink, the Champion and non-Humans do not" {
+  battlefield A: "Elite Vanguard", "Grizzly Bears", 2 "Forest", 2 "Plains"
+  battlefield B: "Elite Vanguard"
+  hand A: "Heron's Grace Champion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Heron's Grace Champion"
+  run_to turn 1 begin_combat
+  assert power A "Elite Vanguard" 3
+  assert toughness A "Elite Vanguard" 2
+  assert has A "Elite Vanguard" lifelink
+  assert power "Heron's Grace Champion" 3
+  assert power "Grizzly Bears" 2
+  assert has not "Grizzly Bears" lifelink
+  assert power B "Elite Vanguard" 2
+  assert has not B "Elite Vanguard" lifelink
+  run_to turn 2 upkeep
+  assert power A "Elite Vanguard" 2
+  assert has not A "Elite Vanguard" lifelink
+  assert has "Heron's Grace Champion" lifelink
+}

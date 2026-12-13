@@ -1,0 +1,41 @@
+scenario "the caster's opponent may draw when a noncreature spell is cast" {
+  battlefield A: "Heartwood Storyteller", "Mountain"
+  hand A: "Shock"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert hand A count 0
+}
+scenario "the opponent may decline" {
+  battlefield A: "Heartwood Storyteller", "Mountain"
+  hand A: "Shock"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: decline "Heartwood Storyteller"
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+}
+scenario "an opponent's noncreature spell lets the Storyteller's controller draw" {
+  battlefield A: "Heartwood Storyteller"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+  assert hand B count 0
+}
+scenario "a creature spell draws nobody a card" {
+  battlefield A: "Heartwood Storyteller", 2 "Forest"
+  hand A: "Grizzly Bears"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+}

@@ -1,0 +1,24 @@
+scenario "Beacon of Destiny redirects damage from a chosen source to itself" {
+  battlefield A: "Beacon of Destiny"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Beacon of Destiny"
+  turn 2 declare_attackers A: choose "Grizzly Bears"
+  run_to turn 2 end_combat
+  assert life A 20
+  assert damage "Beacon of Destiny" 2
+  assert tapped "Beacon of Destiny"
+}
+
+scenario "Beacon of Destiny only redirects the next damage from the chosen source" {
+  battlefield A: "Beacon of Destiny"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 declare_attackers A: activate "Beacon of Destiny"
+  turn 2 declare_attackers A: choose "Grizzly Bears"
+  run_to turn 2 end_combat
+  assert life A 17
+  assert damage "Beacon of Destiny" 2
+}

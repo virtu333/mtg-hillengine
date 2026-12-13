@@ -1,0 +1,24 @@
+scenario "illusory gains steals a creature" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Illusory Gains"
+  start turn 1 A
+  turn 1 A: cast "Illusory Gains" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert attached "Illusory Gains" to "Hill Giant"
+}
+scenario "illusory gains moves to a creature an opponent plays" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant", 2 "Forest"
+  hand A: "Illusory Gains"
+  hand B: "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: cast "Illusory Gains" targeting "Hill Giant"
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 B: wait
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert attached "Illusory Gains" to "Grizzly Bears"
+}

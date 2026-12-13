@@ -1,0 +1,7 @@
+card "Mistcaller" {
+  oracle_id 808d5a67-8c38-42f5-9413-8771d8b4ae38
+  cost {U}
+  type Creature — Merfolk Wizard
+  pt 1/1
+  activated sacrifice this: this turn, replace nontoken creature enter not cast: exile
+}

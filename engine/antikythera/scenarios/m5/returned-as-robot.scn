@@ -1,0 +1,46 @@
+# Brilliance Unleashed: "Choose target artifact card in your graveyard.
+# Return it to the battlefield if it's an artifact creature card.
+# Otherwise, return it to the battlefield and it's a 3/3 Robot artifact
+# creature with flying." (`... if target 1 is artifact creature card`;
+# `target 1 is 3/3 Robot artifact creature with flying`.)
+
+scenario "Brilliance Unleashed: a noncreature artifact returns as a 3/3 flying Robot" {
+  battlefield A: 3 "Island", 3 "Mountain"
+  hand A: "Brilliance Unleashed"
+  graveyard A: "Bonesplitter"
+  turn 1 A: cast "Brilliance Unleashed" mode 2 targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bonesplitter"
+  assert is "Bonesplitter" creature
+  assert is "Bonesplitter" artifact
+  assert is "Bonesplitter" Robot
+  assert power "Bonesplitter" 3
+  assert toughness "Bonesplitter" 3
+  assert has "Bonesplitter" flying
+  run_to turn 3 upkeep
+  assert power "Bonesplitter" 3
+}
+
+scenario "Brilliance Unleashed: an artifact creature card returns as itself" {
+  battlefield A: 3 "Island", 3 "Mountain"
+  hand A: "Brilliance Unleashed"
+  graveyard A: "Ornithopter"
+  turn 1 A: cast "Brilliance Unleashed" mode 2 targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert power "Ornithopter" 0
+  assert toughness "Ornithopter" 2
+  assert is not "Ornithopter" Robot
+}
+
+scenario "Brilliance Unleashed: both modes" {
+  battlefield A: 3 "Island", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Brilliance Unleashed"
+  graveyard A: "Darksteel Relic"
+  turn 1 A: cast "Brilliance Unleashed" mode 3 targeting "Hill Giant", "Darksteel Relic"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert power "Darksteel Relic" 3
+  assert has "Darksteel Relic" flying
+}

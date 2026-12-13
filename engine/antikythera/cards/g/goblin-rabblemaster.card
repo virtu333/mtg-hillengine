@@ -1,0 +1,9 @@
+card "Goblin Rabblemaster" {
+  oracle_id 24661b81-6bee-4ad8-b3ab-53cb65005c51
+  cost {2}{R}
+  type Creature — Goblin Warrior
+  pt 2/2
+  static other Goblin creature you control: has attacks each combat if able
+  triggered at beginning of your combat step: create 1 "1/1 red Goblin creature with haste"
+  triggered whenever this attacks: this gets +1/+0 count each other Goblin attacking
+}

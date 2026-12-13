@@ -1,0 +1,12 @@
+scenario "attack loots and pumps Zombies" {
+  battlefield A: "Temmet, Naktamun's Will"
+  hand A: "Island"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: attack "Temmet, Naktamun's Will"
+  turn 1 declare_attackers A: discard "Island"
+  run_to turn 1 combat_damage
+  assert power "Temmet, Naktamun's Will" 5
+  assert toughness "Temmet, Naktamun's Will" 5
+  assert hand A count 1
+  assert graveyard A contains "Island"
+}

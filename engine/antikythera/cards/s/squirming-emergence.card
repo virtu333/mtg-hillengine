@@ -1,0 +1,6 @@
+card "Squirming Emergence" {
+  oracle_id e468f1fe-d99c-4034-a94f-91c41a129092
+  cost {1}{B}{G}
+  type Sorcery
+  label "Fathomless descent" spell: return target nonland permanent card with mana value at most count equal graveyard permanent card from your graveyard to battlefield first
+}

@@ -1,0 +1,27 @@
+scenario "surgehacker mech: alone it deals 2" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Surgehacker Mech"
+  turn 1 A: cast "Surgehacker Mech"
+  turn 1 A: trigger "Surgehacker Mech" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "surgehacker mech: with another Vehicle it deals 4" {
+  battlefield A: 4 "Swamp", "Smuggler's Copter"
+  battlefield B: "Hill Giant"
+  hand A: "Surgehacker Mech"
+  turn 1 A: cast "Surgehacker Mech"
+  turn 1 A: trigger "Surgehacker Mech" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "surgehacker mech: crewed by power 4 it becomes a creature" {
+  battlefield A: "Surgehacker Mech", "Serra Angel"
+  turn 1 A: activate "Surgehacker Mech" ability 1
+  run_to turn 1 postcombat_main
+  assert is "Surgehacker Mech" creature
+}

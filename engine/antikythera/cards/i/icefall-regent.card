@@ -1,0 +1,9 @@
+card "Icefall Regent" {
+  oracle_id 0cf18002-1bbe-40b3-ae15-fa51e61e9391
+  cost {3}{U}{U}
+  type Creature — Dragon
+  pt 4/3
+  keywords flying
+  triggered when this enters: tap target creature an opponent controls; that target 1 gains doesn't untap during its controller's untap step for as long as you control this
+  spells your opponents cast that target this cost {2} more
+}

@@ -1,0 +1,8 @@
+card "Sludge Monster" {
+  oracle_id 2802fc92-49a0-43c8-bc10-24882eeee3f1
+  cost {3}{U}{U}
+  type Creature — Horror
+  pt 5/5
+  triggered whenever this enters or attacks: put 1 slime counters on up to 1 another target creature
+  static non-Horror creature with slime counter: loses all abilities, base 2/2
+}

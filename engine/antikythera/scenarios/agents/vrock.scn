@@ -1,0 +1,14 @@
+scenario "opponent loses 3 when a permanent left" {
+  battlefield A: "Vrock", "Mountain", "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  run_to turn 2 upkeep
+  assert life B 17
+}
+scenario "nothing left, no loss" {
+  battlefield A: "Vrock"
+  run_to turn 2 upkeep
+  assert life B 20
+}

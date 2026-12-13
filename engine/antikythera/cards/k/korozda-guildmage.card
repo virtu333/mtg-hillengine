@@ -1,0 +1,8 @@
+card "Korozda Guildmage" {
+  oracle_id b209b4ae-ceba-4a98-b307-222d3c78f8a1
+  cost {B}{G}
+  type Creature — Elf Shaman
+  pt 2/2
+  activated {1}{B}{G}: target creature gets +1/+1 and gains intimidate
+  activated {2}{B}{G}, sacrifice 1 nontoken creature: create count where toughness of the sacrificed creature "1/1 green Saproling creature"
+}

@@ -1,0 +1,8 @@
+card "Gagh Slinger" {
+  oracle_id b5697e53-eb2f-482b-8b4a-1dad165ac16f
+  cost {2}{R}
+  type Creature — Klingon Warrior
+  pt 3/2
+  spells Klingon or Warrior you cast cost {1} less
+  triggered whenever other Klingon or Warrior you control enters: deal 1 damage to each opponent
+}

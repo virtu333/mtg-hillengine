@@ -1,0 +1,7 @@
+card "Valduk, Keeper of the Flame" {
+  oracle_id 102b0a65-f2e0-4ef3-a9dc-4a85557b852e
+  cost {2}{R}
+  type Legendary Creature — Human Shaman
+  pt 3/2
+  triggered at beginning of your combat: create count foreach 1 Aura or Equipment attached to this "3/1 red Elemental creature with trample and haste"; delayed those tokens: exile those tokens at beginning of the next end step
+}

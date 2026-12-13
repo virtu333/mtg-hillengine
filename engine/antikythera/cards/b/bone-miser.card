@@ -1,0 +1,9 @@
+card "Bone Miser" {
+  oracle_id 3984e5f6-8643-4104-aa9c-18d474e07801
+  cost {4}{B}
+  type Creature — Zombie Wizard
+  pt 4/4
+  triggered whenever you discard creature card: create 1 "2/2 black Zombie creature"
+  triggered whenever you discard land card: add {B}{B}
+  triggered whenever you discard noncreature nonland card: draw 1 card
+}

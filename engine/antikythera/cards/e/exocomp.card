@@ -1,0 +1,7 @@
+card "Exocomp" {
+  oracle_id fb208157-67e5-45e2-bf08-7671f65cf520
+  cost {2}{U}
+  type Artifact Creature — Construct
+  pt 3/1
+  keywords flying
+}

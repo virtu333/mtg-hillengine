@@ -1,0 +1,22 @@
+scenario "Pentarch Paladin destroys a permanent of the chosen color" {
+  battlefield A: 7 "Plains"
+  hand A: "Pentarch Paladin"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  turn 1 A: cast "Pentarch Paladin"
+  turn 1 A: choose green
+  turn 3 A: activate "Pentarch Paladin" targeting "Grizzly Bears"
+  illegal turn 3 A: activate "Pentarch Paladin" targeting "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "Pentarch Paladin has flanking" {
+  battlefield A: "Pentarch Paladin"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Pentarch Paladin"
+  turn 1 B: block "Pentarch Paladin" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Pentarch Paladin"
+}

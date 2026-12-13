@@ -1,0 +1,9 @@
+card "Koth of the Hammer" {
+  oracle_id 589186e0-3ebe-46a3-a9e7-798b1712fa93
+  cost {2}{R}{R}
+  type Legendary Planeswalker — Koth
+  loyalty 3
+  loyalty +1: untap target Mountain; target 1 becomes 4/4 red Elemental creature
+  loyalty -2: add {R} count each Mountain you control
+  loyalty -5: emblem "Koth of the Hammer emblem"
+}

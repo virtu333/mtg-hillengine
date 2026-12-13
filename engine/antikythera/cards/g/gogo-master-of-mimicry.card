@@ -1,0 +1,7 @@
+card "Gogo, Master of Mimicry" {
+  oracle_id 61586052-7d69-489c-84c4-0359228d131b
+  cost {2}{U}
+  type Legendary Creature — Wizard
+  pt 2/4
+  activated {X}{X}, {T}, uncopyable, x can't be 0: copy target activated or triggered ability you control times x new targets
+}

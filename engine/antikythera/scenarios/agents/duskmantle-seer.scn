@@ -1,0 +1,11 @@
+scenario "Duskmantle Seer: each player loses life equal to their own revealed card's mana value" {
+  battlefield A: "Duskmantle Seer"
+  library A: "Hill Giant", "Forest", "Forest"
+  library B: "Shock", "Forest"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert life A 16
+  assert life B 19
+  assert hand A contains "Hill Giant"
+  assert hand B contains "Shock"
+}

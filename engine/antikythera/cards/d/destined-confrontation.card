@@ -1,0 +1,6 @@
+card "Destined Confrontation" {
+  oracle_id 9703140f-36ee-4427-a390-c1dbdb9e4ee9
+  cost {2}{W}{W}
+  type Sorcery
+  spell: each player chooses any number creature they control with total power 4 or less then sacrifices all unchosen creature they control
+}

@@ -1,0 +1,9 @@
+card "Sarkhan the Masterless" {
+  oracle_id 67dbc5dd-6d05-43e7-83f7-70e10eb54807
+  cost {3}{R}{R}
+  type Legendary Planeswalker — Sarkhan
+  loyalty 5
+  triggered whenever creature attacks you or a planeswalker you control: each single Dragon you control deals 1 damage to that creature
+  loyalty +1: until end of turn, each single planeswalker you control becomes 4/4 red Dragon creature and gains flying
+  loyalty -3: create 1 "4/4 red Dragon creature with flying"
+}

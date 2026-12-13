@@ -1,0 +1,8 @@
+card "Elvish Clancaller" {
+  oracle_id a8f5440e-5d4b-420a-8cfd-27a3c72be0d2
+  cost {G}{G}
+  type Creature — Elf Druid
+  pt 1/1
+  static other Elf you control: +1/+1
+  activated {4}{G}{G}, {T}: search card named this to battlefield
+}

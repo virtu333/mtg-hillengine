@@ -1,0 +1,9 @@
+card "Defiler of Dreams" {
+  oracle_id 9d4ec5e5-5520-45c3-8071-53191811117d
+  cost {3}{U}{U}
+  type Creature — Phyrexian Sphinx
+  pt 4/3
+  keywords flying
+  spells noninstant nonsorcery blue permanent you cast pay life for {U}
+  triggered whenever you cast noninstant nonsorcery blue permanent spell: draw 1 card
+}

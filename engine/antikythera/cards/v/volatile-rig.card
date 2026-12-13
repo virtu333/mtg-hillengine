@@ -1,0 +1,9 @@
+card "Volatile Rig" {
+  oracle_id ba47a07e-890c-411a-9fd0-947c2f738da2
+  cost {4}
+  type Artifact Creature — Construct
+  pt 4/4
+  keywords trample, attacks each combat if able
+  triggered whenever this is dealt damage: flip coin; if you lose the flip, sacrifice this creature
+  triggered when this dies: flip coin; if you lose the flip, this deals 4 damage to each creature and each player
+}

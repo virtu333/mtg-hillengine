@@ -1,0 +1,93 @@
+# Saddle and crew forms of the eighteenth wave: "if this creature isn't
+# saddled ... Otherwise, ... that much" (Caustic Bronco), a target that
+# becomes saddled or an artifact creature by its type (Alacrian Armory),
+# and a count of Mounts and/or Vehicles that entered this turn (Cloudspire
+# Coordinator).
+
+scenario "Caustic Bronco: not saddled, you lose the revealed card's mana value" {
+  battlefield A: "Caustic Bronco"
+  library A: "Hill Giant", "Plains"
+  turn 1 declare_attackers A: attack "Caustic Bronco"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert life A 16
+  assert life B 18
+}
+
+scenario "Caustic Bronco: saddled, each opponent loses that much instead" {
+  battlefield A: "Caustic Bronco", "Hill Giant"
+  library A: "Serra Angel", "Plains"
+  turn 1 A: activate "Caustic Bronco"
+  turn 1 declare_attackers A: attack "Caustic Bronco"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert hand A contains "Serra Angel"
+  assert life A 20
+  # 5 for Serra Angel's mana value, 2 combat damage.
+  assert life B 13
+}
+
+scenario "Alacrian Armory: a Mount becomes saddled until end of turn" {
+  battlefield A: "Alacrian Armory", "Caustic Bronco"
+  library A: "Serra Angel", "Plains"
+  turn 1 begin_combat A: trigger "Alacrian Armory" targeting "Caustic Bronco"
+  turn 1 declare_attackers A: attack "Caustic Bronco"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 13
+  assert toughness "Caustic Bronco" 3
+  assert untapped "Caustic Bronco"
+}
+
+scenario "Alacrian Armory: a Vehicle becomes an artifact creature until end of turn" {
+  battlefield A: "Alacrian Armory", "Smuggler's Copter"
+  turn 1 begin_combat A: trigger "Alacrian Armory" targeting "Smuggler's Copter"
+  turn 1 declare_attackers A: attack "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert is "Smuggler's Copter" creature
+  assert untapped "Smuggler's Copter"
+  run_to turn 2 precombat_main
+  assert is not "Smuggler's Copter" creature
+}
+
+scenario "Alacrian Armory: a creature is no target" {
+  battlefield A: "Alacrian Armory", "Grizzly Bears", "Smuggler's Copter"
+  illegal turn 1 begin_combat A: trigger "Alacrian Armory" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert toughness "Grizzly Bears" 3
+}
+
+scenario "Cloudspire Coordinator: a Pilot for each Mount and Vehicle that entered" {
+  battlefield A: "Cloudspire Coordinator", 4 "Swamp"
+  hand A: "Smuggler's Copter", "Caustic Bronco"
+  turn 1 A: cast "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Caustic Bronco"
+  turn 1 A: wait
+  turn 1 A: activate "Cloudspire Coordinator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Pilot"
+}
+
+scenario "Cloudspire Coordinator: none entered, no Pilot" {
+  battlefield A: "Cloudspire Coordinator", "Smuggler's Copter"
+  turn 1 A: activate "Cloudspire Coordinator"
+  run_to turn 1 postcombat_main
+  assert tapped "Cloudspire Coordinator"
+  assert battlefield A lacks "Pilot"
+}
+
+scenario "Cloudspire Coordinator: the Pilots crew as though power 3" {
+  start turn 1 A precombat_main
+  battlefield A: "Cloudspire Coordinator", 2 "Swamp", "Caustic Bronco" tapped
+  hand A: "Smuggler's Copter"
+  turn 1 A: cast "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Cloudspire Coordinator"
+  turn 1 A: wait
+  turn 1 A: activate "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert is "Smuggler's Copter" creature
+  assert tapped "Pilot"
+}

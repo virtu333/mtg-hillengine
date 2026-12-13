@@ -1,0 +1,9 @@
+card "Wyleth, Soul of Steel" {
+  oracle_id 35bef4d3-4473-4265-86b0-f1393c82fd1d
+  cost {1}{R}{W}
+  type Legendary Creature — Human Warrior
+  pt 2/2
+  short_name "Wyleth"
+  keywords trample
+  triggered whenever this attacks: draw count each Aura or Equipment attached to this on battlefield cards
+}

@@ -1,0 +1,3 @@
+emblem "Wrenn and Realmbreaker emblem" {
+  static permanent card in your graveyard: has play
+}

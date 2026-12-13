@@ -1,0 +1,8 @@
+card "Automated Warfare System" {
+  oracle_id b28b4fe9-1a35-48c1-8818-f6f786b04e3e
+  cost {2}{B}
+  type Artifact Creature — Construct
+  pt 2/2
+  keywords flying
+  triggered whenever this attacks: you may sacrifice 1 another creature or artifact chosen; if you do, draw 1 cards
+}

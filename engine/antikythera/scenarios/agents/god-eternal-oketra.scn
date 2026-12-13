@@ -1,0 +1,37 @@
+scenario "God-Eternal Oketra exiled from the battlefield goes into the library" {
+  battlefield A: "God-Eternal Oketra", "Plains"
+  hand A: "Path to Exile"
+  library A: "Island", "Forest", "Swamp"
+  turn 1 A: cast "Path to Exile" targeting "God-Eternal Oketra"
+  turn 1 A: accept "God-Eternal Oketra"
+  run_to turn 1 begin_combat
+  assert exile A lacks "God-Eternal Oketra"
+  assert library A contains "God-Eternal Oketra"
+}
+scenario "God-Eternal Oketra dying goes into the library" {
+  battlefield A: "God-Eternal Oketra"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  hand B: "Murder"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "God-Eternal Oketra"
+  run_to turn 2 begin_combat
+  assert graveyard A lacks "God-Eternal Oketra"
+  assert library A contains "God-Eternal Oketra"
+}
+scenario "declining leaves God-Eternal Oketra in exile" {
+  battlefield A: "God-Eternal Oketra", "Plains"
+  hand A: "Path to Exile"
+  turn 1 A: cast "Path to Exile" targeting "God-Eternal Oketra"
+  turn 1 A: decline "God-Eternal Oketra"
+  run_to turn 1 begin_combat
+  assert exile A contains "God-Eternal Oketra"
+}
+scenario "God-Eternal Oketra makes a Zombie Warrior for each creature spell" {
+  battlefield A: "God-Eternal Oketra", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Zombie Warrior"
+  assert power "Zombie Warrior" 4
+  assert has "Zombie Warrior" vigilance
+}

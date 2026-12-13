@@ -1,0 +1,8 @@
+card "Torsten, Founder of Benalia" {
+  oracle_id 3b1c6c1e-e298-4f45-8ab7-e0bb5358e11f
+  cost {5}{G}{W}
+  type Legendary Creature — Human Soldier
+  pt 7/7
+  triggered whenever this enters: dig 7 reveal take any creature or land card rest bottom random
+  triggered when this dies: create 7 "1/1 white Soldier creature"
+}

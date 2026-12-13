@@ -1,0 +1,9 @@
+card "Arni Brokenbrow" {
+  oracle_id 3dce6c6c-599f-4e35-ae15-728c5e78dee1
+  cost {2}{R}
+  type Legendary Creature — Human Berserker
+  pt 3/3
+  short_name "Arni"
+  keywords haste
+  boast {1}: you may this base power becomes count equal plus 1 greatest power other creature you control
+}

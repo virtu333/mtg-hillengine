@@ -1,0 +1,30 @@
+scenario "H.E.R.B.I.E. surveils after a noncreature spell" {
+  battlefield A: "H.E.R.B.I.E., Lovable Robot", "Mountain"
+  hand A: "Shock"
+  library A: "Forest", "Island", "Plains"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 begin_combat A: surveil "Forest"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Forest"
+  assert library A count 2
+}
+
+scenario "H.E.R.B.I.E. does not surveil with only a creature spell" {
+  battlefield A: "H.E.R.B.I.E., Lovable Robot", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Forest", "Island", "Plains"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Forest"
+  assert library A count 3
+}
+
+scenario "H.E.R.B.I.E. taps for colorless mana" {
+  battlefield A: "H.E.R.B.I.E., Lovable Robot", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "H.E.R.B.I.E., Lovable Robot"
+}

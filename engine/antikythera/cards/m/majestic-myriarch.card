@@ -1,0 +1,7 @@
+card "Majestic Myriarch" {
+  oracle_id c39dca94-3849-4edb-bba9-e7a2eefa5021
+  cost {4}{G}
+  type Creature — Chimera
+  static this: cda pt 2 creature you control
+  triggered at beginning of each combat: this gains flying until end of turn if you control creature with flying same for first strike, double strike, deathtouch, haste, hexproof, indestructible, lifelink, menace, reach, trample, vigilance
+}

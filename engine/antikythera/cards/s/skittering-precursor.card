@@ -1,0 +1,8 @@
+card "Skittering Precursor" {
+  oracle_id 7b1519b1-665c-47b8-8f96-0027410ed81c
+  cost {2}{R}
+  type Creature — Eldrazi Drone
+  pt 3/3
+  keywords devoid, menace
+  triggered whenever you sacrifice nontoken permanent: create 1 "Eldrazi Spawn"
+}

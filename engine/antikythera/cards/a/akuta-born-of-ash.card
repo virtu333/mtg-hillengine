@@ -1,0 +1,8 @@
+card "Akuta, Born of Ash" {
+  oracle_id 29169659-309f-4e1c-86ba-1d36420ed41e
+  cost {2}{B}{B}
+  type Legendary Creature — Spirit
+  pt 3/2
+  keywords haste
+  triggered from graveyard at beginning of your upkeep if more cards in hand than each opponent: you may sacrifice 1 Swamp chosen; if you do, return this to battlefield
+}

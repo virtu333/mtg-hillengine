@@ -1,0 +1,72 @@
+scenario "Ral, Monsoon Mage: instant and sorcery spells cost {1} less" {
+  hand A: "Lava Axe"
+  battlefield A: "Ral, Monsoon Mage", 4 "Mountain"
+  turn 1 A: cast "Lava Axe" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+scenario "Ral, Leyline Prodigy +1: spells cost {1} less until A's next turn" {
+  hand A: "Lava Axe", "Lava Axe"
+  battlefield A: "Ral, Leyline Prodigy", 4 "Mountain"
+  turn 1 A: activate "Ral, Leyline Prodigy" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Lava Axe" targeting player B
+  illegal turn 3 A: cast "Lava Axe" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 15
+  assert counters "Ral, Leyline Prodigy" loyalty 3
+}
+scenario "Ral, Leyline Prodigy -8: cast instants and sorceries from among them free this turn" {
+  battlefield A: "Ral, Leyline Prodigy" with 8 loyalty
+  library A: "Lava Axe", "Grizzly Bears", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: activate "Ral, Leyline Prodigy" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Lava Axe" targeting player B
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 15
+}
+scenario "Ral, Leyline Prodigy -2: draw only with another blue permanent" {
+  battlefield A: "Ral, Leyline Prodigy", "Coral Merfolk"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Ral, Leyline Prodigy" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A count 1
+}
+scenario "Ral, Leyline Prodigy -2: Ral alone draws nothing" {
+  battlefield A: "Ral, Leyline Prodigy"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Ral, Leyline Prodigy" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+scenario "Ral, Monsoon Mage: a lost flip deals 1 damage; a won flip transforms him with a loyalty counter for each instant and sorcery spell cast this turn" {
+  seed 3
+  hand A: "Shock", "Shock"
+  battlefield A: "Ral, Monsoon Mage", 2 "Mountain"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 16
+  assert counters "Ral, Leyline Prodigy" loyalty 4
+}
+scenario "Ral, Monsoon Mage: a first won flip transforms him with one extra loyalty counter" {
+  seed 1
+  hand A: "Shock"
+  battlefield A: "Ral, Monsoon Mage", "Mountain"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert counters "Ral, Leyline Prodigy" loyalty 3
+}
+scenario "Ral, Monsoon Mage: on the opponent's turn there is no flip" {
+  hand A: "Shock"
+  battlefield A: "Ral, Monsoon Mage", "Mountain"
+  turn 2 end A: cast "Shock" targeting player B
+  run_to turn 3 upkeep
+  assert battlefield A contains "Ral, Monsoon Mage"
+  assert life B 18
+}

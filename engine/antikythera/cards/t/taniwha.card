@@ -1,0 +1,8 @@
+card "Taniwha" {
+  oracle_id 371c993a-69b8-4a51-af89-982b79940b2d
+  cost {3}{U}{U}
+  type Legendary Creature — Serpent
+  pt 7/7
+  keywords trample, phasing
+  triggered at beginning of your upkeep step: every land you control phases out
+}

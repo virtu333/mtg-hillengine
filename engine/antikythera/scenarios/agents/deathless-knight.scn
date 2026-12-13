@@ -1,0 +1,18 @@
+scenario "Deathless Knight returns to hand when you gain life" {
+  graveyard A: "Deathless Knight"
+  hand A: "Weather the Storm"
+  battlefield A: 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Weather the Storm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Deathless Knight"
+  assert graveyard A lacks "Deathless Knight"
+}
+scenario "Deathless Knight stays when no life is gained" {
+  graveyard A: "Deathless Knight"
+  battlefield A: 2 "Forest"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Deathless Knight"
+  assert hand A lacks "Deathless Knight"
+}

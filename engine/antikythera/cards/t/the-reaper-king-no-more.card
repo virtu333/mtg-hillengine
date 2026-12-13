@@ -1,0 +1,9 @@
+card "The Reaper, King No More" {
+  oracle_id 39b67a4d-6a87-41f0-a86f-b66671ccc20d
+  cost {2/B}{2/R}{2/G}
+  type Legendary Artifact Creature — Scarecrow
+  pt 3/3
+  short_name "The Reaper"
+  triggered whenever this enters: put 1 -1/-1 counter on up to 2 target creature
+  triggered do once each turn whenever creature with -1/-1 counter an opponent controls dies: you may put triggering card onto battlefield under your control
+}

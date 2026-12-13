@@ -1,0 +1,12 @@
+card "Venser, Corpse Puppet" {
+  oracle_id 17c934a7-3480-4309-a217-ca2550538ae7
+  cost {U}{B}
+  type Legendary Creature — Phyrexian Zombie Wizard
+  pt 1/3
+  keywords lifelink
+  toxic 1
+  triggered whenever you proliferate: choose one {
+    mode: if you don't control creature named "The Hollow Sentinel", create 1 "The Hollow Sentinel"
+    mode: target artifact creature you control gains flying and lifelink until end of turn
+  }
+}

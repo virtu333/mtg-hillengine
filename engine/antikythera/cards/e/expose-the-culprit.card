@@ -1,0 +1,9 @@
+card "Expose the Culprit" {
+  oracle_id 4f7e4aff-ef68-44fe-a0dc-b9ab0ecd7146
+  cost {1}{R}
+  type Instant
+  choose one or both {
+    mode: turn face up target face-down creature
+    mode: cloak disguised
+  }
+}

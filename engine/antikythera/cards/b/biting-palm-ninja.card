@@ -1,0 +1,9 @@
+card "Biting-Palm Ninja" {
+  oracle_id 5c22447b-7a7f-4a27-8d3b-1bb664ea94c3
+  cost {2}{B}
+  type Creature — Human Ninja
+  pt 3/3
+  ninjutsu {2}{B}
+  enters with 1 menace counter
+  triggered whenever this deals combat damage to a player: you may remove 1 menace counter from this; when you do, that player reveals hand and exiling nonland card
+}

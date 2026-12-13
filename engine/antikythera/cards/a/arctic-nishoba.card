@@ -1,0 +1,9 @@
+card "Arctic Nishoba" {
+  oracle_id 66ae3349-ad37-47da-8ccc-3e1cdddb32a9
+  cost {5}{G}
+  type Creature — Cat Warrior
+  pt 6/6
+  keywords trample
+  cumulative upkeep {G/W}
+  triggered when this dies: you gain count each 2 age counters on it life
+}

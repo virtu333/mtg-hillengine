@@ -1,0 +1,10 @@
+card "Fervent Mastery" {
+  oracle_id cae6d903-3fd6-422d-b21b-92201b78fa1b
+  cost {3}{R}{R}
+  type Sorcery
+  alternative cost {2}{R}{R}
+  spell {
+    if alt cost paid, an opponent does discard any number cards chosen then draw count that many discarded this way cards
+    search up to 3 card to hand then discard 3 cards at random
+  }
+}

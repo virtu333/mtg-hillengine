@@ -1,0 +1,8 @@
+card "Captain Howler, Sea Scourge" {
+  oracle_id 46c99d67-8307-4af0-afd0-377714806614
+  cost {2}{U}{R}
+  type Legendary Creature — Shark Pirate
+  pt 5/4
+  ward {2}, pay 2 life
+  triggered whenever you discard one or more cards: target creature gets +2/+0 count each cards discarded together until end of turn; delayed target 1: { whenever that creature deals combat damage to a player this turn, you draw 1 card }
+}

@@ -1,0 +1,6 @@
+card "Throne of the God-Pharaoh" {
+  oracle_id ea750169-1f6f-40c2-96e9-55719e103a63
+  cost {2}
+  type Legendary Artifact
+  triggered at beginning of your end step: each opponent loses count equal tapped creature you control life
+}

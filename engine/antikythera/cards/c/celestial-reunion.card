@@ -1,0 +1,7 @@
+card "Celestial Reunion" {
+  oracle_id ba0a815c-1dfe-47c1-890f-496c670124f3
+  cost {X}{G}
+  type Sorcery
+  additional cost may behold 2 creature of chosen type
+  spell: search creature card with mana value X or less reveal to battlefield if creature of chosen type else hand
+}

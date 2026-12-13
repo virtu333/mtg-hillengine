@@ -1,0 +1,16 @@
+card "Extus, Oriq Overlord // Awaken the Blood Avatar" {
+  oracle_id 0b299983-9f0f-404a-acd1-8f142572b1f1
+  layout modal_dfc
+  cost {1}{W}{B}{B}
+  type Legendary Creature — Human Warlock
+  pt 2/4
+  keywords double strike
+  label "Magecraft" triggered whenever you cast or copy instant or sorcery spell: return target nonlegendary creature card from your graveyard to hand
+  face "Awaken the Blood Avatar" {
+    cost {6}{B}{R}
+    type Sorcery
+    additional cost may sacrifice any number creature
+    this spell costs {2} less X
+    spell: each opponent sacrifices 1 creature; create 1 "3/6 black and red Avatar creature with haste that deals 3 damage when it attacks"
+  }
+}

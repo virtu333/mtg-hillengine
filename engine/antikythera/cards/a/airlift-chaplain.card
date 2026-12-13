@@ -1,0 +1,8 @@
+card "Airlift Chaplain" {
+  oracle_id 719aeb50-c8cf-4cd8-b74c-d2cef408b52e
+  cost {2}{W}
+  type Creature — Human Cleric
+  pt 1/1
+  keywords flying
+  triggered when this enters: mill 3 cards; you may put 1 Plains or a creature with mana value 3 or less card from among milled this way cards into hand chosen; if you dont, put 1 +1/+1 counter on this creature
+}

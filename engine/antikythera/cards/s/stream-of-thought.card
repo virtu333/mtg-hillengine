@@ -1,0 +1,7 @@
+card "Stream of Thought" {
+  oracle_id e5b29094-0bb4-4c18-ad47-dce4d4379a4f
+  cost {U}
+  type Sorcery
+  spell: target player mills 4 cards; shuffle up to 4 card from your graveyard into library chosen
+  replicate {2}{U}{U}
+}

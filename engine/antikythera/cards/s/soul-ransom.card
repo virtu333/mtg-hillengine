@@ -1,0 +1,8 @@
+card "Soul Ransom" {
+  oracle_id f4ae18b5-2cf1-4720-8237-40a0c7b040ae
+  cost {2}{U}{B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: control
+  activated discard 2 cards, opponents only: controller of this sacrifices it then draws 2 cards
+}

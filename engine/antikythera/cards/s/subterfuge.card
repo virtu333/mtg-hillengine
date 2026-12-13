@@ -1,0 +1,8 @@
+card "Subterfuge" {
+  oracle_id 687cfdf7-8f35-464a-8d6e-9f2d769ed6b4
+  cost {4}{U}
+  type Creature — Elemental Incarnation
+  pt 3/5
+  triggered whenever this enters: target creature gains flying and gains ability { triggered whenever this deals combat damage to a player: draw that much cards } until end of turn
+  encore {7}{U}{U}
+}

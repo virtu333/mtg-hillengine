@@ -1,0 +1,18 @@
+scenario "lena: a Soldier for each nontoken creature you control" {
+  battlefield A: 6 "Plains", "Grizzly Bears", "Hill Giant"
+  hand A: "Lena, Selfless Champion"
+  turn 1 A: cast "Lena, Selfless Champion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Soldier"
+  assert battlefield A contains "Lena, Selfless Champion"
+}
+
+scenario "lena: sacrifice gives indestructible to creatures with lesser power" {
+  battlefield A: "Lena, Selfless Champion", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  turn 1 A: activate "Lena, Selfless Champion"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lena, Selfless Champion"
+  assert has "Grizzly Bears" indestructible
+  assert has not "Hill Giant" indestructible
+  assert has not "Serra Angel" indestructible
+}

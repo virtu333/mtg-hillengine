@@ -1,0 +1,6 @@
+card "Overwhelming Forces" {
+  oracle_id bdccceb6-ad3c-4a75-a8a6-ca796ede4185
+  cost {6}{B}{B}
+  type Sorcery
+  spell: destroy all creature target opponent controls; draw count each creature destroyed this way cards
+}

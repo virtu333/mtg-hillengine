@@ -1,0 +1,33 @@
+# Deadly Brew: "another permanent card" is one other than the permanent
+# sacrificed this way.
+scenario "Deadly Brew can't return the creature it sacrificed" {
+  battlefield A: "Grizzly Bears", "Swamp", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Deadly Brew"
+  turn 1 A: cast "Deadly Brew"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Deadly Brew returns another permanent card" {
+  battlefield A: "Grizzly Bears", "Swamp", "Forest"
+  battlefield B: "Hill Giant"
+  graveyard A: "Serra Angel"
+  hand A: "Deadly Brew"
+  turn 1 A: cast "Deadly Brew"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Deadly Brew: nothing sacrificed by you, nothing returned" {
+  battlefield A: "Swamp", "Forest"
+  battlefield B: "Hill Giant"
+  graveyard A: "Serra Angel"
+  hand A: "Deadly Brew"
+  turn 1 A: cast "Deadly Brew"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert graveyard B contains "Hill Giant"
+}

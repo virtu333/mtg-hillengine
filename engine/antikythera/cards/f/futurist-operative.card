@@ -1,0 +1,8 @@
+card "Futurist Operative" {
+  oracle_id 9f53aac8-f21f-4928-af8f-65b40cb9149c
+  cost {3}{U}
+  type Creature — Human Ninja
+  pt 3/4
+  static as long as this is tapped, this: set subtype Human, add subtype Citizen, base 1/1, has can't be blocked
+  activated {2}{U}: untap this
+}

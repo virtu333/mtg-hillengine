@@ -1,0 +1,49 @@
+# Kylox, Visionary Inventor: "Whenever Kylox attacks, sacrifice any number
+# of other creatures, then exile the top X cards of your library, where X
+# is their total power. You may cast any number of instant and/or sorcery
+# spells from among the exiled cards without paying their mana costs."
+# (`total power sacrificed this way`: "their total power".)
+
+scenario "Kylox: two creatures sacrificed, five cards exiled, the spells cast free" {
+  battlefield A: "Kylox, Visionary Inventor", "Hill Giant", "Grizzly Bears"
+  library A: "Divination", "Forest", "Opt", "Island", "Plains", "Swamp", "Mountain", "Wastes", "Forest"
+  turn 1 A: attack "Kylox, Visionary Inventor"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_attackers A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  # Divination and Opt were cast with no lands: three cards drawn.
+  assert graveyard A contains "Divination"
+  assert graveyard A contains "Opt"
+  assert hand A count 3
+  assert exile A contains "Plains"
+  assert exile A count 3
+  assert library A count 1
+}
+
+scenario "Kylox: one creature sacrificed exiles only its power" {
+  battlefield A: "Kylox, Visionary Inventor", "Grizzly Bears", "Hill Giant"
+  library A: "Forest", "Island", "Lava Spike"
+  turn 1 A: attack "Kylox, Visionary Inventor"
+  turn 1 declare_attackers A: choose "Grizzly Bears"
+  turn 1 declare_attackers A: choose done
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Forest"
+  assert exile A contains "Island"
+  assert library A count 1
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Kylox: nothing sacrificed, nothing exiled" {
+  battlefield A: "Kylox, Visionary Inventor", "Grizzly Bears"
+  library A: "Lava Spike", "Forest"
+  turn 1 A: attack "Kylox, Visionary Inventor"
+  turn 1 declare_attackers A: choose done
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert library A count 2
+  assert battlefield A contains "Grizzly Bears"
+}

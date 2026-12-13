@@ -1,0 +1,8 @@
+card "Pain for All" {
+  oracle_id 4eedf21c-0ad1-48da-a9fe-2ffdbf8371e9
+  cost {2}{R}
+  type Enchantment — Aura
+  enchant creature you control
+  triggered when this enters: enchanted creature bites another target any
+  triggered whenever enchanted creature is dealt damage: it deals that much damage to each opponent
+}

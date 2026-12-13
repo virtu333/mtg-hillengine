@@ -1,0 +1,6 @@
+card "Blazing Hope" {
+  oracle_id b8d87d15-0ab4-46e3-8258-8ca267f354fd
+  cost {W}
+  type Instant
+  spell: exile target creature with power at least count equal life
+}

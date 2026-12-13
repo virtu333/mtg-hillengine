@@ -1,0 +1,23 @@
+scenario "The Immortal Weapons returns an instant when it enters" {
+  battlefield A: 5 "Mountain"
+  graveyard A: "Lightning Bolt", "Grizzly Bears"
+  hand A: "The Immortal Weapons"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Immortal Weapons"
+  turn 1 A: trigger "The Immortal Weapons" targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert graveyard A lacks "Lightning Bolt"
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "The Immortal Weapons pumps a creature when a noncreature spell is cast" {
+  battlefield A: "The Immortal Weapons", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "The Immortal Weapons" targeting "The Immortal Weapons"
+  run_to turn 1 declare_blockers
+  assert power "The Immortal Weapons" 6
+  assert has "The Immortal Weapons" menace
+}

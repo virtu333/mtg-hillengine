@@ -1,0 +1,6 @@
+card "Stupor" {
+  oracle_id c19e3560-d304-4d91-aa2a-463d7dbb35bb
+  cost {2}{B}
+  type Sorcery
+  spell: target opponent discards 1 cards at random then target 1 discards 1 card
+}

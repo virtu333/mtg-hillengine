@@ -1,0 +1,8 @@
+card "Anep, Vizier of Hazoret" {
+  oracle_id 0a73289f-0f0b-4316-be21-8edcbb08bd7c
+  cost {2}{R}
+  type Legendary Creature — Jackal Warrior
+  pt 4/2
+  keywords trample
+  exert: impulse 2 next turn first
+}

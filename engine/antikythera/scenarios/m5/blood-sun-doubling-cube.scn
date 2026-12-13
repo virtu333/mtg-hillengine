@@ -1,0 +1,70 @@
+// "All lands lose all abilities except mana abilities." (Blood Sun; CR
+// 605.1) and "Double the amount of each type of unspent mana you have."
+// (Doubling Cube; CR 106.4).
+
+scenario "Blood Sun: a land's other abilities are gone, its mana ability stays" {
+  battlefield A: "Blood Sun", "Mishra's Factory", "Mountain"
+  library A: "Forest"
+  hand A: "Shock"
+  illegal turn 1 precombat_main A: activate "Mishra's Factory"
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert is not "Mishra's Factory" creature
+}
+
+scenario "Blood Sun: Evolving Wilds can't be sacrificed to search" {
+  battlefield A: "Blood Sun", "Evolving Wilds"
+  library A: "Forest", "Island"
+  illegal turn 1 precombat_main A: activate "Evolving Wilds"
+  run_to turn 1 end
+  assert battlefield A contains "Evolving Wilds"
+}
+
+scenario "Blood Sun draws a card as it enters" {
+  battlefield A: 3 "Mountain"
+  library A: "Forest", "Island"
+  hand A: "Blood Sun"
+  turn 1 precombat_main A: cast "Blood Sun"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "without Blood Sun Mishra's Factory animates" {
+  battlefield A: "Mishra's Factory", "Mountain"
+  turn 1 precombat_main A: activate "Mishra's Factory"
+  run_to turn 1 postcombat_main
+  assert is "Mishra's Factory" creature
+}
+
+scenario "Doubling Cube doubles the black mana left after its cost" {
+  battlefield A: "Doubling Cube", 3 "Swamp"
+  hand A: 3 "Dark Ritual", 4 "Hypnotic Specter", "Swamp"
+  turn 1 precombat_main A: cast "Dark Ritual"
+  turn 1 precombat_main A: cast "Dark Ritual"
+  turn 1 precombat_main A: cast "Dark Ritual"
+  turn 1 precombat_main A: play "Swamp"
+  turn 1 precombat_main A: activate "Doubling Cube"
+  turn 1 precombat_main A: cast "Hypnotic Specter"
+  turn 1 precombat_main A: cast "Hypnotic Specter"
+  turn 1 precombat_main A: cast "Hypnotic Specter"
+  turn 1 precombat_main A: cast "Hypnotic Specter"
+  run_to turn 1 end
+  assert battlefield A contains 4 "Hypnotic Specter"
+  assert tapped "Doubling Cube"
+}
+
+scenario "without Doubling Cube's activation ten black mana make three Specters" {
+  battlefield A: "Doubling Cube", 3 "Swamp"
+  hand A: 3 "Dark Ritual", 4 "Hypnotic Specter", "Swamp"
+  turn 1 precombat_main A: cast "Dark Ritual"
+  turn 1 precombat_main A: cast "Dark Ritual"
+  turn 1 precombat_main A: cast "Dark Ritual"
+  turn 1 precombat_main A: play "Swamp"
+  turn 1 precombat_main A: cast "Hypnotic Specter"
+  turn 1 precombat_main A: cast "Hypnotic Specter"
+  turn 1 precombat_main A: cast "Hypnotic Specter"
+  illegal turn 1 precombat_main A: cast "Hypnotic Specter"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Hypnotic Specter"
+}

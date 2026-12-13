@@ -1,0 +1,10 @@
+card "Archangel of Wrath" {
+  oracle_id 022e97af-2a3a-4e13-9b6b-d34fcc8cf168
+  cost {2}{W}{W}
+  type Creature — Angel
+  pt 3/4
+  kicker {B} and {R}
+  keywords flying, lifelink
+  triggered when this enters if kicked: this deals 2 damage to any target
+  triggered when this enters if kicked twice: this deals 2 damage to any target
+}

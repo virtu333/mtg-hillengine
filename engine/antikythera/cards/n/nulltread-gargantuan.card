@@ -1,0 +1,7 @@
+card "Nulltread Gargantuan" {
+  oracle_id acc74d59-f587-46a2-a90b-865f721d494d
+  cost {1}{G}{U}
+  type Creature — Beast
+  pt 5/6
+  triggered when this enters: put 1 creature you control on top of library chosen
+}

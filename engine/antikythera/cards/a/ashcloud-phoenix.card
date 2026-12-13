@@ -1,0 +1,10 @@
+card "Ashcloud Phoenix" {
+  oracle_id fb2d7c3d-b68f-410e-9a73-cfcbfe702ade
+  cost {2}{R}{R}
+  type Creature — Phoenix
+  pt 4/1
+  keywords flying
+  triggered when this dies: return it face down yours
+  morph {4}{R}{R}
+  triggered when this is turned face up: this deals 2 damage to each player
+}

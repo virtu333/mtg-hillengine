@@ -1,0 +1,9 @@
+card "Gorma, the Gullet" {
+  oracle_id ae5f30cc-a22e-4fbb-9510-e9429de3623c
+  cost {1}{B}{G}
+  type Legendary Creature — Pest Frog
+  pt 1/1
+  keywords lifelink
+  triggered whenever other creature you control dies: put 1 +1/+1 counter on this
+  replace nontoken creature you control enter: with count each creature you control died this turn +1/+1 counters
+}

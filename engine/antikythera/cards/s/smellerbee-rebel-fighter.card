@@ -1,0 +1,9 @@
+card "Smellerbee, Rebel Fighter" {
+  oracle_id 127bc05b-2945-434c-bc6a-283a267cc72a
+  cost {3}{R}
+  type Legendary Creature — Human Rebel Ally
+  pt 3/3
+  keywords first strike
+  static other creature you control: has haste
+  triggered whenever this attacks: you may discard hand; if you do, draw count equal attacking creature cards
+}

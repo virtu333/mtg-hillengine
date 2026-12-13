@@ -1,0 +1,20 @@
+scenario "Pestilent Spirit gives instants deathtouch" {
+  battlefield A: "Pestilent Spirit", "Mountain"
+  hand A: "Shock"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Shock without Pestilent Spirit does not kill Hill Giant" {
+  battlefield A: "Mountain"
+  hand A: "Shock"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 2
+}

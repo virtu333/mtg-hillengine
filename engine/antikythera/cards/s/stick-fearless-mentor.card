@@ -1,0 +1,8 @@
+card "Stick, Fearless Mentor" {
+  oracle_id e7bd3882-a0f2-4706-80e7-1d3ec455801f
+  cost {1}{R}
+  type Legendary Creature — Human Monk Hero
+  pt 2/1
+  keywords first strike
+  triggered once each turn whenever a source you control deals damage to you: impulse 1 next turn it
+}

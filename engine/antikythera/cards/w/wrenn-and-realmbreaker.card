@@ -1,0 +1,10 @@
+card "Wrenn and Realmbreaker" {
+  oracle_id 4566fb92-448e-4b3f-9045-9d74323c35d1
+  cost {1}{G}{G}
+  type Legendary Planeswalker — Wrenn
+  loyalty 4
+  static land you control: has ability { activated {T}: add any }
+  loyalty +1: up to 1 target land you control becomes 3/3 Elemental creature with vigilance, hexproof, haste until your next turn
+  loyalty -2: mill 3 cards; you may put 1 permanent card from among milled cards into hand chosen
+  loyalty -7: emblem "Wrenn and Realmbreaker emblem"
+}

@@ -1,0 +1,258 @@
+# Suspend X (CR 702.62a: "Suspend X—{X}{G}{G}. X can't be 0."), triggered
+# abilities that work from exile ("Whenever a time counter is removed from
+# this card while it's exiled", "if this card is suspended", "When the last
+# time counter is removed from this card while it's exiled"), and activated
+# abilities that work from exile (CR 113.6).
+
+scenario "Fungal Behemoth: suspend X pays X and puts X time counters" {
+  battlefield A: 5 "Forest"
+  hand A: "Fungal Behemoth"
+  turn 1 A: suspend "Fungal Behemoth" x 3
+  run_to turn 1 end
+  assert exile A contains "Fungal Behemoth"
+  assert counters "Fungal Behemoth" time 3
+}
+
+scenario "Fungal Behemoth: suspend X is offered only with X of 1 or more" {
+  battlefield A: 2 "Forest"
+  hand A: "Fungal Behemoth"
+  illegal turn 1 A: suspend "Fungal Behemoth"
+  run_to turn 1 end
+  assert hand A contains "Fungal Behemoth"
+}
+
+scenario "Fungal Behemoth: a time counter removed in exile triggers" {
+  battlefield A: 3 "Forest", "Grizzly Bears" with 1 +1/+1
+  hand A: "Fungal Behemoth"
+  turn 1 A: suspend "Fungal Behemoth" x 1
+  run_to turn 1 end
+  assert counters "Fungal Behemoth" time 1
+  turn 3 upkeep A: trigger "Fungal Behemoth" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert battlefield A contains "Fungal Behemoth"
+  # haste from suspend; */* counts the counters on the Bears
+  assert has "Fungal Behemoth" haste
+  assert power "Fungal Behemoth" 2
+}
+
+scenario "Fungal Behemoth: the exile trigger doesn't work on the battlefield" {
+  battlefield A: "Fungal Behemoth" with 2 time and 1 +1/+1, "Grizzly Bears", 2 "Mountain"
+  hand A: "Fury Charm"
+  turn 1 A: cast "Fury Charm" mode 3 targeting "Fungal Behemoth"
+  run_to turn 1 end
+  assert counters "Fungal Behemoth" time 0
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Benalish Commander: each time counter removed in exile makes a Soldier" {
+  battlefield A: 4 "Plains", 2 "Mountain"
+  hand A: "Benalish Commander", "Fury Charm"
+  turn 1 A: suspend "Benalish Commander" x 2
+  turn 1 A: cast "Fury Charm" mode 3 targeting "Benalish Commander"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Soldier"
+  assert battlefield A contains "Benalish Commander"
+  assert power "Benalish Commander" 3
+}
+
+scenario "Aeon Chronicler: draws as its counters come off" {
+  battlefield A: 5 "Island"
+  hand A: "Aeon Chronicler", "Plains"
+  library A: "Island", "Forest", "Mountain"
+  turn 1 A: suspend "Aeon Chronicler" x 1
+  run_to turn 3 precombat_main
+  # the Plains, the trigger's card, and the draw step's
+  assert hand A count 3
+  assert power "Aeon Chronicler" 3
+  assert battlefield A contains "Aeon Chronicler"
+}
+
+scenario "Detritivore: destroys a nonbasic land as a counter comes off" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Mishra's Factory"
+  hand A: "Detritivore"
+  turn 1 A: suspend "Detritivore" x 2
+  turn 3 upkeep A: trigger "Detritivore" targeting "Mishra's Factory"
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Mishra's Factory"
+  assert counters "Detritivore" time 1
+}
+
+scenario "Deep-Sea Kraken: an opponent's spell removes a time counter while suspended" {
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Deep-Sea Kraken"
+  hand B: "Shock"
+  turn 1 A: suspend "Deep-Sea Kraken"
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert counters "Deep-Sea Kraken" time 8
+  assert life A 18
+}
+
+scenario "Deep-Sea Kraken: in hand, an opponent's spell does nothing" {
+  battlefield B: "Mountain"
+  hand A: "Deep-Sea Kraken"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert hand A contains "Deep-Sea Kraken"
+  assert life A 18
+}
+
+scenario "Pardic Dragon: the casting opponent may add a time counter" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Pardic Dragon"
+  hand B: "Shock"
+  turn 1 A: suspend "Pardic Dragon"
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 B: accept "Pardic Dragon"
+  run_to turn 1 end
+  assert counters "Pardic Dragon" time 3
+}
+
+scenario "Pardic Dragon: the opponent may decline" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Pardic Dragon"
+  hand B: "Shock"
+  turn 1 A: suspend "Pardic Dragon"
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 B: decline "Pardic Dragon"
+  run_to turn 1 end
+  assert counters "Pardic Dragon" time 2
+}
+
+scenario "Nihilith: a card put into an opponent's graveyard lets its owner remove a counter" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Nihilith"
+  hand B: "Shock"
+  turn 1 A: suspend "Nihilith"
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 end
+  # Shock went to B's graveyard
+  assert counters "Nihilith" time 6
+}
+
+scenario "Nihilith: a card put into its owner's own graveyard does nothing" {
+  battlefield A: 2 "Swamp", "Mountain"
+  hand A: "Nihilith", "Shock"
+  turn 1 A: suspend "Nihilith"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert counters "Nihilith" time 7
+}
+
+scenario "Greater Gargadon: sacrificing removes a time counter while suspended" {
+  battlefield A: "Mountain", "Grizzly Bears", "Ornithopter"
+  hand A: "Greater Gargadon"
+  turn 1 A: suspend "Greater Gargadon"
+  turn 1 A: activate "Greater Gargadon" sacrificing "Grizzly Bears"
+  turn 1 A: activate "Greater Gargadon" sacrificing "Ornithopter"
+  run_to turn 1 end
+  assert counters "Greater Gargadon" time 8
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "Greater Gargadon: not activated from the hand" {
+  battlefield A: "Grizzly Bears"
+  hand A: "Greater Gargadon"
+  illegal turn 1 A: activate "Greater Gargadon" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Greater Gargadon: not activated from exile unless suspended" {
+  battlefield A: "Grizzly Bears"
+  exile A: "Greater Gargadon"
+  illegal turn 1 A: activate "Greater Gargadon" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Torrent Elemental: put onto the battlefield tapped from exile" {
+  battlefield A: 5 "Swamp"
+  exile A: "Torrent Elemental"
+  turn 1 A: activate "Torrent Elemental"
+  run_to turn 1 end
+  assert battlefield A contains "Torrent Elemental"
+  assert tapped "Torrent Elemental"
+}
+
+scenario "Torrent Elemental: not from the graveyard" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Torrent Elemental"
+  illegal turn 1 A: activate "Torrent Elemental"
+  run_to turn 1 end
+  assert graveyard A contains "Torrent Elemental"
+}
+
+scenario "Torrent Elemental: only as a sorcery" {
+  battlefield A: 5 "Swamp"
+  exile A: "Torrent Elemental"
+  illegal turn 1 upkeep A: activate "Torrent Elemental"
+  run_to turn 1 end
+  assert exile A contains "Torrent Elemental"
+}
+
+scenario "Riftmarked Knight: only the last time counter removed makes a Knight" {
+  battlefield A: 3 "Plains", 2 "Mountain"
+  hand A: "Riftmarked Knight", "Fury Charm"
+  turn 1 A: suspend "Riftmarked Knight"
+  turn 1 A: cast "Fury Charm" mode 3 targeting "Riftmarked Knight"
+  run_to turn 1 end
+  assert battlefield A lacks "Knight"
+  assert counters "Riftmarked Knight" time 1
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Knight"
+  assert has "Knight" haste
+  assert battlefield A contains "Riftmarked Knight"
+}
+
+scenario "Veiling Oddity: creatures can't be blocked the turn its last counter comes off" {
+  battlefield A: 2 "Island", 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Veiling Oddity", "Fury Charm"
+  turn 1 A: suspend "Veiling Oddity"
+  turn 1 A: cast "Fury Charm" mode 3 targeting "Veiling Oddity"
+  turn 5 A: attack "Grizzly Bears"
+  illegal turn 5 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 5 end
+  assert life B 18
+  assert battlefield A contains "Veiling Oddity"
+}
+
+scenario "Curse of the Cabal: each upkeep, that player may sacrifice to add two counters" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Curse of the Cabal"
+  turn 1 A: suspend "Curse of the Cabal"
+  turn 2 upkeep B: accept "Curse of the Cabal"
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert counters "Curse of the Cabal" time 4
+}
+
+scenario "Curse of the Cabal: declining adds no counters" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Curse of the Cabal"
+  turn 1 A: suspend "Curse of the Cabal"
+  turn 2 upkeep B: decline "Curse of the Cabal"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert counters "Curse of the Cabal" time 2
+}
+
+scenario "Senu: returns from exile attacking when a legendary creature attacks unblocked" {
+  battlefield A: "Plains", "Isamaru, Hound of Konda", "Senu, Keen-Eyed Protector"
+  turn 1 A: activate "Senu, Keen-Eyed Protector"
+  turn 3 A: attack "Isamaru, Hound of Konda"
+  run_to turn 3 end
+  assert battlefield A contains "Senu, Keen-Eyed Protector"
+  assert life B 16
+}

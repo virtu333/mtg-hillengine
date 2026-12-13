@@ -1,0 +1,106 @@
+# "Repeat this process" with a condition (`Effect::RepeatProcessWhile`):
+# the process is done again each time its condition holds.
+
+# Sin, Spira's Punishment: "Whenever Sin enters or attacks, exile a
+# permanent card from your graveyard at random, then create a tapped token
+# that's a copy of that card. If the exiled card is a land card, repeat
+# this process."
+scenario "Sin, Spira's Punishment: a nonland card is copied once, the process stops" {
+  battlefield A: "Sin, Spira's Punishment"
+  graveyard A: "Lightning Bolt", "Grizzly Bears"
+  turn 1 A: attack "Sin, Spira's Punishment"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert exile A contains "Grizzly Bears"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A count 1
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+}
+
+# Each land card exiled repeats it, until no permanent card is left; the
+# instant is never exiled.
+scenario "Sin, Spira's Punishment: land cards repeat the process until none are left" {
+  battlefield A: "Sin, Spira's Punishment"
+  graveyard A: "Forest", "Lightning Bolt", "Island"
+  turn 1 A: attack "Sin, Spira's Punishment"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Forest"
+  assert exile A contains "Island"
+  assert exile A count 2
+  assert graveyard A count 1
+  assert battlefield A contains 1 "Forest"
+  assert battlefield A contains 1 "Island"
+  assert tapped "Forest"
+  assert tapped "Island"
+}
+
+# The trigger on entering, with an empty graveyard: nothing happens.
+scenario "Sin, Spira's Punishment: nothing to exile" {
+  battlefield A: 3 "Swamp", 2 "Forest", 2 "Island"
+  hand A: "Sin, Spira's Punishment"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: cast "Sin, Spira's Punishment"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sin, Spira's Punishment"
+  assert exile A count 0
+  assert graveyard A count 1
+}
+
+# Claim Jumper: "When this creature enters, if an opponent controls more
+# lands than you, you may search your library for a Plains card and put it
+# onto the battlefield tapped. Then if an opponent controls more lands than
+# you, repeat this process once. If you search your library this way,
+# shuffle."
+scenario "Claim Jumper: still behind after one Plains, a second search" {
+  battlefield A: 3 "Plains"
+  battlefield B: 6 "Swamp"
+  hand A: "Claim Jumper"
+  library A: "Island", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Claim Jumper"
+  turn 1 A: choose "Plains"
+  turn 1 A: choose "Plains"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 5 "Plains"
+  assert library A count 2
+}
+
+# Only once more: still behind after two, no third search.
+scenario "Claim Jumper: at most two searches" {
+  battlefield A: 3 "Plains"
+  battlefield B: 9 "Swamp"
+  hand A: "Claim Jumper"
+  library A: "Island", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Claim Jumper"
+  turn 1 A: choose "Plains"
+  turn 1 A: choose "Plains"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 5 "Plains"
+  assert library A count 2
+  assert tapped newest A "Plains"
+}
+
+# Caught up after one: the condition fails, no second search.
+scenario "Claim Jumper: even after one Plains, no repeat" {
+  battlefield A: 3 "Plains"
+  battlefield B: 4 "Swamp"
+  hand A: "Claim Jumper"
+  library A: "Island", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Claim Jumper"
+  turn 1 A: choose "Plains"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Plains"
+  assert library A count 3
+}
+
+# As many lands: the trigger doesn't happen.
+scenario "Claim Jumper: as many lands, no search" {
+  battlefield A: 3 "Plains"
+  battlefield B: 3 "Swamp"
+  hand A: "Claim Jumper"
+  library A: "Island", "Plains"
+  turn 1 A: cast "Claim Jumper"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Plains"
+  assert library A count 2
+}

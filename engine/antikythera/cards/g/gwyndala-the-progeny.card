@@ -1,0 +1,8 @@
+card "Gwyndala, the Progeny" {
+  oracle_id 852c38fe-8bfa-420b-b961-7b91af9b38d1
+  cost {1}{U}
+  type Legendary Creature — Vau-N'Akat Advisor
+  pt 1/1
+  triggered when this enters: create 1 "colorless Equipment artifact named Neuroflux Heirloom"; attach that token to this
+  activated {2}: each single Equipment token you control becomes a copy of target Equipment you control until end of turn
+}

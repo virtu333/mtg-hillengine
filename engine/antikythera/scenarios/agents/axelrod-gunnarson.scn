@@ -1,0 +1,25 @@
+scenario "a creature it damaged dies: gain 1 life and 1 damage to the player" {
+  battlefield A: "Axelrod Gunnarson"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: attack "Axelrod Gunnarson"
+  turn 1 B: block "Axelrod Gunnarson" with "Grizzly Bears"
+  turn 1 A: assign "Axelrod Gunnarson" to "Grizzly Bears" 2, player B 3
+  turn 1 A: trigger "Axelrod Gunnarson" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 21
+  assert life B 16
+}
+
+scenario "a creature it did not damage dying does nothing" {
+  battlefield A: "Axelrod Gunnarson", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 20
+  assert life B 20
+}

@@ -1,0 +1,9 @@
+card "Colfenor's Plans" {
+  oracle_id ad786230-4045-46af-bc89-078d45891e5b
+  cost {2}{B}{B}
+  type Enchantment
+  triggered when this enters: exile top 7 cards face down
+  play exiled look lands and spells
+  skip your draw step
+  you can't cast more than one spell each turn
+}

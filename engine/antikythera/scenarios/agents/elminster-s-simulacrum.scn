@@ -1,0 +1,18 @@
+scenario "Elminster's Simulacrum copies an opponent's creature" {
+  battlefield A: 6 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Elminster's Simulacrum"
+  turn 1 A: cast "Elminster's Simulacrum" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Serra Angel"
+  assert battlefield B contains 1 "Serra Angel"
+  assert has A "Serra Angel" flying
+}
+
+scenario "Elminster's Simulacrum with no target" {
+  battlefield A: 6 "Island"
+  hand A: "Elminster's Simulacrum"
+  turn 1 A: cast "Elminster's Simulacrum" targeting none
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Elminster's Simulacrum"
+}

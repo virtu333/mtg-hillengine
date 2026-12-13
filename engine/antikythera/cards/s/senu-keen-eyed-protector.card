@@ -1,0 +1,9 @@
+card "Senu, Keen-Eyed Protector" {
+  oracle_id bf2dc318-7b51-451e-ac4d-0f1b756dc860
+  cost {1}{W}
+  type Legendary Creature — Bird Scout
+  pt 2/1
+  keywords flying, vigilance
+  activated {T}, exile this: you gain 2 life and scry 2
+  triggered from exile when legendary creature you control attacks and isn't blocked if exiled it: put this onto battlefield attacking
+}

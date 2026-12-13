@@ -1,0 +1,23 @@
+scenario "damage equals instants and sorceries in graveyard, excess to controller" {
+  battlefield A: "Island", "Mountain", "Mountain"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Shock", "Lightning Bolt", "Divination", "Forest"
+  hand A: "Gandalf's Sanction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gandalf's Sanction" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 19
+}
+
+scenario "no excess when the creature survives" {
+  battlefield A: "Island", "Mountain", "Mountain"
+  battlefield B: "Serra Angel"
+  graveyard A: "Shock", "Lightning Bolt"
+  hand A: "Gandalf's Sanction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gandalf's Sanction" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 2
+  assert life B 20
+}

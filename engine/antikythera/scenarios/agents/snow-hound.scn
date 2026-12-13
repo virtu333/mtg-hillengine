@@ -1,0 +1,16 @@
+scenario "returns itself and a green creature" {
+  battlefield A: "Snow Hound", "Grizzly Bears", "Plains"
+  turn 1 precombat_main A: activate "Snow Hound" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Snow Hound"
+  assert hand A contains "Grizzly Bears"
+  assert tapped "Plains"
+}
+scenario "blue creature ok, nonblue nongreen refused" {
+  battlefield A: "Snow Hound", "Wind Drake", "Hill Giant", "Plains"
+  illegal turn 1 precombat_main A: activate "Snow Hound" targeting "Hill Giant"
+  turn 1 postcombat_main A: activate "Snow Hound" targeting "Wind Drake"
+  run_to turn 1 end
+  assert hand A contains "Wind Drake"
+  assert battlefield A contains "Hill Giant"
+}

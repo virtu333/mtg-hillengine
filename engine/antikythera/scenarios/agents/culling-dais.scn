@@ -1,0 +1,17 @@
+scenario "Culling Dais collects charge counters and draws for them" {
+  battlefield A: "Culling Dais", "Grizzly Bears", "Hill Giant", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Culling Dais" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Culling Dais" charge 1
+  assert graveyard A contains "Grizzly Bears"
+  assert tapped "Culling Dais"
+}
+scenario "Culling Dais draws a card per counter" {
+  battlefield A: "Culling Dais" with 3 charge, "Mountain"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Culling Dais" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert graveyard A contains "Culling Dais"
+}

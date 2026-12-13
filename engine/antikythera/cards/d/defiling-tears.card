@@ -1,0 +1,6 @@
+card "Defiling Tears" {
+  oracle_id 0decd8ea-a3d6-436b-81e9-bdd836537a1c
+  cost {2}{B}
+  type Instant
+  spell: until end of turn, target creature becomes black, gets +1/-1 and gains ability { activated {B}: regenerate this }
+}

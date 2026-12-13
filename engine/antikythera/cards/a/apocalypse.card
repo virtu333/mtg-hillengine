@@ -1,0 +1,6 @@
+card "Apocalypse" {
+  oracle_id 82c8f5dd-563d-4fd0-bd43-7ee2001d3777
+  cost {2}{R}{R}{R}
+  type Sorcery
+  spell: exile each permanent; you discard hand
+}

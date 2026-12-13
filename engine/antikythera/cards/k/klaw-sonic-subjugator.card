@@ -1,0 +1,7 @@
+card "Klaw, Sonic Subjugator" {
+  oracle_id 1c233e08-d5a3-48d7-9074-20393896a480
+  cost {2}{B}
+  type Legendary Creature — Human Rogue Villain
+  pt 2/2
+  label "Sonic Attack" triggered when this enters: target player reveals count equal plus one graveyard creature, cards discarding card
+}

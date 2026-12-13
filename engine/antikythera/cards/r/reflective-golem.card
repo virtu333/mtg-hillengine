@@ -1,0 +1,7 @@
+card "Reflective Golem" {
+  oracle_id 3c067dbb-934b-4ebb-a656-8541349a4b2a
+  cost {3}
+  type Artifact Creature — Golem
+  pt 2/3
+  triggered whenever you cast instant or sorcery spell that targets only this: you may pay {2}; if you do, copy that spell new targets
+}

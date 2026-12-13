@@ -1,0 +1,9 @@
+card "Kibo, Uktabi Prince" {
+  oracle_id 0b9be4fa-5238-4afd-a9f6-f9022e67e5ab
+  cost {2}{G}
+  type Legendary Creature — Monkey Noble
+  pt 2/2
+  activated {T}: each player creates 1 "colorless artifact named Banana with sacrifice for mana and life"
+  triggered whenever artifact an opponent controls is put into a graveyard from the battlefield: put 1 +1/+1 counter on each thatare Ape creature or Monkey creature you control
+  triggered whenever this attacks: defending player sacrifices 1 artifact
+}

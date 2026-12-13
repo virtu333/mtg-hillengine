@@ -1,0 +1,634 @@
+# Conditions added in the twenty-seventh wave (feature-08): what an
+# opponent did this turn (the Trap cards), negated and "fewer than"
+# conditions, any one graveyard, a full party, Ring-bearers, coin flips
+# lost, damage dealt to a dying creature, and "exactly one attacking".
+
+scenario "Ricochet Trap: {R} after an opponent cast a blue spell" {
+  battlefield A: "Mountain"
+  battlefield B: "Island", "Mountain"
+  hand A: "Ricochet Trap"
+  hand B: "Opt", "Shock"
+  start turn 2 B upkeep
+  turn 2 upkeep B: cast "Opt"
+  turn 2 precombat_main B: cast "Shock" targeting player A
+  turn 2 precombat_main A: cast "Ricochet Trap" alternative targeting "Shock"
+  run_to turn 2 end
+  assert graveyard A contains "Ricochet Trap"
+  assert life A 20
+}
+
+scenario "Ricochet Trap: no blue spell, no alternative cost" {
+  battlefield A: "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Ricochet Trap"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  illegal turn 2 postcombat_main A: cast "Ricochet Trap" alternative targeting "Shock"
+  run_to turn 2 end
+}
+
+scenario "Needlebite Trap: {B} after an opponent gained life" {
+  battlefield A: "Swamp"
+  battlefield B: "Plains"
+  hand A: "Needlebite Trap"
+  hand B: "Healing Salve"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Healing Salve" mode 1 targeting player B
+  turn 2 postcombat_main A: cast "Needlebite Trap" alternative targeting player B
+  run_to turn 2 end
+  assert life B 18
+  assert life A 25
+}
+
+scenario "Needlebite Trap: you gaining life doesn't count" {
+  battlefield A: "Swamp", "Plains"
+  hand A: "Needlebite Trap", "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  illegal turn 1 postcombat_main A: cast "Needlebite Trap" alternative targeting player B
+  run_to turn 1 end
+}
+
+scenario "Lavaball Trap: two lands entered for an opponent" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Forest", "Grizzly Bears"
+  hand A: "Lavaball Trap"
+  hand B: "Forest", "Rampant Growth"
+  library B: "Island"
+  start turn 2 B precombat_main
+  turn 2 B: play "Forest"
+  turn 2 B: cast "Rampant Growth"
+  turn 2 postcombat_main A: cast "Lavaball Trap" alternative targeting "Island", B "Forest"
+  run_to turn 2 end
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Island"
+}
+
+scenario "Lavaball Trap: one land isn't enough" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Lavaball Trap"
+  hand B: "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: play "Forest"
+  illegal turn 2 postcombat_main A: cast "Lavaball Trap" alternative targeting "Forest", "Mountain"
+  run_to turn 2 end
+}
+
+scenario "Baloth Cage Trap: an opponent's artifact entered" {
+  battlefield A: "Forest", "Forest"
+  battlefield B: "Island"
+  hand A: "Baloth Cage Trap"
+  hand B: "Ornithopter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ornithopter"
+  turn 2 postcombat_main A: cast "Baloth Cage Trap" alternative
+  run_to turn 2 end
+  assert battlefield A contains "Beast"
+}
+
+scenario "Baloth Cage Trap: your own artifact doesn't count" {
+  battlefield A: "Forest", "Forest"
+  hand A: "Baloth Cage Trap", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  illegal turn 1 postcombat_main A: cast "Baloth Cage Trap" alternative
+  run_to turn 1 end
+}
+
+scenario "Permafrost Trap: an opponent's green creature entered" {
+  battlefield A: "Island"
+  battlefield B: "Forest", "Hill Giant"
+  hand A: "Permafrost Trap"
+  hand B: "Llanowar Elves"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Llanowar Elves"
+  turn 2 postcombat_main A: cast "Permafrost Trap" alternative targeting "Hill Giant"
+  run_to turn 2 end
+  assert tapped "Hill Giant"
+}
+
+scenario "Permafrost Trap: a nongreen creature doesn't count" {
+  battlefield A: "Island"
+  battlefield B: "Island", "Hill Giant"
+  hand A: "Permafrost Trap"
+  hand B: "Ornithopter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ornithopter"
+  illegal turn 2 postcombat_main A: cast "Permafrost Trap" alternative targeting "Hill Giant"
+  run_to turn 2 end
+}
+
+scenario "Ravenous Trap: three cards went to an opponent's graveyard" {
+  battlefield B: "Island"
+  hand A: "Ravenous Trap"
+  hand B: "Thought Scour"
+  library B: "Grizzly Bears", "Hill Giant", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Thought Scour" targeting player B
+  turn 2 postcombat_main A: cast "Ravenous Trap" alternative targeting player B
+  run_to turn 2 end
+  assert graveyard B count 0
+  assert exile B contains "Thought Scour"
+}
+
+scenario "Ravenous Trap: one card isn't enough" {
+  battlefield B: "Mountain"
+  hand A: "Ravenous Trap"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  illegal turn 2 postcombat_main A: cast "Ravenous Trap" alternative targeting player B
+  run_to turn 2 end
+}
+
+scenario "Runeflare Trap: an opponent drew three cards" {
+  battlefield A: "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Runeflare Trap"
+  hand B: "Divination"
+  start turn 2 B upkeep
+  turn 2 B: cast "Divination"
+  turn 2 postcombat_main A: cast "Runeflare Trap" alternative targeting player B
+  run_to turn 2 end
+  assert life B 17
+}
+
+scenario "Runeflare Trap: two cards aren't enough" {
+  battlefield A: "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Runeflare Trap"
+  hand B: "Divination"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Divination"
+  illegal turn 2 postcombat_main A: cast "Runeflare Trap" alternative targeting player B
+  run_to turn 2 end
+}
+
+scenario "Archive Trap: free after an opponent searched their library" {
+  battlefield B: 2 "Forest"
+  hand A: "Archive Trap"
+  hand B: "Rampant Growth"
+  library B: "Forest", 20 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Rampant Growth"
+  turn 2 postcombat_main A: cast "Archive Trap" alternative targeting player B
+  run_to turn 2 end
+  assert graveyard B count 14
+}
+
+scenario "Archive Trap: no search, no free cast" {
+  battlefield B: "Island"
+  hand A: "Archive Trap"
+  hand B: "Opt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Opt"
+  illegal turn 2 postcombat_main A: cast "Archive Trap" alternative targeting player B
+  run_to turn 2 end
+}
+
+scenario "Pitfall Trap: {W} with exactly one attacker" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Pitfall Trap"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Pitfall Trap" alternative targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 20
+}
+
+scenario "Pitfall Trap: two attackers, the alternative cost can't be paid" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Pitfall Trap"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  illegal turn 2 declare_attackers A: cast "Pitfall Trap" alternative targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 15
+}
+
+scenario "Battle of Wits: 200 cards in library wins" {
+  battlefield A: "Battle of Wits"
+  library A: 200 "Island"
+  start turn 3 A untap
+  run_to turn 3 draw
+  assert winner A
+}
+
+scenario "Battle of Wits: 199 cards don't" {
+  battlefield A: "Battle of Wits"
+  library A: 199 "Island"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert not game_over
+}
+
+scenario "Shadowborn Demon: fewer than six creature cards, sacrifice" {
+  battlefield A: "Shadowborn Demon"
+  graveyard A: 5 "Grizzly Bears"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Shadowborn Demon"
+}
+
+scenario "Shadowborn Demon: six creature cards, no sacrifice" {
+  battlefield A: "Shadowborn Demon"
+  graveyard A: 6 "Grizzly Bears"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Shadowborn Demon"
+}
+
+scenario "Burning-Eye Zubera: dies with 4 damage, deals 3" {
+  battlefield A: "Burning-Eye Zubera"
+  battlefield B: "Craw Wurm"
+  start turn 2 B
+  turn 2 B: attack "Craw Wurm"
+  turn 2 A: block "Craw Wurm" with "Burning-Eye Zubera"
+  turn 2 A: trigger "Burning-Eye Zubera" targeting player B
+  run_to turn 2 end
+  assert graveyard A contains "Burning-Eye Zubera"
+  assert life B 17
+}
+
+scenario "Burning-Eye Zubera: dies with 3 damage, nothing" {
+  battlefield A: "Burning-Eye Zubera"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Burning-Eye Zubera"
+  run_to turn 2 end
+  assert graveyard A contains "Burning-Eye Zubera"
+  assert life B 20
+}
+
+scenario "Rushing-Tide Zubera: dies with 4 damage, draw three" {
+  battlefield A: "Rushing-Tide Zubera"
+  battlefield B: "Craw Wurm"
+  start turn 2 B
+  turn 2 B: attack "Craw Wurm"
+  turn 2 A: block "Craw Wurm" with "Rushing-Tide Zubera"
+  run_to turn 2 end
+  assert hand A count 3
+}
+
+scenario "Rushing-Tide Zubera: dies with 3 damage, no cards" {
+  battlefield A: "Rushing-Tide Zubera"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Rushing-Tide Zubera"
+  run_to turn 2 end
+  assert graveyard A contains "Rushing-Tide Zubera"
+  assert hand A count 0
+}
+
+scenario "Luminarch Ascension: a quest counter when you lost no life" {
+  battlefield A: "Luminarch Ascension"
+  start turn 2 B precombat_main
+  run_to turn 3 upkeep
+  assert counters "Luminarch Ascension" quest 1
+}
+
+scenario "Luminarch Ascension: no counter after losing life" {
+  battlefield A: "Luminarch Ascension"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 3 upkeep
+  assert counters "Luminarch Ascension" quest 0
+}
+
+scenario "See Red: sacrificed without an attack" {
+  battlefield A: "Grizzly Bears", "See Red" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert graveyard A contains "See Red"
+}
+
+scenario "See Red: kept after an attack" {
+  battlefield A: "Grizzly Bears", "See Red" on "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 4 upkeep
+  assert battlefield A contains "See Red"
+  assert life B 16
+}
+
+scenario "Warden of the Beyond: +2/+2 while an opponent owns a card in exile" {
+  battlefield A: "Warden of the Beyond"
+  exile B: "Grizzly Bears"
+  exile A: "Hill Giant"
+  start turn 1 A precombat_main
+  assert power "Warden of the Beyond" 4
+}
+
+scenario "Warden of the Beyond: your own exiled card doesn't count" {
+  battlefield A: "Warden of the Beyond"
+  exile A: "Hill Giant"
+  start turn 1 A precombat_main
+  assert power "Warden of the Beyond" 2
+}
+
+scenario "Swimmer in Nightmares: ten cards in one graveyard" {
+  battlefield A: "Swimmer in Nightmares"
+  graveyard B: 10 "Island"
+  graveyard A: 9 "Island"
+  start turn 1 A precombat_main
+  assert power "Swimmer in Nightmares" 4
+}
+
+scenario "Swimmer in Nightmares: split graveyards don't add up" {
+  battlefield A: "Swimmer in Nightmares"
+  graveyard B: 9 "Island"
+  graveyard A: 9 "Island"
+  start turn 1 A precombat_main
+  assert power "Swimmer in Nightmares" 1
+}
+
+scenario "Visions of Beyond: three cards with a big graveyard" {
+  battlefield A: "Island"
+  hand A: "Visions of Beyond"
+  graveyard B: 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Visions of Beyond"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Visions of Beyond: one card otherwise" {
+  battlefield A: "Island"
+  hand A: "Visions of Beyond"
+  graveyard B: 19 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Visions of Beyond"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Timely Reinforcements: behind on both counts" {
+  life A 10
+  battlefield A: "Plains", "Plains", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Timely Reinforcements"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Timely Reinforcements"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert battlefield A contains 3 "Soldier"
+}
+
+scenario "Timely Reinforcements: ahead, nothing" {
+  battlefield A: "Plains", "Plains", "Plains", "Grizzly Bears"
+  hand A: "Timely Reinforcements"
+  life B 15
+  start turn 1 A precombat_main
+  turn 1 A: cast "Timely Reinforcements"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "Squad Commander: a full party pumps and protects" {
+  battlefield A: "Squad Commander", "Cleric of the Forward Order", "Merfolk Trickster", "Agent of Kotis", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 3 A upkeep
+  run_to turn 3 declare_attackers
+  assert power "Grizzly Bears" 3
+  assert has "Grizzly Bears" indestructible
+}
+
+scenario "Squad Commander: no full party, nothing" {
+  battlefield A: "Squad Commander", "Grizzly Bears"
+  start turn 3 A upkeep
+  run_to turn 3 declare_attackers
+  assert power "Grizzly Bears" 2
+  assert has not "Grizzly Bears" indestructible
+}
+
+scenario "Squad Commander: a token for each creature in your party" {
+  battlefield A: 5 "Plains"
+  hand A: "Squad Commander"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Squad Commander"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Kor Warrior"
+}
+
+
+
+
+
+scenario "Deathbringer Regent: cast from hand with five others destroys them" {
+  battlefield A: 7 "Swamp", "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Hill Giant", "Wind Drake"
+  hand A: "Deathbringer Regent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deathbringer Regent"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield A contains "Deathbringer Regent"
+}
+
+scenario "Deathbringer Regent: four others, nothing" {
+  battlefield A: 7 "Swamp", "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Wind Drake"
+  hand A: "Deathbringer Regent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deathbringer Regent"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+
+
+scenario "Deathknell Berserker: dies with power 2, nothing" {
+  battlefield A: "Deathknell Berserker"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Deathknell Berserker"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Zombie Berserker"
+}
+
+scenario "Sandstalker Moloch: dig after an opponent's black spell" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Swamp"
+  hand A: "Sandstalker Moloch"
+  hand B: "Duress"
+  library A: "Grizzly Bears", "Shock", "Opt", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Duress" targeting player A
+  turn 2 postcombat_main A: cast "Sandstalker Moloch"
+  run_to turn 2 end
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Sandstalker Moloch: a red spell doesn't count" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Sandstalker Moloch"
+  hand B: "Shock"
+  library A: "Grizzly Bears", "Shock", "Opt", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 postcombat_main A: cast "Sandstalker Moloch"
+  run_to turn 2 end
+  assert hand A count 0
+}
+
+scenario "River of Tears: {B} after a land drop" {
+  battlefield A: "River of Tears"
+  hand A: "Forest", "Duress"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Duress"
+}
+
+scenario "River of Tears: only {U} without one" {
+  battlefield A: "River of Tears"
+  hand A: "Duress"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 postcombat_main
+}
+
+scenario "Toolcraft Exemplar: three artifacts add first strike" {
+  battlefield A: "Toolcraft Exemplar", "Ornithopter", "Ornithopter", "Ornithopter"
+  start turn 3 A upkeep
+  run_to turn 3 declare_attackers
+  assert power "Toolcraft Exemplar" 3
+  assert has "Toolcraft Exemplar" first_strike
+}
+
+scenario "Toolcraft Exemplar: one artifact, no first strike" {
+  battlefield A: "Toolcraft Exemplar", "Ornithopter"
+  start turn 3 A upkeep
+  run_to turn 3 declare_attackers
+  assert power "Toolcraft Exemplar" 3
+  assert has not "Toolcraft Exemplar" first_strike
+}
+
+
+scenario "Bloodchief Ascension: a quest counter after an opponent lost 2 life" {
+  battlefield A: "Bloodchief Ascension", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert counters "Bloodchief Ascension" quest 1
+}
+
+scenario "Dúnedain Rangers: the Ring tempts you without a Ring-bearer, not with one" {
+  battlefield A: "Dúnedain Rangers"
+  hand A: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 3 A: play "Forest"
+  run_to turn 3 postcombat_main
+  assert tempted A 1
+  assert ring_bearer A "Dúnedain Rangers"
+}
+
+scenario "Frodo Baggins: as your Ring-bearer, it must be blocked" {
+  battlefield A: "Forest", "Plains"
+  battlefield B: "Ornithopter"
+  hand A: "Frodo Baggins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frodo Baggins"
+  turn 3 A: attack "Frodo Baggins"
+  run_to turn 3 postcombat_main
+  assert ring_bearer A "Frodo Baggins"
+  assert life B 20
+  assert damage "Ornithopter" 1
+}
+
+scenario "Frodo Baggins: another Ring-bearer, Frodo needn't be blocked" {
+  battlefield A: "Forest", "Plains", "Hill Giant"
+  battlefield B: "Ornithopter"
+  hand A: "Frodo Baggins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frodo Baggins"
+  turn 1 A: choose "Hill Giant"
+  turn 3 A: attack "Frodo Baggins"
+  run_to turn 3 postcombat_main
+  assert ring_bearer A "Hill Giant"
+  assert life B 19
+}
+
+scenario "Goblin Kaboomist: a Land Mine, and a lost flip deals 2 to itself" {
+  battlefield A: "Goblin Kaboomist"
+  seed 2
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Land Mine"
+  assert graveyard A contains "Goblin Kaboomist"
+}
+
+scenario "Goblin Kaboomist: a won flip, no damage" {
+  battlefield A: "Goblin Kaboomist"
+  seed 1
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Land Mine"
+  assert battlefield A contains "Goblin Kaboomist"
+}
+
+scenario "Volatile Rig: dealt damage and the flip lost, sacrificed" {
+  battlefield A: "Volatile Rig"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  seed 2
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Volatile Rig"
+  run_to turn 2 end
+  assert graveyard A contains "Volatile Rig"
+}
+
+scenario "Volatile Rig: dealt damage and the flip won, kept" {
+  battlefield A: "Volatile Rig"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  seed 1
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Volatile Rig"
+  run_to turn 2 end
+  assert battlefield A contains "Volatile Rig"
+}
+
+scenario "Deathknell Berserker: dies with power 3, a Zombie Berserker" {
+  battlefield A: "Deathknell Berserker" with 1 +1/+1
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Deathknell Berserker"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Zombie Berserker"
+}
+
+scenario "Grond: an artifact creature on your turn with an Army" {
+  battlefield A: "Grond, the Gatebreaker", "Orc Army" with 2 +1/+1
+  start turn 1 A precombat_main
+  assert is "Grond, the Gatebreaker" creature
+}
+
+scenario "Grond: not on an opponent's turn" {
+  battlefield A: "Grond, the Gatebreaker", "Orc Army" with 2 +1/+1
+  start turn 2 B precombat_main
+  assert is not "Grond, the Gatebreaker" creature
+}
+
+scenario "Grond: not without an Army" {
+  battlefield A: "Grond, the Gatebreaker", "Grizzly Bears"
+  start turn 1 A precombat_main
+  assert is not "Grond, the Gatebreaker" creature
+}

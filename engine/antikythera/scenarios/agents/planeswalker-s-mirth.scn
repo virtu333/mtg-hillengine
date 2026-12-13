@@ -1,0 +1,15 @@
+scenario "reveal a card at random and gain its mana value" {
+  battlefield A: "Planeswalker's Mirth", 4 "Plains"
+  hand B: "Serra Angel"
+  life A 10
+  turn 1 A: activate "Planeswalker's Mirth" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 15
+}
+scenario "no cards in hand gains nothing" {
+  battlefield A: "Planeswalker's Mirth", 4 "Plains"
+  life A 10
+  turn 1 A: activate "Planeswalker's Mirth" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 10
+}

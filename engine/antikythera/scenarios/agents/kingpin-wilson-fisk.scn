@@ -1,0 +1,13 @@
+scenario "Kingpin makes two Treasures once per turn" {
+  battlefield A: "Kingpin, Wilson Fisk", "Grizzly Bears", "Hill Giant", "Carrion Feeder"
+  turn 1 A: activate "Carrion Feeder" sacrificing "Grizzly Bears"
+  turn 1 A: activate "Carrion Feeder" sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Treasure"
+}
+scenario "Sacrificing Kingpin itself triggers" {
+  battlefield A: "Kingpin, Wilson Fisk", "Carrion Feeder"
+  turn 1 A: activate "Carrion Feeder" sacrificing "Kingpin, Wilson Fisk"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Treasure"
+}

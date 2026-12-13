@@ -1,0 +1,24 @@
+scenario "Vengeful Strangler returns as Strangling Grasp; the enchanted permanent's controller sacrifices and loses 1 life" {
+  battlefield A: "Vengeful Strangler"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Vengeful Strangler"
+  turn 2 A: trigger "Vengeful Strangler" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert attached "Strangling Grasp" to "Hill Giant"
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 19
+  assert life A 20
+}
+
+scenario "Vengeful Strangler can't block" {
+  battlefield A: "Vengeful Strangler"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: block "Grizzly Bears" with "Vengeful Strangler"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}

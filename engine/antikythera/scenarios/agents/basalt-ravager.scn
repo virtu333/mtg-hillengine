@@ -1,0 +1,16 @@
+scenario "Basalt Ravager counts the biggest group sharing a creature type" {
+  battlefield A: 3 "Grizzly Bears", "Hill Giant", 4 "Mountain"
+  hand A: "Basalt Ravager"
+  turn 1 precombat_main A: cast "Basalt Ravager"
+  turn 1 precombat_main A: trigger "Basalt Ravager" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+scenario "Basalt Ravager alone counts itself" {
+  battlefield A: 4 "Mountain"
+  hand A: "Basalt Ravager"
+  turn 1 precombat_main A: cast "Basalt Ravager"
+  turn 1 precombat_main A: trigger "Basalt Ravager" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+}

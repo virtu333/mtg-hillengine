@@ -1,0 +1,19 @@
+scenario "Deceptive Frostkite copies a creature with power 4 or greater" {
+  battlefield A: "Hill Giant", "Serra Angel", 3 "Island"
+  hand A: "Deceptive Frostkite"
+  turn 1 precombat_main A: cast "Deceptive Frostkite"
+  turn 1 precombat_main A: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Serra Angel"
+  assert is newest A "Serra Angel" Dragon
+  assert has newest A "Serra Angel" flying
+  assert power newest A "Serra Angel" 4
+}
+scenario "Deceptive Frostkite stays a 1/1 without a creature with power 4" {
+  battlefield A: "Hill Giant", 3 "Island"
+  hand A: "Deceptive Frostkite"
+  turn 1 precombat_main A: cast "Deceptive Frostkite"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Deceptive Frostkite"
+  assert power "Deceptive Frostkite" 1
+}

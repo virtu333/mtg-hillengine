@@ -1,0 +1,22 @@
+scenario "gain 4 per tapped creature" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Forest", "Forest", "Forest"
+  hand A: "Harmony of Nature"
+  turn 1 precombat_main A: cast "Harmony of Nature"
+  turn 1 precombat_main A: choose "Grizzly Bears"
+  turn 1 precombat_main A: choose "Hill Giant"
+  turn 1 precombat_main A: choose done
+  run_to turn 1 postcombat_main
+  assert life A 28
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert untapped "Serra Angel"
+}
+scenario "tapping none gains nothing" {
+  battlefield A: "Grizzly Bears", "Forest", "Forest", "Forest"
+  hand A: "Harmony of Nature"
+  turn 1 precombat_main A: cast "Harmony of Nature"
+  turn 1 precombat_main A: choose done
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert untapped "Grizzly Bears"
+}

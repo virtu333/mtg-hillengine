@@ -1,0 +1,23 @@
+scenario "bring to light finds a three-mana sorcery with five colors and casts it free" {
+  battlefield A: "Forest", "Island", "Plains", "Mountain", "Swamp"
+  hand A: "Bring to Light"
+  library A: "Plains", "Divination", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Bring to Light"
+  turn 3 A: choose "Divination"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Divination"
+  assert graveyard A contains "Bring to Light"
+  assert hand A count 2
+}
+
+scenario "bring to light with two colors can't find a three-mana card" {
+  battlefield A: 2 "Forest", 3 "Island"
+  hand A: "Bring to Light"
+  library A: "Plains", "Divination", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Bring to Light"
+  run_to turn 3 postcombat_main
+  assert library A contains "Divination"
+  assert hand A count 0
+}

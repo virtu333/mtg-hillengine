@@ -1,0 +1,7 @@
+card "Eternal Dominion" {
+  oracle_id ede2a435-bf9a-4f87-b579-259cfdebc13f
+  cost {7}{U}{U}{U}
+  type Sorcery
+  spell: search library of target opponent, artifact or creature or enchantment or land card to battlefield that card sentence
+  keywords epic
+}

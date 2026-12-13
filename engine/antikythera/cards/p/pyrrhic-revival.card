@@ -1,0 +1,6 @@
+card "Pyrrhic Revival" {
+  oracle_id e8daf155-1fc9-4a0e-a7b5-69a50bc23576
+  cost {3}{W/B}{W/B}{W/B}
+  type Sorcery
+  spell: each player returns each creature card from their graveyard to battlefield with additional 1 -1/-1 counter
+}

@@ -1,0 +1,46 @@
+scenario "noncreature spell makes it a 3/3 flying Sphinx until end of turn" {
+  battlefield A: "Riddleform", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: accept "Riddleform"
+  run_to turn 1 begin_combat
+  assert is "Riddleform" creature
+  assert is "Riddleform" Sphinx
+  assert power "Riddleform" 3
+  assert toughness "Riddleform" 3
+  assert has "Riddleform" flying
+  assert is "Riddleform" enchantment
+  run_to turn 2 upkeep
+  assert is not "Riddleform" creature
+}
+
+scenario "declined" {
+  battlefield A: "Riddleform", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: decline "Riddleform"
+  run_to turn 1 begin_combat
+  assert is not "Riddleform" creature
+}
+
+scenario "creature spell does not trigger" {
+  battlefield A: "Riddleform", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert is not "Riddleform" creature
+}
+
+scenario "scry ability" {
+  battlefield A: "Riddleform", 3 "Island"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Riddleform"
+  turn 1 A: scry "Forest"
+  run_to turn 1 begin_combat
+  assert library A count 2
+  assert untapped "Riddleform"
+}

@@ -1,0 +1,10 @@
+card "Questing Beast" {
+  oracle_id b685757b-521e-4353-a233-97052359723d
+  cost {2}{G}{G}
+  type Legendary Creature — Beast
+  pt 4/4
+  keywords vigilance, deathtouch, haste
+  can't be blocked by creature with power 2 or less
+  combat damage from creature you control can't be prevented
+  triggered whenever this deals combat damage to an opponent: this deals that much damage to target planeswalker that player controls
+}

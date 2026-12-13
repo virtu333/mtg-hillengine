@@ -1,0 +1,30 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+dist/
+.pytest_cache/
+*.so
+
+# Game records written by `aky sim --record-dir` and `aky-mcp --record-dir`
+/data/games/
+
+# Fetched card data (pinned by data/sources.lock, see design.md §5)
+/data/scryfall/
+/data/mtgjson/
+/data/xmage/
+*.part
+
+# Playwright MCP output
+.playwright-mcp/
+
+# Editor / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

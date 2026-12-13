@@ -1,0 +1,8 @@
+card "Gabriel Lorca, Mirror Menace" {
+  oracle_id 6349eecb-dabd-4dcb-a8fb-c8ee66f61461
+  cost {4}{B}
+  type Legendary Creature — Human Rogue Officer
+  pt 5/4
+  keywords menace
+  triggered from graveyard whenever you face a dilemma: you may pay {B}; if you do, return this to hand
+}

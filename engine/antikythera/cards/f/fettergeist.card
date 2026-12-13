@@ -1,0 +1,8 @@
+card "Fettergeist" {
+  oracle_id 7ed73cff-137c-4ad1-b11d-c62aa746655e
+  cost {2}{U}
+  type Creature — Spirit
+  pt 3/4
+  keywords flying
+  triggered at beginning of your upkeep: sacrifice this unless you pay {X} count each other creature you control
+}

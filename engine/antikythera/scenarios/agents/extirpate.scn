@@ -1,0 +1,22 @@
+scenario "Extirpate exiles all copies from graveyard, hand and library" {
+  battlefield A: "Swamp"
+  graveyard B: "Lightning Bolt"
+  hand B: "Lightning Bolt", "Shock"
+  library B: "Lightning Bolt", "Forest", "Lightning Bolt"
+  turn 1 A: cast "Extirpate" targeting "Lightning Bolt"
+  hand A: "Extirpate"
+  run_to turn 1 postcombat_main
+  assert graveyard B lacks "Lightning Bolt"
+  assert hand B lacks "Lightning Bolt"
+  assert hand B contains "Shock"
+  assert library B lacks "Lightning Bolt"
+  assert library B count 1
+}
+
+scenario "Extirpate cannot target a basic land card" {
+  battlefield A: "Swamp"
+  graveyard B: "Forest"
+  hand A: "Extirpate"
+  illegal turn 1 A: cast "Extirpate" targeting "Forest"
+  run_to turn 1 postcombat_main
+}

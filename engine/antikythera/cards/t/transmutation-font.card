@@ -1,0 +1,7 @@
+card "Transmutation Font" {
+  oracle_id a68e57f3-f138-4c26-b8d5-55d1adec44a8
+  cost {5}
+  type Artifact
+  activated {T}: create 1 "Blood" or create 1 "Clue" or create 1 "Food"
+  activated {3}, {T}, sacrifice 3 differently named artifact token, sorcery: search artifact card to battlefield
+}

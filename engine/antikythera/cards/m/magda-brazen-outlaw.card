@@ -1,0 +1,9 @@
+card "Magda, Brazen Outlaw" {
+  oracle_id 3d268e48-3004-4384-bf52-e63243fb5e02
+  cost {1}{R}
+  type Legendary Creature — Dwarf Berserker
+  pt 2/1
+  static other Dwarf you control: +1/+0
+  triggered whenever Dwarf you control becomes tapped: create 1 "Treasure"
+  activated sacrifice 5 Treasure: search artifact or Dragon card to battlefield that card
+}

@@ -1,0 +1,23 @@
+scenario "the Mirror copies a creature of the chosen type" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  hand A: "Mirror of the Forebears"
+  turn 1 A: cast "Mirror of the Forebears"
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  turn 1 A: activate "Mirror of the Forebears" targeting "Grizzly Bears"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert is newest A "Grizzly Bears" creature
+  assert is newest A "Grizzly Bears" artifact
+  assert power newest A "Grizzly Bears" 2
+}
+scenario "a creature of another type is not a legal target" {
+  battlefield A: "Hill Giant", 3 "Forest"
+  hand A: "Mirror of the Forebears"
+  turn 1 A: cast "Mirror of the Forebears"
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  illegal turn 1 A: activate "Mirror of the Forebears" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Mirror of the Forebears"
+}

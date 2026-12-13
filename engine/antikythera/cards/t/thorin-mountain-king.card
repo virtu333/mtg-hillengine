@@ -1,0 +1,8 @@
+card "Thorin, Mountain-king" {
+  oracle_id 94917b80-ac32-45ab-b4ee-157ade024bcd
+  cost {3}{R}
+  type Legendary Creature — Dwarf Noble
+  pt 3/4
+  keywords trample
+  triggered when this enters: attach any number of target Equipment you control to target creature you control; when many Equipment attached this way, that creature bites up to 1 target creature
+}

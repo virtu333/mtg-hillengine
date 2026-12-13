@@ -1,0 +1,8 @@
+card "Seasoned Pyromancer" {
+  oracle_id 02238355-9c84-4ae0-b850-269f460144a8
+  cost {1}{R}{R}
+  type Creature — Human Shaman
+  pt 2/2
+  triggered when this enters: discard 2 cards then draw 2 cards; create count foreach nonland discarded this way "1/1 red Elemental creature"
+  activated {3}{R}{R}, exile this from graveyard: create 2 "1/1 red Elemental creature"
+}

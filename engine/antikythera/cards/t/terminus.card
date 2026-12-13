@@ -1,0 +1,7 @@
+card "Terminus" {
+  oracle_id 3dd196b6-a85a-4e3e-bb57-ec34241f8117
+  cost {4}{W}{W}
+  type Sorcery
+  spell: put all creature on bottom of library
+  miracle {W}
+}

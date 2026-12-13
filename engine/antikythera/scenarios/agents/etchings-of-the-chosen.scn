@@ -1,0 +1,40 @@
+scenario "etchings buffs chosen type" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Plains", "Swamp"
+  hand A: "Etchings of the Chosen"
+  battlefield A: 3 "Plains"
+  start turn 1 A
+  turn 1 A: cast "Etchings of the Chosen"
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert power "Hill Giant" 3
+}
+
+scenario "etchings buffs only the chosen type" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Plains", "Swamp", "Plains"
+  hand A: "Etchings of the Chosen"
+  start turn 1 A
+  turn 1 A: cast "Etchings of the Chosen"
+  turn 1 A: choose Giant
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+  assert power "Hill Giant" 4
+}
+
+scenario "etchings sacrifices a creature of the chosen type for indestructible" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Plains", "Swamp", "Plains", "Plains"
+  hand A: "Etchings of the Chosen"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "Etchings of the Chosen"
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  illegal turn 1 A: activate "Etchings of the Chosen" sacrificing "Hill Giant" targeting "Hill Giant"
+  turn 1 A: activate "Etchings of the Chosen" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert has "Hill Giant" indestructible
+}

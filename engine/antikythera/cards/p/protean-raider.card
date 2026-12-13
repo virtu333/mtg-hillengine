@@ -1,0 +1,7 @@
+card "Protean Raider" {
+  oracle_id b2f6a75e-5637-41a8-a32b-56666716492d
+  cost {1}{U}{R}
+  type Creature — Shapeshifter Pirate
+  pt 2/2
+  label "Raid" if attacked this turn, enters as copy of creature
+}

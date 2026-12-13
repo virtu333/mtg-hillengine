@@ -1,0 +1,7 @@
+card "Recursive Recruitment" {
+  oracle_id b73e35b0-b8c9-471a-bdff-f7dc8f453d7a
+  cost {2}{U}{B}
+  type Sorcery
+  spell: create 2 "Cadet"; if cast from graveyard, put count each every 3 graveyard +1/+1 counters on each of them
+  flashback {6}{U}{B}
+}

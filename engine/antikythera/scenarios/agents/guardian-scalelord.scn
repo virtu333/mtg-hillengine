@@ -1,0 +1,32 @@
+scenario "Guardian Scalelord attack returns a permanent card up to its power" {
+  battlefield A: "Guardian Scalelord"
+  graveyard A: "Grizzly Bears", "Serra Angel"
+  start turn 3 A
+  turn 3 A: attack "Guardian Scalelord"
+  turn 3 A: trigger "Guardian Scalelord" targeting "Grizzly Bears"
+  run_to turn 3 end_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "Guardian Scalelord cannot return a card above its power" {
+  battlefield A: "Guardian Scalelord"
+  graveyard A: "Serra Angel"
+  start turn 3 A
+  turn 3 A: attack "Guardian Scalelord"
+  illegal turn 3 declare_attackers A: trigger "Guardian Scalelord" targeting "Serra Angel"
+  run_to turn 3 end_combat
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "Guardian Scalelord backup gives another creature flying" {
+  battlefield A: "Plains", "Plains", "Plains", "Plains", "Plains", "Grizzly Bears"
+  hand A: "Guardian Scalelord"
+  start turn 3 A
+  turn 3 A: cast "Guardian Scalelord"
+  turn 3 A: trigger "Guardian Scalelord" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert has "Grizzly Bears" flying
+  assert power "Grizzly Bears" 3
+}

@@ -1,0 +1,9 @@
+card "Triskelavus" {
+  oracle_id e958f7bf-3011-4175-b467-ca225a9b7ad2
+  cost {7}
+  type Artifact Creature — Construct
+  pt 1/1
+  keywords flying
+  enters with 3 +1/+1 counters
+  activated {1}, remove 1 +1/+1 counters from this: create 1 "1/1 colorless Triskelavite artifact creature with flying and sacrifice ping" it has
+}

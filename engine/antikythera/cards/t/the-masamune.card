@@ -1,0 +1,8 @@
+card "The Masamune" {
+  oracle_id 89eb4c39-35ae-405b-8af4-779880cb11c9
+  cost {3}
+  type Legendary Artifact — Equipment
+  static as long as attached is attacking, equipped creature: has first strike, has must be blocked if able
+  trigger again equipped creature when creature dies and emblems you own
+  equip {2}
+}

@@ -1,0 +1,229 @@
+# The eighteenth wave's counter cards whose forms were in: named counter
+# kinds (invasion, fellowship, soul, fire, decayed, impostor, dread,
+# landmark), counting different kinds, and their wordings.
+
+scenario "Alien Invasion: the token gets a counter per invasion counter, then one more invasion counter" {
+  battlefield A: "Alien Invasion" with 2 invasion
+  start turn 2 A precombat_main
+  run_to turn 2 declare_attackers
+  assert counters "Alien Invasion" invasion 3
+  assert counters "Alien" +1/+1 2
+  assert power "Alien" 3
+  assert has "Alien" haste
+}
+
+scenario "Alien Invasion: the first token gets no counters" {
+  battlefield A: "Alien Invasion"
+  start turn 2 A precombat_main
+  run_to turn 2 declare_attackers
+  assert counters "Alien Invasion" invasion 1
+  assert counters "Alien" +1/+1 0
+  assert power "Alien" 1
+}
+
+scenario "Alien Invasion: the token attacks if able" {
+  battlefield A: "Alien Invasion" with 1 invasion
+  start turn 2 A precombat_main
+  run_to turn 2 postcombat_main
+  assert life B 18
+}
+
+scenario "Banner of Kinship counts creatures of the chosen type as it enters and pumps them" {
+  battlefield A: "Grizzly Bears", "Runeclaw Bear", "Goblin Piker", 5 "Wastes"
+  hand A: "Banner of Kinship"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Banner of Kinship"
+  turn 2 A: choose Bear
+  run_to turn 2 postcombat_main
+  assert counters "Banner of Kinship" fellowship 2
+  assert power "Grizzly Bears" 4
+  assert toughness "Runeclaw Bear" 4
+  assert power "Goblin Piker" 2
+}
+
+scenario "Ravenous Amulet: soul counters from sacrifices, then each opponent loses that much" {
+  battlefield A: "Ravenous Amulet", "Grizzly Bears", "Runeclaw Bear", 6 "Wastes"
+  library A: "Island", "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Ravenous Amulet" ability 1 sacrificing "Grizzly Bears"
+  turn 4 A: activate "Ravenous Amulet" ability 1 sacrificing "Runeclaw Bear"
+  run_to turn 4 postcombat_main
+  assert counters "Ravenous Amulet" soul 2
+  assert graveyard A contains "Runeclaw Bear"
+  assert hand A count 3
+}
+
+scenario "Ravenous Amulet: each opponent loses life equal to its soul counters" {
+  battlefield A: "Ravenous Amulet" with 3 soul, 4 "Wastes"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Ravenous Amulet" ability 2
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert life A 20
+  assert graveyard A contains "Ravenous Amulet"
+}
+
+scenario "Ravenous Amulet's first ability is sorcery speed" {
+  battlefield A: "Ravenous Amulet", "Grizzly Bears", 2 "Wastes"
+  start turn 2 B precombat_main
+  illegal turn 2 A: activate "Ravenous Amulet" ability 1 sacrificing "Grizzly Bears"
+  run_to turn 2 postcombat_main
+}
+
+scenario "War Balloon is a creature with three fire counters" {
+  battlefield A: "War Balloon" with 2 fire, 2 "Mountain"
+  start turn 2 A precombat_main
+  turn 2 A: activate "War Balloon"
+  turn 2 A: wait
+  turn 2 A: attack "War Balloon"
+  run_to turn 2 postcombat_main
+  assert counters "War Balloon" fire 3
+  assert is "War Balloon" creature
+  assert life B 16
+}
+
+scenario "War Balloon with two fire counters isn't a creature" {
+  battlefield A: "War Balloon" with 2 fire
+  start turn 2 A precombat_main
+  run_to turn 2 postcombat_main
+  assert is not "War Balloon" creature
+}
+
+scenario "Rot-Curse Rakshasa's renew puts a decayed counter on each of X targets" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  graveyard A: "Rot-Curse Rakshasa"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Rot-Curse Rakshasa" x 2 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert counters "Grizzly Bears" decayed 1
+  assert counters "Hill Giant" decayed 1
+  assert has "Hill Giant" decayed
+  assert exile A contains "Rot-Curse Rakshasa"
+}
+
+scenario "a decayed counter: the creature can't block" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Hill Giant" with 1 decayed
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  illegal turn 2 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life B 18
+}
+
+scenario "Illicit Masquerade: an impostor dies, is exiled, and returns another creature card" {
+  battlefield A: "Illicit Masquerade", "Grizzly Bears" with 1 impostor
+  graveyard A: "Hill Giant"
+  battlefield B: 3 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Illicit Masquerade puts impostor counters on each creature as it enters" {
+  battlefield A: "Grizzly Bears", "Runeclaw Bear", 4 "Swamp"
+  hand A: "Illicit Masquerade"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Illicit Masquerade"
+  run_to turn 2 postcombat_main
+  assert counters "Grizzly Bears" impostor 1
+  assert counters "Runeclaw Bear" impostor 1
+}
+
+scenario "Illicit Masquerade: a creature without an impostor counter dies normally" {
+  battlefield A: "Illicit Masquerade", "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Hundred-Battle Veteran gets +2/+4 with three kinds of counters among your creatures" {
+  battlefield A: "Hundred-Battle Veteran", "Grizzly Bears" with 1 +1/+1, "Runeclaw Bear" with 1 flying, "Hill Giant" with 1 stun
+  start turn 2 A precombat_main
+  run_to turn 2 postcombat_main
+  assert power "Hundred-Battle Veteran" 6
+  assert toughness "Hundred-Battle Veteran" 6
+}
+
+scenario "Hundred-Battle Veteran: two kinds of counters aren't enough" {
+  battlefield A: "Hundred-Battle Veteran", "Grizzly Bears" with 2 +1/+1, "Runeclaw Bear" with 1 flying
+  battlefield B: "Hill Giant" with 1 stun
+  start turn 2 A precombat_main
+  run_to turn 2 postcombat_main
+  assert power "Hundred-Battle Veteran" 4
+  assert toughness "Hundred-Battle Veteran" 2
+}
+
+scenario "Hundred-Battle Veteran cast from the graveyard enters with a finality counter" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Hundred-Battle Veteran"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Hundred-Battle Veteran" from graveyard
+  run_to turn 2 postcombat_main
+  assert counters "Hundred-Battle Veteran" finality 1
+}
+
+scenario "Hundred-Battle Veteran cast from the hand has no finality counter" {
+  battlefield A: 4 "Swamp"
+  hand A: "Hundred-Battle Veteran"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Hundred-Battle Veteran"
+  run_to turn 2 postcombat_main
+  assert counters "Hundred-Battle Veteran" finality 0
+}
+
+scenario "Grasping Shadows: a lone attacker gains deathtouch and lifelink, and the third dread counter transforms it" {
+  battlefield A: "Grasping Shadows" with 2 dread, "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 22
+  assert life B 18
+  assert battlefield A contains "Shadows' Lair"
+  assert counters "Shadows' Lair" dread 3
+}
+
+scenario "Shadows' Lair: remove a dread counter to draw a card and lose 1 life" {
+  battlefield A: "Grasping Shadows" with 2 dread, "Grizzly Bears", "Swamp"
+  library A: "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 postcombat_main A: activate "Shadows' Lair"
+  run_to turn 2 end
+  assert counters "Shadows' Lair" dread 2
+  assert hand A count 1
+  assert life A 21
+}
+
+scenario "Treasure Map: the third landmark counter transforms it and makes three Treasures" {
+  battlefield A: "Treasure Map" with 2 landmark, "Wastes"
+  library A: "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Treasure Map"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Treasure Cove"
+  assert counters "Treasure Cove" landmark 0
+  assert battlefield A contains 3 "Treasure"
+}
+
+scenario "Treasure Map with one landmark counter just scries" {
+  battlefield A: "Treasure Map" with 1 landmark, "Wastes"
+  library A: "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Treasure Map"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Treasure Map"
+  assert counters "Treasure Map" landmark 2
+  assert battlefield A lacks "Treasure"
+}

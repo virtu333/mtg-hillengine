@@ -1,0 +1,26 @@
+scenario "Shark Typhoon makes a Shark equal to the spell's mana value" {
+  battlefield A: "Shark Typhoon", 3 "Island"
+  hand A: "Divination"
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shark"
+  assert power "Shark" 3
+  assert toughness "Shark" 3
+  assert has "Shark" flying
+}
+scenario "Shark Typhoon ignores creature spells" {
+  battlefield A: "Shark Typhoon", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Shark"
+}
+scenario "Shark Typhoon cycled for X makes an X/X Shark" {
+  battlefield A: 5 "Island"
+  hand A: "Shark Typhoon"
+  turn 1 A: activate "Shark Typhoon" x 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shark"
+  assert power "Shark" 3
+  assert graveyard A contains "Shark Typhoon"
+}

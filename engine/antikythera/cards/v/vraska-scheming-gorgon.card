@@ -1,0 +1,9 @@
+card "Vraska, Scheming Gorgon" {
+  oracle_id 83045a9c-57da-411f-80aa-56178d14856b
+  cost {4}{B}{B}
+  type Legendary Planeswalker — Vraska
+  loyalty 5
+  loyalty +2: each creature you control gets +1/+0 until end of turn
+  loyalty -3: destroy target creature
+  loyalty -10: until end of turn, each creature you control gains deathtouch and gains ability { triggered whenever this deals damage to opponent: that player loses game }
+}

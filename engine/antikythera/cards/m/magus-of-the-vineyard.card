@@ -1,0 +1,7 @@
+card "Magus of the Vineyard" {
+  oracle_id e6788809-6b34-4701-89af-b422ba35efb2
+  cost {G}
+  type Creature — Human Wizard
+  pt 1/1
+  triggered at beginning of each first main: that player does add {G}{G}
+}

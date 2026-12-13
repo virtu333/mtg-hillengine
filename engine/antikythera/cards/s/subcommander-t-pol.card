@@ -1,0 +1,11 @@
+card "Subcommander T'Pol" {
+  oracle_id e6973668-4ea7-4920-82a5-73abfc1c9fd5
+  cost {2}{U}
+  type Legendary Creature — Vulcan Scientist
+  pt 3/1
+  keywords flash
+  triggered when this enters: choose one {
+    mode: counter target activated or triggered ability
+    mode: tap up to 1 target artifact or creature; put 1 stun counters on target 1
+  }
+}

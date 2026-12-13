@@ -1,0 +1,6 @@
+card "Invert Polarity" {
+  oracle_id 69e12b1f-0fd9-43a9-b3db-fe08290442c6
+  cost {U}{U}{R}
+  type Instant
+  spell: choose target spell then flip coin; if you win the flip, gain control of that target 1 indefinitely and choose new targets for target 1; if you lose the flip, counter that target 1
+}

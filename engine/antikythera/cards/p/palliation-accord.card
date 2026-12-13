@@ -1,0 +1,7 @@
+card "Palliation Accord" {
+  oracle_id b3eb4527-dd8b-4aff-922a-7a4bff72f6be
+  cost {3}{W}{U}
+  type Enchantment
+  triggered whenever creature an opponent controls becomes tapped: put 1 palliation counter on this
+  activated remove 1 palliation counter from this: prevent next 1 damage to you this turn
+}

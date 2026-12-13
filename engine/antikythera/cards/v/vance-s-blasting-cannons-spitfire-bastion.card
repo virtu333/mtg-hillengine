@@ -1,0 +1,13 @@
+card "Vance's Blasting Cannons // Spitfire Bastion" {
+  oracle_id 5e7eca9c-a7b8-4b7b-a0a0-e8937530145a
+  layout transform
+  cost {3}{R}
+  type Legendary Enchantment
+  triggered at beginning of your upkeep: exile top 1 card; if it is nonland card, may cast that card this turn
+  triggered whenever you cast your third spell in a turn: you may transform this
+  face "Spitfire Bastion" {
+    type Legendary Land
+    activated {T}: add {R}
+    activated {2}{R}, {T}: this deals 3 damage to any target
+  }
+}

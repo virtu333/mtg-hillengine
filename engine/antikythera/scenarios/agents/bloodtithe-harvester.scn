@@ -1,0 +1,29 @@
+scenario "Bloodtithe Harvester makes a Blood token when it enters" {
+  battlefield A: "Swamp", "Mountain"
+  hand A: "Bloodtithe Harvester"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodtithe Harvester"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bloodtithe Harvester"
+  assert battlefield A contains "Blood"
+}
+
+scenario "Bloodtithe Harvester shrinks by twice the Blood tokens" {
+  battlefield A: "Bloodtithe Harvester", "Blood", "Blood"
+  battlefield B: "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bloodtithe Harvester" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Bloodtithe Harvester"
+}
+
+scenario "Bloodtithe Harvester with one Blood leaves a bigger creature alive" {
+  battlefield A: "Bloodtithe Harvester", "Blood"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bloodtithe Harvester" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 1
+  assert battlefield B contains "Hill Giant"
+}

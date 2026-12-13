@@ -1,0 +1,21 @@
+scenario "Double Negative counters two spells" {
+  battlefield A: 2 "Island", 2 "Mountain", "Forest", "Hill Giant"
+  hand A: "Double Negative", "Shock", "Giant Growth"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Giant Growth" targeting "Hill Giant" in response to "Shock"
+  turn 1 A: cast "Double Negative" targeting "Shock", "Giant Growth" in response to "Giant Growth"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert power "Hill Giant" 3
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Giant Growth"
+  assert graveyard A contains "Double Negative"
+}
+scenario "Double Negative counters one spell" {
+  battlefield A: 2 "Island", "Mountain", "Mountain"
+  hand A: "Double Negative", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Double Negative" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

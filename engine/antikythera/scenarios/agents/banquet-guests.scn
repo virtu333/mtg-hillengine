@@ -1,0 +1,28 @@
+scenario "Banquet Guests enters with twice X counters" {
+  battlefield A: 2 "Forest", 2 "Plains"
+  hand A: "Banquet Guests"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Banquet Guests" x 2
+  run_to turn 1 postcombat_main
+  assert counters "Banquet Guests" +1/+1 4
+  assert power "Banquet Guests" 4
+  assert has "Banquet Guests" trample
+}
+
+scenario "Banquet Guests costs one less per Food" {
+  battlefield A: "Forest", "Plains", "Forest", "Food", "Food"
+  hand A: "Banquet Guests"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Banquet Guests" x 2
+  run_to turn 1 postcombat_main
+  assert counters "Banquet Guests" +1/+1 4
+}
+
+scenario "Banquet Guests sacrifices a Food for indestructible" {
+  battlefield A: "Banquet Guests" with 2 +1/+1, "Plains", "Plains", "Food"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Banquet Guests" sacrificing "Food"
+  run_to turn 1 postcombat_main
+  assert has "Banquet Guests" indestructible
+  assert battlefield A contains 0 "Food"
+}

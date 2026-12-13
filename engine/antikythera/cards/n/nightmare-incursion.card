@@ -1,0 +1,6 @@
+card "Nightmare Incursion" {
+  oracle_id 3e734759-d43a-4bbe-baff-26d866ff0923
+  cost {5}{B}
+  type Sorcery
+  spell: search library of target player, up to count where Swamp you control, card to exile then
+}

@@ -1,0 +1,9 @@
+card "Magmatic Sprinter" {
+  oracle_id 85d025d9-158d-4bf1-b3b2-361f3fe59663
+  cost {2}{R}
+  type Creature — Phyrexian Warrior
+  pt 3/2
+  keywords haste
+  triggered whenever this enters: put 2 oil counters on target artifact or creature you control
+  triggered at beginning of your end step: return this to hand unless you remove 2 oil counters from this
+}

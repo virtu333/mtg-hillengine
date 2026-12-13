@@ -1,0 +1,224 @@
+# Wording near-misses, seventeenth wave (wording-b): each card's amounts
+# and targets.
+
+scenario "Beast Mode without teamwork: +2/+2 and trample, no counter" {
+  battlefield A: 2 "Forest", "Grizzly Bears", "Llanowar Elves"
+  hand A: "Beast Mode"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Beast Mode" targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+  assert has "Grizzly Bears" trample
+  assert counters "Grizzly Bears" +1/+1 0
+  assert untapped "Llanowar Elves"
+}
+
+scenario "Beast Mode with teamwork: also a +1/+1 counter" {
+  battlefield A: 2 "Forest", "Grizzly Bears", "Llanowar Elves"
+  hand A: "Beast Mode"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Beast Mode" teamwork targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert counters "Grizzly Bears" +1/+1 1
+  assert power "Grizzly Bears" 5
+}
+
+scenario "Incite Hysteria: the target and creatures sharing a color can't block" {
+  battlefield A: 3 "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Llanowar Elves", "Serra Angel"
+  hand A: "Incite Hysteria"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Incite Hysteria" targeting "Grizzly Bears"
+  turn 2 A: attack "Hill Giant"
+  illegal turn 2 B: block "Hill Giant" with "Llanowar Elves"
+  illegal turn 2 B: block "Hill Giant" with "Grizzly Bears"
+  turn 2 B: block "Hill Giant" with "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Overload unkicked: destroys a two-mana artifact" {
+  battlefield A: "Mountain"
+  battlefield B: "Mind Stone"
+  hand A: "Overload"
+  turn 1 A: cast "Overload" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mind Stone"
+}
+
+scenario "Overload unkicked on a four-mana artifact: nothing" {
+  battlefield A: "Mountain"
+  battlefield B: "Solemn Simulacrum"
+  hand A: "Overload"
+  turn 1 A: cast "Overload" targeting "Solemn Simulacrum"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Solemn Simulacrum"
+}
+
+scenario "Overload kicked: destroys a four-mana artifact" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Solemn Simulacrum"
+  hand A: "Overload"
+  turn 1 A: cast "Overload" kicked targeting "Solemn Simulacrum"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Solemn Simulacrum"
+}
+
+scenario "Soul's Grace: life equal to the target creature's power" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Soul's Grace"
+  turn 1 A: cast "Soul's Grace" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert life B 20
+}
+
+scenario "Morgue Burst: damage equal to the returned card's power" {
+  battlefield A: 3 "Swamp", 3 "Mountain"
+  graveyard A: "Hill Giant"
+  hand A: "Morgue Burst"
+  turn 1 A: cast "Morgue Burst" targeting "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert life B 17
+}
+
+scenario "Rofellos's Gift: an enchantment card back for each green card revealed" {
+  battlefield A: "Forest"
+  hand A: "Rofellos's Gift", "Grizzly Bears", "Llanowar Elves", "Mountain"
+  graveyard A: "Pacifism", "Glorious Anthem", "Serra Angel", "Mind Stone"
+  turn 1 A: cast "Rofellos's Gift"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Pacifism"
+  assert hand A contains "Glorious Anthem"
+  assert graveyard A contains "Serra Angel"
+  assert graveyard A count 3
+}
+
+scenario "Recommission: a creature returns with a +1/+1 counter" {
+  battlefield A: 2 "Plains"
+  graveyard A: "Grizzly Bears"
+  hand A: "Recommission"
+  turn 1 A: cast "Recommission" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Recommission: an artifact returns with no counter" {
+  battlefield A: 2 "Plains"
+  graveyard A: "Mind Stone"
+  hand A: "Recommission"
+  turn 1 A: cast "Recommission" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mind Stone"
+  assert counters "Mind Stone" +1/+1 0
+}
+
+scenario "Oversoul of Dusk: protection from blue, black, and red; not green" {
+  battlefield A: 2 "Island", "Forest"
+  battlefield B: "Oversoul of Dusk"
+  hand A: "Unsummon", "Giant Growth"
+  illegal turn 1 A: cast "Unsummon" targeting "Oversoul of Dusk"
+  turn 1 A: cast "Giant Growth" targeting "Oversoul of Dusk"
+  run_to turn 1 postcombat_main
+  assert power "Oversoul of Dusk" 8
+}
+
+scenario "Erebos's Emissary bestowed: discarding a creature card gives the creature +2/+2" {
+  battlefield A: 6 "Swamp", "Grizzly Bears"
+  hand A: "Erebos's Emissary", "Hill Giant"
+  turn 1 A: cast "Erebos's Emissary" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Erebos's Emissary" discarding "Hill Giant"
+  run_to turn 1 begin_combat
+  assert attached "Erebos's Emissary" to "Grizzly Bears"
+  assert power "Grizzly Bears" 7
+  assert toughness "Grizzly Bears" 7
+}
+
+scenario "Erebos's Emissary as a creature pumps itself" {
+  battlefield A: "Erebos's Emissary"
+  hand A: "Hill Giant"
+  turn 1 A: activate "Erebos's Emissary" discarding "Hill Giant"
+  run_to turn 1 begin_combat
+  assert power "Erebos's Emissary" 5
+  assert toughness "Erebos's Emissary" 5
+}
+
+scenario "Bushi Tenderfoot flips when a creature it damaged dies" {
+  battlefield A: "Bushi Tenderfoot", "Bonesplitter", "Plains"
+  battlefield B: "Ornithopter"
+  turn 1 A: activate "Bonesplitter" targeting "Bushi Tenderfoot"
+  turn 1 A: attack "Bushi Tenderfoot"
+  turn 1 B: block "Bushi Tenderfoot" with "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert power "Kenzo the Hardhearted" 5
+  assert has "Kenzo the Hardhearted" double_strike
+}
+
+scenario "Sorcerer's Wand: a Wizard deals 2, another creature 1" {
+  battlefield A: "Sorcerer's Wand", "Prodigal Sorcerer", "Grizzly Bears", 6 "Plains"
+  turn 1 A: activate "Sorcerer's Wand" targeting "Prodigal Sorcerer"
+  turn 1 A: activate "Prodigal Sorcerer" ability 2 targeting player B
+  turn 1 A: activate "Sorcerer's Wand" targeting "Grizzly Bears"
+  turn 1 A: activate "Grizzly Bears" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "Argoth: enters tapped without a legendary green creature" {
+  battlefield A: "Grizzly Bears"
+  hand A: "Argoth, Sanctum of Nature"
+  turn 1 A: play "Argoth, Sanctum of Nature"
+  run_to turn 1 postcombat_main
+  assert tapped "Argoth, Sanctum of Nature"
+}
+
+scenario "Argoth: a Bear and three cards milled" {
+  battlefield A: "Argoth, Sanctum of Nature", 4 "Forest"
+  library A: "Island", "Island", "Island", "Island"
+  turn 1 A: activate "Argoth, Sanctum of Nature" ability 2
+  run_to turn 1 end
+  assert battlefield A contains "Bear"
+  assert graveyard A count 3
+}
+
+scenario "Search for Azcanta: transforms with seven cards in your graveyard" {
+  battlefield A: "Search for Azcanta"
+  graveyard A: 7 "Island"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  run_to turn 3 draw
+  assert battlefield A contains "Azcanta, the Sunken Ruin"
+}
+
+scenario "Search for Azcanta: six cards, no transform" {
+  battlefield A: "Search for Azcanta"
+  graveyard A: 6 "Island"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  run_to turn 3 draw
+  assert battlefield A contains "Search for Azcanta"
+}
+
+scenario "Consuming Tide: unchosen nonland permanents return; a card for the opponent with more cards" {
+  battlefield A: 4 "Island", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel", "Llanowar Elves"
+  hand A: "Consuming Tide"
+  hand B: "Mountain", "Mountain", "Mountain"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Consuming Tide"
+  turn 1 A: choose "Hill Giant"
+  turn 1 B: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert hand A contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert hand B contains "Llanowar Elves"
+  assert battlefield A contains 4 "Island"
+  assert hand A count 2
+}

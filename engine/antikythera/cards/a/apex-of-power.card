@@ -1,0 +1,9 @@
+card "Apex of Power" {
+  oracle_id d06eedb4-bd5a-4864-9505-a570a745d165
+  cost {7}{R}{R}{R}
+  type Sorcery
+  spell {
+    exile top 7 cards; may cast spells from among them this turn
+    if cast from hand, add any 10
+  }
+}

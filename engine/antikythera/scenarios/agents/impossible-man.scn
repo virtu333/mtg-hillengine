@@ -1,0 +1,13 @@
+scenario "copies a permanent but keeps its name, until end of turn" {
+  battlefield A: "Impossible Man", 3 "Island"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Impossible Man" targeting "Hill Giant"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert power "Impossible Man" 3
+  assert toughness "Impossible Man" 3
+  assert has not "Impossible Man" flying
+  run_to turn 2 untap
+  assert power "Impossible Man" 1
+  assert has "Impossible Man" flying
+}

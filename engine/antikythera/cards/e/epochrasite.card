@@ -1,0 +1,8 @@
+card "Epochrasite" {
+  oracle_id 54e2d2ff-51d2-48a5-ab2e-7d9de8c78b7e
+  cost {2}
+  type Artifact Creature — Construct
+  pt 1/1
+  enters with 3 +1/+1 counters if not cast from hand
+  triggered when this dies: exile it suspended 3
+}

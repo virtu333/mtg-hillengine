@@ -1,0 +1,27 @@
+scenario "returns from graveyard with a counter for full cost" {
+  battlefield A: 6 "Swamp"
+  graveyard A: "Razorlash Transmogrant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Razorlash Transmogrant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Razorlash Transmogrant"
+  assert counters "Razorlash Transmogrant" +1/+1 1
+  assert power "Razorlash Transmogrant" 4
+}
+scenario "four nonbasics make it cost only BB" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Blood Crypt", "Godless Shrine", "Steam Vents", "Stomping Ground"
+  graveyard A: "Razorlash Transmogrant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Razorlash Transmogrant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Razorlash Transmogrant"
+}
+scenario "not enough mana without nonbasics" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Razorlash Transmogrant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Razorlash Transmogrant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Razorlash Transmogrant"
+}

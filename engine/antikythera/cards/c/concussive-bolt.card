@@ -1,0 +1,9 @@
+card "Concussive Bolt" {
+  oracle_id e99958bf-458c-403b-aae2-91d60c055ee2
+  cost {3}{R}{R}
+  type Sorcery
+  spell {
+    this deals 4 damage to target player or planeswalker
+    label "Metalcraft" if metalcraft, all creature that player or planeswalker 1 controls can't block this turn
+  }
+}

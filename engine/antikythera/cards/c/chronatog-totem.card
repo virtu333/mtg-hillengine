@@ -1,0 +1,8 @@
+card "Chronatog Totem" {
+  oracle_id 24542d66-e67a-4403-91a8-bb4231ea1f50
+  cost {3}
+  type Artifact
+  activated {T}: add {U}
+  activated {1}{U}: this becomes 1/2 blue Atog artifact creature until end of turn
+  activated {0}, once each turn, if this is creature: this gets +3/+3 until end of turn; you skip next turn
+}

@@ -1,0 +1,9 @@
+card "Olivia Voldaren" {
+  oracle_id dd27d0f2-fe1e-4b63-9ba0-6264ca3c70f8
+  cost {2}{B}{R}
+  type Legendary Creature — Vampire
+  pt 3/3
+  keywords flying
+  activated {1}{R}: deal 1 damage to another target creature; that target 1 becomes Vampire in addition indefinitely; put 1 +1/+1 counter on this creature
+  activated {3}{B}{B}: gain control of target Vampire for as long as you control this
+}

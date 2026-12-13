@@ -1,0 +1,19 @@
+scenario "mill a card" {
+  battlefield A: "Wand of Vertebrae"
+  library A: "Hill Giant", "Forest"
+  turn 1 A: activate "Wand of Vertebrae"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert library A count 1
+}
+scenario "shuffle graveyard cards into library, exiling the wand" {
+  battlefield A: "Wand of Vertebrae", 2 "Island"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  library A: "Forest"
+  turn 1 A: activate "Wand of Vertebrae" ability 2 targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 1
+  assert graveyard A contains "Serra Angel"
+  assert library A count 3
+  assert exile A contains "Wand of Vertebrae"
+}

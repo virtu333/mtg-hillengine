@@ -1,0 +1,8 @@
+card "Kraven the Hunter" {
+  oracle_id 3e2bfa3a-ae83-453a-8e3f-ca6205a9af12
+  cost {1}{B}{G}
+  type Legendary Creature — Human Warrior Villain
+  pt 4/3
+  keywords trample
+  triggered whenever creature an opponent controls with greatest power dies: draw 1 card and put 1 +1/+1 counter on this
+}

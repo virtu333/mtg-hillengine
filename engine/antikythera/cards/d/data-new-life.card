@@ -1,0 +1,7 @@
+card "Data, New Life" {
+  oracle_id 010630c6-5d7b-43e0-90a9-3e3cef9a4e6b
+  cost {1}{U}
+  type Legendary Artifact Creature — Android Scientist
+  pt 0/1
+  triggered whenever you draw a card: put 1 +1/+1 counters on this
+}

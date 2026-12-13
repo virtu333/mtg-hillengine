@@ -1,0 +1,8 @@
+card "Combustion Man" {
+  oracle_id 533b107c-fd66-45ef-b74e-e6bd9b75ea8f
+  cost {3}{R}{R}
+  type Legendary Creature — Human Assassin
+  pt 4/6
+  pronoun he
+  triggered whenever this attacks: destroy target permanent unless its controller may this deals count equal power damage to you
+}

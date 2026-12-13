@@ -1,0 +1,8 @@
+card "Walking Dream" {
+  oracle_id 286e7ef1-d763-4b48-8603-a161dcf7efbc
+  cost {3}{U}
+  type Creature — Illusion
+  pt 3/3
+  keywords can't be blocked
+  static this: has doesn't untap during its controller's untap step if opponent controls 2 creature
+}

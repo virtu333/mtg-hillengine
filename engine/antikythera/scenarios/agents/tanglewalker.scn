@@ -1,0 +1,30 @@
+scenario "unblockable while defender has an artifact land" {
+  battlefield A: "Tanglewalker", "Grizzly Bears"
+  battlefield B: "Ancient Den", "Hill Giant", "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Tanglewalker"
+  illegal turn 1 B: block "Tanglewalker" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "blockable without an artifact land" {
+  battlefield A: "Tanglewalker", "Grizzly Bears"
+  battlefield B: "Plains", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "another creature you control is unblockable while defender has an artifact land" {
+  battlefield A: "Tanglewalker", "Grizzly Bears"
+  battlefield B: "Ancient Den", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

@@ -1,0 +1,30 @@
+scenario "enchanted creature stays enchanted" {
+  battlefield A: "Grizzly Bears", 1 "Plains"
+  hand A: "White Ward"
+  start turn 1 A precombat_main
+  turn 1 A: cast "White Ward" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert attached "White Ward" to "Grizzly Bears"
+  assert graveyard A lacks "White Ward"
+}
+scenario "damage from a white creature is prevented" {
+  battlefield A: "Grizzly Bears"
+  battlefield A: "White Ward" on "Grizzly Bears"
+  battlefield B: "Savannah Lions"
+  start turn 2 B
+  turn 2 B: attack "Savannah Lions"
+  turn 2 A: block "Savannah Lions" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert damage "Grizzly Bears" 0
+  assert graveyard B contains "Savannah Lions"
+}
+scenario "damage from a red creature is not prevented" {
+  battlefield A: "Grizzly Bears"
+  battlefield A: "White Ward" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

@@ -1,0 +1,8 @@
+card "Benediction of Moons" {
+  oracle_id 3ff2fc3c-0871-4ba7-9b7c-8634ec770d6b
+  cost {W}
+  type Sorcery
+  spell: you gain count each players life
+  haunt
+  triggered when haunted dies: you gain count each players life
+}

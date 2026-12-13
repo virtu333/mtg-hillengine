@@ -1,0 +1,9 @@
+scenario "enchanted creature taps to make Elementals equal to its power, exiled at end" {
+  battlefield A: "Hill Giant", "Elemental Mastery" on "Hill Giant"
+  turn 1 precombat_main A: activate "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Elemental"
+  assert tapped "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Elemental"
+}

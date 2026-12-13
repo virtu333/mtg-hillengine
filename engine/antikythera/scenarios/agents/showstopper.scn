@@ -1,0 +1,22 @@
+scenario "a creature that dies deals 2 damage to an opponent's creature" {
+  battlefield A: "Grizzly Bears", 3 "Mountain", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Showstopper", "Shock"
+  turn 1 A: cast "Showstopper"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: trigger "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+}
+scenario "without Showstopper nothing happens" {
+  battlefield A: "Grizzly Bears", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Hill Giant" 0
+}

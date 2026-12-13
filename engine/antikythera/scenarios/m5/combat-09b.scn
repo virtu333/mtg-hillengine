@@ -1,0 +1,405 @@
+scenario "Bower Passage: a creature with flying can't block your creature" {
+  battlefield A: "Bower Passage", "Grizzly Bears"
+  battlefield B: "Wind Drake"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  illegal turn 2 B: block "Grizzly Bears" with "Wind Drake"
+  run_to turn 2 postcombat_main
+  assert life B 18
+}
+
+scenario "Bower Passage: a creature without flying still blocks" {
+  battlefield A: "Bower Passage", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Bower Passage: your opponent's fliers block their opponent's creatures as usual" {
+  battlefield A: "Bower Passage", "Wind Drake"
+  battlefield B: "Serra Angel"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Serra Angel"
+  turn 2 A: block "Serra Angel" with "Wind Drake"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Champion of Lambholt: creatures with less power can't block yours" {
+  battlefield A: "Champion of Lambholt" with 2 +1/+1, "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant"
+  illegal turn 2 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 17
+}
+
+scenario "Champion of Lambholt: a creature with equal power blocks" {
+  battlefield A: "Champion of Lambholt" with 2 +1/+1, "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Champion of Lambholt: another creature entering grows it" {
+  battlefield A: "Champion of Lambholt", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Champion of Lambholt" +1/+1 1
+}
+
+scenario "Blessed Reversal: 3 life for each creature attacking you" {
+  battlefield A: 2 "Plains"
+  hand A: "Blessed Reversal"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Savannah Lions"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 declare_attackers A: cast "Blessed Reversal"
+  run_to turn 2 postcombat_main
+  assert life A 21
+}
+
+scenario "Boarded Window: creatures attacking you get -1/-0" {
+  battlefield A: "Boarded Window"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert power "Hill Giant" 3
+  run_to turn 3 upkeep
+  assert battlefield A contains "Boarded Window"
+}
+
+scenario "Boarded Window: four damage this turn exiles it at the end step" {
+  battlefield A: "Boarded Window"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: attack "Hill Giant"
+  run_to turn 3 upkeep
+  assert life A 15
+  assert exile A contains "Boarded Window"
+}
+
+scenario "Lairwatch Giant: blocking two creatures gives it first strike" {
+  battlefield A: "Lairwatch Giant"
+  battlefield B: "Grizzly Bears", "Savannah Lions"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Savannah Lions"
+  turn 2 A: block "Grizzly Bears" with "Lairwatch Giant"
+  turn 2 A: block "Savannah Lions" with "Lairwatch Giant"
+  turn 2 A: assign "Lairwatch Giant" to "Grizzly Bears" 2, "Savannah Lions" 3
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Lairwatch Giant"
+  assert damage "Lairwatch Giant" 0
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Savannah Lions"
+}
+
+scenario "Lairwatch Giant: blocking one creature doesn't" {
+  battlefield A: "Lairwatch Giant"
+  battlefield B: "Grizzly Bears", "Savannah Lions"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Savannah Lions"
+  turn 2 A: block "Grizzly Bears" with "Lairwatch Giant"
+  run_to turn 2 combat_damage
+  assert has not "Lairwatch Giant" first_strike
+}
+
+scenario "Mangara: an opponent attacking with two creatures draws you a card" {
+  battlefield A: "Mangara, the Diplomat"
+  battlefield B: "Grizzly Bears", "Savannah Lions"
+  library A: "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Savannah Lions"
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Mangara: one attacker draws nothing" {
+  battlefield A: "Mangara, the Diplomat"
+  battlefield B: "Grizzly Bears", "Savannah Lions"
+  library A: "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Kessig Cagebreakers: a Wolf attacking for each creature card in your graveyard" {
+  battlefield A: "Kessig Cagebreakers"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Kessig Cagebreakers"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Wolf"
+  assert tapped newest A "Wolf"
+  assert life B 13
+}
+
+scenario "Gutter Skulker: attacking alone, it can't be blocked" {
+  battlefield A: "Gutter Skulker // Gutter Shortcut"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Gutter Skulker"
+  illegal turn 2 B: block "Gutter Skulker" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life B 17
+}
+
+scenario "Gutter Shortcut: the enchanted creature attacking alone can't be blocked" {
+  battlefield A: "Grizzly Bears", 4 "Island"
+  graveyard A: "Gutter Skulker // Gutter Shortcut"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Gutter Skulker" disturbed targeting "Grizzly Bears"
+  turn 2 A: attack "Grizzly Bears"
+  illegal turn 2 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life B 18
+}
+
+scenario "Security Bypass: attacking with another creature, it can be blocked" {
+  battlefield A: "Grizzly Bears", "Savannah Lions", "Security Bypass" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears", "Savannah Lions"
+  turn 2 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Security Bypass: attacking alone it can't be blocked, and connives on damage" {
+  battlefield A: "Grizzly Bears", "Security Bypass" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  library A: "Lightning Bolt", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  illegal turn 2 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert graveyard A count 1
+}
+
+scenario "Paired Tactician: attacking with another Warrior puts a counter on it" {
+  battlefield A: "Paired Tactician", "Axegrinder Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Paired Tactician", "Axegrinder Giant"
+  run_to turn 2 postcombat_main
+  assert counters "Paired Tactician" +1/+1 1
+}
+
+scenario "Paired Tactician: another non-Warrior attacker doesn't" {
+  battlefield A: "Paired Tactician", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Paired Tactician", "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Paired Tactician" +1/+1 0
+}
+
+scenario "Merry: attacking with another legendary creature draws a card" {
+  battlefield A: "Merry, Esquire of Rohan", "Barktooth Warbeard"
+  library A: "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Merry, Esquire of Rohan", "Barktooth Warbeard"
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Merry: attacking with a nonlegendary creature draws nothing" {
+  battlefield A: "Merry, Esquire of Rohan", "Grizzly Bears", "Barktooth Warbeard"
+  library A: "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Merry, Esquire of Rohan", "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Medomai: an extra turn, during which it can't attack" {
+  battlefield A: "Medomai the Ageless"
+  library A: "Island", "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Medomai the Ageless"
+  run_to turn 3 precombat_main
+  assert life B 16
+  illegal turn 3 A: attack "Medomai the Ageless"
+  run_to turn 4 precombat_main
+  assert life B 16
+}
+
+scenario "Medomai: attacks again on the next regular turn" {
+  battlefield A: "Medomai the Ageless"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Medomai the Ageless"
+  turn 5 A: attack "Medomai the Ageless"
+  run_to turn 5 postcombat_main
+  assert life B 12
+}
+
+scenario "Okk: can't attack with only a creature of lesser power" {
+  battlefield A: "Okk", "Hill Giant"
+  start turn 2 A precombat_main
+  illegal turn 2 A: attack "Okk"
+  run_to turn 2 postcombat_main
+  assert life B 20
+}
+
+scenario "Okk: attacks alongside a creature with greater power" {
+  battlefield A: "Okk", "Axegrinder Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Okk", "Axegrinder Giant"
+  run_to turn 2 postcombat_main
+  assert life B 10
+}
+
+scenario "Okk: can't block alone" {
+  battlefield A: "Okk"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: block "Grizzly Bears" with "Okk"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Vantress Gargoyle: can't attack while defending player's graveyard is small" {
+  battlefield A: "Vantress Gargoyle"
+  graveyard B: 6 "Island"
+  start turn 2 A precombat_main
+  illegal turn 2 A: attack "Vantress Gargoyle"
+  run_to turn 2 postcombat_main
+  assert life B 20
+}
+
+scenario "Vantress Gargoyle: attacks once defending player has seven cards in their graveyard" {
+  battlefield A: "Vantress Gargoyle"
+  graveyard B: 7 "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Vantress Gargoyle"
+  run_to turn 2 postcombat_main
+  assert life B 15
+}
+
+scenario "Vantress Gargoyle: can't block with fewer than four cards in hand" {
+  battlefield A: "Vantress Gargoyle"
+  hand A: "Island", "Island", "Island"
+  battlefield B: "Wind Drake"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Wind Drake"
+  illegal turn 2 A: block "Wind Drake" with "Vantress Gargoyle"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Vantress Gargoyle: blocks with four cards in hand" {
+  battlefield A: "Vantress Gargoyle"
+  hand A: "Island", "Island", "Island", "Island"
+  battlefield B: "Wind Drake"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Wind Drake"
+  turn 2 A: block "Wind Drake" with "Vantress Gargoyle"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Wind Drake"
+}
+
+scenario "Flash Foliage: a Saproling blocking a creature attacking you" {
+  battlefield A: 3 "Forest"
+  hand A: "Flash Foliage"
+  library A: "Island", "Island"
+  battlefield B: "Savannah Lions"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Savannah Lions"
+  turn 2 declare_blockers A: cast "Flash Foliage" targeting "Savannah Lions"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert hand A count 1
+  assert graveyard B contains "Savannah Lions"
+}
+
+scenario "Silent Arbiter: only one of two creatures that must attack does" {
+  battlefield A: 2 "Berserkers of Blood Ridge"
+  battlefield B: "Silent Arbiter"
+  start turn 2 A precombat_main
+  run_to turn 2 postcombat_main
+  assert life B 16
+}
+
+scenario "Silent Arbiter: one creature attacks" {
+  battlefield A: "Grizzly Bears", "Savannah Lions", "Silent Arbiter"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 18
+}
+
+scenario "Silent Arbiter: a second blocker isn't allowed" {
+  battlefield A: "Grizzly Bears", "Savannah Lions"
+  battlefield B: "Silent Arbiter", "Hill Giant", "Wind Drake"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 B: block "Grizzly Bears" with "Hill Giant"
+  illegal turn 2 B: block "Grizzly Bears" with "Wind Drake"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+}
+
+scenario "Masako the Humorless: a tapped creature you control blocks" {
+  battlefield A: "Masako the Humorless", "Hill Giant" tapped
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Masako the Humorless: an opponent's tapped creatures still can't block" {
+  battlefield A: "Grizzly Bears", "Masako the Humorless"
+  battlefield B: "Hill Giant" tapped
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  illegal turn 2 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life B 18
+}
+
+scenario "Hundred-Handed One: monstrous, it blocks three attackers, a flier among them" {
+  battlefield A: "Hundred-Handed One", 6 "Plains"
+  battlefield B: "Grizzly Bears", "Savannah Lions", "Wind Drake"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Hundred-Handed One"
+  turn 3 B: attack "Grizzly Bears", "Savannah Lions", "Wind Drake"
+  turn 3 A: block "Grizzly Bears" with "Hundred-Handed One"
+  turn 3 A: block "Savannah Lions" with "Hundred-Handed One"
+  turn 3 A: block "Wind Drake" with "Hundred-Handed One"
+  run_to turn 3 postcombat_main
+  assert life A 20
+  assert has "Hundred-Handed One" reach
+}
+
+scenario "Hundred-Handed One: not monstrous, it has no reach and blocks one" {
+  battlefield A: "Hundred-Handed One"
+  battlefield B: "Grizzly Bears", "Wind Drake"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Wind Drake"
+  turn 2 A: block "Grizzly Bears" with "Hundred-Handed One"
+  illegal turn 2 A: block "Wind Drake" with "Hundred-Handed One"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}

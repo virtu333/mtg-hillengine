@@ -1,0 +1,7 @@
+card "Wiretapping" {
+  oracle_id befc5986-f06c-40a4-98ee-ffcace4ceaa8
+  cost {4}{U}
+  type Enchantment
+  hideaway 5
+  triggered whenever you draw a card first in draw step: draw 1 card; then if hand 9 or more, play free exiled card
+}

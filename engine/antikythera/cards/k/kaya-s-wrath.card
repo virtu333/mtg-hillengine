@@ -1,0 +1,6 @@
+card "Kaya's Wrath" {
+  oracle_id bc8de6c7-c69d-4add-8f25-825d945874f9
+  cost {W}{W}{B}{B}
+  type Sorcery
+  spell: destroy all creature; you gain count equal each creature you control destroyed this way life
+}

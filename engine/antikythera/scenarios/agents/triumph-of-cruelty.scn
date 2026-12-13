@@ -1,0 +1,24 @@
+scenario "opponent discards when you control the biggest creature" {
+  battlefield A: "Triumph of Cruelty", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand B: "Shock", "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert hand B count 1
+}
+scenario "tied for the greatest power still counts" {
+  battlefield A: "Triumph of Cruelty", "Hill Giant"
+  battlefield B: "Hill Giant"
+  hand B: "Shock", "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert hand B count 1
+}
+scenario "no discard when an opponent's creature is bigger" {
+  battlefield A: "Triumph of Cruelty", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand B: "Shock", "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert hand B count 2
+}

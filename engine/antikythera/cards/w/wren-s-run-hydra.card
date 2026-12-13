@@ -1,0 +1,9 @@
+card "Wren's Run Hydra" {
+  oracle_id a2196bc3-2fe6-49d4-8c79-d6beb3d6c5d8
+  cost {X}{G}
+  type Creature — Hydra
+  pt 0/0
+  keywords reach
+  enters with X +1/+1 counters
+  reinforce X {X}{G}{G}
+}

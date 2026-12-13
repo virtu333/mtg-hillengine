@@ -1,0 +1,23 @@
+scenario "Toxrill: slime counters each end step shrink each creature by its own counters" {
+  battlefield A: "Toxrill, the Corrosive"
+  battlefield B: "Hill Giant", "Grizzly Bears" with 1 slime
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 1
+  assert power "Hill Giant" 3
+  run_to turn 2 upkeep
+  assert graveyard B contains "Grizzly Bears"
+  assert power "Hill Giant" 2
+  assert toughness "Toxrill, the Corrosive" 7
+  assert battlefield A contains "Slug"
+}
+
+scenario "Toxrill: sacrifice a Slug to draw" {
+  battlefield A: "Toxrill, the Corrosive", "Slug", "Island", "Swamp"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Toxrill, the Corrosive" sacrificing "Slug"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert battlefield A lacks "Slug"
+}

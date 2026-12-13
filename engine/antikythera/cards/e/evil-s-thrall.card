@@ -1,0 +1,6 @@
+card "Evil's Thrall" {
+  oracle_id d7562f89-4808-44ab-8dc9-fc4078e8a47b
+  cost {2}{R}
+  type Sorcery
+  spell: gain control of target creature; if you control greater mana value than that target 1 Villain, gain control of that target 1 until the end of your next turn instead; untap that target 1; target 1 gains haste
+}

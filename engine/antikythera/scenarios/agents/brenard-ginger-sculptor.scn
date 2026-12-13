@@ -1,0 +1,34 @@
+scenario "Brenard turns a dying creature into a Food Golem copy" {
+  battlefield A: "Brenard, Ginger Sculptor", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert is "Grizzly Bears" artifact
+  assert is "Grizzly Bears" "Food"
+  assert is "Grizzly Bears" "Golem"
+  assert power "Grizzly Bears" 3
+  assert has "Grizzly Bears" trample
+  assert life A 20
+}
+scenario "Brenard: the token's Food ability gains life" {
+  battlefield A: "Brenard, Ginger Sculptor", "Grizzly Bears", "Mountain", 2 "Plains"
+  hand A: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shock" targeting "Grizzly Bears"
+  turn 5 A: activate "Grizzly Bears"
+  run_to turn 5 end
+  assert life A 23
+  assert graveyard A lacks "Grizzly Bears"
+}
+scenario "Brenard: a nontoken creature that is declined stays in the graveyard" {
+  battlefield A: "Brenard, Ginger Sculptor", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shock" targeting "Grizzly Bears"
+  turn 3 A: decline "Brenard, Ginger Sculptor"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+}

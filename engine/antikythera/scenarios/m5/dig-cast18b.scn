@@ -1,0 +1,241 @@
+# Dig-then-cast forms, eighteenth wave (second part): casting from among
+# the cards looked at (Cosmic Cube), a dig that exiles the card taken and a
+# next-combat delayed trigger (Feral Encounter), graveyard casting for a
+# turn with an exile replacement (Forgotten Cellar), and a free cast from
+# the hand on a cast from elsewhere (Kellan, the Kid).
+
+scenario "Cosmic Cube: cast a spell from among the top six with mana value up to the greatest attacking power" {
+  battlefield A: "Cosmic Cube", "Hill Giant"
+  library A: "Divination", "Forest", "Forest", "Island", "Island", "Island", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: choose "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+  assert hand A contains 2 "Plains"
+  assert library A count 5
+}
+
+scenario "Cosmic Cube: not a spell with greater mana value" {
+  battlefield A: "Cosmic Cube", "Grizzly Bears"
+  library A: "Divination", "Forest", "Forest", "Island", "Island", "Island", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+  assert hand A count 0
+  assert library A count 8
+}
+
+scenario "Cosmic Cube: with no spell among them, all six go to the bottom" {
+  battlefield A: "Cosmic Cube", "Hill Giant"
+  library A: "Forest", "Forest", "Forest", "Island", "Island", "Island", "Plains", "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+  assert library A count 8
+}
+
+scenario "Cosmic Cube: a 0-power attacker allows only mana value 0" {
+  battlefield A: "Cosmic Cube", "Ornithopter"
+  library A: "Divination", "Forest", "Forest", "Island", "Island", "Island", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+  assert library A count 8
+}
+
+scenario "Forgotten Cellar: spells cast from the graveyard this turn, and cards going there are exiled" {
+  battlefield A: "Walk-In Closet", 6 "Forest", 2 "Mountain"
+  graveyard A: "Grizzly Bears", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: unlock "Forgotten Cellar"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Forgotten Cellar: not before the door is unlocked" {
+  battlefield A: "Walk-In Closet", 2 "Mountain"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Forgotten Cellar: the permission ends with the turn" {
+  battlefield A: "Walk-In Closet", 5 "Forest", 2 "Mountain"
+  graveyard A: "Lightning Bolt"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: unlock "Forgotten Cellar"
+  illegal turn 3 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+
+scenario "Walk-In Closet: play a land from the graveyard" {
+  battlefield A: "Walk-In Closet"
+  graveyard A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+}
+
+scenario "Kellan: a spell cast from the graveyard lets a permanent spell with lesser mana value be cast free from the hand" {
+  battlefield A: "Kellan, the Kid", 3 "Island"
+  hand A: "Grizzly Bears", "Hill Giant"
+  graveyard A: "Think Twice"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Think Twice" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert untapped "Kellan, the Kid"
+}
+
+scenario "Kellan: with no permanent spell to cast, a land from the hand" {
+  battlefield A: "Kellan, the Kid", 3 "Island"
+  hand A: "Hill Giant", "Forest"
+  graveyard A: "Think Twice"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Think Twice" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Kellan: a spell cast from the hand doesn't trigger" {
+  battlefield A: "Kellan, the Kid", 2 "Island"
+  hand A: "Think Twice", "Grizzly Bears", "Forest"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Think Twice"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+}
+
+scenario "Feral Encounter: exile a creature card, cast it this turn, and it bites at the next combat" {
+  battlefield A: "Grizzly Bears", 5 "Forest", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Feral Encounter"
+  library A: "Hill Giant", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feral Encounter"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  turn 1 begin_combat A: trigger "Feral Encounter" targeting "Grizzly Bears", B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert damage B "Hill Giant" 2
+  assert library A count 5
+}
+
+scenario "Feral Encounter: the delayed trigger fires only at the next combat" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Feral Encounter"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feral Encounter"
+  run_to turn 1 postcombat_main
+  assert damage B "Hill Giant" 2
+  assert exile A count 0
+  run_to turn 2 postcombat_main
+  assert damage B "Hill Giant" 0
+  assert life A 20
+}
+
+scenario "Feral Encounter: cast after combat, nothing happens next turn" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Feral Encounter"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main A: cast "Feral Encounter"
+  run_to turn 2 postcombat_main
+  assert damage B "Hill Giant" 0
+}
+
+scenario "End-Blaze Epiphany: when the creature dies, exile cards equal to its power and play one until the end of your next turn" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "End-Blaze Epiphany"
+  library A: "Shock", "Forest", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "End-Blaze Epiphany" x 2 targeting "Grizzly Bears"
+  turn 1 A: choose "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 18
+  assert exile A contains "Forest"
+  assert library A count 3
+}
+
+scenario "End-Blaze Epiphany: the card not chosen can't be played" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "End-Blaze Epiphany"
+  library A: "Shock", "Forest", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "End-Blaze Epiphany" x 2 targeting "Grizzly Bears"
+  turn 1 A: choose "Shock"
+  illegal turn 1 postcombat_main A: play "Forest"
+  run_to turn 1 end
+  assert exile A contains "Forest"
+}
+
+scenario "End-Blaze Epiphany: nothing if the creature survives" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "End-Blaze Epiphany"
+  library A: "Shock", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "End-Blaze Epiphany" x 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A count 0
+  assert damage "Hill Giant" 1
+}
+
+scenario "Archaic's Agony: converge damage, exile cards equal to the excess, play them until the end of your next turn" {
+  battlefield A: "Mountain", "Island", "Swamp", "Forest", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Archaic's Agony"
+  library A: "Forest", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archaic's Agony" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains 2 "Forest"
+  assert exile A count 2
+  assert library A count 2
+}
+
+scenario "Archaic's Agony: no excess, nothing exiled" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Archaic's Agony"
+  library A: "Forest", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archaic's Agony" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 1
+  assert exile A count 0
+}

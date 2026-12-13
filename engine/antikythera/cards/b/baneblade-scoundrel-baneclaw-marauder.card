@@ -1,0 +1,17 @@
+card "Baneblade Scoundrel // Baneclaw Marauder" {
+  oracle_id 4f5da665-e880-4325-a9e2-6fc4ca1d807a
+  layout transform
+  cost {3}{B}
+  type Creature — Human Rogue Werewolf
+  pt 4/3
+  triggered whenever this becomes blocked: each creature blocking it gets -1/-1 until end of turn
+  daybound
+  face "Baneclaw Marauder" {
+    type Creature — Werewolf
+    pt 5/4
+    color black
+    triggered whenever this becomes blocked: each creature blocking it gets -1/-1 until end of turn
+    triggered whenever a creature blocking this dies: controller of that creature loses 1 life
+    nightbound
+  }
+}

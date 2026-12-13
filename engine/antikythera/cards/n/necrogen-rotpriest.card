@@ -1,0 +1,9 @@
+card "Necrogen Rotpriest" {
+  oracle_id 7d9a424e-cab1-410f-9c04-ee0025d04169
+  cost {2}{B}{G}
+  type Creature — Phyrexian Zombie Cleric
+  pt 1/5
+  toxic 2
+  triggered whenever creature with toxic you control deals combat damage to a player: that player gets 1 poison counters
+  activated {1}{B}{G}: target creature you control with toxic gains deathtouch until end of turn
+}

@@ -1,0 +1,9 @@
+card "Display of Dominance" {
+  oracle_id 4a2233de-50bd-49be-ac49-4a3c0f02dd52
+  cost {1}{G}
+  type Instant
+  choose one {
+    mode: destroy target blue or black noncreature permanent
+    mode: each permanent you control can't be targeted by blue or black spells your opponents control this turn
+  }
+}

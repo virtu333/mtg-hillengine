@@ -1,0 +1,11 @@
+card "Grimgrin, Corpse-Born" {
+  oracle_id a2aa2c8f-7058-4020-9881-663b104ea051
+  cost {3}{U}{B}
+  type Legendary Creature — Zombie Warrior
+  pt 5/5
+  short_name "Grimgrin"
+  keywords doesn't untap
+  enters tapped and
+  activated sacrifice other creature: untap this and put 1 +1/+1 counter on this
+  triggered whenever this attacks: destroy target creature defending player controls, then put 1 +1/+1 counter on this creature
+}

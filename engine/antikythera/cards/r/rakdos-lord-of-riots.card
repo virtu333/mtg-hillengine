@@ -1,0 +1,9 @@
+card "Rakdos, Lord of Riots" {
+  oracle_id 143a269a-b9ee-48ba-bd7b-4aa46eb36778
+  cost {B}{B}{R}{R}
+  type Legendary Creature — Demon
+  pt 6/6
+  cast only unless opponent lost life this turn
+  keywords flying, trample
+  spells creature you cast cost {1} less count each life opponents lost this turn
+}

@@ -1,0 +1,16 @@
+scenario "umara mystic pumps on instant" {
+  battlefield A: "Umara Mystic", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert power "Umara Mystic" 3
+  run_to turn 1 end
+  assert life B 18
+}
+scenario "no pump on creature spell" {
+  battlefield A: "Umara Mystic", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Umara Mystic" 1
+}

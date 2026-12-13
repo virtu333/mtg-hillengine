@@ -1,0 +1,21 @@
+scenario "Prodigy's Prototype makes a Pilot when attacking" {
+  battlefield A: "Prodigy's Prototype", "Hill Giant"
+  turn 1 A: activate "Prodigy's Prototype"
+  turn 1 A: attack "Prodigy's Prototype"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Pilot"
+  assert life B 17
+}
+scenario "Pilot crews as though power were 2 greater" {
+  battlefield A: "Prodigy's Prototype", "Pilot"
+  turn 1 A: activate "Prodigy's Prototype"
+  turn 1 A: attack "Prodigy's Prototype"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+scenario "Prodigy's Prototype does nothing uncrewed" {
+  battlefield A: "Prodigy's Prototype"
+  illegal turn 1 A: attack "Prodigy's Prototype"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Pilot"
+}

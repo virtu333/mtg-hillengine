@@ -1,0 +1,24 @@
+scenario "attacking makes a Food" {
+  battlefield A: "Astrid Peth"
+  turn 1 A: attack "Astrid Peth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Food"
+  assert life B 18
+}
+scenario "sacrificing a Food explores a land into hand" {
+  battlefield A: "Astrid Peth", "Food", 2 "Plains"
+  library A: "Forest", "Plains", "Plains"
+  turn 1 A: activate "Food"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert hand A contains "Forest"
+  assert power "Astrid Peth" 2
+}
+scenario "sacrificing a Food explores a nonland for a counter" {
+  battlefield A: "Astrid Peth", "Food", 2 "Plains"
+  library A: "Grizzly Bears", "Plains", "Plains"
+  turn 1 A: activate "Food"
+  run_to turn 1 postcombat_main
+  assert counters "Astrid Peth" +1/+1 1
+  assert power "Astrid Peth" 3
+}

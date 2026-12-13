@@ -1,0 +1,10 @@
+card "Chandra, Chill of Compliance" {
+  oracle_id c3dfa1e2-6785-49a0-a194-fb842a8eb63c
+  cost {1}{U}{U}
+  type Legendary Planeswalker — Chandra
+  loyalty 3
+  loyalty +1: surveil 1; if you put noncreature nonland card into graveyard this way, put that card from graveyard into hand
+  loyalty +1: add {U} only to cast noncreature spell
+  loyalty -X: tap target artifact or creature; put X stun counters on target 1
+  loyalty -6: emblem "Chandra, Chill of Compliance emblem"
+}

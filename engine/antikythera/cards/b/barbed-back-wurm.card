@@ -1,0 +1,7 @@
+card "Barbed-Back Wurm" {
+  oracle_id d60cbdf0-f20f-4306-be6b-eed90d2a2f77
+  cost {4}{B}
+  type Creature — Wurm
+  pt 4/3
+  activated {B}: target green creature blocking this gets -1/-1
+}

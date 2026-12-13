@@ -1,0 +1,7 @@
+card "Shirei, Shizo's Caretaker" {
+  oracle_id 7b5c3d28-6d8b-488b-b088-567b24faadc7
+  cost {4}{B}
+  type Legendary Creature — Spirit
+  pt 2/2
+  triggered whenever creature with power 1 or less is put into your graveyard from battlefield: delayed triggering card: you may return that card to battlefield at beginning of the next end step if this still on battlefield
+}

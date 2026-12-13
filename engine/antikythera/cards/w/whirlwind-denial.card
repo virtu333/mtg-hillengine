@@ -1,0 +1,6 @@
+card "Whirlwind Denial" {
+  oracle_id ba9e129d-a3cf-431c-93af-f2e4902d40a0
+  cost {2}{U}
+  type Instant
+  spell: counter all spells and abilities your opponents control unless its controller pays {4}
+}

@@ -1,0 +1,7 @@
+card "Tribune of Rot" {
+  oracle_id cd1b3ef3-73ac-4f06-8cfb-5f2388481379
+  cost {1}{B/G}{B/G}
+  type Creature — Elf Shaman
+  pt 3/3
+  triggered whenever this attacks: mill 2 cards; create count foreach creature milled this way "1/1 green Saproling creature"
+}

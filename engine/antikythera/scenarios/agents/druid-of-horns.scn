@@ -1,0 +1,15 @@
+scenario "Aura targeting Druid makes a Beast" {
+  battlefield A: "Druid of Horns", "Island"
+  hand A: "Flight"
+  turn 1 precombat_main A: cast "Flight" targeting "Druid of Horns"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Beast"
+  assert has "Druid of Horns" flying
+}
+scenario "Aura targeting another creature does nothing" {
+  battlefield A: "Druid of Horns", "Grizzly Bears", "Island"
+  hand A: "Flight"
+  turn 1 precombat_main A: cast "Flight" targeting "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert battlefield A lacks "Beast"
+}

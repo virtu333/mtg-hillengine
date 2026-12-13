@@ -1,0 +1,36 @@
+scenario "Awaken the Blood Avatar with sacrifices costs less" {
+  battlefield A: 2 "Swamp", 2 "Mountain", 2 "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Awaken the Blood Avatar"
+  start turn 1 A
+  turn 1 A: cast "Awaken the Blood Avatar" x 2 sacrificing "Grizzly Bears"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 2 "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A contains "Avatar"
+  assert power "Avatar" 3
+  assert toughness "Avatar" 6
+  assert has "Avatar" haste
+}
+scenario "Awaken the Blood Avatar token attacks for 3 extra" {
+  battlefield A: 2 "Swamp", 2 "Mountain", 2 "Grizzly Bears"
+  hand A: "Awaken the Blood Avatar"
+  start turn 1 A
+  turn 1 A: cast "Awaken the Blood Avatar" x 2 sacrificing "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Avatar"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+scenario "Extus returns a nonlegendary creature on magecraft" {
+  battlefield A: "Extus, Oriq Overlord", "Mountain"
+  graveyard A: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 A: trigger "Extus, Oriq Overlord" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}

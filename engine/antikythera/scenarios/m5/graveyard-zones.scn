@@ -1,0 +1,387 @@
+# Abilities that work from the graveyard (CR 113.6b), from the graveyard
+# and the battlefield both, and returns from graveyards (w28 group 13).
+
+scenario "Wonder in its owner's graveyard with an Island gives that player's creatures flying" {
+  battlefield A: "Grizzly Bears", "Island"
+  battlefield B: "Hill Giant"
+  graveyard A: "Wonder"
+  start turn 2 A precombat_main
+  assert has "Grizzly Bears" flying
+  assert has not "Hill Giant" flying
+}
+
+scenario "Wonder in the graveyard without an Island does nothing" {
+  battlefield A: "Grizzly Bears", "Forest"
+  graveyard A: "Wonder"
+  start turn 2 A precombat_main
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "Wonder on the battlefield gives no flying to others" {
+  battlefield A: "Grizzly Bears", "Island", "Wonder"
+  start turn 2 A precombat_main
+  assert has not "Grizzly Bears" flying
+  assert has "Wonder" flying
+}
+
+scenario "Wonder starts working as it is put into the graveyard and stops as it leaves" {
+  battlefield A: "Grizzly Bears", "Island", "Wonder", 3 "Mountain"
+  hand A: "Lightning Bolt", "Raise Dead"
+  battlefield B: "Swamp"
+  start turn 2 A precombat_main
+  assert has not "Grizzly Bears" flying
+  turn 2 A: cast "Lightning Bolt" targeting "Wonder"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Wonder"
+  assert has "Grizzly Bears" flying
+}
+
+scenario "Wonder leaving the graveyard ends its flying" {
+  battlefield A: "Grizzly Bears", "Island", "Swamp"
+  hand A: "Raise Dead"
+  graveyard A: "Wonder"
+  start turn 2 A precombat_main
+  assert has "Grizzly Bears" flying
+  turn 2 A: cast "Raise Dead" targeting "Wonder"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Wonder"
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "Valor in the graveyard with a Plains gives first strike" {
+  battlefield A: "Grizzly Bears", "Plains"
+  graveyard A: "Valor"
+  start turn 2 A precombat_main
+  assert has "Grizzly Bears" first_strike
+}
+
+scenario "Firemane Angel in the graveyard gains its owner 1 life at upkeep" {
+  graveyard A: "Firemane Angel"
+  start turn 2 A untap
+  run_to turn 2 draw
+  assert life A 21
+}
+
+scenario "Firemane Angel on the battlefield gains 1 life at upkeep" {
+  battlefield A: "Firemane Angel"
+  start turn 2 A untap
+  run_to turn 2 draw
+  assert life A 21
+}
+
+scenario "Firemane Angel in exile gains nothing" {
+  exile A: "Firemane Angel"
+  start turn 2 A untap
+  run_to turn 2 draw
+  assert life A 20
+}
+
+scenario "Firemane Angel's gain is a may" {
+  graveyard A: "Firemane Angel"
+  start turn 2 A untap
+  turn 2 upkeep A: decline "Firemane Angel"
+  run_to turn 2 draw
+  assert life A 20
+}
+
+scenario "Firemane Angel returns from the graveyard during its owner's upkeep only" {
+  graveyard A: "Firemane Angel"
+  battlefield A: 5 "Mountain", 5 "Plains"
+  start turn 2 A untap
+  illegal turn 2 precombat_main A: activate "Firemane Angel"
+  turn 4 upkeep A: activate "Firemane Angel"
+  run_to turn 4 draw
+  assert battlefield A contains "Firemane Angel"
+}
+
+scenario "Firemane Angel activates in its owner's upkeep" {
+  graveyard A: "Firemane Angel"
+  battlefield A: 5 "Mountain", 5 "Plains"
+  start turn 2 A untap
+  turn 2 upkeep A: activate "Firemane Angel"
+  run_to turn 2 draw
+  assert battlefield A contains "Firemane Angel"
+}
+
+scenario "Quakebringer on the battlefield deals 2 to each opponent at upkeep" {
+  battlefield A: "Quakebringer"
+  start turn 2 A untap
+  run_to turn 2 draw
+  assert life B 18
+}
+
+scenario "Quakebringer in the graveyard needs a Giant" {
+  graveyard A: "Quakebringer"
+  start turn 2 A untap
+  run_to turn 2 draw
+  assert life B 20
+}
+
+scenario "Quakebringer in the graveyard with a Giant deals 2" {
+  graveyard A: "Quakebringer"
+  battlefield A: "Hill Giant"
+  start turn 2 A untap
+  run_to turn 2 draw
+  assert life B 18
+}
+
+scenario "Quakebringer stops opponents gaining life" {
+  battlefield A: "Quakebringer"
+  battlefield B: "Plains"
+  hand B: "Healing Salve"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Healing Salve" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 20
+}
+
+scenario "Open the Vaults returns artifacts and enchantments under their owners' control" {
+  battlefield A: 4 "Plains", 2 "Island"
+  hand A: "Open the Vaults"
+  graveyard A: "Ornithopter", "Grizzly Bears"
+  graveyard B: "Glorious Anthem", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Open the Vaults"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert battlefield B contains "Glorious Anthem"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Roar of Reclamation returns each player's artifacts to them" {
+  battlefield A: 5 "Plains", 2 "Island"
+  hand A: "Roar of Reclamation"
+  graveyard A: "Ornithopter", "Grizzly Bears"
+  graveyard B: "Millstone"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Roar of Reclamation"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert battlefield B contains "Millstone"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Crypt Champion: each player puts a creature card with mana value 3 or less onto the battlefield" {
+  battlefield A: 3 "Swamp", "Mountain"
+  hand A: "Crypt Champion"
+  graveyard A: "Hill Giant", "Grizzly Bears"
+  graveyard B: "Serra Angel", "Typhoid Rats"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Crypt Champion"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield B contains "Typhoid Rats"
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Crypt Champion"
+}
+
+scenario "Crypt Champion is sacrificed without red mana" {
+  battlefield A: 4 "Swamp"
+  hand A: "Crypt Champion"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Crypt Champion"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Crypt Champion"
+}
+
+scenario "Body Launderer returns a creature card with equal power" {
+  battlefield A: "Body Launderer"
+  graveyard A: "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Body Launderer"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Body Launderer"
+}
+
+scenario "Body Launderer can't return a creature card with greater power" {
+  battlefield A: "Body Launderer"
+  graveyard A: "Serra Angel"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Body Launderer"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "Body Launderer can't return a Rogue" {
+  battlefield A: "Body Launderer"
+  graveyard A: "Body Launderer"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting A "Body Launderer"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains 2 "Body Launderer"
+}
+
+scenario "Seasons Past returns cards with different mana values only" {
+  battlefield A: 6 "Forest"
+  hand A: "Seasons Past"
+  graveyard A: "Lightning Bolt", "Shock", "Grizzly Bears", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Seasons Past"
+  run_to turn 2 postcombat_main
+  assert hand A count 3
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert graveyard A count 1
+  assert graveyard A lacks "Seasons Past"
+}
+
+scenario "Seasons Past may return none" {
+  battlefield A: 6 "Forest"
+  hand A: "Seasons Past"
+  graveyard A: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Seasons Past"
+  turn 2 A: choose done
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Myr Servitor returns every Myr Servitor from each graveyard" {
+  battlefield A: "Myr Servitor"
+  graveyard A: "Myr Servitor", "Grizzly Bears"
+  graveyard B: "Myr Servitor"
+  start turn 2 A untap
+  run_to turn 2 draw
+  assert battlefield A contains 2 "Myr Servitor"
+  assert battlefield B contains "Myr Servitor"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Myr Servitor in the graveyard alone returns nothing" {
+  graveyard A: "Myr Servitor"
+  start turn 2 A untap
+  run_to turn 2 draw
+  assert graveyard A contains "Myr Servitor"
+}
+
+scenario "Fall of the Thran: each player returns two land cards" {
+  battlefield A: "Fall of the Thran" with 1 lore
+  graveyard A: 3 "Forest", "Grizzly Bears"
+  graveyard B: "Island"
+  start turn 2 A untap
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Forest"
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Island"
+}
+
+scenario "Fall of the Thran destroys all lands first" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Island"
+  hand A: "Fall of the Thran"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Fall of the Thran"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains 6 "Plains"
+  assert graveyard B contains "Island"
+}
+
+scenario "Cry of the Carnarium exiles creature cards put into graveyards from the battlefield this turn" {
+  battlefield A: 3 "Swamp", "Mountain"
+  hand A: "Lightning Bolt", "Cry of the Carnarium"
+  graveyard A: "Hill Giant"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: wait
+  turn 2 A: cast "Cry of the Carnarium"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B lacks "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert power "Serra Angel" 2
+}
+
+scenario "Cry of the Carnarium: a creature that would die this turn is exiled" {
+  battlefield A: 3 "Swamp"
+  hand A: "Cry of the Carnarium"
+  battlefield B: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Cry of the Carnarium"
+  run_to turn 2 postcombat_main
+  assert graveyard B lacks "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+}
+
+scenario "Pyrrhic Revival returns each creature card with a -1/-1 counter" {
+  battlefield A: 3 "Plains", 3 "Swamp"
+  hand A: "Pyrrhic Revival"
+  graveyard A: "Grizzly Bears", "Shock"
+  graveyard B: "Typhoid Rats", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Pyrrhic Revival"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" -1/-1 1
+  assert power "Grizzly Bears" 1
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B contains "Typhoid Rats"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Golgari Brownscale dredged back to hand gains 2 life" {
+  graveyard A: "Golgari Brownscale"
+  library A: "Forest", "Island", "Swamp", "Plains"
+  start turn 3 A
+  turn 3 upkeep A: choose "Golgari Brownscale"
+  run_to turn 3 precombat_main
+  assert hand A contains "Golgari Brownscale"
+  assert life A 22
+}
+
+scenario "Golgari Brownscale returned by an effect gains 2 life" {
+  graveyard A: "Golgari Brownscale"
+  battlefield A: "Swamp"
+  hand A: "Raise Dead"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Raise Dead" targeting "Golgari Brownscale"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Golgari Brownscale"
+  assert life A 22
+}
+
+scenario "Golgari Brownscale drawn from the library gains nothing" {
+  library A: "Golgari Brownscale", "Forest"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A contains "Golgari Brownscale"
+  assert life A 20
+}
+
+scenario "Desecrator Hag returns the creature card with the greatest power" {
+  battlefield A: 4 "Swamp"
+  hand A: "Desecrator Hag"
+  graveyard A: "Grizzly Bears", "Serra Angel", "Hill Giant"
+  graveyard B: "Craw Wurm"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Desecrator Hag"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Desecrator Hag: of cards tied for greatest power, its controller chooses" {
+  battlefield A: 4 "Swamp"
+  hand A: "Desecrator Hag"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Centaur Courser"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Desecrator Hag"
+  turn 2 A: choose "Centaur Courser"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Centaur Courser"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}

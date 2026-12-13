@@ -1,0 +1,8 @@
+card "Starke of Rath" {
+  oracle_id 07bc407e-7ba1-45aa-a562-0597ebe56044
+  cost {1}{R}{R}
+  type Legendary Creature — Human Rogue
+  pt 2/2
+  short_name "Starke"
+  activated {T}: destroy target artifact or creature; controller of that target 1 gains control of this indefinitely
+}

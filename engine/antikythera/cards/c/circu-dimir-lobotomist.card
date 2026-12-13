@@ -1,0 +1,9 @@
+card "Circu, Dimir Lobotomist" {
+  oracle_id c87d547b-00a4-4fdd-ade4-f3f032e5ea3b
+  cost {2}{U}{B}
+  type Legendary Creature — Human Wizard
+  pt 2/3
+  triggered whenever you cast blue spell: exile top 1 card of target player
+  triggered whenever you cast black spell: exile top 1 card of target player
+  spells with same name as card exiled with this can't be cast by opponents
+}

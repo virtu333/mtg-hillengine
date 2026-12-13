@@ -1,0 +1,6 @@
+card "Hidden Gibbons" {
+  oracle_id 2315b044-bfd2-40dd-a73e-4cf064b36999
+  cost {G}
+  type Enchantment
+  triggered when an opponent casts instant spell if this is enchantment: this becomes 4/4 Ape creature indefinitely
+}

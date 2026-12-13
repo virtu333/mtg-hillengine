@@ -1,0 +1,9 @@
+card "Ultima, Origin of Oblivion" {
+  oracle_id baa337ce-edc6-4ee5-a898-68e9dbb4ab93
+  cost {5}
+  type Legendary Creature — God
+  pt 4/4
+  keywords flying
+  triggered whenever this attacks: put 1 blight counter on target land; for as long as it has blight counter, that target 1 loses all land types and abilities and has ability { mana {C} }
+  triggered whenever land you control is tapped for {C} additional: add {C}
+}

@@ -1,0 +1,9 @@
+card "U.S.S. Discovery, at Black Alert" {
+  oracle_id 13dbfe3f-1e04-4c4f-953c-7c949dba9d33
+  cost {3}{G}{G}
+  type Legendary Artifact — Spacecraft
+  pt 5/5
+  triggered whenever this enters or attacks: discover 5
+  station
+  station 6: flying
+}

@@ -1,0 +1,29 @@
+scenario "Rune of Flight draws and gives a creature flying" {
+  battlefield A: "Grizzly Bears", "Island", "Forest"
+  hand A: "Rune of Flight"
+  library A: "Divination", "Plains"
+  turn 1 A: cast "Rune of Flight" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Rune of Flight" to "Grizzly Bears"
+  assert has "Grizzly Bears" flying
+  assert hand A contains "Divination"
+}
+scenario "Rune of Flight on a land gives no flying but still draws" {
+  battlefield A: "Forest", "Island", "Grizzly Bears"
+  hand A: "Rune of Flight"
+  library A: "Divination", "Plains"
+  turn 1 A: cast "Rune of Flight" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert attached "Rune of Flight" to "Forest"
+  assert has not "Grizzly Bears" flying
+  assert hand A contains "Divination"
+}
+scenario "Rune of Flight on an Equipment gives the equipped creature flying" {
+  battlefield A: "Grizzly Bears", "Bonesplitter", "Island", "Forest", "Plains"
+  hand A: "Rune of Flight"
+  turn 1 A: cast "Rune of Flight" targeting "Bonesplitter"
+  turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" flying
+  assert power "Grizzly Bears" 4
+}

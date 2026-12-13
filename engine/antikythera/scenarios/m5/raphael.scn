@@ -1,0 +1,77 @@
+# Raphael, Most Attitude: "Whenever Raphael attacks, until end of turn, you
+# may play a card exiled with Raphael." (CR 607.2a): one of the cards its
+# alliance trigger exiled, this turn only.
+
+scenario "Raphael: alliance exiles the top card" {
+  battlefield A: "Raphael, Most Attitude", 2 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Shock", "Mountain"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Shock"
+}
+
+scenario "Raphael: attacking, play one of the exiled cards" {
+  battlefield A: "Raphael, Most Attitude", 2 "Forest", "Mountain"
+  hand A: 2 "Llanowar Elves"
+  library A: "Lightning Bolt", "Shock", "Plains", "Plains"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  turn 3 A: attack "Raphael, Most Attitude"
+  turn 3 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 13
+  assert graveyard A contains "Lightning Bolt"
+  assert exile A contains "Shock"
+}
+
+scenario "Raphael: only one card" {
+  battlefield A: "Raphael, Most Attitude", 2 "Forest", 2 "Mountain"
+  hand A: 2 "Llanowar Elves"
+  library A: "Lightning Bolt", "Shock", "Plains", "Plains"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  turn 3 A: attack "Raphael, Most Attitude"
+  turn 3 postcombat_main A: cast "Lightning Bolt" targeting player B
+  turn 3 postcombat_main A: wait
+  illegal turn 3 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 3 end
+  assert life B 13
+  assert exile A contains "Shock"
+}
+
+scenario "Raphael: a land among them is played" {
+  battlefield A: "Raphael, Most Attitude", "Forest"
+  hand A: "Llanowar Elves"
+  library A: "Mountain", "Plains", "Plains"
+  turn 1 A: cast "Llanowar Elves"
+  turn 3 A: attack "Raphael, Most Attitude"
+  turn 3 postcombat_main A: play "Mountain"
+  run_to turn 3 end
+  assert battlefield A contains "Mountain"
+}
+
+scenario "Raphael: not before it attacks" {
+  battlefield A: "Raphael, Most Attitude", "Forest", "Mountain"
+  hand A: "Llanowar Elves"
+  library A: "Lightning Bolt", "Plains", "Plains"
+  turn 1 A: cast "Llanowar Elves"
+  illegal turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 20
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Raphael: the permission ends with the turn" {
+  battlefield A: "Raphael, Most Attitude", "Forest", "Mountain"
+  hand A: "Llanowar Elves"
+  library A: "Lightning Bolt", "Plains", "Plains"
+  turn 1 A: cast "Llanowar Elves"
+  turn 3 A: attack "Raphael, Most Attitude"
+  illegal turn 4 A: cast "Lightning Bolt" targeting player B
+  run_to turn 4 end
+  assert exile A contains "Lightning Bolt"
+  assert life B 16
+}

@@ -1,0 +1,6 @@
+card "Elixir of Immortality" {
+  oracle_id 204b71fc-4d5f-40dd-903d-56c733171d84
+  cost {1}
+  type Artifact
+  activated {2}, {T}: you gain 5 life; shuffle this and graveyard into library
+}

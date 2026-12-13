@@ -1,0 +1,7 @@
+card "Axgard Artisan" {
+  oracle_id ce8ec966-ecff-425e-944c-36dc8d4aef23
+  cost {1}{R}
+  type Creature — Dwarf Artificer
+  pt 2/1
+  triggered whenever one or more +1/+1 counters put on this if first time +1/+1 counters this turn: create 1 "Treasure"
+}

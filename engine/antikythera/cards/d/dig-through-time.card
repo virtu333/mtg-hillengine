@@ -1,0 +1,7 @@
+card "Dig Through Time" {
+  oracle_id f8b17b89-26ce-4208-874a-9e1d66514640
+  cost {6}{U}{U}
+  type Instant
+  keywords delve
+  spell: dig 7 take 2 card rest bottom reword
+}

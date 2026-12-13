@@ -1,0 +1,23 @@
+scenario "Weaver of Harmony copies a Saga's chapter ability" {
+  battlefield A: "Weaver of Harmony", "Forest", "History of Benalia" with 1 lore
+  start turn 3 A
+  turn 3 precombat_main A: activate "Weaver of Harmony" targeting "History of Benalia"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Knight"
+}
+scenario "an ability from a creature source can't be targeted" {
+  battlefield A: "Weaver of Harmony", "Forest", 2 "Swamp"
+  battlefield B: "Wind Drake"
+  hand A: "Orcish Bowmasters"
+  turn 1 A: cast "Orcish Bowmasters"
+  turn 1 A: trigger "Orcish Bowmasters" targeting player B
+  illegal turn 1 A: activate "Weaver of Harmony" targeting "Orcish Bowmasters"
+  run_to turn 1 end
+  assert life B 19
+}
+scenario "other enchantment creatures get +1/+1" {
+  battlefield A: "Weaver of Harmony", "Weaver of Harmony", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power oldest A "Weaver of Harmony" 3
+  assert power "Grizzly Bears" 2
+}

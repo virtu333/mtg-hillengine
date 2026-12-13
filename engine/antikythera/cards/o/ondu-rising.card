@@ -1,0 +1,7 @@
+card "Ondu Rising" {
+  oracle_id 01081f81-f588-43ab-8d47-13593aa19ce1
+  cost {1}{W}
+  type Sorcery
+  spell: delayed this: whenever creature attacks this turn, it gains lifelink until end of turn
+  awaken 4 {4}{W}
+}

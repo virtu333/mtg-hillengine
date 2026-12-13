@@ -1,0 +1,6 @@
+card "Portent of Calamity" {
+  oracle_id 0d49187a-1c37-4c3a-afc2-fac2bbc6b29a
+  cost {X}{U}
+  type Sorcery
+  spell: dig X reveal take each type card may exile rest graveyard; if you exiled 4 or more cards this way late, cast free a spell from among exiled cards; then put rest of exiled cards into hand
+}

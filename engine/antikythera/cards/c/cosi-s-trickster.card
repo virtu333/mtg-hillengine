@@ -1,0 +1,7 @@
+card "Cosi's Trickster" {
+  oracle_id 372633d9-ac74-4630-a1ae-a1906bb2aed0
+  cost {U}
+  type Creature — Merfolk Wizard
+  pt 1/1
+  triggered whenever an opponent shuffles their library: you may put 1 +1/+1 counter on this
+}

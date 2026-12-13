@@ -1,0 +1,7 @@
+card "Bound in Gold" {
+  oracle_id ca597a0d-b510-4b25-9a83-4d4e613546f5
+  cost {2}{W}
+  type Enchantment — Aura
+  enchant permanent
+  static enchanted: has can't activate except mana, can't attack, can't block, can't crew Vehicles
+}

@@ -1,0 +1,27 @@
+scenario "sacrifice a creature without corrupted" {
+  battlefield A: "Grizzly Bears", 4 "Swamp"
+  hand A: "Ravenous Necrotitan"
+  turn 1 A: cast "Ravenous Necrotitan"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Ravenous Necrotitan"
+}
+scenario "no sacrifice when opponent has three poison" {
+  poison B: 3
+  battlefield A: "Grizzly Bears", 4 "Swamp"
+  hand A: "Ravenous Necrotitan"
+  turn 1 A: cast "Ravenous Necrotitan"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Ravenous Necrotitan"
+}
+scenario "two poison is not enough" {
+  poison B: 2
+  battlefield A: "Grizzly Bears", 4 "Swamp"
+  hand A: "Ravenous Necrotitan"
+  turn 1 A: cast "Ravenous Necrotitan"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

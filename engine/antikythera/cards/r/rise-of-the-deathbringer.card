@@ -1,0 +1,9 @@
+card "Rise of the Deathbringer" {
+  oracle_id 57ea9f63-8267-4303-a3dd-9ded220294dc
+  cost {4}{B}
+  type Instant
+  choose one {
+    mode: draw count equal greatest power creature you control cards; you lose count equal drawn this way life
+    mode: all creatures get -3/-3 until end of turn
+  }
+}

@@ -1,0 +1,20 @@
+scenario "bloodhall ooze: green permanent gives a counter" {
+  battlefield A: "Bloodhall Ooze", "Grizzly Bears"
+  turn 1 A: accept "Bloodhall Ooze"
+  run_to turn 1 precombat_main
+  assert counters "Bloodhall Ooze" +1/+1 1
+  assert power "Bloodhall Ooze" 2
+}
+
+scenario "bloodhall ooze: black and green permanents give two counters" {
+  battlefield A: "Bloodhall Ooze", "Grizzly Bears", "Typhoid Rats"
+  run_to turn 1 precombat_main
+  assert counters "Bloodhall Ooze" +1/+1 2
+}
+
+scenario "bloodhall ooze: no black or green permanent, no counter" {
+  battlefield A: "Bloodhall Ooze", "Serra Angel"
+  run_to turn 1 precombat_main
+  assert counters "Bloodhall Ooze" +1/+1 0
+  assert power "Bloodhall Ooze" 1
+}

@@ -1,0 +1,6 @@
+card "Redcap Melee" {
+  oracle_id 1b78aa71-b554-45dc-a737-52cd74c3e7f1
+  cost {R}
+  type Instant
+  spell: this deals 4 damage to target creature or planeswalker; if nonred permanent is damaged this way, you sacrifice 1 land
+}

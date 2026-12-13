@@ -1,0 +1,13 @@
+card "Kellan, Daring Traveler // Journey On" {
+  oracle_id 7af69a44-e958-42e5-9d65-75e53a601e96
+  layout adventure
+  cost {1}{W}
+  type Legendary Creature — Human Faerie Scout
+  pt 2/3
+  triggered whenever this attacks: reveal top card; if it is creature with mana value 3 or less card, put it into hand; otherwise, you may put it into graveyard
+  face "Journey On" {
+    cost {G}
+    type Sorcery — Adventure
+    spell: create count where plus one opponents controlling artifact "Map"
+  }
+}

@@ -1,0 +1,9 @@
+card "Drowner of Hope" {
+  oracle_id 2b3f2e85-5ea4-44d6-86e8-e8ce6d4f98c0
+  cost {5}{U}
+  type Creature — Eldrazi
+  pt 5/5
+  keywords devoid
+  triggered whenever this enters: create 2 "Eldrazi Scion" it has
+  activated sacrifice Eldrazi Scion: tap target creature
+}

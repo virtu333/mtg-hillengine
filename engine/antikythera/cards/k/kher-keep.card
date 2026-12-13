@@ -1,0 +1,6 @@
+card "Kher Keep" {
+  oracle_id 79638767-fbc7-451a-b29f-d93f2ac6f102
+  type Legendary Land
+  mana {C}
+  activated {1}{R}, {T}: create 1 "0/1 red Kobold creature named Kobolds of Kher Keep"
+}

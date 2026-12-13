@@ -1,0 +1,7 @@
+card "Living Terrain" {
+  oracle_id ffa40f10-4efb-48d8-b16e-8a5711fcfad1
+  cost {2}{G}{G}
+  type Enchantment — Aura
+  enchant land
+  static enchanted: base 5/6, set color green, add subtype Treefolk, add type creature
+}

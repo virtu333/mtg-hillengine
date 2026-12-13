@@ -1,0 +1,6 @@
+card "Worldfire" {
+  oracle_id ae0b8c13-0a71-4a60-bf9f-6e2da9503e9c
+  cost {6}{R}{R}{R}
+  type Sorcery
+  spell: exile all permanent; exile all cards from all hands and graveyards; each player life total becomes 1
+}

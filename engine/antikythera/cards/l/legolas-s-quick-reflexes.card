@@ -1,0 +1,7 @@
+card "Legolas's Quick Reflexes" {
+  oracle_id 59154c04-6bc5-4b95-af1f-6de5fed05649
+  cost {G}
+  type Instant
+  keywords split second
+  spell: untap target creature; until end of turn, target 1 gains reach, hexproof and gains ability { triggered whenever this becomes tapped: deal damage equal power to up to 1 target creature }
+}

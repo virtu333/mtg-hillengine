@@ -1,0 +1,8 @@
+card "Crystal Skull, Isu Spyglass" {
+  oracle_id b1f8eb7b-7e01-4bf8-a557-64e16a6052af
+  cost {2}{U}{U}
+  type Legendary Artifact
+  may look top
+  play from top filtered lands and spells historic
+  mana {U}
+}

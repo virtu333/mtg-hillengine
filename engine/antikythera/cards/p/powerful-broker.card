@@ -1,0 +1,7 @@
+card "Powerful Broker" {
+  oracle_id 2b3d76e7-faaa-4e6f-9e21-a88dd719247e
+  cost {2}{G}
+  type Creature — Human Villain
+  pt 3/3
+  activated {T}, sorcery: give another counter of each kind to target permanent or player
+}

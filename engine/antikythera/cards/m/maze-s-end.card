@@ -1,0 +1,7 @@
+card "Maze's End" {
+  oracle_id 49479778-c4c0-43ba-a7b7-45f00d067462
+  type Land
+  enters tapped
+  mana {C}
+  activated {3}, {T}, return this: search Gate card to battlefield; if count 10 differently named Gate you control, you win game
+}

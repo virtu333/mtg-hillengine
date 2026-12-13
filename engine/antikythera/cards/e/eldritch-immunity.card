@@ -1,0 +1,7 @@
+card "Eldritch Immunity" {
+  oracle_id 7dce1e8c-5cfd-4626-9f23-7bb3f1b10c1e
+  cost {C}
+  type Kindred Instant — Eldrazi
+  spell: target creature you control gains protection from white, protection from blue, protection from black, protection from red, protection from green until end of turn
+  overload {4}{C}
+}

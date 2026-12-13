@@ -1,0 +1,9 @@
+card "Zariel, Archduke of Avernus" {
+  oracle_id 04ddb495-e9b0-47bf-b892-c7ae7b87c10c
+  cost {2}{R}{R}
+  type Legendary Planeswalker — Zariel
+  loyalty 4
+  loyalty +1: all creature you control gets +1/+0 and gains haste until end of turn
+  loyalty 0: create 1 "1/1 red Devil creature that pings"
+  loyalty -6: emblem "Zariel, Archduke of Avernus emblem"
+}

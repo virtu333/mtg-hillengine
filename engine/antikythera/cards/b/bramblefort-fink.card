@@ -1,0 +1,7 @@
+card "Bramblefort Fink" {
+  oracle_id e56a9b7b-ce3f-4f5c-87d0-6f1d50d98ac3
+  cost {1}{G}
+  type Creature — Ouphe
+  pt 2/2
+  activated {8}, if you control Oko planeswalker: this has base power and toughness 10/10 until end of turn
+}

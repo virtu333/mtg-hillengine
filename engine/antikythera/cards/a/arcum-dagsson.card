@@ -1,0 +1,7 @@
+card "Arcum Dagsson" {
+  oracle_id 0fdfe986-0216-468b-aac8-bbcf588fd894
+  cost {3}{U}
+  type Legendary Creature — Human Artificer
+  pt 2/2
+  activated {T}: choose target artifact creature; controller of that target 1 sacrifices that target 1; controller of that target 1 may search noncreature artifact card to battlefield
+}

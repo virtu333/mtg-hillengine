@@ -1,0 +1,6 @@
+card "Cytoshape" {
+  oracle_id 14221c18-7801-49c9-a2c8-53b8c5181d63
+  cost {1}{G}{U}
+  type Instant
+  spell: choose 1 nonlegendary creature chosen; target creature becomes a copy of that created creature until end of turn
+}

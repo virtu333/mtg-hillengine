@@ -1,0 +1,85 @@
+# Star Trek: a punisher choice on a spell (Brazen Bluff) and a chosen name
+# read by a cast-or-activate trigger (Kai Winn).
+
+# Brazen Bluff: "Choose target noncreature spell an opponent controls.
+# That player may exile it. If they don't, you may cast a noncreature
+# spell from your hand without paying its mana cost."
+scenario "Brazen Bluff: the opponent exiles their spell" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Brazen Bluff", "Divination"
+  hand B: "Divination"
+  library A: 5 "Plains"
+  library B: 5 "Plains"
+  start turn 2 B
+  turn 2 B: cast "Divination"
+  turn 2 A: cast "Brazen Bluff" targeting "Divination" in response to "Divination"
+  turn 2 B: accept "Brazen Bluff"
+  run_to turn 2 end
+  assert exile B contains "Divination"
+  assert hand B count 1
+  assert hand A count 1
+}
+
+scenario "Brazen Bluff: the opponent keeps their spell, a free noncreature spell cast" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Brazen Bluff", "Divination"
+  hand B: "Divination"
+  library A: 5 "Plains"
+  library B: 5 "Plains"
+  start turn 2 B
+  turn 2 B: cast "Divination"
+  turn 2 A: cast "Brazen Bluff" targeting "Divination" in response to "Divination"
+  turn 2 B: decline "Brazen Bluff"
+  run_to turn 2 end
+  assert graveyard B contains "Divination"
+  assert hand B count 3
+  assert graveyard A contains "Divination"
+  assert hand A count 2
+}
+
+# Kai Winn: "Whenever an opponent casts a spell with the chosen name or
+# activates an ability of a source with the chosen name, that player
+# loses 3 life."
+scenario "Kai Winn: the chosen name cast and activated" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 4 "Island", "Prodigal Sorcerer"
+  hand A: "Kai Winn, Faithless Leader"
+  hand B: "Prodigal Sorcerer"
+  turn 1 A: cast "Kai Winn, Faithless Leader"
+  turn 1 A: choose "Prodigal Sorcerer"
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  turn 2 B: cast "Prodigal Sorcerer"
+  run_to turn 2 end
+  assert life B 14
+}
+
+scenario "Kai Winn: another name's spells and abilities don't trigger" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 4 "Island", "Prodigal Sorcerer"
+  hand A: "Kai Winn, Faithless Leader"
+  hand B: "Divination"
+  turn 1 A: cast "Kai Winn, Faithless Leader"
+  turn 1 A: choose "Kai Winn, Faithless Leader"
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  turn 2 B: cast "Divination"
+  run_to turn 2 end
+  assert life B 20
+}
+
+# Vulcan Mind-Meld: each player may play the cards they exiled face down,
+# with mana of any type.
+scenario "Vulcan Mind-Meld: each player plays a card they exiled" {
+  battlefield A: "Island", 2 "Swamp"
+  hand A: "Vulcan Mind-Meld"
+  library A: "Memnite", 3 "Plains"
+  library B: "Grizzly Bears", "Hill Giant", 3 "Island"
+  turn 1 A: cast "Vulcan Mind-Meld" targeting player B
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  turn 2 B: cast "Memnite"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Memnite"
+  assert exile B contains "Hill Giant"
+}

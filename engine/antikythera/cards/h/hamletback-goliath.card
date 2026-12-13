@@ -1,0 +1,7 @@
+card "Hamletback Goliath" {
+  oracle_id ae45b04e-c52d-45e1-a752-0b76f64d7c8d
+  cost {6}{R}
+  type Creature — Giant Warrior
+  pt 6/6
+  triggered whenever other creature enters: you may put count where power of that creature +1/+1 counters on this
+}

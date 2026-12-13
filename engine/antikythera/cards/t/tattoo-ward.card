@@ -1,0 +1,9 @@
+card "Tattoo Ward" {
+  oracle_id ddb44519-1345-4990-a8a5-30e91d274a35
+  cost {2}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +1/+1, has protection from enchantment
+  protection doesn't remove this
+  activated sacrifice this: destroy target enchantment
+}

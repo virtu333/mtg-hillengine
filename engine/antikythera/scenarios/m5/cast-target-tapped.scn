@@ -1,0 +1,43 @@
+# "You can't choose an untapped creature as this spell's target as you
+# cast it." (CR 601.2c): the Aura spell's target must be tapped as it is
+# chosen; the enchant restriction doesn't say so afterwards.
+
+scenario "Enthralling Hold: a tapped creature is stolen, and stays after it untaps" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Enthralling Hold"
+  turn 1 A: cast "Enthralling Hold" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert untapped "Hill Giant"
+}
+
+scenario "Enthralling Hold: an untapped creature can't be chosen" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Enthralling Hold"
+  illegal turn 1 A: cast "Enthralling Hold" targeting "Hill Giant"
+  run_to turn 1 end
+}
+
+scenario "Enthralling Hold: the creature untapped in response, the Aura still resolves" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant" tapped, "Forest"
+  hand A: "Enthralling Hold"
+  hand B: "Vitalize"
+  turn 1 A: cast "Enthralling Hold" targeting "Hill Giant"
+  turn 1 B: cast "Vitalize" in response to "Enthralling Hold"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert untapped "Hill Giant"
+}
+
+scenario "Dream Leash: a tapped land is stolen, an untapped one can't be chosen" {
+  battlefield A: 5 "Island"
+  battlefield B: "Forest" tapped, "Mountain"
+  hand A: "Dream Leash"
+  illegal turn 1 A: cast "Dream Leash" targeting "Mountain"
+  turn 1 A: cast "Dream Leash" targeting "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+}

@@ -1,0 +1,14 @@
+card "Odds // Ends" {
+  oracle_id 82922f3a-a444-49cf-b136-f30a3c85f791
+  layout split
+  face "Odds" {
+    cost {U}{R}
+    type Instant
+    spell: flip coin; if heads, counter target instant or sorcery spell; if tails, copy that target 1 and new targets
+  }
+  face "Ends" {
+    cost {3}{R}{W}
+    type Instant
+    spell: target player sacrifices 2 attacking creature
+  }
+}

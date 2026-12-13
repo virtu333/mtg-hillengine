@@ -1,0 +1,6 @@
+card "Final Punishment" {
+  oracle_id 74344ca9-b057-4864-a374-3b399389765f
+  cost {3}{B}{B}
+  type Sorcery
+  spell: target player loses count equal damage to target 1 this turn life
+}

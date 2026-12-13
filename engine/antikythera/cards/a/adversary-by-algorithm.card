@@ -1,0 +1,7 @@
+card "Adversary by Algorithm" {
+  oracle_id 37f3eda9-3242-4d62-846f-935543d8f4fd
+  cost {2}{G}
+  type Sorcery
+  spell: create 1 "3/3 colorless Illusion artifact creature"
+  beam me up {3}{G}
+}

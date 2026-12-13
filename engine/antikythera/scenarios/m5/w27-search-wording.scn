@@ -1,0 +1,141 @@
+# Searches (wave 27): "any number of cards with the same name", "a
+# creature card with power or toughness 6 or greater", "up to two creature
+# and/or planeswalker cards", "any number of cards that have mana value
+# 9", "for a card. Put that card into your hand, then shuffle.", "put it
+# onto the battlefield, attach it to a creature you control, then
+# shuffle", and "... and the other into your hand. Shuffle, then scry 1."
+
+scenario "Crumble to Dust: the land and every card with its name exiled" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Steam Vents"
+  hand A: "Crumble to Dust"
+  hand B: "Steam Vents", "Island"
+  graveyard B: "Steam Vents"
+  library B: "Steam Vents", "Forest"
+  turn 1 A: cast "Crumble to Dust" targeting "Steam Vents"
+  run_to turn 1 postcombat_main
+  assert exile B count 4
+  assert hand B contains "Island"
+  assert library B count 1
+}
+
+scenario "Demonic Bargain: thirteen exiled, then a card tutored" {
+  battlefield A: 3 "Swamp"
+  hand A: "Demonic Bargain"
+  library A: 13 "Forest", "Serra Angel", "Grizzly Bears"
+  turn 1 A: cast "Demonic Bargain"
+  turn 1 precombat_main A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A count 13
+  assert hand A contains "Grizzly Bears"
+  assert library A count 1
+}
+
+scenario "Rootless Yew: a creature with toughness 6 but power 1 is found" {
+  battlefield A: "Rootless Yew", 2 "Swamp"
+  hand A: "Doom Blade"
+  library A: "Grizzly Bears", "Wall of Denial"
+  turn 1 A: cast "Doom Blade" targeting "Rootless Yew"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Wall of Denial"
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "Rootless Yew: a small creature can't be found" {
+  battlefield A: "Rootless Yew", 2 "Swamp"
+  hand A: "Doom Blade"
+  library A: "Grizzly Bears"
+  turn 1 A: cast "Doom Blade" targeting "Rootless Yew"
+  run_to turn 1 postcombat_main
+  assert library A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "Samut, the Tested: -7 puts a creature and a planeswalker onto the battlefield" {
+  battlefield A: "Samut, the Tested" with 7 loyalty
+  library A: "Grizzly Bears", "Ajani Goldmane", "Forest"
+  turn 1 A: activate "Samut, the Tested" ability 3
+  turn 1 precombat_main A: choose "Grizzly Bears"
+  turn 1 precombat_main A: choose "Ajani Goldmane"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Ajani Goldmane"
+  assert library A contains "Forest"
+}
+
+scenario "Grozoth: every card with mana value 9 found" {
+  battlefield A: 9 "Island"
+  hand A: "Grozoth"
+  library A: "Grozoth", "Blightsteel Colossus", "Forest"
+  turn 1 A: cast "Grozoth"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grozoth"
+  assert hand A count 1
+  assert library A contains "Forest"
+}
+
+scenario "Stonehewer Giant: the Equipment enters attached to a creature you control" {
+  battlefield A: "Stonehewer Giant", "Grizzly Bears", 2 "Plains"
+  library A: "Bonesplitter", "Forest"
+  turn 1 A: activate "Stonehewer Giant"
+  turn 1 precombat_main A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Grizzly Bears"
+  assert power "Grizzly Bears" 4
+}
+
+scenario "Peregrination: one basic land tapped onto the battlefield, the other to hand, then scry" {
+  battlefield A: 4 "Forest"
+  hand A: "Peregrination"
+  library A: "Plains", "Island", "Hill Giant"
+  turn 1 A: cast "Peregrination"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+  assert tapped "Plains"
+  assert hand A contains "Island"
+  assert library A count 1
+}
+
+scenario "Verdant Crescendo: a basic land enters tapped; no Nissa to find" {
+  battlefield A: 4 "Forest"
+  hand A: "Verdant Crescendo"
+  library A: "Hill Giant", "Plains"
+  turn 1 A: cast "Verdant Crescendo"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+  assert tapped "Plains"
+  assert hand A count 0
+}
+
+scenario "Nissa's Encouragement: a named card from the library and one from the graveyard" {
+  battlefield A: 5 "Forest"
+  hand A: "Nissa's Encouragement"
+  library A: "Forest", "Hill Giant"
+  graveyard A: "Brambleweft Behemoth"
+  turn 1 A: cast "Nissa's Encouragement"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert hand A contains "Brambleweft Behemoth"
+  assert graveyard A count 1
+  assert library A count 1
+}
+
+scenario "Boldwyr Heavyweights: the opponent may put a creature card onto the battlefield" {
+  battlefield A: 4 "Mountain"
+  hand A: "Boldwyr Heavyweights"
+  library B: "Hill Giant", "Forest"
+  turn 1 A: cast "Boldwyr Heavyweights"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert library B count 1
+}
+
+scenario "Boldwyr Heavyweights: only a creature card can be found" {
+  battlefield A: 4 "Mountain"
+  hand A: "Boldwyr Heavyweights"
+  library B: "Shock", "Forest"
+  turn 1 A: cast "Boldwyr Heavyweights"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Forest"
+  assert library B count 2
+}

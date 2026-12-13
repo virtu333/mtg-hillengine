@@ -1,0 +1,9 @@
+card "Spike Tiller" {
+  oracle_id 1efe7ed8-4e4a-48db-b1f2-6dfe349b98f5
+  cost {3}{G}{G}
+  type Creature — Spike
+  pt 0/0
+  enters with 3 +1/+1 counters
+  activated {2}, remove 1 +1/+1 counters from this: put 1 +1/+1 counters on target creature
+  activated {2}, remove 1 +1/+1 counters from this: target land becomes 2/2 creature indefinitely; put 1 +1/+1 counters on it
+}

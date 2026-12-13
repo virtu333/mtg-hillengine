@@ -1,0 +1,28 @@
+scenario "Eowyn makes two knights when another Human entered" {
+  battlefield A: "Éowyn, Shieldmaiden", "Plains"
+  hand A: "Elite Vanguard"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Elite Vanguard"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains 2 "Human Knight"
+  assert has oldest A "Human Knight" haste
+  assert has oldest A "Human Knight" trample
+  assert hand A count 0
+}
+
+scenario "Eowyn does nothing when no other Human entered" {
+  battlefield A: "Éowyn, Shieldmaiden", "Plains"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert battlefield A lacks "Human Knight"
+}
+
+scenario "Eowyn draws with six Humans" {
+  battlefield A: "Éowyn, Shieldmaiden", "Plains", 4 "Elite Vanguard"
+  hand A: "Elite Vanguard"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Elite Vanguard"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains 2 "Human Knight"
+  assert hand A count 1
+}

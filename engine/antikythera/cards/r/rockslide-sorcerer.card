@@ -1,0 +1,7 @@
+card "Rockslide Sorcerer" {
+  oracle_id d8b7b78e-91b2-4ad5-aeb8-6ebdca363e71
+  cost {3}{R}
+  type Creature — Human Wizard Sorcerer
+  pt 3/3
+  triggered whenever you cast instant or sorcery or Wizard spell: deal 1 damage to any target
+}

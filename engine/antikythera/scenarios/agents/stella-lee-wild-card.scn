@@ -1,0 +1,26 @@
+scenario "second spell each turn exiles top card and it can be played" {
+  battlefield A: "Stella Lee, Wild Card", 2 "Mountain"
+  hand A: "Shock", "Shock"
+  library A: "Forest", "Plains"
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield A contains "Forest"
+}
+
+scenario "copy needs three spells this turn" {
+  battlefield A: "Stella Lee, Wild Card", 3 "Mountain"
+  hand A: "Shock", "Shock", "Shock"
+  illegal turn 1 precombat_main A: activate "Stella Lee, Wild Card" targeting newest A "Shock"
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  turn 1 precombat_main A: cast "Shock" targeting player B in response to "Shock"
+  turn 1 precombat_main A: cast "Shock" targeting player B in response to "Shock"
+  turn 1 precombat_main A: activate "Stella Lee, Wild Card" targeting newest A "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert tapped "Stella Lee, Wild Card"
+}

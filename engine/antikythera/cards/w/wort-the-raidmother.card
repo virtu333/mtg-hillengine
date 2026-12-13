@@ -1,0 +1,8 @@
+card "Wort, the Raidmother" {
+  oracle_id d6b67c7e-3b24-4f60-8e3a-c6ca45229d7f
+  cost {4}{R/G}{R/G}
+  type Legendary Creature — Goblin Shaman
+  pt 3/3
+  triggered when this enters: create 2 "1/1 red and green Goblin Warrior creature"
+  spells each red or green instant or sorcery you cast have conspire
+}

@@ -1,0 +1,8 @@
+card "Superior Foes of Spider-Man" {
+  oracle_id a6a7af21-e52c-4f7f-a57f-bd365d075966
+  cost {2}{R}
+  type Creature — Human Rogue Villain
+  pt 3/3
+  keywords trample
+  triggered whenever you cast with mana value 4 or greater spell: you may exile top 1 card; if you do, may play that card until another exiled
+}

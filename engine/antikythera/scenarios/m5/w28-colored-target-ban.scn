@@ -1,0 +1,44 @@
+# "Permanents you control can't be the targets of blue or black spells
+# your opponents control this turn." (Display of Dominance, CR 115.4).
+
+scenario "display of dominance: an opponent's black spell can't target your creature this turn" {
+  battlefield A: "Grizzly Bears", "Forest", "Forest"
+  battlefield B: "Swamp", "Swamp"
+  hand A: "Display of Dominance"
+  hand B: "Doom Blade"
+  turn 1 A: cast "Display of Dominance" mode 2
+  illegal turn 1 end B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "display of dominance: next turn the black spell can" {
+  battlefield A: "Grizzly Bears", "Forest", "Forest"
+  battlefield B: "Swamp", "Swamp"
+  hand A: "Display of Dominance"
+  hand B: "Doom Blade"
+  turn 1 A: cast "Display of Dominance" mode 2
+  turn 2 B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "display of dominance: a red spell still can" {
+  battlefield A: "Grizzly Bears", "Forest", "Forest"
+  battlefield B: "Mountain"
+  hand A: "Display of Dominance"
+  hand B: "Shock"
+  turn 1 A: cast "Display of Dominance" mode 2
+  turn 1 end B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "display of dominance: the first mode destroys a blue noncreature permanent" {
+  battlefield A: "Forest", "Forest"
+  battlefield B: "Propaganda"
+  hand A: "Display of Dominance"
+  turn 1 A: cast "Display of Dominance" mode 1 targeting "Propaganda"
+  run_to turn 1 end
+  assert graveyard B contains "Propaganda"
+}

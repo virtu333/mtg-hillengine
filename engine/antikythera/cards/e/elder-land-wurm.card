@@ -1,0 +1,8 @@
+card "Elder Land Wurm" {
+  oracle_id 5948381a-419d-4b8b-8ea2-ea623cb0d606
+  cost {4}{W}{W}{W}
+  type Creature — Dragon Wurm
+  pt 5/5
+  keywords defender, trample
+  triggered when this blocks: this loses defender indefinitely
+}

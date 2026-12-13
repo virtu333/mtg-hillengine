@@ -1,0 +1,20 @@
+scenario "godo: enters and fetches an Equipment onto the battlefield" {
+  battlefield A: 6 "Mountain"
+  hand A: "Godo, Bandit Warlord"
+  library A: "Grappling Hook", "Forest"
+  turn 1 A: cast "Godo, Bandit Warlord"
+  turn 1 A: choose "Grappling Hook"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grappling Hook"
+}
+
+scenario "godo: first attack untaps Godo and Samurai and adds a combat" {
+  battlefield A: "Godo, Bandit Warlord", "Selfless Samurai" tapped
+  start turn 3 A
+  turn 3 A: attack "Godo, Bandit Warlord"
+  turn 3 declare_attackers combat 2 A: attack "Godo, Bandit Warlord"
+  run_to turn 3 postcombat_main
+
+  assert untapped "Selfless Samurai"
+  assert life B 14
+}

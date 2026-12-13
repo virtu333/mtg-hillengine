@@ -1,0 +1,16 @@
+card "Invasion of New Phyrexia // Teferi Akosa of Zhalfir" {
+  oracle_id 480ea052-87d7-4fea-ac97-b6121b78f863
+  layout transform
+  cost {X}{W}{U}
+  type Battle — Siege
+  defense 6
+  triggered when this enters: create x "2/2 white and blue Knight creature with vigilance"
+  face "Teferi Akosa of Zhalfir" {
+    type Legendary Planeswalker — Teferi
+    loyalty 4
+    color blue white
+    loyalty +1: draw 2 cards; then discard 2 cards unless you discard creature card
+    loyalty -2: emblem "Teferi Akosa of Zhalfir emblem"
+    loyalty -3: tap any number untapped creature you control chosen; when you do, shuffle target nonland permanent an opponent controls with mana value at most count where creature tapped this way into library
+  }
+}

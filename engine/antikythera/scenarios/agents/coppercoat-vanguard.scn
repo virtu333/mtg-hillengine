@@ -1,0 +1,19 @@
+scenario "Coppercoat Vanguard buffs other Humans" {
+  battlefield A: "Coppercoat Vanguard", "Elite Vanguard", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert power "Elite Vanguard" 3
+  assert power "Coppercoat Vanguard" 2
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Coppercoat Vanguard gives other Humans ward 1" {
+  battlefield A: "Coppercoat Vanguard", "Elite Vanguard"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: cast "Shock" targeting "Elite Vanguard"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elite Vanguard"
+  assert graveyard B contains "Shock"
+}

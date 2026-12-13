@@ -1,0 +1,14 @@
+scenario "raise the palisade bounces creatures not of the chosen type" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 5 "Island"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  hand A: "Raise the Palisade"
+  turn 1 A: cast "Raise the Palisade"
+  turn 1 A: choose Bear
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+  assert hand A contains "Hill Giant"
+  assert battlefield B lacks "Serra Angel"
+  assert hand B contains "Serra Angel"
+}

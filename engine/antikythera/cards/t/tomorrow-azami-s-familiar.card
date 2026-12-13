@@ -1,0 +1,9 @@
+card "Tomorrow, Azami's Familiar" {
+  oracle_id 51d517c9-2812-44ce-ab4d-e5422b5ecf6c
+  cost {5}{U}
+  type Legendary Creature — Spirit
+  pt 1/5
+  replace you draw: effects late {
+    dig 3 take card rest bottom reword
+  }
+}

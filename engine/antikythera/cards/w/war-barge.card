@@ -1,0 +1,6 @@
+card "War Barge" {
+  oracle_id fd57331f-1cfa-4f88-a925-fc171738c3c0
+  cost {4}
+  type Artifact
+  activated {3}: target creature gains islandwalk; delayed target 1: when this leaves the battlefield this turn, destroy that creature without regeneration this way
+}

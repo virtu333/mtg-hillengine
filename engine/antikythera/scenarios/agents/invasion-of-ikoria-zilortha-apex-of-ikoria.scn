@@ -1,0 +1,33 @@
+scenario "Zilortha: a blocked non-Human creature may assign its damage as though unblocked" {
+  battlefield A: "Zilortha, Apex of Ikoria", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant"
+  turn 2 B: block "Hill Giant" with "Grizzly Bears"
+  turn 2 A: assign "Hill Giant" to player B 3
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Zilortha: a Human creature assigns to its blocker as usual" {
+  battlefield A: "Zilortha, Apex of Ikoria", "Benalish Knight"
+  battlefield B: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Benalish Knight"
+  turn 2 B: block "Benalish Knight" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Invasion of Ikoria: X 3 finds a non-Human creature with mana value 3 or less" {
+  battlefield A: 5 "Forest"
+  hand A: "Invasion of Ikoria"
+  library A: "Grizzly Bears", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invasion of Ikoria" x 3
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}

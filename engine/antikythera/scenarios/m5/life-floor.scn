@@ -1,0 +1,287 @@
+# Life floors, locked life totals, and "can't win" (CR 614.1a, 119.7,
+# 119.8, 104.3): "damage that would reduce your life total to less than 1
+# reduces it to 1 instead" (the damage is still dealt; life loss isn't
+# damage), "your life total can't change", "you can't win the game and
+# your opponents can't lose the game", "can't gain life for the rest of
+# the game", and damage dealt as though its source had infect.
+
+scenario "Worship: damage leaves its controller at 1 while they control a creature" {
+  life A 3
+  battlefield A: "Worship", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt", "Shock"
+  start turn 1 B
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 B: wait
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 1
+  assert not game_over
+}
+
+scenario "Worship: no creature, no floor" {
+  life A 3
+  battlefield A: "Worship"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 B
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to end
+  assert winner B
+}
+
+scenario "Worship: life loss isn't damage" {
+  life A 2
+  battlefield A: "Worship", "Grizzly Bears"
+  battlefield B: 2 "Swamp"
+  hand B: "Sign in Blood"
+  start turn 1 B
+  turn 1 B: cast "Sign in Blood" targeting player A
+  run_to end
+  assert winner B
+}
+
+scenario "Fortune Thief: a floor of 1 with no condition" {
+  life A 4
+  battlefield A: "Fortune Thief"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 B
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 1
+}
+
+scenario "Elderscale Wurm: enters to 7, then damage leaves you at 7" {
+  life A 5
+  battlefield A: 7 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Elderscale Wurm"
+  hand B: "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "Elderscale Wurm"
+  turn 1 end B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 upkeep
+  assert life A 7
+}
+
+scenario "Elderscale Wurm: no floor below 7 life" {
+  life A 6
+  battlefield A: "Elderscale Wurm"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 B
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 3
+}
+
+scenario "Serra the Benevolent: the emblem's floor needs a creature" {
+  life A 2
+  battlefield A: "Serra the Benevolent" with 6 loyalty, "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: activate "Serra the Benevolent" ability 3
+  turn 1 end B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 upkeep
+  assert life A 1
+  assert graveyard A contains "Serra the Benevolent"
+}
+
+scenario "Angel of Grace: flashed in, its floor lasts the turn" {
+  life A 3
+  battlefield A: 5 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Angel of Grace"
+  hand B: "Lightning Bolt", "Shock"
+  start turn 1 B
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: cast "Angel of Grace" in response to "Lightning Bolt"
+  turn 1 end B: cast "Shock" targeting player A
+  run_to turn 2 upkeep
+  assert life A 1
+}
+
+scenario "Angel of Grace: the floor ends with the turn" {
+  life A 3
+  battlefield A: 5 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Angel of Grace"
+  hand B: "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "Angel of Grace"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to end
+  assert winner B
+}
+
+scenario "Angel of Grace: from the graveyard, your life total becomes 10" {
+  life A 3
+  battlefield A: 6 "Plains"
+  graveyard A: "Angel of Grace"
+  start turn 1 A
+  turn 1 A: activate "Angel of Grace"
+  run_to turn 1 postcombat_main
+  assert life A 10
+  assert exile A contains "Angel of Grace"
+}
+
+scenario "Angel's Grace: 1 life after damage, and no loss at 0 this turn" {
+  life A 2
+  battlefield A: "Plains"
+  battlefield B: 3 "Mountain", 2 "Swamp"
+  hand A: "Angel's Grace"
+  hand B: "Lightning Bolt", "Sign in Blood"
+  start turn 1 B
+  turn 1 upkeep A: cast "Angel's Grace"
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 B: wait
+  turn 1 B: cast "Sign in Blood" targeting player A
+  run_to turn 1 end
+  assert life A -1
+  assert not game_over
+  run_to end
+  assert winner B
+}
+
+scenario "Platinum Emperion: no damage, no gain, no life paid" {
+  battlefield A: "Platinum Emperion", 2 "Plains", 2 "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Revitalize", "Dismember"
+  hand B: "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "Revitalize"
+  illegal turn 1 A: cast "Dismember" paying_life 1 targeting "Platinum Emperion"
+  turn 1 end B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 upkeep
+  assert life A 20
+}
+
+scenario "Abyssal Persecutor: its controller's opponent doesn't lose at 0 life" {
+  life B 3
+  battlefield A: "Abyssal Persecutor", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 upkeep
+  assert life B 0
+  assert not game_over
+}
+
+scenario "Abyssal Persecutor: once it's gone, the opponent loses" {
+  life B 3
+  battlefield A: "Abyssal Persecutor", "Mountain", 3 "Swamp"
+  hand A: "Lightning Bolt", "Murder"
+  start turn 1 A
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Abyssal Persecutor"
+  run_to end
+  assert winner A
+}
+
+scenario "Stigma Lasher: a damaged player can't gain life for the rest of the game" {
+  battlefield A: "Stigma Lasher"
+  battlefield B: 2 "Plains"
+  hand B: "Revitalize"
+  start turn 1 A
+  turn 1 A: attack "Stigma Lasher"
+  turn 2 B: cast "Revitalize"
+  run_to turn 2 end
+  assert life B 18
+  assert hand B count 2
+}
+
+scenario "Screaming Nemesis: the damage it's dealt, passed on, stops life gain" {
+  battlefield A: "Screaming Nemesis", "Mountain"
+  battlefield B: 2 "Plains"
+  hand A: "Shock"
+  hand B: "Revitalize"
+  start turn 1 A
+  turn 1 A: cast "Shock" targeting "Screaming Nemesis"
+  turn 1 A: trigger "Screaming Nemesis" targeting player B
+  turn 2 B: cast "Revitalize"
+  run_to turn 2 end
+  assert life B 18
+}
+
+scenario "Screaming Nemesis: a creature dealt damage this way doesn't lock anyone" {
+  battlefield A: "Screaming Nemesis", "Mountain"
+  battlefield B: 2 "Plains", "Hill Giant"
+  hand A: "Shock"
+  hand B: "Revitalize"
+  start turn 1 A
+  turn 1 A: cast "Shock" targeting "Screaming Nemesis"
+  turn 1 A: trigger "Screaming Nemesis" targeting "Hill Giant"
+  turn 2 B: cast "Revitalize"
+  run_to turn 2 end
+  assert life B 23
+  assert damage "Hill Giant" 0
+}
+
+scenario "Phyrexian Unlife: at 0 or less life, damage gives poison" {
+  life A 1
+  battlefield A: "Phyrexian Unlife"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt", "Shock"
+  start turn 1 B
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 B: wait
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A -2
+  assert poison A 2
+  assert not game_over
+}
+
+scenario "Flare of Fortitude: life can't change and permanents are protected this turn" {
+  life A 5
+  battlefield A: "Grizzly Bears", 4 "Plains"
+  battlefield B: 3 "Mountain", 2 "Swamp"
+  hand A: "Flare of Fortitude"
+  hand B: "Lightning Bolt", "Murder"
+  start turn 1 B
+  turn 1 upkeep A: cast "Flare of Fortitude"
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  illegal turn 1 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 5
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Flare of Fortitude: cast by sacrificing a white creature" {
+  life A 5
+  battlefield A: "Serra Angel", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Flare of Fortitude"
+  hand B: "Lightning Bolt"
+  start turn 1 B
+  turn 1 upkeep A: cast "Flare of Fortitude" alternative sacrificing "Serra Angel"
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 5
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "Exquisite Archangel: exiled instead of losing, back to 20" {
+  life A 2
+  battlefield A: "Exquisite Archangel"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 B
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert life A 20
+  assert exile A contains "Exquisite Archangel"
+}
+
+scenario "Exquisite Archangel: an opponent's win is replaced too" {
+  battlefield A: "Exquisite Archangel"
+  battlefield B: "Liliana's Contract", "Feaster of Fools", "Bone-Cairn Butcher", "Demon of Death's Gate", "Bloodletter of Aclazotz"
+  start turn 1 B
+  run_to turn 1 precombat_main
+  assert not game_over
+  assert exile A contains "Exquisite Archangel"
+}

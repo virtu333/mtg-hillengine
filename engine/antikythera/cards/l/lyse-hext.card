@@ -1,0 +1,9 @@
+card "Lyse Hext" {
+  oracle_id 47bce63e-8edb-43c1-b273-4b86da5c616b
+  cost {1}{W}{U}
+  type Legendary Creature — Human Rebel Monk
+  pt 2/2
+  keywords prowess
+  spells noncreature you cast cost {1} less
+  static as long as cast 2 noncreature spell this turn, this: has double strike
+}

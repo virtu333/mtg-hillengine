@@ -1,0 +1,13 @@
+scenario "ori destroys opposing artifacts and enchantments and gains life" {
+  battlefield A: 7 "Plains", "Sol Ring"
+  battlefield B: "Sol Ring", "Pacifism" on "Grizzly Bears", "Grizzly Bears"
+  hand A: "Ori, Plate Stacker"
+  turn 1 A: cast "Ori, Plate Stacker"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert battlefield A contains "Sol Ring"
+  assert battlefield B lacks "Sol Ring"
+  assert battlefield B lacks "Pacifism"
+  assert graveyard B contains "Pacifism"
+  assert battlefield B contains "Grizzly Bears"
+}

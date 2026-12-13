@@ -1,0 +1,19 @@
+scenario "Soul Shatter takes the greatest mana value" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  hand A: "Soul Shatter"
+  turn 1 A: cast "Soul Shatter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "Soul Shatter hits the biggest of two" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Soul Shatter"
+  turn 1 A: cast "Soul Shatter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}

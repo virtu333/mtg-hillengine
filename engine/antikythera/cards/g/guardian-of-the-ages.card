@@ -1,0 +1,8 @@
+card "Guardian of the Ages" {
+  oracle_id 1bf88f66-b673-4652-981b-3ea5d28f5c29
+  cost {7}
+  type Artifact Creature — Golem
+  pt 7/7
+  keywords defender
+  triggered when creature attacks you or a planeswalker you control if this is with defender: this loses defender and gains trample indefinitely
+}

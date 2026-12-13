@@ -1,0 +1,18 @@
+card "Chaplain of Alms // Chapel Shieldgeist" {
+  oracle_id c21d1ca3-3d19-4b4d-bbfa-07b5b7bcea4b
+  layout transform
+  cost {W}
+  type Creature — Human Cleric
+  pt 1/1
+  keywords first strike
+  ward {1}
+  disturb {3}{W}
+  face "Chapel Shieldgeist" {
+    type Creature — Spirit Cleric
+    pt 2/1
+    color white
+    keywords flying, first strike
+    static each creature you control: has ward {1}
+    exiled instead of graveyard
+  }
+}

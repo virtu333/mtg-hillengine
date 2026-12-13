@@ -1,0 +1,8 @@
+card "Prison Term" {
+  oracle_id 31caa417-12f7-468b-9f3a-ccfb80e5bc2f
+  cost {1}{W}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has can't attack, can't block, can't activate
+  triggered whenever creature an opponent controls enters: you may attach this to that creature
+}

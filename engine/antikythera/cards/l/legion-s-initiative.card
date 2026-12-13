@@ -1,0 +1,8 @@
+card "Legion's Initiative" {
+  oracle_id 7b23bceb-1b82-4c9c-b7c1-8e8ef4643fb0
+  cost {R}{W}
+  type Enchantment
+  static red creature you control: +1/+0
+  static white creature you control: +0/+1
+  activated {R}{W}, exile this: exile all creature you control; delayed exiled them: at beginning of the next combat, return those cards to battlefield and those creatures gain haste until end of turn
+}

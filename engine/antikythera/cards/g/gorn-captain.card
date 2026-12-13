@@ -1,0 +1,7 @@
+card "Gorn Captain" {
+  oracle_id 60ff591d-170d-410a-9710-510e811f9827
+  cost {3}{G}
+  type Creature — Gorn Soldier
+  pt 4/3
+  keywords trample
+}

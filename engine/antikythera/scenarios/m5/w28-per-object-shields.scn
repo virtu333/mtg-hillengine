@@ -1,0 +1,28 @@
+# "Prevent the next 1 damage that would be dealt to each creature you
+# control this turn." (CR 615.7, 611.2c): one shield for each creature the
+# group holds as the ability resolves.
+
+scenario "Samite Censer-Bearer: each creature gets its own shield" {
+  battlefield A: "Samite Censer-Bearer", 2 "Grizzly Bears", "Plains", 2 "Mountain"
+  hand A: "Pyroclasm"
+  turn 1 A: activate "Samite Censer-Bearer"
+  turn 1 A: wait
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert damage oldest "Grizzly Bears" 1
+  assert damage newest "Grizzly Bears" 1
+}
+
+scenario "Samite Censer-Bearer: a creature that arrives later has no shield" {
+  battlefield A: "Samite Censer-Bearer", "Grizzly Bears", "Plains", 2 "Forest", 2 "Mountain"
+  hand A: "Grizzly Bears", "Pyroclasm"
+  turn 1 A: activate "Samite Censer-Bearer"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert graveyard A contains "Grizzly Bears"
+}

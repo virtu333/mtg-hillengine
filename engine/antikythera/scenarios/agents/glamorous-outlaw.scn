@@ -1,0 +1,28 @@
+# Glamorous Outlaw: ETB damage to each opponent; hand-exile grants the land a mana ability.
+
+scenario "Glamorous Outlaw: enters, deals 2 to each opponent" {
+  battlefield A: 3 "Plains", "Island", "Swamp", "Mountain"
+  hand A: "Glamorous Outlaw"
+  turn 1 A: cast "Glamorous Outlaw"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Glamorous Outlaw"
+  assert life B 18
+}
+
+scenario "Glamorous Outlaw: exiled from hand, the Forest taps for red, and it is cast from exile" {
+  battlefield A: 4 "Plains", "Island", "Swamp", "Forest"
+  hand A: "Glamorous Outlaw"
+  turn 1 A: activate "Glamorous Outlaw" targeting "Forest"
+  turn 3 A: cast "Glamorous Outlaw"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Glamorous Outlaw"
+  assert exile A lacks "Glamorous Outlaw"
+  assert life B 18
+}
+
+scenario "Glamorous Outlaw: without the activation there is no red mana" {
+  battlefield A: 4 "Plains", "Island", "Swamp", "Forest"
+  hand A: "Glamorous Outlaw"
+  illegal turn 1 A: cast "Glamorous Outlaw"
+  run_to turn 1 postcombat_main
+}

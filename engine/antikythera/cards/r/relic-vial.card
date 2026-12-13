@@ -1,0 +1,7 @@
+card "Relic Vial" {
+  oracle_id 7e86d4a6-e4cd-418a-8bbc-72cdad753e3a
+  cost {3}
+  type Artifact
+  activated {2}, {T}, sacrifice creature: draw 1 card
+  static as long as you control Cleric, this: has ability { triggered whenever a creature you control dies: each opponent loses 1 life and you gain 1 life }
+}

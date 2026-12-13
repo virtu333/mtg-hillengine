@@ -1,0 +1,30 @@
+scenario "levels up to 2/2, 4/4, then 8/8 flying first strike" {
+  battlefield A: "Figure of Destiny", 10 "Mountain"
+  turn 1 precombat_main A: activate "Figure of Destiny" ability 1
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Figure of Destiny" ability 2
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Figure of Destiny" ability 3
+  run_to turn 1 postcombat_main
+  assert power "Figure of Destiny" 8
+  assert toughness "Figure of Destiny" 8
+  assert has "Figure of Destiny" flying
+  assert has "Figure of Destiny" first_strike
+  assert is "Figure of Destiny" "Avatar"
+}
+
+scenario "second ability does nothing unless it is a Spirit" {
+  battlefield A: "Figure of Destiny", 4 "Mountain"
+  turn 1 precombat_main A: activate "Figure of Destiny" ability 2
+  run_to turn 1 postcombat_main
+  assert power "Figure of Destiny" 1
+  assert toughness "Figure of Destiny" 1
+}
+
+scenario "first ability makes a 2/2 Spirit" {
+  battlefield A: "Figure of Destiny", "Mountain"
+  turn 1 precombat_main A: activate "Figure of Destiny" ability 1
+  run_to turn 1 postcombat_main
+  assert power "Figure of Destiny" 2
+  assert is "Figure of Destiny" "Spirit"
+}

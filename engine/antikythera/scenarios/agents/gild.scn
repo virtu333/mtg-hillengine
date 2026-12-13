@@ -1,0 +1,10 @@
+scenario "Gild exiles a creature and makes a Gold token" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Gild"
+  start turn 1 A
+  turn 1 A: cast "Gild" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield A contains "Gold"
+}

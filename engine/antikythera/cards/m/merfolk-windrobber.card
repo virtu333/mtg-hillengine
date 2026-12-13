@@ -1,0 +1,9 @@
+card "Merfolk Windrobber" {
+  oracle_id be8b9bef-a98d-40a8-bedd-d78f1f08f93b
+  cost {U}
+  type Creature — Merfolk Rogue
+  pt 1/1
+  keywords flying
+  triggered whenever this deals combat damage to a player: that player mills 1 cards
+  activated sacrifice this, if opponent graveyard 8 or more: draw 1 card
+}

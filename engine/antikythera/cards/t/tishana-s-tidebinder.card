@@ -1,0 +1,8 @@
+card "Tishana's Tidebinder" {
+  oracle_id 2993dc7d-723d-4a9b-94bd-4bb02a9f7243
+  cost {2}{U}
+  type Creature — Merfolk Wizard
+  pt 3/2
+  keywords flash
+  triggered when this enters: counter up to 1 target activated or triggered ability; countered source artifact or creature or planeswalker loses all abilities for as long as this remains
+}

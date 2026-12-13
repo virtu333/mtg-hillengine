@@ -1,0 +1,27 @@
+scenario "Wrath of the Skies: get X energy, pay some, destroy each artifact, creature, and enchantment with mana value up to the energy paid" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Mind Stone", "Serra Angel"
+  hand A: "Wrath of the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 2
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Mind Stone"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+  assert energy A 0
+}
+
+scenario "Wrath of the Skies: energy kept is not spent" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Grizzly Bears", "Ornithopter"
+  hand A: "Wrath of the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 2
+  turn 1 A: choose "0"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B contains "Grizzly Bears"
+  assert energy A 2
+}

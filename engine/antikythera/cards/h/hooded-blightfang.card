@@ -1,0 +1,9 @@
+card "Hooded Blightfang" {
+  oracle_id 342eb666-838c-43d0-bf52-2f704f2a80e3
+  cost {2}{B}
+  type Creature — Snake
+  pt 1/4
+  keywords deathtouch
+  triggered whenever creature you control with deathtouch attacks: each opponent loses 1 life and you gain 1 life
+  triggered whenever creature you control with deathtouch deals damage to planeswalker: destroy that creature
+}

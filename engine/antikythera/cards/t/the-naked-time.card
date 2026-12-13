@@ -1,0 +1,8 @@
+card "The Naked Time" {
+  oracle_id 2cf79dd0-c9db-403e-969d-6c09e7aaa575
+  cost {1}{R}
+  type Enchantment — Saga
+  triggered chapter 1: search basic Mountain card to battlefield tapped
+  triggered chapter 2: delayed this: whenever creature you control enters this turn, put 1 +1/+1 counter on it and it gains haste until end of turn
+  triggered chapter 3: sacrifice 1 land chosen
+}

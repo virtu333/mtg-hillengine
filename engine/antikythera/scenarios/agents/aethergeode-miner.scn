@@ -1,0 +1,16 @@
+scenario "attack gives two energy; pay to blink" {
+  battlefield A: "Aethergeode Miner"
+  turn 1 declare_attackers A: attack "Aethergeode Miner"
+  turn 1 declare_blockers A: activate "Aethergeode Miner"
+  run_to turn 1 combat_damage
+  assert energy A 0
+  assert untapped "Aethergeode Miner"
+  assert life B 20
+}
+scenario "energy gained on attack" {
+  battlefield A: "Aethergeode Miner"
+  turn 1 declare_attackers A: attack "Aethergeode Miner"
+  run_to turn 1 postcombat_main
+  assert energy A 2
+  assert life B 17
+}

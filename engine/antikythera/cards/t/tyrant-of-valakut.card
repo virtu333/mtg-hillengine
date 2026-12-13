@@ -1,0 +1,9 @@
+card "Tyrant of Valakut" {
+  oracle_id a4ddd9e2-ea59-4bba-bb2f-a655cabbb65c
+  cost {5}{R}{R}
+  type Creature — Dragon
+  pt 5/4
+  surge {3}{R}{R}
+  keywords flying
+  triggered when this enters if surge paid: this deals 3 damage to any target
+}

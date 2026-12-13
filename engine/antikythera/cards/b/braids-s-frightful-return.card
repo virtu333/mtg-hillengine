@@ -1,0 +1,9 @@
+card "Braids's Frightful Return" {
+  oracle_id 4567a42a-aa1c-4ca2-b5e2-b09acac3f276
+  cost {2}{B}
+  type Enchantment — Saga
+  read ahead
+  triggered chapter 1: you may sacrifice 1 creature chosen; if you do, each opponent discards 1 card
+  triggered chapter 2: return target creature card from your graveyard to hand
+  triggered chapter 3: target opponent may sacrifice 1 nonland nontoken permanent chosen; if they don't, they lose 2 life and you draw 1 card
+}

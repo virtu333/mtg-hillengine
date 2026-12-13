@@ -1,0 +1,9 @@
+card "Templar Knight" {
+  oracle_id f9453fe2-fadf-4cd4-8d2c-0eaa0e2d78d6
+  cost {1}{W}
+  type Creature — Human Knight
+  pt 3/1
+  keywords vigilance
+  activated {W}, tap 5 untapped attacking creature you control named "Templar Knight": search legendary artifact card to battlefield
+  deck any number
+}

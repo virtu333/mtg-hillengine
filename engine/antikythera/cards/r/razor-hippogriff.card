@@ -1,0 +1,8 @@
+card "Razor Hippogriff" {
+  oracle_id d121108e-f0bc-469b-bf94-e5e5308014a2
+  cost {3}{W}{W}
+  type Creature — Hippogriff
+  pt 3/3
+  keywords flying
+  triggered when this enters: return target artifact card from your graveyard to hand; you gain count equal mana value of that returned card life
+}

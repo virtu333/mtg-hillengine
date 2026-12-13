@@ -1,0 +1,8 @@
+card "Sylvia Tilly, Joy of Discovery" {
+  oracle_id d4c1dbc8-23d8-49e0-bc2d-d005e9215172
+  cost {2}{G}
+  type Legendary Creature — Human Scientist Artificer
+  pt 2/2
+  triggered when this enters: surveil 2
+  triggered at beginning of your combat: you may pay {1} and exile 1 cards from your graveyard chosen; when you do, put 1 +1/+1 counters on target creature
+}

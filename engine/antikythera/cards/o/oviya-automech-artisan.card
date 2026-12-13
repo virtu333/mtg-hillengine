@@ -1,0 +1,8 @@
+card "Oviya, Automech Artisan" {
+  oracle_id b01649b8-b0b5-4cf6-aea7-291f3407859e
+  cost {3}{G}
+  type Legendary Creature — Human Artificer
+  pt 1/2
+  static each creature that's attacking one of your opponents: has trample
+  activated {G}, {T}: you may put creature or Vehicle card from hand onto battlefield; if you put artifact onto battlefield this way, put 2 +1/+1 counter on that card
+}

@@ -1,0 +1,6 @@
+card "Planeswalker's Mirth" {
+  oracle_id cebc1e6d-ab14-4e54-9906-e8a7cf4c2043
+  cost {2}{W}
+  type Enchantment
+  activated {3}{W}: target opponent reveals 1 card at random from hand; you gain count equal mana value of that card life
+}

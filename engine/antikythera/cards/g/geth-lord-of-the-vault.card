@@ -1,0 +1,8 @@
+card "Geth, Lord of the Vault" {
+  oracle_id d2310103-ec84-49df-bb12-0f0f175ee801
+  cost {4}{B}{B}
+  type Legendary Creature — Phyrexian Zombie
+  pt 5/5
+  keywords intimidate
+  activated {X}{B}: put target artifact or creature card with mana value X from an opponent's graveyard onto battlefield tapped under your control; then that player mills X cards
+}

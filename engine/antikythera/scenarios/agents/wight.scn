@@ -1,0 +1,21 @@
+scenario "creature dealt damage by Wight dies: tapped Zombie and exile it" {
+  battlefield A: "Wight" with 1 +1/+1
+  battlefield B: "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: attack "Wight"
+  turn 1 B: block "Wight" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wight"
+  assert battlefield A contains "Zombie"
+  assert tapped "Zombie"
+  assert graveyard B lacks "Grizzly Bears"
+  assert exile B contains "Grizzly Bears"
+}
+scenario "Wight enters tapped" {
+  hand A: "Wight"
+  battlefield A: 2 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wight"
+  run_to turn 1 postcombat_main
+  assert tapped "Wight"
+}

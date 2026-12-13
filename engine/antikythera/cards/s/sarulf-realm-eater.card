@@ -1,0 +1,8 @@
+card "Sarulf, Realm Eater" {
+  oracle_id 789964f5-79c5-4329-b68f-b15b0d54b0b2
+  cost {1}{B}{G}
+  type Legendary Creature — Wolf
+  pt 3/3
+  triggered whenever permanent an opponent controls is put into a graveyard from the battlefield: put 1 +1/+1 counter on this
+  triggered at beginning of your upkeep if this has one or more +1/+1 counters: you may remove all +1/+1 counters from this worded all of them; if you do, exile each single other nonland permanent with mana value at most count equal counters removed this way
+}

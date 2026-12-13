@@ -1,0 +1,7 @@
+card "Myr Superion" {
+  oracle_id 43dac6fa-4cdf-49ec-9e11-2e5e8f9f928b
+  cost {2}
+  type Artifact Creature — Myr
+  pt 5/6
+  spend only mana from creature
+}

@@ -1,0 +1,8 @@
+card "Masako the Humorless" {
+  oracle_id bb9e77c0-eb94-4bba-9b71-1935be280b75
+  cost {2}{W}
+  type Legendary Creature — Human Advisor
+  pt 2/1
+  keywords flash
+  tapped creatures you control can block
+}

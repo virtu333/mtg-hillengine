@@ -1,0 +1,7 @@
+card "Tuktuk Scrapper" {
+  oracle_id 85cf2403-b419-4364-8ac9-67dd1ceddf9e
+  cost {3}{R}
+  type Creature — Goblin Artificer Ally
+  pt 2/2
+  triggered whenever this or Ally you control enters: you may destroy target artifact; if that artifact is graveyarded this way, this deals count equal Ally you control damage to controller of that target 1
+}

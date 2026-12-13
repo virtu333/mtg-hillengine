@@ -1,0 +1,25 @@
+scenario "Ishkanah makes three Spiders with delirium" {
+  battlefield A: 5 "Forest"
+  hand A: "Ishkanah, Grafwidow"
+  graveyard A: "Grizzly Bears", "Forest", "Lightning Bolt", "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ishkanah, Grafwidow"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Spider"
+}
+scenario "Ishkanah makes no Spiders without delirium" {
+  battlefield A: 5 "Forest"
+  hand A: "Ishkanah, Grafwidow"
+  graveyard A: "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ishkanah, Grafwidow"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Spider"
+}
+scenario "Ishkanah drains per Spider" {
+  battlefield A: "Ishkanah, Grafwidow", 7 "Swamp", "Spider", "Spider"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ishkanah, Grafwidow" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}

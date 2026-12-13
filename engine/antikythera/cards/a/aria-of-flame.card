@@ -1,0 +1,7 @@
+card "Aria of Flame" {
+  oracle_id 406fad02-e1a6-4c24-b46d-976c548e1c78
+  cost {2}{R}
+  type Enchantment
+  triggered whenever this enters: each opponent gains 10 life
+  triggered whenever you cast an instant or sorcery spell: put 1 verse counter on this then this deals damage equal verse counters on it to target player or planeswalker
+}

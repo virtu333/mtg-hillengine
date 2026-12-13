@@ -1,0 +1,10 @@
+card "Lore, Positronic Provocateur" {
+  oracle_id ee712451-01de-4486-9048-fafb5aa5a584
+  cost {1}{U/B}{U/B}
+  type Legendary Artifact Creature — Android Rogue
+  pt 2/3
+  triggered when this enters: choose one {
+    mode: target creature gets +1/+0 until end of turn and can't be blocked
+    mode: surveil 2
+  }
+}

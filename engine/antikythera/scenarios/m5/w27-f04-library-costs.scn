@@ -1,0 +1,60 @@
+# Wave 27, feature 04: costs that move cards to or from the library.
+# "Exile the top ten cards of your library" (payable only with ten);
+# "Put a card from your hand on top of your library"; "Put this creature
+# on the bottom of its owner's library".
+
+scenario "Arc-Slogger: exiles the top ten cards to deal 2 damage" {
+  battlefield A: "Arc-Slogger", "Mountain"
+  library A: 11 "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Arc-Slogger" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert exile A contains 10 "Island"
+}
+
+scenario "Arc-Slogger: nine cards are not enough" {
+  battlefield A: "Arc-Slogger", "Mountain"
+  library A: 9 "Island"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Arc-Slogger" targeting player B
+  run_to turn 3 postcombat_main
+}
+
+scenario "Leashling: a card from hand goes on top, it returns to hand" {
+  battlefield A: "Leashling"
+  hand A: "Hill Giant"
+  library A: "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Leashling" discarding "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Leashling"
+  assert hand A lacks "Hill Giant"
+  assert graveyard A lacks "Hill Giant"
+  run_to turn 5 precombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Leashling: an empty hand can't pay" {
+  battlefield A: "Leashling"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Leashling"
+  run_to turn 3 postcombat_main
+}
+
+scenario "Timestream Navigator: with the city's blessing, an extra turn" {
+  battlefield A: "Timestream Navigator", 4 "Island", 6 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Timestream Navigator"
+  run_to turn 4 upkeep
+  assert library A contains "Timestream Navigator"
+  assert battlefield A lacks "Timestream Navigator"
+  assert untapped oldest "Island"
+}
+
+scenario "Timestream Navigator: without the city's blessing it can't be activated" {
+  battlefield A: "Timestream Navigator", 4 "Island"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Timestream Navigator"
+  run_to turn 3 postcombat_main
+}

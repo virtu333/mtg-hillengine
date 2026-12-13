@@ -1,0 +1,21 @@
+scenario "Scalelord Reckoner destroys a permanent when an opponent targets a Dragon" {
+  battlefield A: "Scalelord Reckoner"
+  battlefield B: "Hill Giant", "Mountain", "Forest"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Scalelord Reckoner"
+  turn 2 A: trigger "Scalelord Reckoner" targeting "Hill Giant"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Forest"
+  assert battlefield A contains "Scalelord Reckoner"
+}
+scenario "Scalelord Reckoner ignores its controller's own targeting" {
+  battlefield A: "Scalelord Reckoner", "Forest"
+  hand A: "Giant Growth"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Giant Growth" targeting "Scalelord Reckoner"
+  run_to turn 3 begin_combat
+  assert battlefield B contains "Hill Giant"
+}

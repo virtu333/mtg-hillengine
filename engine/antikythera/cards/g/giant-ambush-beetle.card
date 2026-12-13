@@ -1,0 +1,8 @@
+card "Giant Ambush Beetle" {
+  oracle_id c2dbdf9d-3ac1-47d8-9ad8-57e7888e5cdd
+  cost {3}{B/G}{R}
+  type Creature — Insect
+  pt 4/3
+  keywords haste
+  triggered when this enters: you may target creature blocks it this turn if able
+}

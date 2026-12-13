@@ -1,0 +1,16 @@
+scenario "sacrifice a Warrior drains its power" {
+  battlefield A: "Blood-Chin Fanatic", "Blood-Chin Fanatic", 3 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Blood-Chin Fanatic" sacrificing "Blood-Chin Fanatic" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+  assert battlefield A contains 1 "Blood-Chin Fanatic"
+}
+scenario "cannot sacrifice a non-Warrior" {
+  battlefield A: "Blood-Chin Fanatic", "Grizzly Bears", 3 "Swamp"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Blood-Chin Fanatic" sacrificing "Grizzly Bears" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

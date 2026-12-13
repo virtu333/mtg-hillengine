@@ -1,0 +1,8 @@
+card "The First Doctor" {
+  oracle_id 5611b70d-f8d1-4a8f-b9a2-a356264a7c46
+  cost {1}{W}{U}
+  type Legendary Creature — Time Lord Doctor
+  pt 2/2
+  triggered when this enters: search library or graveyard card named "TARDIS" reveal to hand
+  triggered whenever you cast with cascade spell: put 1 +1/+1 counter on target artifact or creature
+}

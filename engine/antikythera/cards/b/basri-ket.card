@@ -1,0 +1,9 @@
+card "Basri Ket" {
+  oracle_id 497d7ab8-07f1-4c8a-a45a-52b9a4d9400f
+  cost {1}{W}{W}
+  type Legendary Planeswalker — Basri
+  loyalty 3
+  loyalty +1: put 1 +1/+1 counter on up to 1 target creature; it gains indestructible until end of turn
+  loyalty -2: delayed this: whenever one or more nontoken creature attack this turn, create that much tapped and attacking "1/1 white Soldier creature"
+  loyalty -6: emblem "Basri Ket emblem"
+}

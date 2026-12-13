@@ -1,0 +1,6 @@
+card "Gate to the Aether" {
+  oracle_id a03ab63a-83f3-4dd6-926d-08d09ce2e696
+  cost {6}
+  type Artifact
+  triggered at beginning of each player's upkeep step: that player reveals top card; if it is artifact or creature or enchantment or land card, that player does you may put it onto battlefield
+}

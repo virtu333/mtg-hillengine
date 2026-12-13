@@ -1,0 +1,7 @@
+card "Archway of Innovation" {
+  oracle_id bfa20bc7-4626-4a52-87f4-6e2763cb8ed5
+  type Land
+  enters tapped unless you control Island
+  mana {U}
+  activated {U}, {T}: next spell has improvise
+}

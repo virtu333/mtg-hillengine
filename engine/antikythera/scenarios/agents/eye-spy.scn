@@ -1,0 +1,19 @@
+scenario "Eye Spy mills the top card when accepted" {
+  battlefield A: "Island"
+  hand A: "Eye Spy"
+  library B: "Grizzly Bears", "Hill Giant"
+  turn 1 precombat_main A: cast "Eye Spy" targeting player B
+  turn 1 precombat_main A: accept "Eye Spy"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+scenario "Eye Spy can leave the card" {
+  battlefield A: "Island"
+  hand A: "Eye Spy"
+  library B: "Grizzly Bears", "Hill Giant"
+  turn 1 precombat_main A: cast "Eye Spy" targeting player B
+  turn 1 precombat_main A: decline "Eye Spy"
+  run_to turn 1 postcombat_main
+  assert graveyard B lacks "Grizzly Bears"
+  assert known A "Grizzly Bears"
+}

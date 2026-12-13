@@ -1,0 +1,7 @@
+card "Ugin's Construct" {
+  oracle_id 6b87a933-b0d2-4120-b4a0-65ab0f3dbe48
+  cost {4}
+  type Artifact Creature — Construct
+  pt 4/5
+  triggered when this enters: you sacrifices 1 colored permanent
+}

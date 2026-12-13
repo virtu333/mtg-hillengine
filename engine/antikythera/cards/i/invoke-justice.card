@@ -1,0 +1,6 @@
+card "Invoke Justice" {
+  oracle_id 3e5cd60f-8fef-4152-a957-0a803997b3da
+  cost {1}{W}{W}{W}{W}
+  type Sorcery
+  spell: return target permanent card from your graveyard to battlefield, then distribute 4 +1/+1 counters among any number of andor creature or Vehicle target player controls
+}

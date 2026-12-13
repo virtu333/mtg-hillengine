@@ -1,0 +1,8 @@
+card "Glorious Enforcer" {
+  oracle_id 3dcbbbeb-4efe-4363-bfb4-b7d7f803bafa
+  cost {5}{W}{W}
+  type Creature — Angel
+  pt 5/5
+  keywords flying, lifelink
+  triggered at beginning of each combat if your life more than opponent: this gains double strike until end of turn
+}

@@ -1,0 +1,39 @@
+scenario "the Sword of Kaldra is indestructible" {
+  battlefield A: "Shield of Kaldra", "Sword of Kaldra"
+  battlefield B: 2 "Mountain"
+  hand B: "Shatter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shatter" targeting "Sword of Kaldra"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Sword of Kaldra"
+}
+
+scenario "the Shield itself is indestructible" {
+  battlefield A: "Shield of Kaldra"
+  battlefield B: 2 "Mountain"
+  hand B: "Shatter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shatter" targeting "Shield of Kaldra"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Shield of Kaldra"
+}
+
+scenario "another Equipment isn't" {
+  battlefield A: "Shield of Kaldra", "Bonesplitter"
+  battlefield B: 2 "Mountain"
+  hand B: "Shatter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shatter" targeting "Bonesplitter"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Bonesplitter"
+}
+
+scenario "equipped creature is indestructible" {
+  battlefield A: "Grizzly Bears", "Shield of Kaldra" on "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}

@@ -1,0 +1,9 @@
+card "Risona, Asari Commander" {
+  oracle_id 44c4839f-c92a-4535-817b-1838c47fcb5e
+  cost {1}{R}{W}
+  type Legendary Creature — Human Samurai
+  pt 3/3
+  keywords haste
+  triggered whenever this deals combat damage to a player if this doesn't have indestructible counter: put 1 indestructible counter on this
+  triggered whenever combat damage is dealt to you: remove 1 indestructible counter from this
+}

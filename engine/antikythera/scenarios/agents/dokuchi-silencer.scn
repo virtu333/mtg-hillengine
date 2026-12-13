@@ -1,0 +1,22 @@
+scenario "discard a creature card to destroy a creature" {
+  battlefield A: "Dokuchi Silencer"
+  battlefield B: "Serra Angel"
+  hand A: "Grizzly Bears"
+  turn 1 A: attack "Dokuchi Silencer"
+  turn 1 A: trigger "Dokuchi Silencer" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Serra Angel"
+}
+scenario "declining the discard destroys nothing" {
+  battlefield A: "Dokuchi Silencer"
+  battlefield B: "Serra Angel"
+  hand A: "Grizzly Bears"
+  turn 1 A: attack "Dokuchi Silencer"
+  turn 1 A: decline "Dokuchi Silencer"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield B contains "Serra Angel"
+  assert hand A contains "Grizzly Bears"
+}

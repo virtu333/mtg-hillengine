@@ -1,0 +1,6 @@
+card "Staff of the Mind Magus" {
+  oracle_id 1466687f-cfe1-4e6e-ad8e-dca5e8e4c06d
+  cost {3}
+  type Artifact
+  triggered whenever you cast blue spell or whenever Island you control enters: you gain 1 life
+}

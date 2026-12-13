@@ -1,0 +1,6 @@
+card "Gandalf's Sanction" {
+  oracle_id 6696d2e4-28ee-4ba7-8710-c1b735745270
+  cost {1}{U}{R}
+  type Sorcery
+  spell: deal count where graveyard instant or sorcery damage to target creature; excess damage to its controller instead
+}

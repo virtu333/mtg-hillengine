@@ -1,0 +1,8 @@
+card "Shipwreck Sifters" {
+  oracle_id d70ee6f1-541b-43b4-897c-68a231beb894
+  cost {1}{U}
+  type Creature — Spirit
+  pt 1/2
+  triggered when this enters: draw 1 card, then discard 1 card
+  triggered whenever you discard Spirit or a with disturb card: put 1 +1/+1 counter on this
+}

@@ -1,0 +1,10 @@
+card "Thornmantle Striker" {
+  oracle_id 39f17e13-018c-4a00-ab25-1ac5a904de63
+  cost {4}{B}
+  type Creature — Elf Rogue
+  pt 4/3
+  triggered when this enters: choose one {
+    mode: remove count where Elf you control counters from target permanent
+    mode: target creature an opponent controls gets -1/-1 count where Elf you control until end of turn
+  }
+}

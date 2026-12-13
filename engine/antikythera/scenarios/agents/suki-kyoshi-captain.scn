@@ -1,0 +1,10 @@
+scenario "lord pump and double strike for attacking Warriors" {
+  battlefield A: "Suki, Kyoshi Captain", "Staunch-Hearted Warrior", "Grizzly Bears", 4 "Plains"
+  assert power "Staunch-Hearted Warrior" 3
+  assert power "Grizzly Bears" 2
+  assert power "Suki, Kyoshi Captain" 3
+  turn 1 A: attack "Staunch-Hearted Warrior"
+  turn 1 declare_attackers A: activate "Suki, Kyoshi Captain"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}

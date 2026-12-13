@@ -1,0 +1,17 @@
+scenario "gain 2 per Mountain" {
+  battlefield B: 3 "Mountain", "Forest"
+  battlefield A: 2 "Plains"
+  hand A: "Renewing Dawn"
+  turn 1 precombat_main A: cast "Renewing Dawn" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 26
+  assert life B 20
+}
+scenario "no Mountains gains nothing" {
+  battlefield B: 3 "Forest"
+  battlefield A: 2 "Plains"
+  hand A: "Renewing Dawn"
+  turn 1 precombat_main A: cast "Renewing Dawn" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+}

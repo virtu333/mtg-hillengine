@@ -1,0 +1,7 @@
+card "Melira's Keepers" {
+  oracle_id 6f2f4c31-74dc-4a52-96ad-94c3d51398d1
+  cost {4}{G}
+  type Creature — Human Warrior
+  pt 4/4
+  keywords can't have counters put on it
+}

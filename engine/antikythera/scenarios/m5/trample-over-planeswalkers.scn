@@ -1,0 +1,42 @@
+# Trample over planeswalkers (CR 702.19c): attacking a planeswalker, the
+# creature may assign damage beyond its blockers' lethal damage and the
+# planeswalker's loyalty to that planeswalker's controller.
+
+scenario "thrasta: unblocked at a planeswalker, the excess goes to its controller" {
+  battlefield A: "Thrasta, Tempest's Roar"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Jace Beleren" 3, player B 4
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 16
+}
+
+scenario "thrasta: blocked at a planeswalker, lethal to the blocker and the planeswalker first" {
+  battlefield A: "Thrasta, Tempest's Roar"
+  battlefield B: "Jace Beleren", "Grizzly Bears"
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 B: block "Thrasta, Tempest's Roar" with "Grizzly Bears"
+  turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Grizzly Bears" 2, "Jace Beleren" 3, player B 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Jace Beleren"
+  assert life B 18
+}
+
+scenario "thrasta: nothing to the controller before the planeswalker has lethal" {
+  battlefield A: "Thrasta, Tempest's Roar"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  illegal turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Jace Beleren" 2, player B 5
+  run_to turn 1 postcombat_main
+}
+
+scenario "plain trample attacking a planeswalker deals nothing to its controller" {
+  battlefield A: "Rhox Maulers"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Rhox Maulers" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 20
+}

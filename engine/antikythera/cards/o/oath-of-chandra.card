@@ -1,0 +1,7 @@
+card "Oath of Chandra" {
+  oracle_id 53a0923f-7da8-4e31-a231-9b275916e2a2
+  cost {1}{R}
+  type Legendary Enchantment
+  triggered when this enters: deal 3 damage to target creature an opponent controls
+  triggered at beginning of every end if entered planeswalker this turn: deal 2 damage to each opponent
+}

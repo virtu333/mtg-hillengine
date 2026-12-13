@@ -1,0 +1,6 @@
+card "Gleeful Demolition" {
+  oracle_id 66465bc1-4a34-4951-be53-57f90002976a
+  cost {R}
+  type Sorcery
+  spell: destroy target artifact; if you controlled target 1, create 3 "1/1 red Phyrexian Goblin creature"
+}

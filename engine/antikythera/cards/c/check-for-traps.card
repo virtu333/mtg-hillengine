@@ -1,0 +1,6 @@
+card "Check for Traps" {
+  oracle_id 41b2ea88-b3b9-44f0-8886-7b2f37b22ebf
+  cost {1}{B}
+  type Sorcery
+  spell: target opponent reveals hand exiling nonland card split; if exiled instant or with flash card, they lose 1 life; otherwise, you lose 1 life
+}

@@ -1,0 +1,6 @@
+card "The Stasis Coffin" {
+  oracle_id a46bfaf5-e631-4603-850a-f0074395b2f5
+  cost {3}
+  type Legendary Artifact
+  activated {2}, {T}, exile this: you gain protection from everything until your next turn
+}

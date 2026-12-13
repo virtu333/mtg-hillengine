@@ -1,0 +1,9 @@
+card "Gluttonous Troll" {
+  oracle_id 2a3712f9-6bed-4068-9064-2b5240fc7b28
+  cost {2}{B}{G}
+  type Creature — Troll
+  pt 3/3
+  keywords trample
+  triggered whenever this enters: create count equal opponents you have "Food"
+  activated {1}{G}, sacrifice another nonland permanent: this gets +2/+2
+}

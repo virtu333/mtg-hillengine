@@ -1,0 +1,7 @@
+card "Blessing of the Nephilim" {
+  oracle_id 0904cc0e-e2c9-4a85-89c7-4254fd423bf8
+  cost {W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +1/+1 count each its colors
+}

@@ -1,0 +1,9 @@
+card "Cemetery Protector" {
+  oracle_id 34c8fffd-1b23-4f40-ad29-1f0acb519e7e
+  cost {2}{W}{W}
+  type Creature — Human Soldier
+  pt 3/4
+  keywords flash
+  triggered when this enters: exile 1 card from a graveyard chosen
+  triggered whenever you play a land or cast a spell if it shares card type with exiled card: create 1 "1/1 white Human creature"
+}

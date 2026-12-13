@@ -1,0 +1,6 @@
+card "Ceta Sanctuary" {
+  oracle_id 45c4e67c-e452-41c5-8baa-050819a1321f
+  cost {2}{U}
+  type Enchantment
+  triggered at beginning of your upkeep step if you control red or green permanent: draw 1 card then discard 1 card; if you control red permanent and green permanent, instead draw 2 cards then discard 1 card
+}

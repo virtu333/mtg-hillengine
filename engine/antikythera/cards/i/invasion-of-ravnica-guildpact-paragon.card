@@ -1,0 +1,13 @@
+card "Invasion of Ravnica // Guildpact Paragon" {
+  oracle_id 78da7a38-0f08-4371-bda3-38f079f7724d
+  layout transform
+  cost {5}
+  type Battle — Siege
+  defense 4
+  triggered when this enters: exile target nonland permanent an opponent controls not-two-colored
+  face "Guildpact Paragon" {
+    type Artifact Creature — Construct
+    pt 5/5
+    triggered whenever you cast two-colored spell: dig 6 take two-colored card may revealing rest bottom random
+  }
+}

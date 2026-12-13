@@ -1,0 +1,8 @@
+card "Dauntless Bodyguard" {
+  oracle_id 70973a2d-66e6-4662-ab10-99678775dda1
+  cost {W}
+  type Creature — Human Knight
+  pt 2/1
+  as this enters choose other creature you control
+  activated sacrifice this: the chosen creature gains indestructible until end of turn
+}

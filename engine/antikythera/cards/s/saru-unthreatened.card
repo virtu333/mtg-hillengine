@@ -1,0 +1,8 @@
+card "Saru, Unthreatened" {
+  oracle_id b6a21e53-6f62-4874-b9cc-84ae177a0da6
+  cost {2}{G}
+  type Legendary Creature — Kelpien Officer
+  pt 3/2
+  keywords flash
+  triggered when this enters: another target creature you control gains hexproof
+}

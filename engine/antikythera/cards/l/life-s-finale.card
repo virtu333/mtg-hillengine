@@ -1,0 +1,6 @@
+card "Life's Finale" {
+  oracle_id 0c1d5e6b-f6b6-4dc6-9bc1-3cc00b78da36
+  cost {4}{B}{B}
+  type Sorcery
+  spell: destroy all creature, then search library of target opponent, up to 3 creature card to graveyard then
+}

@@ -1,0 +1,25 @@
+scenario "enters: gain 2 life" {
+  battlefield A: 3 "Plains", "Island"
+  hand A: "Oji, the Exquisite Blade"
+  turn 1 A: cast "Oji, the Exquisite Blade"
+  run_to turn 1 begin_combat
+  assert life A 22
+}
+scenario "second spell flickers the creature" {
+  battlefield A: "Oji, the Exquisite Blade" with 1 +1/+1, 2 "Mountain"
+  hand A: "Shock", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert life A 22
+  assert counters "Oji, the Exquisite Blade" +1/+1 0
+}
+scenario "first spell alone does not flicker" {
+  battlefield A: "Oji, the Exquisite Blade" with 1 +1/+1, "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Oji, the Exquisite Blade" +1/+1 1
+  assert life A 20
+}

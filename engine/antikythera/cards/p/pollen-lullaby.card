@@ -1,0 +1,6 @@
+card "Pollen Lullaby" {
+  oracle_id 1f64d70d-ea38-4419-be91-8b68aab3401e
+  cost {1}{W}
+  type Instant
+  spell: prevent all combat damage this turn; clash; if you win, that player skips next controlled creature untap worded the player
+}

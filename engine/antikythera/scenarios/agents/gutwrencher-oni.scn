@@ -1,0 +1,17 @@
+scenario "Gutwrencher Oni makes you discard without an Ogre" {
+  battlefield A: "Gutwrencher Oni"
+  hand A: "Shock"
+  start turn 3 A upkeep
+  turn 3 upkeep A: discard "Shock"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Shock"
+  assert has "Gutwrencher Oni" trample
+}
+
+scenario "Gutwrencher Oni with an Ogre discards nothing" {
+  battlefield A: "Gutwrencher Oni", "Ogre Taskmaster"
+  hand A: "Shock"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert hand A contains "Shock"
+}

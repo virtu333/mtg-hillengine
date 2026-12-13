@@ -1,0 +1,9 @@
+card "Zefram Cochrane, Warp Pioneer" {
+  oracle_id fea67446-f413-4a8c-b79a-49172e798fff
+  cost {2}{U}
+  type Legendary Creature — Human Pilot
+  pt 2/3
+  may look top
+  play from top once spells artifact as long as your turn
+  replace Spacecraft you control enter: with 2 charge counters
+}

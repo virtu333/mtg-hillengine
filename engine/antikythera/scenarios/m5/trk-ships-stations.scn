@@ -1,0 +1,77 @@
+# Spacecraft whose striation holds more than one ability (CR 721.2a): each
+# ability of the striation needs the charge counters, not only the first.
+
+scenario "Deep Space 9: at your upkeep, exile four and put the permanent cards onto the battlefield" {
+  battlefield A: "Deep Space 9"
+  library A: "Grizzly Bears", "Lightning Bolt", "Forest", "Ornithopter", "Plains"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Ornithopter"
+  assert exile A contains "Lightning Bolt"
+  assert hand A contains "Plains"
+}
+
+scenario "Deep Space 9: 9+, creatures you control get +3/+3" {
+  battlefield A: "Deep Space 9" with 9 charge, "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 5
+  assert is not "Deep Space 9" creature
+}
+
+scenario "Deep Space 9: below 9, no bonus" {
+  battlefield A: "Deep Space 9" with 8 charge, "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 2
+}
+
+scenario "H.M.S. Bounty: combat damage with a Whale, draw and take an extra turn" {
+  battlefield A: "H.M.S. Bounty, Unlikely Timeship" with 8 charge, "Steelfin Whale"
+  hand A: "Forest"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "H.M.S. Bounty, Unlikely Timeship"
+  turn 2 A: play "Forest"
+  run_to turn 2 end
+  assert battlefield A contains "Forest"
+}
+
+scenario "H.M.S. Bounty: no extra turn once you've begun one this game" {
+  battlefield A: "H.M.S. Bounty, Unlikely Timeship" with 8 charge, "Steelfin Whale", 5 "Island"
+  hand A: "Time Warp"
+  hand B: "Forest"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Time Warp" targeting player A
+  turn 2 A: attack "H.M.S. Bounty, Unlikely Timeship"
+  turn 3 B: play "Forest"
+  run_to turn 3 end
+  assert battlefield B contains "Forest"
+  assert life B 17
+}
+
+scenario "H.M.S. Bounty: no Whale, no extra turn" {
+  battlefield A: "H.M.S. Bounty, Unlikely Timeship" with 8 charge
+  hand B: "Forest"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "H.M.S. Bounty, Unlikely Timeship"
+  turn 2 B: play "Forest"
+  run_to turn 2 end
+  assert battlefield B contains "Forest"
+  assert hand A count 1
+}
+
+scenario "The Seriema: other tapped legendary creatures have indestructible only at 7+" {
+  battlefield A: "The Seriema" with 6 charge, "Kirk, Commanding Officer" tapped
+  run_to turn 1 precombat_main
+  assert has not "Kirk, Commanding Officer" indestructible
+}
+
+scenario "The Seriema: at 7+, other tapped legendary creatures have indestructible" {
+  battlefield A: "The Seriema" with 7 charge, "Kirk, Commanding Officer" tapped
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert has "Kirk, Commanding Officer" indestructible
+}

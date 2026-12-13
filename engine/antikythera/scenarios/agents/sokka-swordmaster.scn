@@ -1,0 +1,20 @@
+scenario "equipment costs one less per Ally" {
+  battlefield A: "Sokka, Swordmaster", "Plains"
+  hand A: "Lightning Greaves"
+  turn 1 A: cast "Lightning Greaves"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Lightning Greaves"
+}
+scenario "without Sokka the equipment is not affordable" {
+  battlefield A: "Plains"
+  hand A: "Lightning Greaves"
+  illegal turn 1 A: cast "Lightning Greaves"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+scenario "beginning of combat attaches an Equipment to Sokka" {
+  battlefield A: "Sokka, Swordmaster", "Bonesplitter"
+  run_to turn 1 declare_attackers
+  assert attached "Bonesplitter" to "Sokka, Swordmaster"
+  assert power "Sokka, Swordmaster" 5
+}

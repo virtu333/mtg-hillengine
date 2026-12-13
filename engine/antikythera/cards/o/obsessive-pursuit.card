@@ -1,0 +1,7 @@
+card "Obsessive Pursuit" {
+  oracle_id 7e7abb44-47b0-4d80-b8a1-36f0c1032aa3
+  cost {1}{B}
+  type Enchantment
+  triggered when this enters and at beginning of your upkeep: you lose 1 life and create 1 "Clue"
+  triggered whenever you attack: put count where permanents sacrificed this turn +1/+1 counters on target attacking creature; if sacrificed 3 permanent this turn, that target 1 gains lifelink until end of turn
+}

@@ -1,0 +1,7 @@
+card "Gravitational Shift" {
+  oracle_id 0411aead-9f77-435d-a343-635f23221cf7
+  cost {3}{U}{U}
+  type Enchantment
+  static creature with flying: +2/+0
+  static creature without flying: -2/-0
+}

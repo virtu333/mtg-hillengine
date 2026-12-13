@@ -1,0 +1,8 @@
+card "Spellbound Dragon" {
+  oracle_id 86b8a9ef-7cdf-47e9-accb-16fe1eab718f
+  cost {3}{U}{R}
+  type Creature — Dragon
+  pt 3/5
+  keywords flying
+  triggered whenever this attacks: draw 1 card then discard 1 card; this creature gets +1/+0 count where mana value of the discarded card
+}

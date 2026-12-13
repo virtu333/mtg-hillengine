@@ -1,0 +1,6 @@
+card "70,000 Light-Years from Home" {
+  oracle_id 9356aee1-3d2b-4d17-8863-663e1ddf56f3
+  cost {1}{W}
+  type Sorcery
+  spell: exile target creature or Spacecraft; its controller may search basic land card reveal to hand
+}

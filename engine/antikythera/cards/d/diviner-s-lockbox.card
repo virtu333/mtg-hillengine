@@ -1,0 +1,6 @@
+card "Diviner's Lockbox" {
+  oracle_id e00810cd-8863-433b-aa7a-683b8f308a9b
+  cost {4}
+  type Artifact
+  activated {1}, {T}, sorcery: choose card name then reveal top card; if that card is with chosen name card, sacrifice this and draw 3 cards
+}

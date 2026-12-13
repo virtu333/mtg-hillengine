@@ -1,0 +1,14 @@
+scenario "Crimson Cowl makes a Villain token when a Villain attacks" {
+  battlefield A: "Crimson Cowl, Master of Evil"
+  turn 1 declare_attackers A: attack "Crimson Cowl, Master of Evil"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Villain"
+  assert power "Villain" 2
+  assert has "Villain" menace
+}
+scenario "Crimson Cowl does not trigger for a non-Villain attacker" {
+  battlefield A: "Crimson Cowl, Master of Evil", "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Villain"
+}

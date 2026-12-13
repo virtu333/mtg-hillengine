@@ -1,0 +1,7 @@
+card "Thundercloud Shaman" {
+  oracle_id eb812ea7-3301-4774-86a2-64c4ed6766fc
+  cost {3}{R}{R}
+  type Creature — Giant Shaman
+  pt 4/4
+  triggered whenever this enters: this deals damage equal Giant you control to each non-Giant creature
+}

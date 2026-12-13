@@ -1,0 +1,7 @@
+card "Threads of Disloyalty" {
+  oracle_id 9d86735c-12e5-457a-beb4-057ab220d18b
+  cost {1}{U}{U}
+  type Enchantment — Aura
+  enchant creature with mana value 2 or less
+  static enchanted: control
+}

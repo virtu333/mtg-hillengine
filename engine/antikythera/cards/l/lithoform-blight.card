@@ -1,0 +1,8 @@
+card "Lithoform Blight" {
+  oracle_id b256c311-e37d-4b3c-889c-85443e3d5e7e
+  cost {1}{B}
+  type Enchantment — Aura
+  enchant land
+  triggered when this enters: draw 1 card
+  static enchanted: loses all land types, loses all abilities, has ability { mana {C} }, has ability { activated {T}, pay 1 life: add any }
+}

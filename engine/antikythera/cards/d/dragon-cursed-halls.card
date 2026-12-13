@@ -1,0 +1,6 @@
+card "Dragon-Cursed Halls" {
+  oracle_id 5be7a4d5-33b7-464b-8851-d4ad35302e62
+  type Land
+  mana {C}
+  activated {1}, {T}: until end of turn, target creature gains ability { triggered whenever this deals combat damage to a player: create 1 "Treasure" }
+}

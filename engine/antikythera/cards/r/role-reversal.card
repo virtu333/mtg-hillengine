@@ -1,0 +1,6 @@
+card "Role Reversal" {
+  oracle_id 8be783b2-7394-411a-8ab5-a8fffe8d714c
+  cost {U}{U}{R}
+  type Sorcery
+  spell: exchange control of 2 target permanent that share permanent type
+}

@@ -1,0 +1,7 @@
+card "Urza's Incubator" {
+  oracle_id b380c04b-0bce-4328-8f0a-1425e48bee72
+  cost {3}
+  type Artifact
+  as this enters choose creature type
+  spells creature of chosen type cost {2} less
+}

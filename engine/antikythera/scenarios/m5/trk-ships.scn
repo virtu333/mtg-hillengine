@@ -1,0 +1,420 @@
+# Star Trek (trk): Spacecraft, total power 8, and the small one-offs.
+
+# "Whenever you attack while creatures you control have total power 8 or
+# greater" is judged once, as attackers are declared (CR 603.2; Kirk's
+# ruling): it doesn't trigger below 8, and it resolves even if the total
+# falls after.
+
+scenario "Kirk: you attack with total power 8, exile the top card and play it" {
+  battlefield A: "Kirk, Commanding Officer", "Hill Giant", "Grizzly Bears", "Mountain"
+  library A: "Lightning Bolt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Kirk: total power 7 doesn't trigger" {
+  battlefield A: "Kirk, Commanding Officer", "Grizzly Bears", "Savannah Lions"
+  library A: "Lightning Bolt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert library A contains "Lightning Bolt"
+  assert exile A lacks "Lightning Bolt"
+}
+
+scenario "Kirk: the trigger resolves even if the total falls below 8" {
+  battlefield A: "Kirk, Commanding Officer", "Hill Giant", "Grizzly Bears"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  library A: "Lightning Bolt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Hologram Janeway: a +1/+1 counter on target creature" {
+  battlefield A: "Hologram Janeway", "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: trigger "Hologram Janeway" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "La'An: target creature can't block" {
+  battlefield A: "La'An Noonien-Singh, Security", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: trigger "La'An Noonien-Singh, Security" targeting "Serra Angel"
+  illegal turn 1 declare_blockers B: block "Hill Giant" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Tactical Officer: a counter, and it untaps" {
+  battlefield A: "Tactical Officer", "Hill Giant", "Grizzly Bears", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Tactical Officer"
+  run_to turn 1 postcombat_main
+  assert counters "Tactical Officer" +1/+1 1
+  assert untapped "Tactical Officer"
+  assert life B 17
+}
+
+scenario "Una Chin-Riley: target attacking creature gets +2/+0 and first strike" {
+  battlefield A: "Una Chin-Riley, Number One", "Grizzly Bears", "Savannah Lions"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: trigger "Una Chin-Riley, Number One" targeting "Grizzly Bears"
+  turn 1 declare_blockers B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Worf: tap two artifacts or creatures for a counter" {
+  battlefield A: "Worf, Honor-Bound Warrior", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Worf, Honor-Bound Warrior"
+  run_to turn 1 postcombat_main
+  assert counters "Worf, Honor-Bound Warrior" +1/+1 1
+  assert tapped "Ornithopter"
+}
+
+scenario "Worf: double his power as you attack with total power 8" {
+  battlefield A: "Worf, Honor-Bound Warrior" with 1 +1/+1, "Hill Giant", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Worf, Honor-Bound Warrior"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Cantankerous Captain: menace only with total power 8" {
+  battlefield A: "Cantankerous Captain", "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Cantankerous Captain" targeting "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert power "Grizzly Bears" 3
+  assert has "Grizzly Bears" menace
+}
+
+scenario "Cantankerous Captain: below 8, only +1/+0" {
+  battlefield A: "Cantankerous Captain", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Cantankerous Captain" targeting "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert power "Grizzly Bears" 3
+  assert has not "Grizzly Bears" menace
+}
+
+scenario "Starfleet Security: dies during your turn, investigate" {
+  battlefield A: "Starfleet Security", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Starfleet Security"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Clue"
+}
+
+scenario "Starfleet Security: dies during an opponent's turn, no Clue" {
+  battlefield A: "Starfleet Security"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Starfleet Security"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Starfleet Security"
+  assert battlefield A lacks "Clue"
+}
+
+scenario "Starfleet Spanner Jockey attacks after a noncreature spell" {
+  battlefield A: "Starfleet Spanner Jockey", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: attack "Starfleet Spanner Jockey"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "Starfleet Spanner Jockey can't attack otherwise" {
+  battlefield A: "Starfleet Spanner Jockey"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Starfleet Spanner Jockey"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Targ Wrangler: attacked this turn, sacrifice a nonland permanent" {
+  battlefield A: "Targ Wrangler", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Targ Wrangler"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Targ Wrangler"
+  assert battlefield A contains "Mountain"
+}
+
+scenario "Targ Wrangler: didn't attack, no sacrifice" {
+  battlefield A: "Targ Wrangler", "Mountain"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert battlefield A contains "Targ Wrangler"
+}
+
+scenario "Hemmer: Spacecraft have hexproof during your turn only" {
+  battlefield A: "Hemmer, Fixing What Is Broken", "Uthros Scanship"
+  battlefield B: "Mountain", "Mountain", "Island"
+  hand B: "Abrade", "Abrade"
+  start turn 1 A precombat_main
+  illegal turn 1 end B: cast "Abrade" mode 2 targeting "Uthros Scanship"
+  turn 2 B: cast "Abrade" mode 2 targeting "Uthros Scanship"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Uthros Scanship"
+}
+
+scenario "Hemmer: becomes tapped, loot" {
+  battlefield A: "Hemmer, Fixing What Is Broken"
+  hand A: "Plains"
+  library A: "Island", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hemmer, Fixing What Is Broken"
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+  assert graveyard A count 1
+}
+
+scenario "Sulu: tapped after a Spacecraft entered, draw" {
+  battlefield A: "Sulu, Space Swashbuckler", "Plains", "Plains", "Plains", "Plains", "Island"
+  hand A: "Uthros Scanship"
+  library A: "Island", "Forest", "Swamp"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Uthros Scanship"
+  turn 2 A: attack "Sulu, Space Swashbuckler"
+  run_to turn 2 postcombat_main
+  assert library A count 0
+}
+
+scenario "Sulu: tapped with no Spacecraft entered, no draw" {
+  battlefield A: "Sulu, Space Swashbuckler"
+  library A: "Island", "Forest", "Swamp"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Sulu, Space Swashbuckler"
+  run_to turn 2 postcombat_main
+  assert library A count 3
+}
+
+scenario "MACO Strike Team: an opponent targets your creature, a tapped Officer" {
+  battlefield A: "MACO Strike Team", "Hill Giant", "Serra Angel", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 end B: cast "Shock" targeting "Serra Angel"
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Officer"
+  assert tapped "Officer"
+}
+
+scenario "Collation Trimatrix: tap three artifact creatures, draw and lose 1" {
+  battlefield A: "Collation Trimatrix", "Ornithopter", "Ornithopter"
+  library A: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Collation Trimatrix"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert hand A count 1
+  assert tapped "Collation Trimatrix"
+}
+
+scenario "70,000 Light-Years from Home: its controller searches for a basic land" {
+  battlefield A: "Plains", "Plains"
+  hand A: "70,000 Light-Years from Home"
+  battlefield B: "Serra Angel"
+  library B: "Island", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "70,000 Light-Years from Home" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert hand B contains "Island"
+  assert library A count 40
+}
+
+scenario "70,000 Light-Years from Home: exile a Spacecraft" {
+  battlefield A: "Plains", "Plains"
+  hand A: "70,000 Light-Years from Home"
+  battlefield B: "Uthros Scanship"
+  start turn 1 A precombat_main
+  turn 1 A: cast "70,000 Light-Years from Home" targeting "Uthros Scanship"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Uthros Scanship"
+}
+
+scenario "Common Goal: two creatures each deal damage equal to their power" {
+  battlefield A: "Forest", "Forest", "Grizzly Bears", "Savannah Lions"
+  battlefield B: "Serra Angel"
+  hand A: "Common Goal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Common Goal" targeting "Serra Angel", "Grizzly Bears", "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Common Goal: one creature is enough" {
+  battlefield A: "Forest", "Forest", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Common Goal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Common Goal" targeting "Serra Angel", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 3
+}
+
+scenario "Erica Ortegas: tapped, put a land; return a land at the next end step" {
+  battlefield A: "Erica Ortegas, Plucky Pilot"
+  hand A: "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Erica Ortegas, Plucky Pilot"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Forest"
+  run_to turn 2 cleanup
+  assert hand A contains "Forest"
+}
+
+scenario "Guidance Failure: {1} less against an attacking creature, owner chooses the bottom" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Island", "Island", "Island"
+  hand B: "Guidance Failure"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant"
+  turn 2 declare_attackers B: cast "Guidance Failure" targeting "Hill Giant"
+  turn 2 declare_attackers A: decline "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert library A contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "Guidance Failure: full cost against a creature not attacking" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Island", "Island", "Island"
+  hand B: "Guidance Failure"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Guidance Failure" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Romulan Bird-of-Prey: hexproof while not a creature" {
+  battlefield A: "Romulan Bird-of-Prey"
+  battlefield B: "Mountain", "Mountain", "Island"
+  hand B: "Abrade"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Abrade" mode 2 targeting "Romulan Bird-of-Prey"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Romulan Bird-of-Prey"
+}
+
+scenario "Romulan Bird-of-Prey: as a creature, no hexproof" {
+  battlefield A: "Romulan Bird-of-Prey" with 8 charge
+  battlefield B: "Mountain", "Mountain", "Island"
+  hand B: "Abrade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Abrade" mode 2 targeting "Romulan Bird-of-Prey"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Romulan Bird-of-Prey"
+}
+
+scenario "Romulan Bird-of-Prey: a noncreature spell puts two charge counters" {
+  battlefield A: "Romulan Bird-of-Prey", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Romulan Bird-of-Prey" charge 2
+}
+
+scenario "Romulan Bird-of-Prey: no counters once it's a creature" {
+  battlefield A: "Romulan Bird-of-Prey" with 8 charge, "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Romulan Bird-of-Prey" charge 8
+}
+
+scenario "Sarcophagus: a creature dies, a charge counter while it isn't a creature" {
+  battlefield A: "Sarcophagus, Ship of the Dead", "Mountain", "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Sarcophagus, Ship of the Dead" charge 1
+}
+
+scenario "Sarcophagus: as a creature, no counter" {
+  battlefield A: "Sarcophagus, Ship of the Dead" with 10 charge, "Mountain", "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Sarcophagus, Ship of the Dead" charge 10
+}
+
+scenario "U.S.S. Reliant: enters, return a creature with a finality counter" {
+  battlefield A: "Swamp", "Swamp", "Swamp", "Swamp"
+  hand A: "U.S.S. Reliant, From Hell's Heart"
+  graveyard A: "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "U.S.S. Reliant, From Hell's Heart"
+  turn 1 A: trigger "U.S.S. Reliant, From Hell's Heart" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert counters "Hill Giant" finality 1
+}
+
+scenario "U.S.S. Reliant: mana value 5 can't be targeted" {
+  battlefield A: "Swamp", "Swamp", "Swamp", "Swamp"
+  hand A: "U.S.S. Reliant, From Hell's Heart"
+  graveyard A: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "U.S.S. Reliant, From Hell's Heart"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "U.S.S. Voyager: lands until two, onto the battlefield tapped" {
+  battlefield A: "Forest", "Forest", "Forest", "Forest"
+  hand A: "U.S.S. Voyager, Lone Wanderer"
+  library A: "Grizzly Bears", "Island", "Hill Giant", "Swamp", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "U.S.S. Voyager, Lone Wanderer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert battlefield A contains "Swamp"
+  assert tapped "Swamp"
+  assert library A contains "Mountain"
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "Captain Jean-Luc Picard: a creature spell makes an Officer; seven Officers fetch a Spacecraft with seven charge counters" {
+  battlefield A: "Captain Jean-Luc Picard", 6 "Tactical Officer", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Uthros Scanship", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: activate "Captain Jean-Luc Picard"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Officer"
+  assert battlefield A contains "Uthros Scanship"
+  assert counters "Uthros Scanship" charge 7
+  assert power "Grizzly Bears" 3
+}

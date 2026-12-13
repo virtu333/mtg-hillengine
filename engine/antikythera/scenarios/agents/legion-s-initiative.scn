@@ -1,0 +1,21 @@
+scenario "Legion's Initiative pumps red and white creatures" {
+  battlefield A: "Legion's Initiative", "Hill Giant", "Serra Angel", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Hill Giant" 4
+  assert toughness "Hill Giant" 3
+  assert power "Serra Angel" 4
+  assert toughness "Serra Angel" 5
+  assert power "Grizzly Bears" 2
+  assert toughness "Grizzly Bears" 2
+}
+
+scenario "Legion's Initiative blinks the team and gives it haste at next combat" {
+  battlefield A: "Legion's Initiative", "Hill Giant", "Mountain", "Plains"
+  turn 1 precombat_main A: activate "Legion's Initiative"
+  turn 1 declare_attackers A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Legion's Initiative"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains 0 "Legion's Initiative"
+}

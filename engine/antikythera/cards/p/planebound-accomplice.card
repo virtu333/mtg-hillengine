@@ -1,0 +1,7 @@
+card "Planebound Accomplice" {
+  oracle_id 01076e04-3106-4968-8ef4-b26fc3786699
+  cost {2}{R}
+  type Creature — Human Wizard
+  pt 1/3
+  activated {R}: you may put planeswalker card from hand onto battlefield; delayed that card: sacrifice it at beginning of the next end step
+}

@@ -1,0 +1,8 @@
+card "Guardian of Tazeem" {
+  oracle_id 06432957-decc-4ba2-95b1-cc9536a576d4
+  cost {3}{U}{U}
+  type Creature — Sphinx
+  pt 4/5
+  keywords flying
+  label "Landfall" triggered whenever land you control enters: tap target creature an opponent controls; if that land is Island, that creature doesn't untap next untap step
+}

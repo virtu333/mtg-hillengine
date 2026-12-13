@@ -1,0 +1,7 @@
+card "Raging Ravine" {
+  oracle_id 8d38194e-b607-4ff4-9c19-0e8636d463bf
+  type Land
+  enters tapped
+  activated {T}: add {R} or {G}
+  activated {2}{R}{G}: until end of turn, this becomes 3/3 red green Elemental creature with ability { triggered whenever this attacks: put 1 +1/+1 counter on this }
+}

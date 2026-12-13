@@ -1,0 +1,20 @@
+scenario "Hero of the Dunes returns a cheap creature and pumps cheap creatures" {
+  battlefield A: 3 "Plains", 2 "Swamp"
+  hand A: "Hero of the Dunes"
+  graveyard A: "Grizzly Bears", "Serra Angel"
+  turn 1 A: cast "Hero of the Dunes"
+  turn 1 A: trigger "Hero of the Dunes" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Serra Angel"
+  assert power "Grizzly Bears" 3
+  assert power "Hero of the Dunes" 3
+}
+scenario "Hero of the Dunes cannot return an expensive creature" {
+  battlefield A: 3 "Plains", 2 "Swamp"
+  hand A: "Hero of the Dunes"
+  graveyard A: "Serra Angel"
+  turn 1 A: cast "Hero of the Dunes"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+}

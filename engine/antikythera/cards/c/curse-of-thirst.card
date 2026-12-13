@@ -1,0 +1,7 @@
+card "Curse of Thirst" {
+  oracle_id ffe3ad06-50d8-4ca3-a1f7-aa31dc2c486e
+  cost {4}{B}
+  type Enchantment — Aura Curse
+  enchant player
+  triggered at beginning of enchanted controller's upkeep: this deals count equal attached to them Curse damage to that player
+}

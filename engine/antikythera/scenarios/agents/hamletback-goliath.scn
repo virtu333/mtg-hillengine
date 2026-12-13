@@ -1,0 +1,17 @@
+scenario "Hamletback Goliath grows by the entering creature's power" {
+  battlefield A: "Hamletback Goliath", 3 "Forest", "Mountain"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hamletback Goliath" +1/+1 3
+  assert power "Hamletback Goliath" 9
+}
+scenario "Hamletback Goliath triggers on an opponent's creature too" {
+  battlefield A: "Hamletback Goliath"
+  battlefield B: "Mountain", 3 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Hamletback Goliath" +1/+1 2
+}

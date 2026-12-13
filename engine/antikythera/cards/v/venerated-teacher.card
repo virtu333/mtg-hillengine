@@ -1,0 +1,7 @@
+card "Venerated Teacher" {
+  oracle_id be118a2d-a27e-4174-86db-d9a2d304da2f
+  cost {2}{U}
+  type Creature — Human Wizard
+  pt 2/2
+  triggered when this enters: put 2 level counters on each creature you control with level up
+}

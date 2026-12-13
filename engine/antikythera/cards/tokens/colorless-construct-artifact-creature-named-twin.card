@@ -1,0 +1,5 @@
+token "colorless Construct artifact creature named Twin" {
+  name "Twin"
+  type Artifact Creature — Construct
+  color
+}

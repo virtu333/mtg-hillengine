@@ -1,0 +1,8 @@
+card "Tymaret, Chosen from Death" {
+  oracle_id 64b4e91f-83a4-4b3f-87d4-8c48907e628d
+  cost {B}{B}
+  type Legendary Enchantment Creature — Demigod
+  pt 2/*
+  static this: cda toughness devotion black
+  activated {1}{B}: exile up to 2 target card from graveyards; you gain count each creature card exiled this way life
+}

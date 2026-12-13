@@ -1,0 +1,12 @@
+card "Asmodeus the Archfiend" {
+  oracle_id 1e4032f6-9741-4845-9325-781c9e489172
+  cost {4}{B}{B}
+  type Legendary Creature — Devil God
+  pt 6/6
+  short_name "Asmodeus"
+  label "Binding Contract" replace you draw: effects late {
+    exile top 1 card face down
+  }
+  activated {B}{B}{B}: draw 7 cards
+  activated {B}: return all card exiled with this to owner's hand and you lose that much life
+}

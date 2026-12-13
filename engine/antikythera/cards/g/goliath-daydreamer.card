@@ -1,0 +1,8 @@
+card "Goliath Daydreamer" {
+  oracle_id 9207facd-fbf9-4faa-ac44-6c0bcac81551
+  cost {2}{R}{R}
+  type Creature — Giant Wizard
+  pt 4/4
+  triggered whenever you cast instant or sorcery spell from your hand: exile that card with dream counter as it resolves
+  triggered whenever this attacks: cast free spell from exile owned with dream counter
+}

@@ -1,0 +1,32 @@
+scenario "Hidden Stag becomes a creature when an opponent plays a land" {
+  battlefield A: "Hidden Stag"
+  hand B: "Forest"
+  start turn 2 B
+  turn 2 B: play "Forest"
+  run_to turn 2 postcombat_main
+  assert is "Hidden Stag" creature
+  assert power "Hidden Stag" 3
+  assert toughness "Hidden Stag" 2
+  assert is "Hidden Stag" Elk
+}
+
+scenario "Hidden Stag stops being a creature when you play a land" {
+  battlefield A: "Hidden Stag"
+  hand A: "Forest"
+  hand B: "Forest"
+  start turn 2 B
+  turn 2 B: play "Forest"
+  turn 3 A: play "Forest"
+  run_to turn 3 postcombat_main
+  assert is "Hidden Stag" enchantment
+  assert is not "Hidden Stag" creature
+}
+
+scenario "Hidden Stag does nothing when you play a land while it is an enchantment" {
+  battlefield A: "Hidden Stag"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert is "Hidden Stag" enchantment
+  assert is not "Hidden Stag" creature
+}

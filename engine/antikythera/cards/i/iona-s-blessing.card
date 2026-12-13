@@ -1,0 +1,7 @@
+card "Iona's Blessing" {
+  oracle_id fc5bde87-231e-424a-a8fa-cd9910a09d43
+  cost {3}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +2/+2, has vigilance, has can block an additional creature each combat
+}

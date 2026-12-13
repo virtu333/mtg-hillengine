@@ -1,0 +1,7 @@
+card "Bane of Bala Ged" {
+  oracle_id 38839894-1706-4e11-8310-5ea8dd8866d9
+  cost {7}
+  type Creature — Eldrazi
+  pt 7/5
+  triggered whenever this attacks: defending player exiles 2 permanent they control
+}

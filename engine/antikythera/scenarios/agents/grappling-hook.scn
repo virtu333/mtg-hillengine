@@ -1,0 +1,18 @@
+scenario "grappling hook: equipped creature has double strike" {
+  battlefield A: "Grappling Hook" , "Grizzly Bears", 4 "Mountain"
+  turn 1 A: activate "Grappling Hook" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Grappling Hook" to "Grizzly Bears"
+  assert has "Grizzly Bears" double_strike
+}
+
+scenario "grappling hook: attack forces a block" {
+  battlefield A: "Grappling Hook" on "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 A: trigger "Grappling Hook" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+}

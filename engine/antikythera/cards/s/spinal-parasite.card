@@ -1,0 +1,8 @@
+card "Spinal Parasite" {
+  oracle_id 159427f7-27fe-490d-ac78-fed092952f51
+  cost {5}
+  type Artifact Creature — Insect
+  pt -1/-1
+  sunburst
+  activated remove 2 +1/+1 counters from this: remove 1 counter from target permanent
+}

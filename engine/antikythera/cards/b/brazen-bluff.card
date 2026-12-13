@@ -1,0 +1,6 @@
+card "Brazen Bluff" {
+  oracle_id 9ac20f38-adc4-40a9-95c9-bbdc689b928b
+  cost {R}{R}
+  type Instant
+  spell: choose target noncreature spell an opponent controls; controller of that target 1 may exile target 1; if they don't, cast free noncreature spell from hand
+}

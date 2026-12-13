@@ -1,0 +1,8 @@
+card "The Raven's Warning" {
+  oracle_id 74206de7-470b-4256-9207-9fb46d3c4356
+  cost {1}{W}{U}
+  type Enchantment — Saga
+  triggered chapter 1: create 1 "1/1 blue Bird creature with flying"; you gain 2 life
+  triggered chapter 2: delayed this: whenever one or more creature you control with flying deal combat damage to a player this turn, look at hand of that player and draw 1 card
+  triggered chapter 3: you may wish top
+}

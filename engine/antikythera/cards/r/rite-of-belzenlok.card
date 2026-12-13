@@ -1,0 +1,7 @@
+card "Rite of Belzenlok" {
+  oracle_id a3b2e0a2-f4ad-457b-ae70-7732bc3479ff
+  cost {2}{B}{B}
+  type Enchantment — Saga
+  triggered chapter 1, 2: create 2 "0/1 black Cleric creature"
+  triggered chapter 3: create 1 "6/6 black Demon creature with flying, trample, and an upkeep sacrifice-or-6-damage ability"
+}

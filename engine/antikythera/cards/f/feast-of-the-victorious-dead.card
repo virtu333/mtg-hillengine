@@ -1,0 +1,6 @@
+card "Feast of the Victorious Dead" {
+  oracle_id 7e4e1d13-db1a-48e5-9b5f-f3e71d10c23e
+  cost {W}{B}
+  type Enchantment
+  triggered at beginning of your end step if 1 creatures died this turn: you gain count that many creature died this turn life and distribute count that many creature died this turn +1/+1 counters among any number of creature you control
+}

@@ -1,0 +1,8 @@
+card "Kumano's Blessing" {
+  oracle_id 85d81888-8df7-4826-891e-a14fb8bf6549
+  cost {2}{R}
+  type Enchantment — Aura
+  keywords flash
+  enchant creature
+  replace creature dealt damage by enchanted this turn dies: exile
+}

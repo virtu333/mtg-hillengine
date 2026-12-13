@@ -1,0 +1,6 @@
+card "Nesting Grounds" {
+  oracle_id d27bb97d-286b-4947-8d7b-443e4df93319
+  type Land
+  mana {C}
+  activated {1}, {T}, sorcery: move 1 counter from target permanent you control onto target permanent
+}

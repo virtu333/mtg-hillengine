@@ -1,0 +1,7 @@
+card "The Eagles Are Coming!" {
+  oracle_id 169a4a77-12ff-4997-9550-bdcd456aa2f7
+  cost {1}{W}
+  type Instant
+  kicker {2}{W}{W}
+  spell: choose target creature you own; if kicked, instead choose any number of target creature you own; return each chosen targets to your hand; delayed this: at beginning of next upkeep, create count each creature you own returned this way "4/4 white Bird Soldier creature with flying"
+}

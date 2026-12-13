@@ -1,0 +1,8 @@
+card "Venerated Loxodon" {
+  oracle_id d157a9df-59bc-40ad-b62b-43f973f14be1
+  cost {4}{W}
+  type Creature — Elephant Cleric
+  pt 4/4
+  keywords convoke
+  triggered when this enters: put 1 +1/+1 counter on each creature that convoked it
+}

@@ -1,0 +1,6 @@
+card "Enter the God-Eternals" {
+  oracle_id 67ee7c8b-afcc-4f09-a184-3db01f2ab175
+  cost {2}{U}{U}{B}
+  type Sorcery
+  spell: deal 4 damage to target creature and you gain count equal damage dealt this way life; target player mills 4 cards; amass Zombies 4
+}

@@ -1,0 +1,7 @@
+card "Jodah's Avenger" {
+  oracle_id c1b4a6cf-ac9c-410f-9982-31e371d49aed
+  cost {5}{U}
+  type Creature — Shapeshifter
+  pt 4/4
+  activated {0}: until end of turn, this gets -1/-1 and this gains choice of double strike or protection from red or vigilance or shadow
+}

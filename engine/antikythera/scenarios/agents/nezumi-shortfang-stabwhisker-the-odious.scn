@@ -1,0 +1,34 @@
+scenario "Nezumi Shortfang flips once the opponent's hand is empty" {
+  battlefield A: "Nezumi Shortfang", 2 "Swamp"
+  hand B: "Island"
+  turn 1 A: activate "Nezumi Shortfang" targeting player B
+  run_to turn 1 end
+  assert graveyard B contains "Island"
+  assert power "Stabwhisker the Odious" 3
+}
+scenario "it stays unflipped while they have cards" {
+  battlefield A: "Nezumi Shortfang", 2 "Swamp"
+  hand B: "Island", "Island"
+  turn 1 A: activate "Nezumi Shortfang" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Nezumi Shortfang"
+}
+scenario "Stabwhisker drains for each card fewer than three" {
+  battlefield A: "Nezumi Shortfang", 2 "Swamp"
+  hand B: "Island"
+  library B: 10 "Island"
+  turn 1 A: activate "Nezumi Shortfang" targeting player B
+  # B upkeeps with no cards in hand: loses 3
+  run_to turn 2 draw
+  assert life B 17
+}
+scenario "Stabwhisker's controller loses nothing in their own upkeep" {
+  battlefield A: "Nezumi Shortfang", 2 "Swamp"
+  hand B: "Island"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  turn 1 A: activate "Nezumi Shortfang" targeting player B
+  run_to turn 3 draw
+  assert life A 20
+  assert life B 17
+}

@@ -1,0 +1,9 @@
+card "Figure of Fable" {
+  oracle_id 5d4ea910-3b16-4f98-89be-c1b2cfff4bf0
+  cost {G/W}
+  type Creature — Kithkin
+  pt 1/1
+  activated {G/W}: this becomes Kithkin Scout base 2/3 indefinitely
+  activated {1}{G/W}{G/W}: if this is Scout, this becomes Kithkin Soldier base 4/5 indefinitely
+  activated {3}{G/W}{G/W}{G/W}: if this is Soldier, this becomes Kithkin Avatar base 7/8 with ability { protection from opponents } indefinitely
+}

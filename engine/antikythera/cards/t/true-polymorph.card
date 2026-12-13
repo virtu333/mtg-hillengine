@@ -1,0 +1,6 @@
+card "True Polymorph" {
+  oracle_id 8d24e181-74c1-4913-a18a-59378ec7d9e7
+  cost {4}{U}{U}
+  type Instant
+  spell: target artifact or creature becomes a copy of another target artifact or creature
+}

@@ -1,0 +1,17 @@
+scenario "Bellowing Saddlebrute costs 4 life if you did not attack" {
+  battlefield A: 4 "Swamp"
+  hand A: "Bellowing Saddlebrute"
+  turn 1 A: cast "Bellowing Saddlebrute"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert battlefield A contains "Bellowing Saddlebrute"
+}
+scenario "Bellowing Saddlebrute is free after attacking" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  hand A: "Bellowing Saddlebrute"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Bellowing Saddlebrute"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 18
+}

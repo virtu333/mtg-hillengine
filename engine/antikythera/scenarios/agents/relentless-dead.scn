@@ -1,0 +1,26 @@
+scenario "Relentless Dead returns a Zombie card with mana value X" {
+  battlefield A: "Relentless Dead", 3 "Swamp"
+  graveyard A: "Walking Corpse", "Gravedigger"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Relentless Dead"
+  turn 2 A: trigger "Relentless Dead" targeting "Walking Corpse"
+  turn 2 A: choose "2"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Walking Corpse"
+  assert graveyard A contains "Gravedigger"
+}
+
+scenario "Relentless Dead paying too little X returns nothing" {
+  battlefield A: "Relentless Dead", 3 "Swamp"
+  graveyard A: "Gravedigger"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Relentless Dead"
+  turn 2 A: trigger "Relentless Dead" targeting "Gravedigger"
+  turn 2 A: choose "0"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Gravedigger"
+}

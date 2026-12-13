@@ -1,0 +1,6 @@
+token "green Treefolk Warrior creature with forests cda" {
+  name "Treefolk Warrior"
+  type Creature — Treefolk Warrior
+  color green
+  static this: cda pt count Forest you control
+}

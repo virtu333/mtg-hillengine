@@ -1,0 +1,362 @@
+# Casting from a graveyard or the top of the library, and dig-then-cast
+# forms (eighteenth wave): an exiled top card checked for a land (Bruse
+# Tarl), a graveyard permission with a +1/+1 counter (Undead Sprinter),
+# a land's mayhem (Oscorp Industries), plot from the top of the library
+# (Fblthp), one permanent of each type from the graveyard (Muldrotha), a
+# dig that exiles the card taken (The Key to the Vault), and a counter for
+# creatures cast from the top (Mikey & Don).
+
+scenario "Bruse Tarl: a land exiled from the top makes an Ox with double strike" {
+  battlefield A: "Bruse Tarl, Roving Rancher"
+  library A: "Forest", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bruse Tarl, Roving Rancher"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Forest"
+  assert battlefield A contains "Ox"
+  assert has "Ox" double_strike
+  assert has not "Bruse Tarl, Roving Rancher" double_strike
+  assert life B 16
+}
+
+scenario "Bruse Tarl: a land exiled can't be played" {
+  battlefield A: "Bruse Tarl, Roving Rancher"
+  library A: "Forest", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bruse Tarl, Roving Rancher"
+  illegal turn 1 postcombat_main A: play "Forest"
+  run_to turn 1 end
+  assert exile A contains "Forest"
+}
+
+scenario "Bruse Tarl: a nonland card may be cast until the end of your next turn" {
+  battlefield A: "Bruse Tarl, Roving Rancher", "Mountain"
+  library A: "Shock", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bruse Tarl, Roving Rancher"
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Ox"
+  assert graveyard A contains "Shock"
+  assert life B 14
+}
+
+scenario "Bruse Tarl: not after your next turn" {
+  battlefield A: "Bruse Tarl, Roving Rancher", "Mountain"
+  library A: "Shock", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bruse Tarl, Roving Rancher"
+  illegal turn 5 A: cast "Shock" targeting player B
+  run_to turn 5 postcombat_main
+  assert exile A contains "Shock"
+}
+
+scenario "Undead Sprinter: cast from the graveyard after a non-Zombie died, with a +1/+1 counter" {
+  battlefield A: "Swamp", "Mountain", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  graveyard A: "Undead Sprinter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Undead Sprinter" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Undead Sprinter"
+  assert counters "Undead Sprinter" +1/+1 1
+  assert power "Undead Sprinter" 3
+  assert has "Undead Sprinter" trample
+}
+
+scenario "Undead Sprinter: not from the graveyard when no creature died" {
+  battlefield A: "Swamp", "Mountain"
+  graveyard A: "Undead Sprinter"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Undead Sprinter" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Undead Sprinter"
+}
+
+scenario "Undead Sprinter: a Zombie dying doesn't count" {
+  battlefield A: "Swamp", "Mountain", "Mountain"
+  battlefield B: "Undead Sprinter"
+  hand A: "Lightning Bolt"
+  graveyard A: "Undead Sprinter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting B "Undead Sprinter"
+  illegal turn 1 postcombat_main A: cast "Undead Sprinter" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Undead Sprinter"
+}
+
+scenario "Undead Sprinter: cast from the hand, no counter" {
+  battlefield A: "Swamp", "Mountain", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt", "Undead Sprinter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Undead Sprinter"
+  run_to turn 1 postcombat_main
+  assert counters "Undead Sprinter" +1/+1 0
+  assert power "Undead Sprinter" 2
+}
+
+scenario "Oscorp Industries: played from the graveyard the turn it was discarded, you lose 2 life" {
+  battlefield A: "Mountain", "Mountain"
+  hand A: "Tormenting Voice", "Oscorp Industries"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tormenting Voice" discarding "Oscorp Industries"
+  turn 1 postcombat_main A: play "Oscorp Industries"
+  run_to turn 1 end
+  assert battlefield A contains "Oscorp Industries"
+  assert tapped "Oscorp Industries"
+  assert life A 18
+}
+
+scenario "Oscorp Industries: played from the hand, no life lost" {
+  hand A: "Oscorp Industries"
+  start turn 1 A precombat_main
+  turn 1 A: play "Oscorp Industries"
+  run_to turn 1 postcombat_main
+  assert tapped "Oscorp Industries"
+  assert life A 20
+}
+
+scenario "Oscorp Industries: not from the graveyard unless discarded this turn" {
+  graveyard A: "Oscorp Industries"
+  start turn 1 A precombat_main
+  illegal turn 1 A: play "Oscorp Industries"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Oscorp Industries"
+}
+
+scenario "Oscorp Industries: mayhem uses the land play" {
+  battlefield A: "Mountain", "Mountain"
+  hand A: "Tormenting Voice", "Oscorp Industries", "Forest"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Tormenting Voice" discarding "Oscorp Industries"
+  illegal turn 1 postcombat_main A: play "Oscorp Industries"
+  run_to turn 1 end
+  assert graveyard A contains "Oscorp Industries"
+}
+
+scenario "Fblthp: plot the top card for its mana cost, cast it free on a later turn" {
+  battlefield A: "Fblthp, Lost on the Range", 3 "Island"
+  library A: "Divination", "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Divination"
+  turn 3 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Divination"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Divination"
+  assert hand A count 3
+}
+
+scenario "Fblthp: a plotted card can't be cast the turn it was plotted" {
+  battlefield A: "Fblthp, Lost on the Range", 6 "Island"
+  library A: "Divination", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Divination"
+  illegal turn 1 postcombat_main A: cast "Divination"
+  run_to turn 1 end
+  assert exile A contains "Divination"
+}
+
+scenario "Fblthp: a land on top can't be plotted" {
+  battlefield A: "Fblthp, Lost on the Range", 3 "Island"
+  library A: "Forest", "Divination"
+  start turn 1 A precombat_main
+  illegal turn 1 A: plot "Forest"
+  run_to turn 1 postcombat_main
+  assert exile A count 0
+}
+
+scenario "Fblthp: plotting from the top costs its mana cost" {
+  battlefield A: "Fblthp, Lost on the Range", 2 "Island"
+  library A: "Divination", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: plot "Divination"
+  run_to turn 1 postcombat_main
+  assert exile A count 0
+}
+
+scenario "Fblthp: not at instant speed" {
+  battlefield A: "Fblthp, Lost on the Range", 3 "Island"
+  library A: "Divination", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 begin_combat A: plot "Divination"
+  run_to turn 1 end_combat
+  assert exile A count 0
+}
+
+scenario "Muldrotha: a land, an artifact, and a creature from the graveyard" {
+  battlefield A: "Muldrotha, the Gravetide", 2 "Forest", 2 "Mountain"
+  graveyard A: "Forest", "Grizzly Bears", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Mind Stone" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Mind Stone"
+  assert battlefield A contains 3 "Forest"
+  assert graveyard A count 0
+}
+
+scenario "Muldrotha: only one creature spell each turn" {
+  battlefield A: "Muldrotha, the Gravetide", 3 "Forest", 3 "Mountain"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 A: wait
+  illegal turn 1 postcombat_main A: cast "Hill Giant" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Muldrotha: again on your next turn" {
+  battlefield A: "Muldrotha, the Gravetide", 3 "Forest", 3 "Mountain"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 3 A: cast "Hill Giant" from graveyard
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Muldrotha: no instants from the graveyard" {
+  battlefield A: "Muldrotha, the Gravetide", "Mountain"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Muldrotha: still one land play" {
+  battlefield A: "Muldrotha, the Gravetide"
+  hand A: "Island"
+  graveyard A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  illegal turn 1 postcombat_main A: play "Forest"
+  run_to turn 1 end
+  assert graveyard A contains "Forest"
+}
+
+scenario "The Key to the Vault: look at that many, exile a nonland card, cast it free" {
+  battlefield A: "Grizzly Bears", "The Key to the Vault" on "Grizzly Bears"
+  library A: "Divination", "Forest", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage A: choose "Divination"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Divination"
+  assert hand A count 2
+  assert hand A contains 2 "Island"
+  assert library A count 2
+}
+
+scenario "The Key to the Vault: the card exiled may stay uncast" {
+  battlefield A: "Grizzly Bears", "The Key to the Vault" on "Grizzly Bears"
+  library A: "Divination", "Forest", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage A: choose "Divination"
+  turn 1 combat_damage A: decline "Divination"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Divination"
+  assert hand A count 0
+  assert library A count 4
+}
+
+scenario "The Key to the Vault: a land can't be exiled" {
+  battlefield A: "Grizzly Bears", "The Key to the Vault" on "Grizzly Bears"
+  library A: "Forest", "Island", "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A count 0
+  assert library A count 3
+}
+
+scenario "Mikey & Don: a Turtle cast from the top enters with an additional +1/+1 counter" {
+  battlefield A: "Mikey & Don, Party Planners", "Forest", "Island", "Island"
+  library A: "Snapping Voidcraw", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapping Voidcraw"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Snapping Voidcraw"
+  assert counters "Snapping Voidcraw" +1/+1 1
+  assert library A count 1
+}
+
+scenario "Mikey & Don: a land from the top" {
+  battlefield A: "Mikey & Don, Party Planners"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+}
+
+scenario "Mikey & Don: other creatures can't be cast from the top" {
+  battlefield A: "Mikey & Don, Party Planners", 2 "Forest"
+  library A: "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library A count 2
+}
+
+scenario "Mikey & Don: a Turtle cast from the hand gets no counter" {
+  battlefield A: "Mikey & Don, Party Planners", "Forest", "Island", "Island"
+  hand A: "Snapping Voidcraw"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapping Voidcraw"
+  run_to turn 1 postcombat_main
+  assert counters "Snapping Voidcraw" +1/+1 0
+}
+
+scenario "Daredevil: a Hero exiled from the top pumps him, and may be played this turn" {
+  battlefield A: "Daredevil, Man Without Fear", "Plains", "Island"
+  library A: "Skyward Spider", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Daredevil, Man Without Fear"
+  turn 1 postcombat_main A: cast "Skyward Spider"
+  run_to turn 1 postcombat_main
+  assert power "Daredevil, Man Without Fear" 5
+  assert toughness "Daredevil, Man Without Fear" 5
+  assert life B 15
+  run_to turn 1 end
+  assert battlefield A contains "Skyward Spider"
+}
+
+scenario "Daredevil: a non-Hero card, no bonus" {
+  battlefield A: "Daredevil, Man Without Fear"
+  library A: "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Daredevil, Man Without Fear"
+  run_to turn 1 postcombat_main
+  assert power "Daredevil, Man Without Fear" 3
+  assert exile A contains "Grizzly Bears"
+  assert life B 17
+}
+
+scenario "Daredevil: the exile is optional" {
+  battlefield A: "Daredevil, Man Without Fear"
+  library A: "Skyward Spider", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Daredevil, Man Without Fear"
+  turn 1 declare_attackers A: decline "Daredevil, Man Without Fear"
+  run_to turn 1 postcombat_main
+  assert power "Daredevil, Man Without Fear" 3
+  assert exile A count 0
+}

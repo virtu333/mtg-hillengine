@@ -1,0 +1,9 @@
+card "Parhelion II" {
+  oracle_id 24d22bcb-8a77-4c47-a508-6f4bc093c1d0
+  cost {6}{W}{W}
+  type Legendary Artifact — Vehicle
+  pt 5/5
+  keywords flying, first strike, vigilance
+  triggered whenever this attacks: create 2 attacking "4/4 white Angel creature with flying and vigilance"
+  crew 4
+}

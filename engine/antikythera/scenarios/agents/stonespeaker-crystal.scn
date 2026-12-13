@@ -1,0 +1,22 @@
+scenario "exiles graveyards and draws" {
+  battlefield A: "Stonespeaker Crystal", 2 "Plains"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Hill Giant", "Shock"
+  library A: "Serra Angel", "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stonespeaker Crystal" ability 2 targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B count 0
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Serra Angel"
+  assert exile B contains "Hill Giant"
+  assert battlefield A lacks "Stonespeaker Crystal"
+}
+scenario "taps for two colorless" {
+  battlefield A: "Stonespeaker Crystal"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stonespeaker Crystal"
+  run_to turn 1 begin_combat
+  assert tapped "Stonespeaker Crystal"
+}

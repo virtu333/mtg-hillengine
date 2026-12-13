@@ -1,0 +1,6 @@
+card "Tribute to the World Tree" {
+  oracle_id 72deedab-7c17-4505-aeca-4bc8596d80a5
+  cost {G}{G}{G}
+  type Enchantment
+  triggered whenever creature you control enters: draw 1 card if it is with power 3 or greater; otherwise, put 2 +1/+1 counters on it
+}

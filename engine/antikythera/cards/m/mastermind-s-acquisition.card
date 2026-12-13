@@ -1,0 +1,9 @@
+card "Mastermind's Acquisition" {
+  oracle_id 6aec5b1f-cea6-4ec3-9759-e4544da8c52b
+  cost {2}{B}{B}
+  type Sorcery
+  choose one {
+    mode: search card to hand
+    mode: wish
+  }
+}

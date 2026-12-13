@@ -1,0 +1,20 @@
+scenario "Council of Reeds copies itself after a noncreature spell and keeps both" {
+  battlefield A: "Council of Reeds", "Mountain"
+  hand A: "Shock"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Council of Reeds"
+}
+
+scenario "Council of Reeds makes no copy without a noncreature spell" {
+  battlefield A: "Council of Reeds"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Council of Reeds"
+}
+
+scenario "Council of Reeds keeps a second legendary creature of any name" {
+  battlefield A: "Council of Reeds", "Council of Reeds"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Council of Reeds"
+}

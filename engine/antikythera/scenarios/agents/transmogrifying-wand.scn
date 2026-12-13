@@ -1,0 +1,22 @@
+scenario "Transmogrifying Wand destroys a creature and its controller gets an Ox" {
+  battlefield A: "Transmogrifying Wand" with 3 charge, "Plains"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Transmogrifying Wand" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert battlefield B contains "Ox"
+  assert power B "Ox" 2
+  assert toughness B "Ox" 4
+  assert counters "Transmogrifying Wand" charge 2
+  assert tapped "Transmogrifying Wand"
+}
+
+scenario "Transmogrifying Wand enters with three charge counters" {
+  hand A: "Transmogrifying Wand"
+  battlefield A: 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Transmogrifying Wand"
+  run_to turn 1 postcombat_main
+  assert counters "Transmogrifying Wand" charge 3
+}

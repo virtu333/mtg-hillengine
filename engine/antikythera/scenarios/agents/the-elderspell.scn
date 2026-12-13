@@ -1,0 +1,25 @@
+scenario "The Elderspell destroys planeswalkers and adds two loyalty per destroyed to one of yours" {
+  battlefield A: "Jace Beleren" with 3 loyalty, 2 "Swamp"
+  battlefield B: "Garruk Wildspeaker", "Chandra Nalaar"
+  hand A: "The Elderspell"
+  turn 1 A: cast "The Elderspell" targeting "Garruk Wildspeaker", "Chandra Nalaar"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Garruk Wildspeaker"
+  assert graveyard B contains "Chandra Nalaar"
+  assert battlefield A contains "Jace Beleren"
+}
+scenario "The Elderspell with no targets adds no loyalty" {
+  battlefield A: "Jace Beleren" with 3 loyalty, 2 "Swamp"
+  hand A: "The Elderspell"
+  turn 1 A: cast "The Elderspell" targeting none
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 3
+}
+scenario "The Elderspell: two loyalty for each destroyed planeswalker" {
+  battlefield A: "Jace Beleren" with 3 loyalty, 2 "Swamp"
+  battlefield B: "Garruk Wildspeaker", "Chandra Nalaar"
+  hand A: "The Elderspell"
+  turn 1 A: cast "The Elderspell" targeting "Garruk Wildspeaker", "Chandra Nalaar"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 7
+}

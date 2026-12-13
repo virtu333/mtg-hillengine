@@ -1,0 +1,8 @@
+card "Royal Warden" {
+  oracle_id 0192ba05-6144-4fec-a803-462ecdf64195
+  cost {3}{B}{B}
+  type Artifact Creature — Necron
+  pt 3/2
+  label "Phalanx Commander" triggered when this enters: create 2 tapped "2/2 black Necron Warrior artifact creature"
+  unearth {3}{B}
+}

@@ -1,0 +1,9 @@
+card "Admonition Angel" {
+  oracle_id 78a7bb30-fc60-410c-b086-862b5521c1aa
+  cost {3}{W}{W}{W}
+  type Creature — Angel
+  pt 6/6
+  keywords flying
+  label "Landfall" triggered whenever land you control enters: you may exile target nonland permanent other than this
+  triggered when this leaves the battlefield: return all card exiled with this to battlefield
+}

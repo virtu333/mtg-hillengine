@@ -1,0 +1,9 @@
+card "Multani, Yavimaya's Avatar" {
+  oracle_id 4b8bf64b-4800-45ff-81c6-2857f34999b5
+  cost {4}{G}{G}
+  type Legendary Creature — Elemental Avatar
+  pt 0/0
+  keywords reach, trample
+  static this: +1/+1 count each land you control plus graveyard land
+  activated {1}{G}, return 2 land you control, from graveyard: return this to hand
+}

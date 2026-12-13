@@ -1,0 +1,23 @@
+scenario "grants trample and regeneration" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Run Wild"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Run Wild" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert has "Grizzly Bears" trample
+}
+scenario "regeneration saves it from lethal damage" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  hand A: "Run Wild"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Run Wild" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}

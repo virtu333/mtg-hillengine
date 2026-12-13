@@ -1,0 +1,7 @@
+card "Notorious Throng" {
+  oracle_id b1461f2a-2f12-49ae-8821-d934dddcb567
+  cost {3}{U}
+  type Kindred Sorcery — Rogue
+  prowl {5}{U}
+  spell: create count where damage to opponents this turn "1/1 black Faerie Rogue creature with flying"; if prowl paid, you take extra turn
+}

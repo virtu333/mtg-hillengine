@@ -1,0 +1,7 @@
+card "Elvish Branchbender" {
+  oracle_id 6e9fe674-44c8-4ab4-a0ef-ae71d65bbcc0
+  cost {2}{G}
+  type Creature — Elf Druid
+  pt 2/2
+  activated {T}: until end of turn, target Forest becomes Treefolk creature in addition size count where Elf you control
+}

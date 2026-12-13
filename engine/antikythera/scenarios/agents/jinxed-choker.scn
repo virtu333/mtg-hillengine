@@ -1,0 +1,18 @@
+scenario "Jinxed Choker: at its end step the opponent gains it with a charge counter, then takes damage" {
+  battlefield A: "Jinxed Choker"
+  start turn 1 A precombat_main
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Jinxed Choker"
+  assert counters "Jinxed Choker" charge 1
+  assert life B 19
+  assert life A 20
+}
+
+scenario "Jinxed Choker: {3} adds or removes a charge counter" {
+  battlefield A: "Jinxed Choker" with 2 charge, 3 "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jinxed Choker"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Jinxed Choker" charge 1
+}

@@ -1,0 +1,17 @@
+scenario "Entrancing Lyre taps a creature and keeps it tapped" {
+  battlefield A: "Entrancing Lyre", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Entrancing Lyre" x 2 targeting "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Entrancing Lyre"
+}
+
+scenario "creature stays tapped through the Lyre controller's next turn" {
+  battlefield A: "Entrancing Lyre", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Entrancing Lyre" x 2 targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert untapped "Entrancing Lyre"
+  assert tapped "Grizzly Bears"
+}

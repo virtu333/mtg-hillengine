@@ -1,0 +1,26 @@
+scenario "monstrosity X puts X +1/+1 counters on it" {
+  battlefield A: "Vitality Hunter", 4 "Plains"
+  turn 1 A: activate "Vitality Hunter" x 2
+  run_to turn 1 postcombat_main
+  assert counters "Vitality Hunter" +1/+1 2
+  assert power "Vitality Hunter" 5
+  assert toughness "Vitality Hunter" 6
+  assert has "Vitality Hunter" lifelink
+}
+scenario "becoming monstrous puts a lifelink counter on each of up to X target creatures" {
+  battlefield A: "Vitality Hunter", "Grizzly Bears", "Hill Giant", 4 "Plains"
+  battlefield B: "Wind Drake"
+  turn 1 A: activate "Vitality Hunter" x 2
+  turn 1 A: trigger "Vitality Hunter" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" lifelink 1
+  assert counters "Hill Giant" lifelink 1
+  assert counters "Wind Drake" lifelink 0
+}
+scenario "monstrosity works only once" {
+  battlefield A: "Vitality Hunter", 6 "Plains"
+  turn 1 A: activate "Vitality Hunter" x 1
+  turn 1 A: activate "Vitality Hunter" x 1
+  run_to turn 1 postcombat_main
+  assert counters "Vitality Hunter" +1/+1 1
+}

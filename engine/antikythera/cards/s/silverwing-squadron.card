@@ -1,0 +1,8 @@
+card "Silverwing Squadron" {
+  oracle_id ba968a1e-c946-4cbe-9727-160c73cde3f4
+  cost {5}{W}
+  type Creature — Human Knight
+  keywords flying, vigilance
+  static this: cda pt creature you control
+  triggered whenever this attacks: create count equal opponents you have "2/2 white Knight creature with vigilance"
+}

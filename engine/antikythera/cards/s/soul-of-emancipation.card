@@ -1,0 +1,7 @@
+card "Soul of Emancipation" {
+  oracle_id e9666fd2-3ebf-4f57-a51d-a80e625f39fa
+  cost {4}{G}{W}{U}
+  type Creature — Avatar
+  pt 5/7
+  triggered when this enters: destroy up to 3 another target nonland permanent; for each of those targets its controller: create 1 "3/3 white Angel creature with flying"
+}

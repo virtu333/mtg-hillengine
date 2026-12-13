@@ -1,0 +1,18 @@
+scenario "enters as a copy of an Equipment, which equips" {
+  battlefield A: "Bonesplitter", "Grizzly Bears", 4 "Plains"
+  hand A: "Masterwork of Ingenuity"
+  turn 1 A: cast "Masterwork of Ingenuity"
+  turn 1 A: copy "Bonesplitter"
+  turn 1 A: wait
+  turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Bonesplitter"
+  assert power "Grizzly Bears" 4
+}
+scenario "enters as itself with no Equipment to copy" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  hand A: "Masterwork of Ingenuity"
+  turn 1 A: cast "Masterwork of Ingenuity"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Masterwork of Ingenuity"
+}

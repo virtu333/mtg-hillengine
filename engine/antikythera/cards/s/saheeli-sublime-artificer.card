@@ -1,0 +1,11 @@
+card "Saheeli, Sublime Artificer" {
+  oracle_id ab655810-f67e-4576-9174-35b16f5e3235
+  cost {1}{U/R}{U/R}
+  type Legendary Planeswalker — Saheeli
+  loyalty 5
+  triggered whenever you cast noncreature spell: create 1 "1/1 colorless Servo artifact creature"
+  loyalty -2: target artifact you control becomes a copy of another target artifact or creature you control with exceptions until end of turn
+  except {
+    types Artifact
+  }
+}

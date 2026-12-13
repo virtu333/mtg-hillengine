@@ -1,0 +1,7 @@
+card "Archive Trap" {
+  oracle_id d412b175-2365-4b2c-a8f5-3e4e9d06280d
+  cost {3}{U}{U}
+  type Instant — Trap
+  alternative cost {0}, if opponent searched library this turn
+  spell: target opponent mills 13 cards
+}

@@ -1,0 +1,27 @@
+scenario "no green or white permanent: nothing" {
+  battlefield A: "Necra Sanctuary", "Hill Giant"
+  start turn 1 A upkeep
+  run_to turn 1 draw
+  assert life B 20
+}
+scenario "a green permanent: lose 1" {
+  battlefield A: "Necra Sanctuary", "Grizzly Bears"
+  start turn 1 A upkeep
+  turn 1 upkeep A: trigger "Necra Sanctuary" targeting player B
+  run_to turn 1 draw
+  assert life B 19
+}
+scenario "a green and a white permanent: lose 3" {
+  battlefield A: "Necra Sanctuary", "Grizzly Bears", "Serra Angel"
+  start turn 1 A upkeep
+  turn 1 upkeep A: trigger "Necra Sanctuary" targeting player B
+  run_to turn 1 draw
+  assert life B 17
+}
+scenario "two white permanents: lose 1" {
+  battlefield A: "Necra Sanctuary", "Serra Angel", "Serra Angel"
+  start turn 1 A upkeep
+  turn 1 upkeep A: trigger "Necra Sanctuary" targeting player B
+  run_to turn 1 draw
+  assert life B 19
+}

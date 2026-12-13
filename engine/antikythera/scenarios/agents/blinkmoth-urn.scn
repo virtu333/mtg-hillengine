@@ -1,0 +1,35 @@
+scenario "Blinkmoth Urn also gives the opponent mana on their own first main phase" {
+  battlefield A: "Blinkmoth Urn"
+  battlefield B: "Runechanter's Pike"
+  hand B: "Chimeric Mass"
+  start turn 2 B
+  turn 2 B: cast "Chimeric Mass" x 1
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Chimeric Mass"
+}
+scenario "A tapped Blinkmoth Urn gives no mana" {
+  battlefield A: "Blinkmoth Urn" tapped, "Runechanter's Pike"
+  hand A: "Chimeric Mass"
+  start turn 1 A
+  illegal turn 1 A: cast "Chimeric Mass" x 1
+  run_to turn 1 postcombat_main
+  assert hand A contains "Chimeric Mass"
+}
+scenario "on its controller's own turn it counts their artifacts" {
+  battlefield A: "Blinkmoth Urn", "Runechanter's Pike"
+  hand A: "Chimeric Mass"
+  start turn 1 A
+  turn 1 A: cast "Chimeric Mass" x 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Chimeric Mass"
+}
+scenario "on the opponent's turn it counts the opponent's artifacts, not its controller's" {
+  battlefield A: "Blinkmoth Urn", "Runechanter's Pike", "Ornithopter"
+  battlefield B: "Runechanter's Pike"
+  hand B: "Chimeric Mass"
+  start turn 2 B
+  illegal turn 2 B: cast "Chimeric Mass" x 3
+  turn 2 B: cast "Chimeric Mass" x 1
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Chimeric Mass"
+}

@@ -1,0 +1,17 @@
+scenario "animates into a 4/4 flying vigilance creature land" {
+  battlefield A: "Celestial Colonnade", 3 "Plains", 3 "Island"
+  turn 1 A: activate "Celestial Colonnade" ability 2
+  run_to turn 1 postcombat_main
+  assert power "Celestial Colonnade" 4
+  assert toughness "Celestial Colonnade" 4
+  assert is "Celestial Colonnade" creature
+  assert is "Celestial Colonnade" land
+  assert has "Celestial Colonnade" flying
+  assert has "Celestial Colonnade" vigilance
+}
+scenario "enters tapped" {
+  hand A: "Celestial Colonnade"
+  turn 1 A: play "Celestial Colonnade"
+  run_to turn 1 postcombat_main
+  assert tapped "Celestial Colonnade"
+}

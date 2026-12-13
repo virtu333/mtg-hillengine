@@ -1,0 +1,8 @@
+card "White Ward" {
+  oracle_id 860468b3-625a-4663-a5ae-336ae10fc7d0
+  cost {W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has protection from white
+  protection doesn't remove this
+}

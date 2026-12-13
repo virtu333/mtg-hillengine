@@ -1,0 +1,26 @@
+scenario "exiles a battlefield creature and a graveyard creature" {
+  battlefield A: 7 "Plains"
+  battlefield B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Angel of Serenity"
+  turn 1 A: cast "Angel of Serenity"
+  turn 1 A: trigger "Angel of Serenity" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Angel of Serenity"
+}
+scenario "returns the exiled cards to their owners' hands when it leaves" {
+  battlefield A: 7 "Plains", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Angel of Serenity", "Murder"
+  turn 1 A: cast "Angel of Serenity"
+  turn 1 A: trigger "Angel of Serenity" targeting "Hill Giant", "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Angel of Serenity"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Angel of Serenity"
+}

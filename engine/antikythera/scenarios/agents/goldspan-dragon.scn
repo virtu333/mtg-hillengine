@@ -1,0 +1,21 @@
+scenario "Goldspan Dragon: attacking makes a Treasure, which taps for two mana" {
+  battlefield A: "Goldspan Dragon", 2 "Mountain"
+  hand A: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Goldspan Dragon"
+  turn 2 postcombat_main A: cast "Hill Giant"
+  run_to turn 2 end
+  assert life B 16
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Goldspan Dragon: becoming the target of a spell makes a Treasure" {
+  battlefield A: "Goldspan Dragon"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 A precombat_main
+  turn 2 B: cast "Shock" targeting "Goldspan Dragon"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Treasure"
+}

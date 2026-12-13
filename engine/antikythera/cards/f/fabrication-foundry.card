@@ -1,0 +1,7 @@
+card "Fabrication Foundry" {
+  oracle_id 0bb20c36-689f-4a7c-80b5-a12bda821847
+  cost {1}{W}
+  type Artifact
+  mana {W} only to cast artifact spell or activate of artifact
+  activated {2}{W}, {T}, exile one or more other artifact you control with total mana value x, sorcery: return target artifact card with mana value X or less from your graveyard to battlefield
+}

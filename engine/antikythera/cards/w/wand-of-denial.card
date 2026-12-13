@@ -1,0 +1,6 @@
+card "Wand of Denial" {
+  oracle_id 9d32da71-60e5-4eb3-97ca-ae76e2f5df57
+  cost {2}
+  type Artifact
+  activated {T}: look at top card of target player; if it is nonland card, you may pay 2 life; if you do, put it into graveyard of that player
+}

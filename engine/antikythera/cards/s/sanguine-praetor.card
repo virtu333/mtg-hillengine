@@ -1,0 +1,7 @@
+card "Sanguine Praetor" {
+  oracle_id af6124cf-e8c5-44f3-964a-4ac0caa6f22b
+  cost {6}{B}{B}
+  type Creature — Avatar Praetor
+  pt 7/5
+  activated {B}, sacrifice creature: destroy each single creature with mana value equal to count where mana value of the sacrificed creature
+}

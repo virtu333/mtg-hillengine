@@ -1,0 +1,8 @@
+card "Hunted Nightmare" {
+  oracle_id b5aae2f9-ced6-41d3-9121-418831ef5b8f
+  cost {1}{B}{B}
+  type Creature — Nightmare
+  pt 4/5
+  keywords menace
+  triggered when this enters: target opponent does put 1 deathtouch counter on 1 chosen creature they control
+}

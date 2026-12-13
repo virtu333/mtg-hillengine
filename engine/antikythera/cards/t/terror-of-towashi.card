@@ -1,0 +1,8 @@
+card "Terror of Towashi" {
+  oracle_id c4b6dd8f-cdef-413a-a820-ec47e168b3bd
+  cost {2}{B}{B}
+  type Creature — Phyrexian Ogre
+  pt 4/3
+  keywords deathtouch
+  triggered whenever this attacks: you may pay {3}{B}; when you do, return target creature card from your graveyard to battlefield; target 1 is Phyrexian in addition
+}

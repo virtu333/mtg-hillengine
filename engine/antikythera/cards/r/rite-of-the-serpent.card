@@ -1,0 +1,6 @@
+card "Rite of the Serpent" {
+  oracle_id f009ef70-d718-45cf-bb22-e560484bbfe5
+  cost {4}{B}{B}
+  type Sorcery
+  spell: destroy target creature; if that target 1 had with +1/+1 counter, create 1 "1/1 green Snake creature"
+}

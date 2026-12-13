@@ -1,0 +1,8 @@
+card "Case of the Burning Masks" {
+  oracle_id 7c1eb874-97f3-463f-bf4e-4d82dcc16e69
+  cost {1}{R}{R}
+  type Enchantment — Case
+  triggered when this enters: deal 3 damage to target creature an opponent controls
+  to solve 3 sources dealt damage this turn
+  solved activated sacrifice this: impulse 3 this turn choose
+}

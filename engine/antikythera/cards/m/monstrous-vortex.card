@@ -1,0 +1,6 @@
+card "Monstrous Vortex" {
+  oracle_id 6e27956e-ba2f-41a9-8e39-ec54424591b6
+  cost {3}{G}
+  type Enchantment
+  triggered whenever you cast creature with power 5 or greater spell: discover count where mana value of that spell
+}

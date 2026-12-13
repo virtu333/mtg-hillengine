@@ -1,0 +1,7 @@
+card "Heartwood Storyteller" {
+  oracle_id 82e6da87-f8a4-4897-bf0f-c0f2cd06b8b1
+  cost {1}{G}{G}
+  type Creature — Treefolk
+  pt 2/3
+  triggered whenever a player casts noncreature spell: each opponent of that player does you may draw 1 card
+}

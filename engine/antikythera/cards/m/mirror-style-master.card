@@ -1,0 +1,8 @@
+card "Mirror-Style Master" {
+  oracle_id 6a871d70-a46d-4357-8c7d-876f7a004eb7
+  cost {4}{R}{R}
+  type Creature — Human Warrior
+  pt 3/3
+  backup 1
+  triggered whenever this attacks: create tapped and attacking token copy of each attacking modified creature you control; delayed those tokens: exile those tokens at end of combat
+}

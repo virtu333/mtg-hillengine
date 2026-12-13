@@ -1,0 +1,19 @@
+scenario "Sacrifice a creature, dig by its mana value, put a creature onto the battlefield" {
+  battlefield A: "Industrial Advancement", "Hill Giant"
+  library A: "Island", "Serra Angel", "Mountain", "Forest", "Swamp"
+  turn 1 end A: accept "Industrial Advancement"
+  turn 1 end A: choose "Serra Angel"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+  assert library A lacks "Serra Angel"
+}
+
+scenario "Declining the sacrifice does nothing" {
+  battlefield A: "Industrial Advancement", "Hill Giant"
+  library A: "Island", "Serra Angel", "Mountain"
+  turn 1 end A: decline "Industrial Advancement"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Serra Angel"
+}

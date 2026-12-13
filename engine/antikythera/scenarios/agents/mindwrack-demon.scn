@@ -1,0 +1,26 @@
+scenario "no delirium: lose 4 life at upkeep" {
+  battlefield A: "Mindwrack Demon"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert life A 16
+}
+
+scenario "delirium: no life loss" {
+  battlefield A: "Mindwrack Demon"
+  graveyard A: "Grizzly Bears", "Island", "Shock", "Divination"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert life A 20
+}
+
+scenario "enters: mill four" {
+  battlefield A: 4 "Swamp"
+  hand A: "Mindwrack Demon"
+  library A: "Forest", "Forest", "Forest", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mindwrack Demon"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 4 "Forest"
+  assert has "Mindwrack Demon" flying
+  assert has "Mindwrack Demon" trample
+}

@@ -1,0 +1,7 @@
+card "Galvanic Relay" {
+  oracle_id 973c684c-a396-4e40-8aaa-365bc64a6f9a
+  cost {2}{R}
+  type Sorcery
+  spell: impulse 1 during next turn first
+  storm
+}

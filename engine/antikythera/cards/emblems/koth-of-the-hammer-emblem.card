@@ -1,0 +1,3 @@
+emblem "Koth of the Hammer emblem" {
+  static Mountain you control: has ability { activated {T}: this deals 1 damage to any target }
+}

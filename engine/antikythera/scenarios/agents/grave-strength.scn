@@ -1,0 +1,10 @@
+scenario "Grave Strength counts creature cards after milling" {
+  battlefield A: 2 "Swamp", "Serra Angel"
+  graveyard A: "Grizzly Bears"
+  library A: "Hill Giant", "Forest", "Grizzly Bears", "Forest"
+  hand A: "Grave Strength"
+  turn 1 A: cast "Grave Strength" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert counters "Serra Angel" +1/+1 3
+  assert power "Serra Angel" 7
+}

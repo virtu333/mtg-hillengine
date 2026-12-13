@@ -1,0 +1,586 @@
+# Double-faced cards of the eighteenth wave: "transforms into ... and at
+# the beginning of", "When this permanent transforms into", nested quoted
+# abilities, half the starting life total, "protection from each color".
+
+scenario "Ashling: paying {U} transforms her; Rimebound adds two mana only for a big spell" {
+  battlefield A: "Ashling, Rekindled", "Island", 2 "Mountain"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: choose red
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ashling, Rimebound"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Ashling: Rimebound's mana can't cast a spell with mana value less than 4" {
+  battlefield A: "Ashling, Rekindled", "Island"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: choose green
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ashling, Rimebound"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Ashling: Rimebound adds two mana at the beginning of each first main phase too" {
+  battlefield A: "Ashling, Rimebound", 2 "Mountain"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: decline "Ashling, Rimebound"
+  turn 1 A: choose red
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ashling, Rimebound"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Ashling: entering, she may discard a card to draw one" {
+  battlefield A: 2 "Mountain"
+  hand A: "Ashling, Rekindled", "Forest"
+  library A: "Island", "Island"
+  turn 1 A: cast "Ashling, Rekindled"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert hand A contains "Island"
+}
+
+scenario "Raise a Chocobo: entering, it creates a 2/2 Bird with a landfall pump" {
+  battlefield A: 2 "Forest"
+  hand A: "Sidequest: Raise a Chocobo", "Forest"
+  turn 1 A: cast "Sidequest: Raise a Chocobo"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Sidequest: Raise a Chocobo"
+  assert power "Bird" 3
+}
+
+scenario "Raise a Chocobo: with four Birds it transforms; Black Chocobo fetches a land tapped" {
+  battlefield A: "Sidequest: Raise a Chocobo", 4 "2/2 green Bird creature with landfall pump"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Black Chocobo"
+  assert battlefield A contains "Forest"
+  assert tapped "Forest"
+}
+
+scenario "Raise a Chocobo: three Birds aren't enough" {
+  battlefield A: "Sidequest: Raise a Chocobo", 3 "2/2 green Bird creature with landfall pump"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sidequest: Raise a Chocobo"
+  assert battlefield A lacks "Forest"
+}
+
+scenario "Black Chocobo: landfall gives Birds +1/+0 until end of turn" {
+  battlefield A: "Black Chocobo", "Grizzly Bears"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 declare_attackers
+  assert power "Black Chocobo" 3
+  assert power "Grizzly Bears" 2
+  run_to turn 2 upkeep
+  assert power "Black Chocobo" 2
+}
+
+scenario "Ultimecia: paying {4}{U}{U}{B}{B} and exiling eight cards transforms her; she takes an extra turn" {
+  battlefield A: "Ultimecia, Time Sorceress", 4 "Island", 4 "Swamp"
+  graveyard A: 8 "Forest"
+  start turn 1 A postcombat_main
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Ultimecia, Omnipotent"
+  assert exile A contains 8 "Forest"
+  assert untapped oldest "Island"
+}
+
+scenario "Ultimecia: with seven cards in the graveyard she can't transform" {
+  battlefield A: "Ultimecia, Time Sorceress", 4 "Island", 4 "Swamp"
+  graveyard A: 7 "Forest"
+  start turn 1 A postcombat_main
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Ultimecia, Time Sorceress"
+  assert graveyard A contains 7 "Forest"
+}
+
+scenario "Ultimecia: entering, she surveils 2" {
+  battlefield A: 3 "Island", 2 "Swamp"
+  hand A: "Ultimecia, Time Sorceress"
+  library A: "Forest", "Island", "Swamp"
+  turn 1 A: cast "Ultimecia, Time Sorceress"
+  turn 1 A: surveil "Forest", "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Island"
+}
+
+scenario "Sygg: entering, the target creature draws a card on combat damage this turn" {
+  battlefield A: "Island", "Island", "Grizzly Bears"
+  hand A: "Sygg, Wanderwine Wisdom"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Sygg, Wanderwine Wisdom"
+  turn 1 A: trigger "Sygg, Wanderwine Wisdom" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 1
+}
+
+scenario "Sygg: transformed, the target creature has protection from each color until your next turn" {
+  battlefield A: "Sygg, Wanderwine Wisdom", "Plains", "Grizzly Bears"
+  battlefield B: "Mountain", 3 "Swamp"
+  hand B: "Lightning Bolt", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Sygg, Wanderbrine Shield" targeting "Grizzly Bears"
+  illegal turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  illegal turn 2 precombat_main B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Sygg, Wanderbrine Shield"
+  assert battlefield A contains "Grizzly Bears"
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Huatli: her ability exiles her and returns her as the Saga; chapter I makes two Dinosaurs" {
+  battlefield A: "Huatli, Poet of Unity", 5 "Mountain"
+  turn 1 A: activate "Huatli, Poet of Unity"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Roar of the Fifth People"
+  assert battlefield A contains 2 "Dinosaur"
+  assert counters "Roar of the Fifth People" lore 1
+}
+
+scenario "Roar of the Fifth People: chapter II gives creatures you control a mana ability" {
+  battlefield A: "Roar of the Fifth People" with 1 lore, "Grizzly Bears", "Savannah Lions", 2 "Plains"
+  hand A: "Hill Giant"
+  library A: "Forest", "Forest"
+  start turn 1 A upkeep
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Roar of the Fifth People" lore 2
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Roar of the Fifth People: before chapter II the creatures make no mana" {
+  battlefield A: "Roar of the Fifth People" with 1 lore, "Grizzly Bears", "Savannah Lions", 2 "Plains"
+  hand A: "Hill Giant"
+  illegal turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Emperor of Palamecia: four mana for a noncreature spell, the third counter transforms him" {
+  battlefield A: "The Emperor of Palamecia" with 2 +1/+1, 3 "Island"
+  hand A: "Concentrate"
+  library A: 4 "Forest"
+  turn 1 A: cast "Concentrate"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Lord Master of Hell"
+  assert counters "The Lord Master of Hell" +1/+1 3
+}
+
+scenario "Emperor of Palamecia: three mana adds no counter" {
+  battlefield A: "The Emperor of Palamecia" with 2 +1/+1, 2 "Island"
+  hand A: "Divination"
+  library A: 4 "Forest"
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Emperor of Palamecia"
+  assert counters "The Emperor of Palamecia" +1/+1 2
+}
+
+scenario "Emperor of Palamecia: his mana can't cast a creature spell" {
+  battlefield A: "The Emperor of Palamecia", "Forest"
+  hand A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Lord Master of Hell: attacking, it deals X damage, X the noncreature, nonland cards in your graveyard" {
+  battlefield A: "The Lord Master of Hell"
+  graveyard A: "Opt", "Shock", "Grizzly Bears", "Forest"
+  turn 1 A: attack "The Lord Master of Hell"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "Aclazotz: attacking, an opponent with no card to discard makes you draw" {
+  battlefield A: "Aclazotz, Deepest Betrayal"
+  library A: "Forest"
+  turn 1 A: attack "Aclazotz, Deepest Betrayal"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life A 24
+}
+
+scenario "Aclazotz: an opponent discarding a land card makes a Bat" {
+  battlefield A: "Aclazotz, Deepest Betrayal"
+  hand B: "Forest"
+  library A: "Forest"
+  turn 1 A: attack "Aclazotz, Deepest Betrayal"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard B contains "Forest"
+  assert battlefield A contains "Bat"
+}
+
+scenario "Aclazotz: dying, he returns tapped as Temple of the Dead" {
+  battlefield A: "Aclazotz, Deepest Betrayal"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: cast "Murder" targeting "Aclazotz, Deepest Betrayal"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Temple of the Dead"
+  assert tapped "Temple of the Dead"
+}
+
+scenario "Temple of the Dead: with a player at one card or fewer it transforms back" {
+  battlefield A: "Temple of the Dead", 3 "Swamp"
+  hand A: "Forest", "Forest"
+  hand B: "Forest"
+  turn 1 A: activate "Temple of the Dead"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Aclazotz, Deepest Betrayal"
+}
+
+scenario "Temple of the Dead: with every player at two cards or more it can't" {
+  battlefield A: "Temple of the Dead", 3 "Swamp"
+  hand A: "Forest", "Forest"
+  hand B: "Forest", "Forest"
+  illegal turn 1 A: activate "Temple of the Dead"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Temple of the Dead"
+}
+
+scenario "Cecil: damage costs him that much life; at half his starting life total he untaps and transforms" {
+  life A 12
+  battlefield A: "Cecil, Dark Knight"
+  turn 1 A: attack "Cecil, Dark Knight"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 10
+  assert battlefield A contains "Cecil, Redeemed Paladin"
+  assert untapped "Cecil, Redeemed Paladin"
+}
+
+scenario "Cecil: above half his starting life total he stays" {
+  life A 13
+  battlefield A: "Cecil, Dark Knight"
+  turn 1 A: attack "Cecil, Dark Knight"
+  run_to turn 1 postcombat_main
+  assert life A 11
+  assert battlefield A contains "Cecil, Dark Knight"
+  assert tapped "Cecil, Dark Knight"
+}
+
+scenario "Cecil, Redeemed Paladin: attacking, other attackers gain indestructible" {
+  battlefield A: "Cecil, Redeemed Paladin", "Grizzly Bears"
+  turn 1 A: attack "Cecil, Redeemed Paladin", "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert has "Grizzly Bears" indestructible
+  assert has not "Cecil, Redeemed Paladin" indestructible
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert life B 14
+}
+
+scenario "Legend of Kyoshi: chapter I draws cards equal to the greatest power" {
+  battlefield A: "The Legend of Kyoshi", "Hill Giant", "Grizzly Bears"
+  library A: 5 "Forest"
+  start turn 1 A upkeep
+  run_to turn 1 postcombat_main
+  assert counters "The Legend of Kyoshi" lore 1
+  assert hand A count 3
+}
+
+scenario "Legend of Kyoshi: chapter II earthbends X, X the cards in hand, and the land becomes an Island too" {
+  battlefield A: "The Legend of Kyoshi" with 1 lore, "Forest"
+  hand A: "Opt", "Shock", "Murder"
+  library A: 5 "Plains"
+  start turn 3 A upkeep
+  turn 3 A: trigger "The Legend of Kyoshi" targeting "Forest"
+  run_to turn 3 postcombat_main
+  assert counters "Forest" +1/+1 4
+  assert is "Forest" island
+  assert is "Forest" forest
+  assert is "Forest" creature
+}
+
+scenario "Legend of Kyoshi: chapter III returns it as Avatar Kyoshi; lands you control have trample and hexproof" {
+  battlefield A: "The Legend of Kyoshi" with 2 lore, "Forest"
+  battlefield B: "Forest"
+  library A: 5 "Plains"
+  start turn 3 A upkeep
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Avatar Kyoshi"
+  assert has A "Forest" hexproof
+  assert has A "Forest" trample
+  assert has not B "Forest" hexproof
+}
+
+scenario "Avatar Kyoshi: taps for X mana of one color, X the greatest power" {
+  battlefield A: "Avatar Kyoshi"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Ojer Pakpatiq: an instant cast from the hand gains rebound" {
+  battlefield A: "Ojer Pakpatiq, Deepest Epoch", "Island"
+  hand A: "Opt"
+  library A: 6 "Plains"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Opt"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Opt"
+}
+
+scenario "Ojer Pakpatiq: a sorcery doesn't gain rebound" {
+  battlefield A: "Ojer Pakpatiq, Deepest Epoch", 3 "Island"
+  hand A: "Divination"
+  library A: 6 "Plains"
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+}
+
+scenario "Ojer Pakpatiq: dying, it returns tapped as the Temple with three time counters" {
+  battlefield A: "Ojer Pakpatiq, Deepest Epoch"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: cast "Murder" targeting "Ojer Pakpatiq, Deepest Epoch"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Temple of Cyclical Time"
+  assert tapped "Temple of Cyclical Time"
+  assert counters "Temple of Cyclical Time" time 3
+}
+
+scenario "Temple of Cyclical Time: its mana removes a time counter" {
+  battlefield A: "Temple of Cyclical Time" with 2 time
+  hand A: "Opt"
+  library A: 6 "Plains"
+  turn 1 A: activate "Temple of Cyclical Time" ability 1
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert counters "Temple of Cyclical Time" time 1
+  assert graveyard A contains "Opt"
+}
+
+scenario "Temple of Cyclical Time: with no time counters it transforms back" {
+  battlefield A: "Temple of Cyclical Time", 3 "Island"
+  turn 1 A: activate "Temple of Cyclical Time" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ojer Pakpatiq, Deepest Epoch"
+}
+
+scenario "Temple of Cyclical Time: with a time counter it can't" {
+  battlefield A: "Temple of Cyclical Time" with 1 time, 3 "Island"
+  illegal turn 1 A: activate "Temple of Cyclical Time" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Temple of Cyclical Time"
+}
+
+scenario "Oko, Lorwyn Liege: +2 gives a creature all creature types for good" {
+  battlefield A: "Oko, Lorwyn Liege", "Grizzly Bears"
+  turn 1 A: activate "Oko, Lorwyn Liege" ability 1 targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert is "Grizzly Bears" Elf
+  assert is "Grizzly Bears" Bear
+  assert counters "Oko, Lorwyn Liege" loyalty 5
+}
+
+scenario "Oko, Lorwyn Liege: +1 gives -2/-0 until your next turn" {
+  battlefield A: "Oko, Lorwyn Liege"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Oko, Lorwyn Liege" ability 2 targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert power "Hill Giant" 1
+  run_to turn 3 upkeep
+  assert power "Hill Giant" 3
+}
+
+scenario "Oko: paying {G} in the first main phase transforms him" {
+  battlefield A: "Oko, Lorwyn Liege", "Forest"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Oko, Shadowmoor Scion"
+}
+
+scenario "Oko, Shadowmoor Scion: -6 gives an emblem for the chosen creature type" {
+  battlefield A: "Oko, Shadowmoor Scion" with 6 loyalty, "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Oko, Shadowmoor Scion" ability 3
+  turn 1 A: choose Bear
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 5
+  assert has "Grizzly Bears" vigilance
+  assert has "Grizzly Bears" hexproof
+  assert power "Hill Giant" 3
+  assert has not "Hill Giant" vigilance
+}
+
+scenario "Oko, Shadowmoor Scion: -3 creates two 3/3 Elks" {
+  battlefield A: "Oko, Shadowmoor Scion" with 4 loyalty
+  turn 1 A: activate "Oko, Shadowmoor Scion" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Elk"
+}
+
+scenario "Oko, Shadowmoor Scion: -1 mills three and may put a permanent card into your hand" {
+  battlefield A: "Oko, Shadowmoor Scion"
+  library A: "Opt", "Grizzly Bears", "Shock", "Forest"
+  turn 1 A: activate "Oko, Shadowmoor Scion" ability 1
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Opt"
+  assert graveyard A contains "Shock"
+  assert library A count 1
+}
+
+scenario "Eddie Brock: entering, he returns a creature card with mana value 1 or less" {
+  battlefield A: 3 "Swamp"
+  hand A: "Eddie Brock"
+  graveyard A: "Savannah Lions", "Hill Giant"
+  turn 1 A: cast "Eddie Brock"
+  illegal turn 1 A: trigger "Eddie Brock" targeting "Hill Giant"
+  turn 1 A: trigger "Eddie Brock" targeting "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Eddie Brock: {3}{B}{R}{G} transforms him into Venom" {
+  battlefield A: "Eddie Brock", 2 "Swamp", 2 "Mountain", 2 "Forest"
+  turn 1 A: activate "Eddie Brock"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Venom, Lethal Protector"
+}
+
+scenario "Venom: sacrificing a creature draws X and puts a permanent card with mana value X or less onto the battlefield" {
+  battlefield A: "Venom, Lethal Protector", "Hill Giant"
+  hand A: "Grizzly Bears", "Serra Angel"
+  library A: 6 "Forest"
+  turn 1 A: attack "Venom, Lethal Protector"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A contains "Serra Angel"
+  assert hand A count 5
+  assert library A count 2
+}
+
+scenario "Venom: the mana value bound is the sacrificed creature's" {
+  battlefield A: "Venom, Lethal Protector", "Savannah Lions"
+  hand A: "Grizzly Bears"
+  library A: 6 "Forest"
+  turn 1 A: attack "Venom, Lethal Protector"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Savannah Lions"
+  assert hand A contains "Grizzly Bears"
+  assert library A count 5
+}
+
+scenario "Peter Parker: entering, he creates a 2/1 Spider with reach" {
+  battlefield A: 2 "Plains"
+  hand A: "Peter Parker"
+  turn 1 A: cast "Peter Parker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Spider"
+  assert has "Spider" reach
+  assert power "Spider" 2
+}
+
+scenario "Peter Parker: {1}{G}{W}{U} transforms him into Amazing Spider-Man" {
+  battlefield A: "Peter Parker", "Plains", "Forest", "Island", "Plains"
+  turn 1 A: activate "Peter Parker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Amazing Spider-Man"
+  assert has "Amazing Spider-Man" vigilance
+}
+
+scenario "Amazing Spider-Man: a colored legendary spell may be cast for web-slinging {G}{W}{U}" {
+  battlefield A: "Amazing Spider-Man", "Grizzly Bears" tapped, "Forest", "Plains", "Island"
+  start turn 1 A precombat_main
+  hand A: "Ultimecia, Time Sorceress"
+  library A: 3 "Swamp"
+  turn 1 A: cast "Ultimecia, Time Sorceress" alternative sacrificing "Grizzly Bears"
+  turn 1 A: surveil none
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ultimecia, Time Sorceress"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Amazing Spider-Man: a nonlegendary spell has no web-slinging" {
+  battlefield A: "Amazing Spider-Man", "Grizzly Bears" tapped, "Forest", "Plains", "Island"
+  start turn 1 A precombat_main
+  hand A: "Hill Giant"
+  illegal turn 1 A: cast "Hill Giant" alternative sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Amazing Spider-Man: web-slinging needs a tapped creature to return" {
+  battlefield A: "Amazing Spider-Man", "Grizzly Bears", "Forest", "Plains", "Island"
+  hand A: "Ultimecia, Time Sorceress"
+  illegal turn 1 A: cast "Ultimecia, Time Sorceress" alternative sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ultimecia, Time Sorceress"
+}
+
+scenario "Zenos yae Galvus: entering, the creatures other than him and the chosen creature get -2/-2" {
+  battlefield A: 5 "Swamp", "Savannah Lions"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  hand A: "Zenos yae Galvus"
+  turn 1 A: cast "Zenos yae Galvus"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert graveyard A contains "Savannah Lions"
+  assert graveyard B contains "Grizzly Bears"
+  assert power "Hill Giant" 3
+  assert power "Serra Angel" 2
+  assert power "Zenos yae Galvus" 4
+  run_to turn 2 upkeep
+  assert power "Serra Angel" 4
+}
+
+scenario "Zenos yae Galvus: when the chosen creature leaves the battlefield, he transforms" {
+  battlefield A: 8 "Swamp"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Zenos yae Galvus", "Murder"
+  turn 1 A: cast "Zenos yae Galvus"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Shinryu, Transcendent Rival"
+}
+
+scenario "Zenos yae Galvus: another creature leaving doesn't transform him" {
+  battlefield A: 8 "Swamp"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Zenos yae Galvus", "Murder"
+  turn 1 A: cast "Zenos yae Galvus"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Zenos yae Galvus"
+}
+
+scenario "Shinryu: the chosen player losing the game is your win" {
+  life B 8
+  battlefield A: "Shinryu, Transcendent Rival"
+  turn 1 A: attack "Shinryu, Transcendent Rival"
+  run_to end
+  assert winner A
+}

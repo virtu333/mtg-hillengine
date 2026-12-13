@@ -1,0 +1,10 @@
+card "Jace, the Perfected Mind" {
+  oracle_id 03dafab4-841f-41cb-8f2e-8188f5177837
+  cost {2}{U}{U/P}
+  type Legendary Planeswalker — Jace
+  loyalty 5
+  compleated
+  loyalty +1: until your next turn, up to one target creature gets -3/-0
+  loyalty -2: target player mills 3 cards; then if graveyard has 20 cards, you draw 3 cards; otherwise, you draw 1 card
+  loyalty -X: target player mills 3 times X cards
+}

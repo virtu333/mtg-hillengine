@@ -1,0 +1,8 @@
+card "Screaming Nemesis" {
+  oracle_id fcb7c93c-46ab-49b5-a6e0-35d73f3be8f0
+  cost {2}{R}
+  type Creature — Spirit
+  pt 3/3
+  keywords haste
+  triggered whenever this is dealt damage: deal that much damage to another target any; if player is damaged this way, target 1 can't gain life for rest of game
+}

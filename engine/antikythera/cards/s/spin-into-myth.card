@@ -1,0 +1,6 @@
+card "Spin into Myth" {
+  oracle_id 4a4cf6e2-8673-45b8-bc21-cd030f312cd1
+  cost {4}{U}
+  type Instant
+  spell: put target creature on top of library, then fateseal 2
+}

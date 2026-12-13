@@ -1,0 +1,8 @@
+card "Svella, Ice Shaper" {
+  oracle_id 7fd8a508-335c-4d5a-9916-23bf26dfff38
+  cost {1}{R}{G}
+  type Legendary Snow Creature — Troll Warrior
+  pt 2/4
+  activated {3}, {T}: create 1 "colorless snow artifact named Icy Manalith"
+  activated {6}{R}{G}, {T}: dig 4 take nonland card may cast free rest bottom random
+}

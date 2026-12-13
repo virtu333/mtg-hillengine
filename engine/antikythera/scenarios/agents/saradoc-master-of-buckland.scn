@@ -1,0 +1,23 @@
+scenario "Saradoc makes a Halfling when it or a small nontoken creature enters" {
+  battlefield A: 4 "Plains", 2 "Forest"
+  hand A: "Saradoc, Master of Buckland", "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Saradoc, Master of Buckland"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Halfling"
+}
+scenario "Saradoc ignores a creature with power 3" {
+  battlefield A: "Saradoc, Master of Buckland", 3 "Mountain", "Forest"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Halfling"
+}
+scenario "Saradoc taps two other untapped Halflings for +2/+0 and lifelink" {
+  battlefield A: "Saradoc, Master of Buckland", 2 "Halfling"
+  turn 1 A: activate "Saradoc, Master of Buckland"
+  run_to turn 1 postcombat_main
+  assert power "Saradoc, Master of Buckland" 4
+  assert has "Saradoc, Master of Buckland" lifelink
+  assert tapped oldest A "Halfling"
+}

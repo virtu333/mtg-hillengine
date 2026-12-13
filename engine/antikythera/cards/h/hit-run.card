@@ -1,0 +1,14 @@
+card "Hit // Run" {
+  oracle_id 2554a591-8592-4a9f-a4dc-eb9a7e6dc3eb
+  layout split
+  face "Hit" {
+    cost {1}{B}{R}
+    type Instant
+    spell: target player sacrifices 1 artifact or creature; this deals count equal mana value of that sacrificed permanent damage to that target 1
+  }
+  face "Run" {
+    cost {3}{R}{G}
+    type Instant
+    spell: each attacking creature you control gets +1/+0 count each other attacking creature
+  }
+}

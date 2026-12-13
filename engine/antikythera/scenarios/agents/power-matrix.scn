@@ -1,0 +1,11 @@
+scenario "Power Matrix gives a creature +1/+1 and keywords" {
+  battlefield A: "Power Matrix", "Grizzly Bears"
+  turn 1 precombat_main A: activate "Power Matrix" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert has "Grizzly Bears" flying
+  assert has "Grizzly Bears" first_strike
+  assert has "Grizzly Bears" trample
+  assert tapped "Power Matrix"
+}

@@ -1,0 +1,23 @@
+scenario "Immoral Bargain sacrifices X creatures and destroys X nonland permanents" {
+  battlefield A: "Swamp", "Forest", "Swamp", "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel", "Plains"
+  hand A: "Immoral Bargain"
+  turn 1 A: cast "Immoral Bargain" x 2 sacrificing "Grizzly Bears" targeting "Hill Giant", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert graveyard A contains 2 "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+  assert battlefield B contains "Plains"
+}
+
+scenario "Immoral Bargain with X of 1" {
+  battlefield A: "Swamp", "Forest", "Swamp", "Swamp", "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Immoral Bargain"
+  turn 1 A: cast "Immoral Bargain" x 1 sacrificing "Grizzly Bears" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert graveyard B contains "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+}

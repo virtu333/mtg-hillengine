@@ -1,0 +1,12 @@
+card "Legion Leadership // Legion Stronghold" {
+  oracle_id ad225ec2-ff3a-48f6-81a7-dfdd1b75e1f7
+  layout modal_dfc
+  cost {1}{R/W}
+  type Instant
+  spell: until end of turn, double target creature power and target 1 gains first strike
+  face "Legion Stronghold" {
+    type Land
+    enters tapped
+    mana {R} or {W}
+  }
+}

@@ -1,0 +1,26 @@
+scenario "Silver Scrutiny with X 3 can be cast at instant speed" {
+  battlefield A: 5 "Island"
+  hand A: "Silver Scrutiny"
+  start turn 2 B end
+  turn 2 end A: cast "Silver Scrutiny" x 3
+  run_to turn 2 cleanup
+  assert hand A count 3
+}
+
+scenario "Silver Scrutiny with X 4 can't be cast at instant speed" {
+  battlefield A: 6 "Island"
+  hand A: "Silver Scrutiny"
+  start turn 2 B end
+  illegal turn 2 end A: cast "Silver Scrutiny" x 4
+  run_to turn 2 cleanup
+  assert hand A count 1
+}
+
+scenario "Silver Scrutiny with X 4 can be cast in its controller's main phase" {
+  battlefield A: 6 "Island"
+  hand A: "Silver Scrutiny"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Silver Scrutiny" x 4
+  run_to turn 3 postcombat_main
+  assert hand A count 4
+}

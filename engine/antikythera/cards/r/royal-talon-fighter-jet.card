@@ -1,0 +1,10 @@
+card "Royal Talon Fighter Jet" {
+  oracle_id d6f36172-d3ef-49e9-a55f-ce2983bb2439
+  cost {X}{W}{W}
+  type Artifact — Vehicle
+  pt 1/1
+  keywords flying
+  enters with X +1/+1 counters
+  triggered whenever this enters or attacks: create count equal +1/+1 counters on it "1/1 white Soldier creature"
+  crew 2
+}

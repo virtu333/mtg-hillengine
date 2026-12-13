@@ -1,0 +1,6 @@
+card "Scheming Symmetry" {
+  oracle_id 6dfb50d7-359b-4644-90e3-7ecdacee7c12
+  cost {B}
+  type Sorcery
+  spell: 2 target player each searches card to top
+}

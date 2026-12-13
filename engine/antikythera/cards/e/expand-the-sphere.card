@@ -1,0 +1,6 @@
+card "Expand the Sphere" {
+  oracle_id 0fac3187-9b86-4854-854b-a4c203526a64
+  cost {3}{G}
+  type Sorcery
+  spell: dig 6 take 2 land card may onto battlefield tapped rest bottom random joined; if count below 2 land put onto battlefield this way, proliferate count equal difference 2 land put onto battlefield this way times
+}

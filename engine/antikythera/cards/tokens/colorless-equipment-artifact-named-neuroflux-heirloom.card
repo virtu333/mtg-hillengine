@@ -1,0 +1,6 @@
+token "colorless Equipment artifact named Neuroflux Heirloom" {
+  name "Neuroflux Heirloom"
+  type Artifact — Equipment
+  static enchanted: +1/+1
+  equip {2}
+}

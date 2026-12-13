@@ -1,0 +1,26 @@
+scenario "Quest for the Holy Relic: a creature spell adds a quest counter" {
+  battlefield A: "Quest for the Holy Relic", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Quest for the Holy Relic" quest 1
+}
+
+scenario "Quest for the Holy Relic: five counters find an Equipment and attach it" {
+  battlefield A: "Quest for the Holy Relic" with 5 quest, "Grizzly Bears"
+  library A: "Bonesplitter", "Forest"
+  turn 1 A: activate "Quest for the Holy Relic"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Grizzly Bears"
+  assert power "Grizzly Bears" 4
+  assert graveyard A contains "Quest for the Holy Relic"
+  assert library A count 1
+}
+
+scenario "Quest for the Holy Relic: four counters are not enough" {
+  battlefield A: "Quest for the Holy Relic" with 4 quest, "Grizzly Bears"
+  library A: "Bonesplitter", "Forest"
+  illegal turn 1 A: activate "Quest for the Holy Relic"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Quest for the Holy Relic"
+}

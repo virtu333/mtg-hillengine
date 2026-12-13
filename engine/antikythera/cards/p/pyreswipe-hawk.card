@@ -1,0 +1,9 @@
+card "Pyreswipe Hawk" {
+  oracle_id 35a03b0f-9dac-476a-97e9-67767c1e453e
+  cost {3}{R}{R}
+  type Creature — Elemental Bird
+  pt 4/4
+  keywords flying, haste
+  triggered whenever this attacks: this gets +1/+0 count where greatest mana value among artifact you control
+  triggered whenever you expend 6: gain control of up to 1 target artifact for as long as you control this
+}

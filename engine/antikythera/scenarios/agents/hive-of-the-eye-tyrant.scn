@@ -1,0 +1,36 @@
+scenario "hive becomes a beholder and exiles a card from defending player's graveyard" {
+  battlefield A: "Hive of the Eye Tyrant", 4 "Swamp"
+  graveyard B: "Grizzly Bears", "Hill Giant"
+  graveyard A: "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Hive of the Eye Tyrant"
+  turn 3 declare_attackers A: attack "Hive of the Eye Tyrant"
+  illegal turn 3 declare_attackers A: trigger "Hive of the Eye Tyrant" targeting "Serra Angel"
+  turn 3 declare_attackers A: trigger "Hive of the Eye Tyrant" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert exile B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Serra Angel"
+  assert is "Hive of the Eye Tyrant" land
+  run_to turn 4 upkeep
+  assert is not "Hive of the Eye Tyrant" creature
+}
+
+scenario "hive enters tapped with two other lands" {
+  battlefield A: 2 "Swamp"
+  hand A: "Hive of the Eye Tyrant"
+  start turn 3 A precombat_main
+  turn 3 A: play "Hive of the Eye Tyrant"
+  run_to turn 3 postcombat_main
+  assert tapped "Hive of the Eye Tyrant"
+}
+
+scenario "hive enters untapped with one other land" {
+  battlefield A: "Swamp"
+  hand A: "Hive of the Eye Tyrant"
+  start turn 3 A precombat_main
+  turn 3 A: play "Hive of the Eye Tyrant"
+  run_to turn 3 postcombat_main
+  assert untapped "Hive of the Eye Tyrant"
+}

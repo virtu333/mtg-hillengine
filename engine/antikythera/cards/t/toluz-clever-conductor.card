@@ -1,0 +1,9 @@
+card "Toluz, Clever Conductor" {
+  oracle_id 005c181a-05db-4c15-9893-65103cca338e
+  cost {W/U}{U}{U/B}
+  type Legendary Creature — Human Rogue
+  pt 3/1
+  triggered when this enters: this connives
+  triggered whenever you discard one or more cards: exile the batch
+  triggered when this dies: put all card exiled with it into owner's hand
+}

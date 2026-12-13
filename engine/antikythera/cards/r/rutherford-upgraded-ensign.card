@@ -1,0 +1,8 @@
+card "Rutherford, Upgraded Ensign" {
+  oracle_id 42258216-fe2b-42d0-a6ce-76ecf8104c10
+  cost {2}{W}
+  type Legendary Creature — Human Artificer
+  pt 2/2
+  triggered when this enters: dig 6 take artifact card may revealing rest bottom random
+  triggered whenever you cast Spacecraft spell: put 1 +1/+1 counters on target creature
+}

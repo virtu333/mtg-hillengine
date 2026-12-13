@@ -1,0 +1,21 @@
+scenario "attack loots and pumps by discarded mana value" {
+  battlefield A: "Spellbound Dragon"
+  hand A: "Serra Angel"
+  library A: "Island", "Plains"
+  turn 1 A: attack "Spellbound Dragon"
+  run_to turn 1 combat_damage
+  assert graveyard A contains "Serra Angel"
+  assert power "Spellbound Dragon" 8
+  assert toughness "Spellbound Dragon" 5
+  assert hand A count 1
+}
+
+scenario "discarding a land adds nothing" {
+  battlefield A: "Spellbound Dragon"
+  hand A: "Forest"
+  library A: "Island", "Plains"
+  turn 1 A: attack "Spellbound Dragon"
+  run_to turn 1 combat_damage
+  assert graveyard A contains "Forest"
+  assert power "Spellbound Dragon" 3
+}

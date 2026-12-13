@@ -1,0 +1,33 @@
+scenario "chapter I: discard a card, then draw two" {
+  battlefield A: 3 "Mountain"
+  hand A: "Origin of Thor", "Forest"
+  turn 1 A: cast "Origin of Thor"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Forest"
+  assert hand A count 2
+}
+scenario "chapter I: declining draws nothing" {
+  battlefield A: 3 "Mountain"
+  hand A: "Origin of Thor", "Forest"
+  turn 1 A: cast "Origin of Thor"
+  turn 1 A: decline "Origin of Thor"
+  run_to turn 1 begin_combat
+  assert hand A contains "Forest"
+  assert hand A count 1
+}
+scenario "chapter III: the creature deals damage equal to its power to each opponent" {
+  battlefield A: "Origin of Thor" with 2 lore, "Hill Giant"
+  turn 1 A: trigger "Origin of Thor" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert battlefield A lacks "Origin of Thor"
+}
+scenario "chapter II: casting a spell puts a +1/+1 counter on a creature" {
+  battlefield A: "Origin of Thor" with 1 lore, "Hill Giant", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" +1/+1 1
+  assert life B 17
+}

@@ -1,0 +1,6 @@
+card "Worlds Within Worlds" {
+  oracle_id e25062ba-7176-4d59-ac3e-26d19b26f02a
+  cost {5}{G}{U}
+  type Sorcery
+  spell: exile all creature; each player does you may put any number creature card from hand onto battlefield chosen; then put all exiled this way into hand; exile this spell
+}

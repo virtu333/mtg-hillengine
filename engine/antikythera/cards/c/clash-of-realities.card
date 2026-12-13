@@ -1,0 +1,7 @@
+card "Clash of Realities" {
+  oracle_id 7ab18e48-f935-405b-8658-b49052d20529
+  cost {3}{R}
+  type Enchantment
+  static all Spirit: has ability { triggered when this enters: you may deal 3 damage to target non-Spirit creature }
+  static non-Spirit creature: has ability { triggered when this enters: you may deal 3 damage to target Spirit creature }
+}

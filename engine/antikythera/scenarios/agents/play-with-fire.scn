@@ -1,0 +1,21 @@
+scenario "play with fire hits a player and scries" {
+  battlefield A: "Mountain"
+  hand A: "Play with Fire"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  start turn 1 A
+  turn 1 A: cast "Play with Fire" targeting player B
+  turn 1 A: scry "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "play with fire on a creature does not scry" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Play with Fire"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  start turn 1 A
+  turn 1 A: cast "Play with Fire" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert life B 20
+}

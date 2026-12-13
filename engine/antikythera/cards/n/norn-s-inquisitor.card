@@ -1,0 +1,8 @@
+card "Norn's Inquisitor" {
+  oracle_id 89a59a6d-e9d4-405c-8518-4da86dae30d1
+  cost {1}{W}
+  type Creature — Phyrexian Knight
+  pt 1/1
+  triggered when this enters: incubate 2
+  triggered whenever permanent you control transforms into Phyrexian: put 1 +1/+1 counter on it
+}

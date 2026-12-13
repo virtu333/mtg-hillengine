@@ -1,0 +1,27 @@
+scenario "sokka's charge gives Allies double_strike and lifelink on your turn" {
+  battlefield A: "Sokka's Charge", "Affa Protector"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Affa Protector"
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert life A 22
+  assert has "Affa Protector" double_strike
+}
+
+scenario "sokka's charge does not help non-Allies" {
+  battlefield A: "Sokka's Charge", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert life A 20
+  assert has not "Grizzly Bears" lifelink
+}
+
+scenario "sokka's charge gives nothing during the opponent's turn" {
+  battlefield A: "Sokka's Charge", "Affa Protector"
+  start turn 3 B precombat_main
+  run_to turn 3 postcombat_main
+  assert has not "Affa Protector" double_strike
+  assert has not "Affa Protector" lifelink
+}

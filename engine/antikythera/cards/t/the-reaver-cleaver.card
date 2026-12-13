@@ -1,0 +1,7 @@
+card "The Reaver Cleaver" {
+  oracle_id 37a2a31d-51e6-4c07-b4c2-b206ad40eb42
+  cost {2}{R}
+  type Legendary Artifact — Equipment
+  static enchanted creature: +1/+1, has trample, has ability { triggered whenever this deals combat damage to a player or planeswalker: create that much "Treasure" }
+  equip {3}
+}

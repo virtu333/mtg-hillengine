@@ -1,0 +1,19 @@
+scenario "damage dealt, spell goes to graveyard" {
+  battlefield A: "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Engulfing Flames"
+  turn 1 A: cast "Engulfing Flames" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert damage "Grizzly Bears" 1
+  assert graveyard A contains "Engulfing Flames"
+}
+scenario "flashback exiles it" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Engulfing Flames"
+  turn 1 A: cast "Engulfing Flames" from graveyard targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert damage "Grizzly Bears" 1
+  assert exile A contains "Engulfing Flames"
+  assert graveyard A lacks "Engulfing Flames"
+}

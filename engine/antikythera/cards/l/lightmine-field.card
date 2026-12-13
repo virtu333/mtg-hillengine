@@ -1,0 +1,6 @@
+card "Lightmine Field" {
+  oracle_id 20490b29-4f08-48a2-bf54-2ba118e746ac
+  cost {2}{W}{W}
+  type Enchantment
+  triggered whenever one or more creatures attack: deal count equal attacking creature damage to those creatures
+}

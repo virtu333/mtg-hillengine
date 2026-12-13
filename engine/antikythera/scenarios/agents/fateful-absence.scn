@@ -1,0 +1,10 @@
+scenario "fateful absence: destroys the creature and its controller investigates" {
+  battlefield A: "Plains", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Fateful Absence"
+  turn 1 A: cast "Fateful Absence" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Clue"
+  assert battlefield A lacks "Clue"
+}

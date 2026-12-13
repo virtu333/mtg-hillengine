@@ -1,0 +1,8 @@
+card "Party Thrasher" {
+  oracle_id 03cd7583-d054-4359-8c94-7776c54198ed
+  cost {1}{R}
+  type Creature — Lizard Wizard
+  pt 1/4
+  spells noncreature you cast from exile have convoke
+  triggered at beginning of your first main: you may discard 1 card; if you do, impulse 2 this turn choose then
+}

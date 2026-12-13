@@ -1,0 +1,28 @@
+scenario "a Dragon dying returns it from the graveyard for {1}{B}" {
+  graveyard A: "Boneyard Scourge"
+  battlefield A: "Boneyard Scourge", "Swamp", "Swamp", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Boneyard Scourge"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Boneyard Scourge"
+  assert graveyard A contains 1 "Boneyard Scourge"
+}
+scenario "a Dragon an opponent controls dying does nothing" {
+  graveyard A: "Boneyard Scourge"
+  battlefield A: "Swamp", "Swamp", "Mountain"
+  battlefield B: "Boneyard Scourge"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Boneyard Scourge"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Boneyard Scourge"
+  assert graveyard B contains "Boneyard Scourge"
+}
+scenario "a non-Dragon dying does nothing" {
+  graveyard A: "Boneyard Scourge"
+  battlefield A: "Swamp", "Swamp", "Mountain", "Hill Giant"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Boneyard Scourge"
+  assert graveyard A contains "Hill Giant"
+}

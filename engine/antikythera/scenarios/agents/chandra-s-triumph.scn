@@ -1,0 +1,29 @@
+scenario "Chandra's Triumph deals 3 without a Chandra" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Chandra's Triumph"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chandra's Triumph" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 3
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "Chandra's Triumph deals 5 with a Chandra planeswalker" {
+  battlefield A: 2 "Mountain", "Chandra, Torch of Defiance"
+  battlefield B: "Serra Angel"
+  hand A: "Chandra's Triumph"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chandra's Triumph" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Chandra's Triumph can't target your own creature" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  hand A: "Chandra's Triumph"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Chandra's Triumph" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Chandra's Triumph"
+}

@@ -1,0 +1,21 @@
+scenario "Velomachus Lorehold casts an instant or sorcery with mana value up to its power from the top seven" {
+  battlefield A: "Velomachus Lorehold"
+  library A: "Grizzly Bears", "Divination", "Island", "Island", "Island", "Island", "Island", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Velomachus Lorehold"
+  turn 1 declare_attackers A: choose "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+  assert hand A contains 2 "Plains"
+  assert library A count 6
+}
+
+scenario "Velomachus Lorehold can't cast a spell with greater mana value than its power" {
+  battlefield A: "Velomachus Lorehold"
+  library A: "Decree of Pain", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Velomachus Lorehold"
+  run_to turn 1 postcombat_main
+  assert library A count 8
+  assert life B 15
+}

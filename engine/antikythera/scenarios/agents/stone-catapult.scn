@@ -1,0 +1,23 @@
+scenario "destroys a tapped nonblack creature before attackers" {
+  battlefield A: "Stone Catapult"
+  battlefield B: "Hill Giant" tapped, "Serra Angel"
+  turn 1 A: activate "Stone Catapult" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+  assert tapped "Stone Catapult"
+}
+scenario "an untapped creature isn't a legal target" {
+  battlefield A: "Stone Catapult"
+  battlefield B: "Serra Angel"
+  illegal turn 1 A: activate "Stone Catapult" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+}
+scenario "not after attackers are declared" {
+  battlefield A: "Stone Catapult"
+  battlefield B: "Hill Giant" tapped
+  illegal turn 1 declare_attackers A: activate "Stone Catapult" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}

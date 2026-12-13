@@ -1,0 +1,18 @@
+card "Vorinclex // The Grand Evolution" {
+  oracle_id 166e5680-b8cf-47da-bcae-3591367c5fb4
+  layout transform
+  cost {3}{G}{G}
+  type Legendary Creature — Phyrexian Praetor
+  pt 6/6
+  keywords reach, trample
+  short_name "Vorinclex"
+  triggered whenever this enters: search up to 2 Forest card reveal to hand
+  activated {6}{G}{G}, sorcery: exile this then return this to battlefield transformed under its owner's control
+  face "The Grand Evolution" {
+    type Enchantment — Saga
+    color green
+    triggered chapter 1: mill 10 cards; put up to 2 creature card from among milled cards onto battlefield chosen
+    triggered chapter 2: distribute 7 +1/+1 counters among any number of target creature you control
+    triggered chapter 3: until end of turn, each creature you control gains ability { activated {1}: this fights target creature you don't control }; exile this then return this to battlefield front face up
+  }
+}

@@ -1,0 +1,9 @@
+card "Sunspine Lynx" {
+  oracle_id 479adf64-f42c-4cb6-bf25-648c044bca8b
+  cost {2}{R}{R}
+  type Creature — Elemental Cat
+  pt 5/4
+  players can't gain life
+  damage can't be prevented
+  triggered when this enters: deal count equal their nonbasic land damage to each player
+}

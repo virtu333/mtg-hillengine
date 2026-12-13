@@ -1,0 +1,9 @@
+card "U.S.S. Voyager, Lone Wanderer" {
+  oracle_id 33e8904a-9285-4031-900c-0a5c8f0bf6c0
+  cost {3}{G}
+  type Legendary Artifact — Spacecraft
+  pt 3/3
+  triggered when this enters: dig 2 until take all land card onto battlefield tapped rest bottom random
+  station
+  station 8: flying, vigilance
+}

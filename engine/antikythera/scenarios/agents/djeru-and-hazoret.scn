@@ -1,0 +1,20 @@
+scenario "Djeru and Hazoret has haste and vigilance with a small hand" {
+  battlefield A: "Djeru and Hazoret"
+  hand A: "Shock"
+  assert has "Djeru and Hazoret" haste
+  assert has "Djeru and Hazoret" vigilance
+}
+scenario "Djeru and Hazoret loses them with a full hand" {
+  battlefield A: "Djeru and Hazoret"
+  hand A: "Shock", "Giant Growth"
+  assert has not "Djeru and Hazoret" haste
+  assert has not "Djeru and Hazoret" vigilance
+}
+scenario "Djeru and Hazoret attack finds a legendary creature" {
+  battlefield A: "Djeru and Hazoret", 2 "Plains"
+  library A: "Forest", "Isamaru, Hound of Konda", "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 3 A
+  turn 3 A: attack "Djeru and Hazoret"
+  run_to turn 3 declare_blockers
+  assert battlefield A contains "Isamaru, Hound of Konda"
+}

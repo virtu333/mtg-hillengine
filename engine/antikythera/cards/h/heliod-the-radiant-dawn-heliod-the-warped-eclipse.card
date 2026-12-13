@@ -1,0 +1,16 @@
+card "Heliod, the Radiant Dawn // Heliod, the Warped Eclipse" {
+  oracle_id c27c6ba9-8d72-4101-b3a5-1e8d81755568
+  layout transform
+  cost {2}{W}{W}
+  type Legendary Enchantment Creature — God
+  pt 4/4
+  triggered when this enters: return target enchantment that isnt God card from your graveyard to hand
+  activated {3}{U/P}, sorcery: transform this
+  face "Heliod, the Warped Eclipse" {
+    type Legendary Enchantment Creature — Phyrexian God
+    pt 4/6
+    color blue white
+    spells you cast have flash
+    spells you cast cost {1} less count each cards opponents drew this turn
+  }
+}

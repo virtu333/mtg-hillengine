@@ -1,0 +1,6 @@
+card "Support Mission" {
+  oracle_id 59a4c4cf-07b4-4009-bbea-7da7b31f09a1
+  cost {2}{G}
+  type Enchantment
+  triggered whenever creature you control enters: put 1 quest counter on this; put 1 +1/+1 counter on that creature; if this has 5 or more quest counters, instead put 2 +1/+1 counters on that creature
+}

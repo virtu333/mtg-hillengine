@@ -1,0 +1,12 @@
+scenario "loki copies a villain attacking and draws once" {
+  battlefield A: "Loki, the Deceiver", "Symbiote Spawn"
+  start turn 1 A
+  turn 1 A: attack "Loki, the Deceiver", "Symbiote Spawn"
+  turn 1 A: trigger "Loki, the Deceiver" targeting "Symbiote Spawn"
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert hand A count 1
+  assert battlefield A contains 2 "Symbiote Spawn"
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Symbiote Spawn"
+}

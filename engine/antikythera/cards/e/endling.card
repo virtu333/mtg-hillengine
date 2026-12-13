@@ -1,0 +1,10 @@
+card "Endling" {
+  oracle_id 4da3e510-e495-4077-997f-8efc04f01892
+  cost {2}{B}{B}
+  type Creature — Zombie Shapeshifter
+  pt 3/3
+  activated {B}: this gains menace until end of turn
+  activated {B}: this gains deathtouch until end of turn
+  activated {B}: this gains undying until end of turn
+  activated {1}: this gets +1/-1 until end of turn or this gets -1/+1 until end of turn
+}

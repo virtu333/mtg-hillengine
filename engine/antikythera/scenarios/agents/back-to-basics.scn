@@ -1,0 +1,15 @@
+scenario "back to basics keeps nonbasic lands tapped" {
+  battlefield A: "Back to Basics"
+  battlefield B: "Mishra's Factory" tapped, "Forest" tapped
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert untapped "Forest"
+  assert tapped "Mishra's Factory"
+}
+scenario "back to basics affects your own nonbasic lands too" {
+  battlefield A: "Back to Basics", "Mishra's Factory" tapped, "Forest" tapped
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert untapped "Forest"
+  assert tapped "Mishra's Factory"
+}

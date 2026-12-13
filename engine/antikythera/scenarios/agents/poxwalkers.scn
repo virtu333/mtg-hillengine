@@ -1,0 +1,18 @@
+scenario "casting from the graveyard returns Poxwalkers tapped" {
+  battlefield A: 5 "Mountain"
+  graveyard A: "Poxwalkers", "Firebolt"
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Poxwalkers"
+  assert tapped "Poxwalkers"
+  assert graveyard A lacks "Poxwalkers"
+}
+scenario "casting from hand does not return Poxwalkers" {
+  battlefield A: "Mountain"
+  graveyard A: "Poxwalkers"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Poxwalkers"
+  assert battlefield A lacks "Poxwalkers"
+}

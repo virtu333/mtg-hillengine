@@ -1,0 +1,16 @@
+scenario "draws for each creature with a +1/+1 counter" {
+  battlefield A: 4 "Forest", "Grizzly Bears" with 1 +1/+1, "Hill Giant" with 2 +1/+1, "Serra Angel"
+  hand A: "Armorcraft Judge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Armorcraft Judge"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+scenario "no counters, no cards" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  hand A: "Armorcraft Judge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Armorcraft Judge"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}

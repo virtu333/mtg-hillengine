@@ -1,0 +1,50 @@
+scenario "narset +1 puts a noncreature nonland top card into hand" {
+  battlefield A: "Narset Transcendent"
+  library A: "Lightning Bolt", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Narset Transcendent" ability 1
+  run_to turn 3 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert counters "Narset Transcendent" loyalty 7
+}
+
+scenario "narset +1 leaves a creature card on top" {
+  battlefield A: "Narset Transcendent"
+  library A: "Grizzly Bears", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Narset Transcendent" ability 1
+  run_to turn 3 postcombat_main
+  assert hand A count 0
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "narset -2 gives the next instant rebound" {
+  battlefield A: "Narset Transcendent", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Narset Transcendent" ability 2
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+  assert counters "Narset Transcendent" loyalty 4
+  turn 5 upkeep A: cast "Lightning Bolt" targeting player B
+  run_to turn 5 draw
+  assert life B 14
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "narset -9 emblem stops opponents' noncreature spells" {
+  battlefield A: "Narset Transcendent" with 10 loyalty
+  battlefield B: "Mountain", "Forest", "Forest"
+  hand B: "Shock", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Narset Transcendent" ability 3
+  illegal turn 4 B: cast "Shock" targeting player A
+  turn 4 B: cast "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert life A 20
+  assert battlefield B contains "Grizzly Bears"
+  assert hand B contains "Shock"
+}

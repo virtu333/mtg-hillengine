@@ -1,0 +1,23 @@
+scenario "rat king makes a rat when another nontoken creature leaves" {
+  battlefield A: "Rat King, Pale Piper", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Rat"
+}
+scenario "rat king makes a rat when it leaves itself" {
+  battlefield A: "Rat King, Pale Piper", 2 "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Rat King, Pale Piper"
+  run_to turn 1 declare_attackers
+  assert graveyard A contains "Rat King, Pale Piper"
+  assert battlefield A contains "Rat"
+}
+scenario "rat king lets you sacrifice a token to draw" {
+  battlefield A: "Rat King, Pale Piper", "Rat", 2 "Swamp"
+  turn 1 A: activate "Rat King, Pale Piper" sacrificing "Rat"
+  run_to turn 1 declare_attackers
+  assert hand A count 1
+  assert battlefield A lacks "Rat"
+}

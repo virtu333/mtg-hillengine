@@ -1,0 +1,7 @@
+card "Sita Varma, Masked Racer" {
+  oracle_id 3b9bc41a-a43f-4be7-9452-f61f5ad5b482
+  cost {G}{U}
+  type Legendary Creature — Human Rogue
+  pt 2/3
+  exhaust {X}{G}{G}{U}: put X +1/+1 counters on this; then you may each single other creature you control base pt becomes count equal power
+}

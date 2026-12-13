@@ -1,0 +1,25 @@
+scenario "Ashling the Pilgrim's third resolution removes the counters and deals that much damage" {
+  battlefield A: "Ashling the Pilgrim", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain"
+  battlefield B: "Hill Giant", "Serra Angel"
+  start turn 1 A
+  turn 1 A: activate "Ashling the Pilgrim"
+  turn 1 A: activate "Ashling the Pilgrim"
+  turn 1 A: activate "Ashling the Pilgrim"
+  run_to turn 1 postcombat_main
+  assert counters "Ashling the Pilgrim" +1/+1 0
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+  assert life A 17
+  assert life B 17
+}
+
+scenario "Ashling the Pilgrim's second resolution only grows her" {
+  battlefield A: "Ashling the Pilgrim", "Mountain", "Mountain", "Mountain", "Mountain"
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 A: activate "Ashling the Pilgrim"
+  turn 1 A: activate "Ashling the Pilgrim"
+  run_to turn 1 postcombat_main
+  assert counters "Ashling the Pilgrim" +1/+1 2
+  assert life B 20
+}

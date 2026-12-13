@@ -1,0 +1,7 @@
+card "Azorius Aethermage" {
+  oracle_id 12971527-aa8e-4517-9b00-71474caebfd0
+  cost {1}{W}{U}
+  type Creature — Human Wizard
+  pt 1/1
+  triggered whenever permanent you own is returned to hand: you may pay {1}; if you do, draw 1 card
+}

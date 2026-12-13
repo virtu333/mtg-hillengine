@@ -1,0 +1,7 @@
+card "Transporter Malfunction" {
+  oracle_id 6eb9865e-513c-43c6-81e1-6ad000e9c48e
+  cost {1}{R}
+  type Sorcery
+  spell: deal 3 damage to any target
+  beam me up {3}{R}{R}{R}
+}

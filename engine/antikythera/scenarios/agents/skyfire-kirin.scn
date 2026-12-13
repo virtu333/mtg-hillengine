@@ -1,0 +1,23 @@
+scenario "Skyfire Kirin steals a creature with the spell's mana value" {
+  battlefield A: "Skyfire Kirin", 2 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Kami of Ancient Law"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kami of Ancient Law"
+  turn 1 A: trigger "Skyfire Kirin" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "Skyfire Kirin can't take a creature with another mana value" {
+  battlefield A: "Skyfire Kirin", 2 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Kami of Ancient Law"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kami of Ancient Law"
+  illegal turn 1 A: trigger "Skyfire Kirin" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}

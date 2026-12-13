@@ -1,0 +1,11 @@
+scenario "Laquatus's Creativity draws then discards that many" {
+  battlefield A: 5 "Island"
+  hand A: "Laquatus's Creativity", "Grizzly Bears", "Hill Giant"
+  library A: "Forest", "Mountain", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Laquatus's Creativity" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}

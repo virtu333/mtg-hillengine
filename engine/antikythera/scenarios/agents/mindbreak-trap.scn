@@ -1,0 +1,45 @@
+scenario "Mindbreak Trap is free after an opponent's third spell and exiles its targets" {
+  battlefield B: 4 "Mountain"
+  hand B: 2 "Shock", "Lightning Bolt"
+  hand A: "Mindbreak Trap"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Mindbreak Trap" alternative targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Mindbreak Trap"
+  assert exile B contains "Lightning Bolt"
+  assert life A 16
+}
+
+scenario "Mindbreak Trap exiles any number of target spells" {
+  battlefield A: 4 "Island"
+  battlefield B: 3 "Mountain"
+  hand B: "Shock", "Lightning Bolt"
+  hand A: "Mindbreak Trap"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: cast "Lightning Bolt" targeting player A in response to "Shock"
+  turn 2 A: cast "Mindbreak Trap" targeting "Lightning Bolt", "Shock" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Lightning Bolt"
+  assert exile B contains "Shock"
+  assert life A 20
+}
+
+scenario "Mindbreak Trap can't be cast for free after only two spells" {
+  battlefield B: 4 "Mountain"
+  hand B: "Shock", "Lightning Bolt"
+  hand A: "Mindbreak Trap"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  illegal turn 2 A: cast "Mindbreak Trap" alternative targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 15
+  assert hand A contains "Mindbreak Trap"
+}

@@ -1,0 +1,8 @@
+card "Origin of the Hidden Ones" {
+  oracle_id 9c8f1abb-bd08-41e0-91ed-56ff25d7f9f2
+  cost {3}{R}
+  type Enchantment — Saga
+  triggered chapter 1: deal 4 damage to any target
+  triggered chapter 2: create 2 "1/1 black Assassin creature with menace"
+  triggered chapter 3: delayed this: whenever Assassin you control attacks this turn, create 1 tapped and attacking "1/1 black Assassin creature with menace"
+}

@@ -1,0 +1,8 @@
+card "Tide Skimmer" {
+  oracle_id 8d83dfb3-5662-4109-b465-bf5f257e58a5
+  cost {3}{U}
+  type Creature — Drake
+  pt 2/3
+  keywords flying
+  triggered whenever you attack with 2 or more creature with flying: draw 1 card
+}

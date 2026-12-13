@@ -1,0 +1,6 @@
+card "Premature Burial" {
+  oracle_id 78d47e49-42bf-404d-b47b-3fbea765ca9a
+  cost {1}{B}
+  type Sorcery
+  spell: destroy target nonblack creature that entered since your last turn ended
+}

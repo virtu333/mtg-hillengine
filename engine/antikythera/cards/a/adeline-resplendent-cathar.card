@@ -1,0 +1,9 @@
+card "Adeline, Resplendent Cathar" {
+  oracle_id 38515f89-348b-4cf3-b7bd-1f6fe4ce2fba
+  cost {1}{W}{W}
+  type Legendary Creature — Human Knight
+  pt */4
+  keywords vigilance
+  static this: cda power count creature you control
+  triggered whenever you attack: for each opponent, create 1 tapped and attacking "1/1 white Human creature"
+}

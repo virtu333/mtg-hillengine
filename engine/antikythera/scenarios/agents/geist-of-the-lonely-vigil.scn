@@ -1,0 +1,16 @@
+scenario "defender blocks attacking without delirium" {
+  battlefield A: "Geist of the Lonely Vigil"
+  graveyard A: "Lightning Bolt", "Grizzly Bears", "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Geist of the Lonely Vigil"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+scenario "delirium lets it attack" {
+  battlefield A: "Geist of the Lonely Vigil"
+  graveyard A: "Lightning Bolt", "Grizzly Bears", "Plains", "Shock", "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Geist of the Lonely Vigil"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

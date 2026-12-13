@@ -1,0 +1,27 @@
+scenario "Casting a noncreature spell adds an oil counter" {
+  battlefield A: "Vindictive Flamestoker", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Vindictive Flamestoker" oil 1
+}
+
+scenario "Oil counters reduce the sacrifice ability cost" {
+  battlefield A: "Vindictive Flamestoker" with 3 oil, 4 "Mountain"
+  hand A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vindictive Flamestoker"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Vindictive Flamestoker"
+  assert hand A count 4
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Without counters the ability costs seven" {
+  battlefield A: "Vindictive Flamestoker", 4 "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Vindictive Flamestoker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Vindictive Flamestoker"
+}

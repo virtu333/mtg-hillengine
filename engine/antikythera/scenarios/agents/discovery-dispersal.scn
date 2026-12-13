@@ -1,0 +1,23 @@
+scenario "Dispersal returns each opponent's greatest-mana-value nonland permanent, then they discard" {
+  battlefield A: 4 "Island", "Swamp"
+  hand A: "Discovery // Dispersal"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Forest"
+  hand B: "Shock"
+  turn 1 A: cast "Dispersal"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Forest"
+  assert hand B count 1
+  assert graveyard B count 1
+}
+scenario "Discovery surveils two, then draws a card" {
+  battlefield A: 2 "Island"
+  hand A: "Discovery // Dispersal"
+  library A: "Forest", "Shock", "Opt"
+  turn 1 A: cast "Discovery"
+  turn 1 A: surveil "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert hand A contains "Shock"
+}

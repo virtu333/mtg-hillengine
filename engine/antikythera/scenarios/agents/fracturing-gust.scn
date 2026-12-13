@@ -1,0 +1,12 @@
+scenario "destroys artifacts and enchantments, gains 2 life each" {
+  battlefield A: 5 "Forest", "Grizzly Bears"
+  battlefield B: "Sol Ring", "Pacifism" on "Grizzly Bears"
+  hand A: "Fracturing Gust"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fracturing Gust"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sol Ring"
+  assert graveyard B contains "Pacifism"
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 24
+}

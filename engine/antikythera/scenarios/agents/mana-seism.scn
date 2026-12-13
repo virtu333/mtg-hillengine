@@ -1,0 +1,31 @@
+scenario "Mana Seism adds {C} for each land sacrificed" {
+  battlefield A: 2 "Mountain", 3 "Plains" tapped
+  hand A: "Mana Seism", "Bottle Gnomes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mana Seism"
+  turn 1 A: choose "Plains"
+  turn 1 A: choose "Plains"
+  turn 1 A: choose "Plains"
+  turn 1 A: choose done
+  turn 1 A: wait
+  turn 1 A: cast "Bottle Gnomes"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bottle Gnomes"
+  assert battlefield A lacks "Plains"
+  assert graveyard A contains 3 "Plains"
+}
+
+scenario "Mana Seism sacrificing two lands adds only two" {
+  battlefield A: 2 "Mountain", 3 "Plains" tapped
+  hand A: "Mana Seism", "Bottle Gnomes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mana Seism"
+  turn 1 A: choose "Plains"
+  turn 1 A: choose "Plains"
+  turn 1 A: choose done
+  turn 1 A: wait
+  illegal turn 1 A: cast "Bottle Gnomes"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Bottle Gnomes"
+  assert battlefield A contains 1 "Plains"
+}

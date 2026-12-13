@@ -1,0 +1,8 @@
+token "1/1 red Pirate creature with can't block and creatures attack" {
+  name "Pirate"
+  type Creature — Pirate
+  pt 1/1
+  color red
+  keywords can't block
+  static creature you control: has attacks each combat if able
+}

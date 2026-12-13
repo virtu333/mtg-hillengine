@@ -1,0 +1,7 @@
+card "Zelyon Sword" {
+  oracle_id 991038e0-f8d6-42e6-b8a2-3d77aae7a256
+  cost {3}
+  type Artifact
+  keywords may choose not to untap
+  activated {3}, {T}: target creature gets +2/+0 for as long as this remains tapped
+}

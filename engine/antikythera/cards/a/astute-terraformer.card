@@ -1,0 +1,7 @@
+card "Astute Terraformer" {
+  oracle_id c5a7a82e-3c13-4fa1-8bf5-bb85b2890f75
+  cost {1}{G}
+  type Creature — Vulcan Scientist
+  pt 2/2
+  label "Strange new worlds" activated {6}, reduced {1} where differently named land you control, once: this gets +2/+2 until end of turn
+}

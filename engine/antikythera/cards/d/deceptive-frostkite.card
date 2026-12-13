@@ -1,0 +1,12 @@
+card "Deceptive Frostkite" {
+  oracle_id 96d7b761-b0b2-4ba3-98bd-3a9191ba544e
+  cost {U}{U}
+  type Creature — Dragon
+  pt 1/1
+  keywords flying
+  enters as copy of creature you control with power 4 or greater
+  except {
+    subtypes Dragon
+    keywords flying
+  }
+}

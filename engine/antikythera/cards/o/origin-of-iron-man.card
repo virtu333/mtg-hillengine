@@ -1,0 +1,8 @@
+card "Origin of Iron Man" {
+  oracle_id 6abb489e-cc62-42d7-b898-3e5095037e75
+  cost {4}{U}
+  type Enchantment — Saga
+  triggered chapter 1: tap up to 1 target creature; target 1 gains doesn't untap for as long as this remains
+  triggered chapter 2: draw 2 cards
+  triggered chapter 3: you may put artifact card with mana value 5 or less from hand onto battlefield
+}

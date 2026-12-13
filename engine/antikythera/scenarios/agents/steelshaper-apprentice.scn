@@ -1,0 +1,11 @@
+scenario "Steelshaper Apprentice fetches an Equipment and returns to hand" {
+  battlefield A: "Steelshaper Apprentice", "Plains"
+  library A: "Bonesplitter", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Steelshaper Apprentice"
+  turn 1 A: choose "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Bonesplitter"
+  assert hand A contains "Steelshaper Apprentice"
+  assert battlefield A lacks "Steelshaper Apprentice"
+}

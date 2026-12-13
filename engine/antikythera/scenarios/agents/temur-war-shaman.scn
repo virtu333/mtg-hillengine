@@ -1,0 +1,22 @@
+scenario "Temur War Shaman manifests on entering" {
+  battlefield A: 6 "Forest"
+  hand A: "Temur War Shaman"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Temur War Shaman"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Temur War Shaman"
+  assert battlefield A contains "face-down creature"
+  assert power "face-down creature" 2
+}
+
+scenario "turning a manifested creature face up lets it fight" {
+  battlefield A: 8 "Forest"
+  hand A: "Temur War Shaman"
+  battlefield B: "Hill Giant"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Temur War Shaman"
+  turn 1 A: unmorph "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+}

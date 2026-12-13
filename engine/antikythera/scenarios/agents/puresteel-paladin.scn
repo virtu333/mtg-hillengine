@@ -1,0 +1,23 @@
+scenario "Paladin draws when Equipment enters" {
+  battlefield A: "Puresteel Paladin", 2 "Plains"
+  hand A: "Bonesplitter"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Bonesplitter"
+  run_to turn 3 postcombat_main
+  assert hand A count 1
+  assert battlefield A contains "Bonesplitter"
+}
+scenario "Metalcraft makes equip free" {
+  battlefield A: "Puresteel Paladin", "Grizzly Bears", 3 "Bonesplitter"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert power "Grizzly Bears" 4
+}
+scenario "No metalcraft equip is not free" {
+  battlefield A: "Puresteel Paladin", "Grizzly Bears", 2 "Bonesplitter"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert power "Grizzly Bears" 2
+}

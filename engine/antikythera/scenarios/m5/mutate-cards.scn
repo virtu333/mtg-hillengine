@@ -1,0 +1,282 @@
+# The mutate cards: each one's "whenever this creature mutates" (or other
+# text) on a merged creature. `mutated targeting "X"` casts it for its
+# mutate cost onto X; it goes over X unless `decline` says under.
+
+scenario "Cloudpiercer: mutates, discard a card to draw a card" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  hand A: "Cloudpiercer", "Island"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Cloudpiercer" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Island"
+  assert hand A contains "Forest"
+  assert has "Cloudpiercer" reach
+}
+
+scenario "Dirge Bat: mutates at instant speed, destroys an opponent's creature" {
+  battlefield A: 6 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Dirge Bat"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Dirge Bat" mutated targeting "Grizzly Bears"
+  turn 1 declare_blockers A: trigger "Dirge Bat" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert life B 17
+  assert has "Dirge Bat" flying
+}
+
+scenario "Vulpikeet: a +1/+1 counter as it mutates" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  hand A: "Vulpikeet"
+  turn 1 A: cast "Vulpikeet" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Vulpikeet" +1/+1 1
+  assert power "Vulpikeet" 3
+  assert has "Vulpikeet" flying
+}
+
+scenario "Glowstone Recluse: two +1/+1 counters, under the creature" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  hand A: "Glowstone Recluse"
+  turn 1 A: cast "Glowstone Recluse" mutated targeting "Grizzly Bears"
+  turn 1 A: decline "Glowstone Recluse"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert power "Grizzly Bears" 4
+  assert has "Grizzly Bears" reach
+}
+
+scenario "Porcuparrot: deals damage equal to the times it has mutated" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  hand A: "Porcuparrot"
+  turn 1 A: cast "Porcuparrot" mutated targeting "Grizzly Bears"
+  turn 1 A: activate "Porcuparrot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "Porcuparrot: cast as a creature, it has never mutated" {
+  battlefield A: 4 "Mountain"
+  hand A: "Porcuparrot"
+  turn 1 A: cast "Porcuparrot"
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Porcuparrot" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+
+scenario "Cubwarden: two Cat tokens with lifelink" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  hand A: "Cubwarden"
+  turn 1 A: cast "Cubwarden" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Cat"
+  assert has "Cubwarden" lifelink
+}
+
+scenario "Cavern Whisperer: each opponent discards" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  hand A: "Cavern Whisperer"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Cavern Whisperer" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert has "Cavern Whisperer" menace
+}
+
+scenario "Snapdax: 4 damage to an opponent's creature and 4 life" {
+  battlefield A: 2 "Plains", 3 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Snapdax, Apex of the Hunt"
+  turn 1 A: cast "Snapdax, Apex of the Hunt" mutated targeting "Grizzly Bears"
+  turn 1 A: trigger "Snapdax, Apex of the Hunt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 24
+  assert power "Snapdax, Apex of the Hunt" 3
+}
+
+scenario "Gemrazer: destroys an opponent's artifact" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  battlefield B: "Ornithopter"
+  hand A: "Gemrazer"
+  turn 1 A: cast "Gemrazer" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert has "Gemrazer" trample
+}
+
+scenario "Majestic Auricorn: 4 life" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  hand A: "Majestic Auricorn"
+  turn 1 A: cast "Majestic Auricorn" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert has "Majestic Auricorn" vigilance
+}
+
+scenario "Lore Drakkis: returns an instant from the graveyard" {
+  battlefield A: 2 "Island", "Grizzly Bears"
+  graveyard A: "Shock"
+  hand A: "Lore Drakkis"
+  turn 1 A: cast "Lore Drakkis" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+}
+
+scenario "Huntmaster Liger: other creatures get +X/+X, X the times mutated" {
+  battlefield A: 3 "Plains", "Grizzly Bears", "Hill Giant"
+  hand A: "Huntmaster Liger"
+  turn 1 A: cast "Huntmaster Liger" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 4
+  assert power "Huntmaster Liger" 3
+}
+
+scenario "Regal Leosaur: other creatures get +2/+1" {
+  battlefield A: 3 "Plains", "Grizzly Bears", "Hill Giant"
+  hand A: "Regal Leosaur"
+  turn 1 A: cast "Regal Leosaur" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 5
+  assert toughness "Hill Giant" 4
+}
+
+scenario "Pouncing Shoreshark: may return an opponent's creature" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Pouncing Shoreshark"
+  turn 1 A: cast "Pouncing Shoreshark" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Migratory Greathorn: a basic land onto the battlefield tapped" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  hand A: "Migratory Greathorn"
+  library A: "Mountain", "Island"
+  turn 1 A: cast "Migratory Greathorn" mutated targeting "Grizzly Bears"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mountain"
+  assert tapped "Mountain"
+}
+
+scenario "Necropanther: returns a small creature card to the battlefield" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  graveyard A: "Elite Vanguard"
+  hand A: "Necropanther"
+  turn 1 A: cast "Necropanther" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elite Vanguard"
+}
+
+scenario "Trumpeting Gnarr: a 3/3 Beast" {
+  battlefield A: 5 "Forest", "Grizzly Bears"
+  hand A: "Trumpeting Gnarr"
+  turn 1 A: cast "Trumpeting Gnarr" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Beast"
+}
+
+scenario "Boneyard Lurker: returns a permanent card to hand" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  graveyard A: "Ornithopter"
+  hand A: "Boneyard Lurker"
+  turn 1 A: cast "Boneyard Lurker" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ornithopter"
+}
+
+scenario "Chittering Harvester: each opponent sacrifices a creature" {
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Chittering Harvester"
+  turn 1 A: cast "Chittering Harvester" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Everquill Phoenix: a Feather that returns a Phoenix tapped" {
+  battlefield A: 6 "Mountain", "Grizzly Bears"
+  graveyard A: "Ashcloud Phoenix"
+  hand A: "Everquill Phoenix"
+  turn 1 A: cast "Everquill Phoenix" mutated targeting "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Feather" targeting "Ashcloud Phoenix"
+  run_to turn 1 end
+  assert battlefield A contains "Everquill Phoenix"
+  assert battlefield A lacks "Feather"
+  assert tapped "Ashcloud Phoenix"
+}
+
+scenario "Sea-Dasher Octopus: the merged creature draws on combat damage" {
+  battlefield A: 2 "Island", "Grizzly Bears"
+  hand A: "Sea-Dasher Octopus"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Sea-Dasher Octopus" mutated targeting "Grizzly Bears"
+  turn 1 A: decline "Sea-Dasher Octopus"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 18
+  assert hand A count 1
+}
+
+scenario "Dreamtail Heron: draws as it mutates" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  hand A: "Dreamtail Heron"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+}
+
+scenario "Insatiable Hemophage: drains X, X the times mutated" {
+  battlefield A: 3 "Swamp", "Grizzly Bears"
+  hand A: "Insatiable Hemophage"
+  turn 1 A: cast "Insatiable Hemophage" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}
+
+scenario "Brokkos: cast from the graveyard using mutate" {
+  battlefield A: 2 "Forest", 3 "Swamp", "Grizzly Bears"
+  graveyard A: "Brokkos, Apex of Forever"
+  turn 1 A: cast "Brokkos, Apex of Forever" from graveyard mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Brokkos, Apex of Forever"
+  assert power "Brokkos, Apex of Forever" 6
+  assert graveyard A lacks "Brokkos, Apex of Forever"
+}
+
+scenario "Brokkos: not cast from the graveyard for its mana cost" {
+  battlefield A: 2 "Forest", 3 "Swamp", "Island"
+  graveyard A: "Brokkos, Apex of Forever"
+  illegal turn 1 A: cast "Brokkos, Apex of Forever" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Brokkos, Apex of Forever"
+}
+
+scenario "Parcelbeast: a land card off the top onto the battlefield" {
+  battlefield A: 3 "Forest", "Island", "Grizzly Bears"
+  hand A: "Parcelbeast"
+  library A: "Mountain"
+  turn 1 A: cast "Parcelbeast" mutated targeting "Grizzly Bears"
+  turn 1 A: decline "Parcelbeast"
+  turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mountain"
+}
+
+scenario "Vadrok: casts a cheap noncreature card from the graveyard free" {
+  battlefield A: 2 "Mountain", 2 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  graveyard A: "Shock"
+  hand A: "Vadrok, Apex of Thunder"
+  turn 1 A: cast "Vadrok, Apex of Thunder" mutated targeting "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert graveyard A contains "Shock"
+}

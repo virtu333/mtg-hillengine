@@ -1,0 +1,7 @@
+card "Way of the Mind Sculptor" {
+  oracle_id 94be2e86-ba0e-4b8d-9b9c-114adacb26db
+  cost {4}{U}
+  type Legendary Enchantment
+  triggered when this enters: empower jace 5
+  triggered whenever you activate a loyalty ability removing 2: draw 1 card
+}

@@ -1,0 +1,108 @@
+# Engine bugs and wrong-meaning forms found by the twenty-fifth wave's
+# card agents (bugs25).
+
+scenario "Emry: you may cast the chosen artifact card from your graveyard this turn" {
+  battlefield A: "Emry, Lurker of the Loch", "Island"
+  graveyard A: "Ornithopter"
+  start turn 3 A
+  turn 3 A: activate "Emry, Lurker of the Loch" targeting "Ornithopter"
+  turn 3 A: cast "Ornithopter" from graveyard
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "Emry: without the ability the artifact card can't be cast" {
+  battlefield A: "Emry, Lurker of the Loch", "Island"
+  graveyard A: "Ornithopter"
+  start turn 3 A
+  illegal turn 3 A: cast "Ornithopter" from graveyard
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "Inscription of Abundance: target yourself, the greatest power among your creatures" {
+  battlefield A: "Serra Angel", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Inscription of Abundance"
+  start turn 3 A
+  turn 3 A: cast "Inscription of Abundance" mode 2 targeting player A
+  run_to turn 3 postcombat_main
+  assert life A 24
+}
+
+scenario "Inscription of Abundance: target the opponent, their creatures" {
+  battlefield A: "Serra Angel", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Inscription of Abundance"
+  start turn 3 A
+  turn 3 A: cast "Inscription of Abundance" mode 2 targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 23
+}
+
+scenario "Burden of Greed: the target player's tapped artifacts" {
+  battlefield A: "Ornithopter" tapped, "Ornithopter" tapped, 4 "Swamp"
+  battlefield B: "Ornithopter" tapped
+  hand A: "Burden of Greed"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Burden of Greed" targeting player A
+  run_to turn 3 postcombat_main
+  assert life A 18
+}
+
+scenario "Can't Stay Away: the returned creature is exiled if it would die" {
+  battlefield A: "Plains", "Swamp"
+  graveyard A: "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Can't Stay Away"
+  hand B: "Lightning Bolt"
+  start turn 3 A
+  turn 3 A: cast "Can't Stay Away" targeting "Grizzly Bears"
+  turn 3 begin_combat B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+}
+
+scenario "Mark of Eviction: the creature and all Auras on it return to hand" {
+  battlefield A: "Grizzly Bears", "Mark of Eviction" on "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  start turn 3 A
+  run_to turn 3 draw
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Mark of Eviction"
+  assert hand A contains "Holy Strength"
+}
+
+scenario "Athreos: a creature you own that dies returns to your hand" {
+  battlefield A: "Athreos, God of Passage", "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 3 A
+  turn 3 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 3 B: decline "Athreos, God of Passage"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Athreos: the opponent pays 3 life and the card stays" {
+  battlefield A: "Athreos, God of Passage", "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 3 A
+  turn 3 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 3 B: accept "Athreos, God of Passage"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 17
+}
+
+scenario "Awaken the Erstwhile: each player creates tokens for their own discards" {
+  battlefield A: 5 "Swamp"
+  hand A: "Awaken the Erstwhile", "Plains", "Island"
+  hand B: "Forest", "Forest", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Awaken the Erstwhile"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Zombie"
+  assert battlefield B contains 3 "Zombie"
+}
+

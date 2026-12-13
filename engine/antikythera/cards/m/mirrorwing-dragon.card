@@ -1,0 +1,8 @@
+card "Mirrorwing Dragon" {
+  oracle_id 9ea14a03-c6a2-49ec-953d-4249a2c27e1d
+  cost {3}{R}{R}
+  type Creature — Dragon
+  pt 4/5
+  keywords flying
+  triggered whenever a player casts instant or sorcery spell that targets only this: that player does copy that spell for each other creature you control the spell could target
+}

@@ -1,0 +1,6 @@
+card "Explosive Revelation" {
+  oracle_id 49f01296-7b30-4d84-bfa3-6ed58cd23a33
+  cost {3}{R}{R}
+  type Sorcery
+  spell: choose any target; reveal until nonland card; deal damage equal mana value of that card to that target 1; put the nonland card into hand and the rest on bottom of library
+}

@@ -1,0 +1,9 @@
+card "Compel Brutality" {
+  oracle_id 3a9059ac-c595-4e71-b704-b04d2d47db70
+  cost {1}{G}
+  type Instant
+  choose one {
+    mode: target creature you control bites target creature or planeswalker an opponent controls
+    mode: target planeswalker you control deals damage equal loyalty of target 1 to target creature or planeswalker an opponent controls
+  }
+}

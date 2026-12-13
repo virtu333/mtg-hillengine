@@ -1,0 +1,7 @@
+card "Master's Guidance" {
+  oracle_id 66de5b97-0de0-422c-a351-bfe55ad4503a
+  cost {2}{G}
+  type Enchantment
+  triggered whenever you attack with 2 or more legendary creature: put 1 +1/+1 counter on up to 2 target attacking creature
+  triggered at beginning of your end step if you control creature with power 4 or greater: draw 1 card
+}

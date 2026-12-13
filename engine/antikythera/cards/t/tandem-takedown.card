@@ -1,0 +1,6 @@
+card "Tandem Takedown" {
+  oracle_id e8b0edb8-6a69-4760-9bcd-969c6c898a16
+  cost {1}{G}{G}
+  type Instant
+  spell: up to 2 target creature you control gets +1/+0 until end of turn; targets 1 to 2 bites another target creature or planeswalker or battle
+}

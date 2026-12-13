@@ -1,0 +1,13 @@
+scenario "Surrakar Spellblade grows charge counters and draws on combat damage" {
+  battlefield A: "Surrakar Spellblade", "Mountain"
+  hand A: "Shock"
+  library A: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: attack "Surrakar Spellblade"
+  run_to turn 1 postcombat_main
+  assert counters "Surrakar Spellblade" charge 1
+  assert life B 16
+  assert hand A count 1
+}

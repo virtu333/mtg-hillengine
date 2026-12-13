@@ -1,0 +1,7 @@
+card "Day of the Dragons" {
+  oracle_id c4df259a-cdd4-420a-8e3d-7b69da5c9f6f
+  cost {4}{U}{U}{U}
+  type Enchantment
+  triggered whenever this enters: exile all creature you control; then create count that many exiled this way "5/5 red Dragon creature with flying"
+  triggered whenever this leaves the battlefield: sacrifice all Dragon you control; then return exiled cards to battlefield under your control
+}

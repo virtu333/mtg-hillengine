@@ -1,0 +1,7 @@
+card "Floral Spuzzem" {
+  oracle_id 994de451-14f9-466f-a56e-da052b4666e5
+  cost {3}{G}
+  type Creature — Elemental
+  pt 2/2
+  triggered whenever this attacks and isn't blocked: you may destroy target artifact defending player controls; if you do, this creature assigns no combat damage this turn
+}

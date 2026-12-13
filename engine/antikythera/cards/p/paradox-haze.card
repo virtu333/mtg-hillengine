@@ -1,0 +1,7 @@
+card "Paradox Haze" {
+  oracle_id daff0e7b-08f2-435f-97b9-9b000e94ffa8
+  cost {2}{U}
+  type Enchantment — Aura
+  enchant player
+  triggered at beginning of enchanted controller's upkeep if first upkeep: that player gets additional upkeep step after this step
+}

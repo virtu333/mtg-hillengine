@@ -1,0 +1,10 @@
+card "Medomai the Ageless" {
+  oracle_id b6b91ea7-a22c-4835-8c62-3360b0fd3a8b
+  cost {4}{W}{U}
+  type Legendary Creature — Sphinx
+  pt 4/4
+  short_name "Medomai"
+  keywords flying
+  triggered whenever this deals combat damage to a player: you take extra turn
+  can't attack if extra turn
+}

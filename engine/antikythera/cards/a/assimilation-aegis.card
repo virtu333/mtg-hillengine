@@ -1,0 +1,8 @@
+card "Assimilation Aegis" {
+  oracle_id 6d39d218-254a-4886-907a-89df605d7ce4
+  cost {1}{W}{U}
+  type Artifact — Equipment
+  triggered when this enters: exile up to 1 target creature until this leaves
+  triggered whenever this becomes attached to creature: that creature becomes a copy of 1 creature card exiled with this while attached
+  equip {2}
+}

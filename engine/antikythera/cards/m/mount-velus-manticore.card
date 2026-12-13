@@ -1,0 +1,7 @@
+card "Mount Velus Manticore" {
+  oracle_id f434590f-3a5d-47dd-8ed0-d2a43a521f86
+  cost {2}{R}{R}
+  type Enchantment Creature — Manticore
+  pt 3/4
+  triggered at beginning of your combat: you may discard 1 card; when you do, this deals count where card types of the discarded card damage to any target
+}

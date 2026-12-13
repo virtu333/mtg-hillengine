@@ -1,0 +1,11 @@
+scenario "Polukranos, World Eater becomes monstrous: divided damage, then each target fights back" {
+  battlefield A: "Polukranos, World Eater", 3 "Forest"
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 A: activate "Polukranos, World Eater" x 1
+  turn 1 A: trigger "Polukranos, World Eater" targeting "Hill Giant" dividing 1
+  run_to turn 1 postcombat_main
+  assert counters "Polukranos, World Eater" +1/+1 1
+  assert damage "Hill Giant" 1
+  assert damage "Polukranos, World Eater" 3
+}

@@ -1,0 +1,23 @@
+scenario "Obscuring Haze prevents damage from opposing creatures" {
+  battlefield A: "Forest", "Forest", "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Obscuring Haze"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Obscuring Haze"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Obscuring Haze does not stop your own creatures" {
+  battlefield A: "Forest", "Forest", "Forest", "Hill Giant"
+  hand A: "Obscuring Haze"
+  start turn 3 A
+  turn 3 A: cast "Obscuring Haze"
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}

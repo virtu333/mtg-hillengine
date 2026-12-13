@@ -1,0 +1,8 @@
+card "Crackleburr" {
+  oracle_id 59a6cb4e-1646-42b5-b482-da641c0f7f6f
+  cost {1}{U/R}{U/R}
+  type Creature — Elemental
+  pt 2/2
+  activated {U/R}{U/R}, {T}, tap 2 untapped red creature you control: deal 3 damage to any target
+  activated {U/R}{U/R}, {Q}, untap 2 tapped blue creature you control: return target creature to hand
+}

@@ -1,0 +1,16 @@
+scenario "Anointer deals damage per permanent with oil counters" {
+  battlefield A: "Atraxa's Skitterfang" with 3 oil, "Grizzly Bears" with 1 oil, 4 "Mountain"
+  hand A: "Urabrask's Anointer"
+  turn 1 precombat_main A: cast "Urabrask's Anointer"
+  turn 1 precombat_main A: trigger "Urabrask's Anointer" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+scenario "Anointer deals no damage without oil counters" {
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  hand A: "Urabrask's Anointer"
+  turn 1 precombat_main A: cast "Urabrask's Anointer"
+  turn 1 precombat_main A: trigger "Urabrask's Anointer" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 20
+}

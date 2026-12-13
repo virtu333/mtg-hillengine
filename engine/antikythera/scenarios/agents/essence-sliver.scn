@@ -1,0 +1,16 @@
+scenario "controller gains life when a Sliver deals damage" {
+  battlefield A: "Essence Sliver"
+  turn 1 A: attack "Essence Sliver"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+}
+scenario "an opponent's Sliver gains life for its controller, once per Essence Sliver" {
+  battlefield A: "Essence Sliver"
+  battlefield B: "Essence Sliver"
+  start turn 2 B
+  turn 2 B: attack "Essence Sliver"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert life B 26
+}

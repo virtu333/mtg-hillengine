@@ -1,0 +1,6 @@
+card "Roar of Reclamation" {
+  oracle_id a4372c4c-3577-43ca-a801-1f2bd1488a2f
+  cost {5}{W}{W}
+  type Sorcery
+  spell: each player returns all artifact card from their graveyard to battlefield
+}

@@ -1,0 +1,14 @@
+scenario "Springjack Shepherd counts white mana symbols" {
+  battlefield A: 4 "Plains", "Serra Angel", "Grizzly Bears"
+  hand A: "Springjack Shepherd"
+  turn 1 A: cast "Springjack Shepherd"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Goat"
+}
+scenario "Springjack Shepherd alone makes one Goat" {
+  battlefield A: 4 "Plains"
+  hand A: "Springjack Shepherd"
+  turn 1 A: cast "Springjack Shepherd"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Goat"
+}

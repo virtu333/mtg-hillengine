@@ -1,0 +1,7 @@
+card "Decaying Soil" {
+  oracle_id 3a58d68c-7683-4543-a929-8ef12641a564
+  cost {1}{B}{B}
+  type Enchantment
+  triggered at beginning of your upkeep step: exile 1 card from your graveyard chosen
+  label "Threshold" static as long as 7 cards in your graveyard, this: has ability { triggered whenever nontoken creature is put into your graveyard from battlefield: you may pay {1}; if you do, return triggering card to your hand }
+}

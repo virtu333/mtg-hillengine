@@ -1,0 +1,7 @@
+card "Eldrazi Mimic" {
+  oracle_id cddb3ec4-01a2-4f4d-a690-3486c73c3df8
+  cost {2}
+  type Creature — Eldrazi
+  pt 2/1
+  triggered whenever another colorless creature you control enters: you may this base pt becomes count equal power of that creature and count equal toughness of that creature
+}

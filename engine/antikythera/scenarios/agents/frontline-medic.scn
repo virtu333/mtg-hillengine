@@ -1,0 +1,41 @@
+scenario "battalion gives creatures indestructible" {
+  battlefield A: "Frontline Medic", "Grizzly Bears", "Hill Giant", "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frontline Medic", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert has "Grizzly Bears" indestructible
+  assert has "Wind Drake" indestructible
+  assert has "Frontline Medic" indestructible
+}
+
+scenario "two attackers do not trigger battalion" {
+  battlefield A: "Frontline Medic", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frontline Medic", "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert has not "Grizzly Bears" indestructible
+}
+
+scenario "sacrifice counters an X spell unless its controller pays 3" {
+  battlefield A: "Frontline Medic"
+  battlefield B: 2 "Mountain"
+  hand B: "Blaze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blaze" x 1 targeting player A
+  turn 2 A: activate "Frontline Medic" targeting "Blaze"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Blaze"
+  assert graveyard A contains "Frontline Medic"
+}
+
+scenario "cannot target a spell without X" {
+  battlefield A: "Frontline Medic"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  illegal turn 2 A: activate "Frontline Medic" targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}

@@ -1,0 +1,75 @@
+# Jacob Hauken, Inspector // Hauken's Insight: a card exiled face down
+# from hand that its controller may look at; "Once during each of your
+# turns, you may play a land or cast a spell from among the cards exiled
+# with this permanent without paying its mana cost." (CR 607.2a, 118.9,
+# 305.1: a land played this way uses the land play and the permission).
+
+scenario "Jacob Hauken: draw, exile a card from hand face down that you may look at, then transform" {
+  battlefield A: "Jacob Hauken, Inspector", 6 "Island"
+  hand A: "Lightning Bolt"
+  library A: "Island", "Hill Giant", "Forest"
+  turn 1 A: activate "Jacob Hauken, Inspector"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: accept "Jacob Hauken, Inspector"
+  run_to turn 1 end
+  assert battlefield A contains "Hauken's Insight"
+  assert face_down "Lightning Bolt"
+  assert known A "Lightning Bolt"
+  assert unknown B "Lightning Bolt"
+  assert hand A contains "Island"
+}
+
+scenario "Jacob Hauken: declining the payment doesn't transform" {
+  battlefield A: "Jacob Hauken, Inspector", 6 "Island"
+  hand A: "Lightning Bolt"
+  library A: "Island", "Hill Giant", "Forest"
+  turn 1 A: activate "Jacob Hauken, Inspector"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: decline "Jacob Hauken, Inspector"
+  run_to turn 1 end
+  assert battlefield A contains "Jacob Hauken, Inspector"
+  assert face_down "Lightning Bolt"
+}
+
+scenario "Hauken's Insight: once during each of your turns, a free spell from among the cards exiled with it" {
+  battlefield A: "Jacob Hauken, Inspector", 6 "Island"
+  hand A: "Lightning Bolt"
+  library A: "Island", "Shock", "Forest", "Plains"
+  turn 1 A: activate "Jacob Hauken, Inspector"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: accept "Jacob Hauken, Inspector"
+  run_to turn 3 precombat_main
+  assert face_down "Shock"
+  turn 3 precombat_main A: cast "Lightning Bolt" targeting player B
+  illegal turn 3 precombat_main A: cast "Shock" targeting player B
+  run_to turn 3 end
+  assert life B 17
+  assert exile A contains "Shock"
+}
+
+scenario "Hauken's Insight: a land played from among them uses the turn's permission" {
+  battlefield A: "Jacob Hauken, Inspector", 6 "Island"
+  hand A: "Lightning Bolt"
+  library A: "Island", "Forest", "Plains", "Swamp"
+  turn 1 A: activate "Jacob Hauken, Inspector"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: accept "Jacob Hauken, Inspector"
+  run_to turn 3 precombat_main
+  turn 3 precombat_main A: play "Forest"
+  illegal turn 3 precombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert battlefield A contains "Forest"
+  assert life B 20
+}
+
+scenario "Hauken's Insight: not during an opponent's turn" {
+  battlefield A: "Jacob Hauken, Inspector", 6 "Island"
+  hand A: "Lightning Bolt"
+  library A: "Island", "Forest", "Plains", "Swamp"
+  turn 1 A: activate "Jacob Hauken, Inspector"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: accept "Jacob Hauken, Inspector"
+  illegal turn 2 precombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 end
+  assert life B 20
+}

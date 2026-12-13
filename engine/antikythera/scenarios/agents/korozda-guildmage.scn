@@ -1,0 +1,26 @@
+scenario "Korozda Guildmage pumps and gives intimidate" {
+  battlefield A: "Korozda Guildmage", "Grizzly Bears", "Swamp", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Korozda Guildmage" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert has "Grizzly Bears" intimidate
+}
+
+scenario "Korozda Guildmage sacrifices a creature for Saprolings equal to toughness" {
+  battlefield A: "Korozda Guildmage", "Hill Giant", "Swamp", "Forest", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Korozda Guildmage" ability 2 sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains 3 "Saproling"
+}
+
+scenario "Korozda Guildmage cannot sacrifice a token" {
+  battlefield A: "Korozda Guildmage", "Saproling", "Swamp", "Forest", 2 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Korozda Guildmage" ability 2 sacrificing "Saproling"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Saproling"
+}

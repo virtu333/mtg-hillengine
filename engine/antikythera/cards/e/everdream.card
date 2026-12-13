@@ -1,0 +1,7 @@
+card "Everdream" {
+  oracle_id 5b17d3c5-6085-416e-9afd-8ed0639ae7d2
+  cost {1}{U}
+  type Instant
+  spell: draw 1 card
+  splice onto instant or sorcery {2}{U}
+}

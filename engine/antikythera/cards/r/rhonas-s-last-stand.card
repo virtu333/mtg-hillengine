@@ -1,0 +1,6 @@
+card "Rhonas's Last Stand" {
+  oracle_id 01c729d7-9b80-479d-8d30-ae47c76c2c50
+  cost {G}{G}
+  type Sorcery
+  spell: create 1 "5/4 green Snake creature"; all land you control doesn't untap next untap step
+}

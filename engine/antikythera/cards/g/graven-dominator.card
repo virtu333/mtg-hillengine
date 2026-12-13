@@ -1,0 +1,9 @@
+card "Graven Dominator" {
+  oracle_id 5462d711-037b-4c62-9238-c557a66534f8
+  cost {4}{W}{W}
+  type Creature — Gargoyle
+  pt 4/4
+  keywords flying
+  haunt
+  triggered when this enters or haunted dies: each single other creature has base power and toughness 1/1 until end of turn
+}

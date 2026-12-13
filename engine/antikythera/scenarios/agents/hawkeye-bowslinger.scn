@@ -1,0 +1,21 @@
+scenario "creature-targeting spell adds counter and scries" {
+  battlefield A: "Hawkeye, Bowslinger", "Mountain"
+  battlefield B: "Grizzly Bears"
+  library A: "Island", "Forest", "Plains"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: scry "Island"
+  run_to turn 1 begin_combat
+  assert counters "Hawkeye, Bowslinger" +1/+1 1
+  assert power "Hawkeye, Bowslinger" 4
+  assert has "Hawkeye, Bowslinger" reach
+  assert has "Hawkeye, Bowslinger" vigilance
+}
+
+scenario "player-targeting spell does not trigger" {
+  battlefield A: "Hawkeye, Bowslinger", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert power "Hawkeye, Bowslinger" 3
+}

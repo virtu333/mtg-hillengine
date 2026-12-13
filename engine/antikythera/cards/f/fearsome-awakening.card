@@ -1,0 +1,6 @@
+card "Fearsome Awakening" {
+  oracle_id b6e87f78-d4dd-44b2-bf70-92436ce583c9
+  cost {4}{B}
+  type Sorcery
+  spell: return target creature card from your graveyard to battlefield; if target 1 is Dragon, put 2 +1/+1 counter on target 1
+}

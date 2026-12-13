@@ -1,0 +1,7 @@
+card "The Ozolith" {
+  oracle_id 1946ded1-5f53-409f-b0a6-5433bb0357d2
+  cost {1}
+  type Legendary Artifact
+  triggered whenever creature you control leaves the battlefield if it had counters: put those counters on this
+  triggered at beginning of your combat if this has some counters: you may move all counters from this onto target creature
+}

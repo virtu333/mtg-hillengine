@@ -1,0 +1,9 @@
+card "Tyvar, Jubilant Brawler" {
+  oracle_id 848c2b8f-8086-4047-8ad0-24b701dc4d0d
+  cost {1}{B}{G}
+  type Legendary Planeswalker — Tyvar
+  loyalty 3
+  activate as though haste
+  loyalty +1: untap up to 1 target creature
+  loyalty -2: mill 3 cards, then you may return 1 creature with mana value 2 or less card from your graveyard to battlefield chosen
+}

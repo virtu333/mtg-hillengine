@@ -1,0 +1,55 @@
+// Copies and tokens (the eighteenth wave): named tokens, token copies,
+// Roles for each, mana triggers for tokens (CR 111.4, 707, 605.1b).
+
+scenario "Roxanne, Starfall Savant: entering makes a tapped Meteorite that deals 2" {
+  battlefield A: 3 "Mountain", 2 "Forest"
+  hand A: "Roxanne, Starfall Savant"
+  turn 1 A: cast "Roxanne, Starfall Savant"
+  turn 1 A: trigger "Meteorite" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Meteorite"
+  assert tapped "Meteorite"
+  assert life B 18
+}
+
+scenario "Roxanne, Starfall Savant: an artifact token tapped for mana makes one more of its kind" {
+  battlefield A: "Roxanne, Starfall Savant", "colorless artifact named Meteorite"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Roxanne, Starfall Savant: the extra mana is the kind the token made, not another" {
+  battlefield A: "Roxanne, Starfall Savant", "colorless artifact named Meteorite"
+  hand A: "Angelic Shield"
+  illegal turn 1 A: cast "Angelic Shield"
+  run_to turn 1 end
+  assert hand A contains "Angelic Shield"
+}
+
+scenario "Roxanne, Starfall Savant: without her the token makes one" {
+  battlefield A: "colorless artifact named Meteorite"
+  hand A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Roxanne, Starfall Savant: a nontoken artifact makes no more" {
+  battlefield A: "Roxanne, Starfall Savant", "Mind Stone"
+  hand A: "Millstone"
+  illegal turn 1 A: cast "Millstone"
+  run_to turn 1 end
+  assert hand A contains "Millstone"
+}
+
+scenario "Roxanne, Starfall Savant: attacking makes another Meteorite" {
+  battlefield A: "Roxanne, Starfall Savant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Roxanne, Starfall Savant"
+  turn 1 A: trigger "Meteorite" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains 1 "Meteorite"
+  assert life B 14
+}

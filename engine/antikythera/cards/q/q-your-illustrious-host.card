@@ -1,0 +1,7 @@
+card "Q, Your Illustrious Host" {
+  oracle_id e4e96682-1130-49cc-b1e5-04a774024f7a
+  cost {W}{U}{B}{R}{G}
+  type Legendary Creature — Q
+  pt 5/5
+  activated tap 3 untapped Faerie you control: exile until nonland card; cast free that card
+}

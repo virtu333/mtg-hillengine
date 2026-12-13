@@ -1,0 +1,9 @@
+card "Vivien on the Hunt" {
+  oracle_id f6f927f3-dc3f-446c-aa7b-81048eb73243
+  cost {4}{G}{G}
+  type Legendary Planeswalker — Vivien
+  loyalty 4
+  loyalty +2: you may sacrifice 1 creature chosen; if you do, search creature card with mana value equal to count equal plus 1 mana value of the sacrificed creature to battlefield
+  loyalty +1: mill 5 cards then put any number creature card from among short milled this way cards into hand chosen
+  loyalty -1: create 1 "4/4 green Rhino Warrior creature"
+}

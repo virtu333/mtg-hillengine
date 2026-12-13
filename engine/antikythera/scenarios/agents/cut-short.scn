@@ -1,0 +1,35 @@
+# "Destroy target planeswalker that was activated this turn or tapped
+# creature." (a loyalty ability of it was activated this turn, CR 606.3)
+
+scenario "Cut Short: a planeswalker activated this turn can be destroyed" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Jace Beleren", 3 "Island"
+  hand A: "Cut Short"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Jace Beleren" ability 1
+  turn 2 postcombat_main A: cast "Cut Short" targeting "Jace Beleren"
+  run_to turn 2 end
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "Cut Short: a planeswalker not activated this turn can't be targeted" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Jace Beleren", "Grizzly Bears" tapped
+  hand A: "Cut Short"
+  illegal turn 1 A: cast "Cut Short" targeting "Jace Beleren"
+  turn 1 A: cast "Cut Short" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Jace Beleren"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Cut Short: activated last turn doesn't count" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Jace Beleren"
+  hand A: "Cut Short"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Jace Beleren" ability 1
+  illegal turn 3 A: cast "Cut Short" targeting "Jace Beleren"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Jace Beleren"
+}

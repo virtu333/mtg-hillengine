@@ -1,0 +1,7 @@
+card "Festering March" {
+  oracle_id 5a1d5b0d-335f-4ae4-94d8-60494fedb570
+  cost {3}{B}{B}
+  type Sorcery
+  spell: all creature your opponents control gets -1/-1 until end of turn; exile this suspended 3
+  suspend 3 {2}{B}
+}

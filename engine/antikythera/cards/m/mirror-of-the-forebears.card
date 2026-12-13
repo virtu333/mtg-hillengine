@@ -1,0 +1,10 @@
+card "Mirror of the Forebears" {
+  oracle_id 9eaeb54b-73a8-43cc-b4d8-ed8b5eb19646
+  cost {2}
+  type Artifact
+  as this enters choose creature type
+  activated {1}: until end of turn, this becomes a copy of target of chosen type creature you control with exceptions
+  except {
+    types Artifact
+  }
+}

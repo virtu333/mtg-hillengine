@@ -1,0 +1,19 @@
+scenario "Runechanter's Pike gives first strike and +X/+0 for instants and sorceries in the graveyard" {
+  battlefield A: "Runechanter's Pike", "Grizzly Bears", 2 "Plains"
+  graveyard A: "Shock", "Lightning Bolt", "Divination", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Runechanter's Pike" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Runechanter's Pike" to "Grizzly Bears"
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 2
+  assert has "Grizzly Bears" first_strike
+}
+scenario "Runechanter's Pike gives no bonus with an empty graveyard" {
+  battlefield A: "Runechanter's Pike", "Grizzly Bears", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Runechanter's Pike" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+  assert has "Grizzly Bears" first_strike
+}

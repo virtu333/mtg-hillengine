@@ -1,0 +1,6 @@
+card "Psychogenic Probe" {
+  oracle_id 1beb81a8-b4aa-4964-93d2-2b5414fc6ce3
+  cost {2}
+  type Artifact
+  triggered whenever a spell or ability causes a player to shuffle their library: deal 2 damage to that player
+}

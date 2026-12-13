@@ -1,0 +1,8 @@
+card "Ozolith, the Shattered Spire" {
+  oracle_id 41fed659-237c-4d8e-ad31-d17fa0d3f764
+  cost {1}{G}
+  type Legendary Artifact
+  replace +1/+1 counters put on artifact or creature you control: plus one
+  activated {1}{G}, {T}, sorcery: put 1 +1/+1 counter on target artifact or creature you control
+  cycling {2}
+}

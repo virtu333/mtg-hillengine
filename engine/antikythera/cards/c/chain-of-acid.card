@@ -1,0 +1,6 @@
+card "Chain of Acid" {
+  oracle_id 0b1a27bd-bb98-44f8-8357-666fabfeabf0
+  cost {3}{G}
+  type Sorcery
+  spell: destroy target noncreature permanent; then controller of that target 1 may copy this new targets
+}

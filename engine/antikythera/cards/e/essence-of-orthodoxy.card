@@ -1,0 +1,8 @@
+card "Essence of Orthodoxy" {
+  oracle_id 51329e73-aebe-4f42-a4db-e092b1984a4b
+  cost {3}{W}{W}
+  type Creature — Phyrexian
+  pt 3/3
+  keywords flying
+  triggered whenever this or Phyrexian you control enters: incubate 2
+}

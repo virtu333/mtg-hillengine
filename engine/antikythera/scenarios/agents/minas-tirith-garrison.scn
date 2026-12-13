@@ -1,0 +1,19 @@
+scenario "power equals cards in hand" {
+  battlefield A: "Minas Tirith Garrison"
+  hand A: "Forest", "Forest", "Plains"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power "Minas Tirith Garrison" 3
+  assert toughness "Minas Tirith Garrison" 5
+}
+
+scenario "attack and tap Humans to draw" {
+  battlefield A: "Minas Tirith Garrison", "Elite Vanguard"
+  library A: "Forest", "Island", "Plains"
+  start turn 1 A
+  turn 1 A: attack "Minas Tirith Garrison"
+  turn 1 A: choose "Elite Vanguard"
+  run_to turn 1 combat_damage
+  assert tapped "Elite Vanguard"
+  assert hand A count 1
+}

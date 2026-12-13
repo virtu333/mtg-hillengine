@@ -1,0 +1,6 @@
+card "Reject Imperfection" {
+  oracle_id 25781dc5-d6ea-4273-9fe3-06a8808b3718
+  cost {1}{U}{U}
+  type Instant
+  spell: counter target spell; if that target 1 was with mana value 3 or less, proliferate
+}

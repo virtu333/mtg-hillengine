@@ -1,0 +1,8 @@
+card "Magus of the Bridge" {
+  oracle_id e48951ed-1c32-449a-898e-e5b1c0d0ee73
+  cost {B}{B}{B}
+  type Creature — Human Wizard
+  pt 4/4
+  triggered whenever nontoken creature is put into your graveyard from battlefield: create 1 "2/2 black Zombie creature"
+  triggered when creature is put into an opponent's graveyard from battlefield: exile this
+}

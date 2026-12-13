@@ -1,0 +1,8 @@
+card "Impelled Giant" {
+  oracle_id eb7c9442-7bfa-4bcf-a394-b5de187f224a
+  cost {4}{R}{R}
+  type Creature — Giant Warrior
+  pt 3/3
+  keywords trample
+  activated tap untapped red creature you control other than this: this gets +1/+0 count where power of the tapped creature long until end of turn
+}

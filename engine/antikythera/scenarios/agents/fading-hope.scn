@@ -1,0 +1,24 @@
+scenario "Fading Hope scries when the creature's mana value was 3 or less" {
+  battlefield A: "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Fading Hope"
+  library A: "Forest", "Mountain", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fading Hope" targeting "Grizzly Bears"
+  turn 1 A: scry "Forest"
+  run_to turn 3 precombat_main
+  assert hand B contains "Grizzly Bears"
+  assert hand A contains "Mountain"
+}
+
+scenario "Fading Hope does not scry for a big creature" {
+  battlefield A: "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Fading Hope"
+  library A: "Forest", "Mountain", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fading Hope" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Serra Angel"
+  assert battlefield B lacks "Serra Angel"
+}

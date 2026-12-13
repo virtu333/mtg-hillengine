@@ -1,0 +1,25 @@
+scenario "Witch-Maw Nephilim grows when its controller casts a spell" {
+  battlefield A: "Witch-Maw Nephilim", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Witch-Maw Nephilim" +1/+1 2
+  assert power "Witch-Maw Nephilim" 3
+}
+
+scenario "Witch-Maw Nephilim gains trample at power 10" {
+  battlefield A: "Witch-Maw Nephilim" with 9 +1/+1
+  start turn 1 A
+  turn 1 A: attack "Witch-Maw Nephilim"
+  run_to turn 1 declare_blockers
+  assert has "Witch-Maw Nephilim" trample
+}
+
+scenario "Witch-Maw Nephilim lacks trample below power 10" {
+  battlefield A: "Witch-Maw Nephilim" with 8 +1/+1
+  start turn 1 A
+  turn 1 A: attack "Witch-Maw Nephilim"
+  run_to turn 1 declare_blockers
+  assert has not "Witch-Maw Nephilim" trample
+}

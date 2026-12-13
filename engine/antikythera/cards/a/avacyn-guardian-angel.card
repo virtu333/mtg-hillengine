@@ -1,0 +1,9 @@
+card "Avacyn, Guardian Angel" {
+  oracle_id 6da0b6d2-3c5e-49ef-9264-076269c04744
+  cost {2}{W}{W}{W}
+  type Legendary Creature — Angel
+  pt 5/4
+  keywords flying, vigilance
+  activated {1}{W}: prevent all damage to another target creature this turn from permanent of color of choice
+  activated {5}{W}{W}: prevent all damage to target player or planeswalker this turn from permanent of color of choice
+}

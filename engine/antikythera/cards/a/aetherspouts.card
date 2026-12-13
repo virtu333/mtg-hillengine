@@ -1,0 +1,6 @@
+card "Aetherspouts" {
+  oracle_id 48369aec-a991-4bef-8554-01c84302b063
+  cost {3}{U}{U}
+  type Instant
+  spell: owner of each attacking creature puts it on top or bottom of library
+}

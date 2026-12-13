@@ -1,0 +1,8 @@
+card "Heron's Grace Champion" {
+  oracle_id 86b5a853-9035-4490-9d0f-7c719bedfd58
+  cost {2}{G}{W}
+  type Creature — Human Knight
+  pt 3/3
+  keywords flash, lifelink
+  triggered when this enters: each other Human you control gets +1/+1 and gains lifelink until end of turn
+}

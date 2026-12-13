@@ -1,0 +1,22 @@
+scenario "costs one less per creature card in the graveyard" {
+  battlefield A: "Plains", "Swamp", "Forest", "Forest", "Forest"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Karador, Ghost Chieftain"
+  turn 1 precombat_main A: cast "Karador, Ghost Chieftain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Karador, Ghost Chieftain"
+}
+scenario "full price is too much with an empty graveyard" {
+  battlefield A: "Plains", "Swamp", "Forest", "Forest", "Forest"
+  hand A: "Karador, Ghost Chieftain"
+  illegal turn 1 precombat_main A: cast "Karador, Ghost Chieftain"
+  run_to turn 1 postcombat_main
+}
+scenario "one creature spell from the graveyard each turn" {
+  battlefield A: "Karador, Ghost Chieftain", "Forest", "Forest", "Forest", "Forest"
+  graveyard A: "Grizzly Bears", "Grizzly Bears"
+  turn 1 precombat_main A: cast "Grizzly Bears" from graveyard
+  illegal turn 1 precombat_main A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+}

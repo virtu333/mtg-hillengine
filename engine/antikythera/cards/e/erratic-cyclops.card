@@ -1,0 +1,8 @@
+card "Erratic Cyclops" {
+  oracle_id 19a11c33-269a-45d3-86c7-827965053f26
+  cost {3}{R}
+  type Creature — Cyclops Shaman
+  pt 0/8
+  keywords trample
+  triggered whenever you cast instant or sorcery spell: this gets +1/+0 count where mana value of that spell until end of turn
+}

@@ -1,0 +1,29 @@
+scenario "Padeem draws while you control the artifact with the greatest mana value" {
+  battlefield A: "Padeem, Consul of Innovation", "Bonesplitter"
+  battlefield B: "Ornithopter"
+  library A: "Island", "Island"
+  start turn 2 A upkeep
+  run_to turn 2 precombat_main
+  assert hand A count 2
+}
+scenario "Padeem draws when tied for the greatest mana value" {
+  battlefield A: "Padeem, Consul of Innovation", "Bonesplitter"
+  battlefield B: "Bonesplitter"
+  library A: "Island", "Island"
+  start turn 2 A upkeep
+  run_to turn 2 precombat_main
+  assert hand A count 2
+}
+scenario "Padeem doesn't draw when an opponent's artifact has greater mana value" {
+  battlefield A: "Padeem, Consul of Innovation", "Bonesplitter"
+  battlefield B: "Millstone"
+  library A: "Island", "Island"
+  start turn 2 A upkeep
+  run_to turn 2 precombat_main
+  assert hand A count 1
+}
+scenario "Padeem gives your artifacts hexproof" {
+  battlefield A: "Padeem, Consul of Innovation", "Bonesplitter"
+  run_to turn 1 precombat_main
+  assert has "Bonesplitter" hexproof
+}

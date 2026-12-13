@@ -1,0 +1,8 @@
+card "Kaho, Minamo Historian" {
+  oracle_id 395a7bd6-7c2d-448e-842c-ca53256d7008
+  cost {2}{U}{U}
+  type Legendary Creature — Human Wizard
+  pt 2/2
+  triggered when this enters: search up to 3 instant card to exile
+  activated {X}, {T}: cast free with mana value x spell from among cards exiled with this
+}

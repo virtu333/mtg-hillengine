@@ -1,0 +1,7 @@
+card "Cobra Trap" {
+  oracle_id f3953f48-01c0-4647-9e4a-d70708d01e33
+  cost {4}{G}{G}
+  type Instant — Trap
+  alternative cost {G}, if 1 noncreature permanents destroyed by opponent this turn
+  spell: create 4 "1/1 green Snake creature"
+}

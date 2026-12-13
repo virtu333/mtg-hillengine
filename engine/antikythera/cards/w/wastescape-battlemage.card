@@ -1,0 +1,9 @@
+card "Wastescape Battlemage" {
+  oracle_id 3cc6475d-aae9-4592-a26b-0fbb4269759d
+  cost {1}{C}
+  type Creature — Eldrazi Wizard
+  pt 2/2
+  kicker {G} and {1}{U}
+  triggered when you cast this if kicked first: exile target artifact or enchantment an opponent controls
+  triggered when you cast this if kicked second: return target creature an opponent controls to its owner's hand
+}

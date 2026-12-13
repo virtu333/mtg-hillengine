@@ -1,0 +1,22 @@
+scenario "Arc Blade: 2 damage, then exiles itself with three time counters" {
+  battlefield A: 5 "Mountain"
+  hand A: "Arc Blade"
+  turn 1 A: cast "Arc Blade" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Arc Blade"
+  assert counters "Arc Blade" time 3
+  assert graveyard A lacks "Arc Blade"
+}
+
+scenario "Arc Blade: suspended, cast free on the last counter, and exiled again" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Arc Blade"
+  turn 1 A: suspend "Arc Blade"
+  turn 7 upkeep A: cast "Arc Blade" targeting "Grizzly Bears"
+  run_to turn 7 precombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert exile A contains "Arc Blade"
+  assert counters "Arc Blade" time 3
+}

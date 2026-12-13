@@ -1,0 +1,26 @@
+scenario "scion makes a treasure when it dies" {
+  battlefield A: "Scion of Opulence", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Scion of Opulence"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Scion of Opulence"
+  assert battlefield A contains "Treasure"
+}
+scenario "scion sacrifices two artifacts to impulse" {
+  battlefield A: "Scion of Opulence", "Mountain", 2 "Sol Ring"
+  library A: "Forest", "Island"
+  start turn 1 A
+  turn 1 A: activate "Scion of Opulence"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Sol Ring"
+  assert battlefield A contains "Forest"
+  assert library A count 1
+}
+scenario "scion needs two artifacts" {
+  battlefield A: "Scion of Opulence", "Mountain", "Sol Ring"
+  start turn 1 A
+  illegal turn 1 A: activate "Scion of Opulence"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sol Ring"
+}

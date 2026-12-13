@@ -1,0 +1,8 @@
+card "Storm Fleet Negotiator" {
+  oracle_id 60cb885c-5cd3-4963-8a6a-cebf07cc61b5
+  cost {2}{U}
+  type Creature — Siren Pirate
+  pt 2/2
+  keywords flying
+  label "Parley" triggered whenever this attacks: each player reveals top card; you create count foreach nonland card revealed this way "Map"; then each player draws 1 card
+}

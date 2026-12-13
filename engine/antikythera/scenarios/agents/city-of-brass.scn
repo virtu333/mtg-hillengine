@@ -1,0 +1,27 @@
+scenario "City of Brass pings its controller when tapped for mana" {
+  battlefield A: "City of Brass"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 19
+  assert tapped "City of Brass"
+}
+
+scenario "City of Brass does not hurt while untapped" {
+  battlefield A: "City of Brass"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert untapped "City of Brass"
+}
+
+scenario "Two City of Brass deal damage each" {
+  battlefield A: 3 "City of Brass"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert life A 17
+}

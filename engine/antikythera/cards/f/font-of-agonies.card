@@ -1,0 +1,7 @@
+card "Font of Agonies" {
+  oracle_id ab44c6fe-6a66-42f0-9e75-8b25641e1f13
+  cost {B}
+  type Enchantment
+  triggered whenever you pay life: put that much blood counters on this
+  activated {1}{B}, remove 4 blood counters from this: destroy target creature
+}

@@ -1,0 +1,12 @@
+card "Sakashima the Impostor" {
+  oracle_id a7243d25-22a2-4df5-adaf-1f40f5330ec1
+  cost {2}{U}{U}
+  type Legendary Creature — Human Rogue
+  pt 3/1
+  enters as copy of creature
+  except {
+    named this
+    legendary in addition
+    activated {2}{U}{U}: delayed this: return this to owner's hand at beginning of the next end step
+  }
+}

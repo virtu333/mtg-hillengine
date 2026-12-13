@@ -1,0 +1,7 @@
+card "Bishop of the Bloodstained" {
+  oracle_id e9398f3b-c457-4fff-9b09-377c612b6a48
+  cost {3}{B}{B}
+  type Creature — Vampire Cleric
+  pt 3/3
+  triggered whenever this enters: target opponent loses count each Vampire you control life
+}

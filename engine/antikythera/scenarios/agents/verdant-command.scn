@@ -1,0 +1,36 @@
+# "Counter target loyalty ability of a planeswalker." (CR 606.3: an
+# activated ability with a loyalty symbol in its cost).
+
+scenario "Verdant Command: counters a loyalty ability, and a player gains 3 life" {
+  battlefield A: "Forest", "Forest"
+  battlefield B: "Jace Beleren"
+  hand A: "Verdant Command"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Jace Beleren" ability 2 targeting player B
+  turn 2 A: cast "Verdant Command" mode 5 targeting "Jace Beleren", player A
+  run_to turn 2 postcombat_main
+  assert hand B count 0
+  assert life A 23
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "Verdant Command: another activated ability isn't a loyalty ability" {
+  battlefield A: "Forest", "Forest"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Verdant Command"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  illegal turn 2 A: cast "Verdant Command" mode 5 targeting "Prodigal Sorcerer", player A
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+scenario "Verdant Command: two tapped Squirrels" {
+  battlefield A: "Forest", "Forest"
+  hand A: "Verdant Command"
+  turn 1 A: cast "Verdant Command" mode 3 targeting player A, player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Squirrel"
+  assert tapped newest "Squirrel"
+  assert life A 23
+}

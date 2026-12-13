@@ -1,0 +1,20 @@
+scenario "Vigor Mortis without {G} returns the creature with no counter" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Hill Giant"
+  hand A: "Vigor Mortis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vigor Mortis" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Hill Giant"
+  assert counters "Hill Giant" +1/+1 0
+}
+scenario "Vigor Mortis with {G} spent returns the creature with an additional counter" {
+  battlefield A: 3 "Swamp", "Forest"
+  graveyard A: "Hill Giant"
+  hand A: "Vigor Mortis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vigor Mortis" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Hill Giant"
+  assert counters "Hill Giant" +1/+1 1
+}

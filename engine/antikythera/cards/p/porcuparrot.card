@@ -1,0 +1,8 @@
+card "Porcuparrot" {
+  oracle_id e1efd99f-d918-4cd1-b85f-b90b106c3c88
+  cost {3}{R}
+  type Creature — Bird Beast
+  pt 3/4
+  mutate {2}{R}
+  activated {T}: this deals count where times mutated damage to any target
+}

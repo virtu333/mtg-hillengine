@@ -1,0 +1,8 @@
+card "Abomination, Irradiated Brute" {
+  oracle_id e7436d37-c331-4524-b5d4-861e9d25bfc5
+  cost {2}{G}{G}
+  type Legendary Creature — Gamma Villain
+  pt 4/4
+  keywords trample
+  triggered whenever Gamma or Villain you control deals combat damage to a player: put that much +1/+1 counters on this
+}

@@ -1,0 +1,8 @@
+card "Silverfur Partisan" {
+  oracle_id dfeb239b-8904-4ef0-9a91-edc901b0c49a
+  cost {2}{G}
+  type Creature — Wolf Warrior
+  pt 2/2
+  keywords trample
+  triggered whenever Wolf or Werewolf you control becomes targeted by instant or sorcery spell: create 1 "2/2 green Wolf creature"
+}

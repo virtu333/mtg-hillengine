@@ -1,0 +1,8 @@
+card "Ragavan, Nimble Pilferer" {
+  oracle_id 37108cd4-bbab-4ce3-9ed6-f60e8422e703
+  cost {R}
+  type Legendary Creature — Monkey Pirate
+  pt 2/1
+  triggered whenever this deals combat damage to a player: create 1 "Treasure" and exile top 1 card of that player; may cast that card this turn first
+  dash {1}{R}
+}

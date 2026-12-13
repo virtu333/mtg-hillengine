@@ -1,0 +1,6 @@
+card "Furious Rise" {
+  oracle_id 52b3a979-3b93-4441-9237-0c8a754e5523
+  cost {2}{R}
+  type Enchantment
+  triggered at beginning of your end step if you control creature with power 4 or greater: exile top 1 card; may play that card until another exiled
+}

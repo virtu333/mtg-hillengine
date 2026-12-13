@@ -1,0 +1,9 @@
+card "Rune of Flight" {
+  oracle_id 829a4110-9209-45e9-b1a5-25e005711118
+  cost {1}{U}
+  type Enchantment — Aura Rune
+  enchant permanent
+  triggered whenever this enters: draw 1 card
+  static as long as attached is creature, enchanted: has flying
+  static as long as attached is Equipment, enchanted: has ability { static enchanted creature: has flying }
+}

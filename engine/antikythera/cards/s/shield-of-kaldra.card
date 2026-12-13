@@ -1,0 +1,8 @@
+card "Shield of Kaldra" {
+  oracle_id 4fdd570f-dbe0-486f-9843-f77f80956307
+  cost {4}
+  type Legendary Artifact — Equipment
+  static Equipment named "Sword of Kaldra, Shield of Kaldra, and Helm of Kaldra": has indestructible
+  static enchanted: has indestructible
+  equip {4}
+}

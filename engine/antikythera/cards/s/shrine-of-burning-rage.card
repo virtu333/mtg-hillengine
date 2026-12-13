@@ -1,0 +1,7 @@
+card "Shrine of Burning Rage" {
+  oracle_id e2535383-79f5-4900-8dce-227b0b3650c4
+  cost {2}
+  type Artifact
+  triggered at beginning of your upkeep step and whenever you cast red spell: put 1 charge counter on this
+  activated {3}, {T}, sacrifice this: deal damage equal charge counters on it to any target
+}

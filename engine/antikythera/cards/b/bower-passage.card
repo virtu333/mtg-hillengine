@@ -1,0 +1,6 @@
+card "Bower Passage" {
+  oracle_id f91ef713-5289-4901-9291-0a5afe6f997b
+  cost {1}{G}
+  type Enchantment
+  ban blocking yours creature with flying
+}

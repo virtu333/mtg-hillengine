@@ -1,0 +1,9 @@
+card "Tekuthal, Inquiry Dominus" {
+  oracle_id 4716ab91-30e6-4c63-8389-a9db8f9414d8
+  cost {2}{U}{U}
+  type Legendary Creature — Phyrexian Horror
+  pt 3/5
+  keywords flying
+  replace you proliferate: double
+  activated {1}{U/P}{U/P}, remove 3 counters from among other artifact or creature or planeswalker you control: put 1 indestructible counter on this
+}

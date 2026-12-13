@@ -1,0 +1,7 @@
+card "Mugato" {
+  oracle_id eb9a3b52-62ad-467f-b62a-0273ceee48e5
+  cost {3}{G}{G}
+  type Creature — Ape Beast
+  pt 6/6
+  keywords reach, vigilance, deathtouch
+}

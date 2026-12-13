@@ -1,0 +1,31 @@
+scenario "Invasion of Lorwyn: destroys a non-Elf creature with power up to the lands you control" {
+  battlefield A: 3 "Swamp", 3 "Forest"
+  battlefield B: "Serra Angel"
+  hand A: "Invasion of Lorwyn // Winnowing Forces"
+  start turn 3 A
+  turn 3 A: cast "Invasion of Lorwyn"
+  turn 3 A: trigger "Invasion of Lorwyn" targeting "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Invasion of Lorwyn"
+}
+
+scenario "Invasion of Lorwyn: can't target a creature with more power than lands you control" {
+  battlefield A: 3 "Swamp", 3 "Forest"
+  battlefield B: "Grizzly Bears", "Craw Wurm" with 1 +1/+1
+  hand A: "Invasion of Lorwyn // Winnowing Forces"
+  start turn 3 A
+  turn 3 A: cast "Invasion of Lorwyn"
+  illegal turn 3 A: trigger "Invasion of Lorwyn" targeting "Craw Wurm"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "Winnowing Forces: power and toughness equal the lands you control" {
+  battlefield A: "Invasion of Lorwyn" with 1 defense, "Portent Tracker", 4 "Forest"
+  turn 1 A: activate "Portent Tracker" ability 2 targeting "Invasion of Lorwyn"
+  run_to turn 1 end
+  assert battlefield A contains "Winnowing Forces"
+  assert power "Winnowing Forces" 4
+  assert toughness "Winnowing Forces" 4
+}

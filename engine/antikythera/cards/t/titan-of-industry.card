@@ -1,0 +1,13 @@
+card "Titan of Industry" {
+  oracle_id 5d8acafe-c13e-43ca-a89e-0cfd12d95662
+  cost {4}{G}{G}{G}
+  type Creature — Elemental
+  pt 7/7
+  keywords reach, trample
+  triggered whenever this enters: choose two {
+    mode: destroy target artifact or enchantment
+    mode: target player gains 5 life
+    mode: create 1 "4/4 green Rhino Warrior creature"
+    mode: put 1 shield counter on 1 chosen creature you control
+  }
+}

@@ -1,0 +1,27 @@
+scenario "low roll exiles one card" {
+  battlefield A: "Chaos Channeler"
+  library A: "Forest", "Mountain", "Island", "Swamp", "Plains"
+  seed 2
+  turn 1 A: attack "Chaos Channeler"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Forest"
+  assert exile A lacks "Mountain"
+}
+scenario "middle roll exiles two" {
+  battlefield A: "Chaos Channeler"
+  library A: "Forest", "Mountain", "Island", "Swamp", "Plains"
+  seed 1
+  turn 1 A: attack "Chaos Channeler"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Mountain"
+  assert exile A lacks "Island"
+}
+scenario "natural 20 exiles three" {
+  battlefield A: "Chaos Channeler"
+  library A: "Forest", "Mountain", "Island", "Swamp", "Plains"
+  seed 4
+  turn 1 A: attack "Chaos Channeler"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Island"
+  assert exile A lacks "Swamp"
+}

@@ -1,0 +1,6 @@
+card "Mind Sludge" {
+  oracle_id 86e64a29-6ed1-451b-a114-f74341322eeb
+  cost {4}{B}
+  type Sorcery
+  spell: target player discards count each Swamp you control cards
+}

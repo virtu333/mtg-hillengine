@@ -1,0 +1,19 @@
+scenario "Lifetap gains life when an opponent's Forest becomes tapped" {
+  battlefield A: "Lifetap"
+  battlefield B: "Forest", "Grizzly Bears"
+  hand B: "Giant Growth"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert life A 21
+}
+scenario "Lifetap ignores other lands and your own Forests" {
+  battlefield A: "Lifetap", "Forest", "Grizzly Bears"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 begin_combat
+  assert life A 18
+  assert tapped "Mountain"
+}

@@ -1,0 +1,6 @@
+card "Shade's Breath" {
+  oracle_id 6b4a4de7-ec26-45ab-a460-e6c005000bf0
+  cost {1}{B}
+  type Instant
+  spell: until end of turn, each single creature you control becomes black Shade and gains ability { activated {B}: this gets +1/+1 until end of turn }
+}

@@ -1,0 +1,7 @@
+card "Tezzeret's Simulacrum" {
+  oracle_id dd886509-7455-4c8f-976f-0f5fafcb97be
+  cost {3}
+  type Artifact Creature — Golem
+  pt 2/3
+  activated {T}: target opponent loses 1 life; if you control Tezzeret planeswalker, that target 1 loses 3 life instead
+}

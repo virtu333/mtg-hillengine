@@ -1,0 +1,6 @@
+card "Covetous Urge" {
+  oracle_id 6f52008f-3365-4cf9-9cae-8e761d657902
+  cost {U/B}{U/B}{U/B}{U/B}
+  type Sorcery
+  spell: target opponent reveals hand exiling nonland card from graveyard or hand; may cast exiled card remains spend any color
+}

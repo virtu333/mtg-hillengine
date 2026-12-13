@@ -1,0 +1,9 @@
+card "Dathon and Picard at El-Adrel" {
+  oracle_id 76b7e1ee-43f0-4b56-822a-71b064c9201b
+  cost {2}{G}
+  type Instant
+  choose one {
+    mode "Temba, His Arms Wide": target creature gets +3/+3 and gains trample until end of turn
+    mode "Shaka, When the Walls Fell": each opponent sacrifices 1 nontoken artifact or enchantment
+  }
+}

@@ -1,0 +1,15 @@
+scenario "green creatures get +1/+1 while Advocate is untapped" {
+  battlefield A: "Juniper Order Advocate", "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  assert power A "Grizzly Bears" 3
+  assert toughness A "Grizzly Bears" 3
+  assert power B "Grizzly Bears" 2
+  assert power "Juniper Order Advocate" 1
+}
+
+scenario "no bonus while Advocate is tapped" {
+  battlefield A: "Juniper Order Advocate" tapped, "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 combat_damage
+  assert power A "Grizzly Bears" 2
+}

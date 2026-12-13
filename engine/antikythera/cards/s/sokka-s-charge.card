@@ -1,0 +1,6 @@
+card "Sokka's Charge" {
+  oracle_id dcc29e59-341c-4175-aa54-f535e2c3e355
+  cost {3}{W}
+  type Enchantment
+  static during your turn, Ally you control: has double strike, lifelink
+}

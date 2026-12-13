@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "fetched_at": "2026-12-01T17:57:31Z",
+  "scryfall": {
+    "oracle_cards": {
+      "updated_at": "2026-12-01T10:02:05.146+00:00",
+      "uri": "https://data.scryfall.io/oracle-cards/oracle-cards-20261201100205.jsonl.gz",
+      "sha256": "48dc6bc64b6cd74f8bf9a9987f9e20cdbf3a463dbc0643dde822f680f60b8abc",
+      "size": 25573451
+    },
+    "rulings": {
+      "updated_at": "2026-12-01T10:00:33.224+00:00",
+      "uri": "https://data.scryfall.io/rulings/rulings-20261201100033.jsonl.gz",
+      "sha256": "5ba8334e97d627febccd7bd9e97a34ebf8557daef0dd01a0e192c9ef582268cd",
+      "size": 5508481
+    }
+  },
+  "mtgjson": {
+    "version": "5.3.0+20261201",
+    "files": {
+      "CardTypes.json": {
+        "uri": "https://mtgjson.com/api/v5/CardTypes.json",
+        "sha256": "50bb96738f50a43365a9fddb23ce09d97d551158c00c1b4a40c6a5cfe7f5bb39",
+        "size": 7205
+      },
+      "EnumValues.json": {
+        "uri": "https://mtgjson.com/api/v5/EnumValues.json",
+        "sha256": "4f5b0c002cdab2db199e1596b49d18ea03ee8dfa9820c9893360e2e00547a80d",
+        "size": 19853
+      },
+      "Keywords.json": {
+        "uri": "https://mtgjson.com/api/v5/Keywords.json",
+        "sha256": "aa092f21e793d9f554c8346746ac9e73054c0550e839eb88da97e88827192513",
+        "size": 4439
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+card "Seasoned Cryomancer" {
+  oracle_id c3936db3-d3b6-4a92-9773-6f3c52dc419d
+  cost {1}{U}{U}
+  type Creature — Human Wizard
+  pt 2/2
+  triggered when this enters: draw 2 cards then discard 2 cards; when you discard one or more nonland card this way, tap up to that much target creature and put 1 stun counter on each of them
+  activated {3}{U}{U}, exile this from graveyard: draw 2 cards
+}

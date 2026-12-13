@@ -1,0 +1,6 @@
+card "Year of Hell" {
+  oracle_id 83f426db-3b25-4407-afd0-0465e3900c24
+  cost {1}{U}{R}
+  type Enchantment — Saga
+  triggered chapter 1, 2, 3: each player draws 1 cards; deal 2 damage to each player
+}

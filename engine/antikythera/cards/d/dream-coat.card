@@ -1,0 +1,7 @@
+card "Dream Coat" {
+  oracle_id 988aaf54-2e46-4afc-ae37-b0a01191a1f1
+  cost {U}
+  type Enchantment — Aura
+  enchant creature
+  activated {0}, once each turn: attached becomes colors of choice indefinitely
+}

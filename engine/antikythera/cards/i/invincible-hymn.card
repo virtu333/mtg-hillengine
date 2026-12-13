@@ -1,0 +1,6 @@
+card "Invincible Hymn" {
+  oracle_id cc7d99e8-f9dc-47d3-b6c0-e9308d33c3c0
+  cost {6}{W}{W}
+  type Sorcery
+  spell: your life total becomes count counted your library
+}

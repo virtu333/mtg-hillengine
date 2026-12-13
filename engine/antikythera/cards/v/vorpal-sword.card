@@ -1,0 +1,8 @@
+card "Vorpal Sword" {
+  oracle_id 61bfab3f-d8f0-4ff5-9ddf-3fd605070c8f
+  cost {B}
+  type Artifact — Equipment
+  static equipped creature: +2/+0, has deathtouch
+  activated {5}{B}{B}{B}: until end of turn, this gains ability { triggered whenever equipped creature deals combat damage to a player: that player loses game }
+  equip {B}{B}
+}

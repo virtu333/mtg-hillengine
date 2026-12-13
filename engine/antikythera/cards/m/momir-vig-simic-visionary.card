@@ -1,0 +1,9 @@
+card "Momir Vig, Simic Visionary" {
+  oracle_id 6202d1cf-5359-4783-846d-7f35460e42b4
+  cost {3}{G}{U}
+  type Legendary Creature — Elf Wizard
+  pt 2/2
+  short_name "Momir Vig"
+  triggered whenever you cast green creature spell: you may search creature card reveal to top that card
+  triggered whenever you cast blue creature spell: reveal top card; if it is creature card, put that card into hand
+}

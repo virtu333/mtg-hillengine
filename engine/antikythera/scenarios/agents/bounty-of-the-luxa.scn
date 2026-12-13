@@ -1,0 +1,20 @@
+scenario "no flood counters: put one on and draw" {
+  battlefield A: "Bounty of the Luxa"
+  library A: "Island", "Island", "Island"
+  start turn 2 A upkeep
+  run_to turn 2 begin_combat
+  assert counters "Bounty of the Luxa" flood 1
+  assert hand A count 2
+}
+scenario "a flood counter removed: add mana instead" {
+  battlefield A: "Bounty of the Luxa" with 1 flood
+  hand A: "Wind Drake"
+  library A: "Island", "Island", "Island"
+  start turn 2 A upkeep
+  turn 2 A: wait
+  turn 2 A: cast "Wind Drake"
+  run_to turn 2 begin_combat
+  assert counters "Bounty of the Luxa" flood 0
+  assert battlefield A contains "Wind Drake"
+  assert hand A count 1
+}

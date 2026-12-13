@@ -1,0 +1,9 @@
+card "Species 8472" {
+  oracle_id 645a5619-d0b2-4153-aae0-ca2adc6f5e3d
+  cost {4}{G}{G}
+  type Creature — Insect Beast
+  pt 7/5
+  label "Strange new worlds" triggered when this enters: you gain count equal differently named land you control life
+  can't be blocked by artifact creature
+  untargetable by abilities from artifact sources your opponents control
+}

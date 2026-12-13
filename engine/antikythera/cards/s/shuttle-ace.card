@@ -1,0 +1,8 @@
+card "Shuttle Ace" {
+  oracle_id 4b5b0864-7ddd-497d-a7d6-a31c49bb9c7b
+  cost {4}{W}
+  type Creature — Kelpien Pilot
+  pt 4/4
+  static during your turn, this: has flying
+  triggered whenever this becomes tapped: you gains 2 life
+}

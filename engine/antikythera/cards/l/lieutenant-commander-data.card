@@ -1,0 +1,8 @@
+card "Lieutenant Commander Data" {
+  oracle_id ebe988c1-96e0-4a99-86b5-d948837545de
+  cost {2}{U}
+  type Legendary Artifact Creature — Android Scientist
+  pt 2/2
+  triggered whenever a player casts noncreature spell: put 1 +1/+1 counter on this
+  activated {1}, remove 3 counters from among creature you control: draw 1 card
+}

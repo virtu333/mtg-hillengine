@@ -1,0 +1,6 @@
+card "Shapeshifter's Marrow" {
+  oracle_id a5a2d17d-5759-46fb-8e44-694bd3b72f5d
+  cost {2}{U}{U}
+  type Enchantment
+  triggered at beginning of each opponent's upkeep: that player reveals top card; if it is creature card, that player puts that card into graveyard and this becomes a copy of that card indefinitely
+}

@@ -1,0 +1,8 @@
+card "Lightning Phoenix" {
+  oracle_id e4e0e23b-f172-4e1c-99d0-bb6f66afbc1c
+  cost {2}{R}
+  type Creature — Phoenix
+  pt 2/2
+  keywords flying, haste, can't block
+  triggered from graveyard at beginning of your end step if opponent was dealt 3 damage this turn: you may pay {R}; if you do, return this to battlefield
+}

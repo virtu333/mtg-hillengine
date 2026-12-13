@@ -1,0 +1,6 @@
+card "Misstep" {
+  oracle_id 4ee994a1-fd3b-43cf-be3c-9c705e60754a
+  cost {1}{U}
+  type Sorcery
+  spell: target player skips next controlled creature untap
+}

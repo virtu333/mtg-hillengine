@@ -1,0 +1,6 @@
+card "Conquest Mission" {
+  oracle_id 35906166-71d1-4089-bbe4-4055edb81fb0
+  cost {2}{W}
+  type Enchantment
+  triggered whenever nontoken artifact you control enters: put 1 quest counter on this; create 1 "1/1 colorless Borg artifact creature"; if this has 6 or more quest counters, create 2 "1/1 colorless Borg artifact creature" instead
+}

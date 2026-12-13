@@ -1,0 +1,12 @@
+card "Grasping Shadows // Shadows' Lair" {
+  oracle_id 522a4b02-24c7-45d2-9097-2803cc9fffad
+  layout transform
+  cost {3}{B}
+  type Enchantment
+  triggered whenever creature you control attacks alone: it gains deathtouch and lifelink until end of turn; put 1 dread counter on this; then if there are 3 or more dread counters on this, transform this
+  face "Shadows' Lair" {
+    type Land — Cave
+    mana {B}
+    activated {B}, {T}, remove 1 dread counter from this: you draw 1 card, and you lose 1 life
+  }
+}

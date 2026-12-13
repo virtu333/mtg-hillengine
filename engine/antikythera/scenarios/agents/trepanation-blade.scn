@@ -1,0 +1,11 @@
+scenario "Trepanation Blade mills the defender to a land and pumps the equipped attacker" {
+  battlefield A: "Grizzly Bears", "Trepanation Blade" on "Grizzly Bears"
+  library B: "Lightning Bolt", "Shock", "Forest", "Island"
+  start turn 2 A
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 combat_damage
+  assert power "Grizzly Bears" 5
+  assert graveyard B contains "Forest"
+  assert graveyard B contains "Shock"
+  assert library B count 1
+}

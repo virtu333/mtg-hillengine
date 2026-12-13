@@ -1,0 +1,22 @@
+scenario "Tears of Rage pumps attackers and sacrifices them" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 4 "Mountain"
+  hand A: "Tears of Rage"
+  start turn 1 A
+  turn 1 declare_attackers A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 declare_attackers A: cast "Tears of Rage"
+  run_to turn 1 declare_blockers
+  assert power "Grizzly Bears" 4
+  assert power "Hill Giant" 5
+  run_to turn 1 postcombat_main
+  assert life B 11
+  run_to turn 1 cleanup
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+scenario "Tears of Rage only in declare attackers" {
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  hand A: "Tears of Rage"
+  illegal turn 1 precombat_main A: cast "Tears of Rage"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Tears of Rage"
+}

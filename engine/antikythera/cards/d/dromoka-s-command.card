@@ -1,0 +1,11 @@
+card "Dromoka's Command" {
+  oracle_id 3bd8ea71-cbcc-4659-b9a8-88cf27ee12d8
+  cost {G}{W}
+  type Instant
+  spell: choose two {
+    mode: prevent all damage target instant or sorcery spell would deal this turn
+    mode: target player sacrifices 1 enchantment
+    mode: put 1 +1/+1 counter on target creature
+    mode: target creature you control fights target creature you don't control
+  }
+}

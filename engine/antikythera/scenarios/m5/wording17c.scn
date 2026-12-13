@@ -1,0 +1,259 @@
+# Wording near-misses of the seventeenth wave (wording-c).
+
+# "Magma Burst deals 3 damage to any target. If this spell was kicked, it
+# deals 3 damage to another target."
+scenario "Magma Burst kicked: 3 damage to each of two different targets" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Magma Burst"
+  turn 1 A: cast "Magma Burst" kicked targeting player B, "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A count 3
+}
+
+scenario "Magma Burst unkicked: one target only" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Magma Burst"
+  turn 1 A: cast "Magma Burst" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 20
+  assert battlefield A count 4
+}
+
+scenario "Magma Burst kicked: the second target must differ from the first" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Magma Burst"
+  illegal turn 1 A: cast "Magma Burst" kicked targeting "Hill Giant", "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+# "Creatures target player controls don't untap during that player's next
+# untap step."
+scenario "Misstep: the target player's creatures stay tapped through their next untap step" {
+  battlefield A: 2 "Island", "Grizzly Bears" tapped
+  battlefield B: "Hill Giant" tapped, "Forest" tapped
+  hand A: "Misstep"
+  turn 1 A: cast "Misstep" targeting player B
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  assert untapped "Forest"
+  run_to turn 3 precombat_main
+  assert untapped "Grizzly Bears"
+  run_to turn 4 precombat_main
+  assert untapped "Hill Giant"
+}
+
+# "Tap all blocking creatures. Prevent all combat damage that would be
+# dealt this turn. Each attacking creature and each blocking creature
+# doesn't untap during its controller's next untap step."
+scenario "Spore Cloud: blockers tapped, no combat damage, attackers and blockers stay tapped" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: 3 "Forest", "Wind Drake", "Llanowar Elves"
+  hand B: "Spore Cloud"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  turn 1 B: block "Hill Giant" with "Wind Drake"
+  turn 1 declare_blockers B: cast "Spore Cloud"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Hill Giant" 0
+  assert damage "Wind Drake" 0
+  assert tapped "Wind Drake"
+  assert untapped "Llanowar Elves"
+  run_to turn 2 precombat_main
+  assert tapped "Wind Drake"
+  run_to turn 3 precombat_main
+  assert tapped "Hill Giant"
+  assert tapped "Grizzly Bears"
+}
+
+# "• Set Off Traps — This spell deals 5 damage to target attacking
+# creature."
+scenario "You Hear Something on Watch: Set Off Traps deals 5 to an attacker" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: 2 "Plains"
+  hand B: "You Hear Something on Watch"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_blockers B: cast "You Hear Something on Watch" mode 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "You Hear Something on Watch: a creature not attacking can't be targeted" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: 2 "Plains"
+  hand B: "You Hear Something on Watch"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 declare_blockers B: cast "You Hear Something on Watch" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+scenario "You Hear Something on Watch: Rouse the Party pumps your creatures" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "You Hear Something on Watch"
+  turn 1 A: cast "You Hear Something on Watch" mode 1
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert power "Hill Giant" 3
+}
+
+# "At the beginning of your end step, if a permanent you controlled left
+# the battlefield this turn, create a 1/1 white Pegasus creature token with
+# flying." / "Exile target creature you control, then return that card to
+# the battlefield under its owner's control."
+scenario "Pegasus Guardian: Rescue the Foal blinks, and the end step makes a Pegasus" {
+  battlefield A: 2 "Plains", "Pegasus Guardian", "Grizzly Bears"
+  hand A: "Pegasus Guardian"
+  turn 1 A: cast "Rescue the Foal" targeting "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Pegasus"
+  assert exile A contains "Pegasus Guardian"
+}
+
+scenario "Pegasus Guardian: nothing left the battlefield, no Pegasus" {
+  battlefield A: "Pegasus Guardian", "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert battlefield A lacks "Pegasus"
+}
+
+# "This permanent enters with X +1/+1 counters on it. Enchanted creature
+# gets +1/+1 for each +1/+1 counter on this Aura and has reach and
+# trample."
+scenario "Nyxborn Hydra bestowed with X 2: the creature gets +2/+2, reach and trample" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  hand A: "Nyxborn Hydra"
+  turn 1 A: cast "Nyxborn Hydra" bestowed x 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Nyxborn Hydra" +1/+1 2
+  assert attached "Nyxborn Hydra" to "Grizzly Bears"
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+  assert has "Grizzly Bears" reach
+  assert has "Grizzly Bears" trample
+}
+
+scenario "Nyxborn Hydra cast as a creature with X 3: three counters" {
+  battlefield A: 4 "Forest"
+  hand A: "Nyxborn Hydra"
+  turn 1 A: cast "Nyxborn Hydra" x 3
+  run_to turn 1 postcombat_main
+  assert counters "Nyxborn Hydra" +1/+1 3
+  assert power "Nyxborn Hydra" 3
+  assert toughness "Nyxborn Hydra" 4
+}
+
+# "When this Aura enters, you may have enchanted creature fight target
+# creature an opponent controls."
+scenario "Cartouche of Strength: the enchanted creature, now 3/3, fights" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  battlefield B: "Wind Drake"
+  hand A: "Cartouche of Strength"
+  turn 1 A: cast "Cartouche of Strength" targeting "Grizzly Bears"
+  turn 1 A: trigger "Cartouche of Strength" targeting "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wind Drake"
+  assert damage "Grizzly Bears" 2
+  assert power "Grizzly Bears" 3
+  assert has "Grizzly Bears" trample
+}
+
+scenario "Cartouche of Strength: declined, no fight" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  battlefield B: "Wind Drake"
+  hand A: "Cartouche of Strength"
+  turn 1 A: cast "Cartouche of Strength" targeting "Grizzly Bears"
+  turn 1 A: trigger "Cartouche of Strength" targeting "Wind Drake"
+  turn 1 A: decline "Cartouche of Strength"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Wind Drake"
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Cartouche of Strength: with no opposing creature, nothing fights" {
+  battlefield A: 3 "Forest", "Grizzly Bears", "Hill Giant"
+  hand A: "Cartouche of Strength"
+  turn 1 A: cast "Cartouche of Strength" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert damage "Grizzly Bears" 0
+  assert power "Grizzly Bears" 3
+}
+
+# "If this spell was kicked, that creature can't be regenerated this turn
+# and if it would die this turn, exile it instead."
+scenario "Scorching Lava kicked: the creature is exiled, not put into the graveyard" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Scorching Lava"
+  turn 1 A: cast "Scorching Lava" kicked targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert graveyard B lacks "Grizzly Bears"
+}
+
+scenario "Scorching Lava unkicked: the creature dies" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Scorching Lava"
+  turn 1 A: cast "Scorching Lava" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Scorching Lava kicked at a player: 2 damage" {
+  battlefield A: 3 "Mountain"
+  hand A: "Scorching Lava"
+  turn 1 A: cast "Scorching Lava" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# "When this creature enters, each player may discard a card. Each player
+# who discarded a card this way may search their library for a basic land
+# card, reveal it, put it into their hand, then shuffle."
+scenario "Borderland Explorer: only the player who discarded searches" {
+  battlefield A: 2 "Forest"
+  hand A: "Borderland Explorer", "Hill Giant"
+  hand B: "Grizzly Bears"
+  library A: 5 "Grizzly Bears", "Plains"
+  library B: 5 "Island", "Swamp"
+  turn 1 A: cast "Borderland Explorer"
+  turn 1 A: accept "Borderland Explorer"
+  turn 1 B: decline "Borderland Explorer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A contains "Plains"
+  assert hand A count 1
+  assert hand B contains "Grizzly Bears"
+  assert hand B count 1
+  assert graveyard B count 0
+}
+
+# "This creature has indestructible as long as it entered this turn."
+scenario "Crew Captain: indestructible the turn it enters" {
+  battlefield A: "Swamp", "Mountain", "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Crew Captain"
+  hand B: "Murder"
+  turn 1 A: cast "Crew Captain"
+  turn 1 postcombat_main B: cast "Murder" targeting "Crew Captain"
+  run_to turn 1 end
+  assert battlefield A contains "Crew Captain"
+  assert has "Crew Captain" indestructible
+}
+
+scenario "Crew Captain: not indestructible on a later turn" {
+  battlefield A: "Crew Captain"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "Crew Captain"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Crew Captain"
+}

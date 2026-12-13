@@ -1,0 +1,14 @@
+scenario "sacrifice a Rat and make a Rat per Rat" {
+  battlefield A: "Marrow-Gnawer", 2 "Rat"
+  turn 1 A: activate "Marrow-Gnawer" sacrificing "Rat"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Rat"
+  assert tapped "Marrow-Gnawer"
+}
+scenario "all Rats have fear, including opponents'" {
+  battlefield A: "Marrow-Gnawer"
+  battlefield B: "Rat"
+  run_to turn 1 precombat_main
+  assert has B "Rat" fear
+  assert has "Marrow-Gnawer" fear
+}

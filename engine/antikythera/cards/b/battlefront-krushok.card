@@ -1,0 +1,8 @@
+card "Battlefront Krushok" {
+  oracle_id 6a003988-f126-4309-9166-50f3fbf0f30c
+  cost {4}{G}
+  type Creature — Beast
+  pt 3/4
+  can't be blocked by more than one creature
+  static each creature you control with +1/+1 counter: has ability { can't be blocked by more than one creature }
+}

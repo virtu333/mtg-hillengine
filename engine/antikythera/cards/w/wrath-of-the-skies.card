@@ -1,0 +1,6 @@
+card "Wrath of the Skies" {
+  oracle_id 21efa6f2-3e7c-4576-b5a3-0b75b2843442
+  cost {X}{W}{W}
+  type Sorcery
+  spell: you get X energy, then you may pay any energy; destroy each single andlist artifact or creature or enchantment with mana value at most count equal energy paid
+}

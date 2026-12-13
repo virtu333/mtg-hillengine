@@ -1,0 +1,33 @@
+scenario "another Human dies: tapped Zombie" {
+  battlefield A: "Xathrid Necromancer", "Elite Vanguard"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Elite Vanguard"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Elite Vanguard"
+  assert battlefield A contains "Zombie"
+  assert tapped "Zombie"
+}
+
+scenario "non-Human dies: nothing" {
+  battlefield A: "Xathrid Necromancer", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 0 "Zombie"
+}
+
+scenario "itself dies: Zombie" {
+  battlefield A: "Xathrid Necromancer"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Xathrid Necromancer"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Xathrid Necromancer"
+  assert battlefield A contains "Zombie"
+}

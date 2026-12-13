@@ -1,0 +1,7 @@
+card "Moku, Meandering Drummer" {
+  oracle_id d6e1b1ff-e4e5-4814-9a20-2d527014463f
+  cost {1}{R}
+  type Legendary Creature — Human Bard Ally
+  pt 2/2
+  triggered whenever you cast a noncreature spell: you may pay {1}; if you do, this gets +2/+1 until end of turn and each creature you control gains haste until end of turn
+}

@@ -1,0 +1,8 @@
+card "Gowron, Eager for Battle" {
+  oracle_id 40616029-e1a8-4e7c-bc7b-e381779c57cc
+  cost {2}{B}{R}
+  type Legendary Creature — Klingon Warrior
+  pt 3/3
+  triggered whenever another creature dies: put 1 +1/+1 counter on this
+  activated sacrifice another creature: this gains trample until end of turn; if you sacrificed Klingon this way, you draw 1 card and you lose 1 life
+}

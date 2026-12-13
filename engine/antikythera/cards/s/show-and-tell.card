@@ -1,0 +1,6 @@
+card "Show and Tell" {
+  oracle_id b83a3ba0-249e-4c39-bbf0-cb005413f7d2
+  cost {2}{U}
+  type Sorcery
+  spell: each player does you may put artifact or creature or enchantment or land card from hand onto battlefield
+}

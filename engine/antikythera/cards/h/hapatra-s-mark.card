@@ -1,0 +1,6 @@
+card "Hapatra's Mark" {
+  oracle_id 143d3fcf-2152-4911-b95a-d23b91662f33
+  cost {G}
+  type Instant
+  spell: target creature you control gains hexproof until end of turn; remove all -1/-1 counters from it
+}

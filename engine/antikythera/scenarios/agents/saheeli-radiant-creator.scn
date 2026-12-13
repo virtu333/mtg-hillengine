@@ -1,0 +1,23 @@
+scenario "paying three energy copies a permanent as a hasty 5/5 artifact creature" {
+  energy A: 3
+  battlefield A: "Saheeli, Radiant Creator", "Grizzly Bears"
+  turn 1 begin_combat A: accept "Saheeli, Radiant Creator"
+  turn 1 begin_combat A: trigger "Saheeli, Radiant Creator" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert energy A 0
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert power newest A "Grizzly Bears" 5
+  assert is newest A "Grizzly Bears" artifact
+  assert has newest A "Grizzly Bears" haste
+  run_to turn 1 end
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "casting an artifact spell gives energy" {
+  battlefield A: "Saheeli, Radiant Creator"
+  hand A: "Ornithopter"
+  turn 1 precombat_main A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert energy A 1
+}

@@ -1,0 +1,8 @@
+card "Golden Argosy" {
+  oracle_id b636a16d-f5ca-443d-8e6f-a2c240700c36
+  cost {4}
+  type Legendary Artifact — Vehicle
+  pt 3/6
+  triggered whenever this attacks: exile each single creature crewed it; delayed exiled them: return them to battlefield tapped at beginning of the next end step
+  crew 1
+}

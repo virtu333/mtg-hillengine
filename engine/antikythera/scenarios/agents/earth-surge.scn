@@ -1,0 +1,7 @@
+scenario "Earth Surge pumps a land that's a creature" {
+  battlefield A: "Earth Surge", "Dryad Arbor", "Forest", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Dryad Arbor" 3
+  assert toughness "Dryad Arbor" 3
+  assert power "Grizzly Bears" 2
+}

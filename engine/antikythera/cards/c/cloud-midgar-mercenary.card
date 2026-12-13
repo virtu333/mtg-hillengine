@@ -1,0 +1,8 @@
+card "Cloud, Midgar Mercenary" {
+  oracle_id 33d2584b-bf29-4c22-bd45-14ba2fb98c0e
+  cost {W}{W}
+  type Legendary Creature — Human Soldier Mercenary
+  pt 2/1
+  triggered when this enters: search Equipment card reveal to hand
+  trigger again Equipment attached to this or this as long as equipped
+}

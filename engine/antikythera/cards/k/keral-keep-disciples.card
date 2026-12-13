@@ -1,0 +1,7 @@
+card "Keral Keep Disciples" {
+  oracle_id 0a865453-ddc8-4403-8f1e-5752e3582458
+  cost {2}{R}{R}
+  type Creature — Human Monk
+  pt 4/3
+  triggered whenever you activate a loyalty ability of a Chandra planeswalker: deal 1 damage to each opponent
+}

@@ -1,0 +1,7 @@
+card "Soul Immolation" {
+  oracle_id 338747e8-bed8-4e60-8b19-5c2b80799477
+  cost {3}{R}{R}
+  type Sorcery
+  additional cost blight X
+  spell: deal X damage to each opponent and each creature they control
+}

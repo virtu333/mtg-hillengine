@@ -1,0 +1,21 @@
+scenario "sacrifice a 4-drop, fetch a 5-drop" {
+  battlefield A: "Prime Speaker Vannifar", "Hill Giant"
+  library A: "Serra Angel", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prime Speaker Vannifar" sacrificing "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+  assert tapped "Prime Speaker Vannifar"
+}
+
+scenario "wrong mana value: nothing fetched" {
+  battlefield A: "Prime Speaker Vannifar", "Grizzly Bears"
+  library A: "Serra Angel", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prime Speaker Vannifar" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A lacks "Serra Angel"
+}

@@ -1,0 +1,6 @@
+card "Glimpse of Nature" {
+  oracle_id 5fae52ed-1b84-406e-951d-b0d329dc48a7
+  cost {G}
+  type Sorcery
+  spell: delayed this: whenever you cast creature spell this turn, draw 1 card
+}

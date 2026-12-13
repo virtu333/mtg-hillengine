@@ -1,0 +1,6 @@
+card "Hazoret's Undying Fury" {
+  oracle_id af4d3489-6bba-4538-928c-50c9a7073813
+  cost {4}{R}{R}
+  type Sorcery
+  spell: shuffle library, then exile top 4 cards; cast free any number spell from among them with mana value up to 5; all land you control doesn't untap next untap step
+}

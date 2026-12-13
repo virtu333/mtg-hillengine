@@ -1,0 +1,6 @@
+card "Deadly Brew" {
+  oracle_id b831d3f8-07ce-4172-ba29-213cac414c9a
+  cost {B}{G}
+  type Sorcery
+  spell: each player sacrifices 1 creature or planeswalker; if you sacrificed permanent this way, you may return 1 other permanent card from your graveyard to hand chosen
+}

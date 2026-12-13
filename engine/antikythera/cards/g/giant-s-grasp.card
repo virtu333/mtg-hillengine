@@ -1,0 +1,7 @@
+card "Giant's Grasp" {
+  oracle_id bca3f496-ce2a-4715-ae47-5641c33d629e
+  cost {2}{U}{U}
+  type Enchantment — Aura
+  enchant Giant you control
+  triggered when this enters: gain control of target nonland permanent for as long as this remains
+}

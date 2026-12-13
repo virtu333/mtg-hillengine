@@ -1,0 +1,8 @@
+card "Elvish Mariner" {
+  oracle_id 2c595ccb-6703-4670-a1e5-0e74d4b8d3c8
+  cost {2}{U}
+  type Creature — Elf Pilot
+  pt 3/2
+  triggered whenever this attacks: scry 1
+  triggered whenever you scry: tap up to that much target nonland permanent
+}

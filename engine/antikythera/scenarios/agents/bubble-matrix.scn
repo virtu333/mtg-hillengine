@@ -1,0 +1,21 @@
+scenario "Bubble Matrix prevents burn damage to creatures" {
+  battlefield A: "Bubble Matrix", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Bubble Matrix prevents combat damage to creatures but not to players" {
+  battlefield A: "Bubble Matrix", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 17
+}

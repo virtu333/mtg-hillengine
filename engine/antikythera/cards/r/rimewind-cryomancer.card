@@ -1,0 +1,7 @@
+card "Rimewind Cryomancer" {
+  oracle_id 23c881f8-37c7-4899-890e-9f6e26f9f560
+  cost {3}{U}
+  type Creature — Human Wizard
+  pt 2/3
+  activated {1}, {T}, if you control 4 snow permanent: counter target activated ability
+}

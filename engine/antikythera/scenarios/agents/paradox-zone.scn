@@ -1,0 +1,18 @@
+scenario "Paradox Zone enters with a counter then doubles each end step" {
+  battlefield A: 5 "Forest"
+  hand A: "Paradox Zone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Zone"
+  run_to turn 1 cleanup
+  assert counters "Paradox Zone" growth 2
+  assert power "Fractal" 2
+  assert toughness "Fractal" 2
+}
+
+scenario "Paradox Zone keeps doubling" {
+  battlefield A: "Paradox Zone" with 2 growth
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert counters "Paradox Zone" growth 4
+  assert power "Fractal" 4
+}

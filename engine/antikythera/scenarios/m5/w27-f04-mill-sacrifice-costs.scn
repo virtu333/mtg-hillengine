@@ -1,0 +1,237 @@
+# Wave 27, feature 04: new cost parts.
+# "Mill a card" as a cost (CR 701.17a, 118.3): the payer mills that many;
+# payable only with that many cards in their library. A mana ability with
+# it is planned like any other (Millikin).
+# "Sacrifice a green creature, a white creature, and a blue creature",
+# "Sacrifice this land and a creature you control" (CR 118.3): a different
+# permanent for each filter, all sacrificed.
+# "Flashback—{R}{R}, Discard X cards." (Conflagrate): X is the spell's.
+
+scenario "Millikin: tapping it for mana mills a card" {
+  battlefield A: "Millikin"
+  hand A: "Sol Ring"
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sol Ring"
+  assert graveyard A contains "Grizzly Bears"
+  assert tapped "Millikin"
+}
+
+scenario "Deranged Assistant: no card to mill, no mana" {
+  battlefield A: "Deranged Assistant"
+  hand A: "Sol Ring"
+  library A:
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Sol Ring"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Sinister Concoction: pay life, mill, discard, and sacrifice" {
+  battlefield A: "Sinister Concoction", "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Island"
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sinister Concoction" discarding "Island" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Island"
+  assert graveyard A contains "Sinister Concoction"
+  assert life A 19
+}
+
+scenario "Sinister Concoction: an empty library can't be milled" {
+  battlefield A: "Sinister Concoction", "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Island"
+  library A:
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Sinister Concoction" discarding "Island" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Rot Farm Skeleton: mill four to return from the graveyard" {
+  battlefield A: 2 "Swamp", 2 "Forest"
+  graveyard A: "Rot Farm Skeleton"
+  library A: "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rot Farm Skeleton"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Rot Farm Skeleton"
+  assert graveyard A contains 4 "Island"
+}
+
+scenario "Rot Farm Skeleton: three cards are not enough" {
+  battlefield A: 2 "Swamp", 2 "Forest"
+  graveyard A: "Rot Farm Skeleton"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Rot Farm Skeleton"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Angel's Herald: three creatures of three colors" {
+  battlefield A: "Angel's Herald", 3 "Plains", "Llanowar Elves", "Savannah Lions", "Merfolk of the Pearl Trident", "Grizzly Bears"
+  library A: "Empyrial Archangel", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Angel's Herald"
+  turn 3 A: choose "Llanowar Elves"
+  turn 3 A: choose "Savannah Lions"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Empyrial Archangel"
+  assert graveyard A contains "Llanowar Elves"
+  assert graveyard A contains "Savannah Lions"
+  assert graveyard A contains "Merfolk of the Pearl Trident"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Angel's Herald"
+}
+
+scenario "Angel's Herald: no blue creature, no activation" {
+  battlefield A: "Angel's Herald", 3 "Plains", "Llanowar Elves", "Grizzly Bears", "Savannah Lions"
+  library A: "Empyrial Archangel"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Angel's Herald"
+  run_to turn 3 postcombat_main
+}
+
+scenario "Jarad: sacrifice a Swamp and a Forest to return it to hand" {
+  battlefield A: "Swamp", "Forest", "Island"
+  graveyard A: "Jarad, Golgari Lich Lord"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jarad, Golgari Lich Lord" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Jarad, Golgari Lich Lord"
+  assert graveyard A contains "Swamp"
+  assert graveyard A contains "Forest"
+  assert battlefield A contains "Island"
+}
+
+scenario "Jarad: one Swamp is not a Forest too" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Jarad, Golgari Lich Lord"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Jarad, Golgari Lich Lord" ability 2
+  run_to turn 1 postcombat_main
+}
+
+scenario "Great Hall of Starnheim: the land and a creature" {
+  battlefield A: "Great Hall of Starnheim", 2 "Plains", "Swamp", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Great Hall of Starnheim" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Angel Warrior"
+  assert graveyard A contains "Great Hall of Starnheim"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Great Hall of Starnheim: no creature, no activation" {
+  battlefield A: "Great Hall of Starnheim", 2 "Plains", "Swamp"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Great Hall of Starnheim" ability 2
+  run_to turn 1 postcombat_main
+}
+
+scenario "Grove of the Guardian: tap two creatures and sacrifice the land" {
+  battlefield A: "Grove of the Guardian", 3 "Forest", 2 "Plains", "Grizzly Bears", "Savannah Lions"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Grove of the Guardian" ability 2
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Elemental"
+  assert graveyard A contains "Grove of the Guardian"
+  assert tapped "Grizzly Bears"
+  assert tapped "Savannah Lions"
+}
+
+scenario "Conflagrate: flashback discarding two cards for X 2" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Conflagrate"
+  hand A: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Conflagrate" from graveyard x 2 discarding "Island" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A count 1
+  assert exile A contains "Conflagrate"
+}
+
+scenario "Behemoth's Herald: three creatures of three colors fetch Godsire" {
+  battlefield A: "Behemoth's Herald", 3 "Forest", "Mogg Fanatic", "Llanowar Elves", "Savannah Lions"
+  library A: "Godsire", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Behemoth's Herald"
+  turn 3 A: choose "Llanowar Elves"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Godsire"
+  assert graveyard A contains "Mogg Fanatic"
+  assert graveyard A contains "Llanowar Elves"
+  assert graveyard A contains "Savannah Lions"
+}
+
+scenario "Demon's Herald: three creatures of three colors fetch Prince of Thralls" {
+  battlefield A: "Demon's Herald", 3 "Swamp", "Merfolk of the Pearl Trident", "Typhoid Rats", "Mogg Fanatic"
+  library A: "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Demon's Herald"
+  turn 3 A: choose "Typhoid Rats"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Merfolk of the Pearl Trident"
+  assert graveyard A contains "Typhoid Rats"
+  assert graveyard A contains "Mogg Fanatic"
+}
+
+scenario "Dragon's Herald: three creatures of three colors fetch Hellkite Overlord" {
+  battlefield A: "Dragon's Herald", 3 "Mountain", "Typhoid Rats", "Mogg Fanatic", "Llanowar Elves"
+  library A: "Hellkite Overlord", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Dragon's Herald"
+  turn 3 A: choose "Mogg Fanatic"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hellkite Overlord"
+  assert graveyard A contains "Typhoid Rats"
+  assert graveyard A contains "Mogg Fanatic"
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "Sphinx's Herald: three creatures of three colors fetch Sphinx Sovereign" {
+  battlefield A: "Sphinx's Herald", 3 "Island", "Savannah Lions", "Merfolk of the Pearl Trident", "Typhoid Rats"
+  library A: "Sphinx Sovereign", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Sphinx's Herald"
+  turn 3 A: choose "Merfolk of the Pearl Trident"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Sphinx Sovereign"
+  assert graveyard A contains "Savannah Lions"
+  assert graveyard A contains "Merfolk of the Pearl Trident"
+  assert graveyard A contains "Typhoid Rats"
+}
+
+scenario "Deranged Assistant: tapping it for mana mills a card" {
+  battlefield A: "Deranged Assistant"
+  hand A: "Sol Ring"
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Sol Ring"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Sol Ring"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Mount Doom: sacrifice it and a legendary artifact, keep two creatures" {
+  battlefield A: "Mount Doom", 5 "Swamp", 2 "Mountain", "Akroma's Memorial"
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel", "Savannah Lions"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mount Doom" ability 3
+  turn 3 A: choose "Grizzly Bears"
+  turn 3 A: choose "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Mount Doom"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Savannah Lions"
+}

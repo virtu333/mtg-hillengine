@@ -1,0 +1,8 @@
+card "Seer of Stolen Sight" {
+  oracle_id b2bdccf1-857b-48f8-a9aa-8ef999ef0632
+  cost {2}{B}
+  type Creature — Phyrexian Warlock
+  pt 2/3
+  keywords menace
+  triggered whenever one or more andor artifact or creature you control are put into a graveyard from the battlefield: surveil 1
+}

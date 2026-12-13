@@ -1,0 +1,7 @@
+card "Undercover Operative" {
+  oracle_id 0bd57503-b544-45f8-bcd2-f5b2170010f6
+  cost {2}{U}{U}
+  type Creature — Shapeshifter Rogue
+  pt 0/0
+  enters as copy of creature, with shield counter if yours
+}

@@ -1,0 +1,10 @@
+card "Prophetic Titan" {
+  oracle_id 224f5f1a-4f31-4935-bf5a-910fd0a666a1
+  cost {4}{U}{R}
+  type Creature — Giant Wizard
+  pt 4/4
+  label "Delirium" triggered when this enters: choose one or more if 4 card types in your graveyard {
+    mode: this deals 4 damage to any target
+    mode: dig 4 take card rest bottom random
+  }
+}

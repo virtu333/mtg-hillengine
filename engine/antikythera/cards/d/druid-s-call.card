@@ -1,0 +1,7 @@
+card "Druid's Call" {
+  oracle_id e71f4fe8-2ecd-450b-8c41-5e38d749f59d
+  cost {1}{G}
+  type Enchantment — Aura
+  enchant creature
+  triggered whenever enchanted creature is dealt damage: its controller creates that much "1/1 green Squirrel creature"
+}

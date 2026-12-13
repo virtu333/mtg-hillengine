@@ -1,0 +1,9 @@
+card "Briarbridge Tracker" {
+  oracle_id 8fe6e954-f19b-4d11-83d3-74c634d51bad
+  cost {2}{G}
+  type Creature — Human Scout
+  pt 2/3
+  keywords vigilance
+  triggered when this enters: investigate
+  static as long as you control token, this: +2/+0
+}

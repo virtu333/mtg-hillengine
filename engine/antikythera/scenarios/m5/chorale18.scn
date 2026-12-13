@@ -1,0 +1,34 @@
+// A card from the defending player's graveyard put onto the battlefield
+// tapped and attacking, and Void's "sacrifice this unless" (CR 508.4).
+
+scenario "Chorale of the Void: the defending player's creature card joins the attack" {
+  battlefield A: "Grizzly Bears", "Chorale of the Void" on "Grizzly Bears"
+  graveyard B: "Serra Angel"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 A: trigger "Chorale of the Void" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert tapped "Serra Angel"
+  assert life B 14
+  run_to turn 2
+  assert graveyard A contains "Chorale of the Void"
+}
+
+scenario "Chorale of the Void: a card in your own graveyard can't be chosen" {
+  battlefield A: "Grizzly Bears", "Chorale of the Void" on "Grizzly Bears"
+  graveyard A: "Serra Angel"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert life B 18
+}
+
+scenario "Chorale of the Void: void keeps it" {
+  battlefield A: "Grizzly Bears", "Chorale of the Void" on "Grizzly Bears"
+  battlefield B: "Llanowar Elves"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Llanowar Elves"
+  run_to turn 2
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield A contains "Chorale of the Void"
+}

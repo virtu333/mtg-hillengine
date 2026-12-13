@@ -1,0 +1,8 @@
+card "Reluctant Role Model" {
+  oracle_id 8d24c12a-a300-4199-b2a9-3d5ead8df617
+  cost {1}{W}
+  type Creature — Human Survivor
+  pt 2/2
+  label "Survival" triggered at beginning of your second main if this is tapped: put 1 flying counter on this or put 1 lifelink counter on this or put 1 +1/+1 counter on this
+  triggered whenever this or creature you control dies if it had counters: put those counters on up to 1 target creature
+}

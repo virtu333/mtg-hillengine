@@ -1,0 +1,8 @@
+card "Avatar Kyoshi, Earthbender" {
+  oracle_id fd751ed4-4002-4cae-9d1d-1fe0f1fd4965
+  cost {5}{G}{G}{G}
+  type Legendary Creature — Human Avatar
+  pt 6/6
+  static during your turn, this: has hexproof
+  triggered at beginning of your combat step: earthbend 8, then untap that target 1
+}

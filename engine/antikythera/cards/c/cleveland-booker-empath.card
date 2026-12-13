@@ -1,0 +1,8 @@
+card "Cleveland Booker, Empath" {
+  oracle_id b80879d3-5abd-47e5-8b8c-61db120854e4
+  cost {2}{R/G}{R/G}
+  type Legendary Creature — Kwejian Rogue
+  pt 2/2
+  label "Landfall" triggered whenever land you control enters: create 1 "2/2 red and green Worm creature that can't block"
+  activated {8}: each creature you control gets +2/+0
+}

@@ -1,0 +1,9 @@
+card "Summoning Materia" {
+  oracle_id 2ca9e6e5-5eec-4593-8816-5c4317c79eb0
+  cost {2}{G}
+  type Artifact — Equipment
+  may look top
+  play from top spells creature as long as attached is creature
+  static enchanted: +2/+2, has vigilance, has ability { activated {T}: add {G} }
+  equip {2}
+}

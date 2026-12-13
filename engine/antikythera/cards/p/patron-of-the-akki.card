@@ -1,0 +1,8 @@
+card "Patron of the Akki" {
+  oracle_id 38dd86a2-652c-42b7-9b21-2fad059cc706
+  cost {4}{R}{R}
+  type Legendary Creature — Spirit
+  pt 5/5
+  offering Goblin
+  triggered whenever this attacks: all creature you control get +2/+0 until end of turn
+}

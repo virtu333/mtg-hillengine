@@ -1,0 +1,7 @@
+card "Glen Elendra's Answer" {
+  oracle_id 11ed8209-2184-4416-a8f0-72de00599574
+  cost {2}{U}{U}
+  type Instant
+  this spell can't be countered
+  spell: counter all spells and abilities your opponents control; create count each spell and ability countered this way "1/1 blue and black Faerie creature with flying"
+}

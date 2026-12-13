@@ -1,0 +1,8 @@
+card "Daniels, Temporal Agent" {
+  oracle_id 2e44a02f-af94-4696-b979-cdf68285c87a
+  cost {2}{B/G}{B/G}
+  type Legendary Creature — Human Advisor
+  pt 3/1
+  triggered when this enters: return target creature card from your graveyard to hand
+  activated {2}, put this from graveyard on bottom of library: you gain 2 life
+}

@@ -1,0 +1,8 @@
+card "Ichorplate Golem" {
+  oracle_id 2feca0cd-6bd3-4e19-8cfd-81d7bd1118ee
+  cost {3}
+  type Artifact Creature — Phyrexian Golem
+  pt 2/3
+  triggered whenever creature you control enters if it has one or more oil counters: put 1 oil counter on it
+  static creature you control with oil counter: +1/+1
+}

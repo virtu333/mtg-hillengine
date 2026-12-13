@@ -1,0 +1,9 @@
+card "Kroxa, Titan of Death's Hunger" {
+  oracle_id 2cb1c213-b3f2-4433-8f89-6a3b4c3d2795
+  cost {B}{R}
+  type Legendary Creature — Elder Giant
+  pt 6/6
+  triggered when this enters: sacrifice it unless escaped
+  triggered whenever this enters or attacks: each opponent discards 1 card, then each opponent who didn't discard nonland card this way loses 3 life
+  escape {B}{B}{R}{R} exile 5
+}

@@ -1,0 +1,40 @@
+# "Play with your hand revealed. If you would draw a card, reveal the top
+# card of your library instead. If it's a creature card, put it into your
+# graveyard. Otherwise, draw a card. Whenever a creature is put into your
+# graveyard from the battlefield, return it to your hand."
+
+scenario "Enduring Renewal: a revealed creature card goes to the graveyard; no draw" {
+  battlefield A: "Enduring Renewal"
+  library A: "Grizzly Bears", "Plains", "Island"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "Enduring Renewal: a revealed noncreature card is drawn, once" {
+  battlefield A: "Enduring Renewal"
+  library A: "Plains", "Island", "Swamp"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert hand A count 1
+  assert hand A contains "Plains"
+  assert library A contains "Island"
+}
+
+scenario "Enduring Renewal: the hand is revealed to the opponent" {
+  battlefield A: "Enduring Renewal"
+  hand A: "Shock"
+  run_to turn 1 precombat_main
+  assert known B "Shock"
+}
+
+scenario "Enduring Renewal: a creature dying returns to its owner's hand" {
+  battlefield A: "Enduring Renewal", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}

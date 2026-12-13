@@ -1,0 +1,20 @@
+scenario "a permanent becomes green" {
+  battlefield A: "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Lifelace"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lifelace" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert is "Hill Giant" green
+  assert is not "Hill Giant" red
+}
+
+scenario "it stays green after the turn" {
+  battlefield A: "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Lifelace"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lifelace" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert is "Hill Giant" green
+}

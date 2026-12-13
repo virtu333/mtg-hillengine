@@ -1,0 +1,7 @@
+card "Blood-Chin Fanatic" {
+  oracle_id b704f231-f64c-49fc-84f6-0fc53081bcd0
+  cost {1}{B}{B}
+  type Creature — Orc Warrior
+  pt 3/3
+  activated {1}{B}, sacrifice another Warrior creature: target player loses count where power of the sacrificed creature life and you gain count where power of the sacrificed creature life
+}

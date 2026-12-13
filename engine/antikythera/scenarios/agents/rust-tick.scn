@@ -1,0 +1,18 @@
+scenario "taps an artifact and keeps it tapped while Rust Tick stays tapped" {
+  battlefield A: "Rust Tick", 1 "Island"
+  battlefield B: "Ornithopter"
+  turn 1 A: activate "Rust Tick" targeting "Ornithopter"
+  run_to turn 2 precombat_main
+  assert tapped "Ornithopter"
+  assert tapped "Rust Tick"
+}
+
+scenario "artifact untaps once Rust Tick untaps" {
+  battlefield A: "Rust Tick", 1 "Island"
+  battlefield B: "Ornithopter"
+  turn 1 A: activate "Rust Tick" targeting "Ornithopter"
+  turn 3 untap A: decline "Rust Tick"
+  run_to turn 4 precombat_main
+  assert untapped "Ornithopter"
+  assert untapped "Rust Tick"
+}

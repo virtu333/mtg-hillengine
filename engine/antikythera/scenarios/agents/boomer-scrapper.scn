@@ -1,0 +1,19 @@
+scenario "Boomer Scrapper enters for a Junk token" {
+  battlefield A: "Swamp", "Mountain", "Mountain"
+  hand A: "Boomer Scrapper"
+  turn 1 precombat_main A: cast "Boomer Scrapper"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert battlefield A contains "Junk"
+  assert counters "Boomer Scrapper" +1/+1 0
+}
+scenario "Boomer Scrapper grows when a token leaves" {
+  battlefield A: "Boomer Scrapper", "Soldier"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Lightning Bolt" targeting "Soldier"
+  run_to turn 2 postcombat_main
+  assert counters "Boomer Scrapper" +1/+1 1
+  assert power "Boomer Scrapper" 2
+}

@@ -1,0 +1,24 @@
+scenario "Nut Collector makes a Squirrel that gets +2/+2 with threshold" {
+  battlefield A: "Nut Collector"
+  graveyard A: 7 "Forest"
+  run_to turn 1 draw
+  assert battlefield A contains "Squirrel"
+  assert power "Squirrel" 3
+  assert toughness "Squirrel" 3
+  assert power "Nut Collector" 1
+}
+
+scenario "Nut Collector Squirrels stay 1/1 below threshold" {
+  battlefield A: "Nut Collector"
+  graveyard A: 6 "Forest"
+  run_to turn 1 draw
+  assert power "Squirrel" 1
+  assert toughness "Squirrel" 1
+}
+
+scenario "Nut Collector may decline the Squirrel" {
+  battlefield A: "Nut Collector"
+  turn 1 upkeep A: decline "Nut Collector"
+  run_to turn 1 draw
+  assert battlefield A lacks "Squirrel"
+}

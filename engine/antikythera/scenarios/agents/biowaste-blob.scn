@@ -1,0 +1,25 @@
+scenario "an Ooze gets +1/+1 from itself" {
+  battlefield A: "Biowaste Blob"
+  run_to turn 1 precombat_main
+  assert power "Biowaste Blob" 1
+  assert toughness "Biowaste Blob" 1
+}
+scenario "two Oozes pump each other" {
+  battlefield A: 2 "Biowaste Blob"
+  run_to turn 1 precombat_main
+  assert power oldest A "Biowaste Blob" 2
+  assert toughness newest A "Biowaste Blob" 2
+}
+scenario "opponent's Ooze is not pumped" {
+  battlefield A: "Biowaste Blob"
+  battlefield B: "Biowaste Blob"
+  run_to turn 1 precombat_main
+  assert power A "Biowaste Blob" 1
+  assert power B "Biowaste Blob" 1
+}
+scenario "no commander in the game: no copy at upkeep" {
+  battlefield A: "Biowaste Blob"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert battlefield A contains 1 "Biowaste Blob"
+}

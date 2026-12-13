@@ -1,0 +1,185 @@
+# Cards of the w28 wording-03 list: each form checked for what it prints.
+
+scenario "Pious Kitsune gains life per devotion counter with Eight-and-a-Half-Tails out" {
+  battlefield A: "Pious Kitsune" with 1 devotion, "Eight-and-a-Half-Tails"
+  run_to turn 1 precombat_main
+  assert counters "Pious Kitsune" devotion 2
+  assert life A 22
+}
+scenario "Pious Kitsune gains nothing without Eight-and-a-Half-Tails" {
+  battlefield A: "Pious Kitsune" with 1 devotion
+  run_to turn 1 precombat_main
+  assert counters "Pious Kitsune" devotion 2
+  assert life A 20
+}
+
+scenario "Null Profusion draws for a land played and for a spell cast" {
+  battlefield A: "Null Profusion", "Mountain"
+  hand A: "Forest", "Shock"
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 2
+}
+scenario "Null Profusion skips the draw step" {
+  battlefield A: "Null Profusion"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A count 0
+}
+
+scenario "Lightmine Field deals damage to each attacker equal to the number of attackers" {
+  battlefield A: "Lightmine Field"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+  assert damage "Craw Wurm" 0
+  assert life A 17
+}
+
+scenario "Maelstrom Djinn turned face up gets two time counters and vanishing" {
+  battlefield A: 8 "Island"
+  hand A: "Maelstrom Djinn"
+  turn 1 A: cast "Maelstrom Djinn" face_down
+  turn 1 postcombat_main A: unmorph "Maelstrom Djinn"
+  run_to turn 2 upkeep
+  assert counters "Maelstrom Djinn" time 2
+  run_to turn 3 precombat_main
+  assert counters "Maelstrom Djinn" time 1
+  run_to turn 5 precombat_main
+  assert graveyard A contains "Maelstrom Djinn"
+}
+
+scenario "Lithoform Blight: the land is no Mountain and pays 1 life for any color" {
+  battlefield A: "Mountain", "Lithoform Blight" on "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert is not "Mountain" mountain
+  assert life B 18
+  assert life A 19
+}
+scenario "Lithoform Blight draws a card as it enters" {
+  battlefield A: "Swamp", "Swamp", "Forest"
+  hand A: "Lithoform Blight"
+  turn 1 A: cast "Lithoform Blight" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert attached "Lithoform Blight" to "Forest"
+  assert hand A count 1
+  assert is not "Forest" forest
+}
+
+scenario "Ogre Marauder can't be blocked unless defending player sacrifices a creature" {
+  battlefield A: "Ogre Marauder"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Ogre Marauder"
+  turn 1 B: decline "Ogre Marauder"
+  illegal turn 1 B: block "Ogre Marauder" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "Ogre Marauder: a sacrificed creature lets it be blocked" {
+  battlefield A: "Ogre Marauder"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Ogre Marauder"
+  turn 1 B: accept "Ogre Marauder"
+  turn 1 B: choose "Grizzly Bears"
+  turn 1 B: block "Ogre Marauder" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Ogre Marauder"
+  assert life B 20
+}
+
+scenario "Lim-Dul returns a dead opposing creature as a Zombie" {
+  battlefield A: "Lim-Dûl the Necromancer", "Swamp", "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: accept "Lim-Dûl the Necromancer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert is "Grizzly Bears" Zombie
+  assert is "Grizzly Bears" Bear
+}
+
+scenario "Peregrin Took adds an additional Food token" {
+  battlefield A: "Peregrin Took", "Plains", "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+  assert battlefield A contains 1 "Food"
+}
+scenario "Peregrin Took sacrifices three Foods to draw" {
+  battlefield A: "Peregrin Took", 3 "Food"
+  turn 1 A: activate "Peregrin Took"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Food"
+  assert hand A count 1
+}
+
+scenario "Oathkeeper returns an equipped Samurai card" {
+  battlefield A: "Battle-Mad Ronin", "Oathkeeper, Takeno's Daisho", 2 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Oathkeeper, Takeno's Daisho" targeting "Battle-Mad Ronin"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Battle-Mad Ronin"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Battle-Mad Ronin"
+}
+scenario "Oathkeeper doesn't return an equipped non-Samurai" {
+  battlefield A: "Grizzly Bears", "Oathkeeper, Takeno's Daisho", 2 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Oathkeeper, Takeno's Daisho" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Murktide Regent counts the instants and sorceries it delved" {
+  battlefield A: 5 "Island"
+  graveyard A: "Shock", "Lightning Bolt"
+  hand A: "Murktide Regent"
+  turn 1 A: cast "Murktide Regent"
+  run_to turn 1 postcombat_main
+  assert counters "Murktide Regent" +1/+1 2
+  assert power "Murktide Regent" 5
+}
+scenario "Murktide Regent grows as an instant leaves the graveyard" {
+  battlefield A: "Murktide Regent"
+  graveyard A: "Shock"
+  battlefield B: 2 "Plains"
+  hand B: "Rest in Peace"
+  start turn 2 B
+  turn 2 B: cast "Rest in Peace"
+  run_to turn 2 postcombat_main
+  assert counters "Murktide Regent" +1/+1 1
+}
+
+scenario "Mysterious Pathlighter: a creature that has an Adventure enters with a counter" {
+  battlefield A: "Mysterious Pathlighter", "Island", "Island", "Forest", "Forest"
+  hand A: "Aquatic Alchemist // Bubble Up", "Grizzly Bears"
+  turn 1 A: cast "Aquatic Alchemist"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Aquatic Alchemist" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Overblaze doubles the damage its target deals this turn" {
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Overblaze"
+  turn 1 A: cast "Overblaze" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}

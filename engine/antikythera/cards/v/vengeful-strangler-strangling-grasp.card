@@ -1,0 +1,15 @@
+card "Vengeful Strangler // Strangling Grasp" {
+  oracle_id ffc1fe11-0ecb-4497-a266-0817c79477e9
+  layout transform
+  cost {1}{B}
+  type Creature — Human Rogue
+  pt 2/1
+  keywords can't block
+  triggered when this dies: return this to battlefield transformed under your control attached to target creature or planeswalker an opponent controls
+  face "Strangling Grasp" {
+    type Enchantment — Aura
+    color black
+    enchant creature or planeswalker an opponent controls
+    triggered at beginning of your upkeep: controller of enchanted sacrifices 1 nonland permanent, then that player loses 1 life
+  }
+}

@@ -1,0 +1,7 @@
+card "Titan's Presence" {
+  oracle_id b011d6b2-8930-4192-aa94-82869faa991b
+  cost {3}
+  type Instant
+  additional cost reveal colorless creature card
+  spell: exile target creature if target 1 is with power at most count equal power of the revealed card
+}

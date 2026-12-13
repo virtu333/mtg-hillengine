@@ -1,0 +1,6 @@
+token "1/1 colorless Insect artifact creature with flying named Wasp" {
+  name "Wasp"
+  type Artifact Creature — Insect
+  pt 1/1
+  keywords flying
+}

@@ -1,0 +1,9 @@
+card "Icebreaker Kraken" {
+  oracle_id 01590ff3-34fa-47aa-b5da-f0b8c1b031c6
+  cost {10}{U}{U}
+  type Snow Creature — Kraken
+  pt 8/8
+  affinity for snow land
+  triggered when this enters: all andlist artifact or creature target opponent controls doesn't untap next untap step
+  activated return 3 snow land you control: return this to its owner's hand
+}

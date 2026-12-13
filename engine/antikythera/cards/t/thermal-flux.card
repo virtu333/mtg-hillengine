@@ -1,0 +1,9 @@
+card "Thermal Flux" {
+  oracle_id 90fe98df-4f87-49ff-b562-0ed51d1d3a1c
+  cost {U}
+  type Instant
+  choose one {
+    mode: target nonsnow permanent becomes snow until end of turn; delayed this: draw 1 cards at beginning of the next turn's upkeep
+    mode: target snow permanent isnt snow until end of turn; delayed this: draw 1 cards at beginning of the next turn's upkeep
+  }
+}

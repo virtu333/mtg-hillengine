@@ -1,0 +1,82 @@
+# A batched trigger on cards put into exile (CR 603.2c): "Whenever one or
+# more cards are put into exile from graveyards and/or the battlefield
+# during your turn, you draw a card and lose 1 life." and "can't attack or
+# block unless there are seven or more cards in exile" (every player's
+# exile; Ketramose, the New Dawn).
+
+scenario "Ketramose: a creature exiled from the battlefield during your turn draws one and loses 1" {
+  battlefield A: "Ketramose, the New Dawn", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Path to Exile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile B contains "Grizzly Bears"
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "Ketramose: a whole graveyard exiled at once is one batch" {
+  battlefield A: "Ketramose, the New Dawn", "Tormod's Crypt"
+  graveyard B: "Shock", "Forest", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tormod's Crypt" targeting player B
+  run_to turn 1 end
+  assert exile B count 3
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "Ketramose: not during an opponent's turn" {
+  battlefield A: "Ketramose, the New Dawn"
+  battlefield B: "Tormod's Crypt"
+  graveyard A: "Shock", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Tormod's Crypt" targeting player A
+  run_to turn 2 end
+  assert exile A count 2
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "Ketramose: an exiled token is not a card" {
+  battlefield A: "Ketramose, the New Dawn", "Plains"
+  battlefield B: "Soldier"
+  hand A: "Path to Exile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Soldier"
+  run_to turn 1 end
+  assert battlefield B lacks "Soldier"
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "Ketramose: six cards in exile, it can't attack" {
+  battlefield A: "Ketramose, the New Dawn"
+  exile A: "Shock", "Shock", "Shock"
+  exile B: "Forest", "Forest", "Forest"
+  illegal turn 1 declare_attackers A: attack "Ketramose, the New Dawn"
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "Ketramose: seven cards among both players' exiles, it attacks" {
+  battlefield A: "Ketramose, the New Dawn"
+  exile A: "Shock", "Shock", "Shock", "Shock"
+  exile B: "Forest", "Forest", "Forest"
+  turn 1 declare_attackers A: attack "Ketramose, the New Dawn"
+  run_to turn 1 end
+  assert life B 16
+  assert life A 24
+}
+
+scenario "Ketramose: six cards in exile, it can't block" {
+  battlefield A: "Ketramose, the New Dawn"
+  battlefield B: "Grizzly Bears"
+  exile B: 6 "Forest"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: block "Grizzly Bears" with "Ketramose, the New Dawn"
+  run_to turn 2 end
+  assert life A 18
+}

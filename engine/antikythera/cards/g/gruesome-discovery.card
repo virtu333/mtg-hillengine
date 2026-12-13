@@ -1,0 +1,9 @@
+card "Gruesome Discovery" {
+  oracle_id ecdae60b-c594-4e70-909b-83483104a42c
+  cost {2}{B}{B}
+  type Sorcery
+  spell {
+  target player discards 2 cards
+  label "Morbid" if creature died this turn, instead that target 1 reveals hand discarding 2 card joined
+  }
+}

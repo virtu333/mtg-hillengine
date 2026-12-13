@@ -1,0 +1,6 @@
+card "Homarid Spawning Bed" {
+  oracle_id 173f2b8e-8072-4fdd-a469-8a1fb0bb6e64
+  cost {U}{U}
+  type Enchantment
+  activated {1}{U}{U}, sacrifice blue creature: create count where mana value of the sacrificed creature "1/1 blue Camarid creature"
+}

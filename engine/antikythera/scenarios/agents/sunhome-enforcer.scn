@@ -1,0 +1,30 @@
+scenario "Sunhome Enforcer gains life from combat damage dealt" {
+  battlefield A: "Sunhome Enforcer"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sunhome Enforcer"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "Sunhome Enforcer gains life when it deals damage to a blocker" {
+  battlefield A: "Sunhome Enforcer"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sunhome Enforcer"
+  turn 1 B: block "Sunhome Enforcer" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert damage "Hill Giant" 2
+}
+
+scenario "Sunhome Enforcer pumps its power and gains more" {
+  battlefield A: "Sunhome Enforcer", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sunhome Enforcer"
+  turn 1 A: attack "Sunhome Enforcer"
+  run_to turn 1 postcombat_main
+  assert power "Sunhome Enforcer" 3
+  assert life B 17
+  assert life A 23
+}

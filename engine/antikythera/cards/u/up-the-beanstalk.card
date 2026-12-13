@@ -1,0 +1,6 @@
+card "Up the Beanstalk" {
+  oracle_id 050f5733-7c0b-4991-9a6c-7ea12ccf0ca9
+  cost {1}{G}
+  type Enchantment
+  triggered whenever this enters and whenever you cast with mana value 5 or greater spell: draw 1 card
+}

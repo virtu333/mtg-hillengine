@@ -1,0 +1,6 @@
+card "Lost in the Spirit World" {
+  oracle_id a37adc18-ea11-4972-8d04-936cf3fe2613
+  cost {2}{U}
+  type Sorcery
+  spell: return up to 1 target creature to hand; create 1 "1/1 colorless Spirit creature that can't block or be blocked by non-Spirits"
+}

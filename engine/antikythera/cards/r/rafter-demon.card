@@ -1,0 +1,8 @@
+card "Rafter Demon" {
+  oracle_id 2e7a03ac-44bb-45f1-b209-85fc3b6e90d3
+  cost {2}{B}{R}
+  type Creature — Demon
+  pt 4/2
+  spectacle {3}{B}{R}
+  triggered when this enters if spectacle paid: each opponent discards 1 card
+}

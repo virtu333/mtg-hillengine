@@ -1,0 +1,26 @@
+scenario "Nantuko Cultivator discards two lands for counters and cards" {
+  battlefield A: 4 "Forest"
+  hand A: "Nantuko Cultivator", "Mountain", "Island", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nantuko Cultivator"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert counters "Nantuko Cultivator" +1/+1 2
+  assert power "Nantuko Cultivator" 4
+  assert graveyard A contains "Mountain"
+  assert graveyard A contains "Island"
+  assert hand A count 3
+}
+
+scenario "Nantuko Cultivator may discard nothing" {
+  battlefield A: 4 "Forest"
+  hand A: "Nantuko Cultivator", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nantuko Cultivator"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert counters "Nantuko Cultivator" +1/+1 0
+  assert hand A contains "Mountain"
+  assert hand A count 1
+}

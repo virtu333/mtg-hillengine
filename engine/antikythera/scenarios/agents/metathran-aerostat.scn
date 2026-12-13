@@ -1,0 +1,22 @@
+scenario "Metathran Aerostat puts a creature with mana value X onto the battlefield and returns itself" {
+  battlefield A: "Metathran Aerostat", "Island", 2 "Forest"
+  hand A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Metathran Aerostat" x 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Metathran Aerostat"
+  assert hand A contains "Metathran Aerostat"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Metathran Aerostat stays when no creature has mana value X" {
+  battlefield A: "Metathran Aerostat", "Island", 2 "Forest"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Metathran Aerostat" x 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Metathran Aerostat"
+  assert hand A contains "Hill Giant"
+  assert has "Metathran Aerostat" flying
+}

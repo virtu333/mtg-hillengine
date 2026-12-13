@@ -1,0 +1,6 @@
+card "Cauldron of Souls" {
+  oracle_id 5811d905-cae5-4f92-a78e-abb43f8864a7
+  cost {5}
+  type Artifact
+  activated {T}: choose any number of target creature; those targets each gain persist until end of turn
+}

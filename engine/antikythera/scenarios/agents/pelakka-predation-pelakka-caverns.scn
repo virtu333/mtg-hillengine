@@ -1,0 +1,26 @@
+scenario "discard a card with mana value 3 or greater" {
+  battlefield A: 3 "Swamp"
+  hand A: "Pelakka Predation"
+  hand B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Pelakka Predation" targeting player B
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand B contains "Grizzly Bears"
+}
+scenario "only cheap cards: nothing discarded" {
+  battlefield A: 3 "Swamp"
+  hand A: "Pelakka Predation"
+  hand B: "Grizzly Bears"
+  turn 1 A: cast "Pelakka Predation" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert graveyard B lacks "Grizzly Bears"
+}
+scenario "land face enters tapped" {
+  hand A: "Pelakka Predation"
+  turn 1 A: play "Pelakka Caverns"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Pelakka Caverns"
+  assert tapped "Pelakka Caverns"
+}

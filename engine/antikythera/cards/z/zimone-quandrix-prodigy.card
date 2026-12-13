@@ -1,0 +1,8 @@
+card "Zimone, Quandrix Prodigy" {
+  oracle_id ee2ef1e0-6803-4eb5-8664-605438c67505
+  cost {G}{U}
+  type Legendary Creature — Human Wizard
+  pt 1/2
+  activated {1}, {T}: you may put land card from hand onto battlefield tapped
+  activated {4}, {T}: draw 1 card; if you control 8 land, draw 2 cards instead
+}

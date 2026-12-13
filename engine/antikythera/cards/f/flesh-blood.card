@@ -1,0 +1,16 @@
+card "Flesh // Blood" {
+  oracle_id 0741151a-fec0-4ed3-9295-0d0f56d24165
+  layout split
+  face "Flesh" {
+    cost {3}{B}{G}
+    type Sorcery
+    keywords fuse
+    spell: exile target creature card from a graveyard; put count where power of the card you exiled +1/+1 counters on target creature
+  }
+  face "Blood" {
+    cost {R}{G}
+    type Sorcery
+    keywords fuse
+    spell: target creature you control deals damage equal power of target 1 to any target
+  }
+}

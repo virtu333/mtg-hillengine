@@ -1,0 +1,7 @@
+card "Quilled Sliver" {
+  oracle_id beb39342-5272-41a4-a470-9f2bf0cd0f92
+  cost {1}{W}
+  type Creature — Sliver
+  pt 1/1
+  static all Sliver: has ability { activated {T}: deal 1 damage to target attacking or blocking creature }
+}

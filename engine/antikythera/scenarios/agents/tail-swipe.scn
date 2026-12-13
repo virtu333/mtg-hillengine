@@ -1,0 +1,21 @@
+scenario "main phase: +1/+1 then fight" {
+  battlefield A: "Forest", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Tail Swipe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tail Swipe" targeting "Grizzly Bears", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 3
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "outside main phase: no bonus" {
+  battlefield A: "Forest", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Tail Swipe"
+  start turn 1 A begin_combat
+  turn 1 begin_combat A: cast "Tail Swipe" targeting "Grizzly Bears", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 2
+  assert graveyard A contains "Grizzly Bears"
+}

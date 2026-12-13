@@ -1,0 +1,6 @@
+card "Graceful Takedown" {
+  oracle_id b580c6d8-f501-4623-843a-5bb2b638a339
+  cost {1}{G}
+  type Sorcery
+  spell: any number of target creature with aura you control and up to 1 another target creature you control each bites target creature you don't control
+}

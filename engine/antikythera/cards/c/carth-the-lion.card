@@ -1,0 +1,9 @@
+card "Carth the Lion" {
+  oracle_id e0709843-0a91-4a21-9512-d7481707f3c9
+  cost {2}{B}{G}
+  type Legendary Creature — Human Warrior
+  pt 3/5
+  short_name "Carth"
+  triggered whenever this enters or whenever a planeswalker you control dies: dig 7 take planeswalker card may revealing rest bottom random
+  loyalty abilities you activate cost additional +1
+}

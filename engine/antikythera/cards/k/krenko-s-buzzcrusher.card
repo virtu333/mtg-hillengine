@@ -1,0 +1,8 @@
+card "Krenko's Buzzcrusher" {
+  oracle_id 79a63064-f25b-4c34-867e-a9d32da97b14
+  cost {2}{R}{R}
+  type Artifact Creature — Insect Thopter
+  pt 4/4
+  keywords flying, trample
+  triggered when this enters: for each player, destroy up to 1 nonbasic land that player controls; for each land destroyed this way its controller: you may search basic land card to battlefield tapped
+}

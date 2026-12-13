@@ -1,0 +1,9 @@
+card "Ana Battlemage" {
+  oracle_id c37537ae-616a-41e4-890c-f4b9475dbf31
+  cost {2}{G}
+  type Creature — Human Wizard
+  pt 2/2
+  kicker {2}{U} and {1}{B}
+  triggered when this enters if kicked first: target player discards 3 cards
+  triggered when this enters if kicked second: tap target untapped creature and that target 1 deals damage equal power of target 1 to its controller
+}

@@ -1,0 +1,6 @@
+card "March of Souls" {
+  oracle_id bca7101b-e74b-42af-ac63-1b3defb4137d
+  cost {4}{W}
+  type Sorcery
+  spell: destroy all creature without regeneration; for each creature destroyed this way its controller: create 1 "1/1 white Spirit creature with flying"
+}

@@ -1,0 +1,10 @@
+card "The Balrog, Durin's Bane" {
+  oracle_id d113af33-d75d-44e4-a8dc-31f8984edc42
+  cost {5}{B}{R}
+  type Legendary Creature — Avatar Demon
+  pt 7/5
+  this spell costs {1} less count each permanents anyone sacrificed this turn
+  keywords haste
+  can't be blocked except by legendary creature
+  triggered when this dies: destroy target artifact or creature an opponent controls
+}

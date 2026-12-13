@@ -1,0 +1,7 @@
+card "Urgent Necropsy" {
+  oracle_id 378a6203-0d47-4165-bdc2-43dfdfb4d15d
+  cost {2}{B}{G}
+  type Instant
+  additional cost collect evidence X targets
+  spell: destroy up to 1 target artifact and up to 1 target creature and up to 1 target enchantment and up to 1 target planeswalker
+}

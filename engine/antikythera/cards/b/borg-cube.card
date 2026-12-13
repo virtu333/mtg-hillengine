@@ -1,0 +1,10 @@
+card "Borg Cube" {
+  oracle_id a59b854c-0e04-4581-b9d3-1516263d7ace
+  cost {5}{W}{B}
+  type Artifact — Spacecraft
+  pt 6/6
+  affinity for artifact creature
+  triggered whenever this enters or attacks: assimilate 1 creature card exiled with it; if you cant, exile up to 1 target creature
+  station
+  station 12: static artifact creature you control: has flying
+}

@@ -1,0 +1,8 @@
+card "Deathpact Angel" {
+  oracle_id ad0f50d5-7b40-4fd8-8d13-4a0493398f53
+  cost {3}{W}{B}{B}
+  type Creature — Angel
+  pt 5/5
+  keywords flying
+  triggered whenever this dies: create 1 "1/1 white and black Cleric creature with \"{3}{W}{B}{B}, {T}, Sacrifice this token: Return a card named Deathpact Angel from your graveyard to the battlefield.\"" it has
+}

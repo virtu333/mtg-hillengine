@@ -1,0 +1,11 @@
+scenario "Body of Knowledge is as big as the hand and draws when dealt damage" {
+  battlefield A: "Body of Knowledge", "Mountain"
+  hand A: "Shock", 7 "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Body of Knowledge" 8
+  turn 1 precombat_main A: cast "Shock" targeting "Body of Knowledge"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Body of Knowledge"
+  assert hand A count 9
+  assert power "Body of Knowledge" 9
+}

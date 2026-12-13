@@ -1,0 +1,9 @@
+card "Umori, the Collector" {
+  oracle_id 913383a1-9c0d-40a1-8c5a-b0a8a95c09a6
+  cost {2}{B/G}{B/G}
+  type Legendary Creature — Ooze
+  pt 4/5
+  companion "Each nonland card in your starting deck shares a card type."
+  as this enters choose card type
+  spells of chosen type you cast cost {1} less
+}

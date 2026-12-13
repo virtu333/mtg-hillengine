@@ -1,0 +1,19 @@
+scenario "Overbeing of Myth draws an additional card in the draw step" {
+  battlefield A: "Overbeing of Myth"
+  hand A: "Forest", "Island"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert hand A count 4
+}
+
+scenario "Overbeing of Myth is as big as the hand" {
+  battlefield A: "Overbeing of Myth"
+  hand A: "Forest", "Island", "Mountain"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power "Overbeing of Myth" 3
+  assert toughness "Overbeing of Myth" 3
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert power "Overbeing of Myth" 2
+}

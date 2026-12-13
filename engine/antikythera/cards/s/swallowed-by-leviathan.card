@@ -1,0 +1,6 @@
+card "Swallowed by Leviathan" {
+  oracle_id 1a8185ed-636b-49ad-bf24-2ab02c7fb91e
+  cost {2}{U}
+  type Instant
+  spell: choose target spell; surveil 2 then counter the chosen target 1 unless its controller pays {X} count each graveyard
+}

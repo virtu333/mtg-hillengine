@@ -1,0 +1,7 @@
+card "Ixalan's Binding" {
+  oracle_id 5a2d0df9-950e-4c3d-8a08-275f179e33c7
+  cost {3}{W}
+  type Enchantment
+  triggered when this enters: exile target nonland permanent an opponent controls until this leaves
+  spells with same name as exiled card can't be cast by opponents
+}

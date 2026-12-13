@@ -1,0 +1,8 @@
+card "Rowdy Crew" {
+  oracle_id 3d1d30e1-8934-4451-9b32-c6db2167fc2e
+  cost {2}{R}{R}
+  type Creature — Human Pirate
+  pt 3/3
+  keywords trample
+  triggered when this enters: draw 3 cards, then discard 2 cards at random; if two cards that share card type are discarded this way, put 2 +1/+1 counters on this creature
+}

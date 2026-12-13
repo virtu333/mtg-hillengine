@@ -1,0 +1,6 @@
+card "Sinister Concoction" {
+  oracle_id ffc3beec-6485-428d-a251-fa0bc21263a5
+  cost {B}
+  type Enchantment
+  activated {B}, pay 1 life, mill 1 card, discard 1 card, sacrifice this: destroy target creature
+}

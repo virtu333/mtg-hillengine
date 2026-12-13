@@ -1,0 +1,22 @@
+scenario "Umori: spells of the chosen type cost {1} less" {
+  battlefield A: 4 "Swamp", 2 "Mountain", "Forest"
+  hand A: "Umori, the Collector", "Hill Giant"
+  turn 1 A: cast "Umori, the Collector"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Umori, the Collector"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Umori: other types cost full" {
+  battlefield A: 4 "Swamp", 2 "Mountain", "Forest"
+  hand A: "Umori, the Collector", "Hill Giant"
+  turn 1 A: cast "Umori, the Collector"
+  turn 1 A: choose "5"
+  illegal turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Umori, the Collector"
+  assert hand A contains "Hill Giant"
+}

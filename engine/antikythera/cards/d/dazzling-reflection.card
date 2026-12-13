@@ -1,0 +1,6 @@
+card "Dazzling Reflection" {
+  oracle_id 44db1ff5-7082-4da4-8f4f-4a2d2e3d7666
+  cost {1}{W}
+  type Instant
+  spell: you gain count equal power of target creature possessive life; this turn, replace damage from that target 1: prevent next time
+}

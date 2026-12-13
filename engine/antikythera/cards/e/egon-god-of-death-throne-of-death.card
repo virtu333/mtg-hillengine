@@ -1,0 +1,15 @@
+card "Egon, God of Death // Throne of Death" {
+  oracle_id 8fa7bd8f-f712-4dd1-9ffb-e30dfe744389
+  layout modal_dfc
+  cost {2}{B}
+  type Legendary Creature — God
+  pt 6/6
+  keywords deathtouch
+  triggered at beginning of your upkeep step: exile 2 cards from your graveyard chosen; if you can't, sacrifice this and draw 1 card
+  face "Throne of Death" {
+    cost {B}
+    type Legendary Artifact
+    triggered at beginning of your upkeep step: mill 1 card
+    activated {2}{B}, {T}, exile 1 creature card from graveyard: draw 1 card
+  }
+}

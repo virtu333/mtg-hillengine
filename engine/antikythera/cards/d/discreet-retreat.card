@@ -1,0 +1,8 @@
+card "Discreet Retreat" {
+  oracle_id 0158634a-08a3-4eb8-8216-bf85161fd168
+  cost {3}{B}
+  type Enchantment — Aura
+  enchant land
+  static enchanted land: has ability { activated {T}: add any 2 only to cast outlaw spells or activate of outlaw }
+  triggered whenever you cast your first outlaw spell each turn: you draw 1 card, and you lose 1 life
+}

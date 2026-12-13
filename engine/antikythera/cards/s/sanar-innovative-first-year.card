@@ -1,0 +1,7 @@
+card "Sanar, Innovative First-Year" {
+  oracle_id 2676ba6d-e7a7-48cf-9c86-6e2a11f03096
+  cost {2}{U/R}{U/R}
+  type Legendary Creature — Goblin Sorcerer
+  pt 2/4
+  label "Vivid" triggered at beginning of your first main phase: dig count where colors among permanents until take each color nonland card may exile rest shuffle; may cast exiled cards this turn
+}

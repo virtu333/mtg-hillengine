@@ -1,0 +1,7 @@
+card "Witchbane Orb" {
+  oracle_id 7411a8f4-b736-482f-886e-5fa671e94e0d
+  cost {4}
+  type Artifact
+  triggered when this enters: destroy all Curse attached to you
+  you have hexproof
+}

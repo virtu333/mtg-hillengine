@@ -1,0 +1,24 @@
+scenario "Synth Infiltrator enters as a copy of a creature" {
+  battlefield A: 5 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Synth Infiltrator"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Synth Infiltrator"
+  turn 3 A: copy B "Serra Angel"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Serra Angel"
+  assert power A "Serra Angel" 4
+  assert has A "Serra Angel" flying
+  assert is A "Serra Angel" artifact
+  assert is A "Serra Angel" "Synth"
+}
+scenario "Synth Infiltrator may enter as itself" {
+  battlefield A: 5 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Synth Infiltrator"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Synth Infiltrator"
+  turn 3 A: copy nothing
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Synth Infiltrator"
+}

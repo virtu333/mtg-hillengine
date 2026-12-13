@@ -1,0 +1,14 @@
+scenario "Bruvac doubles an opponent's mill" {
+  battlefield A: "Bruvac the Grandiloquent", "Island"
+  hand A: "Tome Scour"
+  turn 1 A: cast "Tome Scour" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 10
+}
+scenario "Bruvac does not double its controller's mill" {
+  battlefield A: "Bruvac the Grandiloquent", "Island"
+  hand A: "Tome Scour"
+  turn 1 A: cast "Tome Scour" targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A count 6
+}

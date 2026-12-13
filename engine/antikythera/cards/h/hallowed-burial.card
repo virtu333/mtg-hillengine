@@ -1,0 +1,6 @@
+card "Hallowed Burial" {
+  oracle_id dcaaddee-00b1-495c-9161-40c91c900aac
+  cost {3}{W}{W}
+  type Sorcery
+  spell: put all creature on bottom of library
+}

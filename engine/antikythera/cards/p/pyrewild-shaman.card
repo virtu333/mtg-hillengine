@@ -1,0 +1,8 @@
+card "Pyrewild Shaman" {
+  oracle_id a1e71473-3eba-4d29-87e2-7f14acab2ccd
+  cost {2}{R}
+  type Creature — Goblin Shaman
+  pt 3/1
+  label "Bloodrush" activated {1}{R}, discard this: target attacking creature gets +3/+1
+  triggered from graveyard whenever one or more creature you control deal combat damage to a player if in graveyard: you may pay {3}; if you do, return this to hand
+}

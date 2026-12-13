@@ -1,0 +1,7 @@
+card "Immoral Bargain" {
+  oracle_id c82cc78b-ffd6-4f72-881d-85913830feb2
+  cost {1}{B}{G}
+  type Sorcery
+  additional cost sacrifice X creature
+  spell: destroy X target nonland permanent
+}

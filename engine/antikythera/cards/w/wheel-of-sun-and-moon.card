@@ -1,0 +1,7 @@
+card "Wheel of Sun and Moon" {
+  oracle_id 6b6e4ee2-52e6-452b-af15-c90eab5fc746
+  cost {G/W}{G/W}
+  type Enchantment — Aura
+  enchant player
+  replace card put into enchanted player's graveyard: library bottom
+}

@@ -1,0 +1,9 @@
+card "Bloodvial Purveyor" {
+  oracle_id 7292272d-6511-466b-aadd-c4fe7ed8df09
+  cost {2}{B}{B}
+  type Creature — Vampire
+  pt 5/6
+  keywords flying, trample
+  triggered whenever an opponent casts a spell: that player creates 1 "Blood"
+  triggered whenever this attacks: this gets +1/+0 count each Blood token defending player controls until end of turn
+}

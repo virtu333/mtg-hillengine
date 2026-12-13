@@ -1,0 +1,8 @@
+card "Specter of Mortality" {
+  oracle_id caff40b1-28d1-4ef6-90d1-51a1dc06cbcd
+  cost {3}{B}{B}
+  type Creature — Specter
+  pt 3/3
+  keywords flying
+  triggered when this enters: you may exile one or more creature card from your graveyard chosen; when you do, each single other creature gets -1/-1 count where exiled this way
+}

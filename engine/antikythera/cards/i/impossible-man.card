@@ -1,0 +1,12 @@
+card "Impossible Man" {
+  oracle_id 9be1d4b1-064d-4051-aafc-ca48def28e3b
+  cost {2}{U}
+  type Legendary Creature — Alien Shapeshifter
+  pt 1/4
+  keywords flying
+  pronoun he
+  activated {2}{U}: this becomes a copy of another target permanent with exceptions until end of turn
+  except {
+    named this
+  }
+}

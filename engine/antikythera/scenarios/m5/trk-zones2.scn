@@ -1,0 +1,195 @@
+# Star Trek (trk), the last two zone cards: The Holodeck (a permanent card
+# played from outside the game or from the graveyard, once each turn) and
+# Q, Stacking the Deck (an ability granted to a card in exile).
+
+# The Holodeck: "Once during each of your turns, you may play a permanent
+# card you own from outside the game or from your graveyard."
+scenario "The Holodeck: a creature cast from outside the game, one card a turn" {
+  battlefield A: "The Holodeck", 2 "Forest"
+  sideboard A: "Grizzly Bears", "Memnite"
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "The Holodeck: a land played from outside the game, with the land play" {
+  battlefield A: "The Holodeck"
+  sideboard A: "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+}
+
+scenario "The Holodeck: the land play is needed" {
+  battlefield A: "The Holodeck"
+  hand A: "Island"
+  sideboard A: "Forest"
+  turn 1 A: play "Island"
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 2
+}
+
+scenario "The Holodeck: the graveyard and outside the game share the once" {
+  battlefield A: "The Holodeck"
+  graveyard A: "Memnite"
+  sideboard A: "Ornithopter"
+  turn 1 A: cast "Memnite" from graveyard
+  illegal turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Memnite"
+}
+
+scenario "The Holodeck: a land from the graveyard uses the once too" {
+  battlefield A: "The Holodeck"
+  graveyard A: "Forest"
+  sideboard A: "Memnite"
+  turn 1 A: play "Forest"
+  illegal turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+}
+
+scenario "The Holodeck: outside the game first, then not the graveyard" {
+  battlefield A: "The Holodeck"
+  graveyard A: "Ornithopter"
+  sideboard A: "Memnite"
+  turn 1 A: cast "Memnite"
+  illegal turn 1 A: cast "Ornithopter" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "The Holodeck: again on your next turn" {
+  battlefield A: "The Holodeck"
+  sideboard A: "Memnite", "Ornithopter"
+  turn 1 A: cast "Memnite"
+  turn 3 A: cast "Ornithopter"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Memnite"
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "The Holodeck: not a nonpermanent card" {
+  battlefield A: "The Holodeck", "Mountain"
+  battlefield B: "Grizzly Bears"
+  sideboard A: "Shock"
+  illegal turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "The Holodeck: not during an opponent's turn, even with flash" {
+  battlefield A: "The Holodeck", 2 "Forest"
+  sideboard A: "Ambush Viper"
+  start turn 2 B
+  illegal turn 2 A: cast "Ambush Viper"
+  run_to turn 2 end
+  assert battlefield A count 3
+}
+
+scenario "The Holodeck: its costs are paid" {
+  battlefield A: "The Holodeck", "Forest"
+  sideboard A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 2
+}
+
+scenario "The Holodeck: not from the hand" {
+  battlefield A: "Forest", "Forest"
+  hand A: "The Holodeck"
+  sideboard A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 2
+}
+
+# Q, Stacking the Deck: "When Q enters, shuffle your library, then exile
+# cards from the top of your library until you exile a nonland card. That
+# nonland card gains "Exile a card from your hand: Create a copy of this
+# card. You may cast the copy. Activate only during your turn and only if
+# this card is exiled.""
+scenario "Q: the exiled card's ability makes a copy, cast for its cost" {
+  battlefield A: 4 "Mountain", 2 "Forest"
+  hand A: "Q, Stacking the Deck", "Island"
+  library A: "Forest", "Grizzly Bears", "Forest"
+  turn 1 A: cast "Q, Stacking the Deck"
+  turn 1 A: activate "Grizzly Bears" discarding "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Island"
+  assert hand A count 0
+}
+
+scenario "Q: again while it stays exiled, a card from the hand each time" {
+  battlefield A: 4 "Mountain", 4 "Forest"
+  hand A: "Q, Stacking the Deck", "Island", "Plains"
+  library A: "Grizzly Bears"
+  turn 1 A: cast "Q, Stacking the Deck"
+  turn 1 A: activate "Grizzly Bears" discarding "Island"
+  turn 1 A: activate "Grizzly Bears" discarding "Plains"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert exile A count 3
+}
+
+scenario "Q: without a card in hand it can't be activated" {
+  battlefield A: 6 "Mountain"
+  hand A: "Q, Stacking the Deck"
+  library A: "Grizzly Bears"
+  turn 1 A: cast "Q, Stacking the Deck"
+  illegal turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "Q: not during an opponent's turn" {
+  battlefield A: 4 "Mountain", 2 "Forest"
+  hand A: "Q, Stacking the Deck", "Island"
+  library A: "Grizzly Bears", "Forest", "Forest"
+  library B: 3 "Island"
+  turn 1 A: cast "Q, Stacking the Deck"
+  illegal turn 2 upkeep A: activate "Grizzly Bears" discarding "Island"
+  run_to turn 2 end
+  assert hand A contains "Island"
+  assert battlefield A count 7
+}
+
+scenario "Q: without the mana the copy isn't cast" {
+  battlefield A: 4 "Mountain"
+  hand A: "Q, Stacking the Deck", "Island"
+  library A: "Grizzly Bears"
+  turn 1 A: cast "Q, Stacking the Deck"
+  turn 1 A: activate "Grizzly Bears" discarding "Island"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Island"
+  assert battlefield A count 5
+}
+
+scenario "Q: a sorcery copied and cast" {
+  battlefield A: 4 "Mountain", 3 "Island"
+  hand A: "Q, Stacking the Deck", "Plains"
+  library A: "Divination", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Q, Stacking the Deck"
+  turn 1 A: activate "Divination" discarding "Plains"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert exile A contains "Divination"
+}
+
+scenario "Q: lands are exiled past, the nonland card gains the ability" {
+  battlefield A: 4 "Mountain", 2 "Forest"
+  hand A: "Q, Stacking the Deck", "Island"
+  library A: "Forest", "Forest", "Grizzly Bears", "Forest"
+  turn 1 A: cast "Q, Stacking the Deck"
+  turn 1 A: activate "Grizzly Bears" discarding "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Grizzly Bears"
+  assert hand A count 0
+}

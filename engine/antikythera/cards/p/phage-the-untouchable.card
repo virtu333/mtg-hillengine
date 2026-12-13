@@ -1,0 +1,10 @@
+card "Phage the Untouchable" {
+  oracle_id 09d01406-b529-4c3b-900e-d8c889a4c400
+  cost {3}{B}{B}{B}{B}
+  type Legendary Creature — Avatar Minion
+  pt 4/4
+  short_name "Phage"
+  triggered when this enters if not cast from hand: you lose game
+  triggered whenever this deals combat damage to creature: destroy that creature without regeneration
+  triggered whenever this deals combat damage to player: that player loses game
+}

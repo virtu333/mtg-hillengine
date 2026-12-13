@@ -1,0 +1,12 @@
+card "Hadana's Climb // Winged Temple of Orazca" {
+  oracle_id 93b91d18-6acf-42e5-9a31-bc6e01f90c1f
+  layout transform
+  cost {1}{G}{U}
+  type Legendary Enchantment
+  triggered at beginning of your combat step: put 1 +1/+1 counter on target creature you control; then if that target 1 is with 3 or more +1/+1 counters, transform this
+  face "Winged Temple of Orazca" {
+    type Legendary Land
+    mana any
+    activated {1}{G}{U}, {T}: target creature you control gains flying and gets +1/+1 count where power of target 1 until end of turn
+  }
+}

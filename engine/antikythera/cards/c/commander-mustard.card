@@ -1,0 +1,9 @@
+card "Commander Mustard" {
+  oracle_id 3fdbe867-63cd-42c5-9843-46b0992b9628
+  cost {3}{R}{W}
+  type Legendary Creature — Human Soldier
+  pt 5/5
+  keywords vigilance
+  static other Soldier you control: has vigilance, has trample, has haste
+  activated {2}{R}{W}: until end of turn, each Soldier you control gains ability { triggered whenever this attacks: deal 1 damage to that defending player }
+}

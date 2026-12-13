@@ -1,0 +1,9 @@
+card "Harmonious Archon" {
+  oracle_id ed8392b8-71e9-4874-a5bd-3c9fa5605780
+  cost {4}{W}{W}
+  type Creature — Archon
+  pt 4/5
+  keywords flying
+  static non-Archon creature: base 3/3
+  triggered whenever this enters: create 2 "1/1 white Human creature"
+}

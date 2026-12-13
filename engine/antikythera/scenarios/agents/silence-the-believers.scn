@@ -1,0 +1,33 @@
+scenario "Silence the Believers exiles two creatures and their Auras for the strive cost" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Flight" on "Grizzly Bears", "Island"
+  hand A: "Silence the Believers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silence the Believers" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Flight"
+  assert battlefield B lacks "Flight"
+}
+
+scenario "Silence the Believers with one target costs the base price" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Silence the Believers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silence the Believers" targeting "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Silence the Believers can't pay for a second target with four lands" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Silence the Believers"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Silence the Believers" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert battlefield B contains "Hill Giant"
+}

@@ -1,0 +1,9 @@
+card "Maralen, Fae Ascendant" {
+  oracle_id 114e1d2c-cefc-4e2a-922e-3b2ceed1871d
+  cost {2}{B}{G}{U}
+  type Legendary Creature — Elf Faerie Noble
+  pt 4/5
+  keywords flying
+  triggered whenever this or Elf or Faerie you control enters: exile top 2 cards of target opponent
+  play exiled once free this turn spells with mana value at most count equal Elf or Faerie you control
+}

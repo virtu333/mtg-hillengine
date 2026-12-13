@@ -1,0 +1,21 @@
+scenario "reanimates a creature" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Serra Angel"
+  hand A: "Edgar's Awakening"
+  turn 1 A: cast "Edgar's Awakening" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "discarding it lets its controller pay B to return a creature card to hand" {
+  battlefield A: "Swamp"
+  graveyard A: "Serra Angel"
+  hand A: "Edgar's Awakening"
+  battlefield B: 3 "Swamp"
+  hand B: "Mind Rot"
+  start turn 2 B
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Edgar's Awakening"
+  assert hand A contains "Serra Angel"
+}

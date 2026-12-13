@@ -1,0 +1,40 @@
+scenario "Tax: the opponent's spells cost {1} more until A's next turn" {
+  hand A: "Tax Collector"
+  battlefield A: 2 "Plains"
+  hand B: "Grizzly Bears", "Grizzly Bears"
+  battlefield B: 2 "Forest"
+  turn 1 A: cast "Tax Collector"
+  illegal turn 2 B: cast "Grizzly Bears"
+  turn 4 B: cast "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains 1 "Grizzly Bears"
+}
+scenario "Tax: paying the extra {1} casts it" {
+  hand A: "Tax Collector"
+  battlefield A: 2 "Plains"
+  hand B: "Grizzly Bears"
+  battlefield B: 3 "Forest"
+  turn 1 A: cast "Tax Collector"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert tapped B "Forest"
+}
+scenario "Tax: A's own spells cost the same" {
+  hand A: "Tax Collector", "Grizzly Bears"
+  battlefield A: 2 "Plains", 2 "Forest"
+  turn 1 A: cast "Tax Collector"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Arrest detains the opponent's creature" {
+  hand A: "Tax Collector"
+  battlefield A: 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Tax Collector"
+  turn 1 A: trigger "Tax Collector" mode 2 targeting "Grizzly Bears"
+  illegal turn 2 declare_attackers B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+}

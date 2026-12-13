@@ -1,0 +1,7 @@
+card "Pattern Buffer Preservation" {
+  oracle_id 690d0d8f-48b9-40a6-b881-6f17ac19bf3b
+  cost {1}{B}
+  type Sorcery
+  spell: dig 2 take card rest graveyard
+  beam me up {1}{B}
+}

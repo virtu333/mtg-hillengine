@@ -1,0 +1,16 @@
+scenario "gamma grotesque power-up grows and draws per countered creature" {
+  battlefield A: "Gamma Grotesque", "Grizzly Bears" with 1 +1/+1, "Hill Giant", 6 "Forest"
+  turn 1 A: activate "Gamma Grotesque"
+  run_to turn 1 declare_attackers
+  assert counters "Gamma Grotesque" +1/+1 3
+  assert power "Gamma Grotesque" 6
+  assert hand A count 2
+}
+scenario "gamma grotesque power-up can be activated only once" {
+  battlefield A: "Gamma Grotesque", 12 "Forest"
+  turn 1 A: activate "Gamma Grotesque"
+  illegal turn 1 A: activate "Gamma Grotesque"
+  run_to turn 1 declare_attackers
+  assert counters "Gamma Grotesque" +1/+1 3
+  assert hand A count 1
+}

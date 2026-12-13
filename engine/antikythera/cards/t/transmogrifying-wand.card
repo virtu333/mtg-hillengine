@@ -1,0 +1,7 @@
+card "Transmogrifying Wand" {
+  oracle_id 921345ce-2eaf-4b95-b65d-1c27204665ed
+  cost {3}
+  type Artifact
+  enters with 3 charge counters
+  activated {1}, {T}, remove 1 charge counter from this, sorcery: destroy target creature; its controller creates 1 "2/4 white Ox creature"
+}

@@ -1,0 +1,9 @@
+card "Triarch Praetorian" {
+  oracle_id 52aa5a79-db0e-4eaa-b2df-e41674c47794
+  cost {1}{B}
+  type Artifact Creature — Necron
+  pt 2/1
+  keywords flying
+  label "Dynastic Codes" triggered when this enters from graveyard: you draw 2 cards, and you lose 2 life
+  unearth {4}{B}
+}

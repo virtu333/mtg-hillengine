@@ -1,0 +1,8 @@
+card "Rhox" {
+  oracle_id f6f4c684-2915-4a58-9c4b-487387f7cf73
+  cost {4}{G}{G}
+  type Creature — Rhino Beast
+  pt 5/5
+  keyword may assign combat damage as though it weren't blocked
+  activated {2}{G}: regenerate this
+}

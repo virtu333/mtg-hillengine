@@ -1,0 +1,18 @@
+scenario "Allosaurus Rider cast by exiling two green cards, sized by lands" {
+  battlefield A: 3 "Forest"
+  hand A: "Allosaurus Rider", 2 "Giant Growth"
+  turn 1 A: cast "Allosaurus Rider" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Allosaurus Rider"
+  assert exile A contains 2 "Giant Growth"
+  assert power "Allosaurus Rider" 4
+  assert toughness "Allosaurus Rider" 4
+  assert untapped newest A "Forest"
+}
+scenario "Allosaurus Rider needs two green cards for the alternative cost" {
+  battlefield A: 3 "Forest"
+  hand A: "Allosaurus Rider", "Giant Growth", "Lightning Bolt"
+  illegal turn 1 A: cast "Allosaurus Rider" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Allosaurus Rider"
+}

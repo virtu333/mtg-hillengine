@@ -1,0 +1,19 @@
+scenario "Reflective Golem copies a spell that targets only it" {
+  hand A: "Giant Growth"
+  battlefield A: "Reflective Golem", 3 "Forest"
+  start turn 1 A
+  turn 1 A: cast "Giant Growth" targeting "Reflective Golem"
+  turn 1 A: accept "Reflective Golem"
+  run_to turn 1 postcombat_main
+  assert power "Reflective Golem" 8
+}
+
+scenario "Reflective Golem ignores a spell that targets another creature" {
+  hand A: "Giant Growth"
+  battlefield A: "Reflective Golem", "Grizzly Bears", 3 "Forest"
+  start turn 1 A
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 5
+  assert power "Reflective Golem" 2
+}

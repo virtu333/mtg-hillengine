@@ -1,0 +1,22 @@
+scenario "opponent discard puts it onto the battlefield" {
+  battlefield B: 3 "Swamp"
+  hand A: "Loxodon Smiter"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Loxodon Smiter"
+  assert graveyard A lacks "Loxodon Smiter"
+}
+
+scenario "cannot be countered" {
+  battlefield A: "Forest", "Plains", "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Loxodon Smiter"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Loxodon Smiter"
+  turn 1 B: cast "Counterspell" targeting "Loxodon Smiter" in response to "Loxodon Smiter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Loxodon Smiter"
+}

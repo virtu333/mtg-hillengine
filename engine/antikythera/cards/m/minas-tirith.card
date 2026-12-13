@@ -1,0 +1,7 @@
+card "Minas Tirith" {
+  oracle_id 7b0d7e62-0287-454a-8702-b0bfa7b41245
+  type Legendary Land
+  enters tapped unless you control legendary creature
+  activated {T}: add {W}
+  activated {1}{W}, {T}, if attacked with 2 creature this turn: draw 1 card
+}

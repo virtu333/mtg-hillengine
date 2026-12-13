@@ -1,0 +1,8 @@
+card "Squad Commander" {
+  oracle_id 11f21b50-b4b6-449e-a66a-eedd2920ed93
+  cost {3}{W}
+  type Creature — Kor Warrior
+  pt 3/3
+  triggered when this enters: create count each party "1/1 white Kor Warrior creature"
+  triggered at beginning of your combat if full party: each creature you control gets +1/+0 and gains indestructible
+}

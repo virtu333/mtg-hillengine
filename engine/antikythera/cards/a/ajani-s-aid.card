@@ -1,0 +1,7 @@
+card "Ajani's Aid" {
+  oracle_id b3779fbe-7701-433b-afad-bebd6096a3c8
+  cost {2}{G}{W}
+  type Enchantment
+  triggered when this enters: you may search library or graveyard card named "Ajani, Valiant Protector" reveal to hand
+  activated sacrifice this: prevent all combat damage chosen creature would deal this turn
+}

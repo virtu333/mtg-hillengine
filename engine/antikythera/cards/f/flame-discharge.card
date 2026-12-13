@@ -1,0 +1,6 @@
+card "Flame Discharge" {
+  oracle_id fa4755c2-e573-45c3-bd6a-61b2b35fbd24
+  cost {X}{R}
+  type Instant
+  spell: deal X damage to target creature or planeswalker; if controlled modified creature as cast, it deals X plus 2 damage instead
+}

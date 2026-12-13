@@ -1,0 +1,22 @@
+scenario "Mirrex makes any color the turn it enters" {
+  battlefield A: "Swamp"
+  hand A: "Mirrex", "Grizzly Bears"
+  turn 1 A: play "Mirrex"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Mirrex makes only colorless on later turns" {
+  battlefield A: "Swamp", "Mirrex"
+  hand A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+scenario "Mirrex creates a Phyrexian Mite" {
+  battlefield A: "Mirrex", 3 "Mountain"
+  turn 1 A: activate "Mirrex"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Phyrexian Mite"
+  assert power "Phyrexian Mite" 1
+}

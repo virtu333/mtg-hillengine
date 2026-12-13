@@ -1,0 +1,33 @@
+scenario "Rite of Oblivion sacrifices a permanent and exiles another" {
+  battlefield A: "Plains", "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Rite of Oblivion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rite of Oblivion" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert graveyard A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert graveyard A contains "Rite of Oblivion"
+}
+
+scenario "Rite of Oblivion flashback needs the sacrifice too and is exiled after" {
+  battlefield A: 2 "Plains", 2 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  graveyard A: "Rite of Oblivion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rite of Oblivion" from graveyard sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Rite of Oblivion"
+  assert graveyard A lacks "Rite of Oblivion"
+}
+
+scenario "Rite of Oblivion can't be cast without a nonland permanent to sacrifice" {
+  battlefield A: "Plains", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Rite of Oblivion"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Rite of Oblivion" targeting "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert battlefield B contains "Hill Giant"
+}

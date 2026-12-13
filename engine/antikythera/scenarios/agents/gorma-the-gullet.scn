@@ -1,0 +1,17 @@
+scenario "Gorma grows when another creature dies and boosts later creatures" {
+  battlefield A: "Gorma, the Gullet", "Hill Giant", "Mountain", "Forest", "Forest"
+  hand A: "Lightning Bolt", "Grizzly Bears"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert counters "Gorma, the Gullet" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 1
+}
+scenario "No creature died: no extra counter" {
+  battlefield A: "Gorma, the Gullet", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+}

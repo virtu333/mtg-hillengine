@@ -1,0 +1,21 @@
+scenario "cast the opponent's instant free; the rest go to the bottom of their library" {
+  battlefield A: "Chaos Wand", 4 "Plains"
+  library B: "Forest", "Hill Giant", "Divination", "Island"
+  turn 1 precombat_main A: activate "Chaos Wand" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Divination"
+  assert hand A count 2
+  assert library B contains "Forest"
+  assert library B contains "Hill Giant"
+  assert exile B count 0
+}
+scenario "declining puts the instant on the bottom too" {
+  battlefield A: "Chaos Wand", 4 "Plains"
+  library B: "Forest", "Shock", "Island"
+  turn 1 precombat_main A: activate "Chaos Wand" targeting player B
+  turn 1 precombat_main A: decline "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert library B contains "Shock"
+  assert library B count 3
+}

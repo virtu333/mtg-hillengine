@@ -1,0 +1,7 @@
+card "Diligent Zookeeper" {
+  oracle_id 6a84a8a4-c8b0-45ce-af6f-605fcffc395b
+  cost {3}{G}
+  type Creature — Human Citizen Ally
+  pt 4/4
+  static each non-Human creature you control: +1/+1 count each its creature types max 10
+}

@@ -1,0 +1,10 @@
+card "Tokka & Rahzar, Terrible Twos" {
+  oracle_id 86ef86de-104f-4eae-a2db-893b50e95ad7
+  cost {B/R}{B/R}
+  type Legendary Creature — Turtle Wolf Mutant
+  pt 3/2
+  pronoun they
+  this spell can't be countered
+  keywords menace
+  triggered whenever a player casts a spell if it underpaid: deal 3 damage to that player
+}

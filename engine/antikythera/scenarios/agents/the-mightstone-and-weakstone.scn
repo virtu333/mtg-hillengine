@@ -1,0 +1,34 @@
+scenario "Mightstone enters: -5/-5 mode kills a creature" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "The Mightstone and Weakstone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Mightstone and Weakstone"
+  turn 1 A: trigger "The Mightstone and Weakstone" mode 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand A count 0
+}
+
+scenario "Mightstone enters: draw two mode" {
+  battlefield A: 5 "Plains"
+  hand A: "The Mightstone and Weakstone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Mightstone and Weakstone"
+  turn 1 A: trigger "The Mightstone and Weakstone" mode 1
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Mightstone mana pays for artifact spells only" {
+  battlefield A: "The Mightstone and Weakstone", "Forest"
+  hand A: "Grizzly Bears", "Millstone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Mightstone and Weakstone"
+  illegal turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Millstone"
+  run_to turn 1 end
+  assert battlefield A contains "Millstone"
+  assert hand A contains "Grizzly Bears"
+  assert untapped "Forest"
+}

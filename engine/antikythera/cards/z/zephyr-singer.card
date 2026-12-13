@@ -1,0 +1,8 @@
+card "Zephyr Singer" {
+  oracle_id 1800ae74-0b54-4547-ab8f-ea61418d73e8
+  cost {2}{U}{U}
+  type Creature — Siren Pirate
+  pt 3/4
+  keywords convoke, flying, vigilance
+  triggered when this enters: put 1 flying counter on each creature that convoked it
+}

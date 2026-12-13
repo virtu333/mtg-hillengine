@@ -1,0 +1,28 @@
+scenario "chapter III makes a Troll for each land the opponent is behind" {
+  battlefield A: "Waking the Trolls" with 2 lore, 4 "Forest"
+  battlefield B: "Mountain"
+  start turn 3 A
+  turn 3 precombat_main A: trigger "Waking the Trolls" targeting player B
+  run_to turn 3 begin_combat
+  assert battlefield A contains 3 "Troll Warrior"
+  assert graveyard A contains "Waking the Trolls"
+}
+scenario "no Trolls when the opponent has as many lands" {
+  battlefield A: "Waking the Trolls" with 2 lore, 2 "Forest"
+  battlefield B: 2 "Mountain"
+  start turn 3 A
+  turn 3 precombat_main A: trigger "Waking the Trolls" targeting player B
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "Troll Warrior"
+}
+scenario "chapters I and II: destroy a land, then take it from the graveyard" {
+  battlefield A: "Waking the Trolls" with 0 lore
+  battlefield B: "Mountain"
+  start turn 3 A
+  turn 3 precombat_main A: trigger "Waking the Trolls" targeting "Mountain"
+  turn 5 precombat_main A: trigger "Waking the Trolls" targeting "Mountain"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Mountain"
+  run_to turn 5 begin_combat
+  assert battlefield A contains "Mountain"
+}

@@ -1,0 +1,9 @@
+card "Propagator Drone" {
+  oracle_id 9485db26-7e03-4a66-beeb-627a3bc6f367
+  cost {1}{G}
+  type Creature — Eldrazi Drone
+  pt 2/2
+  keywords devoid
+  static creature token you control: has ability { evolve }
+  activated {3}{G}: create 1 "Eldrazi Spawn"
+}

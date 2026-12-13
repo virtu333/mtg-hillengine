@@ -1,0 +1,17 @@
+scenario "Flawless Maneuver gives creatures indestructible" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 3 "Plains"
+  battlefield B: "Serra Angel"
+  hand A: "Flawless Maneuver"
+  turn 1 A: cast "Flawless Maneuver"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" indestructible
+  assert has "Hill Giant" indestructible
+  assert has not B "Serra Angel" indestructible
+}
+scenario "Without a commander the free cast is not offered" {
+  battlefield A: "Grizzly Bears"
+  hand A: "Flawless Maneuver"
+  illegal turn 1 A: cast "Flawless Maneuver" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Flawless Maneuver"
+}

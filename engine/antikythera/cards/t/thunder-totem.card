@@ -1,0 +1,7 @@
+card "Thunder Totem" {
+  oracle_id 89560e1c-b7fb-46b7-955e-647e3ae9091b
+  cost {3}
+  type Artifact
+  activated {T}: add {W}
+  activated {1}{W}{W}: this becomes 2/2 white Spirit artifact creature with flying, first strike
+}

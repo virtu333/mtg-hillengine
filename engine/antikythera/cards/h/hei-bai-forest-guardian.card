@@ -1,0 +1,8 @@
+card "Hei Bai, Forest Guardian" {
+  oracle_id 11e70692-2057-49c8-90e6-953362f4817f
+  cost {3}{G}
+  type Legendary Creature — Bear Spirit
+  pt 4/4
+  triggered when this enters: reveal until Shrine card; you may put that card onto battlefield; then shuffle
+  activated {W}{U}{B}{R}{G}, {T}: create count foreach 1 legendary enchantment you control "1/1 colorless Spirit creature that can't block or be blocked by non-Spirits"
+}

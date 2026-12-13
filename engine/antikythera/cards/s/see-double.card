@@ -1,0 +1,10 @@
+card "See Double" {
+  oracle_id 144d0817-348c-4171-aa7e-3468b23cf97d
+  cost {2}{U}{U}
+  type Instant
+  this spell can't be copied
+  choose one or both if may opponent graveyard 8 or more {
+    mode: copy target spell new targets
+    mode: create token copy of target creature
+  }
+}

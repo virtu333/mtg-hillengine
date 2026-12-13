@@ -1,0 +1,7 @@
+card "Sorceress's Schemes" {
+  oracle_id 945e56b9-709f-4bb3-8a6b-0a04d9202a03
+  cost {3}{R}
+  type Sorcery
+  spell: return target instant or sorcery card from your graveyard or exiled card with flashback you own to hand; add {R}
+  flashback {4}{R}
+}

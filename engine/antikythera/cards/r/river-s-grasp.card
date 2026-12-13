@@ -1,0 +1,6 @@
+card "River's Grasp" {
+  oracle_id f671583f-bd22-4d3e-bf19-fb740c607f8f
+  cost {3}{U/B}
+  type Sorcery
+  spell: if spent {U}, return up to 1 target creature to its owner's hand; if spent {B}, target player reveals hand discarding nonland card joined
+}

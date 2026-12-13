@@ -1,0 +1,9 @@
+card "Risen Executioner" {
+  oracle_id 8587ec98-f35d-476c-ba67-0ef8bcd1f253
+  cost {2}{B}{B}
+  type Creature — Zombie Warrior
+  pt 4/3
+  keywords can't block
+  static other Zombie creature you control: +1/+1
+  cast from graveyard more {1} count each graveyard other creature
+}

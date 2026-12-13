@@ -1,0 +1,7 @@
+card "Imaginary Pet" {
+  oracle_id afee3422-5490-411b-a36e-82e447c1bd0f
+  cost {1}{U}
+  type Creature — Illusion
+  pt 4/4
+  triggered at beginning of your upkeep if hand 1 or more: return this to owner's hand
+}

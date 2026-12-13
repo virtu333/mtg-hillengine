@@ -1,0 +1,8 @@
+card "Frontier Siege" {
+  oracle_id 4cfaa5cf-cc3d-49a7-9544-38a8bb7e9ec1
+  cost {3}{G}
+  type Enchantment
+  as this enters choose "Khans" or "Dragons"
+  label "Khans" triggered at beginning of each of your main: add {G}{G}
+  label "Dragons" triggered whenever creature you control with flying enters: you may it fights target creature you don't control
+}

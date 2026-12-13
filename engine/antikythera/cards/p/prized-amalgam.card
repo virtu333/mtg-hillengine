@@ -1,0 +1,7 @@
+card "Prized Amalgam" {
+  oracle_id 8499b3ec-9a61-47a4-a880-e8230b41c81b
+  cost {1}{U}{B}
+  type Creature — Zombie
+  pt 3/3
+  triggered from graveyard whenever creature enters if it entered from your graveyard or you cast it from your graveyard: delayed this: return this to battlefield tapped at beginning of the next end step
+}

@@ -1,0 +1,7 @@
+card "Dark Depths" {
+  oracle_id c9b82110-7dfd-4617-9399-9510be449043
+  type Legendary Snow Land
+  enters with 10 ice counters
+  activated {3}: remove 1 ice counter from this
+  triggered when this has no ice counters on it: sacrifice it; if you do, create 1 "Marit Lage, a legendary 20/20 black Avatar creature with flying and indestructible"
+}

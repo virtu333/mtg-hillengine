@@ -1,0 +1,9 @@
+card "Stray from History" {
+  oracle_id adbbb968-5721-427c-a15a-320d49ab4c3e
+  cost {2}{B}
+  type Sorcery
+  choose one {
+    mode "Rewrite the Past": return 1 to 2 target andor creature or Spacecraft card from your graveyard to hand
+    mode "Repair the Timeline": target opponent reveals hand exiling nonland card split
+  }
+}

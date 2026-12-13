@@ -1,0 +1,7 @@
+card "As Foretold" {
+  oracle_id e4b3e0af-5caa-47c1-b5be-c56a875cbb15
+  cost {2}{U}
+  type Enchantment
+  triggered at beginning of your upkeep: put 1 time counter on this
+  spells with mana value at most count where time counters on this you cast have once alternative cost {0}
+}

@@ -1,0 +1,6 @@
+card "Aura Barbs" {
+  oracle_id 1aa8fdc3-efeb-450d-9540-2ef0efaf270d
+  cost {2}{R}
+  type Instant — Arcane
+  spell: each single enchantment deals 2 damage to its controller, then each single Aura attached to creature deals 2 damage to its attached
+}

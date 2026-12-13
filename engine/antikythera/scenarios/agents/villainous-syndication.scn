@@ -1,0 +1,32 @@
+scenario "four activations sacrifice it and reanimate" {
+  battlefield A: "Villainous Syndication", 4 "Villain"
+  graveyard A: "Hill Giant"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Villainous Syndication"
+  turn 1 A: wait
+  turn 1 A: activate "Villainous Syndication"
+  turn 1 A: wait
+  turn 1 A: activate "Villainous Syndication"
+  turn 1 A: wait
+  turn 1 A: activate "Villainous Syndication"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 4 "Forest"
+  assert battlefield A lacks "Villainous Syndication"
+  assert battlefield A contains "Hill Giant"
+}
+scenario "not at instant speed" {
+  battlefield A: "Villainous Syndication", "Villain"
+  start turn 1 A begin_combat
+  illegal turn 1 begin_combat A: activate "Villainous Syndication"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Villainous Syndication"
+  assert untapped "Villain"
+}
+scenario "not without an untapped Villain" {
+  battlefield A: "Villainous Syndication", "Grizzly Bears", "Villain" tapped
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Villainous Syndication"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Villainous Syndication"
+}

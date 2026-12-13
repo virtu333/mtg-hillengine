@@ -1,0 +1,127 @@
+# Turn-history records for the traps and Visions of Phyrexia: a card
+# played from exile, creatures that dealt damage to a player, a creature
+# spell countered by an opponent's spell, a noncreature permanent destroyed
+# by an opponent's spell (CR 701.5, 701.7, 120.3).
+
+scenario "Visions of Phyrexia: the exiled land played, no Powerstone" {
+  battlefield A: "Visions of Phyrexia"
+  library A: "Island", "Mountain"
+  start turn 2 A upkeep
+  turn 2 A: wait
+  turn 2 precombat_main A: play "Island"
+  run_to turn 2 cleanup
+  assert battlefield A contains "Island"
+  assert battlefield A count 2
+}
+
+scenario "Visions of Phyrexia: nothing played from exile, a tapped Powerstone" {
+  battlefield A: "Visions of Phyrexia"
+  library A: "Island", "Mountain"
+  hand A: "Forest"
+  start turn 2 A upkeep
+  turn 2 A: wait
+  turn 2 precombat_main A: play "Forest"
+  run_to turn 2 cleanup
+  assert battlefield A contains "Powerstone"
+  assert tapped "Powerstone"
+}
+
+scenario "Inferno Trap: two creatures dealt you damage, {R}" {
+  battlefield A: "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Inferno Trap"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 postcombat_main A: cast "Inferno Trap" alternative targeting "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+  assert life A 15
+}
+
+scenario "Inferno Trap: one creature isn't enough" {
+  battlefield A: "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Inferno Trap"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 postcombat_main A: cast "Inferno Trap" alternative targeting "Hill Giant"
+  run_to turn 2 end
+}
+
+scenario "Summoning Trap: free after an opponent countered your creature spell" {
+  battlefield A: 2 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Grizzly Bears", "Summoning Trap"
+  hand B: "Counterspell"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Hill Giant", "Island"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Summoning Trap" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Summoning Trap: a noncreature spell countered doesn't count" {
+  battlefield A: "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock", "Summoning Trap"
+  hand B: "Counterspell"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock"
+  illegal turn 1 postcombat_main A: cast "Summoning Trap" alternative
+  run_to turn 1 end
+}
+
+scenario "Cobra Trap: an opponent's spell destroyed your artifact" {
+  battlefield A: "Forest", "Ornithopter", "Mind Stone"
+  battlefield B: 2 "Plains"
+  hand A: "Cobra Trap"
+  hand B: "Disenchant"
+  turn 1 B: cast "Disenchant" targeting "Mind Stone"
+  turn 1 postcombat_main A: cast "Cobra Trap" alternative
+  run_to turn 1 end
+  assert battlefield A contains 4 "Snake"
+}
+
+scenario "Cobra Trap: a creature destroyed doesn't count" {
+  battlefield A: "Forest", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand A: "Cobra Trap"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "Grizzly Bears"
+  illegal turn 1 postcombat_main A: cast "Cobra Trap" alternative
+  run_to turn 1 end
+}
+
+scenario "Cobra Trap: your own spell destroying your permanent doesn't count" {
+  battlefield A: "Forest", "Plains", "Mind Stone"
+  hand A: "Cobra Trap", "Disenchant"
+  turn 1 A: cast "Disenchant" targeting "Mind Stone"
+  illegal turn 1 postcombat_main A: cast "Cobra Trap" alternative
+  run_to turn 1 end
+}
+
+scenario "Mind's Dilation: an opponent's first spell, their exiled nonland card cast free" {
+  battlefield A: "Mind's Dilation"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  library B: "Hill Giant", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert battlefield A contains "Hill Giant"
+  assert life A 18
+}
+
+scenario "Mind's Dilation: a land exiled isn't cast" {
+  battlefield A: "Mind's Dilation"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  library B: "Island", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert exile B contains "Island"
+  assert battlefield A count 1
+}

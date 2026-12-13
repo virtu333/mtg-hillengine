@@ -1,0 +1,7 @@
+card "Jetmir's Fixer" {
+  oracle_id f87df7d4-99e2-4340-9d0a-b96c397555db
+  cost {R}{G}
+  type Creature — Cat Warrior
+  pt 2/2
+  activated {R}{G}: this gets +1/+1 until end of turn; if activation spent treasure, put 1 +1/+1 counter on this creature instead
+}

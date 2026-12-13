@@ -1,0 +1,7 @@
+card "Asinine Antics" {
+  oracle_id 0a0a051c-59ed-4286-b842-a34da7ef15d5
+  cost {2}{U}{U}
+  type Sorcery
+  flash if pay {2} more
+  spell: create 1 "Cursed Role" attached to each creature your opponents control
+}

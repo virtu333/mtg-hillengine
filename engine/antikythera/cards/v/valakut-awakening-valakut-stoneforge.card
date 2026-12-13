@@ -1,0 +1,12 @@
+card "Valakut Awakening // Valakut Stoneforge" {
+  oracle_id ff0ab867-b710-4b1a-baed-95fc3cf68f79
+  layout modal_dfc
+  cost {2}{R}
+  type Instant
+  spell: put any number cards from hand on bottom of library chosen then draw count that many plus 1 discarded this way cards
+  face "Valakut Stoneforge" {
+    type Land
+    enters tapped
+    mana {R}
+  }
+}

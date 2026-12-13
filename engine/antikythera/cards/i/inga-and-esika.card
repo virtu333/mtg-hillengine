@@ -1,0 +1,8 @@
+card "Inga and Esika" {
+  oracle_id 3431ee42-c34a-4972-9488-41b83ba5f943
+  cost {2}{G}{U}
+  type Legendary Creature — Human God
+  pt 4/4
+  static creature you control: has vigilance, has ability { mana any only to cast creature spell }
+  triggered whenever you cast creature spell if that spell spent 3 from creature: draw 1 card
+}

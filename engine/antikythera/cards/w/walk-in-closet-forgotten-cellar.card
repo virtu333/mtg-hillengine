@@ -1,0 +1,14 @@
+card "Walk-In Closet // Forgotten Cellar" {
+  oracle_id 52e77cc3-f8e9-4a20-811b-fe1e46a96ad7
+  layout split
+  face "Walk-In Closet" {
+    cost {2}{G}
+    type Enchantment — Room
+    you may play lands from your graveyard
+  }
+  face "Forgotten Cellar" {
+    cost {3}{G}{G}
+    type Enchantment — Room
+    triggered when you unlock this door: graveyard cast this turn cards after and this turn, replace card put into your graveyard: exile
+  }
+}

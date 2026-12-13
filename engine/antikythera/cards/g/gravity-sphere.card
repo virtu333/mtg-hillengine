@@ -1,0 +1,6 @@
+card "Gravity Sphere" {
+  oracle_id 8ddf93fe-980b-4dc4-b56f-6a2ee50100a6
+  cost {2}{R}
+  type World Enchantment
+  static creature: loses flying
+}

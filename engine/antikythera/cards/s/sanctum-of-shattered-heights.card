@@ -1,0 +1,6 @@
+card "Sanctum of Shattered Heights" {
+  oracle_id 5e39d311-efb5-4f51-82cd-e8079e32907a
+  cost {2}{R}
+  type Legendary Enchantment — Shrine
+  activated {1}, discard land card or Shrine card: deal count where Shrine you control damage to target creature or planeswalker
+}

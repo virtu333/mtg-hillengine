@@ -1,0 +1,17 @@
+scenario "bounce nonland" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Ugin's Binding"
+  turn 1 precombat_main A: cast "Ugin's Binding" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert hand B contains "Hill Giant"
+  assert graveyard A contains "Ugin's Binding"
+}
+scenario "can't target a land" {
+  battlefield A: 3 "Island"
+  battlefield B: "Forest"
+  hand A: "Ugin's Binding"
+  illegal turn 1 precombat_main A: cast "Ugin's Binding" targeting "Forest"
+  run_to turn 1 postcombat_main
+}

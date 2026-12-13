@@ -1,0 +1,7 @@
+card "That Which Was Taken" {
+  oracle_id b3c5b7b6-8002-41f2-87fc-1ed7f9e103ee
+  cost {5}
+  type Legendary Artifact
+  activated {4}, {T}: put 1 divinity counters on target permanent other than this
+  static each permanent with divinity counter: has indestructible
+}

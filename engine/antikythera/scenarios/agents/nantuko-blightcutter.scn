@@ -1,0 +1,23 @@
+scenario "Blightcutter grows with threshold" {
+  battlefield A: "Nantuko Blightcutter"
+  battlefield B: 2 "Typhoid Rats", "Grizzly Bears"
+  graveyard A: 7 "Forest"
+  assert power "Nantuko Blightcutter" 4
+  assert toughness "Nantuko Blightcutter" 4
+}
+
+scenario "Blightcutter is a plain 2/2 without threshold" {
+  battlefield A: "Nantuko Blightcutter"
+  battlefield B: 2 "Typhoid Rats"
+  graveyard A: 6 "Forest"
+  assert power "Nantuko Blightcutter" 2
+}
+
+scenario "Protection from black stops a black blocker" {
+  battlefield A: "Nantuko Blightcutter"
+  battlefield B: "Typhoid Rats"
+  turn 1 declare_attackers A: attack "Nantuko Blightcutter"
+  illegal turn 1 declare_blockers B: block "Nantuko Blightcutter" with "Typhoid Rats"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

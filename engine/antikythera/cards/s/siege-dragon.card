@@ -1,0 +1,9 @@
+card "Siege Dragon" {
+  oracle_id 206539a6-0e60-4986-bc57-c2b89e08b9f2
+  cost {5}{R}{R}
+  type Creature — Dragon
+  pt 5/5
+  keywords flying
+  triggered when this enters: destroy all Wall your opponents control
+  triggered whenever this attacks if defending player controls no Wall: it deals 2 damage to each creature without flying that player controls
+}

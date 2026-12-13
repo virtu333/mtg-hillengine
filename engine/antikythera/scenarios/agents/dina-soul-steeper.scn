@@ -1,0 +1,20 @@
+scenario "sacrifice adds the creature's power" {
+  battlefield A: "Dina, Soul Steeper", "Hill Giant", "Swamp"
+  turn 1 A: activate "Dina, Soul Steeper" sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Dina, Soul Steeper" 4
+  assert graveyard A contains "Hill Giant"
+}
+scenario "cannot sacrifice itself for it" {
+  battlefield A: "Dina, Soul Steeper", "Swamp"
+  illegal turn 1 A: activate "Dina, Soul Steeper" sacrificing "Dina, Soul Steeper"
+  run_to turn 1 postcombat_main
+  assert power "Dina, Soul Steeper" 1
+}
+scenario "lifegain drains each opponent" {
+  battlefield A: "Dina, Soul Steeper", "Ajani's Sunstriker"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Ajani's Sunstriker"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}

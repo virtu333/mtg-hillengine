@@ -1,0 +1,17 @@
+scenario "Veteran's Armaments pumps the equipped creature for each attacker" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Veteran's Armaments" on "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 combat_damage
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+}
+
+scenario "Veteran's Armaments attaches to an entering Soldier" {
+  battlefield A: "Veteran's Armaments", 2 "Plains"
+  hand A: "Advance Scout"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Advance Scout"
+  run_to turn 1 postcombat_main
+  assert attached "Veteran's Armaments" to "Advance Scout"
+}

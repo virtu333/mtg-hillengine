@@ -1,0 +1,14 @@
+scenario "a nonlegendary attacker makes two tapped Spirits not attacking" {
+  battlefield A: "Andúril, Flame of the West" on "Grizzly Bears", "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Spirit"
+  assert life B 15
+}
+scenario "a legendary attacker makes two attacking Spirits instead" {
+  battlefield A: "Andúril, Flame of the West" on "Isamaru, Hound of Konda", "Isamaru, Hound of Konda"
+  turn 1 declare_attackers A: attack "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Spirit"
+  assert life B 13
+}

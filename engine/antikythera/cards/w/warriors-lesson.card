@@ -1,0 +1,6 @@
+card "Warriors' Lesson" {
+  oracle_id 1d4605c0-47c5-4561-ab53-9cff677330aa
+  cost {G}
+  type Instant
+  spell: until end of turn, up to 2 target creature you control each gain ability { triggered whenever this deals combat damage to a player: draw 1 card }
+}

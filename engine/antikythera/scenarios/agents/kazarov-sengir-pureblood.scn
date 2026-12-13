@@ -1,0 +1,18 @@
+scenario "Kazarov grows when an opponent's creature is dealt damage" {
+  battlefield A: "Kazarov, Sengir Pureblood", "Mountain", 3 "Plains"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kazarov, Sengir Pureblood" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Kazarov, Sengir Pureblood" +1/+1 1
+  assert power "Kazarov, Sengir Pureblood" 5
+  assert damage "Hill Giant" 2
+}
+
+scenario "Kazarov does not grow when its controller's creature is dealt damage" {
+  battlefield A: "Kazarov, Sengir Pureblood", "Grizzly Bears", "Mountain", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kazarov, Sengir Pureblood" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Kazarov, Sengir Pureblood" 4
+}

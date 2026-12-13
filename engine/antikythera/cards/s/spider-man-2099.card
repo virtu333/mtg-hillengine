@@ -1,0 +1,10 @@
+card "Spider-Man 2099" {
+  oracle_id 19845456-3d96-48a4-89fa-9b8e583774c9
+  cost {U}{R}
+  type Legendary Creature — Spider Human Hero
+  pt 2/3
+  pronoun he
+  label "From the Future" cast only not early turn
+  keywords double strike, vigilance
+  triggered at beginning of your end step if played or cast not from hand this turn: deal damage equal power to any target
+}

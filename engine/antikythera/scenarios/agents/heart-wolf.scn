@@ -1,0 +1,26 @@
+scenario "heart wolf pumps a Dwarf during combat" {
+  battlefield A: "Heart Wolf", "Story Seeker"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Story Seeker"
+  turn 1 declare_attackers A: activate "Heart Wolf" targeting "Story Seeker"
+  run_to turn 1 declare_blockers
+  assert power "Story Seeker" 4
+  assert has "Story Seeker" first_strike
+  assert tapped "Heart Wolf"
+}
+scenario "heart wolf is sacrificed when the Dwarf leaves" {
+  battlefield A: "Heart Wolf", "Story Seeker"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Story Seeker"
+  turn 1 declare_attackers A: activate "Heart Wolf" targeting "Story Seeker"
+  turn 1 declare_blockers B: cast "Lightning Bolt" targeting "Story Seeker"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Heart Wolf"
+}
+scenario "heart wolf can't be activated outside combat" {
+  battlefield A: "Heart Wolf", "Story Seeker"
+  illegal turn 1 precombat_main A: activate "Heart Wolf" targeting "Story Seeker"
+  run_to turn 1 postcombat_main
+  assert untapped "Heart Wolf"
+}

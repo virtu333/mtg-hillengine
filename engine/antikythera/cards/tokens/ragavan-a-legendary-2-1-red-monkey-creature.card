@@ -1,0 +1,6 @@
+token "Ragavan, a legendary 2/1 red Monkey creature" {
+  name "Ragavan"
+  type Legendary Creature — Monkey
+  pt 2/1
+  color red
+}

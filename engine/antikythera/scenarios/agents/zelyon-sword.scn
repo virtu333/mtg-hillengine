@@ -1,0 +1,14 @@
+scenario "target creature gets +2/+0 while the Sword stays tapped" {
+  battlefield A: "Zelyon Sword", "Grizzly Bears", 3 "Forest"
+  turn 1 A: activate "Zelyon Sword" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 4
+  assert tapped "Zelyon Sword"
+}
+scenario "the bonus ends when the Sword untaps" {
+  battlefield A: "Zelyon Sword", "Grizzly Bears", 3 "Forest"
+  turn 1 A: activate "Zelyon Sword" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert untapped "Zelyon Sword"
+  assert power "Grizzly Bears" 2
+}

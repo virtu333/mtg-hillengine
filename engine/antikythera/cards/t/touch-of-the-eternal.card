@@ -1,0 +1,6 @@
+card "Touch of the Eternal" {
+  oracle_id 23ecb4bb-b295-46f5-9fd8-a4c66ce80c23
+  cost {5}{W}{W}
+  type Enchantment
+  triggered at beginning of your upkeep: your life total becomes count counted permanent you control
+}

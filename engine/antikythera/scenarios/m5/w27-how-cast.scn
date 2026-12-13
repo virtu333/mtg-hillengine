@@ -1,0 +1,525 @@
+# Wave 27, feature group 03: how a spell was cast. Renowned as a
+# condition (CR 702.112b), an alternative cost paid (CR 118.9: surge,
+# spectacle, madness, foretell, the Masteries' mana), no (colored) mana
+# spent on the triggering spell (CR 601.2h), and two kickers ("Kicker {R}
+# and/or {W}", CR 702.33f: `multikicked 1` pays the first, `2` the
+# second, `3` both).
+
+# ---- renowned -----------------------------------------------------------
+
+scenario "renowned: Goblin Glory Chaser has menace only once renowned" {
+  battlefield A: "Goblin Glory Chaser"
+  turn 1 A: attack "Goblin Glory Chaser"
+  run_to turn 1 postcombat_main
+  assert counters "Goblin Glory Chaser" +1/+1 1
+  assert has "Goblin Glory Chaser" menace
+}
+
+scenario "renowned: not renowned, no menace" {
+  battlefield A: "Goblin Glory Chaser"
+  run_to turn 1 postcombat_main
+  assert has not "Goblin Glory Chaser" menace
+}
+
+scenario "renowned: Consul's Lieutenant pumps the others only once renowned" {
+  battlefield A: "Consul's Lieutenant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Consul's Lieutenant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  turn 3 A: attack "Consul's Lieutenant", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 10
+}
+
+scenario "renowned: Scab-Clan Berserker punishes a noncreature spell once renowned" {
+  battlefield A: "Scab-Clan Berserker"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt", "Shock"
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: attack "Scab-Clan Berserker"
+  turn 1 postcombat_main B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert life B 16
+  assert life A 15
+}
+
+# ---- alternative cost paid -------------------------------------------------
+
+scenario "surge paid: Reckless Bushwhacker gives the others haste" {
+  battlefield A: 2 "Mountain"
+  hand A: "Memnite", "Reckless Bushwhacker", "Grizzly Bears"
+  turn 1 A: cast "Memnite"
+  turn 1 A: cast "Reckless Bushwhacker" alternative
+  run_to turn 1 declare_attackers
+  assert power "Memnite" 2
+  assert has "Memnite" haste
+}
+
+scenario "surge not paid: Reckless Bushwhacker cast normally does nothing more" {
+  battlefield A: 3 "Mountain", "Memnite"
+  hand A: "Reckless Bushwhacker"
+  turn 1 A: cast "Reckless Bushwhacker"
+  run_to turn 1 declare_attackers
+  assert power "Memnite" 1
+}
+
+scenario "surge paid: Crush of Tentacles makes an Octopus" {
+  battlefield A: 5 "Island", "Memnite"
+  battlefield B: "Grizzly Bears"
+  hand A: "Ornithopter", "Crush of Tentacles"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Crush of Tentacles" alternative
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert hand A contains "Memnite"
+  assert battlefield A contains "Octopus"
+}
+
+scenario "surge not paid: Crush of Tentacles makes no Octopus" {
+  battlefield A: 6 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Crush of Tentacles"
+  turn 1 A: cast "Crush of Tentacles"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert battlefield A count 6
+}
+
+scenario "spectacle paid: Rafter Demon makes each opponent discard" {
+  battlefield A: 2 "Swamp", 4 "Mountain"
+  hand A: "Lightning Bolt", "Rafter Demon"
+  hand B: "Forest"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Rafter Demon" alternative
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+}
+
+scenario "spectacle not paid: Rafter Demon cast normally" {
+  battlefield A: 2 "Swamp", 2 "Mountain"
+  hand A: "Rafter Demon"
+  hand B: "Forest"
+  turn 1 A: cast "Rafter Demon"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Forest"
+}
+
+scenario "spectacle paid: Rix Maadi Reveler discards the hand and draws three" {
+  battlefield A: 2 "Swamp", 3 "Mountain"
+  hand A: "Lightning Bolt", "Rix Maadi Reveler", "Forest", "Island"
+  library A: "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Rix Maadi Reveler" alternative
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Island"
+  assert hand A count 3
+}
+
+scenario "madness paid: Grave Scrabbler returns a creature card" {
+  battlefield A: 2 "Mountain", 2 "Swamp"
+  hand A: "Faithless Salvaging", "Grave Scrabbler"
+  graveyard B: "Grizzly Bears"
+  library A: 3 "Island"
+  turn 1 A: cast "Faithless Salvaging"
+  turn 1 precombat_main A: discard "Grave Scrabbler"
+  run_to turn 1 end
+  assert battlefield A contains "Grave Scrabbler"
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "madness not paid: Grave Scrabbler cast from hand returns nothing" {
+  battlefield A: 4 "Swamp"
+  hand A: "Grave Scrabbler"
+  graveyard B: "Grizzly Bears"
+  turn 1 A: cast "Grave Scrabbler"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "alternative cost paid: Baleful Mastery for {1}{B} gives a card" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Baleful Mastery"
+  library B: "Forest", "Forest"
+  turn 1 A: cast "Baleful Mastery" alternative targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert hand B count 1
+}
+
+scenario "alternative cost not paid: Baleful Mastery for its mana cost" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Baleful Mastery"
+  library B: "Forest", "Forest"
+  turn 1 A: cast "Baleful Mastery" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert hand B count 0
+}
+
+scenario "foretold: Starnheim Unleashed makes X Angels" {
+  battlefield A: 7 "Plains"
+  hand A: "Starnheim Unleashed"
+  library A: 3 "Island"
+  turn 1 A: foretell "Starnheim Unleashed"
+  turn 3 A: cast "Starnheim Unleashed" x 2
+  run_to turn 3 end
+  assert battlefield A contains 2 "Angel Warrior"
+}
+
+scenario "not foretold: Starnheim Unleashed makes one Angel" {
+  battlefield A: 4 "Plains"
+  hand A: "Starnheim Unleashed"
+  turn 1 A: cast "Starnheim Unleashed"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Angel Warrior"
+}
+
+# ---- no mana spent on the triggering spell ----------------------------------
+
+scenario "no mana spent: Vexing Bauble counters a free spell" {
+  battlefield A: "Vexing Bauble"
+  hand B: "Ornithopter"
+  start turn 1 B
+  turn 1 B: cast "Ornithopter"
+  run_to turn 1 end
+  assert graveyard B contains "Ornithopter"
+}
+
+scenario "mana spent: Vexing Bauble lets a paid spell resolve" {
+  battlefield A: "Vexing Bauble"
+  battlefield B: "Plains"
+  hand B: "Savannah Lions"
+  start turn 1 B
+  turn 1 B: cast "Savannah Lions"
+  run_to turn 1 end
+  assert battlefield B contains "Savannah Lions"
+}
+
+scenario "no colored mana: Void Mirror counters a spell paid with colorless only" {
+  battlefield A: "Void Mirror"
+  battlefield B: 2 "Wastes"
+  hand B: "Mind Stone"
+  start turn 1 B
+  turn 1 B: cast "Mind Stone"
+  run_to turn 1 end
+  assert graveyard B contains "Mind Stone"
+}
+
+scenario "colored mana: Void Mirror lets a spell paid with colored mana resolve" {
+  battlefield A: "Void Mirror"
+  battlefield B: "Plains"
+  hand B: "Savannah Lions"
+  start turn 1 B
+  turn 1 B: cast "Savannah Lions"
+  run_to turn 1 end
+  assert battlefield B contains "Savannah Lions"
+}
+
+scenario "no mana spent: Roiling Vortex deals 5 damage to that player" {
+  battlefield A: "Roiling Vortex"
+  hand B: "Ornithopter"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Ornithopter"
+  run_to turn 1 end
+  assert life B 15
+}
+
+# ---- two kickers ------------------------------------------------------------
+
+scenario "two kickers: Thornscape Battlemage kicked with {R} deals 2" {
+  battlefield A: 3 "Forest", "Mountain", "Plains"
+  battlefield B: "Ornithopter"
+  hand A: "Thornscape Battlemage"
+  turn 1 A: cast "Thornscape Battlemage" multikicked 1
+  turn 1 A: trigger "Thornscape Battlemage" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield B contains "Ornithopter"
+}
+
+scenario "two kickers: Thornscape Battlemage kicked with {W} destroys an artifact" {
+  battlefield A: 3 "Forest", "Mountain", "Plains"
+  battlefield B: "Ornithopter"
+  hand A: "Thornscape Battlemage"
+  turn 1 A: cast "Thornscape Battlemage" multikicked 2
+  turn 1 A: trigger "Thornscape Battlemage" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Ornithopter"
+}
+
+scenario "two kickers: Thornscape Battlemage kicked with both" {
+  battlefield A: 3 "Forest", "Mountain", "Plains"
+  battlefield B: "Ornithopter"
+  hand A: "Thornscape Battlemage"
+  turn 1 A: cast "Thornscape Battlemage" multikicked 3
+  turn 1 A: trigger "Thornscape Battlemage" targeting player B
+  turn 1 A: trigger "Thornscape Battlemage" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert life B 18
+}
+
+scenario "two kickers: Archangel of Wrath kicked twice triggers twice" {
+  battlefield A: 4 "Plains", "Swamp", "Mountain"
+  hand A: "Archangel of Wrath"
+  turn 1 A: cast "Archangel of Wrath" multikicked 3
+  turn 1 A: trigger "Archangel of Wrath" targeting player B
+  turn 1 A: trigger "Archangel of Wrath" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "two kickers: Archangel of Wrath kicked once triggers once" {
+  battlefield A: 4 "Plains", "Mountain"
+  hand A: "Archangel of Wrath"
+  turn 1 A: cast "Archangel of Wrath" multikicked 2
+  turn 1 A: trigger "Archangel of Wrath" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "two kickers: Stronghold Arena gains 3 life for each kicker paid" {
+  battlefield A: 2 "Swamp", "Forest", "Plains"
+  hand A: "Stronghold Arena"
+  turn 1 A: cast "Stronghold Arena" multikicked 3
+  run_to turn 1 postcombat_main
+  assert life A 26
+}
+
+scenario "two kickers: Vodalian Mindsinger with both kickers enters with four counters" {
+  battlefield A: 3 "Island", 2 "Mountain", 2 "Forest"
+  hand A: "Vodalian Mindsinger"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Vodalian Mindsinger" multikicked 3
+  turn 1 A: trigger "Vodalian Mindsinger" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Vodalian Mindsinger" +1/+1 4
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "renowned: Honored Hierarch has vigilance once renowned" {
+  battlefield A: "Honored Hierarch"
+  turn 1 A: attack "Honored Hierarch"
+  run_to turn 1 postcombat_main
+  assert has "Honored Hierarch" vigilance
+}
+
+# ---- snow mana spent (CR 107.4h) -------------------------------------------
+
+scenario "snow spent: Berg Strider keeps the creature tapped" {
+  battlefield A: 5 "Snow-Covered Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Berg Strider"
+  turn 1 A: cast "Berg Strider"
+  turn 1 A: trigger "Berg Strider" targeting "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert tapped "Grizzly Bears"
+}
+
+scenario "no snow spent: Berg Strider's target untaps" {
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Berg Strider"
+  turn 1 A: cast "Berg Strider"
+  turn 1 A: trigger "Berg Strider" targeting "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert untapped "Grizzly Bears"
+}
+
+scenario "snow spent: Tundra Fumarole adds {C} for each {S}, kept through the turn" {
+  battlefield A: 3 "Snow-Covered Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Tundra Fumarole", "Mind Stone"
+  turn 1 A: cast "Tundra Fumarole" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Mind Stone"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "no snow spent: Tundra Fumarole adds nothing" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Tundra Fumarole", "Mind Stone"
+  turn 1 A: cast "Tundra Fumarole" targeting "Grizzly Bears"
+  illegal turn 1 postcombat_main A: cast "Mind Stone"
+  run_to turn 1 end
+  assert hand A contains "Mind Stone"
+}
+
+scenario "snow spent: Graven Lore scries X then draws three" {
+  battlefield A: 5 "Snow-Covered Island"
+  hand A: "Graven Lore"
+  library A: "Forest", "Plains", "Swamp", "Mountain", "Island", "Wastes"
+  turn 1 A: cast "Graven Lore"
+  turn 1 A: scry "Forest", "Plains"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Swamp"
+  assert hand A count 3
+}
+
+# ---- adamant on any one color ---------------------------------------------------
+
+scenario "same color: Henge Walker with three of one color gets a counter" {
+  battlefield A: 3 "Plains"
+  hand A: "Henge Walker"
+  turn 1 A: cast "Henge Walker"
+  run_to turn 1 postcombat_main
+  assert counters "Henge Walker" +1/+1 1
+}
+
+scenario "mixed colors: Henge Walker gets no counter" {
+  battlefield A: "Plains", "Island", "Swamp"
+  hand A: "Henge Walker"
+  turn 1 A: cast "Henge Walker"
+  run_to turn 1 postcombat_main
+  assert counters "Henge Walker" +1/+1 0
+}
+
+scenario "same color: Clockwork Servant draws a card" {
+  battlefield A: 3 "Island"
+  hand A: "Clockwork Servant"
+  turn 1 A: cast "Clockwork Servant"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "mixed colors: Clockwork Servant draws nothing" {
+  battlefield A: "Plains", "Island", "Swamp"
+  hand A: "Clockwork Servant"
+  turn 1 A: cast "Clockwork Servant"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+# A card cast by its madness trigger takes X 0 unscripted: the "instead"
+# makes no Zombies and gains no life.
+scenario "madness paid: From Under the Floorboards makes X Zombies" {
+  battlefield A: 2 "Mountain", 2 "Swamp"
+  hand A: "Faithless Salvaging", "From Under the Floorboards"
+  library A: 3 "Island"
+  turn 1 A: cast "Faithless Salvaging"
+  turn 1 precombat_main A: discard "From Under the Floorboards"
+  run_to turn 1 end
+  assert graveyard A contains "From Under the Floorboards"
+  assert battlefield A lacks "Zombie"
+  assert life A 20
+}
+
+scenario "madness not paid: From Under the Floorboards makes three Zombies" {
+  battlefield A: 5 "Swamp"
+  hand A: "From Under the Floorboards"
+  turn 1 A: cast "From Under the Floorboards"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Zombie"
+  assert life A 23
+}
+
+scenario "two kickers: Wastescape Battlemage kicked with {1}{U} bounces on cast" {
+  battlefield A: 2 "Wastes", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Wastescape Battlemage"
+  turn 1 A: cast "Wastescape Battlemage" multikicked 2
+  turn 1 A: trigger "Wastescape Battlemage" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert battlefield A contains "Wastescape Battlemage"
+}
+
+scenario "no mana spent: Boromir counters an opponent's free spell" {
+  battlefield A: "Boromir, Warden of the Tower"
+  hand B: "Memnite"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Memnite"
+  run_to turn 1 end
+  assert graveyard B contains "Memnite"
+}
+
+scenario "surge paid: Tyrant of Valakut deals 3 damage" {
+  battlefield A: 6 "Mountain"
+  hand A: "Lightning Bolt", "Tyrant of Valakut"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Tyrant of Valakut" alternative
+  turn 1 A: trigger "Tyrant of Valakut" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "two colors spent: Mythos of Brokkos with {U}{B} searches a card into the graveyard" {
+  battlefield A: 2 "Forest", "Island", "Swamp"
+  hand A: "Mythos of Brokkos"
+  library A: "Grizzly Bears"
+  turn 1 A: cast "Mythos of Brokkos"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "one color short: Mythos of Brokkos without {B} searches nothing" {
+  battlefield A: 3 "Forest", "Island"
+  hand A: "Mythos of Brokkos"
+  library A: "Grizzly Bears"
+  turn 1 A: cast "Mythos of Brokkos"
+  run_to turn 1 postcombat_main
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "freerunning paid: Monastery Raid exiles the top X cards" {
+  battlefield A: "Brotherhood Ambushers", 4 "Mountain"
+  library A: "Island", "Forest", "Swamp", "Plains", "Wastes"
+  hand A: "Monastery Raid"
+  turn 1 A: attack "Brotherhood Ambushers"
+  turn 1 postcombat_main A: cast "Monastery Raid" alternative x 3
+  run_to turn 1 end
+  assert exile A count 3
+}
+
+scenario "freerunning not paid: Monastery Raid exiles the top two" {
+  battlefield A: 3 "Mountain"
+  library A: "Island", "Forest", "Swamp", "Plains", "Wastes"
+  hand A: "Monastery Raid"
+  turn 1 A: cast "Monastery Raid"
+  run_to turn 1 end
+  assert exile A count 2
+}
+
+scenario "colorless spent: Drowner of Truth makes two Eldrazi Spawn" {
+  battlefield A: 5 "Wastes", "Forest", "Island"
+  hand A: "Drowner of Truth // Drowned Jungle"
+  turn 1 A: cast "Drowner of Truth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Eldrazi Spawn"
+}
+
+scenario "no colorless spent: Drowner of Truth makes no Spawn" {
+  battlefield A: 5 "Forest", 2 "Island"
+  hand A: "Drowner of Truth // Drowned Jungle"
+  turn 1 A: cast "Drowner of Truth"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+
+scenario "two kickers: Ana Battlemage kicked with {1}{B} taps a creature that hits its controller" {
+  battlefield A: 3 "Forest", 2 "Swamp", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Ana Battlemage"
+  turn 1 A: cast "Ana Battlemage" multikicked 2
+  turn 1 A: trigger "Ana Battlemage" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert life B 17
+}
+
+scenario "two kickers: Ana Battlemage kicked with {2}{U} makes a player discard three" {
+  battlefield A: 4 "Forest", 2 "Island"
+  hand A: "Ana Battlemage"
+  hand B: "Forest", "Island", "Swamp", "Plains"
+  turn 1 A: cast "Ana Battlemage" multikicked 1
+  turn 1 A: trigger "Ana Battlemage" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+}

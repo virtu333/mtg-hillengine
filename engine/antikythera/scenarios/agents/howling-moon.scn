@@ -1,0 +1,30 @@
+scenario "Howling Moon pumps a Wolf at beginning of combat" {
+  battlefield A: "Howling Moon", "2/2 green Wolf creature", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert power "Wolf" 4
+  assert toughness "Wolf" 4
+  assert power "Grizzly Bears" 2
+}
+scenario "Howling Moon makes a Wolf on an opponent's second spell" {
+  battlefield A: "Howling Moon"
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Shock"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Shock" targeting player A
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 16
+  assert battlefield A contains 1 "Wolf"
+}
+scenario "Howling Moon does not trigger on the first spell" {
+  battlefield A: "Howling Moon"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert battlefield A lacks "Wolf"
+}

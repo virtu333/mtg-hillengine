@@ -1,0 +1,9 @@
+card "Storyweave" {
+  oracle_id 94389047-4976-4be2-aaca-25dcdc538abe
+  cost {2}{G}
+  type Instant
+  choose one {
+    mode: put 2 +1/+1 counters on target creature you control
+    mode: put 2 lore counters on target Saga you control; this turn, replace next time each enchantment creature you control enters: with 2 +1/+1 counter
+  }
+}

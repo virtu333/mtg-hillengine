@@ -1,0 +1,8 @@
+card "Faramir, Field Commander" {
+  oracle_id adeed5e8-9019-4740-83ea-67dcd754e194
+  cost {3}{W}
+  type Legendary Creature — Human Soldier
+  pt 3/3
+  triggered at beginning of your end step if creature died under your control this turn: draw 1 card
+  triggered whenever the ring tempts you if you chose another ringbearer: create 1 "1/1 white Human Soldier creature"
+}

@@ -1,0 +1,9 @@
+card "Kami of Transience" {
+  oracle_id 7baffe00-78a4-4675-9c74-29eb3882bd01
+  cost {1}{G}
+  type Creature — Spirit
+  pt 2/2
+  keywords trample
+  triggered whenever you cast enchantment spell: put 1 +1/+1 counter on this
+  triggered from graveyard at beginning of every end step if enchantment to your graveyard from battlefield this turn: you may return this to hand
+}

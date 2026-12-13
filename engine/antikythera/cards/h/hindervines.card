@@ -1,0 +1,6 @@
+card "Hindervines" {
+  oracle_id 8d13fabc-1e0f-41f2-8873-9f44b68f7e43
+  cost {2}{G}
+  type Instant
+  spell: prevent all combat damage this turn from creature with no +1/+1 counters
+}

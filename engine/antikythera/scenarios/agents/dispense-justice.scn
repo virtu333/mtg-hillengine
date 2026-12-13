@@ -1,0 +1,23 @@
+scenario "Dispense Justice makes the player sacrifice one attacking creature" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Dispense Justice"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 declare_attackers A: cast "Dispense Justice" targeting player B
+  run_to turn 2 postcombat_main
+  assert graveyard B count 1
+  assert battlefield B count 1
+}
+
+scenario "Dispense Justice with metalcraft sacrifices two" {
+  battlefield A: 3 "Plains", 3 "Urza's Tome"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Wind Drake"
+  hand A: "Dispense Justice"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Hill Giant", "Wind Drake"
+  turn 2 declare_attackers A: cast "Dispense Justice" targeting player B
+  run_to turn 2 postcombat_main
+  assert graveyard B count 2
+  assert battlefield B count 1
+}

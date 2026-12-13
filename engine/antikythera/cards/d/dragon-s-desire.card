@@ -1,0 +1,6 @@
+card "Dragon's Desire" {
+  oracle_id caef715c-3ca6-4f56-9dd5-aebce9cd0621
+  cost {2}{R}{R}
+  type Sorcery
+  spell: add {R} count each artifact your opponents control
+}

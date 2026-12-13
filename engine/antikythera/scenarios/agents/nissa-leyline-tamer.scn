@@ -1,0 +1,23 @@
+scenario "landfall draws and puts the first creature onto the battlefield" {
+  battlefield A: "Nissa, Leyline Tamer"
+  hand A: "Forest"
+  library A: "Plains", "Island", "Grizzly Bears", "Mountain"
+  turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert battlefield A contains "Grizzly Bears"
+  assert library A lacks "Grizzly Bears"
+  assert library A count 2
+}
+scenario "the second land the same turn only draws" {
+  battlefield A: "Nissa, Leyline Tamer", "Forest", "Forest"
+  hand A: "Forest", "Rampant Growth"
+  library A: "Plains", "Island", "Grizzly Bears", "Hill Giant", "Hill Giant", "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+  assert hand A count 2
+}

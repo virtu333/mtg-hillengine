@@ -1,0 +1,8 @@
+card "Thran Weaponry" {
+  oracle_id 1af303ef-dd76-4684-97a1-355b7eee53e4
+  cost {4}
+  type Artifact
+  echo {4}
+  keywords may choose not to untap
+  activated {2}, {T}: each creature gets +2/+2 for as long as this remains tapped
+}

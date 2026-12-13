@@ -1,0 +1,23 @@
+scenario "-8: the creatures stay phased out until the end of A's next turn" {
+  battlefield A: "Teferi, Timeless Voyager" with 8 loyalty
+  battlefield B: "Grizzly Bears", "Hill Giant", "Forest"
+  turn 1 A: activate "Teferi, Timeless Voyager" ability 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Grizzly Bears"
+  assert battlefield B contains "Forest"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+scenario "-3 puts a creature on top of its owner's library" {
+  battlefield A: "Teferi, Timeless Voyager"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Teferi, Timeless Voyager" ability 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert counters "Teferi, Timeless Voyager" loyalty 1
+}

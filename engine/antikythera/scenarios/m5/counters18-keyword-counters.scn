@@ -1,0 +1,37 @@
+# Super-Adaptoid: keyword counters for each listed keyword another
+# creature has and it lacks (`Effect::KeywordCountersFrom`), haste
+# counters (`CounterKind::Haste`).
+
+scenario "Super-Adaptoid copies the keywords it lacks as counters" {
+  battlefield A: "Serra Angel", 2 "Wastes"
+  hand A: "Super-Adaptoid"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Super-Adaptoid"
+  turn 2 A: trigger "Super-Adaptoid" targeting "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert counters "Super-Adaptoid" flying 1
+  assert counters "Super-Adaptoid" vigilance 1
+  assert counters "Super-Adaptoid" haste 0
+  assert counters "Super-Adaptoid" trample 0
+  assert has "Super-Adaptoid" flying
+}
+
+scenario "Super-Adaptoid gets a haste counter, and doesn't repeat a keyword it has" {
+  battlefield A: "Super-Adaptoid" with 1 flying, "Goblin Piker"
+  battlefield B: "Raging Goblin"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Super-Adaptoid"
+  turn 2 declare_attackers A: trigger "Super-Adaptoid" targeting "Raging Goblin"
+  run_to turn 2 postcombat_main
+  assert counters "Super-Adaptoid" haste 1
+  assert counters "Super-Adaptoid" flying 1
+  assert has "Super-Adaptoid" haste
+}
+
+scenario "Super-Adaptoid's power is the number of legendary creatures you control" {
+  battlefield A: "Super-Adaptoid", "Isamaru, Hound of Konda"
+  start turn 2 A precombat_main
+  run_to turn 2 postcombat_main
+  assert power "Super-Adaptoid" 2
+  assert toughness "Super-Adaptoid" 2
+}

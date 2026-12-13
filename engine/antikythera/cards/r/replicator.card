@@ -1,0 +1,7 @@
+card "Replicator" {
+  oracle_id a91b8eb4-d4f7-4e24-ae49-1f51e610c7ca
+  cost {2}
+  type Artifact
+  triggered when this enters: create 1 "Food"
+  activated {2}, {T}: create tapped token copy of target token you control
+}

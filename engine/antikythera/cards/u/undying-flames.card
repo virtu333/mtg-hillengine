@@ -1,0 +1,7 @@
+card "Undying Flames" {
+  oracle_id 5db128ed-69c0-41f3-b8b4-fb7cefdb236c
+  cost {4}{R}{R}
+  type Sorcery
+  spell: exile until nonland card; this deals count equal mana value of that card damage to any target
+  keywords epic
+}

@@ -1,0 +1,33 @@
+scenario "enchanted land pays for an outlaw spell and the first one draws" {
+  battlefield A: "Swamp", "Discreet Retreat" on "Swamp"
+  hand A: "Zulaport Cutthroat"
+  turn 1 A: activate "Swamp"
+  turn 1 A: choose black
+  turn 1 A: cast "Zulaport Cutthroat"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Zulaport Cutthroat"
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "only the first outlaw spell each turn draws" {
+  battlefield A: 4 "Swamp", "Discreet Retreat" on "Swamp"
+  hand A: 2 "Zulaport Cutthroat"
+  turn 1 A: cast "Zulaport Cutthroat"
+  turn 1 A: wait
+  turn 1 A: cast "Zulaport Cutthroat"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Zulaport Cutthroat"
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "the extra mana can't cast a non-outlaw spell" {
+  battlefield A: "Swamp", "Discreet Retreat" on "Swamp", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Swamp"
+  turn 1 A: choose black
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}

@@ -1,0 +1,18 @@
+scenario "sacrifices the enchanted creature, moves the Aura, untaps and adds a combat" {
+  battlefield A: "Grizzly Bears", "Hill Giant" tapped, "Breath of Fury" on "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert attached "Breath of Fury" to "Hill Giant"
+  assert untapped "Hill Giant"
+  assert life B 18
+}
+scenario "second combat phase lets the new host attack" {
+  battlefield A: "Grizzly Bears", "Hill Giant" tapped, "Breath of Fury" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers combat 2 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 15
+}

@@ -1,0 +1,31 @@
+scenario "the third judgment counter lets the Judge attack" {
+  battlefield A: "Faithbound Judge" with 2 judgment
+  start turn 3 A
+  turn 3 A: attack "Faithbound Judge"
+  run_to turn 3 postcombat_main
+  assert counters "Faithbound Judge" judgment 3
+  assert life B 16
+}
+scenario "with fewer counters it still has defender" {
+  battlefield A: "Faithbound Judge"
+  start turn 3 A
+  illegal turn 3 A: attack "Faithbound Judge"
+  run_to turn 3 postcombat_main
+  assert counters "Faithbound Judge" judgment 1
+}
+scenario "no more counters past three" {
+  battlefield A: "Faithbound Judge" with 3 judgment
+  start turn 3 A
+  run_to turn 3 postcombat_main
+  assert counters "Faithbound Judge" judgment 3
+}
+scenario "Sinner's Judgment makes the enchanted player lose on the third counter" {
+  battlefield A: 7 "Plains"
+  graveyard A: "Faithbound Judge"
+  start turn 3 A
+  turn 3 A: cast "Faithbound Judge" disturbed targeting player B
+  run_to turn 7 precombat_main
+  assert counters "Sinner's Judgment" judgment 2
+  run_to turn 9 precombat_main
+  assert winner A
+}

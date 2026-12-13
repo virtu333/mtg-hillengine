@@ -1,0 +1,7 @@
+card "Magus of the Moat" {
+  oracle_id a035f865-b4db-4b9f-bccc-8572acd2033c
+  cost {2}{W}{W}
+  type Creature — Human Wizard
+  pt 0/3
+  static creature without flying: has can't attack
+}

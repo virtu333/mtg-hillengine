@@ -1,0 +1,6 @@
+card "Kin-Tree Invocation" {
+  oracle_id fbb74ff8-7381-4de9-bf62-e5d181a187bc
+  cost {B}{G}
+  type Sorcery
+  spell: create 1 "0/0 black and green Spirit Warrior creature" sized count where greatest toughness creature you control
+}

@@ -1,0 +1,7 @@
+card "Forging the Tyrite Sword" {
+  oracle_id 47a8f3a8-253b-4df9-9cfc-ff7df65d850c
+  cost {1}{R}{W}
+  type Enchantment — Saga
+  triggered chapter 1, 2: create 1 "Treasure"
+  triggered chapter 3: search named "Halvar, God of Battle" card or an Equipment card reveal to hand
+}

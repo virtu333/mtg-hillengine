@@ -1,0 +1,13 @@
+card "Breya, Etherium Shaper" {
+  oracle_id d460a9e2-5a7d-4562-880e-45174be19a9d
+  cost {W}{U}{B}{R}
+  type Legendary Artifact Creature — Human
+  pt 4/4
+  short_name "Breya"
+  triggered when this enters: create 2 "1/1 blue Thopter artifact creature with flying"
+  activated {2}, sacrifice 2 artifact: choose one {
+    mode: deal 3 damage to target player or planeswalker
+    mode: target creature gets -4/-4 until end of turn
+    mode: you gain 5 life
+  }
+}

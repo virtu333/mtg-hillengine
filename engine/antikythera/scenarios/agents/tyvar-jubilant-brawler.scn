@@ -1,0 +1,43 @@
+scenario "Tyvar lets a creature that just arrived use its tap ability" {
+  battlefield A: "Tyvar, Jubilant Brawler", 3 "Island"
+  hand A: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped "Prodigal Sorcerer"
+}
+
+scenario "without Tyvar the new creature can't tap" {
+  battlefield A: 3 "Island"
+  hand A: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prodigal Sorcerer"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Tyvar +1 untaps a creature" {
+  battlefield A: "Tyvar, Jubilant Brawler", "Hill Giant" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tyvar, Jubilant Brawler" ability 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert untapped "Hill Giant"
+  assert counters "Tyvar, Jubilant Brawler" loyalty 4
+}
+
+scenario "Tyvar -2 mills three and returns a cheap creature" {
+  battlefield A: "Tyvar, Jubilant Brawler"
+  library A: "Hill Giant", "Grizzly Bears", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tyvar, Jubilant Brawler" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Forest"
+  assert counters "Tyvar, Jubilant Brawler" loyalty 1
+}

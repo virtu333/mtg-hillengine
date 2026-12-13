@@ -1,0 +1,6 @@
+card "Supplant Form" {
+  oracle_id 7e49f689-996a-477e-a327-32b69fbc0d85
+  cost {4}{U}{U}
+  type Instant
+  spell: return target creature to hand; you create token copy of that target 1
+}

@@ -1,0 +1,119 @@
+# Zone moves worded as Oracle has them (wave 27): "from your hand",
+# "same name as that card", "from among them onto the battlefield under
+# your control", "Put this card from your graveyard onto the battlefield
+# transformed", "on the bottom of your library in any order", "put all
+# cards exiled with it onto the battlefield", "Mill five cards, then put
+# ... milled this way into your hand", "... and put it onto the
+# battlefield, then shuffle".
+
+scenario "Sacellum Godspeaker: a {G} for each big creature card revealed from your hand" {
+  battlefield A: "Sacellum Godspeaker"
+  hand A: "Craw Wurm", "Craw Wurm", "Grizzly Bears", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Sacellum Godspeaker"
+  turn 2 A: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Sacellum Godspeaker: smaller creatures add nothing" {
+  battlefield A: "Sacellum Godspeaker"
+  hand A: "Hill Giant", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Sacellum Godspeaker"
+  illegal turn 2 A: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Deicide: an exiled God takes every copy of its name with it" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Heliod, God of the Sun"
+  hand A: "Deicide"
+  hand B: "Heliod, God of the Sun", "Forest"
+  library B: "Heliod, God of the Sun", "Island"
+  turn 1 A: cast "Deicide" targeting "Heliod, God of the Sun"
+  run_to turn 1 postcombat_main
+  assert exile B count 3
+  assert hand B contains "Forest"
+}
+
+scenario "Deicide: a non-God enchantment is only exiled" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Glorious Anthem"
+  hand A: "Deicide"
+  hand B: "Glorious Anthem"
+  turn 1 A: cast "Deicide" targeting "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert exile B count 1
+  assert hand B contains "Glorious Anthem"
+}
+
+scenario "Lord of the Void: a creature card from the exiled seven comes under your control" {
+  battlefield A: "Lord of the Void"
+  library B: "Forest", "Hill Giant", "Island", "Plains", "Swamp", "Mountain", "Opt", "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Lord of the Void"
+  run_to turn 2 postcombat_main
+  assert life B 13
+  assert battlefield A contains "Hill Giant"
+  assert exile B count 6
+  assert library B count 1
+}
+
+scenario "Startled Awake: put from the graveyard onto the battlefield transformed" {
+  battlefield A: 5 "Island"
+  graveyard A: "Startled Awake // Persistent Nightmare"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Startled Awake"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Persistent Nightmare"
+}
+
+scenario "Bow of Nylea: up to four cards from your graveyard to the bottom" {
+  battlefield A: "Bow of Nylea", 2 "Forest"
+  graveyard A: "Hill Giant", "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Bow of Nylea" mode 4 targeting "Hill Giant", "Shock"
+  run_to turn 2 postcombat_main
+  assert graveyard A count 0
+  assert library A contains "Hill Giant"
+}
+
+scenario "Underworld Sentinel: the exiled creature cards come back when it dies" {
+  battlefield A: "Underworld Sentinel", 3 "Swamp"
+  graveyard A: "Hill Giant"
+  hand A: "Murder"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Underworld Sentinel"
+  turn 2 declare_attackers A: trigger "Underworld Sentinel" targeting "Hill Giant"
+  turn 2 postcombat_main A: cast "Murder" targeting "Underworld Sentinel"
+  run_to turn 2 end
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Vivien on the Hunt: +1 mills five and keeps the creature cards" {
+  battlefield A: "Vivien on the Hunt"
+  library A: "Hill Giant", "Forest", "Grizzly Bears", "Island", "Shock", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Vivien on the Hunt" ability 2
+  turn 2 precombat_main A: choose "Hill Giant"
+  turn 2 precombat_main A: choose "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A count 3
+}
+
+scenario "Shaun & Rebecca, Agents: no Animus to find; tapping for {C} mills two" {
+  battlefield A: "Forest", "Plains", "Island", "Mountain"
+  hand A: "Shaun & Rebecca, Agents"
+  library A: "Forest", "Hill Giant", "Island"
+  turn 1 A: cast "Shaun & Rebecca, Agents"
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Shaun & Rebecca, Agents"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Shaun & Rebecca, Agents"
+  assert graveyard A count 2
+  assert library A count 0
+}

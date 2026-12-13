@@ -1,0 +1,7 @@
+card "Vastwood Animist" {
+  oracle_id 0b331f27-0d78-4d22-b546-36c5dec37606
+  cost {2}{G}
+  type Creature — Elf Shaman Ally
+  pt 1/1
+  activated {T}: target land you control becomes Elemental creature size count where Ally you control
+}

@@ -1,0 +1,6 @@
+card "Terminal Velocity" {
+  oracle_id cdda2f04-d59e-4ef8-a26d-964d80750940
+  cost {4}{R}{R}
+  type Sorcery
+  spell: you may put artifact or creature card from hand onto battlefield; that permanent gains haste, gains ability { triggered when this leaves the battlefield: it deals damage equal mana value of it to each creature } and gains ability { triggered at beginning of your end step: sacrifice this } indefinitely
+}

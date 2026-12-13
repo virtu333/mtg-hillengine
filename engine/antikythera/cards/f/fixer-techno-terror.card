@@ -1,0 +1,7 @@
+card "Fixer, Techno Terror" {
+  oracle_id a47b71df-9357-4118-90c0-f86fca6d362b
+  cost {1}{B}
+  type Legendary Creature — Human Artificer Villain
+  pt 2/1
+  activated {T}, pay 2 life, if entered artifact this turn: draw 1 card
+}

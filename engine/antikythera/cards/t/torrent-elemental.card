@@ -1,0 +1,9 @@
+card "Torrent Elemental" {
+  oracle_id 0335e7db-5e0e-4271-8ae7-437a1d2c16ac
+  cost {4}{U}
+  type Creature — Elemental
+  pt 3/5
+  keywords flying
+  triggered whenever this attacks: tap all creature defending player controls
+  activated from exile, {3}{B/G}{B/G}, sorcery: put this onto battlefield tapped
+}

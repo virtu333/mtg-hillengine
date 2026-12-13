@@ -1,0 +1,23 @@
+scenario "Hisoka counters a spell with the discarded card's mana value" {
+  battlefield A: "Hisoka, Minamo Sensei", 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: activate "Hisoka, Minamo Sensei" discarding "Shock" targeting "Lightning Bolt"
+  run_to turn 2 end
+  assert life A 20
+  assert graveyard B contains "Lightning Bolt"
+}
+scenario "Hisoka doesn't counter a spell with another mana value" {
+  battlefield A: "Hisoka, Minamo Sensei", 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Hill Giant"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: activate "Hisoka, Minamo Sensei" discarding "Hill Giant" targeting "Lightning Bolt"
+  run_to turn 2 end
+  assert life A 17
+}

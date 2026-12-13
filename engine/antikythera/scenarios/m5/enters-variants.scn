@@ -1,0 +1,138 @@
+scenario "Captive Audience: it enters under the opponent's control, whose upkeep then triggers it" {
+  battlefield A: 3 "Swamp", 4 "Mountain"
+  hand A: "Captive Audience"
+  life B 20
+  turn 1 A: cast "Captive Audience"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Captive Audience"
+  assert battlefield A lacks "Captive Audience"
+  assert life B 4
+}
+
+scenario "Vampire Socialite: after an opponent lost life, another Vampire enters with a +1/+1 counter" {
+  battlefield A: "Swamp", "Mountain", 3 "Swamp", "Vampire Socialite"
+  hand A: "Shock", "Vampire Lacerator"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Vampire Lacerator"
+  run_to turn 1 postcombat_main
+  assert counters "Vampire Lacerator" +1/+1 1
+}
+
+scenario "Vampire Socialite: with no opponent having lost life, no counter" {
+  battlefield A: 3 "Swamp", "Vampire Socialite"
+  hand A: "Vampire Lacerator"
+  turn 1 A: cast "Vampire Lacerator"
+  run_to turn 1 postcombat_main
+  assert counters "Vampire Lacerator" +1/+1 0
+}
+
+scenario "Spark Double: a copy of a creature, with an additional +1/+1 counter, not legendary" {
+  battlefield A: 4 "Island", "Isamaru, Hound of Konda"
+  hand A: "Spark Double"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Isamaru, Hound of Konda"
+  assert counters newest A "Isamaru, Hound of Konda" +1/+1 1
+}
+
+scenario "Spark Double: a copy of a planeswalker, with an additional loyalty counter" {
+  battlefield A: 4 "Island", "Jace Beleren"
+  hand A: "Spark Double"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Jace Beleren"
+  assert counters newest A "Jace Beleren" loyalty 4
+}
+
+scenario "Essence of the Wild: a creature you control enters as a copy of it" {
+  battlefield A: 2 "Forest", "Essence of the Wild"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Essence of the Wild"
+  assert power newest A "Essence of the Wild" 6
+}
+
+scenario "Essence of the Wild: an opponent's creature enters as itself" {
+  battlefield A: "Essence of the Wild"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Dragon's Disciple: revealing a Dragon, a +1/+1 counter" {
+  battlefield A: 2 "Plains"
+  hand A: "Dragon's Disciple", "Shivan Dragon"
+  turn 1 A: cast "Dragon's Disciple"
+  turn 1 A: accept "Dragon's Disciple"
+  run_to turn 1 postcombat_main
+  assert counters "Dragon's Disciple" +1/+1 1
+}
+
+scenario "Dragon's Disciple: controlling a Dragon is enough" {
+  battlefield A: 2 "Plains", "Shivan Dragon"
+  hand A: "Dragon's Disciple"
+  turn 1 A: cast "Dragon's Disciple"
+  run_to turn 1 postcombat_main
+  assert counters "Dragon's Disciple" +1/+1 1
+}
+
+scenario "Dragon's Disciple: neither, no counter" {
+  battlefield A: 2 "Plains"
+  hand A: "Dragon's Disciple", "Hill Giant"
+  turn 1 A: cast "Dragon's Disciple"
+  run_to turn 1 postcombat_main
+  assert counters "Dragon's Disciple" +1/+1 0
+}
+
+scenario "Arsenal Thresher: a +1/+1 counter for each other artifact card revealed" {
+  battlefield A: 2 "Plains", 2 "Island"
+  hand A: "Arsenal Thresher", "Ornithopter", "Sol Ring", "Hill Giant"
+  turn 1 A: cast "Arsenal Thresher"
+  turn 1 A: accept "Arsenal Thresher"
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert counters "Arsenal Thresher" +1/+1 2
+  assert hand A contains "Ornithopter"
+}
+
+scenario "Semester's End: each returns with a +1/+1 counter if a creature, a loyalty counter if a planeswalker" {
+  battlefield A: 4 "Plains", "Grizzly Bears", "Jace Beleren"
+  hand A: "Semester's End"
+  turn 1 A: cast "Semester's End" targeting "Grizzly Bears", "Jace Beleren"
+  run_to turn 2 untap
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Jace Beleren" loyalty 4
+  assert counters "Jace Beleren" +1/+1 0
+}
+
+scenario "Dark Intimations: cast a Bolas planeswalker, it is exiled and the planeswalker enters with an additional loyalty counter" {
+  battlefield A: 6 "Island", "Swamp", "Mountain"
+  hand A: "Nicol Bolas, the Deceiver"
+  graveyard A: "Dark Intimations"
+  turn 1 A: cast "Nicol Bolas, the Deceiver"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Dark Intimations"
+  assert counters "Nicol Bolas, the Deceiver" loyalty 6
+}
+
+scenario "Gather Specimens: a creature an opponent casts this turn enters under your control" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Gather Specimens"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 upkeep A: cast "Gather Specimens"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+}

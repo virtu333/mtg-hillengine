@@ -1,0 +1,7 @@
+card "Sidisi, Regent of the Mire" {
+  oracle_id 72074972-418d-4dce-83cf-ce8cf310fc42
+  cost {1}{B}
+  type Legendary Creature — Zombie Snake Warlock
+  pt 1/3
+  activated {T}, sacrifice creature you control with mana value X other than this, sorcery: return target creature card with mana value X plus 1 from your graveyard to battlefield
+}

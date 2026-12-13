@@ -1,0 +1,200 @@
+scenario "Brood Keeper makes a firebreathing Dragon when an Aura is attached" {
+  battlefield A: "Brood Keeper", "Plains", "Mountain"
+  hand A: "Pacifism"
+  turn 1 A: cast "Pacifism" targeting "Brood Keeper"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dragon"
+  assert has "Dragon" flying
+  assert power "Dragon" 2
+}
+
+scenario "Brood Keeper's Dragon pumps itself" {
+  battlefield A: "Brood Keeper", "Plains", "Mountain", "Mountain"
+  hand A: "Pacifism"
+  turn 1 A: cast "Pacifism" targeting "Brood Keeper"
+  turn 1 postcombat_main A: activate "Dragon"
+  run_to turn 1 end
+  assert power "Dragon" 3
+}
+
+scenario "Triskelavus makes a Triskelavite that pings by sacrificing itself" {
+  battlefield A: "Triskelavus" with 3 +1/+1, "Wastes"
+  battlefield B: "Llanowar Elves"
+  turn 1 A: activate "Triskelavus"
+  turn 1 postcombat_main A: activate "Triskelavite" targeting "Llanowar Elves"
+  run_to turn 1 end
+  assert counters "Triskelavus" +1/+1 2
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield A lacks "Triskelavite"
+}
+
+scenario "Cloudseeder makes Cloud Sprite, which blocks only fliers" {
+  battlefield A: "Cloudseeder", "Island"
+  hand A: "Forest"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Cloudseeder" discarding "Forest"
+  run_to turn 2 declare_attackers
+  assert battlefield A contains "Cloud Sprite"
+  assert has "Cloud Sprite" flying
+  assert graveyard A contains "Forest"
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 declare_blockers A: block "Grizzly Bears" with "Cloud Sprite"
+  run_to turn 2 end
+}
+
+scenario "Mitotic Slime splits into Oozes that split again" {
+  battlefield A: "Mitotic Slime"
+  battlefield B: "Mountain", "Mountain", "Mountain", "Mountain"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  turn 1 B: cast "Lightning Bolt" targeting "Mitotic Slime"
+  turn 1 B: cast "Lightning Bolt" targeting "Mitotic Slime"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Ooze"
+  assert power newest "Ooze" 2
+}
+
+scenario "Mitotic Slime's 2/2 Ooze dies into two 1/1 Oozes" {
+  battlefield A: "Mitotic Slime"
+  battlefield B: "Mountain", "Mountain", "Mountain", "Mountain"
+  hand B: "Lightning Bolt", "Lightning Bolt", "Shock"
+  turn 1 B: cast "Lightning Bolt" targeting "Mitotic Slime"
+  turn 1 B: cast "Lightning Bolt" targeting "Mitotic Slime"
+  turn 1 end B: cast "Shock" targeting oldest "Ooze"
+  run_to turn 2 upkeep
+  assert battlefield A contains 3 "Ooze"
+  assert power newest "Ooze" 1
+}
+
+scenario "Dragon Broodmother makes a devouring Dragon each upkeep" {
+  battlefield A: "Dragon Broodmother", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert battlefield A contains 1 "Dragon"
+  assert has "Dragon" flying
+  run_to turn 2 precombat_main
+  assert battlefield A contains 2 "Dragon"
+}
+
+scenario "Dragon Broodmother's Dragon devours" {
+  battlefield A: "Dragon Broodmother", "Grizzly Bears"
+  turn 1 upkeep A: choose "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Dragon" +1/+1 2
+}
+
+scenario "Torens makes a training Soldier for each creature spell" {
+  battlefield A: "Torens, Fist of the Angels", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Human Soldier"
+  assert is "Human Soldier" green
+  assert is "Human Soldier" white
+}
+
+scenario "Torens's Soldier trains when attacking beside a bigger creature" {
+  battlefield A: "Torens, Fist of the Angels", "Forest", "Forest", "Hill Giant"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 3 declare_attackers
+  turn 3 A: attack "Human Soldier", "Hill Giant"
+  run_to turn 3 end
+  assert counters "Human Soldier" +1/+1 1
+}
+
+scenario "Svella makes a snow Icy Manalith that taps for any color" {
+  battlefield A: "Svella, Ice Shaper", "Mountain", "Forest", "Forest"
+  turn 1 A: activate "Svella, Ice Shaper"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Icy Manalith"
+  assert is "Icy Manalith" snow
+  assert is "Icy Manalith" artifact
+}
+
+scenario "Mephidross Vampire makes your creatures Vampires that grow" {
+  battlefield A: "Mephidross Vampire", "Grizzly Bears"
+  battlefield B: "Llanowar Elves"
+  run_to turn 1 precombat_main
+  assert is "Grizzly Bears" "Vampire"
+  assert is not "Llanowar Elves" "Vampire"
+  turn 2 B: attack "Llanowar Elves"
+  turn 2 declare_blockers A: block "Llanowar Elves" with "Grizzly Bears"
+  run_to turn 2 end
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Warden of the Wall is a 2/3 flier only on other turns" {
+  battlefield A: "Warden of the Wall"
+  run_to turn 1 precombat_main
+  assert is not "Warden of the Wall" creature
+  run_to turn 2 precombat_main
+  assert is "Warden of the Wall" creature
+  assert is "Warden of the Wall" "Gargoyle"
+  assert has "Warden of the Wall" flying
+  assert power "Warden of the Wall" 2
+  assert toughness "Warden of the Wall" 3
+}
+
+scenario "Werewolf Pack Leader becomes a 5/3 trampler" {
+  battlefield A: "Werewolf Pack Leader", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Werewolf Pack Leader"
+  run_to turn 1 postcombat_main
+  assert power "Werewolf Pack Leader" 5
+  assert toughness "Werewolf Pack Leader" 3
+  assert has "Werewolf Pack Leader" trample
+  assert is "Werewolf Pack Leader" "Werewolf"
+  run_to turn 2 upkeep
+  assert power "Werewolf Pack Leader" 3
+}
+
+scenario "Wrenn and Seven makes a Treefolk as big as your land count" {
+  battlefield A: "Wrenn and Seven", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Wrenn and Seven" ability 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Treefolk"
+  assert has "Treefolk" reach
+  assert power "Treefolk" 3
+  assert toughness "Treefolk" 3
+}
+
+scenario "Wrenn and Seven's +1 puts the lands into hand and the rest into the graveyard" {
+  battlefield A: "Wrenn and Seven"
+  library A: "Forest", "Grizzly Bears", "Island", "Hill Giant", "Swamp"
+  turn 1 A: activate "Wrenn and Seven" ability 1
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert hand A contains "Island"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert library A count 1
+}
+
+scenario "Gideon Blackblade is a 4/4 creature on your turn and takes no damage" {
+  battlefield A: "Gideon Blackblade"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  run_to turn 1 precombat_main
+  assert is "Gideon Blackblade" creature
+  assert is "Gideon Blackblade" planeswalker
+  assert has "Gideon Blackblade" indestructible
+  assert power "Gideon Blackblade" 4
+  turn 1 B: cast "Lightning Bolt" targeting "Gideon Blackblade"
+  run_to turn 1 postcombat_main
+  assert counters "Gideon Blackblade" loyalty 4
+  run_to turn 2 precombat_main
+  assert is not "Gideon Blackblade" creature
+}
+
+scenario "Adeline makes an attacking Human for the opponent and counts creatures" {
+  battlefield A: "Adeline, Resplendent Cathar", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Adeline, Resplendent Cathar" 2
+  run_to turn 1 declare_attackers
+  turn 1 A: attack "Adeline, Resplendent Cathar"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains "Human"
+  assert tapped "Human"
+  assert power "Adeline, Resplendent Cathar" 3
+  run_to turn 1 end
+  assert life B 16
+}

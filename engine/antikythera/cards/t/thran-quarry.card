@@ -1,0 +1,6 @@
+card "Thran Quarry" {
+  oracle_id 57b4da3f-361a-4cbe-b77f-190ec33eefd8
+  type Land
+  triggered at beginning of each end step if you control no creature: sacrifice this
+  mana any
+}

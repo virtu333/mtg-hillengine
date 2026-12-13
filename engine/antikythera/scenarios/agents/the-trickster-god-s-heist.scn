@@ -1,0 +1,20 @@
+scenario "The Trickster-God's Heist exchanges control of two creatures" {
+  battlefield A: "Grizzly Bears", 2 "Island", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "The Trickster-God's Heist"
+  turn 1 A: cast "The Trickster-God's Heist"
+  turn 1 A: accept "The Trickster-God's Heist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "The Trickster-God's Heist drains 3 on chapter III" {
+  battlefield A: "The Trickster-God's Heist" with 2 lore, "Island"
+  start turn 3 A upkeep
+  turn 3 A: trigger "The Trickster-God's Heist" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert life A 23
+  assert graveyard A contains "The Trickster-God's Heist"
+}

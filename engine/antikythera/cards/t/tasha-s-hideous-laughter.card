@@ -1,0 +1,6 @@
+card "Tasha's Hideous Laughter" {
+  oracle_id e352f5b9-6406-4914-bc79-f24608be6bc9
+  cost {1}{U}{U}
+  type Sorcery
+  spell: each opponent exiles until total mana value 20 that player
+}

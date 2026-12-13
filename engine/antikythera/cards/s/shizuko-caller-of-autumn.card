@@ -1,0 +1,7 @@
+card "Shizuko, Caller of Autumn" {
+  oracle_id c4984e18-9caf-4dd0-9c24-e60ccb27e2a0
+  cost {1}{G}{G}
+  type Legendary Creature — Snake Shaman
+  pt 2/3
+  triggered at beginning of each player's upkeep: that player does keep mana add {G}{G}{G}
+}

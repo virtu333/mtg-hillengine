@@ -1,0 +1,7 @@
+card "Andoria" {
+  oracle_id 79134f5e-94db-4a40-ba75-2569b839cf35
+  type Land — Planet
+  enters tapped
+  triggered when this enters: you gains 1 life
+  mana {U} or {R}
+}

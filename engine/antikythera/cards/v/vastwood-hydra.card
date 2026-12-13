@@ -1,0 +1,8 @@
+card "Vastwood Hydra" {
+  oracle_id 7f10540f-eaba-4e06-a79e-101f7409ac6c
+  cost {X}{G}{G}
+  type Creature — Hydra
+  pt 0/0
+  enters with x +1/+1 counters
+  triggered when this dies: you may distribute count equal +1/+1 counters on this +1/+1 counters among any number of creature you control
+}

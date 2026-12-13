@@ -1,0 +1,10 @@
+card "Nullhide Ferox" {
+  oracle_id 5b04a337-3152-481e-973f-a11dbd615f93
+  cost {2}{G}{G}
+  type Creature — Beast
+  pt 6/6
+  keywords hexproof
+  you can't cast noncreature spell
+  discarded by opponent enters
+  activated {2}, any player: this loses all abilities until end of turn
+}

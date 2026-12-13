@@ -1,0 +1,6 @@
+card "Monomania" {
+  oracle_id 29c6935e-ef64-4298-af74-9b18eed93136
+  cost {3}{B}{B}
+  type Sorcery
+  spell: target player chooses a card in hand and discards the rest
+}

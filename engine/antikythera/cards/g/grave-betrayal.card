@@ -1,0 +1,6 @@
+card "Grave Betrayal" {
+  oracle_id 892c8fd1-9553-4ced-84ec-9fc35c314c76
+  cost {5}{B}{B}
+  type Enchantment
+  triggered whenever creature you don't control dies: delayed it: return it to battlefield under your control with 1 additional +1/+1 counter at beginning of the next end step; that creature is black Zombie in addition
+}

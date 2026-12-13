@@ -1,0 +1,13 @@
+card "The Ruinous Wrecking Crew" {
+  oracle_id 0ff9c0cc-4fb3-4117-9a8e-5b51f62306c4
+  cost {X}{B}{R}
+  type Legendary Creature — Human Villain
+  pt 2/2
+  enters with X +1/+1 counters
+  triggered when this enters: choose up to X {
+    mode: discard 1 card, then draw 1 card
+    mode: target opponent loses 2 life
+    mode: destroy target token
+    mode: each player sacrifices 1 creature
+  }
+}

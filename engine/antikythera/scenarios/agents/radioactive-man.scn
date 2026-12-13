@@ -1,0 +1,23 @@
+scenario "radioactive man halves the life of a player he damages" {
+  battlefield A: "Radioactive Man"
+  turn 1 A: attack "Radioactive Man"
+  run_to turn 1 postcombat_main
+  assert life B 8
+}
+scenario "radioactive man has deathtouch and loses nothing when blocked" {
+  battlefield A: "Radioactive Man"
+  battlefield B: "Serra Angel"
+  life B 9
+  turn 1 A: attack "Radioactive Man"
+  turn 1 B: block "Radioactive Man" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert life B 9
+}
+scenario "radioactive man rounds half up" {
+  battlefield A: "Radioactive Man"
+  life B 10
+  turn 1 A: attack "Radioactive Man"
+  run_to turn 1 postcombat_main
+  assert life B 3
+}

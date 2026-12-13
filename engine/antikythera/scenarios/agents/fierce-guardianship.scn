@@ -1,0 +1,25 @@
+scenario "counters a noncreature spell" {
+  battlefield A: 3 "Island"
+  hand A: "Fierce Guardianship"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Fierce Guardianship" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard A contains "Fierce Guardianship"
+}
+scenario "cannot counter a creature spell, nor use the free cost without a commander" {
+  battlefield A: 3 "Island"
+  hand A: "Fierce Guardianship"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  illegal turn 2 A: cast "Fierce Guardianship" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  illegal turn 2 A: cast "Fierce Guardianship" alternative targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}

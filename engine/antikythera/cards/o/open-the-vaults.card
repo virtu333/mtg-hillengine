@@ -1,0 +1,6 @@
+card "Open the Vaults" {
+  oracle_id 1e9c473e-bd65-4e1f-b2ab-cac58dc581c9
+  cost {4}{W}{W}
+  type Sorcery
+  spell: return all andlist artifact or enchantment card from all graveyards to battlefield under owners control
+}

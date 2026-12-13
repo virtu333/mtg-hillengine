@@ -1,0 +1,500 @@
+# Wave 18, becomes-statics: base power and toughness from counts, block
+# taxes, one-shot basic land types, and one-off static rules.
+
+# ----- Maha, Its Feathers Night: "have base toughness 1" (CR 613.4b)
+
+scenario "Maha sets the base toughness of opponents' creatures to 1 only" {
+  battlefield A: "Maha, Its Feathers Night", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Grizzly Bears" with 1 +1/+1
+  assert toughness B "Hill Giant" 1
+  assert power B "Hill Giant" 3
+  assert toughness B "Grizzly Bears" 2
+  assert power B "Grizzly Bears" 3
+  assert toughness A "Grizzly Bears" 2
+  assert toughness "Maha, Its Feathers Night" 5
+}
+
+scenario "Maha: a Shock kills an opponent's Hill Giant" {
+  battlefield A: "Maha, Its Feathers Night", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+# ----- Archangel of Tithes: attack tax while untapped, block tax while
+# attacking (CR 508.1d, 509.1d)
+
+scenario "Archangel of Tithes: an attacker its controller can't pay for can't attack" {
+  battlefield A: "Archangel of Tithes"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  illegal turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Archangel of Tithes: paying {1} lets the creature attack" {
+  battlefield A: "Archangel of Tithes"
+  battlefield B: "Grizzly Bears", "Forest"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert tapped "Forest"
+}
+
+scenario "Archangel of Tithes: no attack tax while it is tapped" {
+  battlefield A: "Archangel of Tithes" tapped
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Archangel of Tithes: while it attacks, blocking costs {1} per blocker" {
+  battlefield A: "Archangel of Tithes"
+  battlefield B: "Wall of Air", "Island"
+  turn 1 A: attack "Archangel of Tithes"
+  turn 1 B: block "Archangel of Tithes" with "Wall of Air"
+  run_to turn 1 postcombat_main
+  assert tapped "Island"
+  assert life B 20
+}
+
+scenario "Archangel of Tithes: a blocker that can't be paid for can't block" {
+  battlefield A: "Archangel of Tithes"
+  battlefield B: "Wall of Air"
+  turn 1 A: attack "Archangel of Tithes"
+  illegal turn 1 B: block "Archangel of Tithes" with "Wall of Air"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Archangel of Tithes: no block tax when it isn't attacking" {
+  battlefield A: "Archangel of Tithes", "Grizzly Bears"
+  battlefield B: "Wall of Air"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Air"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# ----- Aettir and Priwen: base P/T X/X from your life total
+
+scenario "Aettir and Priwen: equipped creature is X/X for its controller's life" {
+  life A 15
+  battlefield A: "Aettir and Priwen", "Grizzly Bears", 5 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Aettir and Priwen" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 15
+  assert toughness "Grizzly Bears" 15
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 12
+  assert power "Grizzly Bears" 12
+  assert toughness "Grizzly Bears" 12
+}
+
+scenario "Aettir and Priwen: counters still apply after the base is set" {
+  life A 7
+  battlefield A: "Aettir and Priwen", "Grizzly Bears" with 2 +1/+1, 5 "Plains"
+  turn 1 A: activate "Aettir and Priwen" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 9
+  assert toughness "Grizzly Bears" 9
+}
+
+# ----- Porcelain Gallery: base P/T each equal to the number of creatures
+
+scenario "Porcelain Gallery: creatures you control are N/N for N creatures you control" {
+  battlefield A: "Dollmaker's Shop // Porcelain Gallery", 2 "Grizzly Bears", "Hill Giant", 6 "Plains"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: unlock "Porcelain Gallery"
+  run_to turn 1 begin_combat
+  assert power A "Hill Giant" 3
+  assert toughness A "Hill Giant" 3
+  assert power oldest A "Grizzly Bears" 3
+  assert power B "Grizzly Bears" 2
+}
+
+scenario "Dollmaker's Shop: a non-Toy attack makes a Toy" {
+  battlefield A: "Dollmaker's Shop // Porcelain Gallery", "Grizzly Bears", 2 "Plains"
+  turn 1 A: unlock "Dollmaker's Shop"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Toy"
+  assert life B 18
+}
+
+# ----- Energybending: lands gain all basic land types until end of turn
+
+scenario "Energybending: lands you control gain every basic land type this turn" {
+  battlefield A: 2 "Plains", "Mountain"
+  battlefield B: "Forest"
+  hand A: "Energybending"
+  turn 1 A: cast "Energybending"
+  run_to turn 1 postcombat_main
+  assert is "Mountain" swamp
+  assert is "Mountain" island
+  assert is "Mountain" forest
+  assert is "Mountain" plains
+  assert is not "Forest" swamp
+  assert hand A count 1
+  run_to turn 2 upkeep
+  assert is not "Mountain" swamp
+}
+
+scenario "Energybending: a Mountain then taps for black mana" {
+  battlefield A: 2 "Plains", "Mountain"
+  hand A: "Energybending", "Duress"
+  library A: "Plains"
+  turn 1 A: cast "Energybending"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Duress"
+}
+
+# ----- Fractalize: base P/T each equal to X plus 1
+
+scenario "Fractalize makes a green and blue Fractal X+1/X+1" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Fractalize"
+  turn 1 A: cast "Fractalize" x 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 4
+  assert toughness "Hill Giant" 4
+  assert is "Hill Giant" green
+  assert is "Hill Giant" blue
+  assert is not "Hill Giant" red
+  assert is "Hill Giant" Fractal
+  assert is not "Hill Giant" Giant
+  run_to turn 2 upkeep
+  assert power "Hill Giant" 3
+  assert is "Hill Giant" red
+}
+
+# ----- Galion, Elvenking's Butler: base P/T equal to Galion's
+
+scenario "Galion: the chosen creature's base P/T become Galion's power and toughness" {
+  battlefield A: "Galion, Elvenking's Butler" with 1 +1/+1, "Grizzly Bears" with 1 +1/+1
+  turn 1 A: attack "Galion, Elvenking's Butler"
+  turn 1 A: trigger "Galion, Elvenking's Butler" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 6
+  assert toughness "Grizzly Bears" 6
+  run_to turn 2 upkeep
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Galion: power and toughness are set separately" {
+  battlefield A: "Galion, Elvenking's Butler" with 1 +0/+2, "Grizzly Bears"
+  turn 1 A: attack "Galion, Elvenking's Butler"
+  turn 1 A: trigger "Galion, Elvenking's Butler" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 6
+}
+
+scenario "Galion: it can't choose itself" {
+  battlefield A: "Galion, Elvenking's Butler" with 1 +1/+1, "Grizzly Bears"
+  turn 1 A: attack "Galion, Elvenking's Butler"
+  illegal turn 1 A: trigger "Galion, Elvenking's Butler" targeting "Galion, Elvenking's Butler"
+  turn 1 A: trigger "Galion, Elvenking's Butler" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Galion, Elvenking's Butler" 5
+  assert power "Grizzly Bears" 5
+}
+
+scenario "Galion: choosing no creature changes nothing" {
+  battlefield A: "Galion, Elvenking's Butler", "Grizzly Bears"
+  turn 1 A: attack "Galion, Elvenking's Butler"
+  turn 1 A: trigger "Galion, Elvenking's Butler" targeting none
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+  assert life B 16
+}
+
+# ----- Sita Varma, Masked Racer: each other creature's base P/T become her power
+
+scenario "Sita Varma: exhaust sets other creatures' base P/T to her power" {
+  battlefield A: "Sita Varma, Masked Racer", "Grizzly Bears", "Hill Giant" with 1 +1/+1, 3 "Forest", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Sita Varma, Masked Racer" x 2
+  run_to turn 1 postcombat_main
+  assert counters "Sita Varma, Masked Racer" +1/+1 2
+  assert power "Sita Varma, Masked Racer" 4
+  assert power A "Grizzly Bears" 4
+  assert toughness A "Grizzly Bears" 4
+  assert power A "Hill Giant" 5
+  assert toughness A "Hill Giant" 5
+  assert power B "Grizzly Bears" 2
+}
+
+scenario "Sita Varma: declining keeps the others' base P/T" {
+  battlefield A: "Sita Varma, Masked Racer", "Grizzly Bears", 3 "Forest", 2 "Island"
+  turn 1 A: activate "Sita Varma, Masked Racer" x 2
+  turn 1 A: decline "Sita Varma, Masked Racer"
+  run_to turn 1 postcombat_main
+  assert power "Sita Varma, Masked Racer" 4
+  assert power A "Grizzly Bears" 2
+}
+
+# ----- Maximum Carnage: each creature attacks until your next turn
+
+scenario "Maximum Carnage I: your own creatures must attack this turn too" {
+  battlefield A: 5 "Mountain", "Grizzly Bears"
+  hand A: "Maximum Carnage"
+  turn 1 A: cast "Maximum Carnage"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Maximum Carnage I: the opponent's creatures must attack, and not you" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Maximum Carnage"
+  turn 1 A: cast "Maximum Carnage"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Maximum Carnage I ends as your next turn begins" {
+  battlefield A: 5 "Mountain", "Grizzly Bears"
+  hand A: "Maximum Carnage"
+  turn 1 postcombat_main A: cast "Maximum Carnage"
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+
+# ----- Nowhere to Run: hexproof ignored, ward doesn't trigger
+
+scenario "Nowhere to Run: an opponent's hexproof creature can be targeted" {
+  battlefield A: "Nowhere to Run", "Mountain"
+  battlefield B: "Slippery Bogle"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Slippery Bogle"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Slippery Bogle"
+}
+
+scenario "Without Nowhere to Run, hexproof stops the Shock" {
+  battlefield A: "Mountain"
+  battlefield B: "Slippery Bogle"
+  hand A: "Shock"
+  illegal turn 1 A: cast "Shock" targeting "Slippery Bogle"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Slippery Bogle"
+}
+
+scenario "Nowhere to Run: ward doesn't trigger" {
+  battlefield A: "Nowhere to Run", "Mountain"
+  battlefield B: "Armored Armadillo"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Armored Armadillo"
+  run_to turn 1 postcombat_main
+  assert damage "Armored Armadillo" 3
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Nowhere to Run: your own creatures' ward still triggers for opponents" {
+  battlefield A: "Nowhere to Run", "Armored Armadillo"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 B: cast "Lightning Bolt" targeting "Armored Armadillo"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Armored Armadillo"
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Nowhere to Run: its enters trigger gives -3/-3" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Nowhere to Run"
+  turn 1 A: cast "Nowhere to Run"
+  turn 1 A: trigger "Nowhere to Run" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+# ----- Sanctum Lurker: planeswalkers stay at 0 loyalty, and gain a +2
+
+scenario "Sanctum Lurker: a planeswalker with 0 loyalty stays" {
+  battlefield A: "Sanctum Lurker", "Jace Beleren"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Jace Beleren"
+  assert counters "Jace Beleren" loyalty 0
+}
+
+scenario "Without Sanctum Lurker, a planeswalker with 0 loyalty is put into the graveyard" {
+  battlefield A: "Jace Beleren"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Jace Beleren"
+}
+
+scenario "Sanctum Lurker: the granted +2 drains 1" {
+  battlefield A: "Sanctum Lurker", "Jace Beleren"
+  turn 1 A: activate "Jace Beleren" ability 4
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+  assert counters "Jace Beleren" loyalty 5
+}
+
+# ----- Tam, Mindful First-Year: hexproof from each of its colors
+
+scenario "Tam: other creatures have hexproof from their own colors" {
+  battlefield A: "Tam, Mindful First-Year", "Grizzly Bears"
+  battlefield B: "Forest", "Mountain"
+  hand B: "Giant Growth", "Shock"
+  start turn 2 B
+  illegal turn 2 B: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Tam: all colors means hexproof from every color" {
+  battlefield A: "Tam, Mindful First-Year", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Tam, Mindful First-Year" targeting "Grizzly Bears"
+  illegal turn 1 end B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Tam: Tam itself has no hexproof" {
+  battlefield A: "Tam, Mindful First-Year"
+  battlefield B: "Forest"
+  hand B: "Giant Growth"
+  start turn 2 B
+  turn 2 B: cast "Giant Growth" targeting "Tam, Mindful First-Year"
+  run_to turn 2 postcombat_main
+  assert power "Tam, Mindful First-Year" 5
+}
+
+# ----- Zurgo, Thunder's Decree: Warrior tokens can't be sacrificed during
+# your end step (CR 701.21)
+
+scenario "Zurgo: the mobilized Warriors survive their end step sacrifice" {
+  battlefield A: "Zurgo, Thunder's Decree"
+  turn 1 A: attack "Zurgo, Thunder's Decree"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield A contains 2 "Warrior"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Warrior"
+}
+
+scenario "Without Zurgo, mobilized Warriors are sacrificed" {
+  battlefield A: "Shock Brigade"
+  turn 1 A: attack "Shock Brigade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Warrior"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Warrior"
+}
+
+scenario "Zurgo: during your end step a Warrior token can't pay a sacrifice cost" {
+  battlefield A: "Zurgo, Thunder's Decree", "Scorched Rusalka", "Warrior", 2 "Mountain"
+  illegal turn 1 end A: activate "Scorched Rusalka" sacrificing "Warrior" targeting player B
+  turn 1 end A: activate "Scorched Rusalka" sacrificing "Scorched Rusalka" targeting player B
+  run_to turn 1 cleanup
+  assert battlefield A contains "Warrior"
+  assert life B 19
+}
+
+scenario "Zurgo: outside your end step a Warrior token can be sacrificed" {
+  battlefield A: "Zurgo, Thunder's Decree", "Scorched Rusalka", "Warrior", "Mountain"
+  turn 1 A: activate "Scorched Rusalka" sacrificing "Warrior" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Warrior"
+  assert life B 19
+}
+
+scenario "Figure of Fable: Scout, then Soldier, then Avatar" {
+  battlefield A: "Figure of Fable", 10 "Plains"
+  turn 1 A: activate "Figure of Fable" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Figure of Fable" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Figure of Fable" ability 3
+  run_to turn 1 begin_combat
+  assert power "Figure of Fable" 7
+  assert toughness "Figure of Fable" 8
+  assert is "Figure of Fable" Avatar
+  assert is "Figure of Fable" Kithkin
+  assert is not "Figure of Fable" Soldier
+}
+
+scenario "Figure of Fable: the second ability does nothing unless it's a Scout" {
+  battlefield A: "Figure of Fable", 3 "Plains"
+  turn 1 A: activate "Figure of Fable" ability 2
+  run_to turn 1 begin_combat
+  assert power "Figure of Fable" 1
+  assert is not "Figure of Fable" Soldier
+}
+
+scenario "Figure of Fable: an Avatar has protection from each opponent" {
+  battlefield A: "Figure of Fable", 10 "Plains"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Figure of Fable" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Figure of Fable" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Figure of Fable" ability 3
+  turn 1 A: attack "Figure of Fable"
+  illegal turn 1 B: block "Figure of Fable" with "Grizzly Bears"
+  illegal turn 1 end B: cast "Shock" targeting "Figure of Fable"
+  run_to turn 1 cleanup
+  assert life B 13
+}
+
+scenario "Zurgo: only Warrior tokens are protected" {
+  battlefield A: "Zurgo, Thunder's Decree", "Scorched Rusalka", "Soldier", 2 "Mountain"
+  turn 1 end A: activate "Scorched Rusalka" sacrificing "Soldier" targeting player B
+  run_to turn 1 cleanup
+  assert battlefield A lacks "Soldier"
+  assert life B 19
+}
+
+# ----- The Irencrag: becomes Everflame, an Equipment with equip {3}
+
+scenario "The Irencrag becomes Everflame when a legendary creature enters" {
+  battlefield A: "The Irencrag", 4 "Plains", "Grizzly Bears"
+  hand A: "Isamaru, Hound of Konda"
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  turn 1 A: accept "The Irencrag"
+  turn 1 A: wait
+  turn 1 A: activate "Everflame, Heroes' Legacy" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert is "Everflame, Heroes' Legacy" equipment
+  assert is "Everflame, Heroes' Legacy" legendary
+  assert attached "Everflame, Heroes' Legacy" to "Grizzly Bears"
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 5
+}
+
+scenario "The Irencrag: declining keeps it a mana rock" {
+  battlefield A: "The Irencrag", "Plains"
+  hand A: "Isamaru, Hound of Konda"
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  turn 1 A: decline "The Irencrag"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "The Irencrag"
+  assert is not "The Irencrag" equipment
+}

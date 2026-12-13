@@ -1,0 +1,27 @@
+scenario "Ray of Frost taps a red creature and strips its abilities" {
+  battlefield A: 2 "Island"
+  battlefield B: "Shivan Dragon"
+  hand A: "Ray of Frost"
+  turn 1 A: cast "Ray of Frost" targeting "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert attached "Ray of Frost" to "Shivan Dragon"
+  assert tapped "Shivan Dragon"
+  assert has not "Shivan Dragon" flying
+}
+scenario "Ray of Frost on a non-red creature only stops it untapping" {
+  battlefield A: 2 "Island"
+  battlefield B: "Wind Drake"
+  hand A: "Ray of Frost"
+  turn 1 A: cast "Ray of Frost" targeting "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert untapped "Wind Drake"
+  assert has "Wind Drake" flying
+}
+scenario "Ray of Frost keeps a tapped creature tapped" {
+  battlefield A: 2 "Island"
+  battlefield B: "Wind Drake" tapped
+  hand A: "Ray of Frost"
+  turn 1 A: cast "Ray of Frost" targeting "Wind Drake"
+  run_to turn 3 upkeep
+  assert tapped "Wind Drake"
+}

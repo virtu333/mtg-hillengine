@@ -1,0 +1,10 @@
+card "Rat King, Pale Piper" {
+  oracle_id da359f85-7a11-4575-848d-642d1ae0ddbb
+  cost {3}{B}
+  type Legendary Creature — Rat Avatar
+  pt 3/3
+  short_name "Rat King"
+  keywords menace
+  triggered whenever this or nontoken creature you control leaves the battlefield: create 1 "1/1 black Rat creature"
+  activated {2}, sacrifice token: draw 1 card
+}

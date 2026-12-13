@@ -1,0 +1,8 @@
+card "Xerex Strobe-Knight" {
+  oracle_id 2e150f97-5688-4559-94b8-86c33fda28a0
+  cost {2}{U}
+  type Creature — Human Knight
+  pt 2/2
+  keywords flying, vigilance
+  activated {T}, if cast 2 spell this turn: create 1 "2/2 white and blue Knight creature with vigilance"
+}

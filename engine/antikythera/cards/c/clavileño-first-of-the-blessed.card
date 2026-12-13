@@ -1,0 +1,7 @@
+card "Clavileño, First of the Blessed" {
+  oracle_id 2b62a716-7831-4c76-8f2d-b99b04e33350
+  cost {1}{W}{B}
+  type Legendary Creature — Vampire Cleric
+  pt 2/2
+  triggered whenever you attack: target attacking Vampire that isnt Demon becomes Demon in addition indefinitely; target 1 gains ability { triggered when this dies: draw 1 card and create 1 tapped "4/3 white and black Vampire Demon creature with flying" } indefinitely
+}

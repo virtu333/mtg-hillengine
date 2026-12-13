@@ -1,0 +1,7 @@
+token "2/2 blue Illusion creature with \"When this token becomes the target of a spell, sacrifice it.\"" {
+  name "Illusion"
+  type Creature — Illusion
+  pt 2/2
+  color blue
+  triggered when this becomes targeted by spell: sacrifice this
+}

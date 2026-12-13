@@ -1,0 +1,9 @@
+card "Surgehacker Mech" {
+  oracle_id bf9421d2-54e2-44d8-8b39-2e41192a6517
+  cost {4}
+  type Artifact — Vehicle
+  pt 5/5
+  keywords menace
+  triggered whenever this enters: deal damage equal 2 Vehicle you control to target creature or planeswalker an opponent controls
+  crew 4
+}

@@ -1,0 +1,9 @@
+card "Disruptor Flute" {
+  oracle_id d6c46906-1339-4440-8cd0-2bb9890d4975
+  cost {2}
+  type Artifact
+  keywords flash
+  as this enters choose card name
+  spells with chosen name cost {3} more
+  activated abilities of sources with chosen name can't be activated unless mana
+}

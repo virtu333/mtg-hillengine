@@ -1,0 +1,7 @@
+card "Open Communications" {
+  oracle_id b08c5b86-4f84-46a3-877f-bbf71ec17adb
+  cost {U}
+  type Sorcery
+  spell: draw 1 cards
+  beam me up {2}{U}
+}

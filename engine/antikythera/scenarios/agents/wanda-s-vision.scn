@@ -1,0 +1,22 @@
+scenario "second spell exiles until a nonland and casts it free" {
+  battlefield A: "Wanda's Vision", 2 "Mountain"
+  hand A: 2 "Shock"
+  library A: "Forest", "Hill Giant", "Plains"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert battlefield A contains "Hill Giant"
+  assert exile A contains "Forest"
+}
+
+scenario "first spell alone does nothing" {
+  battlefield A: "Wanda's Vision", "Mountain"
+  hand A: "Shock"
+  library A: "Forest", "Hill Giant", "Plains"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert battlefield A lacks "Hill Giant"
+}

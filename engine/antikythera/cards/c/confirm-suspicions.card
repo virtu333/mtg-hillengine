@@ -1,0 +1,9 @@
+card "Confirm Suspicions" {
+  oracle_id a30d076b-c942-45e4-b943-3749ce955291
+  cost {3}{U}{U}
+  type Instant
+  spell {
+    counter target spell
+    investigate 3 times
+  }
+}

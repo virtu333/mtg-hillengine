@@ -1,0 +1,7 @@
+card "Mind's Desire" {
+  oracle_id b3739b5a-5731-4c64-a244-815a363b0d5c
+  cost {4}{U}{U}
+  type Sorcery
+  spell: shuffle library; then exile top 1 card; may play that card this turn first free
+  storm
+}

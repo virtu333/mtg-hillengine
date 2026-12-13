@@ -1,0 +1,15 @@
+scenario "counter and create token of its mana value" {
+  battlefield A: "Island", "Island", "Island", "Forest", "Forest"
+  hand A: "Mystic Genesis"
+  battlefield B: 4 "Mountain"
+  hand B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Mystic Genesis" targeting "Hill Giant" in response to "Hill Giant"
+  run_to turn 2 end
+  assert battlefield A contains "Ooze"
+  assert power "Ooze" 4
+  assert toughness "Ooze" 4
+  assert graveyard B contains "Hill Giant"
+  assert is "Ooze" green
+}

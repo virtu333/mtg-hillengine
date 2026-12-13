@@ -1,0 +1,8 @@
+card "Sethron, Hurloon General" {
+  oracle_id 561c1ce9-41e7-474a-9476-bb9a7d24f0d5
+  cost {3}{R}{R}
+  type Legendary Creature — Minotaur Warrior
+  pt 4/4
+  triggered whenever this or nontoken Minotaur you control enters: create 1 "2/3 red Minotaur creature"
+  activated {2}{B/R}: each Minotaur you control gets +1/+0 and gains menace, haste until end of turn
+}

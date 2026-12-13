@@ -1,0 +1,15 @@
+scenario "Deathpact Angel dies, Cleric token returns it" {
+  battlefield A: "Deathpact Angel", 3 "Plains", 4 "Swamp"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Deathpact Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Deathpact Angel"
+  assert battlefield A contains "Cleric"
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Cleric"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Deathpact Angel"
+  assert battlefield A lacks "Cleric"
+  assert graveyard A lacks "Deathpact Angel"
+}

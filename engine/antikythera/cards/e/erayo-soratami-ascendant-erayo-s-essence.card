@@ -1,0 +1,13 @@
+card "Erayo, Soratami Ascendant // Erayo's Essence" {
+  oracle_id d83bb32d-f409-421a-9d93-bd7ea3240b47
+  layout flip
+  cost {1}{U}
+  type Legendary Creature — Moonfolk Monk
+  pt 1/1
+  keywords flying
+  triggered whenever the fourth spell of a turn is cast: flip this
+  face "Erayo's Essence" {
+    type Legendary Enchantment
+    triggered whenever an opponent casts their first spell each turn: counter that spell
+  }
+}

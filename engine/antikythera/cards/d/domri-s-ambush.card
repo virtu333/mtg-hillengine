@@ -1,0 +1,6 @@
+card "Domri's Ambush" {
+  oracle_id a481f910-59a8-48b0-a8e4-c24675e1a67d
+  cost {R}{G}
+  type Sorcery
+  spell: put 1 +1/+1 counter on target creature you control; then that target 1 bites target creature or planeswalker you don't control
+}

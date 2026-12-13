@@ -1,0 +1,9 @@
+card "Electrozoa" {
+  oracle_id 202091b2-9e08-47c1-9099-628b21d8ac12
+  cost {2}{U}
+  type Creature — Jellyfish
+  pt 3/1
+  keywords flash, flying
+  triggered when this enters: you get 2 energy
+  triggered at beginning of your first main phase: tap this unless you pay 1 energy
+}

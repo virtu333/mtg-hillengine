@@ -1,0 +1,8 @@
+card "Opportunistic Dragon" {
+  oracle_id 46f46bdd-52b8-436f-9a39-f5360a84b2cd
+  cost {2}{R}{R}
+  type Creature — Dragon
+  pt 4/3
+  keywords flying
+  triggered whenever this enters: choose target Human or artifact an opponent controls; for as long as this remains, gain control of that target 1, it loses all abilities, and it gains can't attack, can't block
+}

@@ -1,0 +1,10 @@
+card "Grizzly Fate" {
+  oracle_id f3073e4f-ca7e-4fde-88a4-bd7b6ebfbc8c
+  cost {3}{G}{G}
+  type Sorcery
+  spell {
+    create 2 "2/2 green Bear creature"
+    label "Threshold" create 4 "2/2 green Bear creature token" instead if 7 cards in your graveyard
+  }
+  flashback {5}{G}{G}
+}

@@ -1,0 +1,8 @@
+card "Gaddock Teeg" {
+  oracle_id 98dd6d43-cc56-4656-9e0c-240d0679b404
+  cost {G}{W}
+  type Legendary Creature — Kithkin Advisor
+  pt 2/2
+  ban casting noncreature with mana value 4 or greater
+  ban casting noncreature with X cost
+}

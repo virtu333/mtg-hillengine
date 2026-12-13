@@ -1,0 +1,9 @@
+scenario "Arlinn makes a Wolf that enters with a +1/+1 counter" {
+  battlefield A: "Arlinn, Voice of the Pack" with 7 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arlinn, Voice of the Pack" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Arlinn, Voice of the Pack" loyalty 5
+  assert power "Wolf" 3
+  assert toughness "Wolf" 3
+}

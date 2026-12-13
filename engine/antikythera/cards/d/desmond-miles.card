@@ -1,0 +1,9 @@
+card "Desmond Miles" {
+  oracle_id 654d84bb-f801-4d03-898c-78952f1c5a73
+  cost {1}{B}
+  type Legendary Creature — Human Assassin
+  pt 1/3
+  keywords menace
+  static this: +1/+0 count each other Assassin you control plus graveyard Assassin
+  triggered whenever this deals combat damage to a player: surveil count where damage it dealt to that player
+}

@@ -1,0 +1,22 @@
+card "Grub, Storied Matriarch // Grub, Notorious Auntie" {
+  oracle_id 180286e4-67fa-44d5-9e90-4a4e99c016a7
+  layout transform
+  cost {2}{B}
+  type Legendary Creature — Goblin Warlock
+  pt 2/1
+  keywords menace
+  triggered whenever this enters or transforms: return up to 1 target Goblin card from your graveyard to hand
+  triggered at beginning of your first main: you may pay {R}; if you do, transform this
+  face "Grub, Notorious Auntie" {
+    type Legendary Creature — Goblin Warrior
+    pt 2/1
+    color red
+    keywords menace
+    triggered whenever this attacks: you may blight 1; if you do, create tapped and attacking token copy of blighted creature with exceptions
+    triggered at beginning of your first main: you may pay {B}; if you do, transform this
+    except {
+      noun token
+      triggered at beginning of the end step: sacrifice this
+    }
+  }
+}

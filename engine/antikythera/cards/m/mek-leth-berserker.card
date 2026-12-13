@@ -1,0 +1,7 @@
+card "Mek'leth Berserker" {
+  oracle_id 7063eb2b-81a4-4599-b1db-edf861e39bfb
+  cost {3}{R}
+  type Creature — Klingon Berserker
+  pt 4/3
+  keywords menace
+}

@@ -1,0 +1,7 @@
+card "Blaze Commando" {
+  oracle_id 92e2f982-f8b9-4c3b-ab50-14c025370e5c
+  cost {3}{R}{W}
+  type Creature — Minotaur Soldier
+  pt 5/3
+  triggered whenever instant or sorcery you control deals damage: create 2 "1/1 red and white Soldier creature with haste"
+}

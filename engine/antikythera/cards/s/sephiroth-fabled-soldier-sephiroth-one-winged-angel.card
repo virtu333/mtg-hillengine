@@ -1,0 +1,17 @@
+card "Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel" {
+  oracle_id 70113003-be5e-406a-9aec-cb480468c36d
+  layout transform
+  cost {2}{B}
+  type Legendary Creature — Human Avatar Soldier
+  pt 3/3
+  triggered whenever this enters or attacks: you may sacrifice 1 another creature chosen; if you do, draw 1 card
+  triggered whenever another creature dies: target opponent loses 1 life and you gain 1 life; if resolution 4, transform this
+  face "Sephiroth, One-Winged Angel" {
+    type Legendary Creature — Angel Nightmare Avatar
+    pt 5/5
+    color black
+    keywords flying
+    label "Super Nova" as this transforms: emblem "Sephiroth, One-Winged Angel emblem"
+    triggered whenever this attacks: you may sacrifice any number other creature chosen; if you do, draw count that many sacrificed this way cards
+  }
+}

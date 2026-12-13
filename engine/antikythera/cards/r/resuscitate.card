@@ -1,0 +1,6 @@
+card "Resuscitate" {
+  oracle_id 4390e251-e154-4ef8-9929-0c78aa2c8f10
+  cost {1}{G}
+  type Instant
+  spell: until end of turn, each creature you control gains ability { activated {1}: regenerate this }
+}

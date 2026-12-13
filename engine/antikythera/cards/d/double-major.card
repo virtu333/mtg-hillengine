@@ -1,0 +1,10 @@
+card "Double Major" {
+  oracle_id ece44a82-dcf0-4439-bdd9-a09c99a6f159
+  cost {G}{U}
+  type Instant
+  spell: copy target creature spell you control with exceptions
+  except {
+    not legendary
+    if legendary
+  }
+}

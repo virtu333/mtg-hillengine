@@ -1,0 +1,8 @@
+card "Admiral Brass, Unsinkable" {
+  oracle_id 4df179b4-7c6b-4e63-9d7d-62f4df377989
+  cost {2}{U}{B}{R}
+  type Legendary Creature — Human Pirate
+  pt 3/3
+  triggered whenever this enters: mill 4 cards
+  triggered at beginning of your combat step: you may return target Pirate creature card from your graveyard to battlefield with 1 finality counter; target 1 has base power and toughness 4/4 indefinitely; target 1 gains haste until end of turn
+}

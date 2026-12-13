@@ -1,0 +1,8 @@
+card "Sea Gate Stormcaller" {
+  oracle_id 675de007-a71e-4036-8204-140c67871b7f
+  cost {1}{U}
+  type Creature — Human Wizard
+  pt 2/1
+  kicker {4}{U}
+  triggered when this enters: delayed this: copy that spell new targets; if kicked, copy that spell times 2 new targets instead when next you cast with mana value 2 or less instant or sorcery spell this turn
+}

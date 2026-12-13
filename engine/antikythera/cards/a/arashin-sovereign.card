@@ -1,0 +1,8 @@
+card "Arashin Sovereign" {
+  oracle_id cb58055f-8190-4bc7-ad32-844ca66fd2b0
+  cost {5}{G}{W}
+  type Creature — Dragon
+  pt 6/6
+  keywords flying
+  triggered when this dies: you may put it on your top or bottom of its owner's library
+}

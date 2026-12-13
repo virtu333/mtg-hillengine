@@ -1,0 +1,20 @@
+scenario "attacker double-blocked gets +3/+3 per blocker" {
+  battlefield A: "General Marhault Elsdragon", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Wind Drake"
+  start turn 1 A
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 B: block "Grizzly Bears" with "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 8
+  assert toughness "Grizzly Bears" 8
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+scenario "unblocked attacker is unchanged" {
+  battlefield A: "General Marhault Elsdragon", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+  assert life B 18
+}

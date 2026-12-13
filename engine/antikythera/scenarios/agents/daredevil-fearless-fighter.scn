@@ -1,0 +1,20 @@
+scenario "Daredevil attack exiles top card and hurts its controller" {
+  battlefield A: "Daredevil, Fearless Fighter"
+  library A: "Forest", "Hill Giant", "Forest"
+  start turn 3 A
+  turn 3 A: attack "Daredevil, Fearless Fighter"
+  run_to turn 3 end_combat
+  assert life A 16
+  assert life B 13
+  assert exile A contains "Hill Giant"
+}
+
+scenario "Daredevil reflects damage dealt to its controller" {
+  battlefield A: "Daredevil, Fearless Fighter", "Mountain"
+  hand A: "Shock"
+  start turn 3 A
+  turn 3 A: cast "Shock" targeting player A
+  run_to turn 3 postcombat_main
+  assert life A 18
+  assert life B 18
+}

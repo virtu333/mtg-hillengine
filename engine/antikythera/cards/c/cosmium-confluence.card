@@ -1,0 +1,10 @@
+card "Cosmium Confluence" {
+  oracle_id 798aaf78-16d9-474b-a963-f5e9c39aae6e
+  cost {4}{G}
+  type Sorcery
+  choose 3 repeat {
+    mode: search Cave card to battlefield tapped
+    mode: put 3 +1/+1 counters on 1 chosen Cave you control; that token becomes 0/0 Elemental creature with haste indefinitely
+    mode: destroy target enchantment
+  }
+}

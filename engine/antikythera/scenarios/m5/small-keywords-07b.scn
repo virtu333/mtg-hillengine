@@ -1,0 +1,124 @@
+# Small keywords of the twenty-eighth wave (rules-07b): a spell's keyword
+# under a condition judged as it is cast (Molten Disaster, Bloodbraid
+# Marauder), soulshift X (CR 702.46), gravestorm (CR 702.69), and fortify
+# (CR 702.67).
+
+scenario "molten disaster: kicked, it has split second" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Molten Disaster"
+  hand B: "Shock"
+  turn 1 A: cast "Molten Disaster" kicked x 1
+  illegal turn 1 B: cast "Shock" targeting player A in response to "Molten Disaster"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 19
+}
+
+scenario "molten disaster: not kicked, it can be responded to" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Molten Disaster"
+  hand B: "Shock"
+  turn 1 A: cast "Molten Disaster" x 1
+  turn 1 B: cast "Shock" targeting player A in response to "Molten Disaster"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 19
+}
+
+scenario "bloodbraid marauder: with delirium as it is cast, it cascades" {
+  battlefield A: 2 "Mountain"
+  graveyard A: "Forest", "Grizzly Bears", "Shock", "Divination"
+  hand A: "Bloodbraid Marauder"
+  library A: "Island", "Llanowar Elves", "Forest"
+  turn 1 A: cast "Bloodbraid Marauder"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bloodbraid Marauder"
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "bloodbraid marauder: three card types aren't delirium" {
+  battlefield A: 2 "Mountain"
+  graveyard A: "Forest", "Grizzly Bears", "Shock"
+  hand A: "Bloodbraid Marauder"
+  library A: "Island", "Llanowar Elves", "Forest"
+  turn 1 A: cast "Bloodbraid Marauder"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bloodbraid Marauder"
+  assert battlefield A lacks "Llanowar Elves"
+}
+
+scenario "kodama of the center tree: soulshift X counts the Spirits left" {
+  battlefield A: "Kodama of the Center Tree", "Child of Thorns", "Mountain"
+  graveyard A: "Generous Visitor", "Benevolent Ancestor"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Kodama of the Center Tree"
+  illegal turn 1 A: trigger "Kodama of the Center Tree" targeting "Benevolent Ancestor"
+  turn 1 A: trigger "Kodama of the Center Tree" targeting "Generous Visitor"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kodama of the Center Tree"
+  assert hand A contains "Generous Visitor"
+  assert graveyard A contains "Benevolent Ancestor"
+}
+
+scenario "kodama of the center tree: with three other Spirits, X is 3" {
+  battlefield A: "Kodama of the Center Tree", "Child of Thorns", "Generous Visitor", "Child of Thorns", 3 "Swamp"
+  graveyard A: "Benevolent Ancestor"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Kodama of the Center Tree"
+  turn 1 A: trigger "Kodama of the Center Tree" targeting "Benevolent Ancestor"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Benevolent Ancestor"
+}
+
+scenario "bitter ordeal: gravestorm copies it for each permanent put into a graveyard" {
+  battlefield A: "Child of Thorns", "Grizzly Bears", 3 "Swamp"
+  hand A: "Bitter Ordeal"
+  library B: "Island", "Forest", "Swamp"
+  turn 1 A: activate "Child of Thorns" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Bitter Ordeal" targeting player B
+  run_to turn 1 postcombat_main
+  assert library B count 1
+}
+
+scenario "bitter ordeal: nothing put into a graveyard, no copies" {
+  battlefield A: 3 "Swamp"
+  hand A: "Bitter Ordeal"
+  library B: "Island", "Forest", "Swamp"
+  turn 1 A: cast "Bitter Ordeal" targeting player B
+  run_to turn 1 postcombat_main
+  assert library B count 2
+}
+
+scenario "darksteel garrison: fortify attaches it to a land you control, which is indestructible" {
+  battlefield A: "Darksteel Garrison", 3 "Plains", "Forest"
+  battlefield B: 3 "Mountain"
+  hand B: "Stone Rain"
+  illegal turn 1 A: activate "Darksteel Garrison" targeting B "Mountain"
+  turn 1 A: activate "Darksteel Garrison" targeting "Forest"
+  turn 2 B: cast "Stone Rain" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Forest"
+  assert graveyard B contains "Stone Rain"
+}
+
+scenario "darksteel garrison: fortified land becoming tapped pumps a creature" {
+  battlefield A: "Forest", "Darksteel Garrison" on "Forest", "Grizzly Bears"
+  hand A: "Llanowar Elves"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: trigger "Darksteel Garrison" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+}
+
+scenario "darksteel garrison: an unfortified land isn't indestructible" {
+  battlefield A: "Darksteel Garrison", "Forest"
+  battlefield B: 3 "Mountain"
+  hand B: "Stone Rain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Stone Rain" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Forest"
+}

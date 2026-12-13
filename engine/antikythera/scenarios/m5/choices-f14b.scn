@@ -1,0 +1,353 @@
+# Wave 28, feature 14b: the chosen creature's static ability, untargeted
+# damage and distributions chosen on resolution, "either of them".
+
+# "As Alhammarret enters, each opponent reveals their hand. You choose the
+# name of a nonland card revealed this way. Your opponents can't cast
+# spells with the chosen name (as long as this creature is on the
+# battlefield)."
+scenario "Alhammarret, High Arbiter: the named spell can't be cast, others can" {
+  battlefield A: 7 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Alhammarret, High Arbiter"
+  hand B: "Lightning Bolt", "Shock", "Mountain"
+  library B: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alhammarret, High Arbiter"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert known A "Shock"
+  assert known A "Mountain"
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert hand B contains "Lightning Bolt"
+}
+
+# Only names from the opponents' hands are offered.
+scenario "Alhammarret, High Arbiter: a name not in their hand isn't offered" {
+  battlefield A: 7 "Island"
+  hand A: "Alhammarret, High Arbiter", "Shock"
+  hand B: "Lightning Bolt", "Giant Growth", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alhammarret, High Arbiter"
+  illegal turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Alhammarret, High Arbiter: a land's name isn't offered" {
+  battlefield A: 7 "Island"
+  hand A: "Alhammarret, High Arbiter"
+  hand B: "Lightning Bolt", "Giant Growth", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alhammarret, High Arbiter"
+  illegal turn 1 A: choose "Mountain"
+  run_to turn 1 postcombat_main
+}
+
+# "II — Choose a card name. III — When you cast a spell with the chosen
+# name for the first time this turn, draw two cards." (CR 603.7c: once.)
+scenario "Medomai's Prophecy: the named spell draws two, once" {
+  battlefield A: "Medomai's Prophecy" with 1 lore, 2 "Mountain"
+  hand A: "Shock", "Shock"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: choose "Shock"
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert hand A count 3
+}
+
+scenario "Medomai's Prophecy: another spell draws nothing" {
+  battlefield A: "Medomai's Prophecy" with 1 lore, 2 "Mountain"
+  hand A: "Shock", "Lightning Bolt"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island"
+  library B: "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: choose "Shock"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert hand A count 2
+}
+
+# "Return target permanent card from your graveyard to the battlefield,
+# then distribute four +1/+1 counters among any number of creatures and/or
+# Vehicles target player controls."
+scenario "Invoke Justice: the card returned, four counters among that player's creatures" {
+  battlefield A: 5 "Plains", "Grizzly Bears", "Hill Giant"
+  graveyard A: "Serra Angel"
+  battlefield B: "Elvish Mystic"
+  hand A: "Invoke Justice"
+  turn 1 A: cast "Invoke Justice" targeting "Serra Angel", player A
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert counters "Hill Giant" +1/+1 2
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Elvish Mystic" +1/+1 0
+}
+
+scenario "Invoke Justice: another player's creatures take them" {
+  battlefield A: 5 "Plains", "Grizzly Bears"
+  graveyard A: "Serra Angel"
+  battlefield B: "Elvish Mystic"
+  hand A: "Invoke Justice"
+  turn 1 A: cast "Invoke Justice" targeting "Serra Angel", player B
+  run_to turn 1 postcombat_main
+  assert counters "Elvish Mystic" +1/+1 4
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+# "As this creature enters, choose another creature you control. The
+# chosen creature gets +3/+3 and has flying. When this creature leaves the
+# battlefield, sacrifice the chosen creature."
+scenario "Tyrannical Pitlord: the chosen creature gets +3/+3 and flying, the other doesn't" {
+  battlefield A: 4 "Swamp", 2 "Plains", "Grizzly Bears", "Hill Giant"
+  hand A: "Tyrannical Pitlord"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tyrannical Pitlord"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 6
+  assert toughness "Hill Giant" 6
+  assert has "Hill Giant" flying
+  assert power "Grizzly Bears" 2
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "Tyrannical Pitlord: leaving sacrifices the chosen creature" {
+  battlefield A: 4 "Swamp", 2 "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Plains"
+  hand A: "Tyrannical Pitlord"
+  hand B: "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tyrannical Pitlord"
+  turn 1 A: choose "Hill Giant"
+  turn 1 B: wait
+  turn 1 B: cast "Swords to Plowshares" targeting "Tyrannical Pitlord"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Grizzly Bears" 2
+}
+
+# "When this creature enters, you may have it deal 2 damage to another
+# creature you control. If you do, draw a card." Not targeted.
+scenario "Wicked Guardian: 2 damage to another creature you control, then a card" {
+  battlefield A: 4 "Swamp", "Hill Giant"
+  hand A: "Wicked Guardian"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wicked Guardian"
+  turn 1 A: accept "Wicked Guardian"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert hand A contains "Island"
+}
+
+scenario "Wicked Guardian: with no other creature, no card" {
+  battlefield A: 4 "Swamp"
+  hand A: "Wicked Guardian"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wicked Guardian"
+  run_to turn 1 postcombat_main
+  assert damage "Wicked Guardian" 0
+  assert hand A count 0
+}
+
+# "Tap up to two target creatures. Put a stun counter on either of them.
+# Then put a stun counter on either of them."
+scenario "Wicked Slumber: both stun counters on one of the two" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Wicked Slumber"
+  turn 1 A: cast "Wicked Slumber" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 2
+  assert counters "Grizzly Bears" stun 0
+}
+
+scenario "Wicked Slumber: one stun counter on each" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Wicked Slumber"
+  turn 1 A: cast "Wicked Slumber" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" stun 1
+  assert counters "Grizzly Bears" stun 1
+}
+
+# The returned permanents are new objects the scenario can't name as the
+# choice is asked, so the engine's first option (the first returned) takes
+# both counters here; Wicked Slumber shows the choice itself.
+scenario "Call of the Death-Dweller: two returned, the counters on one of them" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Grizzly Bears", "Elvish Mystic"
+  hand A: "Call of the Death-Dweller"
+  turn 1 A: cast "Call of the Death-Dweller" targeting "Grizzly Bears", "Elvish Mystic"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Elvish Mystic"
+  assert counters "Grizzly Bears" deathtouch 1
+  assert counters "Grizzly Bears" menace 1
+  assert counters "Elvish Mystic" deathtouch 0
+  assert counters "Elvish Mystic" menace 0
+}
+
+scenario "Call of the Death-Dweller: total mana value over 3 can't be targeted" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  hand A: "Call of the Death-Dweller"
+  illegal turn 1 A: cast "Call of the Death-Dweller" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Call of the Death-Dweller: one returned gets both counters" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Call of the Death-Dweller"
+  turn 1 A: cast "Call of the Death-Dweller" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" deathtouch 1
+  assert counters "Grizzly Bears" menace 1
+}
+
+# "At the beginning of your end step, if one or more creatures died this
+# turn, you gain that much life and distribute that many +1/+1 counters
+# among any number of creatures you control."
+scenario "Feast of the Victorious Dead: two died, 2 life and two counters" {
+  battlefield A: "Feast of the Victorious Dead", "Mountain", "Mountain", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Elvish Mystic", "Llanowar Elves"
+  hand A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Elvish Mystic"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert life A 22
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Feast of the Victorious Dead: nothing died, nothing happens" {
+  battlefield A: "Feast of the Victorious Dead", "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert life A 20
+  assert counters "Hill Giant" +1/+1 0
+}
+
+# "When this creature dies, you may distribute a number of +1/+1 counters
+# equal to the number of +1/+1 counters on this creature among any number
+# of creatures you control."
+scenario "Vastwood Hydra: its three counters distributed as it dies" {
+  battlefield A: 5 "Forest", "Hill Giant", "Grizzly Bears"
+  battlefield B: 2 "Swamp"
+  hand A: "Vastwood Hydra"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vastwood Hydra" x 3
+  turn 1 B: wait
+  turn 1 B: cast "Doom Blade" targeting "Vastwood Hydra"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Vastwood Hydra"
+  assert counters "Hill Giant" +1/+1 2
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Vastwood Hydra: declined, no counters" {
+  battlefield A: 5 "Forest", "Hill Giant"
+  battlefield B: 2 "Swamp"
+  hand A: "Vastwood Hydra"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vastwood Hydra" x 3
+  turn 1 B: wait
+  turn 1 B: cast "Doom Blade" targeting "Vastwood Hydra"
+  turn 1 A: decline "Vastwood Hydra"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 0
+}
+
+# "Distribute X +1/+1 counters among any number of target creatures you
+# control, where X is the number of creature cards in your graveyard as
+# you cast this spell." (CR 601.2d: the division is announced as it's
+# cast.)
+scenario "Undercity Upheaval: three creature cards, three counters divided" {
+  battlefield A: 3 "Forest", "Grizzly Bears", "Hill Giant"
+  graveyard A: "Elvish Mystic", "Llanowar Elves", "Serra Angel", "Forest"
+  hand A: "Undercity Upheaval"
+  turn 1 A: cast "Undercity Upheaval" targeting "Grizzly Bears", "Hill Giant" dividing 2, 1
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Hill Giant" +1/+1 1
+  assert has "Grizzly Bears" vigilance
+}
+
+scenario "Undercity Upheaval: one creature card, one counter" {
+  battlefield A: 3 "Forest", "Grizzly Bears", "Hill Giant"
+  graveyard A: "Elvish Mystic", "Forest"
+  hand A: "Undercity Upheaval"
+  illegal turn 1 A: cast "Undercity Upheaval" targeting "Grizzly Bears", "Hill Giant" dividing 1, 1
+  turn 1 A: cast "Undercity Upheaval" targeting "Hill Giant" dividing 1
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+# "As this Equipment enters, choose a creature you control it could be
+# attached to. If you do, it enters attached to that creature."
+scenario "Grifter's Blade: enters attached to the chosen creature" {
+  battlefield A: 3 "Plains", "Grizzly Bears", "Hill Giant"
+  hand A: "Grifter's Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grifter's Blade"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Grifter's Blade" to "Hill Giant"
+  assert power "Hill Giant" 4
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Grifter's Blade: with no creature, it enters unattached" {
+  battlefield A: 3 "Plains"
+  hand A: "Grifter's Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grifter's Blade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grifter's Blade"
+}
+
+scenario "Grifter's Blade: flashed in after blocks, the attacker survives" {
+  battlefield A: 3 "Plains", "Elvish Mystic"
+  battlefield B: "Llanowar Elves"
+  hand A: "Grifter's Blade"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Elvish Mystic"
+  turn 1 B: block "Elvish Mystic" with "Llanowar Elves"
+  turn 1 declare_blockers A: cast "Grifter's Blade"
+  turn 1 declare_blockers A: choose "Elvish Mystic"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield A contains "Elvish Mystic"
+  assert attached "Grifter's Blade" to "Elvish Mystic"
+}

@@ -1,0 +1,7 @@
+card "Hoofprints of the Stag" {
+  oracle_id 17739f55-486b-46ea-8785-70cc2bd2d872
+  cost {1}{W}
+  type Kindred Enchantment — Elemental
+  triggered whenever you draw a card: you may put 1 hoofprint counters on this
+  activated {2}{W}, remove 4 hoofprint counters from this, during your turn: create 1 "4/4 white Elemental creature with flying"
+}

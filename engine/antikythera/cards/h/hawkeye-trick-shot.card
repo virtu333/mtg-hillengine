@@ -1,0 +1,9 @@
+card "Hawkeye, Trick Shot" {
+  oracle_id ead2aee3-4f95-4ff1-8be9-ea9619e2386e
+  cost {3}{R}
+  type Legendary Creature — Human Archer Hero
+  pt 3/4
+  short_name "Hawkeye"
+  keywords reach, first strike
+  triggered whenever this or Hero you control enters: triggering it deals damage equal Hero you control to any target
+}

@@ -1,0 +1,13 @@
+scenario "Polymorph destroys the creature and its controller puts the first creature card revealed onto the battlefield" {
+  hand A: "Polymorph"
+  battlefield A: "Island", "Island", "Island", "Island"
+  battlefield B: "Grizzly Bears"
+  library B: "Shock", "Forest", "Hill Giant", "Island", "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "Polymorph" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+  assert library B count 4
+}

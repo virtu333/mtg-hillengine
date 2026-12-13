@@ -1,0 +1,12 @@
+card "Casualties of War" {
+  oracle_id 5c6c8fe7-3520-423b-a224-1c0af516871a
+  cost {2}{B}{B}{G}{G}
+  type Sorcery
+  choose one or more {
+    mode: destroy target artifact
+    mode: destroy target creature
+    mode: destroy target enchantment
+    mode: destroy target land
+    mode: destroy target planeswalker
+  }
+}

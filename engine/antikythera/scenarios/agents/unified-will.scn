@@ -1,0 +1,23 @@
+scenario "Unified Will counters when you control more creatures" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 2 "Island"
+  battlefield B: "Wind Drake", "Mountain"
+  hand A: "Unified Will"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 2 A: cast "Unified Will" targeting "Shock" in response to "Shock"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+}
+scenario "Unified Will does nothing when the counts are equal" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: "Wind Drake", "Mountain"
+  hand A: "Unified Will"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 2 A: cast "Unified Will" targeting "Shock" in response to "Shock"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

@@ -1,0 +1,8 @@
+card "Lotus Field" {
+  oracle_id 134d5b82-7940-4b33-a922-7f9d1f403e50
+  type Land
+  keywords hexproof
+  enters tapped
+  triggered whenever this enters: you sacrifice 2 land
+  activated {T}: add any 3
+}

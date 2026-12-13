@@ -1,0 +1,8 @@
+card "Torens, Fist of the Angels" {
+  oracle_id 2cb96408-9195-4e41-ad9a-f8c74fbad083
+  cost {1}{G}{W}
+  type Legendary Creature — Human Cleric
+  pt 2/2
+  training
+  triggered whenever you cast creature spell: create 1 "1/1 green and white Human Soldier creature with training"
+}

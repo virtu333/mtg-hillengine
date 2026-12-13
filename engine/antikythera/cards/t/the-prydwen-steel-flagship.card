@@ -1,0 +1,9 @@
+card "The Prydwen, Steel Flagship" {
+  oracle_id f6ea8085-5ba9-43b6-994d-04be35c5793b
+  cost {4}{W}{W}
+  type Legendary Artifact — Vehicle
+  pt 6/6
+  keywords flying
+  triggered whenever another nontoken artifact you control enters: create 1 "2/2 white Human Knight creature with a conditional pump"
+  crew 2
+}

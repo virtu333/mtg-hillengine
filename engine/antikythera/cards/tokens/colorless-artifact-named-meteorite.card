@@ -1,0 +1,7 @@
+token "colorless artifact named Meteorite" {
+  name "Meteorite"
+  type Artifact
+  color
+  triggered when this enters: deal 2 damage to any target
+  mana any
+}

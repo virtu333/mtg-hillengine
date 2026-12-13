@@ -1,0 +1,10 @@
+card "Teferi, Master of Time" {
+  oracle_id e802fb53-7cf5-46bc-8a0b-f99cf5c20f74
+  cost {2}{U}{U}
+  type Legendary Planeswalker — Teferi
+  loyalty 3
+  you may activate loyalty abilities of this any time instant any turn
+  loyalty +1: draw 1 cards then discard 1 cards
+  loyalty -3: target creature you don't control phases out
+  loyalty -10: you take 2 extra turns
+}

@@ -1,0 +1,7 @@
+card "Starlit Sanctum" {
+  oracle_id d16298ac-67bd-4f9d-9979-23c1b7e4b359
+  type Land
+  mana {C}
+  activated {W}, {T}, sacrifice Cleric creature: you gain count equal toughness of the sacrificed creature life
+  activated {B}, {T}, sacrifice Cleric creature: target player loses count equal power of the sacrificed creature life
+}

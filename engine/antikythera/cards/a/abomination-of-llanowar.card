@@ -1,0 +1,7 @@
+card "Abomination of Llanowar" {
+  oracle_id 5146ba3f-2c5f-4a86-95d7-a34ce1e842b0
+  cost {1}{B}{G}
+  type Legendary Creature — Elf Horror
+  keywords vigilance, menace
+  static this: cda pt Elf you control plus graveyard Elf
+}

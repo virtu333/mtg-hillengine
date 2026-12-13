@@ -1,0 +1,20 @@
+scenario "animates a land" {
+  battlefield A: "Kamahl, Fist of Krosa", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kamahl, Fist of Krosa" targeting "Plains"
+  run_to turn 1 begin_combat
+  assert is "Plains" creature
+  assert power "Plains" 1
+  assert toughness "Plains" 1
+}
+scenario "pump team" {
+  battlefield A: "Kamahl, Fist of Krosa", "Grizzly Bears", 5 "Forest"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kamahl, Fist of Krosa" ability 2
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 5
+  assert power "Kamahl, Fist of Krosa" 7
+  assert has "Grizzly Bears" trample
+  assert power "Hill Giant" 3
+}

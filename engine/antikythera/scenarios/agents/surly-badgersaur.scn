@@ -1,0 +1,26 @@
+scenario "discarding a creature card adds a counter" {
+  battlefield A: "Surly Badgersaur"
+  hand A: "Grizzly Bears", 7 "Forest"
+  start turn 1 A end
+  turn 1 cleanup A: discard "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert counters "Surly Badgersaur" +1/+1 1
+}
+scenario "discarding a land card makes a Treasure" {
+  battlefield A: "Surly Badgersaur"
+  hand A: "Forest", 7 "Grizzly Bears"
+  start turn 1 A end
+  turn 1 cleanup A: discard "Forest"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Treasure"
+}
+scenario "discarding a noncreature nonland card fights" {
+  battlefield A: "Surly Badgersaur"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock", 7 "Forest"
+  start turn 1 A end
+  turn 1 cleanup A: discard "Shock"
+  turn 1 cleanup A: trigger "Surly Badgersaur" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Grizzly Bears"
+}

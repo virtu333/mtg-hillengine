@@ -1,0 +1,8 @@
+card "Kwende, Pride of Femeref" {
+  oracle_id 3adebbbf-39fe-4b42-b719-2f8edb009693
+  cost {3}{W}
+  type Legendary Creature — Human Knight
+  pt 2/2
+  keywords double strike
+  static creature you control with first strike: has double strike
+}

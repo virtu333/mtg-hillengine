@@ -1,0 +1,8 @@
+card "Avatar of Might" {
+  oracle_id 68d84ffa-5bd0-4ed9-a987-6cef13095438
+  cost {6}{G}{G}
+  type Creature — Avatar
+  pt 8/8
+  this spell costs {6} less first if opponent controls 4 more creatures
+  keywords trample
+}

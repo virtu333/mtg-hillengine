@@ -1,0 +1,7 @@
+card "Siege of Towers" {
+  oracle_id d8eb0897-0d2f-4f2d-a09b-87d57d5a0fa9
+  cost {1}{R}
+  type Sorcery
+  replicate {1}{R}
+  spell: target Mountain becomes 3/1 creature indefinitely
+}

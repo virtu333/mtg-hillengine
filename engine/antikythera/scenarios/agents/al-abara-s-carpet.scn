@@ -1,0 +1,17 @@
+scenario "prevents damage from attacking nonflying creatures only" {
+  battlefield A: "Al-abara's Carpet", 5 "Island"
+  battlefield B: "Hill Giant", "Wind Drake"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: activate "Al-abara's Carpet"
+  turn 2 declare_attackers B: attack "Hill Giant", "Wind Drake"
+  run_to turn 2 end
+  assert life A 18
+}
+scenario "without the Carpet the damage goes through" {
+  battlefield A: "Al-abara's Carpet", 5 "Island"
+  battlefield B: "Hill Giant", "Wind Drake"
+  start turn 2 B precombat_main
+  turn 2 declare_attackers B: attack "Hill Giant", "Wind Drake"
+  run_to turn 2 end
+  assert life A 15
+}

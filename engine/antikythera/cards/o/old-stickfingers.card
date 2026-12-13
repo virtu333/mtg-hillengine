@@ -1,0 +1,7 @@
+card "Old Stickfingers" {
+  oracle_id 1d85eec2-80db-466c-bd48-d2a12866e8bd
+  cost {X}{B}{G}
+  type Legendary Creature — Horror
+  triggered when you cast this: dig X until take all creature card into graveyard rest bottom random
+  static this: cda pt graveyard creature
+}

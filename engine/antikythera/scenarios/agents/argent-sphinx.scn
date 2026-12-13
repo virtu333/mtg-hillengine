@@ -1,0 +1,17 @@
+scenario "metalcraft blinks the Sphinx until the end step" {
+  battlefield A: "Argent Sphinx", 3 "Sol Ring", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Argent Sphinx"
+  run_to turn 1 begin_combat
+  assert exile A contains "Argent Sphinx"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Argent Sphinx"
+}
+
+scenario "needs three artifacts" {
+  battlefield A: "Argent Sphinx", 2 "Sol Ring", "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Argent Sphinx"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Argent Sphinx"
+}

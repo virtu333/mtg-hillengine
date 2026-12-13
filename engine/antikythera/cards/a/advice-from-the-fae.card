@@ -1,0 +1,6 @@
+card "Advice from the Fae" {
+  oracle_id 5063f015-bd1c-4e14-9888-63e202be2ac8
+  cost {2/U}{2/U}{2/U}
+  type Sorcery
+  spell: dig 5 take card rest bottom instead otherwise take 2 if you control more creatures than each other player
+}

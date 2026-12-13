@@ -1,0 +1,8 @@
+card "Mangara of Corondor" {
+  oracle_id 7a5789b3-68a2-4079-8ec5-3b5e1d2c739b
+  cost {1}{W}{W}
+  type Legendary Creature — Human Wizard
+  pt 1/1
+  short_name "Mangara"
+  activated {T}: exile this and target permanent
+}

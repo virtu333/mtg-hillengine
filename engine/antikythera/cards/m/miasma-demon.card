@@ -1,0 +1,8 @@
+card "Miasma Demon" {
+  oracle_id b1df6475-e1e8-4ef3-a7b2-919d5f121c57
+  cost {4}{B}{B}
+  type Creature — Demon
+  pt 5/4
+  keywords flying
+  triggered when this enters: you may discard any number cards chosen; when you do, up to that much target creature each get -2/-2 until end of turn
+}

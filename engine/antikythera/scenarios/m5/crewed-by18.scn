@@ -1,0 +1,25 @@
+# "Whenever a Vehicle crewed by this creature this turn attacks"
+# (CR 702.122; Balthier and Fran): the Vehicle the source was tapped to
+# crew this turn.
+
+scenario "Balthier and Fran: the Vehicle it crewed attacks, pay for another combat" {
+  battlefield A: "Balthier and Fran", "Smuggler's Copter", "Mountain", "Forest", "Plains"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 declare_attackers A: attack "Smuggler's Copter"
+  turn 1 declare_attackers combat 2 A: attack "Smuggler's Copter"
+  run_to turn 1 end
+  # 4/4 flying (3/3 and +1/+1), twice.
+  assert life B 12
+  assert tapped "Balthier and Fran"
+  assert untapped "Smuggler's Copter"
+}
+
+scenario "Balthier and Fran: a Vehicle another creature crewed doesn't trigger it" {
+  battlefield A: "Balthier and Fran", "Smuggler's Copter", "Grizzly Bears", "Mountain", "Forest", "Plains"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 declare_attackers A: attack "Smuggler's Copter", "Balthier and Fran"
+  run_to turn 1 end
+  assert tapped "Grizzly Bears"
+  assert untapped "Mountain"
+  assert life B 12
+}

@@ -1,0 +1,6 @@
+card "Devout Invocation" {
+  oracle_id fab491b0-b820-4027-996f-390c97df1e96
+  cost {6}{W}
+  type Sorcery
+  spell: tap any number untapped creature you control chosen; create count each creature tapped this way "4/4 white Angel creature with flying"
+}

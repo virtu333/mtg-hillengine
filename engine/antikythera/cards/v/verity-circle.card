@@ -1,0 +1,7 @@
+card "Verity Circle" {
+  oracle_id 1b80b910-c0e6-42e3-929c-2b4c85c850fe
+  cost {2}{U}
+  type Enchantment
+  triggered whenever creature an opponent controls becomes tapped if not being declared attacker: you may draw 1 card
+  activated {4}{U}: tap target creature without flying
+}

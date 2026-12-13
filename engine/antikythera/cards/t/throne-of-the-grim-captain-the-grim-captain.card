@@ -1,0 +1,15 @@
+card "Throne of the Grim Captain // The Grim Captain" {
+  oracle_id a7c96442-706b-4fd8-9b38-052872dafe58
+  layout transform
+  cost {2}
+  type Legendary Artifact
+  activated {T}: mill 2 cards
+  craft with Dinosaur and Merfolk and Pirate and Vampire {4}
+  face "The Grim Captain" {
+    type Legendary Creature — Skeleton Spirit Pirate
+    pt 7/7
+    color black
+    keywords menace, trample, lifelink, hexproof
+    triggered whenever this attacks: each opponent sacrifices 1 nonland permanent; then you may put 1 creature card used to craft onto battlefield under your control tapped and attacking
+  }
+}

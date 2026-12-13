@@ -1,0 +1,20 @@
+scenario "Enigmatic Incarnation trades a 1-mana enchantment for a 2-mana creature" {
+  battlefield A: "Enigmatic Incarnation", "Hardened Scales"
+  library A: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  start turn 1 A end
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 2 untap
+  assert graveyard A contains "Hardened Scales"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Enigmatic Incarnation"
+}
+
+scenario "Enigmatic Incarnation: declining leaves everything in place" {
+  battlefield A: "Enigmatic Incarnation", "Hardened Scales"
+  library A: "Grizzly Bears"
+  start turn 1 A end
+  turn 1 A: decline "Enigmatic Incarnation"
+  run_to turn 2 untap
+  assert battlefield A contains "Hardened Scales"
+  assert library A contains "Grizzly Bears"
+}

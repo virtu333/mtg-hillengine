@@ -1,0 +1,6 @@
+card "Chandra's Triumph" {
+  oracle_id c0cc881c-b63b-44dd-8157-67680c65fc3d
+  cost {1}{R}
+  type Instant
+  spell: deal 3 damage to target creature or planeswalker an opponent controls; deal 5 damage instead if you control Chandra planeswalker
+}

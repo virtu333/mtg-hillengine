@@ -1,0 +1,20 @@
+card "Liliana, Heretical Healer // Liliana, Defiant Necromancer" {
+  oracle_id b96a8ad2-3d86-459b-a34f-19c9dc07c3c4
+  layout transform
+  cost {1}{B}{B}
+  type Legendary Creature — Human Cleric
+  pt 2/3
+  short_name "Liliana, Heretical Healer"
+  pronoun she
+  keywords lifelink
+  triggered whenever other nontoken creature you control dies: exile this then return this to battlefield transformed under its owner's control; if you do, create 1 "2/2 black Zombie creature"
+  face "Liliana, Defiant Necromancer" {
+    type Legendary Planeswalker — Liliana
+    loyalty 3
+    color black
+    pronoun she
+    loyalty +2: each player discards 1 card
+    loyalty -X: return target nonlegendary creature card with mana value X from your graveyard to battlefield
+    loyalty -8: emblem "Liliana, Defiant Necromancer emblem"
+  }
+}

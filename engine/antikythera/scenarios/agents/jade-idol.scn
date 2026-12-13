@@ -1,0 +1,11 @@
+scenario "Jade Idol becomes a 4/4 Spirit creature when a Spirit spell is cast" {
+  battlefield A: "Jade Idol", "Plains", "Plains", "Plains", "Plains"
+  hand A: "Kabuto Moth", "Grizzly Bears"
+  assert is not "Jade Idol" creature
+  turn 1 A: cast "Kabuto Moth"
+  run_to turn 1 postcombat_main
+  assert is "Jade Idol" creature
+  assert is "Jade Idol" Spirit
+  assert power "Jade Idol" 4
+  assert toughness "Jade Idol" 4
+}

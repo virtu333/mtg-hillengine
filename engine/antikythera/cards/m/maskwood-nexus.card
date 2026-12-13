@@ -1,0 +1,7 @@
+card "Maskwood Nexus" {
+  oracle_id 9b2cdbed-c733-409b-b0e4-2c8960c25111
+  cost {4}
+  type Artifact
+  static plural creature you control: add subtype every, same off battlefield
+  activated {3}, {T}: create 1 "2/2 blue Shapeshifter creature with changeling"
+}

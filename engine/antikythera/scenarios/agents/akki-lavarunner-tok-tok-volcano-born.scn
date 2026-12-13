@@ -1,0 +1,18 @@
+scenario "flips on damage to an opponent and boosts red damage to players" {
+  battlefield A: "Akki Lavarunner", "Mountain"
+  hand A: "Shock"
+  turn 1 A: attack "Akki Lavarunner"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert power "Tok-Tok, Volcano Born" 2
+  assert toughness "Tok-Tok, Volcano Born" 2
+}
+scenario "extra damage applies only to players" {
+  battlefield A: "Tok-Tok, Volcano Born", "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 2
+}

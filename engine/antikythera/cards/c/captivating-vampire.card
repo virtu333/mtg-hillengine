@@ -1,0 +1,8 @@
+card "Captivating Vampire" {
+  oracle_id acd382ee-94fb-4a29-b14e-c2a3c6dde7e0
+  cost {1}{B}{B}
+  type Creature — Vampire
+  pt 2/2
+  static other Vampire creature you control: +1/+1
+  activated tap 5 untapped Vampire you control: gain control of target creature indefinitely; target 1 becomes Vampire in addition indefinitely
+}

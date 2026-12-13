@@ -1,0 +1,26 @@
+scenario "shadow in the warp makes the first creature spell cheaper" {
+  battlefield A: "Shadow in the Warp", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "shadow in the warp only discounts the first creature spell" {
+  battlefield A: "Shadow in the Warp", 3 "Forest"
+  hand A: "Grizzly Bears", "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+scenario "shadow in the warp damages an opponent for their first noncreature spell" {
+  battlefield A: "Shadow in the Warp"
+  battlefield B: "Mountain", "Mountain"
+  hand B: "Lightning Bolt", "Shock"
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 15
+  assert life B 18
+}

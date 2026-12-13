@@ -1,0 +1,6 @@
+card "White Sun's Twilight" {
+  oracle_id a38828be-781e-4340-9c6f-f40b1d34773f
+  cost {X}{W}{W}
+  type Sorcery
+  spell: you gain X life; create X "Phyrexian Mite"; if X 5 or more, destroy all other creature
+}

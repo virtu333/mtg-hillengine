@@ -1,0 +1,13 @@
+card "The Everflowing Well // The Myriad Pools" {
+  oracle_id 1f57a9f1-6b95-4395-bdf0-c5289b786ab1
+  layout transform
+  cost {2}{U}
+  type Legendary Artifact
+  triggered when this enters: mill 2 cards, then draw 2 cards
+  label "Descend 8" triggered at beginning of your upkeep if 8 permanent cards in your graveyard: transform this
+  face "The Myriad Pools" {
+    type Legendary Artifact Land
+    mana {U}
+    triggered whenever you cast noninstant nonsorcery spell using mana from this: up to 1 another target permanent you control becomes a copy of that spell until end of turn
+  }
+}

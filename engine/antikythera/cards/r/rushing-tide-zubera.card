@@ -1,0 +1,7 @@
+card "Rushing-Tide Zubera" {
+  oracle_id d99b44bc-375a-4cf1-9148-ef6fe615cb10
+  cost {2}{U}{U}
+  type Creature — Zubera Spirit
+  pt 3/3
+  triggered when this dies if 4 damage dealt to it this turn: draw 3 cards
+}

@@ -1,0 +1,8 @@
+card "Coalition Relic" {
+  oracle_id 008cb342-79f5-4df6-a6b7-0e9e22ed693f
+  cost {3}
+  type Artifact
+  mana any
+  activated {T}: put 1 charge counter on this
+  triggered at beginning of your first main: remove all charge counters from this; add X mana any combination count each charge counters removed this way
+}

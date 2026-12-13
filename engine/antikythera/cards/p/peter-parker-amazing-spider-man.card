@@ -1,0 +1,16 @@
+card "Peter Parker // Amazing Spider-Man" {
+  oracle_id f1b7488c-c675-42e9-818a-24a50347ec2c
+  layout modal_dfc
+  cost {1}{W}
+  type Legendary Creature — Human Scientist Hero
+  pt 0/1
+  triggered when this enters: create 1 "2/1 green Spider creature with reach"
+  activated {1}{G}{W}{U}, sorcery: transform this
+  face "Amazing Spider-Man" {
+    cost {1}{G}{W}{U}
+    type Legendary Creature — Spider Human Hero
+    pt 4/4
+    keywords vigilance, reach
+    spells each legendary colored you cast have alternative cost {G}{W}{U}, return tapped creature you control
+  }
+}

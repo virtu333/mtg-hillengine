@@ -1,0 +1,8 @@
+card "Kaalia, Zenith Seeker" {
+  oracle_id 6307ec34-bef6-4ac6-a363-f9bef0d03b3b
+  cost {R}{W}{B}
+  type Legendary Creature — Human Cleric
+  pt 3/3
+  keywords flying, vigilance
+  triggered when this enters: dig 6 take Angel card and Demon card and Dragon card may revealing that card rest bottom random
+}

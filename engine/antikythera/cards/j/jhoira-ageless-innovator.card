@@ -1,0 +1,7 @@
+card "Jhoira, Ageless Innovator" {
+  oracle_id 83b9a734-ee92-44c8-bf47-ca69b6d6405e
+  cost {U}{R}
+  type Legendary Creature — Human Artificer
+  pt 2/3
+  activated {T}: put 2 ingenuity counters on this, then you may put artifact with mana value at most count where ingenuity counters on this card from hand onto battlefield
+}

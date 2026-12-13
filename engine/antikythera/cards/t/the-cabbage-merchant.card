@@ -1,0 +1,9 @@
+card "The Cabbage Merchant" {
+  oracle_id e31808bb-fb6e-487b-a973-db44961c84ee
+  cost {2}{G}
+  type Legendary Creature — Human Citizen
+  pt 2/2
+  triggered whenever an opponent casts noncreature spell: create 1 "Food"
+  triggered whenever creature deals combat damage to you: you sacrifice 1 token Food
+  activated tap 2 untapped Food you control: add any
+}

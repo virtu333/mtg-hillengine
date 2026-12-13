@@ -1,0 +1,7 @@
+card "Deceiver of Form" {
+  oracle_id 18c58328-518f-4228-bb1b-2433f3fb21f2
+  cost {6}{C}
+  type Creature — Eldrazi
+  pt 8/8
+  triggered at beginning of your combat: reveal top card; if revealed creature card, you may all creature you control other than this becomes a copy of that card until end of turn; you may put that card on bottom of library
+}

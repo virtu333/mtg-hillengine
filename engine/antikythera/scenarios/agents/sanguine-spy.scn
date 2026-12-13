@@ -1,0 +1,23 @@
+scenario "Sanguine Spy draws at end step with five mana values" {
+  battlefield A: "Sanguine Spy"
+  graveyard A: "Plains", "Grizzly Bears", "Divination", "Hill Giant", "Serra Angel"
+  run_to turn 1 cleanup
+  assert life A 18
+  assert hand A count 1
+}
+scenario "Sanguine Spy does nothing with four mana values" {
+  battlefield A: "Sanguine Spy"
+  graveyard A: "Plains", "Grizzly Bears", "Hill Giant", "Serra Angel", "Island"
+  run_to turn 1 cleanup
+  assert life A 20
+  assert hand A count 0
+}
+scenario "Sanguine Spy sacrifices another creature to surveil" {
+  battlefield A: "Sanguine Spy", "Grizzly Bears", "Plains"
+  library A: "Shock", "Forest"
+  turn 1 precombat_main A: activate "Sanguine Spy" sacrificing "Grizzly Bears"
+  turn 1 precombat_main A: surveil "Shock"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Grizzly Bears"
+}

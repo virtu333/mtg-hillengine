@@ -1,0 +1,14 @@
+card "Invert // Invent" {
+  oracle_id 9a378964-2c04-4d60-a905-c819d37ed4c3
+  layout split
+  face "Invert" {
+    cost {U/R}
+    type Instant
+    spell: switch pt of up to 2 target creature
+  }
+  face "Invent" {
+    cost {4}{U}{R}
+    type Instant
+    spell: search instant card andor sorcery card reveal to hand
+  }
+}

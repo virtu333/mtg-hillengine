@@ -1,0 +1,19 @@
+scenario "earthbend twice the number of Foods" {
+  battlefield A: 2 "Forest", "Mountain", "Food"
+  hand A: "Bumi's Feast Lecture"
+  turn 1 A: cast "Bumi's Feast Lecture" targeting "Mountain"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Food"
+  assert is "Mountain" creature
+  assert has "Mountain" haste
+  assert counters "Mountain" +1/+1 4
+  assert power "Mountain" 4
+}
+scenario "only the new Food counts when you had none" {
+  battlefield A: 2 "Forest", "Mountain"
+  hand A: "Bumi's Feast Lecture"
+  turn 1 A: cast "Bumi's Feast Lecture" targeting "Mountain"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Food"
+  assert counters "Mountain" +1/+1 2
+}

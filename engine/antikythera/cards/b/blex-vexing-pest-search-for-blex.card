@@ -1,0 +1,14 @@
+card "Blex, Vexing Pest // Search for Blex" {
+  oracle_id b2c53124-e422-4786-8135-67c350d71a36
+  layout modal_dfc
+  cost {2}{G}
+  type Legendary Creature — Pest
+  pt 3/2
+  static other Pest or Bat or Insect or Snake or Spider you control: +1/+1
+  triggered when this dies: you gain 4 life
+  face "Search for Blex" {
+    cost {2}{B}{B}
+    type Sorcery
+    spell: dig 5 take any card rest graveyard; you lose count each 3 returned this way life
+  }
+}

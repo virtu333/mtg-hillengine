@@ -1,0 +1,8 @@
+card "Song of Eärendil" {
+  oracle_id 440366dd-7654-4ede-aa47-7e8a7916e31e
+  cost {3}{G}{U}
+  type Enchantment — Saga
+  triggered chapter 1: scry 2 then draw 2 cards
+  triggered chapter 2: create 1 "Treasure" and create 1 "2/2 blue Bird creature with flying"
+  triggered chapter 3: put 1 flying counter on each creature you control without flying
+}

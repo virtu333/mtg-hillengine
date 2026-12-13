@@ -1,0 +1,7 @@
+card "The Bath Song" {
+  oracle_id bc475376-54eb-4846-9cfc-5fa2e7908905
+  cost {3}{U}
+  type Enchantment — Saga
+  triggered chapter 1, 2: draw 2 cards then discard 1 card
+  triggered chapter 3: shuffle any number of target card from your graveyard into library; add {U}{U}
+}

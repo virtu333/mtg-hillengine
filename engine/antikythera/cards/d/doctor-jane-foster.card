@@ -1,0 +1,8 @@
+card "Doctor Jane Foster" {
+  oracle_id b1c8fddb-d686-4b4a-8aff-d79ea747801c
+  cost {3}{W}
+  type Legendary Creature — Human Doctor
+  pt 2/3
+  keywords vigilance
+  triggered whenever this enters: return target creature card with mana value 3 or less from your graveyard to hand; if gained life this turn, return that target 1 to battlefield instead
+}

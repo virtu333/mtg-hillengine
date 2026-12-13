@@ -1,0 +1,7 @@
+card "Liliana's Scrounger" {
+  oracle_id 595f1dee-8c3b-44a6-9e71-a4bb4334b309
+  cost {2}{B}
+  type Creature — Human Wizard
+  pt 3/2
+  triggered at beginning of every end step if creature died this turn: you may put 1 loyalty counter on 1 chosen Liliana planeswalker you control
+}

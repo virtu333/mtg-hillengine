@@ -1,0 +1,6 @@
+card "Joust" {
+  oracle_id 8584e96f-a3e7-475c-bfd1-2c9a72bee774
+  cost {1}{R}
+  type Sorcery
+  spell: choose target creature you control and target creature you don't control; the full target 1 gets +2/+1 until end of turn if target 1 is Knight; then those targets fight each other
+}

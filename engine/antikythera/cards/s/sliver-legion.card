@@ -1,0 +1,7 @@
+card "Sliver Legion" {
+  oracle_id 47657df2-0e58-46c8-87e2-cc752708a612
+  cost {W}{U}{B}{R}{G}
+  type Legendary Creature — Sliver
+  pt 7/7
+  static all Sliver creature: +1/+1 count each other Sliver on battlefield
+}

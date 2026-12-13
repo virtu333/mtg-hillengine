@@ -1,0 +1,8 @@
+card "Replication Specialist" {
+  oracle_id 7ce7decb-1438-4c3d-88d2-26b0b3996b33
+  cost {4}{U}
+  type Creature — Moonfolk Artificer
+  pt 3/4
+  keywords flying
+  triggered whenever nontoken artifact you control enters: you may pay {1}{U}; if you do, create token copy of that artifact
+}

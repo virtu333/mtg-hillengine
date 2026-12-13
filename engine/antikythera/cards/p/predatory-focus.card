@@ -1,0 +1,6 @@
+card "Predatory Focus" {
+  oracle_id c5866507-ef3b-446a-99ea-d31d974bdb01
+  cost {3}{G}{G}
+  type Sorcery
+  spell: all creature you control gain may assign combat damage as though it weren't blocked until end of turn
+}

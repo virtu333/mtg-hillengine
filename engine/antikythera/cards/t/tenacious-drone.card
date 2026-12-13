@@ -1,0 +1,7 @@
+card "Tenacious Drone" {
+  oracle_id af6351a9-ac01-4fed-9ea9-a352d21a8312
+  cost {1}{B}
+  type Artifact Creature — Borg
+  pt 2/1
+  triggered when this dies: create 1 "1/1 colorless Borg artifact creature"
+}

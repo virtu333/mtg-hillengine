@@ -1,0 +1,7 @@
+card "March of Wretched Sorrow" {
+  oracle_id 6e638332-fba1-4e91-9237-fdff23826640
+  cost {X}{B}
+  type Instant
+  additional cost may exile any number black cards from hand less {2} each
+  spell: deal X damage to target creature or planeswalker and you gain X life
+}

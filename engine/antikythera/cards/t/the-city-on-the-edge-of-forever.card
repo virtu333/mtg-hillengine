@@ -1,0 +1,8 @@
+card "The City on the Edge of Forever" {
+  oracle_id 47c9ef8c-7ba7-4702-bd8c-5fedc59c8166
+  cost {3}{W}{B}
+  type Enchantment — Saga
+  triggered chapter 1: every andlist artifact or creature phases out; create 1 "0/1 white Human creature with permanents can't phase in"
+  triggered chapter 2: you draw 2 cards and each player loses 2 life
+  triggered chapter 3: sacrifice 1 creature token chosen; if you do, you gain 5 life
+}

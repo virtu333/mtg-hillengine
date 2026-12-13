@@ -1,0 +1,112 @@
+# "For each color, put a +1/+1 counter on a Dragon you control of that
+# color. If you put +1/+1 counters on five Dragons this way, you win the
+# game." (Call the Spirit Dragons); "if a player was dealt 6 or more combat
+# damage this turn, transform this enchantment, then attach it to a
+# creature you control" (Sidequest: Play Blitzball); creature cards put
+# into opponents' graveyards from the battlefield this turn returned as
+# Food artifacts (Supper for Spiders).
+
+scenario "Call the Spirit Dragons: five different Dragons win the game" {
+  battlefield A: "Call the Spirit Dragons", "Ancestor Dragon", "Blue Dragon", "Black Dragon", "Dragon Whelp", "Harbinger of the Hunt"
+  start turn 2 A untap
+  turn 2 upkeep A: choose "Dragon Whelp"
+  run_to turn 2 draw
+  assert winner A
+  assert counters "Ancestor Dragon" +1/+1 1
+  assert counters "Dragon Whelp" +1/+1 1
+  assert counters "Harbinger of the Hunt" +1/+1 1
+}
+
+scenario "Call the Spirit Dragons: one Dragon for two colors is four Dragons, no win" {
+  battlefield A: "Call the Spirit Dragons", "Ancestor Dragon", "Blue Dragon", "Black Dragon", "Dragon Whelp", "Harbinger of the Hunt"
+  start turn 2 A untap
+  turn 2 upkeep A: choose "Harbinger of the Hunt"
+  run_to turn 2 draw
+  assert not game_over
+  assert counters "Harbinger of the Hunt" +1/+1 2
+  assert counters "Dragon Whelp" +1/+1 0
+  assert counters "Blue Dragon" +1/+1 1
+}
+
+scenario "Call the Spirit Dragons: a missing color puts no counter, and Dragons are indestructible" {
+  battlefield A: "Call the Spirit Dragons", "Hypersonic Dragon", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 A untap
+  turn 2 upkeep B: cast "Murder" targeting "Hypersonic Dragon"
+  run_to turn 2 draw
+  assert not game_over
+  assert counters "Hypersonic Dragon" +1/+1 2
+  assert counters "Grizzly Bears" +1/+1 0
+  assert battlefield A contains "Hypersonic Dragon"
+  assert has "Hypersonic Dragon" indestructible
+  assert has not "Grizzly Bears" indestructible
+}
+
+scenario "Sidequest: Play Blitzball: 7 combat damage transforms it and attaches it" {
+  battlefield A: "Sidequest: Play Blitzball // World Champion, Celestial Weapon", "Hill Giant", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 begin_combat A: trigger "Sidequest: Play Blitzball" targeting "Hill Giant"
+  turn 2 A: attack "Hill Giant", "Grizzly Bears"
+  turn 2 end_combat A: choose "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 13
+  assert battlefield A contains "World Champion, Celestial Weapon"
+  assert attached "World Champion, Celestial Weapon" to "Grizzly Bears"
+  assert power "Grizzly Bears" 4
+  assert has "Grizzly Bears" double_strike
+}
+
+scenario "Sidequest: Play Blitzball: 5 combat damage doesn't transform it" {
+  battlefield A: "Sidequest: Play Blitzball // World Champion, Celestial Weapon", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life B 15
+  assert battlefield A contains "Sidequest: Play Blitzball"
+  assert power "Hill Giant" 5
+}
+
+scenario "Sidequest: Play Blitzball: noncombat damage doesn't count" {
+  battlefield A: "Sidequest: Play Blitzball // World Champion, Celestial Weapon", "Grizzly Bears", 2 "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lightning Bolt" targeting player B
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 13
+  assert battlefield A contains "Sidequest: Play Blitzball"
+}
+
+scenario "Supper for Spiders: only opponents' creatures that died this turn come back, as Food" {
+  battlefield A: "Llanowar Elves", 3 "Mountain", 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  graveyard B: "Hill Giant"
+  hand A: "Pyroclasm", "Supper for Spiders"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Pyroclasm"
+  turn 2 A: wait
+  turn 2 A: cast "Supper for Spiders"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Llanowar Elves"
+  assert graveyard B contains "Hill Giant"
+  assert is "Grizzly Bears" artifact
+  assert is "Grizzly Bears" "Food"
+  assert is not "Grizzly Bears" creature
+  assert is not "Grizzly Bears" "Bear"
+}
+
+scenario "Supper for Spiders: the Food gains 3 life" {
+  battlefield A: 4 "Mountain", 4 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Pyroclasm", "Supper for Spiders"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Pyroclasm"
+  turn 2 A: wait
+  turn 2 A: cast "Supper for Spiders"
+  turn 2 postcombat_main A: activate "Grizzly Bears"
+  run_to turn 2 end
+  assert life A 23
+  assert graveyard B contains "Grizzly Bears"
+}

@@ -1,0 +1,21 @@
+scenario "Withercrown: base power 0 and its controller loses 1 life each upkeep" {
+  battlefield A: "Withercrown" on "Hill Giant"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 2 B: decline "Hill Giant"
+  run_to turn 2 precombat_main
+  assert power "Hill Giant" 0
+  assert toughness "Hill Giant" 3
+  assert life B 19
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Withercrown: the enchanted creature's controller may sacrifice it instead" {
+  battlefield A: "Withercrown" on "Hill Giant"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 2 B: accept "Hill Giant"
+  run_to turn 2 precombat_main
+  assert life B 20
+  assert graveyard B contains "Hill Giant"
+}

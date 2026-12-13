@@ -1,0 +1,13 @@
+# A game without commanders: "commander creatures you own" matches nothing (CR 903),
+# so a creature dying gives no Squirrels to a non-commander creature.
+scenario "Cloakwood Hermit gives nothing to a non-commander creature" {
+  battlefield A: "Cloakwood Hermit", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Squirrel"
+  assert battlefield A contains "Cloakwood Hermit"
+}

@@ -1,0 +1,24 @@
+scenario "Joust: a Knight gets +2/+1 then fights" {
+  battlefield A: "Gallant Pie-Wielder", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Joust"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Joust" targeting "Gallant Pie-Wielder", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Gallant Pie-Wielder" 4
+  assert toughness "Gallant Pie-Wielder" 4
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Gallant Pie-Wielder"
+}
+
+scenario "Joust: a non-Knight gets no bonus" {
+  battlefield A: "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Joust"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Joust" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 2
+}

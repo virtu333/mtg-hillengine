@@ -1,0 +1,13 @@
+scenario "redirect a bolt" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Island", "Island"
+  hand A: "Redirect"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: cast "Redirect" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  turn 2 A: choose "Hill Giant"
+  run_to turn 2 end
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}

@@ -1,0 +1,18 @@
+card "Graveyard Trespasser // Graveyard Glutton" {
+  oracle_id 0bbd6cad-9b6f-45a6-9f2e-d7b4853586ae
+  layout transform
+  cost {2}{B}
+  type Creature — Human Werewolf
+  pt 3/3
+  ward discard 1 card
+  triggered whenever this enters or attacks: exile up to 1 target card from a graveyard; if creature card was exiled this way, each opponent loses 1 life and you gain 1 life
+  daybound
+  face "Graveyard Glutton" {
+    type Creature — Werewolf
+    pt 4/4
+    color black
+    ward discard 1 card
+    triggered whenever this enters or attacks: exile up to 2 target card from graveyards; each opponent loses count foreach 1 creature card exiled this way life and you gain count foreach 1 creature card exiled this way life
+    nightbound
+  }
+}

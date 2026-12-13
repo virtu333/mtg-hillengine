@@ -1,0 +1,30 @@
+scenario "glimpse of nature draws for each creature spell cast this turn" {
+  battlefield A: 5 "Forest"
+  hand A: "Glimpse of Nature", "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: cast "Glimpse of Nature"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+scenario "glimpse of nature ignores noncreature spells" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  hand A: "Glimpse of Nature", "Giant Growth"
+  turn 1 A: cast "Glimpse of Nature"
+  turn 1 A: wait
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+scenario "glimpse of nature ends with the turn" {
+  battlefield A: 5 "Forest"
+  hand A: "Glimpse of Nature", "Grizzly Bears"
+  turn 1 A: cast "Glimpse of Nature"
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand A count 1
+  assert battlefield A contains "Grizzly Bears"
+}

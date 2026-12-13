@@ -1,0 +1,120 @@
+# Separate power and toughness amounts: a created token's "Its power is
+# equal to ... and its toughness is equal to ...", "+X/+Y" pumps, and the
+# party count in a static ability.
+
+scenario "Ritual of the Returned: a Zombie with the exiled card's power and toughness" {
+  battlefield A: 4 "Swamp"
+  hand A: "Ritual of the Returned"
+  graveyard A: "Serra Angel", "Goblin Piker"
+  turn 1 A: cast "Ritual of the Returned" targeting "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Goblin Piker"
+  assert power "Zombie" 2
+  assert toughness "Zombie" 1
+  assert is "Zombie" black
+}
+
+scenario "Ritual of the Returned: the token's size is fixed as it resolves" {
+  battlefield A: 4 "Swamp"
+  hand A: "Ritual of the Returned", "Giant Growth"
+  battlefield A: "Forest"
+  graveyard A: "Hill Giant"
+  turn 1 A: cast "Ritual of the Returned" targeting "Hill Giant"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Giant Growth" targeting "Zombie"
+  run_to turn 1 postcombat_main
+  assert power "Zombie" 6
+  assert toughness "Zombie" 6
+  run_to turn 2 upkeep
+  assert power "Zombie" 3
+  assert toughness "Zombie" 3
+}
+
+scenario "Gemini Engine: an attacking Twin as big as the Engine, sacrificed at end of combat" {
+  battlefield A: "Gemini Engine"
+  start turn 2 A upkeep
+  turn 2 A: attack "Gemini Engine"
+  run_to turn 2 declare_blockers
+  assert power "Twin" 3
+  assert toughness "Twin" 4
+  assert is "Twin" "Construct"
+  assert is "Twin" artifact
+  run_to turn 2 postcombat_main
+  assert life B 14
+  assert battlefield A lacks "Twin"
+}
+
+scenario "Bioplasm: +X/+Y from the exiled creature card" {
+  battlefield A: "Bioplasm"
+  start turn 2 A upkeep
+  library A: "Plains", "Goblin Piker", "Plains"
+  turn 2 A: attack "Bioplasm"
+  run_to turn 2 declare_blockers
+  assert exile A contains "Goblin Piker"
+  assert power "Bioplasm" 6
+  assert toughness "Bioplasm" 5
+}
+
+scenario "Bioplasm: nothing for a noncreature card" {
+  battlefield A: "Bioplasm"
+  start turn 2 A upkeep
+  library A: "Plains", "Shock", "Plains"
+  turn 2 A: attack "Bioplasm"
+  run_to turn 2 declare_blockers
+  assert exile A contains "Shock"
+  assert power "Bioplasm" 4
+  assert toughness "Bioplasm" 4
+}
+
+scenario "Phyrexian Ingester gets +X/+Y from the imprinted creature card" {
+  battlefield A: 7 "Island"
+  hand A: "Phyrexian Ingester"
+  battlefield B: "Goblin Piker"
+  turn 1 A: cast "Phyrexian Ingester"
+  turn 1 precombat_main A: trigger "Phyrexian Ingester" targeting "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Goblin Piker"
+  assert power "Phyrexian Ingester" 5
+  assert toughness "Phyrexian Ingester" 4
+}
+
+scenario "Phyrexian Ingester with nothing exiled is 3/3" {
+  battlefield A: 7 "Island"
+  hand A: "Phyrexian Ingester"
+  turn 1 A: cast "Phyrexian Ingester"
+  run_to turn 1 postcombat_main
+  assert power "Phyrexian Ingester" 3
+  assert toughness "Phyrexian Ingester" 3
+}
+
+scenario "Archpriest of Iona: power is the number of creatures in your party" {
+  battlefield A: "Archpriest of Iona", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Archpriest of Iona" 1
+  assert toughness "Archpriest of Iona" 2
+}
+
+scenario "Archpriest of Iona: a party of three, then a creature leaves" {
+  battlefield A: "Archpriest of Iona", "Goblin Piker", "Prodigal Sorcerer", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert power "Archpriest of Iona" 2
+}
+
+scenario "Archpriest of Iona: a full party gives a creature +1/+1 and flying" {
+  battlefield A: "Archpriest of Iona", "Goblin Piker", "Prodigal Sorcerer", "Changeling Outcast"
+  turn 1 begin_combat A: trigger "Archpriest of Iona" targeting "Goblin Piker"
+  run_to turn 1 declare_attackers
+  assert power "Archpriest of Iona" 4
+  assert power "Goblin Piker" 3
+  assert has "Goblin Piker" flying
+}
+
+scenario "Ravager's Mace: +1/+0 for each creature in your party, and menace" {
+  battlefield A: "Goblin Piker", "Prodigal Sorcerer", "Grizzly Bears", "Ravager's Mace" on "Goblin Piker"
+  run_to turn 1 precombat_main
+  assert power "Goblin Piker" 4
+  assert toughness "Goblin Piker" 1
+  assert has "Goblin Piker" menace
+}

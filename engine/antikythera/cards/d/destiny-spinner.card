@@ -1,0 +1,8 @@
+card "Destiny Spinner" {
+  oracle_id 7dd189f8-a23f-4b43-b0ef-fb174a9664ba
+  cost {1}{G}
+  type Enchantment Creature — Human
+  pt 2/3
+  spells creature or enchantment you control can't be countered
+  activated {3}{G}: target land you control becomes Elemental creature with trample, haste size count where enchantment you control
+}

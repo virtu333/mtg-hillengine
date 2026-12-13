@@ -1,0 +1,7 @@
+card "Daughter of Autumn" {
+  oracle_id 45f3b9f2-3fce-4f91-bcbd-de069e5f9e4c
+  cost {2}{G}{G}
+  type Legendary Creature — Avatar
+  pt 2/4
+  activated {W}: this turn, replace damage to target white creature: redirect next 1 to this
+}

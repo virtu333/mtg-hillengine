@@ -1,0 +1,25 @@
+scenario "Harridan makes a Gargoyle when it deals combat damage" {
+  battlefield A: "Tyranid Harridan"
+  turn 1 declare_attackers A: attack "Tyranid Harridan"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield A contains 1 "Tyranid Gargoyle"
+}
+
+scenario "A Gargoyle that is a Tyranid also makes Gargoyles" {
+  battlefield A: "Tyranid Harridan", "Tyranid Gargoyle"
+  turn 1 declare_attackers A: attack "Tyranid Gargoyle"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A contains 2 "Tyranid Gargoyle"
+}
+
+scenario "No Gargoyle without combat damage to a player" {
+  battlefield A: "Tyranid Harridan"
+  battlefield B: "Wind Drake"
+  turn 1 declare_attackers A: attack "Tyranid Harridan"
+  turn 1 declare_blockers B: block "Tyranid Harridan" with "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A lacks "Tyranid Gargoyle"
+}

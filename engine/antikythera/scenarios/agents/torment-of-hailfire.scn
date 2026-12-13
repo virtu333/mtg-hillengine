@@ -1,0 +1,30 @@
+scenario "Torment of Hailfire: X repetitions of lose 3 life with nothing to give up" {
+  battlefield A: 5 "Swamp"
+  hand A: "Torment of Hailfire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Torment of Hailfire" x 3
+  run_to turn 1 postcombat_main
+  assert life B 11
+}
+
+scenario "Torment of Hailfire: X 0 does nothing" {
+  battlefield A: 2 "Swamp"
+  hand A: "Torment of Hailfire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Torment of Hailfire"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Torment of Hailfire: a permanent sacrificed once, then a card discarded, then life" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Torment of Hailfire"
+  hand B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Torment of Hailfire" x 3
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Forest"
+  assert life B 17
+}

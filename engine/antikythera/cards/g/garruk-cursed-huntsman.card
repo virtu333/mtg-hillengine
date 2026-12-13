@@ -1,0 +1,9 @@
+card "Garruk, Cursed Huntsman" {
+  oracle_id e0cef79c-ad47-4cbc-9d73-a913e487ccb7
+  cost {4}{B}{G}
+  type Legendary Planeswalker — Garruk
+  loyalty 5
+  loyalty 0: create 2 "2/2 black and green Wolf creature with when this token dies, put a loyalty counter on each Garruk you control"
+  loyalty -3: destroy target creature; draw 1 card
+  loyalty -6: emblem "Garruk, Cursed Huntsman emblem"
+}

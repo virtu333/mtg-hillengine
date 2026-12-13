@@ -1,0 +1,8 @@
+card "Lurebound Scarecrow" {
+  oracle_id 8353f834-678a-4fa1-857a-8bfdfb8d6378
+  cost {3}
+  type Artifact Creature — Scarecrow
+  pt 4/4
+  as this enters choose color
+  triggered when you control no permanent of chosen color: sacrifice this
+}

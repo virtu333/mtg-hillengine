@@ -1,0 +1,25 @@
+scenario "liliana plus one shrinks" {
+  battlefield A: "Liliana, the Last Hope"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: activate "Liliana, the Last Hope" ability 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 1
+  assert toughness "Hill Giant" 2
+  assert counters "Liliana, the Last Hope" loyalty 4
+}
+scenario "liliana minus two mills and returns" {
+  battlefield A: "Liliana, the Last Hope"
+  library A: "Forest", "Forest", "Forest"
+  graveyard A: "Grizzly Bears"
+  turn 1 precombat_main A: activate "Liliana, the Last Hope" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains 2 "Forest"
+  assert counters "Liliana, the Last Hope" loyalty 1
+}
+scenario "liliana emblem makes zombies" {
+  battlefield A: "Liliana, the Last Hope" with 7 loyalty
+  turn 1 precombat_main A: activate "Liliana, the Last Hope" ability 3
+  run_to turn 1 cleanup
+  assert battlefield A contains 2 "Zombie"
+}

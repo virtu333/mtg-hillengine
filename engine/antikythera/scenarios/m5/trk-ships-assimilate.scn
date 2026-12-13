@@ -1,0 +1,121 @@
+# Assimilate (the Star Trek set): "To assimilate a card, put it onto the
+# battlefield under your control with a +1/+1 counter. It's a Borg
+# artifact creature and loses all other creature types." Other card types
+# stay (its rulings).
+
+scenario "Death Is Irrelevant: assimilate an opponent's creature card at your end step" {
+  battlefield A: "Death Is Irrelevant"
+  graveyard B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 end A: trigger "Death Is Irrelevant" targeting "Serra Angel"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Serra Angel"
+  assert counters "Serra Angel" +1/+1 1
+  assert is "Serra Angel" artifact
+  assert is "Serra Angel" creature
+  assert is "Serra Angel" Borg
+  assert is not "Serra Angel" Angel
+  assert has "Serra Angel" flying
+  assert has "Serra Angel" indestructible
+}
+
+scenario "Death Is Irrelevant: an enchantment creature keeps being an enchantment" {
+  battlefield A: "Death Is Irrelevant"
+  graveyard A: "Nyxborn Courser"
+  start turn 1 A precombat_main
+  turn 1 end A: trigger "Death Is Irrelevant" targeting "Nyxborn Courser"
+  run_to turn 1 cleanup
+  assert is "Nyxborn Courser" enchantment
+  assert is "Nyxborn Courser" artifact
+  assert is "Nyxborn Courser" Borg
+}
+
+scenario "Death Is Irrelevant: artifact creatures you control have indestructible" {
+  battlefield A: "Death Is Irrelevant", "Ornithopter", "Grizzly Bears"
+  battlefield B: "Mountain", "Mountain"
+  hand B: "Shock", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Ornithopter"
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Borg Cube: nothing to assimilate, exile up to one target creature; then assimilate it" {
+  battlefield A: 6 "Plains", "Swamp", "Craw Wurm", "Air Elemental", "Grizzly Bears"
+  hand A: "Borg Cube"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Borg Cube"
+  turn 1 A: trigger "Borg Cube" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: activate "Borg Cube" sacrificing "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: activate "Borg Cube" sacrificing "Air Elemental"
+  turn 1 A: wait
+  turn 1 A: activate "Borg Cube" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert exile B contains "Serra Angel"
+  assert counters "Borg Cube" charge 12
+  assert is "Borg Cube" creature
+  turn 3 A: attack "Borg Cube"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert counters "Serra Angel" +1/+1 1
+  assert is "Serra Angel" Borg
+  assert is "Serra Angel" artifact
+  assert life B 14
+}
+
+scenario "Borg Cube: below 12 it isn't a creature" {
+  battlefield A: "Borg Cube" with 11 charge
+  run_to turn 1 precombat_main
+  assert is not "Borg Cube" creature
+}
+
+scenario "Borg Cube: at 12, artifact creatures you control have flying" {
+  battlefield A: "Borg Cube" with 12 charge, "Ornithopter", "Collation Trimatrix", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert is "Borg Cube" creature
+  assert has "Collation Trimatrix" flying
+  assert has "Borg Cube" flying
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "Borg Cube: affinity for artifact creatures" {
+  battlefield A: 4 "Plains", "Swamp", "Ornithopter", "Collation Trimatrix"
+  hand A: "Borg Cube"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Borg Cube"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Borg Cube"
+}
+
+# "Whenever one or more charge counters are put on U.S.S. Enterprise-D for
+# the first time each turn": the first such event each turn only.
+
+scenario "U.S.S. Enterprise-D: the first charge counters each turn exile the top card to play" {
+  battlefield A: "U.S.S. Enterprise-D, Galaxy-Class", "Grizzly Bears", "Hill Giant", "Mountain"
+  library A: "Lightning Bolt", "Shock", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "U.S.S. Enterprise-D, Galaxy-Class" sacrificing "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "U.S.S. Enterprise-D, Galaxy-Class" sacrificing "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert counters "U.S.S. Enterprise-D, Galaxy-Class" charge 5
+  assert life B 17
+  assert library A contains "Shock"
+}
+
+scenario "U.S.S. Enterprise-D: again on a later turn" {
+  battlefield A: "U.S.S. Enterprise-D, Galaxy-Class" with 1 charge, "Grizzly Bears"
+  library A: "Lightning Bolt", "Shock", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: activate "U.S.S. Enterprise-D, Galaxy-Class" sacrificing "Grizzly Bears"
+  run_to turn 3 end
+  assert exile A contains "Lightning Bolt"
+  assert counters "U.S.S. Enterprise-D, Galaxy-Class" charge 3
+}

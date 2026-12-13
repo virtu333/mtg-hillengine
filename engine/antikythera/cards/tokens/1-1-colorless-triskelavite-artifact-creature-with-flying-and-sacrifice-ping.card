@@ -1,0 +1,8 @@
+token "1/1 colorless Triskelavite artifact creature with flying and sacrifice ping" {
+  name "Triskelavite"
+  type Artifact Creature — Triskelavite
+  pt 1/1
+  color
+  keywords flying
+  activated sacrifice this: this token deals 1 damage to any target
+}

@@ -1,0 +1,7 @@
+card "Celestial Colonnade" {
+  oracle_id 876ac6f6-74de-4666-84c6-83d81f054723
+  type Land
+  enters tapped
+  activated {T}: add {W} or {U}
+  activated {3}{W}{U}: until end of turn, this becomes 4/4 white blue Elemental creature with flying, vigilance
+}

@@ -1,0 +1,9 @@
+card "Wrenn and Six" {
+  oracle_id 108ae90a-50fa-4cfd-b751-d630e41425fe
+  cost {R}{G}
+  type Legendary Planeswalker — Wrenn
+  loyalty 3
+  loyalty +1: return up to 1 target land card from your graveyard to hand
+  loyalty -1: deal 1 damage to any target
+  loyalty -7: emblem "Wrenn and Six emblem"
+}

@@ -1,0 +1,59 @@
+# Untap limits (CR 502.3, `PlayerStaticKind::UntapLimit`): "Players can't
+# untap more than one creature during their untap steps." The active
+# player chooses which untap: `accept` keeps a permanent tapped, and once
+# no more may untap the rest stay tapped. Unscripted, the first untaps.
+
+scenario "Stoic Angel: only one creature untaps" {
+  battlefield A: "Grizzly Bears" tapped, "Hill Giant" tapped, "Forest" tapped
+  battlefield B: "Stoic Angel"
+  run_to turn 1 upkeep
+  assert untapped "Forest"
+  assert tapped "Hill Giant"
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Stoic Angel: the player picks the one that untaps" {
+  battlefield A: "Grizzly Bears" tapped, "Hill Giant" tapped
+  battlefield B: "Stoic Angel"
+  turn 1 untap A: accept "Grizzly Bears"
+  run_to turn 1 upkeep
+  assert tapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+}
+
+scenario "Stoic Angel: its controller is limited too" {
+  battlefield B: "Stoic Angel" tapped, "Grizzly Bears" tapped
+  run_to turn 2 upkeep
+  assert untapped "Stoic Angel"
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Imi Statue: one artifact, creatures untap freely" {
+  battlefield A: "Ornithopter" tapped, "Sol Ring" tapped, "Grizzly Bears" tapped, "Hill Giant" tapped
+  battlefield B: "Imi Statue"
+  run_to turn 1 upkeep
+  assert untapped "Ornithopter"
+  assert tapped "Sol Ring"
+  assert untapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+}
+
+scenario "Winter Moon: one nonbasic land, basic lands untap" {
+  battlefield A: "City of Brass" tapped, "Shivan Reef" tapped, "Forest" tapped, "Mountain" tapped
+  battlefield B: "Winter Moon"
+  run_to turn 1 upkeep
+  assert untapped "Forest"
+  assert untapped "Mountain"
+  assert untapped "City of Brass"
+  assert tapped "Shivan Reef"
+}
+
+scenario "Dovin Baan's emblem: opponents untap two permanents" {
+  battlefield A: "Dovin Baan" with 7 loyalty
+  battlefield B: "Grizzly Bears" tapped, "Hill Giant" tapped, "Forest" tapped
+  turn 1 A: activate "Dovin Baan" ability 3
+  run_to turn 2 upkeep
+  assert untapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+  assert tapped "Forest"
+}

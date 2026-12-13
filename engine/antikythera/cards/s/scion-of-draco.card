@@ -1,0 +1,13 @@
+card "Scion of Draco" {
+  oracle_id fd547632-a29a-4dad-a9da-155882391815
+  cost {12}
+  type Artifact Creature — Dragon
+  pt 4/4
+  label "Domain" this spell costs {2} less count each domain
+  keywords flying
+  static white creature you control: has vigilance
+  static blue creature you control: has hexproof
+  static black creature you control: has lifelink
+  static red creature you control: has first strike
+  static green creature you control: has trample
+}

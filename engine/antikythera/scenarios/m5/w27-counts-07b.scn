@@ -1,0 +1,335 @@
+# Counts for wave 27 (feature-07b): the greatest number of cards a player
+# discarded this way, cards of a revealed hand ("in it"), and the amassed
+# Army's power.
+
+scenario "Whispering Madness: each player draws the greatest number any player discarded" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  hand A: "Whispering Madness", "Shock"
+  hand B: "Shock", "Shock", "Lightning Bolt"
+  library A: "Island", "Island", "Island", "Island"
+  library B: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whispering Madness"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert hand B count 3
+  assert graveyard B contains 2 "Shock"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Jace's Archivist: an empty hand still draws the most discarded" {
+  battlefield A: "Jace's Archivist", "Island"
+  hand B: "Shock", "Shock"
+  library A: "Island", "Island", "Island"
+  library B: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace's Archivist"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand B count 2
+  assert graveyard B contains 2 "Shock"
+}
+
+scenario "Baleful Stare: a card for each Mountain and each red card, once each" {
+  battlefield A: 3 "Island"
+  hand A: "Baleful Stare"
+  hand B: "Mountain", "Shock", "Island", "Giant Growth"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Baleful Stare" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand B count 4
+}
+
+scenario "Withering Gaze: Forests and green cards in the revealed hand" {
+  battlefield A: 3 "Island"
+  hand A: "Withering Gaze"
+  hand B: "Forest", "Forest", "Giant Growth", "Shock"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Withering Gaze" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Surrounded by Orcs: the new Army's power is the number milled" {
+  battlefield A: 4 "Island"
+  hand A: "Surrounded by Orcs"
+  library B: "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surrounded by Orcs" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 3
+  assert library B count 2
+}
+
+scenario "Surrounded by Orcs: an Army that was bigger mills more" {
+  battlefield A: 8 "Island"
+  hand A: "Surrounded by Orcs", "Surrounded by Orcs"
+  library B: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surrounded by Orcs" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Surrounded by Orcs" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 9
+}
+
+scenario "Foray of Orcs: the reflexive damage is the amassed Army's power" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Foray of Orcs"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Foray of Orcs"
+  run_to turn 1 postcombat_main
+  assert damage "Colossal Dreadmaw" 2
+}
+
+scenario "Malignus: half the highest opponent life, rounded up" {
+  battlefield A: "Malignus"
+  life B 15
+  start turn 1 A precombat_main
+  assert power "Malignus" 8
+  assert toughness "Malignus" 8
+}
+
+scenario "Malignus: its damage isn't prevented by Fog" {
+  battlefield A: "Malignus"
+  battlefield B: "Forest"
+  hand B: "Fog"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Malignus"
+  turn 1 declare_attackers B: cast "Fog"
+  run_to turn 1 postcombat_main
+  assert life B 10
+}
+
+scenario "Drag to the Bottom: each creature gets -X/-X, X one plus domain" {
+  battlefield A: "Swamp", "Swamp", "Island", "Mountain"
+  battlefield B: "Hill Giant", "Colossal Dreadmaw"
+  hand A: "Drag to the Bottom"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Drag to the Bottom"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert toughness "Colossal Dreadmaw" 2
+  assert power "Colossal Dreadmaw" 2
+}
+
+scenario "Mindshrieker: +X/+X for the milled card's mana value" {
+  battlefield A: "Mindshrieker", 2 "Island"
+  library B: "Craw Wurm", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mindshrieker" targeting player B
+  run_to turn 1 postcombat_main
+  assert power "Mindshrieker" 7
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Dazzling Reflection: life equal to target creature's power" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hill Giant", "Mountain"
+  hand A: "Dazzling Reflection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dazzling Reflection" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 23
+}
+
+scenario "Dazzling Reflection: the creature's next damage this turn is prevented" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Dazzling Reflection"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Dazzling Reflection" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 23
+}
+
+scenario "Heretic's Punishment: the greatest mana value among the milled cards" {
+  battlefield A: "Heretic's Punishment", 4 "Mountain"
+  library A: "Island", "Craw Wurm", "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heretic's Punishment" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert library A count 1
+}
+
+scenario "Eiganjo Uprising: X tokens for you, X minus one for each opponent" {
+  battlefield A: 3 "Plains", 2 "Mountain"
+  hand A: "Eiganjo Uprising"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eiganjo Uprising" x 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Samurai"
+  assert battlefield B contains 2 "Samurai"
+  assert has newest A "Samurai" menace
+}
+
+scenario "Eiganjo Uprising: X of 1 gives the opponent none" {
+  battlefield A: 2 "Plains", 1 "Mountain"
+  hand A: "Eiganjo Uprising"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eiganjo Uprising" x 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Samurai"
+  assert battlefield B lacks "Samurai"
+}
+
+scenario "Investigator's Journal: suspect counters for the most creatures a player controls" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  hand A: "Investigator's Journal"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Investigator's Journal"
+  run_to turn 1 postcombat_main
+  assert counters "Investigator's Journal" suspect 3
+}
+
+scenario "Fumiko the Lowblood: bushido X, X the attacking creatures as it resolves" {
+  battlefield A: "Fumiko the Lowblood", "Grizzly Bears", "Raging Goblin"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Fumiko the Lowblood", "Grizzly Bears", "Raging Goblin"
+  turn 1 declare_blockers B: block "Fumiko the Lowblood" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Fumiko the Lowblood" 6
+  assert toughness "Fumiko the Lowblood" 5
+}
+
+scenario "Fumiko the Lowblood: an unblocked Fumiko gets no bushido" {
+  battlefield A: "Fumiko the Lowblood"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Fumiko the Lowblood"
+  run_to turn 1 postcombat_main
+  assert power "Fumiko the Lowblood" 3
+  assert life B 17
+}
+
+scenario "Petrified Wood-Kin: bloodthirst X, X the damage dealt to opponents this turn" {
+  battlefield A: 7 "Forest", 2 "Mountain"
+  hand A: "Lava Spike", "Shock", "Petrified Wood-Kin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Petrified Wood-Kin"
+  run_to turn 1 postcombat_main
+  assert counters "Petrified Wood-Kin" +1/+1 5
+}
+
+scenario "Petrified Wood-Kin: no damage dealt, no counters" {
+  battlefield A: 7 "Forest"
+  hand A: "Petrified Wood-Kin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petrified Wood-Kin"
+  run_to turn 1 postcombat_main
+  assert counters "Petrified Wood-Kin" +1/+1 0
+  assert power "Petrified Wood-Kin" 3
+}
+
+scenario "Arcbound Wanderer: modular-sunburst counters, moved when it dies" {
+  battlefield A: 4 "Plains", "Island", "Swamp", "Ornithopter"
+  hand A: "Arcbound Wanderer"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Wanderer"
+  turn 2 B: cast "Murder" targeting "Arcbound Wanderer"
+  turn 2 A: trigger "Arcbound Wanderer" targeting "Ornithopter"
+  run_to turn 2 postcombat_main
+  assert counters "Ornithopter" +1/+1 3
+}
+
+scenario "Impelled Giant: +X/+0, X the power of the creature tapped this way" {
+  battlefield A: "Impelled Giant", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impelled Giant"
+  run_to turn 1 postcombat_main
+  assert power "Impelled Giant" 6
+  assert tapped "Hill Giant"
+}
+
+scenario "Niko Aris: 2 damage for each card drawn this turn" {
+  battlefield A: "Niko Aris" with 3 loyalty, "Island"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Opt"
+  library A: "Island", "Island", "Island"
+  start turn 2 A draw
+  turn 2 A: cast "Opt"
+  turn 2 A: wait
+  turn 2 A: activate "Niko Aris" ability 2 targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Niko Aris: the +1's creature returns to hand when it deals damage" {
+  battlefield A: "Niko Aris" with 3 loyalty, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Niko Aris" ability 1 targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Arcbound Wanderer: a +1/+1 counter for each color spent" {
+  battlefield A: 4 "Plains", "Island", "Swamp"
+  hand A: "Arcbound Wanderer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Wanderer"
+  run_to turn 1 postcombat_main
+  assert counters "Arcbound Wanderer" +1/+1 3
+}
+
+scenario "Jor Kadeen: +X/+X for equipped creatures, then a card at power 4 or greater" {
+  battlefield A: "Jor Kadeen, First Goldwarden", "Grizzly Bears", "Bonesplitter" on "Jor Kadeen, First Goldwarden", "Short Sword" on "Grizzly Bears"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Jor Kadeen, First Goldwarden"
+  run_to turn 1 postcombat_main
+  assert power "Jor Kadeen, First Goldwarden" 6
+  assert hand A count 1
+}
+
+scenario "Jor Kadeen: no equipped creatures, power 2, no card" {
+  battlefield A: "Jor Kadeen, First Goldwarden"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Jor Kadeen, First Goldwarden"
+  run_to turn 1 postcombat_main
+  assert power "Jor Kadeen, First Goldwarden" 2
+  assert hand A count 0
+}
+
+scenario "Mount Velus Manticore: X damage, X the discarded card's card types" {
+  battlefield A: "Mount Velus Manticore"
+  hand A: "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Mount Velus Manticore" targeting player B
+  run_to turn 1 declare_attackers
+  assert life B 18
+  assert graveyard A contains "Dryad Arbor"
+}
+
+scenario "Freelance Muscle: +X/+X, the greatest power or toughness among other creatures" {
+  battlefield A: "Freelance Muscle", "Wall of Stone", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Freelance Muscle"
+  run_to turn 1 postcombat_main
+  assert power "Freelance Muscle" 12
+  assert toughness "Freelance Muscle" 12
+}
+
+scenario "Freelance Muscle: no other creatures, no bonus" {
+  battlefield A: "Freelance Muscle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Freelance Muscle"
+  run_to turn 1 postcombat_main
+  assert power "Freelance Muscle" 4
+}

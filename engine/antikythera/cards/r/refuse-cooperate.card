@@ -1,0 +1,15 @@
+card "Refuse // Cooperate" {
+  oracle_id 7db22241-fe43-4071-9af9-de1cf394f7f5
+  layout split
+  face "Refuse" {
+    cost {3}{R}
+    type Instant
+    spell: choose target spell; deal count equal mana value of that target 1 damage to controller of that target 1
+  }
+  face "Cooperate" {
+    cost {2}{U}
+    type Instant
+    keywords aftermath
+    spell: copy target instant or sorcery spell new targets
+  }
+}

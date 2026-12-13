@@ -1,0 +1,8 @@
+card "Ghost Hounds" {
+  oracle_id 26957a44-6155-4688-a850-a3b49b011a9f
+  cost {1}{B}
+  type Creature — Dog Spirit
+  pt 1/1
+  keywords vigilance
+  triggered whenever this blocks or becomes blocked by a white creature: this gains first strike until end of turn
+}

@@ -1,0 +1,7 @@
+card "All Good Things..." {
+  oracle_id 61dc9770-1e29-49fa-a31b-b63b5f0496fb
+  cost {3}{G}{U}
+  type Enchantment — Saga
+  triggered chapter 1, 2, 3: draw 2 cards then exile 1 card from your hand chosen
+  triggered chapter 4: if all cards exiled with this share a card type, you gain 10 life
+}

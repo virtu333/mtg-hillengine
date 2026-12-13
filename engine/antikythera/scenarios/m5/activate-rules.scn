@@ -1,0 +1,148 @@
+# Player-level permissions about when and how often loyalty and equip
+# abilities may be activated (CR 602.5d, 606.3): `you may activate ...`
+# (`PlayerStaticKind::ActivateRule`) and the turn effects
+# `loyalty abilities twice this turn of ...` and `loyalty abilities again
+# this turn` (The Chain Veil).
+
+scenario "Teferi, Master of Time: a loyalty ability on the opponent's turn" {
+  battlefield A: "Teferi, Master of Time"
+  battlefield B: "Hill Giant"
+  library A: "Island", "Island", "Island"
+  turn 2 upkeep A: activate "Teferi, Master of Time" ability 1
+  illegal turn 2 upkeep A: activate "Teferi, Master of Time" ability 1
+  run_to turn 2 end
+  assert counters "Teferi, Master of Time" loyalty 4
+}
+
+scenario "Teferi, Master of Time: still one loyalty ability a turn" {
+  battlefield A: "Teferi, Master of Time"
+  library A: "Island", "Island", "Island"
+  turn 1 A: activate "Teferi, Master of Time" ability 1
+  illegal turn 1 A: activate "Teferi, Master of Time" ability 1
+  run_to turn 1 end
+  assert counters "Teferi, Master of Time" loyalty 4
+}
+
+scenario "without a permission, a loyalty ability waits for your main phase" {
+  battlefield A: "Jace Beleren"
+  illegal turn 2 upkeep A: activate "Jace Beleren" ability 1
+  run_to turn 2 end
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "Oath of Teferi: two loyalty abilities of each planeswalker, not three" {
+  battlefield A: "Oath of Teferi", "Jace Beleren"
+  library A: "Island", "Island", "Island", "Island"
+  library B: "Island", "Island", "Island", "Island"
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: activate "Jace Beleren" ability 1
+  illegal turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 7
+}
+
+scenario "Oath of Teferi: only its controller's planeswalkers" {
+  battlefield A: "Oath of Teferi"
+  battlefield B: "Jace Beleren"
+  library A: "Island", "Island", "Island", "Island"
+  library B: "Island", "Island", "Island", "Island"
+  turn 2 B: activate "Jace Beleren" ability 1
+  illegal turn 2 B: activate "Jace Beleren" ability 1
+  run_to turn 2 end
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "Urza, Planeswalker: its own loyalty abilities twice" {
+  battlefield A: "Urza, Planeswalker", "Jace Beleren"
+  library A: "Island", "Island", "Island", "Island"
+  library B: "Island", "Island", "Island", "Island"
+  turn 1 A: activate "Urza, Planeswalker" ability 3
+  turn 1 A: activate "Urza, Planeswalker" ability 3
+  illegal turn 1 A: activate "Urza, Planeswalker" ability 3
+  turn 1 A: activate "Jace Beleren" ability 1
+  illegal turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 end
+  assert battlefield A contains 4 "Soldier"
+}
+
+scenario "The Wandering Emperor: flashed in on the opponent's turn, she may act at once" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "The Wandering Emperor"
+  turn 2 begin_combat A: cast "The Wandering Emperor"
+  turn 2 begin_combat A: activate "The Wandering Emperor" ability 2
+  run_to turn 2 end
+  assert battlefield A contains "Samurai"
+  assert counters "The Wandering Emperor" loyalty 2
+}
+
+scenario "The Wandering Emperor: on a later turn, only at sorcery speed" {
+  battlefield A: "The Wandering Emperor"
+  illegal turn 2 begin_combat A: activate "The Wandering Emperor" ability 2
+  run_to turn 2 end
+  assert battlefield A lacks "Samurai"
+}
+
+scenario "Leonin Shikari: equip on the opponent's turn" {
+  battlefield A: "Leonin Shikari", "Bonesplitter", "Plains"
+  turn 2 upkeep A: activate "Bonesplitter" targeting "Leonin Shikari"
+  run_to turn 2 end
+  assert power "Leonin Shikari" 4
+}
+
+scenario "without Leonin Shikari, equip waits for a main phase" {
+  battlefield A: "Grizzly Bears", "Bonesplitter", "Plains"
+  illegal turn 2 upkeep A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Forge Anew: equip at instant speed during your turn" {
+  battlefield A: "Forge Anew", "Grizzly Bears", "Bonesplitter"
+  turn 1 begin_combat A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert power "Grizzly Bears" 4
+}
+
+scenario "Forge Anew: not during an opponent's turn" {
+  battlefield A: "Forge Anew", "Grizzly Bears", "Bonesplitter", 2 "Plains"
+  illegal turn 2 upkeep A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert power "Grizzly Bears" 2
+}
+
+scenario "The Chain Veil: one more loyalty ability for each planeswalker" {
+  battlefield A: "The Chain Veil", "Jace Beleren", 4 "Island"
+  library A: "Island", "Island", "Island", "Island"
+  library B: "Island", "Island", "Island", "Island"
+  turn 1 A: activate "Jace Beleren" ability 1
+  illegal turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: activate "The Chain Veil"
+  turn 1 A: activate "Jace Beleren" ability 1
+  illegal turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 7
+  assert life A 20
+}
+
+scenario "The Chain Veil: no loyalty ability this turn costs 2 life" {
+  battlefield A: "The Chain Veil"
+  run_to turn 2 upkeep
+  assert life A 18
+}
+
+scenario "Urza Assembles the Titans: chapter III, two loyalty abilities this turn" {
+  battlefield A: 5 "Plains", "Jace Beleren"
+  hand A: "Urza Assembles the Titans"
+  library A: "Island", "Island", "Island", "Island"
+  library B: "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Urza Assembles the Titans"
+  turn 1 A: choose "3"
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: activate "Jace Beleren" ability 1
+  illegal turn 1 A: activate "Jace Beleren" ability 1
+  turn 3 A: activate "Jace Beleren" ability 1
+  illegal turn 3 A: activate "Jace Beleren" ability 1
+  run_to turn 3 end
+  assert counters "Jace Beleren" loyalty 9
+}

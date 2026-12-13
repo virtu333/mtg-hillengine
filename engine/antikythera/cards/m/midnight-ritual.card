@@ -1,0 +1,6 @@
+card "Midnight Ritual" {
+  oracle_id 389ad507-8a14-4856-8d19-c90e3104aca8
+  cost {X}{2}{B}
+  type Sorcery
+  spell: exile X target creature card from your graveyard; create count foreach creature card exiled this way "2/2 black Zombie creature"
+}

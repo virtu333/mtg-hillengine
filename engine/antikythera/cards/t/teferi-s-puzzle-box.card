@@ -1,0 +1,6 @@
+card "Teferi's Puzzle Box" {
+  oracle_id 37abcc92-9466-47ea-9e0b-5eda2eb62c8e
+  cost {4}
+  type Artifact
+  triggered at beginning of each draw step: that player puts hand on bottom of library then draws count that many shuffled this way cards
+}

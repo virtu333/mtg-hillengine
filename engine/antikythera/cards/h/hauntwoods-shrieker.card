@@ -1,0 +1,8 @@
+card "Hauntwoods Shrieker" {
+  oracle_id 09c275bd-8323-485e-81f6-aff1f99d0d03
+  cost {1}{G}{G}
+  type Creature — Beast Mutant
+  pt 3/3
+  triggered whenever this attacks: manifest dread
+  activated {1}{G}: reveal face-down target face-down permanent
+}

@@ -1,0 +1,7 @@
+card "Wicked Guardian" {
+  oracle_id dda70e25-b3c5-444d-9dff-1366771bf881
+  cost {3}{B}
+  type Creature — Human Noble
+  pt 4/2
+  triggered when this enters: you may deal 2 damage to 1 chosen other creature you control; if you do, draw 1 card
+}

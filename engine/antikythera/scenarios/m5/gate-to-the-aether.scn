@@ -1,0 +1,34 @@
+# Gate to the Aether: "At the beginning of each player's upkeep, that
+# player reveals the top card of their library. If it's an artifact,
+# creature, enchantment, or land card, the player may put it onto the
+# battlefield." The upkeep's player decides, and the card enters under
+# their control.
+
+scenario "Gate to the Aether: the opponent puts its creature onto the battlefield" {
+  battlefield A: "Gate to the Aether"
+  library B: "Grizzly Bears", "Island"
+  start turn 2 B upkeep
+  turn 2 B: accept "Gate to the Aether"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Gate to the Aether: the player may decline" {
+  battlefield A: "Gate to the Aether"
+  library B: "Grizzly Bears", "Island"
+  start turn 2 B upkeep
+  turn 2 B: decline "Gate to the Aether"
+  run_to turn 2 precombat_main
+  assert battlefield B lacks "Grizzly Bears"
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Gate to the Aether: an instant stays on top" {
+  battlefield A: "Gate to the Aether"
+  library A: "Lightning Bolt", "Island"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert hand A contains "Lightning Bolt"
+  assert battlefield A count 1
+}

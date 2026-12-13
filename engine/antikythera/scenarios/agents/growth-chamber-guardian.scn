@@ -1,0 +1,17 @@
+scenario "Growth-Chamber Guardian adapts and fetches another copy" {
+  battlefield A: "Growth-Chamber Guardian", 3 "Forest"
+  library A: "Forest", "Growth-Chamber Guardian", "Forest"
+  turn 1 precombat_main A: activate "Growth-Chamber Guardian"
+  turn 1 precombat_main A: choose "Growth-Chamber Guardian"
+  run_to turn 1 postcombat_main
+  assert counters "Growth-Chamber Guardian" +1/+1 2
+  assert power "Growth-Chamber Guardian" 4
+  assert hand A contains "Growth-Chamber Guardian"
+}
+
+scenario "Growth-Chamber Guardian does not adapt twice" {
+  battlefield A: "Growth-Chamber Guardian" with 1 +1/+1, 3 "Forest"
+  turn 1 precombat_main A: activate "Growth-Chamber Guardian"
+  run_to turn 1 postcombat_main
+  assert counters "Growth-Chamber Guardian" +1/+1 1
+}

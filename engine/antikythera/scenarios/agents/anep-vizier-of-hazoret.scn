@@ -1,0 +1,25 @@
+scenario "exerting exiles the top two cards to play them" {
+  battlefield A: "Anep, Vizier of Hazoret"
+  library A: "Mountain", "Forest", "Island", "Island"
+  turn 1 A: attack "Anep, Vizier of Hazoret"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Mountain"
+  assert exile A contains "Forest"
+  assert life B 16
+  assert tapped "Anep, Vizier of Hazoret"
+}
+scenario "an exerted Anep does not untap next turn" {
+  battlefield A: "Anep, Vizier of Hazoret"
+  turn 1 A: attack "Anep, Vizier of Hazoret"
+  run_to turn 3 upkeep
+  assert tapped "Anep, Vizier of Hazoret"
+}
+scenario "declining to exert exiles nothing" {
+  battlefield A: "Anep, Vizier of Hazoret"
+  library A: "Mountain", "Forest", "Island"
+  turn 1 A: attack "Anep, Vizier of Hazoret"
+  turn 1 A: decline "Anep, Vizier of Hazoret"
+  run_to turn 1 postcombat_main
+  assert exile A lacks "Mountain"
+  assert life B 16
+}

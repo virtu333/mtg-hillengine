@@ -1,0 +1,26 @@
+scenario "one creature died: draw one, lose one" {
+  battlefield A: "Tallyman of Nurgle", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "no creature died: nothing" {
+  battlefield A: "Tallyman of Nurgle"
+  run_to turn 1 cleanup
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "seven creatures died: draw seven, lose seven" {
+  battlefield A: "Tallyman of Nurgle", 2 "Mountain"
+  battlefield B: 7 "Grizzly Bears"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 cleanup
+  assert hand A count 7
+  assert life A 13
+}

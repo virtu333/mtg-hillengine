@@ -1,0 +1,7 @@
+card "Staff of Eden, Vault's Key" {
+  oracle_id c4fe63e7-bb4c-4aff-b74f-d385d0128def
+  cost {6}
+  type Legendary Artifact
+  triggered when this enters: put target legendary noninstant nonsorcery permanent card not named this from a graveyard onto battlefield under your control
+  activated {T}: draw count each permanent you control unowned cards
+}

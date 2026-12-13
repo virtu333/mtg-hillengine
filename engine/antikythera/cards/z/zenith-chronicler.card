@@ -1,0 +1,7 @@
+card "Zenith Chronicler" {
+  oracle_id 9fed6494-3bdd-4bc6-901f-da5fb623b152
+  cost {2}
+  type Artifact Creature — Phyrexian Construct
+  pt 3/1
+  triggered whenever a player casts their first multicolored spell each turn: each other than that player draws 1 card
+}

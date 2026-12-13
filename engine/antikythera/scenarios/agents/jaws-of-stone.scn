@@ -1,0 +1,21 @@
+scenario "Jaws of Stone: X is the number of Mountains, divided among the targets" {
+  battlefield A: 3 "Mountain", 3 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Jaws of Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jaws of Stone" targeting "Grizzly Bears", player B dividing 2, 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 19
+}
+
+scenario "Jaws of Stone: with one Mountain, only one target can be dealt damage" {
+  battlefield A: "Mountain", 5 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Jaws of Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jaws of Stone" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield B contains "Grizzly Bears"
+}

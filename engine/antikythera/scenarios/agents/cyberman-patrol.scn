@@ -1,0 +1,16 @@
+scenario "blocked artifact creature makes defender lose 3" {
+  battlefield A: "Cyberman Patrol"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Cyberman Patrol"
+  turn 1 B: block "Cyberman Patrol" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+scenario "nonartifact creature has no afflict" {
+  battlefield A: "Cyberman Patrol", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

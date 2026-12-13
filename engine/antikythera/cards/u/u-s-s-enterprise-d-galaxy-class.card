@@ -1,0 +1,9 @@
+card "U.S.S. Enterprise-D, Galaxy-Class" {
+  oracle_id d95af032-3efd-40c7-8229-ade9d974934f
+  cost {3}
+  type Legendary Artifact — Spacecraft
+  pt 4/5
+  triggered whenever one or more charge counters put on this if first time charge counters this turn: impulse 1 this turn
+  station
+  station 7: flying, vigilance
+}

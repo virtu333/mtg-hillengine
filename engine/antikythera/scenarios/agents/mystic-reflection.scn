@@ -1,0 +1,30 @@
+scenario "the next creature to enter this turn enters as a copy of the chosen creature" {
+  hand A: "Mystic Reflection", "Grizzly Bears", "Grizzly Bears"
+  battlefield A: 2 "Island", 4 "Forest"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Mystic Reflection" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+scenario "the effect ends with the turn" {
+  hand A: "Mystic Reflection", "Grizzly Bears"
+  battlefield A: 2 "Island", 2 "Forest"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Mystic Reflection" targeting "Hill Giant"
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "a legendary creature can't be chosen" {
+  hand A: "Mystic Reflection"
+  battlefield A: 2 "Island"
+  battlefield B: "Isamaru, Hound of Konda"
+  illegal turn 1 A: cast "Mystic Reflection" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+}

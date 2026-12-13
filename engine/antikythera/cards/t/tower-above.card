@@ -1,0 +1,6 @@
+card "Tower Above" {
+  oracle_id 6f5d31d1-3493-4d1b-bbf9-1726e47507db
+  cost {2/G}{2/G}{2/G}
+  type Sorcery
+  spell: until end of turn, target creature gets +4/+4 and gains trample and wither and gains ability { triggered when this attacks: target creature blocks this this turn if able }
+}

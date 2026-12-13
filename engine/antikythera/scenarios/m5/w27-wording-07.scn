@@ -1,0 +1,212 @@
+scenario "Vanquisher's Banner: a creature spell of the chosen type draws a card" {
+  battlefield A: 6 "Forest"
+  hand A: "Vanquisher's Banner", "Llanowar Elves"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Vanquisher's Banner"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 begin_combat
+  assert hand A contains "Grizzly Bears"
+  assert power "Llanowar Elves" 2
+}
+scenario "Izzet Guildmage: copies an instant spell you control with mana value 2 or less" {
+  battlefield A: "Izzet Guildmage", "Mountain", 3 "Island"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: activate "Izzet Guildmage" targeting "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert life B 14
+}
+scenario "Izzet Guildmage: not an opponent's instant" {
+  battlefield A: "Izzet Guildmage", 3 "Island"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  illegal turn 2 precombat_main A: activate "Izzet Guildmage" targeting "Lightning Bolt"
+  run_to turn 2 begin_combat
+}
+scenario "League Guildmage: copies an instant spell you control with mana value X" {
+  battlefield A: "League Guildmage", 3 "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: activate "League Guildmage" ability 2 x 1 targeting "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert life B 14
+}
+scenario "Cleaving Skyrider: kicked during combat, deals damage equal to the attackers" {
+  battlefield A: 2 "Grizzly Bears", 3 "Plains", 3 "Mountain"
+  hand A: "Cleaving Skyrider"
+  start turn 2 A
+  turn 2 A: attack "Grizzly Bears", "Grizzly Bears"
+  turn 2 declare_blockers A: cast "Cleaving Skyrider" kicked
+  turn 2 declare_blockers A: trigger "Cleaving Skyrider" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 14
+}
+scenario "Hungering Yeti: flash while you control a green permanent" {
+  battlefield A: "Grizzly Bears", 5 "Mountain"
+  hand A: "Hungering Yeti"
+  start turn 2 B
+  turn 2 A: cast "Hungering Yeti"
+  run_to turn 2 end
+  assert battlefield A contains "Hungering Yeti"
+}
+scenario "Hungering Yeti: no flash without one" {
+  battlefield A: 5 "Mountain"
+  hand A: "Hungering Yeti"
+  start turn 2 B
+  illegal turn 2 A: cast "Hungering Yeti"
+  run_to turn 2 end
+}
+scenario "Grim Wanderer: castable only after a creature died this turn" {
+  battlefield A: 3 "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Grim Wanderer", "Lightning Bolt"
+  illegal turn 1 precombat_main A: cast "Grim Wanderer"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Grim Wanderer"
+  run_to turn 1 end
+  assert battlefield A contains "Grim Wanderer"
+}
+scenario "Earthen Goo: cumulative upkeep paid with {R}, grows with age counters" {
+  battlefield A: "Earthen Goo", "Mountain"
+  start turn 2 A
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Earthen Goo"
+  assert counters "Earthen Goo" age 1
+  assert power "Earthen Goo" 3
+}
+scenario "Krovikan Whispers: you control enchanted creature" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Krovikan Whispers"
+  turn 1 A: cast "Krovikan Whispers" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Krovikan Whispers: losing 2 life per age counter as it goes to the graveyard" {
+  battlefield B: "Grizzly Bears"
+  battlefield A: "Krovikan Whispers" on "Grizzly Bears" with 2 age, "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Krovikan Whispers"
+  assert life A 16
+}
+scenario "Detention Vortex: the enchanted creature can't attack" {
+  battlefield A: "Detention Vortex" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  illegal turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 end
+}
+scenario "Detention Vortex: only an opponent may destroy it, as a sorcery" {
+  battlefield A: "Detention Vortex" on "Grizzly Bears", 3 "Plains"
+  battlefield B: "Grizzly Bears", 3 "Forest"
+  illegal turn 1 A: activate "Detention Vortex"
+  run_to turn 1 end
+}
+scenario "Detention Vortex: an opponent destroys it as a sorcery" {
+  battlefield A: "Detention Vortex" on "Grizzly Bears", 3 "Plains"
+  battlefield B: "Grizzly Bears", 3 "Forest"
+  start turn 2 B
+  turn 2 B: activate A "Detention Vortex"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Detention Vortex"
+}
+scenario "Protection of the Hekma: an opponent's spell deals 1 less to you" {
+  battlefield A: "Protection of the Hekma"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 begin_combat
+  assert life A 18
+}
+scenario "Protection of the Hekma: your own sources aren't affected" {
+  battlefield A: "Protection of the Hekma", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player A
+  run_to turn 1 begin_combat
+  assert life A 17
+}
+scenario "Venser: proliferating creates The Hollow Sentinel once" {
+  battlefield A: "Venser, Corpse Puppet", 4 "Island"
+  hand A: "Tezzeret's Gambit"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Tezzeret's Gambit"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "The Hollow Sentinel"
+  assert power "The Hollow Sentinel" 3
+}
+scenario "Skinshifter: becomes a 4/4 Rhino with trample, once each turn" {
+  battlefield A: "Skinshifter", 2 "Forest"
+  turn 1 A: activate "Skinshifter" mode 1
+  turn 1 A: wait
+  illegal turn 1 A: activate "Skinshifter" mode 2
+  run_to turn 1 begin_combat
+  assert power "Skinshifter" 4
+  assert has "Skinshifter" trample
+  assert is "Skinshifter" Rhino
+}
+scenario "Ghostfire Blade: equip costs {2} less onto a colorless creature" {
+  battlefield A: "Ghostfire Blade", "Ornithopter", "Grizzly Bears", "Plains"
+  illegal turn 1 A: activate "Ghostfire Blade" targeting "Grizzly Bears"
+  turn 1 A: activate "Ghostfire Blade" targeting "Ornithopter"
+  run_to turn 1 begin_combat
+  assert power "Ornithopter" 2
+}
+scenario "Anointed Peacekeeper: spells with the chosen name cost {2} more" {
+  battlefield A: 3 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Anointed Peacekeeper"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Anointed Peacekeeper"
+  turn 1 A: choose "Lightning Bolt"
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A 20
+}
+scenario "Circle of Protection: Artifacts: prevents the chosen artifact's damage" {
+  battlefield A: "Circle of Protection: Artifacts", 2 "Plains"
+  battlefield B: "Bronze Sable"
+  start turn 2 B
+  turn 2 B: attack "Bronze Sable"
+  turn 2 declare_blockers A: activate "Circle of Protection: Artifacts"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+scenario "Mechanized Warfare: a red source deals 1 more to an opponent" {
+  battlefield A: "Mechanized Warfare", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+}
+scenario "Mechanized Warfare: an artifact creature deals 1 more, a green one doesn't" {
+  battlefield A: "Mechanized Warfare", "Bronze Sable", "Grizzly Bears"
+  start turn 2 A
+  turn 2 A: attack "Bronze Sable", "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 15
+}
+scenario "Quest for Pure Flame: sources you control deal double damage this turn" {
+  battlefield A: "Quest for Pure Flame" with 4 quest, "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Quest for Pure Flame"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 14
+}
+scenario "Quest for Pure Flame: a quest counter when a source you control damages an opponent" {
+  battlefield A: "Quest for Pure Flame", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Quest for Pure Flame" quest 1
+}

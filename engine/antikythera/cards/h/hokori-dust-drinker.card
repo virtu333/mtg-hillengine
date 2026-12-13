@@ -1,0 +1,8 @@
+card "Hokori, Dust Drinker" {
+  oracle_id d2aaf485-8c74-4a27-b80b-f600c20d8b9c
+  cost {2}{W}{W}
+  type Legendary Creature — Spirit
+  pt 2/2
+  static land: has doesn't untap during its controller's untap step
+  triggered at beginning of each player's upkeep: that player does untap 1 land you control chosen
+}

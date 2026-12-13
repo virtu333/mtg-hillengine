@@ -1,0 +1,7 @@
+card "Blinkmoth Nexus" {
+  oracle_id 40d45c02-6416-4e19-8fe3-0ddadf5ba627
+  type Land
+  activated {T}: add {C}
+  activated {1}: this becomes 1/1 Blinkmoth artifact creature with flying until end of turn
+  activated {1}, {T}: target Blinkmoth creature gets +1/+1 until end of turn
+}

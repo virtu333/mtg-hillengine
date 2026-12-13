@@ -1,0 +1,9 @@
+card "Isareth the Awakener" {
+  oracle_id 7af0e2da-9163-42d9-bf69-439cc61cd28d
+  cost {1}{B}{B}
+  type Legendary Creature — Human Wizard
+  pt 3/3
+  short_name "Isareth"
+  keywords deathtouch
+  triggered whenever this attacks: you may pay {X}; when you do, return target creature card with mana value X from your graveyard to battlefield with 1 corpse counter; leaving exiles that creature
+}

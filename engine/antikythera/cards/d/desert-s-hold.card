@@ -1,0 +1,8 @@
+card "Desert's Hold" {
+  oracle_id a3639381-e401-409e-8f07-0a3bc736c50d
+  cost {2}{W}
+  type Enchantment — Aura
+  enchant creature
+  triggered when this enters if either you control Desert else there is Desert card in your graveyard: you gain 3 life
+  static enchanted: has can't attack, can't block, can't activate
+}

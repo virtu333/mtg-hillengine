@@ -1,0 +1,12 @@
+card "Kaito Shizuki" {
+  oracle_id ba48e067-f4d9-45b2-ade1-71cf8cda418c
+  cost {1}{U}{B}
+  type Legendary Planeswalker — Kaito
+  loyalty 3
+  short_name "Kaito"
+  pronoun he
+  triggered at beginning of your end step if this is that entered this turn: this phases out
+  loyalty +1: draw 1 card; then discard 1 card unless attacked this turn
+  loyalty -2: create 1 "1/1 blue Ninja creature with \"This token can't be blocked.\""
+  loyalty -7: emblem "Kaito Shizuki emblem"
+}

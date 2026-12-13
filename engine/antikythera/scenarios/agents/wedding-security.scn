@@ -1,0 +1,18 @@
+scenario "sacrifice a Blood token for a counter and a card" {
+  battlefield A: "Wedding Security", "Blood"
+  turn 1 declare_attackers A: attack "Wedding Security"
+  run_to turn 1 postcombat_main
+  assert counters "Wedding Security" +1/+1 1
+  assert power "Wedding Security" 5
+  assert hand A count 1
+  assert life B 15
+  assert battlefield A lacks "Blood"
+}
+scenario "no Blood token, no effect" {
+  battlefield A: "Wedding Security", "Treasure"
+  turn 1 declare_attackers A: attack "Wedding Security"
+  run_to turn 1 postcombat_main
+  assert power "Wedding Security" 4
+  assert hand A count 0
+  assert battlefield A contains "Treasure"
+}

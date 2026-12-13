@@ -1,0 +1,8 @@
+card "Drumhunter" {
+  oracle_id 3aab84f2-731c-4079-9623-0b0c433442c3
+  cost {3}{G}
+  type Creature — Human Druid Warrior
+  pt 2/2
+  triggered at beginning of your end step if you control creature with power 5 or greater: you may draw 1 card
+  activated {T}: add {C}
+}

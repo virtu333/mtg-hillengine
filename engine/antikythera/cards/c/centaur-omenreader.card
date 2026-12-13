@@ -1,0 +1,7 @@
+card "Centaur Omenreader" {
+  oracle_id 76b65b2a-9905-4857-806a-6dbcf195fc81
+  cost {3}{G}
+  type Snow Creature — Centaur Shaman
+  pt 3/3
+  static as long as this is tapped, spells creature you cast cost {2} less
+}

@@ -1,0 +1,8 @@
+card "Glamdring" {
+  oracle_id 52826984-44cb-48dc-a737-bb02983ffea8
+  cost {2}
+  type Legendary Artifact — Equipment
+  static enchanted: has first strike, +1/+0 count each graveyard instant or sorcery
+  triggered whenever enchanted creature deals combat damage to a player: cast free instant or sorcery spell from hand with mana value up to that much
+  equip {3}
+}

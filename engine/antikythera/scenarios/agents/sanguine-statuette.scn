@@ -1,0 +1,14 @@
+scenario "Sanguine Statuette makes a Blood token and becomes a creature when it is sacrificed" {
+  battlefield A: 3 "Mountain"
+  hand A: "Sanguine Statuette", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sanguine Statuette"
+  turn 1 A: wait
+  turn 1 A: activate "Blood" discarding "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert is "Sanguine Statuette" creature
+  assert power "Sanguine Statuette" 3
+  assert toughness "Sanguine Statuette" 3
+  assert has "Sanguine Statuette" haste
+}

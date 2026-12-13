@@ -1,0 +1,17 @@
+scenario "Dragon Turtle and its target don't untap during their controllers' next untap steps" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Dragon Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dragon Turtle"
+  turn 1 A: trigger "Dragon Turtle" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  assert tapped "Dragon Turtle"
+  run_to turn 3 precombat_main
+  assert tapped "Dragon Turtle"
+  run_to turn 4 precombat_main
+  assert untapped "Hill Giant"
+  run_to turn 5 precombat_main
+  assert untapped "Dragon Turtle"
+}

@@ -1,0 +1,12 @@
+card "Pelakka Predation // Pelakka Caverns" {
+  oracle_id b0fd6889-20b4-439b-aa97-2e90aca1675a
+  layout modal_dfc
+  cost {2}{B}
+  type Sorcery
+  spell: target opponent reveals hand discarding with mana value 3 or greater card
+  face "Pelakka Caverns" {
+    type Land
+    enters tapped
+    mana {B}
+  }
+}

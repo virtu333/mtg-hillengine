@@ -1,0 +1,9 @@
+card "The Haunt of Hightower" {
+  oracle_id e70f5520-1b9c-4351-8484-30f0dc692e01
+  cost {4}{B}{B}
+  type Legendary Creature — Vampire
+  pt 3/3
+  keywords flying, lifelink
+  triggered whenever this attacks: defending player discards 1 card
+  triggered whenever a card is put into an opponent's graveyard from anywhere: put 1 +1/+1 counter on this
+}

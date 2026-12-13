@@ -1,0 +1,22 @@
+scenario "Svyelun indestructible with two other Merfolk " {
+  battlefield A: "Svyelun of Sea and Sky", "Coral Merfolk", "Darting Merfolk"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Svyelun of Sea and Sky"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Svyelun of Sea and Sky"
+  assert has "Svyelun of Sea and Sky" indestructible
+}
+scenario "Svyelun loses indestructible with one other Merfolk" {
+  battlefield A: "Svyelun of Sea and Sky", "Coral Merfolk"
+  assert has not "Svyelun of Sea and Sky" indestructible
+}
+scenario "Svyelun draws on attack" {
+  battlefield A: "Svyelun of Sea and Sky"
+  library A: "Grizzly Bears", "Island"
+  start turn 3 A
+  turn 3 A: attack "Svyelun of Sea and Sky"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}

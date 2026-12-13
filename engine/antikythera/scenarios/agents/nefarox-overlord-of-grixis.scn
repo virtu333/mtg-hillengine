@@ -1,0 +1,20 @@
+scenario "Nefarox attacking alone makes defender sacrifice" {
+  battlefield A: "Nefarox, Overlord of Grixis", "Grizzly Bears"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Nefarox, Overlord of Grixis"
+  turn 1 declare_attackers B: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert life B 14
+  assert power "Nefarox, Overlord of Grixis" 6
+}
+scenario "Nefarox with another attacker does not trigger" {
+  battlefield A: "Nefarox, Overlord of Grixis", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Nefarox, Overlord of Grixis", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 1 "Hill Giant"
+  assert battlefield A contains 1 "Nefarox, Overlord of Grixis"
+}

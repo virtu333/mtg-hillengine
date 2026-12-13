@@ -1,0 +1,6 @@
+card "Torment of Hailfire" {
+  oracle_id 30a0a6c2-1fbb-4784-ab96-22611d57e62c
+  cost {X}{B}{B}
+  type Sorcery
+  spell: repeat X, each opponent loses 3 life unless each opponent sacrifices nonland permanent else discards 1 card
+}

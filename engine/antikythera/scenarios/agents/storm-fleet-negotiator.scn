@@ -1,0 +1,21 @@
+scenario "Parley makes a Map for each nonland card revealed" {
+  battlefield A: "Storm Fleet Negotiator"
+  library A: "Lightning Bolt", "Forest", "Forest"
+  library B: "Grizzly Bears", "Forest", "Forest"
+  start turn 1 A
+  turn 1 A: attack "Storm Fleet Negotiator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Map"
+  assert hand A contains "Lightning Bolt"
+  assert hand B contains "Grizzly Bears"
+}
+scenario "Parley makes only Maps for nonland cards" {
+  battlefield A: "Storm Fleet Negotiator"
+  library A: "Forest", "Forest", "Forest"
+  library B: "Grizzly Bears", "Forest", "Forest"
+  start turn 1 A
+  turn 1 A: attack "Storm Fleet Negotiator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Map"
+  assert hand A count 1
+}

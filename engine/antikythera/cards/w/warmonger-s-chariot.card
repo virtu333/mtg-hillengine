@@ -1,0 +1,8 @@
+card "Warmonger's Chariot" {
+  oracle_id 90f4ec87-d33d-46c1-8cc7-3e7ad3f8ad70
+  cost {2}
+  type Artifact — Equipment
+  static equipped: +2/+2
+  static as long as attached is with defender, equipped: has can attack as though it didn't have defender
+  equip {3}
+}

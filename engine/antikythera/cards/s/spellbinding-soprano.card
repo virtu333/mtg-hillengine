@@ -1,0 +1,8 @@
+card "Spellbinding Soprano" {
+  oracle_id dffd5f0f-3a7b-47ed-864e-06c752bdcefc
+  cost {1}{R}
+  type Creature — Human Bard
+  pt 2/2
+  triggered whenever this attacks: spells instant or sorcery cost {1} less this turn
+  encore {3}{R}
+}

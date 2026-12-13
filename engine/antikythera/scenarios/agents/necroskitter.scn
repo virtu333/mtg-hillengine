@@ -1,0 +1,18 @@
+scenario "Necroskitter steals an opponent's creature with a -1/-1 counter" {
+  battlefield A: "Necroskitter", "Mountain"
+  battlefield B: "Grizzly Bears" with 1 -1/-1
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B lacks "Grizzly Bears"
+}
+scenario "Necroskitter ignores a creature with no -1/-1 counter" {
+  battlefield A: "Necroskitter", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}

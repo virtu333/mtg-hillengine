@@ -1,0 +1,31 @@
+scenario "Vodalian Mystic can target an instant spell and taps to do so" {
+  battlefield A: "Vodalian Mystic", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 A: activate "Vodalian Mystic" targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert tapped "Vodalian Mystic"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "a Lightning Bolt made blue can't damage a creature with protection from blue" {
+  battlefield A: "Vodalian Mystic", "Mountain"
+  battlefield B: "Shifting Ceratops"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Shifting Ceratops"
+  turn 1 A: activate "Vodalian Mystic" targeting "Lightning Bolt"
+  turn 1 A: choose blue
+  run_to turn 1 postcombat_main
+  assert tapped "Vodalian Mystic"
+  assert damage "Shifting Ceratops" 0
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Vodalian Mystic cannot target a creature on the battlefield" {
+  battlefield A: "Vodalian Mystic"
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: activate "Vodalian Mystic" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert untapped "Vodalian Mystic"
+}

@@ -1,0 +1,14 @@
+card "Hydroelectric Specimen // Hydroelectric Laboratory" {
+  oracle_id 573151f0-00d4-4a8a-8a09-745c5f376532
+  layout modal_dfc
+  cost {2}{U}
+  type Creature — Weird
+  pt 1/4
+  keywords flash
+  triggered when this enters: you may change target of target instant or sorcery spell with a single target to this
+  face "Hydroelectric Laboratory" {
+    type Land
+    enters tapped unless pay 3 life
+    mana {U}
+  }
+}

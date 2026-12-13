@@ -1,0 +1,8 @@
+card "Security Bypass" {
+  oracle_id cb660c6d-dc8b-4779-8613-6acf19418baa
+  cost {1}{U}
+  type Enchantment — Aura
+  enchant creature
+  static as long as attached is that's attacking alone, enchanted: has can't be blocked
+  static enchanted: has ability { triggered whenever this deals combat damage to a player: this connives }
+}

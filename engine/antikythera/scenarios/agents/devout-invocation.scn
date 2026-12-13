@@ -1,0 +1,25 @@
+scenario "Devout Invocation makes an Angel for each creature tapped" {
+  battlefield A: 7 "Plains", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Devout Invocation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Devout Invocation"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Angel"
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert untapped "Serra Angel"
+  assert has newest A "Angel" flying
+}
+scenario "Devout Invocation tapping nothing makes no Angels" {
+  battlefield A: 7 "Plains", "Grizzly Bears"
+  hand A: "Devout Invocation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Devout Invocation"
+  turn 1 A: choose done
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Angel"
+  assert untapped "Grizzly Bears"
+}

@@ -1,0 +1,19 @@
+scenario "Scald hurts a player who taps an Island for mana" {
+  battlefield A: "Scald"
+  battlefield B: 2 "Island", "Mountain"
+  hand B: "Wind Drake"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wind Drake"
+  run_to turn 2 postcombat_main
+  assert life B 18
+}
+
+scenario "Scald does not hurt for other lands" {
+  battlefield A: "Scald"
+  battlefield B: "Forest", "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 20
+}

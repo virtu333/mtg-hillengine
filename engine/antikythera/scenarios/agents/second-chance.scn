@@ -1,0 +1,19 @@
+scenario "second chance gives an extra turn at 5 life" {
+  life A 5
+  battlefield A: "Second Chance"
+  hand A: "Mountain"
+  start turn 3 A upkeep
+  turn 4 A: play "Mountain"
+  run_to turn 4 postcombat_main
+  assert graveyard A contains "Second Chance"
+  assert battlefield A contains "Mountain"
+  assert turn 4
+}
+
+scenario "second chance does nothing above 5 life" {
+  life A 6
+  battlefield A: "Second Chance"
+  start turn 3 A upkeep
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Second Chance"
+}

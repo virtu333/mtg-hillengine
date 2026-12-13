@@ -1,0 +1,9 @@
+card "Cloak and Dagger, Entwined" {
+  oracle_id 64132f93-66ac-4794-8c07-a88f9ed0e22b
+  cost {1}{W}{B}
+  type Legendary Creature — Human Hero
+  pt 2/2
+  pronoun they
+  keywords deathtouch, lifelink
+  triggered when this enters: choose target opponent and up to 1 target creature they 1 control; reveal hand of target 1 and exile may nonland card or target 2 until this leaves
+}

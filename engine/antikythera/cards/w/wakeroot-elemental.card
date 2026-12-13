@@ -1,0 +1,7 @@
+card "Wakeroot Elemental" {
+  oracle_id edc6db57-3519-4649-9c4a-5cf264cce26f
+  cost {4}{G}{G}
+  type Creature — Elemental
+  pt 5/5
+  activated {G}{G}{G}{G}{G}: untap target land you control; target 1 becomes 5/5 Elemental creature with haste indefinitely
+}

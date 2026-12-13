@@ -1,0 +1,11 @@
+card "Ghalta and Mavren" {
+  oracle_id 756042c5-e444-45d7-8dc6-ae7c83c98438
+  cost {3}{G}{G}{W}{W}
+  type Legendary Creature — Dinosaur Vampire
+  pt 12/12
+  keywords trample
+  triggered whenever you attack: choose one {
+    mode: create 1 tapped and attacking "3/3 green Dinosaur creature with trample" sized count where greatest power other attacking creature
+    mode: create count where other attacking creature "1/1 white Vampire creature with lifelink"
+  }
+}

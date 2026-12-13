@@ -1,0 +1,9 @@
+card "Precognitive Perception" {
+  oracle_id 275d0b90-a8d6-4388-b7db-34615287f532
+  cost {3}{U}{U}
+  type Instant
+  spell {
+    draw 3 cards
+    label "Addendum" if cast during main phase, instead scry 3 then draw 3 cards
+  }
+}

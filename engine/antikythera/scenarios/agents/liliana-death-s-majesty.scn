@@ -1,0 +1,31 @@
+scenario "Liliana +1 makes a Zombie and mills two" {
+  battlefield A: "Liliana, Death's Majesty"
+  library A: "Forest", "Island", "Swamp", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Liliana, Death's Majesty" ability 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Zombie"
+  assert counters "Liliana, Death's Majesty" loyalty 6
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Island"
+}
+scenario "Liliana -3 reanimates a Zombie" {
+  battlefield A: "Liliana, Death's Majesty"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Liliana, Death's Majesty" ability 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert is "Hill Giant" "Zombie"
+  assert counters "Liliana, Death's Majesty" loyalty 2
+}
+scenario "Liliana -7 destroys non-Zombies" {
+  battlefield A: "Liliana, Death's Majesty" with 7 loyalty, "Walking Corpse", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Liliana, Death's Majesty" ability 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Walking Corpse"
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B lacks "Hill Giant"
+}

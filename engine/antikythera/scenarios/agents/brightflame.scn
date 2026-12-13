@@ -1,0 +1,21 @@
+scenario "Brightflame damages creatures sharing a color and gains life" {
+  battlefield A: 2 "Mountain", 2 "Plains", 2 "Forest"
+  battlefield B: 2 "Grizzly Bears", "Hill Giant"
+  hand A: "Brightflame"
+  turn 1 A: cast "Brightflame" x 2 targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 2 "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 0
+  assert life A 24
+}
+
+scenario "Brightflame with X=0 does nothing" {
+  battlefield A: 2 "Mountain", 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Brightflame"
+  turn 1 A: cast "Brightflame" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert life A 20
+}

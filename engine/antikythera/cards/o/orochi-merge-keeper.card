@@ -1,0 +1,8 @@
+card "Orochi Merge-Keeper" {
+  oracle_id 53e39011-3d77-4883-9c8e-4707f6fc5c47
+  cost {1}{G}
+  type Creature — Snake Druid
+  pt 1/1
+  mana {G}
+  static as long as modified, this: has ability { activated {T}: add {G}{G} }
+}

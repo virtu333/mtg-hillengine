@@ -1,0 +1,6 @@
+token "1/1 green Phyrexian Saproling creature" {
+  name "Phyrexian Saproling"
+  type Creature — Phyrexian Saproling
+  pt 1/1
+  color green
+}

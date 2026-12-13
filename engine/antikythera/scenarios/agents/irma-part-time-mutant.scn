@@ -1,0 +1,24 @@
+scenario "irma copies another creature and grows" {
+  battlefield A: "Irma, Part-Time Mutant", "Serra Angel"
+  start turn 1 A
+  turn 1 A: trigger "Irma, Part-Time Mutant" targeting "Serra Angel"
+  run_to turn 1 declare_attackers
+  assert power "Irma, Part-Time Mutant" 5
+  assert toughness "Irma, Part-Time Mutant" 5
+  assert has "Irma, Part-Time Mutant" flying
+  assert counters "Irma, Part-Time Mutant" +1/+1 1
+}
+scenario "irma with no target just grows" {
+  battlefield A: "Irma, Part-Time Mutant"
+  start turn 1 A
+  run_to turn 1 declare_attackers
+  assert power "Irma, Part-Time Mutant" 2
+  assert toughness "Irma, Part-Time Mutant" 2
+}
+scenario "irma keeps her ability when copying" {
+  battlefield A: "Irma, Part-Time Mutant", "Serra Angel"
+  start turn 1 A
+  turn 1 A: trigger "Irma, Part-Time Mutant" targeting "Serra Angel"
+  run_to turn 3 declare_attackers
+  assert power "Irma, Part-Time Mutant" 6
+}

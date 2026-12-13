@@ -1,0 +1,16 @@
+scenario "untap trigger makes target player discard" {
+  battlefield A: "Hollowsage" tapped
+  hand B: "Forest", "Island"
+  start turn 3 A
+  turn 3 A: trigger "Hollowsage" targeting player B
+  run_to turn 3 precombat_main
+  assert hand B count 1
+}
+scenario "may decline" {
+  battlefield A: "Hollowsage" tapped
+  hand B: "Forest", "Island"
+  start turn 3 A
+  turn 3 A: decline "Hollowsage"
+  run_to turn 3 precombat_main
+  assert hand B count 2
+}

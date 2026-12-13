@@ -1,0 +1,11 @@
+scenario "combat damage to a player is dealt to each of their creatures" {
+  battlefield A: "Balefire Dragon"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  turn 1 A: attack "Balefire Dragon"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Balefire Dragon"
+}

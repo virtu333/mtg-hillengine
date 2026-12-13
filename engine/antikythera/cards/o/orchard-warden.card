@@ -1,0 +1,7 @@
+card "Orchard Warden" {
+  oracle_id 8afc6147-80b4-4296-a5aa-ce892cefb1a7
+  cost {4}{G}{G}
+  type Creature — Treefolk Shaman
+  pt 4/6
+  triggered whenever other Treefolk creature you control enters: you may you gain count equal toughness of that creature life
+}

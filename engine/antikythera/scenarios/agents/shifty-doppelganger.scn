@@ -1,0 +1,27 @@
+scenario "Shifty Doppelganger swaps itself for a creature from hand until end step" {
+  battlefield A: "Shifty Doppelganger", 4 "Island"
+  hand A: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shifty Doppelganger"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Serra Angel"
+  assert exile A contains "Shifty Doppelganger"
+  assert has "Serra Angel" haste
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Serra Angel"
+  assert battlefield A contains "Shifty Doppelganger"
+}
+
+scenario "Shifty Doppelganger stays exiled if no creature is put onto the battlefield" {
+  battlefield A: "Shifty Doppelganger", 4 "Island"
+  hand A: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shifty Doppelganger"
+  turn 1 A: choose done
+  run_to turn 2 upkeep
+  assert exile A contains "Shifty Doppelganger"
+  assert hand A contains "Serra Angel"
+}

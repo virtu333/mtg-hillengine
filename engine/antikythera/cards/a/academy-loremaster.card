@@ -1,0 +1,7 @@
+card "Academy Loremaster" {
+  oracle_id 7d540860-ae94-4773-a526-aaffca3eb057
+  cost {U}{U}
+  type Creature — Human Wizard
+  pt 2/3
+  triggered at the beginning of each player's draw step: that player may draw 1 card; if you do, spells they cast cost {2} more this turn
+}

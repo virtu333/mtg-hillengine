@@ -1,0 +1,7 @@
+card "Holy Mantle" {
+  oracle_id 7ed8f5bc-022b-4b1b-8592-57694bf59a0b
+  cost {2}{W}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +2/+2, has protection from creature
+}

@@ -1,0 +1,7 @@
+card "Titan of Eternal Fire" {
+  oracle_id 490df8a0-182a-40b8-a36e-f2666fa7c7fa
+  cost {5}{R}
+  type Creature — Giant
+  pt 5/6
+  static each Human creature you control: has ability { activated {R}, {T}: deal 1 damage to any target }
+}

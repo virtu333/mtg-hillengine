@@ -1,0 +1,8 @@
+card "Frodo, Determined Hero" {
+  oracle_id ae50be07-c8bc-45db-b47d-701c5d9ee633
+  cost {1}{W}
+  type Legendary Creature — Halfling Warrior
+  pt 2/2
+  triggered whenever this enters or attacks: you may attach target Equipment you control with mana value 2 or 3 to this creature
+  during your turn replace damage to this: prevent
+}

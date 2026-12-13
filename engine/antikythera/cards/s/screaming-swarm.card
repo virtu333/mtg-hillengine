@@ -1,0 +1,9 @@
+card "Screaming Swarm" {
+  oracle_id 5ea5d171-a7b8-4269-9405-d2f4ccf0cbcb
+  cost {5}{U}
+  type Creature — Bird Horror
+  pt 4/4
+  keywords flying
+  triggered whenever you attack with one or more creatures: target player mills count that many attacking creature cards
+  activated {2}{U}, from graveyard: put this into library 2 from top
+}

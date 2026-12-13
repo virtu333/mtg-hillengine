@@ -1,0 +1,19 @@
+scenario "Lunar Avenger sunburst counters and counter removal grants haste" {
+  battlefield A: 3 "Plains", 2 "Island", 2 "Swamp"
+  hand A: "Lunar Avenger"
+  start turn 1 A
+  turn 1 A: cast "Lunar Avenger"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Lunar Avenger"
+  assert counters "Lunar Avenger" +1/+1 3
+  assert power "Lunar Avenger" 5
+}
+scenario "Lunar Avenger removes a counter for haste" {
+  battlefield A: "Lunar Avenger" with 2 +1/+1
+  start turn 1 A
+  turn 1 A: activate "Lunar Avenger"
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert counters "Lunar Avenger" +1/+1 1
+  assert has "Lunar Avenger" haste
+}

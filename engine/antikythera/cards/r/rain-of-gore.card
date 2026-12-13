@@ -1,0 +1,6 @@
+card "Rain of Gore" {
+  oracle_id d12b4b66-9453-4494-9547-c737f48277ed
+  cost {B}{R}
+  type Enchantment
+  replace a spell or ability causes its controller to gain life: lose life
+}

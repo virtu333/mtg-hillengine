@@ -1,0 +1,7 @@
+card "Ugin's Labyrinth" {
+  oracle_id d565cd3d-68d4-4039-9e45-7e69e31d0ffb
+  type Land
+  label "Imprint" triggered when this enters: you may exile 1 colorless with mana value 7 or greater card from your hand chosen
+  activated {T}: add {C}; if 1 cards exiled with this, add {C}{C} instead
+  activated {T}: return exiled card to hand
+}

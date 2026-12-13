@@ -1,0 +1,6 @@
+card "Collected Conjuring" {
+  oracle_id a0a79e9e-38cb-45d8-a7ec-7cf10ef7e5fc
+  cost {2}{U}{R}
+  type Sorcery
+  spell: exile top 6 cards; cast free up to 2 sorcery spell from among them with mana value up to 3; put exiled cards not cast this way on bottom of library random
+}

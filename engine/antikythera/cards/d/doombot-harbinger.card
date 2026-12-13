@@ -1,0 +1,9 @@
+card "Doombot Harbinger" {
+  oracle_id 37042a3e-c377-4282-80f9-068e4955f8a1
+  cost {2}{B}
+  type Artifact Creature — Robot Villain
+  pt 2/1
+  keywords flying
+  triggered whenever this enters: you may mill 4 cards
+  triggered whenever this dies: you may exile this card; when you do, return target creature card from your graveyard to hand
+}

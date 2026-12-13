@@ -1,0 +1,10 @@
+card "Dormant Gomazoa" {
+  oracle_id bc5a7015-c13b-4d92-8afe-50b7956c14dd
+  cost {1}{U}{U}
+  type Creature — Jellyfish
+  pt 5/5
+  keywords flying
+  enters tapped
+  keywords doesn't untap
+  triggered whenever you become targeted by spell: you may untap this
+}

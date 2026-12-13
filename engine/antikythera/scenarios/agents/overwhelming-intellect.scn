@@ -1,0 +1,24 @@
+scenario "Overwhelming Intellect counters a creature spell and draws its mana value" {
+  battlefield A: 6 "Island"
+  hand A: "Overwhelming Intellect"
+  battlefield B: 5 "Plains"
+  hand B: "Serra Angel"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Serra Angel"
+  turn 2 A: cast "Overwhelming Intellect" targeting "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert hand A count 5
+}
+
+scenario "Overwhelming Intellect cannot target a noncreature spell" {
+  battlefield A: 6 "Island"
+  hand A: "Overwhelming Intellect"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  illegal turn 2 A: cast "Overwhelming Intellect" targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}

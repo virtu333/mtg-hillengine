@@ -1,0 +1,7 @@
+card "Death's Oasis" {
+  oracle_id b10f6915-96b6-4e87-8171-4d3e96bfd48c
+  cost {W}{B}{G}
+  type Enchantment
+  triggered whenever nontoken creature you control dies: mill 2 cards; then return 1 creature with lesser mana value than died card from your graveyard to hand chosen
+  activated {1}, sacrifice this: you gain count equal greatest mana value among creature you control life
+}

@@ -1,0 +1,28 @@
+scenario "Depth Defiler unkicked: one mode, bounce" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Depth Defiler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Depth Defiler"
+  turn 1 A: trigger "Depth Defiler" mode 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert battlefield A contains "Depth Defiler"
+  assert hand A count 0
+}
+
+scenario "Depth Defiler kicked: both modes" {
+  battlefield A: 5 "Island", "Wastes"
+  battlefield B: "Hill Giant"
+  hand A: "Depth Defiler"
+  library A: "Shock", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Depth Defiler" kicked
+  turn 1 A: trigger "Depth Defiler" mode 3 targeting "Hill Giant", player A
+  turn 1 precombat_main A: discard "Forest"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert hand A contains "Shock"
+  assert graveyard A contains "Forest"
+  assert hand A count 1
+}

@@ -1,0 +1,189 @@
+# You search another player's library (CR 701.19): "Search target
+# opponent's library for a creature card and put that card onto the
+# battlefield under your control. Then that player shuffles." The searcher
+# chooses; the card found comes from that library, and their own library
+# is untouched.
+
+scenario "Bribery puts the opponent's creature onto the battlefield under your control" {
+  battlefield A: 5 "Island"
+  hand A: "Bribery"
+  library A: "Grizzly Bears", "Island"
+  library B: "Forest", "Serra Angel", "Hill Giant", "Forest"
+  turn 1 A: cast "Bribery" targeting player B
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert library B lacks "Serra Angel"
+  assert library B contains "Hill Giant"
+  assert library A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Bribery finds nothing in a library with no creature card" {
+  battlefield A: 5 "Island"
+  hand A: "Bribery"
+  library A: "Grizzly Bears"
+  library B: "Forest", "Forest"
+  turn 1 A: cast "Bribery" targeting player B
+  run_to turn 1 end
+  assert battlefield A lacks "Grizzly Bears"
+  assert library A contains "Grizzly Bears"
+  assert library B count 2
+}
+
+scenario "Acquire takes an artifact card, not a creature card" {
+  battlefield A: 5 "Island"
+  hand A: "Acquire"
+  library B: "Grizzly Bears", "Darksteel Relic"
+  turn 1 A: cast "Acquire" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Darksteel Relic"
+  assert library B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Jester's Cap exiles three cards from the target player's library" {
+  battlefield A: "Jester's Cap", 2 "Mountain"
+  library B: "Forest", "Serra Angel", "Hill Giant", "Lightning Bolt", "Island"
+  turn 1 A: activate "Jester's Cap" targeting player B
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 end
+  assert exile B contains "Serra Angel"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Lightning Bolt"
+  assert library B count 2
+  assert graveyard A contains "Jester's Cap"
+}
+
+scenario "Life's Finale destroys all creatures and puts up to three creature cards into their graveyard" {
+  battlefield A: 6 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Life's Finale"
+  library B: "Serra Angel", "Island", "Craw Wurm", "Giant Spider", "Llanowar Elves"
+  turn 1 A: cast "Life's Finale" targeting player B
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: choose "Giant Spider"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Giant Spider"
+  assert library B contains "Llanowar Elves"
+  assert library B contains "Island"
+}
+
+scenario "Nightmare Incursion exiles up to one card for each Swamp you control" {
+  battlefield A: 2 "Swamp", 4 "Mountain"
+  hand A: "Nightmare Incursion"
+  library B: "Forest", "Serra Angel", "Hill Giant", "Island"
+  turn 1 A: cast "Nightmare Incursion" targeting player B
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Serra Angel"
+  assert exile B contains "Hill Giant"
+  assert library B count 2
+}
+
+scenario "Praetor's Grasp exiles a card face down and you may play it" {
+  battlefield A: 2 "Swamp", 2 "Mountain"
+  hand A: "Praetor's Grasp"
+  library B: "Forest", "Lightning Bolt", "Island"
+  turn 1 A: cast "Praetor's Grasp" targeting player B
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard B contains "Lightning Bolt"
+  assert library B count 2
+}
+
+scenario "Praetor's Grasp's card is exiled face down, unknown to its owner" {
+  battlefield A: 2 "Swamp", 1 "Mountain"
+  hand A: "Praetor's Grasp"
+  library B: "Forest", "Lightning Bolt", "Island"
+  turn 1 A: cast "Praetor's Grasp" targeting player B
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 end
+  assert face_down "Lightning Bolt"
+  assert known A "Lightning Bolt"
+}
+
+scenario "Sadistic Sacrament unkicked exiles up to three cards" {
+  battlefield A: 3 "Swamp"
+  hand A: "Sadistic Sacrament"
+  library B: "Forest", "Serra Angel", "Hill Giant", "Island", "Craw Wurm"
+  turn 1 A: cast "Sadistic Sacrament" targeting player B
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 end
+  assert exile B contains "Craw Wurm"
+  assert library B count 2
+}
+
+scenario "Sadistic Sacrament kicked exiles up to fifteen cards instead" {
+  battlefield A: 10 "Swamp"
+  hand A: "Sadistic Sacrament"
+  library B: "Forest", "Serra Angel", "Hill Giant", "Island", "Craw Wurm"
+  turn 1 A: cast "Sadistic Sacrament" kicked targeting player B
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 end
+  assert library B count 0
+  assert exile B contains "Island"
+}
+
+scenario "Thada Adel exiles an artifact card from the damaged player's library, which you may play this turn" {
+  battlefield A: "Thada Adel, Acquisitor"
+  library B: "Forest", "Ornithopter", "Island"
+  turn 1 A: attack "Thada Adel, Acquisitor"
+  turn 1 A: choose "Ornithopter"
+  turn 1 postcombat_main A: cast "Ornithopter"
+  run_to turn 1 end
+  assert life B 18
+  assert battlefield A contains "Ornithopter"
+  assert library B count 2
+}
+
+scenario "Earwig Squad cast for its prowl cost exiles three cards" {
+  battlefield A: "Goblin Piker", 3 "Swamp"
+  hand A: "Earwig Squad"
+  library B: "Forest", "Serra Angel", "Hill Giant", "Island", "Craw Wurm"
+  turn 1 A: attack "Goblin Piker"
+  turn 1 postcombat_main A: cast "Earwig Squad" prowled
+  turn 1 A: trigger "Earwig Squad" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Earwig Squad"
+  assert library B count 2
+}
+
+scenario "Earwig Squad cast normally exiles nothing" {
+  battlefield A: 5 "Swamp"
+  hand A: "Earwig Squad"
+  library B: "Forest", "Serra Angel", "Hill Giant", "Island", "Craw Wurm"
+  turn 1 A: cast "Earwig Squad"
+  run_to turn 1 end
+  assert battlefield A contains "Earwig Squad"
+  assert library B count 5
+}
+
+scenario "Inevitable Betrayal cast from suspend steals a creature card" {
+  battlefield A: 3 "Island"
+  hand A: "Inevitable Betrayal"
+  library A: 10 "Island"
+  library B: 10 "Forest", "Serra Angel"
+  turn 1 A: suspend "Inevitable Betrayal"
+  turn 7 upkeep A: cast "Inevitable Betrayal" targeting player B
+  turn 7 A: choose "Serra Angel"
+  run_to turn 7 end
+  assert battlefield A contains "Serra Angel"
+}

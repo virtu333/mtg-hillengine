@@ -1,0 +1,6 @@
+card "Inspired Ultimatum" {
+  oracle_id 76ca315a-4979-4fda-8d3f-b7f4e5d3a622
+  cost {U}{U}{R}{R}{R}{W}{W}
+  type Sorcery
+  spell: target player gains 5 life, deal 5 damage to any target, then you draw 5 cards
+}

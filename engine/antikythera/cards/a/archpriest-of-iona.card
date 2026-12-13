@@ -1,0 +1,8 @@
+card "Archpriest of Iona" {
+  oracle_id a8730922-3f47-4c07-bdd5-4a0f557a3d3d
+  cost {W}
+  type Creature — Human Cleric
+  pt */2
+  static this: cda power party
+  triggered at beginning of your combat if full party: target creature gets +1/+1 and gains flying until end of turn
+}

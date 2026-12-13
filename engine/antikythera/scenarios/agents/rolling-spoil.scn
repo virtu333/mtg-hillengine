@@ -1,0 +1,20 @@
+scenario "black mana spent shrinks creatures" {
+  battlefield A: 3 "Forest", "Swamp"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Rolling Spoil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rolling Spoil" targeting B "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+  assert power "Grizzly Bears" 1
+}
+scenario "no black mana leaves creatures alone" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Rolling Spoil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rolling Spoil" targeting B "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+  assert power "Grizzly Bears" 2
+}

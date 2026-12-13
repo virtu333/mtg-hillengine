@@ -1,0 +1,8 @@
+card "Sleep with the Fishes" {
+  oracle_id 48533a2d-1bdb-40a6-939e-9c8337e0dc5a
+  cost {2}{U}{U}
+  type Enchantment — Aura
+  enchant creature
+  triggered when this enters: tap attached and you create 1 "1/1 blue Fish creature that can't be blocked"
+  static enchanted: has doesn't untap
+}

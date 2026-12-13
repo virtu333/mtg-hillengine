@@ -1,0 +1,39 @@
+scenario "countered without a Dragon" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Dragonlord's Prerogative"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dragonlord's Prerogative"
+  turn 1 B: cast "Counterspell" targeting "Dragonlord's Prerogative" in response to "Dragonlord's Prerogative"
+  run_to turn 1 end
+  assert hand A count 0
+  assert graveyard A contains "Dragonlord's Prerogative"
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "uncounterable if you control a Dragon" {
+  battlefield A: 6 "Island", "Shivan Dragon"
+  battlefield B: 2 "Island"
+  hand A: "Dragonlord's Prerogative"
+  hand B: "Counterspell"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dragonlord's Prerogative"
+  turn 1 B: cast "Counterspell" targeting "Dragonlord's Prerogative" in response to "Dragonlord's Prerogative"
+  run_to turn 1 end
+  assert hand A count 4
+}
+
+scenario "uncounterable if you reveal a Dragon" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Dragonlord's Prerogative", "Shivan Dragon"
+  hand B: "Counterspell"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dragonlord's Prerogative" kicked
+  turn 1 B: cast "Counterspell" targeting "Dragonlord's Prerogative" in response to "Dragonlord's Prerogative"
+  run_to turn 1 end
+  assert hand A count 5
+}

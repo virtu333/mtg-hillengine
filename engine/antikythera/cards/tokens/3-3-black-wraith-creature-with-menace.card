@@ -1,0 +1,7 @@
+token "3/3 black Wraith creature with menace" {
+  name "Wraith"
+  type Creature — Wraith
+  pt 3/3
+  color black
+  keywords menace
+}

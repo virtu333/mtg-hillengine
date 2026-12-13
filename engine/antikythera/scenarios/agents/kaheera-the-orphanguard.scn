@@ -1,0 +1,32 @@
+scenario "Kaheera pumps other Cats, Elementals, Nightmares, Dinosaurs, and Beasts you control" {
+  battlefield A: "Kaheera, the Orphanguard", "Feral Maaka", "Cobblebrute", "Gloomfang Mauler", "Ancient Brontodon", "Axebane Beast", "Grizzly Bears"
+  battlefield B: "Feral Maaka"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power "Kaheera, the Orphanguard" 3
+  assert toughness "Kaheera, the Orphanguard" 2
+  assert has "Kaheera, the Orphanguard" vigilance
+  assert power A "Feral Maaka" 3
+  assert toughness A "Feral Maaka" 3
+  assert has A "Feral Maaka" vigilance
+  assert power "Cobblebrute" 6
+  assert power "Gloomfang Mauler" 6
+  assert power "Ancient Brontodon" 10
+  assert toughness "Axebane Beast" 5
+  assert has "Axebane Beast" vigilance
+  assert power "Grizzly Bears" 2
+  assert has not "Grizzly Bears" vigilance
+  assert power B "Feral Maaka" 2
+  assert has not B "Feral Maaka" vigilance
+}
+
+scenario "Kaheera's vigilance: attacking doesn't tap her or a pumped Beast" {
+  battlefield A: "Kaheera, the Orphanguard", "Axebane Beast", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Kaheera, the Orphanguard", "Axebane Beast", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 11
+  assert untapped "Kaheera, the Orphanguard"
+  assert untapped "Axebane Beast"
+  assert tapped "Grizzly Bears"
+}

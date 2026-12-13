@@ -1,0 +1,8 @@
+card "Celestine, the Living Saint" {
+  oracle_id 6503ed78-6499-47f6-856b-ee1003ce4a4f
+  cost {4}{W}
+  type Legendary Creature — Human Warrior
+  pt 3/4
+  keywords flying, lifelink
+  label "Healing Tears" triggered at beginning of your end step: return target creature card with mana value at most count where life you gained this turn from your graveyard to battlefield
+}

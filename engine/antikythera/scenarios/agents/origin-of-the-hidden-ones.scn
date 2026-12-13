@@ -1,0 +1,26 @@
+scenario "origin chapter 1 deals 4 damage" {
+  battlefield A: 4 "Mountain"
+  hand A: "Origin of the Hidden Ones"
+  start turn 1 A
+  turn 1 A: cast "Origin of the Hidden Ones"
+  turn 1 A: wait
+  turn 1 A: trigger "Origin of the Hidden Ones" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert counters "Origin of the Hidden Ones" lore 1
+}
+scenario "origin chapter 2 creates two Assassins" {
+  battlefield A: "Origin of the Hidden Ones" with 1 lore
+  start turn 3 A
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Assassin"
+  assert has newest A "Assassin" menace
+}
+scenario "origin chapter 3 makes attacking Assassins bring another" {
+  battlefield A: "Origin of the Hidden Ones" with 2 lore, "Assassin"
+  start turn 5 A
+  turn 5 A: attack "Assassin"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains 2 "Assassin"
+  assert life B 18
+}

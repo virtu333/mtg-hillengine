@@ -1,0 +1,7 @@
+card "Curse of Conformity" {
+  oracle_id 71de5f9a-73e4-4a93-b199-b280687f71eb
+  cost {4}{W}
+  type Enchantment — Aura Curse
+  enchant player
+  static nonlegendary creature enchanted player controls: base 3/3, loses all creature types
+}

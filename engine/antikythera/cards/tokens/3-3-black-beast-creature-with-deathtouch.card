@@ -1,0 +1,7 @@
+token "3/3 black Beast creature with deathtouch" {
+  name "Beast"
+  type Creature — Beast
+  pt 3/3
+  color black
+  keywords deathtouch
+}

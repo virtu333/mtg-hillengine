@@ -1,0 +1,22 @@
+scenario "entering creates two tapped Necron Warriors" {
+  battlefield A: 3 "Swamp", 2 "Mountain"
+  hand A: "Royal Warden"
+  turn 1 A: cast "Royal Warden"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Necron Warrior"
+  assert tapped oldest A "Necron Warrior"
+  assert tapped newest A "Necron Warrior"
+  assert is oldest A "Necron Warrior" artifact
+  assert power oldest A "Necron Warrior" 2
+}
+scenario "unearth returns it, hasty, with another trigger, and exiles it at end" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Royal Warden"
+  turn 1 A: activate "Royal Warden"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Royal Warden"
+  assert has "Royal Warden" haste
+  assert battlefield A contains 2 "Necron Warrior"
+  run_to turn 1 cleanup
+  assert exile A contains "Royal Warden"
+}

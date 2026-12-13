@@ -1,0 +1,8 @@
+card "Ziatora, the Incinerator" {
+  oracle_id d46c3fb6-f1c7-4a96-ae42-5bce17fc7c1d
+  cost {3}{B}{R}{G}
+  type Legendary Creature — Demon Dragon
+  pt 6/6
+  keywords flying
+  triggered at beginning of your end step: you may sacrifice 1 another creature chosen; when you do, this deals damage equal power of that sacrificed creature to any target and you create 3 "Treasure"
+}

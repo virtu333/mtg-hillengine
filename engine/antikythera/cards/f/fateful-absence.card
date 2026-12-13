@@ -1,0 +1,6 @@
+card "Fateful Absence" {
+  oracle_id 35bba442-1aec-4d33-b502-4c580d61644b
+  cost {1}{W}
+  type Instant
+  spell: destroy target creature or planeswalker; its controller investigates
+}

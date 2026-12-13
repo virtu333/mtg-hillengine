@@ -1,0 +1,24 @@
+scenario "Sapseep Forest gains life with two green permanents" {
+  battlefield A: "Sapseep Forest", "Forest", 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sapseep Forest"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert tapped "Sapseep Forest"
+}
+
+scenario "Sapseep Forest needs two green permanents" {
+  battlefield A: "Sapseep Forest", "Forest", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Sapseep Forest"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "Sapseep Forest enters tapped" {
+  hand A: "Sapseep Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Sapseep Forest"
+  run_to turn 1 postcombat_main
+  assert tapped "Sapseep Forest"
+}

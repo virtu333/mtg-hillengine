@@ -1,0 +1,7 @@
+card "Deathknell Berserker" {
+  oracle_id 4658ae19-d203-4c12-b56e-42cd8f0db91d
+  cost {1}{B}
+  type Creature — Elf Berserker
+  pt 2/2
+  triggered when this dies if this was with power 3 or greater: create 1 "2/2 black Zombie Berserker creature"
+}

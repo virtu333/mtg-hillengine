@@ -1,0 +1,17 @@
+scenario "Deceiver of Form makes your other creatures copies of a revealed creature card" {
+  battlefield A: "Deceiver of Form", "Grizzly Bears"
+  library A: "Serra Angel", "Plains"
+  run_to turn 1 declare_attackers
+  assert has "Serra Angel" flying
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A contains "Deceiver of Form"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert library A contains "Serra Angel"
+}
+scenario "Deceiver of Form does nothing with a noncreature card on top" {
+  battlefield A: "Deceiver of Form", "Grizzly Bears"
+  library A: "Shock", "Plains"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Grizzly Bears"
+}

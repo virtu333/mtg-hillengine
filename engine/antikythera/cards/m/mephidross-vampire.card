@@ -1,0 +1,8 @@
+card "Mephidross Vampire" {
+  oracle_id a6763205-47c7-4d7f-be8c-2f69e8321048
+  cost {4}{B}{B}
+  type Creature — Vampire
+  pt 3/4
+  keywords flying
+  static creature you control: add subtype Vampire, has ability { triggered whenever this deals damage to creature: put 1 +1/+1 counters on this creature }
+}

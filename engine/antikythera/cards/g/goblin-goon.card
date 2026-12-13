@@ -1,0 +1,8 @@
+card "Goblin Goon" {
+  oracle_id e91bcf01-113b-4532-9f78-2a155b17be4f
+  cost {3}{R}
+  type Creature — Goblin Mutant
+  pt 6/6
+  can't attack unless you control more creatures than defending player
+  can't block unless you control more creatures than attacking player
+}

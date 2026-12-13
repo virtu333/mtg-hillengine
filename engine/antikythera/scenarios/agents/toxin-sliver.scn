@@ -1,0 +1,28 @@
+scenario "Sliver combat damage destroys the creature" {
+  battlefield A: "Toxin Sliver"
+  battlefield B: "Serra Angel"
+  start turn 3 A
+  turn 3 A: attack "Toxin Sliver"
+  turn 3 B: block "Toxin Sliver" with "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+scenario "a Sliver blocking also destroys the attacker" {
+  battlefield A: "Serra Angel"
+  battlefield B: "Toxin Sliver"
+  start turn 2 B
+  turn 2 B: attack "Toxin Sliver"
+  turn 2 A: block "Toxin Sliver" with "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Serra Angel"
+}
+scenario "non-Slivers deal damage without destroying" {
+  battlefield A: "Toxin Sliver", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 B: block "Grizzly Bears" with "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Serra Angel"
+  assert graveyard A contains "Grizzly Bears"
+}

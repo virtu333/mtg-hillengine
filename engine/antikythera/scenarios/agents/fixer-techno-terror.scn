@@ -1,0 +1,13 @@
+scenario "draws only if an artifact entered this turn" {
+  battlefield A: "Fixer, Techno Terror", 2 "Swamp"
+  hand A: "Ornithopter"
+  library A: "Forest", "Forest"
+  illegal turn 1 A: activate "Fixer, Techno Terror"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: activate "Fixer, Techno Terror"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert hand A count 1
+  assert tapped "Fixer, Techno Terror"
+}

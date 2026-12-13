@@ -1,0 +1,7 @@
+card "Thickest in the Thicket" {
+  oracle_id 4d60dae0-7be4-4859-99ac-781a27bcfd93
+  cost {3}{G}{G}
+  type Enchantment
+  triggered when this enters: put count where power of that target 1 +1/+1 counters on target creature
+  triggered at beginning of your end step: draw 2 cards if you control creature with greatest power of all
+}

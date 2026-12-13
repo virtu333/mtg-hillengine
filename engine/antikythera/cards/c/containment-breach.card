@@ -1,0 +1,6 @@
+card "Containment Breach" {
+  oracle_id 043dd2e5-21e4-49b9-90b2-831e587b2238
+  cost {2}{G}
+  type Sorcery — Lesson
+  spell: destroy target artifact or enchantment; if target 1 is with mana value 2 or less, create 1 "1/1 black and green Pest creature that gains life"
+}

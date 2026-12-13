@@ -1,0 +1,39 @@
+scenario "Intervention Pact prevents damage from the chosen source and gains life" {
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  hand A: "Intervention Pact"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Intervention Pact" in response to "Shock"
+  turn 2 A: choose "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 22
+  assert graveyard A contains "Intervention Pact"
+}
+scenario "Intervention Pact upkeep payment: pay" {
+  battlefield A: 2 "Plains", "Swamp"
+  battlefield A: "Plains"
+  hand A: "Intervention Pact"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Intervention Pact"
+  run_to turn 3 draw
+  assert not game_over
+}
+scenario "Intervention Pact upkeep payment: can't pay loses" {
+  hand A: "Intervention Pact"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Intervention Pact"
+  run_to turn 3 draw
+  assert winner B
+}
+scenario "Intervention Pact: combat damage from the chosen source is prevented and gained" {
+  battlefield B: "Hill Giant"
+  battlefield A: 2 "Plains", "Swamp"
+  hand A: "Intervention Pact"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Intervention Pact"
+  turn 2 declare_attackers A: choose "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 23
+}

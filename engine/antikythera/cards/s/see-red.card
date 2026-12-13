@@ -1,0 +1,8 @@
+card "See Red" {
+  oracle_id dd33af3e-ab8c-486c-baae-a37cc857f180
+  cost {1}{R}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted creature: +2/+1, has first strike
+  triggered at beginning of your end step if didn't attack this turn: sacrifice this
+}

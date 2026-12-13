@@ -1,0 +1,18 @@
+card "Huatli, Poet of Unity // Roar of the Fifth People" {
+  oracle_id 2e6ed3e6-d2b8-4b75-b7e1-0773da4987a1
+  layout transform
+  cost {2}{G}
+  type Legendary Creature — Human Warrior Bard
+  pt 2/3
+  pronoun she
+  triggered when this enters: search basic land card reveal to hand
+  activated {3}{R/W}{R/W}, sorcery: exile this then return this to battlefield transformed under its owner's control
+  face "Roar of the Fifth People" {
+    type Enchantment — Saga
+    color red green white
+    triggered chapter 1: create 2 "3/3 green Dinosaur creature"
+    triggered chapter 2: this gains ability { static creature you control: has ability { mana {R} or {G} or {W} } } indefinitely
+    triggered chapter 3: search Dinosaur card reveal to hand
+    triggered chapter 4: each Dinosaur you control gains double strike and trample until end of turn
+  }
+}

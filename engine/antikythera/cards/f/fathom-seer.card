@@ -1,0 +1,8 @@
+card "Fathom Seer" {
+  oracle_id ee042d57-dfca-4639-aa3f-7c7c9336ff57
+  cost {1}{U}
+  type Creature — Illusion
+  pt 1/3
+  morph return 2 Island you control
+  triggered when this is turned face up: draw 2 cards
+}

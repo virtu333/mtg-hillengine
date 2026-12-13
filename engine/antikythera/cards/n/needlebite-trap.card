@@ -1,0 +1,7 @@
+card "Needlebite Trap" {
+  oracle_id c8fedb0e-27d5-4fae-8058-3e9666a9661d
+  cost {5}{B}{B}
+  type Instant — Trap
+  alternative cost {B}, if opponent gained life this turn
+  spell: target player loses 5 life and you gain 5 life
+}

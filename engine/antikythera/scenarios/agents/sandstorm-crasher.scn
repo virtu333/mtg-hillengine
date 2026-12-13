@@ -1,0 +1,15 @@
+scenario "exert makes a tapped and attacking copy" {
+  battlefield A: "Sandstorm Crasher"
+  turn 1 A: attack "Sandstorm Crasher"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains 2 "Sandstorm Crasher"
+  assert tapped newest A "Sandstorm Crasher"
+  assert tapped oldest A "Sandstorm Crasher"
+}
+scenario "the copy is sacrificed at the next end step" {
+  battlefield A: "Sandstorm Crasher"
+  turn 1 A: attack "Sandstorm Crasher"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Sandstorm Crasher"
+}

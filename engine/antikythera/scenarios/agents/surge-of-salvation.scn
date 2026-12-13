@@ -1,0 +1,39 @@
+scenario "Surge of Salvation prevents damage a red spell would deal to your creature" {
+  battlefield A: "Plains", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand A: "Surge of Salvation"
+  hand B: "Pyroclasm"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pyroclasm"
+  turn 2 A: cast "Surge of Salvation" in response to "Pyroclasm"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Surge of Salvation prevents damage from a black creature, not a green one" {
+  battlefield A: "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Typhoid Rats", "Llanowar Elves"
+  hand A: "Surge of Salvation"
+  start turn 2 B
+  turn 2 B: attack "Typhoid Rats", "Llanowar Elves"
+  turn 2 A: block "Typhoid Rats" with "Grizzly Bears"
+  turn 2 A: block "Llanowar Elves" with "Hill Giant"
+  turn 2 declare_blockers A: cast "Surge of Salvation"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Hill Giant" 1
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Surge of Salvation gives your creatures hexproof" {
+  battlefield A: "Plains", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Surge of Salvation"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surge of Salvation"
+  illegal turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}

@@ -1,0 +1,8 @@
+card "Gathering Stone" {
+  oracle_id 9f6d6e90-7462-46e5-bf2f-725b4badc394
+  cost {4}
+  type Artifact
+  as this enters choose creature type
+  spells of chosen type you cast cost {1} less
+  triggered when this enters and at beginning of your upkeep: look at top card; if it is of chosen type card, you may reveal it and put it into hand; if you dont put it into hand, you may put it into graveyard
+}

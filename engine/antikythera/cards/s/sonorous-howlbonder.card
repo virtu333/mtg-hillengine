@@ -1,0 +1,8 @@
+card "Sonorous Howlbonder" {
+  oracle_id 89645420-1a14-46bf-b27d-966553a95463
+  cost {1}{B/R}{B/R}
+  type Creature — Human Warrior
+  pt 2/2
+  keywords menace
+  static each creature with menace you control: has ability { can't be blocked except by 3 or more creatures }
+}

@@ -1,0 +1,20 @@
+scenario "pay to return tapped" {
+  battlefield A: "Tenacious Dead", 3 "Swamp"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Tenacious Dead"
+  run_to turn 2 end
+  assert battlefield A contains "Tenacious Dead"
+  assert tapped "Tenacious Dead"
+}
+scenario "decline" {
+  battlefield A: "Tenacious Dead", 3 "Swamp"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Tenacious Dead"
+  turn 2 A: decline "Tenacious Dead"
+  run_to turn 2 end
+  assert graveyard A contains "Tenacious Dead"
+}

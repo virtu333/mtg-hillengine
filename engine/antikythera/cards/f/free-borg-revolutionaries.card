@@ -1,0 +1,8 @@
+card "Free Borg Revolutionaries" {
+  oracle_id 28914782-92f4-407f-beb6-5e290a49000c
+  cost {3}{W}{W}
+  type Artifact Creature — Borg Rebel
+  pt 4/5
+  triggered when this enters: each creature you control gets +1/+1
+  basic landcycling {2}
+}

@@ -1,0 +1,25 @@
+scenario "entering exiles cards equal to mana spent from each library" {
+  battlefield A: "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Jeleva, Nephalia's Scourge"
+  library A: "Lightning Bolt", "Plains", "Plains", "Plains", "Plains", "Plains"
+  library B: "Divination", "Plains", "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Jeleva, Nephalia's Scourge"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Lightning Bolt"
+  assert exile B contains "Divination"
+  assert exile A contains 3 "Plains"
+  assert library A count 2
+}
+scenario "attacking casts an exiled instant for free" {
+  battlefield A: "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Jeleva, Nephalia's Scourge"
+  library A: "Lightning Bolt", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  library B: "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Jeleva, Nephalia's Scourge"
+  turn 3 A: attack "Jeleva, Nephalia's Scourge"
+  turn 3 declare_attackers A: wait
+  turn 3 declare_attackers A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Lightning Bolt"
+}

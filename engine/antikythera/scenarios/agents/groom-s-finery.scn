@@ -1,0 +1,31 @@
+scenario "Groom's Finery alone gives +2/+0" {
+  battlefield A: "Grizzly Bears", "Groom's Finery" on "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 2
+  assert has not "Grizzly Bears" deathtouch
+}
+scenario "with Bride's Gown on another creature you control, both get the bonus" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Groom's Finery" on "Grizzly Bears", "Bride's Gown" on "Hill Giant"
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+  assert has "Grizzly Bears" deathtouch
+  assert power "Hill Giant" 5
+  assert toughness "Hill Giant" 5
+  assert has "Hill Giant" first_strike
+}
+scenario "an unattached Bride's Gown doesn't count" {
+  battlefield A: "Grizzly Bears", "Groom's Finery" on "Grizzly Bears", "Bride's Gown"
+  run_to turn 1 precombat_main
+  assert toughness "Grizzly Bears" 2
+  assert has not "Grizzly Bears" deathtouch
+}
+scenario "Bride's Gown on an opponent's creature doesn't count" {
+  battlefield A: "Grizzly Bears", "Groom's Finery" on "Grizzly Bears"
+  battlefield B: "Hill Giant", "Bride's Gown" on "Hill Giant"
+  run_to turn 1 precombat_main
+  assert toughness "Grizzly Bears" 2
+  assert has not "Grizzly Bears" deathtouch
+  assert toughness "Hill Giant" 3
+}

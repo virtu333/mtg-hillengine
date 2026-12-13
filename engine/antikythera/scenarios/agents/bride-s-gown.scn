@@ -1,0 +1,15 @@
+scenario "Bride's Gown alone gives +2/+0" {
+  battlefield A: "Grizzly Bears", "Bride's Gown" on "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 2
+  assert has not "Grizzly Bears" first_strike
+}
+scenario "both on one creature: it gets both bonuses" {
+  battlefield A: "Grizzly Bears", "Bride's Gown" on "Grizzly Bears", "Groom's Finery" on "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 6
+  assert toughness "Grizzly Bears" 6
+  assert has "Grizzly Bears" first_strike
+  assert has "Grizzly Bears" deathtouch
+}

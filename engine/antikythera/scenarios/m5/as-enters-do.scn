@@ -1,0 +1,155 @@
+scenario "Monstrous War-Leech: kicked, it mills four as it enters, and is as big as the greatest mana value" {
+  battlefield A: 5 "Swamp", "Island"
+  hand A: "Monstrous War-Leech"
+  library A: "Plains", "Serra Angel", "Grizzly Bears", "Forest", "Hill Giant"
+  turn 1 A: cast "Monstrous War-Leech" kicked
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert graveyard A contains "Forest"
+  assert hand A lacks "Hill Giant"
+  assert power "Monstrous War-Leech" 5
+  assert toughness "Monstrous War-Leech" 5
+}
+
+scenario "Monstrous War-Leech: not kicked, it mills nothing" {
+  battlefield A: 5 "Swamp", "Island"
+  hand A: "Monstrous War-Leech"
+  graveyard A: "Grizzly Bears"
+  library A: "Plains", "Serra Angel", "Grizzly Bears", "Forest", "Hill Giant"
+  turn 1 A: cast "Monstrous War-Leech"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Serra Angel"
+  assert power "Monstrous War-Leech" 2
+}
+
+scenario "Urborg Lhurgoyf: kicked twice, it mills six as it enters" {
+  battlefield A: 2 "Forest", "Island", "Swamp"
+  hand A: "Urborg Lhurgoyf"
+  library A: "Grizzly Bears", "Hill Giant", "Plains", "Plains", "Serra Angel", "Plains", "Forest"
+  turn 1 A: cast "Urborg Lhurgoyf" multikicked 3
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert library A contains "Forest"
+  assert power "Urborg Lhurgoyf" 3
+  assert toughness "Urborg Lhurgoyf" 4
+}
+
+scenario "Shimatsu the Bloodcloaked: it enters with a +1/+1 counter for each permanent sacrificed" {
+  battlefield A: 4 "Mountain", "Grizzly Bears", "Hill Giant", "Forest"
+  hand A: "Shimatsu the Bloodcloaked"
+  turn 1 A: cast "Shimatsu the Bloodcloaked"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert counters "Shimatsu the Bloodcloaked" +1/+1 2
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Shimatsu the Bloodcloaked: sacrificing nothing, it dies as a 0/0" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  hand A: "Shimatsu the Bloodcloaked"
+  turn 1 A: cast "Shimatsu the Bloodcloaked"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shimatsu the Bloodcloaked"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Rescuer Sphinx: returning a permanent, it enters with a +1/+1 counter" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  hand A: "Rescuer Sphinx"
+  turn 1 A: cast "Rescuer Sphinx"
+  turn 1 A: accept "Rescuer Sphinx"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert counters "Rescuer Sphinx" +1/+1 1
+}
+
+scenario "Rescuer Sphinx: declining, no counter" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  hand A: "Rescuer Sphinx"
+  turn 1 A: cast "Rescuer Sphinx"
+  turn 1 A: decline "Rescuer Sphinx"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Rescuer Sphinx" +1/+1 0
+}
+
+scenario "Ulamog's Despoiler: two opponent-owned exiled cards put into the graveyard, four counters" {
+  battlefield A: 6 "Plains"
+  hand A: "Ulamog's Despoiler"
+  exile B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Ulamog's Despoiler"
+  turn 1 A: accept "Ulamog's Despoiler"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert counters "Ulamog's Despoiler" +1/+1 4
+}
+
+scenario "Ulamog's Despoiler: with only one such card, no counters" {
+  battlefield A: 6 "Plains"
+  hand A: "Ulamog's Despoiler"
+  exile B: "Grizzly Bears"
+  turn 1 A: cast "Ulamog's Despoiler"
+  run_to turn 1 postcombat_main
+  assert counters "Ulamog's Despoiler" +1/+1 0
+}
+
+scenario "Phylactery Lich: a phylactery counter on an artifact as it enters; losing it, the Lich is sacrificed" {
+  battlefield A: 3 "Swamp", "Ornithopter"
+  battlefield B: 2 "Mountain"
+  hand A: "Phylactery Lich"
+  hand B: "Shatter"
+  turn 1 A: cast "Phylactery Lich"
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert counters "Ornithopter" phylactery 1
+  assert battlefield A contains "Phylactery Lich"
+  turn 1 postcombat_main B: cast "Shatter" targeting "Ornithopter"
+  run_to turn 1 end
+  assert graveyard A contains "Phylactery Lich"
+}
+
+scenario "Protean Raider: having attacked, it may enter as a copy" {
+  battlefield A: 2 "Island", "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Protean Raider"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Protean Raider"
+  turn 1 postcombat_main A: copy "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert power A "Hill Giant" 3
+}
+
+scenario "Protean Raider: not having attacked, it enters as itself" {
+  battlefield A: 2 "Island", "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Protean Raider"
+  turn 1 A: cast "Protean Raider"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Protean Raider"
+}
+
+scenario "Hotheaded Giant: with no other red spell cast this turn, two -1/-1 counters" {
+  battlefield A: 4 "Mountain"
+  hand A: "Hotheaded Giant"
+  turn 1 A: cast "Hotheaded Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hotheaded Giant" -1/-1 2
+}
+
+scenario "Hotheaded Giant: after another red spell, none" {
+  battlefield A: 5 "Mountain"
+  hand A: "Hotheaded Giant", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Hotheaded Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hotheaded Giant" -1/-1 0
+  assert power "Hotheaded Giant" 4
+}

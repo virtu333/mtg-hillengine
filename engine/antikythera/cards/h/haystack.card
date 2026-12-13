@@ -1,0 +1,6 @@
+card "Haystack" {
+  oracle_id d64d69bd-1815-4647-90bc-767fad5c7da7
+  cost {1}{W}
+  type Artifact
+  activated {2}, {T}: target creature you control phases out
+}

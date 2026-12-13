@@ -1,0 +1,7 @@
+card "Quicksmith Rebel" {
+  oracle_id d69594fc-9250-41e7-a170-d4705615312c
+  cost {3}{R}
+  type Creature — Human Artificer
+  pt 3/2
+  triggered when this enters: target artifact you control gains ability { activated {T}: this deals 2 damage to any target } for as long as you control this
+}

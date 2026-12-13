@@ -1,0 +1,6 @@
+card "Gaseous Anomaly" {
+  oracle_id 1fb736bf-c9bd-45ab-86ce-7f138f1724b2
+  type Land
+  mana {C}
+  activated {5}{U}, {T}, sacrifice this: draw 2 cards; create 1 tapped "Planet land named New Planet"
+}

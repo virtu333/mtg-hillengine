@@ -1,0 +1,20 @@
+scenario "noncreature spell then combat draws" {
+  battlefield A: "Mister Fantastic", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 declare_attackers
+  assert hand A count 1
+  assert life B 18
+}
+scenario "no spell, no draw" {
+  battlefield A: "Mister Fantastic"
+  run_to turn 1 declare_attackers
+  assert hand A count 0
+}
+scenario "creature spell does not draw" {
+  battlefield A: "Mister Fantastic", 2 "Forest", "Mountain"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert hand A count 0
+}

@@ -1,0 +1,11 @@
+scenario "guardian augmenter has flash and buffs no non-commander" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  hand A: "Guardian Augmenter"
+  start turn 1 A
+  turn 1 end A: cast "Guardian Augmenter"
+  run_to turn 2 untap
+  assert battlefield A contains "Guardian Augmenter"
+  assert power "Grizzly Bears" 2
+  assert power "Guardian Augmenter" 2
+  assert toughness "Guardian Augmenter" 2
+}

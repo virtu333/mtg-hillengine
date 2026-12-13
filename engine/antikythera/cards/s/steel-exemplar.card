@@ -1,0 +1,8 @@
+card "Steel Exemplar" {
+  oracle_id ab3b72e3-9a49-4c95-8016-22fa02ad7663
+  cost {5}
+  type Artifact Creature — Wizard
+  pt 4/4
+  keywords trample
+  enters with 2 +1/+1 counters unless spent 2 colors
+}

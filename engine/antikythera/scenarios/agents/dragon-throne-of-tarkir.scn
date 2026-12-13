@@ -1,0 +1,14 @@
+scenario "Dragon Throne grants defender and a pump equal to the equipped creature's power" {
+  battlefield A: "Dragon Throne of Tarkir", "Hill Giant", "Grizzly Bears", "Wind Drake", 5 "Plains"
+  turn 1 A: activate "Dragon Throne of Tarkir" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Hill Giant"
+  run_to turn 1 begin_combat
+  assert has "Hill Giant" defender
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 5
+  assert has "Grizzly Bears" trample
+  assert power "Wind Drake" 5
+  assert power "Hill Giant" 3
+  assert has not "Hill Giant" trample
+}

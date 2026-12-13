@@ -1,0 +1,21 @@
+scenario "Ib Halfheart sacrifices a blocked Goblin, which deals 4 damage to each creature blocking it" {
+  battlefield A: "Ib Halfheart, Goblin Tactician", "Goblin Piker"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Goblin Piker"
+  turn 3 B: block "Goblin Piker" with "Hill Giant"
+  turn 3 B: block "Goblin Piker" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Goblin Piker"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Ib Halfheart sacrifices two Mountains for two Goblins" {
+  battlefield A: "Ib Halfheart, Goblin Tactician", 2 "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Ib Halfheart, Goblin Tactician"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Goblin"
+  assert battlefield A lacks "Mountain"
+}

@@ -1,0 +1,8 @@
+card "Giant-Man, Gargantuan Genius" {
+  oracle_id effa84e6-0aee-422f-81e9-3feeca38eda2
+  cost {3}{G}{G}
+  type Legendary Creature — Human Scientist Hero
+  pt 6/6
+  keywords reach
+  triggered at beginning of your first main: add {G} count each creature you control with power 4 or greater
+}

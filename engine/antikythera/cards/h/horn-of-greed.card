@@ -1,0 +1,6 @@
+card "Horn of Greed" {
+  oracle_id b8181d53-1954-4f46-8670-8696440208e8
+  cost {3}
+  type Artifact
+  triggered whenever a player plays a land: that player draws 1 card
+}

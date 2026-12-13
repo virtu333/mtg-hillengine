@@ -1,0 +1,26 @@
+scenario "eight lands: the process repeats once" {
+  battlefield A: "Zimone and Dina", "Grizzly Bears", 7 "Swamp"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Zimone and Dina" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 2 "Forest"
+}
+scenario "fewer lands: only one pass" {
+  battlefield A: "Zimone and Dina", "Grizzly Bears", 5 "Swamp"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Zimone and Dina" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Forest"
+}
+
+scenario "second card drawn each turn drains" {
+  battlefield A: "Zimone and Dina", "Grizzly Bears", 2 "Swamp"
+  start turn 3 A upkeep
+  turn 3 A: activate "Zimone and Dina" sacrificing "Grizzly Bears"
+  run_to turn 3 end
+  assert life B 18
+  assert life A 22
+}

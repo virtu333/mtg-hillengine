@@ -1,0 +1,21 @@
+scenario "hexproof blocks opponent targeting" {
+  battlefield A: "Xathrid Slyblade"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Xathrid Slyblade"
+  run_to turn 2 postcombat_main
+  assert has "Xathrid Slyblade" hexproof
+}
+scenario "activation loses hexproof and gains first strike and deathtouch" {
+  battlefield A: "Xathrid Slyblade", 3 "Swamp", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Xathrid Slyblade"
+  run_to turn 1 begin_combat
+  assert has not "Xathrid Slyblade" hexproof
+  assert has "Xathrid Slyblade" first_strike
+  assert has "Xathrid Slyblade" deathtouch
+  run_to turn 2 upkeep
+  assert has "Xathrid Slyblade" hexproof
+  assert has not "Xathrid Slyblade" deathtouch
+}

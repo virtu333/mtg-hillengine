@@ -1,0 +1,9 @@
+card "Airtight Alibi" {
+  oracle_id cb666ea8-55e3-4e27-ae6d-806677dfc17a
+  cost {2}{G}
+  type Enchantment — Aura
+  keywords flash
+  enchant creature
+  triggered when this enters: untap enchanted creature; enchanted creature gains hexproof until end of turn; enchanted creature no longer suspected
+  static enchanted: +2/+2, has can't become suspected
+}

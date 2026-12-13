@@ -1,0 +1,7 @@
+card "Bloodchief's Thirst" {
+  oracle_id 4236851b-5366-43a1-bde4-f525b4fbcbce
+  cost {B}
+  type Sorcery
+  kicker {2}{B}
+  spell: destroy target creature or planeswalker with mana value 2 or less; if kicked, instead destroy target creature or planeswalker
+}

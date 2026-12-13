@@ -1,0 +1,8 @@
+card "Captain Benjamin Sisko" {
+  oracle_id f997ad8a-6903-47b1-83af-837b3b55a3d4
+  cost {1}{W}
+  type Legendary Creature — Human Officer
+  pt 2/2
+  triggered at beginning of your end step: create count each dilemmas faced this turn "1/1 red Officer creature"
+  activated {2}{W}{U}{B}{R}{G}, {T}: exile top 5 cards; cast free any number spell from among those cards with mana value up to count equal Officer you control
+}

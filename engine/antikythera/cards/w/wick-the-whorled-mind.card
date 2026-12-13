@@ -1,0 +1,8 @@
+card "Wick, the Whorled Mind" {
+  oracle_id 5af729e8-8a40-4991-8270-612e377451de
+  cost {3}{B}
+  type Legendary Creature — Rat Warlock
+  pt 2/4
+  triggered whenever this or Rat you control enters: create 1 "1/1 black Snail creature" if you don't control Snail; otherwise, put 1 +1/+1 counter on 1 chosen Snail you control
+  activated {U}{B}{R}, sacrifice Snail: deal damage equal power of the sacrificed creature to each opponent; then draw count equal power of the sacrificed creature cards
+}

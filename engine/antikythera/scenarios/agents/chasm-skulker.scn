@@ -1,0 +1,12 @@
+scenario "chasm skulker grows on draw and leaves squids" {
+  battlefield A: "Chasm Skulker"
+  hand A: "Divination", "Lightning Bolt"
+  battlefield A: 3 "Island", "Mountain"
+  start turn 1 A
+  turn 1 A: cast "Divination"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Chasm Skulker"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Chasm Skulker"
+  assert battlefield A contains 2 "Squid"
+}

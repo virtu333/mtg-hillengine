@@ -1,0 +1,6 @@
+card "Winding Way" {
+  oracle_id 4e48e76c-8756-4378-a722-2e2929feb74f
+  cost {1}{G}
+  type Sorcery
+  spell: choose card type creature or land; dig 4 reveal take all of chosen type card rest graveyard
+}

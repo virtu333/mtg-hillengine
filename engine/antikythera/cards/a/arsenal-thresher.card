@@ -1,0 +1,7 @@
+card "Arsenal Thresher" {
+  oracle_id 76bdc626-f51b-420a-ac5c-5ab33772fabe
+  cost {2}{W/B}{U}
+  type Artifact Creature — Construct
+  pt 2/2
+  as this enters: you may reveal any number other artifact card from hand chosen; enters with count each revealed this way +1/+1 counters
+}

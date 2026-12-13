@@ -1,0 +1,7 @@
+card "Wicked Slumber" {
+  oracle_id 5b27b794-580c-472d-b63e-99b271eb115d
+  cost {3}{U}
+  type Instant
+  keywords convoke
+  spell: tap up to 2 target creature; put 1 stun counter on either of them; then put 1 stun counter on either of them
+}

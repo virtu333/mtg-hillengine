@@ -1,0 +1,11 @@
+scenario "tapping draws, untapping grows" {
+  battlefield A: "Tui and La, Moon and Ocean"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: attack "Tui and La, Moon and Ocean"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert tapped "Tui and La, Moon and Ocean"
+  run_to turn 3 draw
+  assert counters "Tui and La, Moon and Ocean" +1/+1 1
+  assert power "Tui and La, Moon and Ocean" 4
+}

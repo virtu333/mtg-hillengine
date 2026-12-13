@@ -1,0 +1,21 @@
+scenario "rhythmic water vortex bounces two creatures" {
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Rhythmic Water Vortex"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rhythmic Water Vortex" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+  assert graveyard A contains "Rhythmic Water Vortex"
+}
+scenario "rhythmic water vortex bounces a single creature" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Rhythmic Water Vortex"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rhythmic Water Vortex" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+}

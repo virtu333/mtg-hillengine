@@ -1,0 +1,6 @@
+card "Aspirant's Ascent" {
+  oracle_id ed9c488a-9d44-4d2d-bcf8-81352193b8c2
+  cost {U}
+  type Instant
+  spell: until end of turn, target creature gets +1/+3 and target 1 gains flying and target 1 gains toxic 1
+}

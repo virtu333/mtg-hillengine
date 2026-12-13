@@ -1,0 +1,11 @@
+scenario "Golden Argosy exiles the creatures that crewed it and returns them tapped at the next end step" {
+  battlefield A: "Golden Argosy", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Golden Argosy"
+  turn 3 A: attack "Golden Argosy"
+  run_to turn 3 declare_blockers
+  assert exile A contains "Grizzly Bears"
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+}

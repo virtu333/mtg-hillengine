@@ -1,0 +1,7 @@
+card "Stromkirk Condemned" {
+  oracle_id 67b87332-44e1-4948-9269-5fc8f6107d0e
+  cost {B}{B}
+  type Creature — Vampire Horror
+  pt 2/2
+  activated discard 1 card, once: each Vampire you control gets +1/+1 until end of turn
+}

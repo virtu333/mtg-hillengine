@@ -1,0 +1,8 @@
+card "Green Dragon" {
+  oracle_id c2a4c6c7-e5b4-4cc8-91d8-5de8cc95ed00
+  cost {4}{G}{G}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying
+  label "Poison Breath" triggered whenever this enters: until end of turn, delayed this: whenever creature an opponent controls is dealt damage, destroy it
+}

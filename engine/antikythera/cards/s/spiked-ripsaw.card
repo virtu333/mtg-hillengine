@@ -1,0 +1,8 @@
+card "Spiked Ripsaw" {
+  oracle_id 660ff9fa-1e9b-4697-a3f5-b12238703161
+  cost {2}{G}
+  type Artifact — Equipment
+  static equipped creature: +3/+3
+  triggered whenever equipped creature attacks: you may sacrifice 1 Forest chosen; if you do, that creature gains trample until end of turn
+  equip {3}
+}

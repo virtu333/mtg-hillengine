@@ -1,0 +1,8 @@
+card "Scrib Nibblers" {
+  oracle_id 458800d3-47b7-4f28-8371-25c8d1e60011
+  cost {2}{B}
+  type Creature — Rat
+  pt 1/1
+  activated {T}: exile top 1 card of target player; if it is land card, you gain 1 life
+  label "Landfall" triggered whenever land you control enters: you may untap this
+}

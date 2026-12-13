@@ -1,0 +1,8 @@
+card "Green Scarab" {
+  oracle_id c5ca2df3-6fd9-478d-9bc6-48695a4600fb
+  cost {W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { can't be blocked by green creature }
+  static enchanted: +2/+2 as long as opponent controls green permanent
+}

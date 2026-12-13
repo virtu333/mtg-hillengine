@@ -1,0 +1,14 @@
+scenario "mindslicer: dying makes each player discard their hand" {
+  battlefield A: "Mindslicer", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Grizzly Bears", "Forest"
+  hand B: "Serra Angel", "Plains", "Island"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Mindslicer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mindslicer"
+  assert hand A count 0
+  assert hand B count 0
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A contains "Grizzly Bears"
+}

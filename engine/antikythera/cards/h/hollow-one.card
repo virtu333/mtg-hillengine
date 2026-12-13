@@ -1,0 +1,8 @@
+card "Hollow One" {
+  oracle_id b9e4d34a-ba91-4ad6-b886-daeeda6c9498
+  cost {5}
+  type Artifact Creature — Golem
+  pt 4/4
+  this spell costs {2} less count each cycled or discarded this turn
+  cycling {2}
+}

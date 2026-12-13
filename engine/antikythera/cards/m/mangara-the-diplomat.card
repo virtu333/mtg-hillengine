@@ -1,0 +1,9 @@
+card "Mangara, the Diplomat" {
+  oracle_id cbcb6d9a-6ae5-4bcd-8013-2b657553764a
+  cost {3}{W}
+  type Legendary Creature — Human Cleric
+  pt 2/4
+  keywords lifelink
+  triggered whenever an opponent attacks with 1 or more creatures if on battlefield 2 creature that's attacking you or planeswalker you control: draw 1 card
+  triggered whenever an opponent casts their second spell each turn: draw 1 card
+}

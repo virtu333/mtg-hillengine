@@ -1,0 +1,6 @@
+card "Halcyon Glaze" {
+  oracle_id 36a247d6-0d40-4f61-935c-60f42aa98562
+  cost {1}{U}{U}
+  type Enchantment
+  triggered whenever you cast creature spell: this becomes 4/4 Illusion creature with flying in addition until end of turn
+}

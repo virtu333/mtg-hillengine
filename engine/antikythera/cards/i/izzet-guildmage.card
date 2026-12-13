@@ -1,0 +1,8 @@
+card "Izzet Guildmage" {
+  oracle_id 34778e85-cd02-40c8-855c-4f4529aa458b
+  cost {U/R}{U/R}
+  type Creature — Human Wizard
+  pt 2/2
+  activated {2}{U}: copy target with mana value 2 or less instant spell you control new targets
+  activated {2}{R}: copy target with mana value 2 or less sorcery spell you control new targets
+}

@@ -1,0 +1,7 @@
+card "Hand of Justice" {
+  oracle_id af8eb20a-dfa2-49a4-892b-26d7e276fcd2
+  cost {5}{W}
+  type Creature — Avatar
+  pt 2/6
+  activated {T}, tap 3 untapped white creature you control: destroy target creature
+}

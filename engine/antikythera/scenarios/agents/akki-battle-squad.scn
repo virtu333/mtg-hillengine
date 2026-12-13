@@ -1,0 +1,14 @@
+scenario "akki battle squad: a modified attacker gives an extra combat" {
+  battlefield A: "Akki Battle Squad", "Grizzly Bears" with 1 +1/+1
+  turn 1 declare_attackers combat 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+scenario "akki battle squad: unmodified attackers do nothing" {
+  battlefield A: "Akki Battle Squad", "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Grizzly Bears"
+}

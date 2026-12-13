@@ -1,0 +1,9 @@
+card "Ms. Marvel, Elastic Ally" {
+  oracle_id 26a1b36c-3c27-4eb4-b85f-63459653b773
+  cost {2}{G/W}
+  type Legendary Creature — Mutant Inhuman Hero
+  pt 2/2
+  keywords reach
+  triggered when this enters: target creature gets +2/+0 until end of turn
+  triggered once each turn whenever a creature with power over base you control deals combat damage to a player: draw 1 card
+}

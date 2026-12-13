@@ -1,0 +1,8 @@
+card "Patron of the Kitsune" {
+  oracle_id e75356a8-6268-4355-a0bd-114a5243d527
+  cost {4}{W}{W}
+  type Legendary Creature — Spirit
+  pt 5/6
+  offering Fox
+  triggered whenever creature attacks: you may you gain 1 life
+}

@@ -1,0 +1,8 @@
+card "Invader Parasite" {
+  oracle_id fe4c0dc1-f6a9-4828-9c19-4239c4f955a7
+  cost {3}{R}{R}
+  type Creature — Phyrexian Insect
+  pt 3/2
+  label "Imprint" triggered when this enters: exile target land
+  triggered whenever land an opponent controls with same name as exiled card enters: this deals 2 damage to that player
+}

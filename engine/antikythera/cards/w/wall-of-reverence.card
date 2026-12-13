@@ -1,0 +1,8 @@
+card "Wall of Reverence" {
+  oracle_id 0810983f-818a-43e6-a7b5-ebe0bc8b9f6a
+  cost {3}{W}
+  type Creature — Spirit Wall
+  pt 1/6
+  keywords defender, flying
+  triggered at beginning of your end step: choose target creature you control; you may you gain count equal power of that target 1 life
+}

@@ -1,0 +1,7 @@
+card "Brisela, Voice of Nightmares" {
+  oracle_id b23587e0-9fb7-492e-8bb4-f218e8e4ce6c
+  type Legendary Creature — Eldrazi Angel
+  pt 9/10
+  keywords flying, first strike, vigilance, lifelink
+  opponents can't cast with mana value 3 or less spell
+}

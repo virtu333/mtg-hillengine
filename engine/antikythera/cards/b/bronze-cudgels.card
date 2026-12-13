@@ -1,0 +1,7 @@
+card "Bronze Cudgels" {
+  oracle_id 82ebd4fa-9db1-4723-8305-8b8a9ce958e2
+  cost {1}
+  type Artifact — Equipment
+  activated {2}: until end of turn, equipped creature gets +1/+0 count where times resolved this turn
+  equip {1}
+}

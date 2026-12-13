@@ -1,0 +1,36 @@
+scenario "bloodlord of vaasgoth: a Vampire spell gains bloodthirst 3" {
+  battlefield A: "Bloodlord of Vaasgoth", 2 "Swamp", "Mountain"
+  hand A: "Shock", "Child of Night"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Child of Night"
+  run_to turn 1 postcombat_main
+  assert power "Child of Night" 5
+}
+
+scenario "bloodlord of vaasgoth: no opponent dealt damage, no counters" {
+  battlefield A: "Bloodlord of Vaasgoth", 2 "Swamp"
+  hand A: "Child of Night"
+  turn 1 A: cast "Child of Night"
+  run_to turn 1 postcombat_main
+  assert power "Child of Night" 2
+}
+
+scenario "bloodlord of vaasgoth: an opponent dealt damage while the spell is on the stack" {
+  battlefield A: "Bloodlord of Vaasgoth", 2 "Swamp", "Mountain"
+  hand A: "Child of Night", "Shock"
+  turn 1 A: cast "Child of Night"
+  turn 1 A: cast "Shock" targeting player B in response to "Child of Night"
+  run_to turn 1 postcombat_main
+  assert power "Child of Night" 5
+}
+
+scenario "bloodlord of vaasgoth: a non-Vampire spell doesn't gain it" {
+  battlefield A: "Bloodlord of Vaasgoth", 2 "Forest", "Mountain"
+  hand A: "Shock", "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+}

@@ -1,0 +1,8 @@
+card "Proft's Eidetic Memory" {
+  oracle_id b749e9e4-0f2a-4157-8cca-facd6b48157f
+  cost {1}{U}
+  type Legendary Enchantment
+  triggered whenever this enters: draw 1 card
+  hand size none
+  triggered at beginning of your combat if drew more than 1 this turn: put count where drawn this turn minus one +1/+1 counters on target creature you control
+}

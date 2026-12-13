@@ -1,0 +1,71 @@
+# The Kamigawa Marches: "As an additional cost to cast this spell, you may
+# exile any number of <color> cards from your hand. This spell costs {2}
+# less to cast for each card exiled this way." (CR 601.2b, 601.2f).
+
+scenario "March of Otherworldly Light: a white card exiled pays {2} of X" {
+  battlefield A: 3 "Plains"
+  hand A: "March of Otherworldly Light", "Savannah Lions"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "March of Otherworldly Light" x 4 targeting "Hill Giant"
+  turn 1 A: choose "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Savannah Lions"
+  assert hand A count 0
+}
+
+scenario "March of Otherworldly Light: without the exile, X 4 can't be paid with three lands" {
+  battlefield A: 3 "Plains"
+  hand A: "March of Otherworldly Light", "Savannah Lions"
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: cast "March of Otherworldly Light" x 4 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert hand A contains "Savannah Lions"
+}
+
+scenario "March of Otherworldly Light: a card of another color can't be exiled" {
+  battlefield A: 3 "Plains"
+  hand A: "March of Otherworldly Light", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "March of Otherworldly Light" x 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "March of Wretched Sorrow: two black cards exiled, X 5 for {1}{B}" {
+  battlefield A: 2 "Swamp"
+  hand A: "March of Wretched Sorrow", "Typhoid Rats", "Dread Return"
+  battlefield B: "Serra Angel"
+  turn 1 A: cast "March of Wretched Sorrow" x 5 targeting "Serra Angel"
+  turn 1 A: choose "Typhoid Rats"
+  turn 1 A: choose "Dread Return"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert life A 25
+  assert exile A contains "Typhoid Rats"
+  assert exile A contains "Dread Return"
+}
+
+scenario "March of Wretched Sorrow: unscripted, nothing is exiled" {
+  battlefield A: 3 "Swamp"
+  hand A: "March of Wretched Sorrow", "Typhoid Rats"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "March of Wretched Sorrow" x 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A contains "Typhoid Rats"
+  assert life A 22
+}
+
+scenario "March of Swirling Mist: a blue card exiled, two creatures phase out" {
+  battlefield A: 1 "Island"
+  hand A: "March of Swirling Mist", "Counterspell"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "March of Swirling Mist" x 2 targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: choose "Counterspell"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Counterspell"
+  assert battlefield B count 0
+}

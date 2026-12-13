@@ -1,0 +1,6 @@
+card "Phyrexian Rebirth" {
+  oracle_id 6ef3c75d-6af2-4ea0-b98d-96c5d7d3af58
+  cost {4}{W}{W}
+  type Sorcery
+  spell: destroy all creature, then create 1 "0/0 colorless Phyrexian Horror artifact creature" sized count where creature destroyed this way
+}

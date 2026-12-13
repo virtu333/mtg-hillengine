@@ -1,0 +1,9 @@
+card "Vampire Socialite" {
+  oracle_id 91a45e96-2a93-4c48-b472-11904d2b856d
+  cost {B}{R}
+  type Creature — Vampire Noble
+  pt 2/2
+  keywords menace
+  triggered when this enters if opponent lost life this turn: put 1 +1/+1 counter on each other Vampire you control
+  replace each other Vampire you control enters while opponent lost life this turn: with 1 +1/+1 counter
+}

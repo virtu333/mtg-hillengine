@@ -1,0 +1,7 @@
+card "Nostalgic Dreams" {
+  oracle_id fabbc474-682c-4565-861c-d41de05abb8f
+  cost {G}{G}
+  type Sorcery
+  additional cost discard X cards
+  spell: return X target card from your graveyard to hand; exile this
+}

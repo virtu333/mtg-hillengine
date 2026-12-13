@@ -1,0 +1,29 @@
+scenario "equipped: +2/+2, vigilance, and creature spells from the top of the library" {
+  battlefield A: "Summoning Materia", "Hill Giant", 4 "Forest"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 A: activate "Summoning Materia" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 5
+  assert toughness "Hill Giant" 5
+  assert has "Hill Giant" vigilance
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "unattached: can't cast from the top" {
+  battlefield A: "Summoning Materia", "Hill Giant", 4 "Forest"
+  library A: "Grizzly Bears", "Forest"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 3
+}
+scenario "equipped creature taps for G" {
+  battlefield A: "Summoning Materia", "Hill Giant", 2 "Forest"
+  hand A: "Wall of Wood"
+  turn 1 A: activate "Summoning Materia" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Wall of Wood"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wall of Wood"
+  assert tapped "Hill Giant"
+}

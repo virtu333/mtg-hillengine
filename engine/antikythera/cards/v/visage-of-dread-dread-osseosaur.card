@@ -1,0 +1,15 @@
+card "Visage of Dread // Dread Osseosaur" {
+  oracle_id 7cad43df-31c9-47b5-bc05-4a0f6544b396
+  layout transform
+  cost {1}{B}
+  type Artifact
+  triggered when this enters: target opponent reveals hand discarding artifact or creature card
+  craft with 2 creature {5}{B}
+  face "Dread Osseosaur" {
+    type Creature — Dinosaur Skeleton Horror
+    pt 5/4
+    color black
+    keywords menace
+    triggered whenever this enters or attacks: you may mill 2 cards
+  }
+}

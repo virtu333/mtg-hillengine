@@ -1,0 +1,8 @@
+card "Hamza, Guardian of Arashin" {
+  oracle_id 0cde6a29-d597-4feb-8b2b-528d2d57a1f3
+  cost {4}{G}{W}
+  type Legendary Creature — Elephant Warrior
+  pt 5/5
+  this spell costs {1} less count each creature you control with +1/+1 counter
+  spells creature you cast cost {1} less count each creature you control with +1/+1 counter
+}

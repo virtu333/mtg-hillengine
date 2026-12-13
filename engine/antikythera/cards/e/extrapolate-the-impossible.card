@@ -1,0 +1,6 @@
+card "Extrapolate the Impossible" {
+  oracle_id 1f47c869-f4a9-43b0-aec0-8da4e3a3fec5
+  cost {1}{B}
+  type Sorcery
+  spell: you may wish reveal 2 keep 1
+}

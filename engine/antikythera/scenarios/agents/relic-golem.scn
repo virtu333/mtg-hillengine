@@ -1,0 +1,24 @@
+scenario "Relic Golem can't attack without eight cards in an opponent's graveyard" {
+  battlefield A: "Relic Golem"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Relic Golem"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Relic Golem attacks once an opponent has eight cards in graveyard" {
+  battlefield A: "Relic Golem"
+  graveyard B: 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Relic Golem"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "Relic Golem mills two cards" {
+  battlefield A: "Relic Golem", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Relic Golem" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+}

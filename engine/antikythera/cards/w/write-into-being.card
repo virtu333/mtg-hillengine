@@ -1,0 +1,6 @@
+card "Write into Being" {
+  oracle_id 4fc69345-4c1f-4113-8e1c-15b8e2e597fc
+  cost {2}{U}
+  type Sorcery
+  spell: manifest one of top 2 rest top or bottom
+}

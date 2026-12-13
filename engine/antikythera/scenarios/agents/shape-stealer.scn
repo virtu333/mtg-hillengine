@@ -1,0 +1,20 @@
+scenario "blocking: takes on the attacker's power and toughness" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Shape Stealer"
+  start turn 1 A
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Shape Stealer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Shape Stealer"
+}
+scenario "blocked: takes on the blocker's power and toughness" {
+  battlefield A: "Shape Stealer"
+  battlefield B: "Serra Angel"
+  start turn 1 A
+  turn 1 A: attack "Shape Stealer"
+  turn 1 B: block "Shape Stealer" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A contains "Shape Stealer"
+}

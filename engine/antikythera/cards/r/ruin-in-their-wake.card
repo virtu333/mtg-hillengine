@@ -1,0 +1,7 @@
+card "Ruin in Their Wake" {
+  oracle_id 68adbc52-34dd-47c4-bb1c-0c51033fe7cc
+  cost {1}{G}
+  type Sorcery
+  keywords devoid
+  spell: search basic land card reveal to battlefield tapped if you control land named "Wastes" may else hand
+}

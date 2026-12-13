@@ -1,0 +1,6 @@
+card "Celebrate the Harvest" {
+  oracle_id de3764b9-9572-4f5c-8c90-82dedec47557
+  cost {3}{G}
+  type Sorcery
+  spell: search up to count where different powers among creature you control, basic land card to battlefield tapped those
+}

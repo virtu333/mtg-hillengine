@@ -1,0 +1,8 @@
+card "Nissa, Leyline Tamer" {
+  oracle_id 6067b8d0-5b00-402c-967d-e35a1304fafc
+  cost {3}{W}{U}{B}{R}
+  type Legendary Creature — Elf Wizard
+  pt 5/5
+  keywords deathtouch, vigilance
+  label "Landfall" triggered whenever land you control enters: draw 1 card; then if resolution 1, reveal until creature card; put that card onto battlefield and the rest on bottom of library random
+}

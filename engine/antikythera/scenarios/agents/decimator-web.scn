@@ -1,0 +1,16 @@
+scenario "web drains poisons and mills" {
+  battlefield A: "Decimator Web", 4 "Plains"
+  turn 1 precombat_main A: activate "Decimator Web" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert poison B 1
+  assert tapped "Decimator Web"
+}
+scenario "web mills six" {
+  battlefield A: "Decimator Web", 4 "Plains"
+  library B: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Island"
+  turn 1 precombat_main A: activate "Decimator Web" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 6 "Forest"
+  assert library B contains "Island"
+}

@@ -1,0 +1,17 @@
+scenario "big Eldrazi draws two" {
+  battlefield A: "Emrakul's Influence", 8 "Forest"
+  hand A: "Breaker of Armies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Breaker of Armies"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+scenario "small Eldrazi or other creature does not" {
+  battlefield A: "Emrakul's Influence", 8 "Forest"
+  hand A: "Conduit of Ruin", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Conduit of Ruin"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}

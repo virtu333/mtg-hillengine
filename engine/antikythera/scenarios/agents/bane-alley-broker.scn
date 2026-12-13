@@ -1,0 +1,28 @@
+scenario "Bane Alley Broker draws, then exiles a card from hand face down" {
+  battlefield A: "Bane Alley Broker"
+  hand A: "Lightning Bolt"
+  library A: "Grizzly Bears", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Bane Alley Broker" ability 1
+  turn 3 A: choose "Lightning Bolt"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A lacks "Lightning Bolt"
+  assert exile A contains "Lightning Bolt"
+  assert face_down "Lightning Bolt"
+  assert tapped "Bane Alley Broker"
+}
+
+scenario "Bane Alley Broker returns a card it exiled to its owner's hand" {
+  battlefield A: "Bane Alley Broker", "Island", "Swamp"
+  hand A: "Lightning Bolt"
+  library A: "Grizzly Bears", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Bane Alley Broker" ability 1
+  turn 3 A: choose "Lightning Bolt"
+  turn 5 A: activate "Bane Alley Broker" ability 2
+  run_to turn 5 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert exile A lacks "Lightning Bolt"
+  assert tapped "Bane Alley Broker"
+}

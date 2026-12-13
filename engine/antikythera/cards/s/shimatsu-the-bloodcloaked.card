@@ -1,0 +1,8 @@
+card "Shimatsu the Bloodcloaked" {
+  oracle_id af24dc1c-6726-4788-8be8-609ee19ad2c8
+  cost {3}{R}
+  type Legendary Creature — Demon Spirit
+  pt 0/0
+  short_name "Shimatsu"
+  as this enters: sacrifice any number permanent chosen; enters with count that many sacrificed this way +1/+1 counters
+}

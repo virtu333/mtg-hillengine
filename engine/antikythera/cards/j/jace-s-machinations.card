@@ -1,0 +1,9 @@
+card "Jace's Machinations" {
+  oracle_id 89bd056d-8f5b-4d0e-b80a-58a984e21100
+  cost {2}{U}
+  type Instant
+  spell {
+    loyalty abilities any time this turn of Jace planeswalker you control
+    empower Jace 8
+  }
+}

@@ -1,0 +1,25 @@
+scenario "Press the Enemy bounces a permanent and casts a spell with equal or lesser mana value free" {
+  hand A: "Press the Enemy", "Lightning Bolt", "Hill Giant"
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: cast "Press the Enemy" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert life B 17
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Press the Enemy can't cast a spell with greater mana value" {
+  hand A: "Press the Enemy", "Lava Axe"
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: cast "Press the Enemy" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert life B 20
+  assert hand A contains "Lava Axe"
+}

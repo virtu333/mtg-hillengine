@@ -1,0 +1,8 @@
+card "Heidar, Rimewind Master" {
+  oracle_id 58ac4cce-506e-4d6e-a19c-0e875fbfcd81
+  cost {4}{U}
+  type Legendary Creature — Human Wizard
+  short_name "Heidar"
+  pt 3/3
+  activated {2}, {T}, if you control 4 snow permanent: return target permanent to hand
+}

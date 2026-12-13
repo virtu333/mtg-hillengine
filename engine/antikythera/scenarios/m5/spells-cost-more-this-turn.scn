@@ -1,0 +1,56 @@
+# Academy Loremaster: "that player may draw an additional card. If they
+# do, spells they cast this turn cost {2} more to cast." (CR 601.2f).
+
+scenario "Academy Loremaster: the extra card drawn, Shock costs {2} more" {
+  battlefield A: "Mountain"
+  battlefield B: "Academy Loremaster"
+  hand A: "Shock"
+  library A: "Island", "Island", "Island"
+  start turn 2 A upkeep
+  turn 2 draw A: accept "Academy Loremaster"
+  illegal turn 2 precombat_main A: cast "Shock" targeting player B
+  run_to turn 2 end
+  assert hand A count 3
+  assert life B 20
+}
+
+scenario "Academy Loremaster: with the mana for the increase, Shock is cast" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Academy Loremaster"
+  hand A: "Shock"
+  library A: "Island", "Island", "Island"
+  start turn 2 A upkeep
+  turn 2 draw A: accept "Academy Loremaster"
+  turn 2 precombat_main A: cast "Shock" targeting player B
+  run_to turn 2 end
+  assert life B 18
+  assert tapped newest "Mountain"
+}
+
+scenario "Academy Loremaster: declined, no increase" {
+  battlefield A: "Mountain"
+  battlefield B: "Academy Loremaster"
+  hand A: "Shock"
+  library A: "Island", "Island", "Island"
+  start turn 2 A upkeep
+  turn 2 draw A: decline "Academy Loremaster"
+  turn 2 precombat_main A: cast "Shock" targeting player B
+  run_to turn 2 end
+  assert hand A count 1
+  assert life B 18
+}
+
+scenario "Academy Loremaster: the increase ends with the turn" {
+  battlefield A: "Mountain"
+  battlefield B: "Academy Loremaster", "Mountain"
+  hand A: "Island"
+  hand B: "Shock"
+  library A: "Island", "Island", "Island"
+  library B: "Island", "Island", "Island"
+  start turn 2 A upkeep
+  turn 2 draw A: accept "Academy Loremaster"
+  turn 3 draw B: decline "Academy Loremaster"
+  turn 3 precombat_main B: cast "Shock" targeting player A
+  run_to turn 3 end
+  assert life A 18
+}

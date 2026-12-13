@@ -1,0 +1,7 @@
+card "Surtland Flinger" {
+  oracle_id f701ada1-e9e1-42ce-9a62-c11bcec03da7
+  cost {3}{R}{R}
+  type Creature — Giant Berserker
+  pt 4/6
+  triggered whenever this attacks: you may sacrifice 1 another creature chosen; when you do, deal damage equal power of the sacrificed creature to any target; if the sacrificed creature was Giant, deal 2 times that much damage instead
+}

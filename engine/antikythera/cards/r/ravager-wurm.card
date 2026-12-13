@@ -1,0 +1,11 @@
+card "Ravager Wurm" {
+  oracle_id 40b872b5-3ec2-4fcc-b152-91966f67c2be
+  cost {3}{R}{G}{G}
+  type Creature — Wurm
+  pt 4/5
+  riot
+  triggered when this enters: choose up to 1 {
+    mode: this fights target creature you don't control
+    mode: destroy target land with nonmana ability
+  }
+}

@@ -1,0 +1,10 @@
+card "Ashiok, Wicked Manipulator" {
+  oracle_id 67d66678-a8e6-4f80-bade-1f1daf4b0610
+  cost {3}{B}{B}
+  type Legendary Planeswalker — Ashiok
+  loyalty 5
+  paid life exiles from library
+  loyalty +1: split top 2 into exile rest hand
+  loyalty -2: create 2 "1/1 black Nightmare creature with at the beginning of combat on your turn, if a card was put into exile this turn, put a +1/+1 counter on this token"
+  loyalty -7: target player exiles top count where total mana value exile cards
+}

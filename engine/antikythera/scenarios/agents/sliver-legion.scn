@@ -1,0 +1,16 @@
+scenario "alone it is 7/7" {
+  battlefield A: "Sliver Legion"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert power "Sliver Legion" 7
+  assert toughness "Sliver Legion" 7
+}
+scenario "counts other Slivers on both sides" {
+  battlefield A: "Sliver Legion", "Muscle Sliver"
+  battlefield B: "Muscle Sliver"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert power "Sliver Legion" 11
+  assert toughness "Sliver Legion" 11
+  assert power A "Muscle Sliver" 5
+}

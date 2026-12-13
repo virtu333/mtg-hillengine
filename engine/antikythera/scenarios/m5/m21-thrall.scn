@@ -1,0 +1,52 @@
+# "Gain control of target creature until end of turn. If you control a
+# Villain with greater mana value than that creature, gain control of that
+# creature until the end of your next turn instead. Untap that creature.
+# It gains haste until end of turn." (Evil's Thrall; CR 608.2c, 611.2b,
+# 514.2).
+
+scenario "Evil's Thrall: with a greater Villain, control lasts until the end of your next turn" {
+  battlefield A: "Symbiote Spawn", 3 "Mountain"
+  battlefield B: "Grizzly Bears" tapped
+  hand A: "Evil's Thrall"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Evil's Thrall" targeting "Grizzly Bears"
+  run_to turn 2 declare_attackers
+  assert battlefield A contains "Grizzly Bears"
+  assert untapped "Grizzly Bears"
+  assert has "Grizzly Bears" haste
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 18
+  run_to turn 3 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert has not "Grizzly Bears" haste
+  run_to turn 4 end
+  assert battlefield A contains "Grizzly Bears"
+  run_to turn 5 upkeep
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Evil's Thrall: a Villain of equal mana value isn't greater: control ends this turn" {
+  battlefield A: "Symbiote Spawn", 3 "Mountain"
+  battlefield B: "Centaur Courser"
+  hand A: "Evil's Thrall"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Evil's Thrall" targeting "Centaur Courser"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Centaur Courser"
+  run_to turn 3 upkeep
+  assert battlefield B contains "Centaur Courser"
+}
+
+scenario "Evil's Thrall: without a Villain, control ends this turn" {
+  battlefield A: "Hill Giant", 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Evil's Thrall"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Evil's Thrall" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert has "Grizzly Bears" haste
+  run_to turn 3 upkeep
+  assert battlefield B contains "Grizzly Bears"
+}

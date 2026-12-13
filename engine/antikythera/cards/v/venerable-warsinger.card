@@ -1,0 +1,8 @@
+card "Venerable Warsinger" {
+  oracle_id e286d1aa-bb74-4568-98b5-a693ac7a369d
+  cost {1}{R}{W}
+  type Creature — Spirit Cleric
+  pt 3/3
+  keywords vigilance, trample
+  triggered whenever this deals combat damage to a player: you may return target creature card with mana value at most count where damage it dealt to that player from your graveyard to battlefield
+}

@@ -1,0 +1,26 @@
+scenario "enters and each player creates a Food" {
+  battlefield A: 3 "Forest"
+  hand A: "Elephant-Mandrill"
+  turn 1 precombat_main A: cast "Elephant-Mandrill"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Food"
+  assert battlefield B contains "Food"
+}
+
+scenario "beginning of combat pumps for each artifact opponents control" {
+  battlefield A: "Elephant-Mandrill"
+  battlefield B: 2 "Ornithopter", "Forest"
+  run_to turn 1 declare_attackers
+  assert power "Elephant-Mandrill" 5
+  assert toughness "Elephant-Mandrill" 4
+  run_to turn 1 postcombat_main
+  assert power "Elephant-Mandrill" 5
+  run_to turn 2 upkeep
+  assert power "Elephant-Mandrill" 3
+}
+
+scenario "own artifacts do not count" {
+  battlefield A: "Elephant-Mandrill", "Ornithopter"
+  run_to turn 1 declare_attackers
+  assert power "Elephant-Mandrill" 3
+}

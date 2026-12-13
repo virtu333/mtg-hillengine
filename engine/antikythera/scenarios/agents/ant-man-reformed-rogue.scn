@@ -1,0 +1,26 @@
+scenario "green spell grows and tramples" {
+  battlefield A: "Ant-Man, Reformed Rogue", "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Ant-Man, Reformed Rogue"
+  run_to turn 1 begin_combat
+  assert power "Ant-Man, Reformed Rogue" 6
+  assert has "Ant-Man, Reformed Rogue" trample
+}
+
+scenario "blue spell shrinks and evades" {
+  battlefield A: "Ant-Man, Reformed Rogue", 3 "Island"
+  hand A: "Divination"
+  turn 1 A: cast "Divination"
+  run_to turn 1 begin_combat
+  assert power "Ant-Man, Reformed Rogue" 1
+  assert hand A count 2
+}
+
+scenario "combat damage draws" {
+  battlefield A: "Ant-Man, Reformed Rogue"
+  turn 1 A: attack "Ant-Man, Reformed Rogue"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 1
+}

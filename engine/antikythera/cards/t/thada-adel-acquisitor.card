@@ -1,0 +1,8 @@
+card "Thada Adel, Acquisitor" {
+  oracle_id a9a84fbb-0972-4a3d-bdae-a3b01219b35d
+  cost {1}{U}{U}
+  type Legendary Creature — Merfolk Rogue
+  pt 2/2
+  keywords islandwalk
+  triggered whenever this deals combat damage to a player: search library of that player, artifact card to exile then; may play that card this turn first
+}

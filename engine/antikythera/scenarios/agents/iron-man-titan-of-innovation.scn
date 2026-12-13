@@ -1,0 +1,25 @@
+scenario "iron man makes a treasure and fetches by sacrificing" {
+  battlefield A: "Iron Man, Titan of Innovation", "Sol Ring"
+  library A: "Forest", "Arcane Signet", "Forest"
+  start turn 1 A
+  turn 1 A: attack "Iron Man, Titan of Innovation"
+  turn 1 A: choose "Sol Ring"
+  turn 1 A: choose "Arcane Signet"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Arcane Signet"
+  assert tapped "Arcane Signet"
+  assert battlefield A lacks "Sol Ring"
+  assert battlefield A contains "Treasure"
+}
+scenario "iron man declines to sacrifice" {
+  battlefield A: "Iron Man, Titan of Innovation", "Sol Ring"
+  library A: "Forest", "Arcane Signet", "Forest"
+  start turn 1 A
+  turn 1 A: attack "Iron Man, Titan of Innovation"
+  turn 1 A: decline "Iron Man, Titan of Innovation"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sol Ring"
+  assert battlefield A contains "Treasure"
+  assert battlefield A lacks "Arcane Signet"
+  assert life B 16
+}

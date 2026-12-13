@@ -1,0 +1,88 @@
+// "Add one mana of any color among <group>" (Mox Amber, Plaza of Heroes,
+// The Grey Havens) and "Add one mana of any of this creature's colors."
+// (Katilda, Dawnhart Prime): one mana of a color the group has.
+
+scenario "Mox Amber makes white with a white legendary creature" {
+  battlefield A: "Mox Amber", "Isamaru, Hound of Konda", "Mountain"
+  hand A: "Raise the Alarm"
+  turn 1 precombat_main A: cast "Raise the Alarm"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Soldier"
+  assert tapped "Mox Amber"
+}
+
+scenario "Mox Amber makes nothing with only a nonlegendary creature" {
+  battlefield A: "Mox Amber", "Savannah Lions", "Mountain"
+  hand A: "Raise the Alarm"
+  illegal turn 1 precombat_main A: cast "Raise the Alarm"
+  run_to turn 1 end
+  assert hand A contains "Raise the Alarm"
+}
+
+scenario "Mox Amber makes no color the legends lack" {
+  battlefield A: "Mox Amber", "Isamaru, Hound of Konda"
+  hand A: "Shock"
+  illegal turn 1 precombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "Plaza of Heroes: a color among legendary permanents, for any spell" {
+  battlefield A: "Plaza of Heroes", "Isamaru, Hound of Konda", "Mountain"
+  hand A: "Raise the Alarm"
+  turn 1 precombat_main A: cast "Raise the Alarm"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Soldier"
+}
+
+scenario "Plaza of Heroes: its any-color mana is only for legendary spells" {
+  battlefield A: "Plaza of Heroes", "Mountain"
+  hand A: "Raise the Alarm"
+  illegal turn 1 precombat_main A: cast "Raise the Alarm"
+  run_to turn 1 end
+  assert hand A contains "Raise the Alarm"
+}
+
+scenario "Plaza of Heroes: its any-color mana casts a legendary spell" {
+  battlefield A: "Plaza of Heroes"
+  hand A: "Isamaru, Hound of Konda"
+  turn 1 precombat_main A: cast "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert battlefield A contains "Isamaru, Hound of Konda"
+}
+
+scenario "The Grey Havens: a color among legendary creature cards in your graveyard" {
+  battlefield A: "The Grey Havens", "Mountain"
+  graveyard A: "Isamaru, Hound of Konda"
+  hand A: "Raise the Alarm"
+  turn 1 precombat_main A: cast "Raise the Alarm"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Soldier"
+}
+
+scenario "The Grey Havens: another player's graveyard and nonlegendary cards don't count" {
+  battlefield A: "The Grey Havens", "Mountain"
+  graveyard A: "Savannah Lions"
+  graveyard B: "Isamaru, Hound of Konda"
+  hand A: "Raise the Alarm"
+  illegal turn 1 precombat_main A: cast "Raise the Alarm"
+  run_to turn 1 end
+  assert hand A contains "Raise the Alarm"
+}
+
+scenario "Katilda: a Human taps for one of its own colors" {
+  battlefield A: "Katilda, Dawnhart Prime", "Mountain"
+  hand A: "Raise the Alarm"
+  turn 1 precombat_main A: cast "Raise the Alarm"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Soldier"
+  assert tapped "Katilda, Dawnhart Prime"
+}
+
+scenario "Katilda: not a color the creature lacks" {
+  battlefield A: "Katilda, Dawnhart Prime"
+  hand A: "Shock"
+  illegal turn 1 precombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}

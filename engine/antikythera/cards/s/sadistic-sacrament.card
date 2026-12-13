@@ -1,0 +1,7 @@
+card "Sadistic Sacrament" {
+  oracle_id e3d08582-85ba-48c4-a453-4a5a385a0c3e
+  cost {B}{B}{B}
+  type Sorcery
+  kicker {7}
+  spell: search library of target player, up to 3 card to exile; if kicked, instead search library of that player, up to 15 card to exile
+}

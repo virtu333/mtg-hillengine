@@ -1,0 +1,28 @@
+scenario "Warmonger's Chariot lets an equipped defender attack and gives +2/+2" {
+  battlefield A: "Warmonger's Chariot", "Wall of Stone", 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Warmonger's Chariot"  targeting "Wall of Stone"
+  turn 1 A: attack "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert power "Wall of Stone" 2
+  assert toughness "Wall of Stone" 10
+  assert tapped "Wall of Stone"
+}
+
+scenario "A defender without the Chariot cannot attack" {
+  battlefield A: "Warmonger's Chariot", "Wall of Stone"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert untapped "Wall of Stone"
+}
+
+scenario "Warmonger's Chariot on a creature without defender pumps it" {
+  battlefield A: "Warmonger's Chariot", "Grizzly Bears", 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Warmonger's Chariot" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert life B 16
+}

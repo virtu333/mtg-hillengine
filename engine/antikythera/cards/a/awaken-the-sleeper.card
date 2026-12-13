@@ -1,0 +1,6 @@
+card "Awaken the Sleeper" {
+  oracle_id d4df1710-7402-45a7-966f-b51ddc087fbe
+  cost {3}{R}
+  type Sorcery
+  spell: gain control of target creature until end of turn; untap that target 1; target 1 gains haste until end of turn; if target 1 is with equipment creature, you may destroy all Equipment attached to that target 1
+}

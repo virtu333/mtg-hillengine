@@ -1,0 +1,9 @@
+card "Jett Reno, Problem Solver" {
+  oracle_id 492ba01e-c0fa-414c-95fd-df5b59212d2a
+  cost {1}{U}
+  type Legendary Creature — Human Artificer
+  pt 1/2
+  pronoun she
+  triggered whenever this becomes tapped: surveil 1; if this is with power 4 or greater, instead draw 1 card
+  triggered whenever you face a dilemma: put 1 +1/+1 counter on this
+}

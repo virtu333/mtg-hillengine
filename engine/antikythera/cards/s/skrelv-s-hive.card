@@ -1,0 +1,7 @@
+card "Skrelv's Hive" {
+  oracle_id 06d219ff-0083-4c2a-b5b3-2b84bb58f57e
+  cost {1}{W}
+  type Enchantment
+  triggered at beginning of your upkeep: you lose 1 life and create 1 "Phyrexian Mite"
+  label "Corrupted" static as long as opponent poison 3 or more, creature you control with toxic: has lifelink
+}

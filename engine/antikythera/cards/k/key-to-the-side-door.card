@@ -1,0 +1,7 @@
+card "Key to the Side-Door" {
+  oracle_id 76c036df-44f5-4021-b7fc-656147351341
+  cost {1}
+  type Artifact
+  activated {2}, {T}: target creature can't be blocked this turn
+  activated {1}, {T}, discard legendary card with same name as legendary permanent you control: draw 2 cards
+}

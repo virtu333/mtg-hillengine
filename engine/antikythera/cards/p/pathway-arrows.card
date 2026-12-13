@@ -1,0 +1,7 @@
+card "Pathway Arrows" {
+  oracle_id cb15bcc7-151f-44a4-90ee-2d39d8fd5299
+  cost {1}
+  type Artifact — Equipment
+  static enchanted: has ability { activated {2}, {T}: deal 1 damage to target creature; if colorless creature is damaged this way, tap it }
+  equip {2}
+}

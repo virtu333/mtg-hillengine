@@ -1,0 +1,9 @@
+card "Daredevil, Man Without Fear" {
+  oracle_id 88aadf60-91f9-4932-a2bc-63365a139d36
+  cost {2}{R}{W}
+  type Legendary Creature — Human Hero
+  pt 3/4
+  keywords vigilance, haste
+  label "Radar Sense" may look top
+  triggered whenever you attack: you may exile top 1 card; if that card is Hero card, this gets +2/+1 until end of turn; may play that card this turn
+}

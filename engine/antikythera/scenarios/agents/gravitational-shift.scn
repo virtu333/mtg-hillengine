@@ -1,0 +1,10 @@
+scenario "flyers get +2/+0, non-flyers get -2/-0, both sides" {
+  battlefield A: "Gravitational Shift", "Serra Angel", "Hill Giant"
+  battlefield B: "Wind Drake", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Serra Angel" 6
+  assert power "Hill Giant" 1
+  assert power "Wind Drake" 4
+  assert power "Grizzly Bears" 0
+  assert toughness "Hill Giant" 3
+}

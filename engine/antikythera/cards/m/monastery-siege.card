@@ -1,0 +1,8 @@
+card "Monastery Siege" {
+  oracle_id 240a33a8-23a0-4cb2-a9fd-1a2a21966bb8
+  cost {2}{U}
+  type Enchantment
+  as this enters choose "Khans" or "Dragons"
+  label "Khans" triggered at beginning of your draw step: draw 1 card, then discard 1 card
+  label "Dragons" spells your opponents cast that target you or permanent you control cost {2} more
+}

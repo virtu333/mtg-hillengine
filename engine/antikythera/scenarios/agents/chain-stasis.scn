@@ -1,0 +1,21 @@
+scenario "Chain Stasis taps a creature" {
+  hand A: "Chain Stasis"
+  battlefield A: "Island"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: cast "Chain Stasis" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert graveyard A contains "Chain Stasis"
+}
+
+scenario "Chain Stasis: the controller pays to copy it and taps the caster's creature" {
+  hand A: "Chain Stasis"
+  battlefield A: "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", 3 "Island"
+  turn 1 precombat_main A: cast "Chain Stasis" targeting "Hill Giant"
+  turn 1 precombat_main B: accept "Chain Stasis"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert tapped B "Island"
+  assert graveyard A contains "Chain Stasis"
+}

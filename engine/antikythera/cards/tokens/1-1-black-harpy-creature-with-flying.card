@@ -1,0 +1,7 @@
+token "1/1 black Harpy creature with flying" {
+  name "Harpy"
+  type Creature — Harpy
+  pt 1/1
+  color black
+  keywords flying
+}

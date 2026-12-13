@@ -1,0 +1,6 @@
+card "Awaken the Erstwhile" {
+  oracle_id 06fa6719-aa4f-4857-8029-e42d01232645
+  cost {3}{B}{B}
+  type Sorcery
+  spell: each player discards all cards in hand then each player creates count that many discarded this way "2/2 black Zombie creature"
+}

@@ -1,0 +1,8 @@
+card "Magosi, the Waterveil" {
+  oracle_id 4bdffa67-e6b3-4588-b76e-c11db6f043ca
+  type Land
+  enters tapped
+  mana {U}
+  activated {U}, {T}: put 1 eon counter on this; skip next turn
+  activated {T}, remove 1 eon counter from this, return this: you take extra turn
+}

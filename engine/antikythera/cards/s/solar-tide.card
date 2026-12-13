@@ -1,0 +1,10 @@
+card "Solar Tide" {
+  oracle_id 0f7a7348-3081-4fbb-9386-719a4ae7fa57
+  cost {4}{W}{W}
+  type Sorcery
+  choose one {
+    mode: destroy each creature with power 2 or less
+    mode: destroy each creature with power 3 or greater
+  }
+  entwine sacrifice 2 land
+}

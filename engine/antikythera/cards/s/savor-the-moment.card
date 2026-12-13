@@ -1,0 +1,6 @@
+card "Savor the Moment" {
+  oracle_id d5b9b75d-4bf0-4328-9bb3-7b260a0c46af
+  cost {1}{U}{U}
+  type Sorcery
+  spell: you take extra turn; skip untap step of that turn
+}

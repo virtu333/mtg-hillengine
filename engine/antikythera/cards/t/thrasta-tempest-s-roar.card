@@ -1,0 +1,9 @@
+card "Thrasta, Tempest's Roar" {
+  oracle_id 19d258fb-4cda-4cbb-b07a-8b4670488867
+  cost {10}{G}{G}
+  type Legendary Creature — Dinosaur
+  pt 7/7
+  this spell costs {3} less count each other spells cast this turn by anyone
+  keywords trample, haste, trample over planeswalkers
+  static this: has hexproof as long as this is that entered this turn
+}

@@ -1,0 +1,10 @@
+card "Emergency Holographic Crew" {
+  oracle_id 0b74d7de-8b9e-4a75-870e-230536fa8d79
+  cost {3}{U}
+  type Artifact Creature — Illusion Officer
+  pt 3/4
+  triggered when this enters: choose one {
+    mode: return target Spacecraft card from your graveyard to hand
+    mode: surveil 2
+  }
+}

@@ -1,0 +1,9 @@
+card "Vorinclex, Monstrous Raider" {
+  oracle_id 5a3fdf5a-bff8-4896-b288-3f43f9a72d9b
+  cost {4}{G}{G}
+  type Legendary Creature — Phyrexian Praetor
+  pt 6/6
+  keywords trample, haste
+  replace counters you put on permanent or player: double
+  replace counters an opponent puts on permanent or player: half rounded down
+}

@@ -1,0 +1,24 @@
+# "Sacrifice Hope of Ghirapur: Until your next turn, target player who was
+# dealt combat damage by Hope of Ghirapur this turn can't cast noncreature
+# spells."
+
+scenario "Hope of Ghirapur: after its combat damage, the player can't cast noncreature spells" {
+  battlefield A: "Hope of Ghirapur"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 3 A
+  turn 3 A: attack "Hope of Ghirapur"
+  turn 3 postcombat_main A: activate "Hope of Ghirapur" targeting player B
+  illegal turn 4 B: cast "Lightning Bolt" targeting player A
+  run_to turn 4 end
+  assert life B 19
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Hope of Ghirapur: a player it didn't deal combat damage to can't be targeted" {
+  battlefield A: "Hope of Ghirapur"
+  start turn 3 A
+  illegal turn 3 A: activate "Hope of Ghirapur" targeting player B
+  run_to turn 3 end
+  assert battlefield A contains "Hope of Ghirapur"
+}

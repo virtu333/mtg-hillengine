@@ -1,0 +1,7 @@
+card "Head of Security" {
+  oracle_id fb42bade-4bbc-4119-b6cc-71695fe43dd9
+  cost {1}{W}
+  type Creature — Andorian Soldier
+  pt 2/2
+  keywords first strike
+}

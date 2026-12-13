@@ -1,0 +1,8 @@
+card "Shaper Parasite" {
+  oracle_id 0f5da28f-b97c-45d5-87d4-b8ba8638ca8f
+  cost {1}{U}{U}
+  type Creature — Illusion
+  pt 2/3
+  morph {2}{U}
+  triggered when this is turned face up: target creature gets +2/-2 until end of turn or target 1 gets -2/+2 until end of turn
+}

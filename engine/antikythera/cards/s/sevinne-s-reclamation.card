@@ -1,0 +1,7 @@
+card "Sevinne's Reclamation" {
+  oracle_id 1b9f9f5b-8712-4f00-90cb-1b7b9970eccc
+  cost {2}{W}
+  type Sorcery
+  spell: return target permanent card with mana value 3 or less from your graveyard to battlefield; if cast from graveyard, you may copy this and new target
+  flashback {4}{W}
+}

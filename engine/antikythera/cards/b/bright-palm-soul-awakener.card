@@ -1,0 +1,9 @@
+card "Bright-Palm, Soul Awakener" {
+  oracle_id f74888ee-5086-49a6-ae74-fd9894f46332
+  cost {1}{R}{G}{W}
+  type Legendary Creature — Fox Shaman
+  pt 4/3
+  short_name "this creature"
+  backup 1
+  triggered whenever this attacks: double the number of +1/+1 counters on target creature; that target 1 gains ability { can't be blocked by creature with power 2 or less } until end of turn
+}

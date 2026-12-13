@@ -1,0 +1,21 @@
+scenario "entering draws a card" {
+  battlefield A: "Forest", "Forest"
+  hand A: "Up the Beanstalk"
+  turn 1 A: cast "Up the Beanstalk"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+scenario "casting a mana value 5 spell draws" {
+  battlefield A: "Up the Beanstalk", 5 "Plains"
+  hand A: "Serra Angel"
+  turn 1 A: cast "Serra Angel"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+scenario "casting a cheaper spell does not draw" {
+  battlefield A: "Up the Beanstalk", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert hand A count 0
+}

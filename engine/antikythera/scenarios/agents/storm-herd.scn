@@ -1,0 +1,10 @@
+scenario "Storm Herd makes a Pegasus per life" {
+  life A 7
+  battlefield A: 10 "Plains"
+  hand A: "Storm Herd"
+  turn 1 A: cast "Storm Herd"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 7 "Pegasus"
+  assert has oldest A "Pegasus" flying
+  assert power oldest A "Pegasus" 1
+}

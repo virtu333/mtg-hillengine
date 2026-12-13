@@ -1,0 +1,15 @@
+scenario "simulacrum drains 1" {
+  battlefield A: "Tezzeret's Simulacrum"
+  start turn 1 A
+  turn 1 A: activate "Tezzeret's Simulacrum" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped "Tezzeret's Simulacrum"
+}
+scenario "simulacrum drains 3 with a Tezzeret" {
+  battlefield A: "Tezzeret's Simulacrum", "Tezzeret, Agent of Bolas"
+  start turn 1 A
+  turn 1 A: activate "Tezzeret's Simulacrum" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}

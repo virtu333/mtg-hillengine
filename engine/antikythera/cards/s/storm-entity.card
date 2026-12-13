@@ -1,0 +1,8 @@
+card "Storm Entity" {
+  oracle_id 6c3b9136-5e4b-4bb5-bef5-17887d7211dd
+  cost {1}{R}
+  type Creature — Elemental
+  pt 1/1
+  keywords haste
+  enters with count each other spells cast this turn by anyone +1/+1 counters
+}

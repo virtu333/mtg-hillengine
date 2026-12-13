@@ -1,0 +1,9 @@
+card "Eruth, Tormented Prophet" {
+  oracle_id a0380b63-58ef-4545-beec-6ad307bbc21b
+  cost {1}{U}{R}
+  type Legendary Creature — Human Wizard
+  pt 2/4
+  replace you draw: effects late {
+    impulse 2 this turn
+  }
+}

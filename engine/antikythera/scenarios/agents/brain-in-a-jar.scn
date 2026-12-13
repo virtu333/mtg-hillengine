@@ -1,0 +1,31 @@
+scenario "Brain in a Jar casts a spell with mana value equal to its charge counters" {
+  battlefield A: "Brain in a Jar" with 2 charge, "Island"
+  hand A: "Opt", "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Brain in a Jar" ability 1
+  turn 1 A: choose "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+  assert hand A contains "Opt"
+  assert counters "Brain in a Jar" charge 3
+}
+
+scenario "Brain in a Jar won't cast a spell of another mana value" {
+  battlefield A: "Brain in a Jar", "Island"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Brain in a Jar" ability 1
+  run_to turn 1 postcombat_main
+  assert hand A contains "Divination"
+  assert counters "Brain in a Jar" charge 1
+}
+
+scenario "Brain in a Jar scries X" {
+  battlefield A: "Brain in a Jar" with 2 charge, 3 "Island"
+  library A: "Forest", "Island", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Brain in a Jar" ability 2 x 2
+  turn 1 A: scry "Forest"
+  run_to turn 1 postcombat_main
+  assert counters "Brain in a Jar" charge 0
+}

@@ -1,0 +1,8 @@
+card "Carry Away" {
+  oracle_id 913b57de-f921-40ea-9124-0da35a269181
+  cost {U}{U}
+  type Enchantment — Aura
+  enchant Equipment
+  triggered when this enters: unattach attached
+  static enchanted: control
+}

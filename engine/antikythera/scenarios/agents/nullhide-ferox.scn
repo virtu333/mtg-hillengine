@@ -1,0 +1,34 @@
+scenario "its controller can't cast noncreature spells" {
+  battlefield A: "Nullhide Ferox", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+scenario "creature spells are still castable" {
+  battlefield A: "Nullhide Ferox", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "an opponent's discard puts it onto the battlefield" {
+  battlefield B: "Swamp", 2 "Swamp"
+  hand A: "Nullhide Ferox"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 end
+  assert battlefield A contains "Nullhide Ferox"
+  assert graveyard A lacks "Nullhide Ferox"
+}
+scenario "any player can strip its abilities" {
+  battlefield A: "Nullhide Ferox"
+  battlefield B: 2 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: activate A "Nullhide Ferox"
+  run_to turn 2 postcombat_main
+  assert no_abilities "Nullhide Ferox"
+}

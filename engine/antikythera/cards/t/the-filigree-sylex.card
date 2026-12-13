@@ -1,0 +1,8 @@
+card "The Filigree Sylex" {
+  oracle_id 38347ab3-ae43-4d10-b665-8520ace0eb76
+  cost {2}
+  type Legendary Artifact
+  activated {T}: put 1 oil counter on this
+  activated {T}, sacrifice this: destroy each single nonland permanent with mana value equal to count where oil counters on this
+  activated {T}, remove 10 oil counters from among permanent you control, sacrifice this: it deals 10 damage to any target
+}

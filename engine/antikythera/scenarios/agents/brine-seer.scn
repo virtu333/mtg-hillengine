@@ -1,0 +1,26 @@
+scenario "reveal two blue cards, opponent cannot pay" {
+  battlefield A: "Brine Seer", 3 "Island"
+  battlefield B: "Mountain"
+  hand A: 2 "Wind Drake"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Brine Seer"
+  turn 2 A: activate "Brine Seer" targeting "Shock"
+  turn 2 A: choose "Wind Drake"
+  turn 2 A: choose "Wind Drake"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Shock"
+  assert battlefield A contains "Brine Seer"
+}
+scenario "reveal none, spell resolves" {
+  battlefield A: "Brine Seer", 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Wind Drake"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Brine Seer"
+  turn 2 A: activate "Brine Seer" targeting "Shock"
+  turn 2 A: choose done
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Brine Seer"
+}

@@ -1,0 +1,7 @@
+card "Tend the Pests" {
+  oracle_id 9ffce1d5-e29c-4dab-8b97-6b32655785d4
+  cost {B}{G}
+  type Instant
+  additional cost sacrifice creature
+  spell: create count where power of the sacrificed creature "1/1 black and green Pest creature that gains life"
+}

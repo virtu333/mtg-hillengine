@@ -1,0 +1,9 @@
+card "Nissa, Nature's Artisan" {
+  oracle_id 5e2aff26-c9f0-4e4b-bc5e-b2cb46e04293
+  cost {4}{G}{G}
+  type Legendary Planeswalker — Nissa
+  loyalty 5
+  loyalty +3: you gain 3 life
+  loyalty -4: dig 2 reveal take all land card onto battlefield rest hand among
+  loyalty -12: each creature you control gets +5/+5 and gains trample until end of turn
+}

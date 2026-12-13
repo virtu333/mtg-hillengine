@@ -1,0 +1,9 @@
+card "Plague Engineer" {
+  oracle_id df130616-8efe-42ed-a7f0-b58bef3f11c4
+  cost {2}{B}
+  type Creature — Phyrexian Carrier
+  pt 2/2
+  keywords deathtouch
+  as this enters choose creature type
+  static creature your opponents control late of chosen type: -1/-1
+}

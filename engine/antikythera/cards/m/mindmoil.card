@@ -1,0 +1,6 @@
+card "Mindmoil" {
+  oracle_id 41e4ba67-d038-4d0a-b740-709cb2350192
+  cost {4}{R}
+  type Enchantment
+  triggered whenever you cast a spell: put hand on bottom of library then draw count that many shuffled this way cards
+}

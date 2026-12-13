@@ -1,0 +1,20 @@
+scenario "Silverfur Partisan makes a Wolf when a Wolf is targeted by a spell" {
+  battlefield A: "Silverfur Partisan"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Silverfur Partisan"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Wolf"
+  assert graveyard A contains "Silverfur Partisan"
+}
+
+scenario "Silverfur Partisan ignores a non-Wolf being targeted" {
+  battlefield A: "Silverfur Partisan", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Wolf"
+}

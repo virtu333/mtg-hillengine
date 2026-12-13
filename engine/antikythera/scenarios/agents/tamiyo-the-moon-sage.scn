@@ -1,0 +1,22 @@
+scenario "Tamiyo, the Moon Sage draws a card for each tapped creature the target player controls" {
+  battlefield A: "Tamiyo, the Moon Sage"
+  battlefield B: "Grizzly Bears" tapped, "Hill Giant" tapped, "Serra Angel"
+  library A: "Island", "Forest", "Swamp", "Plains"
+  start turn 1 A
+  turn 1 A: activate "Tamiyo, the Moon Sage" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Tamiyo, the Moon Sage's emblem returns cards put into your graveyard" {
+  battlefield A: "Tamiyo, the Moon Sage" with 8 loyalty
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  start turn 1 A
+  turn 1 A: activate "Tamiyo, the Moon Sage" ability 3
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert hand A contains "Shock"
+  assert graveyard A contains "Tamiyo, the Moon Sage"
+  assert life B 18
+}

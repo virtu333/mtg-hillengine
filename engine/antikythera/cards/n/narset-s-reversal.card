@@ -1,0 +1,6 @@
+card "Narset's Reversal" {
+  oracle_id d55f6c70-321f-4fb4-bd33-0850ae1a7c36
+  cost {U}{U}
+  type Instant
+  spell: copy target instant or sorcery spell new targets, then return target 1 to owner's hand
+}

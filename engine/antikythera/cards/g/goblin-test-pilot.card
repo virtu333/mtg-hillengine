@@ -1,0 +1,8 @@
+card "Goblin Test Pilot" {
+  oracle_id 4760bb87-56e9-47eb-b5ec-6fa4dd19156e
+  cost {1}{U}{R}
+  type Creature — Goblin Pilot Wizard
+  pt 0/2
+  keywords flying
+  activated {T}: deal 2 damage to any target at random
+}

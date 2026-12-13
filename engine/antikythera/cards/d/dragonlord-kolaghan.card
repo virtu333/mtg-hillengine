@@ -1,0 +1,9 @@
+card "Dragonlord Kolaghan" {
+  oracle_id 5ff89859-ddfd-48e5-8423-57b3956173ac
+  cost {4}{B}{R}
+  type Legendary Creature — Elder Dragon
+  pt 6/5
+  keywords flying, haste
+  static other creature you control: has haste
+  triggered whenever an opponent casts creature or planeswalker with same name as card in their graveyard spell: that player loses 10 life
+}

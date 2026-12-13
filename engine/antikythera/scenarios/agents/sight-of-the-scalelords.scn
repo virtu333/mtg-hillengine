@@ -1,0 +1,10 @@
+scenario "Sight of the Scalelords pumps big creatures at beginning of combat" {
+  battlefield A: "Sight of the Scalelords", "Serra Angel", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert power "Serra Angel" 6
+  assert toughness "Serra Angel" 6
+  assert has "Serra Angel" vigilance
+  assert power "Grizzly Bears" 2
+  assert has not "Grizzly Bears" vigilance
+}

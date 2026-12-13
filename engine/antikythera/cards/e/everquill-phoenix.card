@@ -1,0 +1,9 @@
+card "Everquill Phoenix" {
+  oracle_id 56ba78c1-d1eb-4cc1-b70d-98c35d2972ba
+  cost {2}{R}{R}
+  type Creature — Phoenix
+  pt 4/4
+  mutate {3}{R}
+  keywords flying
+  triggered whenever this mutates: create 1 "red artifact named Feather with \"{1}, Sacrifice this token: Return target Phoenix card from your graveyard to the battlefield tapped.\""
+}

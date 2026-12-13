@@ -1,0 +1,8 @@
+scenario "Patriot boosts other creatures only while equipped" {
+  battlefield A: "Patriot, Young Avenger", "Grizzly Bears", "Bonesplitter", 2 "Mountain"
+  assert power "Grizzly Bears" 2
+  turn 1 precombat_main A: activate "Bonesplitter" targeting "Patriot, Young Avenger"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert power "Patriot, Young Avenger" 5
+}

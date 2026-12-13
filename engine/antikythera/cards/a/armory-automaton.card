@@ -1,0 +1,7 @@
+card "Armory Automaton" {
+  oracle_id fa3335be-80b1-49d7-9809-5bef13be79f4
+  cost {3}
+  type Artifact Creature — Construct
+  pt 2/2
+  triggered whenever this enters or attacks: you may attach any number of target Equipment to this
+}

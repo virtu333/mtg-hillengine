@@ -1,0 +1,8 @@
+card "Moopsy" {
+  oracle_id 89b9efc8-d1cd-4b2a-acf3-4f0dd1629167
+  cost {G}
+  type Creature — Beast
+  pt 1/1
+  keywords deathtouch
+  activated {2}: this gains reach
+}

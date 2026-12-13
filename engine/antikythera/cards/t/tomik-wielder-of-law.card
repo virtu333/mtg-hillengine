@@ -1,0 +1,9 @@
+card "Tomik, Wielder of Law" {
+  oracle_id 2ef0961a-0543-4371-8c2a-333881b735e5
+  cost {1}{W}{B}
+  type Legendary Creature — Human Advisor
+  pt 2/4
+  affinity for planeswalker
+  keywords flying, vigilance
+  triggered whenever an opponent attacks with 1 or more creatures if on battlefield 2 creature that's attacking you or planeswalker you control: that player loses 3 life and you draw 1 card
+}

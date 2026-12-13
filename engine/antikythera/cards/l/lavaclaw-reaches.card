@@ -1,0 +1,7 @@
+card "Lavaclaw Reaches" {
+  oracle_id 340de307-982a-4b26-9dc0-99113dc766cd
+  type Land
+  enters tapped
+  activated {T}: add {B} or {R}
+  activated {1}{B}{R}: until end of turn, this becomes 2/2 black red Elemental creature with ability { activated {X}: this gets +1/+0 X until end of turn }
+}

@@ -1,0 +1,7 @@
+card "Ian the Reckless" {
+  oracle_id 0727ce6a-aae2-4ddc-9e6c-b18011c5bd37
+  cost {1}{R}
+  type Legendary Creature — Human Warrior
+  pt 2/1
+  triggered whenever this attacks if modified: you may it deals damage equal power of it to you and any target
+}

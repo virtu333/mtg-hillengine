@@ -1,0 +1,7 @@
+card "Leonin Shikari" {
+  oracle_id 857d94f7-113c-45a4-a88a-5d087347d57f
+  cost {1}{W}
+  type Creature — Cat Soldier
+  pt 2/2
+  you may activate equip abilities any time instant
+}

@@ -1,0 +1,30 @@
+scenario "Sand Strangler deals 3 with a Desert on the battlefield" {
+  battlefield A: 4 "Mountain", "Desert"
+  battlefield B: "Hill Giant"
+  hand A: "Sand Strangler"
+  turn 1 A: cast "Sand Strangler"
+  turn 1 A: trigger "Sand Strangler" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Sand Strangler deals 3 with a Desert in the graveyard" {
+  battlefield A: 4 "Mountain"
+  graveyard A: "Desert"
+  battlefield B: "Hill Giant"
+  hand A: "Sand Strangler"
+  turn 1 A: cast "Sand Strangler"
+  turn 1 A: trigger "Sand Strangler" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Sand Strangler does nothing without a Desert" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Sand Strangler"
+  turn 1 A: cast "Sand Strangler"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 0
+}

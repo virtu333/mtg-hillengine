@@ -1,0 +1,7 @@
+card "Rhythm of the Wild" {
+  oracle_id acfa77fd-3610-4f12-9c3c-bd860ce91700
+  cost {1}{R}{G}
+  type Enchantment
+  spells creature you control can't be countered
+  replace nontoken creature you control enter: riot
+}

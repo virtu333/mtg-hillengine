@@ -1,0 +1,10 @@
+card "Tectonic Giant" {
+  oracle_id 0e5e46e3-f9af-47cc-a740-bf808d5cb4b1
+  cost {2}{R}{R}
+  type Creature — Elemental Giant
+  pt 3/4
+  triggered whenever this attacks or whenever this becomes targeted by opponent spell: choose one {
+    mode: this deals 3 damage to each opponent
+    mode: impulse 2 next turn first choose
+  }
+}

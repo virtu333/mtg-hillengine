@@ -1,0 +1,15 @@
+card "Cryptolith Fragment // Aurora of Emrakul" {
+  oracle_id 60c8a1d4-8d0a-4906-bcaf-d3a09d57c452
+  layout transform
+  cost {3}
+  type Artifact
+  enters tapped
+  activated {T}: add any; each player loses 1 life
+  triggered at beginning of your upkeep if each player life 10 or less: transform this
+  face "Aurora of Emrakul" {
+    type Creature — Eldrazi Reflection
+    pt 1/4
+    keywords flying, deathtouch
+    triggered whenever this attacks: each opponent loses 3 life
+  }
+}

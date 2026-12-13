@@ -1,0 +1,24 @@
+scenario "becomes a 1/4 copy of another creature at combat" {
+  battlefield A: "Cephalid Facetaker"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  turn 1 begin_combat A: trigger "Cephalid Facetaker" targeting "Serra Angel"
+  run_to turn 1 declare_attackers
+  assert power A "Serra Angel" 1
+  assert toughness A "Serra Angel" 4
+  assert has A "Serra Angel" flying
+  assert has A "Serra Angel" vigilance
+}
+scenario "keeps being unblockable and reverts at end of turn" {
+  battlefield A: "Cephalid Facetaker"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Cephalid Facetaker" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  run_to turn 2 upkeep
+  assert power "Cephalid Facetaker" 1
+}

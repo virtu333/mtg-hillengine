@@ -1,0 +1,4 @@
+emblem "Sarkhan, the Dragonspeaker emblem" {
+  triggered at beginning of your draw step: draw 2 cards
+  triggered at beginning of your end step: discard hand
+}

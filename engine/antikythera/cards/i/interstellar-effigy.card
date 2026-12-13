@@ -1,0 +1,7 @@
+card "Interstellar Effigy" {
+  oracle_id 76f52fad-8db2-42f0-8e12-f4341e4c8680
+  cost {4}{U}
+  type Artifact Creature — Construct
+  pt 4/3
+  triggered when this enters: return target creature an opponent controls to hand
+}

@@ -1,0 +1,20 @@
+scenario "Solphim doubles noncombat damage to an opponent and their creatures" {
+  hand A: "Shock", "Shock"
+  battlefield A: "Solphim, Mayhem Dominus", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Solphim doesn't double combat damage" {
+  battlefield A: "Solphim, Mayhem Dominus"
+  start turn 1 A
+  turn 1 A: attack "Solphim, Mayhem Dominus"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}

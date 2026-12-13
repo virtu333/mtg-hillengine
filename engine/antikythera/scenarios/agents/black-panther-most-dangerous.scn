@@ -1,0 +1,18 @@
+scenario "black panther redirects damage dealt to him" {
+  battlefield A: "Black Panther, Most Dangerous", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Black Panther, Most Dangerous"
+  turn 1 A: trigger "Black Panther, Most Dangerous" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert damage "Black Panther, Most Dangerous" 2
+}
+scenario "black panther power-up grows him and pumps the team" {
+  battlefield A: "Black Panther, Most Dangerous", "Grizzly Bears", 7 "Plains"
+  turn 1 A: activate "Black Panther, Most Dangerous"
+  run_to turn 1 declare_attackers
+  assert counters "Black Panther, Most Dangerous" +1/+1 2
+  assert power "Black Panther, Most Dangerous" 5
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+}

@@ -1,0 +1,9 @@
+card "Elspeth Tirel" {
+  oracle_id 5f815e69-fdd6-4186-9317-25f5c7e0b08e
+  cost {3}{W}{W}
+  type Legendary Planeswalker — Elspeth
+  loyalty 4
+  loyalty +2: you gain count each creature you control life
+  loyalty -2: create 3 "1/1 white Soldier creature"
+  loyalty -5: destroy all other permanent except for land or token
+}

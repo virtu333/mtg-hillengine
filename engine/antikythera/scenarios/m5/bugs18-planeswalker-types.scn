@@ -1,0 +1,25 @@
+# CR 205.1b: a planeswalker that becomes a creature "that's still a
+# planeswalker" keeps its planeswalker type.
+scenario "Gideon, Ally of Zendikar animated is still a Gideon" {
+  battlefield A: "Gideon, Ally of Zendikar"
+  battlefield B: "Plains", "Plains"
+  hand B: "Gideon's Defeat"
+  life B 10
+  turn 1 A: activate "Gideon, Ally of Zendikar" ability 1
+  turn 1 A: attack "Gideon, Ally of Zendikar"
+  turn 1 declare_attackers B: cast "Gideon's Defeat" targeting "Gideon, Ally of Zendikar"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Gideon, Ally of Zendikar"
+  assert life B 15
+}
+
+scenario "Gideon animated is a Human Soldier Ally and a Gideon" {
+  battlefield A: "Gideon, Ally of Zendikar"
+  turn 1 A: activate "Gideon, Ally of Zendikar" ability 1
+  run_to turn 1 postcombat_main
+  assert is "Gideon, Ally of Zendikar" creature
+  assert is "Gideon, Ally of Zendikar" planeswalker
+  assert is "Gideon, Ally of Zendikar" Gideon
+  assert is "Gideon, Ally of Zendikar" Soldier
+  assert power "Gideon, Ally of Zendikar" 5
+}

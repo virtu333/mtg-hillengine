@@ -1,0 +1,9 @@
+card "Treacherous Vampire" {
+  oracle_id 1d33d49f-ba12-4bf6-878b-04cee5d5b48d
+  cost {4}{B}
+  type Creature — Vampire
+  pt 4/4
+  keywords flying
+  triggered whenever this attacks or blocks: sacrifice this unless you exile 1 card from your graveyard chosen
+  label "Threshold" static as long as 7 cards in your graveyard, this: +2/+2, has ability { triggered whenever this dies: you lose 6 life }
+}

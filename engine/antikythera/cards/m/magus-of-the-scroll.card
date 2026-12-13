@@ -1,0 +1,7 @@
+card "Magus of the Scroll" {
+  oracle_id 992df446-75a1-4174-9fde-9a912d332172
+  cost {R}
+  type Creature — Human Wizard
+  pt 1/1
+  activated {3}, {T}: choose card name then you reveals 1 card at random from hand; if that card is with chosen name card, this deals 2 damage to any target
+}

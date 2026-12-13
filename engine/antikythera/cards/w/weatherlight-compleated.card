@@ -1,0 +1,9 @@
+card "Weatherlight Compleated" {
+  oracle_id 060a7d77-61a8-4964-8fb6-35bd9a999517
+  cost {2}
+  type Legendary Artifact — Vehicle
+  pt 5/5
+  keywords flying
+  static as long as this has 4 or more phyresis counters, this: add subtype Phyrexian, add type creature
+  triggered whenever creature you control dies: put 1 phyresis counter on this; then draw 1 card if this has 7 or more phyresis counters; otherwise, scry 1
+}

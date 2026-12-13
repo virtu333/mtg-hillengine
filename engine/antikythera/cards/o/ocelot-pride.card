@@ -1,0 +1,9 @@
+card "Ocelot Pride" {
+  oracle_id b4ce2c8f-a19c-461e-8a2e-0ec2bd3ebca3
+  cost {W}
+  type Creature — Cat
+  pt 1/1
+  keywords first strike, lifelink
+  ascend
+  triggered at beginning of your end step if gained life this turn: create 1 "1/1 white Cat creature"; then if city's blessing, create token copy of each token you control that entered this turn
+}

@@ -1,0 +1,19 @@
+scenario "Deathless Behemoth returns by sacrificing two Scions" {
+  graveyard A: "Deathless Behemoth"
+  battlefield A: 2 "Eldrazi Scion"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Deathless Behemoth"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Deathless Behemoth"
+  assert graveyard A lacks "Deathless Behemoth"
+  assert battlefield A lacks "Eldrazi Scion"
+}
+
+scenario "Deathless Behemoth needs two Scions" {
+  graveyard A: "Deathless Behemoth"
+  battlefield A: "Eldrazi Scion"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Deathless Behemoth"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Deathless Behemoth"
+}

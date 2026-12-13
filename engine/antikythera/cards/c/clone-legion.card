@@ -1,0 +1,6 @@
+card "Clone Legion" {
+  oracle_id 690bd111-5b32-4156-b650-9afad3d6ef3d
+  cost {7}{U}{U}
+  type Sorcery
+  spell: create token copy of each creature target player controls
+}

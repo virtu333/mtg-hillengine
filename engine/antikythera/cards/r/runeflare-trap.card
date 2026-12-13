@@ -1,0 +1,7 @@
+card "Runeflare Trap" {
+  oracle_id 259efd92-416e-42d9-b501-ac1338fd35fc
+  cost {4}{R}{R}
+  type Instant — Trap
+  alternative cost {R}, if opponent drew 3 cards this turn
+  spell: deal count equal hand of target player damage to target 1
+}

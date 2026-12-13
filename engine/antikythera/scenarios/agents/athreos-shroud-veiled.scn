@@ -1,0 +1,28 @@
+scenario "Athreos: a creature with a coin counter that dies returns under your control" {
+  battlefield A: "Athreos, Shroud-Veiled", 3 "Swamp"
+  battlefield B: "Grizzly Bears" with 1 coin
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B lacks "Grizzly Bears"
+  assert counters "Grizzly Bears" coin 0
+}
+
+scenario "Athreos: a creature without a coin counter stays dead; Athreos isn't a creature" {
+  battlefield A: "Athreos, Shroud-Veiled", 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert is not "Athreos, Shroud-Veiled" creature
+}
+
+scenario "Athreos: end step puts a coin counter on another target creature" {
+  battlefield A: "Athreos, Shroud-Veiled"
+  battlefield B: "Hill Giant"
+  turn 1 end A: trigger "Athreos, Shroud-Veiled" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert counters "Hill Giant" coin 1
+}

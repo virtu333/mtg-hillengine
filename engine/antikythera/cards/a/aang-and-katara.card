@@ -1,0 +1,9 @@
+card "Aang and Katara" {
+  oracle_id 481c3e14-b670-4fab-aa9f-6ce5b514096d
+  cost {3}{G}{W}{U}
+  type Legendary Creature — Human Avatar Ally
+  pt 5/5
+  short_name "Aang and Katara"
+  pronoun they
+  triggered whenever this enters or attacks: create count where andor tapped artifact or creature you control "1/1 white Ally creature"
+}

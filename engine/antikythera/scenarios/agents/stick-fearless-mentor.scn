@@ -1,0 +1,25 @@
+scenario "Stick exiles the top card when your source damages you, once each turn" {
+  battlefield A: "Stick, Fearless Mentor", "Mountain", "Mountain"
+  hand A: "Shock", "Shock"
+  library A: "Hill Giant", "Serra Angel", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shock" targeting player A
+  turn 3 A: wait
+  turn 3 A: cast "Shock" targeting player A
+  run_to turn 3 postcombat_main
+  assert life A 16
+  assert exile A contains "Hill Giant"
+  assert library A contains "Serra Angel"
+}
+
+scenario "Stick lets you play the exiled card" {
+  battlefield A: "Stick, Fearless Mentor", 5 "Mountain"
+  hand A: "Shock"
+  library A: "Hill Giant", "Forest", "Forest", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shock" targeting player A
+  turn 3 A: wait
+  turn 3 postcombat_main A: cast "Hill Giant"
+  run_to turn 3 end
+  assert battlefield A contains "Hill Giant"
+}

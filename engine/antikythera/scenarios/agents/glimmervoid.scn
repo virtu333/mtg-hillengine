@@ -1,0 +1,18 @@
+scenario "sacrificed at end step without artifacts" {
+  battlefield A: "Glimmervoid"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Glimmervoid"
+}
+scenario "stays with an artifact" {
+  battlefield A: "Glimmervoid", "Ornithopter"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Glimmervoid"
+}
+scenario "taps for any color" {
+  battlefield A: "Glimmervoid", "Ornithopter"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped "Glimmervoid"
+}

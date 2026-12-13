@@ -1,0 +1,6 @@
+card "Hoarder's Greed" {
+  oracle_id 60040023-7bf0-42e0-ab30-46a730675564
+  cost {3}{B}
+  type Sorcery
+  spell: you lose 2 life and draw 2 cards then clash; if you win, repeat this process
+}

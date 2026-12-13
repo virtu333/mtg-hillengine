@@ -1,0 +1,9 @@
+card "Command Decision" {
+  oracle_id 1c4afb0d-6d6e-4d21-9fe0-5621cd2fd27c
+  cost {1}{W}
+  type Sorcery
+  choose one {
+    mode: destroy target creature with power 4 or greater
+    mode: draw 1 cards
+  }
+}

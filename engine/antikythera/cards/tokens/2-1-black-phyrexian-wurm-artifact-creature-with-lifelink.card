@@ -1,0 +1,7 @@
+token "2/1 black Phyrexian Wurm artifact creature with lifelink" {
+  name "Phyrexian Wurm"
+  type Artifact Creature — Phyrexian Wurm
+  pt 2/1
+  color black
+  keywords lifelink
+}

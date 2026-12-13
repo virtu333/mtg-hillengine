@@ -1,0 +1,19 @@
+card "Avatar Aang // Aang, Master of Elements" {
+  oracle_id b4872bac-5822-4c35-9b73-38c4e3ffa477
+  layout transform
+  cost {R}{G}{W}{U}
+  type Legendary Creature — Human Avatar Ally
+  pt 4/4
+  keywords flying
+  firebending 2
+  triggered whenever you waterbend earthbend firebend or airbend: draw 1 card; then if all four bent this turn, transform this
+  face "Aang, Master of Elements" {
+    type Legendary Creature — Avatar Ally
+    pt 6/6
+    short_name "Aang, Master of Elements"
+    pronoun he
+    keywords flying
+    spells you cast cost {W}{U}{B}{R}{G} less
+    triggered at beginning of every upkeep: you may transform this; if you do, you gain 4 life, draw 4 cards, put 4 +1/+1 counters on this, and this deals 4 damage to each opponent
+  }
+}

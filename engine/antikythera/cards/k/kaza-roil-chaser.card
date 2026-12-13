@@ -1,0 +1,8 @@
+card "Kaza, Roil Chaser" {
+  oracle_id 0b8517c0-0441-4fd9-99ec-2274e57c3cb6
+  cost {U}{R}
+  type Legendary Creature — Human Wizard
+  pt 1/2
+  keywords flying, haste
+  activated {T}: next instant or sorcery spell costs {X} less count where Wizard you control
+}

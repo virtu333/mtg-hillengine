@@ -1,0 +1,10 @@
+card "Enduring Renewal" {
+  oracle_id 47a080c4-ff04-4f52-aca0-2b8e4f4d931e
+  cost {2}{W}{W}
+  type Enchantment
+  hand revealed
+  replace you draw: effects late {
+    reveal top card; if it is creature card, put it into graveyard; otherwise, draw 1 card
+  }
+  triggered whenever creature is put into your graveyard from battlefield: return it to your hand
+}

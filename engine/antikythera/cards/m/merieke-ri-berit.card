@@ -1,0 +1,8 @@
+card "Merieke Ri Berit" {
+  oracle_id 288fdfbb-1236-4732-afd7-e7eaba860007
+  cost {W}{U}{B}
+  type Legendary Creature — Human
+  pt 1/1
+  keywords doesn't untap
+  activated {T}: gain control of target creature for as long as you control this; delayed target 1: when this leaves the battlefield or becomes untapped, destroy that creature without regeneration
+}

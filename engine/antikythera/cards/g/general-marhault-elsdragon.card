@@ -1,0 +1,7 @@
+card "General Marhault Elsdragon" {
+  oracle_id f49b31ce-910e-446a-b7a7-4274d71e961d
+  cost {2}{R}{G}
+  type Legendary Creature — Elf Warrior
+  pt 4/4
+  triggered whenever creature you control becomes blocked: triggering it gets +3/+3 count each creature blocking it
+}

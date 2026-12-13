@@ -1,0 +1,23 @@
+scenario "Songbirds' Blessing: declining puts the Aura into hand" {
+  battlefield A: "Grizzly Bears", "Songbirds' Blessing" on "Grizzly Bears"
+  library A: "Forest", "Sinister Strength", "Island"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 declare_attackers A: decline "Songbirds' Blessing"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Sinister Strength"
+  assert library A count 1
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Songbirds' Blessing: the Aura put onto the battlefield enchants a creature" {
+  battlefield A: "Grizzly Bears", "Songbirds' Blessing" on "Grizzly Bears"
+  library A: "Forest", "Sinister Strength", "Island"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 declare_attackers A: accept "Songbirds' Blessing"
+  run_to turn 3 postcombat_main
+  assert attached "Sinister Strength" to "Grizzly Bears"
+  assert power "Grizzly Bears" 5
+  assert library A count 1
+}

@@ -1,0 +1,7 @@
+card "Planetary Patrol" {
+  oracle_id fba54c2d-a664-4e4c-b9d4-e24cf2523ab9
+  cost {1}{R}
+  type Creature — Scout
+  pt 2/2
+  label "Landfall" triggered whenever land you control enters: this gets +1/+1
+}

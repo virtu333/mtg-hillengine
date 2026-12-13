@@ -1,0 +1,8 @@
+card "Plague Boiler" {
+  oracle_id fef502af-6e79-4c55-a86a-b45adb3fc64a
+  cost {3}
+  type Artifact
+  triggered at beginning of your upkeep: put 1 plague counter on this
+  activated {1}{B}{G}: put 1 plague counter on this or remove 1 plague counter from this
+  triggered when this has 3 or more plague counters: sacrifice it; if you do, destroy all nonland permanent
+}

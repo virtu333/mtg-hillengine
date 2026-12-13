@@ -1,0 +1,6 @@
+token "3/3 colorless Illusion artifact creature" {
+  name "Illusion"
+  type Artifact Creature — Illusion
+  pt 3/3
+  color
+}

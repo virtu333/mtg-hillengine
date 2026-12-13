@@ -1,0 +1,6 @@
+card "Genesis Effect" {
+  oracle_id ec763f36-3504-4bfe-8481-1a7d0bff8d8e
+  cost {4}{R}
+  type Instant
+  spell: deal 6 damage to target creature; destroy target land you control; create 1 tapped "Planet land named New Planet"
+}

@@ -1,0 +1,267 @@
+# The eighteenth wave's counter choices: removing a counter from chosen
+# permanents (`ChooseAct::RemoveCounter`), any number of counters from a
+# target, moving X counters, a counter of a kind chosen from a list,
+# "can't have counters put on it", and entering with added counters by
+# mana value.
+
+scenario "Mister Hyde: remove a counter from a creature you control, then draw" {
+  battlefield A: "Mister Hyde, Monster Within", "Grizzly Bears" with 1 +1/+1
+  library A: "Island", "Island", "Island"
+  start turn 2 A untap
+  turn 2 upkeep A: trigger "Mister Hyde, Monster Within" mode 2
+  run_to turn 2 precombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+  assert hand A count 2
+}
+
+scenario "Mister Hyde: with no counters to remove, no card is drawn" {
+  battlefield A: "Mister Hyde, Monster Within", "Grizzly Bears"
+  library A: "Island", "Island", "Island"
+  start turn 2 A untap
+  turn 2 upkeep A: trigger "Mister Hyde, Monster Within" mode 2
+  run_to turn 2 precombat_main
+  assert hand A count 1
+}
+
+scenario "Mister Hyde: an opponent's creature can't be chosen" {
+  battlefield A: "Mister Hyde, Monster Within"
+  battlefield B: "Grizzly Bears" with 2 +1/+1
+  library A: "Island", "Island", "Island"
+  start turn 2 A untap
+  turn 2 upkeep A: trigger "Mister Hyde, Monster Within" mode 2
+  run_to turn 2 precombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert hand A count 1
+}
+
+scenario "Mister Hyde: the first mode puts a +1/+1 counter on it" {
+  battlefield A: "Mister Hyde, Monster Within"
+  start turn 2 A untap
+  turn 2 upkeep A: trigger "Mister Hyde, Monster Within" mode 1
+  run_to turn 2 precombat_main
+  assert counters "Mister Hyde, Monster Within" +1/+1 1
+}
+
+scenario "Mister Hyde: a creature with two kinds of counters loses the chosen kind" {
+  battlefield A: "Mister Hyde, Monster Within", "Hill Giant" with 1 +1/+1 and 1 flying
+  library A: "Island", "Island", "Island"
+  start turn 2 A untap
+  turn 2 upkeep A: trigger "Mister Hyde, Monster Within" mode 2
+  turn 2 upkeep A: choose "2"
+  run_to turn 2 precombat_main
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Hill Giant" flying 0
+  assert hand A count 2
+}
+
+scenario "Mister Hyde: the creature to lose a counter is chosen among several" {
+  battlefield A: "Mister Hyde, Monster Within", "Hill Giant" with 2 +1/+1, "Grizzly Bears" with 1 +1/+1
+  library A: "Island", "Island", "Island"
+  start turn 2 A untap
+  turn 2 upkeep A: trigger "Mister Hyde, Monster Within" mode 2
+  turn 2 upkeep A: choose "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert counters "Hill Giant" +1/+1 2
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Dyadrine enters with a counter per mana spent and pays two creatures' counters for a card and a Robot" {
+  battlefield A: 4 "Plains", "Forest", "Grizzly Bears" with 1 +1/+1
+  hand A: "Dyadrine, Synthesis Amalgam"
+  library A: "Island", "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Dyadrine, Synthesis Amalgam" x 3
+  turn 2 A: wait
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  # Five mana spent: five counters, one removed.
+  assert counters "Dyadrine, Synthesis Amalgam" +1/+1 4
+  assert counters "Grizzly Bears" +1/+1 0
+  assert hand A count 1
+  assert battlefield A contains "Robot"
+}
+
+scenario "Dyadrine: with only one creature with a +1/+1 counter, nothing happens" {
+  battlefield A: "Dyadrine, Synthesis Amalgam" with 3 +1/+1, "Grizzly Bears"
+  library A: "Island", "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Dyadrine, Synthesis Amalgam" +1/+1 3
+  assert hand A count 0
+  assert battlefield A lacks "Robot"
+}
+
+scenario "Dyadrine: declining keeps the counters" {
+  battlefield A: "Dyadrine, Synthesis Amalgam" with 3 +1/+1, "Grizzly Bears" with 1 +1/+1
+  library A: "Island", "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 declare_attackers A: decline "Dyadrine, Synthesis Amalgam"
+  run_to turn 2 postcombat_main
+  assert counters "Dyadrine, Synthesis Amalgam" +1/+1 3
+  assert counters "Grizzly Bears" +1/+1 1
+  assert hand A count 0
+}
+
+scenario "Garnet removes a lore counter from each of any number of Sagas and grows for each" {
+  battlefield A: "Garnet, Princess of Alexandria", "The Eldest Reborn" with 1 lore, "History of Benalia" with 2 lore, "Book of Mazarbul" with 1 lore
+  start turn 2 A begin_combat
+  turn 2 A: attack "Garnet, Princess of Alexandria"
+  turn 2 declare_attackers A: choose "The Eldest Reborn"
+  turn 2 declare_attackers A: choose "History of Benalia"
+  turn 2 declare_attackers A: choose done
+  run_to turn 2 postcombat_main
+  assert counters "Garnet, Princess of Alexandria" +1/+1 2
+  assert counters "The Eldest Reborn" lore 0
+  assert counters "History of Benalia" lore 1
+  assert counters "Book of Mazarbul" lore 1
+  assert life B 16
+  assert life A 24
+}
+
+scenario "Garnet: choosing no Sagas adds nothing" {
+  battlefield A: "Garnet, Princess of Alexandria", "The Eldest Reborn" with 1 lore
+  start turn 2 A begin_combat
+  turn 2 A: attack "Garnet, Princess of Alexandria"
+  turn 2 declare_attackers A: decline "Garnet, Princess of Alexandria"
+  run_to turn 2 postcombat_main
+  assert counters "Garnet, Princess of Alexandria" +1/+1 0
+  assert counters "The Eldest Reborn" lore 1
+}
+
+scenario "Rhys removes any number of counters from target creature you control (unscripted, all)" {
+  battlefield A: "Rhys, the Evermore", "Hill Giant" with 2 -1/-1 and 1 +1/+1, "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Rhys, the Evermore" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert counters "Hill Giant" -1/-1 0
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Rhys: the controller stops after one counter" {
+  battlefield A: "Rhys, the Evermore", "Hill Giant" with 2 -1/-1, "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Rhys, the Evermore" targeting "Hill Giant"
+  turn 2 A: choose "1"
+  turn 2 A: choose done
+  run_to turn 2 postcombat_main
+  assert counters "Hill Giant" -1/-1 1
+}
+
+scenario "Rhys gives another creature persist as it enters" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  battlefield B: 3 "Mountain"
+  hand A: "Rhys, the Evermore"
+  hand B: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Rhys, the Evermore"
+  turn 2 end B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 cleanup
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" -1/-1 1
+}
+
+scenario "Rhys's ability is sorcery speed" {
+  battlefield A: "Rhys, the Evermore", "Hill Giant" with 2 -1/-1, "Plains"
+  start turn 2 B precombat_main
+  illegal turn 2 A: activate "Rhys, the Evermore" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+}
+
+scenario "Tester of the Tangential moves X +1/+1 counters for {X}" {
+  battlefield A: "Tester of the Tangential" with 3 +1/+1, "Grizzly Bears", 2 "Island"
+  start turn 2 A precombat_main
+  turn 2 begin_combat A: accept "Tester of the Tangential"
+  turn 2 begin_combat A: choose "2"
+  turn 2 begin_combat A: trigger "Tester of the Tangential" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Tester of the Tangential" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "Reluctant Role Model: tapped at the second main phase, it gets the chosen kind of counter" {
+  battlefield A: "Reluctant Role Model"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Reluctant Role Model"
+  turn 2 postcombat_main A: choose "2"
+  run_to turn 2 end
+  assert counters "Reluctant Role Model" lifelink 1
+  assert counters "Reluctant Role Model" flying 0
+  assert has "Reluctant Role Model" lifelink
+}
+
+scenario "Reluctant Role Model: unscripted, a flying counter" {
+  battlefield A: "Reluctant Role Model"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Reluctant Role Model"
+  run_to turn 2 end
+  assert counters "Reluctant Role Model" flying 1
+  assert has "Reluctant Role Model" flying
+}
+
+scenario "Reluctant Role Model: untapped, no counter" {
+  battlefield A: "Reluctant Role Model"
+  start turn 2 A precombat_main
+  run_to turn 2 end
+  assert counters "Reluctant Role Model" flying 0
+  assert counters "Reluctant Role Model" +1/+1 0
+}
+
+scenario "Reluctant Role Model: a dying creature's counters go to up to one target creature" {
+  battlefield A: "Reluctant Role Model", "Hill Giant" with 2 +1/+1 and 1 flying
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Reluctant Role Model"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Reluctant Role Model"
+  assert counters "Hill Giant" +1/+1 2
+}
+
+scenario "Blossombind taps the creature, which can't untap or get counters" {
+  battlefield A: 2 "Island"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Blossombind"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Blossombind" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert tapped "Grizzly Bears"
+  assert has "Grizzly Bears" cant_have_counters
+}
+
+scenario "Blossombind: no counters can be put on the enchanted creature" {
+  battlefield A: "Grizzly Bears", "Blossombind" on "Grizzly Bears", "Forest", "Runeclaw Bear"
+  hand A: "Stony Strength"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Stony Strength" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Thunderous Velocipede: a creature with mana value 4 or less enters with one more +1/+1 counter" {
+  battlefield A: "Thunderous Velocipede", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Thunderous Velocipede: a creature with mana value 5 or more enters with three" {
+  battlefield A: "Thunderous Velocipede", 6 "Forest"
+  hand A: "Craw Wurm"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert counters "Craw Wurm" +1/+1 3
+}
+
+scenario "Thunderous Velocipede: a noncreature, non-Vehicle permanent gets nothing" {
+  battlefield A: "Thunderous Velocipede", 2 "Wastes"
+  hand A: "Ravenous Amulet"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Ravenous Amulet"
+  run_to turn 2 postcombat_main
+  assert counters "Ravenous Amulet" +1/+1 0
+}

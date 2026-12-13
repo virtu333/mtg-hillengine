@@ -1,0 +1,74 @@
+# Valgavoth, Terror Eater: "If a card you didn't control would be put into
+# an opponent's graveyard from anywhere, exile it instead." (the cards so
+# exiled are exiled with it, CR 607.2b) and "During your turn, you may play
+# cards exiled with Valgavoth. If you cast a spell this way, pay life equal
+# to its mana value rather than pay its mana cost." (CR 118.9, 119.4).
+
+scenario "Valgavoth: an opponent's spell is exiled, then cast for life" {
+  battlefield A: "Valgavoth, Terror Eater"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 17
+  assert life A 16
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Valgavoth: an opponent's creature dies into exile; cast it for life with no mana" {
+  battlefield A: "Valgavoth, Terror Eater", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 3 A
+  turn 3 A: cast "Shock" targeting "Grizzly Bears"
+  turn 3 A: wait
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 end
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 18
+  assert graveyard A contains "Shock"
+}
+
+scenario "Valgavoth: not during an opponent's turn" {
+  battlefield A: "Valgavoth, Terror Eater", 2 "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  illegal turn 2 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 end
+  assert exile B contains "Lightning Bolt"
+  assert life B 20
+}
+
+scenario "Valgavoth: your own cards still go to your graveyard" {
+  battlefield A: "Valgavoth, Terror Eater", "Mountain"
+  hand A: "Shock"
+  start turn 3 A
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 end
+  assert graveyard A contains "Shock"
+  assert life B 18
+}
+
+scenario "Valgavoth: an opponent's discarded card is exiled" {
+  battlefield A: "Valgavoth, Terror Eater"
+  hand B: 8 "Island"
+  library B: "Island", "Island"
+  start turn 2 B
+  run_to turn 3 upkeep
+  assert exile B contains 2 "Island"
+  assert hand B count 7
+}
+
+scenario "Valgavoth: a land exiled with it is played on your turn" {
+  battlefield A: "Valgavoth, Terror Eater"
+  hand B: 8 "Island"
+  library B: "Island", "Island"
+  start turn 2 B
+  turn 3 A: play "Island"
+  run_to turn 3 end
+  assert battlefield A contains "Island"
+}

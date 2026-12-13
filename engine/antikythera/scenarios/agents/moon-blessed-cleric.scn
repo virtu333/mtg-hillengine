@@ -1,0 +1,21 @@
+scenario "puts an enchantment from the library on top" {
+  battlefield A: 3 "Plains"
+  hand A: "Moon-Blessed Cleric"
+  library A: "Plains", "Plains", "Pacifism", "Plains"
+  turn 1 A: cast "Moon-Blessed Cleric"
+  turn 1 A: choose "Pacifism"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Moon-Blessed Cleric"
+  assert hand A contains "Pacifism"
+}
+
+scenario "declining searches nothing" {
+  battlefield A: 3 "Plains"
+  hand A: "Moon-Blessed Cleric"
+  library A: "Plains", "Pacifism"
+  turn 1 A: cast "Moon-Blessed Cleric"
+  turn 1 A: decline "Moon-Blessed Cleric"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Moon-Blessed Cleric"
+  assert hand A lacks "Pacifism"
+}

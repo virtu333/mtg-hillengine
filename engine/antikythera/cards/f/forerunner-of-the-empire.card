@@ -1,0 +1,8 @@
+card "Forerunner of the Empire" {
+  oracle_id 113c3024-c3bd-4c3a-8c08-3828646d9ca2
+  cost {3}{R}
+  type Creature — Human Soldier
+  pt 1/3
+  triggered whenever this enters: you may search Dinosaur card reveal to top that card
+  triggered whenever Dinosaur you control enters: you may this deals 1 damage to each creature
+}

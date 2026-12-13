@@ -1,0 +1,31 @@
+# Invert Polarity: flip a coin; win, steal the spell and retarget it; lose, counter it.
+
+scenario "Invert Polarity: won flip, the stolen Bolt is redirected at B's creature" {
+  seed 1
+  battlefield A: 2 "Island", "Mountain", "Grizzly Bears"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Invert Polarity"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: cast "Invert Polarity" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  turn 2 A: choose "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Invert Polarity: lost flip, the Bolt is countered" {
+  seed 2
+  battlefield A: 2 "Island", "Mountain", "Grizzly Bears"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Invert Polarity"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: cast "Invert Polarity" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}

@@ -1,0 +1,26 @@
+scenario "Gandalf pumps the team and scries on a cast" {
+  battlefield A: "Gandalf, White Rider", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 3
+  assert power "Gandalf, White Rider" 4
+  assert has "Gandalf, White Rider" vigilance
+}
+scenario "Gandalf goes fifth from the top when it dies" {
+  battlefield A: 6 "Island"
+  battlefield A: "Gandalf, White Rider"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  hand A: 2 "Divination"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Gandalf, White Rider"
+  run_to turn 2 postcombat_main
+  assert graveyard A lacks "Gandalf, White Rider"
+  assert library A contains "Gandalf, White Rider"
+  turn 3 A: cast "Divination"
+  turn 3 A: cast "Divination"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Gandalf, White Rider"
+}

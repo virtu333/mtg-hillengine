@@ -1,0 +1,7 @@
+card "Dead-Iron Sledge" {
+  oracle_id e1ee79de-e4c3-48f9-87a7-18f72e2f6116
+  cost {1}
+  type Artifact — Equipment
+  triggered whenever equipped creature blocks or becomes blocked by a creature: destroy that creature and equipped creature
+  equip {2}
+}

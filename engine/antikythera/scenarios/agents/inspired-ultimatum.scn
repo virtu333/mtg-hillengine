@@ -1,0 +1,22 @@
+scenario "Inspired Ultimatum gains, damages, and draws" {
+  battlefield A: 2 "Island", 3 "Mountain", 2 "Plains"
+  hand A: "Inspired Ultimatum"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Inspired Ultimatum" targeting player A, player B
+  run_to turn 1 begin_combat
+  assert life A 25
+  assert life B 15
+  assert hand A count 5
+  assert graveyard A contains "Inspired Ultimatum"
+}
+scenario "Inspired Ultimatum can kill a creature while gaining life for the opponent" {
+  battlefield A: 2 "Island", 3 "Mountain", 2 "Plains"
+  battlefield B: "Serra Angel"
+  hand A: "Inspired Ultimatum"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Inspired Ultimatum" targeting player B, "Serra Angel"
+  run_to turn 1 begin_combat
+  assert life B 25
+  assert graveyard B contains "Serra Angel"
+  assert hand A count 5
+}

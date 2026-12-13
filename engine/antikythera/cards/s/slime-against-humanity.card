@@ -1,0 +1,7 @@
+card "Slime Against Humanity" {
+  oracle_id b53597f4-1a0f-4fa8-9c17-29178cdc4d2b
+  cost {2}{G}
+  type Sorcery
+  spell: create 1 "0/0 green Ooze creature with trample"; put count where plus two exile and graveyard thatare Ooze or named this +1/+1 counters on it
+  deck any number
+}

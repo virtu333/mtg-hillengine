@@ -1,0 +1,9 @@
+card "Vivien, Arkbow Ranger" {
+  oracle_id 3e83dec6-e1a0-4137-aaab-308dfd3122e1
+  cost {1}{G}{G}{G}
+  type Legendary Planeswalker — Vivien
+  loyalty 4
+  loyalty +1: distribute 2 +1/+1 counters among 0 to 2 target creatures; they gain trample until end of turn
+  loyalty -3: target creature you control deals damage equal power of target 1 to target creature or planeswalker
+  loyalty -5: you may wish reveal creature card
+}

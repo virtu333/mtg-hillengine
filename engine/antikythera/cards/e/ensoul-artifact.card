@@ -1,0 +1,7 @@
+card "Ensoul Artifact" {
+  oracle_id 02628058-c9d8-4265-afd1-3fb697ec89f7
+  cost {1}{U}
+  type Enchantment — Aura
+  enchant artifact
+  static enchanted: add type creature, base 5/5
+}

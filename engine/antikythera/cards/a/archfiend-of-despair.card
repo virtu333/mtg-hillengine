@@ -1,0 +1,9 @@
+card "Archfiend of Despair" {
+  oracle_id 9c36760b-57c5-488b-afc9-ef141942c6ab
+  cost {6}{B}{B}
+  type Creature — Demon
+  pt 6/6
+  keywords flying
+  opponents can't gain life
+  triggered at beginning of every end: each opponent loses count equal life that player lost this turn life
+}

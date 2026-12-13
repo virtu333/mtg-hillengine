@@ -1,0 +1,8 @@
+card "Overgrowth Elemental" {
+  oracle_id 3271e3b9-1710-4dfe-a381-00a3ee1032b2
+  cost {2}{G}
+  type Creature — Elemental
+  pt 3/2
+  triggered whenever this enters: put 1 +1/+1 counter on another target Elemental you control
+  triggered whenever another creature you control dies: you gain 1 life; if that creature was Elemental, put 1 +1/+1 counter on this
+}

@@ -1,0 +1,3 @@
+emblem "Kaito, Bane of Nightmares emblem" {
+  static Ninja you control: +1/+1
+}

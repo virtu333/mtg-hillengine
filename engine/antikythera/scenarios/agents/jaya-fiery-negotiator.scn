@@ -1,0 +1,25 @@
+scenario "Jaya deals damage equal to the number of attackers to the chosen creature whenever you attack" {
+  battlefield A: "Jaya, Fiery Negotiator", "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Craw Wurm"
+  turn 1 A: activate "Jaya, Fiery Negotiator" ability 3 targeting B "Craw Wurm"
+  turn 1 A: attack "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert damage "Craw Wurm" 2
+  assert counters "Jaya, Fiery Negotiator" loyalty 2
+}
+scenario "Jaya's -2 does nothing on a later turn" {
+  battlefield A: "Jaya, Fiery Negotiator", "Grizzly Bears"
+  battlefield B: "Craw Wurm"
+  turn 1 A: activate "Jaya, Fiery Negotiator" ability 3 targeting B "Craw Wurm"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 declare_blockers
+  assert damage "Craw Wurm" 0
+}
+scenario "Jaya's +1 creates a Monk with prowess" {
+  battlefield A: "Jaya, Fiery Negotiator"
+  turn 1 A: activate "Jaya, Fiery Negotiator" ability 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Monk"
+  assert has "Monk" prowess
+  assert counters "Jaya, Fiery Negotiator" loyalty 5
+}

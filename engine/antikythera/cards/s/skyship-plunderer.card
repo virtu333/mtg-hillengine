@@ -1,0 +1,8 @@
+card "Skyship Plunderer" {
+  oracle_id c5e47644-c72c-40f9-b65f-57fcea075466
+  cost {1}{U}
+  type Creature — Human Pirate
+  pt 2/1
+  keywords flying
+  triggered whenever this deals combat damage to a player: give another counter of each kind to target permanent or player
+}

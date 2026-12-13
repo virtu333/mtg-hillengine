@@ -1,0 +1,8 @@
+card "Quirion Beastcaller" {
+  oracle_id d777e428-cc50-40b1-a241-41576d2575d1
+  cost {1}{G}
+  type Creature — Dryad Warrior
+  pt 2/2
+  triggered whenever you cast creature spell: put 1 +1/+1 counter on this
+  triggered whenever this dies: distribute count where +1/+1 counters on this +1/+1 counters among any number of target creature you control
+}

@@ -1,0 +1,17 @@
+scenario "sliver overlord fetches a sliver" {
+  battlefield A: "Sliver Overlord", 3 "Forest"
+  library A: "Forest", "Muscle Sliver", "Forest"
+  turn 1 A: activate "Sliver Overlord"
+  turn 1 A: choose "Muscle Sliver"
+  run_to turn 1 declare_attackers
+  assert hand A contains "Muscle Sliver"
+  assert hand A count 1
+}
+scenario "sliver overlord steals a sliver for good" {
+  battlefield A: "Sliver Overlord", 3 "Forest"
+  battlefield B: "Muscle Sliver"
+  turn 1 A: activate "Sliver Overlord" ability 2 targeting "Muscle Sliver"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Muscle Sliver"
+  assert battlefield B lacks "Muscle Sliver"
+}

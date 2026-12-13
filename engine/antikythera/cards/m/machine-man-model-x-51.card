@@ -1,0 +1,8 @@
+card "Machine Man, Model X-51" {
+  oracle_id 853587be-9709-43a4-81c9-5b6dabe523cf
+  cost {4}
+  type Legendary Artifact Creature — Robot Hero
+  pt 2/3
+  pronoun he
+  triggered whenever you cast noncreature spell: put 1 +1/+1 counters on this and this gains flying
+}

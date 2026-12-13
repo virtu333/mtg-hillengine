@@ -1,0 +1,7 @@
+card "Lt. Cmdr. Geordi La Forge" {
+  oracle_id cb3b4cfe-fd8d-4a26-905e-8ccd30f033a3
+  cost {2}{U}
+  type Legendary Creature — Human Artificer
+  pt 3/2
+  replace charge counters you put on artifact you control: double
+}

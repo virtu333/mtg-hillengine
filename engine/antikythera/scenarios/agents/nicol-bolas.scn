@@ -1,0 +1,25 @@
+scenario "Nicol Bolas is sacrificed at upkeep when its controller doesn't pay" {
+  battlefield A: "Nicol Bolas"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Nicol Bolas"
+}
+scenario "Nicol Bolas stays when UBR is paid" {
+  battlefield A: "Nicol Bolas", "Island", "Swamp", "Mountain"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Nicol Bolas"
+  assert tapped "Island"
+  assert tapped "Swamp"
+  assert tapped "Mountain"
+}
+scenario "Nicol Bolas makes an opponent discard their hand when it deals damage to them" {
+  battlefield A: "Nicol Bolas", "Island", "Swamp", "Mountain"
+  hand B: "Shock", "Forest", "Grizzly Bears"
+  start turn 3 A upkeep
+  turn 3 A: attack "Nicol Bolas"
+  run_to turn 3 postcombat_main
+  assert life B 13
+  assert hand B count 0
+  assert graveyard B contains "Grizzly Bears"
+}

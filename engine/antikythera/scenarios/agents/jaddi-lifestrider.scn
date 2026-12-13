@@ -1,0 +1,22 @@
+scenario "Jaddi Lifestrider gains 2 life per creature tapped, itself included" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 5 "Forest"
+  hand A: "Jaddi Lifestrider"
+  turn 1 precombat_main A: cast "Jaddi Lifestrider"
+  turn 1 precombat_main A: choose "Grizzly Bears"
+  turn 1 precombat_main A: choose "Jaddi Lifestrider"
+  turn 1 precombat_main A: choose done
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert tapped "Grizzly Bears"
+  assert tapped "Jaddi Lifestrider"
+  assert untapped "Hill Giant"
+}
+scenario "Jaddi Lifestrider tapping nothing gains nothing" {
+  battlefield A: "Grizzly Bears", 5 "Forest"
+  hand A: "Jaddi Lifestrider"
+  turn 1 precombat_main A: cast "Jaddi Lifestrider"
+  turn 1 precombat_main A: decline "Jaddi Lifestrider"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert untapped "Grizzly Bears"
+}

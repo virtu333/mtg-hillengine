@@ -1,0 +1,34 @@
+scenario "Ao, the Dawn Sky's second mode counters each creature and each Vehicle" {
+  battlefield A: "Ao, the Dawn Sky", "Grizzly Bears", "Smuggler's Copter", "Ornithopter", "Sol Ring"
+  hand B: "Murder"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Ao, the Dawn Sky"
+  turn 2 A: trigger "Ao, the Dawn Sky" mode 2
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Ao, the Dawn Sky"
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Smuggler's Copter" +1/+1 2
+  assert counters "Ornithopter" +1/+1 2
+  assert counters "Sol Ring" +1/+1 0
+}
+
+scenario "Ao, the Dawn Sky's first mode puts cheap permanents from the top seven onto the battlefield" {
+  battlefield A: "Ao, the Dawn Sky"
+  library A: "Grizzly Bears", "Hill Giant", "Forest", "Ornithopter", "Sol Ring", "Shock", "Island", "Memnite"
+  hand B: "Murder"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Ao, the Dawn Sky"
+  turn 2 A: trigger "Ao, the Dawn Sky" mode 1
+  turn 2 A: choose "Grizzly Bears"
+  turn 2 A: choose "Ornithopter"
+  turn 2 A: choose "Sol Ring"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "Sol Ring"
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A lacks "Forest"
+  assert library A count 5
+}

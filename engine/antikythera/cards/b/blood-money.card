@@ -1,0 +1,6 @@
+card "Blood Money" {
+  oracle_id 75f5d372-4ff9-430c-8302-72472439e0d2
+  cost {5}{B}{B}
+  type Sorcery
+  spell: destroy all creature; you create count foreach nontoken creature destroyed this way tapped "Treasure"
+}

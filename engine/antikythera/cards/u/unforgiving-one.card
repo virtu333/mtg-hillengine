@@ -1,0 +1,8 @@
+card "Unforgiving One" {
+  oracle_id 9ec2114c-023b-45c3-a44c-6a9f6462bc85
+  cost {2}{B}
+  type Creature — Spirit
+  pt 2/3
+  keywords menace
+  triggered whenever this attacks: return target creature card with mana value at most count where modified creature you control from your graveyard to battlefield
+}

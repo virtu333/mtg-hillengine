@@ -1,0 +1,8 @@
+card "Misthollow Griffin" {
+  oracle_id a990e744-bfc4-435d-aef6-6256ac10f5a6
+  cost {2}{U}{U}
+  type Creature — Griffin
+  pt 3/3
+  keywords flying
+  cast from exile
+}

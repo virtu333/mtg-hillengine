@@ -1,0 +1,41 @@
+scenario "chaplain of alms has first strike and ward 1" {
+  battlefield A: "Plains"
+  battlefield B: "Mountain"
+  hand A: "Chaplain of Alms"
+  hand B: "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "Chaplain of Alms"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Chaplain of Alms"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Chaplain of Alms"
+  assert has "Chaplain of Alms" first_strike
+  assert power "Chaplain of Alms" 1
+}
+scenario "disturb casts Chapel Shieldgeist giving creatures ward" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  battlefield B: "Mountain"
+  graveyard A: "Chaplain of Alms"
+  hand B: "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "Chaplain of Alms" disturbed
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Chapel Shieldgeist"
+  assert has "Chapel Shieldgeist" flying
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Chapel Shieldgeist" 2
+}
+scenario "Chapel Shieldgeist is exiled instead of dying" {
+  battlefield A: 4 "Plains", "Mountain"
+  graveyard A: "Chaplain of Alms"
+  hand A: "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "Chaplain of Alms" disturbed
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Chapel Shieldgeist"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Chaplain of Alms"
+  assert graveyard A lacks "Chaplain of Alms"
+}

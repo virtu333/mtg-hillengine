@@ -1,0 +1,8 @@
+card "Nut Collector" {
+  oracle_id 4e1bc03c-e131-4422-beba-0a45a26fdf43
+  cost {5}{G}
+  type Creature — Human Druid
+  pt 1/1
+  triggered at beginning of your upkeep step: you may create 1 "1/1 green Squirrel creature"
+  label "Threshold" static all Squirrel: +2/+2 as long as 7 cards in your graveyard
+}

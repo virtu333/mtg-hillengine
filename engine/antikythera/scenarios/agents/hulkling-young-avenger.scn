@@ -1,0 +1,27 @@
+scenario "a noncreature spell makes him a copy, staying 4/4 flying" {
+  battlefield A: "Hulkling, Young Avenger", "Mountain"
+  battlefield B: "Baird, Steward of Argive"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert has "Hulkling, Young Avenger" vigilance
+  assert has "Hulkling, Young Avenger" flying
+  assert power "Hulkling, Young Avenger" 4
+  assert toughness "Hulkling, Young Avenger" 4
+}
+scenario "the copy ends at end of turn" {
+  battlefield A: "Hulkling, Young Avenger", "Mountain"
+  battlefield B: "Baird, Steward of Argive"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert has not "Hulkling, Young Avenger" vigilance
+}
+scenario "a creature spell does not trigger it" {
+  battlefield A: "Hulkling, Young Avenger", "Forest", "Forest"
+  battlefield B: "Baird, Steward of Argive"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert has not "Hulkling, Young Avenger" vigilance
+}

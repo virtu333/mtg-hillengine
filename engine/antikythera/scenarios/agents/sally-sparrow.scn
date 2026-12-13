@@ -1,0 +1,21 @@
+scenario "Sally Sparrow lets creature spells be cast with flash" {
+  battlefield A: "Sally Sparrow", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Sally Sparrow investigates once each turn when other creatures leave" {
+  battlefield A: "Sally Sparrow", "Grizzly Bears", "Hill Giant"
+  hand A: "Murder", "Murder"
+  battlefield A: 6 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains 1 "Clue"
+}

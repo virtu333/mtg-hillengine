@@ -1,0 +1,24 @@
+scenario "Doctor Jane Foster returns a creature card to hand" {
+  battlefield A: 4 "Plains"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  hand A: "Doctor Jane Foster"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doctor Jane Foster"
+  turn 1 A: trigger "Doctor Jane Foster" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert graveyard A lacks "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+scenario "Doctor Jane Foster returns it to the battlefield after lifegain" {
+  battlefield A: 4 "Plains", "Healer's Hawk"
+  graveyard A: "Grizzly Bears"
+  hand A: "Doctor Jane Foster"
+  start turn 1 A
+  turn 1 A: attack "Healer's Hawk"
+  turn 1 postcombat_main A: cast "Doctor Jane Foster"
+  turn 1 postcombat_main A: trigger "Doctor Jane Foster" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 0
+}

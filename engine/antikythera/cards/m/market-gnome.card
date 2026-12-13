@@ -1,0 +1,8 @@
+card "Market Gnome" {
+  oracle_id 12fa17b2-158e-4d53-897f-81111f912b00
+  cost {W}
+  type Artifact Creature — Gnome
+  pt 0/3
+  triggered when this dies: you gain 1 life and draw 1 card
+  triggered when this is exiled while crafting: you gain 1 life and draw 1 card
+}

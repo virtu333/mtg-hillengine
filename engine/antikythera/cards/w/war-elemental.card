@@ -1,0 +1,8 @@
+card "War Elemental" {
+  oracle_id 07947d01-ebb1-46b7-9bdd-ea00e034805b
+  cost {R}{R}{R}
+  type Creature — Elemental
+  pt 1/1
+  triggered when this enters: sacrifice this unless opponent damaged this turn
+  triggered whenever an opponent is dealt damage: put that much +1/+1 counters on this
+}

@@ -1,0 +1,33 @@
+scenario "Gideon's Defeat exiles an attacking white creature and gains no life" {
+  battlefield A: "Plains"
+  battlefield B: "Serra Angel"
+  hand A: "Gideon's Defeat"
+  start turn 2 B
+  turn 2 B: attack "Serra Angel"
+  turn 2 declare_attackers A: cast "Gideon's Defeat" targeting "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Gideon's Defeat cannot target a nonwhite creature" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Gideon's Defeat"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 declare_attackers A: cast "Gideon's Defeat" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Gideon's Defeat"
+}
+
+scenario "Gideon's Defeat cannot target a white creature that is not attacking" {
+  battlefield A: "Plains"
+  battlefield B: "Serra Angel"
+  hand A: "Gideon's Defeat"
+  start turn 2 B
+  illegal turn 2 precombat_main A: cast "Gideon's Defeat" targeting "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Gideon's Defeat"
+}

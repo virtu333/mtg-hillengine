@@ -1,0 +1,7 @@
+card "Brine Seer" {
+  oracle_id 64c88c94-3a9d-4fd4-b58c-4d2167c2b8d5
+  cost {3}{U}
+  type Creature — Human Wizard
+  pt 1/1
+  activated {2}{U}, {T}: reveal any number blue card in hand chosen; counter target spell unless its controller pays {X} count each revealed this way
+}

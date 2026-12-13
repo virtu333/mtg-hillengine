@@ -1,0 +1,8 @@
+card "Vexing Shusher" {
+  oracle_id a20a7cf8-2075-47ad-9229-36264b112e61
+  cost {R/G}{R/G}
+  type Creature — Goblin Shaman
+  pt 2/2
+  this spell can't be countered
+  activated {R/G}: target spell can't be countered
+}

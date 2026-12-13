@@ -1,0 +1,9 @@
+card "Ravaging Blaze" {
+  oracle_id a41760a2-d359-4581-b8d3-c1b572ac15c2
+  cost {X}{R}{R}
+  type Instant
+  spell {
+    deal X damage to target creature
+    label "Spell mastery" if 2 instant or sorcery cards in your graveyard, also deal X damage to controller of that target 1
+  }
+}

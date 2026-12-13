@@ -1,0 +1,7 @@
+card "Freyalise's Radiance" {
+  oracle_id d7f28d00-2ec3-4d4e-b3a6-89d33c66da28
+  cost {1}{G}
+  type Enchantment
+  cumulative upkeep {2}
+  static plural snow permanent: has doesn't untap during its controller's untap step
+}

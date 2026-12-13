@@ -1,0 +1,9 @@
+card "Lobelia Sackville-Baggins" {
+  oracle_id 19f5a25a-97fc-41e6-bb26-7c35f4b4e37c
+  cost {2}{B}
+  type Legendary Creature — Halfling Citizen
+  pt 2/3
+  keywords flash, menace
+  short_name "Lobelia"
+  triggered when this enters: exile target creature card from an opponent's graveyard put there from battlefield this turn then create count where power of the exiled card "Treasure"
+}

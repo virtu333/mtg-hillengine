@@ -1,0 +1,6 @@
+card "Crystal Shard" {
+  oracle_id cd8ccb10-a2c8-4a84-aa41-6ce6018f9bb7
+  cost {3}
+  type Artifact
+  activated {3}, {T} or {U}, {T}: return target creature to hand unless its controller pays {1}
+}

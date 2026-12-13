@@ -1,0 +1,24 @@
+scenario "Siona finds an Aura" {
+  battlefield A: 3 "Forest", 3 "Plains"
+  hand A: "Siona, Captain of the Pyleas"
+  library A: "Forest", "Holy Strength", "Grizzly Bears", "Plains", "Plains", "Plains", "Plains", "Island"
+  turn 1 A: cast "Siona, Captain of the Pyleas"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Holy Strength"
+  assert library A lacks "Holy Strength"
+}
+scenario "Siona makes a Soldier when an Aura attaches to my creature" {
+  battlefield A: "Siona, Captain of the Pyleas", "Grizzly Bears", "Plains"
+  hand A: "Holy Strength"
+  turn 1 A: cast "Holy Strength" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Human Soldier"
+}
+scenario "Siona ignores an Aura on an opponent's creature" {
+  battlefield A: "Siona, Captain of the Pyleas", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Holy Strength"
+  turn 1 A: cast "Holy Strength" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Human Soldier"
+}

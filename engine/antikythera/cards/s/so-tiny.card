@@ -1,0 +1,8 @@
+card "So Tiny" {
+  oracle_id 196948c7-7386-4b5f-ad2f-ec9e3aef26fe
+  cost {U}
+  type Enchantment — Aura
+  keywords flash
+  enchant creature
+  static enchanted: -2/-0 instead -6/-0 as long as count 7 attached controller graveyard
+}

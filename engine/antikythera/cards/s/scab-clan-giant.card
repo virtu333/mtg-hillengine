@@ -1,0 +1,7 @@
+card "Scab-Clan Giant" {
+  oracle_id 1c2c2329-fdae-4894-a43f-41fd91cfd2a8
+  cost {4}{R}{G}
+  type Creature — Giant Warrior
+  pt 4/5
+  triggered when this enters: this fights target creature an opponent controls at random
+}

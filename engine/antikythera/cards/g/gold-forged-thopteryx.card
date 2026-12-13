@@ -1,0 +1,8 @@
+card "Gold-Forged Thopteryx" {
+  oracle_id c27e2d6f-498c-42d8-aa1a-ac6402bf3f9a
+  cost {W}{U}
+  type Artifact Creature — Dinosaur Thopter
+  pt 1/3
+  keywords flying, lifelink
+  static each legendary permanent you control: has ward {2}
+}

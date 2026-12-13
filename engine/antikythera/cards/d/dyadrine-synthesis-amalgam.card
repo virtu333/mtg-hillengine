@@ -1,0 +1,9 @@
+card "Dyadrine, Synthesis Amalgam" {
+  oracle_id 618a2272-62e0-4d0e-834d-7b81719eba12
+  cost {X}{G}{W}
+  type Legendary Artifact Creature — Construct
+  pt 0/1
+  keywords trample
+  enters with count equal mana spent +1/+1 counters
+  triggered whenever you attack: you may remove 1 +1/+1 counter from 2 creature you control chosen; if you do, draw 1 card and create 1 "2/2 colorless Robot artifact creature"
+}

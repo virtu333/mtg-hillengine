@@ -1,0 +1,14 @@
+card "Lorehold Archivist // Restore Relic" {
+  oracle_id a371d035-488e-4b3d-81de-ee7859452c0e
+  layout prepare
+  cost {1}{R}{W}
+  type Creature — Dwarf Artificer
+  pt 3/2
+  keywords first strike
+  triggered at beginning of your upkeep step if 3 artifact or creature card in your graveyard: this becomes prepared
+  face "Restore Relic" {
+    cost {2}{R}{W}
+    type Sorcery
+    spell: exile target artifact or creature card from your graveyard; create token copy of target 1
+  }
+}

@@ -1,0 +1,32 @@
+scenario "Wild Slash deals 2 damage to any target" {
+  battlefield A: "Mountain"
+  hand A: "Wild Slash"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wild Slash" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Wild Slash without a power 4 creature cannot beat prevention" {
+  battlefield A: "Mountain", "Forest", "Forest", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Blinding Fog", "Wild Slash"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blinding Fog"
+  turn 1 A: wait
+  turn 1 A: cast "Wild Slash" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Wild Slash ferocious stops damage prevention" {
+  battlefield A: "Mountain", "Forest", "Forest", "Mountain", "Serra Angel"
+  battlefield B: "Grizzly Bears"
+  hand A: "Blinding Fog", "Wild Slash"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blinding Fog"
+  turn 1 A: wait
+  turn 1 A: cast "Wild Slash" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}

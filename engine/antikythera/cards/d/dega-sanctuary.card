@@ -1,0 +1,6 @@
+card "Dega Sanctuary" {
+  oracle_id 75c626fb-9dfc-4a94-b59f-f0e45c7b2f56
+  cost {2}{W}
+  type Enchantment
+  triggered at beginning of your upkeep step if you control black or red permanent: you gain 2 life; if you control black permanent and red permanent, you gain 4 life instead
+}

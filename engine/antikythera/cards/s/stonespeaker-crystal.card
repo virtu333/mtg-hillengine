@@ -1,0 +1,7 @@
+card "Stonespeaker Crystal" {
+  oracle_id a494fcee-6885-434c-aad5-6f83640c4472
+  cost {4}
+  type Artifact
+  activated {T}: add {C}{C}
+  activated {2}, {T}, sacrifice this: exile graveyard of any number of target player; draw 1 card
+}

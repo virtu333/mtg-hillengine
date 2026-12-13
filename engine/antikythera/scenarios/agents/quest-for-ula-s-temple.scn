@@ -1,0 +1,29 @@
+scenario "Quest for Ula's Temple gains a counter from a revealed creature" {
+  battlefield A: "Quest for Ula's Temple"
+  library A: "Grizzly Bears", "Forest", "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert counters "Quest for Ula's Temple" quest 1
+}
+scenario "Quest for Ula's Temple takes no counter for a land" {
+  battlefield A: "Quest for Ula's Temple"
+  library A: "Forest", "Grizzly Bears", "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert counters "Quest for Ula's Temple" quest 0
+}
+scenario "Quest for Ula's Temple puts a sea creature onto the battlefield" {
+  battlefield A: "Quest for Ula's Temple" with 3 quest
+  hand A: "Harbor Serpent", "Hill Giant"
+  start turn 3 A precombat_main
+  run_to turn 4 upkeep
+  assert battlefield A contains "Harbor Serpent"
+  assert battlefield A lacks "Hill Giant"
+}
+scenario "Quest for Ula's Temple with two counters does nothing at end step" {
+  battlefield A: "Quest for Ula's Temple" with 2 quest
+  hand A: "Harbor Serpent"
+  start turn 3 A precombat_main
+  run_to turn 4 upkeep
+  assert battlefield A lacks "Harbor Serpent"
+}

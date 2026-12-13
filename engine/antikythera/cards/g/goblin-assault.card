@@ -1,0 +1,7 @@
+card "Goblin Assault" {
+  oracle_id d1255776-b88b-4f05-9b71-ff89a2eba453
+  cost {2}{R}
+  type Enchantment
+  triggered at beginning of your upkeep: create 1 "1/1 red Goblin creature with haste"
+  static Goblin creature: has attacks each combat if able
+}

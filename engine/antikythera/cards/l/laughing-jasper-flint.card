@@ -1,0 +1,8 @@
+card "Laughing Jasper Flint" {
+  oracle_id bd7c5a8b-cf62-41e1-a664-b16e3e5d142b
+  cost {1}{B}{R}
+  type Legendary Creature — Lizard Rogue
+  pt 4/3
+  static plural unowned creature you control: add subtype Mercenary
+  triggered at beginning of your upkeep: impulse count where outlaw you control this turn spells first from target opponent any type those spells
+}

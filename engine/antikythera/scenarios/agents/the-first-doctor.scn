@@ -1,0 +1,27 @@
+scenario "casting a spell with cascade puts a +1/+1 counter on a creature" {
+  battlefield A: "The First Doctor", "Hill Giant", 2 "Mountain", 2 "Forest"
+  hand A: "Bloodbraid Elf"
+  library A: "Grizzly Bears", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  turn 1 A: trigger "The First Doctor" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" +1/+1 1
+}
+scenario "a spell without cascade does not trigger it" {
+  battlefield A: "The First Doctor", "Hill Giant", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" +1/+1 0
+}
+scenario "entering with no TARDIS available finds nothing" {
+  battlefield A: 3 "Plains", 3 "Island"
+  hand A: "The First Doctor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The First Doctor"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "The First Doctor"
+  assert hand A count 0
+}

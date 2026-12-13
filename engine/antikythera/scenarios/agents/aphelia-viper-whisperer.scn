@@ -1,0 +1,27 @@
+scenario "Aphelia pays to make a deathtouch Snake when attacking" {
+  battlefield A: "Aphelia, Viper Whisperer", 2 "Swamp"
+  start turn 1 A
+  turn 1 A: attack "Aphelia, Viper Whisperer"
+  turn 1 declare_attackers A: accept "Aphelia, Viper Whisperer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Snake"
+  assert has "Snake" deathtouch
+  assert tapped newest A "Swamp"
+}
+scenario "Aphelia declining the payment makes no Snake" {
+  battlefield A: "Aphelia, Viper Whisperer", 2 "Swamp"
+  start turn 1 A
+  turn 1 A: attack "Aphelia, Viper Whisperer"
+  turn 1 declare_attackers A: decline "Aphelia, Viper Whisperer"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Snake"
+}
+scenario "Aphelia's activated ability halves the player's life" {
+  battlefield A: "Aphelia, Viper Whisperer", 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aphelia, Viper Whisperer"
+  turn 1 declare_attackers A: attack "Aphelia, Viper Whisperer"
+  turn 1 declare_attackers A: decline "Aphelia, Viper Whisperer"
+  run_to turn 1 postcombat_main
+  assert life B 9
+}

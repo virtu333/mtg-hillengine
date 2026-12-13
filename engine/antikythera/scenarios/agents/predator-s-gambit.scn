@@ -1,0 +1,18 @@
+scenario "alone, the enchanted creature has intimidate" {
+  battlefield A: "Grizzly Bears", "Predator's Gambit" on "Grizzly Bears", "Forest"
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 3
+  assert has "Grizzly Bears" intimidate
+}
+scenario "with another creature, no intimidate" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Predator's Gambit" on "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert has not "Grizzly Bears" intimidate
+}
+scenario "its controller's creatures count, not the Aura's controller's" {
+  battlefield A: "Hill Giant", "Predator's Gambit" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert has "Grizzly Bears" intimidate
+}

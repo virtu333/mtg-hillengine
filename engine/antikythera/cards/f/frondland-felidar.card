@@ -1,0 +1,8 @@
+card "Frondland Felidar" {
+  oracle_id bb504fb1-1d19-4d0b-958f-e8f2433e0575
+  cost {2}{G}{W}
+  type Creature — Cat Beast
+  pt 3/5
+  keywords vigilance
+  static creature with vigilance you control: has ability { activated {1}, {T}: tap target creature }
+}

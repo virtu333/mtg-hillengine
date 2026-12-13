@@ -1,0 +1,71 @@
+scenario "Adamaro counts the biggest opponent hand" {
+  battlefield A: "Adamaro, First to Desire"
+  hand B: "Shock", "Shock", "Forest", "Forest"
+  run_to turn 1 precombat_main
+  assert power "Adamaro, First to Desire" 4
+}
+scenario "Dream Salvage draws what the target opponent discarded this turn" {
+  battlefield A: 3 "Swamp", "Island"
+  hand A: "Mind Rot", "Dream Salvage"
+  hand B: "Shock", "Forest", "Forest"
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Dream Salvage" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+scenario "Umbra Stalker counts black symbols in your graveyard" {
+  battlefield A: "Umbra Stalker"
+  graveyard A: "Hypnotic Specter", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Umbra Stalker" 2
+}
+scenario "Embodiment of Agonies counts different mana costs" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Runeclaw Bear", "Forest"
+  hand A: "Embodiment of Agonies"
+  turn 1 A: cast "Embodiment of Agonies"
+  run_to turn 1 postcombat_main
+  assert counters "Embodiment of Agonies" +1/+1 2
+}
+scenario "Celeborn grows by the cards looked at while scrying" {
+  battlefield A: "Celeborn the Wise"
+  run_to turn 1 declare_attackers
+  turn 1 A: attack "Celeborn the Wise"
+  run_to turn 1 declare_blockers
+  assert power "Celeborn the Wise" 4
+}
+scenario "Liliana, Death Mage drains for each creature card in their graveyard" {
+  battlefield A: "Liliana, Death Mage" with 7 loyalty
+  graveyard B: "Grizzly Bears", "Hill Giant", "Forest"
+  turn 1 A: activate "Liliana, Death Mage" ability 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+scenario "Soul's Majesty draws the target creature's power" {
+  battlefield A: "Craw Wurm", 5 "Forest"
+  hand A: "Soul's Majesty"
+  turn 1 A: cast "Soul's Majesty" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A count 6
+}
+scenario "Seasoned Pyromancer makes an Elemental for each nonland card discarded" {
+  battlefield A: 3 "Mountain"
+  hand A: "Seasoned Pyromancer", "Shock", "Forest"
+  turn 1 A: cast "Seasoned Pyromancer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Elemental"
+  assert hand A count 2
+}
+scenario "Curse of Thirst counts the Curses attached to the enchanted player" {
+  battlefield A: 3 "Island", 5 "Swamp"
+  hand A: "Curse of the Bloody Tome", "Curse of Thirst"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of the Bloody Tome" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Curse of Thirst" targeting player B
+  run_to turn 2 draw
+  assert life B 18
+  run_to turn 3 draw
+  assert life A 20
+}

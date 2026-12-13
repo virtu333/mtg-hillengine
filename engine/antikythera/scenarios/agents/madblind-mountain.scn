@@ -1,0 +1,17 @@
+scenario "shuffles with two red permanents" {
+  battlefield A: "Madblind Mountain", "Mountain", 2 "Hill Giant"
+  library A: "Forest", "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Madblind Mountain"
+  run_to turn 1 begin_combat
+  assert tapped "Madblind Mountain"
+  assert stack count 0
+}
+
+scenario "needs two red permanents" {
+  battlefield A: "Madblind Mountain", "Mountain", "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Madblind Mountain"
+  run_to turn 1 begin_combat
+  assert untapped "Madblind Mountain"
+}

@@ -1,0 +1,8 @@
+card "Gyre Sage" {
+  oracle_id e3aa16cf-079b-4737-9ffd-7bfdffef0cb2
+  cost {1}{G}
+  type Creature — Elf Druid
+  pt 1/2
+  evolve
+  activated {T}: add {G} count each +1/+1 counter on this
+}

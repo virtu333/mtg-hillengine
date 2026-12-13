@@ -1,0 +1,16 @@
+scenario "Lavaclaw Reaches becomes a 2/2 and pumps with X" {
+  battlefield A: "Lavaclaw Reaches", "Swamp", "Mountain", "Forest", 2 "Mountain"
+  turn 1 A: activate "Lavaclaw Reaches" ability 2
+  turn 1 A: attack "Lavaclaw Reaches"
+  turn 1 declare_blockers A: activate "Lavaclaw Reaches" ability 3 x 2
+  run_to turn 1 postcombat_main
+  assert is "Lavaclaw Reaches" creature
+  assert life B 16
+}
+scenario "Lavaclaw Reaches enters tapped and is no creature by default" {
+  hand A: "Lavaclaw Reaches"
+  turn 1 A: play "Lavaclaw Reaches"
+  run_to turn 1 postcombat_main
+  assert tapped "Lavaclaw Reaches"
+  assert is not "Lavaclaw Reaches" creature
+}

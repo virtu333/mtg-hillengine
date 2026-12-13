@@ -1,0 +1,7 @@
+card "Xenobotanist" {
+  oracle_id a9df60bf-f327-4d50-ab4d-99324fc2dcfe
+  cost {1}{G}
+  type Creature — Vulcan Scientist
+  pt 1/3
+  mana any
+}

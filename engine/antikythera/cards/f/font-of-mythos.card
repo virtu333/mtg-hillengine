@@ -1,0 +1,6 @@
+card "Font of Mythos" {
+  oracle_id 7194a262-5e7a-4c12-b271-2bc5e0799477
+  cost {4}
+  type Artifact
+  triggered at beginning of each draw step: that player draws 2 cards
+}

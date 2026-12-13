@@ -1,0 +1,6 @@
+card "Pyromancer's Gauntlet" {
+  oracle_id 5cbb70e7-a52c-4b35-bc31-d9a0a7df893c
+  cost {5}
+  type Artifact
+  replace damage from red instant or sorcery you control or a red planeswalker you control to any: plus 2 to that
+}

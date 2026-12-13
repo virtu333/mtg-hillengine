@@ -1,0 +1,25 @@
+scenario "sylvan primordial: destroy a noncreature permanent, fetch that many Forests" {
+  battlefield A: 7 "Forest"
+  battlefield B: "Island", "Hill Giant"
+  hand A: "Sylvan Primordial"
+  library A: "Forest", "Forest", "Forest", "Plains"
+  turn 1 A: cast "Sylvan Primordial"
+  turn 1 A: trigger "Sylvan Primordial" targeting "Island"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Island"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains 8 "Forest"
+  assert has "Sylvan Primordial" reach
+}
+
+scenario "sylvan primordial: with only a creature to hit, nothing is destroyed and nothing fetched" {
+  battlefield A: 7 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Sylvan Primordial"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Sylvan Primordial"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains 7 "Forest"
+}

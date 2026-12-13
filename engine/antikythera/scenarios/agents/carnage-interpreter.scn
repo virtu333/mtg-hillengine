@@ -1,0 +1,21 @@
+scenario "enters, discards hand, investigates four times, and is bigger with an empty hand" {
+  battlefield A: 3 "Mountain"
+  hand A: "Carnage Interpreter", "Hill Giant", "Forest"
+  turn 1 precombat_main A: cast "Carnage Interpreter"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Forest"
+  assert battlefield A contains 4 "Clue"
+  assert power "Carnage Interpreter" 5
+  assert toughness "Carnage Interpreter" 5
+  assert has "Carnage Interpreter" menace
+}
+
+scenario "two or more cards in hand and it is a plain 3/3" {
+  battlefield A: "Carnage Interpreter"
+  hand A: "Hill Giant", "Forest"
+  run_to turn 1 postcombat_main
+  assert power "Carnage Interpreter" 3
+  assert has not "Carnage Interpreter" menace
+}

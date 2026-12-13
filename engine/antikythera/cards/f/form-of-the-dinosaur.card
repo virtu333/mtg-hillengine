@@ -1,0 +1,7 @@
+card "Form of the Dinosaur" {
+  oracle_id 68af06fd-a715-47c6-b439-c9fcb1b01a1d
+  cost {4}{R}{R}
+  type Enchantment
+  triggered when this enters: your life total becomes 15
+  triggered at beginning of your upkeep: this deals 15 damage to target creature an opponent controls and that target 1 deals damage equal power of target 1 to you
+}

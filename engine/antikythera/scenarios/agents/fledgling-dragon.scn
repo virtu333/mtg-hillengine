@@ -1,0 +1,15 @@
+scenario "Fledgling Dragon with threshold" {
+  battlefield A: "Fledgling Dragon", "Mountain"
+  graveyard A: 7 "Forest"
+  assert power "Fledgling Dragon" 5
+  assert toughness "Fledgling Dragon" 5
+  turn 1 A: activate "Fledgling Dragon"
+  run_to turn 1 postcombat_main
+  assert power "Fledgling Dragon" 6
+}
+scenario "Fledgling Dragon without threshold" {
+  battlefield A: "Fledgling Dragon"
+  graveyard A: 6 "Forest"
+  assert power "Fledgling Dragon" 2
+  assert has "Fledgling Dragon" flying
+}

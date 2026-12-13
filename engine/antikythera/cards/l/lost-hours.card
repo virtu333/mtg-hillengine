@@ -1,0 +1,6 @@
+card "Lost Hours" {
+  oracle_id 4a3f1110-919c-4fd0-8154-9c9441a7d770
+  cost {1}{B}
+  type Sorcery
+  spell: target player reveals hand third nonland card
+}

@@ -1,0 +1,36 @@
+scenario "Leonardo da Vinci: a discarded artifact card is exiled and copied as a 0/2 flying Thopter" {
+  battlefield A: "Leonardo da Vinci", 3 "Island"
+  hand A: "Bottle Gnomes"
+  library A: "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Leonardo da Vinci" ability 2
+  run_to turn 1 postcombat_main
+  assert exile A contains "Bottle Gnomes"
+  assert battlefield A contains "Bottle Gnomes"
+  assert power "Bottle Gnomes" 0
+  assert toughness "Bottle Gnomes" 2
+  assert has "Bottle Gnomes" flying
+  assert is "Bottle Gnomes" Thopter
+  assert is "Bottle Gnomes" Gnome
+}
+
+scenario "Leonardo da Vinci: a discarded nonartifact card stays in the graveyard" {
+  battlefield A: "Leonardo da Vinci", 3 "Island"
+  hand A: "Grizzly Bears"
+  library A: "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Leonardo da Vinci" ability 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Leonardo da Vinci: Thopters have base power and toughness equal to the hand size" {
+  battlefield A: "Leonardo da Vinci", "Ornithopter", 5 "Island"
+  hand A: "Island", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Leonardo da Vinci"
+  run_to turn 1 postcombat_main
+  assert power "Ornithopter" 3
+  assert toughness "Ornithopter" 3
+}

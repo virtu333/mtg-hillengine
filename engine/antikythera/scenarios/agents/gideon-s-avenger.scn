@@ -1,0 +1,18 @@
+scenario "Gideon's Avenger grows when an opponent's creature becomes tapped" {
+  battlefield A: "Gideon's Avenger"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Gideon's Avenger" +1/+1 1
+  assert power "Gideon's Avenger" 3
+}
+
+scenario "Gideon's Avenger ignores its controller's creatures tapping" {
+  battlefield A: "Gideon's Avenger", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Gideon's Avenger" +1/+1 0
+}

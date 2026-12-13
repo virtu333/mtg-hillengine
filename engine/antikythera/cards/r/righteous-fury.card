@@ -1,0 +1,6 @@
+card "Righteous Fury" {
+  oracle_id f0ff2c1c-702d-406b-a426-4282117afe8e
+  cost {4}{W}{W}
+  type Sorcery
+  spell: destroy all tapped creature; you gain count each 2 creature destroyed this way life
+}

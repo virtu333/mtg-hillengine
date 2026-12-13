@@ -1,0 +1,8 @@
+card "Shivan Wumpus" {
+  oracle_id 4b78222f-6973-42a3-987e-eb8cc8fd6c76
+  cost {3}{R}
+  type Creature — Beast
+  pt 6/6
+  keywords trample
+  triggered when this enters: any player may sacrifice 1 land chosen; if a player does, put this on top of library
+}

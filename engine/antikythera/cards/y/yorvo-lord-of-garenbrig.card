@@ -1,0 +1,8 @@
+card "Yorvo, Lord of Garenbrig" {
+  oracle_id 00a15abc-bdac-4977-90a0-f08d41941d01
+  cost {G}{G}{G}
+  type Legendary Creature — Giant Noble
+  pt 0/0
+  enters with 4 +1/+1 counters
+  triggered whenever another green creature you control enters: put 1 +1/+1 counter on this; then if that creature power greater than this, put 1 +1/+1 counter on this
+}

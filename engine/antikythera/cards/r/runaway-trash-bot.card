@@ -1,0 +1,8 @@
+card "Runaway Trash-Bot" {
+  oracle_id 93b0bd0e-414b-45bd-9d3d-7323140ef0c0
+  cost {3}
+  type Artifact Creature — Construct
+  pt 0/4
+  keywords trample
+  static this: +1/+0 count each andor graveyard artifact or enchantment
+}

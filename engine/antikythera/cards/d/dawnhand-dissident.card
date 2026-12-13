@@ -1,0 +1,9 @@
+card "Dawnhand Dissident" {
+  oracle_id 2cabf7a4-17af-45c7-b314-a84f5dc0d070
+  cost {B}
+  type Creature — Elf Warlock
+  pt 1/2
+  activated {T}, blight 1: surveil 1
+  activated {T}, blight 2: exile target card from a graveyard
+  play exiled your turn owned remove 3 spells creature
+}

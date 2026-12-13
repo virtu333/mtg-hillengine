@@ -1,0 +1,30 @@
+scenario "-1/-1 counter ability and draw when a creature with a counter dies" {
+  battlefield A: "The Scorpion God", "Grizzly Bears", 6 "Swamp", 6 "Mountain"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: activate "The Scorpion God" targeting "Grizzly Bears"
+  turn 1 precombat_main A: activate "The Scorpion God" targeting "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert counters "The Scorpion God" -1/-1 0
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 1
+}
+scenario "counter on an opposing creature; target cannot be itself" {
+  battlefield A: "The Scorpion God", 3 "Swamp", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  illegal turn 1 precombat_main A: activate "The Scorpion God" targeting "The Scorpion God"
+  turn 1 precombat_main A: activate "The Scorpion God" targeting "Hill Giant"
+  run_to turn 1 combat_damage
+  assert counters "Hill Giant" -1/-1 1
+  assert power "Hill Giant" 2
+}
+scenario "returns to hand at the next end step when it dies" {
+  battlefield A: "The Scorpion God"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Murder" targeting "The Scorpion God"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "The Scorpion God"
+  run_to turn 2 cleanup
+  assert hand A contains "The Scorpion God"
+}

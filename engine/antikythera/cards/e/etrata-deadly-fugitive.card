@@ -1,0 +1,9 @@
+card "Etrata, Deadly Fugitive" {
+  oracle_id 87957d09-7e22-40fe-8770-ff66d1934a38
+  cost {1}{U}{B}
+  type Legendary Creature — Vampire Assassin
+  pt 1/4
+  keywords deathtouch
+  static face-down creature you control: has ability { activated {2}{U}{B}: turn face up this; if you cant, exile this, then cast free just exiled card }
+  triggered whenever Assassin you control deals combat damage to an opponent: cloak top of that player
+}

@@ -1,0 +1,9 @@
+card "Grifter's Blade" {
+  oracle_id fe8b7835-a9b2-4a8d-964a-471430f1d143
+  cost {3}
+  type Artifact — Equipment
+  keywords flash
+  as this enters choose creature you control attach
+  static enchanted: +1/+1
+  equip {1}
+}

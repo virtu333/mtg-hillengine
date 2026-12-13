@@ -1,0 +1,9 @@
+card "Sigarda, Host of Herons" {
+  oracle_id e55104e2-4900-48de-b288-d3e6abd5e09e
+  cost {2}{G}{W}{W}
+  type Legendary Creature — Angel
+  pt 5/5
+  short_name "Sigarda"
+  keywords flying, hexproof
+  opponents can't make you sacrifice
+}

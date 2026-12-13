@@ -1,0 +1,10 @@
+card "Artisan of Forms" {
+  oracle_id 3e8abec7-1e18-460a-9d88-30969755ebd2
+  cost {1}{U}
+  type Creature — Human Wizard
+  pt 1/1
+  label "Heroic" triggered whenever you cast a spell that targets this: you may this becomes a copy of target creature with exceptions
+  except {
+    label "Heroic" triggered whenever you cast a spell that targets this: you may this becomes a copy of target creature with exceptions
+  }
+}

@@ -1,0 +1,9 @@
+card "Majestic Auricorn" {
+  oracle_id 9c13f77a-800c-4fb6-b54a-89a96e12d279
+  cost {4}{W}
+  type Creature — Unicorn
+  pt 4/4
+  mutate {3}{W}
+  keywords vigilance
+  triggered whenever this mutates: you gain 4 life
+}

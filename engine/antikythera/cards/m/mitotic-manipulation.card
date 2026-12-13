@@ -1,0 +1,6 @@
+card "Mitotic Manipulation" {
+  oracle_id 69cc006d-172f-4e4c-bb75-10d772b061b1
+  cost {1}{U}{U}
+  type Sorcery
+  spell: dig 7 take with same name as permanent card may onto battlefield rest bottom
+}

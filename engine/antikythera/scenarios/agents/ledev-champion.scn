@@ -1,0 +1,21 @@
+scenario "Ledev Champion grows for each creature tapped" {
+  battlefield A: "Ledev Champion", "Grizzly Bears", "Hill Giant"
+  start turn 1 A
+  turn 1 A: attack "Ledev Champion"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert power "Ledev Champion" 4
+  assert toughness "Ledev Champion" 4
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+}
+
+scenario "Ledev Champion makes a lifelink Soldier" {
+  battlefield A: "Ledev Champion", 3 "Forest", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ledev Champion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Soldier"
+  assert has "Soldier" lifelink
+}

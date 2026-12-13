@@ -1,0 +1,7 @@
+card "Flare of Fortitude" {
+  oracle_id 4ff07b7c-e97a-4b57-bcf1-2f22c37a8bd6
+  cost {2}{W}{W}
+  type Instant
+  alternative cost sacrifice nontoken white creature
+  spell: you can't change life this turn and each permanent you control gains hexproof and indestructible until end of turn
+}

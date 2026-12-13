@@ -1,0 +1,10 @@
+card "Cursed Mirror" {
+  oracle_id 4d67e2a7-4aa7-44cc-853b-500d7aac046d
+  cost {2}{R}
+  type Artifact
+  activated {T}: add {R}
+  enters as copy of creature, until end of turn
+  except {
+    keywords haste
+  }
+}

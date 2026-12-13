@@ -1,0 +1,23 @@
+scenario "attack destroys a creature and grows; sacrifice untaps" {
+  battlefield A: "Grimgrin, Corpse-Born", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Grimgrin, Corpse-Born"
+  turn 1 A: trigger "Grimgrin, Corpse-Born" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Grimgrin, Corpse-Born" +1/+1 1
+  assert tapped "Grimgrin, Corpse-Born"
+  turn 1 postcombat_main A: activate "Grimgrin, Corpse-Born" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert untapped "Grimgrin, Corpse-Born"
+  assert counters "Grimgrin, Corpse-Born" +1/+1 2
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "enters tapped and stays tapped" {
+  hand A: "Grimgrin, Corpse-Born"
+  battlefield A: 3 "Island", 2 "Swamp"
+  turn 1 A: cast "Grimgrin, Corpse-Born"
+  run_to turn 3 precombat_main
+  assert tapped "Grimgrin, Corpse-Born"
+}

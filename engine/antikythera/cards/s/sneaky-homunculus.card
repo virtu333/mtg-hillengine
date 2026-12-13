@@ -1,0 +1,8 @@
+card "Sneaky Homunculus" {
+  oracle_id 0b76bb3b-1ada-4c78-bd13-3464371d4fa0
+  cost {1}{U}
+  type Creature — Homunculus Illusion
+  pt 1/1
+  can't block creature with power 2 or greater
+  can't be blocked by creature with power 2 or greater
+}

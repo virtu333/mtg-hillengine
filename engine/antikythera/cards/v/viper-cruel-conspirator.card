@@ -1,0 +1,8 @@
+card "Viper, Cruel Conspirator" {
+  oracle_id 6824a6ed-37d0-4db5-b2d4-9c737d0c49f9
+  cost {1}{B}
+  type Legendary Creature — Human Assassin Villain
+  pt 2/2
+  activated {B}: target creature that's attacking alone gets +1/+1
+  activated {B}: target creature that's attacking alone gains choice of deathtouch or lifelink
+}

@@ -1,0 +1,6 @@
+card "Boseiju, Who Shelters All" {
+  oracle_id 36937483-30cb-449a-8028-75017a124922
+  type Legendary Land
+  enters tapped
+  activated {T}, pay 2 life: add {C} if spent on instant or sorcery spell: that spell can't be countered
+}

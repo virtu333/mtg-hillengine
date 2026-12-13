@@ -1,0 +1,6 @@
+card "Devour Intellect" {
+  oracle_id abf8264e-d020-4939-8092-83469b1a2244
+  cost {B}
+  type Sorcery
+  spell: target opponent discards 1 card; if spent treasure, instead that target 1 reveals hand discarding nonland card joined
+}

@@ -1,0 +1,26 @@
+scenario "Aethertide Whale gets six energy and bounces itself for four" {
+  battlefield A: 6 "Island"
+  hand A: "Aethertide Whale"
+  turn 1 A: cast "Aethertide Whale"
+  turn 1 postcombat_main A: activate "Aethertide Whale"
+  run_to turn 1 end
+  assert energy A 2
+  assert hand A contains "Aethertide Whale"
+  assert battlefield A lacks "Aethertide Whale"
+}
+scenario "Aethertide Whale enters with six energy" {
+  battlefield A: 6 "Island"
+  hand A: "Aethertide Whale"
+  turn 1 A: cast "Aethertide Whale"
+  run_to turn 1 postcombat_main
+  assert energy A 6
+  assert has "Aethertide Whale" flying
+  assert power "Aethertide Whale" 6
+}
+scenario "Aethertide Whale cannot bounce with too little energy" {
+  battlefield A: "Aethertide Whale"
+  energy A: 3
+  illegal turn 1 A: activate "Aethertide Whale"
+  run_to turn 1 postcombat_main
+  assert energy A 3
+}

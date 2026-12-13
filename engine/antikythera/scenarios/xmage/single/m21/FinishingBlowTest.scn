@@ -1,0 +1,13 @@
+# Converted from XMage's cards/single/m21/FinishingBlowTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `antikythera-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FinishingBlowTest.destroyCreature" {
+  # from cards/single/m21/FinishingBlowTest.java
+  hand A: "Finishing Blow"
+  battlefield A: 5 "Swamp"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Finishing Blow" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 1 "Grizzly Bears"
+}

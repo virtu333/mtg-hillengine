@@ -1,0 +1,9 @@
+card "Thelonite Hermit" {
+  oracle_id 69d2e5f3-2f4d-4a36-bcd5-181164ecd894
+  cost {3}{G}
+  type Creature — Elf Shaman
+  pt 1/1
+  static all Saproling: +1/+1
+  morph {3}{G}{G}
+  triggered whenever this is turned face up: create 4 "1/1 green Saproling creature"
+}

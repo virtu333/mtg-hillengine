@@ -1,0 +1,7 @@
+card "Eldrazi Monument" {
+  oracle_id c7ee1b21-d02e-49ef-95d6-d6dbf2f886ae
+  cost {5}
+  type Artifact
+  static plural creature you control: +1/+1, has flying and indestructible
+  triggered at beginning of your upkeep step: you sacrifice 1 creature; if you can't, sacrifice this
+}

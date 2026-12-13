@@ -1,0 +1,6 @@
+token "Voja, Friend to Elves, a legendary 3/3 green and white Wolf creature" {
+  name "Voja, Friend to Elves"
+  type Legendary Creature — Wolf
+  pt 3/3
+  color green white
+}

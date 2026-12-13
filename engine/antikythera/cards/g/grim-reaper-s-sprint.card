@@ -1,0 +1,9 @@
+card "Grim Reaper's Sprint" {
+  oracle_id 99a6d7fe-40a1-4f2f-a3f6-6777884d5d1a
+  cost {4}{R}
+  type Enchantment — Aura
+  label "Morbid" this spell costs {3} less if creature died this turn
+  enchant creature
+  triggered whenever this enters: untap each creature you control; if your main phase, additional combat phase after this phase
+  static enchanted: +2/+2, has haste
+}

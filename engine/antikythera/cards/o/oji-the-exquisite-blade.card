@@ -1,0 +1,8 @@
+card "Oji, the Exquisite Blade" {
+  oracle_id 7c4c556c-b5e3-493a-a7b0-38c55b7809ac
+  cost {2}{W}{U}
+  type Legendary Creature — Human Monk
+  pt 2/3
+  triggered whenever this enters: you gain 2 life and scry 2
+  triggered whenever you cast your second spell each turn: exile up to 1 target creature you control then return it to battlefield
+}

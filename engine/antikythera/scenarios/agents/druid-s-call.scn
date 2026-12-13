@@ -1,0 +1,10 @@
+scenario "damage to the enchanted creature makes Squirrels for its controller" {
+  battlefield A: "Grizzly Bears", "Mountain"
+  battlefield B: "Hill Giant"
+  battlefield A: "Druid's Call" on "Hill Giant"
+  hand A: "Shock"
+  turn 1 precombat_main A: cast "Shock" targeting B "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 0 "Squirrel"
+  assert battlefield B contains 2 "Squirrel"
+}

@@ -1,0 +1,6 @@
+card "Rage Extractor" {
+  oracle_id e45f0a12-e1ca-432f-a208-9359dd18513d
+  cost {4}{R/P}
+  type Artifact
+  triggered whenever you cast a spell with phyrexian cost: deal damage equal mana value of that spell to any target
+}

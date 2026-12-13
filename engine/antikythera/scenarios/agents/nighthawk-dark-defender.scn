@@ -1,0 +1,18 @@
+scenario "entering gives a creature +1/+1" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  hand A: "Nighthawk, Dark Defender"
+  turn 1 A: cast "Nighthawk, Dark Defender"
+  turn 1 A: trigger "Nighthawk, Dark Defender" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert has "Nighthawk, Dark Defender" flying
+}
+scenario "the bonus ends at end of turn" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  hand A: "Nighthawk, Dark Defender"
+  turn 1 A: cast "Nighthawk, Dark Defender"
+  turn 1 A: trigger "Nighthawk, Dark Defender" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert power "Grizzly Bears" 2
+}

@@ -1,0 +1,19 @@
+scenario "Watchful Blisterzoa draws for its oil counters when it dies" {
+  battlefield A: "Watchful Blisterzoa" with 1 oil, 3 "Swamp"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Watchful Blisterzoa"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Watchful Blisterzoa"
+  assert hand A count 1
+}
+
+scenario "Watchful Blisterzoa enters with an oil counter" {
+  hand A: "Watchful Blisterzoa", 6 "Island"
+  battlefield A: 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Watchful Blisterzoa"
+  run_to turn 1 postcombat_main
+  assert counters "Watchful Blisterzoa" oil 1
+  assert has "Watchful Blisterzoa" flying
+}

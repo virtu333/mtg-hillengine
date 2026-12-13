@@ -1,0 +1,6 @@
+card "Jester's Cap" {
+  oracle_id 8783a94a-d0b2-4291-a550-dbcf8e16bf4b
+  cost {4}
+  type Artifact
+  activated {2}, {T}, sacrifice this: search library of target player, 3 cards to exile then
+}

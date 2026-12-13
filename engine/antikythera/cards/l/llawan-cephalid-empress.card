@@ -1,0 +1,8 @@
+card "Llawan, Cephalid Empress" {
+  oracle_id 55f9a9a2-2842-4555-8b54-03aebc8d6fb8
+  cost {3}{U}
+  type Legendary Creature — Octopus Noble
+  pt 2/3
+  triggered when this enters: return all blue creature your opponents control to hand
+  opponents can't cast blue creature spell
+}

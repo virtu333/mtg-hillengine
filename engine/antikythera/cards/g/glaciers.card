@@ -1,0 +1,7 @@
+card "Glaciers" {
+  oracle_id a4a9c2bb-e6d0-4665-8b2f-e90c78784303
+  cost {2}{W}{U}
+  type Enchantment
+  triggered at beginning of your upkeep step: sacrifice this unless you pay {W}{U}
+  static all Mountain: set land Plains
+}

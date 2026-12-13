@@ -1,0 +1,6 @@
+card "Kill Switch" {
+  oracle_id 0cd5eef6-6830-4c6d-8578-2726900c39a5
+  cost {3}
+  type Artifact
+  activated {2}, {T}: tap all other artifact; they gain doesn't untap for as long as this remains tapped
+}

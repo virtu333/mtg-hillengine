@@ -1,0 +1,11 @@
+card "Kenrith, the Returned King" {
+  oracle_id d209b948-9afb-4fd1-a961-72c87282878c
+  cost {4}{W}
+  type Legendary Creature — Human Noble
+  pt 5/5
+  activated {R}: each creature gains trample, haste until end of turn
+  activated {1}{G}: put 1 +1/+1 counter on target creature
+  activated {2}{W}: target player gains 5 life
+  activated {3}{U}: target player draws 1 card
+  activated {4}{B}: put target creature card from a graveyard onto battlefield
+}

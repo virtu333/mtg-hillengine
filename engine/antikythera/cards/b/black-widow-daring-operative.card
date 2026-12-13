@@ -1,0 +1,9 @@
+card "Black Widow, Daring Operative" {
+  oracle_id e8815686-8c47-4067-9dfa-744b2f5c1ba2
+  cost {4}{B}
+  type Legendary Creature — Human Spy Hero
+  pt 3/4
+  keywords menace
+  triggered whenever this enters: mill 3 cards
+  triggered whenever this deals combat damage to a player: each opponent loses count equal graveyard creature life
+}

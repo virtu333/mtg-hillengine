@@ -1,0 +1,14 @@
+card "Beluna Grandsquall // Seek Thrills" {
+  oracle_id 06374e6d-62fa-4833-81cd-b4d0a35e7365
+  layout adventure
+  cost {G}{U}{R}
+  type Legendary Creature — Giant Noble
+  pt 4/4
+  keywords trample
+  spells noninstant nonsorcery adventurer you cast cost {1} less
+  face "Seek Thrills" {
+    cost {2}{G}{U}{R}
+    type Instant — Adventure
+    spell: mill 7 cards; then put all adventurer card from among milled cards into hand chosen
+  }
+}

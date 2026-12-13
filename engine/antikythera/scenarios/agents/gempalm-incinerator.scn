@@ -1,0 +1,22 @@
+scenario "cycling deals damage equal to Goblins on the battlefield" {
+  battlefield A: 2 "Mountain", 2 "Gempalm Incinerator"
+  battlefield B: "Grizzly Bears"
+  hand A: "Gempalm Incinerator"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gempalm Incinerator"
+  turn 1 A: trigger "Gempalm Incinerator" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Gempalm Incinerator"
+  assert hand A count 1
+}
+scenario "with one Goblin the damage is only one" {
+  battlefield A: 2 "Mountain", "Gempalm Incinerator"
+  battlefield B: "Grizzly Bears"
+  hand A: "Gempalm Incinerator"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gempalm Incinerator"
+  turn 1 A: trigger "Gempalm Incinerator" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}

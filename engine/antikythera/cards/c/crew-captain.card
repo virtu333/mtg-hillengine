@@ -1,0 +1,8 @@
+card "Crew Captain" {
+  oracle_id 0cca60c3-f0be-494d-8c2c-9b135ef83165
+  cost {B}{R}{G}
+  type Creature — Human Warrior
+  pt 4/2
+  keywords haste
+  static this: has indestructible as long as this is that entered this turn
+}

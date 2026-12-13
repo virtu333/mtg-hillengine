@@ -1,0 +1,16 @@
+scenario "Dimensional Infiltrator returns to hand when the exiled card is a land" {
+  battlefield A: "Dimensional Infiltrator", "Wastes", "Island"
+  library B: "Forest", "Plains"
+  turn 1 A: activate "Dimensional Infiltrator" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Forest"
+  assert hand A contains "Dimensional Infiltrator"
+}
+scenario "Dimensional Infiltrator stays when the exiled card is not a land" {
+  battlefield A: "Dimensional Infiltrator", "Wastes", "Island"
+  library B: "Shock", "Plains"
+  turn 1 A: activate "Dimensional Infiltrator" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Shock"
+  assert battlefield A contains "Dimensional Infiltrator"
+}

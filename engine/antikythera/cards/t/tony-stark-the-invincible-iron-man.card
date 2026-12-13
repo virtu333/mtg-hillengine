@@ -1,0 +1,16 @@
+card "Tony Stark // The Invincible Iron Man" {
+  oracle_id 4a46ea59-6c5d-4bed-9951-b5590f9a1bdb
+  layout modal_dfc
+  cost {1}{U}
+  type Legendary Creature — Human Artificer Hero
+  pt 1/3
+  activated {1}, {T}: dig 4 take artifact card may revealing rest bottom random
+  activated {4}{U}{R}, sorcery: transform this
+  face "The Invincible Iron Man" {
+    cost {4}{U}{R}
+    type Legendary Artifact Creature — Human Hero
+    pt 5/5
+    keywords flying, haste
+    triggered at beginning of your combat step: you may put artifact card from hand onto battlefield; if it put is Equipment, attach that token to this
+  }
+}

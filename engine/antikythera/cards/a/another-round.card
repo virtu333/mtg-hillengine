@@ -1,0 +1,6 @@
+card "Another Round" {
+  oracle_id 8095ca78-db19-4724-a6ff-eacc85fa2274
+  cost {X}{X}{2}{W}
+  type Sorcery
+  spell: exile any number creature you control chosen, then return exiled them to battlefield under its owner's control; then repeat x more times
+}

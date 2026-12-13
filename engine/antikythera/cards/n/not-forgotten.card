@@ -1,0 +1,6 @@
+card "Not Forgotten" {
+  oracle_id e0fa6d08-1808-4a29-b1e4-5cec9d31d798
+  cost {1}{W}
+  type Sorcery
+  spell: put target card from a graveyard on your top or bottom of its owner's library; create 1 "1/1 white Spirit creature with flying"
+}

@@ -1,0 +1,6 @@
+card "Tainted Remedy" {
+  oracle_id 51b114cd-c174-4d74-a854-07c68b41fc9d
+  cost {2}{B}
+  type Enchantment
+  replace an opponent gains life: lose life
+}

@@ -1,0 +1,128 @@
+# Cost changes and casting permissions (the twenty-eighth wave, group 10).
+
+scenario "Sheoldred's Restoration: kicked, life gained equal to the card's mana value" {
+  battlefield A: 4 "Swamp", 3 "Plains"
+  hand A: "Sheoldred's Restoration"
+  graveyard A: "Hill Giant"
+  turn 1 A: cast "Sheoldred's Restoration" kicked targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert life A 24
+  assert exile A contains "Sheoldred's Restoration"
+}
+
+scenario "Sheoldred's Restoration: not kicked, that much life lost instead" {
+  battlefield A: 4 "Swamp"
+  hand A: "Sheoldred's Restoration"
+  graveyard A: "Hill Giant"
+  turn 1 A: cast "Sheoldred's Restoration" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert life A 16
+}
+
+scenario "Valiant Changeling: taxed {1}, nine types take off only {5}" {
+  battlefield A: "Geist-Fueled Scarecrow", "Grizzly Bears", "Hill Giant", "Goblin Piker", "Savannah Lions", "Merfolk Looter", "Typhoid Rats", 3 "Plains"
+  hand A: "Valiant Changeling"
+  turn 1 A: cast "Valiant Changeling"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Valiant Changeling"
+}
+
+scenario "Valiant Changeling: taxed {1}, {W}{W} is not enough" {
+  battlefield A: "Geist-Fueled Scarecrow", "Grizzly Bears", "Hill Giant", "Goblin Piker", "Savannah Lions", "Merfolk Looter", "Typhoid Rats", 2 "Plains"
+  hand A: "Valiant Changeling"
+  illegal turn 1 A: cast "Valiant Changeling"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Valiant Changeling"
+}
+
+scenario "Nahiri's Lithoforming: two lands sacrificed, two cards drawn, two more land plays" {
+  battlefield A: 4 "Mountain"
+  hand A: "Nahiri's Lithoforming", "Forest", "Plains", "Island"
+  library A: "Swamp", "Swamp", "Swamp"
+  turn 1 A: cast "Nahiri's Lithoforming" x 2
+  turn 1 A: play "Forest"
+  turn 1 A: play "Plains"
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert battlefield A count 5
+  assert tapped "Forest"
+}
+
+scenario "Hollow One: two cards cycled this turn, it costs {1}" {
+  battlefield A: 6 "Island"
+  hand A: "Hollow One", "Hollow One", "Hollow One"
+  library A: "Mountain", "Mountain", "Mountain"
+  turn 1 A: activate "Hollow One"
+  turn 1 A: activate "Hollow One"
+  turn 1 A: cast "Hollow One"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hollow One"
+  assert graveyard A count 2
+}
+
+scenario "Squee, Dubious Monarch: cast from the graveyard for {3}{R} and four other cards" {
+  battlefield A: 4 "Mountain"
+  graveyard A: "Squee, Dubious Monarch", "Grizzly Bears", "Hill Giant", "Shock", "Island"
+  turn 1 A: cast "Squee, Dubious Monarch" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Squee, Dubious Monarch"
+  assert graveyard A count 0
+}
+
+scenario "Squee, Dubious Monarch: three other cards are too few" {
+  battlefield A: 4 "Mountain"
+  graveyard A: "Squee, Dubious Monarch", "Grizzly Bears", "Hill Giant", "Shock"
+  illegal turn 1 A: cast "Squee, Dubious Monarch" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Squee, Dubious Monarch"
+}
+
+scenario "Chandra, Flame's Catalyst: spells from the hand are free for the turn" {
+  battlefield A: "Chandra, Flame's Catalyst" with 8 loyalty
+  hand A: "Island"
+  library A: "Hill Giant", "Serra Angel", "Grizzly Bears", "Island", "Island", "Island", "Island", "Island"
+  turn 1 A: activate "Chandra, Flame's Catalyst" ability 3
+  turn 1 postcombat_main A: cast "Hill Giant" free
+  turn 1 postcombat_main A: cast "Serra Angel" free
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+  assert graveyard A contains "Island"
+}
+
+scenario "Chandra, Flame's Catalyst: the permission ends with the turn" {
+  battlefield A: "Chandra, Flame's Catalyst" with 8 loyalty
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Serra Angel"
+  turn 1 A: activate "Chandra, Flame's Catalyst" ability 3
+  illegal turn 3 A: cast "Serra Angel" free
+  run_to turn 3 postcombat_main
+  assert hand A contains "Serra Angel"
+}
+
+scenario "Crystal Skull, Isu Spyglass: a historic land from the top, not a basic" {
+  battlefield A: "Crystal Skull, Isu Spyglass"
+  library A: "Island", "Mountain"
+  hand A: "Forest"
+  illegal turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert library A contains "Island"
+}
+
+scenario "Crystal Skull, Isu Spyglass: a legendary land from the top" {
+  battlefield A: "Crystal Skull, Isu Spyglass"
+  library A: "Urborg, Tomb of Yawgmoth", "Mountain"
+  turn 1 A: play "Urborg, Tomb of Yawgmoth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urborg, Tomb of Yawgmoth"
+}
+
+scenario "Crystal Skull, Isu Spyglass: an artifact spell from the top" {
+  battlefield A: "Crystal Skull, Isu Spyglass", 2 "Island"
+  library A: "Ornithopter", "Mountain"
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+}

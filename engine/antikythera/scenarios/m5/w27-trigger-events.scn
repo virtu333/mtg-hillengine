@@ -1,0 +1,597 @@
+# Wave 27 (feature-06): trigger events outside combat. Exerting (CR
+# 701.43), clashing (CR 701.23), shuffling (CR 701.24), crewing alone (CR
+# 702.122), activating non-mana abilities of given permanents (CR 602,
+# 605.1a), the Ring tempting you (CR 701.54), becoming renowned (CR
+# 702.112b), enlisting (CR 702.154c), an opponent gaining life, creating a
+# token (CR 111.2), and a creature exiled from the battlefield.
+
+# ----- exert ---------------------------------------------------------------
+
+scenario "Vizier of the True: exerting it taps a creature an opponent controls" {
+  battlefield A: "Vizier of the True"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Vizier of the True"
+  turn 2 A: accept "Vizier of the True"
+  turn 2 A: trigger "Vizier of the True" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert tapped "Hill Giant"
+  assert life B 17
+  run_to turn 4 precombat_main
+  assert tapped "Vizier of the True"
+}
+
+scenario "Vizier of the True: not exerted, no trigger" {
+  battlefield A: "Vizier of the True"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Vizier of the True"
+  turn 2 A: decline "Vizier of the True"
+  run_to turn 2 postcombat_main
+  assert untapped "Hill Giant"
+  run_to turn 4 precombat_main
+  assert untapped "Vizier of the True"
+}
+
+scenario "Vizier of the True sees another creature exerted to pay a cost" {
+  battlefield A: "Vizier of the True", "Steward of Solidarity"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Steward of Solidarity"
+  turn 1 A: trigger "Vizier of the True" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert battlefield A contains "Warrior"
+}
+
+scenario "Battlefield Scavenger: exerted, discard a card to draw a card" {
+  battlefield A: "Battlefield Scavenger"
+  hand A: "Forest"
+  library A: "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Battlefield Scavenger"
+  turn 2 A: accept "Battlefield Scavenger"
+  turn 2 A: accept "Battlefield Scavenger"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Forest"
+  assert hand A contains "Island"
+}
+
+scenario "Trueheart Twins: exerted, creatures you control get +1/+0" {
+  battlefield A: "Trueheart Twins", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Trueheart Twins"
+  turn 2 A: accept "Trueheart Twins"
+  run_to turn 2 combat_damage
+  assert power "Grizzly Bears" 3
+  assert power "Trueheart Twins" 5
+}
+
+scenario "Resolute Survivors: exerted, 1 damage to each opponent and 1 life" {
+  battlefield A: "Resolute Survivors"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Resolute Survivors"
+  turn 2 A: accept "Resolute Survivors"
+  run_to turn 2 postcombat_main
+  assert life B 16
+  assert life A 21
+}
+
+# ----- clash ---------------------------------------------------------------
+
+scenario "Entangling Trap: a won clash taps the creature and keeps it tapped" {
+  battlefield A: "Entangling Trap", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Adder-Staff Boggart"
+  library A: "Serra Angel", "Grizzly Bears"
+  library B: "Island", "Forest"
+  turn 1 A: cast "Adder-Staff Boggart"
+  turn 1 A: trigger "Entangling Trap" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert counters "Adder-Staff Boggart" +1/+1 1
+  assert tapped "Hill Giant"
+}
+
+scenario "Entangling Trap: a lost clash taps the creature only" {
+  battlefield A: "Entangling Trap", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Adder-Staff Boggart"
+  library A: "Island", "Grizzly Bears"
+  library B: "Serra Angel", "Forest"
+  turn 1 A: cast "Adder-Staff Boggart"
+  turn 1 A: trigger "Entangling Trap" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  run_to turn 2 precombat_main
+  assert untapped "Hill Giant"
+}
+
+scenario "Entangling Trap: the opponent clashing is a clash of theirs, not yours" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Entangling Trap", 2 "Mountain"
+  hand A: "Adder-Staff Boggart"
+  battlefield A: 2 "Mountain"
+  library A: "Serra Angel", "Grizzly Bears"
+  library B: "Island", "Forest"
+  turn 1 A: cast "Adder-Staff Boggart"
+  turn 1 B: trigger "Entangling Trap" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+}
+
+scenario "Rebellion of the Flamekin: pay {1} for a token, hasty when you won" {
+  battlefield A: "Rebellion of the Flamekin", 3 "Mountain"
+  hand A: "Adder-Staff Boggart"
+  library A: "Serra Angel", "Grizzly Bears"
+  library B: "Island", "Forest"
+  turn 1 A: cast "Adder-Staff Boggart"
+  turn 1 A: accept "Rebellion of the Flamekin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elemental Shaman"
+  assert has "Elemental Shaman" haste
+}
+
+scenario "Rebellion of the Flamekin: a lost clash gives no haste" {
+  battlefield A: "Rebellion of the Flamekin", 3 "Mountain"
+  hand A: "Adder-Staff Boggart"
+  library A: "Island", "Grizzly Bears"
+  library B: "Serra Angel", "Forest"
+  turn 1 A: cast "Adder-Staff Boggart"
+  turn 1 A: accept "Rebellion of the Flamekin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elemental Shaman"
+  assert has not "Elemental Shaman" haste
+}
+
+scenario "Sylvan Echoes: draw only after a won clash" {
+  battlefield A: "Sylvan Echoes", 2 "Mountain"
+  hand A: "Adder-Staff Boggart"
+  library A: "Serra Angel", "Grizzly Bears"
+  library B: "Island", "Forest"
+  turn 1 A: cast "Adder-Staff Boggart"
+  turn 1 A: accept "Sylvan Echoes"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Sylvan Echoes: a lost clash draws nothing" {
+  battlefield A: "Sylvan Echoes", 2 "Mountain"
+  hand A: "Adder-Staff Boggart"
+  library A: "Island", "Grizzly Bears"
+  library B: "Serra Angel", "Forest"
+  turn 1 A: cast "Adder-Staff Boggart"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+# ----- shuffle -------------------------------------------------------------
+
+scenario "Cosi's Trickster: an opponent shuffling their library" {
+  battlefield A: "Cosi's Trickster"
+  battlefield B: 2 "Forest"
+  hand B: "Rampant Growth"
+  library B: "Forest", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Rampant Growth"
+  turn 2 A: accept "Cosi's Trickster"
+  run_to turn 2 postcombat_main
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "Cosi's Trickster: your own shuffle doesn't count" {
+  battlefield A: "Cosi's Trickster", 2 "Forest"
+  hand A: "Rampant Growth"
+  library A: "Forest", "Island"
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert counters "Cosi's Trickster" +1/+1 0
+}
+
+scenario "Psychogenic Probe: 2 damage to the player who shuffles" {
+  battlefield A: "Psychogenic Probe", 2 "Forest"
+  hand A: "Rampant Growth"
+  library A: "Forest", "Island"
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 20
+}
+
+# ----- crews a Vehicle -----------------------------------------------------
+
+scenario "Speedway Fanatic: the Vehicle it crews gains haste" {
+  battlefield A: "Speedway Fanatic", "Smuggler's Copter"
+  turn 1 A: activate "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert has "Smuggler's Copter" haste
+}
+
+scenario "Gearshift Ace: the Vehicle it crews gains first strike" {
+  battlefield A: "Gearshift Ace", "Smuggler's Copter"
+  turn 1 A: activate "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert has "Smuggler's Copter" first_strike
+}
+
+scenario "Veteran Motorist: the Vehicle it crews gets +1/+1" {
+  battlefield A: "Veteran Motorist", "Smuggler's Copter"
+  turn 1 A: activate "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert power "Smuggler's Copter" 4
+  assert toughness "Smuggler's Copter" 4
+}
+
+# ----- activated abilities -------------------------------------------------
+
+scenario "Burning-Tree Shaman: 1 damage to whoever activates a non-mana ability" {
+  battlefield A: "Burning-Tree Shaman"
+  battlefield B: "Prodigal Sorcerer"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 postcombat_main
+  assert life B 19
+  assert life A 19
+}
+
+scenario "Burning-Tree Shaman: its controller's own activation counts too" {
+  battlefield A: "Burning-Tree Shaman", "Prodigal Sorcerer"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 19
+}
+
+scenario "Harsh Mentor: an opponent activating a creature's ability takes 2" {
+  battlefield A: "Harsh Mentor"
+  battlefield B: "Prodigal Sorcerer"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 postcombat_main
+  assert life B 18
+}
+
+scenario "Harsh Mentor: your own activations don't count" {
+  battlefield A: "Harsh Mentor", "Prodigal Sorcerer"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 19
+}
+
+scenario "Immolation Shaman: an opponent activating an artifact's ability takes 1" {
+  battlefield A: "Immolation Shaman"
+  battlefield B: "Rod of Ruin", 3 "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Rod of Ruin" targeting player A
+  run_to turn 2 postcombat_main
+  assert life B 19
+  assert life A 19
+}
+
+scenario "Runic Armasaur: draw when an opponent activates a creature's ability" {
+  battlefield A: "Runic Armasaur"
+  battlefield B: "Prodigal Sorcerer"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  turn 2 A: accept "Runic Armasaur"
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Runic Armasaur: an artifact's ability isn't a creature's or land's" {
+  battlefield A: "Runic Armasaur"
+  battlefield B: "Rod of Ruin", 3 "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Rod of Ruin" targeting player A
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Crackdown Construct: +1/+1 for an artifact's ability" {
+  battlefield A: "Crackdown Construct", "Rod of Ruin", 3 "Mountain"
+  turn 1 A: activate "Rod of Ruin" targeting player B
+  run_to turn 1 combat_damage
+  assert power "Crackdown Construct" 3
+}
+
+scenario "Kurkesh copies an artifact's ability for {R}" {
+  battlefield A: "Kurkesh, Onakke Ancient", "Rod of Ruin", 4 "Mountain"
+  turn 1 A: activate "Rod of Ruin" targeting player B
+  turn 1 A: accept "Kurkesh, Onakke Ancient"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Illusionist's Bracers copy the equipped creature's ability" {
+  battlefield A: "Prodigal Sorcerer", "Illusionist's Bracers" on "Prodigal Sorcerer"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Frenzied Raider: a +1/+1 counter when you boast" {
+  battlefield A: "Frenzied Raider", "Usher of the Fallen", 2 "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Usher of the Fallen"
+  turn 2 declare_blockers A: activate "Usher of the Fallen"
+  run_to turn 2 postcombat_main
+  assert counters "Frenzied Raider" +1/+1 1
+}
+
+# ----- the Ring tempts you -------------------------------------------------
+
+scenario "Nazgûl: the Ring tempts you and each Wraith gets a counter" {
+  battlefield A: 3 "Swamp"
+  hand A: "Nazgûl"
+  turn 1 A: cast "Nazgûl"
+  run_to turn 1 postcombat_main
+  assert counters "Nazgûl" +1/+1 1
+}
+
+scenario "Faramir: a Soldier when another creature is chosen as Ring-bearer" {
+  battlefield A: "Faramir, Field Commander", "Grizzly Bears", 3 "Swamp"
+  hand A: "Nazgûl"
+  turn 1 A: cast "Nazgûl"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Human Soldier"
+}
+
+scenario "Faramir: no Soldier when Faramir is the Ring-bearer" {
+  battlefield A: "Faramir, Field Commander", 3 "Swamp"
+  hand A: "Nazgûl"
+  turn 1 A: cast "Nazgûl"
+  turn 1 A: choose "Faramir, Field Commander"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Human Soldier"
+}
+
+scenario "Call of the Ring: tempted at upkeep, pay 2 life to draw" {
+  battlefield A: "Call of the Ring", "Grizzly Bears"
+  start turn 1 A untap
+  turn 1 A: accept "Call of the Ring"
+  run_to turn 1 precombat_main
+  assert life A 18
+  assert hand A count 1
+}
+
+scenario "Ringwraiths: the Ring tempting you returns it from the graveyard" {
+  battlefield A: 3 "Swamp"
+  hand A: "Nazgûl"
+  graveyard A: "Ringwraiths"
+  turn 1 A: cast "Nazgûl"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ringwraiths"
+}
+
+scenario "Ringwraiths: -3/-3, and a legendary creature's controller loses 3" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Isamaru, Hound of Konda"
+  hand A: "Ringwraiths"
+  turn 1 A: cast "Ringwraiths"
+  turn 1 A: trigger "Ringwraiths" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Isamaru, Hound of Konda"
+  assert life B 17
+}
+
+# ----- renown, enlist ------------------------------------------------------
+
+scenario "Valeron Wardens: draw when a creature you control becomes renowned" {
+  battlefield A: "Valeron Wardens"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Valeron Wardens"
+  run_to turn 2 postcombat_main
+  assert counters "Valeron Wardens" +1/+1 2
+  assert hand A count 1
+}
+
+scenario "Relic Seeker: becoming renowned finds an Equipment" {
+  battlefield A: "Relic Seeker"
+  library A: "Forest", "Bonesplitter"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Relic Seeker"
+  turn 2 A: accept "Relic Seeker"
+  turn 2 A: choose "Bonesplitter"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Bonesplitter"
+}
+
+scenario "Guardian of New Benalia: scry 2 when it enlists" {
+  battlefield A: "Guardian of New Benalia", "Grizzly Bears"
+  library A: "Forest", "Island", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Guardian of New Benalia"
+  turn 2 A: accept "Guardian of New Benalia"
+  run_to turn 2 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert life B 16
+  assert known A "Forest"
+  assert known A "Island"
+}
+
+scenario "Varis: a Wolf when you complete a dungeon" {
+  battlefield A: 20 "Island", "Secret Door", "Varis, Silverymoon Ranger"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  run_to turn 1 postcombat_main
+  assert completed A 1
+  assert battlefield A contains "Wolf"
+}
+
+scenario "Varis ventures once each turn for creature spells" {
+  battlefield A: "Varis, Silverymoon Ranger", 4 "Forest"
+  hand A: "Grizzly Bears", "Llanowar Elves"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert dungeon A "Lost Mine of Phandelver" "Cave Entrance"
+}
+
+# ----- life, tokens, exile -------------------------------------------------
+
+scenario "Kavu Predator: counters equal to the life an opponent gains" {
+  battlefield A: "Kavu Predator"
+  battlefield B: "Plains"
+  hand B: "Healing Salve"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Healing Salve" mode 1 targeting player B
+  run_to turn 2 postcombat_main
+  assert counters "Kavu Predator" +1/+1 3
+}
+
+scenario "Kavu Predator: your own life gain doesn't count" {
+  battlefield A: "Kavu Predator", "Plains"
+  hand A: "Healing Salve"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  run_to turn 1 postcombat_main
+  assert counters "Kavu Predator" +1/+1 0
+}
+
+scenario "Rosie Cotton: a counter for each token you create" {
+  battlefield A: "Grizzly Bears", 3 "Plains"
+  hand A: "Rosie Cotton of South Lane"
+  turn 1 A: cast "Rosie Cotton of South Lane"
+  turn 1 A: trigger "Rosie Cotton of South Lane" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Food"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Soulherder: a counter for each creature exiled from the battlefield" {
+  battlefield A: "Soulherder", "Grizzly Bears"
+  start turn 1 A postcombat_main
+  turn 1 end A: trigger "Soulherder" targeting "Grizzly Bears"
+  turn 1 end A: accept "Soulherder"
+  run_to turn 2 upkeep
+  assert counters "Soulherder" +1/+1 1
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# ----- more cards ----------------------------------------------------------
+
+scenario "Daxos: toughness from devotion, 1 life when another creature enters or dies" {
+  battlefield A: "Daxos, Blessed by the Sun", "Forest"
+  battlefield B: "Mountain"
+  hand A: "Llanowar Elves"
+  hand B: "Shock"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  turn 2 B: cast "Shock" targeting "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  assert toughness "Daxos, Blessed by the Sun" 2
+  assert graveyard A contains "Llanowar Elves"
+  assert life A 22
+}
+
+scenario "Galadriel: tempted with another Ring-bearer, scry 3, then a land onto the battlefield" {
+  battlefield A: "Galadriel of Lothlórien", "Grizzly Bears", 3 "Swamp"
+  hand A: "Nazgûl"
+  library A: "Forest", "Island", "Plains"
+  turn 1 A: cast "Nazgûl"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: accept "Galadriel of Lothlórien"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert tapped "Forest"
+}
+
+scenario "Galadriel: herself as Ring-bearer, no scry" {
+  battlefield A: "Galadriel of Lothlórien", 3 "Swamp"
+  hand A: "Nazgûl"
+  library A: "Forest", "Island", "Plains"
+  turn 1 A: cast "Nazgûl"
+  turn 1 A: choose "Galadriel of Lothlórien"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Forest"
+}
+
+scenario "Keral Keep Disciples: a Chandra loyalty ability pings each opponent" {
+  battlefield A: "Keral Keep Disciples", "Chandra Nalaar"
+  turn 1 A: activate "Chandra Nalaar" ability 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Keral Keep Disciples: another planeswalker's loyalty ability doesn't count" {
+  battlefield A: "Keral Keep Disciples", "Sarkhan, Fireblood"
+  hand A: "Forest"
+  turn 1 A: activate "Sarkhan, Fireblood" ability 1
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Sarkhan's Whelp: 1 damage when you activate a Sarkhan's ability" {
+  battlefield A: "Sarkhan's Whelp", "Sarkhan, Fireblood"
+  hand A: "Forest"
+  turn 1 A: activate "Sarkhan, Fireblood" ability 1
+  turn 1 A: trigger "Sarkhan's Whelp" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "Ceaseless Searblades: +1/+0 when you activate an Elemental's ability" {
+  battlefield A: "Ceaseless Searblades", "Flamekin Brawler", "Mountain"
+  turn 1 A: activate "Flamekin Brawler"
+  run_to turn 1 combat_damage
+  assert power "Ceaseless Searblades" 3
+  assert power "Flamekin Brawler" 1
+}
+
+scenario "Font of Agonies: blood counters for the life you pay" {
+  battlefield A: "Font of Agonies"
+  hand A: "Gut Shot"
+  turn 1 A: cast "Gut Shot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert counters "Font of Agonies" blood 2
+}
+
+scenario "Font of Agonies: remove four blood counters to destroy a creature" {
+  battlefield A: "Font of Agonies" with 4 blood, 2 "Swamp"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Font of Agonies" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Font of Agonies" blood 0
+}
+
+scenario "Foe-Razer Regent: it fights, then two counters at the next end step" {
+  battlefield A: 7 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Foe-Razer Regent"
+  turn 1 A: cast "Foe-Razer Regent"
+  turn 1 A: trigger "Foe-Razer Regent" targeting "Grizzly Bears"
+  turn 1 A: accept "Foe-Razer Regent"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert counters "Foe-Razer Regent" +1/+1 0
+  run_to turn 2 upkeep
+  assert counters "Foe-Razer Regent" +1/+1 2
+}
+
+scenario "Sauron: an opponent's spell amasses Orcs; the Army's damage tempts you" {
+  battlefield A: "Sauron, the Dark Lord"
+  battlefield B: "Mountain"
+  hand A: "Forest"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 3 precombat_main
+  assert counters "Orc Army" +1/+1 1
+  turn 3 A: attack "Orc Army"
+  turn 3 A: choose "Sauron, the Dark Lord"
+  turn 3 A: accept "Sauron, the Dark Lord"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Forest"
+  assert hand A count 4
+  assert life B 19
+}

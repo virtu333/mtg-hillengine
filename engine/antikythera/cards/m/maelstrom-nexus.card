@@ -1,0 +1,6 @@
+card "Maelstrom Nexus" {
+  oracle_id b1c346a4-fc9b-474a-9d51-cac168e363fa
+  cost {W}{U}{B}{R}{G}
+  type Enchantment
+  spells first you cast have cascade
+}

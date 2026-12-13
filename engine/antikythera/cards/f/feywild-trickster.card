@@ -1,0 +1,7 @@
+card "Feywild Trickster" {
+  oracle_id b385edc3-c897-48e3-b251-242c77159fa0
+  cost {2}{U}
+  type Creature — Gnome Warlock
+  pt 2/2
+  triggered whenever you roll dice: create 1 "1/1 blue Faerie Dragon creature with flying"
+}

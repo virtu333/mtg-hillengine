@@ -1,0 +1,9 @@
+card "Nicol Bolas, Planeswalker" {
+  oracle_id 05e9b55e-6329-48ec-b7d7-24c6b9692244
+  cost {4}{U}{B}{B}{R}
+  type Legendary Planeswalker — Bolas
+  loyalty 5
+  loyalty +3: destroy target noncreature permanent
+  loyalty -2: gain control of target creature indefinitely
+  loyalty -9: this deals 7 damage to target player or planeswalker; controller of that target 1 discards 7 cards, then sacrifices 7 permanents of their choice
+}

@@ -1,0 +1,8 @@
+card "Simic Ascendancy" {
+  oracle_id 57c1a98e-c4fb-4144-9e3e-d0fe6789ba26
+  cost {G}{U}
+  type Enchantment
+  activated {1}{G}{U}: put 1 +1/+1 counter on target creature you control
+  triggered whenever one or more +1/+1 counters put on creature you control: put that much growth counters on this
+  triggered at beginning of your upkeep if this has 20 or more growth counters: you win game
+}

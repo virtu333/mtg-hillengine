@@ -1,0 +1,16 @@
+scenario "Marauding Raptor discounts creature spells and burns the entering creature" {
+  battlefield A: "Marauding Raptor", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert power "Marauding Raptor" 2
+}
+scenario "Marauding Raptor grows when it damages a Dinosaur" {
+  battlefield A: "Marauding Raptor", 3 "Forest"
+  hand A: "Shifting Ceratops"
+  turn 1 A: cast "Shifting Ceratops"
+  run_to turn 1 postcombat_main
+  assert power "Marauding Raptor" 4
+  assert damage "Shifting Ceratops" 2
+}

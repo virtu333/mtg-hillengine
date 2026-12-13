@@ -1,0 +1,6 @@
+card "End-Blaze Epiphany" {
+  oracle_id 00cfbea0-e862-468b-90d5-7478eb9847c0
+  cost {X}{R}
+  type Instant
+  spell: deal X damage to target creature; delayed target 1: when that creature dies this turn, impulse count equal power of it next turn first choose
+}

@@ -1,0 +1,9 @@
+card "Hundred-Battle Veteran" {
+  oracle_id 9ed6aa5b-4369-42f7-9853-aae1ac9b17e2
+  cost {3}{B}
+  type Creature — Zombie Warrior
+  pt 4/2
+  static as long as count 3 counter kinds among creature you control, this: +2/+4
+  cast from graveyard
+  enters with 1 finality counter if cast from graveyard
+}

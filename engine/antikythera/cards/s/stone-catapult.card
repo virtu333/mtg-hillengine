@@ -1,0 +1,7 @@
+card "Stone Catapult" {
+  oracle_id c3ead850-3f22-4edb-ac96-40abbdf27905
+  cost {4}{B}
+  type Creature — Human Soldier
+  pt 1/2
+  activated {T}, during your turn before attackers: destroy target tapped nonblack creature
+}

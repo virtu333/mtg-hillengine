@@ -1,0 +1,10 @@
+card "Banquet Guests" {
+  oracle_id 7f2579ef-0422-4cb1-a0f8-6ad0d942515b
+  cost {X}{G}{W}
+  type Creature — Halfling Citizen
+  pt 0/0
+  affinity for Food
+  keywords trample
+  enters with twice x +1/+1 counters
+  activated {2}, sacrifice 1 Food: this gains indestructible until end of turn
+}

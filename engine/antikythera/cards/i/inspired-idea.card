@@ -1,0 +1,7 @@
+card "Inspired Idea" {
+  oracle_id 5f1386d5-b802-46b2-9803-275621ebda80
+  cost {2}{U}
+  type Sorcery
+  cleave {3}{U}{U}: draw 3 cards
+  spell: draw 3 cards; maximum hand size reduced by 3 for the rest of the game
+}

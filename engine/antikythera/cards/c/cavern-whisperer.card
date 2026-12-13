@@ -1,0 +1,9 @@
+card "Cavern Whisperer" {
+  oracle_id b42147e1-cf90-4c12-8abe-7f2931d0607c
+  cost {4}{B}
+  type Creature — Nightmare
+  pt 4/4
+  mutate {3}{B}
+  keywords menace
+  triggered whenever this mutates: each opponent discards 1 card
+}

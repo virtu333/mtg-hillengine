@@ -1,0 +1,33 @@
+scenario "chapter II: the opponent's noncreature spells cost {2} more until A's next turn" {
+  battlefield A: "Elspeth Conquers Death" with 1 lore
+  hand B: "Shock", "Grizzly Bears", "Shock"
+  battlefield B: "Mountain", "Forest"
+  illegal turn 2 B: cast "Shock" targeting player A
+  turn 2 B: cast "Grizzly Bears"
+  turn 4 B: cast "Shock" targeting player A
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert life A 18
+}
+scenario "chapter I exiles a permanent with mana value 3 or greater" {
+  battlefield A: "Elspeth Conquers Death"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  illegal turn 1 A: trigger "Elspeth Conquers Death" targeting "Grizzly Bears"
+  turn 1 A: trigger "Elspeth Conquers Death" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+}
+scenario "chapter III returns a creature with a +1/+1 counter" {
+  battlefield A: "Elspeth Conquers Death" with 2 lore
+  graveyard A: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Grizzly Bears" loyalty 0
+}
+scenario "chapter III returns a planeswalker with a loyalty counter" {
+  battlefield A: "Elspeth Conquers Death" with 2 lore
+  graveyard A: "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 4
+  assert counters "Jace Beleren" +1/+1 0
+}

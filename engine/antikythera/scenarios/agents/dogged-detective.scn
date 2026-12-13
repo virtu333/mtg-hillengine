@@ -1,0 +1,25 @@
+scenario "enters: surveil 2 puts nothing in the graveyard by default" {
+  battlefield A: 2 "Swamp"
+  hand A: "Dogged Detective"
+  library A: "Forest", "Island", "Plains"
+  turn 1 A: cast "Dogged Detective"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Dogged Detective"
+  assert library A count 3
+}
+scenario "returns to hand when an opponent draws their second card in a turn" {
+  battlefield B: 3 "Island"
+  graveyard A: "Dogged Detective"
+  hand B: "Divination"
+  start turn 2 B upkeep
+  turn 2 B: cast "Divination"
+  run_to turn 2 begin_combat
+  assert hand A contains "Dogged Detective"
+  assert graveyard A lacks "Dogged Detective"
+}
+scenario "one draw is not enough" {
+  graveyard A: "Dogged Detective"
+  start turn 2 B upkeep
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Dogged Detective"
+}

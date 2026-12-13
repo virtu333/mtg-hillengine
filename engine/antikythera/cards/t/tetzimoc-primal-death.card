@@ -1,0 +1,9 @@
+card "Tetzimoc, Primal Death" {
+  oracle_id 7565c101-a479-4812-9d18-63918084bfca
+  cost {4}{B}{B}
+  type Legendary Creature — Elder Dinosaur
+  pt 6/6
+  keywords deathtouch
+  activated {B}, reveal this card, during your turn: put 1 prey counter on target creature
+  triggered when this enters: destroy each single creature your opponents control with prey counter
+}

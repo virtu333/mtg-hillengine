@@ -1,0 +1,22 @@
+scenario "Simic Ascendancy grows counters as creatures grow" {
+  battlefield A: "Simic Ascendancy", "Grizzly Bears", "Forest", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Simic Ascendancy" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Simic Ascendancy" growth 1
+}
+
+scenario "Simic Ascendancy wins the game at twenty growth counters" {
+  battlefield A: "Simic Ascendancy" with 20 growth
+  start turn 3 A upkeep
+  run_to end
+  assert winner A
+}
+
+scenario "Simic Ascendancy does not win at nineteen" {
+  battlefield A: "Simic Ascendancy" with 19 growth
+  start turn 3 A upkeep
+  run_to turn 3 postcombat_main
+  assert not game_over
+}

@@ -1,0 +1,10 @@
+card "Season of Weaving" {
+  oracle_id 4b473a42-a0c5-43d5-93f9-c599e963a06b
+  cost {4}{U}{U}
+  type Sorcery
+  pawprint 5 {
+    mode 1: draw 1 card
+    mode 2: choose 1 artifact or creature you control chosen; create token copy of it
+    mode 3: return each nonland nontoken permanent to hand
+  }
+}

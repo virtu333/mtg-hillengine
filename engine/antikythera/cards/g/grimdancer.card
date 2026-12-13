@@ -1,0 +1,7 @@
+card "Grimdancer" {
+  oracle_id 4afd88fa-f8bb-46d4-9ba7-09419e6f858c
+  cost {1}{B}{B}
+  type Creature — Nightmare
+  pt 3/3
+  enters with choice two of menace counter or deathtouch counter or lifelink counter
+}

@@ -1,0 +1,8 @@
+card "Goblin Razerunners" {
+  oracle_id 7b3e05e1-31b4-46af-b3d0-f2467f8551e9
+  cost {2}{R}{R}
+  type Creature — Goblin Warrior
+  pt 3/4
+  activated {1}{R}, sacrifice 1 land: put 1 +1/+1 counter on this
+  triggered at beginning of your end step: you may this deals damage equal +1/+1 counters on it to target player or planeswalker
+}

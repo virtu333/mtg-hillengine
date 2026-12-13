@@ -1,0 +1,8 @@
+card "Asari Captain" {
+  oracle_id 32e7385e-525e-4925-8cfd-bfea21fcd1bf
+  cost {3}{R}{W}
+  type Creature — Human Samurai
+  pt 4/3
+  keywords haste
+  triggered whenever Samurai or Warrior you control attacks alone: triggering it gets +1/+0 count each Samurai or Warrior you control until end of turn
+}

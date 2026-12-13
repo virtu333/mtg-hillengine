@@ -1,0 +1,8 @@
+card "Archetype of Courage" {
+  oracle_id 79b48704-480d-4905-b87a-40b127894670
+  cost {1}{W}{W}
+  type Enchantment Creature — Human Soldier
+  pt 2/2
+  static creature you control: has first strike
+  static creature your opponents control: loses first strike, cant have first strike
+}

@@ -1,0 +1,6 @@
+card "Gather the Pack" {
+  oracle_id 8f31d870-872d-4671-80d1-8d2ecd2c38d2
+  cost {1}{G}
+  type Sorcery
+  spell: dig 5 reveal take creature card may rest graveyard instead label "Spell mastery" take 2 if 2 instant or sorcery cards in your graveyard
+}

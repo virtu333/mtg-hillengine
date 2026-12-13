@@ -1,0 +1,8 @@
+card "Munitions Expert" {
+  oracle_id a0b16b11-69d9-4e94-aae3-298aa44ce3d4
+  cost {B}{R}
+  type Creature — Goblin
+  pt 1/1
+  keywords flash
+  triggered when this enters: you may this deals count equal Goblin you control damage to target creature or planeswalker
+}

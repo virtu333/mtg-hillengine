@@ -1,0 +1,15 @@
+scenario "attack trigger makes a blocker-to-be a 0/1 with no abilities" {
+  battlefield A: "Warkite Marauder"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Warkite Marauder"
+  turn 1 declare_attackers A: trigger "Warkite Marauder" targeting "Serra Angel"
+  run_to turn 1 declare_blockers
+  assert power "Serra Angel" 0
+  assert toughness "Serra Angel" 1
+  assert has not "Serra Angel" flying
+  assert has not "Serra Angel" vigilance
+  run_to turn 2 untap
+  assert power "Serra Angel" 4
+  assert has "Serra Angel" flying
+}

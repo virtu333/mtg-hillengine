@@ -1,0 +1,7 @@
+card "Goblin Kaboomist" {
+  oracle_id 5209e1da-aeed-45b3-9640-c2db121d6612
+  cost {1}{R}
+  type Creature — Goblin Warrior
+  pt 1/2
+  triggered at beginning of your upkeep: create 1 "Land Mine"; then flip coin; if you lose the flip, this deals 2 damage to this
+}

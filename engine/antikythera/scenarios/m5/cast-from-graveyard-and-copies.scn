@@ -1,0 +1,49 @@
+# Chandra Ablaze's -7 casts red instant and sorcery cards from its
+# controller's graveyard free; Spelltwine casts the copies it makes
+# without asking (CR 707.12).
+
+scenario "Chandra Ablaze -7: red instants from your graveyard cast free, a blue one not" {
+  battlefield A: "Chandra Ablaze" with 7 loyalty
+  graveyard A: "Lightning Bolt", "Shock", "Counterspell"
+  turn 1 A: activate "Chandra Ablaze" ability 3
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard A contains "Counterspell"
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Chandra Ablaze -7: one declined stays in the graveyard" {
+  battlefield A: "Chandra Ablaze" with 7 loyalty
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: activate "Chandra Ablaze" ability 3
+  turn 1 A: decline "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Chandra Ablaze +1: a red card discarded deals 4 damage" {
+  battlefield A: "Chandra Ablaze"
+  hand A: "Shock"
+  turn 1 A: activate "Chandra Ablaze" ability 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Shock"
+}
+
+scenario "Spelltwine: both copies cast without asking" {
+  battlefield A: 6 "Island"
+  hand A: "Spelltwine"
+  graveyard A: "Lightning Bolt"
+  graveyard B: "Shock"
+  turn 1 A: cast "Spelltwine" targeting "Lightning Bolt", "Shock"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert exile A contains "Lightning Bolt"
+  assert exile B contains "Shock"
+  assert exile A contains "Spelltwine"
+}

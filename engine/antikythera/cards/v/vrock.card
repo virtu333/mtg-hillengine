@@ -1,0 +1,8 @@
+card "Vrock" {
+  oracle_id f50d2a5c-2408-4c09-81cd-55e2ca9b1ce1
+  cost {3}{B}{B}
+  type Creature — Bird Demon
+  pt 3/3
+  keywords flying
+  label "Toxic Spores" triggered at beginning of your end step if permanent you controlled left this turn: each opponent loses 3 life
+}

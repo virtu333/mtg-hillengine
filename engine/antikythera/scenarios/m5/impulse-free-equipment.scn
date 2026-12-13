@@ -1,0 +1,28 @@
+# Nahiri, Forged in Fury: "exile the top card of your library. You may play
+# that card this turn. You may cast Equipment spells this way without
+# paying their mana costs."
+
+scenario "Nahiri: an exiled Equipment is cast free" {
+  battlefield A: "Nahiri, Forged in Fury", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  library A: "Short Sword", "Island"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Short Sword"
+  run_to turn 1 end
+  assert battlefield A contains "Short Sword"
+}
+
+scenario "Nahiri: a nonEquipment card exiled still costs its mana" {
+  battlefield A: "Nahiri, Forged in Fury", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  library A: "Hill Giant", "Island"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 1 end
+}
+
+scenario "Nahiri: an unequipped attacker doesn't trigger" {
+  battlefield A: "Nahiri, Forged in Fury", "Grizzly Bears", "Hill Giant", "Bonesplitter" on "Hill Giant"
+  library A: "Short Sword", "Island"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert library A contains "Short Sword"
+}

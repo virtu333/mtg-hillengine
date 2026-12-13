@@ -1,0 +1,7 @@
+card "Five-Alarm Fire" {
+  oracle_id b1e5c507-d110-4f9e-a58a-939f9961e464
+  cost {1}{R}{R}
+  type Enchantment
+  triggered whenever creature you control deals combat damage: put 1 blaze counter on this
+  activated remove 5 blaze counters from this: deal 5 damage to any target
+}

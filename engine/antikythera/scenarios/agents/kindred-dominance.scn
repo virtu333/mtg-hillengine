@@ -1,0 +1,27 @@
+scenario "only creatures of the chosen type survive" {
+  battlefield A: 7 "Swamp", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  hand A: "Kindred Dominance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kindred Dominance"
+  turn 1 A: choose Bear
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "a different choice destroys the bears" {
+  battlefield A: 7 "Swamp", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  hand A: "Kindred Dominance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kindred Dominance"
+  turn 1 A: choose Giant
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Serra Angel"
+}

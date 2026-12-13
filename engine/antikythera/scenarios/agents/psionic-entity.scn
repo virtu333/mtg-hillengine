@@ -1,0 +1,15 @@
+scenario "deals 2 to a target and 3 to itself" {
+  battlefield A: "Psionic Entity"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Psionic Entity" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert graveyard A contains "Psionic Entity"
+}
+scenario "can hit a player" {
+  battlefield A: "Psionic Entity"
+  turn 1 A: activate "Psionic Entity" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Psionic Entity"
+}

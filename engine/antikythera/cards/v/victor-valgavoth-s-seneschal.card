@@ -1,0 +1,7 @@
+card "Victor, Valgavoth's Seneschal" {
+  oracle_id 92bf8f05-cbfd-42d8-8bc1-d7f2e46f9872
+  cost {1}{W}{B}
+  type Legendary Creature — Human Warlock
+  pt 3/3
+  label "Eerie" triggered whenever enchantment you control enters and whenever you fully unlock a Room: surveil 2 if resolution 1; if resolution 2 again, each opponent discards 1 card; if resolution 3 again, put 1 creature card from a graveyard onto battlefield under your control chosen
+}

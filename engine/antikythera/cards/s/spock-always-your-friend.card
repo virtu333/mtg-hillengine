@@ -1,0 +1,7 @@
+card "Spock, Always Your Friend" {
+  oracle_id bdfe5809-17d4-4239-a9ee-6accdef99035
+  cost {U}{R}
+  type Legendary Creature — Vulcan Human Scientist
+  pt 2/2
+  triggered when this enters: dig 4 take noncreature, nonland card may revealing rest bottom
+}

@@ -1,0 +1,19 @@
+scenario "Rimewind Cryomancer counters an activated ability" {
+  battlefield A: "Rimewind Cryomancer", 4 "Snow-Covered Island"
+  battlefield B: "Prodigal Sorcerer", "Island"
+  start turn 2 B
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  turn 2 A: activate "Rimewind Cryomancer" targeting "Prodigal Sorcerer"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert tapped "Rimewind Cryomancer"
+}
+scenario "Rimewind Cryomancer needs four snow permanents" {
+  battlefield A: "Rimewind Cryomancer", 3 "Snow-Covered Island", "Island"
+  battlefield B: "Prodigal Sorcerer"
+  start turn 2 B
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  illegal turn 2 A: activate "Rimewind Cryomancer" targeting "Prodigal Sorcerer"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}

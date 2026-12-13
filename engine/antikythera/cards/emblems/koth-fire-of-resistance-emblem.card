@@ -1,0 +1,3 @@
+emblem "Koth, Fire of Resistance emblem" {
+  triggered whenever Mountain you control enters: deal 4 damage to any target
+}

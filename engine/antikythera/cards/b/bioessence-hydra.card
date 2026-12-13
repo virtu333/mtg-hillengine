@@ -1,0 +1,9 @@
+card "Bioessence Hydra" {
+  oracle_id 1f79de2a-6cef-4285-b008-5b5527c406ab
+  cost {3}{G}{U}
+  type Creature — Hydra Mutant
+  pt 4/4
+  keywords trample
+  enters with count each loyalty counters on planeswalker you control +1/+1 counters
+  triggered whenever one or more loyalty counters put on plural planeswalker you control: put that much +1/+1 counters on this
+}

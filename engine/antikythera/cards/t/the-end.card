@@ -1,0 +1,7 @@
+card "The End" {
+  oracle_id 835c195a-8c35-4076-896d-8d2972cac270
+  cost {2}{B}{B}
+  type Instant
+  this spell costs {2} less if your life total 5 or less
+  spell: exile target creature or planeswalker; exile any number same name as target 1 from its controller zones then draws for each from hand
+}

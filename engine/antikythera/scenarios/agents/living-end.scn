@@ -1,0 +1,26 @@
+scenario "Living End: every player exiles, then every player sacrifices, then every player returns" {
+  battlefield A: "Grizzly Bears", 2 "Swamp", 2 "Plains"
+  hand A: "Living End"
+  graveyard A: "Hill Giant"
+  battlefield B: "Llanowar Elves"
+  graveyard B: "Serra Angel"
+  turn 1 A: suspend "Living End"
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield A lacks "Serra Angel"
+  assert graveyard A contains "Living End"
+}
+scenario "Living End: a player with an empty graveyard still loses their creatures" {
+  battlefield A: 2 "Swamp", 2 "Plains"
+  hand A: "Living End"
+  battlefield B: "Llanowar Elves"
+  graveyard A: "Hill Giant"
+  turn 1 A: suspend "Living End"
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B lacks "Llanowar Elves"
+  assert graveyard B contains "Llanowar Elves"
+}

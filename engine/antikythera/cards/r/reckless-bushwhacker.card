@@ -1,0 +1,9 @@
+card "Reckless Bushwhacker" {
+  oracle_id 4fb83127-00cf-4ce7-aedf-cb0b2740c66f
+  cost {2}{R}
+  type Creature — Goblin Warrior Ally
+  pt 2/1
+  surge {1}{R}
+  keywords haste
+  triggered when this enters if surge paid: each other creature you control gets +1/+0 and gains haste until end of turn
+}

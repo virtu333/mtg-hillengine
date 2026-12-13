@@ -1,0 +1,287 @@
+# Gathering Stone: "As this artifact enters, choose a creature type. /
+# Spells you cast of the chosen type cost {1} less to cast. / When this
+# artifact enters and at the beginning of your upkeep, look at the top card
+# of your library. If it's a card of the chosen type, you may reveal it and
+# put it into your hand. If you don't put the card into your hand, you may
+# put it into your graveyard."
+scenario "Gathering Stone: an Elf on top goes to hand, Elf spells cost {1} less" {
+  battlefield A: 5 "Forest"
+  hand A: "Gathering Stone", "Elvish Visionary"
+  library A: "Llanowar Elves", "Grizzly Bears", "Forest"
+  turn 1 A: cast "Gathering Stone"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  # One Forest left: {1}{G} less {1}.
+  turn 1 A: cast "Elvish Visionary"
+  run_to turn 1 end
+  assert hand A contains "Llanowar Elves"
+  assert battlefield A contains "Elvish Visionary"
+  # Its enters trigger drew the next card.
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Gathering Stone: another type is not reduced and may go to the graveyard" {
+  battlefield A: 5 "Forest"
+  hand A: "Gathering Stone", "Grizzly Bears"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Gathering Stone"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Grizzly Bears"
+  assert library A contains "Forest"
+}
+
+scenario "Gathering Stone: at the upkeep, declining both keeps the card on top" {
+  battlefield A: 4 "Forest"
+  hand A: "Gathering Stone"
+  library A: "Forest", "Llanowar Elves", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gathering Stone"
+  turn 1 A: choose Elf
+  # The enters look: a Forest, put into the graveyard.
+  turn 3 upkeep A: decline "Gathering Stone"
+  turn 3 upkeep A: decline "Gathering Stone"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Forest"
+  # The upkeep look found the Elf; declined, it stayed on top and was drawn.
+  assert hand A contains "Llanowar Elves"
+  assert library A contains "Island"
+}
+
+# Radiant Lotus: "{T}, Sacrifice one or more artifacts: Choose a color.
+# Target player adds three mana of the chosen color for each artifact
+# sacrificed this way. (Activate only as an instant.)"
+scenario "Radiant Lotus: itself and another artifact make six mana of the chosen color" {
+  battlefield A: "Radiant Lotus", "Ornithopter"
+  battlefield B: "Grizzly Bears"
+  hand A: "Blaze"
+  turn 1 A: activate "Radiant Lotus" x 2 targeting player A
+  turn 1 A: choose red
+  turn 1 A: cast "Blaze" x 5 targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert graveyard A contains "Radiant Lotus"
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "Radiant Lotus: one artifact, three mana" {
+  battlefield A: "Radiant Lotus", "Ornithopter"
+  hand A: "Blaze"
+  turn 1 A: activate "Radiant Lotus" x 1 targeting player A
+  turn 1 A: choose "Radiant Lotus"
+  turn 1 A: choose red
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard A contains "Radiant Lotus"
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "Radiant Lotus: the target player gets the mana, of the color its controller chose" {
+  battlefield A: "Radiant Lotus", 2 "Forest"
+  hand A: "Grizzly Bears"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Radiant Lotus" x 1 targeting player B
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  # The mana is B's until the step ends.
+  turn 1 B: cast "Lightning Bolt" targeting player A in response to "Grizzly Bears"
+  run_to turn 1 end
+  assert life A 17
+  assert graveyard A contains "Radiant Lotus"
+}
+
+# Fabrication Foundry: "{T}: Add {W}. Spend this mana only to cast an
+# artifact spell or activate an ability of an artifact source. / {2}{W},
+# {T}, Exile one or more other artifacts you control with total mana value
+# X: Return target artifact card with mana value X or less from your
+# graveyard to the battlefield. Activate only as a sorcery."
+scenario "Fabrication Foundry: artifacts with total mana value 3 return one of 2" {
+  battlefield A: "Fabrication Foundry", 3 "Plains", "Mind Stone", "Sol Ring", "Wayfarer's Bauble"
+  graveyard A: "Millstone", "Icy Manipulator"
+  turn 1 A: activate "Fabrication Foundry" x 3 targeting "Millstone"
+  turn 1 A: choose "Mind Stone"
+  turn 1 A: choose "Sol Ring"
+  run_to turn 1 end
+  assert battlefield A contains "Millstone"
+  assert exile A contains "Mind Stone"
+  assert exile A contains "Sol Ring"
+  assert battlefield A contains "Wayfarer's Bauble"
+  assert graveyard A contains "Icy Manipulator"
+}
+
+scenario "Fabrication Foundry: a target above X is refused" {
+  battlefield A: "Fabrication Foundry", 3 "Plains", "Mind Stone", "Sol Ring"
+  graveyard A: "Icy Manipulator"
+  illegal turn 1 A: activate "Fabrication Foundry" x 3 targeting "Icy Manipulator"
+  run_to turn 1 end
+  assert graveyard A contains "Icy Manipulator"
+}
+
+scenario "Fabrication Foundry: X is only a total the artifacts make" {
+  battlefield A: "Fabrication Foundry", 3 "Plains", "Mind Stone", "Ornithopter"
+  graveyard A: "Millstone"
+  # Totals 2 only (Ornithopter adds nothing): unscripted, X is 2.
+  turn 1 A: activate "Fabrication Foundry" targeting "Millstone"
+  run_to turn 1 end
+  assert battlefield A contains "Millstone"
+  assert exile A contains "Mind Stone"
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "Fabrication Foundry: no total above 0, no activation; its mana casts artifacts only" {
+  battlefield A: "Fabrication Foundry", "Ornithopter"
+  graveyard A: "Darksteel Relic"
+  hand A: "Sol Ring", "Savannah Lions"
+  illegal turn 1 A: activate "Fabrication Foundry" targeting "Darksteel Relic"
+  illegal turn 1 A: cast "Savannah Lions"
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 end
+  assert battlefield A contains "Sol Ring"
+  assert tapped "Fabrication Foundry"
+  assert hand A contains "Savannah Lions"
+}
+
+# Alania, Divergent Storm: "Whenever you cast a spell, if it's the first
+# instant spell, the first sorcery spell, or the first Otter spell other
+# than Alania you've cast this turn, you may have target opponent draw a
+# card. If you do, copy that spell. You may choose new targets for the
+# copy."
+scenario "Alania: the first instant is copied and the opponent draws; the second isn't" {
+  battlefield A: "Alania, Divergent Storm", 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  library B: "Island", "Forest"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 11
+  assert hand B count 1
+}
+
+scenario "Alania: declined, no draw and no copy" {
+  battlefield A: "Alania, Divergent Storm", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: decline "Alania, Divergent Storm"
+  run_to turn 1 end
+  assert life B 17
+  assert hand B count 0
+}
+
+scenario "Alania: the first sorcery after an instant, and the first other Otter" {
+  battlefield A: "Alania, Divergent Storm", 4 "Mountain", 2 "Island"
+  hand A: "Lightning Bolt", "Lava Spike", "Coruscation Mage", "Otter-Penguin"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Coruscation Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Otter-Penguin"
+  run_to turn 1 end
+  # Bolt and its copy 6, Lava Spike and its copy 6, the Mage's
+  # noncreature triggers none (it entered after the spells).
+  assert life B 8
+  assert battlefield A contains 2 "Coruscation Mage"
+  assert battlefield A contains 1 "Otter-Penguin"
+  assert hand B count 3
+}
+
+scenario "Alania: Alania cast this turn isn't the first Otter" {
+  battlefield A: 5 "Mountain", 2 "Island"
+  hand A: "Alania, Divergent Storm", "Coruscation Mage"
+  turn 1 A: cast "Alania, Divergent Storm"
+  turn 1 A: wait
+  turn 1 A: cast "Coruscation Mage"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Coruscation Mage"
+  assert hand B count 1
+}
+
+# The Masamune: "As long as equipped creature is attacking, it has first
+# strike and must be blocked if able. / Equipped creature has "If a
+# creature dying causes a triggered ability of this creature or an emblem
+# you own to trigger, that ability triggers an additional time." / Equip
+# {2}"
+scenario "The Masamune: attacking, first strike kills the blocker first" {
+  battlefield A: "Grizzly Bears", "The Masamune" on "Grizzly Bears"
+  battlefield B: "Savannah Lions"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 B: block "Grizzly Bears" with "Savannah Lions"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert graveyard B contains "Savannah Lions"
+}
+
+scenario "The Masamune: not attacking, no first strike" {
+  battlefield A: "Grizzly Bears", "The Masamune" on "Grizzly Bears"
+  start turn 2 A precombat_main
+  run_to turn 2 precombat_main
+  assert has not "Grizzly Bears" first_strike
+}
+
+scenario "The Masamune: the attacker must be blocked" {
+  battlefield A: "Grizzly Bears", "The Masamune" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  # B declares no block unscripted; a block is required.
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert damage "Hill Giant" 2
+}
+
+scenario "The Masamune: a death triggers the equipped creature's ability twice" {
+  battlefield A: "Blood Artist", "The Masamune" on "Blood Artist", "Ornithopter", "Mountain"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting "Ornithopter"
+  turn 2 A: trigger "Blood Artist" targeting player B
+  turn 2 A: trigger "Blood Artist" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "The Masamune: another creature's death trigger isn't doubled" {
+  battlefield A: "Blood Artist", "The Masamune", "Ornithopter", "Mountain"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting "Ornithopter"
+  turn 2 A: trigger "Blood Artist" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 19
+}
+
+# The Clone Saga: "I — Surveil 3. / II — When you next cast a creature
+# spell this turn, copy it, except the copy isn't legendary. / III —
+# Choose a card name. Whenever a creature with the chosen name deals
+# combat damage to a player this turn, draw a card."
+scenario "The Clone Saga: chapter II copies a legendary creature spell, the copy not legendary" {
+  battlefield A: "The Clone Saga" with 1 lore, "Plains"
+  hand A: "Isamaru, Hound of Konda"
+  start turn 3 A
+  turn 3 A: cast "Isamaru, Hound of Konda"
+  run_to turn 3 end
+  assert battlefield A contains 2 "Isamaru, Hound of Konda"
+}
+
+scenario "The Clone Saga: chapter III draws for the chosen name's combat damage only" {
+  battlefield A: "The Clone Saga" with 2 lore, "Grizzly Bears", "Savannah Lions"
+  library A: "Island", "Forest", "Swamp", "Mountain"
+  start turn 3 A
+  turn 3 A: choose "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears", "Savannah Lions"
+  run_to turn 3 end
+  assert life B 16
+  # The draw step's card, then one for the Bears.
+  assert hand A count 2
+  assert graveyard A contains "The Clone Saga"
+}

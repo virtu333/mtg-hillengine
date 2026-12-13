@@ -1,0 +1,11 @@
+card "Chalice of Life // Chalice of Death" {
+  oracle_id 28df85d6-e13a-4178-a361-7015afd316ca
+  layout transform
+  cost {3}
+  type Artifact
+  activated {T}: you gain 1 life; then if life 10 more than starting, transform this
+  face "Chalice of Death" {
+    type Artifact
+    activated {T}: target player loses 5 life
+  }
+}

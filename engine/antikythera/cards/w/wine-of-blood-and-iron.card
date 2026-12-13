@@ -1,0 +1,6 @@
+card "Wine of Blood and Iron" {
+  oracle_id 22d85711-485b-47a2-b161-eaed135f1ddc
+  cost {3}
+  type Artifact
+  activated {4}: target creature gets +1/+0 count where power of target 1; delayed this: sacrifice this at beginning of the next end step
+}

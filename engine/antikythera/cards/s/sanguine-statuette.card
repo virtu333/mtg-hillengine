@@ -1,0 +1,7 @@
+card "Sanguine Statuette" {
+  oracle_id 35553c2a-0150-49e4-81da-f356c6a17253
+  cost {1}{R}
+  type Artifact
+  triggered whenever this enters: create 1 "Blood"
+  triggered whenever you sacrifice Blood token: you may this becomes 3/3 Vampire artifact creature with haste
+}

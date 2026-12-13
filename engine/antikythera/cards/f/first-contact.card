@@ -1,0 +1,6 @@
+card "First Contact" {
+  oracle_id 81229e0a-8413-40cf-8087-9d580cbb21c3
+  cost {1}{G}
+  type Instant
+  spell: mill 4 cards; you may put 1 permanent card from among them into hand chosen; if first spell this game, you gain 2 life
+}

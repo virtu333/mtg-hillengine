@@ -1,0 +1,10 @@
+card "Thunderous Velocipede" {
+  oracle_id 899007b5-6a07-4491-9104-bb537106b07d
+  cost {1}{G}{G}
+  type Artifact — Vehicle
+  pt 5/5
+  keywords trample
+  replace each andlist other Vehicle or creature you control with mana value 4 or less enters: with 1 +1/+1 counter
+  replace each andlist other Vehicle or creature you control with mana value 5 or greater enters: with 3 +1/+1 counters
+  crew 3
+}

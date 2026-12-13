@@ -1,0 +1,9 @@
+card "Evra, Halcyon Witness" {
+  oracle_id cf4b538d-7115-406d-94bf-bfa25197b6ef
+  cost {4}{W}{W}
+  type Legendary Creature — Avatar
+  pt 4/4
+  short_name "Evra"
+  keywords lifelink
+  activated {4}: exchange life total with this power
+}

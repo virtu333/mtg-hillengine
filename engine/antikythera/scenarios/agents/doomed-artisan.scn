@@ -1,0 +1,29 @@
+scenario "Doomed Artisan makes a Sculpture whose size is the number of Sculptures" {
+  battlefield A: "Doomed Artisan"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Sculpture"
+  assert power "Sculpture" 1
+  assert toughness "Sculpture" 1
+  assert is "Sculpture" artifact
+}
+
+scenario "Doomed Artisan Sculptures grow together and can't attack" {
+  battlefield A: "Doomed Artisan", "Sculpture"
+  start turn 3 A precombat_main
+  illegal turn 3 declare_attackers A: attack "Sculpture"
+  run_to turn 3 cleanup
+  assert battlefield A contains 2 "Sculpture"
+  assert power oldest A "Sculpture" 2
+  assert toughness oldest A "Sculpture" 2
+}
+
+scenario "Doomed Artisan Sculptures can't block" {
+  battlefield A: "Doomed Artisan", "Sculpture"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 declare_blockers A: block "Grizzly Bears" with "Sculpture"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}

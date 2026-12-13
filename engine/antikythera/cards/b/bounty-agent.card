@@ -1,0 +1,8 @@
+card "Bounty Agent" {
+  oracle_id 056b5d53-f2fd-4e83-9fd3-d8f0d0be64b9
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 2/2
+  keywords vigilance
+  activated {T}, sacrifice this: destroy target thatare legendary artifact or creature or enchantment
+}

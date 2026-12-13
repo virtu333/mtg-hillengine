@@ -1,0 +1,25 @@
+# "If a player would begin an extra turn, that player skips that turn
+# instead. If Ugin's Nexus would be put into a graveyard from the
+# battlefield, instead exile it and take an extra turn after this one."
+
+scenario "Ugin's Nexus: an extra turn is skipped" {
+  battlefield A: "Ugin's Nexus", 5 "Island"
+  hand A: "Time Warp"
+  turn 1 A: cast "Time Warp" targeting player A
+  run_to turn 2 precombat_main
+  assert hand B count 1
+  assert hand A count 0
+}
+
+scenario "Ugin's Nexus: destroyed, it's exiled and its controller takes an extra turn" {
+  battlefield A: "Ugin's Nexus"
+  battlefield B: 2 "Forest"
+  hand B: "Naturalize"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Naturalize" targeting "Ugin's Nexus"
+  run_to turn 4 precombat_main
+  assert exile A contains "Ugin's Nexus"
+  assert graveyard A lacks "Ugin's Nexus"
+  assert hand B count 0
+  assert hand A count 2
+}

@@ -1,0 +1,7 @@
+card "Carrion Wurm" {
+  oracle_id ed0cf504-c365-4486-92bc-c329b83b99d0
+  cost {3}{B}{B}
+  type Creature — Zombie Wurm
+  pt 6/5
+  triggered whenever this attacks or blocks: any player may exile 3 card from your graveyard chosen; if a player does, this creature assigns no combat damage this turn
+}

@@ -1,0 +1,8 @@
+card "Loyal Inventor" {
+  oracle_id eff22b28-88b8-4251-937f-4c06b6ca7bd2
+  cost {2}{U}
+  type Creature — Human Artificer
+  pt 2/3
+  keywords vigilance
+  triggered when this enters: you may search artifact card reveal to hand if you control Assassin else top
+}

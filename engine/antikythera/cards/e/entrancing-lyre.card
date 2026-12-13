@@ -1,0 +1,7 @@
+card "Entrancing Lyre" {
+  oracle_id 9f70b907-586f-4c5d-bb7f-8aadf640ada9
+  cost {3}
+  type Artifact
+  keywords may choose not to untap
+  activated {X}, {T}: tap target creature with power at most X; target 1 gains doesn't untap during its controller's untap step for as long as this remains tapped
+}

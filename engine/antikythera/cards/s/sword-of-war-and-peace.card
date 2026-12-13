@@ -1,0 +1,8 @@
+card "Sword of War and Peace" {
+  oracle_id b10ad415-0aae-4d70-82e6-a4055a40cbe4
+  cost {3}
+  type Artifact — Equipment
+  static enchanted: +2/+2, has protection from red, protection from white
+  triggered whenever equipped creature deals combat damage to a player: this deals count equal their hand damage to that player and you gain count each hand life
+  equip {2}
+}

@@ -1,0 +1,7 @@
+card "Fractured Loyalty" {
+  oracle_id ccc168ef-b93b-4bff-89a3-80984d3625de
+  cost {1}{R}
+  type Enchantment — Aura
+  enchant creature
+  triggered whenever enchanted creature becomes targeted by any: that player gains control of that creature indefinitely
+}

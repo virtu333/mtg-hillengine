@@ -1,0 +1,16 @@
+scenario "dying creature returns under your control" {
+  battlefield A: "Adarkar Valkyrie", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: activate "Adarkar Valkyrie" targeting "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+}
+scenario "valkyrie can't target itself" {
+  battlefield A: "Adarkar Valkyrie"
+  illegal turn 1 precombat_main A: activate "Adarkar Valkyrie" targeting "Adarkar Valkyrie"
+  run_to turn 1 postcombat_main
+}

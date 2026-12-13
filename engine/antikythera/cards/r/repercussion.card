@@ -1,0 +1,6 @@
+card "Repercussion" {
+  oracle_id f6069a4f-744e-43e8-9f8b-7c13b8b0187f
+  cost {1}{R}{R}
+  type Enchantment
+  triggered whenever creature is dealt damage: deal that much damage to controller of that creature
+}

@@ -1,0 +1,9 @@
+card "Murktide Regent" {
+  oracle_id 7f993ac7-c2cd-413c-a106-2c051a77ebf6
+  cost {5}{U}{U}
+  type Creature — Dragon
+  pt 3/3
+  keywords delve, flying
+  enters with count each exiled with this andlist instant or sorcery card +1/+1 counters
+  triggered whenever an instant or sorcery card leaves your graveyard: put 1 +1/+1 counter on this
+}

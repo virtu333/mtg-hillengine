@@ -1,0 +1,18 @@
+card "Kaya, Intangible Slayer" {
+  oracle_id 9260ae3d-59bf-4e46-a13e-930754c3f0d2
+  cost {3}{W}{W}{B}{B}
+  type Legendary Planeswalker — Kaya
+  loyalty 6
+  keywords hexproof
+  loyalty +2: each opponent loses 3 life and you gain 3 life
+  loyalty 0: you draw 2 cards; then each opponent may scry 1
+  loyalty -3: exile target creature or enchantment; if target 1 wasnt Aura, create token copy of target 1 with exceptions
+  except {
+    pt 1/1
+    colors white
+    subtypes Spirit
+    types Creature
+    keywords flying
+    keywords with
+  }
+}

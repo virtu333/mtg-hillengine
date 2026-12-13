@@ -1,0 +1,7 @@
+card "Warp Core" {
+  oracle_id 6a2df97a-341d-4bc4-9f5c-661b6ca78fd0
+  cost {2}
+  type Artifact
+  triggered when this enters: you may search basic land card reveal to hand
+  activated {1}, {T}, sorcery: put 2 charge counters on target Spacecraft
+}

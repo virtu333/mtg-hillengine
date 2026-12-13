@@ -1,0 +1,28 @@
+scenario "Trazyn taps for mana like Sol Ring in the graveyard" {
+  battlefield A: "Trazyn the Infinite", "Island"
+  graveyard A: "Sol Ring"
+  hand A: "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wind Drake"
+  assert tapped "Trazyn the Infinite"
+}
+
+scenario "Trazyn has no mana ability without an artifact in the graveyard" {
+  battlefield A: "Trazyn the Infinite", "Island"
+  hand A: "Wind Drake"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Trazyn does not copy an opponent's graveyard" {
+  battlefield A: "Trazyn the Infinite", "Island"
+  graveyard B: "Sol Ring"
+  hand A: "Wind Drake"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Wind Drake"
+  run_to turn 1 postcombat_main
+}

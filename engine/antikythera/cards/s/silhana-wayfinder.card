@@ -1,0 +1,7 @@
+card "Silhana Wayfinder" {
+  oracle_id dc858fc1-d97a-4cc5-af31-2c33d9639e1b
+  cost {1}{G}
+  type Creature — Elf Scout
+  pt 2/1
+  triggered when this enters: dig 4 take creature or land card may revealing top rest bottom random
+}

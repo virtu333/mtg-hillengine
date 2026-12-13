@@ -1,0 +1,17 @@
+scenario "Braulios is as big as your lands" {
+  battlefield A: "Braulios of Pheres Band", 4 "Forest"
+  battlefield B: "Plains"
+  assert power "Braulios of Pheres Band" 4
+  assert toughness "Braulios of Pheres Band" 4
+}
+scenario "Braulios attacks, draws, and puts a land from hand" {
+  battlefield A: "Braulios of Pheres Band", 4 "Forest"
+  hand A: "Mountain"
+  library A: "Island", "Island"
+  turn 1 A: attack "Braulios of Pheres Band"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains "Mountain"
+  assert power "Braulios of Pheres Band" 5
+  assert hand A count 1
+}

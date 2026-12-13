@@ -1,0 +1,483 @@
+# Amounts from what an effect just did (CR 608.2c): "for each creature
+# tapped this way", "the number of cards drawn this way", ...
+
+scenario "Orphans of the Wheat: two creatures tapped as it attacks give +2/+2" {
+  battlefield A: "Orphans of the Wheat", "Grizzly Bears", "Hill Giant", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Orphans of the Wheat"
+  turn 1 declare_attackers A: choose "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_attackers A: choose done
+  run_to turn 1 combat_damage
+  assert power "Orphans of the Wheat" 4
+  assert toughness "Orphans of the Wheat" 3
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert untapped "Llanowar Elves"
+}
+
+scenario "Orphans of the Wheat: tapping none gives nothing" {
+  battlefield A: "Orphans of the Wheat", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Orphans of the Wheat"
+  turn 1 declare_attackers A: choose done
+  run_to turn 1 combat_damage
+  assert power "Orphans of the Wheat" 2
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Rise of the Deathbringer: draw three for a 3-power creature, lose 3 life" {
+  battlefield A: 5 "Swamp", "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  hand A: "Rise of the Deathbringer"
+  turn 1 A: cast "Rise of the Deathbringer" mode 1
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert life A 17
+}
+
+scenario "Rise of the Deathbringer: with no creatures nothing is drawn or lost" {
+  battlefield A: 5 "Swamp"
+  start turn 1 A precombat_main
+  hand A: "Rise of the Deathbringer"
+  turn 1 A: cast "Rise of the Deathbringer" mode 1
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "Rise of the Deathbringer: the second mode gives -3/-3" {
+  battlefield A: 5 "Swamp", "Hill Giant"
+  battlefield B: "Craw Wurm"
+  start turn 1 A precombat_main
+  hand A: "Rise of the Deathbringer"
+  turn 1 A: cast "Rise of the Deathbringer" mode 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert toughness "Craw Wurm" 1
+  assert life A 20
+}
+
+scenario "The End: exiles the same name from hand, graveyard and library; draws for the hand" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand B: "Grizzly Bears", "Grizzly Bears", "Shock"
+  graveyard B: "Grizzly Bears"
+  library B: "Forest", "Grizzly Bears", "Island", "Mountain"
+  start turn 1 A precombat_main
+  hand A: "The End"
+  turn 1 A: cast "The End" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains 5 "Grizzly Bears"
+  assert hand B count 3
+  assert hand B contains "Shock"
+  assert library B count 1
+  assert graveyard B lacks "Grizzly Bears"
+}
+
+scenario "The End: costs {2} less at 5 life" {
+  life A 5
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  hand A: "The End"
+  turn 1 A: cast "The End" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert hand B count 0
+}
+
+scenario "The End: at 6 life two Swamps aren't enough" {
+  life A 6
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  hand A: "The End"
+  illegal turn 1 A: cast "The End" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Faerie Slumber Party: an opponent's returned creature makes two Faeries" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  start turn 1 A precombat_main
+  hand A: "Faerie Slumber Party"
+  turn 1 A: cast "Faerie Slumber Party"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+  assert hand B contains "Craw Wurm"
+  assert battlefield A contains 2 "Faerie"
+}
+
+scenario "Faerie Slumber Party: only your own creatures returned make none" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  start turn 1 A precombat_main
+  hand A: "Faerie Slumber Party"
+  turn 1 A: cast "Faerie Slumber Party"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A lacks "Faerie"
+}
+
+scenario "The Earth King: two big attackers fetch two basic lands tapped" {
+  battlefield A: "The Earth King", "Craw Wurm", "Air Elemental", "Grizzly Bears"
+  library A: "Forest", "Mountain", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Craw Wurm", "Air Elemental", "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Forest"
+  turn 1 declare_attackers A: choose "Mountain"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Mountain"
+  assert tapped "Mountain"
+  assert library A count 2
+}
+
+scenario "The Earth King: small attackers fetch nothing" {
+  battlefield A: "The Earth King", "Grizzly Bears"
+  library A: "Forest", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "The Earth King"
+  run_to turn 1 combat_damage
+  assert library A count 2
+}
+
+scenario "The Earth King: enters with a 4/4 Bear" {
+  battlefield A: 4 "Forest"
+  start turn 1 A precombat_main
+  hand A: "The Earth King"
+  turn 1 A: cast "The Earth King"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bear"
+}
+
+scenario "Settle the Wreckage: two attackers exiled, their controller fetches two basics tapped" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant", "Craw Wurm", "Grizzly Bears"
+  library B: "Forest", "Mountain", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant", "Craw Wurm"
+  turn 2 declare_attackers A: cast "Settle the Wreckage" targeting player B
+  turn 2 declare_attackers B: choose "Forest"
+  turn 2 declare_attackers B: choose "Island"
+  hand A: "Settle the Wreckage"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Craw Wurm"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Forest"
+  assert battlefield B contains "Island"
+  assert tapped "Forest"
+  assert library B count 1
+  assert life A 20
+}
+
+scenario "Starving Revenant: one card kept on top draws one and loses 3 life" {
+  battlefield A: 4 "Swamp"
+  library A: "Hill Giant", "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  hand A: "Starving Revenant"
+  turn 1 A: cast "Starving Revenant"
+  turn 1 A: surveil "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 1
+  assert life A 17
+}
+
+scenario "Starving Revenant: both kept on top draw two and lose 6 life" {
+  battlefield A: 4 "Swamp"
+  library A: "Hill Giant", "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  hand A: "Starving Revenant"
+  turn 1 A: cast "Starving Revenant"
+  turn 1 A: surveil none
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert life A 14
+}
+
+scenario "Starving Revenant: both into the graveyard draw nothing" {
+  battlefield A: 4 "Swamp"
+  library A: "Hill Giant", "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  hand A: "Starving Revenant"
+  turn 1 A: cast "Starving Revenant"
+  turn 1 A: surveil "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "Ill-Timed Explosion: the greatest mana value discarded is the damage" {
+  battlefield A: 2 "Mountain", 2 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  library A: "Lightning Bolt", "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  hand A: "Ill-Timed Explosion"
+  turn 1 A: cast "Ill-Timed Explosion"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 2
+}
+
+scenario "Ill-Timed Explosion: declining the discard deals nothing" {
+  battlefield A: 2 "Mountain", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  library A: "Lightning Bolt", "Hill Giant"
+  start turn 1 A precombat_main
+  hand A: "Ill-Timed Explosion"
+  turn 1 A: cast "Ill-Timed Explosion"
+  turn 1 A: decline "Ill-Timed Explosion"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Specter of Mortality: two creature cards exiled give -2/-2 to each other creature" {
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  graveyard A: "Air Elemental", "Serra Angel", "Lightning Bolt"
+  start turn 1 A precombat_main
+  hand A: "Specter of Mortality"
+  turn 1 A: cast "Specter of Mortality"
+  turn 1 A: choose "Air Elemental"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Air Elemental"
+  assert exile A contains "Serra Angel"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Grizzly Bears"
+  assert toughness "Hill Giant" 1
+  assert toughness "Craw Wurm" 2
+  assert toughness "Specter of Mortality" 3
+}
+
+scenario "Specter of Mortality: exiling none does nothing" {
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  graveyard A: "Air Elemental"
+  start turn 1 A precombat_main
+  hand A: "Specter of Mortality"
+  turn 1 A: cast "Specter of Mortality"
+  turn 1 A: decline "Specter of Mortality"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Air Elemental"
+  assert toughness "Grizzly Bears" 2
+}
+
+scenario "The Ancient One: the discarded card's mana value is the mill" {
+  battlefield A: "The Ancient One", 2 "Island", 2 "Swamp"
+  hand A: "Hill Giant"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Ancient One"
+  turn 1 A: trigger "The Ancient One" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A contains "Forest"
+  assert library B count 36
+}
+
+scenario "The Ancient One: a land discarded mills nothing" {
+  battlefield A: "The Ancient One", 2 "Island", 2 "Swamp"
+  hand A: "Mountain"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Ancient One"
+  turn 1 A: trigger "The Ancient One" targeting player B
+  run_to turn 1 postcombat_main
+  assert library B count 40
+}
+
+scenario "The Ancient One: can't attack with a short graveyard" {
+  battlefield A: "The Ancient One"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "The Ancient One"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Recursive Recruitment: from the hand two Cadets without counters" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  graveyard A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  hand A: "Recursive Recruitment"
+  turn 1 A: cast "Recursive Recruitment"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Cadet"
+  assert power oldest A "Cadet" 2
+  assert power newest A "Cadet" 2
+}
+
+scenario "Recursive Recruitment: flashed back with seven other cards, two counters on each" {
+  battlefield A: 4 "Island", 4 "Swamp"
+  graveyard A: "Recursive Recruitment", 7 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Recursive Recruitment" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Cadet"
+  assert counters oldest A "Cadet" +1/+1 2
+  assert counters newest A "Cadet" +1/+1 2
+  assert exile A contains "Recursive Recruitment"
+}
+
+scenario "Miasma Demon: two cards discarded, two targets get -2/-2" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Craw Wurm"
+  start turn 1 A precombat_main
+  hand A: "Miasma Demon", "Forest", "Island", "Mountain"
+  turn 1 A: cast "Miasma Demon"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Island"
+  turn 1 A: choose done
+  turn 1 A: trigger "Miasma Demon" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Island"
+  assert hand A contains "Mountain"
+  assert graveyard B contains "Grizzly Bears"
+  assert toughness "Hill Giant" 1
+  assert toughness "Craw Wurm" 4
+}
+
+scenario "Miasma Demon: one card discarded allows only one target" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  hand A: "Miasma Demon", "Forest", "Island"
+  turn 1 A: cast "Miasma Demon"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  illegal turn 1 A: trigger "Miasma Demon" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert toughness "Hill Giant" 1
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Miasma Demon: discarding nothing doesn't trigger" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  hand A: "Miasma Demon", "Forest"
+  turn 1 A: cast "Miasma Demon"
+  turn 1 A: decline "Miasma Demon"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert battlefield B contains "Grizzly Bears"
+  assert toughness "Grizzly Bears" 2
+}
+
+scenario "Seasoned Cryomancer: two nonland cards discarded tap and stun two creatures" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant", "Craw Wurm", "Grizzly Bears"
+  hand A: "Seasoned Cryomancer", "Lightning Bolt", "Shock"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seasoned Cryomancer"
+  turn 1 A: trigger "Seasoned Cryomancer" targeting "Hill Giant", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Shock"
+  assert tapped "Hill Giant"
+  assert tapped "Craw Wurm"
+  assert counters "Hill Giant" stun 1
+  assert counters "Craw Wurm" stun 1
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Seasoned Cryomancer: one nonland card discarded allows one target" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Seasoned Cryomancer", "Mountain", "Shock"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seasoned Cryomancer"
+  illegal turn 1 A: trigger "Seasoned Cryomancer" targeting "Hill Giant", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mountain"
+  assert graveyard A contains "Shock"
+  assert tapped "Hill Giant"
+  assert untapped "Craw Wurm"
+}
+
+scenario "Seasoned Cryomancer: two lands discarded don't trigger" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Seasoned Cryomancer", "Mountain", "Swamp"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seasoned Cryomancer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mountain"
+  assert untapped "Hill Giant"
+}
+
+scenario "Inspiring Call: draws for each creature with a +1/+1 counter, and those gain indestructible" {
+  battlefield A: 3 "Forest", "Grizzly Bears" with 1 +1/+1, "Hill Giant" with 2 +1/+1, "Llanowar Elves"
+  start turn 1 A precombat_main
+  hand A: "Inspiring Call"
+  turn 1 A: cast "Inspiring Call"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert has "Grizzly Bears" indestructible
+  assert has "Hill Giant" indestructible
+  assert has not "Llanowar Elves" indestructible
+}
+
+scenario "Deadly Cover-Up: with evidence, the chosen card's name is searched out and its owner draws for the hand" {
+  battlefield A: 5 "Swamp", "Hill Giant"
+  battlefield B: "Air Elemental"
+  graveyard A: "Craw Wurm"
+  graveyard B: "Grizzly Bears"
+  hand B: "Grizzly Bears", "Shock"
+  library B: "Grizzly Bears", "Forest", "Island"
+  start turn 1 A precombat_main
+  hand A: "Deadly Cover-Up"
+  turn 1 A: cast "Deadly Cover-Up" kicked
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Air Elemental"
+  assert exile A contains "Craw Wurm"
+  assert exile B contains 3 "Grizzly Bears"
+  assert hand B count 2
+  assert hand B contains "Shock"
+  assert library B count 1
+}
+
+scenario "Deadly Cover-Up: without evidence only the creatures die" {
+  battlefield A: 5 "Swamp", "Hill Giant"
+  battlefield B: "Air Elemental"
+  graveyard B: "Grizzly Bears"
+  hand B: "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  hand A: "Deadly Cover-Up"
+  turn 1 A: cast "Deadly Cover-Up"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Air Elemental"
+  assert graveyard B contains "Grizzly Bears"
+  assert hand B count 2
+}
+
+scenario "Bringer of the Last Gift: the sacrificed stay, the others return" {
+  battlefield A: 8 "Swamp", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Serra Angel"
+  graveyard B: "Craw Wurm"
+  start turn 1 A precombat_main
+  hand A: "Bringer of the Last Gift"
+  turn 1 A: cast "Bringer of the Last Gift"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bringer of the Last Gift"
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Craw Wurm"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}

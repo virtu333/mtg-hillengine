@@ -1,0 +1,7 @@
+card "The Doctor, EMH" {
+  oracle_id 3b04f5b9-40d9-49aa-a38d-0f946401263c
+  cost {3}{G/W}{G/W}
+  type Legendary Artifact Creature — Illusion Doctor
+  pt 3/3
+  triggered when this enters: put 1 +1/+1 counters on target creature; then put 1 +1/+1 counters on each creature you control with counter
+}

@@ -1,0 +1,24 @@
+scenario "Blood Money makes a tapped Treasure per nontoken creature destroyed" {
+  battlefield A: 7 "Swamp", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Soldier"
+  hand A: "Blood Money"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Blood Money"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains 2 "Treasure"
+  assert tapped oldest "Treasure"
+  assert tapped newest "Treasure"
+  assert battlefield B lacks "Soldier"
+}
+
+scenario "Blood Money makes no Treasure when only tokens die" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Soldier", "Soldier"
+  hand A: "Blood Money"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Blood Money"
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Treasure"
+}

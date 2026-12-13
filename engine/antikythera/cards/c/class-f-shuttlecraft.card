@@ -1,0 +1,9 @@
+card "Class-F Shuttlecraft" {
+  oracle_id 4ccc91f2-4d6e-4d64-b438-3d8b4361040a
+  cost {3}
+  type Artifact — Spacecraft
+  pt 2/4
+  mana any
+  station
+  station 6: flying, vigilance
+}

@@ -1,0 +1,10 @@
+card "Riveteers Charm" {
+  oracle_id 54e1b7f3-096a-4eb0-bcce-cce036d6cbe5
+  cost {B}{R}{G}
+  type Instant
+  spell: choose one {
+    mode: target opponent sacrifices 1 creature or planeswalker they control with greatest mana value
+    mode: impulse 3 next end step first
+    mode: exile graveyard of target player
+  }
+}

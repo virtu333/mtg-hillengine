@@ -1,0 +1,8 @@
+card "Elim Garak, Simple Tailor" {
+  oracle_id c83465bd-f95f-4c57-b9ce-925a85b45276
+  cost {2}{B}
+  type Legendary Creature — Cardassian Rogue
+  pt 3/3
+  keywords menace
+  triggered whenever you face a dilemma: each opponent loses 2 life and you gain 2 life
+}

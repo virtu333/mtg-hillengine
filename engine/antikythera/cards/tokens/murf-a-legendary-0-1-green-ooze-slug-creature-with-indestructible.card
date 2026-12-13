@@ -1,0 +1,7 @@
+token "Murf, a legendary 0/1 green Ooze Slug creature with indestructible" {
+  name "Murf"
+  type Legendary Creature — Ooze Slug
+  pt 0/1
+  color green
+  keywords indestructible
+}

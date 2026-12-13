@@ -1,0 +1,8 @@
+card "Zombie Master" {
+  oracle_id 5446c92f-ff22-4e9b-a2f6-e64c8560c1e0
+  cost {1}{B}{B}
+  type Creature — Zombie
+  pt 2/3
+  static other Zombie creature: has swampwalk
+  static other Zombie: has ability { activated {B}: regenerate this }
+}

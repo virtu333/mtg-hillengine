@@ -1,0 +1,8 @@
+card "Sandstorm Crasher" {
+  oracle_id d1597137-5609-4012-93bb-19c49c9cf2c3
+  cost {3}{R}
+  type Creature — Minotaur Berserker Wizard
+  pt 3/4
+  keywords trample
+  exert: create tapped and attacking token copy of target creature you control; delayed that token: sacrifice the token at beginning of the next end step
+}

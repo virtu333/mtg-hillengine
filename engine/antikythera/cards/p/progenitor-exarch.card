@@ -1,0 +1,8 @@
+card "Progenitor Exarch" {
+  oracle_id 4052f710-6ba7-406f-8fb7-653a684a80e0
+  cost {X}{X}{W}
+  type Creature — Phyrexian Cat Cleric
+  pt 1/2
+  triggered when this enters: incubate 3 x times
+  activated {T}: transform target Incubator token you control
+}

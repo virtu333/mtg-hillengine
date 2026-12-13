@@ -1,0 +1,8 @@
+card "Rust Tick" {
+  oracle_id c7f20899-2625-4b3a-8bd8-0bcee07ed86e
+  cost {3}
+  type Artifact Creature — Insect
+  pt 1/3
+  keywords may choose not to untap
+  activated {1}, {T}: tap target artifact; target 1 gains doesn't untap during its controller's untap step for as long as this remains tapped
+}

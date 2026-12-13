@@ -1,0 +1,7 @@
+card "Hallowed Haunting" {
+  oracle_id e310ab58-180e-4840-bc8d-9f9b06f1b478
+  cost {2}{W}{W}
+  type Enchantment
+  static as long as you control 7 enchantment, creature you control: has flying, vigilance
+  triggered whenever you cast enchantment spell: create 1 "Spirit Cleric"
+}

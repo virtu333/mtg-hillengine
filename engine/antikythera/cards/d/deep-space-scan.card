@@ -1,0 +1,6 @@
+card "Deep Space Scan" {
+  oracle_id 5dabb7c1-8937-42b0-87c6-1cc7af46aaae
+  cost {4}{U}{U}
+  type Sorcery
+  label "Strange new worlds" spell: draw count where differently named land you control cards; you have no maximum hand size until your next turn
+}

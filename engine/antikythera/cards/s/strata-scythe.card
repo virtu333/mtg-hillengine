@@ -1,0 +1,8 @@
+card "Strata Scythe" {
+  oracle_id a500b724-bf28-47a3-b434-6efdebbcc04c
+  cost {3}
+  type Artifact — Equipment
+  label "Imprint" triggered when this enters: search land card to exile
+  static equipped creature: +1/+1 count each land with same name as exiled card
+  equip {3}
+}

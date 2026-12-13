@@ -1,0 +1,7 @@
+card "Measure of Wickedness" {
+  oracle_id 8f1d65ae-7ce5-4bb6-8c00-eace25ff837c
+  cost {3}{B}
+  type Enchantment
+  triggered at beginning of your end step: sacrifice this and you lose 8 life
+  triggered whenever another card is put into your graveyard from anywhere: target opponent gains control of this
+}

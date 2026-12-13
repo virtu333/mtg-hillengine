@@ -1,0 +1,12 @@
+scenario "somberwald beastmaster makes three deathtouch tokens" {
+  battlefield A: 7 "Forest"
+  hand A: "Somberwald Beastmaster"
+  turn 1 A: cast "Somberwald Beastmaster"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wolf"
+  assert battlefield A contains 2 "Beast"
+  assert has "Wolf" deathtouch
+  assert has newest A "Beast" deathtouch
+  assert has not "Somberwald Beastmaster" deathtouch
+  assert power "Wolf" 2
+}

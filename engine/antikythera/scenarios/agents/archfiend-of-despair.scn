@@ -1,0 +1,18 @@
+scenario "Archfiend of Despair doubles the life an opponent lost this turn" {
+  battlefield A: "Archfiend of Despair", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 cleanup
+  assert life B 14
+}
+
+scenario "Archfiend of Despair stops opponents gaining life" {
+  battlefield A: "Archfiend of Despair"
+  battlefield B: "Vampire Nighthawk"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Vampire Nighthawk"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert life B 20
+}

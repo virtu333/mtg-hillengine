@@ -1,0 +1,18 @@
+scenario "Aetherworks Marvel gives energy when a permanent you control is put into a graveyard" {
+  battlefield A: "Aetherworks Marvel", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert energy A 1
+}
+scenario "a card discarded from hand gives no energy" {
+  battlefield A: "Aetherworks Marvel"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  hand A: "Grizzly Bears", "Forest"
+  hand B: "Mind Rot"
+  start turn 2 B
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert energy A 0
+}

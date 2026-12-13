@@ -1,0 +1,9 @@
+card "Narset Transcendent" {
+  oracle_id e1de0c94-0ecc-425a-9b92-27c2745d07e7
+  cost {2}{W}{U}
+  type Legendary Planeswalker — Narset
+  loyalty 6
+  loyalty +1: look at top card; if it is noncreature nonland card, you may reveal it and put it into hand
+  loyalty -2: delayed this: when next you cast instant or sorcery spell from your hand this turn, that spell gains rebound
+  loyalty -9: emblem "Narset Transcendent emblem"
+}

@@ -1,0 +1,8 @@
+card "Gleaming Overseer" {
+  oracle_id f7716dff-5de7-4b52-966e-72ee3adc8d9a
+  cost {1}{U}{B}
+  type Creature — Zombie Wizard
+  pt 1/4
+  triggered whenever this enters: amass Zombies 1
+  static Zombie token you control: has hexproof, menace
+}

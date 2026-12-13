@@ -1,0 +1,6 @@
+card "Hide in Plain Sight" {
+  oracle_id 94b15f1d-827b-45e9-a684-5d0c52ea0a09
+  cost {3}{G}
+  type Sorcery
+  spell: dig 5 take 2 card cloak rest bottom random
+}

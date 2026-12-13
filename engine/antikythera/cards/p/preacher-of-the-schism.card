@@ -1,0 +1,9 @@
+card "Preacher of the Schism" {
+  oracle_id 74947e47-c4ff-4f47-9845-befa7403cbde
+  cost {2}{B}
+  type Creature — Vampire Cleric
+  pt 2/4
+  keywords deathtouch
+  triggered whenever this attacks if defender most life: create 1 "1/1 white Vampire creature with lifelink"
+  triggered whenever this attacks while most life: you draw 1 card, and you lose 1 life
+}

@@ -1,0 +1,6 @@
+card "Gild" {
+  oracle_id a5530fac-0bae-451d-921d-0dd4865ec91d
+  cost {3}{B}
+  type Sorcery
+  spell: exile target creature; create 1 "Gold"
+}

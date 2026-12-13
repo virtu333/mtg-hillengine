@@ -1,0 +1,8 @@
+card "Vash, Freelance Archaeologist" {
+  oracle_id ec5a9dde-b89d-4c54-8563-4a7170f5cefd
+  cost {1}{B}{G}
+  type Legendary Creature — Human Rogue Scientist
+  pt 2/4
+  triggered at beginning of your upkeep: surveil 1
+  triggered once each turn whenever a card leaves your graveyard: draw 1 cards
+}

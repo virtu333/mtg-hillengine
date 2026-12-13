@@ -1,0 +1,8 @@
+card "Pursued Whale" {
+  oracle_id 6de2d53c-06e3-4c56-a5cf-c9cb2db42527
+  cost {5}{U}{U}
+  type Creature — Whale
+  pt 8/8
+  triggered when this enters: each opponent creates 1 "1/1 red Pirate creature with can't block and creatures attack"
+  spells your opponents cast that target this cost {3} more
+}

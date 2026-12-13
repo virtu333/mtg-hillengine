@@ -1,0 +1,28 @@
+scenario "Hyperion's Atomic Vision destroys a tapped creature" {
+  battlefield A: "Plains", "Plains"
+  battlefield B: "Hill Giant" tapped, "Grizzly Bears"
+  hand A: "Hyperion's Atomic Vision"
+  turn 1 A: cast "Hyperion's Atomic Vision" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "Cannot target an untapped creature" {
+  battlefield A: "Plains", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Hyperion's Atomic Vision"
+  illegal turn 1 A: cast "Hyperion's Atomic Vision" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "Beholding a Hero scries 2" {
+  battlefield A: "Plains", "Plains", "Agent 13, Sharon Carter"
+  battlefield B: "Hill Giant" tapped
+  library A: "Forest", "Island", "Swamp", "Mountain"
+  hand A: "Hyperion's Atomic Vision"
+  turn 1 A: cast "Hyperion's Atomic Vision" kicked targeting "Hill Giant"
+  turn 1 A: scry "Forest", "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert library A count 4
+}

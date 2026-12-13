@@ -1,0 +1,25 @@
+scenario "Kudo makes every other creature a 2/2 Bear" {
+  battlefield A: "Kudo, King Among Bears", "Serra Angel"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert power "Serra Angel" 2
+  assert toughness "Serra Angel" 2
+  assert is "Serra Angel" Bear
+  assert is "Serra Angel" Angel
+  assert power "Hill Giant" 2
+  assert toughness "Hill Giant" 2
+  assert is "Hill Giant" Bear
+  assert has "Serra Angel" flying
+}
+
+scenario "Kudo stops affecting creatures once it is gone" {
+  battlefield A: "Kudo, King Among Bears", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Kudo, King Among Bears"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 3
+  assert is not "Hill Giant" Bear
+}

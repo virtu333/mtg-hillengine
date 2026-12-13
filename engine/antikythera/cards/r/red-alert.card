@@ -1,0 +1,7 @@
+card "Red Alert!" {
+  oracle_id 4636afb5-453a-4f27-8916-1cbc32459ba6
+  cost {2}{R}
+  type Instant
+  this spell costs {2} less if attacker creature at you
+  spell: each creature you control gets +2/+0
+}

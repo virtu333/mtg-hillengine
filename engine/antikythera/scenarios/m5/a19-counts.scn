@@ -1,0 +1,113 @@
+// Nineteenth wave, agent a: a discard trigger's cards as a count, an
+// untargeted division of counters, token copies of cards exiled this way
+// (CR 603.2c, 608.2d, 701.67, 707.2).
+
+scenario "Captain Howler: two cards discarded, +4/+0, and a card on combat damage" {
+  battlefield A: "Captain Howler, Sea Scourge", "Grizzly Bears", 2 "Mountain"
+  hand A: "Cathartic Reunion", "Forest", "Plains"
+  library A: "Island", "Island", "Island", "Swamp", "Swamp"
+  turn 1 A: cast "Cathartic Reunion"
+  turn 1 A: trigger "Captain Howler, Sea Scourge" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 6
+  assert life B 14
+  assert hand A count 4
+}
+
+scenario "Captain Howler: one card discarded, +2/+0, no draw without combat damage" {
+  battlefield A: "Captain Howler, Sea Scourge", "Grizzly Bears", 2 "Mountain"
+  hand A: "Thrill of Possibility", "Forest"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Thrill of Possibility" discarding "Forest"
+  turn 1 A: trigger "Captain Howler, Sea Scourge" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert hand A count 2
+  run_to turn 2
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Crashing Wave: tap two, then three stun counters as chosen" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", "Serra Angel", "Grizzly Bears"
+  hand A: "Crashing Wave"
+  turn 1 A: cast "Crashing Wave" x 2 targeting "Hill Giant", "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+  assert tapped "Serra Angel"
+  assert untapped "Grizzly Bears"
+  assert counters "Hill Giant" stun 2
+  assert counters "Serra Angel" stun 1
+  assert counters "Grizzly Bears" stun 0
+}
+
+scenario "Crashing Wave: X 0, the counters go on an already tapped creature" {
+  battlefield A: 2 "Island"
+  battlefield B: "Grizzly Bears" tapped, "Hill Giant"
+  hand A: "Crashing Wave"
+  turn 1 A: cast "Crashing Wave" x 0
+  run_to turn 1 end
+  assert counters "Grizzly Bears" stun 3
+  assert counters "Hill Giant" stun 0
+}
+
+scenario "Crashing Wave: waterbend taps a creature to pay for X" {
+  battlefield A: 2 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Crashing Wave"
+  turn 1 A: cast "Crashing Wave" x 1 targeting "Hill Giant"
+  run_to turn 1 end
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 3
+}
+
+scenario "Foggy Swamp Visions: token copies of the exiled creature cards, sacrificed at the end step" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Hill Giant"
+  hand A: "Foggy Swamp Visions"
+  turn 1 A: cast "Foggy Swamp Visions" x 2 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  run_to turn 2
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "Close Encounter: a warped creature card in exile is chosen by its power" {
+  battlefield A: 2 "Island", 2 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Starbreach Whale", "Close Encounter"
+  turn 1 A: cast "Starbreach Whale" warped
+  run_to turn 2
+  assert exile A contains "Starbreach Whale"
+  turn 2 upkeep A: cast "Close Encounter" targeting "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Close Encounter: a creature you control, the strongest" {
+  battlefield A: 2 "Forest", "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Hill Giant"
+  hand A: "Close Encounter"
+  turn 1 A: cast "Close Encounter" targeting "Hill Giant"
+  run_to turn 1 end
+  assert damage "Hill Giant" 2
+}
+
+scenario "Close Encounter: nothing to choose, it can't be cast" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Close Encounter"
+  illegal turn 1 A: cast "Close Encounter" targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Close Encounter"
+}

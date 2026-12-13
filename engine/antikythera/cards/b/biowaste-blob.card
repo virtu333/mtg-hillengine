@@ -1,0 +1,8 @@
+card "Biowaste Blob" {
+  oracle_id 7fa8647a-7668-4db9-a77d-87e004b160e1
+  cost {2}{G}{G}
+  type Creature — Ooze
+  pt 0/0
+  static Ooze you control: +1/+1
+  triggered at beginning of your upkeep step if you control commander: create token copy of this creature
+}

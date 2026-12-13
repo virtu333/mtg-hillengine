@@ -1,0 +1,16 @@
+scenario "gaining life prepares it; the copy makes a Pest per opponent" {
+  battlefield A: "Eccentric Pestfinder", 2 "Swamp", 2 "Forest", 3 "Plains"
+  hand A: "Angel's Mercy"
+  turn 1 A: cast "Angel's Mercy"
+  turn 3 A: cast "Turn Stones"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Pest"
+  assert is "Pest" creature
+  assert life A 27
+}
+scenario "without life gain it is not prepared" {
+  battlefield A: "Eccentric Pestfinder", 2 "Swamp", 2 "Forest"
+  illegal turn 3 A: cast "Turn Stones"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 0 "Pest"
+}

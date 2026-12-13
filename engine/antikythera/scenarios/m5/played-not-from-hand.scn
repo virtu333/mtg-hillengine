@@ -1,0 +1,56 @@
+# Spider-Man 2099: "At the beginning of your end step, if you've played a
+# land or cast a spell this turn from anywhere other than your hand,
+# Spider-Man 2099 deals damage equal to his power to any target."
+# (`TurnEvent::PlayedNotFromHand`.)
+
+scenario "Spider-Man 2099: a spell cast from the graveyard" {
+  battlefield A: "Spider-Man 2099", 3 "Island"
+  graveyard A: "Think Twice"
+  library A: "Opt", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Think Twice" from graveyard
+  turn 1 end A: trigger "Spider-Man 2099" targeting player B
+  run_to turn 1 cleanup
+  assert life B 18
+  assert exile A contains "Think Twice"
+}
+
+scenario "Spider-Man 2099: a land played from the graveyard" {
+  battlefield A: "Spider-Man 2099" with 1 +1/+1, "Crucible of Worlds"
+  graveyard A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 end A: trigger "Spider-Man 2099" targeting player B
+  run_to turn 1 cleanup
+  assert life B 17
+}
+
+scenario "Spider-Man 2099: a land and a spell from the hand don't count" {
+  battlefield A: "Spider-Man 2099", 3 "Island"
+  hand A: "Forest", "Think Twice"
+  library A: "Opt", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Think Twice"
+  run_to turn 1 cleanup
+  assert life B 20
+}
+
+scenario "Spider-Man 2099: last turn's graveyard cast doesn't count" {
+  battlefield A: "Spider-Man 2099", 3 "Island"
+  graveyard A: "Think Twice"
+  library A: "Opt", "Opt", "Opt", "Opt"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Think Twice" from graveyard
+  run_to turn 3 cleanup
+  assert life B 20
+}
+
+scenario "Spider-Man 2099: From the Future" {
+  battlefield A: 2 "Island", 2 "Mountain"
+  hand A: "Spider-Man 2099"
+  start turn 5 A precombat_main
+  illegal turn 5 A: cast "Spider-Man 2099"
+  run_to turn 5 end
+  assert hand A contains "Spider-Man 2099"
+}

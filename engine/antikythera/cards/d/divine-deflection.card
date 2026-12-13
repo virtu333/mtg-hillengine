@@ -1,0 +1,6 @@
+card "Divine Deflection" {
+  oracle_id fe4a9464-1581-40a3-a50f-fc4df8f91444
+  cost {X}{W}
+  type Instant
+  spell: prevent next x damage to you andor permanent you control this turn if { deal that much damage to any target }
+}

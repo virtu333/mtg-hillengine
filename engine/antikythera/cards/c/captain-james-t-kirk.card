@@ -1,0 +1,12 @@
+card "Captain James T. Kirk" {
+  oracle_id 19edde54-153f-46b8-8a8d-a20fdef0667f
+  cost {2}{R}
+  type Legendary Creature — Human Officer
+  pt 2/2
+  short_name "Captain Kirk"
+  triggered whenever this enters or attacks: choose one or more if hand 0 or less {
+    mode: discard 1 card, then draw 1 card
+    mode: create 1 "1/1 red Officer creature"
+    mode: each creature you control gets +1/+0
+  }
+}

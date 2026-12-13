@@ -1,0 +1,8 @@
+card "Hedonist's Trove" {
+  oracle_id 9d5f712a-d46c-4d7e-8fea-45fdadb458df
+  cost {5}{B}{B}
+  type Enchantment
+  triggered when this enters: exile graveyard of target opponent
+  play exiled lands
+  play exiled once late spells
+}

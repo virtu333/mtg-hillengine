@@ -1,0 +1,7 @@
+card "Oswald Fiddlebender" {
+  oracle_id dbc9ea19-cf68-41d3-88a8-b5ab8df75c5a
+  cost {1}{W}
+  type Legendary Creature — Gnome Artificer
+  pt 2/2
+  label "Magical Tinkering" activated {W}, {T}, sorcery, sacrifice artifact: search artifact with mana value equal to count equal plus 1 mana value of the sacrificed artifact card to battlefield
+}

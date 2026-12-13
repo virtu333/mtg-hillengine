@@ -1,0 +1,8 @@
+card "Blood Hound" {
+  oracle_id ace532a3-fa6e-479d-b169-1fb24c3d0f8c
+  cost {2}{R}
+  type Creature — Dog
+  pt 1/1
+  triggered whenever you're dealt damage: you may put that much +1/+1 counters on this
+  triggered at beginning of your end step: remove all +1/+1 counters from this
+}

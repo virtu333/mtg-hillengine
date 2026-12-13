@@ -1,0 +1,27 @@
+# `activated {T}: add {C}` is a plain mana ability (`mana {C}`): Faceless
+# Haven's own mana pays one {S} of its ability (CR 107.4h, 605.1a).
+scenario "Faceless Haven taps itself for one {S} of its own ability" {
+  battlefield A: "Faceless Haven", "Snow-Covered Forest", "Snow-Covered Forest"
+  turn 1 A: activate "Faceless Haven" ability 2
+  run_to turn 1 postcombat_main
+  assert is "Faceless Haven" creature
+  assert power "Faceless Haven" 4
+  assert tapped "Faceless Haven"
+}
+
+scenario "Faceless Haven's {S} isn't paid with mana from Forests" {
+  battlefield A: "Faceless Haven", "Forest", "Forest", "Forest"
+  illegal turn 1 A: activate "Faceless Haven" ability 2
+  run_to turn 1 postcombat_main
+  assert is not "Faceless Haven" creature
+  assert untapped oldest A "Forest"
+}
+
+scenario "Zhur-Taa Druid's {T}: Add {G} pays a spell and triggers" {
+  battlefield A: "Zhur-Taa Druid"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Zhur-Taa Druid"
+  run_to turn 1 postcombat_main
+  assert power "Zhur-Taa Druid" 4
+  assert life B 19
+}

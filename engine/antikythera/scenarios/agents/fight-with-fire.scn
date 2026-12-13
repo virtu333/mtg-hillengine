@@ -1,0 +1,26 @@
+scenario "unkicked deals 5 to a creature" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Fight with Fire"
+  turn 1 A: cast "Fight with Fire" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "unkicked cannot target a player" {
+  battlefield A: 3 "Mountain"
+  hand A: "Fight with Fire"
+  illegal turn 1 A: cast "Fight with Fire" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "kicked divides 10 damage among any number of targets" {
+  battlefield A: 9 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Fight with Fire"
+  turn 1 A: cast "Fight with Fire" kicked targeting "Serra Angel", player B dividing 4, 6
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert life B 14
+}

@@ -1,0 +1,9 @@
+card "K'rrik, Son of Yawgmoth" {
+  oracle_id cbe3a4e7-5dbe-4f58-8ee6-a1762b65acfd
+  cost {4}{B/P}{B/P}{B/P}
+  type Legendary Creature — Phyrexian Horror Minion
+  pt 2/2
+  keywords lifelink
+  pay life for each {B}
+  triggered whenever you cast black spell: put 1 +1/+1 counter on this
+}

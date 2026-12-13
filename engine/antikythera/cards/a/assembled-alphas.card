@@ -1,0 +1,7 @@
+card "Assembled Alphas" {
+  oracle_id 151a681d-a350-4d1d-86cd-b80d58602810
+  cost {5}{R}
+  type Creature — Wolf
+  pt 5/5
+  triggered whenever this blocks or becomes blocked by a creature: deal 3 damage to that creature and deal 3 damage to controller of that creature
+}

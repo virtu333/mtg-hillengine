@@ -1,0 +1,8 @@
+card "Swift Warkite" {
+  oracle_id 0df3444c-ae29-4fcc-bf46-4edf52b90e30
+  cost {4}{B}{R}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying
+  triggered when this enters: you may put 1 creature card with mana value 3 or less from hand or graveyard onto battlefield chosen; that creature gains haste indefinitely; delayed that card: return it to your hand at beginning of the next end step
+}

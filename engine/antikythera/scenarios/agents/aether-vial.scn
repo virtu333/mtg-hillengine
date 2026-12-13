@@ -1,0 +1,28 @@
+scenario "Aether Vial puts a creature with matching mana value onto the battlefield" {
+  battlefield A: "Aether Vial" with 2 charge
+  hand A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert tapped "Aether Vial"
+}
+
+scenario "Aether Vial does not put a creature with a different mana value" {
+  battlefield A: "Aether Vial" with 1 charge
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Aether Vial gains a charge counter at upkeep" {
+  battlefield A: "Aether Vial" with 1 charge
+  start turn 3 A upkeep
+  turn 3 A: accept "Aether Vial"
+  run_to turn 3 precombat_main
+  assert counters "Aether Vial" charge 2
+}

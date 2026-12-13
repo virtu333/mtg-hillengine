@@ -1,0 +1,8 @@
+card "Sire of Stagnation" {
+  oracle_id ed6607f4-20ab-4d3f-a8af-bcc148423336
+  cost {4}{U}{B}
+  type Creature — Eldrazi
+  pt 5/7
+  keywords devoid
+  triggered whenever land an opponent controls enters: that player exiles top 2 cards and you draw 2 cards
+}

@@ -1,0 +1,9 @@
+card "Defiler of Instinct" {
+  oracle_id 590137df-af61-4e93-b6f1-3a2e438b8037
+  cost {2}{R}{R}
+  type Creature — Phyrexian Kavu
+  pt 4/4
+  keywords first strike
+  spells noninstant nonsorcery red permanent you cast pay life for {R}
+  triggered whenever you cast noninstant nonsorcery red permanent spell: this deals 1 damage to any target
+}

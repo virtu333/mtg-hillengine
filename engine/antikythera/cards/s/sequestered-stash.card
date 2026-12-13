@@ -1,0 +1,6 @@
+card "Sequestered Stash" {
+  oracle_id b6fe779f-b20d-49cc-96dd-54f1ffb312e1
+  type Land
+  mana {C}
+  activated {4}, {T}, sacrifice this: mill 5 cards; then you may put 1 artifact card from your graveyard on top of library chosen
+}

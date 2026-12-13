@@ -1,0 +1,8 @@
+card "Tippy-Toe, Terrific Partner" {
+  oracle_id 6a1bce89-0c11-4d8d-aacb-c0a5a5effffc
+  cost {3}{G}
+  type Legendary Creature — Squirrel Hero
+  pt 2/4
+  replace tokens you create: plus "Food"
+  triggered at beginning of your end step if gained life this turn: draw 1 card
+}

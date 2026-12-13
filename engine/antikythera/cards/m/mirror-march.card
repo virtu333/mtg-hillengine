@@ -1,0 +1,6 @@
+card "Mirror March" {
+  oracle_id 945eaa8b-0ba5-45a6-a02a-763e5bfe3af8
+  cost {5}{R}
+  type Enchantment
+  triggered whenever nontoken creature you control enters: flip coin until lose; create count foreach flip you won token copies of that creature; those tokens gain haste indefinitely; delayed those tokens: exile them at beginning of the next end step
+}

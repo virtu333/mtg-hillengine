@@ -1,0 +1,6 @@
+card "Granite Shard" {
+  oracle_id db81c783-a622-41e1-9dd6-47fab1d76967
+  cost {3}
+  type Artifact
+  activated {3}, {T} or {R}, {T}: this artifact deals 1 damage to any target
+}

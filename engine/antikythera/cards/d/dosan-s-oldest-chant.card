@@ -1,0 +1,9 @@
+card "Dosan's Oldest Chant" {
+  oracle_id 59aeeb18-d263-426f-aebc-0f687b09801b
+  cost {4}{G}
+  type Sorcery
+  spell {
+    you gains 6 life
+    draw 1 cards
+  }
+}

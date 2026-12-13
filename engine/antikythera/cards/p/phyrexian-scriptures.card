@@ -1,0 +1,8 @@
+card "Phyrexian Scriptures" {
+  oracle_id 11173ad3-c007-478f-bce0-d756eac07ccb
+  cost {2}{B}{B}
+  type Enchantment — Saga
+  triggered chapter 1: put 1 +1/+1 counter on up to one target creature; that target 1 becomes artifact in addition indefinitely
+  triggered chapter 2: destroy all nonartifact creature
+  triggered chapter 3: exile graveyards of all opponents
+}

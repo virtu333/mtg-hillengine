@@ -1,0 +1,8 @@
+card "Bill the Pony" {
+  oracle_id e461ef8d-59ca-440a-8773-da1de3b6b195
+  cost {3}{W}
+  type Legendary Creature — Horse
+  pt 1/4
+  triggered whenever this enters: create 2 "Food"
+  activated sacrifice Food: until end of turn, target creature you control gains assigns combat damage equal to its toughness rather than its power
+}

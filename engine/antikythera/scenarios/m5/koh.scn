@@ -1,0 +1,65 @@
+# Koh, the Face Stealer: "Pay 1 life: Choose a creature card exiled with
+# Koh. Koh has all activated and triggered abilities of the last chosen
+# card." (CR 607.2a, 613.1f).
+
+scenario "Koh: a dying creature is exiled, chosen, and its activated ability used" {
+  battlefield A: "Koh, the Face Stealer", "Mountain"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Shock"
+  start turn 3 A
+  turn 3 A: cast "Shock" targeting "Prodigal Sorcerer"
+  turn 3 A: accept "Koh, the Face Stealer"
+  turn 3 A: wait
+  turn 3 A: activate "Koh, the Face Stealer" ability 1
+  turn 3 A: wait
+  turn 3 A: activate "Koh, the Face Stealer" ability 2 targeting player B
+  run_to turn 3 end
+  assert exile B contains "Prodigal Sorcerer"
+  assert life A 19
+  assert life B 19
+  assert tapped "Koh, the Face Stealer"
+}
+
+scenario "Koh: without a chosen card it has no other abilities" {
+  battlefield A: "Koh, the Face Stealer", "Mountain"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Shock"
+  start turn 3 A
+  turn 3 A: cast "Shock" targeting "Prodigal Sorcerer"
+  turn 3 A: accept "Koh, the Face Stealer"
+  turn 3 A: wait
+  illegal turn 3 A: activate "Koh, the Face Stealer" ability 2 targeting player B
+  run_to turn 3 end
+  assert exile B contains "Prodigal Sorcerer"
+  assert life B 20
+}
+
+scenario "Koh: the chosen card's triggered ability" {
+  battlefield A: "Koh, the Face Stealer", 2 "Mountain", "Blood Artist"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock", "Lightning Bolt"
+  start turn 3 A
+  turn 3 A: cast "Shock" targeting "Blood Artist"
+  turn 3 A: trigger "Blood Artist" targeting player B
+  turn 3 A: accept "Koh, the Face Stealer"
+  turn 3 A: wait
+  turn 3 A: activate "Koh, the Face Stealer"
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 3 A: trigger "Koh, the Face Stealer" targeting player B
+  run_to turn 3 end
+  assert exile A contains "Blood Artist"
+  assert exile B contains "Grizzly Bears"
+  assert life B 18
+  assert life A 21
+}
+
+scenario "Koh: enters and exiles a creature" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Koh, the Face Stealer"
+  turn 1 A: cast "Koh, the Face Stealer"
+  turn 1 A: trigger "Koh, the Face Stealer" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile B contains "Grizzly Bears"
+}

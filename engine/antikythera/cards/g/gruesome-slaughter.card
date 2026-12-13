@@ -1,0 +1,6 @@
+card "Gruesome Slaughter" {
+  oracle_id 5f6fbb1d-63c9-4913-8e99-9e8c3b4e8d8c
+  cost {6}
+  type Sorcery
+  spell: until end of turn, each colorless creature you control gains ability { activated {T}: this deals damage equal power to target creature }
+}

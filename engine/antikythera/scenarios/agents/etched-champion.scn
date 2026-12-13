@@ -1,0 +1,20 @@
+scenario "protection from each color with three artifacts" {
+  battlefield A: "Etched Champion", 2 "Ornithopter"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Etched Champion"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Etched Champion"
+  assert hand B count 1
+}
+
+scenario "no protection with fewer than three artifacts" {
+  battlefield A: "Etched Champion", "Ornithopter"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Etched Champion"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Etched Champion"
+}

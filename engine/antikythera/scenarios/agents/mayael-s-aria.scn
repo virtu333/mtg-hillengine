@@ -1,0 +1,23 @@
+scenario "Mayael's Aria adds counters with power 5" {
+  battlefield A: "Mayael's Aria", "Grizzly Bears" with 3 +1/+1, "Hill Giant"
+  run_to turn 1 draw
+  assert power "Grizzly Bears" 6
+  assert power "Hill Giant" 4
+  assert life A 20
+}
+scenario "Mayael's Aria gains 10 life with power 10" {
+  battlefield A: "Mayael's Aria", "Grizzly Bears" with 8 +1/+1
+  run_to turn 1 draw
+  assert life A 30
+  assert not game_over
+}
+scenario "Mayael's Aria wins with power 20" {
+  battlefield A: "Mayael's Aria", "Grizzly Bears" with 18 +1/+1
+  run_to turn 1 draw
+  assert winner A
+}
+scenario "Mayael's Aria does nothing with small creatures" {
+  battlefield A: "Mayael's Aria", "Grizzly Bears"
+  run_to turn 1 draw
+  assert power "Grizzly Bears" 2
+}

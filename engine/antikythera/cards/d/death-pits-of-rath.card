@@ -1,0 +1,6 @@
+card "Death Pits of Rath" {
+  oracle_id aead53ef-ffcf-4ae2-ab81-40aa9627adc9
+  cost {3}{B}{B}
+  type Enchantment
+  triggered whenever creature is dealt damage: destroy triggering it without regeneration
+}

@@ -1,0 +1,7 @@
+card "Ixidron" {
+  oracle_id a86587ea-14ec-45db-8bac-10b6b9eaeb25
+  cost {3}{U}{U}
+  type Creature — Illusion
+  as this enters: turn face down all other nontoken creature
+  static this: cda pt count face-down creature on battlefield
+}

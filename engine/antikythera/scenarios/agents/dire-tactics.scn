@@ -1,0 +1,18 @@
+scenario "Dire Tactics exiles the creature and costs life equal to its toughness without a Human" {
+  battlefield A: "Plains", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Dire Tactics"
+  turn 1 A: cast "Dire Tactics" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert life A 17
+}
+scenario "Dire Tactics costs no life when you control a Human" {
+  battlefield A: "Plains", "Swamp", "Eager Cadet"
+  battlefield B: "Hill Giant"
+  hand A: "Dire Tactics"
+  turn 1 A: cast "Dire Tactics" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert life A 20
+}

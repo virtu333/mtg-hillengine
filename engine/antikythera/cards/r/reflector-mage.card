@@ -1,0 +1,7 @@
+card "Reflector Mage" {
+  oracle_id 5398362d-c45e-4d56-a622-8be1124730b9
+  cost {1}{W}{U}
+  type Creature — Human Wizard
+  pt 2/3
+  triggered when this enters: return target creature an opponent controls to hand; ban name of target 1 for owner until your next turn
+}

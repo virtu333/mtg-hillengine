@@ -1,0 +1,6 @@
+card "Burn from Within" {
+  oracle_id 8a1ccbdb-3d89-42fb-a731-6db4241acf24
+  cost {X}{R}
+  type Sorcery
+  spell: deal X damage to any target; each creature dealt damage this way loses indestructible until end of turn; this turn, replace creature dealt damage this way dies: exile
+}

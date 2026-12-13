@@ -1,0 +1,6 @@
+card "Vengeance Mission" {
+  oracle_id eae07535-487b-48ac-b99e-b4b62286254c
+  cost {2}{B}
+  type Enchantment
+  triggered whenever creature dies: put 1 quest counter on this; target opponent loses 1 life; that player loses 2 life instead if there are 7 or more quest counters on this
+}

@@ -1,0 +1,7 @@
+card "Crimson Cowl, Master of Evil" {
+  oracle_id 2962cfc6-6557-4aee-a95a-8ca3bb06eb29
+  cost {2}{B}
+  type Legendary Creature — Human Villain
+  pt 1/3
+  triggered whenever one or more nontoken Villain you control attack a player: you create 1 "2/1 black Villain creature with menace"
+}

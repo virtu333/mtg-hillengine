@@ -1,0 +1,8 @@
+card "Nether Traitor" {
+  oracle_id 6f16c3ac-a9b8-47e6-b18b-ae37c74d44a0
+  cost {B}{B}
+  type Creature — Spirit
+  pt 1/1
+  keywords haste, shadow
+  triggered from graveyard whenever other creature is put into your graveyard from battlefield: you may pay {B}; if you do, return this to battlefield
+}

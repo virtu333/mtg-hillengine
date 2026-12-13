@@ -1,0 +1,8 @@
+card "Nicanzil, Current Conductor" {
+  oracle_id 4cb86fb6-3e06-4c67-aee0-d5952178f664
+  cost {G}{U}
+  type Legendary Creature — Merfolk Scout
+  pt 2/3
+  triggered whenever creature you control explores land card: you may put land card from hand onto battlefield tapped
+  triggered whenever creature you control explores nonland card: put 1 +1/+1 counter on this
+}

@@ -1,0 +1,6 @@
+card "Sideswipe" {
+  oracle_id 07180afc-5c63-42e0-907b-0ed52f777165
+  cost {1}{R}
+  type Instant
+  spell: change any targets of target Arcane spell
+}

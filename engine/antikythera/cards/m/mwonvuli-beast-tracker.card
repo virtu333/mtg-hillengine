@@ -1,0 +1,7 @@
+card "Mwonvuli Beast Tracker" {
+  oracle_id b6265654-84c3-469b-9afa-f752fd64abe0
+  cost {1}{G}{G}
+  type Creature — Human Scout
+  pt 2/1
+  triggered when this enters: search creature with deathtouch or hexproof or reach or trample card reveal to top that card then
+}

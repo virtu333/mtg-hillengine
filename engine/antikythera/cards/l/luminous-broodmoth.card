@@ -1,0 +1,8 @@
+card "Luminous Broodmoth" {
+  oracle_id 28c7c816-07e7-42fb-923c-bf149ba28b38
+  cost {2}{W}{W}
+  type Creature — Insect
+  pt 3/4
+  keywords flying
+  triggered whenever a creature you control without flying dies: return it to battlefield under its owner's control with 1 flying counter
+}

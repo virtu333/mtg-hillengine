@@ -1,0 +1,16 @@
+card "Glasspool Mimic // Glasspool Shore" {
+  oracle_id c178953c-3888-4edd-9d0c-265bd82b1d24
+  layout modal_dfc
+  cost {2}{U}
+  type Creature — Shapeshifter Rogue
+  pt 0/0
+  enters as copy of creature you control
+  except {
+    subtypes Shapeshifter Rogue
+  }
+  face "Glasspool Shore" {
+    type Land
+    enters tapped
+    mana {U}
+  }
+}

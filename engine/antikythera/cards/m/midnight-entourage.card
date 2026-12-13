@@ -1,0 +1,8 @@
+card "Midnight Entourage" {
+  oracle_id 02d6b7f6-1fe0-4a93-8385-69ab160ab732
+  cost {2}{B}{B}
+  type Creature — Aetherborn Rogue
+  pt 3/3
+  static other Aetherborn you control: +1/+1
+  triggered whenever this or Aetherborn you control dies: you draw 1 card, and you lose 1 life
+}

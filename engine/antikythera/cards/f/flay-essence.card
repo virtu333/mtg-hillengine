@@ -1,0 +1,6 @@
+card "Flay Essence" {
+  oracle_id b233a9e4-0b4c-41e8-a5b8-77824241966b
+  cost {1}{B}{B}
+  type Sorcery
+  spell: exile target creature or planeswalker; you gain count equal counters on target 1 life
+}

@@ -1,0 +1,10 @@
+card "Lammastide Weave" {
+  oracle_id 74250f3e-ad88-486f-a10a-90d9a2f0097f
+  cost {1}{G}
+  type Instant
+  spell {
+  choose card name then target player mills 1 card; if with chosen name card was milled this way, you gain count equal mana value of that card short life
+
+  draw 1 card
+  }
+}

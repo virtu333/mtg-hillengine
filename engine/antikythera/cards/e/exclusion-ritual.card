@@ -1,0 +1,7 @@
+card "Exclusion Ritual" {
+  oracle_id 5e3fd5da-6724-4134-ab15-4616cb659f88
+  cost {4}{W}{W}
+  type Enchantment
+  label "Imprint" triggered when this enters: exile target nonland permanent
+  spells with same name as exiled card can't be cast
+}

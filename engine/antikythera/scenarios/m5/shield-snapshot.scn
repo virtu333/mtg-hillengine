@@ -1,0 +1,32 @@
+# A shield counter is a replacement effect (CR 122.1c): with one other
+# replacement or prevention effect that applies to the same damage or
+# destruction, the affected permanent's controller chooses which applies
+# first (CR 616.1). The question is asked in the middle of the event, so
+# the engine must have a snapshot from before the action (a debug build
+# asserts "mid-event decision without a snapshot"; found by the
+# twenty-first wave's sweep).
+
+scenario "Shield counter and Gratuitous Violence: combat damage asks which applies first" {
+  battlefield A: "Wingshield Agent" with 1 shield
+  battlefield B: "Hill Giant", "Gratuitous Violence"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Wingshield Agent"
+  turn 2 declare_blockers A: apply "Wingshield Agent"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Wingshield Agent"
+  assert counters "Wingshield Agent" shield 0
+  assert damage "Wingshield Agent" 0
+}
+
+scenario "Shield counter and a regeneration shield: destruction asks which applies first" {
+  battlefield A: "Drudge Skeletons" with 1 shield, "Swamp"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Drudge Skeletons"
+  turn 2 B: cast "Murder" targeting "Drudge Skeletons"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Drudge Skeletons"
+  assert graveyard B contains "Murder"
+}

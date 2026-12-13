@@ -1,0 +1,8 @@
+card "Leyline of Transformation" {
+  oracle_id cfaa13d6-9992-4223-8bd7-c44046505555
+  cost {2}{U}{U}
+  type Enchantment
+  opening hand
+  as this enters choose creature type
+  static plural creature you control: add chosen type, same off battlefield
+}

@@ -1,0 +1,29 @@
+scenario "enters with counters for each other Kithkin" {
+  battlefield A: "Kinsbaile Borderguard", 3 "Plains"
+  hand A: "Kinsbaile Borderguard"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kinsbaile Borderguard"
+  run_to turn 1 postcombat_main
+  assert counters newest A "Kinsbaile Borderguard" +1/+1 1
+  assert power newest A "Kinsbaile Borderguard" 2
+}
+scenario "dies and makes a token per counter" {
+  battlefield A: "Kinsbaile Borderguard" with 2 +1/+1
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Kinsbaile Borderguard"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Kinsbaile Borderguard"
+  assert battlefield A contains 2 "Kithkin Soldier"
+}
+scenario "no counters no tokens" {
+  battlefield A: "Kinsbaile Borderguard"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Kinsbaile Borderguard"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Kinsbaile Borderguard"
+  assert battlefield A lacks "Kithkin Soldier"
+}

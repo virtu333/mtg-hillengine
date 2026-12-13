@@ -1,0 +1,14 @@
+card "Invasion of Kaldheim // Pyre of the World Tree" {
+  oracle_id 66914a34-59b3-48a0-9305-ebd956d34f02
+  layout transform
+  cost {3}{R}
+  type Battle — Siege
+  defense 4
+  triggered when this enters: exile all cards from hand, then draw count that many exiled this way cards; may play cards exiled this way next turn
+  face "Pyre of the World Tree" {
+    type Enchantment
+    color red
+    activated discard land card: deal 2 damage to any target
+    triggered whenever you discard land card: impulse 1 this turn
+  }
+}

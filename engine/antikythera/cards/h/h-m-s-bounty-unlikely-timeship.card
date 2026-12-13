@@ -1,0 +1,10 @@
+card "H.M.S. Bounty, Unlikely Timeship" {
+  oracle_id eaa47a9b-79ad-4f42-a98b-dcf76138207c
+  cost {4}{U}
+  type Legendary Artifact — Spacecraft
+  pt 3/4
+  triggered when this enters: you may search Whale card reveal to hand
+  station
+  station 8: flying
+  station 8: triggered whenever this deals combat damage to a player: draw 1 card; if you control Whale and not begun extra turn this game, you take extra turn
+}

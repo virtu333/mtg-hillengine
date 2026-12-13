@@ -1,0 +1,6 @@
+card "Unified Will" {
+  oracle_id f90cc072-750c-4a87-bf6c-37192d15e691
+  cost {1}{U}
+  type Instant
+  spell: counter target spell if you control more creatures than that spell's controller
+}

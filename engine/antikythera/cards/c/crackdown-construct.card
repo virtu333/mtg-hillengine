@@ -1,0 +1,7 @@
+card "Crackdown Construct" {
+  oracle_id bccbd5ae-4e3f-43ee-a51b-d0ec2c645238
+  cost {4}
+  type Artifact Creature — Construct
+  pt 2/2
+  triggered whenever you activate an ability of an artifact or creature that isn't a mana ability: this gets +1/+1 until end of turn
+}

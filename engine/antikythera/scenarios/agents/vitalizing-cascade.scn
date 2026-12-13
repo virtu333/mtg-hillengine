@@ -1,0 +1,14 @@
+scenario "X of 2 gains five life" {
+  battlefield A: 4 "Forest", "Plains"
+  hand A: "Vitalizing Cascade"
+  turn 1 A: cast "Vitalizing Cascade" x 2
+  run_to turn 1 begin_combat
+  assert life A 25
+}
+scenario "X of 0 gains three life" {
+  battlefield A: "Forest", "Plains"
+  hand A: "Vitalizing Cascade"
+  turn 1 A: cast "Vitalizing Cascade"
+  run_to turn 1 begin_combat
+  assert life A 23
+}

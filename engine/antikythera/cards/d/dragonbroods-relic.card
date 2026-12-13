@@ -1,0 +1,7 @@
+card "Dragonbroods' Relic" {
+  oracle_id 61822bbe-0407-4425-b8d7-0263a8c521ec
+  cost {1}{G}
+  type Artifact
+  activated {T}, tap untapped creature you control: add any
+  activated {3}{W}{U}{B}{R}{G}, sacrifice this, sorcery: create 1 "4/4 Dragon creature named Reliquary Dragon that's all colors" it has
+}

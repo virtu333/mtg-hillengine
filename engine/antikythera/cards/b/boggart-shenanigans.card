@@ -1,0 +1,6 @@
+card "Boggart Shenanigans" {
+  oracle_id 997d2f38-5a50-451e-bd48-e36dcb24d967
+  cost {2}{R}
+  type Kindred Enchantment — Goblin
+  triggered whenever other Goblin you control is put into a graveyard from the battlefield: you may deal 1 damage to target player or planeswalker
+}

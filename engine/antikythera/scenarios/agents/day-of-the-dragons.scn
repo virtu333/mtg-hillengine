@@ -1,0 +1,17 @@
+scenario "Exile creatures for Dragons, then get them back when it leaves" {
+  battlefield A: 7 "Island", "Grizzly Bears", "Hill Giant"
+  hand A: "Day of the Dragons"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  turn 1 precombat_main A: cast "Day of the Dragons"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Dragon"
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+  assert battlefield A lacks "Grizzly Bears"
+  turn 2 precombat_main B: cast "Disenchant" targeting "Day of the Dragons"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Dragon"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}

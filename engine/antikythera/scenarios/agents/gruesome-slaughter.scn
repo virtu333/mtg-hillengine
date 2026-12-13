@@ -1,0 +1,21 @@
+scenario "colorless creature taps to deal damage equal to its power" {
+  battlefield A: 6 "Plains", "Juggernaut", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Gruesome Slaughter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gruesome Slaughter"
+  turn 1 A: activate "Juggernaut" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert tapped "Juggernaut"
+}
+scenario "colored creatures do not gain the ability" {
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Gruesome Slaughter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gruesome Slaughter"
+  illegal turn 1 A: activate "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}

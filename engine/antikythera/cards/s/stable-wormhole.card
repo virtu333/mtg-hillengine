@@ -1,0 +1,6 @@
+card "Stable Wormhole" {
+  oracle_id dba55309-cb21-42db-8968-8da07227a1be
+  cost {2}{G}
+  type Enchantment
+  triggered whenever you attack: create 1 tapped "Planet land named New Planet"
+}

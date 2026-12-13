@@ -1,0 +1,8 @@
+card "Darigaaz's Caldera" {
+  oracle_id 19b58ec9-bb88-4193-8ea8-c8f09ceec1ed
+  type Land — Lair
+  triggered whenever this enters: sacrifice this unless you return 1 non-Lair land you control to hand chosen
+  mana {B}
+  mana {R}
+  mana {G}
+}

@@ -1,0 +1,9 @@
+card "Sarkhan Unbroken" {
+  oracle_id 1d37b453-f10c-42f2-8390-626a8a8eb27c
+  cost {2}{G}{U}{R}
+  type Legendary Planeswalker — Sarkhan
+  loyalty 4
+  loyalty +1: draw 1 cards then add any
+  loyalty -2: create 1 "4/4 red Dragon creature with flying"
+  loyalty -8: search any number Dragon creature card to battlefield
+}

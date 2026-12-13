@@ -1,0 +1,13 @@
+scenario "Sunfall exiles all creatures and incubates for each" {
+  battlefield A: "Grizzly Bears", 5 "Plains"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Sunfall"
+  start turn 1 A
+  turn 1 A: cast "Sunfall"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Serra Angel"
+  assert battlefield A contains "Incubator"
+  assert counters "Incubator" +1/+1 3
+}

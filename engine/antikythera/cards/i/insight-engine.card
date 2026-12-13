@@ -1,0 +1,6 @@
+card "Insight Engine" {
+  oracle_id 83409a22-10de-4d51-90a3-e0579ca8cbea
+  cost {2}{U}
+  type Artifact
+  activated {2}, {T}: put 1 charge counter on this then draw count each charge counters on it cards
+}

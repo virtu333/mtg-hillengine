@@ -1,0 +1,9 @@
+card "Repentant Vampire" {
+  oracle_id a5dabc98-0db9-4b4f-b2d2-f74dbd022d22
+  cost {3}{B}{B}
+  type Creature — Vampire
+  pt 3/3
+  keywords flying
+  triggered whenever creature dealt damage by this this turn dies: put 1 +1/+1 counter on this
+  label "Threshold" static as long as 7 cards in your graveyard, this: set color white, has ability { activated {T}: destroy target black creature }
+}

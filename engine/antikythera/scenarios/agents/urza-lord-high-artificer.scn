@@ -1,0 +1,31 @@
+scenario "Urza makes a Construct that counts artifacts" {
+  battlefield A: 4 "Island", "Ornithopter"
+  hand A: "Urza, Lord High Artificer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Urza, Lord High Artificer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Construct"
+  assert power "Construct" 2
+}
+
+scenario "Urza: tap an untapped artifact you control for {U}" {
+  battlefield A: "Urza, Lord High Artificer", "Ornithopter"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urza, Lord High Artificer" ability 1 sacrificing "Ornithopter"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Opt"
+  assert tapped "Ornithopter"
+}
+
+scenario "Urza {5}: shuffle, exile the top card, play it free this turn" {
+  battlefield A: "Urza, Lord High Artificer", 5 "Island"
+  library A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urza, Lord High Artificer" ability 2
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard A contains "Lightning Bolt"
+}

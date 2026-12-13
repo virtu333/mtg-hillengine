@@ -1,0 +1,8 @@
+card "Purifying Dragon" {
+  oracle_id a45762af-4aac-40b3-a983-ea441b04c5ee
+  cost {3}{R}{R}
+  type Creature — Dragon
+  pt 4/3
+  keywords flying
+  triggered whenever this attacks: deal 1 damage to target creature defending player controls; if that target 1 is Zombie, this creature deals 2 damage to it instead
+}

@@ -1,0 +1,23 @@
+scenario "Dying deals damage equal to colors among permanents" {
+  battlefield A: "Moonveil Regent", "Serra Angel"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Murder" targeting "Moonveil Regent"
+  turn 1 A: trigger "Moonveil Regent" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Moonveil Regent"
+  assert life B 19
+}
+
+scenario "Casting a spell may discard the hand to draw per color" {
+  battlefield A: "Moonveil Regent", "Mountain"
+  hand A: "Lightning Bolt", "Grizzly Bears", "Hill Giant", "Forest"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert graveyard A contains "Hill Giant"
+  assert life B 17
+}

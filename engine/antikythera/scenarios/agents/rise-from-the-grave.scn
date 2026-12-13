@@ -1,0 +1,26 @@
+scenario "Rise from the Grave reanimates from an opponent's graveyard as a black Zombie" {
+  battlefield A: 5 "Swamp"
+  graveyard B: "Serra Angel"
+  hand A: "Rise from the Grave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rise from the Grave" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert is "Serra Angel" black
+  assert is "Serra Angel" Zombie
+  assert is "Serra Angel" white
+  assert is "Serra Angel" Angel
+  assert graveyard B lacks "Serra Angel"
+}
+
+scenario "Rise from the Grave from own graveyard" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Rise from the Grave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rise from the Grave" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Grizzly Bears" black
+  assert is "Grizzly Bears" Zombie
+  assert is "Grizzly Bears" green
+}

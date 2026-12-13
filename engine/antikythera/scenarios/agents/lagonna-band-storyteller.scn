@@ -1,0 +1,25 @@
+scenario "Lagonna-Band Storyteller puts an enchantment on top and gains its mana value" {
+  battlefield A: 4 "Plains"
+  graveyard A: "Oath of Liliana", "Grizzly Bears"
+  hand A: "Lagonna-Band Storyteller"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lagonna-Band Storyteller"
+  turn 1 A: trigger "Lagonna-Band Storyteller" targeting "Oath of Liliana"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Oath of Liliana"
+  assert life A 23
+  assert library A contains "Oath of Liliana"
+}
+
+scenario "Lagonna-Band Storyteller declined gains nothing" {
+  battlefield A: 4 "Plains"
+  graveyard A: "Oath of Liliana"
+  hand A: "Lagonna-Band Storyteller"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lagonna-Band Storyteller"
+  turn 1 A: trigger "Lagonna-Band Storyteller" targeting "Oath of Liliana"
+  turn 1 A: decline "Lagonna-Band Storyteller"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Oath of Liliana"
+  assert life A 20
+}

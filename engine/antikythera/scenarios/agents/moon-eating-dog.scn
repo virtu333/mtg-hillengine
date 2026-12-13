@@ -1,0 +1,20 @@
+scenario "no flying without a Yanling planeswalker" {
+  battlefield A: "Moon-Eating Dog"
+  assert has not "Moon-Eating Dog" flying
+}
+scenario "flying with a Yanling planeswalker" {
+  battlefield A: "Moon-Eating Dog", "Mu Yanling, Celestial Wind"
+  assert has "Moon-Eating Dog" flying
+}
+scenario "flying lost when the planeswalker leaves" {
+  battlefield A: "Moon-Eating Dog", "Mu Yanling, Celestial Wind"
+  battlefield B: "Hill Giant"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  battlefield B: "Mountain", "Mountain"
+  start turn 2 B
+  turn 2 precombat_main B: cast "Lightning Bolt" targeting "Mu Yanling, Celestial Wind"
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main B: cast "Lightning Bolt" targeting "Mu Yanling, Celestial Wind"
+  run_to turn 2 postcombat_main
+  assert has not "Moon-Eating Dog" flying
+}

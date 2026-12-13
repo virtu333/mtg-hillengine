@@ -1,0 +1,8 @@
+card "Boneyard Scourge" {
+  oracle_id eef40ab2-9e17-4e8d-9e58-1a82ab871b5b
+  cost {2}{B}{B}
+  type Creature — Zombie Dragon
+  pt 4/3
+  keywords flying
+  triggered from graveyard whenever Dragon you control dies while in graveyard: you may pay {1}{B}; if you do, return this to battlefield
+}

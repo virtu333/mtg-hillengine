@@ -1,0 +1,8 @@
+card "General Tazri" {
+  oracle_id b0f19cba-1339-4518-8320-d7b1dcaf2eb0
+  cost {4}{W}
+  type Legendary Creature — Human Ally
+  pt 3/4
+  triggered whenever this enters: you may search Ally creature card reveal to hand
+  activated {W}{U}{B}{R}{G}: each Ally creature you control gets +1/+1 count where colors among those Ally creature you control until end of turn
+}

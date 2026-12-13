@@ -1,0 +1,8 @@
+card "Nahiri, Forged in Fury" {
+  oracle_id 87966759-206a-4a2d-bf78-86f727c29972
+  cost {4}{R}{W}
+  type Legendary Creature — Kor Artificer
+  pt 5/4
+  affinity for Equipment
+  triggered whenever creature you control with equipment attacks: impulse 1 this turn free equipment
+}

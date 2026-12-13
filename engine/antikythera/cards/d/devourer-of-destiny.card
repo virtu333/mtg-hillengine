@@ -1,0 +1,8 @@
+card "Devourer of Destiny" {
+  oracle_id 89215e6d-ebe7-4eb0-9999-11ee2e6eb1d2
+  cost {5}{C}{C}
+  type Creature — Eldrazi
+  pt 6/6
+  opening hand reveal your first upkeep: dig 4 take card may top rest exile
+  triggered when you cast this: exile target permanent that's one or more colors
+}

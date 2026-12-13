@@ -1,0 +1,21 @@
+scenario "creature mana can't cast a nonartifact spell" {
+  battlefield A: "Battery Bearer", "Grizzly Bears", "Grizzly Bears", "Mountain"
+  hand A: "Hill Giant"
+  turn 1 A: activate "Battery Bearer"
+  turn 1 A: activate "Grizzly Bears"
+  turn 1 A: activate "Grizzly Bears"
+  illegal turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Hill Giant"
+}
+scenario "creature mana casts an artifact spell and a big artifact draws" {
+  battlefield A: "Battery Bearer", "Grizzly Bears", 5 "Plains"
+  hand A: "Accomplished Automaton"
+  library A: "Forest", "Island"
+  turn 1 A: activate "Battery Bearer"
+  turn 1 A: activate "Grizzly Bears"
+  turn 1 A: cast "Accomplished Automaton"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert battlefield A contains "Accomplished Automaton"
+}

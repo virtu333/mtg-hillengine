@@ -1,0 +1,9 @@
+card "Test of Loyalty" {
+  oracle_id 6cb1c3fb-033a-4de5-ad07-69d9ad0ca5ae
+  cost {B}
+  type Sorcery
+  choose one {
+    mode "Plain, Simple Garak": exile target card from a graveyard; draw 1 card
+    mode "Of the Obsidian Order": return target creature card from your graveyard to hand
+  }
+}

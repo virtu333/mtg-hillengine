@@ -1,0 +1,7 @@
+card "Tamanoa" {
+  oracle_id 14440669-ddf0-46ac-b140-13948a8113b8
+  cost {R}{G}{W}
+  type Creature — Spirit
+  pt 2/4
+  triggered whenever noncreature source you control deals damage: you gain that much life
+}

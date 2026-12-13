@@ -1,0 +1,27 @@
+scenario "Kalitas destroys a creature and makes a Vampire of its size" {
+  battlefield A: "Kalitas, Bloodchief of Ghet", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Kalitas, Bloodchief of Ghet" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Vampire"
+  assert power "Vampire" 3
+  assert toughness "Vampire" 3
+}
+scenario "an indestructible creature doesn't die, so no Vampire" {
+  battlefield A: "Kalitas, Bloodchief of Ghet", 3 "Swamp"
+  battlefield B: "Darksteel Myr"
+  turn 1 A: activate "Kalitas, Bloodchief of Ghet" targeting "Darksteel Myr"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Myr"
+  assert battlefield A lacks "Vampire"
+}
+scenario "a regenerated creature doesn't die, so no Vampire" {
+  battlefield A: "Kalitas, Bloodchief of Ghet", 3 "Swamp"
+  battlefield B: "Drudge Skeletons", "Swamp"
+  turn 1 A: activate "Kalitas, Bloodchief of Ghet" targeting "Drudge Skeletons"
+  turn 1 B: activate "Drudge Skeletons"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Drudge Skeletons"
+  assert battlefield A lacks "Vampire"
+}

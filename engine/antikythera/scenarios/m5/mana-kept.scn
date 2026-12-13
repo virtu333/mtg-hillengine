@@ -1,0 +1,54 @@
+// "Players don't lose unspent mana as steps and phases end." (Upwelling)
+// and "You don't lose unspent green mana ..." with "gets +1/+1 for each
+// unspent green mana you have" (Omnath, Locus of Mana; CR 500.4, 106.4).
+
+scenario "Upwelling: ritual mana lasts into the next main phase" {
+  battlefield A: "Upwelling", "Swamp"
+  hand A: "Dark Ritual", "Hypnotic Specter"
+  turn 1 precombat_main A: cast "Dark Ritual"
+  turn 1 postcombat_main A: cast "Hypnotic Specter"
+  run_to turn 1 end
+  assert battlefield A contains "Hypnotic Specter"
+}
+
+scenario "without Upwelling the ritual mana empties" {
+  battlefield A: "Swamp"
+  hand A: "Dark Ritual", "Hypnotic Specter"
+  turn 1 precombat_main A: cast "Dark Ritual"
+  illegal turn 1 postcombat_main A: cast "Hypnotic Specter"
+  run_to turn 1 end
+  assert hand A contains "Hypnotic Specter"
+}
+
+scenario "Upwelling keeps an opponent's mana too, into the next turn" {
+  battlefield A: "Upwelling"
+  battlefield B: "Swamp"
+  hand B: "Dark Ritual", "Hypnotic Specter"
+  turn 1 end B: cast "Dark Ritual"
+  turn 2 precombat_main B: cast "Hypnotic Specter"
+  run_to turn 2 end
+  assert battlefield B contains "Hypnotic Specter"
+}
+
+scenario "Omnath keeps green mana and grows with it; other colors empty" {
+  battlefield A: "Omnath, Locus of Mana", 4 "Forest", "Grizzly Bears"
+  hand A: "Channel the Suns", "Giant Growth", "Raise the Alarm"
+  turn 1 precombat_main A: cast "Channel the Suns"
+  run_to turn 1 begin_combat
+  assert power "Omnath, Locus of Mana" 2
+  assert toughness "Omnath, Locus of Mana" 2
+  illegal turn 1 postcombat_main A: cast "Raise the Alarm"
+  turn 1 postcombat_main A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert power "Grizzly Bears" 5
+  assert power "Omnath, Locus of Mana" 1
+}
+
+scenario "without Omnath green mana empties too" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  hand A: "Channel the Suns", "Giant Growth"
+  turn 1 precombat_main A: cast "Channel the Suns"
+  illegal turn 1 postcombat_main A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert power "Grizzly Bears" 2
+}

@@ -1,0 +1,9 @@
+card "Remand" {
+  oracle_id d71cd08e-3e84-41ff-b9db-9e343c0af6b4
+  cost {1}{U}
+  type Instant
+  spell {
+    counter target spell to hand
+    draw 1 card
+  }
+}

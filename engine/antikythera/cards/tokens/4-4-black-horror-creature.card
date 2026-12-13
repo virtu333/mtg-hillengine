@@ -1,0 +1,6 @@
+token "4/4 black Horror creature" {
+  name "Horror"
+  type Creature — Horror
+  pt 4/4
+  color black
+}

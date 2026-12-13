@@ -1,0 +1,38 @@
+scenario "Leitmotif Composer draws on combat damage to a player" {
+  battlefield A: "Leitmotif Composer"
+  library A: "Island", "Forest"
+  start turn 1 A
+  turn 1 A: attack "Leitmotif Composer"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 1
+}
+
+scenario "Leitmotif Composer can be made unblockable" {
+  battlefield A: "Leitmotif Composer", 3 "Island"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Leitmotif Composer"
+  turn 1 A: attack "Leitmotif Composer"
+  illegal turn 1 B: block "Leitmotif Composer" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Leitmotif Composer copies itself when a mana value 5 spell is cast" {
+  battlefield A: "Leitmotif Composer", 5 "Island"
+  hand A: "Arcane Epiphany"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcane Epiphany"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Leitmotif Composer"
+}
+
+scenario "Leitmotif Composer ignores cheaper spells" {
+  battlefield A: "Leitmotif Composer", 3 "Island"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Leitmotif Composer"
+}

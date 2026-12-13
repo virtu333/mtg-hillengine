@@ -1,0 +1,6 @@
+card "Gaea's Avenger" {
+  oracle_id a4b60080-3f80-4aeb-8bd9-7953e77aaf75
+  cost {1}{G}{G}
+  type Creature — Treefolk
+  static this: cda pt plus 1 artifact your opponents control
+}

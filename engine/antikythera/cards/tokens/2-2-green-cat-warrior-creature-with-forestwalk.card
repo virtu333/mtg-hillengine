@@ -1,0 +1,7 @@
+token "2/2 green Cat Warrior creature with forestwalk" {
+  name "Cat Warrior"
+  type Creature — Cat Warrior
+  pt 2/2
+  color green
+  keywords forestwalk
+}

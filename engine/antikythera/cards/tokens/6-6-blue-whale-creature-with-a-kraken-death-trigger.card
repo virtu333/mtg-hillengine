@@ -1,0 +1,7 @@
+token "6/6 blue Whale creature with a Kraken death trigger" {
+  name "Whale"
+  type Creature — Whale
+  pt 6/6
+  color blue
+  triggered when this dies: create 1 "9/9 blue Kraken creature"
+}

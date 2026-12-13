@@ -1,0 +1,6 @@
+token "1/1 colorless Borg artifact creature" {
+  name "Borg"
+  type Artifact Creature — Borg
+  pt 1/1
+  color
+}

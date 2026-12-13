@@ -1,0 +1,8 @@
+card "Stenchskipper" {
+  oracle_id 0817d902-08c8-4ec3-9a84-2de65bc70e6a
+  cost {3}{B}
+  type Creature — Elemental
+  pt 6/5
+  keywords flying
+  triggered at beginning of each end step if you control no Goblin: sacrifice this
+}

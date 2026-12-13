@@ -1,0 +1,7 @@
+card "Closing Statement" {
+  oracle_id 79ac7b6a-1c25-45f6-84b4-5c4a78d6fd6e
+  cost {3}{W}{B}
+  type Instant
+  this spell costs {2} less if during your end step
+  spell: destroy target creature or planeswalker you don't control; put 1 +1/+1 counter on up to 1 target creature you control
+}

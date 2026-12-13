@@ -1,0 +1,9 @@
+card "Melira, Sylvok Outcast" {
+  oracle_id a6f72f15-d103-49fb-a808-054b278d00a8
+  cost {1}{G}
+  type Legendary Creature — Human Scout
+  pt 2/2
+  you can't get poison counters
+  replace -1/-1 counters put on creature you control: prevent
+  static creature your opponents control: loses infect
+}

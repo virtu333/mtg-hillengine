@@ -1,0 +1,21 @@
+scenario "Mountain Titan grows when a black spell is cast after activation" {
+  battlefield A: "Mountain Titan", 4 "Mountain", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mountain Titan"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Mountain Titan" +1/+1 1
+  assert power "Mountain Titan" 3
+}
+scenario "Without the activation nothing happens" {
+  battlefield A: "Mountain Titan", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Mountain Titan" 2
+}

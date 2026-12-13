@@ -1,0 +1,19 @@
+scenario "omnibian turns a creature into a 3/3 Frog" {
+  battlefield A: "Omnibian", "Serra Angel"
+  start turn 1 A
+  turn 1 A: activate "Omnibian" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert power "Serra Angel" 3
+  assert toughness "Serra Angel" 3
+  assert is "Serra Angel" "Frog"
+  assert has "Serra Angel" flying
+  assert tapped "Omnibian"
+}
+scenario "omnibian effect wears off" {
+  battlefield A: "Omnibian", "Serra Angel"
+  start turn 1 A
+  turn 1 A: activate "Omnibian" targeting "Serra Angel"
+  run_to turn 2 upkeep
+  assert power "Serra Angel" 4
+  assert toughness "Serra Angel" 4
+}

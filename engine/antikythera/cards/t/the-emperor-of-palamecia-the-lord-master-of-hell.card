@@ -1,0 +1,15 @@
+card "The Emperor of Palamecia // The Lord Master of Hell" {
+  oracle_id 042c01ec-9f1f-432b-bea9-d64d822cd91e
+  layout transform
+  cost {U}{R}
+  type Legendary Creature — Human Noble Wizard
+  pt 2/2
+  mana {U} or {R} only to cast noncreature spell
+  triggered whenever you cast a noncreature spell if that spell spent 4 mana: put 1 +1/+1 counter on this; then if this has 3 or more +1/+1 counters, transform this
+  face "The Lord Master of Hell" {
+    type Legendary Creature — Demon Noble Wizard
+    pt 3/3
+    color blue red
+    label "Starfall" triggered whenever this attacks: this deals count where graveyard noncreature, nonland damage to each opponent
+  }
+}

@@ -1,0 +1,6 @@
+card "Patient Rebuilding" {
+  oracle_id df9fe645-6f7b-44a0-ab69-b68cb7e525cd
+  cost {3}{U}{U}
+  type Enchantment
+  triggered at beginning of your upkeep: target opponent mills 3 cards, then you draw count each land card graveyarded this way cards
+}

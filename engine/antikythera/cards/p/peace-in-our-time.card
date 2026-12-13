@@ -1,0 +1,7 @@
+card "Peace in Our Time" {
+  oracle_id b19ce6f2-7778-4779-8173-973eb7ee0b02
+  cost {3}{W}
+  type Enchantment
+  triggered at beginning of each player's combat: that player may draw 1 card; if they do, they can't attack this turn and you does put 1 peace counter on this
+  triggered at beginning of your upkeep if this has 12 or more peace counters: you win game
+}

@@ -1,0 +1,7 @@
+card "Pet Sehlat" {
+  oracle_id 509f255f-c3ee-4836-a583-d018060d0c4d
+  cost {2}{W}
+  type Creature — Bear
+  pt 4/3
+  keywords can't attack alone
+}

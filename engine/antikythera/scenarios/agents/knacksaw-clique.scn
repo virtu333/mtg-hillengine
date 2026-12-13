@@ -1,0 +1,20 @@
+scenario "Knacksaw Clique exiles the opponent's top card and lets you play it" {
+  battlefield A: "Knacksaw Clique" tapped, 2 "Island"
+  library B: "Mountain", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Knacksaw Clique" targeting player B
+  turn 1 postcombat_main A: play "Mountain"
+  run_to turn 1 end
+  assert exile B count 0
+  assert battlefield A contains "Mountain"
+  assert untapped "Knacksaw Clique"
+}
+
+scenario "Knacksaw Clique can't activate while untapped" {
+  battlefield A: "Knacksaw Clique", 2 "Island"
+  library B: "Mountain", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Knacksaw Clique" targeting player B
+  run_to turn 1 declare_attackers
+  assert untapped "Knacksaw Clique"
+}

@@ -1,0 +1,8 @@
+card "Phyrexian Etchings" {
+  oracle_id cf938a60-23ec-4834-a3cf-391a7b04747e
+  cost {B}{B}{B}
+  type Enchantment
+  cumulative upkeep {B}
+  triggered at beginning of your end step: draw count each age counters on this cards
+  triggered whenever this dies: you lose count each 2 age counters on it life
+}

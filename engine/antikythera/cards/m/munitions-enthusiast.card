@@ -1,0 +1,8 @@
+card "Munitions Enthusiast" {
+  oracle_id 0013f005-2b49-48a4-8a74-9bbdadc88c9f
+  cost {1}{R}
+  type Creature — Klingon Warrior
+  pt 3/2
+  keywords trample
+  triggered when this dies: deal 1 damage to any target
+}

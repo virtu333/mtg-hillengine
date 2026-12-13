@@ -1,0 +1,8 @@
+card "Torgal, A Fine Hound" {
+  oracle_id 9d6ab594-aea9-4f13-8802-f3794ee45425
+  cost {1}{G}
+  type Legendary Creature — Wolf
+  pt 2/2
+  triggered whenever you cast your first Human creature spell each turn: that spell enters with count each andor Dog or Wolf you control additional +1/+1 counters
+  mana any
+}

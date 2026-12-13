@@ -1,0 +1,12 @@
+scenario "Turbulent Dreams discards X and bounces X nonland permanents" {
+  hand A: "Turbulent Dreams", "Plains", "Plains"
+  battlefield A: 2 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Turbulent Dreams" x 2 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+  assert graveyard A contains 2 "Plains"
+  assert battlefield B contains "Forest"
+}

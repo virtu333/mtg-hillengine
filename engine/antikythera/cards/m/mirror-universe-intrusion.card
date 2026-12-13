@@ -1,0 +1,10 @@
+card "Mirror Universe Intrusion" {
+  oracle_id 007d08e8-4db2-47d1-ba39-8bb8efa491a1
+  cost {1}{U}{B}
+  type Sorcery
+  kicker {4}{U}{B}
+  except {
+    keywords menace
+  }
+  spell: create token copy of target creature an opponent controls with exceptions; if kicked, instead create token copy of each creature target opponent controls with exceptions
+}

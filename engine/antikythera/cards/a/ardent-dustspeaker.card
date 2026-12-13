@@ -1,0 +1,7 @@
+card "Ardent Dustspeaker" {
+  oracle_id 370974e7-d242-4f24-a031-cba71c935306
+  cost {4}{R}
+  type Creature — Minotaur Shaman
+  pt 3/4
+  triggered whenever this attacks: you may put 1 instant or sorcery card from your graveyard on bottom of library chosen; if you do, impulse 2 this turn
+}

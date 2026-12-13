@@ -1,0 +1,19 @@
+scenario "March from the Black Gate amasses on enter and on Army attack" {
+  battlefield A: 2 "Swamp"
+  hand A: "March from the Black Gate"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "March from the Black Gate"
+  run_to turn 1 begin_combat
+  assert counters "Orc Army" +1/+1 1
+  assert is "Orc Army" "Orc"
+  assert is "Orc Army" "Army"
+}
+scenario "March from the Black Gate triggers when an Army attacks" {
+  battlefield A: 2 "Swamp"
+  hand A: "March from the Black Gate"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "March from the Black Gate"
+  turn 3 declare_attackers A: attack "Orc Army"
+  run_to turn 3 postcombat_main
+  assert counters "Orc Army" +1/+1 2
+}

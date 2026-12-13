@@ -1,0 +1,15 @@
+scenario "Daughter of Autumn takes 1 of the damage dealt to a white creature" {
+  battlefield A: "Daughter of Autumn", "Serra Angel", "Plains", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: activate "Daughter of Autumn" targeting "Serra Angel"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting "Serra Angel"
+  run_to turn 1 begin_combat
+  assert damage "Serra Angel" 2
+  assert damage "Daughter of Autumn" 1
+}
+scenario "Daughter of Autumn only protects white creatures" {
+  battlefield A: "Daughter of Autumn", "Grizzly Bears", "Plains"
+  illegal turn 1 precombat_main A: activate "Daughter of Autumn" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+}

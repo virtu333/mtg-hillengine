@@ -1,0 +1,19 @@
+scenario "haldir enters with X counters" {
+  hand A: "Haldir, Lórien Lieutenant"
+  battlefield A: 4 "Forest"
+  turn 1 A: cast "Haldir, Lórien Lieutenant" x 3
+  run_to turn 1 postcombat_main
+  assert counters "Haldir, Lórien Lieutenant" +1/+1 3
+  assert power "Haldir, Lórien Lieutenant" 3
+  assert has "Haldir, Lórien Lieutenant" vigilance
+}
+scenario "haldir boosts other elves" {
+  battlefield A: "Haldir, Lórien Lieutenant" with 2 +1/+1, "Llanowar Elves", "Grizzly Bears", 6 "Forest"
+  turn 1 A: activate "Haldir, Lórien Lieutenant"
+  run_to turn 1 begin_combat
+  assert power "Llanowar Elves" 3
+  assert toughness "Llanowar Elves" 3
+  assert has "Llanowar Elves" vigilance
+  assert power "Grizzly Bears" 2
+  assert power "Haldir, Lórien Lieutenant" 2
+}

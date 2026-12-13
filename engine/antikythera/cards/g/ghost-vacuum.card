@@ -1,0 +1,7 @@
+card "Ghost Vacuum" {
+  oracle_id 4ef583ab-e0a0-4e4b-bd65-af766038b1fd
+  cost {1}
+  type Artifact
+  activated {T}: exile target card from a graveyard
+  activated {6}, {T}, sacrifice this, sorcery: put each creature card exiled with this onto battlefield under your control with 1 flying counter; they is 1/1 Spirit in addition
+}

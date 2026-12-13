@@ -1,0 +1,6 @@
+card "Suffer the Past" {
+  oracle_id edf46ef0-159d-4f0b-ae14-14e0c8446382
+  cost {X}{B}
+  type Instant
+  spell: exile X target card from target player's graveyard; that player loses count foreach exiled this way life and you gain count foreach exiled this way life
+}

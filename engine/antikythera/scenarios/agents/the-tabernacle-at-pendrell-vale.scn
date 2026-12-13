@@ -1,0 +1,21 @@
+scenario "paying {1} keeps the creature" {
+  battlefield A: "The Tabernacle at Pendrell Vale", "Grizzly Bears", "Forest"
+  turn 1 upkeep A: accept "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Forest"
+}
+scenario "not paying destroys the creature" {
+  battlefield A: "The Tabernacle at Pendrell Vale", "Grizzly Bears", "Forest"
+  turn 1 upkeep A: decline "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert untapped "Forest"
+}
+scenario "it affects the opponent's creatures at their upkeep" {
+  battlefield A: "The Tabernacle at Pendrell Vale"
+  battlefield B: "Hill Giant"
+  start turn 2 B upkeep
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Hill Giant"
+}

@@ -1,0 +1,12 @@
+card "Mishra's Command" {
+  oracle_id 25434ea3-bcfa-4dae-a16e-10ab87ce32af
+  cost {X}{R}
+  type Sorcery
+  short_name "this spell"
+  choose two {
+    mode: choose target player; they may discard up to x cards chosen; then they draws count each discarded this way cards
+    mode: deal x damage to target creature
+    mode: deal x damage to target planeswalker
+    mode: target creature gets +1/+0 x and gains haste until end of turn
+  }
+}

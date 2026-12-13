@@ -1,0 +1,32 @@
+scenario "Historian's Wisdom: on the creature with the greatest power, draw a card" {
+  battlefield A: "Hill Giant", 3 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Historian's Wisdom"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Historian's Wisdom" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert power "Hill Giant" 5
+  assert toughness "Hill Giant" 4
+}
+
+scenario "Historian's Wisdom: an opponent's bigger creature means no card" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  battlefield B: "Craw Wurm"
+  hand A: "Historian's Wisdom"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Historian's Wisdom" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert power "Grizzly Bears" 4
+}
+
+scenario "Historian's Wisdom: on an artifact, no bonus" {
+  battlefield A: "Millstone", 3 "Forest"
+  hand A: "Historian's Wisdom"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Historian's Wisdom" targeting "Millstone"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert attached "Historian's Wisdom" to "Millstone"
+}

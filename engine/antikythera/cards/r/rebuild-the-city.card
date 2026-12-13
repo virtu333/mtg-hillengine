@@ -1,0 +1,11 @@
+card "Rebuild the City" {
+  oracle_id 2aac0ddc-1005-4049-a337-fe86e092b461
+  cost {3}{B}{R}{G}
+  type Sorcery
+  spell: choose target land; create 3 token copies of target 1 with exceptions
+  except {
+    types Creature
+    pt 3/3
+    keywords vigilance, menace
+  }
+}

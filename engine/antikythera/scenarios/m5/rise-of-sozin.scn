@@ -1,0 +1,92 @@
+# The Rise of Sozin // Fire Lord Sozin: a chapter that chooses a card
+# name and searches three zones of a target opponent (CR 701.19b), and a
+# reflexive ability (CR 603.12) whose target group is bounded by the
+# total mana value X paid (CR 601.2c, 107.3).
+
+scenario "The Rise of Sozin I: destroys all creatures" {
+  battlefield A: "The Rise of Sozin", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "The Rise of Sozin" lore 1
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "The Rise of Sozin II: up to four cards with the name from graveyard, hand and library" {
+  battlefield A: "The Rise of Sozin" with 1 lore
+  hand B: "Shock", "Shock", "Forest"
+  graveyard B: "Shock", "Grizzly Bears"
+  library B: "Shock", "Shock", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert counters "The Rise of Sozin" lore 2
+  assert exile B count 4
+  assert exile B contains 4 "Shock"
+  assert hand B contains "Forest"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B count 2
+  assert library B count 2
+  assert library B contains 2 "Island"
+}
+
+scenario "The Rise of Sozin II: a name the opponent doesn't have exiles nothing" {
+  battlefield A: "The Rise of Sozin" with 1 lore
+  graveyard A: "Shock"
+  hand B: "Forest"
+  library B: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert exile B count 0
+  assert hand B count 1
+  assert library B count 2
+}
+
+scenario "The Rise of Sozin III: returns transformed as Fire Lord Sozin, a 5/5 with menace" {
+  battlefield A: "The Rise of Sozin" with 2 lore
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Fire Lord Sozin"
+  assert battlefield A lacks "The Rise of Sozin"
+  assert power "Fire Lord Sozin" 5
+  assert toughness "Fire Lord Sozin" 5
+  assert has "Fire Lord Sozin" menace
+}
+
+scenario "Fire Lord Sozin: pays X=4 with the firebending mana, returns cards totalling 4 or less" {
+  battlefield A: "The Rise of Sozin" with 2 lore, "Swamp"
+  graveyard B: "Grizzly Bears", "Hill Giant", "Llanowar Elves", "Shock"
+  start turn 1 A precombat_main
+  turn 3 A: attack "Fire Lord Sozin"
+  turn 3 combat_damage A: accept "Fire Lord Sozin"
+  turn 3 combat_damage A: choose "4"
+  turn 3 combat_damage A: trigger "Fire Lord Sozin" targeting "Grizzly Bears", "Llanowar Elves"
+  run_to turn 3 postcombat_main
+  assert life B 15
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Llanowar Elves"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Shock"
+}
+
+scenario "Fire Lord Sozin: a target past the total X is refused" {
+  battlefield A: "The Rise of Sozin" with 2 lore, "Swamp"
+  graveyard B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 3 A: attack "Fire Lord Sozin"
+  turn 3 combat_damage A: accept "Fire Lord Sozin"
+  turn 3 combat_damage A: choose "4"
+  illegal turn 3 combat_damage A: trigger "Fire Lord Sozin" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 3 postcombat_main
+}
+
+scenario "Fire Lord Sozin: declining to pay returns nothing" {
+  battlefield A: "The Rise of Sozin" with 2 lore, "Swamp"
+  graveyard B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 3 A: attack "Fire Lord Sozin"
+  turn 3 combat_damage A: decline "Fire Lord Sozin"
+  run_to turn 3 postcombat_main
+  assert life B 15
+  assert graveyard B contains "Grizzly Bears"
+}

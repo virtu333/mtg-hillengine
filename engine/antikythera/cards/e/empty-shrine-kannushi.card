@@ -1,0 +1,7 @@
+card "Empty-Shrine Kannushi" {
+  oracle_id 39a32629-8b05-4539-9ce7-1a6e467d0064
+  cost {W}
+  type Creature — Human Cleric
+  pt 1/1
+  static this: has protection from each color among permanent you control
+}

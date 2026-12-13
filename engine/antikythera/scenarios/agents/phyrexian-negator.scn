@@ -1,0 +1,20 @@
+scenario "Phyrexian Negator: damage dealt makes its controller sacrifice that many permanents" {
+  battlefield A: "Phyrexian Negator", 3 "Forest"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Shock" targeting "Phyrexian Negator"
+  turn 2 precombat_main A: choose "Forest"
+  turn 2 precombat_main A: choose "Forest"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Phyrexian Negator"
+  assert battlefield A contains 1 "Forest"
+  assert graveyard B contains "Shock"
+}
+
+scenario "Phyrexian Negator: no damage, no sacrifice" {
+  battlefield A: "Phyrexian Negator", 3 "Forest"
+  start turn 2 B precombat_main
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 3 "Forest"
+}

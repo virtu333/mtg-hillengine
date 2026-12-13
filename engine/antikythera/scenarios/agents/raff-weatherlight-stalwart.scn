@@ -1,0 +1,35 @@
+scenario "Raff taps two creatures to draw on an instant" {
+  battlefield A: "Raff, Weatherlight Stalwart", "Grizzly Bears", "Hill Giant", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert untapped "Raff, Weatherlight Stalwart"
+  assert hand A count 1
+}
+
+scenario "Raff does not draw with fewer than two untapped creatures" {
+  battlefield A: "Raff, Weatherlight Stalwart", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 0
+}
+
+scenario "Raff pumps the team" {
+  battlefield A: "Raff, Weatherlight Stalwart", "Grizzly Bears", 3 "Plains", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Raff, Weatherlight Stalwart"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert has "Grizzly Bears" vigilance
+  assert power "Raff, Weatherlight Stalwart" 2
+}

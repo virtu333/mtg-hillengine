@@ -1,0 +1,7 @@
+card "Woodwraith Corrupter" {
+  oracle_id faddaa9d-3f70-49a2-81e6-22b16cf8e9fe
+  cost {3}{B}{B}{G}
+  type Creature — Elemental Horror
+  pt 3/6
+  activated {1}{B}{G}, {T}: target Forest becomes 4/4 black green Elemental Horror creature indefinitely
+}

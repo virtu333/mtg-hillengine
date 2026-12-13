@@ -1,0 +1,8 @@
+card "The Flame of Keld" {
+  oracle_id 26b41c78-c5ee-4c50-93be-e3acc35ab355
+  cost {1}{R}
+  type Enchantment — Saga
+  triggered chapter 1: discard hand
+  triggered chapter 2: draw 2 cards
+  triggered chapter 3: this turn, replace damage from red permanent you control to any: plus 2 to that
+}

@@ -1,0 +1,16 @@
+scenario "Lord of Atlantis pumps every other Merfolk, either player's" {
+  battlefield A: "Lord of Atlantis", "Merfolk of the Pearl Trident"
+  battlefield B: "Merfolk of the Pearl Trident", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Lord of Atlantis" 2
+  assert power A "Merfolk of the Pearl Trident" 2
+  assert power B "Merfolk of the Pearl Trident" 2
+  assert has A "Merfolk of the Pearl Trident" islandwalk
+  assert has not "Lord of Atlantis" islandwalk
+  assert power "Grizzly Bears" 2
+}
+scenario "Two Lords of Atlantis pump each other" {
+  battlefield A: 2 "Lord of Atlantis"
+  run_to turn 1 postcombat_main
+  assert power oldest A "Lord of Atlantis" 3
+}

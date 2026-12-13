@@ -1,0 +1,8 @@
+card "Thirsting Axe" {
+  oracle_id e024870c-af13-4ef3-be27-cdd84dab7d7d
+  cost {3}
+  type Artifact — Equipment
+  static equipped: +4/+0
+  triggered at beginning of your end step if equipped not dealt combat damage to creature this turn: sacrifice equipped creature
+  equip {2}
+}

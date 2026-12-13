@@ -1,0 +1,6 @@
+card "Reality Shift" {
+  oracle_id 70dc830e-d05b-4fc7-88dd-879e140b3fbf
+  cost {1}{U}
+  type Instant
+  spell: exile target creature; its controller does manifest
+}

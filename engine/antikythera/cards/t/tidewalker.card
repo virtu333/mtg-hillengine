@@ -1,0 +1,8 @@
+card "Tidewalker" {
+  oracle_id 3cc857b4-3cc7-44d5-9c51-ef819d1289c6
+  cost {2}{U}
+  type Creature — Elemental
+  enters with count each Island you control time counters
+  vanishing
+  static this: cda pt time counters on it
+}

@@ -1,0 +1,10 @@
+card "Season of Gathering" {
+  oracle_id 3ea060d8-449c-4a5e-8883-b45bd7707b5b
+  cost {4}{G}{G}
+  type Sorcery
+  pawprint 5 {
+    mode 1: put 1 +1/+1 counter on 1 chosen creature you control; that token gains vigilance, trample until end of turn
+    mode 2: choose card type artifact or enchantment; destroy all permanent of chosen type
+    mode 3: draw count equal greatest power creature you control cards
+  }
+}

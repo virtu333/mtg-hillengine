@@ -1,0 +1,8 @@
+card "Simic Basilisk" {
+  oracle_id 5e0f0fd8-fdeb-44d9-b5e7-e3948f2dd10b
+  cost {4}{G}{G}
+  type Creature — Basilisk Mutant
+  pt 0/0
+  graft 3
+  activated {1}{G}: until end of turn, target creature with +1/+1 counter gains ability { triggered whenever this deals combat damage to creature: delayed that creature: destroy it at end of combat }
+}

@@ -1,0 +1,7 @@
+card "Rumbling Ruin" {
+  oracle_id 8f36e0db-eea7-4c97-98ce-4bc2d8c7f734
+  cost {5}{R}
+  type Creature — Elemental
+  pt 6/6
+  triggered when this enters: all creature your opponents control early with power at most count counted +1/+1 counters on creature you control can't block this turn
+}

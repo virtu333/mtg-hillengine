@@ -1,0 +1,7 @@
+card "Odric, Lunarch Marshal" {
+  oracle_id bad76170-c773-4be5-9457-20dc9f745cb4
+  cost {3}{W}
+  type Legendary Creature — Human Soldier
+  pt 3/3
+  triggered at beginning of each combat: all creature you control gains first strike until end of turn if you control creature with first strike same has for flying, deathtouch, double strike, haste, hexproof, indestructible, lifelink, menace, reach, skulk, trample, vigilance
+}

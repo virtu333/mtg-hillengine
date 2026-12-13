@@ -1,0 +1,7 @@
+card "Rona's Vortex" {
+  oracle_id 21989fad-9672-46d4-b7d5-101906e7aed2
+  cost {U}
+  type Instant
+  kicker {2}{B}
+  spell: return target creature or planeswalker you don't control to owner's hand; if kicked, put that target 1 on bottom of library instead
+}

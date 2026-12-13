@@ -1,0 +1,10 @@
+card "Professor Onyx" {
+  oracle_id 9df2e909-ed13-456a-9636-7398732009a9
+  cost {4}{B}{B}
+  type Legendary Planeswalker — Liliana
+  loyalty 5
+  label "Magecraft" triggered whenever you cast or copy instant or sorcery spell: each opponent loses 2 life and you gain 2 life
+  loyalty +1: you lose 1 life; dig 3 take card rest graveyard
+  loyalty -3: each opponent sacrifices 1 creature with greatest power per player
+  loyalty -8: each opponent may discard 1 card; if they don't, they lose 3 life; repeat 6 more times
+}

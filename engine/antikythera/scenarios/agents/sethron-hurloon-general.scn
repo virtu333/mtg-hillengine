@@ -1,0 +1,25 @@
+scenario "Sethron entering makes a Minotaur token" {
+  battlefield A: 5 "Mountain"
+  hand A: "Sethron, Hurloon General"
+  turn 1 A: cast "Sethron, Hurloon General"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Minotaur"
+  assert power "Minotaur" 2
+  assert toughness "Minotaur" 3
+}
+scenario "the token entering does not trigger again" {
+  battlefield A: 5 "Mountain"
+  hand A: "Sethron, Hurloon General"
+  turn 1 A: cast "Sethron, Hurloon General"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Minotaur"
+}
+scenario "pump Minotaurs until end of turn" {
+  battlefield A: "Sethron, Hurloon General", "Minotaur", 3 "Mountain"
+  turn 1 A: activate "Sethron, Hurloon General"
+  run_to turn 1 begin_combat
+  assert power "Sethron, Hurloon General" 5
+  assert power "Minotaur" 3
+  assert has "Minotaur" menace
+  assert has "Minotaur" haste
+}

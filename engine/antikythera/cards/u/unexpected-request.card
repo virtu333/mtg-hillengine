@@ -1,0 +1,6 @@
+card "Unexpected Request" {
+  oracle_id f4497af5-8b81-46b3-bb52-eaed1999809b
+  cost {2}{R}
+  type Sorcery
+  spell: gain control of target creature until end of turn; untap that target 1; it gains haste until end of turn; you may attach 1 Equipment you control to that target 1 chosen; if you do, delayed that token: unattach it at beginning of the next end step
+}

@@ -1,0 +1,8 @@
+card "Tatsumasa, the Dragon's Fang" {
+  oracle_id ab739c7e-246a-45ac-bbec-ba44d044dd03
+  cost {6}
+  type Legendary Artifact — Equipment
+  static enchanted: +5/+5
+  activated {6}, exile this: create 1 "5/5 blue Dragon Spirit creature with flying"; delayed that token: return this equipment to battlefield under its owner's control when that token dies
+  equip {3}
+}

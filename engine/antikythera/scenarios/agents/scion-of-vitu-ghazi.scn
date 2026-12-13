@@ -1,0 +1,9 @@
+scenario "Scion of Vitu-Ghazi makes a Bird then populates it" {
+  battlefield A: 5 "Plains"
+  hand A: "Scion of Vitu-Ghazi"
+  turn 1 A: cast "Scion of Vitu-Ghazi"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Scion of Vitu-Ghazi"
+  assert battlefield A contains 2 "Bird"
+  assert has newest A "Bird" flying
+}

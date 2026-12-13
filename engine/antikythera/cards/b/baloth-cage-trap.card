@@ -1,0 +1,7 @@
+card "Baloth Cage Trap" {
+  oracle_id 1221bef9-5947-4c32-a74b-b60279bb79bf
+  cost {3}{G}{G}
+  type Instant — Trap
+  alternative cost {1}{G}, if opponent had artifact enter this turn
+  spell: create 1 "4/4 green Beast creature"
+}

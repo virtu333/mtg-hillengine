@@ -1,0 +1,18 @@
+card "Jerren, Corrupted Bishop // Ormendahl, the Corrupter" {
+  oracle_id 20d0df30-013c-47c0-b70b-d628d427d30b
+  layout transform
+  cost {2}{B}
+  type Legendary Creature — Human Cleric
+  pt 2/3
+  short_name "Jerren"
+  triggered whenever this enters or whenever other nontoken Human you control dies: you lose 1 life and create 1 "1/1 white Human creature"
+  activated {2}: target Human you control gains lifelink until end of turn
+  triggered at beginning of your end step if your life exactly 13: you may pay {4}{B}{B}; if you do, transform this
+  face "Ormendahl, the Corrupter" {
+    type Legendary Creature — Demon
+    pt 6/6
+    color black
+    keywords flying, trample, lifelink
+    activated sacrifice other creature: draw 1 card
+  }
+}

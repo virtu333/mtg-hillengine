@@ -1,0 +1,22 @@
+scenario "Dream Coat recolors permanently, once each turn" {
+  battlefield A: "Island", "Grizzly Bears"
+  hand A: "Dream Coat"
+  turn 1 A: cast "Dream Coat" targeting "Grizzly Bears"
+  turn 1 A: activate "Dream Coat"
+  turn 1 A: choose red
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert attached "Dream Coat" to "Grizzly Bears"
+  assert is "Grizzly Bears" red
+  assert is not "Grizzly Bears" green
+}
+
+scenario "Dream Coat activates only once each turn" {
+  battlefield A: "Grizzly Bears", "Dream Coat" on "Grizzly Bears"
+  turn 1 A: activate "Dream Coat"
+  turn 1 A: choose blue
+  turn 1 A: choose done
+  illegal turn 1 postcombat_main A: activate "Dream Coat"
+  run_to turn 1 end
+  assert is "Grizzly Bears" blue
+}

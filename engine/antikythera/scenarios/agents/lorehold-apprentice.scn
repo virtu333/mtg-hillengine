@@ -1,0 +1,30 @@
+scenario "Lorehold Apprentice lets Spirits ping after an instant" {
+  battlefield A: "Lorehold Apprentice", "Accursed Spirit", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Accursed Spirit"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped "Accursed Spirit"
+}
+
+scenario "Lorehold Apprentice does not grant the ability to non-Spirits" {
+  battlefield A: "Lorehold Apprentice", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Spirits have no ping without a spell cast" {
+  battlefield A: "Lorehold Apprentice", "Accursed Spirit"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Accursed Spirit"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

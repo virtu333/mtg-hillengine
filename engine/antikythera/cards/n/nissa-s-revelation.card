@@ -1,0 +1,6 @@
+card "Nissa's Revelation" {
+  oracle_id ba9cd7bc-846f-4b5c-a1dc-9763a60dafc9
+  cost {5}{G}{G}
+  type Sorcery
+  spell: scry 5 then reveal top card; if it is creature card, you draw count equal power of its revealed card cards, and you gain count equal toughness of its revealed card life
+}

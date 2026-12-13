@@ -1,0 +1,9 @@
+card "Haldir, Lórien Lieutenant" {
+  oracle_id 653217b1-1e92-49a7-81d9-fc4d70d4f27f
+  cost {X}{G}
+  type Legendary Creature — Elf Soldier
+  pt 0/0
+  enters with X +1/+1 counters
+  keyword vigilance
+  activated {5}{G}: until end of turn, each other Elf you control gains vigilance and gets +1/+1 count each +1/+1 counters on this
+}

@@ -1,0 +1,20 @@
+scenario "animates into a 1/1 flying Blinkmoth until end of turn" {
+  battlefield A: "Blinkmoth Nexus", 1 "Forest"
+  turn 1 A: activate "Blinkmoth Nexus" ability 2
+  run_to turn 1 begin_combat
+  assert is "Blinkmoth Nexus" creature
+  assert is "Blinkmoth Nexus" land
+  assert power "Blinkmoth Nexus" 1
+  assert has "Blinkmoth Nexus" flying
+  run_to turn 2 upkeep
+  assert is not "Blinkmoth Nexus" creature
+}
+
+scenario "animated Nexus can pump itself" {
+  battlefield A: "Blinkmoth Nexus", 2 "Forest"
+  turn 1 A: activate "Blinkmoth Nexus" ability 2
+  turn 1 A: activate "Blinkmoth Nexus" ability 3 targeting "Blinkmoth Nexus"
+  run_to turn 1 begin_combat
+  assert power "Blinkmoth Nexus" 2
+  assert toughness "Blinkmoth Nexus" 2
+}

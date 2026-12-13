@@ -1,0 +1,15 @@
+scenario "Orochi Merge-Keeper taps for one mana unmodified" {
+  battlefield A: "Orochi Merge-Keeper"
+  hand A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+scenario "Orochi Merge-Keeper taps for two mana when modified" {
+  battlefield A: "Orochi Merge-Keeper" with 1 +1/+1
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Orochi Merge-Keeper"
+}

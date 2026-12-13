@@ -1,0 +1,6 @@
+card "Tectonic Edge" {
+  oracle_id 4927150d-7ff6-4232-b20e-d2ea245ac710
+  type Land
+  mana {C}
+  activated {1}, {T}, sacrifice this, if opponent controls 4 land: destroy target nonbasic land
+}

@@ -1,0 +1,19 @@
+scenario "Huntmaster makes a Wolf and gains 2 life when cast" {
+  battlefield A: "Forest", "Mountain", "Forest", "Mountain"
+  hand A: "Huntmaster of the Fells // Ravager of the Fells"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Huntmaster of the Fells"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Huntmaster of the Fells"
+  assert battlefield A contains "Wolf"
+  assert life A 22
+}
+scenario "transforms when no spells were cast last turn and burns" {
+  battlefield A: "Huntmaster of the Fells"
+  battlefield B: "Hill Giant"
+  start turn 2 B upkeep
+  run_to turn 2 draw
+  assert battlefield A contains "Ravager of the Fells"
+  assert life B 18
+  assert damage "Hill Giant" 2
+}

@@ -1,0 +1,7 @@
+card "Crack in Time" {
+  oracle_id a3099143-0146-435f-8d29-cd364aefbc2b
+  cost {3}{W}
+  type Enchantment
+  vanishing 3
+  triggered when this enters and at beginning of your first main: exile target creature an opponent controls until this leaves
+}

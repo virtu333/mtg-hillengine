@@ -1,0 +1,9 @@
+card "Ketramose, the New Dawn" {
+  oracle_id de41ad94-b9d7-4c2b-bfa6-394d18737228
+  cost {1}{W}{B}
+  type Legendary Creature — God
+  pt 4/4
+  keywords menace, lifelink, indestructible
+  can't attack or block unless 7 cards in exile
+  triggered whenever one or more cards are put into exile from graveyards andor the battlefield during your turn: you draw 1 card and lose 1 life
+}

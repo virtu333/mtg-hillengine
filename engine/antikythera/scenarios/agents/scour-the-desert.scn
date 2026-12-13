@@ -1,0 +1,18 @@
+scenario "Scour the Desert makes a Bird per toughness of the exiled card" {
+  battlefield A: 5 "Plains"
+  graveyard A: "Hill Giant", "Grizzly Bears"
+  hand A: "Scour the Desert"
+  turn 1 A: cast "Scour the Desert" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 3 "Bird"
+  assert has newest A "Bird" flying
+}
+scenario "Scour the Desert needs a creature card in your graveyard" {
+  battlefield A: 5 "Plains"
+  graveyard A: "Plains"
+  hand A: "Scour the Desert"
+  illegal turn 1 A: cast "Scour the Desert" targeting "Plains"
+  run_to turn 1 postcombat_main
+}

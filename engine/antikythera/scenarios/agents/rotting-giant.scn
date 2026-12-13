@@ -1,0 +1,16 @@
+scenario "attacking and exiling a card from the graveyard keeps it" {
+  battlefield A: "Rotting Giant"
+  graveyard A: "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Rotting Giant"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains "Rotting Giant"
+  assert graveyard A lacks "Grizzly Bears"
+  assert exile A contains "Grizzly Bears"
+}
+scenario "attacking with an empty graveyard sacrifices it" {
+  battlefield A: "Rotting Giant"
+  turn 1 declare_attackers A: attack "Rotting Giant"
+  run_to turn 1 declare_blockers
+  assert battlefield A lacks "Rotting Giant"
+  assert graveyard A contains "Rotting Giant"
+}

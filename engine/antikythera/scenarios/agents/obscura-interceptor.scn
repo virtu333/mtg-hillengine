@@ -1,0 +1,15 @@
+scenario "Obscura Interceptor connives and returns a spell" {
+  battlefield A: "Plains", "Island", "Swamp", "Swamp"
+  battlefield B: "Island", "Island", "Island"
+  hand A: "Obscura Interceptor", "Lightning Bolt"
+  hand B: "Divination"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Divination"
+  turn 2 A: cast "Obscura Interceptor" in response to "Divination"
+  turn 2 A: trigger "Obscura Interceptor" targeting "Divination"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Divination"
+  assert battlefield A contains "Obscura Interceptor"
+  assert counters "Obscura Interceptor" +1/+1 1
+  assert has "Obscura Interceptor" lifelink
+}

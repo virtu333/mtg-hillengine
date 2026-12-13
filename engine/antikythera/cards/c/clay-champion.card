@@ -1,0 +1,8 @@
+card "Clay Champion" {
+  oracle_id 80920ac0-2bbe-4439-a937-282f63e23141
+  cost {X}{4}
+  type Artifact Creature — Construct
+  pt 2/2
+  enters with count each 3 green pairs spent +1/+1 counters
+  triggered when this enters: choose up to 2 target other creature you control; put count foreach white pairs spent creature +1/+1 counters on targets 1 to 2
+}

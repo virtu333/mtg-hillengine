@@ -1,0 +1,17 @@
+scenario "returns a creature with mana value up to the modified creatures" {
+  battlefield A: "Unforgiving One", "Serra Angel" with 1 +1/+1, "Wind Drake" with 1 +1/+1
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Unforgiving One"
+  turn 1 A: trigger "Unforgiving One" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "mana value above the number of modified creatures stays in the graveyard" {
+  battlefield A: "Unforgiving One", "Serra Angel" with 1 +1/+1
+  graveyard A: "Hill Giant"
+  turn 1 A: attack "Unforgiving One"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}

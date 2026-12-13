@@ -1,0 +1,7 @@
+card "Highly Illogical" {
+  oracle_id 38c43f30-0e01-4dcd-88fc-f1de318a5e29
+  cost {1}{U}
+  type Instant
+  kicker {1}{U}
+  spell: counter target with mana value 2 or less spell; if kicked, instead counter target spell
+}

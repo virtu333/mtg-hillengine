@@ -1,0 +1,7 @@
+card "Solemnity" {
+  oracle_id f0b4331b-ddd3-4f11-ba16-67c651c8954c
+  cost {2}{W}
+  type Enchantment
+  players can't get counters
+  static andlist artifact or creature or enchantment or land: has can't have counters put on it
+}

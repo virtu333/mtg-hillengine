@@ -1,0 +1,8 @@
+card "Bag of Holding" {
+  oracle_id 63c04040-e109-494e-baa6-c639a6c9a996
+  cost {1}
+  type Artifact
+  triggered whenever you discard a card: exile triggering card
+  activated {2}, {T}: draw 1 card then discard 1 card
+  activated {4}, {T}, sacrifice this: return all card exiled with this to owner's hand
+}

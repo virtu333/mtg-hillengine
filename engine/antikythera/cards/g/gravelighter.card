@@ -1,0 +1,8 @@
+card "Gravelighter" {
+  oracle_id 45ef5ea9-70a6-4999-8778-6a11cb97d28e
+  cost {2}{B}
+  type Creature — Spirit
+  pt 2/2
+  keywords flying
+  triggered whenever this enters: draw 1 card if creature died this turn; otherwise, each player sacrifices 1 creature
+}

@@ -1,0 +1,6 @@
+card "Necromancer's Stockpile" {
+  oracle_id dc47a97b-f511-4b97-97b2-e0309055544b
+  cost {1}{B}
+  type Enchantment
+  activated {1}{B}, discard creature card: draw 1 card; if the discarded card was Zombie card, create 1 tapped "2/2 black Zombie creature"
+}

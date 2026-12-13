@@ -1,0 +1,6 @@
+card "Spry and Mighty" {
+  oracle_id 04cc9177-1ffc-4ac8-a64d-7995b4f33d23
+  cost {4}{G}
+  type Sorcery
+  spell: choose exactly 2 creature you control chosen; you draw count where chosen power difference cards and the chosen creatures get +1/+1 count where chosen power difference and gain trample until end of turn
+}

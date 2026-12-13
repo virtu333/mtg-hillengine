@@ -1,0 +1,8 @@
+card "Killian, Ink Duelist" {
+  oracle_id e233cb5b-7237-4271-8157-9179cc897b6c
+  cost {W}{B}
+  type Legendary Creature — Human Warlock
+  pt 2/2
+  keywords lifelink, menace
+  spells you cast that target creature cost {2} less
+}

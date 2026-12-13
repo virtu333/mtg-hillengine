@@ -1,0 +1,18 @@
+scenario "sacrifice another creature: draw and pump Klingons and Warriors" {
+  battlefield A: "Kor, Cause of Vengeance", "Grizzly Bears"
+  library A: "Forest", "Forest"
+  turn 1 A: attack "Kor, Cause of Vengeance"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 1
+  assert life B 14
+}
+scenario "decline: no change" {
+  battlefield A: "Kor, Cause of Vengeance", "Grizzly Bears"
+  library A: "Forest", "Forest"
+  turn 1 A: attack "Kor, Cause of Vengeance"
+  turn 1 declare_attackers A: decline "Kor, Cause of Vengeance"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 16
+}

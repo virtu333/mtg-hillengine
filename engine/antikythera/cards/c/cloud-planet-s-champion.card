@@ -1,0 +1,8 @@
+card "Cloud, Planet's Champion" {
+  oracle_id 8512bd08-ecba-4e0e-b65c-8209764a65e5
+  cost {3}{R}{W}
+  type Legendary Creature — Human Soldier Mercenary
+  pt 4/4
+  static during your turn, as long as equipped, this: has double strike, indestructible
+  equip abilities targeting this cost {2} less
+}

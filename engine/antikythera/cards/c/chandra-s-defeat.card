@@ -1,0 +1,6 @@
+card "Chandra's Defeat" {
+  oracle_id a57ad23b-cff3-45e5-98b3-1b20224aaa19
+  cost {R}
+  type Instant
+  spell: deal 5 damage to target red creature or red planeswalker; if that target 1 is Chandra planeswalker, you may discard 1 card; if you do, draw 1 card
+}

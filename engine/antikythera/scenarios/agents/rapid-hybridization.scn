@@ -1,0 +1,18 @@
+scenario "Rapid Hybridization replaces an opposing creature with a Frog Lizard" {
+  battlefield A: "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Rapid Hybridization"
+  turn 1 A: cast "Rapid Hybridization" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert battlefield B contains "Frog Lizard"
+  assert power B "Frog Lizard" 3
+}
+scenario "Rapid Hybridization on your own creature gives you the Frog Lizard" {
+  battlefield A: "Island", "Grizzly Bears"
+  hand A: "Rapid Hybridization"
+  turn 1 A: cast "Rapid Hybridization" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Frog Lizard"
+}

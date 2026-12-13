@@ -1,0 +1,6 @@
+card "Teferi's Veil" {
+  oracle_id c6db2ea4-954c-443b-9603-c41596555c31
+  cost {1}{U}
+  type Enchantment
+  triggered whenever creature you control attacks: delayed triggering it: it phases out at end of combat
+}

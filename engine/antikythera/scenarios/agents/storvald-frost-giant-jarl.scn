@@ -1,0 +1,11 @@
+scenario "attack trigger resizes both" {
+  battlefield A: "Storvald, Frost Giant Jarl", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 declare_attackers A: attack "Storvald, Frost Giant Jarl"
+  turn 1 declare_attackers A: trigger "Storvald, Frost Giant Jarl" mode 3 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert power "Grizzly Bears" 7
+  assert toughness "Grizzly Bears" 7
+  assert power "Hill Giant" 1
+  assert toughness "Hill Giant" 1
+}

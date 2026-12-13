@@ -1,0 +1,29 @@
+scenario "Vengeful Firebrand has haste with a Warrior in the graveyard" {
+  hand A: "Vengeful Firebrand"
+  battlefield A: 4 "Mountain"
+  graveyard A: "Vengeful Firebrand"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vengeful Firebrand"
+  turn 1 A: attack "Vengeful Firebrand"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "Vengeful Firebrand has no haste without a Warrior card" {
+  hand A: "Vengeful Firebrand"
+  battlefield A: 4 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vengeful Firebrand"
+  illegal turn 1 A: attack "Vengeful Firebrand"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Vengeful Firebrand pumps power" {
+  battlefield A: "Vengeful Firebrand", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vengeful Firebrand"
+  turn 1 A: activate "Vengeful Firebrand"
+  run_to turn 1 postcombat_main
+  assert power "Vengeful Firebrand" 7
+}

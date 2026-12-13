@@ -1,0 +1,7 @@
+card "Darkheart Sliver" {
+  oracle_id 88e5b905-fe52-4fd6-8cdf-b7ede5166ebc
+  cost {B}{G}
+  type Creature — Sliver
+  pt 2/2
+  static all Sliver: has ability { activated sacrifice this: you gain 3 life }
+}

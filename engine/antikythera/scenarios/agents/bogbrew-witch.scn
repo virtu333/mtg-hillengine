@@ -1,0 +1,22 @@
+scenario "Bogbrew Witch fetches Festering Newt tapped" {
+  battlefield A: "Bogbrew Witch", 2 "Swamp"
+  library A: "Festering Newt", "Bubbling Cauldron", "Forest"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: activate "Bogbrew Witch"
+  turn 3 precombat_main A: choose "Festering Newt"
+  run_to turn 3 end
+  assert battlefield A contains "Festering Newt"
+  assert tapped "Festering Newt"
+  assert tapped "Bogbrew Witch"
+}
+scenario "Bogbrew Witch fetches Bubbling Cauldron" {
+  battlefield A: "Bogbrew Witch", 2 "Swamp"
+  library A: "Festering Newt", "Bubbling Cauldron", "Forest"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: activate "Bogbrew Witch"
+  turn 3 precombat_main A: choose "Bubbling Cauldron"
+  run_to turn 3 end
+  assert battlefield A contains "Bubbling Cauldron"
+  assert tapped "Bubbling Cauldron"
+  assert battlefield A lacks "Festering Newt"
+}

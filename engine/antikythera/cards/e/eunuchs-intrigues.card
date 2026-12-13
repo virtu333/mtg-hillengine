@@ -1,0 +1,6 @@
+card "Eunuchs' Intrigues" {
+  oracle_id e34f8aae-bf55-4bba-9524-c841591bb14b
+  cost {2}{R}
+  type Sorcery
+  spell: target opponent chooses creature they control; each unchosen creature they control can't block this turn
+}

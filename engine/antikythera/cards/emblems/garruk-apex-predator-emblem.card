@@ -1,0 +1,3 @@
+emblem "Garruk, Apex Predator emblem" {
+  triggered whenever creature attacks you: it gets +5/+5 until end of turn and gains trample until end of turn
+}

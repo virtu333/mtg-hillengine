@@ -1,0 +1,8 @@
+card "Rigo, Streetwise Mentor" {
+  oracle_id 1f42a809-bbfc-4225-9c31-f7d0fa8fa17a
+  cost {G/W}{W}{W/U}
+  type Legendary Creature — Cat Citizen
+  pt 2/2
+  enters with 1 shield counters
+  triggered whenever you attack a player or planeswalker with one or more creature with power 1 or less: draw 1 card
+}

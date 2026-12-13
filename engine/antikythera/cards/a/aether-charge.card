@@ -1,0 +1,6 @@
+card "Aether Charge" {
+  oracle_id 15e83068-6253-4c65-8679-7295f3dc2075
+  cost {4}{R}
+  type Enchantment
+  triggered whenever Beast you control enters: you may triggering it deals 4 damage to target opponent or planeswalker
+}

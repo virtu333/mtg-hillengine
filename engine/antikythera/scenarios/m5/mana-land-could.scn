@@ -1,0 +1,53 @@
+// "Add one mana of any type that a Gate you control could produce."
+// (Plaza of Harmony) and "If this creature has a +1/+1 counter on it, add
+// three mana of that type instead." (Incubation Druid; CR 106.7).
+
+scenario "Plaza of Harmony: a color a Gate you control could produce" {
+  battlefield A: "Plaza of Harmony", "Boros Guildgate"
+  hand A: "Shock", "Shock"
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "Plaza of Harmony: a land that isn't a Gate doesn't count" {
+  battlefield A: "Plaza of Harmony", "Mountain"
+  hand A: "Shock", "Shock"
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  illegal turn 1 precombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "Plaza of Harmony: 3 life entering with two Gates" {
+  battlefield A: "Boros Guildgate", "Azorius Guildgate"
+  hand A: "Plaza of Harmony"
+  turn 1 precombat_main A: play "Plaza of Harmony"
+  run_to turn 1 end
+  assert life A 23
+}
+
+scenario "Plaza of Harmony: no life with one Gate" {
+  battlefield A: "Boros Guildgate"
+  hand A: "Plaza of Harmony"
+  turn 1 precombat_main A: play "Plaza of Harmony"
+  run_to turn 1 end
+  assert life A 20
+}
+
+scenario "Incubation Druid with a +1/+1 counter adds three mana of one type" {
+  battlefield A: "Incubation Druid" with 1 +1/+1, "Forest"
+  hand A: "Leatherback Baloth"
+  turn 1 precombat_main A: cast "Leatherback Baloth"
+  run_to turn 1 end
+  assert battlefield A contains "Leatherback Baloth"
+}
+
+scenario "Incubation Druid without a counter adds one" {
+  battlefield A: "Incubation Druid", "Forest"
+  hand A: "Leatherback Baloth"
+  illegal turn 1 precombat_main A: cast "Leatherback Baloth"
+  run_to turn 1 end
+  assert hand A contains "Leatherback Baloth"
+}

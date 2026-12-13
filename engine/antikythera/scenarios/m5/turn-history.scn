@@ -1,0 +1,189 @@
+scenario "Chandra's Incinerator costs less for noncombat damage dealt to opponents this turn" {
+  battlefield A: 5 "Mountain"
+  hand A: "Shock", "Chandra's Incinerator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Chandra's Incinerator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Chandra's Incinerator"
+}
+
+scenario "Chandra's Incinerator costs full price without noncombat damage" {
+  battlefield A: 5 "Mountain"
+  hand A: "Chandra's Incinerator"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Chandra's Incinerator"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Chandra's Incinerator"
+}
+
+scenario "Chandra's Incinerator redirects noncombat damage to an opponent's creature" {
+  battlefield A: "Chandra's Incinerator", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Chandra's Incinerator" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert damage "Hill Giant" 2
+}
+
+scenario "Wicked Akuba drains a player it damaged this turn" {
+  battlefield A: "Wicked Akuba", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Wicked Akuba"
+  turn 3 postcombat_main A: activate "Wicked Akuba" targeting player B
+  run_to turn 3 end
+  assert life B 17
+}
+
+scenario "Wicked Akuba can't target a player it hasn't damaged" {
+  battlefield A: "Wicked Akuba", "Swamp"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Wicked Akuba" targeting player B
+  run_to turn 3 end
+  assert life B 20
+}
+
+scenario "Rix Maadi Guildmage drains a player who lost life this turn" {
+  battlefield A: "Rix Maadi Guildmage", 2 "Swamp", 2 "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Rix Maadi Guildmage" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Rix Maadi Guildmage can't target a player who lost no life" {
+  battlefield A: "Rix Maadi Guildmage", "Swamp", "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Rix Maadi Guildmage" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Ephara draws at the next upkeep after a creature entered under your control" {
+  battlefield A: "Ephara, God of the Polis", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert hand A count 1
+}
+
+scenario "Ephara draws nothing after a turn without creatures entering" {
+  battlefield A: "Ephara, God of the Polis", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 2 precombat_main
+  assert hand A count 1
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Iridescent Hornbeetle makes an Insect for each +1/+1 counter put on your creatures" {
+  battlefield A: "Iridescent Hornbeetle", "Grizzly Bears", 2 "Forest"
+  hand A: "Earthen Arms"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthen Arms" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Insect"
+}
+
+scenario "Iridescent Hornbeetle ignores counters put on an opponent's creature" {
+  battlefield A: "Iridescent Hornbeetle", 2 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Earthen Arms"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthen Arms" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert counters "Grizzly Bears" +1/+1 2
+  assert battlefield A lacks "Insect"
+}
+
+scenario "Rith makes a Dragon after an opponent's creature was dealt excess damage" {
+  battlefield A: "Rith, Liberated Primeval", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Dragon"
+}
+
+scenario "Rith makes no Dragon for exactly lethal damage" {
+  battlefield A: "Rith, Liberated Primeval", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A lacks "Dragon"
+}
+
+scenario "Neheb adds red mana for the life opponents lost, in the postcombat main phase" {
+  battlefield A: "Neheb, the Eternal", "Mountain"
+  hand A: "Shock", "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 postcombat_main A: wait
+  turn 3 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 15
+}
+
+scenario "Neheb adds nothing when no opponent lost life" {
+  battlefield A: "Neheb, the Eternal"
+  hand A: "Lightning Bolt"
+  start turn 3 A precombat_main
+  illegal turn 3 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 20
+}
+
+scenario "Tectonic Giant deals 3 damage to each opponent as it attacks" {
+  battlefield A: "Tectonic Giant"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Tectonic Giant"
+  run_to turn 3 postcombat_main
+  assert life B 14
+}
+
+scenario "Tectonic Giant triggers as an opponent's spell targets it" {
+  battlefield A: "Tectonic Giant"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Tectonic Giant"
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert damage "Tectonic Giant" 2
+}
+
+scenario "War Elemental stays after an opponent was dealt damage and grows with more" {
+  battlefield A: 5 "Mountain"
+  hand A: 2 "Shock", "War Elemental"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "War Elemental"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "War Elemental"
+  assert counters "War Elemental" +1/+1 2
+}
+
+scenario "War Elemental is sacrificed if no opponent was dealt damage this turn" {
+  battlefield A: 3 "Mountain"
+  hand A: "War Elemental"
+  start turn 1 A precombat_main
+  turn 1 A: cast "War Elemental"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "War Elemental"
+}

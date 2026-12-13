@@ -1,0 +1,9 @@
+card "Redshift, Rocketeer Chief" {
+  oracle_id 582c7e54-d64c-4ffb-ae5f-d2752b3ed10b
+  cost {R}{G}
+  type Legendary Creature — Goblin Pilot
+  pt 2/3
+  keywords vigilance
+  activated {T}: add any count where power only to activate abilities
+  exhaust {10}{R}{G}: put any number permanent card from hand onto battlefield chosen
+}

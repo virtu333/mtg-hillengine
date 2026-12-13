@@ -1,0 +1,8 @@
+card "General Kreat, the Boltbringer" {
+  oracle_id da1c1c70-c2fa-4ba7-89fe-d9af3fb353b9
+  cost {2}{R}
+  type Legendary Creature — Goblin Soldier
+  pt 2/2
+  triggered whenever one or more Goblin you control attack: create 1 tapped and attacking "1/1 red Goblin creature"
+  triggered whenever other creature you control enters: deal 1 damage to each opponent
+}

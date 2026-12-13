@@ -1,0 +1,7 @@
+token "1/1 blue Tyranid Gargoyle creature with flying" {
+  name "Tyranid Gargoyle"
+  type Creature — Tyranid Gargoyle
+  pt 1/1
+  color blue
+  keywords flying
+}

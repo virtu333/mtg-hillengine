@@ -1,0 +1,7 @@
+card "Turn the Earth" {
+  oracle_id ebb445f7-75da-4af4-9153-93d419c838e0
+  cost {G}
+  type Instant
+  spell: choose up to 3 target card in graveyards; owners of those cards shuffle them into library; you gain 2 life
+  flashback {1}{G}
+}

@@ -1,0 +1,6 @@
+card "Binding Negotiation" {
+  oracle_id 86dc3a41-4fb9-4b1f-8279-2b5edbc7e170
+  cost {1}{B}
+  type Sorcery
+  spell: target opponent reveals hand discarding may nonland card; otherwise, you may put 1 face up exiled card they own into their graveyard chosen
+}

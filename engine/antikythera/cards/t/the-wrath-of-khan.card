@@ -1,0 +1,8 @@
+card "The Wrath of Khan" {
+  oracle_id 22249955-0741-470e-bc2b-f32d4510849b
+  cost {2}{R}
+  type Enchantment — Saga
+  triggered chapter 1: this deals 4 damage to target creature an opponent controls; delayed target 1: at beginning of the next combat this turn, gain control of that creature until end of turn; untap it; it gains haste until end of turn
+  triggered chapter 2: you may exile 1 card from your hand chosen; if you do, draw 1 card
+  triggered chapter 3: each opponent sacrifices 1 nontoken permanent of their choice
+}

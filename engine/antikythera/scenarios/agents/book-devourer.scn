@@ -1,0 +1,23 @@
+scenario "book devourer discards hand and draws that many" {
+  battlefield A: "Book Devourer"
+  hand A: "Shock", "Lightning Bolt", "Murder"
+  start turn 1 A
+  turn 1 A: attack "Book Devourer"
+  turn 1 A: accept "Book Devourer"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Murder"
+  assert hand A count 3
+}
+scenario "book devourer may decline" {
+  battlefield A: "Book Devourer"
+  hand A: "Shock", "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: attack "Book Devourer"
+  turn 1 A: decline "Book Devourer"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A lacks "Shock"
+  assert hand A count 2
+}

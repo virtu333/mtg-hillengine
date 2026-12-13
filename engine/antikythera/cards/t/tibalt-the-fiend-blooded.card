@@ -1,0 +1,9 @@
+card "Tibalt, the Fiend-Blooded" {
+  oracle_id ee9c57c6-41ef-4328-8417-e5a433eadf17
+  cost {R}{R}
+  type Legendary Planeswalker — Tibalt
+  loyalty 2
+  loyalty +1: draw 1 card, then discard 1 card at random
+  loyalty -4: deal damage equal hand of target player to that player
+  loyalty -6: gain control of all creature until end of turn; untap them; they gain haste
+}

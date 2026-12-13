@@ -1,0 +1,585 @@
+# Damage forms of the eighteenth wave: a target as the damage's source
+# (`target creature you control deals X damage to ...`, `loyalty of target
+# 1`), "any other target" of an enchanted creature, a target filter
+# attached to an earlier target, "a permanent dealt damage by ~ would
+# die", "may have this deal 1 damage to it", "unless its controller has
+# ~ deal damage to them", "it deals twice that much damage to itself
+# instead".
+
+scenario "Self-Destruct: the creature deals its power to another target and to itself" {
+  battlefield A: 2 "Mountain", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Self-Destruct"
+  turn 1 A: cast "Self-Destruct" targeting "Hill Giant", B "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 3
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Self-Destruct: a player as the other target" {
+  battlefield A: 2 "Mountain", "Grizzly Bears", "Horned Turtle"
+  hand A: "Self-Destruct"
+  turn 1 A: cast "Self-Destruct" targeting "Horned Turtle", player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert damage "Horned Turtle" 1
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Self-Destruct: the other target can't be the creature itself" {
+  battlefield A: 2 "Mountain", "Hill Giant"
+  hand A: "Self-Destruct"
+  illegal turn 1 A: cast "Self-Destruct" targeting "Hill Giant", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Self-Destruct"
+}
+
+scenario "Self-Destruct: the creature gone, nothing is dealt damage" {
+  battlefield A: 3 "Mountain", "Hill Giant"
+  hand A: "Self-Destruct", "Lightning Bolt"
+  turn 1 A: cast "Self-Destruct" targeting "Hill Giant", player B
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "Compel Brutality: a planeswalker deals damage equal to its loyalty" {
+  battlefield A: 2 "Forest", "Jace Beleren"
+  battlefield B: "Serra Angel"
+  hand A: "Compel Brutality"
+  turn 1 A: cast "Compel Brutality" mode 2 targeting "Jace Beleren", B "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 3
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "Compel Brutality: a creature deals damage equal to its power" {
+  battlefield A: 2 "Forest", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Compel Brutality"
+  turn 1 A: cast "Compel Brutality" mode 1 targeting "Hill Giant", B "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 3
+  assert damage "Hill Giant" 0
+}
+
+scenario "Compel Brutality: only a planeswalker you control deals the damage" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Jace Beleren", "Serra Angel"
+  hand A: "Compel Brutality"
+  illegal turn 1 A: cast "Compel Brutality" mode 2 targeting B "Jace Beleren", B "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Compel Brutality"
+}
+
+scenario "Pain for All: the enchanted creature deals its power to any other target" {
+  battlefield A: 3 "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Pain for All"
+  turn 1 A: cast "Pain for All" targeting "Hill Giant"
+  turn 1 A: trigger "Pain for All" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Hill Giant" 0
+}
+
+scenario "Pain for All: the enchanted creature isn't another target" {
+  battlefield A: 3 "Mountain", "Hill Giant"
+  hand A: "Pain for All"
+  turn 1 A: cast "Pain for All" targeting "Hill Giant"
+  illegal turn 1 A: trigger "Pain for All" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+}
+
+scenario "Pain for All: damage dealt to the enchanted creature is dealt to each opponent" {
+  battlefield A: 4 "Mountain", "Hill Giant"
+  hand A: "Pain for All", "Shock"
+  turn 1 A: cast "Pain for All" targeting "Hill Giant"
+  turn 1 A: trigger "Pain for All" targeting player B
+  turn 1 postcombat_main A: cast "Shock" targeting "Hill Giant"
+  run_to turn 2
+  assert life B 15
+  assert damage "Hill Giant" 0
+}
+
+scenario "Fiery Annihilation: the creature and the Equipment attached to it are exiled" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant", "Bonesplitter" on "Hill Giant"
+  hand A: "Fiery Annihilation"
+  turn 1 A: cast "Fiery Annihilation" targeting B "Hill Giant", B "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Bonesplitter"
+}
+
+scenario "Fiery Annihilation: an Equipment attached to another creature isn't a target" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  hand A: "Fiery Annihilation"
+  illegal turn 1 A: cast "Fiery Annihilation" targeting B "Hill Giant", B "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Bonesplitter"
+}
+
+scenario "Fiery Annihilation: with no Equipment, only the creature" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Fiery Annihilation"
+  turn 1 A: cast "Fiery Annihilation" targeting B "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Serra Angel"
+}
+
+scenario "Torch the Tower: 2 damage, and a creature it kills is exiled" {
+  battlefield A: "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Torch the Tower"
+  turn 1 A: cast "Torch the Tower" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "Torch the Tower unbargained: 2 damage only" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Torch the Tower"
+  library A: "Island", "Plains"
+  turn 1 A: cast "Torch the Tower" targeting B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert library A count 2
+}
+
+scenario "Torch the Tower bargained: 3 damage and scry 1" {
+  battlefield A: "Mountain", "Ornithopter"
+  battlefield B: "Hill Giant"
+  hand A: "Torch the Tower"
+  library A: "Island", "Plains"
+  turn 1 A: cast "Torch the Tower" sacrificing "Ornithopter" targeting B "Hill Giant"
+  turn 1 A: scry none
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert graveyard A contains "Ornithopter"
+  assert library A count 2
+}
+
+scenario "Torch the Tower bargained: a planeswalker it kills is exiled too" {
+  battlefield A: "Mountain", "Ornithopter"
+  battlefield B: "Jace Beleren"
+  hand A: "Torch the Tower"
+  library A: "Island", "Plains"
+  turn 1 A: cast "Torch the Tower" sacrificing "Ornithopter" targeting B "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Jace Beleren"
+}
+
+scenario "Requiem Monolith: the controller has it deal 1 damage, draws a card and loses 1 life" {
+  battlefield A: 3 "Swamp", "Requiem Monolith"
+  battlefield B: "Hill Giant"
+  library B: "Island", "Plains"
+  turn 1 A: activate "Requiem Monolith" targeting B "Hill Giant"
+  turn 1 B: accept "Requiem Monolith"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 1
+  assert hand B count 1
+  assert life B 19
+  assert life A 20
+}
+
+scenario "Requiem Monolith: declined, nothing happens" {
+  battlefield A: 3 "Swamp", "Requiem Monolith"
+  battlefield B: "Hill Giant"
+  library B: "Island", "Plains"
+  turn 1 A: activate "Requiem Monolith" targeting B "Hill Giant"
+  turn 1 B: decline "Requiem Monolith"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert hand B count 0
+  assert life B 20
+}
+
+scenario "Requiem Monolith: on your own creature, later damage draws that many" {
+  battlefield A: 4 "Swamp", "Mountain", "Requiem Monolith", "Horned Turtle"
+  hand A: "Shock"
+  library A: "Island", "Plains", "Forest", "Swamp"
+  turn 1 A: activate "Requiem Monolith" targeting "Horned Turtle"
+  turn 1 A: accept "Requiem Monolith"
+  turn 1 postcombat_main A: cast "Shock" targeting "Horned Turtle"
+  run_to turn 1 end
+  assert hand A count 3
+  assert life A 17
+}
+
+scenario "Requiem Monolith: only as a sorcery" {
+  battlefield A: 3 "Swamp", "Requiem Monolith"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  illegal turn 2 A: activate "Requiem Monolith" targeting B "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert untapped "Requiem Monolith"
+}
+
+scenario "Combustion Man: the controller takes damage equal to his power instead" {
+  battlefield A: "Combustion Man"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Combustion Man"
+  turn 2 A: trigger "Combustion Man" targeting B "Hill Giant"
+  turn 2 B: accept "Combustion Man"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert life B 12
+}
+
+scenario "Combustion Man: declined, the permanent is destroyed" {
+  battlefield A: "Combustion Man"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Combustion Man"
+  turn 2 A: trigger "Combustion Man" targeting B "Hill Giant"
+  turn 2 B: decline "Combustion Man"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 16
+}
+
+scenario "Cut Propulsion: a creature without flying deals its power to itself" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Horned Turtle"
+  hand A: "Cut Propulsion"
+  turn 1 A: cast "Cut Propulsion" targeting B "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert damage "Horned Turtle" 1
+}
+
+scenario "Cut Propulsion: a creature with flying deals twice that much" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Wall of Air"
+  hand A: "Cut Propulsion"
+  turn 1 A: cast "Cut Propulsion" targeting B "Wall of Air"
+  run_to turn 1 postcombat_main
+  assert damage "Wall of Air" 2
+}
+
+scenario "Wolverine: damage dealt to him heals the damage already marked" {
+  battlefield A: 2 "Mountain", "Wolverine, Fierce Fighter"
+  hand A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Lightning Bolt" targeting "Wolverine, Fierce Fighter"
+  turn 1 postcombat_main A: cast "Shock" targeting "Wolverine, Fierce Fighter"
+  run_to turn 1 end
+  assert battlefield A contains "Wolverine, Fierce Fighter"
+  assert damage "Wolverine, Fierce Fighter" 2
+}
+
+scenario "Wolverine: two Bolts, the second healing the first" {
+  battlefield A: 2 "Mountain", "Wolverine, Fierce Fighter"
+  hand A: "Lightning Bolt", "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Wolverine, Fierce Fighter"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Wolverine, Fierce Fighter"
+  run_to turn 1 end
+  assert battlefield A contains "Wolverine, Fierce Fighter"
+  assert damage "Wolverine, Fierce Fighter" 3
+}
+
+scenario "The Rollercrusher Ride: X damage to each of up to X target creatures" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Grizzly Bears", "Wind Drake", "Hill Giant"
+  hand A: "The Rollercrusher Ride"
+  turn 1 A: cast "The Rollercrusher Ride" x 2
+  turn 1 A: trigger "The Rollercrusher Ride" targeting B "Grizzly Bears", B "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Wind Drake"
+  assert damage "Hill Giant" 0
+}
+
+scenario "The Rollercrusher Ride: delirium doubles noncombat damage from your sources" {
+  battlefield A: "Mountain", "The Rollercrusher Ride"
+  battlefield B: "Hill Giant"
+  graveyard A: "Ornithopter", "Mountain", "Lightning Bolt", "Divination"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "The Rollercrusher Ride: without delirium the damage isn't doubled" {
+  battlefield A: 2 "Mountain", "The Rollercrusher Ride"
+  graveyard A: "Mountain", "Lightning Bolt", "Divination"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "The Rollercrusher Ride: delirium doubles damage to a player" {
+  battlefield A: "Mountain", "The Rollercrusher Ride"
+  graveyard A: "Ornithopter", "Mountain", "Lightning Bolt", "Divination"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Taii Wakeen: noncombat damage equal to the creature's toughness draws a card" {
+  battlefield A: "Mountain", "Taii Wakeen, Perfect Shot"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  library A: "Island", "Plains"
+  turn 1 A: cast "Shock" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "Taii Wakeen: less than the toughness draws nothing" {
+  battlefield A: "Mountain", "Taii Wakeen, Perfect Shot"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  library A: "Island", "Plains"
+  turn 1 A: cast "Shock" targeting B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert hand A count 0
+}
+
+scenario "Taii Wakeen: X more noncombat damage this turn, then equal to the toughness" {
+  battlefield A: 2 "Mountain", "Taii Wakeen, Perfect Shot"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  library A: "Island", "Plains"
+  turn 1 A: activate "Taii Wakeen, Perfect Shot" x 1
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand A count 1
+}
+
+scenario "Taii Wakeen: the extra damage lasts only this turn" {
+  battlefield A: 2 "Mountain", "Taii Wakeen, Perfect Shot"
+  hand A: "Shock"
+  library A: "Island", "Plains", "Forest"
+  turn 1 A: activate "Taii Wakeen, Perfect Shot" x 1
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 18
+}
+
+scenario "Fblthp: an opponent dealt combat damage during your turn draws two, and he goes into the library" {
+  battlefield A: "Fblthp, Impossibly Lost"
+  library A: "Island", "Plains", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Fblthp, Impossibly Lost"
+  run_to turn 2 postcombat_main
+  assert life B 19
+  assert hand A count 2
+  assert library A count 2
+  assert library A contains "Fblthp, Impossibly Lost"
+}
+
+scenario "Fblthp: with no cards left to draw, you win the game" {
+  battlefield A: "Fblthp, Impossibly Lost"
+  library A: "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Fblthp, Impossibly Lost"
+  run_to end
+  assert winner A
+}
+
+scenario "Lightning: after combat damage, damage to that player is doubled" {
+  battlefield A: "Mountain", "Lightning, Army of One"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Lightning, Army of One"
+  turn 2 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 2 end
+  assert life B 13
+  assert life A 23
+}
+
+scenario "Lightning: damage to that player's permanents is doubled too" {
+  battlefield A: "Mountain", "Lightning, Army of One"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Lightning, Army of One"
+  turn 2 postcombat_main A: cast "Shock" targeting B "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Lightning: damage to you isn't doubled" {
+  battlefield A: "Mountain", "Lightning, Army of One"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Lightning, Army of One"
+  turn 2 postcombat_main A: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert life A 21
+}
+
+scenario "Lightning: the doubling ends as your next turn begins" {
+  battlefield A: "Mountain", "Lightning, Army of One"
+  hand A: "Shock"
+  library A: "Island", "Plains", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Lightning, Army of One"
+  turn 4 A: cast "Shock" targeting player B
+  run_to turn 4 postcombat_main
+  assert life B 15
+}
+
+scenario "Magmatic Galleon: excess noncombat damage to an opponent's creature makes a Treasure" {
+  battlefield A: "Mountain", "Magmatic Galleon"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Magmatic Galleon: exactly lethal damage is no excess" {
+  battlefield A: "Mountain", "Magmatic Galleon"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Magmatic Galleon: damage already marked counts toward lethal" {
+  battlefield A: 2 "Mountain", "Magmatic Galleon"
+  battlefield B: "Hill Giant"
+  hand A: "Shock", "Shock"
+  turn 1 A: cast "Shock" targeting B "Hill Giant"
+  turn 1 postcombat_main A: cast "Shock" targeting B "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Magmatic Galleon: it enters dealing 5 damage, the excess making a Treasure" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Magmatic Galleon"
+  turn 1 A: cast "Magmatic Galleon"
+  turn 1 A: trigger "Magmatic Galleon" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Magmatic Galleon: excess damage to your own creature makes nothing" {
+  battlefield A: "Mountain", "Magmatic Galleon", "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Spider-Punk: another Spider enters with riot, a +1/+1 counter chosen" {
+  battlefield A: 4 "Forest", "Spider-Punk"
+  hand A: "Giant Spider"
+  turn 1 A: cast "Giant Spider"
+  turn 1 A: accept "Giant Spider"
+  run_to turn 1 postcombat_main
+  assert counters "Giant Spider" +1/+1 1
+}
+
+scenario "Spider-Punk: another Spider enters with riot, haste chosen" {
+  battlefield A: 4 "Forest", "Spider-Punk"
+  hand A: "Giant Spider"
+  turn 1 A: cast "Giant Spider"
+  turn 1 A: decline "Giant Spider"
+  run_to turn 1 postcombat_main
+  assert counters "Giant Spider" +1/+1 0
+  assert has "Giant Spider" haste
+}
+
+scenario "Spider-Punk: a creature that isn't a Spider doesn't get riot" {
+  battlefield A: 2 "Forest", "Spider-Punk"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+  assert has not "Grizzly Bears" haste
+}
+
+scenario "Spider-Punk: spells can't be countered" {
+  battlefield A: "Mountain", "Spider-Punk"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Counterspell"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "Spider-Punk: abilities can't be countered" {
+  battlefield A: "Prodigal Sorcerer", "Spider-Punk"
+  battlefield B: 2 "Island"
+  hand B: "Squelch"
+  library B: "Plains", "Forest"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 B: cast "Squelch" targeting "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand B count 1
+}
+
+scenario "Imodane: a single-target spell's damage to the creature is dealt to each opponent" {
+  battlefield A: "Mountain", "Imodane, the Pyrohammer"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 17
+}
+
+scenario "Imodane: damage to a player doesn't trigger" {
+  battlefield A: "Mountain", "Imodane, the Pyrohammer"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Imodane: a spell with two targets doesn't trigger" {
+  battlefield A: 2 "Mountain", "Imodane, the Pyrohammer", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Self-Destruct"
+  turn 1 A: cast "Self-Destruct" targeting "Hill Giant", B "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 3
+  assert life B 20
+}
+
+scenario "Imodane: an opponent's spell doesn't trigger" {
+  battlefield A: "Imodane, the Pyrohammer", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting A "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Fblthp: noncombat damage to an opponent doesn't trigger" {
+  battlefield A: "Mountain", "Fblthp, Impossibly Lost"
+  hand A: "Shock"
+  library A: "Island", "Plains", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert hand A count 0
+  assert battlefield A contains "Fblthp, Impossibly Lost"
+}

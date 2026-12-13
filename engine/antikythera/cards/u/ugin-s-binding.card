@@ -1,0 +1,8 @@
+card "Ugin's Binding" {
+  oracle_id ed622e71-f348-4e46-8fb9-05aae430983a
+  cost {2}{U}
+  type Instant
+  keywords devoid
+  spell: return target nonland you don't control to hand
+  triggered from graveyard whenever you cast colorless with mana value 7 or greater spell: you may exile this; when you do, return each nonland you don't control to hand
+}

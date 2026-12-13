@@ -1,0 +1,7 @@
+card "Mimic Vat" {
+  oracle_id 6ebdc9f3-6b23-4716-8011-48f00d7e30c8
+  cost {3}
+  type Artifact
+  label "Imprint" triggered whenever nontoken creature dies: you may exile triggering card; if you do, return each other card exiled with this to graveyard
+  activated {3}, {T}: create token copy of a card exiled with this; it gains haste indefinitely; delayed that token: exile it at beginning of the next end step
+}

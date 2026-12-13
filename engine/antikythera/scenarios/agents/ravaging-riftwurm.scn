@@ -1,0 +1,16 @@
+scenario "Ravaging Riftwurm kicked enters with five time counters" {
+  battlefield A: 7 "Forest"
+  hand A: "Ravaging Riftwurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ravaging Riftwurm" kicked
+  run_to turn 1 end
+  assert counters "Ravaging Riftwurm" time 5
+}
+scenario "Ravaging Riftwurm unkicked enters with two time counters" {
+  battlefield A: 3 "Forest"
+  hand A: "Ravaging Riftwurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ravaging Riftwurm"
+  run_to turn 1 end
+  assert counters "Ravaging Riftwurm" time 2
+}

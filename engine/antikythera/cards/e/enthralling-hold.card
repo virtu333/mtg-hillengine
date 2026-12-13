@@ -1,0 +1,8 @@
+card "Enthralling Hold" {
+  oracle_id 2f94cb83-1f48-4293-b219-67830c074aeb
+  cost {3}{U}{U}
+  type Enchantment — Aura
+  enchant creature
+  cast target tapped creature
+  static enchanted: control
+}

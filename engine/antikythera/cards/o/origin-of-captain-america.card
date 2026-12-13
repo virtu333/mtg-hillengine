@@ -1,0 +1,8 @@
+card "Origin of Captain America" {
+  oracle_id cf4ce0f2-101e-46ec-9368-7395872910b3
+  cost {2}{W}
+  type Enchantment — Saga
+  triggered chapter 1: put 1 +1/+1 counter on target creature you control; target 1 gains first strike and vigilance until end of turn
+  triggered chapter 2: create 1 "colorless Equipment artifact named Sturdy Shield"
+  triggered chapter 3: tap up to 1 target creature and put 1 stun counter on it
+}

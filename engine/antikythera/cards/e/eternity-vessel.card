@@ -1,0 +1,7 @@
+card "Eternity Vessel" {
+  oracle_id c8fa1319-6623-4999-acb5-a5e15e6d868c
+  cost {6}
+  type Artifact
+  enters with count where life charge counters
+  label "Landfall" triggered whenever land you control enters: you may your life total becomes count equal charge counters on this
+}

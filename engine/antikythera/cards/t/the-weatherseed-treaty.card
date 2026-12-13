@@ -1,0 +1,9 @@
+card "The Weatherseed Treaty" {
+  oracle_id 7d723a6f-854f-43df-9401-a4eb0c0f639f
+  cost {2}{G}
+  type Enchantment — Saga
+  read ahead
+  triggered chapter 1: search basic land card to battlefield tapped
+  triggered chapter 2: create 1 "1/1 green Saproling creature"
+  label "Domain" triggered chapter 3: target creature you control gets +1/+1 count where domain and gains trample
+}

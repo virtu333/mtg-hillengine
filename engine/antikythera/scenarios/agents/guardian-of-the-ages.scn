@@ -1,0 +1,20 @@
+scenario "Guardian of the Ages: a creature attacking you makes it lose defender and gain trample" {
+  battlefield A: "Guardian of the Ages"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert has not "Guardian of the Ages" defender
+  assert has "Guardian of the Ages" trample
+  turn 3 A: attack "Guardian of the Ages"
+  run_to turn 3 postcombat_main
+  assert life B 13
+}
+
+scenario "Guardian of the Ages: with defender it can't attack" {
+  battlefield A: "Guardian of the Ages"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Guardian of the Ages"
+  run_to turn 1 postcombat_main
+  assert has "Guardian of the Ages" defender
+}

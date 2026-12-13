@@ -1,0 +1,11 @@
+scenario "Wolfhunter's Quiver grants a pinging ability" {
+  battlefield A: "Grizzly Bears", "Wolfhunter's Quiver", 5 "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Wolfhunter's Quiver" targeting "Grizzly Bears"
+  turn 3 A: wait
+  turn 3 A: activate "Grizzly Bears" targeting player B
+  run_to turn 3 begin_combat
+  assert attached "Wolfhunter's Quiver" to "Grizzly Bears"
+  assert life B 19
+  assert tapped "Grizzly Bears"
+}

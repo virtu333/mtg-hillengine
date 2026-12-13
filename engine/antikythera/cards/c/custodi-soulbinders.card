@@ -1,0 +1,8 @@
+card "Custodi Soulbinders" {
+  oracle_id c7a8daff-9913-4970-8765-52ba9d9d01db
+  cost {3}{W}
+  type Creature — Human Cleric
+  pt 0/0
+  enters with count where other creature on battlefield +1/+1 counters
+  activated {2}{W}, remove 1 +1/+1 counter from this: create 1 "1/1 white Spirit creature with flying"
+}

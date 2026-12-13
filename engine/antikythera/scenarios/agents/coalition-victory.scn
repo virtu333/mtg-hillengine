@@ -1,0 +1,24 @@
+scenario "Coalition Victory wins with every basic land type and every color" {
+  battlefield A: 2 "Plains", 2 "Island", 2 "Swamp", 2 "Mountain", 2 "Forest", "Serra Angel", "Wind Drake", "Typhoid Rats", "Hill Giant", "Grizzly Bears"
+  hand A: "Coalition Victory"
+  turn 1 A: cast "Coalition Victory"
+  run_to end
+  assert winner A
+}
+scenario "Coalition Victory does nothing missing a color" {
+  battlefield A: 2 "Plains", 2 "Island", 2 "Swamp", 2 "Mountain", 2 "Forest", "Serra Angel", "Wind Drake", "Typhoid Rats", "Hill Giant"
+  hand A: "Coalition Victory"
+  turn 1 A: cast "Coalition Victory"
+  run_to turn 1 end
+  assert not game_over
+  assert graveyard A contains "Coalition Victory"
+}
+scenario "Coalition Victory does nothing missing a basic land type" {
+  battlefield A: 2 "Plains", 2 "Island", 2 "Swamp", 2 "Mountain", "Llanowar Elves", "Serra Angel", "Wind Drake", "Typhoid Rats", "Hill Giant"
+  hand A: "Coalition Victory"
+  # green from the Elves, but no Forest
+  turn 1 A: cast "Coalition Victory"
+  run_to turn 1 end
+  assert graveyard A contains "Coalition Victory"
+  assert not game_over
+}

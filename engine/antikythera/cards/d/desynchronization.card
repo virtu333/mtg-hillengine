@@ -1,0 +1,6 @@
+card "Desynchronization" {
+  oracle_id dab64d0f-1246-4a4d-9a79-6db2ca0c8882
+  cost {2}{U}{U}
+  type Instant
+  spell: return each single nonland permanent that isnt historic to hand
+}

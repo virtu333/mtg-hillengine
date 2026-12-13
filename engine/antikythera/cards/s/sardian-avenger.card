@@ -1,0 +1,9 @@
+card "Sardian Avenger" {
+  oracle_id 6db90f86-205a-4e0b-944b-74742bc4e59d
+  cost {1}{R}
+  type Creature — Goblin Warrior
+  pt 1/1
+  keywords first strike, trample
+  triggered whenever this attacks: this gets +1/+0 count where artifact your opponents control
+  triggered whenever artifact an opponent controls is put into a graveyard from the battlefield: this deals 1 damage to that player
+}

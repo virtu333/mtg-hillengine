@@ -1,0 +1,9 @@
+card "The Immortal Weapons" {
+  oracle_id 760d6cb2-5d8a-495c-9853-f96a1efa5775
+  cost {4}{R}
+  type Legendary Creature — Human Warrior Hero
+  pt 4/4
+  pronoun they
+  triggered whenever this enters: return target instant or sorcery card from your graveyard to hand
+  triggered whenever you cast a noncreature spell: target creature gets +2/+0 and gains menace until end of turn
+}

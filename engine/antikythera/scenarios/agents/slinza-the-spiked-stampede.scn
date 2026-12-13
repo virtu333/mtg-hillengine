@@ -1,0 +1,20 @@
+scenario "slinza discounts beasts and adds a counter" {
+  battlefield A: "Slinza, the Spiked Stampede", "Forest"
+  hand A: "Colossodon Yearling"
+  turn 1 A: cast "Colossodon Yearling"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Colossodon Yearling"
+  assert power "Colossodon Yearling" 3
+  assert counters "Colossodon Yearling" +1/+1 1
+}
+scenario "slinza fights when a big creature enters" {
+  battlefield A: "Slinza, the Spiked Stampede", 4 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Blastoderm"
+  turn 1 A: cast "Blastoderm"
+  turn 1 A: trigger "Slinza, the Spiked Stampede" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Grizzly Bears"
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Slinza, the Spiked Stampede" 2
+}

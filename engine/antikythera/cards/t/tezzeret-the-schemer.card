@@ -1,0 +1,10 @@
+card "Tezzeret the Schemer" {
+  oracle_id 49d64ecb-3a4f-4013-9a34-8b1539a91e96
+  cost {2}{U}{B}
+  type Legendary Planeswalker — Tezzeret
+  loyalty 5
+  short_name "Tezzeret"
+  loyalty +1: create 1 "colorless artifact named Etherium Cell with sacrifice for mana"
+  loyalty -2: target creature gets +1/-1 count where artifact you control until end of turn
+  loyalty -7: emblem "Tezzeret the Schemer emblem"
+}

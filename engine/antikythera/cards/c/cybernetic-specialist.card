@@ -1,0 +1,8 @@
+card "Cybernetic Specialist" {
+  oracle_id 9fc49a69-f80c-478f-b237-66f155c0c09a
+  cost {2}
+  type Artifact Creature — Human Scientist
+  pt 2/1
+  triggered when this enters: surveil 1
+  activated {1}, {T}: put target card from your graveyard on bottom of library
+}

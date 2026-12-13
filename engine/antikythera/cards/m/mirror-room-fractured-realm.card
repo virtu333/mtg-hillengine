@@ -1,0 +1,18 @@
+card "Mirror Room // Fractured Realm" {
+  oracle_id e7a1c21b-5966-4ce0-a925-0b3cb3c3db00
+  layout split
+  face "Mirror Room" {
+    cost {2}{U}
+    type Enchantment — Room
+    triggered when you unlock this door: create token copy of target creature you control with exceptions
+    except {
+      subtypes Reflection
+      creature types
+    }
+  }
+  face "Fractured Realm" {
+    cost {5}{U}{U}
+    type Enchantment — Room
+    trigger again permanent you control
+  }
+}

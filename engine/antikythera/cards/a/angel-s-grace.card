@@ -1,0 +1,7 @@
+card "Angel's Grace" {
+  oracle_id 66ca8a60-e028-4a5f-8177-860b888cb9d1
+  cost {W}
+  type Instant
+  keywords split second
+  spell: you can't lose the game this turn; you life floor this turn
+}

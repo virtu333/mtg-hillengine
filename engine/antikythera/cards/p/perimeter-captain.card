@@ -1,0 +1,8 @@
+card "Perimeter Captain" {
+  oracle_id 05608055-d97a-4c8f-833d-47b3dd1ea255
+  cost {W}
+  type Creature — Human Soldier
+  pt 0/4
+  keywords defender
+  triggered whenever creature with defender you control blocks: you may you gain 2 life
+}

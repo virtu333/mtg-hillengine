@@ -1,0 +1,16 @@
+card "Voldaren Pariah // Abolisher of Bloodlines" {
+  oracle_id 4399c284-e3fe-46b1-aa1f-15a2846858f5
+  layout transform
+  cost {3}{B}{B}
+  type Creature — Vampire Horror
+  pt 3/3
+  keywords flying
+  activated sacrifice 3 other creature: transform this
+  madness {B}{B}{B}
+  face "Abolisher of Bloodlines" {
+    type Creature — Eldrazi Vampire
+    pt 6/5
+    keywords flying
+    triggered when this transforms: target opponent sacrifices 3 creature
+  }
+}

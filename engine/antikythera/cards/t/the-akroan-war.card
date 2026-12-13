@@ -1,0 +1,8 @@
+card "The Akroan War" {
+  oracle_id 8c0b9596-c44f-44fb-89c9-056da0db33d3
+  cost {3}{R}
+  type Enchantment — Saga
+  triggered chapter 1: gain control of target creature for as long as this remains
+  triggered chapter 2: until your next turn, all creature your opponents control attacks this turn if able
+  triggered chapter 3: each single tapped creature bites itself
+}

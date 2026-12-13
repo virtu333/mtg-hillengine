@@ -1,0 +1,8 @@
+card "Peema Aether-Seer" {
+  oracle_id 4a00f56e-e558-4239-bc75-fb0af7639042
+  cost {3}{G}
+  type Creature — Elf Druid
+  pt 3/2
+  triggered whenever this enters: you get count equal greatest power energy
+  activated pay 3 energy: target creature blocks this turn if able
+}

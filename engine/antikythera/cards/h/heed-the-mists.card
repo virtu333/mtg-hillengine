@@ -1,0 +1,6 @@
+card "Heed the Mists" {
+  oracle_id 49330aaf-c005-4e07-ae3a-2579bea3c326
+  cost {3}{U}{U}
+  type Sorcery — Arcane
+  spell: mill 1 card then draw count equal mana value of the milled card cards
+}

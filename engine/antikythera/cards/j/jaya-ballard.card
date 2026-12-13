@@ -1,0 +1,9 @@
+card "Jaya Ballard" {
+  oracle_id a56c5ca5-70eb-4d5f-8116-2acbe5f5a3cb
+  cost {2}{R}{R}{R}
+  type Legendary Planeswalker — Jaya
+  loyalty 5
+  loyalty +1: add {R}{R}{R} only to cast instant or sorcery spells
+  loyalty +1: discard up to 3 cards chosen then draw count that many discarded this way cards
+  loyalty -8: emblem "Jaya Ballard emblem"
+}

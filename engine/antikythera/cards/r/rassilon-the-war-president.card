@@ -1,0 +1,8 @@
+card "Rassilon, the War President" {
+  oracle_id ebec9957-b777-42ae-a394-85c7ed84d00a
+  cost {3}{U}{B}
+  type Legendary Creature — Time Lord Noble
+  pt 3/4
+  triggered at beginning of your upkeep: you lose 2 life and exile top 1 card; may play that card remains
+  spells each noncreature you cast from exile have conspire
+}

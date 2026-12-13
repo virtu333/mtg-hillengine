@@ -1,0 +1,6 @@
+token "colorless Sculpture artifact creature with sculptures cda" {
+  name "Sculpture"
+  type Artifact Creature — Sculpture
+  color
+  static this: cda pt count Sculpture you control
+}

@@ -1,0 +1,7 @@
+card "Ruin Ghost" {
+  oracle_id 169705c3-32c1-4628-b108-c37ca5f27e24
+  cost {1}{W}
+  type Creature — Spirit
+  pt 1/1
+  activated {W}, {T}: exile target land you control then return it to battlefield under your control
+}

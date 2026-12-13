@@ -1,0 +1,56 @@
+# Malcolm, Alluring Scoundrel: "Whenever Malcolm deals combat damage to a
+# player, put a chorus counter on it. Draw a card, then discard a card. If
+# there are four or more chorus counters on Malcolm, you may cast the
+# discarded card without paying its mana cost." (`cast free discarded
+# card`: the card this resolution discarded, from the graveyard.)
+
+scenario "Malcolm: the fourth chorus counter casts the discarded card free" {
+  battlefield A: "Malcolm, Alluring Scoundrel" with 3 chorus
+  hand A: "Lava Spike"
+  library A: "Forest"
+  turn 1 A: attack "Malcolm, Alluring Scoundrel"
+  turn 1 combat_damage A: discard "Lava Spike"
+  turn 1 combat_damage A: cast "Lava Spike" targeting player B
+  run_to turn 1 end
+  # 2 combat damage, 3 from Lava Spike, cast with no land to pay for it.
+  assert life B 15
+  assert counters "Malcolm, Alluring Scoundrel" chorus 4
+  assert hand A contains "Forest"
+  assert graveyard A contains "Lava Spike"
+}
+
+scenario "Malcolm: declining the free cast leaves the card discarded" {
+  battlefield A: "Malcolm, Alluring Scoundrel" with 3 chorus
+  hand A: "Lava Spike"
+  library A: "Forest"
+  turn 1 A: attack "Malcolm, Alluring Scoundrel"
+  turn 1 combat_damage A: discard "Lava Spike"
+  turn 1 combat_damage A: decline "Lava Spike"
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard A contains "Lava Spike"
+}
+
+scenario "Malcolm: fewer than four chorus counters, no cast" {
+  battlefield A: "Malcolm, Alluring Scoundrel" with 2 chorus
+  hand A: "Lava Spike"
+  library A: "Forest"
+  turn 1 A: attack "Malcolm, Alluring Scoundrel"
+  turn 1 combat_damage A: discard "Lava Spike"
+  run_to turn 1 end
+  assert life B 18
+  assert counters "Malcolm, Alluring Scoundrel" chorus 3
+  assert graveyard A contains "Lava Spike"
+}
+
+scenario "Malcolm: a discarded land isn't played" {
+  battlefield A: "Malcolm, Alluring Scoundrel" with 3 chorus
+  hand A: "Mountain"
+  library A: "Forest"
+  turn 1 A: attack "Malcolm, Alluring Scoundrel"
+  turn 1 combat_damage A: discard "Mountain"
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard A contains "Mountain"
+  assert battlefield A count 1
+}

@@ -1,0 +1,14 @@
+card "Smoky Lounge // Misty Salon" {
+  oracle_id 4f70b0ee-c24c-45fa-b878-9ba69266344f
+  layout split
+  face "Smoky Lounge" {
+    cost {2}{R}
+    type Enchantment — Room
+    triggered at beginning of your first main: add {R}{R} only to cast Room spells plus and unlock doors
+  }
+  face "Misty Salon" {
+    cost {3}{U}
+    type Enchantment — Room
+    triggered when you unlock this door: create 1 "0/0 blue Spirit creature with flying" sized count where unlocked doors
+  }
+}

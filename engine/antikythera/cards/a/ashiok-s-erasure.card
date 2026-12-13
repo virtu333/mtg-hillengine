@@ -1,0 +1,9 @@
+card "Ashiok's Erasure" {
+  oracle_id 13cf3ef7-d88e-4cc7-a4d8-cedc671f356a
+  cost {2}{U}{U}
+  type Enchantment
+  keywords flash
+  triggered when this enters: exile target spell
+  spells with same name as exiled card can't be cast by opponents
+  triggered when this leaves the battlefield: return exiled card to hand
+}

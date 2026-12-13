@@ -1,0 +1,7 @@
+card "Glimpse the Cosmos" {
+  oracle_id 27065d34-b22a-47af-aea2-980f47bafcea
+  cost {1}{U}
+  type Sorcery
+  spell: dig 3 take card rest bottom
+  cast from graveyard first while you control Giant for {U} exile instead
+}

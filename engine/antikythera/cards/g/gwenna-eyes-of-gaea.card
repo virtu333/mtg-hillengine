@@ -1,0 +1,8 @@
+card "Gwenna, Eyes of Gaea" {
+  oracle_id 7d95e72a-461e-4993-a190-847466a4b17c
+  cost {2}{G}
+  type Legendary Creature — Elf Druid Scout
+  pt 2/3
+  activated {T}: add 2 mana any combination only to cast creature spells or activate of creature
+  triggered whenever you cast creature with power 5 or greater spell: put 1 +1/+1 counter on this and untap this
+}

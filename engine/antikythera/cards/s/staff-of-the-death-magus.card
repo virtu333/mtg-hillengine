@@ -1,0 +1,6 @@
+card "Staff of the Death Magus" {
+  oracle_id c3fda16e-fd56-434e-91ac-561ae0482f43
+  cost {3}
+  type Artifact
+  triggered whenever you cast black spell or whenever Swamp you control enters: you gain 1 life
+}

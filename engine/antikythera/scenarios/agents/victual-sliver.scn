@@ -1,0 +1,21 @@
+scenario "a Sliver can be sacrificed for 4 life" {
+  battlefield A: "Victual Sliver", "Plains", "Plains"
+  turn 1 A: activate "Victual Sliver"
+  run_to turn 1 begin_combat
+  assert life A 24
+  assert graveyard A contains "Victual Sliver"
+}
+scenario "the opponent's Slivers have it too" {
+  battlefield A: "Victual Sliver"
+  battlefield B: "Victual Sliver", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: activate B "Victual Sliver"
+  run_to turn 2 begin_combat
+  assert life B 24
+}
+scenario "a non-Sliver gains nothing" {
+  battlefield A: "Victual Sliver", "Grizzly Bears", "Plains", "Plains"
+  illegal turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life A 20
+}

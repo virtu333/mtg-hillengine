@@ -1,0 +1,11 @@
+card "Ao, the Dawn Sky" {
+  oracle_id 697ac261-263b-4879-bf45-6d10d23312ae
+  cost {3}{W}{W}
+  type Legendary Creature — Dragon Spirit
+  pt 5/4
+  keywords flying, vigilance
+  triggered when this dies: choose one {
+    mode: dig 7 take any nonland permanent card with total mana value 4 or less may onto battlefield rest bottom random
+    mode: put 2 +1/+1 counters on each thatare creature or Vehicle you control
+  }
+}

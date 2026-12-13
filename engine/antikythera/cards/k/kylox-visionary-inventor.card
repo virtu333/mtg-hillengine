@@ -1,0 +1,10 @@
+card "Kylox, Visionary Inventor" {
+  oracle_id 37f6bbb8-2136-4f03-966c-85d72180e71f
+  cost {5}{U}{R}
+  type Legendary Creature — Lizard Artificer
+  pt 4/4
+  keywords menace
+  ward {2}
+  keywords haste
+  triggered whenever this attacks: sacrifice any number other creature chosen, then exile top count where total power sacrificed this way cards; cast free any number andor instant or sorcery spell from among exiled cards
+}

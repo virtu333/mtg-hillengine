@@ -1,0 +1,9 @@
+card "Fumulus, the Infestation" {
+  oracle_id c75f8365-71f1-415f-8bbc-9bacb8ddba0b
+  cost {3}{B}
+  type Legendary Creature — Vampire Insect
+  pt 2/2
+  keywords flying, deathtouch
+  triggered whenever a player sacrifices nontoken creature: create 1 "1/1 black Insect creature with flying"
+  triggered whenever Insect or Leech or Slug or Worm you control attacks: defending player loses 1 life and you gain 1 life
+}

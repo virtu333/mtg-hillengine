@@ -1,0 +1,8 @@
+card "Éowyn, Lady of Rohan" {
+  oracle_id 1ee3753c-3b6e-4182-9305-2ab757f485f0
+  cost {2}{W}
+  type Legendary Creature — Human Noble
+  pt 2/4
+  triggered at beginning of your combat: target creature gains choice of first strike or vigilance until end of turn; if that target 1 is creature with equipment, it gains first strike and vigilance until end of turn instead
+  equip abilities you activate cost {1} less
+}

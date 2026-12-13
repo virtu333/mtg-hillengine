@@ -1,0 +1,6 @@
+card "Aether Gust" {
+  oracle_id ecf1e378-d6bc-4ee0-800e-eb8a955d781f
+  cost {1}{U}
+  type Instant
+  spell: choose target spell or thatare red or green permanent; owner puts target 1 on top or bottom of library
+}

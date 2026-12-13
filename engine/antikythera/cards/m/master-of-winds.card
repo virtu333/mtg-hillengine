@@ -1,0 +1,9 @@
+card "Master of Winds" {
+  oracle_id 7accdc91-3140-4096-a71f-0cee38d29e96
+  cost {2}{U}{U}
+  type Creature — Sphinx Wizard
+  pt 1/4
+  keywords flying
+  triggered when this enters: draw 2 cards, then discard 1 card
+  triggered whenever you cast instant or sorcery or Wizard spell: you may this has base power and toughness 4/1 or this has base power and toughness 1/4 until end of turn
+}

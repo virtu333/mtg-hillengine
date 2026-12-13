@@ -1,0 +1,260 @@
+# Wave 28, feature group 04b: keyword costs that aren't mana alone.
+# Evoke and freerunning as the card's alternative cost (CR 702.74a,
+# 702.173a), entwine and escalate as an additional cost with the modes
+# (CR 702.42a, 702.120a), and a cumulative upkeep paid by doing an
+# effect once for each age counter (CR 702.24a).
+
+# ---- evoke ---------------------------------------------------------------
+
+scenario "evoke: Solitude for a white card exiles a creature, then is sacrificed" {
+  battlefield B: "Hill Giant"
+  hand A: "Solitude", "Savannah Lions"
+  turn 1 A: cast "Solitude" alternative discarding "Savannah Lions"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Savannah Lions"
+  assert graveyard A contains "Solitude"
+  assert life B 23
+}
+
+scenario "evoke: Solitude needs a white card to exile" {
+  battlefield B: "Hill Giant"
+  hand A: "Solitude", "Grizzly Bears"
+  illegal turn 1 A: cast "Solitude" alternative discarding "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Solitude"
+}
+
+scenario "evoke: Solitude cast for its mana cost stays" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Solitude"
+  turn 1 A: cast "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Solitude"
+  assert life B 23
+}
+
+scenario "evoke: Subtlety puts a creature spell on its owner's library" {
+  battlefield B: 2 "Forest"
+  hand A: "Subtlety", "Wind Drake"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Subtlety" alternative discarding "Wind Drake" in response to "Grizzly Bears"
+  turn 2 A: trigger "Subtlety" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Grizzly Bears"
+  assert library B contains "Grizzly Bears"
+  assert graveyard A contains "Subtlety"
+  assert exile A contains "Wind Drake"
+}
+
+# ---- freerunning -----------------------------------------------------------
+
+scenario "freerunning: Escape Detection returns a blue creature as its cost" {
+  battlefield A: "Brotherhood Ambushers", "Wind Drake"
+  battlefield B: "Hill Giant"
+  library A: 3 "Island"
+  hand A: "Escape Detection"
+  turn 1 A: attack "Brotherhood Ambushers"
+  turn 1 postcombat_main A: cast "Escape Detection" alternative sacrificing "Wind Drake" targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Wind Drake"
+  assert hand B contains "Hill Giant"
+  assert hand A count 2
+}
+
+scenario "freerunning: Escape Detection needs the Assassin's damage" {
+  battlefield A: "Wind Drake"
+  battlefield B: "Hill Giant"
+  hand A: "Escape Detection"
+  illegal turn 1 A: cast "Escape Detection" alternative sacrificing "Wind Drake" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Wind Drake"
+}
+
+# ---- entwine -----------------------------------------------------------------
+
+scenario "entwine: Betrayal of Flesh sacrifices three lands for both modes" {
+  battlefield A: 6 "Swamp", "Forest", "Mountain"
+  battlefield B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Betrayal of Flesh"
+  turn 1 A: cast "Betrayal of Flesh" mode 3 sacrificing "Forest" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+  assert battlefield A count 6
+}
+
+scenario "entwine: Betrayal of Flesh can't be entwined with two lands to spare" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Betrayal of Flesh"
+  illegal turn 1 A: cast "Betrayal of Flesh" mode 3 sacrificing "Swamp" targeting "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "Betrayal of Flesh" mode 1 targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A count 7
+}
+
+scenario "entwine: Solar Tide destroys everything for two lands" {
+  battlefield A: 6 "Plains", "Forest", "Island"
+  battlefield B: "Hill Giant", "Llanowar Elves"
+  hand A: "Solar Tide"
+  turn 1 A: cast "Solar Tide" mode 3 sacrificing "Forest"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Llanowar Elves"
+  assert graveyard A contains "Forest"
+  assert battlefield A count 6
+}
+
+scenario "entwine: Solar Tide one mode costs no land" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Hill Giant", "Llanowar Elves"
+  hand A: "Solar Tide"
+  turn 1 A: cast "Solar Tide" mode 1
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield A count 6
+}
+
+# ---- escalate ------------------------------------------------------------------
+
+scenario "escalate: Collective Brutality, two modes for one discard" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Llanowar Elves"
+  hand A: "Collective Brutality", "Hill Giant"
+  turn 1 A: cast "Collective Brutality" mode 6 discarding "Hill Giant" targeting "Llanowar Elves", player B
+  run_to turn 1 end
+  assert graveyard B contains "Llanowar Elves"
+  assert graveyard A contains "Hill Giant"
+  assert life B 18
+  assert life A 22
+}
+
+scenario "escalate: Collective Brutality, three modes discard two" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Llanowar Elves"
+  hand A: "Collective Brutality", "Hill Giant", "Grizzly Bears"
+  hand B: "Lightning Bolt", "Forest"
+  turn 1 A: cast "Collective Brutality" mode 7 discarding "Hill Giant" targeting player B, "Llanowar Elves", player B
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Lightning Bolt"
+  assert hand B contains "Forest"
+  assert graveyard B contains "Llanowar Elves"
+  assert life B 18
+}
+
+scenario "escalate: Collective Brutality, no card to discard, one mode only" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Llanowar Elves"
+  hand A: "Collective Brutality"
+  illegal turn 1 A: cast "Collective Brutality" mode 6 targeting "Llanowar Elves", player B
+  turn 1 A: cast "Collective Brutality" mode 2 targeting "Llanowar Elves"
+  run_to turn 1 end
+  assert graveyard B contains "Llanowar Elves"
+  assert life B 20
+}
+
+scenario "escalate: Collective Effort taps a creature for a second mode" {
+  battlefield A: 3 "Plains", "Grizzly Bears", "Savannah Lions"
+  battlefield B: "Craw Wurm", "Glorious Anthem"
+  hand A: "Collective Effort"
+  turn 1 A: cast "Collective Effort" mode 5 sacrificing "Savannah Lions" targeting "Craw Wurm", player A
+  run_to turn 1 end
+  assert graveyard B contains "Craw Wurm"
+  assert tapped "Savannah Lions"
+  assert power "Grizzly Bears" 3
+  assert power "Savannah Lions" 3
+  assert battlefield B contains "Glorious Anthem"
+}
+
+# ---- cumulative upkeep with an effect ---------------------------------------------
+
+scenario "cumulative upkeep: Wall of Shards, an opponent gains 1 life per age counter" {
+  battlefield A: "Wall of Shards" with 2 age
+  start turn 3 A upkeep
+  turn 3 A: accept "Wall of Shards"
+  run_to turn 3 precombat_main
+  assert counters "Wall of Shards" age 3
+  assert life B 23
+  assert battlefield A contains "Wall of Shards"
+}
+
+scenario "cumulative upkeep: Wall of Shards declined is sacrificed" {
+  battlefield A: "Wall of Shards"
+  start turn 3 A upkeep
+  turn 3 A: decline "Wall of Shards"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Wall of Shards"
+  assert life B 20
+}
+
+scenario "cumulative upkeep: Braid of Fire adds {R} per age counter" {
+  battlefield A: "Braid of Fire" with 1 age
+  hand A: "Lightning Bolt", "Shock"
+  start turn 3 A upkeep
+  turn 3 A: accept "Braid of Fire"
+  turn 3 upkeep A: wait
+  turn 3 upkeep A: cast "Lightning Bolt" targeting player B
+  turn 3 upkeep A: cast "Shock" targeting player B
+  run_to turn 3 precombat_main
+  assert counters "Braid of Fire" age 2
+  assert life B 15
+}
+
+# ---- eternalize with a discard, replicate with energy -----------------------------
+
+scenario "eternalize: Sunscourge Champion discards a card for its 4/4 token" {
+  battlefield A: 4 "Plains"
+  graveyard A: "Sunscourge Champion"
+  hand A: "Hill Giant"
+  turn 1 A: activate "Sunscourge Champion" discarding "Hill Giant"
+  run_to turn 1 end
+  assert power "Sunscourge Champion" 4
+  assert graveyard A contains "Hill Giant"
+  assert exile A contains "Sunscourge Champion"
+  assert life A 24
+}
+
+scenario "eternalize: Sunscourge Champion needs a card to discard" {
+  battlefield A: 4 "Plains"
+  graveyard A: "Sunscourge Champion"
+  illegal turn 1 A: activate "Sunscourge Champion"
+  run_to turn 1 end
+  assert graveyard A contains "Sunscourge Champion"
+}
+
+scenario "replicate: Reiterating Bolt pays three energy for each copy" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  energy A: 7
+  hand A: "Reiterating Bolt"
+  turn 1 A: cast "Reiterating Bolt" replicated 2 targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert energy A 1
+}
+
+scenario "replicate: Reiterating Bolt can't replicate past the energy" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  energy A: 5
+  hand A: "Reiterating Bolt"
+  illegal turn 1 A: cast "Reiterating Bolt" replicated 2 targeting "Hill Giant"
+  turn 1 A: cast "Reiterating Bolt" replicated 1 targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert energy A 2
+}

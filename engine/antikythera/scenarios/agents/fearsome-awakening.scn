@@ -1,0 +1,22 @@
+scenario "Fearsome Awakening returns a Dragon with two counters" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Shivan Dragon"
+  hand A: "Fearsome Awakening"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fearsome Awakening" targeting "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shivan Dragon"
+  assert counters "Shivan Dragon" +1/+1 2
+  assert power "Shivan Dragon" 7
+}
+
+scenario "Fearsome Awakening returns a non-Dragon" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Fearsome Awakening"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fearsome Awakening" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 0
+}

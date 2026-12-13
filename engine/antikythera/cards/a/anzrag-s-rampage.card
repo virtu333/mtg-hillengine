@@ -1,0 +1,6 @@
+card "Anzrag's Rampage" {
+  oracle_id ce690a21-8117-420e-be00-cd6d9923a812
+  cost {3}{R}{R}
+  type Sorcery
+  spell: destroy all artifact you don't control, then exile top count where artifacts to graveyards from battlefield this turn cards; you may put 1 creature card exiled this way onto battlefield chosen; that card gains haste indefinitely; delayed that card: return it to your hand at beginning of the next end step
+}

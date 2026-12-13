@@ -1,0 +1,10 @@
+card "Fear of Abduction" {
+  oracle_id 8f5495d7-ac44-47cd-aa39-48a35034b390
+  cost {4}{W}{W}
+  type Enchantment Creature — Nightmare
+  pt 5/5
+  additional cost exile creature you control
+  keywords flying
+  triggered when this enters: exile target creature an opponent controls
+  triggered when this leaves the battlefield: put each card exiled with it into hand
+}

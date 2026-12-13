@@ -1,0 +1,14 @@
+scenario "dawn of the dead reanimates until end step" {
+  battlefield A: "Dawn of the Dead"
+  graveyard A: "Grizzly Bears"
+  start turn 3 A upkeep
+  turn 3 upkeep A: trigger "Dawn of the Dead" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert life A 19
+  assert battlefield A contains "Grizzly Bears"
+  assert has "Grizzly Bears" haste
+  run_to turn 3 postcombat_main
+  run_to turn 4 untap
+  assert battlefield A lacks "Grizzly Bears"
+  assert exile A contains "Grizzly Bears"
+}

@@ -1,0 +1,6 @@
+card "Moonmist" {
+  oracle_id 2c306e87-e3c8-4066-9be5-570e2f2d6bad
+  cost {1}{G}
+  type Instant
+  spell: transform all Human; prevent all combat damage this turn from creature other than Werewolf or Wolf
+}

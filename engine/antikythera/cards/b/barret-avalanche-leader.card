@@ -1,0 +1,9 @@
+card "Barret, Avalanche Leader" {
+  oracle_id 83f776d9-f3b6-40c2-8008-1ace4d110825
+  cost {2}{R}{G}
+  type Legendary Creature — Human Rebel
+  pt 4/4
+  keywords reach
+  label "Avalanche!" triggered whenever Equipment you control enters: create 1 "2/2 red Rebel creature"
+  triggered at beginning of your combat step: attach up to 1 target Equipment you control to target Rebel you control
+}

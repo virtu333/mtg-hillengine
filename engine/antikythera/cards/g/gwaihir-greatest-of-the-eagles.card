@@ -1,0 +1,9 @@
+card "Gwaihir, Greatest of the Eagles" {
+  oracle_id 77572e70-4b8b-46ae-8c8d-f71b7dd456e0
+  cost {4}{W}
+  type Legendary Creature — Bird Noble
+  pt 5/5
+  keywords flying
+  triggered whenever this attacks: target attacking creature gains flying until end of turn
+  triggered at beginning of every end if gained 3 life this turn: create 1 "3/3 white Bird creature with flying that grants flying when attacking"
+}

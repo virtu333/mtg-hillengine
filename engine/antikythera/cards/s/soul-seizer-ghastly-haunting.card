@@ -1,0 +1,15 @@
+card "Soul Seizer // Ghastly Haunting" {
+  oracle_id 98950aaf-d0b8-420b-9e6a-c7d07d0f8588
+  layout transform
+  cost {3}{U}{U}
+  type Creature — Spirit
+  pt 1/3
+  keywords flying
+  triggered when this deals combat damage to player: you may transform this; if you do, attach this to target creature that player controls
+  face "Ghastly Haunting" {
+    type Enchantment — Aura
+    color blue
+    enchant creature
+    static enchanted: control
+  }
+}

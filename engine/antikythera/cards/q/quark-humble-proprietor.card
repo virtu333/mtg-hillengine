@@ -1,0 +1,8 @@
+card "Quark, Humble Proprietor" {
+  oracle_id 61703e94-cb57-44d8-b37b-7b14b3cfd86d
+  cost {2}{R}
+  type Legendary Creature — Ferengi Rogue
+  pt 1/2
+  you can't sacrifice Treasure token
+  triggered at beginning of every upkeep: create 1 "Treasure"
+}

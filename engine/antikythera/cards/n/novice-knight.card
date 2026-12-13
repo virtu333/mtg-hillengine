@@ -1,0 +1,8 @@
+card "Novice Knight" {
+  oracle_id 916d2a0d-1c3e-4102-958d-524b6b4df509
+  cost {W}
+  type Creature — Human Knight
+  pt 2/3
+  keywords defender
+  static as long as either enchanted else equipped, this: has can attack as though it didn't have defender
+}

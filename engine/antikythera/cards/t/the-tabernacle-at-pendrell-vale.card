@@ -1,0 +1,5 @@
+card "The Tabernacle at Pendrell Vale" {
+  oracle_id 69b409b3-fa16-4c79-8b46-215a7036ed46
+  type Legendary Land
+  static creature: has ability { triggered at beginning of your upkeep step: destroy this unless you pay {1} }
+}

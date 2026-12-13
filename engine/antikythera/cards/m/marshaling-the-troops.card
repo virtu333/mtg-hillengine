@@ -1,0 +1,6 @@
+card "Marshaling the Troops" {
+  oracle_id f82c628c-c01a-4a1c-af9a-e296ba50f12f
+  cost {1}{G}
+  type Sorcery
+  spell: tap any number untapped creature you control chosen; you gain count each 4 creature tapped this way life
+}

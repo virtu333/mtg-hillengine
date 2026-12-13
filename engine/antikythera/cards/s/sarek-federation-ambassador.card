@@ -1,0 +1,7 @@
+card "Sarek, Federation Ambassador" {
+  oracle_id 72c51539-5f15-4636-8cb8-b688cf53f431
+  cost {1}{G}{W}{U}
+  type Legendary Creature — Vulcan Advisor
+  pt 0/5
+  label "Federation" triggered at beginning of your combat: draw count each every 5 creature types among non-Borg creature you control cards; if you drew 3 or more cards this way, put 2 +1/+1 counters on each creature you control
+}

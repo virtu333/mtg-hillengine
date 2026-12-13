@@ -1,0 +1,6 @@
+card "Practical Research" {
+  oracle_id 9110480b-a5d6-4cf8-a72c-dc1a50f11fac
+  cost {3}{U}{R}
+  type Instant
+  spell: draw 4 cards; then discard 2 cards unless you discard instant or sorcery card
+}

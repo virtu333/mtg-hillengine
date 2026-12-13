@@ -1,0 +1,9 @@
+card "Pristine Angel" {
+  oracle_id 275f70e9-a5b8-4eeb-935d-8f4cffc3293b
+  cost {4}{W}{W}
+  type Creature — Angel
+  pt 4/4
+  keywords flying
+  static as long as this is untapped, this: has protection from artifact, has protection from white, protection from blue, protection from black, protection from red, protection from green
+  triggered whenever you cast a spell: you may untap this
+}

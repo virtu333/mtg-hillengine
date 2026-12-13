@@ -1,0 +1,17 @@
+scenario "nonwhite creature gets -4/-1" {
+  battlefield A: "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Ray of Enfeeblement"
+  turn 1 A: cast "Ray of Enfeeblement" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" -1
+  assert toughness "Hill Giant" 2
+}
+scenario "white creature gets -4/-4" {
+  battlefield A: "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Ray of Enfeeblement"
+  turn 1 A: cast "Ray of Enfeeblement" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}

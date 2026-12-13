@@ -1,0 +1,17 @@
+card "Jugan Defends the Temple // Remnant of the Rising Star" {
+  oracle_id e70ac420-8540-4a69-820f-ae3e0274ca1a
+  layout transform
+  cost {2}{G}
+  type Enchantment — Saga
+  triggered chapter 1: create 1 "1/1 green Human Monk creature that adds G"
+  triggered chapter 2: put 1 +1/+1 counter on up to 2 target creature
+  triggered chapter 3: exile this then return this to battlefield transformed under your control
+  face "Remnant of the Rising Star" {
+    type Enchantment Creature — Dragon Spirit
+    pt 2/2
+    color green
+    keywords flying
+    triggered whenever another creature you control enters: you may pay {X}; when you do, put X +1/+1 counters on that creature
+    static as long as you control 5 modified creature, this: +5/+5, has trample
+  }
+}

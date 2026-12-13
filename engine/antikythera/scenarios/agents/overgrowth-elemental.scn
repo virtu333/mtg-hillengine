@@ -1,0 +1,30 @@
+scenario "enters and puts a counter on another Elemental" {
+  battlefield A: "Air Elemental", 3 "Forest"
+  hand A: "Overgrowth Elemental"
+  turn 1 A: cast "Overgrowth Elemental"
+  turn 1 A: trigger "Overgrowth Elemental" targeting "Air Elemental"
+  run_to turn 1 postcombat_main
+  assert counters "Air Elemental" +1/+1 1
+  assert power "Air Elemental" 5
+}
+scenario "elemental dying gains life and grows" {
+  battlefield A: "Overgrowth Elemental", "Air Elemental"
+  battlefield B: "Hill Giant"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Air Elemental"
+  run_to turn 2 postcombat_main
+  assert life A 21
+  assert counters "Overgrowth Elemental" +1/+1 1
+}
+scenario "non-elemental dying only gains life" {
+  battlefield A: "Overgrowth Elemental", "Grizzly Bears"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 21
+  assert power "Overgrowth Elemental" 3
+}

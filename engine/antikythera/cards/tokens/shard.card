@@ -1,0 +1,4 @@
+token "Shard" {
+  type Enchantment — Shard
+  activated {2}, sacrifice this: scry 1, then draw 1 card
+}

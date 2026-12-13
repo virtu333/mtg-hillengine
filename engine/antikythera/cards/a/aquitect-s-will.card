@@ -1,0 +1,6 @@
+card "Aquitect's Will" {
+  oracle_id d02befcb-3e2c-4cfe-a913-9bb648e5bb2c
+  cost {U}
+  type Kindred Sorcery — Merfolk
+  spell: put 1 flood counter on target land; that target 1 is Island in addition for as long as it has flood counter; if you control Merfolk, draw 1 card
+}

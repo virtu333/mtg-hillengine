@@ -1,0 +1,7 @@
+card "Harmonic Sliver" {
+  oracle_id 1c06c093-18ab-49e6-a82d-38e826d25016
+  cost {1}{G}{W}
+  type Creature — Sliver
+  pt 1/1
+  static all Sliver: has ability { triggered whenever this enters: destroy target artifact or enchantment }
+}

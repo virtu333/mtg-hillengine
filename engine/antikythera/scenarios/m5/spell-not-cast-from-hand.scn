@@ -1,0 +1,47 @@
+scenario "Wash Away counters a spell cast from a graveyard" {
+  battlefield A: "Island"
+  battlefield B: 5 "Mountain"
+  graveyard B: "Firebolt"
+  hand A: "Wash Away"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Firebolt" from graveyard targeting player A
+  turn 2 A: cast "Wash Away" targeting "Firebolt" in response to "Firebolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Wash Away can't target a spell cast from its owner's hand" {
+  battlefield A: "Island"
+  battlefield B: "Mountain"
+  hand A: "Wash Away"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  illegal turn 2 A: cast "Wash Away" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Wash Away cleaved counters any spell" {
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Wash Away"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Wash Away" alternative targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Errant, Street Artist copies a copy, not a cast spell" {
+  battlefield A: "Errant, Street Artist", 4 "Island", 2 "Mountain"
+  hand A: "Lightning Bolt", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  illegal turn 1 A: activate "Errant, Street Artist" targeting "Lightning Bolt"
+  turn 1 A: cast "Twincast" targeting "Lightning Bolt"
+  turn 1 A: activate "Errant, Street Artist" targeting newest "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 11
+}

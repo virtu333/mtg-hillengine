@@ -1,0 +1,8 @@
+card "Enslave" {
+  oracle_id 879ba7c4-4557-4166-adb0-b52454816e5a
+  cost {4}{B}{B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: control
+  triggered at beginning of your upkeep: enchanted creature deals 1 damage to owner of enchanted
+}

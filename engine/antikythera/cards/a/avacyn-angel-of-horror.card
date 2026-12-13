@@ -1,0 +1,8 @@
+card "Avacyn, Angel of Horror" {
+  oracle_id 4af61d45-7114-4eb4-a905-9e03caf87454
+  cost {5}{B}{B}{B}
+  type Legendary Creature — Angel
+  pt 8/8
+  keywords flying, deathtouch
+  triggered whenever this or nontoken creature you control dies: delayed triggering it: return that card to battlefield under your control at beginning of the next end step
+}

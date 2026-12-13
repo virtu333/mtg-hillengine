@@ -1,0 +1,34 @@
+scenario "Najal lets sorceries be cast with flash" {
+  battlefield A: "Najal, the Storm Runner", 3 "Island"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Najal, the Storm Runner"
+  turn 1 declare_attackers A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+  assert hand A count 2
+}
+
+scenario "Najal copies the next instant after paying when it attacks" {
+  battlefield A: "Najal, the Storm Runner", 3 "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Najal, the Storm Runner"
+  turn 1 declare_attackers A: accept "Najal, the Storm Runner"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 11
+}
+
+scenario "Najal does not copy when the cost is declined" {
+  battlefield A: "Najal, the Storm Runner", 3 "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Najal, the Storm Runner"
+  turn 1 declare_attackers A: decline "Najal, the Storm Runner"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 13
+}

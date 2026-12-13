@@ -1,0 +1,9 @@
+card "Skyfisher Spider" {
+  oracle_id 67158085-4807-4f0e-8599-c55ec7ec252e
+  cost {2}{B}{G}
+  type Creature — Spider
+  pt 3/3
+  keywords reach
+  triggered when this enters: you may sacrifice 1 another creature chosen; when you do, destroy target nonland permanent
+  triggered when this dies: you may you gain count each graveyard creature life; if you do, exile this card
+}

@@ -1,0 +1,7 @@
+card "Tajuru Preserver" {
+  oracle_id d12d4b54-a13a-46ba-b176-3aaa453ce3e2
+  cost {1}{G}
+  type Creature — Elf Shaman
+  pt 2/1
+  opponents can't make you sacrifice
+}

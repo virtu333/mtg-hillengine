@@ -1,0 +1,15 @@
+scenario "equip gives +0/+3" {
+  battlefield A: "Robe of Stars", "Grizzly Bears", 3 "Plains"
+  turn 1 A: activate "Robe of Stars" ability 2 targeting "Grizzly Bears"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert toughness "Grizzly Bears" 5
+  assert power "Grizzly Bears" 2
+}
+scenario "astral projection phases out equipped creature" {
+  battlefield A: "Robe of Stars" on "Grizzly Bears", "Grizzly Bears", 3 "Plains"
+  turn 1 A: activate "Robe of Stars" ability 1
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+}

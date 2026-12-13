@@ -1,0 +1,7 @@
+card "Dwarven Driller" {
+  oracle_id 5967c3d3-2ef1-4496-b51c-23478fa77f09
+  cost {3}{R}
+  type Creature — Dwarf
+  pt 2/2
+  activated {T}: destroy target land unless its controller may this deals 2 damage to you
+}

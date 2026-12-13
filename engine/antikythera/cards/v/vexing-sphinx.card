@@ -1,0 +1,9 @@
+card "Vexing Sphinx" {
+  oracle_id c2affd47-2404-44b0-a571-e64e948130eb
+  cost {1}{U}{U}
+  type Creature — Sphinx
+  pt 4/4
+  keywords flying
+  cumulative upkeep discard 1 card
+  triggered when this dies: draw count each age counter on it cards
+}

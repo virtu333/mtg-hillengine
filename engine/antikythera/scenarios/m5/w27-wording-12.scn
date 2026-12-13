@@ -1,0 +1,264 @@
+scenario "Imaginary Pet: returns to hand at upkeep while you have a card in hand" {
+  battlefield A: "Imaginary Pet"
+  hand A: "Forest"
+  start turn 2 A
+  run_to turn 2 precombat_main
+  assert hand A contains "Imaginary Pet"
+  assert battlefield A lacks "Imaginary Pet"
+}
+scenario "Imaginary Pet: stays with an empty hand" {
+  battlefield A: "Imaginary Pet"
+  start turn 2 A
+  run_to turn 2 draw
+  assert battlefield A contains "Imaginary Pet"
+}
+scenario "Gore Vassal: a -1/-1 counter, then a regeneration shield on a creature still alive" {
+  battlefield A: "Gore Vassal", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  turn 2 declare_blockers A: activate "Gore Vassal" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" -1/-1 1
+  assert tapped "Grizzly Bears"
+  assert graveyard A contains "Gore Vassal"
+}
+scenario "Gore Vassal: a creature with toughness 1 dies to the counter" {
+  battlefield A: "Gore Vassal"
+  battlefield B: "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gore Vassal" targeting B "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Raging Goblin"
+}
+scenario "Scepter of Empires: 3 damage with Crown and Throne" {
+  battlefield A: "Scepter of Empires", "Crown of Empires", "Throne of Empires"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Scepter of Empires" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+scenario "Scepter of Empires: 1 damage alone" {
+  battlefield A: "Scepter of Empires", "Crown of Empires"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Scepter of Empires" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+scenario "Throne of Empires: five Soldiers with Crown and Scepter" {
+  battlefield A: "Throne of Empires", "Crown of Empires", "Scepter of Empires", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of Empires"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 5 "Soldier"
+}
+scenario "Throne of Empires: one Soldier alone" {
+  battlefield A: "Throne of Empires", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of Empires"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Soldier"
+}
+scenario "Crown of Empires: gains control for good with Scepter and Throne" {
+  battlefield A: "Crown of Empires", "Scepter of Empires", "Throne of Empires", 3 "Plains"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Crown of Empires" targeting "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert untapped "Grizzly Bears"
+}
+scenario "Crown of Empires: only taps alone" {
+  battlefield A: "Crown of Empires", 3 "Plains"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Crown of Empires" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+}
+scenario "Cyclical Evolution: exiles itself with three time counters" {
+  battlefield A: "Grizzly Bears", 5 "Forest"
+  hand A: "Cyclical Evolution"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cyclical Evolution" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 5
+  assert exile A contains "Cyclical Evolution"
+  assert counters "Cyclical Evolution" time 3
+  run_to turn 3 precombat_main
+  assert counters "Cyclical Evolution" time 2
+}
+scenario "Festering March: shrinks the opponent's creatures, then exiles itself with three time counters" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Festering March"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Festering March"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 2
+  assert exile A contains "Festering March"
+  assert counters "Festering March" time 3
+}
+scenario "Tenza: +3/+3 on a legendary creature" {
+  battlefield A: "Isamaru, Hound of Konda", "Tenza, Godo's Maul" on "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power "Isamaru, Hound of Konda" 5
+  assert toughness "Isamaru, Hound of Konda" 5
+  assert has not "Isamaru, Hound of Konda" trample
+}
+scenario "Tenza: +1/+1 and trample on a red nonlegendary creature" {
+  battlefield A: "Raging Goblin", "Tenza, Godo's Maul" on "Raging Goblin"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power "Raging Goblin" 2
+  assert has "Raging Goblin" trample
+}
+scenario "Risona: an indestructible counter once, removed when you're dealt combat damage" {
+  battlefield A: "Risona, Asari Commander"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: attack "Risona, Asari Commander"
+  run_to turn 1 postcombat_main
+  assert counters "Risona, Asari Commander" indestructible 1
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Risona, Asari Commander" indestructible 0
+  assert life A 18
+}
+scenario "Risona: no second counter while it has one" {
+  battlefield A: "Risona, Asari Commander" with 1 indestructible
+  start turn 1 A
+  turn 1 A: attack "Risona, Asari Commander"
+  run_to turn 1 postcombat_main
+  assert counters "Risona, Asari Commander" indestructible 1
+}
+scenario "Lyzolda: a red creature sacrificed deals 2 damage, no card" {
+  battlefield A: "Lyzolda, the Blood Witch", "Raging Goblin", 2 "Mountain"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lyzolda, the Blood Witch" sacrificing "Raging Goblin" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 1
+}
+scenario "Lyzolda: a black creature sacrificed draws a card, no damage" {
+  battlefield A: "Lyzolda, the Blood Witch", "Typhoid Rats", 2 "Swamp"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lyzolda, the Blood Witch" sacrificing "Typhoid Rats" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A count 2
+}
+scenario "Prized Amalgam: returns at end step after a creature enters from your graveyard" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Prized Amalgam", "Hill Giant"
+  hand A: "Zombify"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zombify" targeting "Hill Giant"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Prized Amalgam"
+  assert tapped "Prized Amalgam"
+}
+scenario "Prized Amalgam: a creature cast from hand doesn't return it" {
+  battlefield A: 2 "Forest"
+  graveyard A: "Prized Amalgam"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Prized Amalgam"
+}
+scenario "Archfiend's Vessel: from your graveyard it becomes a Demon" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Archfiend's Vessel"
+  hand A: "Zombify"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zombify" targeting "Archfiend's Vessel"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Archfiend's Vessel"
+  assert battlefield A contains "Demon"
+}
+scenario "Archfiend's Vessel: cast from hand it stays" {
+  battlefield A: "Swamp"
+  hand A: "Archfiend's Vessel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archfiend's Vessel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Archfiend's Vessel"
+  assert battlefield A lacks "Demon"
+}
+scenario "Cult Conscript: returns after a creature died under your control" {
+  battlefield A: "Grizzly Bears", 3 "Mountain", 2 "Swamp"
+  graveyard A: "Cult Conscript"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Cult Conscript"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Cult Conscript"
+}
+scenario "Cult Conscript: an opponent's creature dying isn't enough" {
+  battlefield A: 3 "Mountain", 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Cult Conscript"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Cult Conscript"
+  run_to turn 1 postcombat_main
+}
+scenario "Barrin: a permanent returned to your hand draws a card at end step" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  hand A: "Barrin, Tolarian Archmage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Barrin, Tolarian Archmage"
+  turn 1 A: trigger "Barrin, Tolarian Archmage" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 2
+}
+scenario "Barrin: an opponent's permanent returned doesn't draw" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Barrin, Tolarian Archmage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Barrin, Tolarian Archmage"
+  turn 1 A: trigger "Barrin, Tolarian Archmage" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert hand B contains "Grizzly Bears"
+  assert hand A count 0
+}
+scenario "Marauding Maulhorn: attacks each combat" {
+  battlefield A: "Marauding Maulhorn"
+  start turn 2 A
+  run_to turn 2 postcombat_main
+  assert life B 15
+}
+scenario "Marauding Maulhorn: needn't attack beside Advocate of the Beast" {
+  battlefield A: "Marauding Maulhorn", "Advocate of the Beast"
+  start turn 2 A
+  run_to turn 2 postcombat_main
+  assert life B 20
+}
+scenario "Curious Obsession: sacrificed at end step if you didn't attack" {
+  battlefield A: "Grizzly Bears", "Curious Obsession" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert graveyard A contains "Curious Obsession"
+}
+scenario "Curious Obsession: stays after an attack, and draws on combat damage" {
+  battlefield A: "Grizzly Bears", "Curious Obsession" on "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Curious Obsession"
+  assert life B 17
+  assert hand A count 1
+}

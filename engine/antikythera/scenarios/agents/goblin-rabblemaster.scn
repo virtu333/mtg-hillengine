@@ -1,0 +1,18 @@
+scenario "Rabblemaster makes a token that must attack and pumps" {
+  battlefield A: "Goblin Rabblemaster"
+  start turn 3 A precombat_main
+  turn 3 declare_attackers A: attack "Goblin Rabblemaster", "Goblin"
+  run_to turn 3 declare_blockers
+  assert battlefield A contains "Goblin"
+  assert power "Goblin Rabblemaster" 3
+  assert toughness "Goblin Rabblemaster" 2
+  run_to turn 3 postcombat_main
+  assert life B 16
+}
+scenario "Rabblemaster pumps once per other attacking Goblin" {
+  battlefield A: "Goblin Rabblemaster", "Goblin" , "Goblin"
+  start turn 3 A precombat_main
+  turn 3 declare_attackers A: attack "Goblin Rabblemaster", "Goblin", "Goblin", "Goblin"
+  run_to turn 3 declare_blockers
+  assert power "Goblin Rabblemaster" 5
+}

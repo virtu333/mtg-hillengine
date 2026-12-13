@@ -1,0 +1,121 @@
+# Wording near-misses, list a of the seventeenth wave.
+
+scenario "Aspirant's Ascent: +1/+3, flying, and toxic 1 until end of turn" {
+  battlefield A: "Grizzly Bears", "Island"
+  hand A: "Aspirant's Ascent"
+  start turn 3 A
+  turn 3 A: cast "Aspirant's Ascent" targeting "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 5
+  assert has "Grizzly Bears" flying
+  assert life B 17
+  assert poison B 1
+  run_to turn 4 precombat_main
+  assert power "Grizzly Bears" 2
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "Bound in Gold: the permanent can't attack or use a nonmana ability" {
+  battlefield A: "Prodigal Sorcerer", "Llanowar Elves", "Bound in Gold" on "Prodigal Sorcerer", "Bound in Gold" on "Llanowar Elves"
+  start turn 3 A
+  illegal turn 3 A: activate "Prodigal Sorcerer" targeting player B
+  illegal turn 3 A: attack "Prodigal Sorcerer"
+  run_to turn 3 end
+  assert life B 20
+}
+
+scenario "Bound in Gold: a mana ability still works" {
+  battlefield A: "Llanowar Elves", "Bound in Gold" on "Llanowar Elves"
+  hand A: "Giant Growth"
+  start turn 3 A
+  turn 3 A: cast "Giant Growth" targeting "Llanowar Elves"
+  run_to turn 3 end
+  assert power "Llanowar Elves" 4
+}
+scenario "Searing Blaze: 1 damage to the player and 1 to their creature without landfall" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Searing Blaze"
+  turn 1 A: cast "Searing Blaze" targeting player B, "Hill Giant"
+  run_to turn 1 end
+  assert life B 19
+  assert damage "Hill Giant" 1
+}
+
+scenario "Searing Blaze: landfall makes it 3 damage to each" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Searing Blaze", "Mountain"
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Searing Blaze" targeting player B, "Hill Giant"
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Searing Blaze: a creature the targeted player doesn't control can't be targeted" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  hand A: "Searing Blaze"
+  illegal turn 1 A: cast "Searing Blaze" targeting player B, "Grizzly Bears"
+  run_to turn 1 end
+}
+
+scenario "Sneaky Homunculus: a power-2 creature can't block it" {
+  battlefield A: "Sneaky Homunculus"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Sneaky Homunculus"
+  illegal turn 3 B: block "Sneaky Homunculus" with "Grizzly Bears"
+  run_to turn 3 end
+  assert life B 19
+}
+
+scenario "Sneaky Homunculus: it can't block a power-2 attacker but can block a 1/1" {
+  battlefield A: "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Sneaky Homunculus"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears", "Llanowar Elves"
+  illegal turn 3 B: block "Grizzly Bears" with "Sneaky Homunculus"
+  turn 3 B: block "Llanowar Elves" with "Sneaky Homunculus"
+  run_to turn 3 end
+  assert life B 18
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "Rite of the Serpent: a creature with a +1/+1 counter leaves a Snake" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Grizzly Bears" with 1 +1/+1
+  hand A: "Rite of the Serpent"
+  turn 1 A: cast "Rite of the Serpent" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Snake"
+}
+
+scenario "Rite of the Serpent: no counter, no Snake" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Rite of the Serpent"
+  turn 1 A: cast "Rite of the Serpent" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A lacks "Snake"
+}
+
+scenario "Malboro: each opponent discards a card, loses 2 life, and exiles three cards" {
+  battlefield A: 6 "Swamp"
+  hand A: "Malboro"
+  hand B: "Hill Giant"
+  library B: "Forest", "Island", "Mountain", "Plains"
+  turn 1 A: cast "Malboro"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert life B 18
+  assert life A 20
+  assert exile B contains "Forest"
+  assert exile B contains "Island"
+  assert exile B contains "Mountain"
+  assert exile B lacks "Plains"
+}

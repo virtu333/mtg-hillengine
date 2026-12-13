@@ -1,0 +1,80 @@
+// A permanent becoming a copy of a spell on the stack (CR 707.2), and a
+// token copy with exceptions of its own for each mode (CR 707.9b).
+
+scenario "The Myriad Pools: a permanent spell cast with its mana; another permanent becomes a copy of it" {
+  battlefield A: "The Myriad Pools", "Forest", "Ornithopter"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: trigger "The Myriad Pools" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert battlefield A lacks "Ornithopter"
+  run_to turn 2
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "The Myriad Pools: without its mana, no copy" {
+  battlefield A: "The Myriad Pools" tapped, 2 "Forest", "Ornithopter"
+  start turn 1 A precombat_main
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "The Everflowing Well: mills two, draws two; descend 8 transforms it" {
+  battlefield A: 3 "Island"
+  hand A: "The Everflowing Well"
+  library A: "Forest", "Island", "Swamp", "Mountain", "Plains"
+  graveyard A: 7 "Forest"
+  turn 1 A: cast "The Everflowing Well"
+  run_to turn 1 end
+  assert hand A count 2
+  assert graveyard A count 9
+  run_to turn 3 precombat_main
+  assert is "The Myriad Pools" land
+}
+
+scenario "Ember Island Production: a 4/4 nonlegendary Hero copy of your creature" {
+  battlefield A: 5 "Island", "Isamaru, Hound of Konda"
+  hand A: "Ember Island Production"
+  turn 1 A: cast "Ember Island Production" mode 1 targeting "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Isamaru, Hound of Konda"
+  assert power newest "Isamaru, Hound of Konda" 4
+  assert toughness newest "Isamaru, Hound of Konda" 4
+  assert is newest "Isamaru, Hound of Konda" Hero
+  assert is newest "Isamaru, Hound of Konda" Dog
+  assert is not newest "Isamaru, Hound of Konda" legendary
+  assert power oldest "Isamaru, Hound of Konda" 2
+}
+
+scenario "Ember Island Production: a 2/2 nonlegendary Coward copy of an opponent's creature" {
+  battlefield A: 5 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Ember Island Production"
+  turn 1 A: cast "Ember Island Production" mode 2 targeting "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert power A "Serra Angel" 2
+  assert toughness A "Serra Angel" 2
+  assert is A "Serra Angel" Coward
+  assert is A "Serra Angel" Angel
+  assert is not A "Serra Angel" Hero
+  assert has A "Serra Angel" flying
+  assert power B "Serra Angel" 4
+}
+
+scenario "Ember Island Production: the first mode's copy keeps its other values" {
+  battlefield A: 5 "Island", "Serra Angel"
+  hand A: "Ember Island Production"
+  turn 1 A: cast "Ember Island Production" mode 1 targeting "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Serra Angel"
+  assert has newest "Serra Angel" flying
+  assert is newest "Serra Angel" Hero
+  assert is not newest "Serra Angel" Coward
+  assert power newest "Serra Angel" 4
+}

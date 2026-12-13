@@ -1,0 +1,6 @@
+card "Into the Night" {
+  oracle_id 58c131f3-c623-4324-b061-9535018676b6
+  cost {3}{R}
+  type Sorcery
+  spell: it becomes night; discard any number cards chosen then draw count that many plus 1 discarded this way cards
+}

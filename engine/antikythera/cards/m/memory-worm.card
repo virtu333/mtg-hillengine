@@ -1,0 +1,7 @@
+card "Memory Worm" {
+  oracle_id 8fb39f48-10a1-4d9c-870a-eeda070bf12b
+  cost {1}{R}
+  type Creature — Alien Worm
+  pt 1/1
+  label "Paradox" triggered whenever you cast a spell from anywhere other than your hand: deal 2 damage to target player; that player discards 1 card then draws 1 card; put 1 +1/+1 counter on this creature
+}

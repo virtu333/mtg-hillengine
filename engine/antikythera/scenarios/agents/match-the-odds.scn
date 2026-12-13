@@ -1,0 +1,18 @@
+scenario "match the odds counts opponents creatures" {
+  battlefield A: 3 "Forest"
+  battlefield B: 2 "Grizzly Bears"
+  hand A: "Match the Odds"
+  turn 1 A: cast "Match the Odds"
+  run_to turn 1 postcombat_main
+  assert power "Ally" 3
+  assert toughness "Ally" 3
+  assert counters "Ally" +1/+1 2
+}
+scenario "match the odds with no opposing creatures" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  hand A: "Match the Odds"
+  turn 1 A: cast "Match the Odds"
+  run_to turn 1 postcombat_main
+  assert power "Ally" 1
+  assert graveyard A contains "Match the Odds"
+}

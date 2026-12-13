@@ -1,0 +1,7 @@
+card "Holy Justiciar" {
+  oracle_id 9edcf49b-2767-48bd-8fbe-968527cbddf4
+  cost {3}{W}
+  type Creature — Human Cleric
+  pt 2/1
+  activated {2}{W}, {T}: tap target creature; if that target 1 is Zombie, exile target 1
+}

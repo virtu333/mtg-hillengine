@@ -1,0 +1,8 @@
+card "Steadfast Armasaur" {
+  oracle_id dc0bd3a3-f34e-4d81-b9e8-b172b005d671
+  cost {3}{W}
+  type Creature — Dinosaur
+  pt 2/3
+  keywords vigilance
+  activated {1}{W}, {T}: this deals damage equal toughness to target creature blocking or blocked by it
+}

@@ -1,0 +1,19 @@
+scenario "sacrifices a colored permanent, not a colorless one" {
+  battlefield A: "Grizzly Bears", "Ornithopter", 4 "Plains"
+  hand A: "Ugin's Construct"
+  turn 1 A: cast "Ugin's Construct"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "Ugin's Construct"
+}
+scenario "nothing to sacrifice when only colorless permanents" {
+  battlefield A: "Ornithopter", 4 "Plains"
+  hand A: "Ugin's Construct"
+  turn 1 A: cast "Ugin's Construct"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "Ugin's Construct"
+  assert battlefield A contains 4 "Plains"
+}

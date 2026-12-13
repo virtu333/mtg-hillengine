@@ -1,0 +1,8 @@
+card "Werewolf Pack Leader" {
+  oracle_id 086a911f-9ed4-4260-ae46-58c9333b95f5
+  cost {G}{G}
+  type Creature — Human Werewolf
+  pt 3/3
+  label "Pack tactics" triggered whenever this attacks if attacked total power 6: draw 1 card
+  activated {3}{G}: until end of turn, this becomes Werewolf base 5/3 and gains trample
+}

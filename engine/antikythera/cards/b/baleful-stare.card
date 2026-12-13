@@ -1,0 +1,6 @@
+card "Baleful Stare" {
+  oracle_id 4135131d-4653-4767-ad1d-68c9bf393c3a
+  cost {2}{U}
+  type Sorcery
+  spell: target opponent reveals hand; you draw count each Mountain or red card in it cards
+}

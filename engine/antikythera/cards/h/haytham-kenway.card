@@ -1,0 +1,9 @@
+card "Haytham Kenway" {
+  oracle_id ee6a9bac-cf5b-4edd-8cb2-874d8dd0e62a
+  cost {2}{W}{U}
+  type Legendary Creature — Human Knight
+  pt 3/3
+  protection from Assassin
+  static other Knight you control: +2/+2, has protection from Assassin
+  triggered whenever this enters: for each opponent, exile up to 1 target creature that opponent controls until this leaves
+}

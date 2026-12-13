@@ -1,0 +1,39 @@
+# "If enchanted land would be destroyed, instead sacrifice this Aura and
+# that land gains indestructible until end of turn." (CR 614.1a)
+
+scenario "Crackling Emergence: the land is a 3/3 red Spirit creature with haste" {
+  battlefield A: "Mountain", "Crackling Emergence" on "Mountain"
+  run_to turn 1 precombat_main
+  assert is "Mountain" creature
+  assert is "Mountain" land
+  assert is "Mountain" red
+  assert power "Mountain" 3
+  assert has "Mountain" haste
+}
+
+scenario "Crackling Emergence: destroying the land sacrifices the Aura instead" {
+  battlefield A: "Mountain", "Crackling Emergence" on "Mountain"
+  battlefield B: 3 "Swamp", 3 "Mountain"
+  hand B: "Murder", "Stone Rain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting A "Mountain"
+  turn 2 B: wait
+  turn 2 B: cast "Stone Rain" targeting A "Mountain"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Mountain"
+  assert graveyard A contains "Crackling Emergence"
+  assert graveyard B contains "Stone Rain"
+  assert has A "Mountain" indestructible
+  assert is not A "Mountain" creature
+}
+
+scenario "Crackling Emergence: another land is destroyed as usual" {
+  battlefield A: "Mountain", "Plains", "Crackling Emergence" on "Mountain"
+  battlefield B: 4 "Mountain"
+  hand B: "Stone Rain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Stone Rain" targeting "Plains"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Plains"
+  assert battlefield A contains "Crackling Emergence"
+}

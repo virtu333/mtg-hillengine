@@ -1,0 +1,20 @@
+scenario "entering, it and the target deal damage to each other" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Stalking Yeti"
+  turn 1 A: cast "Stalking Yeti"
+  turn 1 precombat_main A: trigger "Stalking Yeti" targeting B "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Stalking Yeti" 2
+}
+scenario "against a 3/3 both die" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Stalking Yeti"
+  turn 1 A: cast "Stalking Yeti"
+  turn 1 precombat_main A: trigger "Stalking Yeti" targeting B "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Stalking Yeti"
+}

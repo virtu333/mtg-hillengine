@@ -1,0 +1,8 @@
+card "Captain America, Skybound" {
+  oracle_id e9566303-15cf-4444-a044-fc19540f21b6
+  cost {3}{W}{W}
+  type Legendary Creature — Human Soldier Hero
+  pt 3/5
+  keywords flying, vigilance
+  label "Battalion" triggered whenever this and at least 2 other creatures attack: put 1 +1/+1 counter on each attacking creature; they gain indestructible until end of turn
+}

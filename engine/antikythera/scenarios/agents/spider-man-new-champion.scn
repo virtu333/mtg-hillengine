@@ -1,0 +1,15 @@
+scenario "spider-man deals damage equal to cards discarded" {
+  battlefield A: "Spider-Man, New Champion"
+  hand A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: discard "Forest"
+  turn 1 A: discard "Forest"
+  turn 1 A: trigger "Spider-Man, New Champion" targeting player B
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert life B 18
+}
+scenario "spider-man reach" {
+  battlefield A: "Spider-Man, New Champion"
+  assert has "Spider-Man, New Champion" reach
+  assert power "Spider-Man, New Champion" 3
+}

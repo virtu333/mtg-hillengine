@@ -1,0 +1,7 @@
+card "Brain in a Jar" {
+  oracle_id 321dbd10-1d48-49fc-ba6a-1df241a53338
+  cost {2}
+  type Artifact
+  activated {1}, {T}: put 1 charge counter on this then cast free instant or sorcery with mana value equal to count equal charge counters on this spell from hand
+  activated {3}, {T}, remove X charge counters from this: scry X
+}

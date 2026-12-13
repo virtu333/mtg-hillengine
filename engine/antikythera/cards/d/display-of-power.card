@@ -1,0 +1,7 @@
+card "Display of Power" {
+  oracle_id 99140891-face-4015-aacd-1309e87d8f9f
+  cost {1}{R}{R}
+  type Instant
+  this spell can't be copied
+  spell: copy any number of target andor instant or sorcery spell new targets
+}

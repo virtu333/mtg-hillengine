@@ -1,0 +1,8 @@
+card "Bilbo, Birthday Celebrant" {
+  oracle_id 5789520c-e4b2-44b2-b756-3f6b468dc55b
+  cost {W}{B}{G}
+  type Legendary Creature — Halfling Rogue
+  pt 2/3
+  replace you gain life: plus one
+  activated {2}{W}{B}{G}, {T}, exile this, if your life 111 or more: search any number creature card to battlefield
+}

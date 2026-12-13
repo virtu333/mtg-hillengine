@@ -1,0 +1,35 @@
+scenario "graveyard lands reduce the cost; entering sacrifices a land to draw" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  graveyard A: 5 "Swamp"
+  hand A: "Yuma, Proud Protector"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Yuma, Proud Protector"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Yuma, Proud Protector"
+  assert hand A count 1
+}
+scenario "not enough lands in the graveyard" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  graveyard A: 4 "Swamp"
+  hand A: "Yuma, Proud Protector"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Yuma, Proud Protector"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Yuma, Proud Protector"
+}
+scenario "a Desert sacrificed to Yuma makes a Plant Warrior" {
+  battlefield A: "Mountain", "Forest", "Plains", "Sunscorched Desert"
+  graveyard A: 5 "Swamp"
+  hand A: "Yuma, Proud Protector"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Yuma, Proud Protector"
+  turn 1 A: choose "Sunscorched Desert"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sunscorched Desert"
+  assert battlefield A contains "Plant Warrior"
+  assert power "Plant Warrior" 4
+  assert has "Plant Warrior" reach
+  assert hand A count 1
+}

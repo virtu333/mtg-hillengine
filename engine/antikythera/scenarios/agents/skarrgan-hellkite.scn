@@ -1,0 +1,31 @@
+scenario "Skarrgan Hellkite with the counter can shoot" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Skarrgan Hellkite"
+  turn 1 A: cast "Skarrgan Hellkite"
+  turn 1 A: accept "Skarrgan Hellkite"
+  run_to turn 1 postcombat_main
+  assert counters "Skarrgan Hellkite" +1/+1 1
+  assert power "Skarrgan Hellkite" 5
+}
+
+scenario "Skarrgan Hellkite with haste cannot shoot but attacks" {
+  battlefield A: 5 "Mountain", 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Skarrgan Hellkite"
+  turn 1 A: cast "Skarrgan Hellkite"
+  turn 1 A: decline "Skarrgan Hellkite"
+  illegal turn 1 precombat_main A: activate "Skarrgan Hellkite" targeting "Grizzly Bears"
+  turn 1 A: attack "Skarrgan Hellkite"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Skarrgan Hellkite with a counter deals 2 divided damage" {
+  battlefield A: 4 "Mountain", "Skarrgan Hellkite" with 1 +1/+1
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: activate "Skarrgan Hellkite" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}

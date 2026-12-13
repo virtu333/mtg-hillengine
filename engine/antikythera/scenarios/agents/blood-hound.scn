@@ -1,0 +1,26 @@
+scenario "damage to controller grows it, removed at end step" {
+  battlefield A: "Blood Hound"
+  battlefield B: "Hill Giant"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert counters "Blood Hound" +1/+1 3
+  assert power "Blood Hound" 4
+  run_to turn 4 upkeep
+  assert counters "Blood Hound" +1/+1 0
+  assert power "Blood Hound" 1
+}
+scenario "decline counters" {
+  battlefield A: "Blood Hound"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: decline "Blood Hound"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert power "Blood Hound" 1
+}

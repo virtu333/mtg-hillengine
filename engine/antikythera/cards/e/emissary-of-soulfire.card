@@ -1,0 +1,8 @@
+card "Emissary of Soulfire" {
+  oracle_id bdacd7a4-3d14-45eb-85a6-33ee711b34af
+  cost {1}{W}{U}
+  type Creature — Djinn Monk
+  pt 1/4
+  triggered when this enters: you get 3 energy
+  activated pay 2 energy, sorcery: put 1 exalted counters on target creature you control
+}

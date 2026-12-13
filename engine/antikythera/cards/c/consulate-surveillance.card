@@ -1,0 +1,7 @@
+card "Consulate Surveillance" {
+  oracle_id 06d62e22-df9c-488e-8d2d-793eaf4cd75c
+  cost {3}{W}
+  type Enchantment
+  triggered when this enters: you get 4 energy
+  activated pay 2 energy: prevent all damage to you this turn from chosen source
+}

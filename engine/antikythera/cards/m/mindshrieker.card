@@ -1,0 +1,8 @@
+card "Mindshrieker" {
+  oracle_id f638ceaf-6b44-4d99-95f3-0aa97b1738fe
+  cost {1}{U}
+  type Creature — Spirit Bird
+  pt 1/1
+  keywords flying
+  activated {2}: target player mills 1 card; this gets +1/+1 count where mana value of the milled card until end of turn
+}

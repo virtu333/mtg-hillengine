@@ -1,0 +1,42 @@
+scenario "Bowmasters' enters trigger deals 1 and amasses" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Wind Drake"
+  hand A: "Orcish Bowmasters"
+  turn 1 A: cast "Orcish Bowmasters"
+  turn 1 A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert counters "Orc Army" +1/+1 1
+}
+scenario "the opponent's first draw in their draw step does not trigger" {
+  battlefield A: "Orcish Bowmasters"
+  library B: 10 "Island"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert hand B count 1
+  assert life B 20
+  assert life A 20
+}
+scenario "an extra draw by the opponent triggers" {
+  battlefield A: "Orcish Bowmasters"
+  battlefield B: 3 "Island"
+  hand B: "Divination"
+  library B: 10 "Island"
+  start turn 2 B
+  turn 2 precombat_main B: cast "Divination"
+  turn 2 precombat_main A: trigger "Orcish Bowmasters" targeting player B
+  turn 2 precombat_main A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 2 end
+  # two draws, two triggers
+  assert life B 18
+  assert counters "Orc Army" +1/+1 2
+}
+scenario "your own draws do not trigger" {
+  battlefield A: "Orcish Bowmasters", 3 "Island"
+  hand A: "Divination"
+  library A: 10 "Island"
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert life B 20
+  assert life A 20
+}

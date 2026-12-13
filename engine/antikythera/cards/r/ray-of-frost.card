@@ -1,0 +1,10 @@
+card "Ray of Frost" {
+  oracle_id 3de32046-454b-40be-b522-a3d1d5302b10
+  cost {1}{U}
+  type Enchantment — Aura
+  keywords flash
+  enchant creature
+  triggered when this enters if attached is red: tap enchanted creature
+  static as long as attached is red, enchanted: loses all abilities
+  static enchanted: has doesn't untap
+}

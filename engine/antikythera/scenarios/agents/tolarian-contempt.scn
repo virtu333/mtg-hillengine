@@ -1,0 +1,28 @@
+scenario "Tolarian Contempt: rejection counters, then the end step puts one on top of its owner's library" {
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Tolarian Contempt"
+  library B: "Forest", "Forest", "Forest"
+  turn 1 A: cast "Tolarian Contempt"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" rejection 1
+  assert counters "Hill Giant" rejection 1
+  turn 1 end A: trigger "Tolarian Contempt" targeting "Hill Giant"
+  run_to turn 1 cleanup
+  assert battlefield B lacks "Hill Giant"
+  assert library B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Tolarian Contempt: a creature without a rejection counter can't be chosen" {
+  battlefield A: "Tolarian Contempt"
+  battlefield B: "Grizzly Bears" with 1 rejection, "Hill Giant"
+  illegal turn 1 end A: trigger "Tolarian Contempt" targeting "Hill Giant"
+  turn 1 end A: trigger "Tolarian Contempt" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B lacks "Grizzly Bears"
+  assert library B contains "Grizzly Bears"
+}

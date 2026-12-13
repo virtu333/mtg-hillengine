@@ -1,0 +1,10 @@
+card "Yuma, Proud Protector" {
+  oracle_id b8a0b967-3b5b-46f5-830b-5c8f1037784a
+  cost {5}{R}{G}{W}
+  type Legendary Creature — Human Ranger
+  pt 6/6
+  short_name "Yuma"
+  this spell costs {1} less count each graveyard land
+  triggered whenever this enters or attacks: you may sacrifice 1 land chosen; if you do, draw 1 card
+  triggered whenever Desert card is put into your graveyard from anywhere: create 1 "4/2 green Plant Warrior creature with reach"
+}

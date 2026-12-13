@@ -1,0 +1,3 @@
+emblem "Jace, Telepath Unbound emblem" {
+  triggered whenever you cast spell: target opponent mills 5 cards
+}

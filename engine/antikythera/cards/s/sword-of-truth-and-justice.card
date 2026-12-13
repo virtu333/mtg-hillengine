@@ -1,0 +1,8 @@
+card "Sword of Truth and Justice" {
+  oracle_id 7a8baaf9-e21f-41a0-9f15-80764f6e5e68
+  cost {3}
+  type Artifact — Equipment
+  static enchanted: +2/+2, has protection from white, protection from blue
+  triggered whenever equipped creature deals combat damage to a player: put 1 +1/+1 counters on 1 chosen creature you control then proliferate
+  equip {2}
+}

@@ -1,0 +1,13 @@
+scenario "Hunted Lammasu gives the opponent a 4/4 Horror" {
+  battlefield A: 4 "Plains"
+  hand A: "Hunted Lammasu"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hunted Lammasu"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hunted Lammasu"
+  assert has "Hunted Lammasu" flying
+  assert power "Hunted Lammasu" 5
+  assert battlefield B contains "Horror"
+  assert power B "Horror" 4
+  assert is "Horror" black
+}

@@ -1,0 +1,26 @@
+scenario "Dinosaur spells cost one less" {
+  battlefield A: "Moon-Boy, Dino Rider", "Mountain"
+  hand A: "Belligerent Yearling"
+  turn 1 A: cast "Belligerent Yearling"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Belligerent Yearling"
+}
+scenario "Without Moon-Boy the Dinosaur costs full price" {
+  battlefield A: "Mountain"
+  hand A: "Belligerent Yearling"
+  illegal turn 1 A: cast "Belligerent Yearling"
+  run_to turn 1 postcombat_main
+}
+scenario "Moon-Boy attacking with a Dinosaur gets +1/+1" {
+  battlefield A: "Moon-Boy, Dino Rider", "Belligerent Yearling"
+  turn 1 A: attack "Moon-Boy, Dino Rider"
+  run_to turn 1 declare_blockers
+  assert power "Moon-Boy, Dino Rider" 3
+  assert toughness "Moon-Boy, Dino Rider" 3
+}
+scenario "Moon-Boy attacking alone gets no bonus" {
+  battlefield A: "Moon-Boy, Dino Rider"
+  turn 1 A: attack "Moon-Boy, Dino Rider"
+  run_to turn 1 declare_blockers
+  assert power "Moon-Boy, Dino Rider" 2
+}

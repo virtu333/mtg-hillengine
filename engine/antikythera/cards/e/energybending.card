@@ -1,0 +1,9 @@
+card "Energybending" {
+  oracle_id c4c1e49d-5f14-486c-acf2-1952512b12b2
+  cost {2}
+  type Instant — Lesson
+  spell {
+    each land you control gains all basic land types
+    draw 1 card
+  }
+}

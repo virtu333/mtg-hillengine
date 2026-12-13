@@ -1,0 +1,7 @@
+card "The Tale of Tamiyo" {
+  oracle_id 98a13f7b-ebe7-4a90-a0b9-95dccfff7fa6
+  cost {2}{U}
+  type Legendary Enchantment — Saga
+  triggered chapter 1, 2, 3: mill 2 cards; if two cards that share card type were milled this way, draw 1 card and repeat this process
+  triggered chapter 4: exile any number of target andor instant or sorcery or Tamiyo planeswalker card from your graveyard; copy exiled them may cast any number
+}

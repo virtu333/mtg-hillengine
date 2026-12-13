@@ -1,0 +1,141 @@
+// Copies and tokens (the eighteenth wave): Roles for each Rat, tapped and
+// attacking tokens from a delayed trigger, a named token that's all colors
+// with "It has", a land token named for a card, a check on a created token
+// (CR 111.4, 303.4f, 508.4, 105.2).
+
+scenario "Twisted Sewer-Witch: a Wicked Role on each Rat you control, the new one too" {
+  battlefield A: 5 "Swamp", "1/1 black Rat creature", "Grizzly Bears"
+  battlefield B: "1/1 black Rat creature"
+  hand A: "Twisted Sewer-Witch"
+  turn 1 A: cast "Twisted Sewer-Witch"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Rat"
+  assert battlefield A contains 2 "Wicked"
+  assert power oldest A "Rat" 2
+  assert power newest A "Rat" 2
+  assert power "Grizzly Bears" 2
+  assert power B "Rat" 1
+}
+
+scenario "Twisted Sewer-Witch: the new Rat can't block" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Twisted Sewer-Witch"
+  turn 1 A: cast "Twisted Sewer-Witch"
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: block "Grizzly Bears" with "Rat"
+  run_to turn 2 end
+  assert life A 18
+}
+
+scenario "Dalkovan Encampment: enters tapped without a Swamp or a Mountain" {
+  hand A: "Dalkovan Encampment"
+  turn 1 A: play "Dalkovan Encampment"
+  run_to turn 1 end
+  assert tapped "Dalkovan Encampment"
+}
+
+scenario "Dalkovan Encampment: enters untapped with a Mountain" {
+  battlefield A: "Mountain"
+  hand A: "Dalkovan Encampment"
+  turn 1 A: play "Dalkovan Encampment"
+  run_to turn 1 end
+  assert untapped "Dalkovan Encampment"
+}
+
+scenario "Dalkovan Encampment: attacking makes two attacking Warriors, sacrificed at the end step" {
+  battlefield A: "Dalkovan Encampment", 3 "Plains", "Grizzly Bears"
+  turn 1 A: activate "Dalkovan Encampment"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Warrior"
+  assert life B 16
+  run_to turn 2
+  assert battlefield A lacks "Warrior"
+}
+
+scenario "Dalkovan Encampment: no attack, no Warriors" {
+  battlefield A: "Dalkovan Encampment", 3 "Plains", "Grizzly Bears"
+  turn 1 A: activate "Dalkovan Encampment"
+  run_to turn 1 end
+  assert battlefield A lacks "Warrior"
+  assert life B 20
+}
+
+scenario "Dragonbroods' Relic: the Dragon only as a sorcery" {
+  battlefield A: "Dragonbroods' Relic", "Plains", "Island", "Swamp", "Mountain", 4 "Forest"
+  start turn 2 B
+  illegal turn 2 precombat_main A: activate "Dragonbroods' Relic" ability 2
+  run_to turn 2 end
+  assert battlefield A contains "Dragonbroods' Relic"
+}
+
+scenario "Dragonbroods' Relic: Reliquary Dragon is all colors, flies, has lifelink, and deals 3" {
+  battlefield A: "Dragonbroods' Relic", "Plains", "Island", "Swamp", "Mountain", 4 "Forest"
+  turn 1 A: activate "Dragonbroods' Relic" ability 2
+  turn 1 A: trigger "Reliquary Dragon" targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Dragonbroods' Relic"
+  assert power "Reliquary Dragon" 4
+  assert toughness "Reliquary Dragon" 4
+  assert is "Reliquary Dragon" white
+  assert is "Reliquary Dragon" blue
+  assert is "Reliquary Dragon" black
+  assert is "Reliquary Dragon" red
+  assert is "Reliquary Dragon" green
+  assert is "Reliquary Dragon" Dragon
+  assert has "Reliquary Dragon" flying
+  assert has "Reliquary Dragon" lifelink
+  assert life B 17
+}
+
+scenario "Mutable Explorer: a tapped Mutavault token that can become a 2/2 of every type" {
+  battlefield A: 4 "Forest"
+  hand A: "Mutable Explorer"
+  turn 1 A: cast "Mutable Explorer"
+  turn 3 A: activate "Mutavault"
+  run_to turn 1 end
+  assert tapped "Mutavault"
+  assert is "Mutavault" land
+  assert is not "Mutavault" creature
+  run_to turn 3 postcombat_main
+  assert is "Mutavault" creature
+  assert is "Mutavault" Goblin
+  assert power "Mutavault" 2
+}
+
+scenario "Ultron: a token copy of a noncreature artifact is a 2/2 Robot Villain creature too" {
+  battlefield A: "Ultron, Artificial Malevolence", 4 "Island"
+  hand A: "Millstone"
+  turn 1 A: cast "Millstone"
+  turn 1 A: accept "Ultron, Artificial Malevolence"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Millstone"
+  assert is newest "Millstone" creature
+  assert is newest "Millstone" artifact
+  assert is newest "Millstone" Robot
+  assert is newest "Millstone" Villain
+  assert power newest "Millstone" 2
+  assert toughness newest "Millstone" 2
+  assert is not oldest "Millstone" creature
+}
+
+scenario "Ultron: a token copy of an artifact creature stays as it is" {
+  battlefield A: "Ultron, Artificial Malevolence", 2 "Island"
+  hand A: "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: accept "Ultron, Artificial Malevolence"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Ornithopter"
+  assert power newest "Ornithopter" 0
+  assert is not newest "Ornithopter" Robot
+}
+
+scenario "Ultron: not paying makes no token" {
+  battlefield A: "Ultron, Artificial Malevolence", 4 "Island"
+  hand A: "Millstone"
+  turn 1 A: cast "Millstone"
+  turn 1 A: decline "Ultron, Artificial Malevolence"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Millstone"
+}

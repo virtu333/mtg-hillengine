@@ -1,0 +1,3 @@
+emblem "Tezzeret, Artifice Master emblem" {
+  triggered at beginning of your end step: search permanent card to battlefield
+}

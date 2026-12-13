@@ -1,0 +1,9 @@
+card "Heliod's Emissary" {
+  oracle_id 182c9af9-d867-4848-ab36-ac7b1914f41a
+  cost {3}{W}
+  type Enchantment Creature — Elk
+  pt 3/3
+  bestow {6}{W}
+  triggered whenever this or enchanted creature attacks: tap target creature an opponent controls
+  static enchanted: +3/+3
+}

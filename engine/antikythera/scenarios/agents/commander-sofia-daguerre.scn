@@ -1,0 +1,35 @@
+scenario "Commander Sofia Daguerre destroys a legendary permanent and its controller gets Junk" {
+  battlefield A: "Plains", "Plains", "Plains", "Plains"
+  battlefield B: "Edric, Spymaster of Trest"
+  hand A: "Commander Sofia Daguerre"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Commander Sofia Daguerre"
+  turn 1 A: trigger "Commander Sofia Daguerre" targeting "Edric, Spymaster of Trest"
+  run_to turn 1 end_combat
+  assert graveyard B contains "Edric, Spymaster of Trest"
+  assert battlefield B contains "Junk"
+  assert battlefield A lacks "Junk"
+  assert battlefield A contains "Commander Sofia Daguerre"
+}
+
+scenario "Commander Sofia Daguerre can't target a nonlegendary permanent" {
+  battlefield A: "Plains", "Plains", "Plains", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Commander Sofia Daguerre"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Commander Sofia Daguerre"
+  run_to turn 1 end_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B lacks "Junk"
+}
+
+scenario "Junk exiles the top card so it can be played" {
+  battlefield A: "Junk"
+  library A: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Junk"
+  turn 1 A: play "Forest"
+  run_to turn 1 end_combat
+  assert battlefield A contains "Forest"
+  assert battlefield A lacks "Junk"
+}

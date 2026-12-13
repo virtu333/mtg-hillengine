@@ -1,0 +1,9 @@
+card "Phylactery Lich" {
+  oracle_id 520c4d88-34b6-4a26-81ca-65eb8b10461c
+  cost {B}{B}{B}
+  type Creature — Zombie
+  pt 5/5
+  keywords indestructible
+  as this enters: put 1 phylactery counter on 1 chosen artifact you control
+  triggered when you control no permanent with phylactery counter: sacrifice this
+}

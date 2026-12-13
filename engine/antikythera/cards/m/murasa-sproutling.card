@@ -1,0 +1,8 @@
+card "Murasa Sproutling" {
+  oracle_id dfa8c557-f2f5-4763-85c7-e2ec14d9e6b6
+  cost {2}{G}
+  type Creature — Plant Elemental
+  pt 3/3
+  kicker {1}{G}
+  triggered when this enters if kicked: return target with kicker card from your graveyard to hand
+}

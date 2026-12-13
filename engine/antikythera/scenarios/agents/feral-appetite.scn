@@ -1,0 +1,28 @@
+scenario "exiling a creature card makes a deathtouch Pest" {
+  battlefield A: "Feral Appetite", "Forest", "Forest"
+  graveyard B: "Grizzly Bears"
+  turn 1 A: activate "Feral Appetite" targeting "Grizzly Bears"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert battlefield A contains "Pest"
+  assert power "Pest" 1
+}
+
+scenario "exiling a noncreature card makes no Pest" {
+  battlefield A: "Feral Appetite", "Forest", "Forest"
+  graveyard B: "Lightning Bolt"
+  turn 1 A: activate "Feral Appetite" targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Lightning Bolt"
+  assert battlefield A lacks "Pest"
+}
+
+scenario "attacking Pest gets +1/+0 and deathtouch" {
+  battlefield A: "Feral Appetite", "Pest"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Pest"
+  turn 1 B: block "Pest" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}

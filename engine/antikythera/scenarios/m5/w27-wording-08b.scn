@@ -1,0 +1,76 @@
+scenario "Mary Read and Anne Bonny: discarding a Pirate card makes a tapped Treasure" {
+  battlefield A: "Mary Read and Anne Bonny"
+  hand A: "Fathom Fleet Captain"
+  library A: "Grizzly Bears"
+  turn 1 A: activate "Mary Read and Anne Bonny"
+  turn 1 precombat_main A: discard "Fathom Fleet Captain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Treasure"
+  assert tapped "Treasure"
+}
+scenario "Mary Read and Anne Bonny: discarding another card makes nothing" {
+  battlefield A: "Mary Read and Anne Bonny"
+  hand A: "Grizzly Bears"
+  library A: "Hill Giant"
+  turn 1 A: activate "Mary Read and Anne Bonny"
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Treasure"
+}
+scenario "Tezzeret's Gatebreaker takes a blue card" {
+  battlefield A: 4 "Island"
+  hand A: "Tezzeret's Gatebreaker"
+  library A: "Forest", "Opt", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Tezzeret's Gatebreaker"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Opt"
+}
+scenario "Tezzeret's Gatebreaker can't take a land" {
+  battlefield A: 4 "Island"
+  hand A: "Tezzeret's Gatebreaker"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Tezzeret's Gatebreaker"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+scenario "Teferi's Moat stops creatures of the chosen color without flying" {
+  battlefield A: 3 "Island", 2 "Plains"
+  battlefield B: "Hill Giant", "Goblin Glider"
+  hand A: "Teferi's Moat"
+  turn 1 A: cast "Teferi's Moat"
+  turn 1 precombat_main A: choose red
+  illegal turn 2 B: attack "Hill Giant"
+  turn 2 B: attack "Goblin Glider"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+scenario "Sanctum of Shattered Heights discards a Shrine card" {
+  battlefield A: "Sanctum of Shattered Heights", "Sanctum of Fruitful Harvest", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Sanctum of Stone Fangs"
+  turn 1 A: activate "Sanctum of Shattered Heights" discarding "Sanctum of Stone Fangs" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+}
+scenario "Brass Herald puts the creature cards of the chosen type into the hand" {
+  battlefield A: 6 "Plains"
+  hand A: "Brass Herald"
+  library A: "Raging Goblin", "Grizzly Bears", "Goblin Piker", "Forest"
+  turn 1 A: cast "Brass Herald"
+  turn 1 precombat_main A: choose Goblin
+  run_to turn 1 postcombat_main
+  assert hand A contains "Raging Goblin"
+  assert hand A contains "Goblin Piker"
+  assert hand A lacks "Grizzly Bears"
+  assert power "Brass Herald" 2
+}
+scenario "Ugin -X exiles each colored permanent with mana value X or less" {
+  battlefield A: "Ugin, the Spirit Dragon", "Ornithopter"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Memnite"
+  turn 1 A: activate "Ugin, the Spirit Dragon" ability 2 x 2
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Memnite"
+  assert battlefield A contains "Ornithopter"
+}

@@ -1,0 +1,9 @@
+card "Sephara, Sky's Blade" {
+  oracle_id ac8952c9-bd30-48cd-b964-7e6271f9cbc8
+  cost {4}{W}{W}{W}
+  type Legendary Creature — Angel
+  pt 7/7
+  alternative cost {W}, tap 4 untapped creature you control with flying
+  keywords flying, lifelink
+  static other creature you control with flying: has indestructible
+}

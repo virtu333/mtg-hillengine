@@ -1,0 +1,9 @@
+card "Athreos, God of Passage" {
+  oracle_id af206aed-1f58-4f5a-ba42-0e0d1f282940
+  cost {1}{W}{B}
+  type Legendary Enchantment Creature — God
+  pt 5/4
+  keywords indestructible
+  static as long as count below 7 devotion white and black, this: isnt creature
+  triggered whenever another creature you own dies: return it to your hand unless target opponent pays 3 life
+}

@@ -1,0 +1,7 @@
+card "Whispering Madness" {
+  oracle_id 7bbc5f3a-f8fb-47e8-837e-ce319bc489de
+  cost {2}{U}{B}
+  type Sorcery
+  spell: each player discards hand then draws count equal most discarded this way cards
+  keywords cipher
+}

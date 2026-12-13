@@ -1,0 +1,9 @@
+card "Test of Conviction" {
+  oracle_id beffaea5-beeb-4d4e-aca3-82c698caf6f8
+  cost {1}{W}
+  type Sorcery
+  choose one {
+    mode "Battle Stations": put 1 +1/+1 counters on each creature you control
+    mode "Begin Negotiations": target opponent draws 1 cards; you draws 2 cards
+  }
+}

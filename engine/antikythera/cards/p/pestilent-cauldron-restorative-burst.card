@@ -1,0 +1,14 @@
+card "Pestilent Cauldron // Restorative Burst" {
+  oracle_id 78780f37-f215-4ae1-adce-6255b0146873
+  layout modal_dfc
+  cost {2}{B}
+  type Artifact
+  activated {T}, discard 1 card: create 1 "1/1 black and green Pest creature that gains life"
+  activated {1}, {T}: each opponent mills count equal life you gained this turn cards
+  activated {4}, {T}: exile 4 target card from a graveyard; draw 1 card
+  face "Restorative Burst" {
+    cost {3}{G}{G}
+    type Sorcery
+    spell: return up to 2 target andor creature or land or planeswalker card from your graveyard to hand; each player gains 4 life; exile this
+  }
+}

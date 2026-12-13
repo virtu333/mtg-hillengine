@@ -1,0 +1,7 @@
+card "Pyromancer Ascension" {
+  oracle_id 85845b6c-abb5-4591-b987-a375972cf25b
+  cost {1}{R}
+  type Enchantment
+  triggered whenever you cast instant or sorcery that has same name as card in your graveyard spell: you may put 1 quest counter on this
+  triggered whenever you cast instant or sorcery spell while this has 2 or more quest counters: you may copy that spell new targets
+}

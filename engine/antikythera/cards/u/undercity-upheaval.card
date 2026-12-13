@@ -1,0 +1,6 @@
+card "Undercity Upheaval" {
+  oracle_id c19f4a43-85bb-4070-a237-171597c94ec3
+  cost {1}{G}{G}
+  type Sorcery
+  label "Undergrowth" spell: distribute count where graveyard creature +1/+1 counters among any number of target creature you control; each creature you control gains vigilance until end of turn
+}

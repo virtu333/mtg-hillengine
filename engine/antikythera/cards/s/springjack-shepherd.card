@@ -1,0 +1,7 @@
+card "Springjack Shepherd" {
+  oracle_id 325b3469-531e-4ca2-bccb-bb95258c1b54
+  cost {3}{W}
+  type Creature — Kithkin Wizard
+  pt 1/2
+  label "Chroma" triggered when this enters: create count each white mana symbols "0/1 white Goat creature"
+}

@@ -1,0 +1,9 @@
+card "Scout's Warning" {
+  oracle_id f65cba6a-3ef4-4841-b2c1-578b2a2c3300
+  cost {W}
+  type Instant
+  spell {
+    next creature card flash play
+    draw 1 card
+  }
+}

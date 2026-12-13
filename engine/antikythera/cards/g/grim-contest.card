@@ -1,0 +1,6 @@
+card "Grim Contest" {
+  oracle_id 3b78f940-f840-4d4d-a09b-147202963367
+  cost {1}{B}{G}
+  type Instant
+  spell: choose target creature you control and target creature an opponent controls; those targets each deal toughness damage to the other
+}

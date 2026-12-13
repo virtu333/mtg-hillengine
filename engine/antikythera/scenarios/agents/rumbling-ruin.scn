@@ -1,0 +1,21 @@
+scenario "creatures with power up to the counted +1/+1 counters can't block" {
+  battlefield A: 6 "Mountain", "Memnite" with 2 +1/+1
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Rumbling Ruin"
+  turn 1 A: cast "Rumbling Ruin"
+  turn 1 A: attack "Memnite"
+  illegal turn 1 B: block "Memnite" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+scenario "a creature with greater power can still block" {
+  battlefield A: 6 "Mountain", "Memnite" with 2 +1/+1
+  battlefield B: "Hill Giant"
+  hand A: "Rumbling Ruin"
+  turn 1 A: cast "Rumbling Ruin"
+  turn 1 A: attack "Memnite"
+  turn 1 B: block "Memnite" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Memnite"
+}

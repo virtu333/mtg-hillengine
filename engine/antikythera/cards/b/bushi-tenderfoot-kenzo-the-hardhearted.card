@@ -1,0 +1,15 @@
+card "Bushi Tenderfoot // Kenzo the Hardhearted" {
+  oracle_id 82959ca2-cd96-4cca-9ce0-afb8db209860
+  layout flip
+  cost {W}
+  type Creature — Human Soldier
+  pt 1/1
+  triggered when creature dealt damage by this this turn dies: flip this
+  face "Kenzo the Hardhearted" {
+    type Legendary Creature — Human Samurai
+    pt 3/4
+    keywords double strike
+    bushido 2
+  }
+
+}

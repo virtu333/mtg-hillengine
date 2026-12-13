@@ -1,0 +1,19 @@
+scenario "zurgo drains when the warrior is sacrificed at end of turn" {
+  battlefield A: "Zurgo Stormrender"
+  turn 1 A: attack "Zurgo Stormrender"
+  run_to turn 1 end
+  assert life B 16
+  run_to turn 1 cleanup
+  assert life B 15
+  assert hand A count 0
+}
+scenario "zurgo draws when the attacking warrior dies" {
+  battlefield A: "Zurgo Stormrender"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Zurgo Stormrender"
+  turn 1 B: block "Warrior" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life B 17
+  assert graveyard B lacks "Hill Giant"
+}

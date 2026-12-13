@@ -1,0 +1,9 @@
+card "The Thing" {
+  oracle_id c8de07d4-9bc1-4bfe-b5a4-0a58e05af022
+  cost {5}{G}
+  type Legendary Creature — Human Hero
+  pt 5/5
+  keywords trample
+  triggered at beginning of your combat step if cast noncreature spell this turn: put 4 +1/+1 counters on this
+  triggered whenever this attacks: you may pay {R}{G}{W}{U}; when you do, double the number of each kind of counter on any number of target permanent you control
+}

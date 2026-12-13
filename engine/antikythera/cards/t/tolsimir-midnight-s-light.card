@@ -1,0 +1,9 @@
+card "Tolsimir, Midnight's Light" {
+  oracle_id 0e9c7380-7584-43e6-8c31-5d1bb1685fe0
+  cost {2}{G}{W}{W}
+  type Legendary Creature — Elf Scout
+  pt 3/2
+  keywords lifelink
+  triggered when this enters: create 1 "Voja Fenstalker, a legendary 5/5 green and white Wolf creature with trample"
+  triggered whenever Wolf you control attacks if this attacked this combat: target creature an opponent controls blocks that creature if able until end of combat
+}

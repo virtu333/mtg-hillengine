@@ -1,0 +1,21 @@
+scenario "X of 5 or more doubles the counters" {
+  battlefield A: 4 "Mountain", 3 "Forest"
+  hand A: "Apocalypse Hydra"
+  turn 1 precombat_main A: cast "Apocalypse Hydra" x 5
+  run_to turn 1 postcombat_main
+  assert counters "Apocalypse Hydra" +1/+1 10
+}
+scenario "X of 4 gives just X" {
+  battlefield A: 3 "Mountain", 3 "Forest"
+  hand A: "Apocalypse Hydra"
+  turn 1 precombat_main A: cast "Apocalypse Hydra" x 4
+  run_to turn 1 postcombat_main
+  assert counters "Apocalypse Hydra" +1/+1 4
+}
+scenario "a counter pings any target" {
+  battlefield A: "Apocalypse Hydra" with 3 +1/+1, "Mountain", "Forest"
+  turn 1 precombat_main A: activate "Apocalypse Hydra" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert counters "Apocalypse Hydra" +1/+1 2
+}

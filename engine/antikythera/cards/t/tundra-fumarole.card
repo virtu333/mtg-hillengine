@@ -1,0 +1,6 @@
+card "Tundra Fumarole" {
+  oracle_id 52befc89-e895-4dd5-95e4-8f6d03e627aa
+  cost {1}{R}{R}
+  type Snow Sorcery
+  spell: deal 4 damage to target creature or planeswalker; keep mana add {C} count each snow spent
+}

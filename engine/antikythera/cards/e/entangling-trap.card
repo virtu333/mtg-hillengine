@@ -1,0 +1,6 @@
+card "Entangling Trap" {
+  oracle_id 229b1e23-8e91-46e8-b0c3-1c5b2c9411da
+  cost {1}{W}
+  type Enchantment
+  triggered whenever you clash: tap target creature an opponent controls; if you won, that creature doesn't untap next untap step
+}

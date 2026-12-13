@@ -1,0 +1,9 @@
+card "Bloodtracker" {
+  oracle_id fcf9ced2-867d-4bc5-b7b6-6153ed2cac97
+  cost {3}{B}
+  type Creature — Vampire Wizard
+  pt 2/2
+  keywords flying
+  activated {B}, pay 2 life: put 1 +1/+1 counter on this
+  triggered whenever this leaves the battlefield: draw count each +1/+1 counters on it cards
+}

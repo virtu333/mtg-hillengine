@@ -1,0 +1,6 @@
+card "Ghostway" {
+  oracle_id c8981af1-b0aa-4c19-8520-a7fb59018bc8
+  cost {2}{W}
+  type Instant
+  spell: exile each single creature you control; delayed exiled them: return those cards to battlefield at beginning of the next end step
+}

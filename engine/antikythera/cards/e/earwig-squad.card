@@ -1,0 +1,8 @@
+card "Earwig Squad" {
+  oracle_id f8526509-2e14-4ac0-b1de-cf4ee7d4f875
+  cost {3}{B}{B}
+  type Creature — Goblin Rogue
+  pt 5/3
+  prowl {2}{B}
+  triggered when this enters if prowl paid: search library of target opponent, 3 cards to exile then
+}

@@ -1,0 +1,7 @@
+card "Waker of the Wilds" {
+  oracle_id ebf6ef9f-97b2-48cf-855e-d68dc7b11de4
+  cost {2}{G}{G}
+  type Creature — Merfolk Shaman
+  pt 3/3
+  activated {X}{G}{G}: put x +1/+1 counters on target land you control; that target 1 becomes 0/0 Elemental creature with haste indefinitely
+}

@@ -1,0 +1,30 @@
+scenario "chapter one gives each opponent a Rat Rogue" {
+  battlefield A: 2 "Swamp"
+  hand A: "Tribute to Horobi"
+  turn 1 A: cast "Tribute to Horobi"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Rat Rogue"
+}
+
+scenario "transformed side steals Rat tokens" {
+  battlefield A: "Tribute to Horobi" with 2 lore, "Grizzly Bears"
+  battlefield B: 2 "Rat Rogue", "Hill Giant"
+  start turn 3 A
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Rat Rogue"
+  assert battlefield B lacks "Rat Rogue"
+  assert battlefield B contains "Hill Giant"
+  assert has "Echo of Death's Wail" flying
+  assert has "Echo of Death's Wail" haste
+}
+
+scenario "attack trigger sacrifices another creature to draw" {
+  battlefield A: "Tribute to Horobi" with 2 lore, "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Echo of Death's Wail"
+  turn 3 A: accept "Echo of Death's Wail"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 2
+  assert life B 17
+}

@@ -1,0 +1,6 @@
+card "Ram Through" {
+  oracle_id 4b1befff-48fa-47a3-832e-bdaf43495c02
+  cost {1}{G}
+  type Instant
+  spell: target creature you control bites target creature you don't control; if the full target 1 is with trample, excess damage to its controller instead
+}

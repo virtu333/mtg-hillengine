@@ -1,0 +1,8 @@
+card "Oath of the Grey Host" {
+  oracle_id 228fe7f0-54ad-411b-bedb-65a1bc2a099b
+  cost {3}{B}
+  type Enchantment — Saga
+  triggered chapter 1: you and target opponent each create 1 "Food"
+  triggered chapter 2: each opponent loses 3 life; create 1 "Treasure"
+  triggered chapter 3: create 3 tapped "1/1 white Spirit creature with flying"
+}

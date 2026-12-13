@@ -1,0 +1,6 @@
+card "Teachings of the Archaics" {
+  oracle_id 6ac3abba-cf55-4d97-a253-bce45972b050
+  cost {2}{U}
+  type Sorcery — Lesson
+  spell: if opponent has more cards in hand, draw 2 cards; draw 3 cards instead if opponent has 4 more cards in hand
+}

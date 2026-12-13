@@ -1,0 +1,7 @@
+card "Kudo, King Among Bears" {
+  oracle_id 070d22cf-2eed-4d04-b932-4b8339ea9b7a
+  cost {G}{W}
+  type Legendary Creature — Bear
+  pt 2/2
+  static plural other creature: base 2/2, add subtype Bear
+}

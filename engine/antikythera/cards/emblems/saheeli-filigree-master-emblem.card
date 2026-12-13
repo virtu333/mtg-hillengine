@@ -1,0 +1,4 @@
+emblem "Saheeli, Filigree Master emblem" {
+  static artifact creature you control: +1/+1
+  spells artifact you cast cost {1} less
+}

@@ -1,0 +1,25 @@
+scenario "unkicked destroys only your lands" {
+  battlefield A: 5 "Swamp", "Forest"
+  battlefield B: "Island"
+  hand A: "Desolation Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desolation Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Desolation Angel"
+  assert battlefield A contains 0 "Swamp"
+  assert battlefield A contains 0 "Forest"
+  assert battlefield B contains "Island"
+}
+
+scenario "kicked destroys all lands" {
+  battlefield A: 5 "Swamp", 2 "Plains"
+  battlefield B: "Island"
+  hand A: "Desolation Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desolation Angel" kicked
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Desolation Angel"
+  assert battlefield A contains 0 "Plains"
+  assert battlefield B contains 0 "Island"
+  assert graveyard B contains "Island"
+}

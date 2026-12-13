@@ -1,0 +1,7 @@
+card "Ferenginar" {
+  oracle_id 2e0753ad-7f76-4d26-8e87-6f201378f333
+  type Land — Planet
+  enters tapped
+  triggered when this enters: you gains 1 life
+  mana {B} or {G}
+}

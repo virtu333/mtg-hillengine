@@ -1,0 +1,7 @@
+card "Shield of the Realm" {
+  oracle_id d669ed30-efe9-4455-813a-c747b123333f
+  cost {2}
+  type Artifact — Equipment
+  replace damage to equipped: prevent next 2
+  equip {1}
+}

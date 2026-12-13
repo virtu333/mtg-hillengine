@@ -1,0 +1,465 @@
+# w28 rules group 07: offering, epic, fateseal, day and night as an
+# effect, the creatures that convoked a spell.
+
+# ----- Offering (CR 702.48) -----
+
+scenario "Goblin offering: at instant speed, the cost reduced by the Goblin's mana cost" {
+  battlefield A: "Raging Goblin", 5 "Mountain"
+  hand A: "Patron of the Akki"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: cast "Patron of the Akki" alternative sacrificing "Raging Goblin"
+  run_to turn 2 end
+  assert battlefield A contains "Patron of the Akki"
+  assert graveyard A contains "Raging Goblin"
+  assert tapped oldest "Mountain"
+  assert tapped newest "Mountain"
+}
+
+scenario "Goblin offering: not enough mana after the reduction" {
+  battlefield A: "Raging Goblin", 4 "Mountain"
+  hand A: "Patron of the Akki"
+  start turn 2 B precombat_main
+  illegal turn 2 precombat_main A: cast "Patron of the Akki" alternative sacrificing "Raging Goblin"
+  run_to turn 2 end
+  assert battlefield A contains "Raging Goblin"
+  assert hand A contains "Patron of the Akki"
+}
+
+scenario "Goblin offering: without it, only at sorcery speed" {
+  battlefield A: 6 "Mountain"
+  hand A: "Patron of the Akki"
+  start turn 2 B precombat_main
+  illegal turn 2 precombat_main A: cast "Patron of the Akki"
+  run_to turn 2 end
+  assert hand A contains "Patron of the Akki"
+}
+
+scenario "Patron of the Akki: attacking, creatures you control get +2/+0" {
+  battlefield A: "Patron of the Akki", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Patron of the Akki"
+  run_to turn 3 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert power "Patron of the Akki" 7
+}
+
+scenario "Patron of the Kitsune: a life for each attacking creature" {
+  battlefield A: "Patron of the Kitsune"
+  battlefield B: "Grizzly Bears", "Raging Goblin"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Raging Goblin"
+  run_to turn 2 postcombat_main
+  # Two life gained, then three damage.
+  assert life A 19
+}
+
+scenario "Patron of the Nezumi: a permanent put into an opponent's graveyard" {
+  battlefield A: "Patron of the Nezumi", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 19
+}
+
+scenario "Patron of the Moon: two lands from the hand, tapped" {
+  battlefield A: "Patron of the Moon", "Island"
+  hand A: "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Patron of the Moon"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Swamp"
+  assert tapped "Swamp"
+}
+
+# ----- Epic (CR 702.50) -----
+
+scenario "Endless Swarm: Snakes now and at each upkeep, and no more spells" {
+  battlefield A: 8 "Forest"
+  hand A: "Endless Swarm", "Grizzly Bears", "Llanowar Elves"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endless Swarm"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Snake"
+  run_to turn 3 draw
+  assert battlefield A contains 4 "Snake"
+  illegal turn 3 precombat_main A: cast "Llanowar Elves"
+  run_to turn 5 draw
+  assert battlefield A contains 7 "Snake"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Endless Swarm: countered, it has no epic" {
+  battlefield A: 8 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Endless Swarm", "Grizzly Bears"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endless Swarm"
+  turn 1 B: cast "Counterspell" targeting "Endless Swarm"
+  run_to turn 3 precombat_main
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 end
+  assert battlefield A lacks "Snake"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Undying Flames: the copy may choose a new target" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Undying Flames"
+  library A: "Mountain", "Hill Giant", "Forest", "Grizzly Bears", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Undying Flames" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert exile A contains "Hill Giant"
+  turn 3 upkeep A: choose "Hill Giant"
+  run_to turn 3 draw
+  assert damage "Hill Giant" 2
+  assert life B 16
+}
+
+# ----- Fateseal (CR 701.29) -----
+
+scenario "Spin into Myth: the creature on top, then the next card fatesealed to the bottom" {
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Spin into Myth"
+  library B: "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spin into Myth" targeting "Grizzly Bears"
+  turn 1 A: scry "Forest"
+  run_to turn 4 precombat_main
+  assert hand B contains "Grizzly Bears"
+  assert hand B contains "Swamp"
+  assert hand B lacks "Forest"
+  assert library B contains "Forest"
+}
+
+scenario "Spin into Myth: fatesealing nothing leaves the creature on top" {
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Spin into Myth"
+  library B: "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spin into Myth" targeting "Grizzly Bears"
+  turn 1 A: scry none
+  run_to turn 2 precombat_main
+  assert hand B contains "Grizzly Bears"
+}
+
+# ----- Day and night (CR 731) -----
+
+scenario "Into the Night: it becomes night; discard two, draw three" {
+  battlefield A: 4 "Mountain"
+  hand A: "Into the Night", "Forest", "Island"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Into the Night"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Island"
+  run_to turn 1 end
+  assert daynight night
+  assert hand A count 3
+  assert graveyard A contains "Forest"
+}
+
+scenario "The Celestus: day as it enters, then night and back, a life each time" {
+  battlefield A: 6 "Plains"
+  hand A: "The Celestus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Celestus"
+  turn 1 A: wait
+  turn 1 A: activate "The Celestus"
+  run_to turn 1 end
+  assert daynight night
+  assert life A 21
+}
+
+scenario "Unnatural Moonrise: night, and the creature's combat damage draws" {
+  battlefield A: "Mountain", "Forest", "Grizzly Bears"
+  hand A: "Unnatural Moonrise"
+  library A: "Swamp", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Unnatural Moonrise" targeting "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 end
+  assert daynight night
+  assert life B 17
+  assert hand A count 1
+}
+
+# ----- Convoke records (CR 702.51c) -----
+
+scenario "Venerated Loxodon: a counter on each creature that convoked it" {
+  battlefield A: "Plains", "Grizzly Bears", "Raging Goblin", "Savannah Lions", "Hill Giant"
+  hand A: "Venerated Loxodon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Venerated Loxodon"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Raging Goblin" +1/+1 1
+  assert counters "Savannah Lions" +1/+1 1
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Venerated Loxodon" +1/+1 0
+}
+
+scenario "Venerated Loxodon: paid with mana, nothing convoked it" {
+  battlefield A: 5 "Plains", "Grizzly Bears"
+  hand A: "Venerated Loxodon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Venerated Loxodon"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 0
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Zephyr Singer: a flying counter on each creature that convoked it" {
+  battlefield A: 2 "Island", "Grizzly Bears", "Savannah Lions"
+  hand A: "Zephyr Singer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zephyr Singer"
+  run_to turn 1 end
+  assert has "Grizzly Bears" flying
+  assert has "Savannah Lions" flying
+}
+
+scenario "Ancient Imperiosaur: two counters for each creature that convoked it" {
+  battlefield A: 5 "Forest", "Grizzly Bears", "Llanowar Elves" tapped, "Savannah Lions"
+  hand A: "Ancient Imperiosaur"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ancient Imperiosaur"
+  run_to turn 1 end
+  assert counters "Ancient Imperiosaur" +1/+1 4
+}
+
+# ----- Protection from a mana value (CR 702.16) -----
+
+scenario "Mistmeadow Skulk: a spell of mana value 4 can't target it" {
+  battlefield A: "Mistmeadow Skulk"
+  battlefield B: 4 "Mountain"
+  hand B: "Lightning Blast"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Blast" targeting "Mistmeadow Skulk"
+  run_to turn 2 end
+  assert battlefield A contains "Mistmeadow Skulk"
+}
+
+scenario "Mistmeadow Skulk: a spell of mana value 2 can" {
+  battlefield A: "Mistmeadow Skulk"
+  battlefield B: 2 "Mountain"
+  hand B: "Volcanic Hammer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Volcanic Hammer" targeting "Mistmeadow Skulk"
+  run_to turn 2 end
+  assert graveyard A contains "Mistmeadow Skulk"
+}
+
+scenario "Mistmeadow Skulk: a mana value 4 creature can't block it" {
+  battlefield A: "Mistmeadow Skulk"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Mistmeadow Skulk"
+  illegal turn 3 B: block "Mistmeadow Skulk" with "Hill Giant"
+  run_to turn 3 end
+  assert life B 19
+  assert life A 21
+}
+
+# ----- Partner with (CR 702.124j) -----
+
+scenario "Evie Frye: discarding a creature card, a creature can't be blocked" {
+  battlefield A: "Evie Frye", "Grizzly Bears", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Hill Giant"
+  library A: "Forest", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Evie Frye"
+  turn 3 A: trigger "Evie Frye" targeting "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  illegal turn 3 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 3 end
+  assert life B 18
+  assert hand A contains "Forest"
+}
+
+scenario "Evie Frye: entering, a player may search for Jacob Frye" {
+  battlefield A: 2 "Island"
+  hand A: "Evie Frye"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Evie Frye"
+  turn 1 A: trigger "Evie Frye" targeting player A
+  run_to turn 1 end
+  assert battlefield A contains "Evie Frye"
+  assert hand A count 0
+}
+
+# ----- Protection from the card type of your choice -----
+
+scenario "Pippin: protection from instants, Shock can't target it" {
+  battlefield A: "Pippin, Guard of the Citadel", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Pippin, Guard of the Citadel" targeting "Grizzly Bears"
+  turn 3 A: choose "5"
+  illegal turn 3 postcombat_main B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 3 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Pippin: protection from creatures, a creature can't block it" {
+  battlefield A: "Pippin, Guard of the Citadel", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Pippin, Guard of the Citadel" targeting "Grizzly Bears"
+  turn 3 A: choose "3"
+  turn 3 A: attack "Grizzly Bears"
+  illegal turn 3 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 3 end
+  assert life B 18
+}
+
+# ----- The next spell has improvise -----
+
+scenario "Archway of Innovation: the next spell has improvise" {
+  battlefield A: "Archway of Innovation", 2 "Island", 2 "Ornithopter"
+  hand A: "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Archway of Innovation"
+  turn 1 A: wait
+  turn 1 A: cast "Wind Drake"
+  run_to turn 1 end
+  assert battlefield A contains "Wind Drake"
+  assert tapped oldest "Ornithopter"
+  assert tapped newest "Ornithopter"
+}
+
+scenario "Archway of Innovation: without it, the artifacts don't help" {
+  battlefield A: "Archway of Innovation" tapped, "Island", 2 "Ornithopter"
+  hand A: "Wind Drake"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Wind Drake"
+  run_to turn 1 end
+  assert hand A contains "Wind Drake"
+}
+
+# ----- Exchange your hand and graveyard -----
+
+scenario "Harness Infinity: hand and graveyard exchanged, then exiled" {
+  battlefield A: 4 "Swamp", 3 "Forest"
+  hand A: "Harness Infinity", "Grizzly Bears"
+  graveyard A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Harness Infinity"
+  run_to turn 1 end
+  assert hand A contains "Lightning Bolt"
+  assert hand A contains "Shock"
+  assert graveyard A contains "Grizzly Bears"
+  assert exile A contains "Harness Infinity"
+}
+
+# ----- Redistribute life totals -----
+
+scenario "Reverse the Sands: the two life totals swapped" {
+  life A 5
+  battlefield A: 8 "Plains"
+  hand A: "Reverse the Sands"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reverse the Sands"
+  turn 1 A: choose "2"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 5
+}
+
+scenario "Reverse the Sands: kept as they are" {
+  life A 5
+  battlefield A: 8 "Plains"
+  hand A: "Reverse the Sands"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reverse the Sands"
+  turn 1 A: choose "1"
+  run_to turn 1 end
+  assert life A 5
+  assert life B 20
+}
+
+# ----- More epic and fateseal cards -----
+
+scenario "Enduring Ideal: an enchantment now and another at the next upkeep" {
+  battlefield A: 7 "Plains"
+  hand A: "Enduring Ideal"
+  library A: "Glorious Anthem", "Plains", "Glorious Anthem", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Enduring Ideal"
+  turn 1 A: choose "Glorious Anthem"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Glorious Anthem"
+  turn 3 upkeep A: choose "Glorious Anthem"
+  run_to turn 3 draw
+  assert battlefield A contains 2 "Glorious Anthem"
+}
+
+scenario "Eternal Dominion: a creature from the opponent's library" {
+  battlefield A: 10 "Island"
+  hand A: "Eternal Dominion"
+  library B: "Grizzly Bears", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eternal Dominion" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert library B lacks "Grizzly Bears"
+}
+
+scenario "Neverending Torment: as many cards exiled as are in your hand" {
+  battlefield A: 6 "Swamp"
+  hand A: "Neverending Torment", "Forest", "Plains"
+  library B: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Neverending Torment" targeting player B
+  run_to turn 1 end
+  assert exile B contains 2 "Island"
+  assert library B contains 2 "Island"
+}
+
+scenario "Mesmeric Sliver: entering, it fateseals 1" {
+  battlefield A: 4 "Island"
+  hand A: "Mesmeric Sliver"
+  library B: "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mesmeric Sliver"
+  turn 1 A: scry "Forest"
+  run_to turn 2 precombat_main
+  assert hand B contains "Swamp"
+  assert hand B lacks "Forest"
+}
+
+# ----- Battle cry granted until end of turn -----
+
+scenario "Reckless Pyrosurfer: landfall, then battle cry pumps the other attacker" {
+  battlefield A: "Reckless Pyrosurfer", "Grizzly Bears"
+  hand A: "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: play "Mountain"
+  turn 3 A: attack "Reckless Pyrosurfer", "Grizzly Bears"
+  run_to turn 3 end
+  assert life B 15
+}
+
+scenario "Reckless Pyrosurfer: no land, no battle cry" {
+  battlefield A: "Reckless Pyrosurfer", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Reckless Pyrosurfer", "Grizzly Bears"
+  run_to turn 3 end
+  assert life B 16
+}

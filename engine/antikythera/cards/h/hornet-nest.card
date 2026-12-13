@@ -1,0 +1,8 @@
+card "Hornet Nest" {
+  oracle_id 123d2b6e-114e-4767-860d-50790382ca4a
+  cost {2}{G}
+  type Creature — Insect
+  pt 0/2
+  keywords defender
+  triggered whenever this is dealt damage: create that much "1/1 green Insect creature with flying and deathtouch"
+}

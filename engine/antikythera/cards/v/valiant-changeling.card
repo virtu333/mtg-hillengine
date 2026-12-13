@@ -1,0 +1,8 @@
+card "Valiant Changeling" {
+  oracle_id 65d9b8b6-5215-4037-8e50-e0ca80c5dc9e
+  cost {5}{W}{W}
+  type Creature — Shapeshifter
+  pt 3/3
+  this spell costs {1} less count each creature types among creature you control max {5}
+  keywords changeling, double strike
+}

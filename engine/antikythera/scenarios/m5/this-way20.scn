@@ -1,0 +1,106 @@
+# What a resolution did: this-way records and "Otherwise" after a choice.
+
+# Binding Negotiation: "Target opponent reveals their hand. You may choose
+# a nonland card from it. If you do, they discard it. Otherwise, you may
+# put a face-up exiled card they own into their graveyard."
+scenario "Binding Negotiation: a nonland card is chosen and discarded; nothing leaves exile" {
+  battlefield A: 2 "Swamp"
+  hand A: "Binding Negotiation"
+  hand B: "Hill Giant", "Forest"
+  exile B: "Serra Angel"
+  turn 1 A: cast "Binding Negotiation" targeting player B
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand B contains "Forest"
+  assert exile B contains "Serra Angel"
+}
+
+# Only lands in hand: no card can be chosen, so the exiled card goes to its
+# owner's graveyard; A's own exiled card can't be chosen.
+scenario "Binding Negotiation: nothing chosen, a face-up exiled card goes to the graveyard" {
+  battlefield A: 2 "Swamp"
+  hand A: "Binding Negotiation"
+  hand B: "Forest"
+  exile A: "Hill Giant"
+  exile B: "Serra Angel"
+  turn 1 A: cast "Binding Negotiation" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Forest"
+  assert graveyard B contains "Serra Angel"
+  assert exile B count 0
+  assert exile A contains "Hill Giant"
+}
+
+# A card exiled face down (by B's hideaway) can't be put into the graveyard.
+scenario "Binding Negotiation: a face-down exiled card stays in exile" {
+  battlefield A: 2 "Swamp"
+  hand A: "Binding Negotiation"
+  hand B: "Windbrisk Heights", "Forest"
+  library B: "Serra Angel", 9 "Plains"
+  start turn 1 B
+  turn 1 B: play "Windbrisk Heights"
+  turn 1 B: choose "Serra Angel"
+  turn 2 A: cast "Binding Negotiation" targeting player B
+  run_to turn 2 postcombat_main
+  assert face_down "Serra Angel"
+  assert exile B contains "Serra Angel"
+  assert graveyard B lacks "Serra Angel"
+}
+
+# Anzrag's Rampage: "Destroy all artifacts you don't control, then exile
+# the top X cards of your library, where X is the number of artifacts that
+# were put into graveyards from the battlefield this turn. You may put a
+# creature card exiled this way onto the battlefield. It gains haste.
+# Return it to your hand at the beginning of the next end step."
+scenario "Anzrag's Rampage: two artifacts destroyed, two cards exiled, a creature put with haste and returned" {
+  battlefield A: 5 "Mountain", "Mind Stone"
+  battlefield B: "Ornithopter", "Sol Ring"
+  hand A: "Anzrag's Rampage"
+  library A: "Hill Giant", "Grizzly Bears", "Forest", "Island"
+  turn 1 A: cast "Anzrag's Rampage"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert graveyard B contains "Sol Ring"
+  assert battlefield A contains "Mind Stone"
+  assert battlefield A contains "Grizzly Bears"
+  assert has "Grizzly Bears" haste
+  assert battlefield A lacks "Hill Giant"
+  assert exile A contains "Hill Giant"
+  assert exile A count 1
+  assert library A count 2
+  run_to turn 1 cleanup
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+# No artifact went to a graveyard: X is 0, nothing is exiled.
+scenario "Anzrag's Rampage: no artifacts, nothing exiled" {
+  battlefield A: 5 "Mountain", "Mind Stone"
+  hand A: "Anzrag's Rampage"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Anzrag's Rampage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mind Stone"
+  assert exile A count 0
+  assert library A count 2
+}
+
+# An artifact of A's own that died earlier in the turn counts too; land
+# cards exiled this way can't be put onto the battlefield.
+scenario "Anzrag's Rampage: an earlier artifact counts; lands stay exiled" {
+  battlefield A: 6 "Mountain", "Ornithopter"
+  battlefield B: "Sol Ring"
+  hand A: "Shock", "Anzrag's Rampage"
+  library A: "Forest", "Island", "Hill Giant"
+  turn 1 A: cast "Shock" targeting "Ornithopter"
+  turn 1 A: cast "Anzrag's Rampage"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert graveyard B contains "Sol Ring"
+  assert exile A contains "Forest"
+  assert exile A contains "Island"
+  assert exile A count 2
+  assert library A count 1
+}

@@ -1,0 +1,20 @@
+scenario "True Polymorph turns a creature into a copy of another" {
+  battlefield A: "Grizzly Bears", 6 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "True Polymorph"
+  turn 1 A: cast "True Polymorph" targeting "Grizzly Bears", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert power A "Serra Angel" 4
+  assert has A "Serra Angel" flying
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "True Polymorph needs two different targets" {
+  battlefield A: "Grizzly Bears", 6 "Island"
+  hand A: "True Polymorph"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "True Polymorph" targeting "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "True Polymorph"
+}

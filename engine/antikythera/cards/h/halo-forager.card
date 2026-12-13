@@ -1,0 +1,8 @@
+card "Halo Forager" {
+  oracle_id 210d1077-6e60-4f06-a8a4-10b842979ac5
+  cost {1}{U}{B}
+  type Creature — Faerie Rogue
+  pt 3/1
+  keywords flying
+  triggered when this enters: you may pay {X}; when you do, cast free target instant or sorcery card with mana value X from a graveyard exile instead a
+}

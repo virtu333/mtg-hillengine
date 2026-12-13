@@ -1,0 +1,6 @@
+card "Fractalize" {
+  oracle_id 9e7bd032-8946-4d72-9910-b224823bc940
+  cost {X}{U}
+  type Instant
+  spell: until end of turn, target creature becomes green blue Fractal base X plus 1
+}

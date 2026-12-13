@@ -1,0 +1,12 @@
+card "Rush of Inspiration // Crackling Falls" {
+  oracle_id bbd569cc-bc21-46df-b8eb-5b5bcd8fe762
+  layout modal_dfc
+  cost {1}{U/R}{U/R}
+  type Instant
+  spell: draw 2 cards; then discard 1 card at random unless you pay 2 energy
+  face "Crackling Falls" {
+    type Land
+    enters tapped
+    activated {T}: add {U} or {R}
+  }
+}

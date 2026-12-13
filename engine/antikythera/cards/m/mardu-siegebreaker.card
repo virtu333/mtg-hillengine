@@ -1,0 +1,9 @@
+card "Mardu Siegebreaker" {
+  oracle_id 1f82e4b9-e67f-4f34-ac4c-57b0b300ee42
+  cost {1}{R}{W}{B}
+  type Creature — Human Warrior
+  pt 4/4
+  keywords deathtouch, haste
+  triggered when this enters: exile up to 1 another target creature you control until this leaves
+  triggered whenever this attacks: create tapped token copy of a card exiled with this attacking each opponent; delayed those tokens: at beginning of your next end step, sacrifice those tokens
+}

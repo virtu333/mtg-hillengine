@@ -1,0 +1,21 @@
+scenario "Merchant Raiders taps a creature and it stays tapped" {
+  battlefield A: "Merchant Raiders", 4 "Island"
+  hand A: "Merchant Raiders"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Merchant Raiders"
+  turn 1 A: trigger "Merchant Raiders" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+}
+
+scenario "Merchant Raiders keeps the creature tapped through its controller's untap step" {
+  battlefield A: "Island", 3 "Island", "Merchant Raiders" tapped
+  hand A: "Merchant Raiders"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Merchant Raiders"
+  turn 1 A: trigger "Merchant Raiders" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+}

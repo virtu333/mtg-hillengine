@@ -1,0 +1,16 @@
+card "Breaking // Entering" {
+  oracle_id 043370fd-9cfe-47ce-8019-e915cee1ae95
+  layout split
+  face "Breaking" {
+    cost {U}{B}
+    type Sorcery
+    keywords fuse
+    spell: target player mills 8 cards
+  }
+  face "Entering" {
+    cost {4}{B}{R}
+    type Sorcery
+    keywords fuse
+    spell: put 1 creature card from a graveyard onto battlefield under your control chosen; that token gains haste until end of turn
+  }
+}

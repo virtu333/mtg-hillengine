@@ -1,0 +1,51 @@
+# Hum of the Radix counts the caster's artifacts; Risen Executioner costs
+# {1} more from the graveyard for each other creature card there (CR
+# 601.2f).
+
+scenario "Hum of the Radix: two artifacts of yours, Mind Stone costs {4}" {
+  battlefield A: "Hum of the Radix", "Ornithopter", "Ornithopter", 3 "Forest"
+  hand A: "Mind Stone"
+  illegal turn 1 A: cast "Mind Stone"
+  run_to turn 1 end
+}
+
+scenario "Hum of the Radix: with four lands Mind Stone is cast" {
+  battlefield A: "Hum of the Radix", "Ornithopter", "Ornithopter", 4 "Forest"
+  hand A: "Mind Stone"
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 end
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "Hum of the Radix: an opponent with no artifacts pays nothing more" {
+  battlefield A: "Hum of the Radix", "Ornithopter", "Ornithopter"
+  hand B: "Ornithopter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ornithopter"
+  run_to turn 2 end
+  assert battlefield B contains "Ornithopter"
+}
+
+scenario "Risen Executioner: two other creature cards, {2} more from the graveyard" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Risen Executioner", "Grizzly Bears", "Hill Giant"
+  illegal turn 1 A: cast "Risen Executioner" from graveyard
+  run_to turn 1 end
+}
+
+scenario "Risen Executioner: with six Swamps it returns" {
+  battlefield A: 6 "Swamp"
+  graveyard A: "Risen Executioner", "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Risen Executioner" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Risen Executioner"
+}
+
+scenario "Risen Executioner: from the hand, no surcharge" {
+  battlefield A: 4 "Swamp"
+  hand A: "Risen Executioner"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Risen Executioner"
+  run_to turn 1 end
+  assert battlefield A contains "Risen Executioner"
+}

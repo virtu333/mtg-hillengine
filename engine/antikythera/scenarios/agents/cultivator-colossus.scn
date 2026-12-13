@@ -1,0 +1,23 @@
+scenario "puts lands and draws until no land to put" {
+  battlefield A: 7 "Forest"
+  hand A: "Cultivator Colossus", "Forest"
+  library A: "Mountain", "Grizzly Bears", "Plains"
+  turn 1 A: cast "Cultivator Colossus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mountain"
+  assert battlefield A contains 8 "Forest"
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 1
+  assert power "Cultivator Colossus" 9
+  assert toughness "Cultivator Colossus" 9
+  assert has "Cultivator Colossus" trample
+}
+scenario "no land in hand does nothing" {
+  battlefield A: 7 "Forest"
+  hand A: "Cultivator Colossus", "Grizzly Bears"
+  library A: "Mountain"
+  turn 1 A: cast "Cultivator Colossus"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert power "Cultivator Colossus" 7
+}

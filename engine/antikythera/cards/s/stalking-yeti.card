@@ -1,0 +1,8 @@
+card "Stalking Yeti" {
+  oracle_id e79e67db-3f2e-4002-9e6c-8f06ca9d8af4
+  cost {2}{R}{R}
+  type Snow Creature — Yeti
+  pt 3/3
+  triggered when this enters if this on battlefield: this bites target creature an opponent controls and that target 1 bites this
+  activated {2}{S}, sorcery: return this to hand
+}

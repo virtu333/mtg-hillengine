@@ -1,0 +1,9 @@
+card "Pit Automaton" {
+  oracle_id 49bfecc3-6258-454e-a8fd-fc49098a0898
+  cost {2}
+  type Artifact Creature — Construct
+  pt 0/4
+  keywords defender
+  activated {T}: add {C}{C} only to activate abilities
+  activated {2}, {T}: delayed this: when next you activate an exhaust ability that isn't a mana ability this turn, copy it new targets
+}

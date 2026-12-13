@@ -1,0 +1,13 @@
+scenario "Viper pumps a lone attacker" {
+  battlefield A: "Viper, Cruel Conspirator", "Grizzly Bears", 2 "Swamp"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: activate "Viper, Cruel Conspirator" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+scenario "Viper cannot target when attacking with two" {
+  battlefield A: "Viper, Cruel Conspirator", "Grizzly Bears", "Swamp"
+  turn 1 declare_attackers A: attack "Grizzly Bears", "Viper, Cruel Conspirator"
+  illegal turn 1 declare_attackers A: activate "Viper, Cruel Conspirator" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}

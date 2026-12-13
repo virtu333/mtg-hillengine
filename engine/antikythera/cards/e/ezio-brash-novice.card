@@ -1,0 +1,8 @@
+card "Ezio, Brash Novice" {
+  oracle_id d4e2b541-31b6-4bcb-a28a-d897deb91484
+  cost {1}{R/W}
+  type Legendary Creature — Human
+  pt 1/1
+  triggered whenever this attacks: put 1 +1/+1 counter on this
+  static as long as this has 2 or more counters, this: has first strike, add subtype Assassin
+}

@@ -1,0 +1,21 @@
+scenario "makes a permanent blue" {
+  battlefield A: "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Thoughtlace"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtlace" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert is "Hill Giant" blue
+  assert is not "Hill Giant" red
+}
+scenario "makes a spell blue" {
+  battlefield A: "Island"
+  battlefield B: "Mountain"
+  hand A: "Thoughtlace"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Thoughtlace" targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}

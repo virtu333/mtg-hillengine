@@ -1,0 +1,14 @@
+scenario "attacking creature gains double strike" {
+  battlefield A: "Duelist's Heritage", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: trigger "Duelist's Heritage" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+scenario "declining leaves it single strike" {
+  battlefield A: "Duelist's Heritage", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: decline "Duelist's Heritage"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

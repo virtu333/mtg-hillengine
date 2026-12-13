@@ -1,0 +1,33 @@
+scenario "the exiled card goes to your hand when the Spirit token leaves" {
+  battlefield A: "Ugin, the Ineffable", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Hill Giant", "Forest"
+  turn 1 A: activate "Ugin, the Ineffable" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Spirit"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Spirit"
+  assert hand A contains "Hill Giant"
+  assert counters "Ugin, the Ineffable" loyalty 5
+}
+scenario "the card stays exiled face down while the token stays" {
+  battlefield A: "Ugin, the Ineffable"
+  library A: "Hill Giant", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Ugin, the Ineffable" ability 1
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Spirit"
+  assert exile A contains "Hill Giant"
+  assert face_down "Hill Giant"
+  assert known A "Hill Giant"
+  assert unknown B "Hill Giant"
+}
+scenario "the token bounced also returns the card" {
+  battlefield A: "Ugin, the Ineffable", "Island"
+  hand A: "Unsummon"
+  library A: "Hill Giant", "Forest"
+  turn 1 A: activate "Ugin, the Ineffable" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Spirit"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+}

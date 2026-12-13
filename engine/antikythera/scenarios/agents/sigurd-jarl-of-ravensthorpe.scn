@@ -1,0 +1,30 @@
+scenario "the turn's lore counter on a Saga triggers Sigurd" {
+  battlefield A: "Sigurd, Jarl of Ravensthorpe", "Grizzly Bears", "History of Benalia" with 1 lore
+  start turn 3 A
+  turn 3 precombat_main A: trigger "Sigurd, Jarl of Ravensthorpe" targeting "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert counters "History of Benalia" lore 2
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Sigurd, Jarl of Ravensthorpe" +1/+1 0
+}
+scenario "boasting a lore counter onto a Saga triggers it again" {
+  battlefield A: "Sigurd, Jarl of Ravensthorpe", "Grizzly Bears", "History of Benalia" with 1 lore, "Forest"
+  start turn 3 A precombat_main
+  turn 3 declare_attackers A: attack "Sigurd, Jarl of Ravensthorpe"
+  turn 3 declare_attackers A: activate "Sigurd, Jarl of Ravensthorpe" targeting "History of Benalia"
+  turn 3 declare_attackers A: choose "1"
+  turn 3 declare_attackers A: trigger "Sigurd, Jarl of Ravensthorpe" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  # one from the turn's lore counter, one from the boast's (its third
+  # chapter then sacrifices the Saga)
+  assert graveyard A contains "History of Benalia"
+  assert counters "Grizzly Bears" +1/+1 2
+}
+scenario "an opponent's Saga gaining a lore counter does not" {
+  battlefield A: "Sigurd, Jarl of Ravensthorpe", "Grizzly Bears"
+  battlefield B: "History of Benalia" with 1 lore
+  start turn 2 B
+  run_to turn 2 begin_combat
+  assert counters B "History of Benalia" lore 2
+  assert counters "Grizzly Bears" +1/+1 0
+}

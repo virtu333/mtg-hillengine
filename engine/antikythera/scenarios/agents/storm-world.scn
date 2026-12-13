@@ -1,0 +1,23 @@
+scenario "damages the upkeep player by 4 minus their own hand" {
+  battlefield A: "Storm World"
+  hand A: "Island", "Island", "Island"
+  hand B: "Forest"
+  start turn 2 B upkeep
+  run_to turn 2 draw
+  assert life B 17
+  assert life A 20
+}
+scenario "controller takes damage in their own upkeep" {
+  battlefield A: "Storm World"
+  hand A: "Island", "Island"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert life A 18
+}
+scenario "no damage with four or more cards" {
+  battlefield A: "Storm World"
+  hand B: "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 2 B upkeep
+  run_to turn 2 draw
+  assert life B 20
+}

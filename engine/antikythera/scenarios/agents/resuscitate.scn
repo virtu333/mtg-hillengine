@@ -1,0 +1,18 @@
+scenario "a creature regenerates for {1} after Resuscitate" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Resuscitate"
+  hand B: "Murder"
+  turn 1 A: cast "Resuscitate"
+  turn 1 end_combat B: cast "Murder" targeting "Grizzly Bears"
+  turn 1 begin_combat A: activate "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+  assert graveyard B contains "Murder"
+}
+scenario "without Resuscitate the creature has no regeneration" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  illegal turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 begin_combat
+}

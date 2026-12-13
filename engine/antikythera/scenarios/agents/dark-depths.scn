@@ -1,0 +1,22 @@
+scenario "Removing the last ice counter sacrifices Dark Depths for Marit Lage" {
+  battlefield A: "Dark Depths" with 1 ice, 3 "Forest"
+  turn 1 A: activate "Dark Depths"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dark Depths"
+  assert battlefield A contains "Marit Lage"
+  assert power "Marit Lage" 20
+  assert has "Marit Lage" flying
+}
+scenario "Dark Depths enters with ten ice counters" {
+  hand A: "Dark Depths"
+  turn 1 A: play "Dark Depths"
+  run_to turn 1 postcombat_main
+  assert counters "Dark Depths" ice 10
+}
+scenario "Dark Depths with several counters stays" {
+  battlefield A: "Dark Depths" with 3 ice, 3 "Forest"
+  turn 1 A: activate "Dark Depths"
+  run_to turn 1 postcombat_main
+  assert counters "Dark Depths" ice 2
+  assert battlefield A lacks "Marit Lage"
+}

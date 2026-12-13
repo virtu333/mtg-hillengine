@@ -1,0 +1,11 @@
+card "Ulasht, the Hate Seed" {
+  oracle_id 796f1e1f-7fec-429d-82ae-125f541d6cc7
+  cost {2}{R}{G}
+  type Legendary Creature — Hellion Hydra
+  pt 0/0
+  enters with count eachfirst other red creature you control plus other green creature you control +1/+1 counters
+  activated {1}, remove 1 +1/+1 counter from this: choose one {
+    mode: deal 1 damage to target creature
+    mode: create 1 "1/1 green Saproling creature"
+  }
+}

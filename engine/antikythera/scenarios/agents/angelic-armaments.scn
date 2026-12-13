@@ -1,0 +1,19 @@
+scenario "Angelic Armaments makes an Angel with flying" {
+  battlefield A: "Grizzly Bears", "Angelic Armaments", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Angelic Armaments" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+  assert has "Grizzly Bears" flying
+  assert is "Grizzly Bears" white
+  assert is "Grizzly Bears" Angel
+}
+
+scenario "unequipped bears is unchanged" {
+  battlefield A: "Grizzly Bears", "Angelic Armaments"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+  assert has not "Grizzly Bears" flying
+}

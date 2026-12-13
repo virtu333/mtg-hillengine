@@ -1,0 +1,8 @@
+card "Netherborn Phalanx" {
+  oracle_id 1a6ed882-ea6c-4dc2-8614-541e4a56b43c
+  cost {5}{B}
+  type Creature — Horror
+  pt 2/4
+  triggered whenever this enters: each opponent loses count each creature they control life
+  transmute {1}{B}{B}
+}

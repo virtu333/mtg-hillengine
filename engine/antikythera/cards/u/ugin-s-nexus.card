@@ -1,0 +1,9 @@
+card "Ugin's Nexus" {
+  oracle_id fe2afa18-54d0-4595-af27-256398793a42
+  cost {5}
+  type Legendary Artifact
+  replace a player begins extra turn: skip
+  replace this dies: exile and {
+    you take extra turn
+  }
+}

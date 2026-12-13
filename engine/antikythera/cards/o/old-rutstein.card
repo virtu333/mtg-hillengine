@@ -1,0 +1,7 @@
+card "Old Rutstein" {
+  oracle_id 8f5ffb0b-0585-4a37-8048-eda53990d1dd
+  cost {1}{B}{G}
+  type Legendary Creature — Human Peasant
+  pt 1/4
+  triggered when this enters and at beginning of your upkeep: mill 1 card; if land card is milled this way, create 1 "Treasure"; if creature card is milled this way, create 1 "1/1 green Insect creature"; if noncreature nonland card is milled this way, create 1 "Blood"
+}

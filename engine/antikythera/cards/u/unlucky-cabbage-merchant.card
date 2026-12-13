@@ -1,0 +1,8 @@
+card "Unlucky Cabbage Merchant" {
+  oracle_id d8f7d4c8-bc50-4bcf-b930-797dcb3c2a21
+  cost {1}{G}
+  type Creature — Human Citizen
+  pt 2/2
+  triggered when this enters: create 1 "Food"
+  triggered whenever you sacrifice Food: you may search basic land card to battlefield tapped unshuffled; if you search library this way, put this on bottom of library then shuffle
+}

@@ -1,0 +1,55 @@
+scenario "Bard Class: legendary creatures enter with an additional +1/+1 counter, others don't" {
+  battlefield A: "Bard Class", "Plains", "Forest", "Forest"
+  hand A: "Isamaru, Hound of Konda", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Isamaru, Hound of Konda" +1/+1 1
+  assert power "Isamaru, Hound of Konda" 3
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Bard Class level 2: legendary spells cost {R}{G} less, colored mana only" {
+  battlefield A: "Bard Class", "Mountain", "Forest", "Swamp"
+  hand A: "Adun Oakenshield"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bard Class"
+  turn 1 A: wait
+  turn 1 A: cast "Adun Oakenshield"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Adun Oakenshield"
+  assert tapped "Swamp"
+  assert tapped "Mountain"
+}
+
+scenario "Bard Class level 2 doesn't reduce generic mana" {
+  battlefield A: "Bard Class" , "Mountain", "Forest", "Plains"
+  hand A: "Agent Bishop, Man in Black"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bard Class"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Agent Bishop, Man in Black"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Agent Bishop, Man in Black"
+}
+
+scenario "Bard Class level 3: casting a legendary spell exiles the top two cards, playable this turn" {
+  battlefield A: "Bard Class", 7 "Mountain", 3 "Forest", "Plains"
+  library A: "Forest", "Lightning Bolt", "Plains"
+  hand A: "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bard Class"
+  turn 1 A: wait
+  turn 1 A: activate "Bard Class"
+  turn 1 A: wait
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Lightning Bolt"
+  assert library A count 1
+}

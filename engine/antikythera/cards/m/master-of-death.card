@@ -1,0 +1,8 @@
+card "Master of Death" {
+  oracle_id 3a16bdda-8499-47e4-b870-b9576f4c1a83
+  cost {1}{U}{B}
+  type Creature — Zombie Wizard
+  pt 3/1
+  triggered when this enters: surveil 2
+  triggered from graveyard at beginning of your upkeep if in graveyard: you may pay 1 life; if you do, return this to hand
+}

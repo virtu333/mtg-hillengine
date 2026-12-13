@@ -1,0 +1,6 @@
+card "Bilbo's Burglaring" {
+  oracle_id b98f6ff6-780f-420e-af22-67c9834db2a9
+  cost {4}{U}{U}
+  type Sorcery
+  spell: for each opponent, gain control of up to 1 target artifact that opponent controls indefinitely
+}

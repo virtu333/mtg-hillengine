@@ -1,0 +1,6 @@
+card "Defense Force Aggressor" {
+  oracle_id 8f1a39bf-7597-4655-b7af-4b1332edf529
+  cost {R}
+  type Creature — Klingon Warrior
+  pt 2/1
+}

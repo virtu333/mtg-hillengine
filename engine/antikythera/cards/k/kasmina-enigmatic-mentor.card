@@ -1,0 +1,8 @@
+card "Kasmina, Enigmatic Mentor" {
+  oracle_id df561b38-fe2a-4db9-a9d4-ec25b1c7572a
+  cost {3}{U}
+  type Legendary Planeswalker — Kasmina
+  loyalty 5
+  spells your opponents cast that target creature or planeswalker you control cost {2} more
+  loyalty -2: create 1 "2/2 blue Wizard creature"; draw 1 card, then discard 1 card
+}

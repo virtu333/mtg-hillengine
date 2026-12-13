@@ -1,0 +1,9 @@
+card "Tenza, Godo's Maul" {
+  oracle_id f8180ed7-84e9-49f7-8256-dcc21f9d334b
+  cost {3}
+  type Legendary Artifact — Equipment
+  static equipped creature: +1/+1
+  static as long as attached is legendary, equipped creature: additional +2/+2
+  static as long as attached is red, equipped creature: has trample
+  equip {1}
+}

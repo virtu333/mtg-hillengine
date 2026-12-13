@@ -1,0 +1,8 @@
+card "Bitterheart Witch" {
+  oracle_id 67466d56-9f28-4bbe-ae54-6fd834581e77
+  cost {4}{B}
+  type Creature — Human Shaman
+  pt 1/2
+  keywords deathtouch
+  triggered when this dies: you may search Curse card to battlefield attached to target player
+}

@@ -1,0 +1,7 @@
+card "Bloodline Shaman" {
+  oracle_id a9c2bf1b-2d5e-42c5-bc76-8429aaae161c
+  cost {1}{G}
+  type Creature — Elf Wizard Shaman
+  pt 1/1
+  activated {T}: choose creature type; reveal top card; if that card is creature of chosen type card, put it into hand; otherwise, put it into graveyard
+}

@@ -1,0 +1,3 @@
+emblem "Narset of the Ancient Way emblem" {
+  triggered whenever you cast noncreature spell: deal 2 damage to any target
+}

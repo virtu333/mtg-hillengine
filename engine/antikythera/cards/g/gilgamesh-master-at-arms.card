@@ -1,0 +1,7 @@
+card "Gilgamesh, Master-at-Arms" {
+  oracle_id c9432e87-38f6-4889-8f07-ae7cd045e532
+  cost {4}{R}{R}
+  type Legendary Creature — Human Samurai
+  pt 6/6
+  triggered whenever this enters or attacks: dig 6 take any Equipment card may onto battlefield rest bottom random; when many you put Equipment onto battlefield this way, attach up to 1 Equipment put onto battlefield this way to Samurai you control chosen
+}

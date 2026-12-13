@@ -1,0 +1,10 @@
+card "Paladin Class" {
+  oracle_id ac9d52b2-78a5-4b17-8aaf-1c1cb936a508
+  cost {W}
+  type Enchantment — Class
+  static during your turn, spells your opponents cast cost {1} more
+  level 2 {2}{W}
+  static creature you control: +1/+1
+  level 3 {4}{W}
+  triggered whenever you attack: until end of turn, target attacking creature gets +1/+1 count each other attacking creature and gains double strike
+}

@@ -1,0 +1,8 @@
+card "Imperial Cosmographer" {
+  oracle_id b2aa052c-08b7-4334-9ea7-e78da57ff9ea
+  cost {2}{U}
+  type Creature — Kree Scientist
+  pt 2/3
+  keywords vigilance
+  triggered whenever other creature you control leaves the battlefield without dying: put 2 +1/+1 counters on this
+}

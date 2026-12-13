@@ -1,0 +1,6 @@
+card "Junkyo Bell" {
+  oracle_id 2935b603-d459-4f50-b244-0746febaaacd
+  cost {4}
+  type Artifact
+  triggered at beginning of your upkeep step: you may target creature you control gets +1/+1 count where creature you control; if you do, delayed target 1: sacrifice that creature at beginning of the next end step
+}

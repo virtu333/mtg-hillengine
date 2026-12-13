@@ -1,0 +1,8 @@
+card "Ravager's Mace" {
+  oracle_id f3e0aaa1-f624-4dc7-a425-7dbf27cba1ce
+  cost {1}{B}{R}
+  type Artifact — Equipment
+  triggered when this enters: attach this to target creature you control
+  static equipped: +1/+0 count each party, has menace
+  equip {2}{B}{R}
+}

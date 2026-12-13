@@ -1,0 +1,9 @@
+card "Ravaging Riftwurm" {
+  oracle_id a71448ce-8d57-418e-b862-bd526726074d
+  cost {1}{G}{G}
+  type Creature — Wurm
+  pt 6/6
+  kicker {4}
+  vanishing 2
+  if kicked, enters with 3 time counters
+}

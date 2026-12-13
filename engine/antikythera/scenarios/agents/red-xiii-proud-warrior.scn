@@ -1,0 +1,23 @@
+scenario "other modified creatures gain vigilance and trample" {
+  battlefield A: "Red XIII, Proud Warrior", "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  run_to turn 1 precombat_main
+  assert has "Grizzly Bears" vigilance
+  assert has "Grizzly Bears" trample
+  assert has not "Hill Giant" vigilance
+  assert has not "Hill Giant" trample
+}
+scenario "Red XIII has vigilance and trample of its own" {
+  battlefield A: "Red XIII, Proud Warrior" with 1 +1/+1
+  run_to turn 1 precombat_main
+  assert has "Red XIII, Proud Warrior" vigilance
+  assert has "Red XIII, Proud Warrior" trample
+}
+scenario "enters: return an Aura or Equipment card from the graveyard" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  graveyard A: "Flight", "Grizzly Bears"
+  hand A: "Red XIII, Proud Warrior"
+  turn 1 A: cast "Red XIII, Proud Warrior"
+  run_to turn 1 begin_combat
+  assert hand A contains "Flight"
+  assert graveyard A contains "Grizzly Bears"
+}

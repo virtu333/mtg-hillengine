@@ -1,0 +1,6 @@
+card "Discombobulate" {
+  oracle_id b58d7a20-4bcd-4c33-8cda-955362525f48
+  cost {2}{U}{U}
+  type Instant
+  spell: counter target spell; look at top 4
+}

@@ -1,0 +1,22 @@
+scenario "Spiteful Sliver redirects damage dealt to it at a player" {
+  battlefield A: "Spiteful Sliver"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 declare_attackers B: attack "Hill Giant"
+  turn 2 declare_blockers A: block "Hill Giant" with "Spiteful Sliver"
+  turn 2 combat_damage A: trigger "Spiteful Sliver" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert life A 20
+  assert graveyard A contains "Spiteful Sliver"
+}
+scenario "Spiteful Sliver ping equals damage dealt (Shock)" {
+  battlefield A: "Spiteful Sliver"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Shock" targeting "Spiteful Sliver"
+  turn 2 precombat_main A: trigger "Spiteful Sliver" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 18
+}

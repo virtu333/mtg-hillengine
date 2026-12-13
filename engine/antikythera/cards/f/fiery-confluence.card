@@ -1,0 +1,10 @@
+card "Fiery Confluence" {
+  oracle_id 3c22e031-4804-4c31-bd3c-c3f29d456b34
+  cost {2}{R}{R}
+  type Sorcery
+  spell: choose 3 repeat {
+    mode: deal 1 damage to each creature
+    mode: deal 2 damage to each opponent
+    mode: destroy target artifact
+  }
+}

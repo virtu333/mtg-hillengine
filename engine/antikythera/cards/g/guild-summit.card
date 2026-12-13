@@ -1,0 +1,7 @@
+card "Guild Summit" {
+  oracle_id 38a3e144-93ad-497b-9b29-7040b6f337e1
+  cost {2}{U}
+  type Enchantment
+  triggered when this enters: you may tap any number untapped Gate you control chosen; draw count each Gate tapped this way cards
+  triggered whenever Gate you control enters: draw 1 card
+}

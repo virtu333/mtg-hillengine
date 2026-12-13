@@ -1,0 +1,20 @@
+scenario "enters with a time counter per Island and sizes itself" {
+  hand A: "Tidewalker"
+  battlefield A: "Island", "Island", "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tidewalker"
+  run_to turn 1 postcombat_main
+  assert counters "Tidewalker" time 3
+  assert power "Tidewalker" 3
+  assert toughness "Tidewalker" 3
+}
+
+scenario "vanishing removes a counter each upkeep and sacrifices at zero" {
+  battlefield A: "Tidewalker" with 2 time
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert counters "Tidewalker" time 1
+  assert power "Tidewalker" 1
+  run_to turn 5 draw
+  assert graveyard A contains "Tidewalker"
+}

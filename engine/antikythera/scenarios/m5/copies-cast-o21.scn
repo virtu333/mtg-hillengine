@@ -1,0 +1,189 @@
+# Copies of cards cast as an effect finishes (CR 707.12), several at once:
+# "Copy them. You may cast any number of the copies." (The Tale of
+# Tamiyo), "up to three of the copies" (Baron Helmut Zemo), "any number
+# of spells with total mana value 6 or less from among the copies"
+# (Uldaros Theorix). And "If two cards that share a card type were milled
+# this way" (CR 205.2a).
+
+scenario "The Tale of Tamiyo: chapters I-III mill until two milled cards share no card type" {
+  library A: "Grizzly Bears", "Hill Giant", "Shock", "Island", "Lightning Bolt", "Mountain", "Plains"
+  hand A: "The Tale of Tamiyo"
+  battlefield A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Tale of Tamiyo"
+  run_to turn 1 postcombat_main
+  assert counters "The Tale of Tamiyo" lore 1
+  assert hand A count 1
+  assert hand A contains "Shock"
+  assert graveyard A count 4
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Lightning Bolt"
+  assert library A count 2
+}
+
+scenario "The Tale of Tamiyo: two milled cards that share no type stop it at once" {
+  library A: "Grizzly Bears", "Island", "Shock", "Plains"
+  hand A: "The Tale of Tamiyo"
+  battlefield A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Tale of Tamiyo"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A count 2
+  assert library A count 2
+}
+
+scenario "The Tale of Tamiyo: chapter IV exiles the targets and casts copies for their costs" {
+  battlefield A: "The Tale of Tamiyo" with 3 lore, 4 "Island"
+  graveyard A: "Opt", "Divination", "Grizzly Bears"
+  library A: "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: trigger "The Tale of Tamiyo" targeting "Opt", "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert exile A contains "Opt"
+  assert exile A contains "Divination"
+  assert exile A count 2
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "The Tale of Tamiyo"
+  assert graveyard A count 2
+}
+
+scenario "The Tale of Tamiyo: a copy of a card with a target, cast for its cost" {
+  battlefield A: "The Tale of Tamiyo" with 3 lore, "Mountain"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: trigger "The Tale of Tamiyo" targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped "Mountain"
+  assert exile A count 1
+}
+
+scenario "The Tale of Tamiyo: a copy its controller can no longer pay for isn't cast" {
+  battlefield A: "The Tale of Tamiyo" with 3 lore, 3 "Island"
+  graveyard A: "Opt", "Divination"
+  library A: "Plains", "Plains", "Plains"
+  turn 1 A: trigger "The Tale of Tamiyo" targeting "Opt", "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert exile A count 2
+}
+
+scenario "The Tale of Tamiyo: a copy may be declined, and is gone" {
+  battlefield A: "The Tale of Tamiyo" with 3 lore, 3 "Mountain", 2 "Island"
+  graveyard A: "Lightning Bolt", "Divination"
+  library A: "Plains", "Plains", "Plains"
+  turn 1 A: trigger "The Tale of Tamiyo" targeting "Lightning Bolt", "Divination"
+  turn 1 A: decline "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A count 2
+  assert exile A count 2
+}
+
+scenario "The Tale of Tamiyo: a creature card can't be a target" {
+  battlefield A: "The Tale of Tamiyo" with 3 lore
+  graveyard A: "Grizzly Bears", "Divination"
+  illegal turn 1 A: trigger "The Tale of Tamiyo" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "The Tale of Tamiyo: a planeswalker card other than a Tamiyo can't be a target" {
+  battlefield A: "The Tale of Tamiyo" with 3 lore
+  graveyard A: "Chandra, Fire Artisan", "Divination"
+  illegal turn 1 A: trigger "The Tale of Tamiyo" targeting "Chandra, Fire Artisan"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Chandra, Fire Artisan"
+}
+
+scenario "Baron Helmut Zemo: connives as you cast a black spell from your hand" {
+  battlefield A: "Baron Helmut Zemo", "Swamp"
+  hand A: "Duress"
+  hand B: "Shock"
+  library A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Baron Helmut Zemo" +1/+1 1
+  assert graveyard B contains "Shock"
+}
+
+scenario "Baron Helmut Zemo: a red spell doesn't make it connive" {
+  battlefield A: "Baron Helmut Zemo", "Mountain"
+  hand A: "Shock"
+  library A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert library A count 1
+  assert counters "Baron Helmut Zemo" +1/+1 0
+}
+
+scenario "Baron Helmut Zemo: boast exiles the chosen cards to fifteen black symbols and casts up to three copies free" {
+  battlefield A: "Baron Helmut Zemo"
+  graveyard A: "Griselbrand", "Phyrexian Obliterator", "Necropolis Regent", "Mikaeus, the Unhallowed", "Midnight Banshee", "Sign in Blood"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Baron Helmut Zemo"
+  turn 1 postcombat_main A: activate "Baron Helmut Zemo"
+  turn 1 postcombat_main A: choose "Griselbrand"
+  turn 1 postcombat_main A: choose "Phyrexian Obliterator"
+  turn 1 postcombat_main A: choose "Necropolis Regent"
+  turn 1 postcombat_main A: choose "Mikaeus, the Unhallowed"
+  turn 1 postcombat_main A: choose "Midnight Banshee"
+  turn 1 postcombat_main A: decline "Necropolis Regent"
+  run_to turn 1 end
+  assert life B 17
+  assert battlefield A contains "Griselbrand"
+  assert battlefield A contains "Phyrexian Obliterator"
+  assert battlefield A contains "Mikaeus, the Unhallowed"
+  assert battlefield A contains 0 "Necropolis Regent"
+  assert battlefield A contains 0 "Midnight Banshee"
+  assert exile A count 5
+  assert graveyard A contains "Sign in Blood"
+  assert graveyard A count 1
+}
+
+scenario "Baron Helmut Zemo: done once the symbols are enough, the rest stay" {
+  battlefield A: "Baron Helmut Zemo"
+  graveyard A: "Griselbrand", "Phyrexian Obliterator", "Necropolis Regent", "Mikaeus, the Unhallowed", "Sign in Blood", "Duress"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Baron Helmut Zemo"
+  turn 1 postcombat_main A: activate "Baron Helmut Zemo"
+  turn 1 postcombat_main A: choose "Griselbrand"
+  turn 1 postcombat_main A: choose "Phyrexian Obliterator"
+  turn 1 postcombat_main A: choose "Necropolis Regent"
+  turn 1 postcombat_main A: choose "Sign in Blood"
+  turn 1 postcombat_main A: choose "Mikaeus, the Unhallowed"
+  turn 1 postcombat_main A: choose done
+  turn 1 postcombat_main A: decline "Griselbrand"
+  turn 1 postcombat_main A: decline "Phyrexian Obliterator"
+  turn 1 postcombat_main A: cast "Sign in Blood" targeting player A
+  run_to turn 1 end
+  assert battlefield A contains "Necropolis Regent"
+  assert battlefield A contains "Mikaeus, the Unhallowed"
+  assert hand A count 2
+  assert life A 18
+  assert graveyard A contains "Duress"
+  assert exile A count 5
+}
+
+scenario "Baron Helmut Zemo: fourteen black symbols can't pay for boast" {
+  battlefield A: "Baron Helmut Zemo"
+  graveyard A: "Griselbrand", "Phyrexian Obliterator", "Necropolis Regent", "Mikaeus, the Unhallowed", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Baron Helmut Zemo"
+  illegal turn 1 postcombat_main A: activate "Baron Helmut Zemo"
+  run_to turn 1 end
+  assert graveyard A count 5
+}
+
+scenario "Baron Helmut Zemo: boast only after it attacked this turn" {
+  battlefield A: "Baron Helmut Zemo"
+  graveyard A: "Griselbrand", "Phyrexian Obliterator", "Necropolis Regent", "Mikaeus, the Unhallowed", "Midnight Banshee"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Baron Helmut Zemo"
+  run_to turn 1 end
+  assert graveyard A count 5
+}

@@ -1,0 +1,8 @@
+card "Mirrodin Besieged" {
+  oracle_id 674e2683-31c0-4fee-95fb-98b1201e41e7
+  cost {2}{U}
+  type Enchantment
+  as this enters choose "Mirran" or "Phyrexian"
+  label "Mirran" triggered whenever you cast artifact spell: create 1 "1/1 colorless Myr artifact creature"
+  label "Phyrexian" triggered at beginning of your end step: draw 1 card then discard 1 card; then if 15 artifact card in your graveyard, target opponent loses game
+}

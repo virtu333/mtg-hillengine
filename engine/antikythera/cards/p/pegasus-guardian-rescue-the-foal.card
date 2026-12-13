@@ -1,0 +1,14 @@
+card "Pegasus Guardian // Rescue the Foal" {
+  oracle_id e71863a7-0de1-4ab5-95e8-c39e6810d899
+  layout adventure
+  cost {5}{W}
+  type Creature — Pegasus
+  pt 3/3
+  keywords flying
+  triggered at beginning of your end step if permanent you controlled left this turn: create 1 "1/1 white Pegasus creature with flying"
+  face "Rescue the Foal" {
+    cost {1}{W}
+    type Instant — Adventure
+    spell: exile target creature you control, then return that card to the battlefield under its owner's control
+  }
+}

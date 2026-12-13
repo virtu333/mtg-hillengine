@@ -1,0 +1,7 @@
+card "Extirpate" {
+  oracle_id fa857e9d-dfe4-4348-9c1f-16aa240d69cd
+  cost {B}
+  type Instant
+  keywords split second
+  spell: choose target nonbasic card in a graveyard; exile same name as target 1 from its controller zones
+}

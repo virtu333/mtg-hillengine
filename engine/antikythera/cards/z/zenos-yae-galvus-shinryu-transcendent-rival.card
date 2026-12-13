@@ -1,0 +1,17 @@
+card "Zenos yae Galvus // Shinryu, Transcendent Rival" {
+  oracle_id 8f52fc65-a914-421a-9426-21eb520d55d5
+  layout transform
+  cost {3}{B}{B}
+  type Legendary Creature — Human Noble Warrior
+  pt 4/4
+  label "My First Friend" triggered when this enters: choose 1 creature an opponent controls chosen; until end of turn, each creature other than this and chosen gets -2/-2
+  triggered when the chosen creature leaves the battlefield: transform this
+  face "Shinryu, Transcendent Rival" {
+    type Legendary Creature — Dragon
+    pt 8/8
+    color black
+    keywords flying
+    as this transforms choose opponent
+    label "Burning Chains" when chosen player loses you win
+  }
+}

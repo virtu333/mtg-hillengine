@@ -1,0 +1,8 @@
+card "Khan, Vengeful Heart" {
+  oracle_id d2a86d0c-a4fe-434c-a45c-812cdec9169f
+  cost {2}{B}{B}
+  type Legendary Creature — Human Warrior
+  pt 5/3
+  triggered when this enters: you may sacrifice 1 another creature or artifact chosen; if you do, draw 2 cards
+  cast from exile
+}

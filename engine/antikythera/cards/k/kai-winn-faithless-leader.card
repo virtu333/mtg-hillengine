@@ -1,0 +1,8 @@
+card "Kai Winn, Faithless Leader" {
+  oracle_id 16a5ed42-ee86-4dcb-b8ea-239ac2b13d67
+  cost {1}{B}
+  type Legendary Creature — Bajoran Cleric
+  pt 3/1
+  as this enters choose nonland card name
+  triggered whenever an opponent casts with chosen name spell and whenever an opponent activates an ability of a source with the chosen name: that player loses 3 life
+}

@@ -1,0 +1,8 @@
+card "Guardian Seraph" {
+  oracle_id fe9106e3-c637-4995-9dc1-cae0be31f23b
+  cost {2}{W}{W}
+  type Creature — Angel
+  pt 3/4
+  keywords flying
+  replace damage from permanent an opponent controls to you: prevent next 1
+}

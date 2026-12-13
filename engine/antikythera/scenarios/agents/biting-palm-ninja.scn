@@ -1,0 +1,34 @@
+scenario "Biting-Palm Ninja removes its menace counter to exile a nonland card" {
+  battlefield A: "Biting-Palm Ninja" with 1 menace
+  hand B: "Lightning Bolt", "Forest"
+  start turn 1 A
+  turn 1 A: attack "Biting-Palm Ninja"
+  turn 1 combat_damage A: accept "Biting-Palm Ninja"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile B contains "Lightning Bolt"
+  assert hand B contains "Forest"
+  assert hand B count 1
+  assert has not "Biting-Palm Ninja" menace
+}
+
+scenario "Biting-Palm Ninja enters with a menace counter" {
+  hand A: "Biting-Palm Ninja"
+  battlefield A: 3 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Biting-Palm Ninja"
+  run_to turn 1 postcombat_main
+  assert counters "Biting-Palm Ninja" menace 1
+  assert has "Biting-Palm Ninja" menace
+}
+
+scenario "Biting-Palm Ninja declined keeps the counter" {
+  battlefield A: "Biting-Palm Ninja" with 1 menace
+  hand B: "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: attack "Biting-Palm Ninja"
+  turn 1 combat_damage A: decline "Biting-Palm Ninja"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Lightning Bolt"
+  assert counters "Biting-Palm Ninja" menace 1
+}

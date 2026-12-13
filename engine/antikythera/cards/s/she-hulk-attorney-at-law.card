@@ -1,0 +1,8 @@
+card "She-Hulk, Attorney-at-Law" {
+  oracle_id db99d52b-bbe6-4a48-8f2c-bf77912dc0a9
+  cost {2}{G/W}
+  type Legendary Creature — Gamma Advisor Hero
+  pt 3/3
+  keywords vigilance
+  power-up {6}{G/W}: put 1 +1/+1 counter on this; then double the number of +1/+1 counters on each creature you control
+}

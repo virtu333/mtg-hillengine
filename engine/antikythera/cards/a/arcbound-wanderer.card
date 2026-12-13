@@ -1,0 +1,7 @@
+card "Arcbound Wanderer" {
+  oracle_id 03436524-197a-4941-a2a1-c7c4b71c4709
+  cost {6}
+  type Artifact Creature — Golem
+  pt 0/0
+  modular sunburst
+}

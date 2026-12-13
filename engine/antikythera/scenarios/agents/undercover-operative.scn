@@ -1,0 +1,30 @@
+scenario "copying your own creature: it enters with a shield counter" {
+  hand A: "Undercover Operative"
+  battlefield A: 4 "Island", "Hill Giant"
+  turn 1 A: cast "Undercover Operative"
+  turn 1 A: copy A "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert counters newest "Hill Giant" shield 1
+}
+scenario "copying an opponent's creature: no shield counter" {
+  hand A: "Undercover Operative"
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Undercover Operative"
+  turn 1 A: copy B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert counters A "Hill Giant" shield 0
+}
+scenario "the shield counter saves it from destruction" {
+  hand A: "Undercover Operative"
+  battlefield A: 4 "Island", "Hill Giant"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  turn 1 A: cast "Undercover Operative"
+  turn 1 A: copy A "Hill Giant"
+  turn 2 B: cast "Murder" targeting newest A "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+}

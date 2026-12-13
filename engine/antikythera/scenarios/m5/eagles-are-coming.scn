@@ -1,0 +1,82 @@
+# The Eagles Are Coming!: a kicked spell's "instead choose any number of
+# target creatures you own" replaces the single target (CR 601.2c), and
+# the delayed trigger's count of creatures returned this way is fixed as
+# the spell resolves (CR 608.2c, 608.2h).
+
+scenario "The Eagles Are Coming!: unkicked, one creature returns and one Bird Soldier comes" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 2 "Plains"
+  hand A: "The Eagles Are Coming!"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Eagles Are Coming!" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Bird Soldier"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 1 "Bird Soldier"
+  assert power "Bird Soldier" 4
+  assert has "Bird Soldier" flying
+}
+
+scenario "The Eagles Are Coming!: unkicked, a second target is refused" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 2 "Plains"
+  hand A: "The Eagles Are Coming!"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "The Eagles Are Coming!" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 end
+}
+
+scenario "The Eagles Are Coming!: kicked, three creatures return and three Bird Soldiers come" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Llanowar Elves", 6 "Plains"
+  hand A: "The Eagles Are Coming!"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Eagles Are Coming!" kicked targeting "Grizzly Bears", "Hill Giant", "Llanowar Elves"
+  run_to turn 1 end
+  assert hand A count 3
+  assert battlefield A lacks "Bird Soldier"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 3 "Bird Soldier"
+}
+
+scenario "The Eagles Are Coming!: the count is fixed as it resolves, not when the trigger does" {
+  battlefield A: "Grizzly Bears", 6 "Plains", 2 "Forest"
+  hand A: "The Eagles Are Coming!"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Eagles Are Coming!" kicked targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Bird Soldier"
+}
+
+scenario "The Eagles Are Coming!: the Birds come at the next upkeep, an opponent's too" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  battlefield B: 2 "Island"
+  hand A: "The Eagles Are Coming!"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "The Eagles Are Coming!" targeting "Grizzly Bears"
+  run_to turn 3 draw
+  assert battlefield A contains 1 "Bird Soldier"
+}
+
+scenario "The Eagles Are Coming!: a creature you don't own can't be chosen" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "The Eagles Are Coming!"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "The Eagles Are Coming!" targeting B "Grizzly Bears"
+  run_to turn 1 end
+}
+
+scenario "The Eagles Are Coming!: a target that left counts no Bird; the count is fixed at resolution" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 6 "Plains", "Mountain"
+  hand A: "The Eagles Are Coming!", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Eagles Are Coming!" kicked targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears" in response to "The Eagles Are Coming!"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 1 "Bird Soldier"
+}

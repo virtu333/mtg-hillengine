@@ -1,0 +1,6 @@
+card "Hour of Devastation" {
+  oracle_id b9ea0d4c-cd71-4817-8213-96899e1a14bb
+  cost {3}{R}{R}
+  type Sorcery
+  spell: every creature lose indestructible until end of turn; deal 5 damage to each creature and each non-Bolas planeswalker
+}

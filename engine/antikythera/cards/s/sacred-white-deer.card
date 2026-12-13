@@ -1,0 +1,7 @@
+card "Sacred White Deer" {
+  oracle_id 2d7bef31-3447-4de6-9d0e-bd6749e7ecd5
+  cost {1}{G}
+  type Creature — Elk
+  pt 2/2
+  activated {3}{G}, {T}, if you control Yanggu planeswalker: you gain 4 life
+}

@@ -1,0 +1,25 @@
+scenario "Trostani Discordant makes two lifelink Soldiers and pumps others" {
+  battlefield A: 3 "Forest", 2 "Plains", "Grizzly Bears"
+  hand A: "Trostani Discordant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Trostani Discordant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert power "Trostani Discordant" 1
+  assert has oldest A "Soldier" lifelink
+}
+scenario "Trostani Discordant returns stolen creatures to their owners at your end step" {
+  battlefield A: "Trostani Discordant", 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Mind Control"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Control" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert power "Hill Giant" 4
+  run_to turn 2 upkeep
+  assert battlefield B contains "Hill Giant"
+  assert power "Hill Giant" 3
+}

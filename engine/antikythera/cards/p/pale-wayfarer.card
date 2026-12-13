@@ -1,0 +1,7 @@
+card "Pale Wayfarer" {
+  oracle_id 06b8acf2-3f2f-4e8f-9584-8d2ffa18a496
+  cost {5}{W}{W}
+  type Creature — Spirit Giant
+  pt 4/4
+  activated {2}{W}{W}, {Q}: target creature gains protection from color of its controller's choice
+}

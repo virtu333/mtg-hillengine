@@ -1,0 +1,24 @@
+scenario "Door to Nothingness makes a player lose the game" {
+  battlefield A: "Door to Nothingness", 2 "Plains", 2 "Island", 2 "Swamp", 2 "Mountain", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Door to Nothingness" targeting player B
+  run_to turn 1 postcombat_main
+  assert winner A
+  assert graveyard A contains "Door to Nothingness"
+}
+
+scenario "Door to Nothingness needs all five colors" {
+  battlefield A: "Door to Nothingness", 10 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Door to Nothingness" targeting player B
+  run_to turn 1 postcombat_main
+  assert not game_over
+}
+
+scenario "Door to Nothingness enters tapped" {
+  battlefield A: 5 "Plains"
+  hand A: "Door to Nothingness"
+  turn 1 A: cast "Door to Nothingness"
+  run_to turn 1 postcombat_main
+  assert tapped "Door to Nothingness"
+}

@@ -1,0 +1,8 @@
+card "Obosh, the Preypiercer" {
+  oracle_id 6985c8a9-9299-461b-8bef-bd2b2c739c11
+  cost {3}{B/R}{B/R}
+  type Legendary Creature — Hellion Horror
+  pt 3/5
+  companion "Your starting deck contains only cards with odd mana values and land cards."
+  replace damage from permanent you control with odd mana value to any: double
+}

@@ -1,0 +1,26 @@
+# In Search of Greatness: "you may cast a permanent spell from your hand
+# with mana value equal to 1 plus the greatest mana value among other
+# permanents you control without paying its mana cost. If you don't, scry
+# 1."
+
+scenario "In Search of Greatness: a 3-mana permanent cast free beside a 2-mana one" {
+  battlefield A: "In Search of Greatness", "Grizzly Bears"
+  hand A: "Gray Ogre", "Hill Giant"
+  library A: "Island", "Island"
+  start turn 2 A upkeep
+  turn 2 A: wait
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Gray Ogre"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "In Search of Greatness: nothing of exactly that mana value, scry 1" {
+  battlefield A: "In Search of Greatness", "Grizzly Bears"
+  hand A: "Serra Angel", "Llanowar Elves"
+  library A: "Island", "Forest"
+  start turn 2 A upkeep
+  turn 2 A: wait
+  run_to turn 2 precombat_main
+  assert battlefield A count 2
+  assert hand A count 3
+}

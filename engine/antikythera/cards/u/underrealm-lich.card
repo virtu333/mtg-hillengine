@@ -1,0 +1,10 @@
+card "Underrealm Lich" {
+  oracle_id e1bce9c3-300c-4a9d-abe0-a1f02d3a1105
+  cost {3}{B}{G}
+  type Creature — Zombie Elf Shaman
+  pt 4/3
+  replace you draw: effects {
+    dig 3 then take card rest graveyard short
+  }
+  activated pay 4 life: this gains indestructible until end of turn; tap this
+}

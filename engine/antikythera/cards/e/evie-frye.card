@@ -1,0 +1,8 @@
+card "Evie Frye" {
+  oracle_id 248cafe8-cc37-4cf3-8239-ac10e55ced13
+  cost {1}{U}
+  type Legendary Creature — Human Assassin
+  pt 2/1
+  partner with "Jacob Frye"
+  activated {1}, {T}: draw 1 card then discard 1 card; when you discard creature card this way, target creature you control can't be blocked this turn
+}

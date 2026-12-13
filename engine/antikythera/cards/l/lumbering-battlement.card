@@ -1,0 +1,9 @@
+card "Lumbering Battlement" {
+  oracle_id dcf7d099-a726-4388-9744-70d37c5ea860
+  cost {4}{W}
+  type Creature — Beast
+  pt 4/5
+  keywords vigilance
+  triggered when this enters: exile any number other nontoken creature you control until it leaves chosen
+  static this: +2/+2 count each exiled with this
+}

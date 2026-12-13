@@ -1,0 +1,27 @@
+scenario "Ogre-Head Helm sacrificed on damage: discard hand, draw three" {
+  battlefield A: "Ogre-Head Helm"
+  hand A: "Shock", "Giant Growth"
+  library A: "Forest", "Mountain", "Plains", "Swamp"
+  turn 1 A: attack "Ogre-Head Helm"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Ogre-Head Helm"
+  assert graveyard A contains "Shock"
+  assert hand A count 3
+}
+scenario "Ogre-Head Helm may decline the sacrifice" {
+  battlefield A: "Ogre-Head Helm"
+  hand A: "Shock"
+  turn 1 A: attack "Ogre-Head Helm"
+  turn 1 A: decline "Ogre-Head Helm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ogre-Head Helm"
+  assert hand A count 1
+}
+scenario "Ogre-Head Helm reconfigured gives +2/+2" {
+  battlefield A: "Ogre-Head Helm", "Grizzly Bears", 3 "Mountain"
+  turn 1 A: activate "Ogre-Head Helm" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert attached "Ogre-Head Helm" to "Grizzly Bears"
+}

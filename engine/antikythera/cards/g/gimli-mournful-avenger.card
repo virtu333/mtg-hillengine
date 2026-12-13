@@ -1,0 +1,8 @@
+card "Gimli, Mournful Avenger" {
+  oracle_id 9f3941d8-b4d2-4faf-881a-f15973b4368d
+  cost {1}{R}{G}
+  type Legendary Creature — Dwarf Warrior
+  pt 3/2
+  static this: has indestructible as long as 2 creatures died under your control this turn
+  triggered whenever another creature you control dies: put 1 +1/+1 counter on this; when resolution 3, this fights up to 1 target creature you don't control
+}

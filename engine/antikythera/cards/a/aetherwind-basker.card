@@ -1,0 +1,9 @@
+card "Aetherwind Basker" {
+  oracle_id d9ec9a4f-0644-47c5-bc09-1201d5251bde
+  cost {4}{G}{G}{G}
+  type Creature — Lizard
+  pt 7/7
+  keywords trample
+  triggered whenever this enters or attacks: you get count each creature you control energy
+  activated pay 1 energy: this gets +1/+1
+}

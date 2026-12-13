@@ -1,0 +1,7 @@
+card "Oblivious Bookworm" {
+  oracle_id 300fd0a2-23e6-4da9-bfaa-ad626097d5b5
+  cost {G}{U}
+  type Creature — Human Wizard
+  pt 2/3
+  triggered at beginning of your end step: you may draw 1 card; if you do, discard 1 card unless either face-down permanent entered this turn else turned face up this turn
+}

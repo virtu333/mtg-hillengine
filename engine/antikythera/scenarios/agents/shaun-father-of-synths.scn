@@ -1,0 +1,24 @@
+scenario "Shaun copies an attacking legendary creature as a nonlegendary Synth" {
+  battlefield A: "Shaun, Father of Synths", "Muzzio, Visionary Architect"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Muzzio, Visionary Architect"
+  turn 1 A: trigger "Shaun, Father of Synths" targeting "Muzzio, Visionary Architect"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Muzzio, Visionary Architect"
+  assert life B 18
+  assert is newest A "Muzzio, Visionary Architect" artifact
+  assert is not newest A "Muzzio, Visionary Architect" legendary
+  assert is oldest A "Muzzio, Visionary Architect" legendary
+}
+
+scenario "Shaun leaving exiles the Synth tokens" {
+  battlefield A: "Shaun, Father of Synths", "Muzzio, Visionary Architect", 3 "Swamp"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Muzzio, Visionary Architect"
+  turn 1 A: trigger "Shaun, Father of Synths" targeting "Muzzio, Visionary Architect"
+  turn 1 postcombat_main A: cast "Murder" targeting "Shaun, Father of Synths"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Muzzio, Visionary Architect"
+  assert graveyard A contains "Shaun, Father of Synths"
+}

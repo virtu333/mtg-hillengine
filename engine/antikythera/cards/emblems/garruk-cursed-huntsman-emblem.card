@@ -1,0 +1,3 @@
+emblem "Garruk, Cursed Huntsman emblem" {
+  static creature you control: +3/+3, has trample
+}

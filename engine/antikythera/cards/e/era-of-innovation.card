@@ -1,0 +1,7 @@
+card "Era of Innovation" {
+  oracle_id 355603d1-f62d-407a-8fa9-74e7dca8ecf9
+  cost {1}{U}
+  type Enchantment
+  triggered whenever artifact or Artificer you control enters: you may pay {1}; if you do, you get 2 energy
+  activated pay 6 energy, sacrifice this: draw 3 cards
+}

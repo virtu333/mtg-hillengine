@@ -1,0 +1,35 @@
+scenario "Thran Weaponry pumps all creatures while tapped" {
+  battlefield A: "Thran Weaponry", "Grizzly Bears", "Plains", "Plains"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Thran Weaponry"
+  run_to turn 3 begin_combat
+  assert power "Grizzly Bears" 4
+  assert toughness "Hill Giant" 5
+  assert tapped "Thran Weaponry"
+}
+scenario "Thran Weaponry pump ends when it untaps" {
+  battlefield A: "Thran Weaponry", "Grizzly Bears", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Thran Weaponry"
+  run_to turn 5 upkeep
+  assert untapped "Thran Weaponry"
+  assert power "Grizzly Bears" 2
+}
+scenario "Thran Weaponry is sacrificed when echo is not paid" {
+  hand A: "Thran Weaponry"
+  battlefield A: 4 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Thran Weaponry"
+  turn 5 upkeep A: decline "Thran Weaponry"
+  run_to turn 5 draw
+  assert graveyard A contains "Thran Weaponry"
+}
+scenario "Thran Weaponry stays when echo is paid" {
+  hand A: "Thran Weaponry"
+  battlefield A: 4 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Thran Weaponry"
+  run_to turn 5 draw
+  assert battlefield A contains "Thran Weaponry"
+}

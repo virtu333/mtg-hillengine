@@ -1,0 +1,176 @@
+scenario "Woodwraith Corrupter makes a Forest a 4/4 black and green Elemental Horror for good" {
+  battlefield A: "Woodwraith Corrupter", "Bayou", "Swamp", "Forest"
+  battlefield B: "Forest"
+  turn 1 A: activate "Woodwraith Corrupter" targeting B "Forest"
+  run_to turn 2 precombat_main
+  assert is B "Forest" creature
+  assert is B "Forest" land
+  assert is B "Forest" "Elemental"
+  assert is B "Forest" black
+  assert power B "Forest" 4
+  assert toughness B "Forest" 4
+}
+
+scenario "Woodwraith Corrupter can't target a land that isn't a Forest" {
+  battlefield A: "Woodwraith Corrupter", "Bayou", "Swamp", "Swamp"
+  battlefield B: "Plains"
+  illegal turn 1 A: activate "Woodwraith Corrupter" targeting "Plains"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Siege of Towers makes a Mountain a 3/1 creature that stays one" {
+  battlefield A: "Mountain", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Siege of Towers"
+  turn 1 A: cast "Siege of Towers" targeting B "Mountain"
+  run_to turn 2 precombat_main
+  assert is B "Mountain" creature
+  assert is B "Mountain" land
+  assert power B "Mountain" 3
+  assert toughness B "Mountain" 1
+}
+
+scenario "Siege of Towers can't target a Forest" {
+  battlefield A: "Mountain", "Mountain"
+  battlefield B: "Forest"
+  hand A: "Siege of Towers"
+  illegal turn 1 A: cast "Siege of Towers" targeting "Forest"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Natural Affinity animates every land until end of turn" {
+  battlefield A: "Forest", "Forest", "Forest"
+  battlefield B: "Island"
+  hand A: "Natural Affinity"
+  turn 1 A: cast "Natural Affinity"
+  run_to turn 1 postcombat_main
+  assert is "Island" creature
+  assert is "Island" land
+  assert power "Island" 2
+  assert toughness "Island" 2
+  run_to turn 2 upkeep
+  assert is not "Island" creature
+}
+
+scenario "Sylvan Awakening animates your lands until your next turn" {
+  battlefield A: "Forest", "Forest", "Forest"
+  battlefield B: "Island"
+  hand A: "Sylvan Awakening"
+  turn 1 A: cast "Sylvan Awakening"
+  run_to turn 2 upkeep
+  assert is A "Forest" creature
+  assert has A "Forest" indestructible
+  assert has A "Forest" reach
+  assert has A "Forest" haste
+  assert power A "Forest" 2
+  assert is not "Island" creature
+  run_to turn 3 upkeep
+  assert is not A "Forest" creature
+}
+
+scenario "Spike Tiller turns a land into a 2/2 creature and adds a counter" {
+  battlefield A: "Spike Tiller" with 3 +1/+1, "Forest", "Forest"
+  battlefield B: "Island"
+  turn 1 A: activate "Spike Tiller" ability 2 targeting "Island"
+  run_to turn 2 precombat_main
+  assert is "Island" creature
+  assert is "Island" land
+  assert counters "Island" +1/+1 1
+  assert power "Island" 3
+  assert counters "Spike Tiller" +1/+1 2
+}
+
+scenario "Stalking Stones becomes a 3/3 artifact creature land for good" {
+  battlefield A: "Stalking Stones", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes"
+  turn 1 A: activate "Stalking Stones"
+  run_to turn 2 precombat_main
+  assert is "Stalking Stones" creature
+  assert is "Stalking Stones" artifact
+  assert is "Stalking Stones" land
+  assert is "Stalking Stones" "Elemental"
+  assert power "Stalking Stones" 3
+}
+
+scenario "Awakener Druid animates a Forest while it stays" {
+  battlefield A: "Forest", "Forest", "Forest"
+  battlefield B: "Forest", "Mountain"
+  hand A: "Awakener Druid"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Awakener Druid"
+  turn 1 A: trigger "Awakener Druid" targeting B "Forest"
+  run_to turn 1 postcombat_main
+  assert is B "Forest" creature
+  assert is B "Forest" "Treefolk"
+  assert power B "Forest" 4
+  assert toughness B "Forest" 5
+  turn 2 B: cast "Lightning Bolt" targeting "Awakener Druid"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Awakener Druid"
+  assert is not B "Forest" creature
+}
+
+scenario "Jolrael animates only the target player's lands" {
+  battlefield A: "Jolrael, Empress of Beasts", "Forest", "Forest", "Forest"
+  battlefield B: "Island", "Island"
+  hand A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Jolrael, Empress of Beasts" targeting player B
+  run_to turn 1 postcombat_main
+  assert is B "Island" creature
+  assert power B "Island" 3
+  assert is not A "Forest" creature
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  run_to turn 2 upkeep
+  assert is not B "Island" creature
+}
+
+scenario "Living Terrain makes the enchanted land a 5/6 green Treefolk" {
+  battlefield A: "Forest", "Forest", "Forest", "Forest"
+  battlefield B: "Island"
+  hand A: "Living Terrain"
+  turn 1 A: cast "Living Terrain" targeting "Island"
+  run_to turn 1 postcombat_main
+  assert is "Island" creature
+  assert is "Island" land
+  assert is "Island" green
+  assert is "Island" "Treefolk"
+  assert power "Island" 5
+  assert toughness "Island" 6
+}
+
+scenario "Nissa's Zendikon animates a land and returns to hand when it dies" {
+  battlefield A: "Forest", "Forest", "Forest", "Forest", "Plains"
+  hand A: "Nissa's Zendikon"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  battlefield B: "Mountain", "Mountain"
+  turn 1 A: cast "Nissa's Zendikon" targeting "Plains"
+  run_to turn 1 postcombat_main
+  assert is "Plains" creature
+  assert has "Plains" reach
+  assert has "Plains" haste
+  assert power "Plains" 4
+  turn 2 B: cast "Lightning Bolt" targeting "Plains"
+  turn 2 B: cast "Lightning Bolt" targeting "Plains"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Plains"
+}
+
+scenario "Hivestone makes your creatures Slivers" {
+  battlefield A: "Hivestone", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  run_to turn 1 precombat_main
+  assert is "Grizzly Bears" "Sliver"
+  assert is "Grizzly Bears" "Bear"
+  assert is not "Hill Giant" "Sliver"
+}
+
+scenario "Graaz makes other creatures 5/3 Juggernauts that attack each combat" {
+  battlefield A: "Graaz, Unstoppable Juggernaut", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert is "Grizzly Bears" "Juggernaut"
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 3
+  assert power "Graaz, Unstoppable Juggernaut" 7
+  assert is not "Hill Giant" "Juggernaut"
+}

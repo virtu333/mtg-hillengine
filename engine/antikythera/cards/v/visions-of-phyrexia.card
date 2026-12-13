@@ -1,0 +1,7 @@
+card "Visions of Phyrexia" {
+  oracle_id 634b46a6-ec8b-41f0-8eb6-1e9144035847
+  cost {2}{R}{R}
+  type Enchantment
+  triggered at beginning of your upkeep: impulse 1 this turn
+  triggered at beginning of your end step if didn't play from exile this turn: create 1 tapped "Powerstone"
+}

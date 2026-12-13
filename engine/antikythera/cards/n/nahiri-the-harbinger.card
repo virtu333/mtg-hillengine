@@ -1,0 +1,9 @@
+card "Nahiri, the Harbinger" {
+  oracle_id d492eb9a-1f3b-4bf2-9a5d-0f4a4433f33f
+  cost {2}{R}{W}
+  type Legendary Planeswalker — Nahiri
+  loyalty 4
+  loyalty +2: you may discard 1 card; if you do, draw 1 card
+  loyalty -2: exile target enchantment or tapped artifact or tapped creature
+  loyalty -8: search artifact or creature card to battlefield; that card gains haste indefinitely; delayed that card: return it to your hand at beginning of the next end step
+}

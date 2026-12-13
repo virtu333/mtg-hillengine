@@ -1,0 +1,18 @@
+scenario "Bounces a permanent with four snow permanents" {
+  battlefield A: "Heidar, Rimewind Master", 4 "Snow-Covered Island", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heidar, Rimewind Master" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand B contains "Grizzly Bears"
+  assert tapped "Heidar, Rimewind Master"
+}
+
+scenario "Needs four snow permanents" {
+  battlefield A: "Heidar, Rimewind Master", 3 "Snow-Covered Island", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Heidar, Rimewind Master" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+}

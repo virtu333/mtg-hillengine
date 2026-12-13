@@ -1,0 +1,24 @@
+scenario "Soulcipher Board loses an omen counter when a creature card hits the graveyard" {
+  battlefield A: "Swamp", "Swamp", "Swamp"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Soulcipher Board" with 3 omen
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Soulcipher Board" omen 2
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Soulcipher Board transforms with its last omen counter" {
+  battlefield A: "Swamp", "Swamp", "Swamp"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Soulcipher Board" with 1 omen
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Cipherbound Spirit"
+  assert has "Cipherbound Spirit" flying
+  assert power "Cipherbound Spirit" 3
+}

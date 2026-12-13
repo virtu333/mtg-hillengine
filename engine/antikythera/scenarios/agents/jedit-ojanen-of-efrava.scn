@@ -1,0 +1,31 @@
+scenario "Jedit Ojanen makes a forestwalking Cat Warrior when it attacks" {
+  battlefield A: "Jedit Ojanen of Efrava"
+  start turn 1 A
+  turn 1 A: attack "Jedit Ojanen of Efrava"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Cat Warrior"
+  assert has "Cat Warrior" forestwalk
+  assert power "Cat Warrior" 2
+  assert life B 15
+}
+
+scenario "Jedit Ojanen makes a Cat Warrior when it blocks" {
+  battlefield A: "Jedit Ojanen of Efrava"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Jedit Ojanen of Efrava"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Cat Warrior"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Jedit Ojanen is unblockable by a Forest controller" {
+  battlefield A: "Jedit Ojanen of Efrava"
+  battlefield B: "Grizzly Bears", "Forest"
+  start turn 1 A
+  turn 1 A: attack "Jedit Ojanen of Efrava"
+  illegal turn 1 B: block "Jedit Ojanen of Efrava" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}

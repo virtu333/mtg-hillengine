@@ -1,0 +1,8 @@
+card "Realm Razer" {
+  oracle_id 90646d77-9b35-4f87-94ee-255c9f150456
+  cost {3}{R}{G}{W}
+  type Creature — Beast
+  pt 4/2
+  triggered when this enters: exile all land
+  triggered when this leaves the battlefield: return exiled cards to battlefield tapped under owners' control
+}

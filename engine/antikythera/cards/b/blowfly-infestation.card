@@ -1,0 +1,6 @@
+card "Blowfly Infestation" {
+  oracle_id 3859873f-2a0f-463b-8ed9-7f2ab5ed393a
+  cost {2}{B}
+  type Enchantment
+  triggered whenever creature dies if it had -1/-1 counter: put 1 -1/-1 counter on target creature
+}

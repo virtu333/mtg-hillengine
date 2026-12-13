@@ -1,0 +1,11 @@
+scenario "Counters a spell and makes Thopters equal to its mana value" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 5 "Island"
+  hand A: "Hill Giant"
+  hand B: "Access Denied"
+  turn 1 A: cast "Hill Giant"
+  turn 1 B: cast "Access Denied" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield B contains 4 "Thopter"
+}

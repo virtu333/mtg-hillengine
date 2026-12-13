@@ -1,0 +1,6 @@
+card "The Holodeck" {
+  oracle_id ecf28b5d-a719-47d4-8ad9-d24b6297ebde
+  cost {7}
+  type Legendary Artifact
+  static permanent card in your graveyard: has play once outside
+}

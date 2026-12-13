@@ -1,0 +1,19 @@
+card "Invasion of Amonkhet // Lazotep Convert" {
+  oracle_id fd9b8889-a78a-4cda-9a6b-39f5536c3a0b
+  layout transform
+  cost {1}{U}{B}
+  type Battle — Siege
+  defense 4
+  triggered when this enters: each player mills 3 cards then each opponent discards 1 card and you draw 1 card
+  face "Lazotep Convert" {
+    type Creature — Zombie
+    pt 4/4
+    color black blue
+    enters as copy of creature card in graveyard
+    except {
+      pt 4/4
+      colors black
+      subtypes Zombie
+    }
+  }
+}

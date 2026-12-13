@@ -1,0 +1,30 @@
+scenario "Sol'Kanar drains each opponent at end step" {
+  battlefield A: "Sol'Kanar the Tainted"
+  start turn 1 A precombat_main
+  turn 1 end A: trigger "Sol'Kanar the Tainted" mode 2
+  run_to turn 2 upkeep
+  assert life B 18
+  assert life A 22
+}
+
+scenario "Sol'Kanar deals 3 damage to another creature" {
+  battlefield A: "Sol'Kanar the Tainted"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 end A: trigger "Sol'Kanar the Tainted" mode 3 targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Hill Giant"
+  assert damage "Sol'Kanar the Tainted" 0
+}
+
+scenario "Sol'Kanar goes to an opponent after its other modes" {
+  battlefield A: "Sol'Kanar the Tainted"
+  start turn 1 A precombat_main
+  turn 1 end A: trigger "Sol'Kanar the Tainted" mode 2
+  turn 3 end A: trigger "Sol'Kanar the Tainted" mode 3
+  turn 5 end A: trigger "Sol'Kanar the Tainted" mode 4
+  run_to turn 6 upkeep
+  assert battlefield B contains "Sol'Kanar the Tainted"
+  assert battlefield A lacks "Sol'Kanar the Tainted"
+  assert life B 18
+}
