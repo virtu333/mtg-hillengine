@@ -8,6 +8,10 @@ license.workspace = true
 name = "phase-server"
 path = "src/main.rs"
 
+[[bin]]
+name = "phase-decisions"
+path = "src/bin/phase_decisions.rs"
+
 [dependencies]
 parking_lot = "0.12"
 server-core = { path = "../server-core" }

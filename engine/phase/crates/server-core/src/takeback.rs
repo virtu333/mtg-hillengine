@@ -117,6 +117,7 @@ impl GameSession {
             .request(&mut self.state, player, target, &ai_seats)?;
         if outcome == TakebackOutcome::Resolved(TakebackResolution::Approved) {
             self.after_takeback_approved();
+            self.mark_decision_takeback(Some(player));
         }
         Ok(outcome)
     }
@@ -129,11 +130,16 @@ impl GameSession {
     ) -> Result<TakebackOutcome, String> {
         self.reject_if_ai_driver_faulted()?;
         let ai_seats = self.ai_seat_list();
+        let requester = self
+            .takeback
+            .pending_vote(&self.state, &ai_seats)
+            .map(|vote| vote.requester);
         let outcome = self
             .takeback
             .respond(&mut self.state, player, approve, &ai_seats)?;
         if outcome == TakebackOutcome::Resolved(TakebackResolution::Approved) {
             self.after_takeback_approved();
+            self.mark_decision_takeback(requester);
         }
         Ok(outcome)
     }

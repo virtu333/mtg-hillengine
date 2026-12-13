@@ -7,6 +7,7 @@
 #![allow(clippy::large_unopt_stack_frames)]
 mod admin;
 mod data_bootstrap;
+mod decision_upload;
 mod draft_pools;
 mod full_persistence;
 mod game_executor;
@@ -3389,6 +3390,8 @@ async fn serve() {
     // (`SessionManager`/`GameSession` re-stamp it, same lifecycle as
     // `hosting`) — see `server_core::game_log`.
     session_manager.game_log = Arc::clone(&game_log);
+    // Decision logs for training data (PHASE_DECISIONS_DIR); off by default.
+    session_manager.decisions = decision_upload::start_from_env();
     session_manager.fixed_stops = cli.fixed_stops;
     let state: SharedState = Arc::new(Mutex::new(session_manager));
     let draft_sessions: SharedDraftState = Arc::new(Mutex::new(
@@ -7141,6 +7144,7 @@ fn terminal_artifact(
     // Every path that ends a Full session's match builds its terminal here,
     // so this is where a finished match is reported to the team workspace.
     workspace_ingest::report_finished_match(session);
+    decision_upload::finish_match(session);
     let mut recipients = Vec::new();
     for (player_id, token) in session.player_tokens.iter().enumerate() {
         if token.is_empty() {

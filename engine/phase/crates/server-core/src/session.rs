@@ -47,6 +47,7 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::{Mutex, MutexGuard};
 use tracing::{info, warn};
 
+use crate::decision_log::{self, DecisionCursor, DecisionLog};
 use crate::filter::filter_state_for_player;
 use crate::game_log::GameFileCache;
 use crate::persist::{PersistedLobbyMeta, PersistedSession};
@@ -553,6 +554,12 @@ pub struct GameSession {
     /// `SessionManager::restore_session` — same lifecycle as `hosting`
     /// below, for the same reason: a runtime handle, not session state.
     pub game_log: Arc<GameFileCache>,
+    /// Decision log for training data (`decision_log`). Same lifecycle as
+    /// `game_log`: a runtime handle stamped by the manager, never persisted.
+    pub decisions: Arc<DecisionLog>,
+    /// Where this session's decision log stands. Not persisted: after a
+    /// restart the next action writes a fresh snapshot.
+    pub decision_cursor: DecisionCursor,
     /// Server-issued durable identity for a Full session lifetime. This is
     /// stamped by phase-server after persistence binds the newly-created
     /// session; it is not trusted from the serialized game blob.
@@ -1796,6 +1803,8 @@ impl GameSession {
             // disabled (no-op) sink, so nothing is under- or over-logged
             // between here and that stamp.
             game_log: Arc::default(),
+            decisions: Arc::default(),
+            decision_cursor: DecisionCursor::default(),
             // Least-privilege placeholder. `hosting` is a property of THIS
             // process, not of the persisted blob, and is re-stamped by
             // `SessionManager::restore_session`. Between here and that stamp
@@ -1938,6 +1947,61 @@ impl GameSession {
     /// Handle a game action from a player.
     /// Returns (filtered_states_per_player, events, legal_actions_for_next_actor) on success.
     #[allow(clippy::type_complexity)]
+    /// Whether this session's human decisions go to the decision log: the sink
+    /// is on and every seat is a person (AI games are not training data here).
+    pub fn records_decisions(&self) -> bool {
+        self.decisions.is_enabled() && self.ai_seats.is_empty()
+    }
+
+    fn begin_decision(&mut self) -> Option<decision_log::PendingDecision> {
+        if !self.records_decisions() {
+            return None;
+        }
+        Some(decision_log::begin(
+            &self.decisions,
+            &mut self.decision_cursor,
+            &self.game_code,
+            &self.state,
+        ))
+    }
+
+    fn record_decision(
+        &mut self,
+        pending: decision_log::PendingDecision,
+        actor: PlayerId,
+        action: &GameAction,
+        semantic_owner: Option<PlayerId>,
+    ) {
+        decision_log::record(
+            &self.decisions,
+            &mut self.decision_cursor,
+            &self.game_code,
+            pending,
+            actor,
+            action,
+            semantic_owner,
+            &self.state,
+        );
+    }
+
+    /// Note an approved takeback. `requester` is the seat whose action was
+    /// undone, when known.
+    pub(crate) fn mark_decision_takeback(&mut self, requester: Option<PlayerId>) {
+        if !self.records_decisions() {
+            return;
+        }
+        let mut line = serde_json::json!({ "t": "takeback" });
+        if let Some(requester) = requester {
+            line["requester"] = serde_json::json!(requester.0);
+        }
+        decision_log::mark(
+            &self.decisions,
+            &mut self.decision_cursor,
+            &self.game_code,
+            line,
+        );
+    }
+
     pub fn handle_action(
         &mut self,
         player_token: &str,
@@ -2065,6 +2129,16 @@ impl GameSession {
             _ => None,
         };
 
+        // Sandbox edits are not decisions; the next recorded action snapshots past them.
+        let pending_decision = (!matches!(
+            &action,
+            GameAction::Debug(_)
+                | GameAction::GrantDebugPermission { .. }
+                | GameAction::RevokeDebugPermission { .. }
+        ))
+        .then(|| self.begin_decision())
+        .flatten();
+
         let capture = TakebackLedger::capture(&self.state, Some(&action));
 
         // Set player names for log resolution.
@@ -2134,6 +2208,9 @@ impl GameSession {
             // The batches describe the discarded branch, not the restored state.
             result.events.clear();
             result.log_entries.clear();
+            self.mark_decision_takeback(None);
+        } else if let Some(pending) = pending_decision {
+            self.record_decision(pending, player, &action, None);
         }
 
         // Computed after the takeback bookkeeping: an approved rollback
@@ -2225,6 +2302,7 @@ impl GameSession {
         // `submit_interaction` returns, so the capture always snapshots and
         // the ledger applies the preference rule afterwards.
         let capture = TakebackLedger::capture(&self.state, None);
+        let pending_decision = self.begin_decision();
 
         // Set player names for log resolution.
         self.state.log_player_names = self.display_names.clone();
@@ -2250,6 +2328,14 @@ impl GameSession {
             &applied.result,
             &ai_seats,
         );
+        if let Some(pending) = pending_decision {
+            self.record_decision(
+                pending,
+                player,
+                &applied.action,
+                Some(applied.semantic_owner),
+            );
+        }
 
         let (new_legal_actions, spell_costs, by_object) = engine_legal_actions_full(&self.state);
         let auto_pass = auto_pass_recommended(&self.state, &new_legal_actions);
@@ -2301,6 +2387,14 @@ impl GameSession {
             apply_trusted_match_forfeit(&mut self.state, player, MatchForfeitCause::MatchConcede)
                 .map_err(SessionActionError::RequestRejected)?;
         let takeback = self.takeback.observe_match_forfeit();
+        if self.records_decisions() {
+            decision_log::mark(
+                &self.decisions,
+                &mut self.decision_cursor,
+                &self.game_code,
+                serde_json::json!({ "t": "concede", "actor": player.0 }),
+            );
+        }
         let (legal_actions, spell_costs, by_object) = engine_legal_actions_full(&self.state);
         let auto_pass = auto_pass_recommended(&self.state, &legal_actions);
         let revision = self.advance_state_revision();
@@ -2526,6 +2620,9 @@ pub struct SessionManager {
     /// Disabled (no-op writes) unless the transport wires a real one in
     /// (`phase-server` does this once at startup, from `PHASE_LOG_DIR`).
     pub game_log: Arc<GameFileCache>,
+    /// Decision log sink for training data, stamped on every session like
+    /// `game_log`. Disabled unless the transport wires one in.
+    pub decisions: Arc<DecisionLog>,
     /// Stamp `FormatConfig::fixed_stops` on every game this manager creates, so
     /// a pause never depends on what a player holds (a team's match server).
     pub fixed_stops: bool,
@@ -2540,6 +2637,7 @@ impl SessionManager {
             hosting: HostingMode::Shared,
             token_to_game: HashMap::new(),
             game_log: Arc::default(),
+            decisions: Arc::default(),
             fixed_stops: false,
         }
     }
@@ -2554,6 +2652,7 @@ impl SessionManager {
             hosting: HostingMode::SingleUser,
             token_to_game: HashMap::new(),
             game_log: Arc::default(),
+            decisions: Arc::default(),
             fixed_stops: false,
         }
     }
@@ -2811,6 +2910,8 @@ impl SessionManager {
             timer_seconds,
             hosting: self.hosting,
             game_log: Arc::clone(&self.game_log),
+            decisions: Arc::clone(&self.decisions),
+            decision_cursor: DecisionCursor::default(),
             player_count,
             ai_seats: HashSet::new(),
             ai_configs: HashMap::new(),
@@ -3038,6 +3139,7 @@ impl SessionManager {
         // has exactly two call sites: create, and this one).
         session.set_hosting(self.hosting);
         session.game_log = Arc::clone(&self.game_log);
+        session.decisions = Arc::clone(&self.decisions);
         // The stamp above only stops the blob from driving a future
         // *derivation*. `debug_mode` / `debug_permitted` are serialized state
         // and arrive already set, so a sidecar's capability would otherwise
@@ -8491,6 +8593,8 @@ mod tests {
         let mut session = GameSession {
             game_code: "TEST01".to_string(),
             game_log: Arc::default(),
+            decisions: Arc::default(),
+            decision_cursor: DecisionCursor::default(),
             full_runtime: None,
             state_revision: 0,
             ai_driver_fault: None,
@@ -13441,5 +13545,209 @@ mod tests {
                 assert_restored(history, &pre, &restored.state, ruric);
             }
         }
+    }
+
+    /// Decision logging end to end: two people play a real game through the
+    /// session's action and interaction paths, an unrecorded change lands in
+    /// the middle, and the exporter replays every recorded decision exactly.
+    #[test]
+    fn decision_log_replays_every_recorded_decision() {
+        use crate::decision_log::{export_decisions, DecisionLog, ExportOptions};
+        use engine::types::interaction::{
+            InteractionActionCode, InteractionOpportunityResponse, InteractionPresentationSurface,
+            InteractionResponse, InteractionSubmission,
+        };
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let mut main_deck = Vec::new();
+        for (name, count) in [
+            ("Mountain", 12),
+            ("Forest", 12),
+            ("Grizzly Bears", 6),
+            ("Llanowar Elves", 6),
+            ("Raging Goblin", 6),
+            ("Lightning Bolt", 6),
+            ("Shock", 6),
+            ("Giant Growth", 6),
+        ] {
+            main_deck.extend(std::iter::repeat_n(name.to_string(), count));
+        }
+        let data = crate::starter_decks::DeckData {
+            main_deck,
+            ..Default::default()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let mut mgr = SessionManager::new();
+        mgr.decisions = Arc::new(DecisionLog::new(dir.path().to_path_buf()).unwrap());
+        let code = seat_room_in(&mut mgr, &db, &data);
+        let mut session = mgr.try_session(&code).unwrap();
+        session.start_game(&db).unwrap();
+        assert!(session.records_decisions());
+        let tokens = session.player_tokens.clone();
+
+        let mut seed: u64 = 0x5eed;
+        let mut next = move || {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            seed >> 33
+        };
+        let mut recorded = 0usize;
+        let mut via_interaction = 0usize;
+        for step in 0..600 {
+            if session.state.match_phase == engine::types::match_config::MatchPhase::Completed {
+                break;
+            }
+            let Some(&actor) = acting_players(&session.state).first() else {
+                break;
+            };
+            let token = &tokens[usize::from(actor.0)];
+            if step == 40 {
+                // A change the log never sees (as an AI move or a restart would
+                // be): the next decision has to snapshot past it.
+                let legal = engine::ai_support::legal_actions(&session.state);
+                apply(&mut session.state, actor, legal[0].clone()).unwrap();
+                continue;
+            }
+            // Every third priority pass goes through the interaction path.
+            if matches!(session.state.waiting_for, WaitingFor::Priority { .. }) && next() % 3 == 0 {
+                let view = derive_viewer_interaction(
+                    &session.state,
+                    &filter_state_for_player(&session.state, actor),
+                    actor,
+                );
+                let pass = view.opportunities.iter().find_map(|o| {
+                    let InteractionOpportunityResponse::ExactChoices { choices } = &o.response
+                    else {
+                        return None;
+                    };
+                    choices
+                        .iter()
+                        .find(|c| {
+                            c.surfaces.iter().any(|s| {
+                                matches!(
+                                    s,
+                                    InteractionPresentationSurface::Action {
+                                        code: InteractionActionCode::PassPriority,
+                                        ..
+                                    }
+                                )
+                            })
+                        })
+                        .map(|c| InteractionSubmission {
+                            interaction_id: o.interaction_id.clone(),
+                            response: InteractionResponse::Choose {
+                                choice_id: c.id.clone(),
+                            },
+                        })
+                });
+                if let Some(pass) = pass {
+                    if session.handle_interaction(token, pass).is_ok() {
+                        recorded += 1;
+                        via_interaction += 1;
+                        continue;
+                    }
+                }
+            }
+            let (legal, _, _) = engine::ai_support::legal_actions_for_viewer(&session.state, actor);
+            let legal: Vec<GameAction> = legal
+                .into_iter()
+                .filter(|a| !a.variant_name().contains("Concede"))
+                .collect();
+            assert!(!legal.is_empty(), "no legal action at step {step}");
+            let mut accepted = false;
+            for attempt in 0..legal.len() {
+                let pick = &legal[(next() as usize + attempt) % legal.len()];
+                if session.handle_action(token, pick.clone()).is_ok() {
+                    accepted = true;
+                    break;
+                }
+            }
+            assert!(accepted, "nothing accepted at step {step}");
+            recorded += 1;
+        }
+        eprintln!(
+            "stopped: turn {} waiting {:?} match {:?}",
+            session.state.turn_number,
+            std::mem::discriminant(&session.state.waiting_for),
+            session.state.match_phase
+        );
+        assert!(
+            recorded > 100,
+            "game too short to mean anything: {recorded}"
+        );
+        assert!(via_interaction > 0);
+        let game_code = session.game_code.clone();
+        drop(session);
+
+        let path = mgr
+            .decisions
+            .finish(
+                &game_code,
+                "REC-1",
+                serde_json::json!({ "t": "end", "games": [] }),
+            )
+            .expect("a log was written");
+        let text = std::fs::read_to_string(&path).unwrap();
+        let snapshot_bytes: Vec<usize> = text
+            .lines()
+            .filter(|l| l.starts_with("{\"t\":\"snap\"") || l.contains("\"t\":\"snap\""))
+            .map(str::len)
+            .collect();
+        eprintln!(
+            "decision log: {} bytes, {} recorded, snapshots {:?}",
+            text.len(),
+            recorded,
+            snapshot_bytes
+        );
+
+        let mut out = Vec::new();
+        let summary = export_decisions(
+            std::io::BufReader::new(text.as_bytes()),
+            &db,
+            ExportOptions::default(),
+            &mut out,
+        )
+        .unwrap();
+        assert_eq!(summary.desynced, 0, "{summary:?}");
+        assert_eq!(summary.snapshots, 2, "start and the unrecorded change");
+        assert_eq!(summary.decisions, recorded);
+        let rows: Vec<serde_json::Value> = std::str::from_utf8(&out)
+            .unwrap()
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(rows.len(), recorded);
+        eprintln!("export: {} bytes", out.len());
+        for row in &rows {
+            assert!(row["view"].is_object());
+            assert!(row["legal"].is_array());
+        }
+        // A view never shows the other player's hand.
+        let row = rows.iter().find(|r| r["turn"].as_u64() > Some(2)).unwrap();
+        let actor = row["actor"].as_u64().unwrap() as usize;
+        let view: GameState = serde_json::from_value(row["view"].clone()).unwrap();
+        let other = PlayerId(1 - actor as u8);
+        let hidden = view.players[other.0 as usize].hand.iter().all(|id| {
+            view.objects
+                .get(id)
+                .is_none_or(|o| o.name.is_empty() || o.face_down)
+        });
+        assert!(hidden, "the opponent's hand leaked into the view");
+
+        // A recording that disagrees with replay is reported, not exported.
+        let tampered = text.replacen("\"fp\":\"1/", "\"fp\":\"9/", 1);
+        let summary = export_decisions(
+            std::io::BufReader::new(tampered.as_bytes()),
+            &db,
+            ExportOptions {
+                no_view: true,
+                no_legal: true,
+            },
+            &mut Vec::new(),
+        )
+        .unwrap();
+        assert!(summary.desynced >= 1, "{summary:?}");
+        assert!(summary.decisions < recorded);
     }
 }
