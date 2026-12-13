@@ -8,7 +8,7 @@ Arachne, Psionic Weaver	verified		K06	3	selesnya-aggro
 Aunt May	verified		K07	2	lifegain
 Authority of the Consuls	verified		K08 I39	2	boros-momo
 Avengers Disassembled	verified		R25 R26	0	4c-control
-Ba Sing Se	verified		L29	0	mono-green-landfall selesnya-landfall
+Ba Sing Se	verified		I24 L29	0	mono-green-landfall selesnya-landfall
 Bejeweled Warg	verified		K09	0	selesnya-aggro
 Biotech Specialist	verified		K10 I03	2	jund-sacrifice
 Bitter Triumph	verified		R03	3	dimir-control dimir-midrange dimir-reanimator jund-sacrifice
@@ -138,7 +138,7 @@ Pompous Battlemage	verified		K65	1	izzet-prowess
 Practiced Offense	verified		S22	2	azorius-momo boros-momo selesnya-aggro
 Prismari Charm	verified		R33 R34	2	izzet-spellementals
 Pyrrhic Strike	verified		R27 R28	1	azorius-momo lifegain
-Q, Stacking the Deck	verified		K66 K116 I19 L24 L25 R13 P27	7	jund-sacrifice
+Q, Stacking the Deck	verified		K66	7	jund-sacrifice
 Quantum Riddler	verified		K116 I19 P27	3	azorius-momo
 Quark's Bar	verified		L24 L25	0	mono-red-aggro
 Ral, Crackling Wit	verified		K67	2	izzet-mission izzet-prowess
@@ -205,7 +205,7 @@ The Theorist, Jace Beleren	verified		K120 K121 K122	2	azorius-control azorius-mo
 The Wondrous Wasp	verified		I36 P14	1	azorius-momo dimir-midrange
 Theorist's Sanctum	verified		L65 L66 L67	3	azorius-control dimir-control
 Theorix Charm	verified		R35 R36 C18	0	dimir-reanimator
-Thor, God of Thunder	verified		K97 K98 L13	2	4c-control
+Thor, God of Thunder	verified		K97 K98	2	4c-control
 Thornspire Verge	verified		L13	2	jund-sacrifice
 Three Steps Ahead	verified		I28 C12 C13	0	dimir-control
 Tishana's Tidebinder	verified		I35 C16 C17	5	dimir-midrange

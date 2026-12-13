@@ -16,7 +16,7 @@ This check tests Antikythera's rules for every card in the current top Standard 
 - **Expected results.** Each scenario's expected result comes from the card's Oracle text, its Scryfall rulings, and the Comprehensive Rules (2025-09-25 text, shipped with Antikythera). When a scenario failed, I checked my expectation against those sources before I counted the failure as an engine bug.
 - **Engine versions.** I ran the scenarios, together with the 35 pilot scenarios, on two builds:
   - upstream Antikythera at ee7b1e9a0;
-  - the fork, which is upstream plus the three patches in `harness/patches/`.
+  - the fork, which is upstream plus the four patches in `harness/patches/`.
 
   The outputs are in `harness/results/standard-scenarios-*.txt`.
 
@@ -31,7 +31,7 @@ The 5 upstream failures come from two engine bugs, and the patches fix both. In 
 
 The patches don't break anything else in the fork:
 
-- Antikythera's own scenario corpus passes in full: 26,786 passed, 0 failed, 1 skipped (including the 7 engine scenarios the patches add) (that skip comes from upstream).
+- Antikythera's own scenario corpus passes in full: 26,788 passed, 0 failed, 1 skipped (including the 9 engine scenarios the patches add) (that skip comes from upstream).
 - The Oracle round-trip gate gives 25,506 matches and 0 mismatches.
 - `cargo test` for antikythera-core and antikythera-scenario passes.
 
@@ -53,7 +53,7 @@ To rebuild the TSV after a new run: `python3 harness/card-trust/build.py`.
 1. **Payment ignored mana abilities that tap another permanent** (fixed in patch 0002).
    - Cards: Springleaf Drum ("{T}, Tap an untapped creature you control") and Gene Pollinator.
    - The payment planner excluded these abilities, so a spell that needed that mana was never offered. Activating the ability by hand also sacrificed the source, because the planner treated any sacrifice-style cost as "sacrifice this".
-   - The fix taps up to three candidate permanents, preferring those that make no mana themselves, and never taps one permanent twice.
+   - The fix taps up to three candidate permanents, preferring those that make no mana themselves, and never taps one permanent twice. Patch 0004 lets two copies (two Drums, or two Pollinators) pay for one spell together; before it, the second copy was never used.
    - The patch adds 5 engine scenarios in `scenarios/m5/tap-other-for-mana.scn`.
 2. **Kaito, Bane of Nightmares stayed a planeswalker on his turn** (fixed in patch 0001).
    - The card text said "add type creature". The Oracle text and the ruling say he stops being a planeswalker while he is a creature, so damage to him on his turn doesn't remove loyalty.
@@ -70,6 +70,11 @@ To rebuild the TSV after a new run: `python3 harness/card-trust/build.py`.
    - The team's judge ruled on 2026-12-13 that he loses hexproof but stays a creature.
    - The engine treated Kaito's effect as depending on Tidebinder's in layer 6, so it applied Kaito's hexproof last. Under CR 613.6 his effect has already started in layer 4, so it keeps applying and has no such dependency. The two effects then apply in timestamp order, and Tidebinder's later effect removes hexproof.
    - The patch adds an engine scenario to `scenarios/m5/tallies18.scn`, and I35b now asserts the ruling.
+
+## Known gaps left open
+
+- Kaito on his turn keeps the planeswalker subtype Kaito while he is a creature. CR 205.1a says it should go with the planeswalker type. Nothing in these decks cares about it.
+- The tap-another payment picks a creature that makes no mana before one that does, so it may tap a good attacker before a mana Elf.
 
 ## Judge rulings
 
@@ -96,11 +101,11 @@ Each of these was checked against the card text, the rulings, or the Comprehensi
 
 This session can't open issues outside our repository. These are ready to file on Epistemic-Technology/Antikythera:
 
-1. **Payment skips "{T}, Tap an untapped creature you control: Add one mana of any color."** Springleaf Drum and Gene Pollinator are never used by automatic payment, and activating them by hand sacrifices the source. A fix is in `harness/patches/0002-*.patch`.
+1. **Payment skips "{T}, Tap an untapped creature you control: Add one mana of any color."** Springleaf Drum and Gene Pollinator are never used by automatic payment, and activating them by hand sacrifices the source. A fix is in `harness/patches/0002-*.patch` and `0004-*.patch`.
 2. **Kaito, Bane of Nightmares should stop being a planeswalker on his turn.** See the Scryfall ruling. The definition uses "add type creature" where it needs "set type creature". A fix is in `harness/patches/0001-*.patch`.
 3. **An effect that has started in an earlier layer shouldn't depend on a later "loses all abilities" (CR 613.6).** Kaito, Bane of Nightmares keeps hexproof under Tishana's Tidebinder on his turn. A fix is in `harness/patches/0003-*.patch`.
 4. **Automatic payment doesn't use restricted activated mana** (Great Hall of the Biblioplex, Tablet of Discovery, Hydro Channeler). There is no fix yet. The workaround is to activate the ability by hand.
 
 ## Where the fixes land
 
-The three patches apply to the vendored engine on the match-structure branch with `git am --directory=engine/antikythera harness/patches/*.patch`. They were checked against vendor commit 9d3f89c35.
+The four patches apply to the vendored engine on the match-structure branch with `git am --directory=engine/antikythera harness/patches/*.patch`. They are applied to `engine/antikythera` in this PR, after the vendoring PR merged.

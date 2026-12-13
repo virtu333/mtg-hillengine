@@ -9,7 +9,9 @@ Statuses:
   tested         the card only appears as a supporting card in passing scenarios
   fixed-in-fork  fails on upstream, passes with harness/patches applied
   known-bug      engine bug, not fixed; the note gives the workaround
+  failing        a scenario named after the card fails on upstream or the fork
   untested       no scenario uses the card
+fixed-in-fork and known-bug come only from OVERRIDES below.
 A "disputed:" note marks a ruling to put to the judge.
 """
 import json, re, pathlib, collections
@@ -69,7 +71,8 @@ def main():
     rows = []
     for name, dl in sorted(decks().items()):
         short = ALIASES.get(name, name.split(",")[0])
-        named = [s for s in scns if short in s[0]]
+        pat = re.compile(r"(?<![\w'])" + re.escape(short) + r"(?![\w])")
+        named = [s for s in scns if pat.search(s[0].split(" ", 1)[1])]
         used = [s for s in scns if f'"{name}"' in s[2] and s not in named]
         ids = [s[1] for s in named] or [s[1] for s in used]
         if name in OVERRIDES:
@@ -82,8 +85,9 @@ def main():
             if bad:
                 status, note = "failing", "fails: " + " ".join(bad)
             else:
-                status = "verified" if named else "tested"
-                note = "" if named else f"supporting card in {len(used)} passing scenarios"
+                ran = [s for s in named if fork.get(s[0]) == "ok"]
+                status = "verified" if ran else "tested"
+                note = "" if ran else f"supporting card in {len(used)} passing scenarios"
         n = counts.get(name, {}).get("upstream_scn", "")
         rows.append((name, status, note, " ".join(ids), str(n), " ".join(dl)))
     out = H / "card-trust/standard.tsv"

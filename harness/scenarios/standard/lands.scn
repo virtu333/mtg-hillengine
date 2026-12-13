@@ -209,6 +209,8 @@ scenario "L23 Shattered Sanctum and Stormcarved Coast: tapped with one other lan
   hand A: "Shattered Sanctum", "Stormcarved Coast"
   start turn 1 A precombat_main
   turn 1 A: play "Shattered Sanctum"
+  run_to turn 1 postcombat_main
+  assert tapped "Shattered Sanctum"
   run_to turn 3 precombat_main
   turn 3 A: play "Stormcarved Coast"
   run_to turn 3 postcombat_main

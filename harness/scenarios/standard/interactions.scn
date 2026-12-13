@@ -250,7 +250,7 @@ scenario "I23 Floodpits Drowner can't target a hexproof creature" {
   run_to turn 1 postcombat_main
 }
 
-scenario "I24 Sandman counts an earthbent land" {
+scenario "I24 Sandman counts every land you control, Ba Sing Se included" {
   battlefield A: "Sandman, Shifting Scoundrel", "Ba Sing Se", 3 "Forest"
   start turn 1 A precombat_main
   run_to turn 1 precombat_main
@@ -443,14 +443,17 @@ scenario "I38 Seam Rip exile ends when Seam Rip is bounced; the creature returns
   assert hand A contains "Seam Rip"
 }
 
-scenario "I39 Authority of the Consuls ignores an opponent's land" {
+scenario "I39 Authority of the Consuls taps an opponent's creature but not their land" {
   battlefield A: "Authority of the Consuls"
-  hand B: "Inspiring Vantage"
+  battlefield B: 2 "Plains"
+  hand B: "Inspiring Vantage", "Elite Vanguard"
   start turn 2 B precombat_main
   turn 2 B: play "Inspiring Vantage"
+  turn 2 B: cast "Elite Vanguard"
   run_to turn 2 postcombat_main
   assert untapped "Inspiring Vantage"
-  assert life A 20
+  assert tapped "Elite Vanguard"
+  assert life A 21
 }
 
 scenario "I40 Harvester of Misery kills Momo and leaves an X/5 alive" {

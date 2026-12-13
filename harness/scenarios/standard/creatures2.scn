@@ -307,6 +307,9 @@ scenario "K78 Sphinx of False Conclusions' token copy doesn't come back" {
   hand B: 2 "Sear"
   start turn 1 A precombat_main
   turn 1 B: cast "Sear" targeting "Sphinx of False Conclusions"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sphinx of False Conclusions"
+  assert graveyard A contains "Sphinx of False Conclusions"
   turn 1 postcombat_main B: cast "Sear" targeting "Sphinx of False Conclusions"
   run_to turn 1 end
   assert battlefield A contains 0 "Sphinx of False Conclusions"
