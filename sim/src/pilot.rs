@@ -100,6 +100,8 @@ impl Pilot {
     fn race(state: &GameState, d: &Decision) -> Option<ChoiceId> {
         let me = d.player;
         let opp = state.opponent(me);
+        // Options can be every legal subset of attackers: take each
+        // creature once.
         let eligible: Vec<ObjId> = d
             .options
             .iter()
@@ -108,6 +110,8 @@ impl Pilot {
                 Choice::AddAttacker(id) => vec![*id],
                 _ => Vec::new(),
             })
+            .collect::<std::collections::BTreeSet<ObjId>>()
+            .into_iter()
             .collect();
         if eligible.is_empty() {
             return None;
@@ -179,16 +183,44 @@ impl Pilot {
         if *p == me {
             return picked;
         }
-        let helps = state.effects_of(spell).iter().any(|e| {
+        let effects = state.effects_of(spell);
+        let helps = effects.iter().any(|e| {
             matches!(
                 e,
-                Effect::Pump { .. }
-                    | Effect::AddCounters { .. }
+                Effect::Pump { power, toughness, .. } if *power >= 0 && *toughness >= 0
+            ) || matches!(
+                e,
+                Effect::AddCounters { kind: CounterKind::PlusOnePlusOne, .. }
                     | Effect::Regenerate { .. }
                     | Effect::DistributeCounters { kind: CounterKind::PlusOnePlusOne, .. }
             )
         });
-        if !helps {
+        // A spell that also harms a player or their creatures keeps greedy's
+        // aim: we can't tell which target each effect is for.
+        let harms = effects.iter().any(|e| {
+            matches!(e, Effect::Pump { power, toughness, .. } if *power < 0 || *toughness < 0)
+                || matches!(
+                    e,
+                    Effect::DealDamage { .. }
+                        | Effect::DealDamageDivided { .. }
+                        | Effect::DealDamageEvenly { .. }
+                        | Effect::Destroy { .. }
+                        | Effect::DestroyNoRegen { .. }
+                        | Effect::LoseLife { .. }
+                        | Effect::LoseHalfLife { .. }
+                        | Effect::Discard { .. }
+                        | Effect::DiscardRandom { .. }
+                        | Effect::DiscardChosen { .. }
+                        | Effect::Mill { .. }
+                        | Effect::Sacrifice { .. }
+                        | Effect::GainControl { .. }
+                        | Effect::Exile { .. }
+                        | Effect::ReturnToHand { .. }
+                        | Effect::Tap { .. }
+                        | Effect::AddCounters { kind: CounterKind::MinusOneMinusOne, .. }
+                )
+        });
+        if !helps || harms {
             return picked;
         }
         d.options

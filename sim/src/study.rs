@@ -307,8 +307,9 @@ fn errors_of(pool: &Arc<CardPool>, a: &Side, b: &Side, rows: &[GameRow]) -> Vec<
 
 pub fn study_id(a: &Side, b: &Side, base_seed: u64, pairs: u32) -> String {
     sha_hex(&format!(
-        "hillsim {} engine {ENGINE_REV} a {} {} b {} {} seed {base_seed} pairs {pairs} unit game1 cap {MAX_DECISIONS}",
+        "hillsim {} {} engine {ENGINE_REV} a {} {} b {} {} seed {base_seed} pairs {pairs} unit game1 cap {MAX_DECISIONS}",
         env!("CARGO_PKG_VERSION"),
+        env!("HILLSIM_SOURCE"),
         a.deck.hash,
         a.pilot,
         b.deck.hash,
@@ -341,6 +342,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
     let (mut on_play, mut on_draw) = (Record3::default(), Record3::default());
     let mut unresolved = Unresolved::default();
     let mut pair_scores = Vec::with_capacity(pairs as usize);
+    let mut half_pairs = 0u32;
     for pair in rows.chunks(2) {
         let mut s = 0.0;
         let mut n = 0.0;
@@ -358,8 +360,13 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
                 },
             }
         }
-        if n > 0.0 {
+        // Only whole pairs: a pair missing one game would measure only the
+        // play or only the draw. Its resolved game still counts in the
+        // records, and the unresolved range covers the rest.
+        if n == 2.0 {
             pair_scores.push(s / n);
+        } else if n > 0.0 {
+            half_pairs += 1;
         }
     }
     if unresolved.engine_errors > 0 {
@@ -395,7 +402,10 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
         });
     }
     if unresolved.total() > 0 {
-        caveats.push(format!("{} games ended without a result.", unresolved.total()));
+        caveats.push(format!(
+            "{} games ended without a result; {half_pairs} pairs with one such game are left out of the interval.",
+            unresolved.total()
+        ));
     }
     Study {
         id: study_id(a, b, base_seed, pairs),
@@ -498,7 +508,11 @@ pub fn run_control(pool: &Arc<CardPool>, side: &Side, base_seed: u64, games: u32
         pilot: side.pilot.to_string(),
         games,
         seat0,
-        pass: seat0_rate.lo <= 0.5 && 0.5 <= seat0_rate.hi,
+        // A control with most games unresolved checks nothing.
+        pass: seat0.n() > 0
+            && unresolved.total() * 10 <= games
+            && seat0_rate.lo <= 0.5
+            && 0.5 <= seat0_rate.hi,
         seat0_rate,
         on_play,
         on_play_rate: on_play.interval(),

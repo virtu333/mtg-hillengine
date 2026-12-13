@@ -4,7 +4,8 @@ import { pct, rec, useApi, fmtDate } from '../ui.tsx';
 
 /** Simulated matchups. Separate from the human grid: never merged with played matches. */
 export function SimGrid() {
-  const { data } = useApi<SimMatrix>('/analytics/sim-matrix');
+  const [pilot, setPilot] = useState('');
+  const { data } = useApi<SimMatrix>(`/analytics/sim-matrix${pilot ? `?pilot=${encodeURIComponent(pilot)}` : ''}`);
   const [sel, setSel] = useState<{ row: string; col: string } | null>(null);
   if (!data) return null;
   if (!data.rows.length) return <div className="card empty">No simulated results yet.</div>;
@@ -12,6 +13,9 @@ export function SimGrid() {
   const name = (id: string) => data.columns.find((c) => c.id === id)?.name ?? '';
   return (
     <>
+      {data.pilots.length > 1 && (
+        <div className="bar"><select className="select" aria-label="Pilots" value={data.pilot} onChange={(e) => { setPilot(e.target.value); setSel(null); }}>{data.pilots.map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
+      )}
       <div className="card scroll" style={{ padding: '8px 16px' }}>
         <table className="t" style={{ minWidth: 160 * (data.columns.length + 1) }}>
           <thead><tr><th style={{ width: 200 }} />{data.columns.map((c) => <th key={c.id}>{c.name}</th>)}</tr></thead>
@@ -34,7 +38,7 @@ function Cell({ c, on, pick }: { c?: SimCell; on: boolean; pick: () => void }) {
   if (!c) return <td />;
   const i = c.winRate;
   const bg = i.lo > 0.5 ? '#E3F1E7' : i.hi < 0.5 ? '#FBEBDD' : undefined;
-  const warn = c.controls.me === false || c.controls.opp === false || c.study.unresolved.engineErrors + c.study.unresolved.unfinished > 0;
+  const warn = c.controls.me === false || c.controls.opp === false || c.study.unresolved.engineErrors + c.study.unresolved.unfinished > 0 || !c.study.replayCheck.startsWith('ok');
   return (
     <td style={{ background: bg, cursor: 'pointer', outline: on ? '2px solid var(--accent)' : undefined, outlineOffset: -2 }} onClick={pick}>
       <strong style={{ fontSize: 15 }}>{pct(i.p)}</strong>{warn && <span className="small" style={{ color: 'var(--bad)' }}> !</span>}
@@ -59,6 +63,7 @@ function Detail({ c, title }: { c: SimCell; title: string }) {
       </div>
       <div className="small">
         <div>Controls: this deck {control(c.controls.me)}, opponent {control(c.controls.opp)}.</div>
+        {!s.replayCheck.startsWith('ok') && <div style={{ color: 'var(--bad)' }}>Replay check {s.replayCheck}.</div>}
         {unresolved > 0 && <div>{unresolved} games ended without a result; the win rate could be {pct(c.flipped ? 1 - s.unresolvedRange[1] : s.unresolvedRange[0])}–{pct(c.flipped ? 1 - s.unresolvedRange[0] : s.unresolvedRange[1])}.</div>}
         {c.unverified + c.oppUnverified > 0 && <div>Unverified cards: {c.unverified} in this deck, {c.oppUnverified} in the opponent's.</div>}
         <div className="muted">{s.engine.name} {s.engine.version.slice(0, 9)} · {s.pairs * 2} games from seed {s.baseSeed} · {s.digest.slice(0, 12)}</div>

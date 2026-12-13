@@ -14,4 +14,19 @@ fn main() {
         }
     }
     println!("cargo:rustc-env=ENGINE_REV={rev}");
+
+    // The pilots' code is part of a study's identity: hash the sources, so
+    // a changed pilot gives new study ids (a git rev would miss
+    // uncommitted edits).
+    use std::hash::{Hash, Hasher};
+    let mut files: Vec<_> = std::fs::read_dir("src")
+        .map(|d| d.filter_map(|e| e.ok().map(|e| e.path())).collect())
+        .unwrap_or_default();
+    files.sort();
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    for f in &files {
+        println!("cargo:rerun-if-changed={}", f.display());
+        std::fs::read(f).unwrap_or_default().hash(&mut h);
+    }
+    println!("cargo:rustc-env=HILLSIM_SOURCE={:016x}", h.finish());
 }

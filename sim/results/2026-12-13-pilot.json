@@ -10,7 +10,7 @@
   "label": "exploratory simulation",
   "studies": [
     {
-      "id": "452b72c3710e6e41",
+      "id": "284d3a15a0d4ebe9",
       "a": {
         "name": "azorius-momo-a",
         "hash": "80b034a14301",
@@ -219,10 +219,10 @@
       ],
       "digest": "74cca0e55a2d35ff662a2ca183440d08604a3e2febc2de3b737b9a4096fbea05",
       "replay_check": "ok: first 50 pairs replayed identically",
-      "seconds": 1.730695333
+      "seconds": 1.757871673
     },
     {
-      "id": "6c2dd5b3c3f6d8b5",
+      "id": "8eaecb8162fe965b",
       "a": {
         "name": "azorius-momo-a",
         "hash": "80b034a14301",
@@ -447,10 +447,10 @@
       ],
       "digest": "e9357d74a51b4df97022b5a17e26ad8259966dae5b99c61a3d2256217a96e3c0",
       "replay_check": "ok: first 50 pairs replayed identically",
-      "seconds": 1.016131519
+      "seconds": 1.033363293
     },
     {
-      "id": "12805c32a2589b8e",
+      "id": "665b629656d5b346",
       "a": {
         "name": "azorius-momo-a",
         "hash": "80b034a14301",
@@ -643,10 +643,10 @@
       ],
       "digest": "f8dd8af4ad5440b6819d54be24952970a650ce5700f0019536194a6832d26e87",
       "replay_check": "ok: first 50 pairs replayed identically",
-      "seconds": 0.995627744
+      "seconds": 0.99790269
     },
     {
-      "id": "363d59ca1bd93a02",
+      "id": "a356de328a9d589c",
       "a": {
         "name": "azorius-momo-b",
         "hash": "b20ae17185f3",
@@ -871,10 +871,10 @@
       ],
       "digest": "8445f0eb67d26dfa80e49c4f3d07cb322fc02a0082ae39db250b8030d6212061",
       "replay_check": "ok: first 50 pairs replayed identically",
-      "seconds": 1.06235038
+      "seconds": 1.081341364
     },
     {
-      "id": "959b7860a0db14a3",
+      "id": "08a7a112a2f155db",
       "a": {
         "name": "azorius-momo-b",
         "hash": "b20ae17185f3",
@@ -1067,10 +1067,10 @@
       ],
       "digest": "c3bb2021b5dbb153e5f5de9873eb55a1d770d3275012de9ddb43a3617ac87931",
       "replay_check": "ok: first 50 pairs replayed identically",
-      "seconds": 1.099644551
+      "seconds": 1.087914663
     },
     {
-      "id": "e754030a80f4403e",
+      "id": "59c84695498a614f",
       "a": {
         "name": "jund-sacrifice",
         "hash": "8da2aedc11a3",
@@ -1279,7 +1279,7 @@
       ],
       "digest": "761b63d08faa579dcbc434b72ec50a1bb00fc3b10639bfe0aa72d7f076df860b",
       "replay_check": "ok: first 50 pairs replayed identically",
-      "seconds": 1.060564239
+      "seconds": 0.967428318
     }
   ],
   "controls": [
@@ -1416,5 +1416,5 @@
       "digest": "cc81c8a9d898e23fb7a7d3465223e1d90bd5401a8141ec148182b1de6e4a37fb"
     }
   ],
-  "seconds": 13.926872886
+  "seconds": 13.874918991
 }

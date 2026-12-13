@@ -401,7 +401,7 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
     return c.json(m);
   });
 
-  app.get('/api/analytics/sim-matrix', (c) => c.json(buildSimMatrix(store.all('decks'), store.all('versions'), store.all<SimStudy>('simStudies'))));
+  app.get('/api/analytics/sim-matrix', (c) => c.json(buildSimMatrix(store.all('decks'), store.all('versions'), store.all<SimStudy>('simStudies'), c.req.query('pilot'))));
 
   // ---------- engine ingest ----------
   app.post('/api/ingest/match', async (c) => {
@@ -412,6 +412,8 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
     return c.json(result, result.created ? 201 : 200);
   });
 
+  const r3 = (r: { w: number; l: number; d: number }) => ({ w: r.w, l: r.l, d: r.d });
+  const iv = (i: { p: number; lo: number; hi: number }) => ({ p: i.p, lo: i.lo, hi: i.hi });
   // Simulated results go to their own collection and never become matches.
   app.post('/api/ingest/sim', async (c) => {
     const rep = (await readJson(c)) as SimReport;
@@ -423,19 +425,23 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
       const b = versionForSeat({ player: 'sim', deck: s.b.list }, rep.engine.name, s.b.name);
       const control = (side: typeof s.a) => rep.controls?.find((x) => x.hash === side.hash && x.pilot === side.pilot)?.pass;
       const doc: SimStudy = {
-        id: existing?.id ?? store.newId(), studyId: s.id, tool: rep.tool ?? { name: 'unknown', version: '' }, engine: rep.engine,
+        id: existing?.id ?? store.newId(), studyId: s.id,
+        tool: { name: String(rep.tool?.name ?? 'unknown'), version: String(rep.tool?.version ?? '') },
+        engine: { name: rep.engine.name, version: rep.engine.version },
         aVersionId: a.id, bVersionId: b.id, aPilot: s.a.pilot, bPilot: s.b.pilot, unit: s.unit, pairs: s.pairs, baseSeed: s.base_seed,
-        games: s.games, winRate: s.win_rate, unresolvedRange: s.unresolved_range, onPlay: s.on_play, onDraw: s.on_draw, game1: s.game1,
-        postBoard: s.post_board ?? undefined, matches: s.matches ?? undefined,
-        unresolved: { unfinished: s.unresolved?.unfinished ?? 0, engineErrors: s.unresolved?.engine_errors ?? 0 },
-        meanTurns: s.mean_turns, label: s.label, caveats: s.caveats ?? [],
+        games: r3(s.games), winRate: iv(s.win_rate), unresolvedRange: [s.unresolved_range[0], s.unresolved_range[1]], onPlay: r3(s.on_play), onDraw: r3(s.on_draw), game1: r3(s.game1),
+        postBoard: s.post_board ? r3(s.post_board) : undefined, matches: s.matches ? r3(s.matches) : undefined,
+        unresolved: { unfinished: s.unresolved.unfinished, engineErrors: s.unresolved.engine_errors },
+        meanTurns: s.mean_turns, label: s.label, caveats: [...(s.caveats ?? [])],
         unverified: { a: s.a.unverified?.length ?? 0, b: s.b.unverified?.length ?? 0 },
-        controls: { a: control(s.a), b: control(s.b) }, digest: s.digest, replayCheck: s.replay_check, receivedAt: now(),
+        controls: { a: control(s.a), b: control(s.b) }, digest: s.digest, replayCheck: s.replay_check,
+        // Re-sending an old report doesn't make it the newest study.
+        receivedAt: existing?.receivedAt ?? now(),
       };
       store.put('simStudies', doc);
       return { studyId: s.id, id: doc.id, created: !existing };
     }));
-    return c.json({ studies: result }, 201);
+    return c.json({ studies: result }, result.some((r) => r.created) ? 201 : 200);
   });
 
   function versionForSeat(seat: GameRecord['seats'][number], engine: string, nameForNew?: string): DeckVersion {

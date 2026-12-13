@@ -83,18 +83,34 @@ export interface SimStudy {
 export function validateSimReport(r: any): string[] {
   const p: string[] = [];
   if (!r || typeof r !== 'object') return ['Body must be a JSON object.'];
-  if (!r.engine?.name || !r.engine?.version) p.push('engine.name and engine.version are required.');
+  if (!str(r.engine?.name) || !str(r.engine?.version)) p.push('engine.name and engine.version are required.');
   if (!Array.isArray(r.studies) || !r.studies.length) p.push('studies must be a non-empty array.');
   else r.studies.forEach((s: any, i: number) => {
-    if (!s?.id || typeof s.id !== 'string') p.push(`studies[${i}].id is required.`);
-    for (const side of ['a', 'b']) if (typeof s?.[side]?.list !== 'string' || !s[side].name) p.push(`studies[${i}].${side} needs name and list.`);
-    for (const k of ['games', 'on_play', 'on_draw', 'game1']) if (!isRecord(s?.[k])) p.push(`studies[${i}].${k} must be { w, l, d }.`);
-    if (!s?.win_rate || typeof s.win_rate.p !== 'number') p.push(`studies[${i}].win_rate is required.`);
+    const at = `studies[${i}]`;
+    if (!str(s?.id)) p.push(`${at}.id is required.`);
+    for (const side of ['a', 'b']) {
+      const d = s?.[side];
+      if (!str(d?.name) || !str(d?.list) || !str(d?.hash) || !str(d?.pilot)) p.push(`${at}.${side} needs name, list, hash and pilot.`);
+      if (d?.unverified !== undefined && !Array.isArray(d.unverified)) p.push(`${at}.${side}.unverified must be a list.`);
+    }
+    for (const k of ['games', 'on_play', 'on_draw', 'game1']) if (!isRecord(s?.[k])) p.push(`${at}.${k} must be { w, l, d }.`);
+    for (const k of ['post_board', 'matches']) if (s?.[k] != null && !isRecord(s[k])) p.push(`${at}.${k} must be { w, l, d } or null.`);
+    if (!isInterval(s?.win_rate)) p.push(`${at}.win_rate needs numbers p, lo and hi.`);
+    if (!Array.isArray(s?.unresolved_range) || s.unresolved_range.length !== 2 || !s.unresolved_range.every(num)) p.push(`${at}.unresolved_range must be two numbers.`);
+    if (!['game1', 'bo3'].includes(s?.unit)) p.push(`${at}.unit must be game1 or bo3.`);
+    for (const k of ['pairs', 'base_seed', 'mean_turns']) if (!num(s?.[k])) p.push(`${at}.${k} must be a number.`);
+    for (const k of ['label', 'digest', 'replay_check']) if (typeof s?.[k] !== 'string') p.push(`${at}.${k} must be text.`);
+    if (s?.caveats !== undefined && !(Array.isArray(s.caveats) && s.caveats.every((c: unknown) => typeof c === 'string'))) p.push(`${at}.caveats must be a list of text.`);
+    const u = s?.unresolved;
+    if (!u || !Number.isInteger(u.unfinished) || !Number.isInteger(u.engine_errors)) p.push(`${at}.unresolved needs unfinished and engine_errors counts.`);
   });
-  if (r.controls !== undefined && !Array.isArray(r.controls)) p.push('controls must be an array.');
+  if (r.controls !== undefined && !(Array.isArray(r.controls) && r.controls.every((c: any) => str(c?.hash) && str(c?.pilot) && typeof c?.pass === 'boolean'))) p.push('controls must be a list of { hash, pilot, pass }.');
   return p;
 }
 
+const str = (x: unknown): x is string => typeof x === 'string' && x.length > 0;
+const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+const isInterval = (x: any) => !!x && [x.p, x.lo, x.hi].every(num);
 const isRecord = (x: any) => !!x && [x.w, x.l, x.d].every((n) => Number.isInteger(n) && n >= 0);
 
 /** A study from one deck's side. */
@@ -113,12 +129,24 @@ export interface SimCell {
   controls: { me?: boolean; opp?: boolean };
 }
 
-export interface SimMatrix { rows: { deck: Deck; cells: Record<Id, SimCell> }[]; columns: Deck[] }
+export interface SimMatrix { rows: { deck: Deck; cells: Record<Id, SimCell> }[]; columns: Deck[]; pilots: string[]; pilot: string }
+
+/** The pilot both sides used, or "a / b" when they differ. */
+export const pilotKey = (s: Pick<SimStudy, 'aPilot' | 'bPilot'>) => (s.aPilot === s.bPilot ? s.aPilot : [s.aPilot, s.bPilot].sort().join(' / '));
 
 const flip = (r: Record3): Record3 => ({ w: r.l, l: r.w, d: r.d });
 
-/** The newest study for each pair of decks, shown from both sides. Every deck in a study is a row. */
-export function buildSimMatrix(decks: Deck[], versions: { id: Id; deckId: Id }[], studies: SimStudy[]): SimMatrix {
+/**
+ * The newest study for each pair of decks with one pilot setup, shown from both sides. Every deck
+ * in a shown study is a row. Pilot setups are never mixed in one grid; `pilot` picks one, and the
+ * default is the one with the most studies.
+ */
+export function buildSimMatrix(decks: Deck[], versions: { id: Id; deckId: Id }[], all: SimStudy[], pilot?: string): SimMatrix {
+  const counts = new Map<string, number>();
+  for (const s of all) counts.set(pilotKey(s), (counts.get(pilotKey(s)) ?? 0) + 1);
+  const pilots = [...counts.keys()].sort((x, y) => counts.get(y)! - counts.get(x)! || x.localeCompare(y));
+  const chosen = pilot && counts.has(pilot) ? pilot : pilots[0] ?? '';
+  const studies = all.filter((s) => pilotKey(s) === chosen);
   const deckOf = new Map(versions.map((v) => [v.id, v.deckId]));
   const dById = new Map(decks.map((d) => [d.id, d]));
   const rows = new Map<Id, Record<Id, SimCell>>();
@@ -146,5 +174,5 @@ export function buildSimMatrix(decks: Deck[], versions: { id: Id; deckId: Id }[]
     put(b, a, true);
   }
   const ids = [...rows.keys()].map((id) => dById.get(id)!).sort((x, y) => (x.kind === y.kind ? x.name.localeCompare(y.name) : x.kind === 'ours' ? -1 : 1));
-  return { rows: ids.map((deck) => ({ deck, cells: rows.get(deck.id)! })), columns: ids };
+  return { rows: ids.map((deck) => ({ deck, cells: rows.get(deck.id)! })), columns: ids, pilots, pilot: chosen };
 }

@@ -52,14 +52,38 @@ describe('simulated results', () => {
 
   it('updates a study sent twice and reuses deck versions', async () => {
     await call('POST', '/api/ingest/sim', report());
+    const first = (await call('GET', '/api/analytics/sim-matrix')).json.rows[0];
     const again = await call('POST', '/api/ingest/sim', report());
+    expect(again.status).toBe(200);
     expect(again.json.studies[0].created).toBe(false);
+    const after = (await call('GET', '/api/analytics/sim-matrix')).json.rows[0];
+    const when = (row: any) => (Object.values(row.cells)[0] as any).study.receivedAt;
+    expect(when(after)).toBe(when(first));
     await call('POST', '/api/ingest/sim', report('s2'));
     const decks = (await call('GET', '/api/decks')).json;
     expect(decks).toHaveLength(2);
   });
 
+  it('keeps pilot setups in separate grids', async () => {
+    await call('POST', '/api/ingest/sim', report());
+    const greedy = report('s3');
+    greedy.studies[0].a.pilot = 'greedy'; greedy.studies[0].b.pilot = 'greedy';
+    greedy.studies[0].games = rec(10, 90);
+    await call('POST', '/api/ingest/sim', greedy);
+    const m = (await call('GET', '/api/analytics/sim-matrix?pilot=greedy')).json;
+    expect(m.pilots.sort()).toEqual(['greedy', 'pilot']);
+    expect(m.pilot).toBe('greedy');
+    const cells = m.rows.flatMap((r: any) => Object.values(r.cells)) as any[];
+    expect(cells.every((c) => c.pilot === 'greedy')).toBe(true);
+  });
+
   it('rejects malformed reports', async () => {
+    const noHash = report();
+    (noHash.studies[0].a as any).hash = undefined;
+    expect((await call('POST', '/api/ingest/sim', noHash)).status).toBe(400);
+    const badRange = report();
+    (badRange.studies[0] as any).unresolved_range = 'x';
+    expect((await call('POST', '/api/ingest/sim', badRange)).status).toBe(400);
     const r = await call('POST', '/api/ingest/sim', { engine: { name: 'x', version: '1' }, studies: [{ id: 's' }] });
     expect(r.status).toBe(400);
     expect(r.json.problems.length).toBeGreaterThan(0);
