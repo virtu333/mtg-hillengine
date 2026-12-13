@@ -1,0 +1,22 @@
+# Used instead of engine/phase/.dockerignore for this Dockerfile. Same as
+# upstream's, except that tracked files under data/ stay in the context (the
+# client build imports data/bundled_cedh_decks.json).
+.git
+.github
+.planning
+.cache
+.deploy-cache
+
+target
+client/node_modules
+client/dist
+client/coverage
+client/src/wasm
+
+data/mtgjson
+data/card-data.json
+data/coverage-data.json
+
+*.log
+*.tmp
+tmp
