@@ -56,17 +56,17 @@ function Detail({ c, title }: { c: SimCell; title: string }) {
       <h2>{title}</h2>
       <div className="small muted">{s.label === 'exploratory simulation' ? 'Exploratory simulation' : s.label}, {s.unit === 'game1' ? 'game 1 only' : 'best of three'}. {c.pilot} vs {c.oppPilot}. {fmtDate(s.receivedAt)}.</div>
       <div className="bar" style={{ gap: 32 }}>
-        {([['Games', c.games], ['Play', c.onPlay], ['Draw', c.onDraw]] as const).map(([l, r]) => (
+        {([...(c.matches ? [['Matches', c.matches], ['Game 1', c.game1], ['Post-board', c.postBoard]] : [['Games', c.games]]), ['Play', c.onPlay], ['Draw', c.onDraw]] as [string, SimCell['games'] | undefined][]).map(([l, r]) => r && (
           <div key={l}><div className="small muted">{l}</div><div className="stat">{rec(r)}</div></div>
         ))}
-        <div><div className="small muted">Turns</div><div className="stat">{s.meanTurns.toFixed(1)}</div></div>
+        {c.matchPoints !== undefined && <div><div className="small muted">Match points</div><div className="stat">{c.matchPoints.toFixed(2)}</div></div>}
       </div>
       <div className="small">
         <div>Controls: this deck {control(c.controls.me)}, opponent {control(c.controls.opp)}.</div>
         {!s.replayCheck.startsWith('ok') && <div style={{ color: 'var(--bad)' }}>Replay check {s.replayCheck}.</div>}
         {unresolved > 0 && <div>{unresolved} games ended without a result; the win rate could be {pct(c.flipped ? 1 - s.unresolvedRange[1] : s.unresolvedRange[0])}–{pct(c.flipped ? 1 - s.unresolvedRange[0] : s.unresolvedRange[1])}.</div>}
         {c.unverified + c.oppUnverified > 0 && <div>Unverified cards: {c.unverified} in this deck, {c.oppUnverified} in the opponent's.</div>}
-        <div className="muted">{s.engine.name} {s.engine.version.slice(0, 9)} · {s.pairs * 2} games from seed {s.baseSeed} · {s.digest.slice(0, 12)}</div>
+        <div className="muted">{s.engine.name} {s.engine.version.slice(0, 9)} · {s.pairs * 2} {s.unit === 'bo3' ? 'matches' : 'games'} from seed {s.baseSeed} · {s.meanTurns.toFixed(1)} turns a game · {s.digest.slice(0, 12)}</div>
       </div>
     </section>
   );

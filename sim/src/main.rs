@@ -4,6 +4,7 @@
 //! with seat-swapped seed pairs, runs an identical-list control for each
 //! deck, prints a table and writes a JSON report the workspace can ingest.
 
+mod matches;
 mod pilot;
 mod stats;
 mod study;
@@ -33,8 +34,11 @@ enum Cmd {
         /// Deck files (Arena/MTGO text). The file name is the deck's name.
         #[arg(required = true, num_args = 2..)]
         decks: Vec<PathBuf>,
-        /// Seed pairs per pairing. Each pair is two games, seats swapped.
-        /// 1,200 pairs give about plus or minus 2 points on a game win rate.
+        /// bo3 (best-of-three matches, the spec's unit) or game1.
+        #[arg(long, default_value = "bo3", value_parser = ["bo3", "game1"])]
+        unit: String,
+        /// Seed pairs per pairing: two matches (or games), each deck on the
+        /// play in game 1 of one. 1,200 pairs give about plus or minus 2 points.
         #[arg(long, default_value_t = 1200)]
         pairs: u32,
         /// First seed; pairs use seed, seed+1, ...
@@ -46,7 +50,7 @@ enum Cmd {
         /// Pilot for one deck, as NAME=PILOT (NAME is the file name without .txt).
         #[arg(long = "pilot-for", value_name = "NAME=PILOT")]
         pilot_for: Vec<String>,
-        /// Games in each deck's identical-list control (0 to skip).
+        /// Matches (or games) in each deck's identical-list control (0 to skip).
         #[arg(long, default_value_t = 1000)]
         controls: u32,
         /// Card trust file (tab-separated name, status, note).
@@ -88,7 +92,7 @@ fn main() {
 }
 
 fn real_main() -> Result<(), String> {
-    let Cmd::Run { decks, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads } = Cli::parse().cmd;
+    let Cmd::Run { decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads } = Cli::parse().cmd;
     if let Some(n) = threads {
         rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
     }
@@ -118,7 +122,11 @@ fn real_main() -> Result<(), String> {
     let mut studies = Vec::new();
     for i in 0..sides.len() {
         for j in i + 1..sides.len() {
-            let s = study::run_matchup(&pool, &sides[i], &sides[j], seed, pairs, &trust);
+            let s = if unit == "bo3" {
+                matches::run_matchup(&pool, &sides[i], &sides[j], seed, pairs, &trust)
+            } else {
+                study::run_matchup(&pool, &sides[i], &sides[j], seed, pairs, &trust)
+            };
             print_study(&s);
             studies.push(s);
         }
@@ -126,15 +134,20 @@ fn real_main() -> Result<(), String> {
     let mut ctl = Vec::new();
     if controls > 0 {
         for s in &sides {
-            let c = study::run_control(&pool, s, seed, controls);
+            let c = if unit == "bo3" {
+                matches::run_control(&pool, s, seed, controls)
+            } else {
+                study::run_control(&pool, s, seed, controls)
+            };
             println!(
-                "control {} vs itself ({}): seat 0 won {:.1}% [{:.1}-{:.1}] of {}  {}  on the play won {:.1}%{}",
+                "control {} vs itself ({}): seat 0 won {:.1}% [{:.1}-{:.1}] of {} {}  {}  on the play in game 1 won {:.1}%{}",
                 c.deck,
                 c.pilot,
                 c.seat0_rate.p * 100.0,
                 c.seat0_rate.lo * 100.0,
                 c.seat0_rate.hi * 100.0,
                 c.seat0.n(),
+                if c.unit == "bo3" { "matches" } else { "games" },
                 if c.pass { "pass" } else { "FAIL" },
                 c.on_play_rate.p * 100.0,
                 if c.unresolved.total() > 0 { format!("  unresolved {}", c.unresolved.total()) } else { String::new() }
@@ -144,7 +157,7 @@ fn real_main() -> Result<(), String> {
     }
     if games_csv {
         let path = out.with_extension("games.csv");
-        let mut csv = String::from("study,a,b,seed,a_seat,a_on_play,end,turns,decisions\n");
+        let mut csv = String::from("study,a,b,game_seed,a_seat,a_on_play,end,turns,decisions\n");
         for s in &studies {
             for r in &s.rows {
                 csv.push_str(&format!(
@@ -175,7 +188,7 @@ fn print_study(s: &Study) {
         if r.n() == 0 { "-".to_string() } else { format!("{:.1}%", i.p * 100.0) }
     };
     println!(
-        "{} ({}) vs {} ({}): {:.1}% [{:.1}-{:.1}] over {} games; on the play {}, on the draw {}; {:.1} turns; {:.1}s",
+        "{} ({}) vs {} ({}): {:.1}% [{:.1}-{:.1}] {}; games on the play {}, on the draw {}{}; {:.1} turns; {:.1}s",
         s.a.name,
         s.a.pilot,
         s.b.name,
@@ -183,15 +196,19 @@ fn print_study(s: &Study) {
         s.win_rate.p * 100.0,
         s.win_rate.lo * 100.0,
         s.win_rate.hi * 100.0,
-        s.games.n(),
+        match s.matches {
+            Some(m) => format!("of {} matches ({:.2} match points), game 1 {}, post-board {}", m.n(), s.match_points.unwrap_or(f64::NAN), pct(&s.game1), s.post_board.as_ref().map_or("-".into(), |r| pct(r))),
+            None => format!("of {} games", s.games.n()),
+        },
         pct(&s.on_play),
         pct(&s.on_draw),
+        "",
         s.mean_turns,
         s.seconds
     );
     if s.unresolved.total() > 0 {
         println!(
-            "  unresolved: {} unfinished, {} engine errors; win rate could be {:.1}-{:.1}%",
+            "  unresolved: {} hit the decision cap, {} engine errors; win rate could be {:.1}-{:.1}%",
             s.unresolved.unfinished,
             s.unresolved.engine_errors,
             s.unresolved_range.0 * 100.0,

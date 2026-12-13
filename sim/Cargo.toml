@@ -6,19 +6,16 @@ rust-version = "1.88"
 publish = false
 description = "Matchup simulator for the team's decks, on the Antikythera engine"
 
-# The engine is pinned to one commit, so a study's results can be rerun.
-# Switch these to the team's fork when it exists.
+# The engine is the team's fork, vendored in engine/antikythera.
 [dependencies]
-antikythera-core = { git = "https://github.com/Epistemic-Technology/Antikythera", rev = "ee7b1e9a091177b7e37a94568f712e4585ecdfc4" }
-antikythera-agents = { git = "https://github.com/Epistemic-Technology/Antikythera", rev = "ee7b1e9a091177b7e37a94568f712e4585ecdfc4" }
-antikythera-dsl = { git = "https://github.com/Epistemic-Technology/Antikythera", rev = "ee7b1e9a091177b7e37a94568f712e4585ecdfc4" }
-antikythera-formats = { git = "https://github.com/Epistemic-Technology/Antikythera", rev = "ee7b1e9a091177b7e37a94568f712e4585ecdfc4" }
+antikythera-core = { path = "../engine/antikythera/crates/antikythera-core" }
+antikythera-agents = { path = "../engine/antikythera/crates/antikythera-agents" }
+antikythera-dsl = { path = "../engine/antikythera/crates/antikythera-dsl" }
+antikythera-formats = { path = "../engine/antikythera/crates/antikythera-formats" }
+antikythera-match = { path = "../engine/antikythera/crates/antikythera-match" }
 clap = { version = "4", features = ["derive"] }
 rayon = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 hex = "0.4"
-
-[profile.release]
-debug = false

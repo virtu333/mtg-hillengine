@@ -1,18 +1,16 @@
-//! Records which engine commit this binary was built against, from Cargo.lock.
+//! Records which engine commit and which hillsim sources this binary was built from.
 fn main() {
-    println!("cargo:rerun-if-changed=Cargo.lock");
-    let lock = std::fs::read_to_string("Cargo.lock").unwrap_or_default();
-    let mut rev = String::from("unknown");
-    let mut in_core = false;
-    for line in lock.lines() {
-        if line.starts_with("name = ") {
-            in_core = line == "name = \"antikythera-core\"";
-        } else if in_core && line.starts_with("source = ") {
-            if let Some(h) = line.trim_end_matches('"').rsplit('#').next() {
-                rev = h.to_string();
-            }
-        }
-    }
+    // The last commit that touched the vendored engine. Card definitions
+    // are identified separately by antikythera_dsl::card_db_hash().
+    println!("cargo:rerun-if-changed=../.git/HEAD");
+    let rev = std::process::Command::new("git")
+        .args(["log", "-1", "--format=%H", "--", "../engine/antikythera"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "unknown".into());
     println!("cargo:rustc-env=ENGINE_REV={rev}");
 
     // The pilots' code is part of a study's identity: hash the sources, so

@@ -6,12 +6,15 @@
 //! races: it attacks with everything when its clock beats the
 //! opponent's. The stock agents (`greedy`, `random`, `mcts:N`) stay
 //! available so a finding can be checked across pilots.
+//!
+//! Match decisions (best of three): the loser of a game chooses to play,
+//! and nobody sideboards yet, since no guide is wired in. Post-board
+//! games are main-deck games.
 
 use antikythera_agents::{Agent, GreedyAgent};
-use antikythera_core::card::{CounterKind, Effect};
 use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind};
 use antikythera_core::ids::{ObjId, PlayerId};
-use antikythera_core::state::{GameState, Target};
+use antikythera_core::state::GameState;
 
 /// The pilot names a study accepts.
 pub const NAMES: &str = "pilot, pilot-aggro, greedy, random, mcts:N";
@@ -159,73 +162,7 @@ impl Agent for Pilot {
             DecisionKind::DeclareAttackers if self.style == Style::Aggro => {
                 Self::race(state, d).unwrap_or_else(|| self.inner.choose(state, d))
             }
-            DecisionKind::ChooseTarget { spell, .. } => {
-                let c = self.inner.choose(state, d);
-                Self::fix_player_target(state, d, spell, c)
-            }
             _ => self.inner.choose(state, d),
         }
-    }
-}
-
-impl Pilot {
-    /// Greedy scores every player equally as the target of a helpful
-    /// spell ("put a +1/+1 counter on each creature target player
-    /// controls"), so it takes whichever player the engine lists first:
-    /// player 0, from either seat. Seat 1 then buffs its opponent. The
-    /// identical-list control caught this as a 70% seat-0 edge. Aim
-    /// helpful spells at ourselves.
-    fn fix_player_target(state: &GameState, d: &Decision, spell: ObjId, picked: ChoiceId) -> ChoiceId {
-        let me = d.player;
-        let Some(Choice::Target(Target::Player(p))) = d.options.get(picked as usize) else {
-            return picked;
-        };
-        if *p == me {
-            return picked;
-        }
-        let effects = state.effects_of(spell);
-        let helps = effects.iter().any(|e| {
-            matches!(
-                e,
-                Effect::Pump { power, toughness, .. } if *power >= 0 && *toughness >= 0
-            ) || matches!(
-                e,
-                Effect::AddCounters { kind: CounterKind::PlusOnePlusOne, .. }
-                    | Effect::Regenerate { .. }
-                    | Effect::DistributeCounters { kind: CounterKind::PlusOnePlusOne, .. }
-            )
-        });
-        // A spell that also harms a player or their creatures keeps greedy's
-        // aim: we can't tell which target each effect is for.
-        let harms = effects.iter().any(|e| {
-            matches!(e, Effect::Pump { power, toughness, .. } if *power < 0 || *toughness < 0)
-                || matches!(
-                    e,
-                    Effect::DealDamage { .. }
-                        | Effect::DealDamageDivided { .. }
-                        | Effect::DealDamageEvenly { .. }
-                        | Effect::Destroy { .. }
-                        | Effect::DestroyNoRegen { .. }
-                        | Effect::LoseLife { .. }
-                        | Effect::LoseHalfLife { .. }
-                        | Effect::Discard { .. }
-                        | Effect::DiscardRandom { .. }
-                        | Effect::DiscardChosen { .. }
-                        | Effect::Mill { .. }
-                        | Effect::Sacrifice { .. }
-                        | Effect::GainControl { .. }
-                        | Effect::Exile { .. }
-                        | Effect::ReturnToHand { .. }
-                        | Effect::Tap { .. }
-                        | Effect::AddCounters { kind: CounterKind::MinusOneMinusOne, .. }
-                )
-        });
-        if !helps || harms {
-            return picked;
-        }
-        d.options
-            .iter()
-            .position(|c| *c == Choice::Target(Target::Player(me)))
-            .map_or(picked, |i| u32::try_from(i).unwrap_or(picked))
     }
 }

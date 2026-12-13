@@ -29,6 +29,7 @@ export interface SimStudyIn {
   game1: Record3;
   post_board: Record3 | null;
   matches: Record3 | null;
+  match_points?: number | null;
   unresolved: { unfinished: number; engine_errors: number; samples: [number, string][] };
   mean_turns: number;
   label: string;
@@ -68,6 +69,8 @@ export interface SimStudy {
   game1: Record3;
   postBoard?: Record3;
   matches?: Record3;
+  /** Match points per round, best of three only. */
+  matchPoints?: number;
   unresolved: { unfinished: number; engineErrors: number };
   meanTurns: number;
   label: string;
@@ -95,6 +98,7 @@ export function validateSimReport(r: any): string[] {
     }
     for (const k of ['games', 'on_play', 'on_draw', 'game1']) if (!isRecord(s?.[k])) p.push(`${at}.${k} must be { w, l, d }.`);
     for (const k of ['post_board', 'matches']) if (s?.[k] != null && !isRecord(s[k])) p.push(`${at}.${k} must be { w, l, d } or null.`);
+    if (s?.match_points != null && !num(s.match_points)) p.push(`${at}.match_points must be a number.`);
     if (!isInterval(s?.win_rate)) p.push(`${at}.win_rate needs numbers p, lo and hi.`);
     if (!Array.isArray(s?.unresolved_range) || s.unresolved_range.length !== 2 || !s.unresolved_range.every(num)) p.push(`${at}.unresolved_range must be two numbers.`);
     if (!['game1', 'bo3'].includes(s?.unit)) p.push(`${at}.unit must be game1 or bo3.`);
@@ -122,6 +126,10 @@ export interface SimCell {
   winRate: Interval;
   onPlay: Record3;
   onDraw: Record3;
+  game1: Record3;
+  postBoard?: Record3;
+  matches?: Record3;
+  matchPoints?: number;
   pilot: string;
   oppPilot: string;
   unverified: number;
@@ -135,6 +143,7 @@ export interface SimMatrix { rows: { deck: Deck; cells: Record<Id, SimCell> }[];
 export const pilotKey = (s: Pick<SimStudy, 'aPilot' | 'bPilot'>) => (s.aPilot === s.bPilot ? s.aPilot : [s.aPilot, s.bPilot].sort().join(' / '));
 
 const flip = (r: Record3): Record3 => ({ w: r.l, l: r.w, d: r.d });
+const mp = (r: Record3) => (r.w + r.l + r.d ? (3 * r.w + r.d) / (r.w + r.l + r.d) : undefined);
 
 /**
  * The newest study for each pair of decks with one pilot setup, shown from both sides. Every deck
@@ -163,6 +172,10 @@ export function buildSimMatrix(decks: Deck[], versions: { id: Id; deckId: Id }[]
         winRate: flipped ? { p: 1 - s.winRate.p, lo: 1 - s.winRate.hi, hi: 1 - s.winRate.lo } : s.winRate,
         onPlay: flipped ? flip(s.onDraw) : s.onPlay,
         onDraw: flipped ? flip(s.onPlay) : s.onDraw,
+        game1: flipped ? flip(s.game1) : s.game1,
+        postBoard: s.postBoard && (flipped ? flip(s.postBoard) : s.postBoard),
+        matches: s.matches && (flipped ? flip(s.matches) : s.matches),
+        matchPoints: s.matches ? mp(flipped ? flip(s.matches) : s.matches) : undefined,
         pilot: flipped ? s.bPilot : s.aPilot,
         oppPilot: flipped ? s.aPilot : s.bPilot,
         unverified: flipped ? s.unverified.b : s.unverified.a,

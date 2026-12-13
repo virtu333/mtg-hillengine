@@ -431,6 +431,7 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
         aVersionId: a.id, bVersionId: b.id, aPilot: s.a.pilot, bPilot: s.b.pilot, unit: s.unit, pairs: s.pairs, baseSeed: s.base_seed,
         games: r3(s.games), winRate: iv(s.win_rate), unresolvedRange: [s.unresolved_range[0], s.unresolved_range[1]], onPlay: r3(s.on_play), onDraw: r3(s.on_draw), game1: r3(s.game1),
         postBoard: s.post_board ? r3(s.post_board) : undefined, matches: s.matches ? r3(s.matches) : undefined,
+        matchPoints: s.match_points ?? undefined,
         unresolved: { unfinished: s.unresolved.unfinished, engineErrors: s.unresolved.engine_errors },
         meanTurns: s.mean_turns, label: s.label, caveats: [...(s.caveats ?? [])],
         unverified: { a: s.a.unverified?.length ?? 0, b: s.b.unverified?.length ?? 0 },

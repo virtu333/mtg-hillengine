@@ -77,6 +77,19 @@ describe('simulated results', () => {
     expect(cells.every((c) => c.pilot === 'greedy')).toBe(true);
   });
 
+  it('shows best-of-three studies with match points from both sides', async () => {
+    const r = report('bo3');
+    Object.assign(r.studies[0], { unit: 'bo3', matches: rec(30, 18, 2), post_board: rec(20, 30), match_points: 1.84 });
+    await call('POST', '/api/ingest/sim', r);
+    const m = (await call('GET', '/api/analytics/sim-matrix')).json;
+    const cells = m.rows.flatMap((row: any) => Object.values(row.cells)) as any[];
+    const a = cells.find((c) => !c.flipped), b = cells.find((c) => c.flipped);
+    expect(a.matchPoints).toBeCloseTo(1.84);
+    expect(b.matches).toEqual(rec(18, 30, 2));
+    expect(b.matchPoints).toBeCloseTo((3 * 18 + 2) / 50);
+    expect(b.postBoard).toEqual(rec(30, 20));
+  });
+
   it('rejects malformed reports', async () => {
     const noHash = report();
     (noHash.studies[0].a as any).hash = undefined;

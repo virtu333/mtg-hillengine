@@ -55,7 +55,6 @@ dependencies = [
 [[package]]
 name = "antikythera-agents"
 version = "0.1.0"
-source = "git+https://github.com/Epistemic-Technology/Antikythera?rev=ee7b1e9a091177b7e37a94568f712e4585ecdfc4#ee7b1e9a091177b7e37a94568f712e4585ecdfc4"
 dependencies = [
  "antikythera-core",
  "rand",
@@ -66,7 +65,6 @@ dependencies = [
 [[package]]
 name = "antikythera-core"
 version = "0.1.0"
-source = "git+https://github.com/Epistemic-Technology/Antikythera?rev=ee7b1e9a091177b7e37a94568f712e4585ecdfc4#ee7b1e9a091177b7e37a94568f712e4585ecdfc4"
 dependencies = [
  "rand",
  "rand_chacha",
@@ -79,19 +77,34 @@ dependencies = [
 [[package]]
 name = "antikythera-dsl"
 version = "0.1.0"
-source = "git+https://github.com/Epistemic-Technology/Antikythera?rev=ee7b1e9a091177b7e37a94568f712e4585ecdfc4#ee7b1e9a091177b7e37a94568f712e4585ecdfc4"
 dependencies = [
  "antikythera-core",
+ "hex",
+ "sha2",
  "thiserror",
 ]
 
 [[package]]
 name = "antikythera-formats"
 version = "0.1.0"
-source = "git+https://github.com/Epistemic-Technology/Antikythera?rev=ee7b1e9a091177b7e37a94568f712e4585ecdfc4#ee7b1e9a091177b7e37a94568f712e4585ecdfc4"
 dependencies = [
  "antikythera-core",
  "thiserror",
+]
+
+[[package]]
+name = "antikythera-match"
+version = "0.1.0"
+dependencies = [
+ "antikythera-agents",
+ "antikythera-core",
+ "antikythera-dsl",
+ "antikythera-formats",
+ "hex",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -257,6 +270,7 @@ dependencies = [
  "antikythera-core",
  "antikythera-dsl",
  "antikythera-formats",
+ "antikythera-match",
  "clap",
  "hex",
  "rayon",
