@@ -88,6 +88,7 @@ impl PyEngine {
             starting_life,
             seed,
             logging,
+            ..GameConfig::default()
         };
         let engine = Engine::new(pool().clone(), &config);
         Ok(PyEngine { engine, config })

@@ -180,6 +180,7 @@ pub fn batch_with(
                 starting_life: 20,
                 seed,
                 logging,
+                ..GameConfig::default()
             };
             let mut agents: [Box<dyn Agent>; 2] = [
                 antikythera_agents::by_name(agent_names[0], seed.wrapping_mul(31).wrapping_add(1))
@@ -225,6 +226,7 @@ pub fn clone_cost(
         starting_life: 20,
         seed,
         logging: false,
+        ..GameConfig::default()
     };
     let mut engine = Engine::new(pool.clone(), &config);
     let mut agent = RandomAgent::new(seed);
@@ -328,6 +330,7 @@ mod tests {
                     starting_life: 20,
                     seed,
                     logging: true,
+                    ..GameConfig::default()
                 };
                 let mut agents = [RandomAgent::new(seed), RandomAgent::new(seed + 1)];
                 let mut engine = Engine::new(pool.clone(), &config);

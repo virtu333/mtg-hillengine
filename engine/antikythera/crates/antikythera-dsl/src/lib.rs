@@ -68,6 +68,27 @@ pub fn card_files() -> &'static [(&'static str, &'static str)] {
     }
 }
 
+/// SHA-256 of the card corpus the built-in pool is compiled from (every
+/// file of `card_files`, by path, in path order), in hex. Game records
+/// carry it so a replay can tell it is using other card definitions.
+/// Computed once per process.
+pub fn card_db_hash() -> &'static str {
+    use sha2::{Digest, Sha256};
+    static HASH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    HASH.get_or_init(|| {
+        let mut files: Vec<_> = card_files().to_vec();
+        files.sort_unstable_by_key(|(p, _)| *p);
+        let mut h = Sha256::new();
+        for (path, text) in files {
+            h.update(path.as_bytes());
+            h.update([0]);
+            h.update(text.as_bytes());
+            h.update([0]);
+        }
+        hex::encode(h.finalize())
+    })
+}
+
 fn read_card_dir(root: &std::path::Path) -> Vec<(&'static str, &'static str)> {
     fn collect(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
         let Ok(entries) = std::fs::read_dir(dir) else {

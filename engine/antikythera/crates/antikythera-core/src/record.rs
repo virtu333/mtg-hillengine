@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::card::CardPool;
 use crate::decision::ChoiceId;
 use crate::engine::{Engine, EngineError, GameConfig};
+use crate::ids::PlayerId;
 use crate::state::GameResult;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -27,6 +28,56 @@ pub struct GameRecord {
     /// benchmark harness, design §9.5).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<DecisionNote>,
+    /// Who played first, when it was chosen rather than flipped
+    /// (`GameConfig::starting_player`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub starting_player: Option<PlayerId>,
+    /// Cards outside the game, by name, one list per player.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sideboards: Vec<Vec<String>>,
+    /// Hash of the card definitions the game was played with (for the
+    /// built-in pool, `antikythera_dsl::card_db_hash`). A replay against
+    /// another card database may go a different way. Set by the caller.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub card_db: Option<String>,
+    /// State digests (`digest::state_digest`) at some action indices, for
+    /// finding where a replay diverges. Set by the caller.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub checkpoints: Vec<Checkpoint>,
+}
+
+/// The state digest after the first `actions` actions of a game.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Checkpoint {
+    pub actions: u32,
+    pub turn: u32,
+    /// Hex, so JSON readers without 64-bit integers keep it whole.
+    #[serde(with = "hex_u64")]
+    pub digest: u64,
+}
+
+impl Checkpoint {
+    pub fn of(engine: &Engine) -> Checkpoint {
+        Checkpoint {
+            actions: u32::try_from(engine.history().len()).unwrap_or(u32::MAX),
+            turn: engine.state().turn_number,
+            digest: crate::digest::state_digest(engine.state()),
+        }
+    }
+}
+
+mod hex_u64 {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    #[allow(clippy::trivially_copy_pass_by_ref)] // serde's signature
+    pub fn serialize<S: Serializer>(v: &u64, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&format!("{v:016x}"))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+        let s = String::deserialize(d)?;
+        u64::from_str_radix(&s, 16).map_err(serde::de::Error::custom)
+    }
 }
 
 /// One model decision, kept with the record.
@@ -63,6 +114,14 @@ impl GameRecord {
             turns: engine.state().turn_number,
             meta: Vec::new(),
             notes: Vec::new(),
+            starting_player: config.starting_player,
+            sideboards: config
+                .sideboards
+                .iter()
+                .map(|d| d.iter().map(|r| pool.get(*r).name.clone()).collect())
+                .collect(),
+            card_db: None,
+            checkpoints: Vec::new(),
         }
     }
 
@@ -72,7 +131,14 @@ impl GameRecord {
             .iter()
             .map(|d| d.iter().map(|n| pool.lookup(n)).collect::<Option<Vec<_>>>())
             .collect::<Option<Vec<_>>>()?;
+        let sideboards = self
+            .sideboards
+            .iter()
+            .map(|d| d.iter().map(|n| pool.lookup(n)).collect::<Option<Vec<_>>>())
+            .collect::<Option<Vec<_>>>()?;
         Some(GameConfig {
+            starting_player: self.starting_player,
+            sideboards,
             decks,
             starting_life: self.starting_life,
             seed: self.seed,
@@ -93,6 +159,35 @@ impl GameRecord {
                 .map_err(|e| ReplayError::Engine { at: i, source: e })?;
         }
         Ok(engine)
+    }
+
+    /// Re-simulate the record and compare its checkpoints. Returns the
+    /// first checkpoint whose digest differs, with the digest the replay
+    /// found, or `None` when all match.
+    pub fn verify(&self, pool: Arc<CardPool>) -> Result<Option<(Checkpoint, u64)>, ReplayError> {
+        let config = self.config(&pool, false).ok_or(ReplayError::UnknownCard)?;
+        let mut engine = Engine::new(pool, &config);
+        let mut next = self.checkpoints.iter().peekable();
+        let check = |engine: &Engine, cp: &Checkpoint| {
+            let d = crate::digest::state_digest(engine.state());
+            (d != cp.digest).then_some((*cp, d))
+        };
+        for (i, a) in self.actions.iter().enumerate() {
+            while let Some(cp) = next.next_if(|c| c.actions as usize == i) {
+                if let Some(bad) = check(&engine, cp) {
+                    return Ok(Some(bad));
+                }
+            }
+            engine
+                .step(*a)
+                .map_err(|e| ReplayError::Engine { at: i, source: e })?;
+        }
+        for cp in next {
+            if let Some(bad) = check(&engine, cp) {
+                return Ok(Some(bad));
+            }
+        }
+        Ok(None)
     }
 }
 

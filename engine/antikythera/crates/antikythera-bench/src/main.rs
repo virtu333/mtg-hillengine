@@ -210,6 +210,7 @@ fn matchup(pool: &CardPool, m: &str) -> Result<(String, String, GameConfig)> {
             starting_life: 20,
             seed: 0,
             logging: true,
+            ..GameConfig::default()
         },
     ))
 }
@@ -443,6 +444,7 @@ fn puzzles(
                 starting_life: 20,
                 seed: 0,
                 logging: true,
+                ..GameConfig::default()
             };
             let mut g = play::play(pool, engine, &config, &mut seats, 500, &|e| {
                 e.state().turn_number > turn

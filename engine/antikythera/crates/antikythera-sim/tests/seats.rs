@@ -39,6 +39,7 @@ fn config(pool: &antikythera_core::card::CardPool, seed: u64) -> GameConfig {
         starting_life: 20,
         seed,
         logging: false,
+        ..GameConfig::default()
     }
 }
 

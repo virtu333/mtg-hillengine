@@ -266,6 +266,7 @@ impl Games {
             starting_life: 20,
             seed,
             logging: true,
+            ..GameConfig::default()
         };
         let engine = Engine::new(self.pool.clone(), &config);
         let mut game = Game {

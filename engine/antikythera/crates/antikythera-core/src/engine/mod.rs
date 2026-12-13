@@ -42,7 +42,7 @@ pub const MAX_SET_OPTIONS: usize = 1024;
 pub const MAX_DIVISION_OPTIONS: usize = 512;
 const MAX_MULLIGANS: u8 = 7;
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct GameConfig {
     /// One deck per player, as card references into the pool.
     pub decks: Vec<Vec<CardRef>>,
@@ -50,6 +50,17 @@ pub struct GameConfig {
     pub seed: u64,
     /// Record events in `GameState::log`.
     pub logging: bool,
+    /// Who plays first. `None` decides by the seed's coin flip. In a
+    /// match the player who chose (CR 103.1, MTR 2.4) is set here; the
+    /// coin is flipped either way, so the rest of the game's random
+    /// stream does not depend on this field.
+    #[serde(default)]
+    pub starting_player: Option<PlayerId>,
+    /// Each player's cards outside the game (CR 400.11a: the sideboard),
+    /// for wishes and "a card you own from outside the game". Empty when
+    /// not given.
+    #[serde(default)]
+    pub sideboards: Vec<Vec<CardRef>>,
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -146,7 +157,8 @@ impl Engine {
     pub fn new(pool: Arc<CardPool>, config: &GameConfig) -> Engine {
         assert_eq!(config.decks.len(), 2, "M1 supports exactly two players");
         let mut rng = ChaCha8Rng::seed_from_u64(config.seed);
-        let starting_player = PlayerId(u8::from(rand::Rng::random_bool(&mut rng, 0.5)));
+        let flipped = PlayerId(u8::from(rand::Rng::random_bool(&mut rng, 0.5)));
+        let starting_player = config.starting_player.unwrap_or(flipped);
         let mut state = GameState::blank(
             pool,
             starting_player,
@@ -173,6 +185,18 @@ impl Engine {
                 state.player_mut(p).library.push(id);
             }
             state.shuffle_library(p);
+        }
+        // CR 400.11a: cards outside the game, placed as `from_setup` does.
+        // No random draws, so a sideboard leaves the game's stream alone.
+        for (i, side) in config.sideboards.iter().enumerate().take(2) {
+            let p = PlayerId(u8::try_from(i).unwrap_or(0));
+            state.player_mut(p).sideboard.clone_from(side);
+            if state.pool.outside_play {
+                for def in side {
+                    let id = state.new_object(*def, p, Zone::Command);
+                    state.player_mut(p).outside.push(id);
+                }
+            }
         }
         state.emit(Event::GameStart { starting_player });
         for p in [PlayerId(0), PlayerId(1)] {
@@ -5179,6 +5203,7 @@ mod tests {
             starting_life: 20,
             seed,
             logging: true,
+            ..GameConfig::default()
         }
     }
 

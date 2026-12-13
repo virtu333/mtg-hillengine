@@ -5,6 +5,7 @@
 
 pub mod card;
 pub mod decision;
+pub mod digest;
 pub mod dungeons;
 pub mod engine;
 pub mod event;
