@@ -1,0 +1,14 @@
+scenario "Exuberant Firestoker shocks a player with a power 5 creature" {
+  battlefield A: "Exuberant Firestoker", "Grizzly Bears" with 3 +1/+1
+  start turn 1 A precombat_main
+  turn 1 end A: trigger "Exuberant Firestoker" targeting player B
+  run_to turn 1 cleanup
+  assert life B 18
+}
+
+scenario "Exuberant Firestoker needs power 5" {
+  battlefield A: "Exuberant Firestoker", "Grizzly Bears" with 2 +1/+1
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert life B 20
+}

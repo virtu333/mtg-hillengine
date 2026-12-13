@@ -1,0 +1,16 @@
+scenario "Norin is exiled when a creature attacks and returns at the end step" {
+  battlefield A: "Norin the Wary", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Norin the Wary"
+  run_to turn 2
+  assert battlefield A contains "Norin the Wary"
+}
+scenario "Norin is exiled when a player casts a spell" {
+  battlefield A: "Norin the Wary", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert exile A contains "Norin the Wary"
+  assert life B 18
+}

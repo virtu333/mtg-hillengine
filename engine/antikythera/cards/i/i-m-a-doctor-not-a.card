@@ -1,0 +1,6 @@
+card "I'm a Doctor, Not a . . ." {
+  oracle_id ad1d8eca-e3bf-479f-a442-bcd8c31bfe7f
+  cost {G}
+  type Instant
+  spell: put 1 +1/+1 counter on target creature you control; untap it; until end of turn, it gets +1/+1 and becomes Doctor
+}

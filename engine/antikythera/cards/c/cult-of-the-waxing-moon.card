@@ -1,0 +1,7 @@
+card "Cult of the Waxing Moon" {
+  oracle_id 4ea5409e-9b39-434c-bdb8-8c798128f199
+  cost {4}{G}
+  type Creature — Human Shaman
+  pt 5/4
+  triggered whenever permanent you control transforms into non-Human creature: create 1 "2/2 green Wolf creature"
+}

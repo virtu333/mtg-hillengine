@@ -1,0 +1,22 @@
+scenario "waterbender's restoration blinks X creatures" {
+  battlefield A: 3 "Island", "Grizzly Bears", "Hill Giant"
+  hand A: "Waterbender's Restoration"
+  turn 1 A: cast "Waterbender's Restoration" x 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "waterbender's restoration with X two" {
+  battlefield A: 4 "Island", "Grizzly Bears", "Hill Giant"
+  hand A: "Waterbender's Restoration"
+  turn 1 A: cast "Waterbender's Restoration" x 2 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}

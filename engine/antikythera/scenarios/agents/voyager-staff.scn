@@ -1,0 +1,11 @@
+scenario "Voyager Staff blinks a creature at end step" {
+  battlefield A: "Voyager Staff", 2 "Plains"
+  battlefield B: "Hill Giant" with 1 +1/+1
+  turn 1 A: activate "Voyager Staff" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert graveyard A contains "Voyager Staff"
+  run_to turn 1 cleanup
+  assert battlefield B contains "Hill Giant"
+  assert counters "Hill Giant" +1/+1 0
+}

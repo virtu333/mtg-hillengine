@@ -1,0 +1,10 @@
+card "Lochmere Serpent" {
+  oracle_id 99422efb-3b44-4025-ad1b-388fc48a669a
+  cost {4}{U}{B}
+  type Creature — Serpent
+  pt 7/7
+  keywords flash
+  activated {U}, sacrifice Island: this can't be blocked this turn
+  activated {B}, sacrifice Swamp: you gain 1 life and draw 1 card
+  activated {U}{B}, from graveyard, sorcery: exile 5 target card from an opponent's graveyard; return this to hand
+}

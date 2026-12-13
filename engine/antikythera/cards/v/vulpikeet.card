@@ -1,0 +1,9 @@
+card "Vulpikeet" {
+  oracle_id 11d0c8a4-1dd0-4707-9c1d-19ed27d1934e
+  cost {3}{W}
+  type Creature — Fox Bird
+  pt 2/3
+  mutate {2}{W}
+  keywords flying
+  triggered whenever this mutates: put 1 +1/+1 counter on this
+}

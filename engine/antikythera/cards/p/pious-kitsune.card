@@ -1,0 +1,8 @@
+card "Pious Kitsune" {
+  oracle_id 58c33104-2406-4849-88f3-d629e433aca0
+  cost {2}{W}
+  type Creature — Fox Cleric
+  pt 1/2
+  triggered at beginning of your upkeep step: put 1 devotion counter on this; then if on battlefield 1 creature named "Eight-and-a-Half-Tails", you gain count each devotion counters on this life
+  activated {T}, remove 1 devotion counter from this: you gain 1 life
+}

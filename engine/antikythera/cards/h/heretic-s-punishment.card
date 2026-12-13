@@ -1,0 +1,6 @@
+card "Heretic's Punishment" {
+  oracle_id a484120f-1027-4fc0-b4ea-cba94c262203
+  cost {4}{R}
+  type Enchantment
+  activated {3}{R}: choose any target, then mill 3 cards; this deals count equal greatest mana value among the milled cards damage to that target 1
+}

@@ -1,0 +1,18 @@
+scenario "opposing creatures with counters can't attack" {
+  battlefield A: "Kulrath Knight"
+  battlefield B: "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  start turn 2 B
+  illegal turn 2 B: attack "Grizzly Bears"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+scenario "opposing creatures with counters can't block" {
+  battlefield A: "Grizzly Bears", "Kulrath Knight"
+  battlefield B: "Hill Giant" with 1 +1/+1
+  start turn 1 A
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

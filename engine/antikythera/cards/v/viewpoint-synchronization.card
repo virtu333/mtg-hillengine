@@ -1,0 +1,7 @@
+card "Viewpoint Synchronization" {
+  oracle_id 2e338e09-5758-4cc2-9143-21f050a28677
+  cost {4}{G}
+  type Sorcery
+  freerunning {2}{G}
+  spell: search up to 3 basic land card reveal to battlefield tapped and hand of them
+}

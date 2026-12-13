@@ -1,0 +1,17 @@
+scenario "fighter jet enters with X counters and makes that many soldiers" {
+  battlefield A: 5 "Plains"
+  hand A: "Royal Talon Fighter Jet"
+  turn 1 A: cast "Royal Talon Fighter Jet" x 3
+  run_to turn 1 postcombat_main
+  assert counters "Royal Talon Fighter Jet" +1/+1 3
+  assert battlefield A contains 3 "Soldier"
+}
+scenario "fighter jet attacks and makes more soldiers" {
+  battlefield A: "Royal Talon Fighter Jet" with 2 +1/+1, "Hill Giant"
+  start turn 1 A
+  turn 1 A: activate "Royal Talon Fighter Jet"
+  turn 1 declare_attackers A: attack "Royal Talon Fighter Jet"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+  assert life B 17
+}

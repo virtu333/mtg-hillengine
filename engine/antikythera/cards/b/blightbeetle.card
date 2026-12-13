@@ -1,0 +1,8 @@
+card "Blightbeetle" {
+  oracle_id b4cd7e4e-4b63-41a1-bfad-2840a96f84bb
+  cost {1}{B}
+  type Creature — Insect
+  pt 1/1
+  keywords protection from green
+  replace +1/+1 counters put on creature your opponents control: prevent
+}

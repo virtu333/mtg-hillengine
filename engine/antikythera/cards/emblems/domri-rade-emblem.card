@@ -1,0 +1,3 @@
+emblem "Domri Rade emblem" {
+  static creature you control: has double strike, has trample, has hexproof, has haste
+}

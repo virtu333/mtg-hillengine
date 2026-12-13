@@ -1,0 +1,8 @@
+card "Diviner's Wand" {
+  oracle_id c08ce0ec-e3fc-4fc3-a7b0-ce8e8fd079c0
+  cost {3}
+  type Kindred Artifact — Wizard Equipment
+  static equipped: has ability { triggered whenever you draw a card: this gets +1/+1 and gains flying }, has ability { activated {4}: draw 1 card }
+  triggered whenever Wizard creature enters: you may attach this to it
+  equip {3}
+}

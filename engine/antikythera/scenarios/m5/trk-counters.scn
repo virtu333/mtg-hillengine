@@ -1,0 +1,542 @@
+# Star Trek (trk): counters and replacement effects.
+
+# Anthropological Mission: the discard is skipped once the enchantment has
+# three or more quest counters (judged after this time's counter).
+scenario "Anthropological Mission: draw, then discard below three quest counters" {
+  battlefield A: "Anthropological Mission", "Mountain"
+  hand A: "Shock", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main A: discard "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Anthropological Mission" quest 1
+  assert hand A count 1
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "Anthropological Mission: no discard at three quest counters" {
+  battlefield A: "Anthropological Mission" with 2 quest, "Mountain"
+  hand A: "Shock", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Anthropological Mission" quest 3
+  assert hand A count 2
+  assert graveyard A lacks "Grizzly Bears"
+}
+
+# Conquest Mission: two Borg tokens from the sixth quest counter on.
+scenario "Conquest Mission: one Borg, then two at six quest counters" {
+  battlefield A: "Conquest Mission" with 5 quest
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert counters "Conquest Mission" quest 6
+  assert battlefield A contains 2 "Borg"
+}
+
+scenario "Conquest Mission: a token artifact doesn't count" {
+  battlefield A: "Conquest Mission"
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  # The Borg token entering is not nontoken: one Borg only.
+  assert counters "Conquest Mission" quest 1
+  assert battlefield A contains 1 "Borg"
+}
+
+# Support Mission: "instead put two +1/+1 counters on that creature" from
+# the fifth quest counter.
+scenario "Support Mission: one counter, two at five quest counters" {
+  battlefield A: "Support Mission" with 4 quest, 2 "Forest"
+  hand A: "Grizzly Bears", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Support Mission" quest 5
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "Support Mission: below five, one counter" {
+  battlefield A: "Support Mission", "Forest"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert counters "Support Mission" quest 1
+  assert counters "Llanowar Elves" +1/+1 1
+}
+
+# Vengeance Mission: 2 life instead from the seventh quest counter.
+scenario "Vengeance Mission: two life at seven quest counters" {
+  battlefield A: "Vengeance Mission" with 6 quest, "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Vengeance Mission" quest 7
+  assert life B 18
+}
+
+scenario "Vengeance Mission: one life below seven" {
+  battlefield A: "Vengeance Mission", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Vengeance Mission" quest 1
+  assert life B 19
+}
+
+# Exploratory Mission: exile until a nonland card, play it this turn; {R}{R}
+# from the fifth quest counter.
+scenario "Exploratory Mission: the exiled card cast with the added mana" {
+  battlefield A: "Exploratory Mission" with 4 quest
+  hand A: "Forest"
+  library A: "Island", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Exploratory Mission" quest 5
+  assert exile A contains "Island"
+  assert graveyard A contains "Shock"
+  assert life B 18
+}
+
+scenario "Exploratory Mission: no mana below five quest counters" {
+  battlefield A: "Exploratory Mission"
+  hand A: "Forest"
+  library A: "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Exploratory Mission" quest 1
+  assert exile A contains "Shock"
+  assert life B 20
+}
+
+# Deanna Troi: other creatures enter with an additional +1/+1 counter.
+scenario "Deanna Troi: other creatures enter with a +1/+1 counter" {
+  battlefield A: "Deanna Troi, Psychic Counsel", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert power "Grizzly Bears" 3
+}
+
+# Dominion Supervisor: creatures with counters on them have trample.
+scenario "Dominion Supervisor: trample for creatures with counters" {
+  battlefield A: "Grizzly Bears", "Llanowar Elves", 3 "Forest"
+  hand A: "Dominion Supervisor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dominion Supervisor"
+  turn 1 A: trigger "Dominion Supervisor" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert has "Grizzly Bears" trample
+  assert has not "Llanowar Elves" trample
+  assert has not "Dominion Supervisor" trample
+}
+
+# Dr. Joseph M'Benga: counters doubled; others with counters have hexproof.
+scenario "Dr. Joseph M'Benga: twice the counters, and hexproof" {
+  battlefield A: "Dr. Joseph M'Benga", "Grizzly Bears" tapped, "Forest"
+  hand A: "I'm a Doctor, Not a . . ."
+  start turn 1 A precombat_main
+  turn 1 A: cast "I'm a Doctor, Not a . . ." targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert has "Grizzly Bears" hexproof
+  assert has not "Dr. Joseph M'Benga" hexproof
+}
+
+# I'm a Doctor, Not a . . .: a counter, untap, +1/+1 and a Doctor only.
+scenario "I'm a Doctor, Not a . . .: counter, untap, becomes a Doctor" {
+  battlefield A: "Grizzly Bears" tapped, "Forest"
+  hand A: "I'm a Doctor, Not a . . ."
+  start turn 1 A precombat_main
+  turn 1 A: cast "I'm a Doctor, Not a . . ." targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert untapped "Grizzly Bears"
+  assert power "Grizzly Bears" 4
+  assert is "Grizzly Bears" Doctor
+  assert is not "Grizzly Bears" Bear
+  run_to turn 2 upkeep
+  assert power "Grizzly Bears" 3
+  assert is "Grizzly Bears" Bear
+}
+
+# Brad Boimler: once tapped, "that many plus one" counters until end of turn.
+scenario "Brad Boimler: plus one counter after he becomes tapped" {
+  battlefield A: "Brad Boimler, Eager Ensign", "Forest"
+  hand A: "I'm a Doctor, Not a . . ."
+  start turn 1 A precombat_main
+  turn 1 A: attack "Brad Boimler, Eager Ensign"
+  turn 1 postcombat_main A: cast "I'm a Doctor, Not a . . ." targeting "Brad Boimler, Eager Ensign"
+  run_to turn 1 end
+  assert counters "Brad Boimler, Eager Ensign" +1/+1 2
+  assert life A 22
+}
+
+scenario "Brad Boimler: not before he is tapped" {
+  battlefield A: "Brad Boimler, Eager Ensign", "Forest"
+  hand A: "I'm a Doctor, Not a . . ."
+  start turn 1 A precombat_main
+  turn 1 A: cast "I'm a Doctor, Not a . . ." targeting "Brad Boimler, Eager Ensign"
+  run_to turn 1 postcombat_main
+  assert counters "Brad Boimler, Eager Ensign" +1/+1 1
+}
+
+# Lt. Cmdr. Geordi La Forge: charge counters only, also as it enters.
+scenario "Geordi La Forge: twice the charge counters" {
+  battlefield A: "Lt. Cmdr. Geordi La Forge", 4 "Island", "Forest"
+  hand A: "Everflowing Chalice", "I'm a Doctor, Not a . . ."
+  battlefield A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Everflowing Chalice" multikicked 1
+  turn 1 A: cast "I'm a Doctor, Not a . . ." targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert counters "Everflowing Chalice" charge 2
+  assert counters "Ornithopter" +1/+1 1
+}
+
+# Lieutenant Commander Data: three counters from among creatures as a cost.
+scenario "Lieutenant Commander Data: remove three counters to draw" {
+  battlefield A: "Lieutenant Commander Data" with 2 +1/+1, "Grizzly Bears" with 1 +1/+1, "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lieutenant Commander Data"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert counters "Lieutenant Commander Data" +1/+1 0
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Lieutenant Commander Data: not with two counters" {
+  battlefield A: "Lieutenant Commander Data" with 1 +1/+1, "Grizzly Bears" with 1 +1/+1, "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Lieutenant Commander Data"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Lieutenant Commander Data: any player's noncreature spell" {
+  battlefield A: "Lieutenant Commander Data"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert counters "Lieutenant Commander Data" +1/+1 1
+}
+
+# Captain Michael Burnham / Jake Sisko: "the second time this ability has
+# resolved this turn".
+scenario "Captain Burnham: a counter on the second landfall" {
+  battlefield A: "Captain Michael Burnham", "Forest", "Forest"
+  hand A: "Forest", "Rampant Growth"
+  library A: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert counters "Captain Michael Burnham" +1/+1 1
+}
+
+scenario "Jake Sisko: investigate on the second landfall only" {
+  battlefield A: "Jake Sisko, War Correspondent", "Forest", "Forest"
+  hand A: "Forest", "Rampant Growth"
+  library A: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert battlefield A contains 1 "Clue"
+}
+
+# Sickbay: X is one plus the life gained this turn.
+scenario "Sickbay: one plus the life gained this turn" {
+  battlefield A: "Sickbay", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 begin_combat A: trigger "Sickbay" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+# Shields Up!: the counter only on a creature.
+scenario "Shields Up!: hexproof, indestructible, and a counter" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  hand A: "Shields Up!"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shields Up!" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert has "Grizzly Bears" hexproof
+  assert has "Grizzly Bears" indestructible
+}
+
+scenario "Shields Up!: no counter on a noncreature artifact" {
+  battlefield A: "Everflowing Chalice", 2 "Plains"
+  hand A: "Shields Up!"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shields Up!" targeting "Everflowing Chalice"
+  run_to turn 1 postcombat_main
+  assert counters "Everflowing Chalice" +1/+1 0
+  assert has "Everflowing Chalice" indestructible
+}
+
+# Holo-Engineer: that many 3/3 Illusions instead of any tokens.
+scenario "Holo-Engineer: tokens become Illusions" {
+  battlefield A: "Holo-Engineer", 2 "Plains"
+  hand A: "Raise the Alarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Illusion"
+  assert battlefield A lacks "Soldier"
+}
+
+# Jadzia Dax: {G} for each counter on her; Transfer Symbiont from the hand.
+scenario "Jadzia Dax: mana equal to the counters on her" {
+  battlefield A: "Jadzia Dax, Living Legacy" with 1 +1/+1
+  hand A: "Grizzly Bears"
+  start turn 1 A upkeep
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Jadzia Dax, Living Legacy" +1/+1 2
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Jadzia Dax: Transfer Symbiont" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  hand A: "Jadzia Dax, Living Legacy"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jadzia Dax, Living Legacy" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert graveyard A contains "Jadzia Dax, Living Legacy"
+}
+
+# Beckett Mariner: the third promotion counter comes off for 2 damage.
+scenario "Beckett Mariner: three promotion counters" {
+  battlefield A: "Beckett Mariner, Impetuous Ensign" with 2 promotion
+  start turn 1 A precombat_main
+  turn 1 A: attack "Beckett Mariner, Impetuous Ensign"
+  run_to turn 1 postcombat_main
+  assert counters "Beckett Mariner, Impetuous Ensign" promotion 0
+  assert life B 16
+}
+
+scenario "Beckett Mariner: below three, they stay" {
+  battlefield A: "Beckett Mariner, Impetuous Ensign"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Beckett Mariner, Impetuous Ensign"
+  run_to turn 1 postcombat_main
+  assert counters "Beckett Mariner, Impetuous Ensign" promotion 1
+  assert life B 18
+}
+
+# Dr. Beverly Crusher: gaining life triggers her abilities twice.
+scenario "Dr. Crusher: life gain triggers an additional time" {
+  battlefield A: "Dr. Beverly Crusher", "Ajani's Pridemate", "Plains"
+  hand A: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Healing Salve" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert counters "Dr. Beverly Crusher" +1/+1 2
+  assert counters "Ajani's Pridemate" +1/+1 2
+}
+
+scenario "Dr. Crusher: another cause triggers once" {
+  battlefield A: "Dr. Beverly Crusher", "Soul Warden", "Ajani's Pridemate", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  # Soul Warden's trigger is caused by the Bears entering (once); the life
+  # it gains triggers Crusher and Pridemate twice.
+  assert life A 21
+  assert counters "Ajani's Pridemate" +1/+1 2
+}
+
+# Dr. McCoy: counters off and damage healed instead of being destroyed.
+scenario "Dr. McCoy: destroyed creature sheds its counters" {
+  battlefield A: "Grizzly Bears", 4 "Plains"
+  battlefield B: 3 "Swamp"
+  hand A: "Dr. McCoy, Surly Surgeon"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dr. McCoy, Surly Surgeon"
+  turn 1 A: trigger "Dr. McCoy, Surly Surgeon" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 0
+  assert graveyard B contains "Murder"
+}
+
+scenario "Dr. McCoy: lethal damage healed" {
+  battlefield A: "Dr. McCoy, Surly Surgeon", "Grizzly Bears" with 1 +1/+1, "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 0
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Dr. McCoy: not without a +1/+1 counter, nor McCoy himself" {
+  battlefield A: "Dr. McCoy, Surly Surgeon" with 1 +1/+1, "Grizzly Bears", 2 "Swamp"
+  hand A: "Murder", "Doom Blade"
+  battlefield A: 3 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Doom Blade" targeting "Dr. McCoy, Surly Surgeon"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Dr. McCoy, Surly Surgeon"
+}
+
+# Kira Nerys: a creature entering during combat enters attacking.
+scenario "Kira Nerys: tokens enter tapped and attacking" {
+  battlefield A: "Kira Nerys, Firebrand", "Grizzly Bears", 2 "Plains"
+  hand A: "Raise the Alarm"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  # Bears 2, two Soldiers 1/1 +1/+1 from Kira's last ability.
+  assert life B 14
+  assert tapped oldest "Soldier"
+  assert tapped newest "Soldier"
+}
+
+scenario "Kira Nerys: not without an attacking creature" {
+  battlefield A: "Kira Nerys, Firebrand", 2 "Plains"
+  hand A: "Raise the Alarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+  assert life B 20
+}
+
+# Dathon: a Saga deals 2 damage; another counter of a chosen kind.
+scenario "Dathon: draw, and 2 damage for a Saga" {
+  battlefield A: "Dathon, His Heart Open", 3 "Plains"
+  hand A: "History of Benalia"
+  start turn 1 A precombat_main
+  turn 1 A: cast "History of Benalia"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life B 18
+}
+
+scenario "Dathon: another counter of that kind" {
+  battlefield A: "Dathon, His Heart Open", "Anthropological Mission" with 1 quest, 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dathon, His Heart Open" targeting "Anthropological Mission"
+  run_to turn 1 postcombat_main
+  assert counters "Anthropological Mission" quest 2
+}
+
+# Dominion Saboteur: a copy with the copied permanent's counters.
+scenario "Dominion Saboteur: enters with the copied counters" {
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears" with 2 +1/+1
+  hand A: "Dominion Saboteur"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dominion Saboteur"
+  turn 1 A: copy "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters A "Grizzly Bears" +1/+1 2
+  assert power A "Grizzly Bears" 4
+}
+
+# Lwaxana Troi: the chosen creature's triggers trigger twice while she
+# stays tapped.
+scenario "Lwaxana Troi: an additional trigger while she is tapped" {
+  battlefield A: "Lwaxana Troi, Charming Guest", "Ajani's Pridemate", 3 "Plains"
+  hand A: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lwaxana Troi, Charming Guest" targeting "Ajani's Pridemate"
+  turn 1 A: wait
+  turn 1 A: cast "Healing Salve" targeting player A
+  run_to turn 1 postcombat_main
+  assert counters "Ajani's Pridemate" +1/+1 2
+}
+
+scenario "Lwaxana Troi: over once she untaps" {
+  battlefield A: "Lwaxana Troi, Charming Guest", "Ajani's Pridemate", 3 "Plains"
+  hand A: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lwaxana Troi, Charming Guest" targeting "Ajani's Pridemate"
+  turn 3 A: cast "Healing Salve" targeting player A
+  run_to turn 3 postcombat_main
+  assert untapped "Lwaxana Troi, Charming Guest"
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
+
+scenario "Lwaxana Troi: kept tapped, it lasts" {
+  battlefield A: "Lwaxana Troi, Charming Guest", "Ajani's Pridemate", 3 "Plains"
+  hand A: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lwaxana Troi, Charming Guest" targeting "Ajani's Pridemate"
+  turn 3 untap A: accept "Lwaxana Troi, Charming Guest"
+  turn 3 A: cast "Healing Salve" targeting player A
+  run_to turn 3 postcombat_main
+  assert tapped "Lwaxana Troi, Charming Guest"
+  assert counters "Ajani's Pridemate" +1/+1 2
+}
+
+# Peace in Our Time: a draw for not attacking; twelve peace counters win.
+scenario "Peace in Our Time: the draw stops the attack" {
+  battlefield A: "Peace in Our Time"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  illegal turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand B count 1
+  assert counters "Peace in Our Time" peace 1
+  assert life A 20
+}
+
+scenario "Peace in Our Time: declined, the attack goes on" {
+  battlefield A: "Peace in Our Time"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 begin_combat B: decline "Peace in Our Time"
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand B count 0
+  assert counters "Peace in Our Time" peace 0
+  assert life A 18
+}
+
+scenario "Peace in Our Time: twelve peace counters win" {
+  battlefield A: "Peace in Our Time" with 12 peace
+  start turn 2 B end
+  run_to turn 3 draw
+  assert winner A
+}

@@ -1,0 +1,12 @@
+scenario "coven pumps" {
+  battlefield A: "Dawnhart Wardens", "Grizzly Bears", "Serra Angel"
+  run_to turn 1 declare_attackers
+  assert power "Grizzly Bears" 3
+  assert power "Dawnhart Wardens" 4
+}
+scenario "no coven with equal powers" {
+  battlefield A: "Dawnhart Wardens", "Hill Giant", "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert power "Grizzly Bears" 2
+  assert power "Dawnhart Wardens" 3
+}

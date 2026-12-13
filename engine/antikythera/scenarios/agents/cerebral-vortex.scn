@@ -1,0 +1,10 @@
+scenario "damage equal to every card the player drew this turn" {
+  battlefield A: "Island", "Mountain", "Mountain"
+  hand A: "Cerebral Vortex"
+  library B: "Island", "Island", "Island", "Island"
+  start turn 2 B upkeep
+  turn 2 draw A: cast "Cerebral Vortex" targeting player B
+  run_to turn 2 precombat_main
+  assert hand B count 3
+  assert life B 17
+}

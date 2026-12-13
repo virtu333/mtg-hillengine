@@ -1,0 +1,7 @@
+card "Curse of Stalked Prey" {
+  oracle_id 7971a2a6-f89f-46a5-9008-96cfa49de41a
+  cost {1}{R}
+  type Enchantment — Aura Curse
+  enchant player
+  triggered whenever creature deals combat damage to enchanted player: put 1 +1/+1 counter on that creature
+}

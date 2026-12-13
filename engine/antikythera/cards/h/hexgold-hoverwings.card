@@ -1,0 +1,9 @@
+card "Hexgold Hoverwings" {
+  oracle_id 63018d1c-f7fb-44c8-bcd2-292e74ab5b54
+  cost {3}{W}
+  type Artifact — Equipment
+  for mirrodin
+  static enchanted: has flying
+  static creature you control with Equipment late: +1/+0
+  equip {2}{W}
+}

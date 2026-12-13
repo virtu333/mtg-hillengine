@@ -1,0 +1,7 @@
+card "Dawn of the Dead" {
+  oracle_id 309e61f5-1fc7-4481-8d3a-9b35d335c99f
+  cost {2}{B}{B}{B}
+  type Enchantment
+  triggered at beginning of your upkeep: you lose 1 life
+  triggered at beginning of your upkeep: you may return target creature card from your graveyard to battlefield; that creature gains haste until end of turn; delayed target 1: exile it at beginning of the next end step
+}

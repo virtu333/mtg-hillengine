@@ -1,0 +1,33 @@
+scenario "Cleopatra, Exiled Pharaoh draws for each counter on a legendary creature that dies" {
+  battlefield A: "Cleopatra, Exiled Pharaoh", "Isamaru, Hound of Konda" with 3 +1/+1
+  library A: "Island", "Forest", "Swamp", "Plains"
+  hand B: "Murder"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Isamaru, Hound of Konda"
+  run_to turn 2 postcombat_main
+  assert hand A count 3
+  assert life A 18
+}
+
+scenario "Cleopatra, Exiled Pharaoh ignores a legendary creature with no counters" {
+  battlefield A: "Cleopatra, Exiled Pharaoh", "Isamaru, Hound of Konda"
+  library A: "Island", "Forest"
+  hand B: "Murder"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Isamaru, Hound of Konda"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "Cleopatra, Exiled Pharaoh puts counters on two other legendary creatures at the end step" {
+  battlefield A: "Cleopatra, Exiled Pharaoh", "Isamaru, Hound of Konda", "Ragavan, Nimble Pilferer", "Grizzly Bears"
+  start turn 1 A
+  turn 1 end A: trigger "Cleopatra, Exiled Pharaoh" targeting "Isamaru, Hound of Konda", "Ragavan, Nimble Pilferer"
+  run_to turn 1 cleanup
+  assert counters "Isamaru, Hound of Konda" +1/+1 1
+  assert counters "Ragavan, Nimble Pilferer" +1/+1 1
+  assert counters "Cleopatra, Exiled Pharaoh" +1/+1 0
+}

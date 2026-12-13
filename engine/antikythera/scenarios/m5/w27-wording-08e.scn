@@ -1,0 +1,35 @@
+scenario "Ajani, Strength of the Pride 0 exiles Ajani and each artifact and creature your opponents control" {
+  life A 35
+  battlefield A: "Ajani, Strength of the Pride", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Ornithopter", "Forest"
+  turn 1 A: activate "Ajani, Strength of the Pride" ability 3
+  run_to turn 1 postcombat_main
+  assert exile A contains "Ajani, Strength of the Pride"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Ornithopter"
+  assert battlefield B contains "Forest"
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Ajani, Strength of the Pride 0 does nothing below 35 life" {
+  life A 34
+  battlefield A: "Ajani, Strength of the Pride"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Ajani, Strength of the Pride" ability 3
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Ajani, Strength of the Pride"
+}
+scenario "Ajani, Strength of the Pride +1 counts creatures and planeswalkers" {
+  battlefield A: "Ajani, Strength of the Pride", "Grizzly Bears", "Memnite"
+  turn 1 A: activate "Ajani, Strength of the Pride" ability 1
+  run_to turn 1 postcombat_main
+  assert life A 23
+}
+scenario "The Bears of Littjara III: each creature with power 4 or greater you control deals damage to that permanent" {
+  battlefield A: "The Bears of Littjara" with 2 lore, "Craw Wurm", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  turn 1 precombat_main A: trigger "The Bears of Littjara" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+}

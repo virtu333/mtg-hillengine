@@ -1,0 +1,27 @@
+# Forging the Tyrite Sword: I, II create a Treasure; III searches for a
+# card named Halvar, God of Battle or an Equipment card.
+
+scenario "Forging the Tyrite Sword: chapter II creates a Treasure" {
+  battlefield A: "Forging the Tyrite Sword" with 1 lore
+  run_to turn 1 postcombat_main
+  assert counters "Forging the Tyrite Sword" lore 2
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Forging the Tyrite Sword: chapter III finds an Equipment card" {
+  battlefield A: "Forging the Tyrite Sword" with 2 lore
+  library A: "Grizzly Bears", "Bonesplitter", "Plains"
+  turn 1 A: choose "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Bonesplitter"
+  assert library A lacks "Bonesplitter"
+  assert graveyard A contains "Forging the Tyrite Sword"
+}
+
+scenario "Forging the Tyrite Sword: chapter III can't find a non-Equipment card" {
+  battlefield A: "Forging the Tyrite Sword" with 2 lore
+  library A: "Grizzly Bears", "Plains"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Grizzly Bears"
+  assert library A contains "Grizzly Bears"
+}

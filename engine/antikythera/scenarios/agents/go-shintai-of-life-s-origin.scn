@@ -1,0 +1,15 @@
+scenario "returns an enchantment card from the graveyard" {
+  battlefield A: "Go-Shintai of Life's Origin", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  graveyard A: "Humility"
+  turn 1 A: activate "Go-Shintai of Life's Origin" targeting "Humility"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Humility"
+  assert tapped "Go-Shintai of Life's Origin"
+}
+scenario "another nontoken Shrine entering makes a Shrine token" {
+  battlefield A: "Go-Shintai of Life's Origin", "Forest", "Forest"
+  hand A: "Go-Shintai of Boundless Vigor"
+  turn 1 A: cast "Go-Shintai of Boundless Vigor"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shrine"
+}

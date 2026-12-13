@@ -1,0 +1,6 @@
+card "Destructive Revelry" {
+  oracle_id 7165fade-ea96-4026-bc80-620729b8f70c
+  cost {R}{G}
+  type Instant
+  spell: destroy target artifact or enchantment; deal 2 damage to controller of that target 1
+}

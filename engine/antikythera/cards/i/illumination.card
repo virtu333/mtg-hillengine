@@ -1,0 +1,6 @@
+card "Illumination" {
+  oracle_id cd1a6508-aaba-4515-9496-057915d02040
+  cost {W}{W}
+  type Instant
+  spell: counter target artifact or enchantment spell; its controller gains count equal mana value of target 1 life
+}

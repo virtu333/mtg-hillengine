@@ -1,0 +1,8 @@
+card "Jaxis, the Troublemaker" {
+  oracle_id 764121bf-535d-40d0-ab9d-65486da31734
+  cost {3}{R}
+  type Legendary Creature — Human Warrior
+  pt 2/3
+  activated {R}, {T}, discard 1 card, sorcery: create token copy of target other creature you control; it gains haste and gains ability { triggered when this dies: draw 1 card } indefinitely; delayed that token: sacrifice it at beginning of the next end step
+  blitz {1}{R}
+}

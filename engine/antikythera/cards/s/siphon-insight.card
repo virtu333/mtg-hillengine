@@ -1,0 +1,7 @@
+card "Siphon Insight" {
+  oracle_id aee82122-d13e-4175-b499-9dde718e4da9
+  cost {U}{B}
+  type Instant
+  spell: impulse 1 remains dig 2 from target opponent spend any color
+  flashback {1}{U}{B}
+}

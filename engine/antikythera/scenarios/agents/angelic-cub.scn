@@ -1,0 +1,22 @@
+scenario "Angelic Cub gets a counter only the first time it is targeted each turn" {
+  battlefield A: "Angelic Cub", 2 "Forest"
+  hand A: 2 "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Angelic Cub"
+  turn 1 A: wait
+  turn 1 A: cast "Giant Growth" targeting "Angelic Cub"
+  run_to turn 1 postcombat_main
+  assert counters "Angelic Cub" +1/+1 1
+  assert power "Angelic Cub" 8
+}
+scenario "Angelic Cub flies with three counters" {
+  battlefield A: "Angelic Cub" with 3 +1/+1
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  assert has "Angelic Cub" flying
+}
+scenario "Angelic Cub does not fly with two counters" {
+  battlefield A: "Angelic Cub" with 2 +1/+1
+  start turn 1 A
+  assert has not "Angelic Cub" flying
+}

@@ -1,0 +1,6 @@
+card "Stalking Stones" {
+  oracle_id f3658894-3d3d-4cd4-b0ac-c53e1d08747c
+  type Land
+  activated {T}: add {C}
+  activated {6}: this becomes 3/3 Elemental artifact creature indefinitely
+}

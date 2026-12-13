@@ -1,0 +1,49 @@
+# "You may put an artifact or creature card from your hand onto the
+# battlefield. That permanent gains haste, "When this permanent leaves the
+# battlefield, it deals damage equal to its mana value to each creature,"
+# and "At the beginning of your end step, sacrifice this permanent.""
+# (Terminal Velocity).
+
+scenario "Terminal Velocity: the creature attacks with haste, then is sacrificed and deals its mana value to each creature" {
+  battlefield A: "Grizzly Bears", 6 "Mountain"
+  battlefield B: "Craw Wurm", "Ancestor Dragon"
+  hand A: "Terminal Velocity", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Terminal Velocity"
+  turn 2 A: choose "Hill Giant"
+  turn 2 A: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert has "Hill Giant" haste
+  run_to turn 3 upkeep
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield B contains "Ancestor Dragon"
+  assert damage "Ancestor Dragon" 0
+}
+
+scenario "Terminal Velocity: an artifact put onto the battlefield is sacrificed too" {
+  battlefield A: "Grizzly Bears", 6 "Mountain"
+  hand A: "Terminal Velocity", "Mind Stone"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Terminal Velocity"
+  turn 2 A: choose "Mind Stone"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Mind Stone"
+  assert has "Mind Stone" haste
+  run_to turn 3 upkeep
+  assert graveyard A contains "Mind Stone"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Terminal Velocity: putting nothing does nothing" {
+  battlefield A: "Grizzly Bears", 6 "Mountain"
+  hand A: "Terminal Velocity", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Terminal Velocity"
+  turn 2 A: choose done
+  run_to turn 3 upkeep
+  assert hand A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}

@@ -1,0 +1,6 @@
+card "Scarab of the Unseen" {
+  oracle_id 5f085af7-ce66-4019-9516-d1650ee7b6e0
+  cost {2}
+  type Artifact
+  activated {T}, sacrifice this: return all Aura attached to target permanent you own to hand; delayed this: draw 1 card at beginning of the next upkeep step
+}

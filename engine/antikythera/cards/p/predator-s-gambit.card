@@ -1,0 +1,8 @@
+card "Predator's Gambit" {
+  oracle_id 4a1f94c0-6858-4296-a4a6-27d2201ed7f4
+  cost {B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +2/+1
+  static enchanted: has intimidate as long as count below 1 attached controller other creature
+}

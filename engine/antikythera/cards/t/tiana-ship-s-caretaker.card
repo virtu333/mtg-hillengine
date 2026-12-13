@@ -1,0 +1,8 @@
+card "Tiana, Ship's Caretaker" {
+  oracle_id 80f8fb4c-cc6d-4b41-abb3-471dc96d4b2a
+  cost {3}{R}{W}
+  type Legendary Creature — Angel Artificer
+  pt 3/3
+  keywords flying, first strike
+  triggered whenever Aura or Equipment you control dies: delayed triggering it: you may return that card to owner's hand at beginning of the next end step
+}

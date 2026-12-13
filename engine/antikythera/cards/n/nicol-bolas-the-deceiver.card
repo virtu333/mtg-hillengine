@@ -1,0 +1,9 @@
+card "Nicol Bolas, the Deceiver" {
+  oracle_id 524b00ea-0372-40f9-a6a1-76a8497a1ea6
+  cost {5}{U}{B}{R}
+  type Legendary Planeswalker — Bolas
+  loyalty 5
+  loyalty +3: each opponent loses 3 life unless each opponent sacrifices nonland else discards 1 card
+  loyalty -3: destroy target creature; draw 1 card
+  loyalty -11: deal 7 damage to each opponent; you draw 7 cards
+}

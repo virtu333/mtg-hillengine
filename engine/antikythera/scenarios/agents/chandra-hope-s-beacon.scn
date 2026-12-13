@@ -1,0 +1,28 @@
+scenario "+1: one instant or sorcery spell from among the exiled cards" {
+  battlefield A: "Chandra, Hope's Beacon", 3 "Mountain"
+  library A: "Lightning Bolt", "Shock", "Grizzly Bears", "Plains", "Plains", "Plains"
+  turn 1 A: activate "Chandra, Hope's Beacon" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  illegal turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert exile A contains "Shock"
+  assert graveyard A contains "Lightning Bolt"
+  assert life B 14
+}
+scenario "+1: a creature card among them can't be cast" {
+  battlefield A: "Chandra, Hope's Beacon", 3 "Forest"
+  library A: "Grizzly Bears", "Plains", "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: activate "Chandra, Hope's Beacon" ability 2
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+}
+scenario "+1: the permission lasts through A's next turn" {
+  battlefield A: "Chandra, Hope's Beacon", 3 "Mountain"
+  library A: "Lightning Bolt", "Plains", "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: activate "Chandra, Hope's Beacon" ability 2
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 14
+}

@@ -1,0 +1,31 @@
+scenario "mode 1 looks at the opponent's top five" {
+  battlefield A: 2 "Island", "Forest"
+  hand A: "Second Sight"
+  library B: "Hill Giant", "Grizzly Bears", "Island", "Island", "Island", "Forest"
+  turn 1 A: cast "Second Sight" mode 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert known A "Hill Giant"
+  assert unknown A "Forest"
+  assert graveyard A contains "Second Sight"
+}
+
+scenario "mode 2 looks at your own top five" {
+  battlefield A: 2 "Island", "Forest"
+  hand A: "Second Sight"
+  library A: "Hill Giant", "Island", "Island", "Island", "Island", "Forest"
+  turn 1 A: cast "Second Sight" mode 2
+  run_to turn 1 postcombat_main
+  assert known A "Hill Giant"
+  assert unknown B "Hill Giant"
+}
+
+scenario "entwine looks at both" {
+  battlefield A: 3 "Island", "Forest"
+  hand A: "Second Sight"
+  library A: "Serra Angel", "Island", "Island", "Island", "Island", "Forest"
+  library B: "Hill Giant", "Island", "Island", "Island", "Island", "Forest"
+  turn 1 A: cast "Second Sight" mode 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert known A "Hill Giant"
+  assert known A "Serra Angel"
+}

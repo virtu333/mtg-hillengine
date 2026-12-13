@@ -1,0 +1,6 @@
+card "Khaaaaaaaaaaaannn!" {
+  oracle_id 45b1a19b-6a0c-4534-9106-99c2e5fc30d6
+  cost {X}{R}
+  type Instant
+  spell: deal 2 times X damage to target creature; this turn, replace target 1 dies: exile
+}

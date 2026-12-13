@@ -1,0 +1,37 @@
+scenario "Ajani Fells the Godsire chapter I exiles a big creature" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Ajani Fells the Godsire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ajani Fells the Godsire"
+  run_to turn 1 declare_attackers
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Ajani Fells the Godsire chapter I can't target a small creature" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Ajani Fells the Godsire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ajani Fells the Godsire"
+  run_to turn 1 declare_attackers
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Ajani Fells the Godsire chapter II makes a Cat Warrior and a vigilance counter" {
+  battlefield A: "Ajani Fells the Godsire" with 1 lore
+  start turn 3 A precombat_main
+  run_to turn 3 declare_attackers
+  assert battlefield A contains "Cat Warrior"
+  assert counters "Cat Warrior" vigilance 1
+  assert has "Cat Warrior" vigilance
+  assert power "Cat Warrior" 2
+}
+
+scenario "Ajani Fells the Godsire chapter III gives double strike" {
+  battlefield A: "Ajani Fells the Godsire" with 2 lore, "Grizzly Bears"
+  start turn 5 A precombat_main
+  run_to turn 5 declare_attackers
+  assert has "Grizzly Bears" double_strike
+}

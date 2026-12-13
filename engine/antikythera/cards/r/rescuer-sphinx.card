@@ -1,0 +1,8 @@
+card "Rescuer Sphinx" {
+  oracle_id d4c4ad11-7e71-4ad0-aee7-58ac7b1b38f8
+  cost {2}{U}{U}
+  type Creature — Sphinx
+  pt 3/2
+  keywords flying
+  as this enters: you may return 1 nonland permanent you control to hand chosen; if you do, enters with 1 +1/+1 counter
+}

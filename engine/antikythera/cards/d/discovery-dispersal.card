@@ -1,0 +1,14 @@
+card "Discovery // Dispersal" {
+  oracle_id 8f1c1bd6-8420-4de2-81f4-5faa419da301
+  layout split
+  face "Discovery" {
+    cost {1}{U/B}
+    type Sorcery
+    spell: surveil 2, then draw 1 card
+  }
+  face "Dispersal" {
+    cost {3}{U}{B}
+    type Instant
+    spell: each opponent returns 1 nonland permanent with greatest mana value, then discards 1 card
+  }
+}

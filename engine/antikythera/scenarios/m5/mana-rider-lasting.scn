@@ -1,0 +1,96 @@
+// Spent-on riders that outlast the turn or the stack: "it gains haste"
+// (Hall of the Bandit Lord), "that spell can't be countered" (Boseiju, Who
+// Shelters All), "that creature enters with an additional +1/+1 counter
+// on it" (Guildmages' Forum).
+
+scenario "Hall of the Bandit Lord: a creature cast with its mana has haste for good" {
+  battlefield A: "Hall of the Bandit Lord", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Hall of the Bandit Lord"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert life A 17
+  assert life B 18
+  assert has "Grizzly Bears" haste
+}
+
+scenario "Hall of the Bandit Lord: its mana on a noncreature spell gives nothing" {
+  battlefield A: "Hall of the Bandit Lord", 2 "Island", "Grizzly Bears"
+  library A: "Forest", "Forest"
+  hand A: "Divination"
+  turn 1 A: activate "Hall of the Bandit Lord"
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert hand A count 2
+  assert has not "Grizzly Bears" haste
+}
+
+scenario "Hall of the Bandit Lord enters tapped" {
+  hand A: "Hall of the Bandit Lord"
+  turn 1 A: play "Hall of the Bandit Lord"
+  run_to turn 1 end
+  assert tapped "Hall of the Bandit Lord"
+}
+
+scenario "Boseiju: an instant or sorcery cast with its mana can't be countered" {
+  battlefield A: "Boseiju, Who Shelters All", 2 "Island"
+  library A: "Forest", "Forest"
+  hand A: "Divination"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  turn 1 A: activate "Boseiju, Who Shelters All"
+  turn 1 A: cast "Divination"
+  turn 1 B: cast "Counterspell" targeting "Divination" in response to "Divination"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert graveyard B contains "Counterspell"
+  assert life A 18
+}
+
+scenario "Boseiju: without its mana the spell is countered" {
+  battlefield A: 3 "Island"
+  library A: "Forest", "Forest"
+  hand A: "Divination"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  turn 1 A: cast "Divination"
+  turn 1 B: cast "Counterspell" targeting "Divination" in response to "Divination"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert graveyard A contains "Divination"
+}
+
+scenario "Boseiju: a creature spell cast with its mana can be countered" {
+  battlefield A: "Boseiju, Who Shelters All", "Forest"
+  hand A: "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  turn 1 A: activate "Boseiju, Who Shelters All"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Guildmages' Forum: a multicolored creature cast with its mana gets a counter" {
+  battlefield A: "Guildmages' Forum", "Mountain", "Plains"
+  hand A: "Watchwolf"
+  turn 1 A: activate "Guildmages' Forum"
+  turn 1 A: choose green
+  turn 1 A: cast "Watchwolf"
+  run_to turn 1 end
+  assert counters "Watchwolf" +1/+1 1
+  assert power "Watchwolf" 4
+}
+
+scenario "Guildmages' Forum: a monocolored creature gets none" {
+  battlefield A: "Guildmages' Forum", 2 "Mountain"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Guildmages' Forum"
+  turn 1 A: choose green
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 0
+}

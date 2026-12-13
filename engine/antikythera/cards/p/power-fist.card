@@ -1,0 +1,7 @@
+card "Power Fist" {
+  oracle_id bdfcf7df-8c06-4abe-af41-eccabb9fc2c8
+  cost {1}{G}
+  type Artifact — Equipment
+  static enchanted creature: has trample, has ability { triggered whenever this deals combat damage to a player: put that much +1/+1 counters on this }
+  equip {2}
+}

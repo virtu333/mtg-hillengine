@@ -1,0 +1,22 @@
+scenario "Chance Encounter at ten luck counters wins the game on upkeep" {
+  battlefield A: "Chance Encounter" with 10 luck
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert winner A
+}
+
+scenario "Chance Encounter at nine luck counters does not win" {
+  battlefield A: "Chance Encounter" with 9 luck
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert not game_over
+}
+
+scenario "Chance Encounter gets a luck counter when a coin flip is won" {
+  battlefield A: "Chance Encounter", 2 "Island", "Mountain"
+  seed 1
+  hand A: "Stitch in Time"
+  turn 1 precombat_main A: cast "Stitch in Time"
+  run_to turn 1 postcombat_main
+  assert counters "Chance Encounter" luck 1
+}

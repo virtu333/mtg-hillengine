@@ -1,0 +1,115 @@
+// Nineteenth wave, agent a: costs whose amounts come from what they
+// chose or what the spell targets (CR 601.2h, 701.59, 702.188).
+
+scenario "Scarlet Spider: web-slung, counters equal to the returned creature's mana value" {
+  battlefield A: "Mountain", "Forest", "Hill Giant"
+  hand A: "Scarlet Spider, Ben Reilly"
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: cast "Scarlet Spider, Ben Reilly" webslung sacrificing "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Hill Giant"
+  assert counters "Scarlet Spider, Ben Reilly" +1/+1 4
+}
+
+scenario "Scarlet Spider: cast for its mana cost, no counters" {
+  battlefield A: "Mountain", "Forest", "Forest", "Hill Giant" tapped
+  hand A: "Scarlet Spider, Ben Reilly"
+  turn 1 A: cast "Scarlet Spider, Ben Reilly"
+  run_to turn 1 end
+  assert counters "Scarlet Spider, Ben Reilly" +1/+1 0
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Urgent Necropsy: evidence equal to the targets' total mana value" {
+  battlefield A: 2 "Swamp", 2 "Forest"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Shock"
+  battlefield B: "Serra Angel", "Millstone"
+  hand A: "Urgent Necropsy"
+  turn 1 A: cast "Urgent Necropsy" targeting "Millstone", "Serra Angel"
+  run_to turn 1 end
+  assert graveyard B contains "Serra Angel"
+  assert graveyard B contains "Millstone"
+  assert exile A contains "Hill Giant"
+  assert exile A count 3
+}
+
+scenario "Urgent Necropsy: a target the graveyard can't pay for isn't offered" {
+  battlefield A: 2 "Swamp", 2 "Forest"
+  graveyard A: "Grizzly Bears", "Shock"
+  battlefield B: "Millstone", "Serra Angel"
+  hand A: "Urgent Necropsy"
+  turn 1 A: cast "Urgent Necropsy" targeting "Millstone", "Serra Angel"
+  run_to turn 1 end
+  assert graveyard B contains "Millstone"
+  assert battlefield B contains "Serra Angel"
+  assert exile A contains "Grizzly Bears"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Urgent Necropsy: no targets, no evidence" {
+  battlefield A: 2 "Swamp", 2 "Forest"
+  hand A: "Urgent Necropsy"
+  turn 1 A: cast "Urgent Necropsy"
+  run_to turn 1 end
+  assert graveyard A contains "Urgent Necropsy"
+}
+
+scenario "Repurposing Bay: an artifact with mana value one more than the sacrificed one" {
+  battlefield A: "Repurposing Bay", "Millstone", 2 "Island"
+  library A: "Icy Manipulator", "Bottle Gnomes", "Ornithopter"
+  turn 1 A: activate "Repurposing Bay" sacrificing "Millstone"
+  run_to turn 1 end
+  assert battlefield A contains "Bottle Gnomes"
+  assert library A contains "Icy Manipulator"
+  assert graveyard A contains "Millstone"
+}
+
+scenario "Repurposing Bay: nothing with that mana value, nothing found" {
+  battlefield A: "Repurposing Bay", "Ornithopter", 2 "Island"
+  library A: "Icy Manipulator", "Bottle Gnomes"
+  turn 1 A: activate "Repurposing Bay" sacrificing "Ornithopter"
+  run_to turn 1 end
+  assert battlefield A lacks "Bottle Gnomes"
+  assert battlefield A lacks "Icy Manipulator"
+}
+
+scenario "Rottenmouth Viper: one blight counter, the opponent with nothing loses 4" {
+  battlefield A: 6 "Swamp"
+  hand A: "Rottenmouth Viper"
+  library B:
+  turn 1 A: cast "Rottenmouth Viper" x 0
+  run_to turn 1 end
+  assert counters "Rottenmouth Viper" blight 1
+  assert life B 16
+}
+
+scenario "Rottenmouth Viper: the opponent discards instead" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Rottenmouth Viper"
+  hand B: "Shock"
+  turn 1 A: cast "Rottenmouth Viper" x 0
+  turn 1 B: choose "2"
+  run_to turn 1 end
+  assert life B 20
+  assert graveyard B contains "Shock"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Rottenmouth Viper: attacking with a counter already, two punishments" {
+  battlefield A: "Rottenmouth Viper" with 1 blight
+  start turn 3 A
+  turn 3 A: attack "Rottenmouth Viper"
+  run_to turn 3 postcombat_main
+  assert counters "Rottenmouth Viper" blight 2
+  assert life B 6
+}
+
+scenario "Rottenmouth Viper: two permanents sacrificed, it costs {2} less" {
+  battlefield A: 4 "Swamp", 2 "Ornithopter"
+  hand A: "Rottenmouth Viper"
+  turn 1 A: cast "Rottenmouth Viper" x 2 sacrificing "Ornithopter"
+  run_to turn 1 end
+  assert battlefield A contains "Rottenmouth Viper"
+  assert graveyard A contains 2 "Ornithopter"
+}

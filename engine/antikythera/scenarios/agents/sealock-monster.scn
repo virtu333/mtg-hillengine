@@ -1,0 +1,28 @@
+scenario "Sealock Monster's monstrosity makes a land an Island in addition to its types" {
+  battlefield A: "Sealock Monster", 7 "Island"
+  battlefield B: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sealock Monster"
+  turn 1 A: trigger "Sealock Monster" targeting "Mountain"
+  run_to turn 1 end
+  assert counters "Sealock Monster" +1/+1 3
+  assert is "Mountain" Island
+  assert is "Mountain" Mountain
+}
+scenario "Sealock Monster can't attack a player without an Island" {
+  battlefield A: "Sealock Monster"
+  battlefield B: "Mountain"
+  start turn 2 A precombat_main
+  illegal turn 2 A: attack "Sealock Monster"
+  run_to turn 2 end
+}
+scenario "Sealock Monster's Island lets it attack" {
+  battlefield A: "Sealock Monster", 7 "Island"
+  battlefield B: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sealock Monster"
+  turn 1 A: trigger "Sealock Monster" targeting "Mountain"
+  turn 1 A: attack "Sealock Monster"
+  run_to turn 1 end
+  assert life B 12
+}

@@ -1,0 +1,31 @@
+scenario "discarding a creature card makes a Zombie" {
+  battlefield A: "Bone Miser"
+  hand A: "Hill Giant", 7 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: discard "Hill Giant"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains 1 "Zombie"
+}
+scenario "discarding a noncreature nonland card draws" {
+  battlefield A: "Bone Miser"
+  hand A: "Shock", 7 "Plains"
+  library A: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: discard "Shock"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Shock"
+  assert library A lacks "Island"
+  assert library A contains "Forest"
+  assert hand A count 7
+}
+scenario "discarding a land does not make a Zombie or draw" {
+  battlefield A: "Bone Miser"
+  hand A: 8 "Plains"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: discard "Plains"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Zombie"
+  assert hand A count 7
+}

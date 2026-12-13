@@ -1,0 +1,7 @@
+card "Bouncer's Beatdown" {
+  oracle_id 36ac8fc6-98ad-499b-9adf-046433e2c122
+  cost {2}{G}
+  type Instant
+  this spell costs {2} less if it targets black permanent
+  spell: deal count where greatest power damage to target creature or planeswalker; this turn, replace target 1 dies: exile
+}

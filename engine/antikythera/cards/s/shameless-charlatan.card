@@ -1,0 +1,6 @@
+card "Shameless Charlatan" {
+  oracle_id a9b08567-398a-46ba-b0e8-ade65fec83c6
+  cost {1}{U}
+  type Legendary Enchantment — Background
+  static commander creature you own: has ability { activated {2}{U}: this becomes a copy of another target creature }
+}

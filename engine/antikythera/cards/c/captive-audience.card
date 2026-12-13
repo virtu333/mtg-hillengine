@@ -1,0 +1,11 @@
+card "Captive Audience" {
+  oracle_id fc25ca51-f351-4877-a092-525fb48524a1
+  cost {5}{B}{R}
+  type Enchantment
+  enters under control of chosen opponent
+  triggered at beginning of your upkeep: choose one unchosen {
+    mode: your life total becomes 4
+    mode: discard hand
+    mode: each opponent creates 5 "2/2 black Zombie creature"
+  }
+}

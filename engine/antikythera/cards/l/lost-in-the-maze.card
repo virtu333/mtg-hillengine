@@ -1,0 +1,8 @@
+card "Lost in the Maze" {
+  oracle_id 3a024389-91a1-460c-b4e8-3f212d2b8400
+  cost {X}{U}{U}
+  type Enchantment
+  keywords flash
+  triggered when this enters: tap X target creature; put 1 stun counter on those targets you don't control
+  static tapped creature you control: has hexproof
+}

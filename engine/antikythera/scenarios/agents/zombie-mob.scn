@@ -1,0 +1,22 @@
+scenario "Zombie Mob enters with counters and exiles creature cards" {
+  battlefield A: 4 "Swamp"
+  hand A: "Zombie Mob"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Shock"
+  turn 1 A: cast "Zombie Mob"
+  run_to turn 1 postcombat_main
+  assert counters "Zombie Mob" +1/+1 2
+  assert power "Zombie Mob" 4
+  assert toughness "Zombie Mob" 2
+  assert graveyard A lacks "Grizzly Bears"
+  assert graveyard A lacks "Hill Giant"
+  assert graveyard A contains "Shock"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "Zombie Mob with an empty graveyard dies and exiles itself" {
+  battlefield A: 4 "Swamp"
+  hand A: "Zombie Mob"
+  turn 1 A: cast "Zombie Mob"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Zombie Mob"
+}

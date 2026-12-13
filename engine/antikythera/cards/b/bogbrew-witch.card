@@ -1,0 +1,7 @@
+card "Bogbrew Witch" {
+  oracle_id ad138184-ab2d-407a-9f9c-94b0675be19d
+  cost {3}{B}
+  type Creature — Human Wizard
+  pt 1/3
+  activated {2}, {T}: search card named "Festering Newt" or named "Bubbling Cauldron" to battlefield tapped
+}

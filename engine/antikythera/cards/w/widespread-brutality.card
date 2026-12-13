@@ -1,0 +1,6 @@
+card "Widespread Brutality" {
+  oracle_id 3a06f4c1-2af1-495f-914f-1ac4e26f87d4
+  cost {1}{B}{R}{R}
+  type Sorcery
+  spell: amass Zombies 2 then amassed Army bites each non-Army creature
+}

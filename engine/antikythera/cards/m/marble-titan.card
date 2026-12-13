@@ -1,0 +1,7 @@
+card "Marble Titan" {
+  oracle_id 62674cfd-f400-44d9-bfff-15bdfbd243fe
+  cost {3}{W}
+  type Creature — Giant
+  pt 3/3
+  static creature with power 3 or greater: has doesn't untap during its controller's untap step
+}

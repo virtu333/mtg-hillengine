@@ -1,0 +1,19 @@
+scenario "Ragavan treasure and cast exiled card" {
+  battlefield A: "Ragavan, Nimble Pilferer", "Mountain"
+  library B: "Lightning Bolt", "Forest"
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert battlefield A contains "Treasure"
+  assert graveyard B contains "Lightning Bolt"
+}
+scenario "Ragavan dash returns to hand" {
+  hand A: "Ragavan, Nimble Pilferer"
+  battlefield A: 2 "Mountain"
+  turn 1 A: cast "Ragavan, Nimble Pilferer" dashed
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  run_to turn 2 upkeep
+  assert life B 18
+  assert hand A contains "Ragavan, Nimble Pilferer"
+}

@@ -1,0 +1,7 @@
+card "Cardassia Prime" {
+  oracle_id aff720b4-b8ef-46ea-9a3d-e101999e6526
+  type Land — Planet
+  enters tapped
+  triggered when this enters: you gains 1 life
+  mana {W} or {B}
+}

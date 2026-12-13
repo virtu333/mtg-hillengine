@@ -1,0 +1,13 @@
+card "Lovestruck Beast // Heart's Desire" {
+  oracle_id 7e84aff5-2cb6-4214-befd-3d2de31229e5
+  layout adventure
+  cost {2}{G}
+  type Creature — Beast Noble
+  pt 5/5
+  can't attack unless you control 1/1 creature
+  face "Heart's Desire" {
+    cost {G}
+    type Sorcery — Adventure
+    spell: create 1 "1/1 white Human creature"
+  }
+}

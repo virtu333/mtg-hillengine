@@ -1,0 +1,19 @@
+scenario "Skulking Killer shrinks an opponent's only creature" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Skulking Killer"
+  turn 1 A: cast "Skulking Killer"
+  turn 1 A: trigger "Skulking Killer" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+scenario "not when that opponent controls another creature" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears", "Wind Drake"
+  hand A: "Skulking Killer"
+  turn 1 A: cast "Skulking Killer"
+  turn 1 A: trigger "Skulking Killer" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert power "Grizzly Bears" 2
+}

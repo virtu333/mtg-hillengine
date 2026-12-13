@@ -1,0 +1,31 @@
+scenario "Zenith Chronicler: its controller's first multicolored spell draws the other player a card" {
+  battlefield A: "Zenith Chronicler", 2 "Mountain", 2 "Plains"
+  hand A: "Lightning Helix", "Lightning Helix"
+  battlefield B: "Grizzly Bears"
+  hand B: "Island"
+  turn 1 A: cast "Lightning Helix" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Helix" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert hand B count 2
+  assert hand A count 0
+}
+scenario "Zenith Chronicler: an opponent's first multicolored spell draws its controller a card" {
+  battlefield A: "Zenith Chronicler"
+  battlefield B: "Mountain", "Plains"
+  hand B: "Lightning Helix"
+  start turn 2 B
+  turn 2 B: cast "Lightning Helix" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert hand A count 1
+  assert hand B count 1
+}
+scenario "Zenith Chronicler: a monocolored spell draws nothing" {
+  battlefield A: "Zenith Chronicler", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+}

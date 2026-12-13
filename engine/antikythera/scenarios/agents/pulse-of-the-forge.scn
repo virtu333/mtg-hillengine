@@ -1,0 +1,37 @@
+scenario "Pulse of the Forge returns when the damaged player has more life" {
+  life A 10
+  battlefield A: 3 "Mountain"
+  hand A: "Pulse of the Forge"
+  turn 1 A: cast "Pulse of the Forge" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A contains "Pulse of the Forge"
+}
+scenario "Pulse of the Forge stays in the graveyard when they have less life" {
+  life B 5
+  battlefield A: 3 "Mountain"
+  hand A: "Pulse of the Forge"
+  turn 1 A: cast "Pulse of the Forge" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 1
+  assert graveyard A contains "Pulse of the Forge"
+}
+scenario "Pulse of the Forge at a planeswalker compares its controller's life" {
+  life A 10
+  battlefield A: 3 "Mountain"
+  battlefield B: "Jace Beleren"
+  hand A: "Pulse of the Forge"
+  turn 1 A: cast "Pulse of the Forge" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert hand A contains "Pulse of the Forge"
+}
+scenario "planeswalker's controller with less life: no return" {
+  life A 25
+  battlefield A: 3 "Mountain"
+  battlefield B: "Jace Beleren"
+  hand A: "Pulse of the Forge"
+  turn 1 A: cast "Pulse of the Forge" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Pulse of the Forge"
+}

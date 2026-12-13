@@ -1,0 +1,7 @@
+card "Vhati il-Dal" {
+  oracle_id 1759547a-52b3-4bae-817a-658a6fd047e3
+  cost {2}{B}{G}
+  type Legendary Creature — Human Warrior
+  pt 3/3
+  activated {T}: until end of turn, target creature has base power 1 or target 1 has base toughness 1
+}

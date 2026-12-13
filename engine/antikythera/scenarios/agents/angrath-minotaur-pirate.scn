@@ -1,0 +1,29 @@
+scenario "Angrath's ultimate deals the destroyed creatures' total power" {
+  battlefield A: "Angrath, Minotaur Pirate" with 11 loyalty, "Grizzly Bears"
+  battlefield B: "Hill Giant", "Grizzly Bears" with 2 +1/+1
+  turn 1 A: activate "Angrath, Minotaur Pirate" ability 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 13
+}
+scenario "an indestructible creature isn't counted" {
+  battlefield A: "Angrath, Minotaur Pirate" with 11 loyalty
+  battlefield B: "Hill Giant", "Darksteel Myr" with 2 +1/+1
+  turn 1 A: activate "Angrath, Minotaur Pirate" ability 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Myr"
+  assert life B 17
+}
+scenario "Angrath's +2 pings the opponent and each of their creatures" {
+  battlefield A: "Angrath, Minotaur Pirate", "Grizzly Bears"
+  battlefield B: "Memnite", "Grizzly Bears"
+  turn 1 A: activate "Angrath, Minotaur Pirate" ability 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert graveyard B contains "Memnite"
+  assert damage B "Grizzly Bears" 1
+  assert damage A "Grizzly Bears" 0
+  assert counters "Angrath, Minotaur Pirate" loyalty 7
+}

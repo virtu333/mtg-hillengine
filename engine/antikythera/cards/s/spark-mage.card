@@ -1,0 +1,7 @@
+card "Spark Mage" {
+  oracle_id f427a1ed-d7ca-40e5-a759-a1096bad166d
+  cost {R}
+  type Creature — Dwarf Wizard
+  pt 1/1
+  triggered whenever this deals combat damage to a player: you may this creature deals 1 damage to target creature that player controls
+}

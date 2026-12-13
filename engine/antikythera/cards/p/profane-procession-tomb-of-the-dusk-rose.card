@@ -1,0 +1,13 @@
+card "Profane Procession // Tomb of the Dusk Rose" {
+  oracle_id a656ad7f-133f-4d93-919a-43bcf1f815f3
+  layout transform
+  cost {1}{W}{B}
+  type Legendary Enchantment
+  activated {3}{W}{B}: exile target creature; then if 3 cards exiled with this, transform this
+  face "Tomb of the Dusk Rose" {
+    type Legendary Land
+    short_name "this permanent"
+    activated {T}: add any
+    activated {2}{W}{B}, {T}: put 1 creature card exiled with this onto battlefield under your control
+  }
+}

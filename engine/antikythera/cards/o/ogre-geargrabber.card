@@ -1,0 +1,7 @@
+card "Ogre Geargrabber" {
+  oracle_id a483b1fd-751a-447e-8e4f-a54b1c194d2c
+  cost {4}{R}{R}
+  type Creature — Ogre Warrior
+  pt 4/4
+  triggered whenever this attacks: gain control of target Equipment an opponent controls until end of turn; attach target 1 to this creature; delayed target 1: { when you lose control of that creature, unattach it }
+}

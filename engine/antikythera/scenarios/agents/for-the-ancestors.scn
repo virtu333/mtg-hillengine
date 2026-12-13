@@ -1,0 +1,26 @@
+scenario "for the ancestors takes every card of the chosen type" {
+  hand A: "For the Ancestors"
+  battlefield A: 3 "Forest"
+  library A: "Grizzly Bears", "Hill Giant", "Grizzly Bears", "Serra Angel", "Island", "Island", "Swamp"
+  turn 1 precombat_main A: cast "For the Ancestors"
+  turn 1 precombat_main A: choose Bear
+  turn 1 precombat_main A: choose "Grizzly Bears"
+  turn 1 precombat_main A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains 2 "Grizzly Bears"
+  assert hand A lacks "Hill Giant"
+  assert graveyard A contains "For the Ancestors"
+  assert library A lacks "Grizzly Bears"
+}
+scenario "for the ancestors flashback" {
+  graveyard A: "For the Ancestors"
+  battlefield A: 4 "Forest"
+  library A: "Serra Angel", "Hill Giant", "Island", "Island", "Swamp", "Swamp", "Plains"
+  turn 1 precombat_main A: cast "For the Ancestors" from graveyard
+  turn 1 precombat_main A: choose Giant
+  turn 1 precombat_main A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert hand A lacks "Serra Angel"
+  assert exile A contains "For the Ancestors"
+}

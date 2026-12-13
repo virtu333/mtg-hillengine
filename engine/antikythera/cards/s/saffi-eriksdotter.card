@@ -1,0 +1,7 @@
+card "Saffi Eriksdotter" {
+  oracle_id 84ba3e2c-ea96-470b-92c6-b937dc87549b
+  cost {G}{W}
+  type Legendary Creature — Human Scout
+  pt 2/2
+  activated sacrifice this: delayed target creature: when that creature is put into your graveyard this turn, return triggering card to battlefield
+}

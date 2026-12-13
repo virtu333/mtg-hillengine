@@ -1,0 +1,9 @@
+card "Garruk, Caller of Beasts" {
+  oracle_id 8e2fbc26-5373-4fd7-8e9e-41af5bb9ff18
+  cost {4}{G}{G}
+  type Legendary Planeswalker — Garruk
+  loyalty 4
+  loyalty +1: dig 5 reveal take all creature card rest bottom
+  loyalty -3: you may put green creature card from hand onto battlefield
+  loyalty -7: emblem "Garruk, Caller of Beasts emblem"
+}

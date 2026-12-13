@@ -1,0 +1,6 @@
+card "Sway of the Stars" {
+  oracle_id c4fccdd5-5b51-46b9-9937-9167c108743d
+  cost {8}{U}{U}
+  type Sorcery
+  spell: each player shuffles hand and graveyard and permanents into library then draws 7 cards; each player life total becomes 7
+}

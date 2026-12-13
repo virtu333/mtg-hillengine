@@ -1,0 +1,7 @@
+card "Disciple of Phenax" {
+  oracle_id d7cbe54b-f217-45f5-8583-c254a1c80bb8
+  cost {2}{B}{B}
+  type Creature — Human Cleric
+  pt 1/3
+  triggered when this enters: target player reveals count equal devotion black, cards discarding card
+}

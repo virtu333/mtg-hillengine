@@ -1,0 +1,6 @@
+card "Symmetry Matrix" {
+  oracle_id 2f6d129c-e6ad-4f35-b8b1-56a101fdd5db
+  cost {4}
+  type Artifact
+  triggered whenever creature you control with power equal toughness enters: you may pay {1}; if you do, draw 1 card
+}

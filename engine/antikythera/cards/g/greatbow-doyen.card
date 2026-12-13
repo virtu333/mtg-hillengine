@@ -1,0 +1,8 @@
+card "Greatbow Doyen" {
+  oracle_id b32c3a35-cc77-43fa-96e1-5ec8c0ab056f
+  cost {4}{G}
+  type Creature — Elf Archer
+  pt 2/4
+  static other Archer creature you control: +1/+1
+  triggered whenever Archer you control deals damage to creature: it deals that much damage to controller of that creature
+}

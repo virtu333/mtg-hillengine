@@ -1,0 +1,9 @@
+card "You Find Some Prisoners" {
+  oracle_id 467c526a-02a7-405d-98de-c632ea83519b
+  cost {1}{R}
+  type Instant
+  spell: choose one {
+    mode "Break Their Chains": destroy target artifact
+    mode "Interrogate Them": impulse 3 next turn first choose from target opponent spend any color it
+  }
+}

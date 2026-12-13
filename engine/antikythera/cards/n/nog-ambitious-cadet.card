@@ -1,0 +1,10 @@
+card "Nog, Ambitious Cadet" {
+  oracle_id 5a8ae1c0-1935-4d03-aa94-9e9088650821
+  cost {B}{G}
+  type Legendary Creature — Ferengi Rogue
+  pt 2/2
+  pronoun he
+  keywords menace
+  activated {1}: if this is Rogue, this becomes Ferengi Scout base 3/4 indefinitely and gains ability { triggered whenever this becomes tapped: surveil 2 } indefinitely
+  activated {3}: if this is Scout, this becomes Ferengi Officer indefinitely and gains ability { you may play lands from your graveyard } and ability { additional land } indefinitely
+}

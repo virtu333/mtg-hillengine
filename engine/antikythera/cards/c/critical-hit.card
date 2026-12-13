@@ -1,0 +1,7 @@
+card "Critical Hit" {
+  oracle_id 992e6845-1c6c-4b74-839c-317823bde15b
+  cost {1}{R}
+  type Instant
+  spell: target creature gains double strike until end of turn
+  triggered from graveyard when you roll natural 20: return this to hand
+}

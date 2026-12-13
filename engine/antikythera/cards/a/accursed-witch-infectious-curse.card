@@ -1,0 +1,16 @@
+card "Accursed Witch // Infectious Curse" {
+  oracle_id 80b07882-e144-4815-8b6f-04b3ab343d97
+  layout transform
+  cost {3}{B}
+  type Creature — Human Shaman
+  pt 4/2
+  spells your opponents cast that target this cost {1} less
+  triggered when this dies: return this to battlefield transformed under your control attached to target opponent
+  face "Infectious Curse" {
+    type Enchantment — Aura Curse
+    color black
+    enchant player
+    spells you cast that target enchanted cost {1} less
+    triggered at beginning of enchanted controller's upkeep: that player loses 1 life and you gain 1 life
+  }
+}

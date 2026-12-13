@@ -1,0 +1,8 @@
+card "Ominous Seas" {
+  oracle_id 58ea9b0a-1bef-4ccb-acb7-f03c8daf3df3
+  cost {1}{U}
+  type Enchantment
+  triggered whenever you draw a card: put 1 foreshadow counters on this
+  activated remove 8 foreshadow counters from this: create 1 "8/8 blue Kraken creature"
+  cycling {2}
+}

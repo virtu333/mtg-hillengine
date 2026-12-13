@@ -1,0 +1,7 @@
+card "Hemlock Vial" {
+  oracle_id 0d977dc5-807b-4fab-b44b-ccad5e3d63e3
+  cost {1}{B}
+  type Artifact
+  triggered when this enters: you draw 1 card, and you lose 1 life
+  activated {B}, {T}, sacrifice this: each single andlist creature with Equipment you control or Equipment you control gains deathtouch until end of turn
+}

@@ -1,0 +1,8 @@
+card "Deus of Calamity" {
+  oracle_id f263f9d0-2ca9-4d3f-9b41-c67bdc73281a
+  cost {R/G}{R/G}{R/G}{R/G}{R/G}
+  type Creature — Spirit Avatar
+  pt 6/6
+  keywords trample
+  triggered whenever this deals 6 or more damage to an opponent: destroy target land that player controls
+}

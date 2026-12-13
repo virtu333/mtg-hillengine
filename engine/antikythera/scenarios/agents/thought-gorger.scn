@@ -1,0 +1,24 @@
+scenario "Thought Gorger counts hand and discards it" {
+  battlefield A: 4 "Swamp"
+  hand A: "Thought Gorger", "Grizzly Bears", "Giant Growth"
+  turn 1 A: cast "Thought Gorger"
+  run_to turn 1 postcombat_main
+  assert counters "Thought Gorger" +1/+1 2
+  assert power "Thought Gorger" 4
+  assert hand A count 0
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Giant Growth"
+}
+
+scenario "Thought Gorger draws a card per counter when it leaves" {
+  battlefield A: 4 "Swamp"
+  hand A: "Thought Gorger", "Grizzly Bears", "Giant Growth"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  library A: "Island", "Forest", "Mountain", "Plains", "Swamp"
+  turn 1 A: cast "Thought Gorger"
+  turn 1 postcombat_main B: cast "Murder" targeting "Thought Gorger"
+  run_to turn 1 end
+  assert graveyard A contains "Thought Gorger"
+  assert hand A count 2
+}

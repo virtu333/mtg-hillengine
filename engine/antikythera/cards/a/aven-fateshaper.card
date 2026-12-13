@@ -1,0 +1,9 @@
+card "Aven Fateshaper" {
+  oracle_id 739d93c4-8d7b-4a54-bb6e-1d283e333392
+  cost {6}{U}
+  type Creature — Bird Wizard
+  pt 4/5
+  keywords flying
+  triggered whenever this enters: look at top 4
+  activated {4}{U}: look at top 4
+}

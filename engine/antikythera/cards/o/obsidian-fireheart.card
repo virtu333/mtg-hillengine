@@ -1,0 +1,7 @@
+card "Obsidian Fireheart" {
+  oracle_id c3b3e070-28f6-4852-816e-caffe358b6fe
+  cost {1}{R}{R}{R}
+  type Creature — Elemental
+  pt 4/4
+  activated {1}{R}{R}: put 1 blaze counter on target land without blaze counter; for as long as it has blaze counter, that target 1 gains ability { triggered at beginning of your upkeep: deal 1 damage to you }
+}

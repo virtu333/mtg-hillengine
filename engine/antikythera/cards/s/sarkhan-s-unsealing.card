@@ -1,0 +1,7 @@
+card "Sarkhan's Unsealing" {
+  oracle_id c27c9514-7b5a-461a-a109-f8abafd83523
+  cost {3}{R}
+  type Enchantment
+  triggered whenever you cast creature with power 4 to 6 spell: deal 4 damage to any target
+  triggered whenever you cast creature with power 7 or greater spell: deal 4 damage to each opponent and each andlist creature or planeswalker they control
+}

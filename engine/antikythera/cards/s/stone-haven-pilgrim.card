@@ -1,0 +1,7 @@
+card "Stone Haven Pilgrim" {
+  oracle_id 264fafb7-3bd3-4bf1-81b2-2e436c9ca8d0
+  cost {1}{W}
+  type Creature — Kor Cleric
+  pt 2/2
+  triggered whenever this attacks if you control artifact or enchantment: this gets +1/+1 and this gains lifelink until end of turn
+}

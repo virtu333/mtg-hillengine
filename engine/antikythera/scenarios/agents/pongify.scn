@@ -1,0 +1,22 @@
+scenario "Pongify gives the controller an Ape" {
+  battlefield A: "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Pongify"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Pongify" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Ape"
+  assert battlefield A lacks "Ape"
+  assert power "Ape" 3
+  assert toughness "Ape" 3
+}
+scenario "Pongify on your own creature" {
+  battlefield A: "Island", "Serra Angel"
+  hand A: "Pongify"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Pongify" targeting "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Ape"
+  assert battlefield A lacks "Serra Angel"
+}

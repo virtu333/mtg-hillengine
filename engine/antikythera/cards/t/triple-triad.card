@@ -1,0 +1,6 @@
+card "Triple Triad" {
+  oracle_id 9567d963-4815-466b-a319-6d138b6a0cd2
+  cost {3}{R}{R}{R}
+  type Enchantment
+  triggered at beginning of your upkeep: each player exiles top 1 card; may play own and lesser cards exiled this way this turn free
+}

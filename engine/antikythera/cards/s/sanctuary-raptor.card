@@ -1,0 +1,8 @@
+card "Sanctuary Raptor" {
+  oracle_id 6af53351-ad10-4774-9b5c-7b58bea65bbc
+  cost {3}
+  type Artifact Creature — Bird
+  pt 2/1
+  keywords flying
+  triggered whenever this attacks if you control 3 token: this gets +2/+0 and gains first strike until end of turn
+}

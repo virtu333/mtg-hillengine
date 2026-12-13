@@ -1,0 +1,8 @@
+card "Warp Speed" {
+  oracle_id 5a824931-2b65-42b1-8653-d4313a6693d2
+  cost {2}{G}
+  type Enchantment
+  replace land you control enter: untapped
+  triggered when this enters: search basic land card or Planet card reveal to hand
+  label "Strange new worlds" activated {7}{U}{U}, sacrifice this, reduced {1} where differently named land you control: draw 2 cards
+}

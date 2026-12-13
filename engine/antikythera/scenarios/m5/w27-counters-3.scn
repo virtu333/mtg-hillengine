@@ -1,0 +1,196 @@
+# Wave 27: counter prevention and "minus one" replacements, "can't get
+# poison counters", moving a counter of any kind, untargeted counters on a
+# chosen planeswalker, "remove all <kind> counters" effects.
+
+scenario "Blightbeetle stops a +1/+1 counter from an opponent's ability" {
+  battlefield A: "Blightbeetle"
+  battlefield B: "Arcus Acolyte", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Arcus Acolyte"
+  run_to turn 2 postcombat_main
+  assert counters "Arcus Acolyte" +1/+1 0
+  assert tapped "Arcus Acolyte"
+}
+
+scenario "Blightbeetle doesn't stop its controller's own counters" {
+  battlefield A: "Blightbeetle", "Arcus Acolyte", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arcus Acolyte"
+  run_to turn 1 postcombat_main
+  assert counters "Arcus Acolyte" +1/+1 1
+}
+
+scenario "Vizier of Remedies: one fewer -1/-1 counter" {
+  battlefield A: "Vizier of Remedies", "Leech Bonder"
+  run_to turn 1 precombat_main
+  assert counters "Leech Bonder" -1/-1 0
+}
+
+scenario "Vizier of Remedies only reduces its controller's creatures' counters" {
+  battlefield A: "Vizier of Remedies", "Swamp", "Swamp", "Swamp"
+  hand B: "Leech Bonder"
+  battlefield B: 3 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Leech Bonder"
+  run_to turn 2 postcombat_main
+  assert counters "Leech Bonder" -1/-1 2
+}
+
+scenario "Vizier of Remedies with an entering creature that gets one -1/-1 counter" {
+  battlefield A: "Vizier of Remedies", 3 "Island"
+  hand A: "Leech Bonder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leech Bonder"
+  run_to turn 1 postcombat_main
+  assert counters "Leech Bonder" -1/-1 1
+}
+
+scenario "Melira: no poison counters, and opponents' creatures lose infect" {
+  battlefield A: "Melira, Sylvok Outcast"
+  battlefield B: "Plague Stinger"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Plague Stinger"
+  run_to turn 2 postcombat_main
+  assert poison A 0
+  assert life A 19
+  assert has not "Plague Stinger" infect
+}
+
+scenario "Melira: creatures you control can't have -1/-1 counters put on them" {
+  battlefield A: "Melira, Sylvok Outcast", 3 "Island"
+  hand A: "Leech Bonder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leech Bonder"
+  run_to turn 1 postcombat_main
+  assert counters "Leech Bonder" -1/-1 0
+}
+
+scenario "Leech Bonder moves a -1/-1 counter onto an opponent's creature" {
+  battlefield A: "Leech Bonder" tapped with 2 -1/-1, "Island"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Leech Bonder" targeting "Leech Bonder", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Leech Bonder" -1/-1 1
+  assert counters "Grizzly Bears" -1/-1 1
+}
+
+scenario "Nesting Grounds moves the chosen kind of counter" {
+  battlefield A: "Nesting Grounds", "Plains", "Hill Giant" with 1 +1/+1 and 1 flying, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nesting Grounds" targeting "Hill Giant", "Grizzly Bears"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Grizzly Bears" flying 1
+  assert has "Grizzly Bears" flying
+}
+
+scenario "Settle the Score exiles and puts two loyalty counters on a planeswalker" {
+  battlefield A: "Jace Beleren", 4 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Settle the Score"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Settle the Score" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "Liliana's Scrounger adds loyalty to a Liliana after a creature died" {
+  battlefield A: "Liliana's Scrounger", "Liliana Vess", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 end A: accept "Liliana's Scrounger"
+  run_to turn 1 cleanup
+  assert counters "Liliana Vess" loyalty 6
+}
+
+scenario "Liliana's Scrounger: no creature died, nothing" {
+  battlefield A: "Liliana's Scrounger", "Liliana Vess"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert counters "Liliana Vess" loyalty 5
+}
+
+scenario "Coalition Relic adds a mana per charge counter removed" {
+  battlefield A: "Coalition Relic" with 2 charge, 2 "Mountain"
+  hand A: "Hill Giant"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Coalition Relic" charge 0
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Jar of Eyeballs looks at as many cards as eyeball counters removed" {
+  battlefield A: "Jar of Eyeballs" with 4 eyeball, 3 "Swamp"
+  library A: "Grizzly Bears", "Hill Giant", "Island", "Forest", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jar of Eyeballs" x 4
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert counters "Jar of Eyeballs" eyeball 0
+}
+
+scenario "Jar of Eyeballs gets two eyeball counters when a creature dies" {
+  battlefield A: "Jar of Eyeballs", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Jar of Eyeballs" eyeball 2
+}
+
+scenario "Oblivion Stone destroys every nonland permanent without a fate counter" {
+  battlefield A: "Oblivion Stone" , 5 "Plains", "Grizzly Bears" with 1 fate
+  battlefield B: "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Oblivion Stone" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" fate 0
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains 5 "Plains"
+}
+
+scenario "Hapatra's Mark removes -1/-1 counters and gives hexproof" {
+  battlefield A: "Hill Giant" with 2 -1/-1, "Forest"
+  hand A: "Hapatra's Mark"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hapatra's Mark" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" -1/-1 0
+  assert has "Hill Giant" hexproof
+}
+
+scenario "Take draws a card per +1/+1 counter removed" {
+  battlefield A: "Hill Giant" with 3 +1/+1, 3 "Island"
+  hand A: "Give // Take"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Take" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 0
+  assert hand A count 3
+}
+
+scenario "Lightning Coils makes an Elemental per charge counter at five or more" {
+  battlefield A: "Lightning Coils" with 6 charge
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert battlefield A contains 6 "Elemental"
+  assert counters "Lightning Coils" charge 0
+}
+
+scenario "Lightning Coils does nothing below five charge counters" {
+  battlefield A: "Lightning Coils" with 4 charge
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Elemental"
+  assert counters "Lightning Coils" charge 4
+}

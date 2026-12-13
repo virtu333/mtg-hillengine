@@ -1,0 +1,8 @@
+card "Sin, Spira's Punishment" {
+  oracle_id 3bcc378c-4470-4757-a0d5-025a32c918ea
+  cost {4}{B}{G}{U}
+  type Legendary Creature — Leviathan Avatar
+  pt 7/7
+  keywords flying
+  triggered whenever this enters or attacks: exile 1 permanent card from your graveyard at random last, then create tapped token copy of that created card; if the exiled card is land card, repeat this process
+}

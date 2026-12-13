@@ -1,0 +1,6 @@
+card "Homicidal Seclusion" {
+  oracle_id 3bc51b45-1f96-4277-8b80-bb0a528c6ac2
+  cost {4}{B}
+  type Enchantment
+  static as long as you control exactly 1 creature, each creature you control: +3/+1, has lifelink
+}

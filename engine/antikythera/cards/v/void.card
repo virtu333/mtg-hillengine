@@ -1,0 +1,6 @@
+card "Void" {
+  oracle_id fdb28fd3-70fb-43c3-b367-9cf0d2c46e06
+  cost {3}{B}{R}
+  type Sorcery
+  spell: choose number; destroy all artifact or creature with mana value equal chosen number; then target player reveals hand and discards all nonland with mana value equal chosen number card
+}

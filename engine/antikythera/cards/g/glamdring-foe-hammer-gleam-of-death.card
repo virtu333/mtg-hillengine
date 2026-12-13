@@ -1,0 +1,13 @@
+card "Glamdring, Foe-hammer // Gleam of Death" {
+  oracle_id 2802069f-201e-43a7-b5d3-43a95951a2ec
+  layout adventure
+  cost {2}
+  type Legendary Artifact — Equipment
+  spells instant or sorcery you cast cost {1} less count where power of attached
+  equip {2}
+  face "Gleam of Death" {
+    cost {3}{U}
+    type Sorcery — Adventure
+    spell: mill 6 cards then put all instant or sorcery card from among them into hand chosen
+  }
+}

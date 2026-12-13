@@ -1,0 +1,7 @@
+card "Vodalian Mystic" {
+  oracle_id c7feecf0-5229-4c12-806a-16c9ab38e147
+  cost {1}{U}
+  type Creature — Merfolk Wizard
+  pt 1/1
+  activated {T}: target instant or sorcery spell becomes color of choice indefinitely
+}

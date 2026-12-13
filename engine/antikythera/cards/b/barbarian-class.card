@@ -1,0 +1,10 @@
+card "Barbarian Class" {
+  oracle_id 59faa1b9-17aa-4f2c-a8f8-17ab50392b36
+  cost {R}
+  type Enchantment — Class
+  dice advantage
+  level 2 {1}{R}
+  triggered whenever you roll dice: target creature you control gets +2/+0 and gains menace until end of turn
+  level 3 {2}{R}
+  static creature you control: has haste
+}

@@ -1,0 +1,8 @@
+card "Distinguished Conjurer" {
+  oracle_id 6df57d67-2fd9-4e7a-b67b-f361fc30e496
+  cost {1}{W}
+  type Creature — Human Wizard
+  pt 1/2
+  triggered whenever another creature you control enters: you gain 1 life
+  activated {4}{W}, {T}: exile another target creature you control then return target 1 to battlefield
+}

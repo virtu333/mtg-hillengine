@@ -1,0 +1,7 @@
+token "1/1 green Wolf creature with sound the call pump" {
+  name "Wolf"
+  type Creature — Wolf
+  pt 1/1
+  color green
+  static this: +1/+1 count each each graveyard named "Sound the Call"
+}

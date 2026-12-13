@@ -1,0 +1,14 @@
+card "Catapult Fodder // Catapult Captain" {
+  oracle_id aa2c0d23-8df8-408b-a8c0-c4cd005f078d
+  layout transform
+  cost {2}{B}
+  type Creature — Zombie
+  pt 1/5
+  triggered at beginning of your combat if you control 3 thatare creature with toughness greater than power: transform this
+  face "Catapult Captain" {
+    type Creature — Zombie
+    pt 2/6
+    color black
+    activated {2}{B}, {T}, sacrifice another creature: target opponent loses count equal toughness of the sacrificed creature life
+  }
+}

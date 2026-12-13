@@ -1,0 +1,28 @@
+scenario "blocked by green creature: destroyed at end of combat" {
+  battlefield A: "Abomination"
+  battlefield B: "Wall of Wood"
+  start turn 1 A
+  turn 1 A: attack "Abomination"
+  turn 1 B: block "Abomination" with "Wall of Wood"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wall of Wood"
+  assert battlefield A contains "Abomination"
+}
+scenario "blocking a white creature destroys it at end of combat" {
+  battlefield A: "Abomination"
+  battlefield B: "Pillarfield Ox"
+  start turn 2 B
+  turn 2 B: attack "Pillarfield Ox"
+  turn 2 A: block "Pillarfield Ox" with "Abomination"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Pillarfield Ox"
+}
+scenario "colorless or other colors are not destroyed" {
+  battlefield A: "Abomination"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Abomination"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}

@@ -1,0 +1,17 @@
+scenario "Double Vision copies only the first instant or sorcery each turn" {
+  battlefield A: "Double Vision", 2 "Mountain"
+  hand A: 2 "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+scenario "Double Vision copy may take a new target" {
+  battlefield A: "Double Vision", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}

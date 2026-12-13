@@ -1,0 +1,20 @@
+scenario "Deadlock Trap enters tapped and gives two energy" {
+  battlefield A: 3 "Plains"
+  hand A: "Deadlock Trap"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deadlock Trap"
+  run_to turn 1 postcombat_main
+  assert tapped "Deadlock Trap"
+  assert energy A 2
+}
+
+scenario "Deadlock Trap spends energy to tap a creature" {
+  energy A: 2
+  battlefield A: "Deadlock Trap"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Deadlock Trap" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert energy A 1
+}

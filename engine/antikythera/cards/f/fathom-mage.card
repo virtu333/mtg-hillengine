@@ -1,0 +1,8 @@
+card "Fathom Mage" {
+  oracle_id 93d0e129-e3b5-4aff-9e50-f34771ed00ff
+  cost {2}{G}{U}
+  type Creature — Human Wizard
+  pt 1/1
+  evolve
+  triggered whenever +1/+1 counter put on this: you may draw 1 card
+}

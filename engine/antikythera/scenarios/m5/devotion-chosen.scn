@@ -1,0 +1,44 @@
+// "Choose a color. Add an amount of mana of that color equal to your
+// devotion to that color." (Nykthos, Shrine to Nyx; Nyx Lotus; CR 700.5)
+
+scenario "Nyx Lotus taps for three green with three green symbols" {
+  battlefield A: "Nyx Lotus", 3 "Grizzly Bears"
+  hand A: "Leatherback Baloth"
+  turn 1 precombat_main A: cast "Leatherback Baloth"
+  run_to turn 1 end
+  assert battlefield A contains "Leatherback Baloth"
+  assert tapped "Nyx Lotus"
+}
+
+scenario "Nyx Lotus: two green symbols are not enough for {G}{G}{G}" {
+  battlefield A: "Nyx Lotus", 2 "Grizzly Bears"
+  hand A: "Leatherback Baloth"
+  illegal turn 1 precombat_main A: cast "Leatherback Baloth"
+  run_to turn 1 end
+  assert hand A contains "Leatherback Baloth"
+}
+
+scenario "Nyx Lotus enters tapped" {
+  battlefield A: 4 "Mountain", 3 "Grizzly Bears"
+  hand A: "Nyx Lotus", "Leatherback Baloth"
+  turn 1 precombat_main A: cast "Nyx Lotus"
+  run_to turn 1 end
+  assert tapped "Nyx Lotus"
+}
+
+scenario "Nykthos: {2} and a tap for devotion to green" {
+  battlefield A: "Nykthos, Shrine to Nyx", 2 "Mountain", 3 "Grizzly Bears"
+  hand A: "Leatherback Baloth"
+  turn 1 precombat_main A: cast "Leatherback Baloth"
+  run_to turn 1 end
+  assert battlefield A contains "Leatherback Baloth"
+  assert tapped "Nykthos, Shrine to Nyx"
+}
+
+scenario "Nykthos: devotion counts only the chosen color" {
+  battlefield A: "Nykthos, Shrine to Nyx", 2 "Mountain", 2 "Grizzly Bears", "Hill Giant"
+  hand A: "Leatherback Baloth"
+  illegal turn 1 precombat_main A: cast "Leatherback Baloth"
+  run_to turn 1 end
+  assert hand A contains "Leatherback Baloth"
+}

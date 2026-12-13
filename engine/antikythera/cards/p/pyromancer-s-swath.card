@@ -1,0 +1,7 @@
+card "Pyromancer's Swath" {
+  oracle_id 9931a999-ee1b-465b-a912-9f4697a01014
+  cost {2}{R}
+  type Enchantment
+  replace damage from source instant or sorcery you control to any: plus 2 to that
+  triggered at beginning of every end step: discard hand
+}

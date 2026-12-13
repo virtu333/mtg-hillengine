@@ -1,0 +1,7 @@
+card "Victor Timely, Wily Tycoon" {
+  oracle_id 2ad77eb7-9466-432f-87b4-e80e4b66e143
+  cost {4}{U}
+  type Legendary Creature — Human Artificer Villain
+  pt 3/4
+  triggered whenever this enters: cast free target artifact or instant or sorcery card with mana value 4 or less from your graveyard exile instead
+}

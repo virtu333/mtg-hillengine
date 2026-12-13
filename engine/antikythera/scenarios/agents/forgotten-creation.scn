@@ -1,0 +1,17 @@
+scenario "upkeep: discard hand and draw that many" {
+  battlefield A: "Forgotten Creation"
+  hand A: "Shock", "Giant Growth", "Murder"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert graveyard A contains "Shock"
+  assert graveyard A count 3
+}
+scenario "declining keeps the hand" {
+  battlefield A: "Forgotten Creation"
+  hand A: "Shock", "Giant Growth"
+  start turn 3 A upkeep
+  turn 3 upkeep A: decline "Forgotten Creation"
+  run_to turn 3 precombat_main
+  assert graveyard A count 0
+  assert hand A count 3
+}

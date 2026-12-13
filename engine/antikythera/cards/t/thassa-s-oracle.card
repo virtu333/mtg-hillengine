@@ -1,0 +1,7 @@
+card "Thassa's Oracle" {
+  oracle_id 1de1b591-a73f-4974-b507-8c63e07a0868
+  cost {U}{U}
+  type Creature — Merfolk Wizard
+  pt 1/3
+  triggered when this enters: dig count where devotion blue take card may top rest bottom random short; if x where devotion blue at least library, you win game
+}

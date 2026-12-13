@@ -1,0 +1,6 @@
+card "Split the Party" {
+  oracle_id 9ad61841-9894-41da-bdd8-248c2ce21b00
+  cost {3}{U}{U}
+  type Sorcery
+  spell: choose target player; return half up creature they 1 control to hand chosen
+}

@@ -1,0 +1,8 @@
+card "Reclusive Artificer" {
+  oracle_id de2c7724-647c-4ca2-be4d-f0e348a59262
+  cost {2}{U}{R}
+  type Creature — Human Artificer
+  pt 2/3
+  keywords haste
+  triggered when this enters: you may deal count equal artifact you control damage to target creature
+}

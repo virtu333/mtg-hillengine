@@ -1,0 +1,8 @@
+card "Waterspout Djinn" {
+  oracle_id 050dac46-9ba0-4b8a-b61b-1c7ec6f3723a
+  cost {2}{U}{U}
+  type Creature — Djinn
+  pt 4/4
+  keywords flying
+  triggered at beginning of your upkeep step: sacrifice this unless you return 1 untapped Island you control chosen
+}

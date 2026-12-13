@@ -1,0 +1,26 @@
+scenario "Recall discards X and returns that many, then exiles itself" {
+  battlefield A: 5 "Island"
+  hand A: "Recall", "Hill Giant", "Grizzly Bears"
+  graveyard A: "Shock", "Lightning Bolt", "Serra Angel"
+  turn 1 A: cast "Recall" x 2
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert hand A contains "Lightning Bolt"
+  assert graveyard A lacks "Shock"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Serra Angel"
+  assert exile A contains "Recall"
+}
+
+scenario "Recall with X 0 does nothing but exile itself" {
+  battlefield A: "Island"
+  hand A: "Recall", "Hill Giant"
+  graveyard A: "Shock"
+  turn 1 A: cast "Recall"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Shock"
+  assert exile A contains "Recall"
+}

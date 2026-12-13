@@ -1,0 +1,6 @@
+card "Meishin, the Mind Cage" {
+  oracle_id 3b8eea0b-6f8c-449c-9ab8-a22a035465d6
+  cost {4}{U}{U}{U}
+  type Legendary Enchantment
+  static creature: gets -1/-0 count where hand
+}

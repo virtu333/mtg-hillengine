@@ -1,0 +1,18 @@
+scenario "Clan Guildmage stops a blocker" {
+  battlefield A: "Clan Guildmage", "Grizzly Bears", "Mountain", "Forest"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Clan Guildmage" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 declare_blockers B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "Clan Guildmage animates a land" {
+  battlefield A: "Clan Guildmage", "Forest", "Island", "Mountain"
+  turn 1 A: activate "Clan Guildmage" ability 2 targeting "Island"
+  run_to turn 1 postcombat_main
+  assert is "Island" creature
+  assert power "Island" 4
+  assert has "Island" haste
+}

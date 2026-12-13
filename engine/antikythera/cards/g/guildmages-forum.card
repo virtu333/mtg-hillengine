@@ -1,0 +1,6 @@
+card "Guildmages' Forum" {
+  oracle_id ace6403d-9fac-4d0f-a6ea-eb2ff3da259d
+  type Land
+  mana {C}
+  activated {1}, {T}: add any if spent on multicolored creature spell: that spell enters with 1 additional +1/+1 counter
+}

@@ -1,0 +1,22 @@
+scenario "shrinks and gains the chosen ability" {
+  battlefield A: "Jodah's Avenger"
+  turn 1 A: activate "Jodah's Avenger"
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert power "Jodah's Avenger" 3
+  assert toughness "Jodah's Avenger" 3
+  assert has "Jodah's Avenger" vigilance
+}
+scenario "can be activated repeatedly until it dies" {
+  battlefield A: "Jodah's Avenger"
+  turn 1 A: activate "Jodah's Avenger"
+  turn 1 A: activate "Jodah's Avenger"
+  run_to turn 1 postcombat_main
+  assert power "Jodah's Avenger" 2
+}
+scenario "default choice is double strike" {
+  battlefield A: "Jodah's Avenger"
+  turn 1 A: activate "Jodah's Avenger"
+  run_to turn 1 postcombat_main
+  assert has "Jodah's Avenger" double_strike
+}

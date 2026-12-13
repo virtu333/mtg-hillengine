@@ -1,0 +1,25 @@
+scenario "chapter I: counter, first strike, vigilance" {
+  battlefield A: "Grizzly Bears", 3 "Plains"
+  hand A: "Origin of Captain America"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Origin of Captain America"
+  turn 1 A: trigger "Origin of Captain America" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert has "Grizzly Bears" first_strike
+  assert has "Grizzly Bears" vigilance
+  run_to turn 2 upkeep
+  assert has not "Grizzly Bears" vigilance
+}
+scenario "chapter II makes the Shield, chapter III taps and stuns, then the Saga goes" {
+  battlefield A: "Origin of Captain America" with 1 lore, "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 5 precombat_main A: trigger "Origin of Captain America" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Sturdy Shield"
+  run_to turn 5 postcombat_main
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 1
+  assert battlefield A lacks "Origin of Captain America"
+}

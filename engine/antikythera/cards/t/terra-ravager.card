@@ -1,0 +1,7 @@
+card "Terra Ravager" {
+  oracle_id c7686204-0433-48cf-bbfb-5d32b6a25cc3
+  cost {2}{R}{R}
+  type Creature — Elemental Beast
+  pt 0/4
+  triggered whenever this attacks: this gets +1/+0 count where lands defending player controls until end of turn
+}

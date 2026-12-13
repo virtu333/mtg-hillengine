@@ -1,0 +1,19 @@
+scenario "Nicol Bolas +3 drains an opponent with nothing to give up" {
+  battlefield A: "Nicol Bolas, the Deceiver"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nicol Bolas, the Deceiver" ability 1
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert counters "Nicol Bolas, the Deceiver" loyalty 8
+}
+
+scenario "Nicol Bolas -3 destroys a creature and draws" {
+  battlefield A: "Nicol Bolas, the Deceiver"
+  battlefield B: "Hill Giant"
+  library A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nicol Bolas, the Deceiver" ability 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand A contains "Forest"
+}

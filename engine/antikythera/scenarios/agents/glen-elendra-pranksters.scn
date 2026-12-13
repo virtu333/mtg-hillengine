@@ -1,0 +1,18 @@
+scenario "Pranksters bounce a creature when casting on an opponent's turn" {
+  battlefield A: "Glen Elendra Pranksters", "Forest", "Grizzly Bears"
+  hand A: "Giant Growth"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 2 precombat_main A: trigger "Glen Elendra Pranksters" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+scenario "Pranksters do nothing on your own turn" {
+  battlefield A: "Glen Elendra Pranksters", "Forest", "Grizzly Bears"
+  hand A: "Giant Growth"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}

@@ -1,0 +1,3 @@
+emblem "Arlinn, Embraced by the Moon emblem" {
+  static creature you control: has haste, has ability { activated {T}: this deals damage equal power to any target }
+}

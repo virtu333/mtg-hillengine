@@ -1,0 +1,7 @@
+card "Foggy Swamp Visions" {
+  oracle_id 16af0a22-833e-47c6-ac27-002702194595
+  cost {1}{B}{B}
+  type Sorcery
+  additional cost waterbend {X}
+  spell: exile x target creature card from graveyards; create token copy of each creature card exiled this way; delayed those tokens: at beginning of your next end step, sacrifice those tokens
+}

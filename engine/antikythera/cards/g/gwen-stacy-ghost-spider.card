@@ -1,0 +1,17 @@
+card "Gwen Stacy // Ghost-Spider" {
+  oracle_id 5f143d87-35fb-40e3-94ae-f85cfff9adb5
+  layout modal_dfc
+  cost {1}{R}
+  type Legendary Creature — Human Performer Hero
+  pt 2/1
+  triggered when this enters: impulse 1 while you control this creature
+  activated {2}{U}{R}{W}, sorcery: transform this
+  face "Ghost-Spider" {
+    cost {2}{U}{R}{W}
+    type Legendary Creature — Spider Human Hero
+    pt 4/4
+    keywords flying, vigilance, haste
+    triggered whenever you play a land from exile or cast a spell from exile: put 1 +1/+1 counter on this
+    activated remove 2 counters from this: impulse 1 this turn
+  }
+}

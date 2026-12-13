@@ -1,0 +1,8 @@
+card "Olivia, Mobilized for War" {
+  oracle_id 1f8d387e-e4bb-4e76-a173-f46f7b107b95
+  cost {1}{B}{R}
+  type Legendary Creature — Vampire Knight
+  pt 3/3
+  keywords flying
+  triggered whenever another creature you control enters: you may discard 1 card; if you do, put 1 +1/+1 counter on that creature, it gains haste until end of turn, and it becomes Vampire in addition indefinitely
+}

@@ -1,0 +1,8 @@
+card "Boldwyr Heavyweights" {
+  oracle_id 6fb45c80-0b6a-4283-a8e6-185b8e4bc756
+  cost {2}{R}{R}
+  type Creature — Giant Warrior
+  pt 8/8
+  keywords trample
+  triggered when this enters: each opponent may search creature card to battlefield then
+}

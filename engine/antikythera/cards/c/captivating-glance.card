@@ -1,0 +1,7 @@
+card "Captivating Glance" {
+  oracle_id 11a372c7-3c7c-431c-9532-f2bae93f1c33
+  cost {2}{U}
+  type Enchantment — Aura
+  enchant creature
+  triggered at beginning of your end step: clash; if you win, gain control of enchanted creature indefinitely; otherwise, that player gains control of enchanted creature indefinitely
+}

@@ -1,0 +1,7 @@
+card "Dodecapod" {
+  oracle_id 2c189e3b-90d3-49b4-bebe-a4f14c8a275b
+  cost {4}
+  type Artifact Creature — Golem
+  pt 3/3
+  discarded by opponent enters with 2 +1/+1 counters
+}

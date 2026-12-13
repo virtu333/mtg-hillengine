@@ -1,0 +1,10 @@
+card "Archfiend of the Dross" {
+  oracle_id 9188031e-1c24-4981-a3d2-461a2bf917b6
+  cost {2}{B}{B}
+  type Creature — Phyrexian Demon
+  pt 6/6
+  keywords flying
+  enters with 4 oil counters
+  triggered at beginning of your upkeep step: remove 1 oil counter from this; then if this has no oil counters, you lose game
+  triggered whenever creature an opponent controls dies: its controller loses 2 life
+}

@@ -1,0 +1,7 @@
+card "Spelunking" {
+  oracle_id 2962fe4c-bf48-454b-8a6b-0f8253352ae8
+  cost {2}{G}
+  type Enchantment
+  triggered when this enters: draw 1 card then you may put land card from hand onto battlefield; if you put Cave onto battlefield this way, you gain 4 life
+  replace land you control enter: untapped
+}

@@ -1,0 +1,23 @@
+scenario "gain 2, draw 2, discard 2" {
+  battlefield A: "Plains", "Island"
+  hand A: "Faithful Mending", "Forest", "Mountain"
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faithful Mending"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert hand A count 2
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Mountain"
+  assert graveyard A contains "Faithful Mending"
+}
+scenario "flashback from graveyard exiles it" {
+  battlefield A: 3 "Plains", 3 "Island"
+  graveyard A: "Faithful Mending"
+  hand A: "Forest", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faithful Mending" from graveyard
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert exile A contains "Faithful Mending"
+}

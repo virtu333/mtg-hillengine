@@ -1,0 +1,7 @@
+card "Energize" {
+  oracle_id 275257ea-3c72-4ca9-b2fc-e50efa071bdb
+  cost {1}{U}
+  type Sorcery
+  spell: return target creature an opponent controls to hand
+  beam me up {3}{U}
+}

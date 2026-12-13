@@ -1,0 +1,7 @@
+card "Scarblade Elite" {
+  oracle_id e5fbd5c8-7b0c-4740-9430-456e86267966
+  cost {B}{B}
+  type Creature — Elf Assassin
+  pt 2/2
+  activated {T}, exile Assassin card from graveyard: destroy target creature
+}

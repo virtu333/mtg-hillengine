@@ -1,0 +1,7 @@
+card "Contagion Engine" {
+  oracle_id 482bd55a-ba73-4722-8643-94fa12818515
+  cost {6}
+  type Artifact
+  triggered whenever this enters: put 1 -1/-1 counter on each creature target player controls
+  activated {4}, {T}: proliferate twice
+}

@@ -1,0 +1,6 @@
+card "Underworld Fires" {
+  oracle_id ed3d113d-f2c3-4ef3-8bdd-ed4824a22ab0
+  cost {1}{R}
+  type Sorcery
+  spell: deal 1 damage to each creature and each planeswalker; this turn, replace permanent dealt damage this way dies: exile
+}

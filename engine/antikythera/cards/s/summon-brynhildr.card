@@ -1,0 +1,8 @@
+card "Summon: Brynhildr" {
+  oracle_id bab5e9ce-6d55-4d1e-a9ac-c2b954191be9
+  cost {1}{R}
+  type Enchantment Creature — Saga Knight
+  pt 2/1
+  label "Chain" triggered chapter 1: impulse 1 lore turns first
+  label "Gestalt Mode" triggered chapter 2, 3: delayed this: when next you cast creature spell this turn, it gains haste until end of turn
+}

@@ -1,0 +1,7 @@
+card "Cling to Dust" {
+  oracle_id 9c44e556-4c7a-48bf-a108-c584f69c2cfa
+  cost {B}
+  type Instant
+  spell: exile target card from a graveyard; if target 1 was creature, you gain 3 life; otherwise, you draw 1 card
+  escape {3}{B} exile 5
+}

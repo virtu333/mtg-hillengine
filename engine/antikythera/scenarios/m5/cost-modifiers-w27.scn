@@ -1,0 +1,204 @@
+# Cost modifiers (CR 601.2f, 118.9): conditional self reductions, counts
+# of what opponents did this turn, the next spell of a kind, dash and
+# boast reductions, and a {0} cycling cost.
+
+scenario "Hagra Mauling: {1} less when an opponent controls no basic lands" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Hagra Mauling"
+  turn 1 A: cast "Hagra Mauling" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Hagra Mauling: full price while an opponent controls a basic land" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Hagra Mauling"
+  illegal turn 1 A: cast "Hagra Mauling" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Hour of Revelation: {3} less with ten nonland permanents" {
+  battlefield A: 3 "Plains"
+  battlefield B: 10 "Grizzly Bears"
+  hand A: "Hour of Revelation"
+  turn 1 A: cast "Hour of Revelation"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 10 "Grizzly Bears"
+}
+
+scenario "Hour of Revelation: full price with nine" {
+  battlefield A: 3 "Plains"
+  battlefield B: 9 "Grizzly Bears"
+  hand A: "Hour of Revelation"
+  illegal turn 1 A: cast "Hour of Revelation"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 9 "Grizzly Bears"
+}
+
+scenario "Avatar of Woe: {6} less with ten creature cards in all graveyards" {
+  battlefield A: 2 "Swamp"
+  graveyard A: 6 "Grizzly Bears"
+  graveyard B: 4 "Hill Giant"
+  hand A: "Avatar of Woe"
+  turn 1 A: cast "Avatar of Woe"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Avatar of Woe"
+}
+
+scenario "Avatar of Woe: full price with nine" {
+  battlefield A: 2 "Swamp"
+  graveyard A: 5 "Grizzly Bears"
+  graveyard B: 4 "Hill Giant"
+  hand A: "Avatar of Woe"
+  illegal turn 1 A: cast "Avatar of Woe"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Avatar of Woe"
+}
+
+scenario "Closing Statement: {2} less during your end step" {
+  battlefield A: "Plains", "Swamp", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Closing Statement"
+  illegal turn 1 A: cast "Closing Statement" targeting "Grizzly Bears", none
+  turn 1 end A: cast "Closing Statement" targeting "Grizzly Bears", none
+  run_to turn 2 upkeep
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Ertai's Scorn: {U} less after an opponent cast two spells" {
+  battlefield A: "Island", "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Ertai's Scorn"
+  hand B: 2 "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 postcombat_main B: cast "Shock" targeting player A
+  turn 2 postcombat_main A: cast "Ertai's Scorn" targeting "Shock"
+  run_to turn 2 end
+  assert life A 18
+}
+
+scenario "Ertai's Scorn: full price after one spell" {
+  battlefield A: "Island", "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Ertai's Scorn"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  illegal turn 2 A: cast "Ertai's Scorn" targeting "Shock"
+  run_to turn 2 end
+  assert life A 18
+}
+
+scenario "Even the Score: {U}{U}{U} less once an opponent drew four cards" {
+  battlefield A: 2 "Island"
+  battlefield B: 4 "Island"
+  hand A: "Even the Score"
+  hand B: "Concentrate"
+  start turn 2 B upkeep
+  turn 2 B: cast "Concentrate"
+  turn 2 postcombat_main A: cast "Even the Score" x 2
+  run_to turn 2 end
+  assert hand A count 2
+}
+
+scenario "Even the Score: full price before the fourth card" {
+  battlefield A: 2 "Island"
+  battlefield B: 4 "Island"
+  hand A: "Even the Score"
+  start turn 2 B upkeep
+  illegal turn 2 postcombat_main A: cast "Even the Score" x 0
+  run_to turn 2 end
+  assert hand A count 1
+}
+
+scenario "Rakdos: can't be cast before an opponent lost life" {
+  battlefield A: 2 "Swamp", 3 "Mountain"
+  hand A: "Rakdos, Lord of Riots", "Lightning Bolt"
+  illegal turn 1 A: cast "Rakdos, Lord of Riots"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  turn 1 postcombat_main A: cast "Rakdos, Lord of Riots"
+  run_to turn 1 end
+  assert battlefield A contains "Rakdos, Lord of Riots"
+}
+
+scenario "Rakdos: creature spells cost {1} less for each life opponents lost" {
+  battlefield A: "Rakdos, Lord of Riots", 2 "Mountain"
+  hand A: "Lightning Bolt", "Hill Giant"
+  illegal turn 1 A: cast "Hill Giant"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Invasion of the Giants III: the next Giant spell costs {2} less" {
+  battlefield A: "Invasion of the Giants" with 2 lore, 2 "Mountain"
+  hand A: "Hill Giant"
+  start turn 3 A
+  turn 3 postcombat_main A: cast "Hill Giant"
+  run_to turn 3 end
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Kaza: the next instant or sorcery costs {1} less per Wizard" {
+  battlefield A: "Kaza, Roil Chaser", "Prodigal Sorcerer", "Island"
+  hand A: "Divination"
+  illegal turn 1 A: cast "Divination"
+  turn 1 A: activate "Kaza, Roil Chaser"
+  turn 1 postcombat_main A: cast "Divination"
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+scenario "Maelstrom Muse: attacking makes the next instant or sorcery cheaper by its power" {
+  battlefield A: "Maelstrom Muse", "Island"
+  hand A: "Divination"
+  turn 1 A: attack "Maelstrom Muse"
+  turn 1 postcombat_main A: cast "Divination"
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+scenario "Dragonkin Berserker: boast costs {1} less for each Dragon" {
+  battlefield A: "Dragonkin Berserker", "Shivan Dragon", 4 "Mountain"
+  turn 1 A: attack "Dragonkin Berserker"
+  turn 1 postcombat_main A: activate "Dragonkin Berserker"
+  run_to turn 1 end
+  assert battlefield A contains "Dragon"
+}
+
+scenario "Dragonkin Berserker: no Dragon, full boast cost" {
+  battlefield A: "Dragonkin Berserker", 4 "Mountain"
+  turn 1 A: attack "Dragonkin Berserker"
+  illegal turn 1 postcombat_main A: activate "Dragonkin Berserker"
+  run_to turn 1 end
+  assert battlefield A lacks "Dragon"
+}
+
+scenario "Warbringer: dash costs you pay cost {2} less" {
+  battlefield A: "Warbringer", "Mountain"
+  hand A: "Mardu Scout"
+  turn 1 A: cast "Mardu Scout" dashed
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mardu Scout"
+}
+
+scenario "New Perspectives: cycling costs {0} with seven cards in hand" {
+  battlefield A: "New Perspectives"
+  hand A: "Angelsong", 6 "Plains"
+  turn 1 A: activate "Angelsong"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Angelsong"
+}
+
+scenario "New Perspectives: with six cards, cycling costs its {2}" {
+  battlefield A: "New Perspectives"
+  hand A: "Angelsong", 5 "Plains"
+  illegal turn 1 A: activate "Angelsong"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Angelsong"
+}

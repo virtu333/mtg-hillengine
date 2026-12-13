@@ -1,0 +1,6 @@
+card "Single Combat" {
+  oracle_id 822ef47e-3f1b-40a6-8c5c-fea3d7deba5b
+  cost {3}{W}{W}
+  type Sorcery
+  spell: each player chooses creature or planeswalker they control then each player sacrifices the rest; each player can't cast creature or planeswalker spell until end of your next turn
+}

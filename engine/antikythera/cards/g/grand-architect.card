@@ -1,0 +1,9 @@
+card "Grand Architect" {
+  oracle_id 7af1d7f9-058a-4ccb-96b7-fc391b615c09
+  cost {1}{U}{U}
+  type Creature — Vedalken Artificer
+  pt 1/3
+  static other blue creature you control: +1/+1
+  activated {U}: target artifact creature becomes blue until end of turn
+  activated tap 1 untapped blue creature you control: add {C}{C} only to cast artifact spells or activate of artifact bare
+}

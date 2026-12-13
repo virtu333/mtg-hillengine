@@ -1,0 +1,10 @@
+card "Torch the Tower" {
+  oracle_id 10d33e95-3e5d-447e-ba4a-acd3c33b4045
+  cost {R}
+  type Instant
+  bargain
+  spell {
+    deal 2 damage to target creature or planeswalker; if bargained, instead it deals 3 damage to that target 1 and scry 1
+    this turn, replace permanent dealt damage by this dies: exile
+  }
+}

@@ -1,0 +1,8 @@
+card "Covert Technician" {
+  oracle_id b713ee3a-b6cd-4cd7-b403-f0bbc683ea99
+  cost {2}{U}
+  type Artifact Creature — Human Ninja
+  pt 2/4
+  ninjutsu {1}{U}
+  triggered whenever this deals combat damage to a player: you may put artifact card with mana value at most count where damage dealt from hand onto battlefield
+}

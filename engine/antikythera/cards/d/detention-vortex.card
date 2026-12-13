@@ -1,0 +1,8 @@
+card "Detention Vortex" {
+  oracle_id 5383a1c1-662f-46fe-a0e5-0f38efe1a37a
+  cost {W}
+  type Enchantment — Aura
+  enchant nonland permanent
+  static enchanted: has can't attack, can't block, can't activate
+  activated {3}, sorcery, opponents only: destroy this
+}

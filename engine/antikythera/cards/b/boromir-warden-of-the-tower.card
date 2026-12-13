@@ -1,0 +1,9 @@
+card "Boromir, Warden of the Tower" {
+  oracle_id d72b57e5-1c6e-4f02-968f-7e2dd24f0d3c
+  cost {2}{W}
+  type Legendary Creature — Human Soldier
+  pt 3/3
+  keywords vigilance
+  triggered whenever an opponent casts spell if no mana spent it: counter that spell
+  activated sacrifice this: each creature you control gains indestructible until end of turn; the ring tempts you
+}

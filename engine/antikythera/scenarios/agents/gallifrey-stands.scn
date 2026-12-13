@@ -1,0 +1,35 @@
+scenario "gallifrey stands returns Doctors from the graveyard when it enters" {
+  hand A: "Gallifrey Stands"
+  battlefield A: 4 "Plains", 2 "Island"
+  graveyard A: "Cult Healer", "Sickbay Orderly", "Grizzly Bears"
+  turn 1 precombat_main A: cast "Gallifrey Stands"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Cult Healer"
+  assert hand A contains "Sickbay Orderly"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A lacks "Grizzly Bears"
+}
+scenario "gallifrey stands puts a Doctor from hand onto the battlefield each upkeep" {
+  battlefield A: "Gallifrey Stands"
+  hand A: "Cult Healer", "Grizzly Bears"
+  turn 3 upkeep A: accept "Gallifrey Stands"
+  run_to turn 3 draw
+  assert battlefield A contains "Cult Healer"
+  assert hand A lacks "Cult Healer"
+  assert hand A contains "Grizzly Bears"
+}
+scenario "gallifrey stands wins the game with thirteen Doctors" {
+  battlefield A: "Gallifrey Stands", 12 "Cult Healer"
+  hand A: "Cult Healer"
+  turn 1 upkeep A: accept "Gallifrey Stands"
+  run_to end
+  assert winner A
+}
+scenario "gallifrey stands does not win with twelve Doctors" {
+  battlefield A: "Gallifrey Stands", 11 "Cult Healer"
+  hand A: "Cult Healer"
+  turn 1 upkeep A: accept "Gallifrey Stands"
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert battlefield A contains 12 "Cult Healer"
+}

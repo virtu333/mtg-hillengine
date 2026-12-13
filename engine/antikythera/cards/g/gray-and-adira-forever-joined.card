@@ -1,0 +1,10 @@
+card "Gray and Adira, Forever Joined" {
+  oracle_id 34a39862-c18b-4c1b-8920-207627c40934
+  cost {2}{U/R}{U/R}
+  type Legendary Creature — Trill Human Officer
+  pt 2/3
+  except {
+    not legendary
+  }
+  triggered at beginning of your combat if cast noncreature spell this turn: create token copy of target creature you control with exceptions; it gains haste until end of turn; delayed that token: sacrifice it at beginning of the next end step
+}

@@ -1,0 +1,6 @@
+card "Cauldron Haze" {
+  oracle_id 56309bbe-86aa-4003-a531-0ef1e318ba15
+  cost {1}{W/B}
+  type Instant
+  spell: choose any number of target creature; those targets each gain persist until end of turn
+}

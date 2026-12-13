@@ -1,0 +1,19 @@
+scenario "Shao Jun has flying and first strike only on its controller's turn" {
+  battlefield A: "Shao Jun"
+  start turn 1 A precombat_main
+  assert has "Shao Jun" flying
+  assert has "Shao Jun" first_strike
+  run_to turn 2 precombat_main
+  assert has not "Shao Jun" flying
+  assert has not "Shao Jun" first_strike
+}
+
+scenario "Shao Jun taps two artifacts to ping each opponent" {
+  battlefield A: "Shao Jun", "Mind Stone", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shao Jun"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped oldest "Mind Stone"
+  assert tapped newest "Mind Stone"
+}

@@ -1,0 +1,7 @@
+card "Plaza of Harmony" {
+  oracle_id 5ff1d6d8-8cea-4a25-90d9-b575f4c99bc8
+  type Land
+  triggered when this enters if you control 2 Gate: you gain 3 life
+  mana {C}
+  activated {T}: add any type that Gate you control could produce
+}

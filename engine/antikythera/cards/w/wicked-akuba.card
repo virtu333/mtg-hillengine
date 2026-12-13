@@ -1,0 +1,7 @@
+card "Wicked Akuba" {
+  oracle_id 1cc00abb-b130-48a2-95f9-f1f986cd75d4
+  cost {B}{B}
+  type Creature — Spirit
+  pt 2/2
+  activated {B}: target player dealt damage by this creature this turn loses 1 life
+}

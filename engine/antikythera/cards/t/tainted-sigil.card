@@ -1,0 +1,6 @@
+card "Tainted Sigil" {
+  oracle_id f39fd4bd-3157-42da-9a39-94e094b5f681
+  cost {1}{W}{B}
+  type Artifact
+  activated {T}, sacrifice this: you gain count equal life all players lost this turn life
+}

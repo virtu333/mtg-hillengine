@@ -1,0 +1,9 @@
+card "Cosmos Charger" {
+  oracle_id 603e518c-8f12-432c-ae03-790db5be77bf
+  cost {3}{U}
+  type Creature — Horse Spirit
+  pt 3/3
+  keywords flash, flying
+  foretelling cheaper any turn
+  foretell {2}{U}
+}

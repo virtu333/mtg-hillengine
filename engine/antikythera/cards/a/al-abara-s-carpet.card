@@ -1,0 +1,6 @@
+card "Al-abara's Carpet" {
+  oracle_id 0f5b0c77-1e3d-46a1-ae0e-03ed79196cd9
+  cost {5}
+  type Artifact
+  activated {5}, {T}: prevent all damage to you this turn from attacking creature without flying
+}

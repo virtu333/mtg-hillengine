@@ -1,0 +1,7 @@
+card "Borderland Explorer" {
+  oracle_id 65bc4f8a-3226-4648-862b-3f62736ff1ae
+  cost {1}{G}
+  type Creature — Elf Scout
+  pt 3/1
+  triggered when this enters: each player may discard 1 card; each player who discarded may search basic land card reveal to hand
+}

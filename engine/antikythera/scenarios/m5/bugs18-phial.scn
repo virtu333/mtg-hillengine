@@ -1,0 +1,35 @@
+# Phial of Galadriel: each replacement only while its condition holds.
+scenario "Phial of Galadriel: an empty hand draws two" {
+  battlefield A: "Phial of Galadriel"
+  library A: "Forest", "Island", "Swamp"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert hand A count 2
+}
+
+scenario "Phial of Galadriel: a card in hand draws one" {
+  battlefield A: "Phial of Galadriel"
+  hand A: "Mountain"
+  library A: "Forest", "Island", "Swamp"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert hand A count 2
+}
+
+scenario "Phial of Galadriel: at 5 life, twice the life gained" {
+  battlefield A: "Phial of Galadriel", "Plains"
+  hand A: "Reaping the Rewards"
+  life A 5
+  turn 1 A: cast "Reaping the Rewards"
+  run_to turn 1 postcombat_main
+  assert life A 9
+}
+
+scenario "Phial of Galadriel: at 6 life, the life gained as it is" {
+  battlefield A: "Phial of Galadriel", "Plains"
+  hand A: "Reaping the Rewards"
+  life A 6
+  turn 1 A: cast "Reaping the Rewards"
+  run_to turn 1 postcombat_main
+  assert life A 8
+}

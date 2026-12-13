@@ -1,0 +1,33 @@
+scenario "Counters an enchantment spell and its controller gains life" {
+  battlefield A: "Plains", "Plains", "Hill Giant"
+  battlefield B: 2 "Plains"
+  hand A: "Pacifism"
+  hand B: "Illumination"
+  turn 1 A: cast "Pacifism" targeting "Hill Giant"
+  turn 1 B: cast "Illumination" targeting "Pacifism"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Pacifism"
+  assert life A 22
+  assert graveyard B contains "Illumination"
+}
+scenario "Counters an artifact spell" {
+  battlefield A: "Plains"
+  battlefield B: 2 "Plains"
+  hand A: "Sol Ring"
+  hand B: "Illumination"
+  turn 1 A: cast "Sol Ring"
+  turn 1 B: cast "Illumination" targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sol Ring"
+  assert life A 21
+}
+scenario "Cannot counter a creature spell" {
+  battlefield A: "Forest", "Forest"
+  battlefield B: 2 "Plains"
+  hand A: "Grizzly Bears"
+  hand B: "Illumination"
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 B: cast "Illumination" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}

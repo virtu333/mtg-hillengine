@@ -1,0 +1,6 @@
+card "Raph's Bravado" {
+  oracle_id 7991aff6-0b85-41a3-bc31-09811d6fa353
+  cost {1}{R}
+  type Enchantment
+  static during your turn, attacking creature: +1/+0
+}

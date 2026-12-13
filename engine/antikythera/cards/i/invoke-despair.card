@@ -1,0 +1,6 @@
+card "Invoke Despair" {
+  oracle_id f9ee4c80-20fb-4322-be02-1c78d37d7a99
+  cost {1}{B}{B}{B}{B}
+  type Sorcery
+  spell: target opponent sacrifices 1 creature of their choice; if they can't, they lose 2 life and you draw 1 card; then that target 1 sacrifices 1 enchantment of their choice; if they can't, they lose 2 life and you draw 1 card; then that target 1 sacrifices 1 planeswalker of their choice; if they can't, they lose 2 life and you draw 1 card
+}

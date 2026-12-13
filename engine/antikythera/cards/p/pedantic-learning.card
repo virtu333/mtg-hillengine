@@ -1,0 +1,6 @@
+card "Pedantic Learning" {
+  oracle_id 194c0ace-4c5d-4698-a924-901bdef99a5f
+  cost {U}{U}
+  type Enchantment
+  triggered whenever land card is put into your graveyard from your library: you may pay {1}; if you do, draw 1 card
+}

@@ -1,0 +1,31 @@
+scenario "Giant's Grasp steals a permanent while it remains" {
+  battlefield A: 4 "Island", "Hill Giant"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  hand A: "Giant's Grasp", "Murder"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Giant's Grasp" targeting "Hill Giant"
+  turn 3 precombat_main A: trigger "Giant's Grasp" targeting "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B lacks "Serra Angel"
+  assert attached "Giant's Grasp" to "Hill Giant"
+}
+scenario "Giant's Grasp can't enchant a non-Giant" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  hand A: "Giant's Grasp"
+  start turn 3 A precombat_main
+  illegal turn 3 precombat_main A: cast "Giant's Grasp" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+}
+scenario "Control returns when the Giant dies" {
+  battlefield A: 4 "Island", "Hill Giant"
+  battlefield B: "Serra Angel", "Swamp", "Swamp", "Swamp", "Swamp"
+  hand A: "Giant's Grasp"
+  hand B: "Murder"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Giant's Grasp" targeting "Hill Giant"
+  turn 3 precombat_main A: trigger "Giant's Grasp" targeting "Serra Angel"
+  turn 3 postcombat_main B: cast "Murder" targeting "Hill Giant"
+  run_to turn 3 end
+  assert battlefield B contains "Serra Angel"
+}

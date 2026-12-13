@@ -1,0 +1,6 @@
+card "Storm the Seedcore" {
+  oracle_id ae7643ea-ef1c-43a3-9605-4e8585239ea3
+  cost {2}{G}{G}
+  type Sorcery
+  spell: distribute 4 +1/+1 counters among 0 to 4 target creature you control; each creature you control gain vigilance, trample
+}

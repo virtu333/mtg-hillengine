@@ -1,0 +1,9 @@
+card "Bring the Ending" {
+  oracle_id 57b37690-0fb6-4e78-9210-4a529a6ade7c
+  cost {1}{U}
+  type Instant
+  spell {
+    counter target spell unless its controller pays {2}
+    label "Corrupted" counter that target 1 instead if controller of target 1 poison 3 or more
+  }
+}

@@ -1,0 +1,9 @@
+card "Archangel of Tithes" {
+  oracle_id ff5caed4-0276-476d-8fae-edae2536df7f
+  cost {1}{W}{W}{W}
+  type Creature — Angel
+  pt 3/5
+  keywords flying
+  tax attacking you or planeswalkers {1} as long as this creature is untapped
+  tax blocking {1} as long as this creature is attacking
+}

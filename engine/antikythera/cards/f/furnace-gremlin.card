@@ -1,0 +1,8 @@
+card "Furnace Gremlin" {
+  oracle_id bcbef58b-0c16-40f2-9b5c-14dfcc00f5e5
+  cost {1}{R}
+  type Creature — Phyrexian Gremlin
+  pt 1/2
+  activated {1}{R}: this gets +1/+0
+  triggered whenever this dies: incubate count where power
+}

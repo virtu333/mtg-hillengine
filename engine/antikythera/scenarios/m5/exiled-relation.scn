@@ -1,0 +1,249 @@
+# Filters relative to the cards exiled with the source (SameOf::Exiled,
+# CR 607.2a): "with the same name as the exiled card", "... as a card
+# exiled with this creature", "that shares a card type with the exiled
+# card". Any card exiled with the source, as it is in exile; none exiled,
+# nothing matches.
+
+scenario "Invader Parasite: a land with the exiled land's name entering under an opponent's control deals 2" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Forest"
+  hand A: "Invader Parasite"
+  hand B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invader Parasite"
+  turn 1 A: trigger "Invader Parasite" targeting B "Forest"
+  turn 2 B: play "Forest"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Forest"
+  assert life B 18
+}
+
+scenario "Invader Parasite: a land of another name doesn't trigger it" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Forest"
+  hand A: "Invader Parasite"
+  hand B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invader Parasite"
+  turn 1 A: trigger "Invader Parasite" targeting B "Forest"
+  turn 2 B: play "Island"
+  run_to turn 2 postcombat_main
+  assert life B 20
+}
+
+scenario "Strata Scythe: +1/+1 for each land on the battlefield named like the exiled land" {
+  battlefield A: 3 "Forest", 3 "Plains", "Grizzly Bears"
+  battlefield B: 2 "Forest", "Island"
+  hand A: "Strata Scythe"
+  library A: "Forest", "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Strata Scythe"
+  turn 1 A: wait
+  turn 1 A: activate "Strata Scythe" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Forest"
+  assert power "Grizzly Bears" 7
+  assert toughness "Grizzly Bears" 7
+}
+
+scenario "Semblance Anvil: spells sharing a card type with the exiled card cost {2} less" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Ornithopter"
+  hand A: "Semblance Anvil", "Grizzly Bears", "Centaur Courser", "Naturalize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Semblance Anvil"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Naturalize" targeting "Ornithopter"
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Centaur Courser"
+  assert hand A contains "Naturalize"
+}
+
+scenario "Circle of Confinement: a Vampire spell named like a card exiled with it gains 2 life" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Vampire Interloper", 4 "Swamp"
+  hand A: "Circle of Confinement"
+  hand B: "Vampire Interloper", "Vampire Lacerator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Circle of Confinement"
+  turn 1 A: trigger "Circle of Confinement" targeting "Vampire Interloper"
+  turn 2 B: cast "Vampire Lacerator"
+  turn 2 B: wait
+  turn 2 B: cast "Vampire Interloper"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Vampire Interloper"
+  assert battlefield B contains "Vampire Lacerator"
+  assert life A 22
+}
+
+scenario "Mindreaver: counters a spell with the name of a card it exiled, not another" {
+  battlefield A: "Mindreaver", 2 "Island", "Forest"
+  battlefield B: 3 "Mountain"
+  hand A: "Giant Growth"
+  hand B: "Lightning Bolt", "Shock"
+  library B: "Lightning Bolt", "Grizzly Bears", "Forest", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Mindreaver"
+  turn 1 A: trigger "Mindreaver" targeting player B
+  turn 2 B: cast "Shock" targeting player A
+  illegal turn 2 A: activate "Mindreaver" targeting "Shock"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: activate "Mindreaver" targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Lightning Bolt"
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert graveyard B contains "Shock"
+  assert graveyard A contains "Mindreaver"
+  assert life A 18
+}
+
+scenario "Mourner's Shield: prevents damage from a chosen source sharing a color with the exiled card" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  graveyard B: "Lightning Bolt"
+  hand A: "Mourner's Shield"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mourner's Shield"
+  turn 1 A: trigger "Mourner's Shield" targeting "Lightning Bolt"
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Mourner's Shield"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Lightning Bolt"
+  assert tapped "Mourner's Shield"
+  assert life A 18
+}
+
+scenario "Cemetery Protector: a land or spell sharing a card type with the exiled card makes a Human" {
+  battlefield A: 6 "Plains"
+  graveyard B: "Grizzly Bears"
+  hand A: "Cemetery Protector", "Savannah Lions", "Plains", "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cemetery Protector"
+  turn 1 A: wait
+  turn 1 A: play "Plains"
+  turn 1 A: cast "Healing Salve" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert battlefield A contains "Savannah Lions"
+  assert battlefield A contains 1 "Human"
+}
+
+scenario "Cemetery Gatekeeper: a player playing a land of the exiled card's type is dealt 2" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Forest"
+  graveyard B: "Island"
+  hand A: "Cemetery Gatekeeper"
+  hand B: "Forest", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cemetery Gatekeeper"
+  turn 2 B: play "Forest"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Island"
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "Bloodbond March: each player returns the cards named like the creature spell from their graveyard" {
+  battlefield A: "Bloodbond March", 2 "Forest"
+  graveyard A: "Grizzly Bears", "Llanowar Elves"
+  graveyard B: "Grizzly Bears"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "Mishra, Artificer Prodigy: an artifact spell finds a card of its name" {
+  battlefield A: "Mishra, Artificer Prodigy"
+  graveyard A: "Memnite"
+  hand A: "Ornithopter"
+  library A: "Ornithopter", "Memnite", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Ornithopter"
+  assert battlefield A lacks "Memnite"
+}
+
+scenario "Extraplanar Lens: a land named like the exiled land makes one more mana" {
+  battlefield A: 2 "Forest", 3 "Plains"
+  hand A: "Extraplanar Lens", "Kalonian Tusker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Extraplanar Lens"
+  turn 1 A: trigger "Extraplanar Lens" targeting oldest "Forest"
+  turn 3 A: cast "Kalonian Tusker"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Forest"
+  assert battlefield A contains 1 "Forest"
+  assert battlefield A contains "Kalonian Tusker"
+}
+
+scenario "Candles of Leng: a revealed card named like one in the graveyard goes there" {
+  battlefield A: "Candles of Leng", 5 "Swamp"
+  graveyard A: "Grizzly Bears"
+  library A: "Grizzly Bears", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Candles of Leng"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 2 "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "Wild Pair: a creature cast from your hand finds one with the same total power and toughness" {
+  battlefield A: "Wild Pair", 2 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Hill Giant", "Runeclaw Bear", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Runeclaw Bear"
+  assert battlefield A lacks "Hill Giant"
+  assert library A contains "Hill Giant"
+}
+
+scenario "Wild Pair: a creature an opponent casts doesn't trigger it" {
+  battlefield A: "Wild Pair"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  library A: "Runeclaw Bear", "Forest", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A lacks "Runeclaw Bear"
+}
+
+scenario "Cylian Sunsinger: it and every other creature of its name get +3/+3" {
+  battlefield A: "Cylian Sunsinger", "Grizzly Bears", "Mountain", "Forest", "Plains"
+  battlefield B: "Cylian Sunsinger"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cylian Sunsinger"
+  run_to turn 1 declare_attackers
+  assert power A "Cylian Sunsinger" 5
+  assert toughness A "Cylian Sunsinger" 5
+  assert power B "Cylian Sunsinger" 5
+  assert power "Grizzly Bears" 2
+  run_to turn 2 upkeep
+  assert power B "Cylian Sunsinger" 2
+}
+
+scenario "Candles of Leng: otherwise its controller draws a card" {
+  battlefield A: "Candles of Leng", 5 "Swamp"
+  graveyard A: "Grizzly Bears"
+  library A: "Forest", "Grizzly Bears", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Candles of Leng"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert hand A contains "Forest"
+}

@@ -1,0 +1,7 @@
+card "Genesis" {
+  oracle_id 15afdd88-05fc-4335-8a55-c6ee702f3bef
+  cost {4}{G}
+  type Creature — Incarnation
+  pt 4/4
+  triggered from graveyard at beginning of your upkeep if this creature in graveyard: you may pay {2}{G}; if you do, return target creature card from your graveyard to hand
+}

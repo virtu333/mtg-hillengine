@@ -1,0 +1,6 @@
+card "Tide of War" {
+  oracle_id cb14b713-55e9-40cb-b769-6abe8e359580
+  cost {4}{R}{R}
+  type Enchantment
+  triggered whenever one or more creatures block: flip coin; if you win the flip, each blocking creature is sacrificed by its controller; if you lose the flip, each blocked creature is sacrificed by its controller
+}

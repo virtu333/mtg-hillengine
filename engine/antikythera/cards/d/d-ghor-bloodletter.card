@@ -1,0 +1,10 @@
+card "D'Ghor Bloodletter" {
+  oracle_id ae5ee92a-5915-49ce-aa4c-611ab711b2ef
+  cost {2}{B}
+  type Creature — Klingon Assassin
+  pt 2/2
+  triggered when this enters: choose one {
+    mode: every other creature gets -1/-1
+    mode: each player sacrifices 1 creature
+  }
+}

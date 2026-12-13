@@ -1,0 +1,29 @@
+scenario "chapter I: the permanent stays phased out while A controls the Saga" {
+  battlefield A: "The Phasing of Zhalfir"
+  battlefield B: "Hill Giant"
+  turn 1 A: trigger "The Phasing of Zhalfir" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+}
+scenario "once the Saga is gone, it phases in at its controller's untap step" {
+  battlefield A: "The Phasing of Zhalfir", 2 "Plains"
+  hand A: "Disenchant"
+  battlefield B: "Hill Giant"
+  turn 1 A: trigger "The Phasing of Zhalfir" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Disenchant" targeting "The Phasing of Zhalfir"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+scenario "chapter III: each destroyed creature's controller gets a Phyrexian" {
+  battlefield A: "The Phasing of Zhalfir" with 2 lore, "Grizzly Bears"
+  battlefield B: "Hill Giant", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 2 "Phyrexian"
+  assert battlefield A contains 1 "Phyrexian"
+  assert graveyard B contains 2 "Hill Giant"
+}

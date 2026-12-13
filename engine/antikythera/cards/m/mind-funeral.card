@@ -1,0 +1,6 @@
+card "Mind Funeral" {
+  oracle_id cf5103c1-2590-4aed-b3ae-8a570f797738
+  cost {1}{U}{B}
+  type Sorcery
+  spell: target opponent reveals until 4 land card is revealed; that player puts all revealed into graveyard
+}

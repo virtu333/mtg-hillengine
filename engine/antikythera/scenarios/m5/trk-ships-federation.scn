@@ -1,0 +1,80 @@
+# Federation: "the number of creature types among non-Borg creatures you
+# control" (CR 205.3m): each type once, Borg creatures not at all.
+
+scenario "Saavik: X counts creature types among non-Borg creatures" {
+  battlefield A: "Grizzly Bears", "Collation Trimatrix", "Plains", "Plains", "Plains", "Plains", "Plains"
+  hand A: "Saavik, Stoic Student"
+  battlefield B: "Serra Angel"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Serra Angel"
+  turn 2 declare_attackers A: cast "Saavik, Stoic Student"
+  turn 2 declare_attackers A: trigger "Saavik, Stoic Student" targeting "Serra Angel"
+  run_to turn 2 combat_damage
+  assert damage "Serra Angel" 3
+}
+
+scenario "Saavik: two creatures sharing a type count it once" {
+  battlefield A: "Grizzly Bears", "Grizzly Bears", "Hill Giant", "Plains", "Plains", "Plains", "Plains", "Plains"
+  hand A: "Saavik, Stoic Student"
+  battlefield B: "Serra Angel"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Serra Angel"
+  turn 2 declare_attackers A: cast "Saavik, Stoic Student"
+  turn 2 declare_attackers A: trigger "Saavik, Stoic Student" targeting "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Hoshi Sato: look at X cards, one into your hand" {
+  battlefield A: "Grizzly Bears", "Collation Trimatrix", "Island", "Island", "Island", "Island", "Island"
+  hand A: "Hoshi Sato, Exolinguist"
+  library A: "Forest", "Mountain", "Swamp", "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hoshi Sato, Exolinguist"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Forest"
+  assert library A count 4
+}
+
+scenario "Starfleet Academy: X mana of one color" {
+  battlefield A: "Starfleet Academy", 5 "Mountain", "Hill Giant", "Grizzly Bears", "Savannah Lions", "Serra Angel"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Starfleet Academy" ability 2
+  turn 1 A: choose red
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hill Giant"
+}
+
+scenario "Starfleet Academy: a Borg adds nothing" {
+  battlefield A: "Starfleet Academy", 5 "Mountain", "Hill Giant", "Grizzly Bears", "Savannah Lions", "Collation Trimatrix"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Starfleet Academy" ability 2
+  turn 1 A: choose red
+  illegal turn 1 A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+scenario "Sarek: a card for every five creature types" {
+  battlefield A: "Sarek, Federation Ambassador", "Hill Giant", "Grizzly Bears", "Savannah Lions", "Serra Angel"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert hand A count 1
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Sarek: three cards, two +1/+1 counters on each creature you control" {
+  battlefield A: "Sarek, Federation Ambassador", "Kirk, Commanding Officer", "Hoshi Sato, Exolinguist", "Worf, Honor-Bound Warrior", "Una Chin-Riley, Number One", "Hemmer, Fixing What Is Broken", "Cantankerous Captain", "Hologram Janeway", "Hill Giant", "Grizzly Bears", "Savannah Lions", "Serra Angel"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Cantankerous Captain" targeting "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert hand A count 3
+  assert counters "Hill Giant" +1/+1 2
+  assert counters "Sarek, Federation Ambassador" +1/+1 2
+}

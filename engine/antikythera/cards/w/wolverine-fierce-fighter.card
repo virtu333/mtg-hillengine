@@ -1,0 +1,10 @@
+card "Wolverine, Fierce Fighter" {
+  oracle_id 8429ba6a-6c06-4a83-a6ee-023b64b825f8
+  cost {2}{R}{G}
+  type Legendary Creature — Mutant Berserker Hero
+  pt 3/5
+  pronoun he
+  keywords haste
+  triggered when this enters: this fights up to 1 another target creature
+  replace damage to this: heal
+}

@@ -1,0 +1,19 @@
+scenario "enters with Harpies equal to devotion to black" {
+  hand A: "Abhorrent Overlord"
+  battlefield A: 7 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Abhorrent Overlord"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Abhorrent Overlord"
+  assert battlefield A contains 2 "Harpy"
+  assert has oldest A "Harpy" flying
+}
+
+scenario "upkeep sacrifice" {
+  battlefield A: "Abhorrent Overlord", "Harpy"
+  start turn 3 A upkeep
+  turn 3 A: choose "Harpy"
+  run_to turn 3 draw
+  assert battlefield A lacks "Harpy"
+  assert battlefield A contains "Abhorrent Overlord"
+}

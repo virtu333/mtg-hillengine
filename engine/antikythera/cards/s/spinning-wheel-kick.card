@@ -1,0 +1,6 @@
+card "Spinning Wheel Kick" {
+  oracle_id ed37ce4e-d84e-442a-ac4e-0512f358c138
+  cost {X}{X}{G}{G}
+  type Sorcery
+  spell: target creature you control deals damage equal power of target 1 to x target creature or planeswalker
+}

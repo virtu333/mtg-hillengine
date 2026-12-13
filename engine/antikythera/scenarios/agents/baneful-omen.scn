@@ -1,0 +1,13 @@
+scenario "reveal top card, opponent loses its mana value" {
+  battlefield A: "Baneful Omen"
+  library A: "Hill Giant", "Forest"
+  run_to turn 2 upkeep
+  assert life B 16
+}
+scenario "decline" {
+  battlefield A: "Baneful Omen"
+  library A: "Hill Giant", "Forest"
+  turn 1 end A: decline "Baneful Omen"
+  run_to turn 2 upkeep
+  assert life B 20
+}

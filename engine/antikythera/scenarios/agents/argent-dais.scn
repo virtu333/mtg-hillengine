@@ -1,0 +1,29 @@
+scenario "two attackers add an oil counter" {
+  battlefield A: "Argent Dais", "Grizzly Bears", "Hill Giant"
+  turn 1 declare_attackers A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Argent Dais" oil 1
+}
+scenario "one attacker adds none" {
+  battlefield A: "Argent Dais", "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Argent Dais" oil 0
+}
+scenario "the opponent's two attackers add one too" {
+  battlefield A: "Argent Dais"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert counters "Argent Dais" oil 1
+}
+scenario "the oil exiles a permanent and its controller draws two" {
+  battlefield A: "Argent Dais" with 2 oil, 2 "Plains"
+  battlefield B: "Hill Giant"
+  library B: "Island", "Forest", "Swamp"
+  turn 1 precombat_main A: activate "Argent Dais" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert hand B count 2
+}

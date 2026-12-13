@@ -1,0 +1,9 @@
+card "Matt Murdock, Justice Seeker" {
+  oracle_id e64efd0d-3de3-42e2-949e-4a152d08def8
+  cost {1}{W}
+  type Legendary Creature — Human Advisor Hero
+  pt 2/2
+  short_name "Matt Murdock"
+  triggered at beginning of your combat: you may pay {1}; when you do, put 1 +1/+1 counter on target creature you control
+  static each creature you control with counter: has ward {1}
+}

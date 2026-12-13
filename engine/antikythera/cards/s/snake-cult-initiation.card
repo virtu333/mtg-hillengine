@@ -1,0 +1,7 @@
+card "Snake Cult Initiation" {
+  oracle_id b6a64b19-e312-4e98-91bd-3bedca84eed3
+  cost {3}{B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has poisonous 3
+}

@@ -1,0 +1,24 @@
+scenario "Genesis in the graveyard returns a creature card for {2}{G}" {
+  battlefield A: 3 "Forest"
+  graveyard A: "Genesis", "Grizzly Bears"
+  start turn 1 A upkeep
+  turn 1 A: trigger "Genesis" targeting "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Genesis"
+}
+scenario "Genesis declined returns nothing" {
+  battlefield A: 3 "Forest"
+  graveyard A: "Genesis", "Grizzly Bears"
+  start turn 1 A upkeep
+  turn 1 A: decline "Genesis"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "Genesis on the battlefield does nothing" {
+  battlefield A: 3 "Forest", "Genesis"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

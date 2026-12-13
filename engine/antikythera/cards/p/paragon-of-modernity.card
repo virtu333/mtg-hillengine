@@ -1,0 +1,8 @@
+card "Paragon of Modernity" {
+  oracle_id c1c62704-1f20-48cf-8588-47e7fca85f7b
+  cost {4}
+  type Artifact Creature — Angel Warrior
+  pt 2/2
+  keyword flying
+  activated {3}: this gets +1/+1 until end of turn; if activation spent exactly 3 colors, put 1 +1/+1 counter on this instead
+}

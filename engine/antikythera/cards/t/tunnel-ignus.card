@@ -1,0 +1,7 @@
+card "Tunnel Ignus" {
+  oracle_id 41353001-eba4-45b5-8dd2-09d49b63b6b1
+  cost {1}{R}
+  type Creature — Elemental
+  pt 2/1
+  triggered whenever land enters under opponent's control if for that player had another land enter this turn: this deals 3 damage to that player
+}

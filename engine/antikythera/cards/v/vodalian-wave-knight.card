@@ -1,0 +1,7 @@
+card "Vodalian Wave-Knight" {
+  oracle_id 148145ef-a368-4caf-921d-e3809adf03de
+  cost {2}{W}{U}
+  type Creature — Merfolk Knight
+  pt 3/3
+  triggered whenever you draw a card: put 1 +1/+1 counters on each andor other Merfolk or Knight you control
+}

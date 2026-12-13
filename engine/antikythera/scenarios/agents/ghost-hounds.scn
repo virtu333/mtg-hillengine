@@ -1,0 +1,28 @@
+scenario "hounds gain first strike against a white blocker" {
+  battlefield A: "Ghost Hounds"
+  battlefield B: "Elite Vanguard"
+  turn 1 A: attack "Ghost Hounds"
+  turn 1 B: block "Ghost Hounds" with "Elite Vanguard"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ghost Hounds"
+  assert graveyard B contains "Elite Vanguard"
+}
+scenario "hounds get no first strike against a non-white blocker" {
+  battlefield A: "Ghost Hounds"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Ghost Hounds"
+  turn 1 B: block "Ghost Hounds" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ghost Hounds"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "hounds block a white attacker with first strike" {
+  battlefield A: "Ghost Hounds"
+  battlefield B: "Elite Vanguard"
+  start turn 2 B
+  turn 2 B: attack "Elite Vanguard"
+  turn 2 A: block "Elite Vanguard" with "Ghost Hounds"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Ghost Hounds"
+  assert graveyard B contains "Elite Vanguard"
+}

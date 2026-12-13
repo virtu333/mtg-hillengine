@@ -1,0 +1,8 @@
+card "Prosperous Thief" {
+  oracle_id 6d03971a-8365-449a-8fbe-07b5b9bb42dc
+  cost {2}{U}
+  type Creature — Human Ninja
+  pt 3/2
+  ninjutsu {1}{U}
+  triggered whenever one or more orlist Ninja or Rogue creature you control deal combat damage to a player: create 1 "Treasure"
+}

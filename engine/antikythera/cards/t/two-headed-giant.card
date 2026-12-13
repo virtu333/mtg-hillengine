@@ -1,0 +1,7 @@
+card "Two-Headed Giant" {
+  oracle_id e0efb48b-e7e5-4ed0-a7de-c8f72d357319
+  cost {2}{R}{R}
+  type Creature — Giant Warrior
+  pt 4/4
+  triggered whenever this attacks: flip 2 coins; if count 2 coins heads, this gains double strike until end of turn; if count below 1 coins heads, this gains menace until end of turn
+}

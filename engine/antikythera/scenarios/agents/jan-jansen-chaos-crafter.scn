@@ -1,0 +1,18 @@
+scenario "Jan Jansen turns an artifact creature into two Treasures" {
+  battlefield A: "Jan Jansen, Chaos Crafter", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jan Jansen, Chaos Crafter" sacrificing "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Ornithopter"
+  assert battlefield A contains 2 "Treasure"
+  assert tapped "Jan Jansen, Chaos Crafter"
+}
+scenario "Jan Jansen turns a noncreature artifact into two Constructs" {
+  battlefield A: "Jan Jansen, Chaos Crafter", "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jan Jansen, Chaos Crafter" sacrificing "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Sol Ring"
+  assert battlefield A contains 2 "Construct"
+  assert power newest A "Construct" 1
+}

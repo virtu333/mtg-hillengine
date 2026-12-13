@@ -1,0 +1,7 @@
+card "Last Light of Durin's Day" {
+  oracle_id 539583f4-21c8-4b61-a2c5-f612fadc3ffa
+  cost {1}{R}
+  type Enchantment
+  triggered whenever Mountain you control enters: put 1 quest counter on this; if this has 6 or more quest counter, sacrifice this; if you do, search hand or library Dragon card to battlefield
+  mountaincycling {2}
+}

@@ -1,0 +1,26 @@
+scenario "combat damage copies an artifact token" {
+  battlefield A: "Jurati, Cordial Queen", "Treasure"
+  start turn 3 A
+  turn 3 A: attack "Jurati, Cordial Queen"
+  turn 3 A: trigger "Jurati, Cordial Queen" targeting "Treasure"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert battlefield A contains 2 "Treasure"
+}
+scenario "no copy when blocked" {
+  battlefield A: "Jurati, Cordial Queen", "Treasure"
+  battlefield B: "Hill Giant"
+  start turn 3 A
+  turn 3 A: attack "Jurati, Cordial Queen"
+  turn 3 B: block "Jurati, Cordial Queen" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Treasure"
+}
+scenario "nonartifact creature damage does not trigger it" {
+  battlefield A: "Jurati, Cordial Queen", "Treasure", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert battlefield A contains 1 "Treasure"
+}

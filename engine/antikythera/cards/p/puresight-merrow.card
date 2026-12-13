@@ -1,0 +1,7 @@
+card "Puresight Merrow" {
+  oracle_id 012c665c-24b1-49d6-b575-2b4ee1c3a833
+  cost {W/U}{W/U}
+  type Creature — Merfolk Wizard
+  pt 2/2
+  activated {W/U}, {Q}: look at top card; you may exile that created card
+}

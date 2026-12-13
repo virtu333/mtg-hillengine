@@ -1,0 +1,23 @@
+scenario "milling a land makes it unblockable" {
+  battlefield A: "Saprazzan Breaker", "Island"
+  battlefield B: "Grizzly Bears"
+  library A: "Forest", "Plains", "Plains"
+  turn 1 A: activate "Saprazzan Breaker"
+  turn 1 A: attack "Saprazzan Breaker"
+  illegal turn 1 B: block "Saprazzan Breaker" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert life B 17
+}
+
+scenario "milling a nonland leaves it blockable" {
+  battlefield A: "Saprazzan Breaker", "Island"
+  battlefield B: "Grizzly Bears"
+  library A: "Hill Giant", "Plains", "Plains"
+  turn 1 A: activate "Saprazzan Breaker"
+  turn 1 A: attack "Saprazzan Breaker"
+  turn 1 B: block "Saprazzan Breaker" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert life B 20
+}

@@ -1,0 +1,10 @@
+card "Dominion Saboteur" {
+  oracle_id af03149b-9307-443c-aefa-69bda52607ba
+  cost {4}{U}
+  type Creature — Shapeshifter
+  pt 3/3
+  enters as copy of artifact or creature, with counters
+  except {
+    not legendary
+  }
+}

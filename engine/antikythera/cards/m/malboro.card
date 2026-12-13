@@ -1,0 +1,8 @@
+card "Malboro" {
+  oracle_id 6804e329-800b-4aa4-9a00-b9a1f4b9537b
+  cost {4}{B}{B}
+  type Creature — Plant Horror
+  pt 4/4
+  label "Bad Breath" triggered when this enters: each opponent discards 1 card, each opponent loses 2 life, and each opponent exiles top 3 cards
+  swampcycling {2}
+}

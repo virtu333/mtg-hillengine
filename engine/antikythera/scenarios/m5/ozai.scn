@@ -1,0 +1,98 @@
+# Ozai, the Phoenix King: "If you would lose unspent mana, that mana
+# becomes red instead." (CR 500.4) and "Ozai has flying and indestructible
+# as long as you have six or more unspent mana." (CR 106.4).
+
+scenario "ozai: unspent black mana becomes red as the phase ends" {
+  battlefield A: "Ozai, the Phoenix King", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Dark Ritual", "Dark Ritual", "Lightning Bolt"
+  turn 1 precombat_main A: cast "Dark Ritual"
+  illegal turn 1 postcombat_main A: cast "Dark Ritual"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert hand A contains "Dark Ritual"
+}
+
+scenario "ozai: without Ozai the mana empties" {
+  battlefield A: "Swamp"
+  hand A: "Dark Ritual", "Lightning Bolt"
+  turn 1 precombat_main A: cast "Dark Ritual"
+  illegal turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "ozai: the mana is kept into the next turn" {
+  battlefield A: "Ozai, the Phoenix King", "Swamp"
+  hand A: "Dark Ritual", "Lightning Bolt"
+  turn 1 precombat_main A: cast "Dark Ritual"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 17
+}
+
+scenario "ozai: firebending's mana outlasts combat" {
+  battlefield A: "Ozai, the Phoenix King", "Mountain"
+  hand A: "Lava Axe"
+  turn 1 A: attack "Ozai, the Phoenix King"
+  turn 1 postcombat_main A: cast "Lava Axe" targeting player B
+  run_to turn 1 end
+  assert life B 8
+}
+
+scenario "ozai: seven unspent mana, flying and indestructible" {
+  battlefield A: "Ozai, the Phoenix King", "Swamp"
+  hand A: "Dark Ritual", "Dark Ritual", "Dark Ritual"
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Dark Ritual"
+  run_to turn 1 begin_combat
+  assert has "Ozai, the Phoenix King" flying
+  assert has "Ozai, the Phoenix King" indestructible
+}
+
+scenario "ozai: five unspent mana is not enough" {
+  battlefield A: "Ozai, the Phoenix King", "Swamp"
+  hand A: "Dark Ritual", "Dark Ritual"
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Dark Ritual"
+  run_to turn 1 begin_combat
+  assert has not "Ozai, the Phoenix King" flying
+  assert has not "Ozai, the Phoenix King" indestructible
+}
+
+scenario "ozai: spending below six loses flying" {
+  battlefield A: "Ozai, the Phoenix King", "Swamp"
+  hand A: "Dark Ritual", "Dark Ritual", "Dark Ritual", "Lightning Bolt", "Lightning Bolt"
+  turn 1 precombat_main A: cast "Dark Ritual"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Dark Ritual"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Dark Ritual"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 14
+  assert has not "Ozai, the Phoenix King" flying
+}
+
+scenario "ozai: indestructible against Murder with seven mana" {
+  battlefield A: "Ozai, the Phoenix King", "Swamp"
+  battlefield B: 3 "Swamp"
+  hand A: "Dark Ritual", "Dark Ritual", "Dark Ritual"
+  hand B: "Murder"
+  turn 1 precombat_main A: cast "Dark Ritual"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Dark Ritual"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Dark Ritual"
+  turn 1 end B: cast "Murder" targeting "Ozai, the Phoenix King"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Ozai, the Phoenix King"
+  assert graveyard B contains "Murder"
+}

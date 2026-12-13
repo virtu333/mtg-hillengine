@@ -1,0 +1,34 @@
+scenario "stays while you control a permanent of the chosen color, goes when it leaves" {
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  hand A: "Lurebound Scarecrow", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lurebound Scarecrow"
+  turn 1 A: choose green
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Lurebound Scarecrow"
+  turn 1 begin_combat A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Lurebound Scarecrow"
+}
+
+scenario "no permanent of the chosen color on entering" {
+  battlefield A: "Grizzly Bears", 3 "Mountain"
+  hand A: "Lurebound Scarecrow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lurebound Scarecrow"
+  turn 1 A: choose red
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Lurebound Scarecrow"
+}
+
+scenario "an opponent's permanent does not count" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lurebound Scarecrow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lurebound Scarecrow"
+  turn 1 A: choose green
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Lurebound Scarecrow"
+}

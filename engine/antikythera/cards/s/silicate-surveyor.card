@@ -1,0 +1,8 @@
+card "Silicate Surveyor" {
+  oracle_id 1b248ef5-ec57-481d-b47a-357d3867054f
+  cost {4}{R}
+  type Creature — Tholian Scout
+  pt 4/4
+  keywords reach
+  triggered when this enters: impulse 1 next turn first
+}

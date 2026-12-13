@@ -1,0 +1,257 @@
+# Star Trek cards that cast or play from other zones: each card's own
+# beam me up cost, casting from the graveyard and from exile, a card put
+# from the graveyard on the bottom of the library as a cost, and a hand
+# looked at with a card exiled.
+
+scenario "Final Frontier: beamed up for {1}{G}, a basic land put onto the battlefield tapped" {
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  graveyard A: "Final Frontier"
+  library A: "Plains", 3 "Island"
+  turn 1 A: cast "Final Frontier" from graveyard sacrificing "Grizzly Bears"
+  turn 1 A: choose "Plains"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+  assert tapped "Plains"
+  assert exile A contains "Final Frontier"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Energize: beamed up, one creature returned for the cost and the target returned" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  graveyard A: "Energize"
+  turn 1 A: cast "Energize" from graveyard sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert hand A contains "Grizzly Bears"
+  assert exile A contains "Energize"
+}
+
+scenario "Adversary by Algorithm: beamed up for {3}{G}" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  graveyard A: "Adversary by Algorithm"
+  turn 1 A: cast "Adversary by Algorithm" from graveyard sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Illusion"
+  assert power "Illusion" 3
+  assert exile A contains "Adversary by Algorithm"
+}
+
+scenario "Pattern Buffer Preservation: beamed up for {1}{B}" {
+  battlefield A: 2 "Swamp", "Grizzly Bears"
+  graveyard A: "Pattern Buffer Preservation"
+  library A: "Island", "Hill Giant", 3 "Plains"
+  turn 1 A: cast "Pattern Buffer Preservation" from graveyard sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert graveyard A count 1
+  assert exile A contains "Pattern Buffer Preservation"
+}
+
+scenario "Pure Energy: beamed up, both counters on the creature left" {
+  battlefield A: 3 "Plains", "Grizzly Bears", "Hill Giant"
+  graveyard A: "Pure Energy"
+  turn 1 A: cast "Pure Energy" from graveyard sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 2
+  assert exile A contains "Pure Energy"
+}
+
+scenario "Open Communications: beamed up for {2}{U}, a card drawn" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  graveyard A: "Open Communications"
+  library A: 3 "Plains"
+  turn 1 A: cast "Open Communications" from graveyard sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert exile A contains "Open Communications"
+}
+
+scenario "Federation Resupply: beamed up, an Aura found" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  graveyard A: "Federation Resupply"
+  library A: "Holy Strength", 3 "Island"
+  turn 1 A: cast "Federation Resupply" from graveyard sacrificing "Grizzly Bears"
+  turn 1 A: choose "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Holy Strength"
+  assert exile A contains "Federation Resupply"
+}
+
+scenario "There's Coffee in that Nebula: a cheap nonland permanent card taken" {
+  battlefield A: 2 "Plains"
+  hand A: "There's Coffee in that Nebula"
+  library A: "Serra Angel", "Lightning Bolt", "Grizzly Bears", "Island", "Forest"
+  turn 1 A: cast "There's Coffee in that Nebula"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert library A count 4
+}
+
+scenario "There's Coffee in that Nebula: beamed up for {2}{W}, a Plains card taken" {
+  battlefield A: 3 "Plains", "Hill Giant"
+  graveyard A: "There's Coffee in that Nebula"
+  library A: "Plains", "Island", "Forest", "Island", "Forest"
+  turn 1 A: cast "There's Coffee in that Nebula" from graveyard sacrificing "Hill Giant"
+  turn 1 A: choose "Plains"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Plains"
+  assert exile A contains "There's Coffee in that Nebula"
+}
+
+# Storied Veteran: "You may cast this card from your graveyard. If you do,
+# it enters with a finality counter on it."
+scenario "Storied Veteran: cast from the graveyard with a finality counter, exiled as it dies" {
+  battlefield A: "Swamp", "Mountain"
+  graveyard A: "Storied Veteran"
+  hand A: "Shock"
+  turn 1 A: cast "Storied Veteran" from graveyard
+  turn 1 postcombat_main A: cast "Shock" targeting "Storied Veteran"
+  run_to turn 1 end
+  assert exile A contains "Storied Veteran"
+}
+
+# Overflow Submatrix: "Once during each of your turns, you may cast an
+# artifact creature spell from your graveyard. If you cast a spell this
+# way, that artifact creature enters with a finality counter on it."
+scenario "Overflow Submatrix: one artifact creature from the graveyard, with a finality counter" {
+  battlefield A: 2 "Island", "Overflow Submatrix"
+  graveyard A: "Ornithopter", "Memnite"
+  turn 1 A: cast "Ornithopter" from graveyard
+  illegal turn 1 A: cast "Memnite" from graveyard
+  run_to turn 1 postcombat_main
+  assert counters "Ornithopter" finality 1
+  assert graveyard A contains "Memnite"
+}
+
+scenario "Overflow Submatrix: not during an opponent's turn" {
+  battlefield A: 2 "Island", "Overflow Submatrix"
+  graveyard A: "Ornithopter"
+  hand A: "Shock"
+  start turn 2 B
+  illegal turn 2 A: cast "Ornithopter" from graveyard
+  run_to turn 2 end
+  assert graveyard A contains "Ornithopter"
+}
+
+# Khan, Vengeful Heart: "You may cast this card from exile."
+scenario "Khan: cast from exile for its costs, a creature sacrificed for two cards" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  exile A: "Khan, Vengeful Heart"
+  library A: 4 "Island"
+  turn 1 A: cast "Khan, Vengeful Heart"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Khan, Vengeful Heart"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 2
+}
+
+scenario "Khan: not cast from exile without the mana" {
+  battlefield A: 3 "Swamp"
+  exile A: "Khan, Vengeful Heart"
+  illegal turn 1 A: cast "Khan, Vengeful Heart"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Khan, Vengeful Heart"
+}
+
+# Daniels, Temporal Agent: "{2}, Put this card from your graveyard on the
+# bottom of your library: You gain 2 life."
+scenario "Daniels: put from the graveyard on the bottom of the library for 2 life" {
+  battlefield A: 2 "Forest"
+  graveyard A: "Daniels, Temporal Agent"
+  library A: 3 "Island"
+  turn 1 A: activate "Daniels, Temporal Agent"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert graveyard A count 0
+  assert library A count 4
+}
+
+scenario "Daniels: enters and returns a creature card" {
+  battlefield A: 4 "Swamp"
+  hand A: "Daniels, Temporal Agent"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Daniels, Temporal Agent"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+# Salt Vampire: "look at target opponent's hand. You may choose a nonland
+# card from it. If you do, that player exiles that card, then draws a card."
+scenario "Salt Vampire: a nonland card exiled, its owner draws" {
+  battlefield A: 2 "Swamp"
+  hand A: "Salt Vampire"
+  hand B: "Hill Giant", "Forest"
+  library B: 3 "Plains"
+  turn 1 A: cast "Salt Vampire"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert hand B count 2
+  assert hand B contains "Forest"
+}
+
+# Tasha Yar: "When Tasha Yar dies, exile the top card of your library.
+# Until the end of your next turn, you may play that card." and "{2}{R},
+# Exile this card from your graveyard: Create a token that's a copy of
+# this card. Sacrifice it at the beginning of the next end step."
+scenario "Tasha Yar: dies, the top card exiled and played" {
+  battlefield A: 2 "Mountain", "Tasha Yar, Out of Time"
+  hand A: "Shock"
+  library A: "Lightning Bolt", 3 "Island"
+  turn 1 A: cast "Shock" targeting "Tasha Yar, Out of Time"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "Tasha Yar: a token copy from the graveyard, sacrificed at the end step" {
+  battlefield A: 3 "Mountain"
+  graveyard A: "Tasha Yar, Out of Time"
+  library A: 5 "Island"
+  turn 1 A: activate "Tasha Yar, Out of Time"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Tasha Yar, Out of Time"
+  assert has "Tasha Yar, Out of Time" haste
+  assert exile A contains "Tasha Yar, Out of Time"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Tasha Yar, Out of Time"
+}
+
+# Zefram Cochrane: "Once during each of your turns, you may cast an
+# artifact spell from the top of your library."
+scenario "Zefram Cochrane: one artifact spell from the top of the library a turn" {
+  battlefield A: "Zefram Cochrane, Warp Pioneer"
+  library A: "Ornithopter", "Memnite"
+  turn 1 A: cast "Ornithopter"
+  illegal turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert library A contains "Memnite"
+}
+
+scenario "Zefram Cochrane: not during an opponent's turn" {
+  battlefield A: "Zefram Cochrane, Warp Pioneer"
+  library A: "Ornithopter", "Memnite"
+  start turn 2 B
+  illegal turn 2 A: cast "Ornithopter"
+  run_to turn 2 end
+  assert library A contains "Ornithopter"
+}
+
+# Nyota Uhura: "As Nyota Uhura enters, choose a number between 0 and 10."
+# and "Whenever an opponent casts a spell with mana value equal to the
+# chosen number, you draw a card."
+scenario "Nyota Uhura: an opponent's spell of the chosen mana value draws a card" {
+  battlefield A: 3 "Island"
+  battlefield B: 5 "Mountain"
+  hand A: "Nyota Uhura, Communications"
+  hand B: "Lightning Bolt", "Hill Giant"
+  library A: 3 "Plains"
+  turn 1 A: cast "Nyota Uhura, Communications"
+  turn 1 A: choose "1"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: cast "Hill Giant"
+  run_to turn 2 end
+  assert hand A count 1
+}

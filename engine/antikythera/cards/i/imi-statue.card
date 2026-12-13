@@ -1,0 +1,6 @@
+card "Imi Statue" {
+  oracle_id 1201520a-d76a-4c8a-be5c-ff37ffd2c024
+  cost {3}
+  type Artifact
+  players can't untap more than 1 artifact
+}

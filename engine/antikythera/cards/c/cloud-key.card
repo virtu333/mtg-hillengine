@@ -1,0 +1,7 @@
+card "Cloud Key" {
+  oracle_id 2a838818-d590-4374-9a63-d9e6381a0f0d
+  cost {3}
+  type Artifact
+  as this enters choose card type artifact or creature or enchantment or instant or sorcery
+  spells of chosen type you cast cost {1} less
+}

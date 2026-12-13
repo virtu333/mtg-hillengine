@@ -1,0 +1,108 @@
+# Thorin, Mountain-king: "attach any number of target Equipment you
+# control to target creature you control" (a variable group written
+# before the ability's other target: scripted the creature first, then
+# the group), and a reflexive "When one or more Equipment become attached
+# to that creature this way" (CR 603.12) that triggers only if one did
+# (CR 701.3) and names the creature they became attached to.
+
+scenario "Thorin: two Equipment attached, the creature deals damage equal to its new power" {
+  battlefield A: "Grizzly Bears", "Bonesplitter", "Short Sword", 4 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Thorin, Mountain-king"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thorin, Mountain-king"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting "Grizzly Bears", "Bonesplitter", "Short Sword"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting B "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 3
+  assert graveyard B contains "Craw Wurm"
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Thorin: attached to Thorin himself, he deals the damage" {
+  battlefield A: "Bonesplitter", 4 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Thorin, Mountain-king"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thorin, Mountain-king"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting "Thorin, Mountain-king", "Bonesplitter"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting B "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert power "Thorin, Mountain-king" 5
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Thorin: no Equipment chosen, no damage" {
+  battlefield A: "Grizzly Bears", "Bonesplitter", 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Thorin, Mountain-king"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thorin, Mountain-king"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Thorin: an Equipment already on that creature doesn't become attached, no damage" {
+  battlefield A: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Thorin, Mountain-king"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thorin, Mountain-king"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting "Grizzly Bears", "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert damage "Hill Giant" 0
+}
+
+scenario "Thorin: the damage's target is optional" {
+  battlefield A: "Grizzly Bears", "Bonesplitter", 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Thorin, Mountain-king"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thorin, Mountain-king"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting "Grizzly Bears", "Bonesplitter"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting none
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert damage "Hill Giant" 0
+}
+
+scenario "Thorin: an opponent's Equipment can't be chosen" {
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  battlefield B: "Bonesplitter"
+  hand A: "Thorin, Mountain-king"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thorin, Mountain-king"
+  illegal turn 1 A: trigger "Thorin, Mountain-king" targeting "Grizzly Bears", B "Bonesplitter"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Thorin: Equipment moved from another creature" {
+  battlefield A: "Grizzly Bears", "Llanowar Elves", "Bonesplitter" on "Llanowar Elves", 4 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Thorin, Mountain-king"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thorin, Mountain-king"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting "Grizzly Bears", "Bonesplitter"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting B "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert power "Llanowar Elves" 1
+  assert power "Grizzly Bears" 4
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Thorin: the damage is the creature's power with the Equipment" {
+  battlefield A: "Grizzly Bears", "Short Sword", 4 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Thorin, Mountain-king"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thorin, Mountain-king"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting "Grizzly Bears", "Short Sword"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting B "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert damage "Craw Wurm" 3
+  assert damage "Grizzly Bears" 0
+}

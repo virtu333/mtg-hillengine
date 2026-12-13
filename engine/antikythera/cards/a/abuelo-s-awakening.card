@@ -1,0 +1,6 @@
+card "Abuelo's Awakening" {
+  oracle_id 2b22cf44-7b03-4919-9812-6796bf193484
+  cost {X}{3}{W}
+  type Sorcery
+  spell: return target artifact or non-Aura enchantment card from your graveyard to battlefield with x additional +1/+1 counter; it is 1/1 Spirit creature with flying in addition
+}

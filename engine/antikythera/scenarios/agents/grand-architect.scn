@@ -1,0 +1,24 @@
+scenario "Grand Architect pumps other blue creatures" {
+  battlefield A: "Grand Architect", "Wind Drake", "Grizzly Bears"
+  assert power "Wind Drake" 3
+  assert toughness "Wind Drake" 3
+  assert power "Grizzly Bears" 2
+  assert power "Grand Architect" 1
+}
+
+scenario "Grand Architect turns an artifact creature blue" {
+  battlefield A: "Grand Architect", "Su-Chi Cave Guard", "Island"
+  turn 1 A: activate "Grand Architect" ability 1 targeting "Su-Chi Cave Guard"
+  run_to turn 1 postcombat_main
+  assert is "Su-Chi Cave Guard" blue
+}
+
+scenario "Grand Architect taps a blue creature for artifact mana" {
+  battlefield A: "Grand Architect", "Wind Drake"
+  hand A: "Urza's Tome"
+  turn 1 A: activate "Grand Architect" ability 2 sacrificing "Wind Drake"
+  turn 1 A: cast "Urza's Tome"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urza's Tome"
+  assert tapped "Wind Drake"
+}

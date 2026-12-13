@@ -1,0 +1,8 @@
+card "Rescue, Pepper Potts" {
+  oracle_id 54917578-9493-499e-b200-51d5cf7978ff
+  cost {1}{U}
+  type Legendary Artifact Creature — Human Hero
+  pt 2/1
+  keywords flash, flying
+  triggered whenever this enters: return up to 1 another target artifact or creature you control to hand; if it was artifact, put 1 +1/+1 counter on this creature
+}

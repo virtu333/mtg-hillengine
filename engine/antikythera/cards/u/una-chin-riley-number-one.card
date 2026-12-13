@@ -1,0 +1,7 @@
+card "Una Chin-Riley, Number One" {
+  oracle_id 0529c6fa-a35f-4d33-b274-93446ce68419
+  cost {4}{W}
+  type Legendary Creature — Illyrian Officer
+  pt 4/5
+  triggered whenever you attack while total power 8 or more: target attacking creature gets +2/+0 and gains first strike
+}

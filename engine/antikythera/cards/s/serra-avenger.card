@@ -1,0 +1,9 @@
+card "Serra Avenger" {
+  oracle_id b91b65b3-b35c-460e-a49b-333000a9a519
+  cost {W}{W}
+  type Creature — Angel
+  pt 3/3
+  short_name "Serra Avenger"
+  cast only not early turn
+  keywords flying, vigilance
+}

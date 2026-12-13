@@ -1,0 +1,7 @@
+card "Cheering Crowd" {
+  oracle_id e11839d5-99fe-4cc8-802e-be669ad274ee
+  cost {1}{R/G}
+  type Creature — Human Citizen
+  pt 2/2
+  triggered at beginning of each player's first main: that player may put 1 +1/+1 counter on this; if they do, they does add {C} count each counters on it
+}

@@ -1,0 +1,26 @@
+scenario "gains flying, then loses it" {
+  battlefield A: "Mist Dragon"
+  assert has not "Mist Dragon" flying
+  turn 1 A: activate "Mist Dragon" ability 1
+  turn 1 postcombat_main A: activate "Mist Dragon" ability 2
+  run_to turn 1 begin_combat
+  assert has "Mist Dragon" flying
+  run_to turn 1 postcombat_main
+  assert has "Mist Dragon" flying
+  run_to turn 1 end
+  assert has not "Mist Dragon" flying
+}
+scenario "flying lasts across turns" {
+  battlefield A: "Mist Dragon"
+  turn 1 A: activate "Mist Dragon" ability 1
+  run_to turn 3 precombat_main
+  assert has "Mist Dragon" flying
+}
+scenario "phases out and back in" {
+  battlefield A: "Mist Dragon", 5 "Island"
+  turn 1 A: activate "Mist Dragon" ability 3
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Mist Dragon"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Mist Dragon"
+}

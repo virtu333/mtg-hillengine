@@ -1,0 +1,44 @@
+# Write into Being: "Look at the top two cards of your library. Manifest one
+# of those cards, then put the other on the top or bottom of your library."
+# (CR 701.34a): the controller chooses the card; `accept` puts the other on
+# top, `decline` on the bottom.
+
+scenario "Write into Being: manifest the chosen card, the other on top" {
+  battlefield A: 3 "Island"
+  hand A: "Write into Being"
+  library A: "Hill Giant", "Forest", "Plains", "Swamp"
+  turn 1 A: cast "Write into Being"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: accept "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+  assert library A count 3
+  assert known A "Forest"
+  run_to turn 3 precombat_main
+  assert hand A contains "Forest"
+}
+
+scenario "Write into Being: the other on the bottom" {
+  battlefield A: 3 "Island"
+  hand A: "Write into Being"
+  library A: "Hill Giant", "Forest", "Plains", "Swamp"
+  turn 1 A: cast "Write into Being"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: decline "Forest"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "face-down creature"
+  assert hand A contains "Plains"
+  assert library A count 2
+}
+
+scenario "Write into Being: a manifested creature card turns face up for its mana cost" {
+  battlefield A: 3 "Island", 4 "Mountain"
+  hand A: "Write into Being"
+  library A: "Forest", "Hill Giant", "Plains"
+  turn 1 A: cast "Write into Being"
+  turn 1 A: choose "Hill Giant"
+  turn 1 postcombat_main A: unmorph "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A count 1
+}

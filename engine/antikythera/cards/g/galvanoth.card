@@ -1,0 +1,7 @@
+card "Galvanoth" {
+  oracle_id 0b4fa1ba-9597-4db1-a77c-975ed839f57f
+  cost {3}{R}{R}
+  type Creature — Beast
+  pt 3/3
+  triggered at beginning of your upkeep: you may look at top card; cast free it that is instant or sorcery spell
+}

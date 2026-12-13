@@ -1,0 +1,156 @@
+# Wave 27, feature 04: costs of other kinds where only mana was taken.
+# "unless you pay {E}" (CR 107.14): payable only with that much energy.
+# "Echo—Sacrifice two lands." (CR 702.30a): any cost.
+# "Cumulative upkeep—Sacrifice a creature.", "—Discard a card." (CR
+# 702.24a): the cost once for each age counter, or the permanent is
+# sacrificed.
+
+scenario "Electrozoa: paying {E} keeps it untapped" {
+  battlefield A: "Electrozoa"
+  energy A: 1
+  start turn 3 A upkeep
+  turn 3 A: accept "Electrozoa"
+  run_to turn 3 declare_attackers
+  assert untapped "Electrozoa"
+  assert energy A 0
+}
+
+scenario "Electrozoa: declining taps it" {
+  battlefield A: "Electrozoa"
+  energy A: 1
+  start turn 3 A upkeep
+  turn 3 A: decline "Electrozoa"
+  run_to turn 3 declare_attackers
+  assert tapped "Electrozoa"
+  assert energy A 1
+}
+
+scenario "Electrozoa: with no energy it is tapped" {
+  battlefield A: "Electrozoa"
+  start turn 3 A upkeep
+  run_to turn 3 declare_attackers
+  assert tapped "Electrozoa"
+}
+
+scenario "Lathnu Hellion: enters with two energy, pays them at end step" {
+  battlefield A: 4 "Mountain"
+  hand A: "Lathnu Hellion"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lathnu Hellion"
+  turn 3 A: accept "Lathnu Hellion"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Lathnu Hellion"
+  assert energy A 0
+}
+
+scenario "Lathnu Hellion: one energy is not enough" {
+  battlefield A: "Lathnu Hellion"
+  energy A: 1
+  start turn 3 A postcombat_main
+  run_to turn 4 upkeep
+  assert graveyard A contains "Lathnu Hellion"
+  assert energy A 1
+}
+
+scenario "Static Prison: pays {E} on the first main phase" {
+  battlefield A: "Static Prison"
+  energy A: 2
+  start turn 3 A upkeep
+  turn 3 A: accept "Static Prison"
+  run_to turn 3 declare_attackers
+  assert battlefield A contains "Static Prison"
+  assert energy A 1
+}
+
+scenario "Static Prison: without energy it is sacrificed" {
+  battlefield A: "Static Prison"
+  start turn 3 A upkeep
+  run_to turn 3 declare_attackers
+  assert graveyard A contains "Static Prison"
+}
+
+scenario "Rush of Inspiration: pay {E}{E} to keep the hand" {
+  battlefield A: 3 "Island"
+  hand A: "Rush of Inspiration"
+  energy A: 2
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Rush of Inspiration"
+  turn 3 A: accept "Rush of Inspiration"
+  run_to turn 3 postcombat_main
+  assert hand A count 2
+  assert energy A 0
+}
+
+scenario "Rush of Inspiration: with one energy, a card at random goes" {
+  battlefield A: 3 "Island"
+  hand A: "Rush of Inspiration"
+  energy A: 1
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Rush of Inspiration"
+  run_to turn 3 postcombat_main
+  assert hand A count 1
+  assert energy A 1
+}
+
+scenario "Skizzik Surger: echo sacrifices two lands" {
+  battlefield A: 7 "Mountain"
+  hand A: "Skizzik Surger"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Skizzik Surger"
+  turn 5 A: accept "Skizzik Surger"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Skizzik Surger"
+  assert battlefield A contains 5 "Mountain"
+}
+
+scenario "Skizzik Surger: declining echo sacrifices it" {
+  battlefield A: 7 "Mountain"
+  hand A: "Skizzik Surger"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Skizzik Surger"
+  turn 5 A: decline "Skizzik Surger"
+  run_to turn 5 precombat_main
+  assert graveyard A contains "Skizzik Surger"
+  assert battlefield A contains 7 "Mountain"
+}
+
+scenario "Phyrexian Soulgorger: one creature for the first age counter" {
+  battlefield A: "Phyrexian Soulgorger", "Grizzly Bears", "Hill Giant"
+  start turn 3 A upkeep
+  turn 3 A: accept "Phyrexian Soulgorger"
+  turn 3 A: choose "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert counters "Phyrexian Soulgorger" age 1
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Phyrexian Soulgorger: three counters need three creatures" {
+  battlefield A: "Phyrexian Soulgorger" with 2 age, "Grizzly Bears"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Phyrexian Soulgorger"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Vexing Sphinx: discards two cards for two counters, draws on death" {
+  battlefield A: "Vexing Sphinx" with 1 age
+  hand A: "Island", "Forest", "Plains"
+  start turn 3 A upkeep
+  turn 3 A: accept "Vexing Sphinx"
+  run_to turn 3 precombat_main
+  assert counters "Vexing Sphinx" age 2
+  assert hand A count 2
+}
+
+scenario "Vexing Sphinx: declining sacrifices it and draws a card per counter" {
+  battlefield A: "Vexing Sphinx" with 1 age
+  hand A: "Island"
+  library A: "Grizzly Bears", "Hill Giant", "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Vexing Sphinx"
+  assert hand A count 4
+}

@@ -1,0 +1,7 @@
+card "Rite of Harmony" {
+  oracle_id af94fd87-ea37-49eb-b5e6-0b1846f23859
+  cost {G}{W}
+  type Instant
+  spell: delayed this: whenever creature or enchantment you control enters this turn, draw 1 card
+  flashback {2}{G}{W}
+}

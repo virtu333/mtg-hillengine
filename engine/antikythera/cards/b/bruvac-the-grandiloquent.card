@@ -1,0 +1,7 @@
+card "Bruvac the Grandiloquent" {
+  oracle_id 274b999f-f193-48fd-9a4a-0fdaf535e6c3
+  cost {2}{U}
+  type Legendary Creature — Human Advisor
+  pt 1/4
+  replace opponent mills: double
+}

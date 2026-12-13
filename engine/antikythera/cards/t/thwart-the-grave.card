@@ -1,0 +1,7 @@
+card "Thwart the Grave" {
+  oracle_id b545e26f-2034-409c-80cc-51b72e75e6e4
+  cost {4}{B}{B}
+  type Sorcery
+  this spell costs {1} less count each party
+  spell: return target creature card from your graveyard and up to 1 target Cleric or Rogue or Warrior or Wizard creature card from your graveyard to battlefield
+}

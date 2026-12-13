@@ -1,0 +1,15 @@
+scenario "tapping three Faeries casts the first nonland card for free" {
+  battlefield A: "Q, Your Illustrious Host", 3 "Scryb Sprites"
+  library A: "Forest", "Divination", "Plains", "Island", "Swamp"
+  turn 1 A: activate "Q, Your Illustrious Host"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert graveyard A contains "Divination"
+  assert exile A contains "Forest"
+  assert tapped oldest A "Scryb Sprites"
+}
+scenario "two Faeries are not enough" {
+  battlefield A: "Q, Your Illustrious Host", 2 "Scryb Sprites"
+  illegal turn 1 A: activate "Q, Your Illustrious Host"
+  run_to turn 1 postcombat_main
+}

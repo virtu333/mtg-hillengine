@@ -1,0 +1,12 @@
+scenario "discard hand, opponent sacrifices per card" {
+  hand A: "Malfegor", "Forest", "Island"
+  battlefield A: 4 "Swamp", 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  turn 1 A: cast "Malfegor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Malfegor"
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Island"
+  assert hand A count 0
+  assert graveyard B count 2
+}

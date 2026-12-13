@@ -1,0 +1,34 @@
+scenario "Gwenna taps for two mana to cast a creature spell" {
+  battlefield A: "Gwenna, Eyes of Gaea"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gwenna, Eyes of Gaea"
+  turn 1 A: choose green
+  turn 1 A: choose green
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Gwenna, Eyes of Gaea"
+}
+scenario "Gwenna's mana cannot cast a noncreature spell" {
+  battlefield A: "Gwenna, Eyes of Gaea", "Island"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gwenna, Eyes of Gaea"
+  turn 1 A: choose blue
+  turn 1 A: choose blue
+  illegal turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Divination"
+}
+scenario "Gwenna gets a counter and untaps when a power 5 creature spell is cast" {
+  battlefield A: "Gwenna, Eyes of Gaea", 4 "Forest"
+  hand A: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gwenna, Eyes of Gaea"
+  turn 1 A: cast "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert counters "Gwenna, Eyes of Gaea" +1/+1 1
+  assert untapped "Gwenna, Eyes of Gaea"
+  assert power "Gwenna, Eyes of Gaea" 3
+}

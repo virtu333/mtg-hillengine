@@ -1,0 +1,13 @@
+card "Selfless Glyphweaver // Deadly Vanity" {
+  oracle_id 4507d35a-f7f3-4abe-b06b-90c5331b533a
+  layout modal_dfc
+  cost {2}{W}
+  type Creature — Human Cleric
+  pt 2/3
+  activated exile this: each creature you control gains indestructible
+  face "Deadly Vanity" {
+    cost {5}{B}{B}{B}
+    type Sorcery
+    spell: choose 1 creature or planeswalker chosen then destroy each other creature or planeswalker
+  }
+}

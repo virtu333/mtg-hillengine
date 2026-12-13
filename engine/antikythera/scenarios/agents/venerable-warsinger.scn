@@ -1,0 +1,25 @@
+scenario "Venerable Warsinger returns a creature card with mana value up to the damage it dealt" {
+  battlefield A: "Venerable Warsinger"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Venerable Warsinger"
+  illegal turn 1 A: trigger "Venerable Warsinger" targeting "Hill Giant"
+  turn 1 A: trigger "Venerable Warsinger" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Venerable Warsinger: pumped to 4 damage, a 4-drop can come back" {
+  battlefield A: "Venerable Warsinger", "Mountain"
+  hand A: "Brute Force"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Venerable Warsinger"
+  turn 1 declare_blockers A: cast "Brute Force" targeting "Venerable Warsinger"
+  turn 1 A: trigger "Venerable Warsinger" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains "Hill Giant"
+}

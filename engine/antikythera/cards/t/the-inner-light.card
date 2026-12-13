@@ -1,0 +1,8 @@
+card "The Inner Light" {
+  oracle_id 0de3aad2-5f4c-4437-b0b3-4b867309528d
+  cost {3}{G}{W}
+  type Enchantment — Saga
+  triggered chapter 1: return target green or white creature card from your graveyard to battlefield
+  triggered chapter 2: choose target creature; delayed target 1: whenever it deals combat damage to a player this turn, you draw that much cards
+  triggered chapter 3: you gain count equal greatest power creature you control life; create 1 "Treasure"
+}

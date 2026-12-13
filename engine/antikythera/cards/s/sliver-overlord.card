@@ -1,0 +1,8 @@
+card "Sliver Overlord" {
+  oracle_id 762d864b-69bc-43ac-af2f-e18186010169
+  cost {W}{U}{B}{R}{G}
+  type Legendary Creature — Sliver Mutant
+  pt 7/7
+  activated {3}: search Sliver card reveal to hand that card
+  activated {3}: gain control of target Sliver indefinitely
+}

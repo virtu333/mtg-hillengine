@@ -1,0 +1,20 @@
+scenario "Wolves and Werewolves get +1/+1 and trample, others do not" {
+  start turn 1 A precombat_main
+  battlefield A: "Howlpack Resurgence", "Bounding Wolf", "Kruin Outlaw", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Bounding Wolf" 4
+  assert toughness "Bounding Wolf" 3
+  assert has "Bounding Wolf" trample
+  assert power "Kruin Outlaw" 3
+  assert has "Kruin Outlaw" trample
+  assert power "Grizzly Bears" 2
+  assert has not "Grizzly Bears" trample
+}
+
+scenario "only your creatures" {
+  battlefield A: "Howlpack Resurgence"
+  battlefield B: "Bounding Wolf"
+  run_to turn 1 precombat_main
+  assert power "Bounding Wolf" 3
+  assert has not "Bounding Wolf" trample
+}

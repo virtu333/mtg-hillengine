@@ -1,0 +1,6 @@
+card "Treacherous Urge" {
+  oracle_id f44f2d2d-7899-4cf4-baf0-64d5bef60006
+  cost {4}{B}
+  type Instant
+  spell: target opponent reveals hand battlefield may creature card; that created creature gains haste indefinitely; delayed that created creature: sacrifice it at beginning of the next end step
+}

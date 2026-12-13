@@ -1,0 +1,6 @@
+card "Dawnglow Infusion" {
+  oracle_id 4db813f4-3bd1-4177-9cf7-6c9799a343c5
+  cost {X}{G/W}
+  type Sorcery
+  spell: you gain X life if spent {G} and you gain X life if spent {W}
+}

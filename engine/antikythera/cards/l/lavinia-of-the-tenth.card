@@ -1,0 +1,9 @@
+card "Lavinia of the Tenth" {
+  oracle_id 55df6fa3-3d24-46d5-b325-099336c3f0fd
+  cost {3}{W}{U}
+  type Legendary Creature — Human Soldier
+  pt 4/4
+  short_name "Lavinia"
+  keywords protection from red
+  triggered when this enters: detain each nonland permanent your opponents control early with mana value 4 or less
+}

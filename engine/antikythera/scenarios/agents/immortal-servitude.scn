@@ -1,0 +1,20 @@
+scenario "Immortal Servitude returns each creature with mana value X" {
+  battlefield A: 5 "Plains"
+  hand A: "Immortal Servitude"
+  graveyard A: 2 "Grizzly Bears", "Hill Giant", "Wind Drake"
+  turn 1 A: cast "Immortal Servitude" x 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Wind Drake"
+  assert graveyard A contains "Immortal Servitude"
+}
+
+scenario "Immortal Servitude with X 0 returns nothing here" {
+  battlefield A: 3 "Plains"
+  hand A: "Immortal Servitude"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Immortal Servitude"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

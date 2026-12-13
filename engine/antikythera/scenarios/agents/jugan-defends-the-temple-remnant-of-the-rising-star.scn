@@ -1,0 +1,24 @@
+scenario "chapter I makes a Monk that taps for green" {
+  battlefield A: 3 "Forest"
+  hand A: "Jugan Defends the Temple"
+  turn 1 A: cast "Jugan Defends the Temple"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Human Monk"
+}
+scenario "five modified creatures: the Remnant gets +5/+5 and trample" {
+  battlefield A: "Jugan Defends the Temple" with 2 lore, 5 "Grizzly Bears" with 1 +1/+1
+  run_to turn 1 begin_combat
+  assert power "Remnant of the Rising Star" 7
+  assert has "Remnant of the Rising Star" trample
+}
+scenario "four modified creatures are not enough" {
+  battlefield A: "Jugan Defends the Temple" with 2 lore, 4 "Grizzly Bears" with 1 +1/+1, "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Remnant of the Rising Star" 2
+  assert has not "Remnant of the Rising Star" trample
+}
+scenario "an equipped creature is modified" {
+  battlefield A: "Jugan Defends the Temple" with 2 lore, 4 "Grizzly Bears" with 1 +1/+1, "Hill Giant", "Bonesplitter" on "Hill Giant"
+  run_to turn 1 begin_combat
+  assert power "Remnant of the Rising Star" 7
+}

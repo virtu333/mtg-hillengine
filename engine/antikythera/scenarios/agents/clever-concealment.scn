@@ -1,0 +1,26 @@
+scenario "phases out any number of your nonland permanents" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 4 "Plains"
+  hand A: "Clever Concealment"
+  turn 1 A: cast "Clever Concealment" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+scenario "convoke: tap creatures to help pay" {
+  battlefield A: "Serra Angel", "Grizzly Bears", 2 "Plains"
+  hand A: "Clever Concealment"
+  turn 1 A: cast "Clever Concealment" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Clever Concealment"
+  assert battlefield A lacks "Grizzly Bears"
+}
+scenario "can't target lands" {
+  battlefield A: "Plains", "Plains", "Plains", "Plains"
+  hand A: "Clever Concealment"
+  illegal turn 1 A: cast "Clever Concealment" targeting "Plains"
+  run_to turn 1 begin_combat
+  assert hand A contains "Clever Concealment"
+}

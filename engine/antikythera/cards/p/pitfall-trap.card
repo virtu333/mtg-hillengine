@@ -1,0 +1,7 @@
+card "Pitfall Trap" {
+  oracle_id 26e75f0b-3a02-4989-8429-b6276e98ac33
+  cost {2}{W}
+  type Instant — Trap
+  alternative cost {W}, if on battlefield exactly 1 attacking creature
+  spell: destroy target attacking creature without flying
+}

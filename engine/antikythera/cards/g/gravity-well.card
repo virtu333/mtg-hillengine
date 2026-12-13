@@ -1,0 +1,6 @@
+card "Gravity Well" {
+  oracle_id 33f757ad-c636-4f17-ba9e-40856f83efd0
+  cost {1}{G}{G}
+  type Enchantment
+  triggered whenever creature with flying attacks: it loses flying until end of turn
+}

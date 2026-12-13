@@ -1,0 +1,6 @@
+card "Summary Dismissal" {
+  oracle_id f69d65e0-4d8a-4e27-b4dd-dd8c50acb8eb
+  cost {2}{U}{U}
+  type Instant
+  spell: exile all other spells and counter all abilities
+}

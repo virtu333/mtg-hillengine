@@ -1,0 +1,22 @@
+scenario "Digsite Engineer makes a Construct that counts artifacts" {
+  battlefield A: "Digsite Engineer", 2 "Plains"
+  hand A: "Phyrexian Walker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Walker"
+  turn 1 A: accept "Digsite Engineer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Construct"
+  assert power "Construct" 2
+  assert tapped oldest A "Plains"
+}
+scenario "Digsite Engineer's payment is optional" {
+  battlefield A: "Digsite Engineer", 2 "Plains"
+  hand A: "Phyrexian Walker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Walker"
+  turn 1 A: decline "Digsite Engineer"
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert battlefield A contains "Phyrexian Walker"
+  assert untapped oldest A "Plains"
+}

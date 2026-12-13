@@ -1,0 +1,8 @@
+card "Whisperwood Elemental" {
+  oracle_id 8ec7c7ce-23a5-4ba7-8cfd-4caf8601a9c8
+  cost {3}{G}{G}
+  type Creature — Elemental
+  pt 4/4
+  triggered at beginning of your end step: manifest
+  activated sacrifice this: until end of turn, each face-up nontoken creature you control gains ability { triggered when this dies: manifest }
+}

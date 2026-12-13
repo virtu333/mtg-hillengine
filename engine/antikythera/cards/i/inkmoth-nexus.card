@@ -1,0 +1,6 @@
+card "Inkmoth Nexus" {
+  oracle_id 675281ff-b81f-4e5e-9f85-9f8cd202b50b
+  type Land
+  activated {T}: add {C}
+  activated {1}: this becomes 1/1 Phyrexian Blinkmoth artifact creature with flying, infect until end of turn
+}

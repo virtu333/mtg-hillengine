@@ -1,0 +1,6 @@
+card "Void Mirror" {
+  oracle_id 08aaafc7-5fc0-4c28-a361-2a22536ec080
+  cost {2}
+  type Artifact
+  triggered whenever a player casts spell if no colored mana spent it: counter that spell
+}

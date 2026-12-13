@@ -1,0 +1,13 @@
+card "Two-Handed Axe // Sweeping Cleave" {
+  oracle_id b012cec9-2aff-4dfb-8db1-61e830c33926
+  layout adventure
+  cost {2}{R}
+  type Artifact — Equipment
+  triggered whenever equipped creature attacks: double that creature power until end of turn
+  equip {1}{R}
+  face "Sweeping Cleave" {
+    cost {1}{R}
+    type Instant — Adventure
+    spell: target creature you control gains double strike until end of turn
+  }
+}

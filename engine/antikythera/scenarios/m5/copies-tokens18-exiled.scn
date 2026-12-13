@@ -1,0 +1,104 @@
+// A token copy of a linked exiled card attacking the opponent, and a
+// token copy with base power and toughness under a joined gift condition
+// (CR 508.4, 607.2a, 702.174, 707.9b).
+
+scenario "Mardu Siegebreaker: attacking makes a copy of the exiled card attacking the opponent" {
+  battlefield A: "Mountain", "Plains", "Swamp", "Forest", "Grizzly Bears"
+  hand A: "Mardu Siegebreaker"
+  turn 1 A: cast "Mardu Siegebreaker"
+  turn 1 A: trigger "Mardu Siegebreaker" targeting "Grizzly Bears"
+  turn 1 A: attack "Mardu Siegebreaker"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 14
+  run_to turn 2
+  assert battlefield A lacks "Grizzly Bears"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "Mardu Siegebreaker: the copy attacks the player when it attacks a planeswalker" {
+  battlefield A: "Mountain", "Plains", "Swamp", "Forest", "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  hand A: "Mardu Siegebreaker"
+  turn 1 A: cast "Mardu Siegebreaker"
+  turn 1 A: trigger "Mardu Siegebreaker" targeting "Grizzly Bears"
+  turn 1 A: attack "Mardu Siegebreaker" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "Mardu Siegebreaker: nothing exiled, no token" {
+  battlefield A: "Mountain", "Plains", "Swamp", "Forest"
+  hand A: "Mardu Siegebreaker"
+  turn 1 A: cast "Mardu Siegebreaker"
+  turn 1 A: attack "Mardu Siegebreaker"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Coiling Rebirth: with the gift, a 1/1 token copy too" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Serra Angel"
+  hand A: "Coiling Rebirth"
+  turn 1 A: cast "Coiling Rebirth" gift targeting "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Serra Angel"
+  assert power oldest "Serra Angel" 4
+  assert power newest "Serra Angel" 1
+  assert toughness newest "Serra Angel" 1
+  assert has newest "Serra Angel" flying
+  assert hand B count 1
+}
+
+scenario "Coiling Rebirth: without the gift, no token" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Serra Angel"
+  hand A: "Coiling Rebirth"
+  turn 1 A: cast "Coiling Rebirth" targeting "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Serra Angel"
+  assert hand B count 0
+}
+
+scenario "Coiling Rebirth: a legendary creature makes no token" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Isamaru, Hound of Konda"
+  hand A: "Coiling Rebirth"
+  turn 1 A: cast "Coiling Rebirth" gift targeting "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+  assert hand B count 1
+}
+
+scenario "Superior Spider-Man: a copy of a graveyard card, a 4/4 named himself; then the card is exiled" {
+  battlefield A: "Island", "Swamp", 2 "Plains"
+  graveyard B: "Serra Angel"
+  hand A: "Superior Spider-Man"
+  turn 1 A: cast "Superior Spider-Man"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains "Superior Spider-Man"
+  assert power "Superior Spider-Man" 4
+  assert toughness "Superior Spider-Man" 4
+  assert has "Superior Spider-Man" flying
+  assert has "Superior Spider-Man" vigilance
+  assert is "Superior Spider-Man" Angel
+  assert is "Superior Spider-Man" Spider
+  assert is "Superior Spider-Man" Hero
+  assert exile B contains "Serra Angel"
+  assert graveyard B lacks "Serra Angel"
+}
+
+scenario "Superior Spider-Man: copying nothing exiles nothing" {
+  battlefield A: "Island", "Swamp", 2 "Plains"
+  graveyard B: "Serra Angel"
+  hand A: "Superior Spider-Man"
+  turn 1 A: cast "Superior Spider-Man"
+  turn 1 A: copy nothing
+  run_to turn 1 end
+  assert battlefield A contains "Superior Spider-Man"
+  assert has not "Superior Spider-Man" flying
+  assert graveyard B contains "Serra Angel"
+}

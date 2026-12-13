@@ -1,0 +1,10 @@
+card "Tal Shiar Operative" {
+  oracle_id 53641cda-7093-4fed-97f1-380f771e00b0
+  cost {1}{B}
+  type Creature — Romulan Officer Spy
+  pt 2/2
+  triggered whenever this attacks: choose one {
+    mode: target creature you control gains deathtouch
+    mode: surveil 1
+  }
+}

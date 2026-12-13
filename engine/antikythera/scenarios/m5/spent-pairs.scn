@@ -1,0 +1,59 @@
+// "for each {U}{U} spent to cast it" (Bladecoil Serpent, Clay Champion;
+// CR 601.2h): the mana of that color spent, halved, rounded down.
+
+scenario "Bladecoil Serpent: one pair of each color" {
+  battlefield A: 2 "Island", 2 "Swamp", 2 "Mountain"
+  library A: "Forest"
+  hand A: "Bladecoil Serpent"
+  hand B: "Shock"
+  turn 1 precombat_main A: cast "Bladecoil Serpent"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert graveyard B contains "Shock"
+  assert power "Bladecoil Serpent" 6
+  assert has "Bladecoil Serpent" trample
+  assert has "Bladecoil Serpent" haste
+}
+
+scenario "Bladecoil Serpent: one blue mana is no pair; five red are two" {
+  battlefield A: "Island", 5 "Mountain"
+  library A: "Forest"
+  hand A: "Bladecoil Serpent"
+  hand B: "Shock"
+  turn 1 precombat_main A: cast "Bladecoil Serpent"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Forest"
+  assert hand B contains "Shock"
+  assert power "Bladecoil Serpent" 7
+  assert has "Bladecoil Serpent" haste
+}
+
+scenario "Bladecoil Serpent: colorless mana does nothing" {
+  battlefield A: 6 "Wastes"
+  library A: "Forest"
+  hand A: "Bladecoil Serpent"
+  turn 1 precombat_main A: cast "Bladecoil Serpent"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Forest"
+  assert power "Bladecoil Serpent" 5
+  assert has not "Bladecoil Serpent" haste
+}
+
+scenario "Clay Champion: three counters for each {G}{G}, one on each target for each {W}{W}" {
+  battlefield A: 2 "Forest", 2 "Plains", "Grizzly Bears", "Savannah Lions"
+  hand A: "Clay Champion"
+  turn 1 precombat_main A: cast "Clay Champion"
+  turn 1 precombat_main A: trigger "Clay Champion" targeting "Grizzly Bears", "Savannah Lions"
+  run_to turn 1 end
+  assert counters "Clay Champion" +1/+1 3
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Savannah Lions" +1/+1 1
+}
+
+scenario "Clay Champion: X counts too, six green make three pairs" {
+  battlefield A: 6 "Forest"
+  hand A: "Clay Champion"
+  turn 1 precombat_main A: cast "Clay Champion" x 2
+  run_to turn 1 end
+  assert counters "Clay Champion" +1/+1 9
+}

@@ -1,0 +1,7 @@
+card "Angel's Herald" {
+  oracle_id 9e4db334-4698-4986-820f-1daf1bffda83
+  cost {W}
+  type Creature — Human Cleric
+  pt 1/1
+  activated {2}{W}, {T}, sacrifice green creature plus white creature plus blue creature: search card named "Empyrial Archangel" to battlefield
+}

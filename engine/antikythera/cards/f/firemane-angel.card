@@ -1,0 +1,9 @@
+card "Firemane Angel" {
+  oracle_id 837e4452-3002-41e3-890b-3d54b469e7b9
+  cost {3}{R}{W}{W}
+  type Creature — Angel
+  pt 4/3
+  keywords flying, first strike
+  triggered from graveyard at beginning of your upkeep if in graveyard or on battlefield: you may you gain 1 life
+  activated {6}{R}{R}{W}{W}, during your upkeep, from graveyard: return this to battlefield
+}

@@ -1,0 +1,60 @@
+# "At the beginning of each end step, if you drew two or more cards this
+# turn, you may put a quest counter on this enchantment. As long as this
+# enchantment has six or more quest counters on it, if you would draw a
+# card, you may instead search your library for a card, put that card into
+# your hand, then shuffle."
+
+scenario "Archmage Ascension: with six counters, a draw may search instead" {
+  battlefield A: "Archmage Ascension" with 6 quest
+  library A: "Plains", "Lightning Bolt", "Island"
+  start turn 3 A upkeep
+  turn 3 A: accept "Archmage Ascension"
+  turn 3 A: choose "Lightning Bolt"
+  run_to turn 3 precombat_main
+  assert hand A contains "Lightning Bolt"
+  assert hand A count 1
+  assert library A contains "Plains"
+}
+
+scenario "Archmage Ascension: declined, the card is drawn" {
+  battlefield A: "Archmage Ascension" with 6 quest
+  library A: "Plains", "Lightning Bolt", "Island"
+  start turn 3 A upkeep
+  turn 3 A: decline "Archmage Ascension"
+  run_to turn 3 precombat_main
+  assert hand A contains "Plains"
+  assert hand A count 1
+}
+
+scenario "Archmage Ascension: with five counters, a draw is a draw" {
+  battlefield A: "Archmage Ascension" with 5 quest
+  library A: "Plains", "Lightning Bolt", "Island"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert hand A contains "Plains"
+}
+
+scenario "Archmage Ascension: two cards drawn this turn give a quest counter" {
+  battlefield A: "Archmage Ascension", 3 "Island"
+  hand A: "Divination"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Divination"
+  run_to turn 4 upkeep
+  assert counters "Archmage Ascension" quest 1
+}
+
+scenario "Archmage Ascension: one card drawn this turn isn't enough" {
+  battlefield A: "Archmage Ascension"
+  start turn 3 A upkeep
+  run_to turn 4 upkeep
+  assert counters "Archmage Ascension" quest 0
+}
+
+scenario "Archmage Ascension: an opponent's end step counts too" {
+  battlefield A: "Archmage Ascension", 3 "Island"
+  hand A: "Quick Study"
+  start turn 2 B precombat_main
+  turn 2 postcombat_main A: cast "Quick Study"
+  run_to turn 3 upkeep
+  assert counters "Archmage Ascension" quest 1
+}

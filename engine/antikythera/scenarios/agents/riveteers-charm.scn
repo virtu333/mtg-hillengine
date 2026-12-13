@@ -1,0 +1,21 @@
+scenario "Riveteers Charm: the opponent sacrifices their creature or planeswalker with the greatest mana value" {
+  hand A: "Riveteers Charm"
+  battlefield A: "Swamp", "Mountain", "Forest"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A
+  turn 1 A: cast "Riveteers Charm" mode 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Riveteers Charm exiles target player's graveyard" {
+  hand A: "Riveteers Charm"
+  battlefield A: "Swamp", "Mountain", "Forest"
+  graveyard B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A
+  turn 1 A: cast "Riveteers Charm" mode 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 0
+  assert exile B contains "Hill Giant"
+}

@@ -1,0 +1,10 @@
+card "Intervention Pact" {
+  oracle_id 9f9882f5-2338-4881-b418-b15348a462b4
+  cost {0}
+  type Instant
+  color white
+  spell {
+    this turn, replace damage from chosen source to you: prevent next time { you gain that much life }
+    delayed this: at beginning of your next upkeep, pay {1}{W}{W}; if you dont, you lose game
+  }
+}

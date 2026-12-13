@@ -1,0 +1,24 @@
+scenario "Tezzeret the Schemer +1 makes an Etherium Cell" {
+  battlefield A: "Tezzeret the Schemer"
+  turn 1 A: activate "Tezzeret the Schemer" ability 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Etherium Cell"
+  assert counters "Tezzeret the Schemer" loyalty 6
+  assert is "Etherium Cell" artifact
+}
+scenario "Tezzeret the Schemer -2 gives +X/-X for the artifacts you control" {
+  battlefield A: "Tezzeret the Schemer", 2 "Ornithopter"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Tezzeret the Schemer" ability 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 5
+  assert toughness "Hill Giant" 1
+  assert counters "Tezzeret the Schemer" loyalty 3
+}
+scenario "Tezzeret the Schemer emblem animates an artifact as 5/5 each combat" {
+  battlefield A: "Tezzeret the Schemer" with 7 loyalty, "Ornithopter"
+  turn 1 A: activate "Tezzeret the Schemer" ability 3
+  turn 1 A: wait
+  run_to turn 1 end
+  assert power "Ornithopter" 5
+}

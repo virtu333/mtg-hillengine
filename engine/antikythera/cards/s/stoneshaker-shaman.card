@@ -1,0 +1,7 @@
+card "Stoneshaker Shaman" {
+  oracle_id 5458689c-48e0-48b6-bda8-048fa4718734
+  cost {2}{R}
+  type Creature — Human Shaman
+  pt 1/1
+  triggered at the beginning of each player's end step: that player sacrifices 1 untapped land
+}

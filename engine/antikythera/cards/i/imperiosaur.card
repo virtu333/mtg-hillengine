@@ -1,0 +1,7 @@
+card "Imperiosaur" {
+  oracle_id e9ced5d8-8337-403f-86a3-bddb9c77d658
+  cost {2}{G}{G}
+  type Creature — Dinosaur
+  pt 5/5
+  spend only mana from basic land
+}

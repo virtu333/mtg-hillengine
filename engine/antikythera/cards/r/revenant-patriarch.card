@@ -1,0 +1,8 @@
+card "Revenant Patriarch" {
+  oracle_id 942f6260-055e-4cc7-bec6-3a46fd4b048e
+  cost {4}{B}
+  type Creature — Spirit
+  pt 4/3
+  triggered when this enters if spent {W}: target player skips next combat phase
+  keywords can't block
+}

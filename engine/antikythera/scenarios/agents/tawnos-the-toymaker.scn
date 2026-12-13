@@ -1,0 +1,18 @@
+scenario "Tawnos copies a Bird creature spell as an artifact" {
+  battlefield A: "Tawnos, the Toymaker", 2 "Island"
+  hand A: "Storm Crow"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Storm Crow"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Storm Crow"
+  assert is oldest A "Storm Crow" artifact
+  assert is not newest A "Storm Crow" artifact
+}
+scenario "Tawnos does not copy other creature spells" {
+  battlefield A: "Tawnos, the Toymaker", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+}

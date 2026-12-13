@@ -1,0 +1,196 @@
+# Star Trek (trk), the last of the set: Captain Jonathan Archer (Porthos,
+# a legendary named token; a Federation pump), Infinite Diversity ("Copy
+# that card X times", CR 707.12), Nog, Ambitious Cadet (player-level
+# statics an effect grants, CR 613.1f), Sela, Tal Shiar Paradox.
+
+scenario "Captain Archer: entering, he creates Porthos, a legendary 1/1 green Dog" {
+  battlefield A: 3 "Forest"
+  hand A: "Captain Jonathan Archer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Captain Jonathan Archer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Porthos"
+  assert is "Porthos" Dog
+  assert is "Porthos" legendary
+  assert is "Porthos" green
+  assert power "Porthos" 1
+  assert toughness "Porthos" 1
+}
+
+scenario "Captain Archer: Federation, +X/+X for the creature types among non-Borg creatures" {
+  battlefield A: "Captain Jonathan Archer", "Grizzly Bears", "Tenacious Drone", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Captain Jonathan Archer" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  # Human, Officer, Bear; the Borg Drone not at all.
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 5
+}
+
+scenario "Captain Archer: Federation is activated only as a sorcery" {
+  battlefield A: "Captain Jonathan Archer", "Grizzly Bears", "Forest"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 declare_attackers A: activate "Captain Jonathan Archer" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Infinite Diversity: X copies of the exiled card, cast free" {
+  battlefield A: 9 "Mountain", "Grizzly Bears", "Hill Giant", "Tenacious Drone"
+  hand A: "Infinite Diversity"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Infinite Diversity" targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  # Bear and Giant: two copies; the Borg Drone adds none.
+  assert life B 14
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Infinite Diversity"
+}
+
+scenario "Infinite Diversity: a copy not cast ceases to exist" {
+  battlefield A: 9 "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "Infinite Diversity"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Infinite Diversity" targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: decline "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A count 2
+}
+
+scenario "Infinite Diversity: with only Borg creatures, X is 0 and nothing is copied" {
+  battlefield A: 9 "Mountain", "Tenacious Drone"
+  hand A: "Infinite Diversity"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Infinite Diversity" targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert exile A contains "Lightning Bolt"
+  assert exile A count 2
+}
+
+scenario "Mnemonic Deluge: three copies of a card from any graveyard" {
+  battlefield A: 9 "Island"
+  hand A: "Mnemonic Deluge"
+  graveyard B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mnemonic Deluge" targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 11
+  assert exile B contains "Lightning Bolt"
+}
+
+scenario "Nog: a Rogue becomes a 3/4 Scout that surveils when tapped" {
+  battlefield A: "Nog, Ambitious Cadet", "Swamp"
+  library A: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nog, Ambitious Cadet"
+  turn 1 A: attack "Nog, Ambitious Cadet"
+  turn 1 A: surveil "Island"
+  run_to turn 1 postcombat_main
+  assert is "Nog, Ambitious Cadet" Scout
+  assert is not "Nog, Ambitious Cadet" Rogue
+  assert power "Nog, Ambitious Cadet" 3
+  assert toughness "Nog, Ambitious Cadet" 4
+  assert graveyard A contains "Island"
+}
+
+scenario "Nog: the Scout becomes an Officer who plays lands from the graveyard and an extra land" {
+  battlefield A: "Nog, Ambitious Cadet", 4 "Swamp"
+  hand A: "Island"
+  graveyard A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nog, Ambitious Cadet" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Nog, Ambitious Cadet" ability 2
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert is "Nog, Ambitious Cadet" Officer
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Island"
+}
+
+scenario "Nog: the Officer ability does nothing to a Rogue" {
+  battlefield A: "Nog, Ambitious Cadet", 3 "Swamp"
+  hand A: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nog, Ambitious Cadet" ability 2
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert is "Nog, Ambitious Cadet" Rogue
+  assert is not "Nog, Ambitious Cadet" Officer
+}
+
+scenario "Nog: once the Officer leaves, the graveyard and the extra land are gone" {
+  battlefield A: "Nog, Ambitious Cadet", 4 "Swamp"
+  graveyard A: "Forest"
+  hand A: "Island", "Plains"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  library A: "Island", "Island", "Island"
+  library B: "Swamp", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nog, Ambitious Cadet" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Nog, Ambitious Cadet" ability 2
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Murder" targeting "Nog, Ambitious Cadet"
+  run_to turn 3 precombat_main
+  illegal turn 3 A: play "Forest"
+  turn 3 A: play "Plains"
+  illegal turn 3 A: play "Island"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Nog, Ambitious Cadet"
+  assert graveyard A contains "Forest"
+}
+
+scenario "Sela: attacking, she exiles a card from an opponent's graveyard; no Romulan" {
+  battlefield A: "Sela, Tal Shiar Paradox"
+  graveyard B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sela, Tal Shiar Paradox"
+  turn 1 declare_attackers A: trigger "Sela, Tal Shiar Paradox" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert battlefield A lacks "Romulan"
+  assert life B 17
+}
+
+scenario "Sela: a card leaving your graveyard makes a tapped 2/2 Romulan" {
+  battlefield A: "Sela, Tal Shiar Paradox"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sela, Tal Shiar Paradox"
+  turn 1 declare_attackers A: trigger "Sela, Tal Shiar Paradox" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert battlefield A contains "Romulan"
+  assert tapped "Romulan"
+  assert power "Romulan" 2
+  assert is "Romulan" black
+}
+
+scenario "Sela: several cards leaving your graveyard at once make one Romulan" {
+  battlefield A: "Sela, Tal Shiar Paradox", "Tormod's Crypt"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A contains "Shock"
+  assert battlefield A contains 1 "Romulan"
+}

@@ -1,0 +1,6 @@
+card "Plow Under" {
+  oracle_id 23b36aef-961f-4a78-9652-8594ad73102e
+  cost {3}{G}{G}
+  type Sorcery
+  spell: put 2 target land on top of library
+}

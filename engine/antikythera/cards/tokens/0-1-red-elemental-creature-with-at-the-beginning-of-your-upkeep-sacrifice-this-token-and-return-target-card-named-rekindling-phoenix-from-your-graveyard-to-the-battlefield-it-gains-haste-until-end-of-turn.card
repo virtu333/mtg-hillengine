@@ -1,0 +1,7 @@
+token "0/1 red Elemental creature with \"At the beginning of your upkeep, sacrifice this token and return target card named Rekindling Phoenix from your graveyard to the battlefield. It gains haste until end of turn.\"" {
+  name "Elemental"
+  type Creature — Elemental
+  pt 0/1
+  color red
+  triggered at beginning of your upkeep: sacrifice this and return target named "Rekindling Phoenix" card from your graveyard to battlefield; it gains haste until end of turn
+}

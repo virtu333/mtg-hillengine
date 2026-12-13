@@ -1,0 +1,9 @@
+card "Ellivere of the Wild Court" {
+  oracle_id 97f9b82f-b3cf-44ff-9abc-2d92d7cbaa27
+  short_name "Ellivere"
+  cost {2}{G}{W}
+  type Legendary Creature — Human Knight
+  pt 4/4
+  triggered whenever this enters or attacks: create 1 "Virtuous Role" attached to another target creature you control
+  triggered whenever creature you control with aura deals combat damage to a player: draw 1 card
+}

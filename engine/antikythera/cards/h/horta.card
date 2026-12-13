@@ -1,0 +1,8 @@
+card "Horta" {
+  oracle_id e8ac0742-15f5-4cf0-888f-f1c2c97fc144
+  cost {4}{R}{R}
+  type Creature — Elemental
+  pt 7/6
+  keywords trample
+  basic landcycling {2}
+}

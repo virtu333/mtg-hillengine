@@ -1,0 +1,15 @@
+scenario "Elvish Clancaller pumps other Elves and fetches another" {
+  battlefield A: "Elvish Clancaller", 6 "Forest"
+  library A: "Elvish Clancaller", "Forest", "Forest"
+  turn 1 A: activate "Elvish Clancaller"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Elvish Clancaller"
+  assert power oldest A "Elvish Clancaller" 2
+  assert toughness newest A "Elvish Clancaller" 2
+}
+scenario "Elvish Clancaller does not pump itself or non-Elves" {
+  battlefield A: "Elvish Clancaller", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Elvish Clancaller" 1
+  assert power "Grizzly Bears" 2
+}

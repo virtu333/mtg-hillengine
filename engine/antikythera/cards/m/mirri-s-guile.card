@@ -1,0 +1,6 @@
+card "Mirri's Guile" {
+  oracle_id 7f89c0ee-b914-406c-8a3f-98424a52ae14
+  cost {G}
+  type Enchantment
+  triggered at beginning of your upkeep step: you may look at top 3
+}

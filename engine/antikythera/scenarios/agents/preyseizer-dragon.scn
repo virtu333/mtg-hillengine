@@ -1,0 +1,19 @@
+scenario "devour 2 then attack deals damage equal to counters" {
+  battlefield A: 4 "Mountain", 2 "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "Preyseizer Dragon"
+  turn 1 A: cast "Preyseizer Dragon"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Preyseizer Dragon" +1/+1 4
+  assert power "Preyseizer Dragon" 8
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "attack trigger deals damage equal to counters" {
+  battlefield A: "Preyseizer Dragon" with 4 +1/+1
+  start turn 1 A
+  turn 1 A: attack "Preyseizer Dragon"
+  turn 1 A: trigger "Preyseizer Dragon" targeting player B
+  run_to turn 1 end_combat
+  assert life B 8
+}

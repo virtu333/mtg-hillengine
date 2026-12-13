@@ -1,0 +1,9 @@
+card "Kazarov, Sengir Pureblood" {
+  oracle_id 3067c653-ac29-4f1d-822f-7e2e5bb38a62
+  cost {5}{B}{B}
+  type Legendary Creature — Vampire
+  pt 4/4
+  keywords flying
+  triggered whenever creature an opponent controls is dealt damage: put 1 +1/+1 counter on this
+  activated {3}{R}: this deals 2 damage to target creature
+}

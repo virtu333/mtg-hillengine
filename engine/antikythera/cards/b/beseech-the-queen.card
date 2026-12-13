@@ -1,0 +1,6 @@
+card "Beseech the Queen" {
+  oracle_id cf94cafc-527e-4b27-8a28-7807435aaccf
+  cost {2/B}{2/B}{2/B}
+  type Sorcery
+  spell: search card with mana value at most count equal land you control reveal to hand
+}

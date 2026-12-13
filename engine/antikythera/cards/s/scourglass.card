@@ -1,0 +1,6 @@
+card "Scourglass" {
+  oracle_id 78541a40-c27a-49c0-aa3e-5a48b97065f0
+  cost {3}{W}{W}
+  type Artifact
+  activated {T}, sacrifice this, during your upkeep: destroy all permanent except for artifact or land
+}

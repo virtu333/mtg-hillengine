@@ -1,0 +1,7 @@
+card "Clever Concealment" {
+  oracle_id 42bb7ea9-f6e4-4551-8d93-3b1eae84b865
+  cost {2}{W}{W}
+  type Instant
+  keywords convoke
+  spell: any number of target nonland permanent you control phases out
+}

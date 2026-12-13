@@ -1,0 +1,13 @@
+scenario "hexgold halberd token and turn-only keywords" {
+  battlefield A: 2 "Mountain"
+  hand A: "Hexgold Halberd"
+  turn 1 A: cast "Hexgold Halberd"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Rebel"
+  assert attached "Hexgold Halberd" to "Rebel"
+  assert has "Rebel" first_strike
+  assert has "Rebel" trample
+  run_to turn 2 precombat_main
+  assert has not "Rebel" first_strike
+  assert has not "Rebel" trample
+}

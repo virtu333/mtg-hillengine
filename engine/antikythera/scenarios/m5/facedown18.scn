@@ -1,0 +1,274 @@
+# Face-down forms of the eighteenth wave: cloak from a dig, from the hand,
+# from another player's library and of exiled disguise creatures (CR
+# 701.58); "Turn this creature face up. If you can't, ..."; revealing a
+# face-down permanent; looking at face-down creatures until end of turn;
+# "a permanent entered face down / you turned a permanent face up this
+# turn"; a disguise cost reduced by a count.
+
+scenario "Hide in Plain Sight: cloak two of the top five, the rest on the bottom" {
+  battlefield A: 4 "Forest", 2 "Mountain"
+  hand A: "Hide in Plain Sight"
+  library A: "Grizzly Bears", "Hill Giant", "Shock", "Forest", "Island", "Plains"
+  turn 1 A: cast "Hide in Plain Sight"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "face-down creature"
+  assert library A count 4
+  assert hand A count 0
+  assert unknown B "Grizzly Bears"
+}
+
+scenario "Hide in Plain Sight: a cloaked creature card turns face up for its mana cost" {
+  battlefield A: 6 "Forest"
+  hand A: "Hide in Plain Sight"
+  library A: "Grizzly Bears", "Hill Giant", "Shock", "Forest", "Island", "Plains"
+  turn 1 A: cast "Hide in Plain Sight"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Shock"
+  turn 1 postcombat_main A: unmorph "Grizzly Bears"
+  illegal turn 1 postcombat_main A: unmorph "Shock"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 1 "face-down creature"
+}
+
+scenario "Vannifar: cloak a card from your hand" {
+  battlefield A: "Vannifar, Evolved Enigma"
+  hand A: "Hill Giant", "Shock"
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 1 begin_combat A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert hand A contains "Shock"
+  assert hand A lacks "Hill Giant"
+  assert power "face-down creature" 2
+}
+
+scenario "Vannifar: a +1/+1 counter on each colorless creature" {
+  battlefield A: "Vannifar, Evolved Enigma", "Ornithopter", "Grizzly Bears"
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 2
+  run_to turn 1 postcombat_main
+  assert counters "Ornithopter" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+  assert counters "Vannifar, Evolved Enigma" +1/+1 0
+}
+
+scenario "Expose the Culprit: turn target face-down creature face up" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 4 "Mountain"
+  hand A: "Shady Informant"
+  hand B: "Expose the Culprit"
+  turn 1 A: cast "Shady Informant" face_down
+  turn 2 B: cast "Expose the Culprit" mode 1 targeting "face-down creature"
+  run_to turn 2 end
+  assert battlefield A contains "Shady Informant"
+  assert battlefield A lacks "face-down creature"
+}
+
+scenario "Expose the Culprit: face-up disguise creatures are cloaked" {
+  battlefield A: "Shady Informant", "Grizzly Bears", 2 "Mountain"
+  hand A: "Expose the Culprit"
+  turn 1 A: cast "Expose the Culprit" mode 2
+  turn 1 A: choose "Shady Informant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "face-down creature"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Shady Informant"
+  assert power "face-down creature" 2
+}
+
+scenario "Etrata: an Assassin's combat damage cloaks that player's top card" {
+  battlefield A: "Etrata, Deadly Fugitive"
+  library B: "Hill Giant", "Plains"
+  turn 1 declare_attackers A: attack "Etrata, Deadly Fugitive"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A contains "face-down creature"
+  assert library B count 1
+}
+
+scenario "Etrata: the granted ability turns a cloaked creature card face up" {
+  battlefield A: "Etrata, Deadly Fugitive", 2 "Island", 2 "Swamp"
+  library B: "Hill Giant", "Plains"
+  turn 1 declare_attackers A: attack "Etrata, Deadly Fugitive"
+  turn 1 postcombat_main A: activate "face-down creature"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "face-down creature"
+}
+
+scenario "Etrata: a sorcery can't be turned face up, so it is exiled and cast" {
+  battlefield A: "Etrata, Deadly Fugitive", 2 "Island", 2 "Swamp"
+  library A: "Hill Giant", "Serra Angel", "Plains"
+  library B: "Divination", "Plains"
+  turn 1 declare_attackers A: attack "Etrata, Deadly Fugitive"
+  turn 1 postcombat_main A: activate "face-down creature"
+  run_to turn 1 end
+  assert battlefield A lacks "face-down creature"
+  assert hand A count 2
+  assert graveyard B contains "Divination"
+}
+
+scenario "Etrata: any face-down creature you control has the ability" {
+  battlefield A: "Etrata, Deadly Fugitive", 4 "Island", 4 "Swamp"
+  hand A: "Shady Informant"
+  turn 1 A: cast "Shady Informant" face_down
+  turn 1 A: wait
+  turn 1 A: activate "face-down creature"
+  run_to turn 1 end
+  assert battlefield A contains "Shady Informant"
+}
+
+scenario "Hauntwoods Shrieker: a revealed creature card may be turned face up" {
+  battlefield A: "Hauntwoods Shrieker", 6 "Forest"
+  hand A: "Shady Informant"
+  turn 1 A: cast "Shady Informant" face_down
+  turn 1 A: wait
+  turn 1 A: activate "Hauntwoods Shrieker" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shady Informant"
+  assert untapped "Hauntwoods Shrieker"
+}
+
+scenario "Hauntwoods Shrieker: declined, it stays face down but is known" {
+  battlefield A: "Hauntwoods Shrieker", 6 "Forest"
+  hand A: "Shady Informant"
+  turn 1 A: cast "Shady Informant" face_down
+  turn 1 A: wait
+  turn 1 A: activate "Hauntwoods Shrieker" targeting "face-down creature"
+  turn 1 A: decline "Hauntwoods Shrieker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert known B "Shady Informant"
+}
+
+scenario "Hauntwoods Shrieker: a revealed noncreature card stays face down" {
+  battlefield A: "Hauntwoods Shrieker", 6 "Forest"
+  hand A: "Hide in Plain Sight"
+  library A: "Lightning Bolt", "Shock", "Forest", "Island", "Plains", "Plains"
+  turn 1 A: cast "Hide in Plain Sight"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Shock"
+  turn 1 postcombat_main A: activate "Hauntwoods Shrieker" targeting oldest "face-down creature"
+  run_to turn 1 end
+  assert battlefield A contains 2 "face-down creature"
+}
+
+scenario "Lumbering Laundry: look at face-down creatures you don't control until end of turn" {
+  battlefield A: "Lumbering Laundry", 2 "Plains"
+  battlefield B: 3 "Mountain"
+  hand B: "Shady Informant"
+  start turn 2 B
+  turn 2 B: cast "Shady Informant" face_down
+  turn 2 postcombat_main A: activate "Lumbering Laundry"
+  run_to turn 2 end
+  assert known A "Shady Informant"
+}
+
+scenario "Lumbering Laundry: without it, an opponent's face-down creature is unknown" {
+  battlefield A: "Lumbering Laundry"
+  battlefield B: 3 "Mountain"
+  hand B: "Shady Informant"
+  start turn 2 B
+  turn 2 B: cast "Shady Informant" face_down
+  run_to turn 2 end
+  assert unknown A "Shady Informant"
+}
+
+scenario "Oblivious Bookworm: draw, then discard" {
+  battlefield A: "Oblivious Bookworm"
+  hand A: "Shock"
+  library A: "Hill Giant", "Plains"
+  turn 1 end A: discard "Shock"
+  run_to turn 1 cleanup
+  assert hand A count 1
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Oblivious Bookworm: no discard after a permanent entered face down" {
+  battlefield A: "Oblivious Bookworm", 3 "Mountain"
+  hand A: "Shock", "Shady Informant"
+  library A: "Hill Giant", "Plains"
+  turn 1 A: cast "Shady Informant" face_down
+  run_to turn 1 cleanup
+  assert hand A count 2
+}
+
+scenario "Oblivious Bookworm: no discard after you turned a permanent face up" {
+  battlefield A: "Oblivious Bookworm", 3 "Mountain", 4 "Swamp"
+  hand A: "Shock", "Shady Informant"
+  library A: "Hill Giant", "Plains", "Plains"
+  turn 1 A: cast "Shady Informant" face_down
+  turn 3 A: unmorph "Shady Informant"
+  run_to turn 3 cleanup
+  assert battlefield A contains "Shady Informant"
+  assert hand A count 4
+}
+
+scenario "Fugitive Codebreaker: the disguise cost is reduced by instants and sorceries in your graveyard" {
+  battlefield A: 6 "Mountain"
+  hand A: "Fugitive Codebreaker", "Plains", "Plains"
+  graveyard A: "Shock", "Lightning Bolt", "Hide in Plain Sight"
+  library A: "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Fugitive Codebreaker" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Fugitive Codebreaker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Fugitive Codebreaker"
+  assert hand A count 3
+  assert graveyard A contains 2 "Plains"
+}
+
+scenario "Fugitive Codebreaker: without instants or sorceries the full cost is too much" {
+  battlefield A: 6 "Mountain"
+  hand A: "Fugitive Codebreaker"
+  turn 1 A: cast "Fugitive Codebreaker" face_down
+  turn 1 A: wait
+  illegal turn 1 A: unmorph "Fugitive Codebreaker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "Yarus: a face-down creature's combat damage draws a card; others have haste" {
+  battlefield A: "Yarus, Roar of the Old Gods", 3 "Mountain"
+  hand A: "Shady Informant"
+  library A: "Hill Giant", "Plains"
+  turn 1 A: cast "Shady Informant" face_down
+  turn 1 declare_attackers A: attack "face-down creature"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Yarus: a face-down creature that dies returns and turns face up" {
+  battlefield A: "Yarus, Roar of the Old Gods", 3 "Mountain"
+  battlefield B: 3 "Mountain"
+  hand A: "Shady Informant"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Shady Informant" face_down
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "face-down creature"
+  run_to turn 1 end
+  assert battlefield A contains "Shady Informant"
+  assert battlefield A lacks "face-down creature"
+  assert graveyard A lacks "Shady Informant"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Yarus: a face-down instant card that dies stays in the graveyard" {
+  battlefield A: "Yarus, Roar of the Old Gods", 6 "Forest"
+  battlefield B: 3 "Mountain"
+  hand A: "Hide in Plain Sight"
+  hand B: "Lightning Bolt"
+  library A: "Shock", "Lightning Bolt", "Forest", "Island", "Plains", "Plains"
+  turn 1 A: cast "Hide in Plain Sight"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting oldest "face-down creature"
+  run_to turn 1 end
+  assert battlefield A contains 1 "face-down creature"
+  assert graveyard A contains 1 "Hide in Plain Sight"
+  assert graveyard A contains 1 "Shock"
+}

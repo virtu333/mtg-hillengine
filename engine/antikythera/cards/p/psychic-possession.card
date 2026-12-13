@@ -1,0 +1,8 @@
+card "Psychic Possession" {
+  oracle_id d2458d63-c627-4e75-8bda-23bca38cae93
+  cost {2}{U}{U}
+  type Enchantment — Aura
+  enchant opponent
+  skip your draw step
+  triggered whenever enchanted opponent draws a card: you may draw 1 card
+}

@@ -1,0 +1,7 @@
+card "Gore Vassal" {
+  oracle_id e4f44a37-1e66-4f60-9af2-1e67ba58445b
+  cost {2}{W}
+  type Creature — Phyrexian Dog
+  pt 2/1
+  activated sacrifice this: put 1 -1/-1 counter on target creature; then if that target 1 is thatare with toughness 1 or greater, regenerate target 1
+}

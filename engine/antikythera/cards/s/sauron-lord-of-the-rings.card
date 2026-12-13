@@ -1,0 +1,9 @@
+card "Sauron, Lord of the Rings" {
+  oracle_id 69c674c7-48a5-49c8-b0be-3f2b5c6a548c
+  cost {5}{U}{B}{R}
+  type Legendary Creature — Avatar Horror
+  pt 9/9
+  triggered when you cast this: amass Orcs 5, mill 5 cards, then return 1 creature card from your graveyard to battlefield chosen
+  keywords trample
+  triggered whenever commander an opponent controls dies: the ring tempts you
+}

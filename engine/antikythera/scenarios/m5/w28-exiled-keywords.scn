@@ -1,0 +1,28 @@
+# "This creature has flying as long as a card exiled with it has flying.
+# The same is true for ..." (Urborg Scavengers; CR 607.2a): keywords of the
+# cards its abilities exiled, while they stay exiled.
+
+scenario "Urborg Scavengers: exiling a card with flying gives it flying" {
+  battlefield A: 4 "Swamp"
+  graveyard B: "Serra Angel"
+  hand A: "Urborg Scavengers"
+  turn 1 A: cast "Urborg Scavengers"
+  turn 1 A: trigger "Urborg Scavengers" targeting "Serra Angel"
+  run_to turn 1 end
+  assert exile B contains "Serra Angel"
+  assert has "Urborg Scavengers" flying
+  assert has "Urborg Scavengers" vigilance
+  assert has not "Urborg Scavengers" trample
+  assert counters "Urborg Scavengers" +1/+1 1
+}
+
+scenario "Urborg Scavengers: a card without keywords gives none" {
+  battlefield A: 4 "Swamp"
+  graveyard B: "Grizzly Bears"
+  hand A: "Urborg Scavengers"
+  turn 1 A: cast "Urborg Scavengers"
+  turn 1 A: trigger "Urborg Scavengers" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert has not "Urborg Scavengers" flying
+}
+

@@ -1,0 +1,8 @@
+card "Bringer of the Last Gift" {
+  oracle_id 0fb9a8a2-4331-4259-9460-a37397554962
+  cost {6}{B}{B}
+  type Creature — Vampire Demon
+  pt 6/6
+  keywords flying
+  triggered when this enters if you cast it: each player sacrifices all other creature they control; then each player returns all creature card from their graveyard not this way to battlefield
+}

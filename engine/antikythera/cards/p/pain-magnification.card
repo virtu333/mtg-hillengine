@@ -1,0 +1,6 @@
+card "Pain Magnification" {
+  oracle_id 659c749d-2852-4cce-9eba-7ea962f7af6d
+  cost {1}{B}{R}
+  type Enchantment
+  triggered whenever an opponent is dealt 3 or more damage by a single source: that player discards 1 card
+}

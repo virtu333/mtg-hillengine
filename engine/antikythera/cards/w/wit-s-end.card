@@ -1,0 +1,6 @@
+card "Wit's End" {
+  oracle_id 97f11aed-7a5c-4a14-8c2c-5c230c1f05b4
+  cost {5}{B}{B}
+  type Sorcery
+  spell: target player discards hand
+}

@@ -1,0 +1,6 @@
+card "Wretched Banquet" {
+  oracle_id dafd4385-e64f-4a4a-93c4-b0ac6bd30d41
+  cost {B}
+  type Sorcery
+  spell: destroy target creature if target 1 is creature with least power of all
+}

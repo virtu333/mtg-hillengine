@@ -1,0 +1,6 @@
+card "Drastic Revelation" {
+  oracle_id cc519689-031c-48ba-9c79-3f5a435a0848
+  cost {2}{U}{B}{R}
+  type Sorcery
+  spell: discard hand; draw 7 cards then discard 3 cards at random
+}

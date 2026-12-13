@@ -1,0 +1,14 @@
+scenario "Hunted Nightmare: the opponent puts a deathtouch counter on a creature they control" {
+  battlefield A: 3 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Llanowar Elves"
+  hand A: "Hunted Nightmare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hunted Nightmare"
+  turn 1 A: trigger "Hunted Nightmare" targeting player B
+  turn 1 B: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert counters "Llanowar Elves" deathtouch 1
+  assert has "Llanowar Elves" deathtouch
+  assert counters "Hill Giant" deathtouch 0
+  assert counters "Grizzly Bears" deathtouch 0
+}

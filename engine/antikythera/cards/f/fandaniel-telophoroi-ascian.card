@@ -1,0 +1,8 @@
+card "Fandaniel, Telophoroi Ascian" {
+  oracle_id 3909ff79-2103-407c-a812-a5a5a996fce2
+  cost {4}{B}
+  type Legendary Creature — Elder Wizard
+  pt 4/5
+  triggered whenever you cast instant or sorcery spell: surveil 1
+  triggered at beginning of your end step: each opponent may sacrifice 1 nontoken creature chosen; each opponent who doesn't loses count each 2 graveyard instant or sorcery life
+}

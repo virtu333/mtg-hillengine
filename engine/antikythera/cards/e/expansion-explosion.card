@@ -1,0 +1,14 @@
+card "Expansion // Explosion" {
+  oracle_id af6f771f-5154-4fb3-8ed4-768d71eea568
+  layout split
+  face "Expansion" {
+    cost {U/R}{U/R}
+    type Instant
+    spell: copy target with mana value 4 or less instant or sorcery spell new targets
+  }
+  face "Explosion" {
+    cost {X}{U}{U}{R}{R}
+    type Instant
+    spell: deal X damage to any target; target player draws X cards
+  }
+}

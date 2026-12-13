@@ -1,0 +1,17 @@
+scenario "creates a Beast for each artifact the opponent controls" {
+  battlefield A: 4 "Forest"
+  battlefield B: 2 "Treasure"
+  hand A: "Curious Herd"
+  turn 1 A: cast "Curious Herd" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Beast"
+}
+
+scenario "no artifacts, no Beasts" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Curious Herd"
+  turn 1 A: cast "Curious Herd" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Beast"
+}

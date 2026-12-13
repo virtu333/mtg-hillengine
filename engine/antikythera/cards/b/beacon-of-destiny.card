@@ -1,0 +1,7 @@
+card "Beacon of Destiny" {
+  oracle_id a1ed2274-7774-4c65-a95b-28ae5e225994
+  cost {1}{W}
+  type Creature — Human Cleric
+  pt 1/3
+  activated {T}: this turn, replace damage from chosen source to you: redirect next time to this
+}

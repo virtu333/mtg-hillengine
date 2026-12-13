@@ -1,0 +1,26 @@
+scenario "a small creature put into the graveyard returns at the next end step" {
+  battlefield A: "Shirei, Shizo's Caretaker", "Llanowar Elves", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Llanowar Elves"
+}
+scenario "nothing returns if Shirei is no longer on the battlefield" {
+  battlefield A: "Shirei, Shizo's Caretaker", "Llanowar Elves", 4 "Mountain"
+  hand A: "Lightning Bolt", "Searing Spear"
+  turn 1 A: cast "Lightning Bolt" targeting "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Searing Spear" targeting "Shirei, Shizo's Caretaker"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Llanowar Elves"
+  assert graveyard A contains "Shirei, Shizo's Caretaker"
+}
+scenario "a bigger creature doesn't trigger it" {
+  battlefield A: "Shirei, Shizo's Caretaker", "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grizzly Bears"
+}

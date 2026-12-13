@@ -1,0 +1,28 @@
+scenario "counters the spell and deals 3 damage to a creature" {
+  battlefield A: 2 "Island", 2 "Mountain"
+  battlefield B: 4 "Forest", "Hill Giant"
+  hand A: "Suffocating Blast"
+  hand B: "Giant Growth"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Giant Growth" targeting "Hill Giant"
+  turn 2 A: cast "Suffocating Blast" targeting "Giant Growth", "Hill Giant" in response to "Giant Growth"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Giant Growth"
+  assert graveyard A contains "Suffocating Blast"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "3 damage does not kill a 4-toughness creature" {
+  battlefield A: 2 "Island", 2 "Mountain"
+  battlefield B: 4 "Forest", "Serra Angel", "Grizzly Bears"
+  hand A: "Suffocating Blast"
+  hand B: "Giant Growth"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 2 A: cast "Suffocating Blast" targeting "Giant Growth", "Serra Angel" in response to "Giant Growth"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Giant Growth"
+  assert battlefield B contains "Serra Angel"
+  assert damage "Serra Angel" 3
+  assert power "Grizzly Bears" 2
+}

@@ -1,0 +1,7 @@
+card "Priest of Forgotten Gods" {
+  oracle_id 2ad8ff62-d090-4835-9274-3b755ba0f8e6
+  cost {1}{B}
+  type Creature — Human Cleric
+  pt 1/2
+  activated {T}, sacrifice 2 other creatures: any number of target players each lose 2 life and sacrifice 1 creature; add {B}{B} and draw 1 card
+}

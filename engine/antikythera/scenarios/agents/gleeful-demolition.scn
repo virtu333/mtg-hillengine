@@ -1,0 +1,20 @@
+scenario "Gleeful Demolition on your own artifact makes three Goblins" {
+  battlefield A: "Sol Ring", "Mountain"
+  hand A: "Gleeful Demolition"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gleeful Demolition" targeting "Sol Ring"
+  run_to turn 1 declare_attackers
+  assert graveyard A contains "Sol Ring"
+  assert battlefield A contains 3 "Phyrexian Goblin"
+}
+
+scenario "Gleeful Demolition on an opponent's artifact makes no Goblins" {
+  battlefield A: "Mountain"
+  battlefield B: "Sol Ring"
+  hand A: "Gleeful Demolition"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gleeful Demolition" targeting "Sol Ring"
+  run_to turn 1 declare_attackers
+  assert graveyard B contains "Sol Ring"
+  assert battlefield A lacks "Phyrexian Goblin"
+}

@@ -1,0 +1,6 @@
+card "Detonate" {
+  oracle_id daa90a75-c600-41bd-9311-ec21cf51480b
+  cost {X}{R}
+  type Sorcery
+  spell: destroy target artifact with mana value X without regeneration; deal X damage to controller of that target 1
+}

@@ -1,0 +1,22 @@
+scenario "half the target player's creatures, rounded up, return to hand" {
+  battlefield A: 5 "Island", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Craw Wurm", "Memnite"
+  hand A: "Split the Party"
+  turn 1 A: cast "Split the Party" targeting player B
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Craw Wurm"
+  assert hand B contains "Grizzly Bears"
+  assert battlefield B contains "Memnite"
+  assert battlefield A contains "Hill Giant"
+}
+scenario "two creatures, one returns" {
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears", "Craw Wurm"
+  hand A: "Split the Party"
+  turn 1 A: cast "Split the Party" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert battlefield B count 1
+}

@@ -1,0 +1,236 @@
+scenario "Lorehold Excavation: a milled land gains 1 life" {
+  battlefield A: "Lorehold Excavation"
+  library A: "Forest", "Plains"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert graveyard A contains "Forest"
+  assert life A 21
+  assert life B 20
+}
+
+scenario "Lorehold Excavation: otherwise 1 damage to each opponent" {
+  battlefield A: "Lorehold Excavation"
+  library A: "Grizzly Bears", "Plains"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 20
+  assert life B 19
+}
+
+scenario "Lorehold Excavation makes a tapped Spirit" {
+  battlefield A: "Lorehold Excavation", 5 "Plains"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lorehold Excavation"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Spirit"
+  assert tapped "Spirit"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "Combustible Gearhulk: declined, the milled cards' total mana value is dealt" {
+  battlefield A: 6 "Mountain"
+  hand A: "Combustible Gearhulk"
+  library A: "Hill Giant", "Grizzly Bears", "Forest", "Plains"
+  turn 1 A: cast "Combustible Gearhulk"
+  turn 1 A: trigger "Combustible Gearhulk" targeting player B
+  turn 1 B: decline "Combustible Gearhulk"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+  assert life B 14
+  assert hand A count 0
+}
+
+scenario "Combustible Gearhulk: accepted, its controller draws three" {
+  battlefield A: 6 "Mountain"
+  hand A: "Combustible Gearhulk"
+  library A: "Hill Giant", "Grizzly Bears", "Forest", "Plains"
+  turn 1 A: cast "Combustible Gearhulk"
+  turn 1 A: trigger "Combustible Gearhulk" targeting player B
+  turn 1 B: accept "Combustible Gearhulk"
+  run_to turn 1 end
+  assert hand A count 3
+  assert life B 20
+  assert graveyard A lacks "Hill Giant"
+}
+
+scenario "Fresh Meat counts creatures put into your graveyard, by owner" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 5 "Mountain", "Forest"
+  battlefield B: "Wind Drake"
+  hand A: "Lightning Bolt", "Shock", "Fresh Meat"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Wind Drake"
+  turn 1 A: wait
+  turn 1 A: cast "Fresh Meat"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 1 "Beast"
+}
+
+scenario "Fresh Meat: a stolen creature goes to its owner's graveyard" {
+  battlefield A: 7 "Mountain", "Forest"
+  battlefield B: "Wind Drake"
+  hand A: "Threaten", "Shock", "Fresh Meat"
+  turn 1 A: cast "Threaten" targeting "Wind Drake"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Wind Drake"
+  turn 1 A: wait
+  turn 1 A: cast "Fresh Meat"
+  run_to turn 1 combat_damage
+  assert graveyard B contains "Wind Drake"
+  assert battlefield A lacks "Beast"
+}
+
+scenario "Kami of Transience returns after an enchantment you own goes to your graveyard" {
+  battlefield A: "Pacifism" on "Hill Giant", 2 "Plains"
+  battlefield B: "Hill Giant"
+  graveyard A: "Kami of Transience"
+  hand A: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Disenchant" targeting "Pacifism"
+  run_to turn 2 upkeep
+  assert hand A contains "Kami of Transience"
+}
+
+scenario "Kami of Transience stays without an enchantment put into your graveyard" {
+  battlefield A: 2 "Plains"
+  graveyard A: "Kami of Transience"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert graveyard A contains "Kami of Transience"
+}
+
+scenario "Sphinx's Tutelage repeats while two milled nonland cards share a color" {
+  battlefield A: "Sphinx's Tutelage"
+  library A: "Forest", "Forest"
+  library B: "Grizzly Bears", "Llanowar Elves", "Shock", "Hill Giant", "Plains", "Plains", "Plains", "Plains"
+  start turn 2 A upkeep
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Llanowar Elves"
+  assert graveyard B contains "Shock"
+  assert graveyard B contains "Hill Giant"
+  assert library B count 2
+}
+
+scenario "Sphinx's Tutelage stops when the milled cards share no color" {
+  battlefield A: "Sphinx's Tutelage"
+  library A: "Forest", "Forest"
+  library B: "Grizzly Bears", "Shock", "Hill Giant", "Mountain"
+  start turn 2 A upkeep
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+  assert library B count 2
+}
+
+scenario "Shadows' Verdict exiles cheap creatures and planeswalkers from the battlefield and graveyards" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Grizzly Bears", "Serra Angel", "Ajani Goldmane"
+  graveyard B: "Llanowar Elves", "Hill Giant", "Shock"
+  hand A: "Shadows' Verdict"
+  turn 1 A: cast "Shadows' Verdict"
+  run_to turn 1 combat_damage
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Llanowar Elves"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield B contains "Ajani Goldmane"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Shock"
+}
+
+scenario "Soulquake returns creatures and creature cards to their owners' hands" {
+  battlefield A: 4 "Island", 3 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Pacifism" on "Grizzly Bears"
+  graveyard A: "Wind Drake", "Shock"
+  graveyard B: "Llanowar Elves"
+  hand A: "Soulquake"
+  turn 1 A: cast "Soulquake"
+  run_to turn 1 combat_damage
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Wind Drake"
+  assert hand B contains "Hill Giant"
+  assert hand B contains "Llanowar Elves"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Abuelo's Awakening returns an artifact as a 1/1 flier with X counters" {
+  battlefield A: 6 "Plains"
+  graveyard A: "Ornithopter"
+  hand A: "Abuelo's Awakening"
+  turn 1 A: cast "Abuelo's Awakening" x 2 targeting "Ornithopter"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Ornithopter"
+  assert counters "Ornithopter" +1/+1 2
+  assert power "Ornithopter" 3
+  assert toughness "Ornithopter" 3
+}
+
+scenario "Abuelo's Awakening with X 0 returns it with no counters" {
+  battlefield A: 4 "Plains"
+  graveyard A: "Ornithopter"
+  hand A: "Abuelo's Awakening"
+  turn 1 A: cast "Abuelo's Awakening" targeting "Ornithopter"
+  run_to turn 1 combat_damage
+  assert counters "Ornithopter" +1/+1 0
+  assert power "Ornithopter" 1
+}
+
+scenario "Sway of the Stars shuffles hands, graveyards and permanents away" {
+  battlefield A: 10 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Sway of the Stars", "Shock"
+  graveyard B: "Wind Drake"
+  library A: 10 "Plains"
+  library B: 10 "Mountain"
+  life B 13
+  turn 1 A: cast "Sway of the Stars"
+  run_to turn 1 combat_damage
+  assert battlefield A count 0
+  assert battlefield B count 0
+  assert graveyard B count 0
+  assert hand A count 7
+  assert hand B count 7
+  assert library A count 15
+  assert library B count 6
+  assert life A 7
+  assert life B 7
+  assert graveyard A contains "Sway of the Stars"
+}
+
+scenario "Erebos's Intervention exiles up to twice X target cards from graveyards" {
+  battlefield A: 4 "Swamp"
+  graveyard B: "Hill Giant", "Shock", "Wind Drake", "Forest", "Plains"
+  hand A: "Erebos's Intervention"
+  turn 1 A: cast "Erebos's Intervention" mode 2 x 2 targeting "Hill Giant", "Shock", "Wind Drake", "Forest"
+  run_to turn 1 combat_damage
+  assert exile B count 4
+  assert graveyard B contains "Plains"
+}
+
+scenario "Erebos's Intervention gives -X/-X and gains X life" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Erebos's Intervention"
+  turn 1 A: cast "Erebos's Intervention" mode 1 x 3 targeting "Hill Giant"
+  run_to turn 1 combat_damage
+  assert graveyard B contains "Hill Giant"
+  assert life A 23
+}
+
+scenario "Epic Experiment casts cheap instants and sorceries, the rest go to the graveyard" {
+  battlefield A: 3 "Island", 2 "Mountain"
+  hand A: "Epic Experiment"
+  library A: "Divination", "Hill Giant", "Lava Axe", "Plains", "Island", "Island"
+  turn 1 A: cast "Epic Experiment" x 3
+  run_to turn 1 combat_damage
+  assert hand A count 2
+  assert graveyard A contains "Divination"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Lava Axe"
+  assert library A count 1
+  assert exile A count 0
+}

@@ -1,0 +1,7 @@
+card "Geometer's Arthropod" {
+  oracle_id 7f577b46-c69d-4c75-9db5-7e10206b6b59
+  cost {G}{U}
+  type Creature — Fractal Crab
+  pt 1/4
+  triggered whenever you cast a spell with X cost: dig count where x of that spell take card rest bottom random
+}

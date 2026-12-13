@@ -1,0 +1,6 @@
+card "Careful Consideration" {
+  oracle_id 2b34b361-7b0e-4464-874c-ceb501bc5ecc
+  cost {2}{U}{U}
+  type Instant
+  spell: target player draws 4 cards then target 1 discards 3 cards; if cast during main phase, instead that target 1 draws 4 cards then discards 2 cards
+}

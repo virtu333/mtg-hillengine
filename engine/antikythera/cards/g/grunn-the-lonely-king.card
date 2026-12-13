@@ -1,0 +1,9 @@
+card "Grunn, the Lonely King" {
+  oracle_id e3d6d146-47f4-46f9-9a15-2ea649093668
+  cost {4}{G}{G}
+  type Legendary Creature — Ape Warrior
+  pt 5/5
+  kicker {3}
+  kicked with 5 +1/+1 counters
+  triggered whenever this attacks alone: double this power and toughness until end of turn
+}

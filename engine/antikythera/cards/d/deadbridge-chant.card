@@ -1,0 +1,7 @@
+card "Deadbridge Chant" {
+  oracle_id 506667b1-7922-4959-a5b3-0f8abe8c3615
+  cost {4}{B}{G}
+  type Enchantment
+  triggered when this enters: mill 10 cards
+  triggered at the beginning of your upkeep: put random card from your graveyard onto battlefield if creature else hand
+}

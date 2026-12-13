@@ -1,0 +1,7 @@
+token "red Elemental creature with trample and spells and flashback cda" {
+  name "Elemental"
+  type Creature — Elemental
+  color red
+  keywords trample
+  static this: cda pt graveyard instant or sorcery plus exile card with flashback
+}

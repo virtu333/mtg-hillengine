@@ -1,0 +1,6 @@
+card "Settle the Score" {
+  oracle_id 2f18bb2d-249f-4d7a-a0f7-8a285d365777
+  cost {2}{B}{B}
+  type Sorcery
+  spell: exile target creature; put 2 loyalty counters on 1 chosen planeswalker you control
+}

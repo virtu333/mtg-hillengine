@@ -1,0 +1,7 @@
+card "Jace's Archivist" {
+  oracle_id b6c8ac69-daa7-4e2e-a1d9-439731a81870
+  cost {1}{U}{U}
+  type Creature — Vedalken Wizard
+  pt 2/2
+  activated {U}, {T}: each player discards hand then draws count equal most discarded this way cards
+}

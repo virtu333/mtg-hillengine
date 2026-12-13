@@ -1,0 +1,9 @@
+card "Merry, Esquire of Rohan" {
+  oracle_id 4dce1f49-ddad-4748-893a-e10d831ee7d7
+  cost {R}{W}
+  type Legendary Creature — Halfling Knight
+  pt 2/2
+  keywords haste
+  static this: has first strike as long as equipped
+  triggered whenever you attack with this and another legendary creature: draw 1 card
+}

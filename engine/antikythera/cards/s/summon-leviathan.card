@@ -1,0 +1,9 @@
+card "Summon: Leviathan" {
+  oracle_id b38d1811-64d7-4a35-a86c-3291eecd8391
+  cost {4}{U}{U}
+  type Enchantment Creature — Saga Leviathan
+  pt 6/6
+  triggered chapter 1: return each creature that isnt Kraken or Leviathan or Merfolk or Octopus or Serpent to hand
+  triggered chapter 2, 3: until end of turn, delayed this: whenever Kraken or Leviathan or Merfolk or Octopus or Serpent attacks, draw 1 card
+  ward {2}
+}

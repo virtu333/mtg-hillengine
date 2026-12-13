@@ -1,0 +1,8 @@
+card "Excalbian Gamemaster" {
+  oracle_id f409e869-ea1a-4e08-b19e-949436d01cc1
+  cost {5}{W}
+  type Creature — Excalbian
+  pt 6/6
+  label "Strange new worlds" triggered when this enters: create count where differently named land you control "1/1 red Officer creature"
+  triggered whenever creature you control dies: put 1 +1/+1 counters on target creature you control
+}

@@ -1,0 +1,8 @@
+card "Combine Guildmage" {
+  oracle_id 90abb55d-5c05-453f-b4a6-c0741dc36694
+  cost {G}{U}
+  type Creature — Merfolk Wizard
+  pt 2/2
+  activated {1}{G}, {T}: this turn, replace each creature you control enters: with 1 +1/+1 counter
+  activated {1}{U}, {T}: move 1 +1/+1 counter from target creature you control onto another target creature you control
+}

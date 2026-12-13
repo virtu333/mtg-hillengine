@@ -1,0 +1,7 @@
+card "Argoth, Sanctum of Nature" {
+  oracle_id 62648946-1708-48f4-ba40-c057563ab11b
+  type Land
+  enters tapped unless you control legendary green creature
+  activated {T}: add {G}
+  activated {2}{G}{G}, {T}, sorcery: create 1 "2/2 green Bear creature" then mill 3 cards
+}

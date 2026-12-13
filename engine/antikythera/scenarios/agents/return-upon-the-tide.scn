@@ -1,0 +1,32 @@
+scenario "returns an Elf and makes two Elf Warriors" {
+  battlefield A: 5 "Swamp"
+  hand A: "Return Upon the Tide"
+  graveyard A: "Llanowar Elves"
+  turn 1 A: cast "Return Upon the Tide" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains 2 "Elf Warrior"
+}
+
+scenario "non-Elf makes no tokens" {
+  battlefield A: 5 "Swamp"
+  hand A: "Return Upon the Tide"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Return Upon the Tide" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Elf Warrior"
+}
+
+scenario "foretold and cast later for its foretell cost" {
+  battlefield A: 4 "Swamp"
+  hand A: "Return Upon the Tide"
+  graveyard A: "Llanowar Elves"
+  start turn 1 A
+  turn 1 A: foretell "Return Upon the Tide"
+  turn 3 A: cast "Return Upon the Tide" targeting "Llanowar Elves"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains 2 "Elf Warrior"
+  assert graveyard A contains "Return Upon the Tide"
+}

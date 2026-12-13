@@ -1,0 +1,6 @@
+card "Triumphant Reckoning" {
+  oracle_id 0d3e0b38-a9ff-489b-8c00-4ca89deb4869
+  cost {6}{W}{W}{W}
+  type Sorcery
+  spell: return all andlist artifact or enchantment or planeswalker card from your graveyard to battlefield
+}

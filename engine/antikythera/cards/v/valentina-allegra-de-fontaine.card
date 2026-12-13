@@ -1,0 +1,8 @@
+card "Valentina Allegra de Fontaine" {
+  oracle_id 58ce3c79-8903-41be-8494-56d7953074ad
+  cost {2}{B}
+  type Legendary Creature — Human Spy Villain
+  pt 2/3
+  static plural other Villain you control: add subtype Hero
+  activated {T}, sorcery: target Hero you control connives
+}

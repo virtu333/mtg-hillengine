@@ -1,0 +1,10 @@
+card "Uthros Research Craft" {
+  oracle_id e1c9783a-1d1b-40d7-872e-0ca11b229ce6
+  cost {2}{U}
+  type Artifact — Spacecraft
+  pt 0/8
+  station
+  station 3: triggered whenever you cast artifact spell: draw 1 card; put 1 charge counter on this
+  station 12: flying
+  static this: +1/+0 count each artifact you control
+}

@@ -1,0 +1,7 @@
+card "Lady Sun" {
+  oracle_id dcc363a7-652d-4d2b-9081-3e5735120f21
+  cost {1}{U}{U}
+  type Legendary Creature — Human Advisor
+  pt 1/1
+  activated {T}, during your turn before attackers: return this and another target creature to hand
+}

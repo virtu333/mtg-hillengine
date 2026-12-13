@@ -1,0 +1,16 @@
+card "Double Jump // Flying Kick" {
+  oracle_id cb3072c7-393c-43d9-a2c9-f918bd0fd7be
+  layout split
+  face "Double Jump" {
+    cost {1}{U}
+    type Instant
+    keywords fuse
+    spell: put 1 flying counters on target creature you control; until end of turn, target 1 has base power and toughness 5/5
+  }
+  face "Flying Kick" {
+    cost {1}{R}
+    type Instant
+    keywords fuse
+    spell: target creature you control bites target creature an opponent controls
+  }
+}

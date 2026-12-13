@@ -1,0 +1,17 @@
+scenario "Holy Justiciar exiles a tapped Zombie" {
+  battlefield A: "Holy Justiciar", 3 "Plains"
+  battlefield B: "Walking Corpse"
+  turn 1 A: activate "Holy Justiciar" targeting "Walking Corpse"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Walking Corpse"
+  assert exile B contains "Walking Corpse"
+}
+
+scenario "Holy Justiciar only taps a non-Zombie" {
+  battlefield A: "Holy Justiciar", 3 "Plains"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Holy Justiciar" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert battlefield B contains "Grizzly Bears"
+}

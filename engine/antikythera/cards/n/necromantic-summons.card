@@ -1,0 +1,9 @@
+card "Necromantic Summons" {
+  oracle_id 2f921740-de98-4276-8196-47a38a1e4591
+  cost {4}{B}
+  type Sorcery
+  spell {
+    put target creature card from a graveyard onto battlefield under your control
+    label "Spell mastery" if 2 instant or sorcery cards in your graveyard, put that target 1 onto battlefield under your control with 2 additional +1/+1 counters instead
+  }
+}

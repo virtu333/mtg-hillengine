@@ -1,0 +1,6 @@
+card "Furnace Reins" {
+  oracle_id b623e61a-cdb9-46b0-a443-547be05db877
+  cost {2}{R}
+  type Sorcery
+  spell: gain control of target creature; untap that target 1; until end of turn, target 1 gains haste and target 1 gains ability { triggered whenever this deals combat damage to a player or battle: create 1 "Treasure" }
+}

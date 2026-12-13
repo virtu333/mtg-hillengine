@@ -1,0 +1,7 @@
+card "Cho-Arrim Alchemist" {
+  oracle_id 1e1d4d81-4a45-41b5-a781-ae2227b4f4c0
+  cost {W}
+  type Creature — Human Spellshaper
+  pt 1/1
+  activated {1}{W}{W}, {T}, discard 1 card: this turn, replace damage from chosen source to you: prevent next time { you gain that much life }
+}

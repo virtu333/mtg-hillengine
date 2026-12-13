@@ -1,0 +1,6 @@
+card "Awaken the Woods" {
+  oracle_id 3cc79d36-1a24-4395-8ad1-915a65db8a60
+  cost {X}{G}{G}
+  type Sorcery
+  spell: create X "1/1 green Forest Dryad land creature"
+}

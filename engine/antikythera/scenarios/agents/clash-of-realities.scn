@@ -1,0 +1,19 @@
+scenario "non-Spirit entering damages a Spirit" {
+  battlefield A: "Clash of Realities", 2 "Plains", 2 "Forest"
+  battlefield B: "Flickering Spirit"
+  hand A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Grizzly Bears"
+  turn 1 precombat_main A: trigger "Grizzly Bears" targeting "Flickering Spirit"
+  run_to turn 1 combat_damage
+  assert graveyard B contains "Flickering Spirit"
+}
+scenario "Spirit entering damages a non-Spirit" {
+  battlefield A: "Clash of Realities", 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Flickering Spirit"
+  turn 1 precombat_main A: cast "Flickering Spirit"
+  turn 1 precombat_main A: trigger "Flickering Spirit" targeting "Hill Giant"
+  run_to turn 1 combat_damage
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Flickering Spirit"
+}

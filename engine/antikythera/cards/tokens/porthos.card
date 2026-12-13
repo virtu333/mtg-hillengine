@@ -1,0 +1,6 @@
+token "Porthos" {
+  name "Porthos"
+  type Legendary Creature — Dog
+  pt 1/1
+  color green
+}

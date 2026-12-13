@@ -1,0 +1,7 @@
+card "Orochi Hatchery" {
+  oracle_id 65fb1945-ed7a-4f1b-bc6b-166cbec1d8ec
+  cost {X}{X}
+  type Artifact
+  enters with X charge counters
+  activated {5}, {T}: create count each charge counters on this "1/1 green Snake creature"
+}

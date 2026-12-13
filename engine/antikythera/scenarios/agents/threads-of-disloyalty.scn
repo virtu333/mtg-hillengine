@@ -1,0 +1,19 @@
+scenario "Threads of Disloyalty steals a cheap creature" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Threads of Disloyalty"
+  turn 1 A: cast "Threads of Disloyalty" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert attached "Threads of Disloyalty" to "Grizzly Bears"
+}
+
+scenario "Threads of Disloyalty can't enchant a creature with mana value 3 or more" {
+  battlefield A: 3 "Island"
+  battlefield B: "Wind Drake"
+  hand A: "Threads of Disloyalty"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Threads of Disloyalty" targeting "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Threads of Disloyalty"
+}

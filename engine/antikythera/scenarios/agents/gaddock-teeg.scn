@@ -1,0 +1,13 @@
+scenario "Gaddock Teeg stops noncreature spells with mana value 4 or more and X spells" {
+  battlefield A: "Gaddock Teeg", 2 "Plains", 4 "Mountain"
+  hand A: "Day of Judgment", "Blaze", "Hill Giant", "Lightning Bolt"
+  illegal turn 1 A: cast "Day of Judgment"
+  illegal turn 1 A: cast "Blaze" x 1 targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains "Hill Giant"
+  assert hand A contains "Day of Judgment"
+}

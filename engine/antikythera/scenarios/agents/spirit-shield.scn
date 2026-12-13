@@ -1,0 +1,29 @@
+scenario "target creature gets +0/+2 while the Shield stays tapped" {
+  battlefield A: 2 "Island", "Spirit Shield", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spirit Shield" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert toughness "Grizzly Bears" 4
+  assert power "Grizzly Bears" 2
+  assert tapped "Spirit Shield"
+}
+
+scenario "if it untaps, the bonus ends" {
+  battlefield A: 2 "Island", "Spirit Shield", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spirit Shield" targeting "Grizzly Bears"
+  turn 3 untap A: decline "Spirit Shield"
+  run_to turn 3 precombat_main
+  assert untapped "Spirit Shield"
+  assert toughness "Grizzly Bears" 2
+}
+
+scenario "choosing not to untap keeps the bonus" {
+  battlefield A: 2 "Island", "Spirit Shield", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spirit Shield" targeting "Grizzly Bears"
+  turn 3 untap A: accept "Spirit Shield"
+  run_to turn 3 precombat_main
+  assert tapped "Spirit Shield"
+  assert toughness "Grizzly Bears" 4
+}

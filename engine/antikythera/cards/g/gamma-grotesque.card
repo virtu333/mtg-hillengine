@@ -1,0 +1,8 @@
+card "Gamma Grotesque" {
+  oracle_id b92b4894-0786-49a7-8003-d99393f080d4
+  cost {2}{G}
+  type Creature — Gamma Horror Villain
+  pt 3/3
+  keywords vigilance
+  power-up {4}{G}{G}: put 3 +1/+1 counters on this creature; then draw count each creature with counter you control cards
+}

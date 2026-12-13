@@ -1,0 +1,6 @@
+card "Filigree Fracture" {
+  oracle_id e2376660-20f2-4474-b6fd-d270e0e6a31e
+  cost {2}{G}
+  type Instant
+  spell: destroy target artifact or enchantment; if target 1 was blue or black, draw 1 card
+}

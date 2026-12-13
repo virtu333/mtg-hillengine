@@ -1,0 +1,6 @@
+card "Twisted Justice" {
+  oracle_id 89c5dec1-cefe-4ce3-a9df-b5cb9fa73b35
+  cost {4}{U}{B}
+  type Sorcery
+  spell: target player sacrifices 1 creature; you draw count equal power of that sacrificed creature cards
+}

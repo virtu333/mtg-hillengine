@@ -1,0 +1,9 @@
+card "Ephara, God of the Polis" {
+  oracle_id 5968ecb5-5728-429f-9324-0c108820ebe8
+  cost {2}{W}{U}
+  type Legendary Enchantment Creature — God
+  pt 6/5
+  keywords indestructible
+  static as long as count below 7 devotion white and blue, this: isnt creature
+  triggered at beginning of every upkeep if had another creature enter last turn: draw 1 card
+}

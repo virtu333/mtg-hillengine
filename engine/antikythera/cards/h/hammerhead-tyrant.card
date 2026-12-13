@@ -1,0 +1,8 @@
+card "Hammerhead Tyrant" {
+  oracle_id 7830f600-c7c7-48f8-8020-3493c5745eed
+  cost {4}{U}{U}
+  type Creature — Dragon
+  pt 6/6
+  keywords flying
+  triggered whenever you cast spell: return up to 1 target nonland permanent an opponent controls with mana value at most count equal mana value of that spell to owner's hand
+}

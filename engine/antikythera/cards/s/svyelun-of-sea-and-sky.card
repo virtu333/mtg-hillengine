@@ -1,0 +1,10 @@
+card "Svyelun of Sea and Sky" {
+  oracle_id 872bebff-720d-459b-8f86-fb9129a8d1fb
+  cost {1}{U}{U}
+  type Legendary Creature — Merfolk God
+  pt 3/4
+  short_name "Svyelun"
+  static this: has indestructible as long as you control at least 2 other Merfolk
+  triggered whenever this attacks: draw 1 card
+  static other Merfolk you control: has ward {1}
+}

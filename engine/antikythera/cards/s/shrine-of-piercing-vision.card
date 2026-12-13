@@ -1,0 +1,7 @@
+card "Shrine of Piercing Vision" {
+  oracle_id 9017da9a-2cd5-42fe-a82d-63c34e952344
+  cost {2}
+  type Artifact
+  triggered at beginning of your upkeep and whenever you cast blue spell: put 1 charge counters on this
+  activated {T}, sacrifice this: dig count where charge counters on this take card rest bottom reword
+}

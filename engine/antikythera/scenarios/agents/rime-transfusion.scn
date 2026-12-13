@@ -1,0 +1,15 @@
+scenario "rime transfusion pumps" {
+  battlefield A: "Grizzly Bears", "Rime Transfusion" on "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 3
+}
+scenario "rime transfusion evasion" {
+  battlefield A: "Grizzly Bears", "Rime Transfusion" on "Grizzly Bears", "Snow-Covered Swamp"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: activate "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  illegal turn 1 declare_blockers B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}

@@ -1,0 +1,9 @@
+card "Ob Nixilis, the Ascended" {
+  oracle_id 3a49b518-61c8-4dea-8008-c5edf8384581
+  cost {5}{W}{W}
+  type Legendary Creature — Angel
+  pt 4/4
+  keywords flying
+  triggered whenever this enters: destroy each tapped creature your opponents control; you gain count each creature destroyed this way life
+  triggered at beginning of every end if gained life this turn: create 1 "4/4 white Angel creature with flying"
+}

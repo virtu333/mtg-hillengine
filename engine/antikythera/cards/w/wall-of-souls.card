@@ -1,0 +1,8 @@
+card "Wall of Souls" {
+  oracle_id 2c85c9ea-c3fd-4981-a65c-4405bd87764e
+  cost {1}{B}
+  type Creature — Wall
+  pt 0/4
+  keywords defender
+  triggered whenever this is dealt combat damage: this deals that much damage to target opponent or planeswalker
+}

@@ -1,0 +1,7 @@
+card "Xathrid Necromancer" {
+  oracle_id a6b38874-c8be-47f7-a656-ba49ec9e967f
+  cost {2}{B}
+  type Creature — Human Wizard
+  pt 2/2
+  triggered whenever this or Human creature you control dies: create 1 tapped "2/2 black Zombie creature"
+}

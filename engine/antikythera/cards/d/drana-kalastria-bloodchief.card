@@ -1,0 +1,8 @@
+card "Drana, Kalastria Bloodchief" {
+  oracle_id 67391f99-739a-490a-ba16-7fa1d758ec34
+  cost {3}{B}{B}
+  type Legendary Creature — Vampire Shaman
+  pt 4/4
+  keywords flying
+  activated {X}{B}{B}: target creature gets -0/-1 X until end of turn and this gets +1/+0 X until end of turn
+}

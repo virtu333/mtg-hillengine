@@ -1,0 +1,27 @@
+scenario "Pattern of Rebirth fetches a creature when the enchanted creature dies" {
+  battlefield A: "Mountain", "Grizzly Bears", "Pattern of Rebirth" on "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  library A: "Serra Angel", "Plains"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 precombat_main A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Pattern of Rebirth"
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Pattern of Rebirth: the creature's controller searches, not the Aura's" {
+  battlefield B: "Hill Giant"
+  battlefield A: "Pattern of Rebirth" on "Hill Giant"
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  library B: "Serra Angel", "Plains"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 precombat_main B: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A lacks "Serra Angel"
+}

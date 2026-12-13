@@ -1,0 +1,7 @@
+card "Flesh Allergy" {
+  oracle_id bd3ce6a2-9efc-4dab-a357-9f2aa0a4c0c6
+  cost {2}{B}{B}
+  type Sorcery
+  additional cost sacrifice creature
+  spell: destroy target creature; its controller loses count equal each creature died this turn life
+}

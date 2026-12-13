@@ -1,0 +1,19 @@
+scenario "an Assassin crewed Adrestia: it draws and becomes an Assassin" {
+  battlefield A: "Adrestia", "Royal Assassin"
+  library A: "Island", "Forest"
+  turn 1 precombat_main A: activate "Adrestia"
+  turn 1 declare_attackers A: attack "Adrestia"
+  run_to turn 1 combat_damage
+  assert hand A count 1
+  assert is "Adrestia" "Assassin"
+  assert life B 16
+}
+scenario "crewed by a non-Assassin: no card" {
+  battlefield A: "Adrestia", "Grizzly Bears"
+  library A: "Island", "Forest"
+  turn 1 precombat_main A: activate "Adrestia"
+  turn 1 declare_attackers A: attack "Adrestia"
+  run_to turn 1 combat_damage
+  assert hand A count 0
+  assert is not "Adrestia" "Assassin"
+}

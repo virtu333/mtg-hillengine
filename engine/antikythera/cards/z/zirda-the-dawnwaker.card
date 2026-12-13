@@ -1,0 +1,9 @@
+card "Zirda, the Dawnwaker" {
+  oracle_id 7b515c56-7b1e-42a8-82b0-1b30201fb162
+  cost {1}{R/W}{R/W}
+  type Legendary Creature — Elemental Fox
+  pt 3/3
+  companion "Each permanent card in your starting deck has an activated ability."
+  abilities you activate cost {2} less unless mana min one
+  activated {1}, {T}: target creature can't block this turn
+}

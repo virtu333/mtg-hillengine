@@ -1,0 +1,8 @@
+card "Robe of Stars" {
+  oracle_id 416f49e2-feb1-43e7-befc-b0e02181b202
+  cost {1}{W}
+  type Artifact — Equipment
+  static enchanted: +0/+3
+  label "Astral Projection" activated {1}{W}: attached phases out
+  equip {1}
+}

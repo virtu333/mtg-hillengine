@@ -1,0 +1,7 @@
+card "Toxin Sliver" {
+  oracle_id 96ccad44-7912-4fdb-bb2d-9d16cc3cd68a
+  cost {3}{B}
+  type Creature — Sliver
+  pt 3/3
+  triggered whenever Sliver deals combat damage to creature: destroy that creature without regeneration
+}

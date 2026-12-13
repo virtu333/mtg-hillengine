@@ -1,0 +1,29 @@
+scenario "Oath of Chandra deals 3 to a creature on entering" {
+  battlefield A: "Mountain", "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Oath of Chandra"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oath of Chandra"
+  turn 1 A: trigger "Oath of Chandra" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "Oath of Chandra deals 2 if a planeswalker entered" {
+  battlefield A: "Mountain", "Mountain", "Island", "Island", "Island", "Oath of Chandra"
+  hand A: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jace Beleren"
+  run_to turn 1 end
+  run_to turn 1 cleanup
+  assert life B 18
+}
+
+scenario "Oath of Chandra does nothing without a planeswalker" {
+  battlefield A: "Oath of Chandra"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert life B 20
+}

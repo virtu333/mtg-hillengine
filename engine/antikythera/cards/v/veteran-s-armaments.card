@@ -1,0 +1,8 @@
+card "Veteran's Armaments" {
+  oracle_id a671f8ca-1177-4511-9d51-ca4ff12a5104
+  cost {2}
+  type Kindred Artifact — Soldier Equipment
+  static enchanted: has ability { triggered whenever this attacks or blocks: this gets +1/+1 count each attacking creature until end of turn }
+  triggered whenever Soldier creature enters: you may attach to triggering it
+  equip {2}
+}

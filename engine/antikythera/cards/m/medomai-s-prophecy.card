@@ -1,0 +1,9 @@
+card "Medomai's Prophecy" {
+  oracle_id e2ea1901-68ac-4afc-adc2-ac6bc7465311
+  cost {1}{U}
+  type Enchantment — Saga
+  triggered chapter 1: scry 2
+  triggered chapter 2: choose card name for this
+  triggered chapter 3: delayed this: when first you cast with chosen name spell this turn, draw 2 cards
+  triggered chapter 4: look at top card of each player
+}

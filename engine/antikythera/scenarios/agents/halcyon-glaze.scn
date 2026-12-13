@@ -1,0 +1,30 @@
+scenario "casting a creature spell animates it until end of turn" {
+  battlefield A: "Halcyon Glaze", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Halcyon Glaze" creature
+  assert is "Halcyon Glaze" enchantment
+  assert power "Halcyon Glaze" 4
+  assert toughness "Halcyon Glaze" 4
+  assert has "Halcyon Glaze" flying
+}
+
+scenario "a noncreature spell does not animate it" {
+  battlefield A: "Halcyon Glaze", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert is not "Halcyon Glaze" creature
+}
+
+scenario "it stops being a creature next turn" {
+  battlefield A: "Halcyon Glaze", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert is not "Halcyon Glaze" creature
+}

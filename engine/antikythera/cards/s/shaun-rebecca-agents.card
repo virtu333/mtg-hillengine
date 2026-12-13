@@ -1,0 +1,9 @@
+card "Shaun & Rebecca, Agents" {
+  oracle_id 795a2b09-2ed1-4bc8-b6c9-fb26a81e6790
+  cost {1}{G}{W}{U}
+  type Legendary Creature — Human Assassin Scientist
+  pt 4/4
+  keywords vigilance
+  triggered when this enters: search graveyard, hand, and library card named "The Animus" to battlefield then
+  activated {T}: add {C}; when you do, mill 2 cards
+}

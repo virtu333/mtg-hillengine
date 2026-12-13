@@ -1,0 +1,30 @@
+scenario "attacking Kithkin dying draws a card" {
+  battlefield A: "Kithkin Mourncaller"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Kithkin Mourncaller"
+  turn 1 declare_blockers B: block "Kithkin Mourncaller" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kithkin Mourncaller"
+  assert hand A count 1
+}
+
+scenario "a Kithkin that isn't attacking draws nothing" {
+  battlefield A: "Kithkin Mourncaller", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Kithkin Mourncaller"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kithkin Mourncaller"
+  assert hand A count 0
+}
+
+scenario "an attacking Elf dying draws a card" {
+  battlefield A: "Kithkin Mourncaller", "Llanowar Elves"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Llanowar Elves"
+  turn 1 declare_blockers B: block "Llanowar Elves" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  assert hand A count 1
+}

@@ -1,0 +1,25 @@
+scenario "enters tapped without a Mountain, untapped with one" {
+  hand A: "Arena of Glory", "Arena of Glory"
+  battlefield A: "Mountain"
+  turn 1 A: play "Arena of Glory"
+  run_to turn 1 begin_combat
+  assert untapped "Arena of Glory"
+}
+
+scenario "enters tapped without a Mountain" {
+  hand A: "Arena of Glory"
+  turn 1 A: play "Arena of Glory"
+  run_to turn 1 begin_combat
+  assert tapped "Arena of Glory"
+}
+
+scenario "exerted mana gives a creature haste" {
+  battlefield A: "Arena of Glory", "Mountain"
+  hand A: "Goblin Piker"
+  turn 1 A: activate "Arena of Glory"
+  turn 1 A: cast "Goblin Piker"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert has "Goblin Piker" haste
+  assert tapped "Arena of Glory"
+}

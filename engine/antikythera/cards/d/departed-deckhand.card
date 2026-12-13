@@ -1,0 +1,9 @@
+card "Departed Deckhand" {
+  oracle_id a620a765-97ba-4687-acfd-4dec7da75d9f
+  cost {1}{U}
+  type Creature — Spirit Pirate
+  pt 2/2
+  triggered when this becomes targeted by spell: sacrifice it
+  can't be blocked except by Spirit
+  activated {3}{U}: another target creature you control gains ability { can't be blocked except by Spirit } until end of turn
+}

@@ -1,0 +1,7 @@
+card "Gremlin Mine" {
+  oracle_id 33510024-b1ff-428a-8ccd-2ca2a332d53c
+  cost {1}
+  type Artifact
+  activated {1}, {T}, sacrifice this: deal 4 damage to target artifact creature
+  activated {1}, {T}, sacrifice this: remove up to 4 charge counters from target noncreature artifact
+}

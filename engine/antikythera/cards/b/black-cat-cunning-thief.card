@@ -1,0 +1,7 @@
+card "Black Cat, Cunning Thief" {
+  oracle_id f5cdb413-2b72-4dc6-b93d-2532ac2ae568
+  cost {3}{B}{B}
+  type Legendary Creature — Human Rogue Villain
+  pt 2/3
+  triggered when this enters: impulse 2 remains dig 9 from target opponent any type spells this way
+}

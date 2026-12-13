@@ -1,0 +1,12 @@
+scenario "Noxious Ghoul entering shrinks non-Zombies" {
+  hand A: "Noxious Ghoul"
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: cast "Noxious Ghoul"
+  run_to turn 1 combat_damage
+  assert power "Noxious Ghoul" 3
+  assert power B "Hill Giant" 2
+  assert toughness "Grizzly Bears" 1
+  run_to turn 2 upkeep
+  assert power B "Hill Giant" 3
+}

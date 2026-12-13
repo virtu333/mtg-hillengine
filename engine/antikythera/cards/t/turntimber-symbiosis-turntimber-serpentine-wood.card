@@ -1,0 +1,12 @@
+card "Turntimber Symbiosis // Turntimber, Serpentine Wood" {
+  oracle_id 403b59f3-7ade-4bc2-a3e6-de0c3c700f18
+  layout modal_dfc
+  cost {4}{G}{G}{G}
+  type Sorcery
+  spell: dig 7 take creature card may onto battlefield counters 3 if mana value 3 or less rest bottom random
+  face "Turntimber, Serpentine Wood" {
+    type Land
+    enters tapped unless pay 3 life
+    mana {G}
+  }
+}

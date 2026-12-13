@@ -1,0 +1,7 @@
+card "Oblivion Stone" {
+  oracle_id 2fd61c9f-44d2-48d7-a271-8e4208407cca
+  cost {3}
+  type Artifact
+  activated {4}, {T}: put 1 fate counter on target permanent
+  activated {5}, {T}, sacrifice this: destroy each single nonland permanent without fate counter then remove all fate counters from all permanent
+}

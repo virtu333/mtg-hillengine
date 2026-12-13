@@ -1,0 +1,11 @@
+scenario "Mwonvuli Beast Tracker puts a creature with one of its keywords on top" {
+  hand A: "Mwonvuli Beast Tracker"
+  battlefield A: "Forest", "Forest", "Forest"
+  library A: "Island", "Grizzly Bears", "Giant Spider", "Forest"
+  start turn 1 A
+  turn 1 A: cast "Mwonvuli Beast Tracker"
+  turn 1 A: choose "Giant Spider"
+  run_to turn 3 precombat_main
+  assert hand A contains "Giant Spider"
+  assert hand A count 1
+}

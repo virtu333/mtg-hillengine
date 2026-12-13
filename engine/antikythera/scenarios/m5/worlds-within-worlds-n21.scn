@@ -1,0 +1,69 @@
+# Worlds Within Worlds: "Exile all creatures. Each player may put any
+# number of creature cards from their hand onto the battlefield. Then put
+# all cards exiled this way into their owners' hands. Exile Worlds Within
+# Worlds." Each player chooses from their own hand, in turn order (CR
+# 101.4); the exiled cards (not tokens, which cease to exist) go to their
+# owners' hands, and the spell goes to exile.
+
+scenario "Worlds Within Worlds: both players put creatures, the exiled cards return to hand" {
+  battlefield A: "Grizzly Bears", 6 "Forest", "Island"
+  battlefield B: "Hill Giant", "Soldier"
+  hand A: "Worlds Within Worlds", "Serra Angel", "Shock"
+  hand B: "Craw Wurm", "Elvish Mystic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worlds Within Worlds"
+  turn 1 A: accept "Worlds Within Worlds"
+  turn 1 A: choose "Serra Angel"
+  turn 1 B: accept "Worlds Within Worlds"
+  turn 1 B: choose "Craw Wurm"
+  turn 1 B: choose done
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Craw Wurm"
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield B lacks "Soldier"
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Shock"
+  assert hand B contains "Hill Giant"
+  assert hand B contains "Elvish Mystic"
+  assert hand B lacks "Soldier"
+  assert exile A contains "Worlds Within Worlds"
+  assert exile A count 1
+  assert exile B count 0
+  assert graveyard A count 0
+}
+
+scenario "Worlds Within Worlds: nobody puts anything, the creatures still return to hand" {
+  battlefield A: "Grizzly Bears", 6 "Forest", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Worlds Within Worlds", "Serra Angel"
+  hand B: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worlds Within Worlds"
+  turn 1 A: decline "Worlds Within Worlds"
+  turn 1 B: decline "Worlds Within Worlds"
+  run_to turn 1 end
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A lacks "Serra Angel"
+  assert battlefield B lacks "Craw Wurm"
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Serra Angel"
+  assert hand B contains "Hill Giant"
+  assert hand B contains "Craw Wurm"
+  assert exile A contains "Worlds Within Worlds"
+}
+
+scenario "Worlds Within Worlds: a noncreature card can't be put onto the battlefield" {
+  battlefield A: 6 "Forest", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Worlds Within Worlds", "Shock", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worlds Within Worlds"
+  turn 1 A: accept "Worlds Within Worlds"
+  illegal turn 1 A: choose "Shock"
+  run_to turn 1 end
+  assert hand A contains "Shock"
+  assert battlefield A contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+}

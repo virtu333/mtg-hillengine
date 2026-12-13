@@ -1,0 +1,7 @@
+card "Inferno Trap" {
+  oracle_id 83a71000-942b-4472-9521-0e1070a3343b
+  cost {3}{R}
+  type Instant — Trap
+  alternative cost {R}, if 2 creatures dealt damage to you this turn
+  spell: deal 4 damage to target creature
+}

@@ -1,0 +1,6 @@
+card "Hive Mind" {
+  oracle_id f97e405d-4c24-4d4d-9e19-e349c073113c
+  cost {5}{U}
+  type Enchantment
+  triggered whenever a player casts instant or sorcery spell: each other than that player does copy that spell new targets
+}

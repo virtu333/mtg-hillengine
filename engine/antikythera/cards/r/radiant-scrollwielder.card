@@ -1,0 +1,8 @@
+card "Radiant Scrollwielder" {
+  oracle_id 8f5ef838-839a-4eb0-8d65-c8c8def0a233
+  cost {2}{R}{W}
+  type Creature — Dwarf Cleric
+  pt 2/4
+  spells instant or sorcery you control have lifelink
+  triggered at beginning of your upkeep step: exile 1 instant or sorcery card from your graveyard at random; may cast it this turn exile instead this way
+}

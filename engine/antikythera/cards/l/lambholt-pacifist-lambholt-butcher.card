@@ -1,0 +1,15 @@
+card "Lambholt Pacifist // Lambholt Butcher" {
+  oracle_id e7d6ef32-616f-4c21-bcdd-467ce8296c31
+  layout transform
+  cost {1}{G}
+  type Creature — Human Shaman Werewolf
+  pt 3/3
+  can't attack unless you control creature with power 4 or greater
+  triggered at beginning of every upkeep if no spells were cast last turn: transform this
+  face "Lambholt Butcher" {
+    type Creature — Werewolf
+    pt 4/4
+    color green
+    triggered at beginning of every upkeep if a player cast two or more spells last turn: transform this
+  }
+}

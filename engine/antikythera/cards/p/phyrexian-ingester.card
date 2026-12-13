@@ -1,0 +1,8 @@
+card "Phyrexian Ingester" {
+  oracle_id ec9c35f2-6a68-45e7-a86e-9f5af9fe28fc
+  cost {6}{U}
+  type Creature — Phyrexian Beast
+  pt 3/3
+  label "Imprint" triggered when this enters: you may exile target nontoken creature
+  static this: +1/+0 count where power of exiled creature card, +0/+1 count where toughness of exiled creature card
+}

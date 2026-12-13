@@ -1,0 +1,9 @@
+card "Guardian of New Benalia" {
+  oracle_id 33747a34-79cc-446f-8718-b499bd497687
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 2/2
+  enlist
+  triggered whenever this enlists a creature: scry 2
+  activated discard 1 card: this gains indestructible until end of turn; tap it
+}

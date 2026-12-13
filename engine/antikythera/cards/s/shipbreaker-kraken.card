@@ -1,0 +1,8 @@
+card "Shipbreaker Kraken" {
+  oracle_id dda7a088-61e3-4c47-b9e0-529fc047f77e
+  cost {4}{U}{U}
+  type Creature — Kraken
+  pt 6/6
+  activated {6}{U}{U}: monstrosity 4
+  triggered when this becomes monstrous: tap up to 4 target creatures; those targets gain doesn't untap during its controller's untap step for as long as you control this
+}

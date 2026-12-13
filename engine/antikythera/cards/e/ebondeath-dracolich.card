@@ -1,0 +1,9 @@
+card "Ebondeath, Dracolich" {
+  oracle_id 1a6fce11-e77c-41f1-9ff7-9a93b18071db
+  cost {2}{B}{B}
+  type Legendary Creature — Zombie Dragon
+  pt 5/2
+  keywords flash, flying
+  enters tapped
+  cast from graveyard if count 1 creature not named this died this turn
+}

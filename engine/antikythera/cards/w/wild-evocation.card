@@ -1,0 +1,6 @@
+card "Wild Evocation" {
+  oracle_id 9cf1af53-ab9f-4cce-bdb5-2c13b805523d
+  cost {5}{R}
+  type Enchantment
+  triggered at beginning of each player's upkeep: that player reveals 1 card at random from hand then land onto battlefield else cast free
+}

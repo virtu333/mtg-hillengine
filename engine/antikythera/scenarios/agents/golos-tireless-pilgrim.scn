@@ -1,0 +1,36 @@
+scenario "Golos: the three exiled cards may be played this turn for free" {
+  battlefield A: "Golos, Tireless Pilgrim", "Plains", "Island", "Swamp", "Mountain", "Forest", 2 "Wastes"
+  library A: "Hill Giant", "Serra Angel", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Golos, Tireless Pilgrim"
+  turn 1 A: wait
+  turn 1 A: cast "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+  assert exile A contains "Forest"
+}
+
+scenario "Golos: the permission ends with the turn" {
+  battlefield A: "Golos, Tireless Pilgrim", "Plains", "Island", "Swamp", "Mountain", "Forest", 2 "Wastes"
+  library A: "Hill Giant", "Serra Angel", "Forest", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Golos, Tireless Pilgrim"
+  illegal turn 3 A: cast "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Hill Giant"
+}
+
+scenario "Golos: entering finds a land tapped" {
+  battlefield A: 5 "Wastes"
+  hand A: "Golos, Tireless Pilgrim"
+  library A: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Golos, Tireless Pilgrim"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert tapped "Forest"
+}

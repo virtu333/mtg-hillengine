@@ -1,0 +1,8 @@
+card "Errant, Street Artist" {
+  oracle_id 23e6df25-90db-42a4-8658-e592e67be15e
+  cost {U}
+  type Legendary Creature — Human Rogue
+  pt 0/3
+  keywords flash, defender, haste
+  activated {1}{U}, {T}: copy target spell you control that wasnt cast new targets
+}

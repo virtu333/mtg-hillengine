@@ -1,0 +1,7 @@
+card "Rotting Giant" {
+  oracle_id 09bf80cc-1112-4f4c-9431-92d741bf2230
+  cost {1}{B}
+  type Creature — Zombie Giant
+  pt 3/3
+  triggered whenever this attacks or blocks: sacrifice this unless you exile 1 card from your graveyard chosen
+}

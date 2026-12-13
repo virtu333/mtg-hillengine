@@ -1,0 +1,9 @@
+card "Pouncing Shoreshark" {
+  oracle_id 38630f89-bc22-49b2-b97e-d31a5169decc
+  cost {4}{U}
+  type Creature — Shark Beast
+  pt 4/3
+  mutate {3}{U}
+  keywords flash
+  triggered whenever this mutates: you may return target creature an opponent controls to hand
+}

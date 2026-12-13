@@ -1,0 +1,8 @@
+card "Deadlock Trap" {
+  oracle_id 726c911d-6543-4400-a8fa-b8a5c9f0c15d
+  cost {3}
+  type Artifact
+  enters tapped
+  triggered whenever this enters: you get 2 energy
+  activated {T}, pay 1 energy: tap target creature or planeswalker; it gains can't activate until end of turn
+}

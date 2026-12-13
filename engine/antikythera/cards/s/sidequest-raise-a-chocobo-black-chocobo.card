@@ -1,0 +1,16 @@
+card "Sidequest: Raise a Chocobo // Black Chocobo" {
+  oracle_id aebeaf0b-4df1-4c34-919b-740bfab19e56
+  layout transform
+  cost {1}{G}
+  type Enchantment
+  triggered when this enters: create 1 "2/2 green Bird creature with landfall pump"
+  triggered at beginning of your first main if you control 4 Bird: transform this
+  face "Black Chocobo" {
+    type Creature — Bird
+    pt 2/2
+    color green
+    noun permanent
+    triggered when this transforms: search land card to battlefield tapped
+    label "Landfall" triggered whenever land you control enters: each Bird you control gets +1/+0 until end of turn
+  }
+}

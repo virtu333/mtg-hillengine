@@ -1,0 +1,379 @@
+# Wave 27, wording-06: cards whose wording joins or splits sentences,
+# places durations, or changes tense. Each scenario checks that the
+# printed text means what it says.
+
+scenario "Dawnglow Infusion: only {G} spent gains X once" {
+  battlefield A: 3 "Forest"
+  hand A: "Dawnglow Infusion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dawnglow Infusion" x 2
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+
+scenario "Dawnglow Infusion: {G} and {W} spent gain X twice" {
+  battlefield A: "Forest", "Plains"
+  hand A: "Dawnglow Infusion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dawnglow Infusion" x 1
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+
+scenario "Invert the Skies with only {G}: opponents' creatures lose flying, yours don't gain it" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Invert the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invert the Skies"
+  run_to turn 1 postcombat_main
+  assert has not "Serra Angel" flying
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "Invert the Skies with only {U}: your creatures gain flying, theirs keep it" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Invert the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invert the Skies"
+  run_to turn 1 postcombat_main
+  assert has "Serra Angel" flying
+  assert has "Grizzly Bears" flying
+}
+
+scenario "Unnerving Assault with only {R}: your creatures get +1/+0, theirs are unchanged" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Unnerving Assault"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unnerving Assault"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 3
+  assert power "Hill Giant" 3
+}
+
+scenario "Unnerving Assault with only {U}: their creatures get -1/-0" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Unnerving Assault"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unnerving Assault"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 2
+  assert power "Hill Giant" 2
+}
+
+scenario "Moonhold with only {R}: the target can't play lands but can cast creatures" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Moonhold"
+  hand B: "Forest", "Grizzly Bears"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Moonhold" targeting player B
+  illegal turn 2 B: play "Forest"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Forest"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Moonhold with only {W}: the target can't cast creature spells but can play lands" {
+  battlefield A: 3 "Plains"
+  battlefield B: 2 "Forest"
+  hand A: "Moonhold"
+  hand B: "Forest", "Grizzly Bears"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Moonhold" targeting player B
+  illegal turn 2 B: cast "Grizzly Bears"
+  turn 2 B: play "Forest"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains 3 "Forest"
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Enter the God-Eternals: 4 damage, that much life, mill four, amass 4" {
+  battlefield A: 2 "Island", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Enter the God-Eternals"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Enter the God-Eternals" targeting "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 24
+  assert graveyard B count 5
+  assert power "Zombie Army" 4
+}
+
+scenario "Ziatora: sacrifice a creature, deal its power to any target, create three Treasures" {
+  battlefield A: "Ziatora, the Incinerator", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 end A: accept "Ziatora, the Incinerator"
+  turn 1 end A: trigger "Ziatora, the Incinerator" targeting player B
+  run_to turn 2 upkeep
+  assert graveyard A contains "Hill Giant"
+  assert life B 17
+  assert battlefield A contains 3 "Treasure"
+}
+
+scenario "Form of the Dinosaur: life becomes 15, then a fight-like exchange each upkeep" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Form of the Dinosaur"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Form of the Dinosaur"
+  turn 3 upkeep A: trigger "Form of the Dinosaur" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 12
+}
+
+scenario "Daxos of Meletis: exile the top card, gain its mana value, cast it with any mana" {
+  battlefield A: "Daxos of Meletis", 2 "Island"
+  library B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Daxos of Meletis"
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 18
+  assert life A 22
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Daxos of Meletis can't be blocked by creatures with power 3 or greater" {
+  battlefield A: "Daxos of Meletis"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Daxos of Meletis"
+  illegal turn 1 B: block "Daxos of Meletis" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Endling: +1/-1 or -1/+1, chosen as it resolves" {
+  battlefield A: "Endling", 2 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Endling" ability 4
+  turn 1 A: choose "2"
+  run_to turn 1 begin_combat
+  assert power "Endling" 2
+  assert toughness "Endling" 4
+}
+
+scenario "Endling: the first choice is +1/-1" {
+  battlefield A: "Endling", 2 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Endling" ability 4
+  run_to turn 1 begin_combat
+  assert power "Endling" 4
+  assert toughness "Endling" 2
+}
+
+scenario "Shaper Parasite: turned face up, target creature gets -2/+2" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Shaper Parasite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shaper Parasite" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Shaper Parasite"
+  turn 1 A: trigger "Shaper Parasite" targeting "Hill Giant"
+  turn 1 A: choose "2"
+  run_to turn 1 begin_combat
+  assert power "Hill Giant" 1
+  assert toughness "Hill Giant" 5
+}
+
+scenario "Shaper Parasite: +2/-2 kills a 2/2" {
+  battlefield A: 6 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shaper Parasite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shaper Parasite" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Shaper Parasite"
+  turn 1 A: trigger "Shaper Parasite" targeting "Grizzly Bears"
+  turn 1 A: choose "1"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Pristine Angel untapped has protection from each color" {
+  battlefield A: "Pristine Angel"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Pristine Angel"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Pristine Angel tapped loses its protection" {
+  battlefield A: "Pristine Angel" tapped
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Pristine Angel"
+  run_to turn 2 postcombat_main
+  assert damage "Pristine Angel" 3
+}
+
+scenario "Sword of Light and Shadow: gain 3 life and return a creature card" {
+  battlefield A: "Grizzly Bears", "Sword of Light and Shadow" on "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage A: trigger "Sword of Light and Shadow" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 23
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Elspeth, Undaunted Hero -8: flying and +X/+X, X her devotion to white" {
+  battlefield A: "Elspeth, Undaunted Hero" with 9 loyalty, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elspeth, Undaunted Hero" ability 3
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 5
+  assert has "Grizzly Bears" flying
+}
+
+scenario "Stronghold Overseer: shadow creatures +1/+0, the others -1/-0" {
+  battlefield A: "Stronghold Overseer", 2 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stronghold Overseer"
+  run_to turn 1 begin_combat
+  assert power "Stronghold Overseer" 6
+  assert power "Grizzly Bears" 1
+  assert power "Hill Giant" 2
+}
+
+scenario "Revenge of the Hunted: +6/+6, trample, and every able creature blocks it" {
+  battlefield A: "Grizzly Bears", 6 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Revenge of the Hunted"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Revenge of the Hunted" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage A: assign "Grizzly Bears" to "Hill Giant" 3, player B 5
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 15
+}
+
+scenario "Spawn of Mayhem: 1 damage to each player, then a counter at 10 or less life" {
+  battlefield A: "Spawn of Mayhem"
+  life A 11
+  start turn 1 A untap
+  run_to turn 1 precombat_main
+  assert life A 10
+  assert life B 19
+  assert counters "Spawn of Mayhem" +1/+1 1
+}
+
+scenario "Spawn of Mayhem: no counter above 10 life" {
+  battlefield A: "Spawn of Mayhem"
+  start turn 1 A untap
+  run_to turn 1 precombat_main
+  assert life A 19
+  assert counters "Spawn of Mayhem" +1/+1 0
+}
+
+scenario "Warren Weirding: a sacrificed Goblin gives two hasty Goblin Rogues" {
+  battlefield A: "Swamp", "Swamp"
+  battlefield B: "Raging Goblin"
+  hand A: "Warren Weirding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Warren Weirding" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Raging Goblin"
+  assert battlefield B contains 2 "Goblin Rogue"
+  assert has newest B "Goblin Rogue" haste
+}
+
+scenario "Warren Weirding: no tokens for another creature" {
+  battlefield A: "Swamp", "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Warren Weirding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Warren Weirding" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B lacks "Goblin Rogue"
+}
+
+scenario "Kaya's Wrath: life for the creatures you controlled that were destroyed" {
+  battlefield A: 2 "Plains", 2 "Swamp", 2 "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Kaya's Wrath"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kaya's Wrath"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 22
+}
+
+scenario "Corpse Appraiser: a card put into exile lets you dig three" {
+  battlefield A: "Island", "Swamp", "Mountain"
+  graveyard B: "Hill Giant"
+  hand A: "Corpse Appraiser"
+  library A: "Grizzly Bears", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Corpse Appraiser"
+  turn 1 A: trigger "Corpse Appraiser" targeting "Hill Giant"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert hand A contains "Forest"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Island"
+}
+
+scenario "Corpse Appraiser: no card exiled, no dig" {
+  battlefield A: "Island", "Swamp", "Mountain"
+  hand A: "Corpse Appraiser"
+  library A: "Grizzly Bears", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Corpse Appraiser"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A count 0
+}
+
+scenario "Mysterious Limousine: a creature put into exile returns the others" {
+  battlefield A: 5 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Raging Goblin"
+  hand A: "Mysterious Limousine"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mysterious Limousine"
+  turn 1 A: trigger "Mysterious Limousine" targeting "Hill Giant"
+  turn 3 A: activate "Mysterious Limousine"
+  turn 3 A: attack "Mysterious Limousine"
+  turn 3 declare_attackers A: trigger "Mysterious Limousine" targeting "Raging Goblin"
+  run_to turn 3 combat_damage
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B lacks "Raging Goblin"
+}
+
+scenario "Rowdy Crew: two discarded cards sharing a type give two counters" {
+  battlefield A: 4 "Mountain"
+  hand A: "Rowdy Crew"
+  library A: "Forest", "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rowdy Crew"
+  run_to turn 1 postcombat_main
+  assert counters "Rowdy Crew" +1/+1 2
+  assert hand A count 1
+}
+
+scenario "Rowdy Crew: no shared type, no counters" {
+  battlefield A: 4 "Mountain"
+  hand A: "Rowdy Crew"
+  library A: "Forest", "Grizzly Bears", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rowdy Crew"
+  run_to turn 1 postcombat_main
+  assert counters "Rowdy Crew" +1/+1 0
+}

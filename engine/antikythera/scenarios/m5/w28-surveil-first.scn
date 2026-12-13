@@ -1,0 +1,37 @@
+# "Whenever you surveil for the first time each turn" (Whispering Snitch,
+# CR 701.25c): only the turn's first surveil instruction triggers it.
+
+scenario "whispering snitch: the first surveil of the turn drains, the second doesn't" {
+  battlefield A: "Whispering Snitch", 2 "Island"
+  hand A: "Consider", "Consider"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Consider"
+  turn 1 A: cast "Consider"
+  run_to turn 1 end
+  assert life B 19
+  assert life A 21
+}
+
+scenario "whispering snitch: it triggers again on a later turn" {
+  battlefield A: "Whispering Snitch", "Island"
+  hand A: "Consider", "Consider"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  library B: "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Consider"
+  turn 3 A: cast "Consider"
+  run_to turn 3 end
+  assert life B 18
+  assert life A 22
+}
+
+scenario "whispering snitch: an opponent's surveil doesn't trigger it" {
+  start turn 2 B
+  battlefield A: "Whispering Snitch"
+  battlefield B: "Island"
+  hand B: "Consider"
+  library B: "Forest", "Forest"
+  turn 2 B: cast "Consider"
+  run_to turn 2 end
+  assert life B 20
+  assert life A 20
+}

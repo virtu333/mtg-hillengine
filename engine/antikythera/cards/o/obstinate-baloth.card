@@ -1,0 +1,8 @@
+card "Obstinate Baloth" {
+  oracle_id ee2ab1ab-be1e-4e56-99f2-7784f7350b41
+  cost {2}{G}{G}
+  type Creature — Beast
+  pt 4/4
+  triggered when this enters: you gain 4 life
+  discarded by opponent enters
+}

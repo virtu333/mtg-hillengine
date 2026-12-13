@@ -1,0 +1,7 @@
+card "Inevitable Betrayal" {
+  oracle_id aa5e9269-b1db-4bf0-a548-24f999f60e44
+  type Sorcery
+  color blue
+  suspend 3 {1}{U}{U}
+  spell: search library of target opponent, creature card to battlefield that card then
+}

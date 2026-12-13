@@ -1,0 +1,32 @@
+scenario "Wrenn and Six returns a land" {
+  battlefield A: "Wrenn and Six"
+  graveyard A: "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Wrenn and Six" ability 1 targeting "Forest"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Forest"
+  assert counters "Wrenn and Six" loyalty 4
+}
+scenario "Wrenn and Six pings" {
+  battlefield A: "Wrenn and Six"
+  battlefield B: "Wind Drake"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Wrenn and Six" ability 2 targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 19
+  assert counters "Wrenn and Six" loyalty 2
+}
+
+scenario "the emblem gives instants and sorceries in the graveyard retrace" {
+  battlefield A: "Wrenn and Six" with 7 loyalty, "Mountain"
+  hand A: "Forest"
+  graveyard A: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Wrenn and Six" ability 3
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" from graveyard discarding "Forest" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Forest"
+}

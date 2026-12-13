@@ -1,0 +1,8 @@
+card "Theater of Horrors" {
+  oracle_id b391a4ce-52ce-4a8c-bbe5-6053951ee1d4
+  cost {1}{B}{R}
+  type Enchantment
+  triggered at beginning of your upkeep: exile top 1 card
+  play exiled your turn lands and spells if opponent lost life this turn
+  activated {3}{R}: deal 1 damage to target opponent or planeswalker
+}

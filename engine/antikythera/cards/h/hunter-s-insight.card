@@ -1,0 +1,6 @@
+card "Hunter's Insight" {
+  oracle_id cf8a0782-f545-445e-abac-d9063dad696b
+  cost {2}{G}
+  type Instant
+  spell: choose target creature you control; delayed target 1: whenever that creature deals combat damage to a player or planeswalker this turn, draw that much cards
+}

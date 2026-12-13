@@ -1,0 +1,6 @@
+card "Mana Clash" {
+  oracle_id a2f5a5fd-14dc-48e8-bdb0-984a83288023
+  cost {R}
+  type Sorcery
+  spell: flip coins with target opponent damaging tails until both heads
+}

@@ -1,0 +1,8 @@
+card "Forgotten Creation" {
+  oracle_id c26964c7-4259-4281-b450-f0c2ed34b37c
+  cost {3}{U}
+  type Creature — Zombie Horror
+  pt 3/3
+  keywords skulk
+  triggered at beginning of your upkeep: you may discard all cards in hand; if you do, draw count that many discarded this way cards
+}

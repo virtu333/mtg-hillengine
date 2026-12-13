@@ -1,0 +1,6 @@
+token "2/4 white Ox creature" {
+  name "Ox"
+  type Creature — Ox
+  pt 2/4
+  color white
+}

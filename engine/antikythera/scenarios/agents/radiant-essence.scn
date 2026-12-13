@@ -1,0 +1,24 @@
+scenario "radiant essence grows against a black permanent" {
+  battlefield A: "Radiant Essence"
+  battlefield B: "Typhoid Rats"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert power "Radiant Essence" 3
+  assert toughness "Radiant Essence" 5
+}
+scenario "radiant essence is plain without one" {
+  battlefield A: "Radiant Essence", "Typhoid Rats"
+  battlefield B: "Grizzly Bears", "Swamp"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert power "Radiant Essence" 2
+  assert toughness "Radiant Essence" 3
+}
+scenario "radiant essence shrinks when the black permanent dies" {
+  battlefield A: "Radiant Essence", "Mountain", 2 "Swamp"
+  battlefield B: "Typhoid Rats"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Typhoid Rats"
+  run_to turn 1 postcombat_main
+  assert power "Radiant Essence" 2
+}

@@ -1,0 +1,22 @@
+scenario "Castle Locthwain enters tapped without a Swamp" {
+  hand A: "Castle Locthwain"
+  turn 1 A: play "Castle Locthwain"
+  run_to turn 1 postcombat_main
+  assert tapped "Castle Locthwain"
+}
+scenario "Castle Locthwain enters untapped with a Swamp" {
+  battlefield A: "Swamp"
+  hand A: "Castle Locthwain"
+  turn 1 A: play "Castle Locthwain"
+  run_to turn 1 postcombat_main
+  assert untapped "Castle Locthwain"
+}
+scenario "Castle Locthwain draws and costs life equal to hand size" {
+  battlefield A: "Castle Locthwain", 3 "Swamp"
+  hand A: "Grizzly Bears", "Hill Giant"
+  library A: "Forest", "Island", "Island"
+  turn 1 A: activate "Castle Locthwain"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert life A 17
+}

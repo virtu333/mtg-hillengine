@@ -1,0 +1,18 @@
+scenario "Hit makes the player sacrifice and take damage" {
+  battlefield A: "Swamp", "Mountain", "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Hit // Run"
+  turn 1 A: cast "Hit" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert life B 15
+}
+scenario "Run gives each attacker +1/+0 for each other attacker" {
+  battlefield A: 3 "Mountain", 2 "Forest", "Grizzly Bears", "Hill Giant"
+  hand A: "Hit // Run"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears", "Hill Giant"
+  turn 3 declare_attackers A: cast "Run"
+  run_to turn 3 postcombat_main
+  assert life B 13
+}

@@ -1,0 +1,8 @@
+card "Waking the Trolls" {
+  oracle_id c8cdabc4-e147-491b-9c44-96e57f6ec3b4
+  cost {4}{R}{G}
+  type Enchantment — Saga
+  triggered chapter 1: destroy target land
+  triggered chapter 2: return target land card from a graveyard to battlefield under your control
+  triggered chapter 3: choose target opponent; if they control fewer lands than you, create count equal difference land you control minus land they 1 control "4/4 green Troll Warrior creature with trample"
+}

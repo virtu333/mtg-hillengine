@@ -1,0 +1,22 @@
+scenario "Disruptor Flute taxes spells with the chosen name" {
+  battlefield A: 4 "Mountain"
+  hand A: "Disruptor Flute", "Lightning Bolt", "Shock"
+  turn 1 A: cast "Disruptor Flute"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "Disruptor Flute taxes spells only by name" {
+  battlefield A: 4 "Mountain"
+  hand A: "Disruptor Flute", "Lightning Bolt"
+  hand B: "Shock"
+  turn 1 A: cast "Disruptor Flute"
+  turn 1 A: choose "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}

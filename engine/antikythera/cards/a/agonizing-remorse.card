@@ -1,0 +1,6 @@
+card "Agonizing Remorse" {
+  oracle_id 1267dfda-eb1a-4963-9fe3-fa619d924d7a
+  cost {1}{B}
+  type Sorcery
+  spell: target opponent reveals hand exiling nonland card from hand or graveyard; you lose 1 life
+}

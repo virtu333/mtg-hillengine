@@ -1,0 +1,28 @@
+# "Remove all +1/+1 counters from this creature: For each five counters
+# removed this way, take an extra turn after this one."
+
+scenario "Sage of Hours: ten counters, two extra turns" {
+  battlefield A: "Sage of Hours" with 10 +1/+1
+  turn 1 A: activate "Sage of Hours"
+  run_to turn 4 precombat_main
+  assert counters "Sage of Hours" +1/+1 0
+  assert hand A count 2
+  assert hand B count 1
+}
+
+scenario "Sage of Hours: four counters, no extra turn" {
+  battlefield A: "Sage of Hours" with 4 +1/+1
+  turn 1 A: activate "Sage of Hours"
+  run_to turn 2 precombat_main
+  assert counters "Sage of Hours" +1/+1 0
+  assert hand A count 0
+  assert hand B count 1
+}
+
+scenario "Sage of Hours: heroic puts a counter on it" {
+  battlefield A: "Sage of Hours", "Plains"
+  hand A: "Gods Willing"
+  turn 1 A: cast "Gods Willing" targeting "Sage of Hours"
+  run_to turn 1 postcombat_main
+  assert counters "Sage of Hours" +1/+1 1
+}

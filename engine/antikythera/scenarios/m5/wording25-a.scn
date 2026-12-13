@@ -1,0 +1,451 @@
+# Wording near-misses, twenty-fifth wave (wording25-a): each card's
+# amounts and targets.
+
+scenario "Reef Worm: a Fish, then a Whale, then a Kraken" {
+  battlefield A: 6 "Mountain", 3 "Swamp", "Reef Worm"
+  hand A: "Shock", "Lightning Bolt", "Murder"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting "Reef Worm"
+  turn 2 A: wait
+  turn 2 A: cast "Lightning Bolt" targeting "Fish"
+  turn 2 A: wait
+  turn 2 A: cast "Murder" targeting "Whale"
+  run_to turn 2 end
+  assert graveyard A contains "Reef Worm"
+  assert battlefield A lacks "Fish"
+  assert battlefield A lacks "Whale"
+  assert battlefield A contains "Kraken"
+  assert power "Kraken" 9
+  assert toughness "Kraken" 9
+}
+
+scenario "Reef Worm: the Fish is a 3/3 with its own death trigger" {
+  battlefield A: "Mountain", "Reef Worm"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting "Reef Worm"
+  run_to turn 2 end
+  assert battlefield A contains "Fish"
+  assert power "Fish" 3
+  assert toughness "Fish" 3
+  assert battlefield A lacks "Whale"
+}
+
+scenario "Mu Yanling, Sky Dancer: -8 emblem, Islands tap to draw" {
+  battlefield A: "Mu Yanling, Sky Dancer" with 8 loyalty, "Island", "Island"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Mu Yanling, Sky Dancer" ability 3
+  turn 2 A: wait
+  turn 2 A: activate "Island"
+  run_to turn 2 end
+  assert graveyard A contains "Mu Yanling, Sky Dancer"
+  assert hand A count 1
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Mu Yanling, Sky Dancer: +2 gives -2/-0 and takes flying" {
+  battlefield A: "Mu Yanling, Sky Dancer"
+  battlefield B: "Serra Angel"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Mu Yanling, Sky Dancer" ability 1 targeting "Serra Angel"
+  run_to turn 2 end
+  assert power "Serra Angel" 2
+  assert has not "Serra Angel" flying
+  assert counters "Mu Yanling, Sky Dancer" loyalty 4
+}
+
+scenario "Renegade Reaper: an Angel milled gains 4 life" {
+  battlefield A: 3 "Swamp"
+  hand A: "Renegade Reaper"
+  library A: "Forest", "Serra Angel", "Forest", "Forest", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Renegade Reaper"
+  run_to turn 2 end
+  assert graveyard A contains "Serra Angel"
+  assert graveyard A contains 3 "Forest"
+  assert life A 24
+}
+
+scenario "Renegade Reaper: no Angel milled, no life" {
+  battlefield A: 3 "Swamp"
+  hand A: "Renegade Reaper"
+  library A: "Forest", "Forest", "Forest", "Forest", "Serra Angel"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Renegade Reaper"
+  run_to turn 2 end
+  assert graveyard A contains 4 "Forest"
+  assert life A 20
+}
+
+scenario "Grind then Dust: counters on two, Dust exiles them" {
+  battlefield A: 6 "Plains", 2 "Swamp"
+  battlefield B: "Hill Giant", "Serra Angel", "Grizzly Bears"
+  hand A: "Grind // Dust"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Grind" targeting "Hill Giant", "Serra Angel"
+  turn 2 A: wait
+  turn 2 A: cast "Grind // Dust" from graveyard targeting "Hill Giant", "Serra Angel"
+  run_to turn 2 end
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Serra Angel"
+  assert battlefield B contains "Grizzly Bears"
+  assert exile A contains "Grind // Dust"
+}
+
+scenario "Dust can't target a creature without a -1/-1 counter" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Grind // Dust"
+  start turn 2 A precombat_main
+  illegal turn 2 A: cast "Grind // Dust" from graveyard targeting "Grizzly Bears"
+  run_to turn 2 end
+}
+
+scenario "Cinderslash Ravager: {1} less per permanent with oil counters" {
+  battlefield A: 4 "Forest", "Mountain", "Grizzly Bears" with 1 oil, "Hill Giant" with 2 oil
+  battlefield B: "Llanowar Elves", "Hill Giant"
+  hand A: "Cinderslash Ravager"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Cinderslash Ravager"
+  run_to turn 2 end
+  assert battlefield A contains "Cinderslash Ravager"
+  assert graveyard B contains "Llanowar Elves"
+  assert damage B "Hill Giant" 1
+  assert damage A "Hill Giant" 0
+}
+
+scenario "Cinderslash Ravager: no oil counters, no reduction" {
+  battlefield A: 4 "Forest", "Mountain", "Grizzly Bears"
+  hand A: "Cinderslash Ravager"
+  start turn 2 A precombat_main
+  illegal turn 2 A: cast "Cinderslash Ravager"
+  run_to turn 2 end
+}
+
+scenario "Graveyard Shovel: a creature card exiled gains 2 life" {
+  battlefield A: 2 "Plains", "Graveyard Shovel"
+  graveyard B: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Graveyard Shovel" targeting player B
+  run_to turn 2 end
+  assert exile B contains "Grizzly Bears"
+  assert life A 22
+}
+
+scenario "Graveyard Shovel: a land card exiled gains nothing" {
+  battlefield A: 2 "Plains", "Graveyard Shovel"
+  graveyard B: "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Graveyard Shovel" targeting player B
+  run_to turn 2 end
+  assert exile B contains "Forest"
+  assert life A 20
+}
+
+scenario "Overpowering Attack: untaps attackers, an extra combat" {
+  battlefield A: 5 "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "Overpowering Attack"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 postcombat_main A: cast "Overpowering Attack"
+  turn 2 declare_attackers combat 2 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 2 end
+  assert life B 13
+}
+
+scenario "Triton Wavebreaker: prowess as a creature" {
+  battlefield A: "Island", "Triton Wavebreaker"
+  hand A: "Opt"
+  library A: "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Opt"
+  run_to turn 2 begin_combat
+  assert power "Triton Wavebreaker" 2
+}
+
+scenario "Triton Wavebreaker bestowed: +1/+1 and prowess for the host" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  hand A: "Triton Wavebreaker", "Opt"
+  library A: "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Triton Wavebreaker" bestowed targeting "Grizzly Bears"
+  turn 2 A: wait
+  turn 2 A: cast "Opt"
+  run_to turn 2 begin_combat
+  assert attached "Triton Wavebreaker" to "Grizzly Bears"
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+}
+
+scenario "Ensouled Scimitar: equipped creature gets +1/+5" {
+  battlefield A: 2 "Plains", "Ensouled Scimitar", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Ensouled Scimitar" ability 2 targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 7
+}
+
+scenario "Ensouled Scimitar: becomes a 1/5 flier until end of turn" {
+  battlefield A: 3 "Plains", "Ensouled Scimitar"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Ensouled Scimitar" ability 1
+  run_to turn 2 begin_combat
+  assert is "Ensouled Scimitar" creature
+  assert is "Ensouled Scimitar" Spirit
+  assert has "Ensouled Scimitar" flying
+  assert power "Ensouled Scimitar" 1
+  assert toughness "Ensouled Scimitar" 5
+}
+
+scenario "Icon of Ancestry: a creature card of the chosen type to hand" {
+  battlefield A: 6 "Plains"
+  hand A: "Icon of Ancestry"
+  library A: "Hill Giant", "Grizzly Bears", "Forest", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Icon of Ancestry"
+  turn 2 A: choose Bear
+  turn 2 A: wait
+  turn 2 A: activate "Icon of Ancestry"
+  turn 2 A: choose "Grizzly Bears"
+  run_to turn 2 end
+  assert hand A contains "Grizzly Bears"
+  assert hand A lacks "Hill Giant"
+  assert library A contains "Hill Giant"
+  assert library A contains "Forest"
+}
+
+scenario "Icon of Ancestry: creatures of the chosen type get +1/+1" {
+  battlefield A: 3 "Plains", "Grizzly Bears", "Hill Giant"
+  hand A: "Icon of Ancestry"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Icon of Ancestry"
+  turn 2 A: choose Bear
+  run_to turn 2 end
+  assert power "Grizzly Bears" 3
+  assert power "Hill Giant" 3
+}
+
+scenario "Garruk's Harbinger: combat damage digs that many for a creature" {
+  battlefield A: "Garruk's Harbinger"
+  library A: "Forest", "Forest", "Island", "Hill Giant", "Serra Angel"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Garruk's Harbinger"
+  turn 2 A: choose "Hill Giant"
+  run_to turn 2 end
+  assert life B 16
+  assert hand A contains "Hill Giant"
+  assert library A contains "Serra Angel"
+  assert library A contains 2 "Forest"
+}
+
+scenario "Garruk's Harbinger: hexproof from black" {
+  battlefield A: "Garruk's Harbinger"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Doom Blade" targeting "Garruk's Harbinger"
+  run_to turn 2 end
+}
+
+scenario "Tower Above: +4/+4, trample, wither, and a forced block" {
+  battlefield A: 6 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Llanowar Elves"
+  hand A: "Tower Above"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Tower Above" targeting "Grizzly Bears"
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 A: trigger "Grizzly Bears" targeting "Hill Giant"
+  turn 2 A: assign "Grizzly Bears" to "Hill Giant" 3, player B 3
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Llanowar Elves"
+  assert life B 17
+  assert power "Grizzly Bears" 6
+}
+
+scenario "Launch the Fleet: two targets, each attacker makes a Soldier" {
+  battlefield A: 2 "Plains", "Grizzly Bears", "Hill Giant"
+  hand A: "Launch the Fleet"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Launch the Fleet" targeting "Grizzly Bears", "Hill Giant"
+  turn 2 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+  assert life B 13
+}
+
+scenario "Elenda, the Dusk Rose: grows on deaths, leaves Vampires equal to her power" {
+  battlefield A: 3 "Swamp", 2 "Mountain", "Elenda, the Dusk Rose", "Grizzly Bears"
+  hand A: "Murder", "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting "Grizzly Bears"
+  turn 2 A: wait
+  turn 2 A: cast "Murder" targeting "Elenda, the Dusk Rose"
+  run_to turn 2 end
+  assert graveyard A contains "Elenda, the Dusk Rose"
+  assert battlefield A contains 2 "Vampire"
+  assert has newest "Vampire" lifelink
+}
+
+scenario "Genesis Hydra: X 2 puts a two-mana permanent onto the battlefield" {
+  battlefield A: 4 "Forest"
+  hand A: "Genesis Hydra"
+  library A: "Grizzly Bears", "Forest", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Genesis Hydra" x 2
+  turn 2 A: choose "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Genesis Hydra"
+  assert counters "Genesis Hydra" +1/+1 2
+  assert library A contains "Forest"
+  assert library A contains "Island"
+}
+
+scenario "Genesis Hydra: a permanent above X stays in the library" {
+  battlefield A: 3 "Forest"
+  hand A: "Genesis Hydra"
+  library A: "Grizzly Bears", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Genesis Hydra" x 1
+  run_to turn 2 end
+  assert battlefield A lacks "Grizzly Bears"
+  assert library A contains "Grizzly Bears"
+  assert counters "Genesis Hydra" +1/+1 1
+}
+
+scenario "Flame Fusillade: a permanent taps to deal 1 damage" {
+  battlefield A: 4 "Mountain", "Grizzly Bears", "Mind Stone"
+  hand A: "Flame Fusillade"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Flame Fusillade"
+  turn 2 A: activate "Grizzly Bears" targeting player B
+  turn 2 A: wait
+  turn 2 A: activate "Mind Stone" targeting player B
+  run_to turn 2 end
+  assert life B 18
+}
+
+scenario "Bounty Agent: destroys a legendary creature" {
+  battlefield A: "Bounty Agent"
+  battlefield B: "Isamaru, Hound of Konda", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Bounty Agent" targeting "Isamaru, Hound of Konda"
+  run_to turn 2 end
+  assert graveyard B contains "Isamaru, Hound of Konda"
+  assert graveyard A contains "Bounty Agent"
+}
+
+scenario "Bounty Agent: a nonlegendary creature is no target" {
+  battlefield A: "Bounty Agent"
+  battlefield B: "Grizzly Bears"
+  start turn 2 A precombat_main
+  illegal turn 2 A: activate "Bounty Agent" targeting "Grizzly Bears"
+  run_to turn 2 end
+}
+
+scenario "Magus of the Library: draws with exactly seven cards in hand" {
+  battlefield A: "Magus of the Library"
+  hand A: 7 "Forest"
+  library A: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Magus of the Library"
+  run_to turn 2 postcombat_main
+  assert hand A count 8
+}
+
+scenario "Magus of the Library: six cards in hand, no draw" {
+  battlefield A: "Magus of the Library"
+  hand A: 6 "Forest"
+  start turn 2 A precombat_main
+  illegal turn 2 A: activate "Magus of the Library"
+  run_to turn 2 end
+}
+
+scenario "Surge Engine: no 5/4 while it has defender; after losing it, a blue 5/4" {
+  battlefield A: 4 "Island", "Surge Engine"
+  start turn 2 A precombat_main
+  illegal turn 2 A: activate "Surge Engine" ability 2
+  turn 2 A: activate "Surge Engine" ability 1
+  turn 2 A: activate "Surge Engine" ability 2
+  run_to turn 2 end
+  assert has not "Surge Engine" defender
+  assert power "Surge Engine" 5
+  assert toughness "Surge Engine" 4
+  assert is "Surge Engine" blue
+}
+
+scenario "Surge Engine: draws three only once it's blue" {
+  battlefield A: 10 "Island", "Surge Engine"
+  library A: 5 "Forest"
+  start turn 2 A precombat_main
+  illegal turn 2 A: activate "Surge Engine" ability 3
+  turn 2 A: activate "Surge Engine" ability 1
+  turn 2 A: activate "Surge Engine" ability 2
+  turn 2 A: wait
+  turn 2 A: activate "Surge Engine" ability 3
+  run_to turn 2 end
+  assert hand A count 3
+}
+
+scenario "Silent Gravestone: exiles itself and every graveyard, then draws" {
+  battlefield A: 4 "Plains", "Silent Gravestone"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Hill Giant", "Forest"
+  library A: "Serra Angel"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Silent Gravestone"
+  run_to turn 2 end
+  assert exile A contains "Silent Gravestone"
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Forest"
+  assert hand A contains "Serra Angel"
+}
+
+scenario "Silent Gravestone: cards in graveyards can't be targeted" {
+  battlefield A: "Silent Gravestone"
+  battlefield B: 4 "Swamp"
+  hand B: "Gravedigger"
+  graveyard B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Gravedigger"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Gravedigger"
+}
+
+scenario "Glyph Elemental: landfall counters, the bestowed Aura passes them on" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  hand A: "Glyph Elemental", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Glyph Elemental" bestowed targeting "Grizzly Bears"
+  turn 2 A: wait
+  turn 2 A: play "Plains"
+  run_to turn 2 end
+  assert counters "Glyph Elemental" +1/+1 1
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+}
+
+scenario "Glyph Elemental: a creature gets its own landfall counters" {
+  battlefield A: "Glyph Elemental"
+  hand A: "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: play "Plains"
+  run_to turn 2 end
+  assert power "Glyph Elemental" 3
+}
+
+scenario "Volatile Arsonist: 1 damage to each of a creature and a player it attacks past" {
+  battlefield A: "Volatile Arsonist // Dire-Strain Anarchist"
+  battlefield B: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Volatile Arsonist"
+  turn 2 A: trigger "Volatile Arsonist" targeting "Grizzly Bears", player B
+  run_to turn 2 postcombat_main
+  assert damage "Grizzly Bears" 1
+  assert life B 15
+}

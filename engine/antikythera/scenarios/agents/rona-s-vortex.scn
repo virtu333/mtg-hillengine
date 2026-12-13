@@ -1,0 +1,26 @@
+scenario "Rona's Vortex bounces" {
+  battlefield A: "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Rona's Vortex"
+  turn 1 precombat_main A: cast "Rona's Vortex" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert hand B contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+}
+scenario "Rona's Vortex kicked puts it on the bottom of the library" {
+  battlefield A: "Island", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  library B: "Forest", "Island"
+  hand A: "Rona's Vortex"
+  turn 1 precombat_main A: cast "Rona's Vortex" kicked targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert hand B count 0
+  assert battlefield B lacks "Hill Giant"
+  assert library B count 3
+}
+scenario "Rona's Vortex cannot target my own creature" {
+  battlefield A: "Island", "Grizzly Bears"
+  hand A: "Rona's Vortex"
+  illegal turn 1 precombat_main A: cast "Rona's Vortex" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+}

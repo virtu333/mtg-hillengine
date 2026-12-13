@@ -1,0 +1,9 @@
+card "Beckett Mariner, Impetuous Ensign" {
+  oracle_id 1033a0cb-1a00-46c4-83d5-68a6eac85feb
+  cost {1}{R}
+  type Legendary Creature — Human Officer
+  pt 2/1
+  pronoun she
+  keywords first strike
+  label "Reckless Behavior" triggered whenever this becomes tapped: put 1 promotion counter on this; then if there are 3 or more promotion counters on this, remove count where promotion counters on this promotion counters from this and this deals 2 damage to each opponent
+}

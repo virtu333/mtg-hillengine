@@ -1,0 +1,9 @@
+card "Brimaz, King of Oreskos" {
+  oracle_id 49471b65-be9d-4ded-b2e5-dfc81b306b54
+  cost {1}{W}{W}
+  type Legendary Creature — Cat Soldier
+  pt 3/4
+  keywords vigilance
+  triggered whenever this attacks: create 1 attacking "1/1 white Cat Soldier creature with vigilance"
+  triggered whenever this blocks a creature: create 1 "1/1 white Cat Soldier creature with vigilance" blocking that creature
+}

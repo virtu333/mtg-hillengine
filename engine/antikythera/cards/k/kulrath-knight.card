@@ -1,0 +1,8 @@
+card "Kulrath Knight" {
+  oracle_id f3d1b2e9-6ede-416d-937b-2063ea278d2f
+  cost {3}{B/R}{B/R}
+  type Creature — Elemental Knight
+  pt 3/3
+  keywords flying, wither
+  static creature with counter your opponents control: has can't attack, can't block
+}

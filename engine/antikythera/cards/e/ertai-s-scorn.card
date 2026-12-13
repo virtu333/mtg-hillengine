@@ -1,0 +1,7 @@
+card "Ertai's Scorn" {
+  oracle_id 76e6c0e7-593a-4b4a-9eb6-a912f9c3f26f
+  cost {1}{U}{U}
+  type Instant
+  this spell costs {U} less if 2 spells opponent cast this turn
+  spell: counter target spell
+}

@@ -1,0 +1,6 @@
+card "Flame Fusillade" {
+  oracle_id b45cb1b8-091a-40d2-a53a-2fa95845f4fa
+  cost {3}{R}
+  type Sorcery
+  spell: until end of turn, each permanent you control gains ability { activated {T}: deal 1 damage to any target }
+}

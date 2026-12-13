@@ -1,0 +1,7 @@
+card "Vedalken Shackles" {
+  oracle_id fddac567-c42c-453b-9c82-c3140b374a06
+  cost {3}
+  type Artifact
+  keywords may choose not to untap
+  activated {2}, {T}: gain control of target creature with power at most count equal Island you control for as long as this remains tapped
+}

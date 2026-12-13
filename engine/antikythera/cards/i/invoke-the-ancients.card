@@ -1,0 +1,6 @@
+card "Invoke the Ancients" {
+  oracle_id 868b3c65-d753-4f32-b6ca-31e58782ea92
+  cost {1}{G}{G}{G}{G}
+  type Sorcery
+  spell: create 2 "4/5 green Spirit creature"; put choice reach, vigilance, trample counter on those tokens
+}

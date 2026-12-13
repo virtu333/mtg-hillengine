@@ -1,0 +1,9 @@
+card "Geordi La Forge, Innovator" {
+  oracle_id adbef171-3640-4f77-8c92-b50c109ca303
+  cost {2}{U}
+  type Legendary Creature — Human Artificer
+  pt 2/3
+  short_name "Geordi La Forge"
+  static this: has can't be blocked if you control Spacecraft
+  triggered whenever this deals combat damage to a player: draw 1 card
+}

@@ -1,0 +1,8 @@
+card "Embereth Skyblazer" {
+  oracle_id 783f8411-328a-4a00-9610-a058400cbd6d
+  cost {3}{R}
+  type Creature — Human Knight
+  pt 4/3
+  static during your turn, this: has flying
+  triggered whenever this attacks: you may pay {2}{R}; if you do, creatures you control get +1/+0 count where opponents you have
+}

@@ -1,0 +1,33 @@
+scenario "Finale fetches a creature from the library" {
+  battlefield A: 4 "Forest"
+  hand A: "Finale of Devastation"
+  library A: "Forest", "Grizzly Bears", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Finale of Devastation" x 2
+  turn 3 A: choose "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Grizzly Bears" 2
+}
+scenario "Finale fetches a creature from the graveyard" {
+  battlefield A: 6 "Forest"
+  hand A: "Finale of Devastation"
+  graveyard A: "Hill Giant"
+  library A: 5 "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Finale of Devastation" x 4
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+scenario "Finale with X ten pumps and hastes" {
+  battlefield A: 12 "Forest", "Serra Angel"
+  hand A: "Finale of Devastation"
+  graveyard A: "Hill Giant"
+  library A: 5 "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Finale of Devastation" x 10
+  run_to turn 3 postcombat_main
+  assert power "Serra Angel" 14
+  assert power "Hill Giant" 13
+  assert has "Hill Giant" haste
+}

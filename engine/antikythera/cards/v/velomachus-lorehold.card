@@ -1,0 +1,8 @@
+card "Velomachus Lorehold" {
+  oracle_id 43832745-5d7d-4957-8e30-2072ad012564
+  cost {5}{R}{W}
+  type Legendary Creature — Elder Dragon
+  pt 5/5
+  keywords flying, vigilance, haste
+  triggered whenever this attacks: dig 7 take instant or sorcery with mana value at most count equal power card may cast free rest bottom random
+}

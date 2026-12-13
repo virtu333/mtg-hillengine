@@ -1,0 +1,7 @@
+card "Fight with Fire" {
+  oracle_id 202b275e-e0c4-482d-abe9-c5e6360208f3
+  cost {2}{R}
+  type Sorcery
+  kicker {5}{R}
+  spell: deal 5 damage to target creature; if kicked, deal 10 damage divided among any number of targets instead
+}

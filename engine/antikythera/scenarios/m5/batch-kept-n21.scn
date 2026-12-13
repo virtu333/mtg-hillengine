@@ -1,0 +1,72 @@
+# A batched "one or more ..." trigger that keeps its batch's objects (CR
+# 603.2c): "Whenever one or more land cards are put into your graveyard
+# from your library, put them onto the battlefield tapped." (Hedge
+# Shredder). "them" is the batch as it triggered, not every land card in
+# the graveyard.
+
+scenario "Hedge Shredder: crewed, attacks, mills two lands, both put onto the battlefield tapped" {
+  battlefield A: "Hedge Shredder", "Grizzly Bears"
+  library A: "Forest", "Island", "Plains"
+  turn 1 A: activate "Hedge Shredder"
+  turn 1 declare_attackers A: attack "Hedge Shredder"
+  turn 1 declare_attackers A: accept "Hedge Shredder"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Island"
+  assert tapped "Forest"
+  assert tapped "Island"
+  assert graveyard A count 0
+  assert library A count 1
+}
+
+scenario "Hedge Shredder: declining the mill mills nothing" {
+  battlefield A: "Hedge Shredder", "Grizzly Bears"
+  library A: "Forest", "Island", "Plains"
+  turn 1 A: activate "Hedge Shredder"
+  turn 1 declare_attackers A: attack "Hedge Shredder"
+  turn 1 declare_attackers A: decline "Hedge Shredder"
+  run_to turn 1 postcombat_main
+  assert library A count 3
+  assert battlefield A lacks "Forest"
+}
+
+scenario "Hedge Shredder: only the milled lands, not a land already in the graveyard or a nonland card" {
+  battlefield A: "Hedge Shredder", "Island"
+  graveyard A: "Mountain"
+  library A: "Forest", "Shock", "Swamp", "Grizzly Bears", "Forest", "Plains"
+  hand A: "Tome Scour"
+  turn 1 A: cast "Tome Scour" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Forest"
+  assert battlefield A contains "Swamp"
+  assert tapped "Swamp"
+  assert graveyard A contains "Mountain"
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Tome Scour"
+  assert graveyard A count 4
+  assert library A contains "Plains"
+}
+
+scenario "Hedge Shredder: an opponent's milled lands stay in their graveyard" {
+  battlefield A: "Hedge Shredder", "Island"
+  library B: "Forest", "Swamp", "Plains", "Mountain", "Island", "Forest"
+  hand A: "Tome Scour"
+  turn 1 A: cast "Tome Scour" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 5
+  assert battlefield B lacks "Forest"
+  assert battlefield A lacks "Forest"
+}
+
+scenario "Hedge Shredder: a land card discarded from hand doesn't trigger it" {
+  battlefield A: "Hedge Shredder"
+  hand A: 8 "Forest"
+  library A: "Plains", "Plains"
+  start turn 1 A postcombat_main
+  turn 1 cleanup A: discard "Forest"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Forest"
+  assert battlefield A lacks "Forest"
+}

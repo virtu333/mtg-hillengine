@@ -1,0 +1,41 @@
+scenario "plus one prevents the permanent's damage" {
+  battlefield A: "Gideon of the Trials"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Gideon of the Trials" ability 1 targeting "Hill Giant"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert counters "Gideon of the Trials" loyalty 4
+}
+scenario "zero becomes a 4/4 creature" {
+  battlefield A: "Gideon of the Trials"
+  turn 1 A: activate "Gideon of the Trials" ability 2
+  run_to turn 1 begin_combat
+  assert is "Gideon of the Trials" creature
+  assert power "Gideon of the Trials" 4
+  assert has "Gideon of the Trials" indestructible
+}
+
+scenario "the emblem keeps its owner in the game while they control a Gideon" {
+  battlefield A: "Gideon of the Trials"
+  life A 3
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 1 A: activate "Gideon of the Trials" ability 3
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 end
+  assert life A 0
+  assert not game_over
+}
+
+scenario "without a Gideon the emblem doesn't" {
+  battlefield A: "Gideon of the Trials"
+  life A 3
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  battlefield B: 2 "Mountain"
+  turn 1 A: activate "Gideon of the Trials" ability 3
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Gideon of the Trials"
+  turn 1 end B: cast "Lightning Bolt" targeting player A
+  run_to end
+  assert winner B
+}

@@ -1,0 +1,8 @@
+card "Relic Robber" {
+  oracle_id 85eafa00-51df-4070-9b2d-247457ba3364
+  cost {2}{R}
+  type Creature — Goblin Rogue
+  pt 2/2
+  keywords haste
+  triggered whenever this deals combat damage to a player: that player creates 1 "0/1 colorless Goblin Construct artifact creature with can't block and upkeep damage to you"
+}

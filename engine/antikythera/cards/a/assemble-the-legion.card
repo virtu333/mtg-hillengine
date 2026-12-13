@@ -1,0 +1,6 @@
+card "Assemble the Legion" {
+  oracle_id 6f81bef3-6ca0-4cf4-aa99-7b2813eeef04
+  cost {3}{R}{W}
+  type Enchantment
+  triggered at beginning of your upkeep: put 1 muster counter on this; then create count each muster counters on this "1/1 red and white Soldier creature with haste"
+}

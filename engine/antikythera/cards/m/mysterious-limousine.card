@@ -1,0 +1,8 @@
+card "Mysterious Limousine" {
+  oracle_id 864a9276-2fec-49b3-bc53-008608de5ab6
+  cost {3}{W}{W}
+  type Artifact — Vehicle
+  pt 4/4
+  triggered whenever this enters or attacks: exile up to 1 another target creature until this leaves; if creature is put into exile this way, return each other card exiled with this to battlefield under its owner's control
+  crew 2
+}

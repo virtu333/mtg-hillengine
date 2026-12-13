@@ -1,0 +1,6 @@
+card "Genesis Chamber" {
+  oracle_id 150ab025-5cc3-4468-a724-bbba8838445d
+  cost {2}
+  type Artifact
+  triggered whenever nontoken creature enters if this is untapped: controller of that creature creates 1 "1/1 colorless Myr artifact creature"
+}

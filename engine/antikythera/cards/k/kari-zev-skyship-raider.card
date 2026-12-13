@@ -1,0 +1,8 @@
+card "Kari Zev, Skyship Raider" {
+  oracle_id 786baa29-afd4-40f0-95c8-920a972b9175
+  cost {1}{R}
+  type Legendary Creature — Human Pirate
+  pt 1/3
+  keywords first strike, menace
+  triggered whenever this attacks: create 1 tapped and attacking "Ragavan, a legendary 2/1 red Monkey creature"; delayed that token: exile that token at end of combat
+}

@@ -1,0 +1,7 @@
+card "Neoform" {
+  oracle_id 420c6dcf-966d-4a4c-a0ef-23037ab8b325
+  cost {G}{U}
+  type Sorcery
+  additional cost sacrifice creature
+  spell: search creature card with mana value equal to count equal plus 1 mana value of the sacrificed creature to battlefield with 1 additional +1/+1 counters that card
+}

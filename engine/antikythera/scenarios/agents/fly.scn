@@ -1,0 +1,8 @@
+scenario "enchanted creature flies and ventures on combat damage" {
+  battlefield A: "Grizzly Bears", "Fly" on "Grizzly Bears"
+  assert has "Grizzly Bears" flying
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert dungeon A "Lost Mine of Phandelver" "Cave Entrance"
+}

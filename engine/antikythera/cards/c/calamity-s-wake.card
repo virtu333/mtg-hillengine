@@ -1,0 +1,6 @@
+card "Calamity's Wake" {
+  oracle_id a6436330-f35a-4d31-9230-03e0c62f9e7e
+  cost {1}{W}
+  type Instant
+  spell: exile all graveyards; each player can't cast noncreature spell this turn; exile this
+}

@@ -1,0 +1,26 @@
+scenario "gamekeeper dies and finds a creature" {
+  battlefield A: "Gamekeeper"
+  battlefield B: "Hill Giant"
+  library A: "Forest", "Lightning Bolt", "Serra Angel", "Island"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Gamekeeper"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Gamekeeper"
+  assert battlefield A contains "Serra Angel"
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A lacks "Serra Angel"
+}
+scenario "gamekeeper may decline" {
+  battlefield A: "Gamekeeper"
+  battlefield B: "Hill Giant"
+  library A: "Forest", "Serra Angel"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Gamekeeper"
+  turn 2 A: decline "Gamekeeper"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Gamekeeper"
+  assert battlefield A lacks "Serra Angel"
+}

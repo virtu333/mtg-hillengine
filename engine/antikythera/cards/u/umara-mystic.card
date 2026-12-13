@@ -1,0 +1,8 @@
+card "Umara Mystic" {
+  oracle_id e1c33cfe-1d48-463d-83bb-111374505194
+  cost {1}{U}{R}
+  type Creature — Merfolk Wizard
+  pt 1/3
+  keywords flying
+  triggered whenever you cast instant or sorcery or Wizard spell: this gets +2/+0
+}

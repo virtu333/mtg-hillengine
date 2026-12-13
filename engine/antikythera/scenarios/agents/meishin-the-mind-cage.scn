@@ -1,0 +1,18 @@
+scenario "Meishin shrinks all creatures by cards in controller's hand" {
+  battlefield A: "Meishin, the Mind Cage", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Island", "Forest"
+  hand B: "Plains", "Plains", "Plains", "Plains"
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 0
+  assert power "Hill Giant" 1
+  assert toughness "Hill Giant" 3
+}
+
+scenario "Meishin shrinks less as the hand empties" {
+  battlefield A: "Meishin, the Mind Cage", "Grizzly Bears"
+  hand A: "Island", "Forest"
+  turn 1 precombat_main A: play "Island"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 1
+}

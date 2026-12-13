@@ -1,0 +1,17 @@
+scenario "Apocalypse exiles all permanents and discards the hand" {
+  battlefield A: 5 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Apocalypse", "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Apocalypse"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield B lacks "Forest"
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert hand A count 0
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Apocalypse"
+}

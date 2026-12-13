@@ -1,0 +1,8 @@
+card "Stoic Angel" {
+  oracle_id b50c865b-705f-489e-9ffc-ba8060ba262f
+  cost {1}{G}{W}{U}
+  type Creature — Angel
+  pt 3/4
+  keywords flying, vigilance
+  players can't untap more than 1 creature
+}

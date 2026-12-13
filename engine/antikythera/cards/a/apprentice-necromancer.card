@@ -1,0 +1,7 @@
+card "Apprentice Necromancer" {
+  oracle_id d1a6aa5f-2ad6-4bc7-82f0-4262f66af730
+  cost {1}{B}
+  type Creature — Zombie Wizard
+  pt 1/1
+  activated {B}, {T}, sacrifice this: return target creature card from your graveyard to battlefield; that target 1 gains haste indefinitely; delayed target 1: at beginning of the next end step, sacrifice it
+}

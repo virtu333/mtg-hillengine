@@ -1,0 +1,7 @@
+card "Allosaurus Rider" {
+  oracle_id 176508ba-c107-4694-8dd7-ea34fca3b299
+  cost {5}{G}{G}
+  type Creature — Elf Warrior
+  alternative cost exile 2 green cards from hand
+  static this: cda pt plus 1 land you control
+}

@@ -1,0 +1,8 @@
+card "Quickling" {
+  oracle_id 109899e1-abd7-4582-8b67-b0852755bf75
+  cost {1}{U}
+  type Creature — Faerie Rogue
+  pt 2/2
+  keywords flash, flying
+  triggered whenever this enters: sacrifice this unless you return 1 other creature you control to hand chosen
+}

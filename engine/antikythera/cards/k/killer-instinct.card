@@ -1,0 +1,6 @@
+card "Killer Instinct" {
+  oracle_id bbf90463-280a-413e-b8a3-4577dcf11e54
+  cost {4}{R}{G}
+  type Enchantment
+  triggered at beginning of your upkeep: reveal top card; if it is creature card, put it onto battlefield; that creature gains haste until end of turn; delayed that card: sacrifice it at beginning of the next end step
+}

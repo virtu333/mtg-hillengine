@@ -1,0 +1,19 @@
+scenario "pathbreaker ibex pumps the team by the greatest power and gives trample" {
+  battlefield A: "Pathbreaker Ibex", "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Pathbreaker Ibex", "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert power "Pathbreaker Ibex" 6
+  assert power "Grizzly Bears" 5
+  assert power "Hill Giant" 6
+  assert has "Hill Giant" trample
+  assert has "Grizzly Bears" trample
+  run_to turn 1 postcombat_main
+  assert life B 9
+}
+scenario "pathbreaker ibex pump wears off at end of turn" {
+  battlefield A: "Pathbreaker Ibex", "Grizzly Bears"
+  turn 1 A: attack "Pathbreaker Ibex"
+  run_to turn 2 upkeep
+  assert power "Grizzly Bears" 2
+  assert has not "Grizzly Bears" trample
+}

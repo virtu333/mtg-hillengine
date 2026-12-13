@@ -1,0 +1,9 @@
+card "Roalesk, Apex Hybrid" {
+  oracle_id ca4936cf-48d4-4469-9243-8dbf8ec4cdca
+  cost {2}{G}{G}{U}
+  type Legendary Creature — Human Mutant
+  pt 4/5
+  keywords flying, trample
+  triggered whenever this enters: put 2 +1/+1 counters on another target creature you control
+  triggered whenever this dies: proliferate twice again
+}

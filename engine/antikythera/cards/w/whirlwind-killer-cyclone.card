@@ -1,0 +1,8 @@
+card "Whirlwind, Killer Cyclone" {
+  oracle_id 72eabfcc-61b6-4a07-9a9c-b40a9c05cf66
+  cost {2}{R}
+  type Legendary Creature — Mutant Villain
+  pt 2/3
+  keywords haste
+  triggered whenever one or more creature you control that entered this turn attack a player: target creature that player controls gains can't block until end of turn
+}

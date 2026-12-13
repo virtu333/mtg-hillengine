@@ -1,0 +1,6 @@
+card "Kindred Charge" {
+  oracle_id eb0b5b5f-54d3-49c6-9ad8-d44a5551acdb
+  cost {4}{R}{R}
+  type Sorcery
+  spell: choose creature type; create token copy of each creature you control of chosen type; those copies gains haste indefinitely; delayed those tokens: exile them at beginning of the next end step
+}

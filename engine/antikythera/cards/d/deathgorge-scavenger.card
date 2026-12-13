@@ -1,0 +1,7 @@
+card "Deathgorge Scavenger" {
+  oracle_id 17da3654-7517-473b-89e7-0303f6f030cb
+  cost {2}{G}
+  type Creature — Dinosaur
+  pt 3/2
+  triggered whenever this enters or attacks: you may exile target card from a graveyard; if creature card is exiled this way, you gain 2 life; if noncreature card is exiled this way, this creature gets +1/+1 until end of turn
+}

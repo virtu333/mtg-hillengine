@@ -1,0 +1,6 @@
+card "Fresh Meat" {
+  oracle_id 3be6e78f-f9ec-4bf4-b70f-40ba677aaa48
+  cost {3}{G}
+  type Instant
+  spell: create count each creature you own died this turn "3/3 green Beast creature"
+}

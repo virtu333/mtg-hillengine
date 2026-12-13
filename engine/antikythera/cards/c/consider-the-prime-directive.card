@@ -1,0 +1,9 @@
+card "Consider the Prime Directive" {
+  oracle_id 9f1d416c-60de-4796-a513-097d1d9a2305
+  cost {2}{U}
+  type Instant
+  choose one {
+    mode "Interfere": counter target spell unless its controller pays {3}
+    mode "Observe": tap up to 1 target creature and put 1 stun counters on target 1; draw 1 cards
+  }
+}

@@ -1,0 +1,6 @@
+card "Wild Swing" {
+  oracle_id 92d07c7c-be30-4bcc-a632-99986fc5315c
+  cost {3}{R}
+  type Sorcery
+  spell: choose 3 target nonenchantment permanent; destroy one of them at random
+}

@@ -1,0 +1,15 @@
+scenario "second Ritualist entering draws a card" {
+  battlefield A: "Gladewalker Ritualist", 3 "Forest"
+  hand A: "Gladewalker Ritualist"
+  turn 1 A: cast "Gladewalker Ritualist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Gladewalker Ritualist"
+  assert hand A count 1
+}
+scenario "other creature entering does not draw" {
+  battlefield A: "Gladewalker Ritualist", 3 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}

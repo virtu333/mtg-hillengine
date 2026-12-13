@@ -1,0 +1,7 @@
+token "0/1 colorless Goblin Construct artifact creature with can't block and upkeep damage to you" {
+  name "Goblin Construct"
+  type Artifact Creature — Goblin Construct
+  pt 0/1
+  keywords can't block
+  triggered at beginning of your upkeep step: deal 1 damage to you
+}

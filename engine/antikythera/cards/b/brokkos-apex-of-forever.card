@@ -1,0 +1,9 @@
+card "Brokkos, Apex of Forever" {
+  oracle_id e9137b54-3464-4f57-95e3-f94bf2ac854e
+  cost {2}{B}{G}{U}
+  type Legendary Creature — Nightmare Beast Elemental
+  pt 6/6
+  mutate {2}{U/B}{G}{G}
+  keywords trample
+  mutate from graveyard
+}

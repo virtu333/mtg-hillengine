@@ -1,0 +1,8 @@
+card "Elspeth Conquers Death" {
+  oracle_id 40c88392-2aa7-4e12-86a4-8d680219e670
+  cost {3}{W}{W}
+  type Enchantment — Saga
+  triggered chapter 1: exile target permanent an opponent controls with mana value 3 or greater
+  triggered chapter 2: spells noncreature your opponents cast cost {2} more until your next turn
+  triggered chapter 3: return target creature or planeswalker card from your graveyard to battlefield; put 1 +1/+1 counter or loyalty counter on it
+}

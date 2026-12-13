@@ -1,0 +1,6 @@
+card "Alien Invasion" {
+  oracle_id 7c854a07-e031-458e-a335-9c31865020b8
+  cost {1}{R}{R}{G}
+  type Enchantment
+  triggered at beginning of your combat: create 1 "1/1 red Alien creature that attacks"; put count each invasion counters on this +1/+1 counters on it, then put 1 invasion counter on this
+}

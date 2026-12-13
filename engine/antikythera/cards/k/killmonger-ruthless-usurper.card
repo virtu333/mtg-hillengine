@@ -1,0 +1,11 @@
+card "Killmonger, Ruthless Usurper" {
+  oracle_id aff21bd1-87b0-409c-bfad-08f3690ef220
+  cost {2}{R}
+  type Legendary Creature — Human Villain
+  pt 3/3
+  short_name "Killmonger"
+  pronoun he
+  keywords trample
+  triggered whenever this attacks: this gets +1/+0 count each artifact defending player controls until end of turn
+  triggered whenever this deals combat damage to a player: that player sacrifices 1 artifact and you create 1 "Treasure"
+}

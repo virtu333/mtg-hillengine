@@ -1,0 +1,6 @@
+card "Divine Gambit" {
+  oracle_id 25fcf381-6f0a-49ef-9c41-f202be7d8368
+  cost {W}{W}
+  type Sorcery
+  spell: exile target artifact or creature or enchantment an opponent controls; that player does you may put permanent card from hand onto battlefield
+}

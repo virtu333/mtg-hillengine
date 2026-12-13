@@ -1,0 +1,25 @@
+scenario "kicked: all other creatures return to hands and you skip your next turn" {
+  battlefield A: 5 "Island", "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", 3 "Mountain", "Mountain"
+  hand A: "Waterspout Elemental"
+  turn 1 A: cast "Waterspout Elemental" kicked
+  turn 2 B: cast "Hill Giant"
+  turn 3 B: attack "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Waterspout Elemental"
+  assert hand A contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+  assert has "Waterspout Elemental" flying
+  run_to turn 3 postcombat_main
+  assert turn 3
+  assert life A 17
+}
+scenario "unkicked: nothing returns" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Waterspout Elemental"
+  turn 1 A: cast "Waterspout Elemental"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}

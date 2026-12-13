@@ -1,0 +1,8 @@
+card "Neelix, Moral Support" {
+  oracle_id 7fba522b-a292-4d1f-9999-f787ba2d5fd1
+  cost {1}{G}
+  type Legendary Creature — Talaxian Advisor
+  pt 1/1
+  triggered when this enters: create 1 "Food"
+  triggered whenever you gain life: put 1 +1/+1 counters on this
+}

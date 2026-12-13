@@ -1,0 +1,8 @@
+card "Aura Thief" {
+  oracle_id cf0936ea-2741-43a4-ad6a-a1258b54945b
+  cost {3}{U}
+  type Creature — Illusion
+  pt 2/2
+  keywords flying
+  triggered whenever this dies: you gain control of all enchantment indefinitely
+}

@@ -1,0 +1,20 @@
+scenario "Lord of the Undead pumps other Zombies" {
+  battlefield A: "Lord of the Undead", "Walking Corpse"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert power "Lord of the Undead" 2
+  assert power "Walking Corpse" 3
+  assert toughness "Walking Corpse" 3
+}
+
+scenario "Lord of the Undead returns a Zombie card" {
+  battlefield A: "Lord of the Undead", "Swamp", "Swamp"
+  graveyard A: "Walking Corpse", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lord of the Undead" targeting "Walking Corpse"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Walking Corpse"
+  assert graveyard A lacks "Walking Corpse"
+  assert graveyard A contains "Grizzly Bears"
+  illegal turn 1 A: activate "Lord of the Undead" targeting "Grizzly Bears"
+}

@@ -1,0 +1,10 @@
+card "The Thanos-Copter" {
+  oracle_id e58e94dc-9602-48db-9dd9-9d3051c33a76
+  cost {6}
+  type Legendary Artifact — Vehicle
+  pt 5/5
+  keywords flying, haste
+  triggered whenever this enters: each Vehicle you control becomes artifact creature until end of turn
+  triggered whenever Vehicle you control deals combat damage to a player: draw 1 card
+  crew 2
+}

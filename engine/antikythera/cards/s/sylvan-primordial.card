@@ -1,0 +1,8 @@
+card "Sylvan Primordial" {
+  oracle_id 52b88034-bf0f-4d29-b776-40ce421f1107
+  cost {5}{G}{G}
+  type Creature — Avatar
+  pt 6/8
+  keywords reach
+  triggered whenever this enters: for each opponent, destroy target noncreature permanent that opponent controls; search up to count where permanent destroyed this way, Forest card to battlefield tapped that card
+}

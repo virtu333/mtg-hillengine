@@ -1,0 +1,8 @@
+card "Lim-Dûl the Necromancer" {
+  oracle_id 820052b3-d217-4b30-acc4-fa5af7465e9e
+  cost {5}{B}{B}
+  type Legendary Creature — Human Wizard
+  pt 4/4
+  triggered whenever creature an opponent controls dies: you may pay {1}{B}; if you do, return triggering card to battlefield under your control; if it is creature, it is Zombie in addition
+  activated {1}{B}: regenerate target Zombie
+}

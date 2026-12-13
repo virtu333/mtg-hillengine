@@ -1,0 +1,25 @@
+scenario "attacking alone gets X/X for card types in graveyards" {
+  battlefield A: "Altar of the Goyf", "Grizzly Bears"
+  graveyard A: "Lightning Bolt"
+  graveyard B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "two attackers get no bonus" {
+  battlefield A: "Altar of the Goyf", "Grizzly Bears", "Hill Giant"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "lhurgoyf creatures have trample" {
+  battlefield A: "Altar of the Goyf", "Tarmogoyf", "Grizzly Bears"
+  start turn 1 A precombat_main
+  assert has "Tarmogoyf" trample
+  assert has not "Grizzly Bears" trample
+}

@@ -1,0 +1,25 @@
+scenario "Draconic Intervention damages by the exiled card's mana value and exiles what dies" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Draconic Intervention"
+  graveyard A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Draconic Intervention"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Divination"
+  assert exile A contains "Draconic Intervention"
+  assert battlefield B contains "Serra Angel"
+  assert damage "Serra Angel" 3
+}
+
+scenario "Draconic Intervention cannot be cast without an instant or sorcery in the graveyard" {
+  battlefield A: 4 "Mountain"
+  hand A: "Draconic Intervention"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Draconic Intervention"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Draconic Intervention"
+}

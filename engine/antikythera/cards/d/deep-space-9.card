@@ -1,0 +1,8 @@
+card "Deep Space 9" {
+  oracle_id 14442f5b-0bad-4c58-b268-d775787571d8
+  cost {9}
+  type Legendary Artifact — Spacecraft
+  triggered when this enters and at beginning of your upkeep: exile top 4 cards; put all permanent card exiled this way onto battlefield chosen
+  station
+  station 9: static creature you control: +3/+3
+}

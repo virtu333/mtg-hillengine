@@ -1,0 +1,7 @@
+card "General Chang, Cold Warrior" {
+  oracle_id 72217c2e-4f6b-41da-8de1-bb6892d3c452
+  cost {B}
+  type Legendary Creature — Klingon Warrior Officer
+  pt 1/2
+  activated {1}, sacrifice creature: put 1 +1/+1 counters on each Klingon you control
+}

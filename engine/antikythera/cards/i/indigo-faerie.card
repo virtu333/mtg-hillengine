@@ -1,0 +1,8 @@
+card "Indigo Faerie" {
+  oracle_id 10ae611f-e56d-47c5-8b6e-d38d95208bba
+  cost {1}{U}
+  type Creature — Faerie Wizard
+  pt 1/1
+  keywords flying
+  activated {U}: target permanent becomes blue in addition
+}

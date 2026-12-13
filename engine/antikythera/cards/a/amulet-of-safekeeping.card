@@ -1,0 +1,7 @@
+card "Amulet of Safekeeping" {
+  oracle_id 98709d61-4da4-4d3a-a654-bb2a7a0edb6b
+  cost {2}
+  type Artifact
+  triggered whenever you become targeted by opponent: counter that spell unless its controller pays {1}
+  static creature tokens: -1/-0
+}

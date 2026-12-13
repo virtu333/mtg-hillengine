@@ -1,0 +1,6 @@
+card "Xanthic Statue" {
+  oracle_id a8de92c4-84cb-40e7-8e34-428380726ed4
+  cost {8}
+  type Artifact
+  activated {5}: until end of turn, this becomes 8/8 Golem artifact creature with trample
+}

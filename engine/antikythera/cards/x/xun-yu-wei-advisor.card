@@ -1,0 +1,7 @@
+card "Xun Yu, Wei Advisor" {
+  oracle_id fb5fea4a-1b04-45c6-a207-e2e8493ea968
+  cost {1}{B}{B}
+  type Legendary Creature — Human Advisor
+  pt 1/1
+  activated {T}, during your turn before attackers: target creature you control gets +2/+0 until end of turn
+}

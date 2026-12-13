@@ -1,0 +1,17 @@
+scenario "Curzon Dax pings when a Warrior dies" {
+  battlefield A: "Curzon Dax, Bound by Blood", "Zulaport Enforcer", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting "Zulaport Enforcer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Zulaport Enforcer"
+  assert life B 19
+}
+scenario "Curzon Dax dying puts a small creature from hand onto the battlefield" {
+  battlefield A: "Curzon Dax, Bound by Blood", "Mountain"
+  hand A: "Lightning Bolt", "Grizzly Bears", "Serra Angel"
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting "Curzon Dax, Bound by Blood"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Curzon Dax, Bound by Blood"
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A contains "Serra Angel"
+}

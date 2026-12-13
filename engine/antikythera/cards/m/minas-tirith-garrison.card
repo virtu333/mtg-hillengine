@@ -1,0 +1,8 @@
+card "Minas Tirith Garrison" {
+  oracle_id b1cc49cd-5039-4c31-a895-4ebf869fc5e4
+  cost {3}{U}
+  type Creature — Human Soldier
+  pt */5
+  static this: cda power hand
+  triggered whenever this attacks: you may tap any number untapped Human you control chosen; draw count each Human tapped this way cards
+}

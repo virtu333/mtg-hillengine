@@ -1,0 +1,15 @@
+scenario "a black permanent gains 2 life" {
+  battlefield A: "Dega Sanctuary", "Typhoid Rats"
+  run_to turn 2 draw
+  assert life A 22
+}
+scenario "black and red permanents gain 4 life" {
+  battlefield A: "Dega Sanctuary", "Typhoid Rats", "Goblin Piker"
+  run_to turn 2 draw
+  assert life A 24
+}
+scenario "no black or red permanent gains nothing" {
+  battlefield A: "Dega Sanctuary", "Grizzly Bears"
+  run_to turn 2 draw
+  assert life A 20
+}

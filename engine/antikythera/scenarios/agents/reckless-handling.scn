@@ -1,0 +1,22 @@
+scenario "Discarding the fetched artifact deals 2 damage" {
+  battlefield A: 2 "Mountain"
+  hand A: "Reckless Handling"
+  library A: "Forest", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reckless Handling"
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert life B 18
+}
+
+scenario "Discarding a nonartifact deals no damage" {
+  battlefield A: 2 "Mountain"
+  hand A: "Reckless Handling", "Forest"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reckless Handling"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert life B 20
+}

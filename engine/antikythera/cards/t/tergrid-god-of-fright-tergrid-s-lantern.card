@@ -1,0 +1,15 @@
+card "Tergrid, God of Fright // Tergrid's Lantern" {
+  oracle_id 8485cfaa-1dbf-432b-b5d0-92a6aa6a329b
+  layout modal_dfc
+  cost {3}{B}{B}
+  type Legendary Creature — God
+  pt 4/5
+  keywords menace
+  triggered whenever an opponent sacrifices nontoken permanent or whenever an opponent discards permanent card: you may put triggering card onto battlefield under your control
+  face "Tergrid's Lantern" {
+    cost {3}{B}
+    type Legendary Artifact
+    activated {T}: target player loses 3 life unless they sacrifice nonland permanent else discard 1 card
+    activated {3}{B}: untap this
+  }
+}

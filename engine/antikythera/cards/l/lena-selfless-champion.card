@@ -1,0 +1,8 @@
+card "Lena, Selfless Champion" {
+  oracle_id a8a8407c-d0e3-4311-82ed-1ab1f75159d9
+  cost {4}{W}{W}
+  type Legendary Creature — Human Knight
+  pt 3/3
+  triggered whenever this enters: create count each nontoken creature you control "1/1 white Soldier creature"
+  activated sacrifice this: each creature you control with power less than count equal power gains indestructible until end of turn
+}

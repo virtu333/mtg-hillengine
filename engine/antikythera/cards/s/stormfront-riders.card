@@ -1,0 +1,9 @@
+card "Stormfront Riders" {
+  oracle_id 9df318b9-16c6-42f1-9f81-6f73ca01e5c1
+  cost {4}{W}
+  type Creature — Human Soldier
+  pt 4/3
+  keywords flying
+  triggered when this enters: return 2 creature you control to hand chosen
+  triggered whenever this or creature you own is returned to hand: create 1 "1/1 white Soldier creature"
+}

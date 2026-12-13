@@ -1,0 +1,8 @@
+card "Canker Abomination" {
+  oracle_id 4440e41c-042f-4e13-925a-c1e40b77e010
+  cost {2}{B/G}{B/G}
+  type Creature — Treefolk Horror
+  pt 6/6
+  as this enters choose opponent
+  enters with count each creature chosen player controls -1/-1 counters
+}

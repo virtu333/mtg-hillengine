@@ -1,0 +1,8 @@
+card "Ashling's Prerogative" {
+  oracle_id b68bc097-482a-4fe5-9fca-df5941f3dc5c
+  cost {1}{R}
+  type Enchantment
+  as this enters choose odd or even
+  static each creature of chosen quality: has haste
+  replace each creature not of chosen quality enters: tapped
+}

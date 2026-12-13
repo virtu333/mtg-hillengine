@@ -1,0 +1,10 @@
+card "Fblthp, Lost on the Range" {
+  oracle_id 764f6412-c4ff-4eec-9a9d-870661f97f8b
+  cost {1}{U}{U}
+  type Legendary Creature — Homunculus
+  pt 1/1
+  ward {2}
+  may look top
+  top card has plot
+  may plot from top
+}

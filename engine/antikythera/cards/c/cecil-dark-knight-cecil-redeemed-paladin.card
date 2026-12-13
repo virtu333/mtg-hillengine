@@ -1,0 +1,16 @@
+card "Cecil, Dark Knight // Cecil, Redeemed Paladin" {
+  oracle_id e4719557-d94e-490f-8a56-c1867a01d2ef
+  layout transform
+  cost {B}
+  type Legendary Creature — Human Knight
+  pt 2/3
+  keywords deathtouch
+  label "Darkness" triggered whenever this deals damage: you lose that much life; then if life at most half starting, untap this and transform this
+  face "Cecil, Redeemed Paladin" {
+    type Legendary Creature — Human Knight
+    pt 4/4
+    color white
+    keywords lifelink
+    label "Protect" triggered whenever this attacks: each other attacking creature gains indestructible until end of turn
+  }
+}

@@ -1,0 +1,19 @@
+scenario "High Sentinels grows with other countered creatures" {
+  battlefield A: "High Sentinels of Arashin", "Grizzly Bears" with 1 +1/+1, "Hill Giant" with 2 +1/+1, "Wind Drake"
+  start turn 3 A precombat_main
+  assert power "High Sentinels of Arashin" 5
+  assert toughness "High Sentinels of Arashin" 6
+}
+scenario "High Sentinels puts a counter on a creature" {
+  battlefield A: "High Sentinels of Arashin", 4 "Plains", "Wind Drake"
+  start turn 3 A precombat_main
+  turn 3 A: activate "High Sentinels of Arashin" targeting "Wind Drake"
+  run_to turn 3 postcombat_main
+  assert counters "Wind Drake" +1/+1 1
+  assert power "High Sentinels of Arashin" 4
+}
+scenario "High Sentinels does not count itself" {
+  battlefield A: "High Sentinels of Arashin" with 1 +1/+1
+  start turn 3 A precombat_main
+  assert power "High Sentinels of Arashin" 4
+}

@@ -1,0 +1,161 @@
+# Second-pass wording cards (wave 27, wording-15), costs and modes.
+
+# Auriok Steelshaper: "Equip costs you pay cost {1} less."
+scenario "Auriok Steelshaper: equip for {1} less; Soldiers and Knights get +1/+1 while equipped" {
+  battlefield A: "Auriok Steelshaper", "Bonesplitter", "Elite Vanguard", "White Knight", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Bonesplitter" targeting "Auriok Steelshaper"
+  run_to turn 3 begin_combat
+  assert attached "Bonesplitter" to "Auriok Steelshaper"
+  assert power "Auriok Steelshaper" 4
+  assert power "Elite Vanguard" 3
+  assert power "White Knight" 3
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Auriok Steelshaper: no pump while unequipped" {
+  battlefield A: "Auriok Steelshaper", "Elite Vanguard"
+  start turn 3 A precombat_main
+  run_to turn 3 begin_combat
+  assert power "Elite Vanguard" 2
+}
+
+# Sephara: "pay {W} and tap four untapped creatures you control with flying".
+scenario "Sephara: alternative cost taps four fliers" {
+  battlefield A: "Plains", 4 "Suntail Hawk"
+  hand A: "Sephara, Sky's Blade"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Sephara, Sky's Blade" alternative
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Sephara, Sky's Blade"
+  assert tapped newest "Suntail Hawk"
+  assert tapped oldest "Suntail Hawk"
+}
+
+scenario "Sephara: three fliers are not enough" {
+  battlefield A: "Plains", 3 "Suntail Hawk"
+  hand A: "Sephara, Sky's Blade"
+  start turn 3 A precombat_main
+  illegal turn 3 A: cast "Sephara, Sky's Blade" alternative
+  run_to turn 3 postcombat_main
+}
+
+# Tranquil Frillback: "When you pay this cost one or more times, choose up
+# to that many".
+scenario "Tranquil Frillback: pay {G} twice, destroy an artifact and gain 4 life" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Bonesplitter"
+  hand A: "Tranquil Frillback"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Tranquil Frillback"
+  turn 3 A: choose "2"
+  turn 3 A: trigger "Tranquil Frillback" mode 5 targeting "Bonesplitter"
+  run_to turn 3 postcombat_main
+  assert life A 24
+  assert graveyard B contains "Bonesplitter"
+}
+
+scenario "Tranquil Frillback: paid once, only one mode" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Bonesplitter"
+  hand A: "Tranquil Frillback"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Tranquil Frillback"
+  turn 3 A: choose "1"
+  turn 3 A: trigger "Tranquil Frillback" mode 4
+  run_to turn 3 postcombat_main
+  assert life A 24
+  assert battlefield B contains "Bonesplitter"
+}
+
+# Soul Transfer: "If you control an artifact and an enchantment as you cast
+# this spell, you may choose both instead." Mode 3 is both.
+scenario "Soul Transfer: both modes with an artifact and an enchantment" {
+  battlefield A: 3 "Swamp", "Bonesplitter", "Bitterblossom"
+  battlefield B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Soul Transfer"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Soul Transfer" mode 3 targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Soul Transfer: only one mode with just an artifact" {
+  battlefield A: 3 "Swamp", "Bonesplitter"
+  battlefield B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Soul Transfer"
+  start turn 3 A precombat_main
+  illegal turn 3 A: cast "Soul Transfer" mode 3 targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+}
+
+# Flame of Anor: "If you control a Wizard as you cast this spell, you may
+# choose two instead." Modes 4-6 are the pairs (1+2, 1+3, 2+3).
+scenario "Flame of Anor: two modes with a Wizard" {
+  battlefield A: "Island", "Mountain", "Mountain", "Prodigal Sorcerer"
+  battlefield B: "Hill Giant", "Bonesplitter"
+  hand A: "Flame of Anor"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Flame of Anor" mode 6 targeting "Bonesplitter", "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Bonesplitter"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Flame of Anor: one mode without a Wizard" {
+  battlefield A: "Island", "Mountain", "Mountain"
+  battlefield B: "Hill Giant", "Bonesplitter"
+  hand A: "Flame of Anor"
+  start turn 3 A precombat_main
+  illegal turn 3 A: cast "Flame of Anor" mode 6 targeting "Bonesplitter", "Hill Giant"
+  turn 3 A: cast "Flame of Anor" mode 3 targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Bonesplitter"
+}
+
+# Karn, Legacy Reforged: "add {C} for each artifact you control. This mana
+# can't be spent to cast nonartifact spells. Until end of turn, you don't
+# lose this mana as steps and phases end."
+scenario "Karn: the upkeep mana lasts into the main phase for an artifact" {
+  battlefield A: "Karn, Legacy Reforged", "Bonesplitter", "Ornithopter"
+  hand A: "Palladium Myr"
+  start turn 3 A
+  turn 3 A: cast "Palladium Myr"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Palladium Myr"
+  assert power "Karn, Legacy Reforged" 5
+}
+
+scenario "Karn: the mana can't cast a nonartifact spell" {
+  battlefield A: "Karn, Legacy Reforged", "Bonesplitter", "Ornithopter"
+  hand A: "Matter Reshaper"
+  start turn 3 A
+  illegal turn 3 A: cast "Matter Reshaper"
+  run_to turn 3 postcombat_main
+}
+
+# As Foretold: "Once each turn, you may pay {0} rather than pay the mana
+# cost for a spell you cast with mana value X or less, where X is the number
+# of time counters on this enchantment."
+scenario "As Foretold: one free spell a turn up to its time counters" {
+  battlefield A: "As Foretold" with 2 time
+  hand A: "Grizzly Bears", "Savannah Lions"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Grizzly Bears" alternative
+  turn 3 A: wait
+  illegal turn 3 A: cast "Savannah Lions" alternative
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "As Foretold: not for a spell with greater mana value" {
+  battlefield A: "As Foretold" with 2 time
+  hand A: "Hill Giant"
+  start turn 3 A precombat_main
+  illegal turn 3 A: cast "Hill Giant" alternative
+  run_to turn 3 postcombat_main
+}

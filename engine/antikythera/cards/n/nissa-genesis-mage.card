@@ -1,0 +1,9 @@
+card "Nissa, Genesis Mage" {
+  oracle_id ac905661-37c4-495a-ac76-96032c23a144
+  cost {5}{G}{G}
+  type Legendary Planeswalker — Nissa
+  loyalty 5
+  loyalty +2: untap up to 2 target creature and up to 2 target land
+  loyalty -3: target creature gets +5/+5 until end of turn
+  loyalty -10: dig 10 take any creature or land card may onto battlefield rest bottom random
+}

@@ -1,0 +1,8 @@
+card "Tam, the Possibility" {
+  oracle_id c92c7744-0c92-4a36-9ada-4ffca812009e
+  cost {1}{G}{U}
+  type Legendary Creature — Gorgon Wizard
+  pt 2/4
+  spells planeswalker you cast cost {1} less
+  activated {W}{U}{B}{R}{G}, {T}: proliferate count where planeswalker types among planeswalker you control times
+}

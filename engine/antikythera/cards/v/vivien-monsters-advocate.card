@@ -1,0 +1,10 @@
+card "Vivien, Monsters' Advocate" {
+  oracle_id 7256b03e-4fd5-4a0a-9b20-7b88870edfec
+  cost {3}{G}{G}
+  type Legendary Planeswalker — Vivien
+  loyalty 3
+  may look top
+  play from top spells creature
+  loyalty +1: create 1 "3/3 green Beast creature"; put choice reach, vigilance, trample counter on it
+  loyalty -2: delayed this: when next you cast creature spell this turn, search creature card with lesser mana value to battlefield
+}

@@ -1,0 +1,22 @@
+scenario "entering returns an Elf card and gains life equal to its power" {
+  battlefield A: 6 "Forest"
+  graveyard A: "Elvish Mystic", "Hill Giant"
+  hand A: "Mirkwood Elk"
+  turn 1 precombat_main A: cast "Mirkwood Elk"
+  turn 1 precombat_main A: trigger "Mirkwood Elk" targeting "Elvish Mystic"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Elvish Mystic"
+  assert graveyard A contains "Hill Giant"
+  assert life A 21
+}
+
+scenario "attacking triggers it again" {
+  battlefield A: "Mirkwood Elk"
+  graveyard A: "Elvish Mystic"
+  turn 1 declare_attackers A: attack "Mirkwood Elk"
+  turn 1 declare_attackers A: trigger "Mirkwood Elk" targeting "Elvish Mystic"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Elvish Mystic"
+  assert life A 21
+  assert life B 14
+}

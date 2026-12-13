@@ -1,0 +1,6 @@
+card "Plagiarize" {
+  oracle_id ba4f9450-d468-4686-9f48-00fa08c6ac52
+  cost {3}{U}
+  type Instant
+  spell: this turn, replace target player draws: skip and you draw
+}

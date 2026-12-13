@@ -1,0 +1,8 @@
+card "Nefarox, Overlord of Grixis" {
+  oracle_id 0632f0f9-8d4f-4e94-8b53-1275b7f21a57
+  cost {4}{B}{B}
+  type Legendary Creature — Demon
+  pt 5/5
+  keywords flying, exalted
+  triggered whenever this attacks alone: defending player sacrifices 1 creature
+}

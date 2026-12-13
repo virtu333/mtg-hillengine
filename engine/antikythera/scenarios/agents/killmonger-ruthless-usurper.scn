@@ -1,0 +1,22 @@
+scenario "Killmonger gets +1/+0 for each artifact and makes the defender sacrifice one" {
+  battlefield A: "Killmonger, Ruthless Usurper"
+  battlefield B: "Aether Vial", "Aether Vial"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Killmonger, Ruthless Usurper"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert battlefield B contains 1 "Aether Vial"
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "Killmonger with no artifacts defending makes a Treasure but nothing is sacrificed" {
+  battlefield A: "Killmonger, Ruthless Usurper"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Killmonger, Ruthless Usurper"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A contains 1 "Treasure"
+  assert has "Killmonger, Ruthless Usurper" trample
+}

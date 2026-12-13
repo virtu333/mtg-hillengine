@@ -1,0 +1,198 @@
+# Conditions judged for "that player" (`for them ...`), and the source's
+# own history this turn (dealt damage to an opponent, attacked or
+# blocked).
+
+scenario "Skullcage: three cards in hand spares the player" {
+  battlefield A: "Skullcage"
+  hand B: "Island", "Island", "Island"
+  start turn 2 B untap
+  run_to turn 2 draw
+  assert life B 20
+}
+
+scenario "Skullcage: two cards in hand deal 2 damage" {
+  battlefield A: "Skullcage"
+  hand B: "Island", "Island"
+  start turn 2 B untap
+  run_to turn 2 draw
+  assert life B 18
+}
+
+scenario "Skullcage: five cards in hand deal 2 damage" {
+  battlefield A: "Skullcage"
+  hand B: "Island", "Island", "Island", "Island", "Island"
+  start turn 2 B untap
+  run_to turn 2 draw
+  assert life B 18
+}
+
+scenario "Furnace Punisher: two basic lands spare the player" {
+  battlefield A: "Furnace Punisher"
+  battlefield B: "Island", "Island"
+  start turn 2 B untap
+  run_to turn 2 draw
+  assert life B 20
+}
+
+scenario "Furnace Punisher: one basic land deals 2 damage" {
+  battlefield A: "Furnace Punisher"
+  battlefield B: "Island", "Adarkar Wastes"
+  start turn 2 B untap
+  run_to turn 2 draw
+  assert life B 18
+}
+
+scenario "Furnace Punisher: its controller's own lands are judged on its own upkeep" {
+  battlefield A: "Furnace Punisher", "Mountain"
+  battlefield B: "Island", "Island"
+  start turn 3 A untap
+  run_to turn 3 draw
+  assert life A 18
+  assert life B 20
+}
+
+scenario "Predatory Advantage: an opponent who cast no creature spell gives a Lizard" {
+  battlefield A: "Predatory Advantage"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 3 upkeep
+  assert battlefield A contains 1 "Lizard"
+}
+
+scenario "Predatory Advantage: an opponent who cast a creature spell gives none" {
+  battlefield A: "Predatory Advantage"
+  battlefield B: "Forest", "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert battlefield A lacks "Lizard"
+}
+
+scenario "Tunnel Ignus: an opponent's second land this turn deals 3 damage" {
+  battlefield A: "Tunnel Ignus"
+  hand B: "Island", "Evolving Wilds"
+  battlefield B: "Plains"
+  library B: "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: play "Evolving Wilds"
+  turn 2 B: activate "Evolving Wilds"
+  turn 2 B: choose "Swamp"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Swamp"
+  assert life B 17
+}
+
+scenario "Tunnel Ignus: an opponent's first land this turn deals nothing" {
+  battlefield A: "Tunnel Ignus"
+  hand B: "Island"
+  start turn 2 B precombat_main
+  turn 2 B: play "Island"
+  run_to turn 2 postcombat_main
+  assert life B 20
+}
+
+scenario "Dunerider Outlaw: damage to an opponent puts a counter" {
+  battlefield A: "Dunerider Outlaw"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dunerider Outlaw"
+  run_to turn 2 upkeep
+  assert life B 19
+  assert counters "Dunerider Outlaw" +1/+1 1
+}
+
+scenario "Dunerider Outlaw: damage to a creature only puts none" {
+  battlefield A: "Dunerider Outlaw"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dunerider Outlaw"
+  turn 1 B: block "Dunerider Outlaw" with "Hill Giant"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Dunerider Outlaw"
+}
+
+scenario "Whirling Dervish: no damage puts no counter" {
+  battlefield A: "Whirling Dervish"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert counters "Whirling Dervish" +1/+1 0
+}
+
+scenario "Whirling Dervish: damage to an opponent puts a counter" {
+  battlefield A: "Whirling Dervish"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Whirling Dervish"
+  run_to turn 2 upkeep
+  assert counters "Whirling Dervish" +1/+1 1
+}
+
+scenario "Inferno Hellion: after attacking it is shuffled away" {
+  battlefield A: "Inferno Hellion"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Inferno Hellion"
+  run_to turn 2 upkeep
+  assert life B 13
+  assert battlefield A lacks "Inferno Hellion"
+  assert library A contains "Inferno Hellion"
+}
+
+scenario "Inferno Hellion: after blocking it is shuffled away" {
+  battlefield A: "Inferno Hellion"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Inferno Hellion"
+  run_to turn 3 upkeep
+  assert library A contains "Inferno Hellion"
+}
+
+scenario "Inferno Hellion: staying home it stays" {
+  battlefield A: "Inferno Hellion"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert battlefield A contains "Inferno Hellion"
+}
+
+scenario "The Biblioplex: activated with seven cards in hand" {
+  battlefield A: "The Biblioplex", 2 "Plains"
+  hand A: 7 "Island"
+  library A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Biblioplex"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+}
+
+scenario "The Biblioplex: not with six cards in hand" {
+  battlefield A: "The Biblioplex", 2 "Plains"
+  hand A: 6 "Island"
+  library A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "The Biblioplex"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Purphoros, Bronze-Blooded: an artifact creature put in is sacrificed at end step" {
+  battlefield A: "Purphoros, Bronze-Blooded", 3 "Mountain"
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Purphoros, Bronze-Blooded"
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 end
+  run_to turn 2 upkeep
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "Purphoros, Bronze-Blooded: a nonred nonartifact creature can't be put in" {
+  battlefield A: "Purphoros, Bronze-Blooded", 3 "Mountain"
+  hand A: "Grizzly Bears", "Goblin Piker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Purphoros, Bronze-Blooded"
+  turn 1 A: choose "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains "Goblin Piker"
+  assert has "Goblin Piker" haste
+}

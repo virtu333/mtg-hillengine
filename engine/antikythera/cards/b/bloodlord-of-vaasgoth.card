@@ -1,0 +1,9 @@
+card "Bloodlord of Vaasgoth" {
+  oracle_id d8560ee9-8cbb-440b-a132-e102a1eb3e89
+  cost {3}{B}{B}
+  type Creature — Vampire Warrior
+  pt 3/3
+  bloodthirst 3
+  keywords flying
+  triggered whenever you cast Vampire creature spell: that spell gains bloodthirst 3
+}

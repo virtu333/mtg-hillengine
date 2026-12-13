@@ -1,0 +1,17 @@
+scenario "Oona's Blackguard gives Rogues a counter" {
+  battlefield A: "Oona's Blackguard", 2 "Swamp"
+  hand A: "Bane Alley Blackguard"
+  turn 1 A: cast "Bane Alley Blackguard"
+  run_to turn 1 postcombat_main
+  assert counters "Bane Alley Blackguard" +1/+1 1
+  assert counters "Oona's Blackguard" +1/+1 0
+}
+scenario "Oona's Blackguard makes a player discard when a countered creature connects" {
+  battlefield A: "Oona's Blackguard", "Grizzly Bears" with 1 +1/+1
+  hand B: "Shock", "Giant Growth"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand B count 1
+  assert life B 17
+}

@@ -1,0 +1,7 @@
+card "Jaddi Lifestrider" {
+  oracle_id 9c8027b7-b823-4214-936c-91b7a8986228
+  cost {4}{G}
+  type Creature — Elemental
+  pt 2/8
+  triggered when this enters: you may tap any number untapped creature you control chosen; you gain count each 2 creature tapped this way life
+}

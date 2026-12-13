@@ -1,0 +1,22 @@
+scenario "players can't play lands" {
+  battlefield A: "Territorial Dispute", "Mountain"
+  hand A: "Forest"
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert hand A contains "Forest"
+}
+scenario "upkeep: sacrifice a land to keep it" {
+  battlefield A: "Territorial Dispute", "Forest", "Mountain"
+  start turn 3 A upkeep
+  turn 3 upkeep A: choose "Forest"
+  run_to turn 3 draw
+  assert battlefield A contains "Territorial Dispute"
+  assert graveyard A contains "Forest"
+  assert battlefield A contains "Mountain"
+}
+scenario "upkeep: no land to sacrifice loses it" {
+  battlefield A: "Territorial Dispute"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert graveyard A contains "Territorial Dispute"
+}

@@ -1,0 +1,7 @@
+card "Arc Blade" {
+  oracle_id 2c7c42e1-b097-4443-aa02-1f1dfcbb9732
+  cost {3}{R}{R}
+  type Sorcery
+  spell: deal 2 damage to any target; exile this suspended 3
+  suspend 3 {2}{R}
+}

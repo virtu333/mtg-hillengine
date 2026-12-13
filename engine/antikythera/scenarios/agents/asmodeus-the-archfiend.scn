@@ -1,0 +1,19 @@
+scenario "Asmodeus returns the cards exiled with it and its controller loses that much life" {
+  battlefield A: "Asmodeus the Archfiend", 4 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Asmodeus the Archfiend" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Asmodeus the Archfiend" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A count 7
+  assert life A 13
+}
+
+scenario "Asmodeus with nothing exiled loses no life" {
+  battlefield A: "Asmodeus the Archfiend", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Asmodeus the Archfiend" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life A 20
+}

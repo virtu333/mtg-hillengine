@@ -1,0 +1,12 @@
+card "Rankle, Master of Pranks" {
+  oracle_id b8619990-9dc2-4fcc-bc7e-457b77cd2a8e
+  cost {2}{B}{B}
+  type Legendary Creature — Faerie Rogue
+  pt 3/3
+  keywords flying, haste
+  triggered whenever this deals combat damage to a player: choose any number {
+    mode: each player discards 1 card
+    mode: each player loses 1 life and draws 1 card
+    mode: each player sacrifices 1 creature
+  }
+}

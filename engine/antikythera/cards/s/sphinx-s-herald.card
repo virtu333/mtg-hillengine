@@ -1,0 +1,7 @@
+card "Sphinx's Herald" {
+  oracle_id 6452873b-1bb2-44b3-b630-88f15962b6e8
+  cost {U}
+  type Artifact Creature — Vedalken Wizard
+  pt 1/1
+  activated {2}{U}, {T}, sacrifice white creature plus blue creature plus black creature: search card named "Sphinx Sovereign" to battlefield
+}

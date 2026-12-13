@@ -1,0 +1,13 @@
+card "Polukranos, Unchained" {
+  oracle_id 649e7237-b38b-43e9-83f4-763751fb1bea
+  cost {2}{B}{G}
+  type Legendary Creature — Zombie Hydra
+  pt 0/0
+  enters with 6 +1/+1 counters
+  escapes with 12 +1/+1 counters instead
+  replace damage to this while this has 1 or more +1/+1 counters: prevent and {
+    remove that much +1/+1 counters from it
+  }
+  activated {1}{B}{G}: this fights another target creature
+  escape {4}{B}{G} exile 6
+}

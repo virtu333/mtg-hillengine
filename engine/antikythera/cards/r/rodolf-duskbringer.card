@@ -1,0 +1,9 @@
+card "Rodolf Duskbringer" {
+  oracle_id 26a716b2-a2e2-405b-accd-df572416d8bf
+  cost {5}{B}
+  type Legendary Creature — Vampire Angel
+  pt 4/4
+  keywords flying, deathtouch, lifelink
+  triggered whenever you gain life: this gains indestructible until end of turn
+  triggered at beginning of your end step: you may pay {1}{W/B}; when you do, return target creature card with mana value at most count where life you gained this turn from your graveyard to battlefield
+}

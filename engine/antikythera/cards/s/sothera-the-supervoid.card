@@ -1,0 +1,7 @@
+card "Sothera, the Supervoid" {
+  oracle_id 760ede92-a826-4144-9de8-84ba9b8743d1
+  cost {2}{B}{B}
+  type Legendary Enchantment
+  triggered whenever creature you control dies: each opponent chooses and exiles 1 creature they control
+  triggered at beginning of your end step if a player controls no creature: sacrifice this then put 1 creature card exiled with it onto battlefield under your control with 2 additional +1/+1 counters
+}

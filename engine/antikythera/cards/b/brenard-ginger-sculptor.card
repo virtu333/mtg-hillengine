@@ -1,0 +1,16 @@
+card "Brenard, Ginger Sculptor" {
+  oracle_id 1a2ab12a-5778-40df-a2ec-2733a7121cb4
+  cost {1}{G}{W}{U}
+  type Legendary Creature — Human Artificer
+  pt 3/3
+  short_name "Brenard"
+  static each creature you control thatare Food or Golem: +2/+2, has trample
+  triggered whenever another nontoken creature you control dies: you may exile triggering it; if you do, create token copy of that creature with exceptions
+  except {
+    noun token
+    pt 1/1
+    types Artifact Creature
+    subtypes Food Golem
+    activated {2}, {T}, sacrifice this: you gain 3 life
+  }
+}

@@ -1,0 +1,11 @@
+card "Iron Man, Bleeding Edge" {
+  oracle_id fc6e170c-820c-48bb-95c7-ee79fba634de
+  cost {3}{U}{U}
+  type Legendary Artifact Creature — Human Hero
+  pt 3/5
+  keywords flying
+  triggered do once each turn whenever you cast artifact spell: you may copy it with exceptions
+  except {
+    not legendary
+  }
+}

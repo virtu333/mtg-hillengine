@@ -1,0 +1,7 @@
+card "Deadly Cover-Up" {
+  oracle_id 04e2afbe-0c08-42bc-93e6-662066a958bf
+  cost {3}{B}{B}
+  type Sorcery
+  additional cost may collect evidence 6
+  spell: destroy all creatures; if evidence collected, exile 1 card from an opponent's graveyard chosen; then exile any number same name as that exiled card from its controller zones then draws for each from hand
+}

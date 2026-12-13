@@ -1,0 +1,8 @@
+card "Sandstalker Moloch" {
+  oracle_id f2a6dc8d-3c98-44ae-aff0-b838d7aee0b7
+  cost {1}{G}{G}
+  type Creature — Lizard
+  pt 4/2
+  keywords flash
+  triggered when this enters if opponent cast blue or black spell this turn: dig 4 take permanent card may revealing rest bottom random
+}

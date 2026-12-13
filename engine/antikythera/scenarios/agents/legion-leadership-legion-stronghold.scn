@@ -1,0 +1,18 @@
+scenario "spell face doubles power and gives first_strike" {
+  battlefield A: 2 "Mountain", "Hill Giant"
+  hand A: "Legion Leadership // Legion Stronghold"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Legion Leadership" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert power "Hill Giant" 6
+  assert has "Hill Giant" first_strike
+}
+
+scenario "land face enters tapped" {
+  hand A: "Legion Leadership // Legion Stronghold"
+  start turn 1 A precombat_main
+  turn 1 A: play "Legion Stronghold"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Legion Stronghold"
+  assert tapped "Legion Stronghold"
+}

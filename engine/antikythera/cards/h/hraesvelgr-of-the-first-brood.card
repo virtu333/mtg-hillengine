@@ -1,0 +1,10 @@
+card "Hraesvelgr of the First Brood" {
+  oracle_id 44cbf70c-61cf-473e-901d-039956ced642
+  cost {4}{U}
+  type Legendary Creature — Elder Dragon
+  pt 5/5
+  short_name "Hraesvelgr"
+  keywords flying, vigilance
+  ward {2}
+  label "Shiva's Aid" triggered when this enters and whenever you cast noncreature spell: target creature gets +1/+0 until end of turn and gains can't be blocked until end of turn
+}

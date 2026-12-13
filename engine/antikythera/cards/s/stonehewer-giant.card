@@ -1,0 +1,8 @@
+card "Stonehewer Giant" {
+  oracle_id b3d99ea0-d61f-4394-8913-b4057c38ff3e
+  cost {3}{W}{W}
+  type Creature — Giant Warrior
+  pt 4/4
+  keywords vigilance
+  activated {1}{W}, {T}: search Equipment card to battlefield unshuffled, then attach that card to chosen creature you control, then shuffle
+}

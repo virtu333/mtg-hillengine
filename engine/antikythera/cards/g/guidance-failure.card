@@ -1,0 +1,7 @@
+card "Guidance Failure" {
+  oracle_id 6c18f853-684b-42f6-8bc6-e86596131ab1
+  cost {3}{U}
+  type Instant
+  this spell costs {1} less if it targets attacking creature
+  spell: owner puts target creature or Spacecraft on top or bottom of library
+}

@@ -1,0 +1,8 @@
+card "Cleopatra, Exiled Pharaoh" {
+  oracle_id e7a80464-1522-48d7-bf82-f9894f5c3ae0
+  cost {2}{B}{G}
+  type Legendary Creature — Human Noble
+  pt 2/4
+  label "Allies" triggered at beginning of your end step: put 1 +1/+1 counter on up to 2 another target legendary creature
+  label "Betrayal" triggered whenever legendary creature with some counters dies: draw count each counters on it cards; you lose 2 life
+}

@@ -1,0 +1,27 @@
+scenario "equipped creature gets +4/+2" {
+  battlefield A: "Slayer's Plate", "Alaborn Trooper", 3 "Plains"
+  turn 1 A: activate "Slayer's Plate" targeting "Alaborn Trooper"
+  run_to turn 1 postcombat_main
+  assert power "Alaborn Trooper" 6
+  assert toughness "Alaborn Trooper" 5
+}
+scenario "spirit when a Human dies" {
+  battlefield A: "Slayer's Plate", "Alaborn Trooper", 6 "Swamp"
+  hand A: "Murder"
+  turn 1 A: activate "Slayer's Plate" targeting "Alaborn Trooper"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Alaborn Trooper"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Alaborn Trooper"
+  assert battlefield A contains "Spirit"
+}
+scenario "no spirit when a non-Human dies" {
+  battlefield A: "Slayer's Plate", "Grizzly Bears", 6 "Swamp"
+  hand A: "Murder"
+  turn 1 A: activate "Slayer's Plate" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A lacks "Spirit"
+}

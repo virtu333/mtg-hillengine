@@ -1,0 +1,8 @@
+card "Kyren Legate" {
+  oracle_id 41b46aa5-6091-4bc4-8d17-d2c6b5fe1c5e
+  cost {1}{R}
+  type Creature — Goblin
+  pt 1/1
+  alternative cost if opponent controls Plains and you control Mountain
+  keywords haste
+}

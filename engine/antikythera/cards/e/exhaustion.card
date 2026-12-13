@@ -1,0 +1,6 @@
+card "Exhaustion" {
+  oracle_id 0e7b9caf-8285-4386-98bc-9a809827f447
+  cost {2}{U}
+  type Sorcery
+  spell: all andlist creature or land target opponent controls doesn't untap next untap step
+}

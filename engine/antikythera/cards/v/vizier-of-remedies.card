@@ -1,0 +1,7 @@
+card "Vizier of Remedies" {
+  oracle_id 79770e65-740a-44c7-bea2-a24e6a722c22
+  cost {1}{W}
+  type Creature — Human Cleric
+  pt 2/1
+  replace -1/-1 counters put on creature you control: minus one
+}

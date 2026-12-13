@@ -1,0 +1,9 @@
+card "Blood Operative" {
+  oracle_id ef75da10-1b33-4066-bd42-1111b5a94f75
+  cost {1}{B}{B}
+  type Creature — Vampire Assassin
+  pt 3/1
+  keywords lifelink
+  triggered when this enters: you may exile target card from a graveyard
+  triggered from graveyard whenever you surveil if in graveyard: you may pay 3 life; if you do, return this to hand
+}

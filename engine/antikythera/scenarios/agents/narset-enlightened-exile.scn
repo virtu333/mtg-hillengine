@@ -1,0 +1,31 @@
+scenario "Narset exiles a cheap spell and casts a copy free" {
+  battlefield A: "Narset, Enlightened Exile"
+  graveyard B: "Lightning Bolt"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Narset, Enlightened Exile"
+  turn 1 declare_attackers A: trigger "Narset, Enlightened Exile" targeting "Lightning Bolt"
+  turn 1 declare_attackers A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Lightning Bolt"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Narset gives prowess" {
+  battlefield A: "Narset, Enlightened Exile", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  assert has "Grizzly Bears" prowess
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 declare_attackers
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Narset can't target a card with mana value equal to its power" {
+  battlefield A: "Narset, Enlightened Exile"
+  graveyard B: "Divination"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Narset, Enlightened Exile"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Divination"
+}

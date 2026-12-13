@@ -1,0 +1,10 @@
+card "Niambi, Esteemed Speaker" {
+  oracle_id 91c9dbd8-a8d8-4a4e-8408-3ad92e974d11
+  cost {W}{U}
+  type Legendary Creature — Human Cleric
+  pt 2/1
+  short_name "Niambi"
+  keywords flash
+  triggered whenever this enters: you may return another target creature you control to hand; if you do, you gain count equal mana value of that target 1 life
+  activated {1}{W}{U}, {T}, discard legendary card: draw 2 cards
+}

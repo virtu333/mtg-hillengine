@@ -1,0 +1,35 @@
+scenario "chapter I creates a Demon Berserker" {
+  battlefield A: "Swamp", "Mountain", "Swamp"
+  hand A: "The Bloodsky Massacre"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Bloodsky Massacre"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Demon Berserker"
+  assert power "Demon Berserker" 2
+  assert toughness "Demon Berserker" 3
+  assert has "Demon Berserker" menace
+  assert counters "The Bloodsky Massacre" lore 1
+}
+
+scenario "chapter II: attacking Berserker draws and costs life" {
+  battlefield A: "The Bloodsky Massacre" with 1 lore, "Demon Berserker"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  start turn 3 A draw
+  turn 3 A: attack "Demon Berserker"
+  run_to turn 3 postcombat_main
+  assert counters "The Bloodsky Massacre" lore 2
+  assert life A 19
+  assert hand A count 2
+  assert life B 18
+}
+
+scenario "chapter III: mana per Berserker lasts the turn" {
+  battlefield A: "The Bloodsky Massacre" with 2 lore, 2 "Demon Berserker"
+  hand A: "Lightning Bolt", "Shock"
+  start turn 3 A draw
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 15
+}

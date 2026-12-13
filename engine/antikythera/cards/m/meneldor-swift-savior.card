@@ -1,0 +1,9 @@
+card "Meneldor, Swift Savior" {
+  oracle_id ef9a5bd1-6ce2-4570-9d42-89d997e2fc6f
+  cost {3}{U}
+  type Legendary Creature — Bird Soldier
+  pt 3/3
+  short_name "Meneldor"
+  keywords flying
+  triggered whenever this deals combat damage to a player: exile up to 1 target creature you own then return target 1 to battlefield under your control
+}

@@ -1,0 +1,6 @@
+card "Palantír of Orthanc" {
+  oracle_id 7798a4d9-1c1d-48e6-b9a2-ecd6aec1efa7
+  cost {3}
+  type Legendary Artifact
+  triggered at beginning of your end step: put 1 influence counter on this and scry 2; then target opponent may have you draw 1 card; if that player doesnt, you mill count where influence counters on this cards and that target 1 loses count equal total mana value milled this way life
+}

@@ -1,0 +1,6 @@
+token "Mutavault land" {
+  name "Mutavault"
+  type Land
+  activated {T}: add {C}
+  activated {1}: this becomes 2/2 creature with all creature types until end of turn
+}

@@ -1,0 +1,18 @@
+scenario "plain X damage" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Flame Discharge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flame Discharge" x 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+}
+scenario "modified creature adds 2" {
+  battlefield A: 3 "Mountain", "Grizzly Bears" with 1 +1/+1
+  battlefield B: "Serra Angel"
+  hand A: "Flame Discharge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flame Discharge" x 1 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 3
+}

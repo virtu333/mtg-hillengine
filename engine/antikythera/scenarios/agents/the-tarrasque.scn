@@ -1,0 +1,18 @@
+scenario "cast Tarrasque has haste and ward and fights on attack" {
+  battlefield A: 9 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "The Tarrasque"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Tarrasque"
+  turn 1 A: attack "The Tarrasque"
+  run_to turn 1 postcombat_main
+  assert has "The Tarrasque" haste
+  assert graveyard B contains "Hill Giant"
+  assert damage "The Tarrasque" 3
+}
+scenario "Tarrasque not cast has no haste or ward" {
+  battlefield A: "The Tarrasque"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert has not "The Tarrasque" haste
+}

@@ -1,0 +1,14 @@
+card "Fae of Wishes // Granted" {
+  oracle_id c0abbed2-d213-47ef-8d6c-4a21efb9a55f
+  layout adventure
+  cost {1}{U}
+  type Creature — Faerie Wizard
+  pt 1/4
+  keywords flying
+  activated {1}{U}, discard 2 cards: return this to hand
+  face "Granted" {
+    cost {3}{U}
+    type Sorcery — Adventure
+    spell: you may wish reveal noncreature card
+  }
+}

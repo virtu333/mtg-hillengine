@@ -1,0 +1,40 @@
+// "for each of them" over the permanents of a "one or more ... enter"
+// batch (CR 603.2c, 111.4).
+
+scenario "Kambal: two tokens an opponent creates, two tapped copies; then a drain" {
+  battlefield A: "Kambal, Profiteering Mayor"
+  battlefield B: 2 "Plains"
+  hand B: "Raise the Alarm"
+  start turn 2 B
+  turn 2 B: cast "Raise the Alarm"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Soldier"
+  assert battlefield B contains 2 "Soldier"
+  assert tapped oldest A "Soldier"
+  assert tapped newest A "Soldier"
+  assert life B 19
+  assert life A 21
+}
+
+scenario "Kambal: it triggers only once each turn" {
+  battlefield A: "Kambal, Profiteering Mayor"
+  battlefield B: 4 "Plains"
+  hand B: "Raise the Alarm", "Raise the Alarm"
+  start turn 2 B
+  turn 2 B: cast "Raise the Alarm"
+  turn 2 B: wait
+  turn 2 B: cast "Raise the Alarm"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Soldier"
+  assert battlefield B contains 4 "Soldier"
+}
+
+scenario "Kambal: your own tokens aren't copied" {
+  battlefield A: "Kambal, Profiteering Mayor", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Soldier"
+  assert life B 19
+  assert life A 21
+}

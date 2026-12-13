@@ -1,0 +1,11 @@
+card "Rogue Artificial Intelligence" {
+  oracle_id 4849f2f8-0c0e-470d-a4f5-76547a9570a0
+  cost {4}{B}{B}
+  type Artifact Creature — Construct
+  pt 6/5
+  triggered when this enters: choose one {
+    mode: you gains 3 life
+    mode: surveil 2
+  }
+  basic landcycling {2}
+}

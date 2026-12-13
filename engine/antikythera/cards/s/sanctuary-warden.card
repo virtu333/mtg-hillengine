@@ -1,0 +1,9 @@
+card "Sanctuary Warden" {
+  oracle_id 713bcfb6-e5ea-411e-b4b3-52e5eed5cdf1
+  cost {4}{W}{W}
+  type Creature — Angel Soldier
+  pt 5/5
+  keywords flying
+  enters with 2 shield counters
+  triggered whenever this enters or attacks: you may remove 1 counter from 1 creature or planeswalker you control chosen; if you do, draw 1 card and create 1 "1/1 green and white Citizen creature"
+}

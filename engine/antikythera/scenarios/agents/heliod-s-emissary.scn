@@ -1,0 +1,24 @@
+scenario "Heliod's Emissary attacks and taps an opposing creature" {
+  battlefield A: "Heliod's Emissary"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Heliod's Emissary"
+  turn 1 declare_attackers A: trigger "Heliod's Emissary" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert life B 17
+}
+
+scenario "Bestowed Heliod's Emissary gives +3/+3 and taps when the enchanted creature attacks" {
+  battlefield A: "Grizzly Bears", 7 "Plains"
+  hand A: "Heliod's Emissary"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Heliod's Emissary" bestowed targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: trigger "Heliod's Emissary" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert power "Grizzly Bears" 5
+  assert life B 15
+}

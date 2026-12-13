@@ -1,0 +1,6 @@
+card "Mnemonic Deluge" {
+  oracle_id 56de4cdc-4db0-48ec-8a16-f66086507233
+  cost {6}{U}{U}{U}
+  type Sorcery
+  spell: exile target instant or sorcery card from a graveyard; copy that card times 3 may cast free; exile this
+}

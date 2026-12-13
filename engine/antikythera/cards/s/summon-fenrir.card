@@ -1,0 +1,9 @@
+card "Summon: Fenrir" {
+  oracle_id 3509171e-8d7d-4e9e-97a1-58e6c7d225ed
+  cost {2}{G}
+  type Enchantment Creature — Saga Wolf
+  pt 3/2
+  label "Crescent Fang" triggered chapter 1: search basic land card to battlefield tapped
+  label "Heavenward Howl" triggered chapter 2: delayed this: when next you cast creature spell this turn, that spell enters with 1 additional +1/+1 counter
+  label "Ecliptic Growl" triggered chapter 3: draw 1 card if you control creature with greatest power of all
+}

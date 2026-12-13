@@ -1,0 +1,32 @@
+scenario "enters: discard any number, draw that many plus one" {
+  battlefield A: "Mountain", "Plains", "Swamp", "Forest"
+  hand A: "Celes, Rune Knight", "Hill Giant", "Shock"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Celes, Rune Knight"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Shock"
+  assert hand A count 3
+}
+scenario "a creature entering from the graveyard grows the team" {
+  battlefield A: "Celes, Rune Knight", "Grizzly Bears", 4 "Swamp"
+  hand A: "Zombify"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zombify" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Celes, Rune Knight" +1/+1 1
+  assert counters "Hill Giant" +1/+1 1
+}
+scenario "a creature cast from hand does not" {
+  battlefield A: "Celes, Rune Knight", "Grizzly Bears", 4 "Forest", "Mountain"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+}

@@ -1,0 +1,7 @@
+card "Mage's Attendant" {
+  oracle_id 94b1e7ed-87f3-44e6-bf34-186dd9a1a0d1
+  cost {2}{W}
+  type Creature — Cat Rogue
+  pt 3/2
+  triggered when this enters: create 1 "1/1 blue Wizard creature with \"{1}, Sacrifice this token: Counter target noncreature spell unless its controller pays {1}.\""
+}

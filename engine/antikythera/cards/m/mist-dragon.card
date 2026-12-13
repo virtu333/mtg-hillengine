@@ -1,0 +1,9 @@
+card "Mist Dragon" {
+  oracle_id 448f5c55-7334-4fa4-9d90-0e57bae19444
+  cost {4}{U}{U}
+  type Creature — Dragon
+  pt 4/4
+  activated {0}: this gains flying indefinitely
+  activated {0}: this loses flying indefinitely
+  activated {3}{U}{U}: this phases out
+}

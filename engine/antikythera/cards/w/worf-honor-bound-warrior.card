@@ -1,0 +1,8 @@
+card "Worf, Honor-Bound Warrior" {
+  oracle_id 2ecda53d-ac24-4b28-aed8-2a5fb1449f85
+  cost {R/W}{R/W}
+  type Legendary Creature — Klingon Warrior Officer
+  pt 1/1
+  triggered whenever you attack while total power 8 or more: double this power
+  activated tap 2 untapped artifact or creature you control, sorcery: put 1 +1/+1 counters on this
+}

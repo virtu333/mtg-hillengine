@@ -1,0 +1,27 @@
+scenario "Ilharg puts a creature in attacking, it returns at end step" {
+  battlefield A: "Ilharg, the Raze-Boar"
+  hand A: "Hill Giant"
+  turn 1 A: attack "Ilharg, the Raze-Boar"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 11
+  assert battlefield A contains "Hill Giant"
+  run_to turn 1 cleanup
+  assert hand A contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "Ilharg dies and goes third from the top" {
+  battlefield A: "Ilharg, the Raze-Boar"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  library A: "Island", "Forest", "Mountain", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Ilharg, the Raze-Boar"
+  run_to turn 2 postcombat_main
+  assert graveyard A lacks "Ilharg, the Raze-Boar"
+  assert library A contains "Ilharg, the Raze-Boar"
+  run_to turn 3 precombat_main
+  turn 3 A: wait
+  assert hand A contains "Island"
+}

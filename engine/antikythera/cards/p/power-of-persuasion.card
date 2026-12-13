@@ -1,0 +1,11 @@
+card "Power of Persuasion" {
+  oracle_id 5c615c99-77b7-4bea-9286-1e8d257153fb
+  cost {2}{U}
+  type Sorcery
+  spell {
+    choose target creature an opponent controls then roll d20
+    result 1 to 9: return it to hand
+    result 10 to 19: owner puts it on top or bottom of library
+    result 20: gain control of it until the end of your next turn
+  }
+}

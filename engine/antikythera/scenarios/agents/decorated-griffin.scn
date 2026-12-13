@@ -1,0 +1,19 @@
+scenario "griffin prevents 1 combat damage" {
+  battlefield A: "Decorated Griffin", 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Decorated Griffin"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+scenario "griffin does not prevent noncombat damage" {
+  battlefield A: "Decorated Griffin", 2 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 precombat_main A: activate "Decorated Griffin"
+  turn 2 precombat_main B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+}

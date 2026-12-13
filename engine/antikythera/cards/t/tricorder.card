@@ -1,0 +1,8 @@
+card "Tricorder" {
+  oracle_id 1385679f-bdcd-4d7e-8266-1df0e36cc2da
+  cost {1}
+  type Artifact — Equipment
+  static enchanted: +1/+1
+  triggered whenever equipped creature attacks: surveil 1
+  equip {1}
+}

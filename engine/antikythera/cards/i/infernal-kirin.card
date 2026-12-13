@@ -1,0 +1,8 @@
+card "Infernal Kirin" {
+  oracle_id 4f07a2e6-692b-4d8c-9ecf-4d94b03706a0
+  cost {2}{B}{B}
+  type Legendary Creature — Kirin Spirit
+  pt 3/3
+  keywords flying
+  triggered whenever you cast Spirit or Arcane spell: target player reveals hand and discards all with mana value equal to count where mana value of that spell card
+}

@@ -1,0 +1,13 @@
+scenario "Fathom Trawl takes three nonland cards and bottoms the lands" {
+  battlefield A: 5 "Island"
+  hand A: "Fathom Trawl"
+  library A: "Forest", "Shock", "Island", "Opt", "Plains", "Divination", "Mountain"
+  turn 1 A: cast "Fathom Trawl"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert hand A contains "Shock"
+  assert hand A contains "Opt"
+  assert hand A contains "Divination"
+  assert library A contains "Forest"
+  assert library A count 4
+}

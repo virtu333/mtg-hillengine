@@ -1,0 +1,6 @@
+card "Surgical Extraction" {
+  oracle_id 3bfa088c-9a47-4123-aee5-4de44e355bef
+  cost {B/P}
+  type Instant
+  spell: choose target nonbasic card in a graveyard; exile any number same name as target 1 from its controller zones
+}

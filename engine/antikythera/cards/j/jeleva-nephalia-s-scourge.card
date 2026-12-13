@@ -1,0 +1,9 @@
+card "Jeleva, Nephalia's Scourge" {
+  oracle_id a014f283-c531-415c-ac00-e6773ea5d64d
+  cost {1}{U}{B}{R}
+  type Legendary Creature — Vampire Wizard
+  pt 1/3
+  keywords flying
+  triggered when this enters: each player exiles top count where mana spent this cards
+  triggered whenever this attacks: cast free instant or sorcery spell from among cards exiled with this
+}

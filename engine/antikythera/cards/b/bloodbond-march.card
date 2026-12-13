@@ -1,0 +1,6 @@
+card "Bloodbond March" {
+  oracle_id fc17d8dd-887f-405e-a195-777aa3da36f5
+  cost {2}{B}{G}
+  type Enchantment
+  triggered whenever a player casts creature spell: each player returns all with same name as that spell card from their graveyard to battlefield
+}

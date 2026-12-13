@@ -1,0 +1,8 @@
+card "Scalelord Reckoner" {
+  oracle_id 9da65d66-71f0-4e17-a1f9-6da6cd1cfa8a
+  cost {3}{W}{W}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying
+  triggered whenever Dragon you control becomes targeted by opponent: destroy target nonland permanent that player controls
+}

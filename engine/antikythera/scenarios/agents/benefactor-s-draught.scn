@@ -1,0 +1,24 @@
+scenario "untaps creatures and draws when opponent's creatures block" {
+  battlefield A: "Grizzly Bears" tapped, 2 "Forest", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Benefactor's Draught"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Benefactor's Draught"
+  turn 1 A: wait
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  turn 1 B: block "Hill Giant" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert life B 18
+}
+scenario "no draw from blocks if cast after blockers are declared" {
+  battlefield A: 2 "Forest", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Benefactor's Draught"
+  start turn 1 A
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Serra Angel"
+  turn 1 declare_blockers A: cast "Benefactor's Draught"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}

@@ -1,0 +1,23 @@
+scenario "lifelink gain makes Rodolf indestructible" {
+  battlefield A: "Rodolf Duskbringer"
+  turn 1 A: attack "Rodolf Duskbringer"
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert has "Rodolf Duskbringer" indestructible
+}
+scenario "end step returns a creature with mana value up to life gained" {
+  battlefield A: "Rodolf Duskbringer", 2 "Swamp"
+  graveyard A: "Grizzly Bears", "Serra Angel"
+  turn 1 A: attack "Rodolf Duskbringer"
+  run_to turn 1 end
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Serra Angel"
+  assert battlefield A lacks "Serra Angel"
+}
+scenario "without life gained only mana value 0 returns" {
+  battlefield A: "Rodolf Duskbringer", 2 "Swamp"
+  graveyard A: "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grizzly Bears"
+}

@@ -1,0 +1,7 @@
+card "Consecrated by Blood" {
+  oracle_id 270508aa-b2e7-4066-be2f-4308cffe2b94
+  cost {2}{B}{B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +2/+2, has flying, has ability { activated sacrifice 2 other creature: regenerate this }
+}

@@ -1,0 +1,6 @@
+card "Karma" {
+  oracle_id fac4da47-f0b2-4b57-9703-e0ed100d3499
+  cost {2}{W}{W}
+  type Enchantment
+  triggered at beginning of each player's upkeep: deal count equal Swamp they control damage to that player
+}

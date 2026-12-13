@@ -1,0 +1,9 @@
+card "Sky Cycle" {
+  oracle_id 599402d9-2ea6-4709-b010-b35636be8c8c
+  cost {4}{R}
+  type Artifact — Vehicle
+  pt 4/3
+  keywords flying
+  triggered when this enters: deal count where 2 Vehicle you control damage to up to 1 target creature
+  crew 2
+}

@@ -1,0 +1,7 @@
+card "Blaze of Glory" {
+  oracle_id b330ac89-790e-4cc9-96a5-532c48252088
+  cost {W}
+  type Instant
+  cast only during combat before blockers
+  spell: target creature defending player controls gains can block any number of creatures until end of turn; target 1 blocks each attacking creature this turn if able
+}

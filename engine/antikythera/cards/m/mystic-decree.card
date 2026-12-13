@@ -1,0 +1,6 @@
+card "Mystic Decree" {
+  oracle_id 06eb8b90-aad8-41c1-bbc5-85ded2fe76bc
+  cost {2}{U}{U}
+  type World Enchantment
+  static creature: loses flying, islandwalk
+}

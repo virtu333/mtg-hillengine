@@ -1,0 +1,21 @@
+scenario "the Walls among the targets are destroyed, the rest can't block" {
+  battlefield A: 3 "Mountain", "Hill Giant"
+  battlefield B: "Wall of Wood", "Grizzly Bears"
+  hand A: "Blow Your House Down"
+  turn 1 A: cast "Blow Your House Down" targeting "Wall of Wood", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wall of Wood"
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 17
+}
+scenario "a Wall not targeted survives" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Wall of Wood", "Grizzly Bears"
+  hand A: "Blow Your House Down"
+  turn 1 A: cast "Blow Your House Down" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Wall of Wood"
+  assert battlefield B contains "Grizzly Bears"
+}

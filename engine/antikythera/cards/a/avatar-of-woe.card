@@ -1,0 +1,9 @@
+card "Avatar of Woe" {
+  oracle_id 2da5aa33-3794-4f83-936c-9d8640833d86
+  cost {6}{B}{B}
+  type Creature — Avatar
+  pt 6/5
+  this spell costs {6} less first if count 10 all graveyards creature
+  keywords fear
+  activated {T}: destroy target creature without regeneration
+}

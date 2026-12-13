@@ -1,0 +1,9 @@
+card "Urza, Lord High Artificer" {
+  oracle_id e87906d2-db1a-4e19-b910-adb4eb339945
+  cost {2}{U}{U}
+  type Legendary Creature — Human Artificer
+  pt 1/4
+  triggered when this enters: create 1 "0/0 colorless Construct artifact creature with artifact pump"
+  activated tap untapped artifact you control: add {U}
+  activated {5}: shuffle library then exile top 1 card; may play that card this turn first free
+}

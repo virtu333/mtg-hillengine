@@ -1,0 +1,6 @@
+card "Faerie Tauntings" {
+  oracle_id 5c5d1a62-3b83-4812-82bb-d95b39b990b4
+  cost {2}{B}
+  type Kindred Enchantment — Faerie
+  triggered whenever you cast a spell during an opponent's turn: you may each opponent loses 1 life
+}

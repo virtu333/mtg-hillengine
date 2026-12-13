@@ -1,0 +1,6 @@
+card "Hinder" {
+  oracle_id c9db6b94-a7b1-4b93-b454-4dead8f85e34
+  cost {1}{U}{U}
+  type Instant
+  spell: counter target spell to library top or bottom
+}

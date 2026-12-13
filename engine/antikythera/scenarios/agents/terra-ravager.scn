@@ -1,0 +1,19 @@
+scenario "Terra Ravager gets +1/+0 for each land the defending player controls" {
+  battlefield A: "Terra Ravager", "Mountain"
+  battlefield B: 3 "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Terra Ravager"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert power "Terra Ravager" 4
+}
+
+scenario "Terra Ravager is 0/4 when the defender has no lands" {
+  battlefield A: "Terra Ravager", 5 "Mountain"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Terra Ravager"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert power "Terra Ravager" 0
+}

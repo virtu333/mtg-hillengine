@@ -1,0 +1,8 @@
+card "Mysterious Pathlighter" {
+  oracle_id fe87e290-8e9d-4269-ad1f-bb31e6eeb7da
+  cost {2}{W}
+  type Creature — Faerie
+  pt 2/2
+  keywords flying
+  replace each adventurer creature you control enters: with 1 +1/+1 counter
+}

@@ -1,0 +1,6 @@
+card "Scroll of Origins" {
+  oracle_id 6974c433-a522-40bb-8791-375fcc242234
+  cost {2}
+  type Artifact
+  activated {2}, {T}: draw 1 card if hand 7 or more
+}

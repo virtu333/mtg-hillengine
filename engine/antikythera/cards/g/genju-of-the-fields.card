@@ -1,0 +1,8 @@
+card "Genju of the Fields" {
+  oracle_id 5cd35d18-115b-4d7c-8d05-3d4c8303f46e
+  cost {W}
+  type Enchantment — Aura
+  enchant Plains
+  activated {2}: until end of turn, attached becomes 2/5 white Spirit creature with ability { triggered whenever this deals damage: its controller gains that much life }
+  triggered when enchanted Plains is put into a graveyard: you may return this to hand
+}

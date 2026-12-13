@@ -1,0 +1,17 @@
+card "Howlpack Piper // Wildsong Howler" {
+  oracle_id cede233b-4e27-4738-8099-c8e46862ba96
+  layout transform
+  cost {3}{G}
+  type Creature — Human Werewolf
+  pt 2/2
+  this spell can't be countered
+  activated {1}{G}, {T}, sorcery: you may put creature card from hand onto battlefield; if it put is Wolf or Werewolf, untap this
+  daybound
+  face "Wildsong Howler" {
+    type Creature — Werewolf
+    pt 4/4
+    color green
+    triggered whenever this enters or transforms: dig 6 take creature card may revealing rest bottom random
+    nightbound
+  }
+}

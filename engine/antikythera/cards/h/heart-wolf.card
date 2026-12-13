@@ -1,0 +1,8 @@
+card "Heart Wolf" {
+  oracle_id 2f50c45f-058d-41fb-9965-08c2e0edc8ac
+  cost {3}{R}
+  type Creature — Wolf
+  pt 2/2
+  keywords first strike
+  activated {T}, during combat: target Dwarf creature gets +2/+0 and gains first strike until end of turn; delayed target 1: when that creature leaves the battlefield this turn, sacrifice this creature
+}

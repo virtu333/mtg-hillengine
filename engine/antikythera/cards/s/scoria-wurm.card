@@ -1,0 +1,7 @@
+card "Scoria Wurm" {
+  oracle_id ee45c80c-699c-4e37-97e6-1859c6601c99
+  cost {4}{R}
+  type Creature — Wurm
+  pt 7/7
+  triggered at beginning of your upkeep: flip coin; if you lose the flip, return this to hand
+}

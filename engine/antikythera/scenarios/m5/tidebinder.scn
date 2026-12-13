@@ -1,0 +1,85 @@
+# Tishana's Tidebinder: "counter up to one target activated or triggered
+# ability. If an ability of an artifact, creature, or planeswalker is
+# countered this way, that permanent loses all abilities for as long as
+# this creature remains on the battlefield." The countered ability's
+# source (CR 113.7) is remembered by the resolution and judged as the
+# sentence happens; the loss is layer 6 (CR 613.1f) and ends as the
+# Tidebinder leaves the battlefield.
+
+scenario "Tishana's Tidebinder: an artifact's trigger is countered and the artifact loses its abilities" {
+  battlefield A: 3 "Island"
+  battlefield B: "Fountain of Renewal"
+  hand A: "Tishana's Tidebinder"
+  start turn 2 B
+  turn 2 upkeep A: cast "Tishana's Tidebinder" in response to trigger "Fountain of Renewal"
+  turn 2 upkeep A: trigger "Tishana's Tidebinder" targeting "Fountain of Renewal"
+  run_to turn 2 draw
+  assert life B 20
+  assert battlefield A contains "Tishana's Tidebinder"
+  run_to turn 4 draw
+  assert life B 20
+}
+
+scenario "Tishana's Tidebinder: without the counter the artifact still gains life" {
+  battlefield B: "Fountain of Renewal"
+  start turn 2 B
+  run_to turn 4 draw
+  assert life B 22
+}
+
+scenario "Tishana's Tidebinder: the abilities come back once it leaves the battlefield" {
+  battlefield A: 3 "Island", "Mountain"
+  battlefield B: "Fountain of Renewal"
+  hand A: "Tishana's Tidebinder", "Shock"
+  start turn 2 B
+  turn 2 upkeep A: cast "Tishana's Tidebinder" in response to trigger "Fountain of Renewal"
+  turn 2 upkeep A: trigger "Tishana's Tidebinder" targeting "Fountain of Renewal"
+  turn 3 A: cast "Shock" targeting "Tishana's Tidebinder"
+  run_to turn 4 draw
+  assert graveyard A contains "Tishana's Tidebinder"
+  assert life B 21
+}
+
+scenario "Tishana's Tidebinder: a creature's activated ability is countered and it can't activate again" {
+  battlefield A: 3 "Island"
+  battlefield B: "Prodigal Pyromancer"
+  hand A: "Tishana's Tidebinder"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Pyromancer" targeting player A
+  turn 2 A: cast "Tishana's Tidebinder" in response to trigger "Prodigal Pyromancer"
+  turn 2 A: trigger "Tishana's Tidebinder" targeting "Prodigal Pyromancer"
+  run_to turn 2 end
+  assert life A 20
+  illegal turn 4 B: activate "Prodigal Pyromancer" targeting player A
+  run_to turn 4 end
+  assert life A 20
+}
+
+scenario "Tishana's Tidebinder: an enchantment's ability is countered, the enchantment keeps its abilities" {
+  battlefield A: 3 "Island"
+  battlefield B: "Pyrohemia", 2 "Mountain"
+  hand A: "Tishana's Tidebinder"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Pyrohemia"
+  turn 2 A: cast "Tishana's Tidebinder" in response to trigger "Pyrohemia"
+  turn 2 A: trigger "Tishana's Tidebinder" targeting "Pyrohemia"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+  turn 2 postcombat_main B: activate "Pyrohemia"
+  run_to turn 2 end
+  assert life A 19
+  assert life B 19
+}
+
+scenario "Tishana's Tidebinder: a spell is not a target, so the Shock resolves" {
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Tishana's Tidebinder"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Tishana's Tidebinder" in response to "Shock"
+  run_to turn 2 end
+  assert life A 18
+}

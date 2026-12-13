@@ -1,0 +1,21 @@
+scenario "draws an additional card in the draw step" {
+  battlefield A: "Avaricious Dragon"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A count 2
+}
+scenario "discards the hand at the beginning of the end step" {
+  battlefield A: "Avaricious Dragon"
+  hand A: "Shock"
+  start turn 3 A
+  run_to turn 3 cleanup
+  assert hand A count 0
+  assert graveyard A contains "Shock"
+  assert graveyard A contains 2 "Plains"
+}
+scenario "an opponent's draw step is unaffected" {
+  battlefield A: "Avaricious Dragon"
+  start turn 4 B
+  run_to turn 4 precombat_main
+  assert hand B count 1
+}

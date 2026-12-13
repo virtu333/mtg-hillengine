@@ -1,0 +1,9 @@
+card "Iona, Shield of Emeria" {
+  oracle_id 5e816472-561d-43d1-ad28-80a829e2a91a
+  cost {6}{W}{W}{W}
+  type Legendary Creature — Angel
+  pt 7/7
+  keywords flying
+  as this enters choose color
+  opponents can't cast of chosen color spell
+}

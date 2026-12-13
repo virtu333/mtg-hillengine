@@ -1,0 +1,6 @@
+card "Cream of the Crop" {
+  oracle_id b61a87e3-dc98-4db9-abed-b47b677d81ab
+  cost {1}{G}
+  type Enchantment
+  triggered whenever creature you control enters: you may dig count where power of that creature take card top rest bottom
+}

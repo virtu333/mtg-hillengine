@@ -1,0 +1,23 @@
+scenario "Shivan Wumpus goes back on top when a player sacrifices a land" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Forest"
+  hand A: "Shivan Wumpus"
+  turn 1 A: cast "Shivan Wumpus"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Shivan Wumpus"
+  assert battlefield B lacks "Forest"
+  assert battlefield A contains 4 "Mountain"
+}
+
+scenario "Shivan Wumpus stays when nobody sacrifices" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Forest"
+  hand A: "Shivan Wumpus"
+  turn 1 A: cast "Shivan Wumpus"
+  turn 1 A: decline "Shivan Wumpus"
+  turn 1 B: decline "Shivan Wumpus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shivan Wumpus"
+  assert has "Shivan Wumpus" trample
+  assert power "Shivan Wumpus" 6
+}

@@ -1,0 +1,9 @@
+card "Astelli Reclaimer" {
+  oracle_id bb956492-e3ed-483a-9169-5b795a8e619e
+  cost {3}{W}{W}
+  type Creature — Angel Warrior
+  pt 5/4
+  keywords flying
+  triggered when this enters: return target noncreature nonland noninstant nonsorcery card with mana value at most count where mana spent this from your graveyard to battlefield
+  warp {2}{W}
+}

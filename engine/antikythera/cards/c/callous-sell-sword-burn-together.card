@@ -1,0 +1,13 @@
+card "Callous Sell-Sword // Burn Together" {
+  oracle_id 0e7405e3-e9e6-4213-a73f-e0c01a7d6721
+  layout adventure
+  cost {1}{B}
+  type Creature — Human Soldier
+  pt 2/2
+  enters with count each creature you control died this turn +1/+1 counters
+  face "Burn Together" {
+    cost {R}
+    type Sorcery — Adventure
+    spell: target creature you control bites another target any; then sacrifice target 1
+  }
+}

@@ -1,0 +1,8 @@
+card "Bruenor Battlehammer" {
+  oracle_id ea7de96f-db69-421d-a951-ffaeac140379
+  cost {2}{R}{W}
+  type Legendary Creature — Dwarf Warrior
+  pt 5/3
+  static each creature you control: +2/+0 count each Equipment attached to attached
+  first equip free
+}

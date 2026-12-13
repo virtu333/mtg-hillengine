@@ -1,0 +1,9 @@
+card "Ilharg, the Raze-Boar" {
+  oracle_id 8d571129-9030-47e0-9624-a49fb63e5a1b
+  cost {3}{R}{R}
+  type Legendary Creature — Boar God
+  pt 6/6
+  keywords trample
+  triggered whenever this attacks: you may put creature card from hand onto battlefield tapped and attacking; delayed that card: return that creature to your hand at beginning of the next end step
+  triggered when this dies or is put into exile from battlefield: you may put this into library 3 from top
+}

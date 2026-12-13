@@ -1,0 +1,21 @@
+scenario "Filigree Fracture draws for a blue enchantment" {
+  battlefield A: "Forest", "Forest", "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  battlefield B: "Air Bladder" on "Hill Giant"
+  hand A: "Filigree Fracture"
+  library A: "Island", "Island"
+  turn 1 A: cast "Filigree Fracture" targeting "Air Bladder"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Air Bladder"
+  assert hand A count 1
+}
+scenario "Filigree Fracture does not draw for a colorless artifact" {
+  battlefield A: "Forest", "Forest", "Forest"
+  battlefield B: "Sol Ring"
+  hand A: "Filigree Fracture"
+  library A: "Island", "Island"
+  turn 1 A: cast "Filigree Fracture" targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sol Ring"
+  assert hand A count 0
+}

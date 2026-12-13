@@ -1,0 +1,9 @@
+card "Myriad Construct" {
+  oracle_id f54111c8-9c20-4a73-a7c4-24d216e7de07
+  cost {4}
+  type Artifact Creature — Construct
+  pt 4/4
+  kicker {3}
+  enters with count each nonbasic land your opponents control +1/+1 counters if kicked
+  triggered when this becomes targeted by spell: sacrifice this and create count equal power "1/1 colorless Construct artifact creature"
+}

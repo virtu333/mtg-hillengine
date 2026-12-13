@@ -1,0 +1,7 @@
+card "Withercrown" {
+  oracle_id bc700a38-7467-41fd-861f-940e0e5982bd
+  cost {1}{B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: base power 0, has ability { triggered at beginning of your upkeep: you lose 1 life unless you sacrifice this }
+}

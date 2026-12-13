@@ -1,0 +1,9 @@
+card "Tui and La, Moon and Ocean" {
+  oracle_id 781c9391-0322-40ad-8050-07151e2e6fc7
+  cost {3}{U}
+  type Legendary Creature — Fish Spirit
+  pt 3/3
+  pronoun they
+  triggered whenever this becomes tapped: draw 1 card
+  triggered whenever this becomes untapped: put 1 +1/+1 counters on this
+}

@@ -1,0 +1,9 @@
+card "Vampire Scrivener" {
+  oracle_id a945710e-fab6-4b54-ba40-586f2e54baf4
+  cost {4}{B}
+  type Creature — Vampire Warlock
+  pt 2/2
+  keywords flying
+  triggered whenever you gain life during your turn: put 1 +1/+1 counter on this
+  triggered whenever you lose life during your turn: put 1 +1/+1 counter on this
+}

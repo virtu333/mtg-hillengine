@@ -1,0 +1,8 @@
+card "Cyclone Sire" {
+  oracle_id 4b1c5278-76a9-4c96-b13a-0737aefb79d9
+  cost {4}{U}
+  type Creature — Elemental
+  pt 3/4
+  keywords flying
+  triggered whenever this dies: you may put 3 +1/+1 counters on target land you control; if you do, that target 1 becomes 0/0 Elemental creature with haste indefinitely
+}

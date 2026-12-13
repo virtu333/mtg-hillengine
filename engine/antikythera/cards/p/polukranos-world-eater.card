@@ -1,0 +1,8 @@
+card "Polukranos, World Eater" {
+  oracle_id ecbf5560-853a-43a9-bf70-ac8d403b0ce8
+  cost {2}{G}{G}
+  type Legendary Creature — Hydra
+  pt 5/5
+  activated {X}{X}{G}: monstrosity x
+  triggered when this becomes monstrous: deal x damage divided among any number of target creature your opponents control; target 1 each bites this
+}

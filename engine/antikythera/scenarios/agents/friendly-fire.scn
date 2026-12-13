@@ -1,0 +1,12 @@
+scenario "Friendly Fire deals the revealed card's mana value to the creature and its controller" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Friendly Fire"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Friendly Fire" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert life B 16
+  assert life A 20
+  assert hand B contains "Hill Giant"
+}

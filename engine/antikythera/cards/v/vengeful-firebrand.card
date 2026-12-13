@@ -1,0 +1,8 @@
+card "Vengeful Firebrand" {
+  oracle_id 920e21c4-0116-416e-a375-bb887cb7b44a
+  cost {3}{R}
+  type Creature — Elemental Warrior
+  pt 5/2
+  static this: has haste as long as 1 Warrior card is in your graveyard
+  activated {R}: this gets +1/+0
+}

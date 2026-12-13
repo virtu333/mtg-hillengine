@@ -1,0 +1,7 @@
+token "2/2 red Goblin Shaman creature with \"Whenever this token attacks, create a Treasure token.\"" {
+  name "Goblin Shaman"
+  type Creature — Goblin Shaman
+  pt 2/2
+  color red
+  triggered whenever this attacks: create 1 "Treasure"
+}

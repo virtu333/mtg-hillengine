@@ -1,0 +1,8 @@
+card "Timestream Navigator" {
+  oracle_id d0896996-ee31-402e-b642-4e7cca4929fe
+  cost {1}{U}
+  type Creature — Human Pirate Wizard
+  pt 1/1
+  ascend
+  activated {2}{U}{U}, {T}, put this on bottom of library, if city's blessing: you take extra turn
+}

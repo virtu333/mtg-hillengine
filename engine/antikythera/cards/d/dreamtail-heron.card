@@ -1,0 +1,9 @@
+card "Dreamtail Heron" {
+  oracle_id 1cadb1e1-19b6-4ce5-8eb5-7851cec7dfa3
+  cost {4}{U}
+  type Creature — Elemental Bird
+  pt 3/4
+  mutate {3}{U}
+  keywords flying
+  triggered whenever this mutates: draw 1 card
+}

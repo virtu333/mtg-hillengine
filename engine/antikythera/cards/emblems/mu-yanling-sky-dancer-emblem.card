@@ -1,0 +1,3 @@
+emblem "Mu Yanling, Sky Dancer emblem" {
+  static Island you control: has ability { activated {T}: draw 1 card }
+}

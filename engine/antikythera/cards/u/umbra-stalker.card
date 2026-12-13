@@ -1,0 +1,6 @@
+card "Umbra Stalker" {
+  oracle_id 51afd09d-7eee-41c9-bc42-f3f61a176479
+  cost {4}{B}{B}{B}
+  type Creature — Elemental
+  label "Chroma" static this: cda pt black mana symbols in graveyard
+}

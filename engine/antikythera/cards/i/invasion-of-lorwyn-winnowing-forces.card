@@ -1,0 +1,13 @@
+card "Invasion of Lorwyn // Winnowing Forces" {
+  oracle_id c877a430-75bc-45ac-b11d-2365d11ed341
+  layout transform
+  cost {4}{B}{G}
+  type Battle — Siege
+  defense 5
+  triggered when this enters: destroy target non-Elf creature an opponent controls with power at most count where land you control
+  face "Winnowing Forces" {
+    type Creature — Elf Warrior
+    color black green
+    static this: cda pt count land you control
+  }
+}

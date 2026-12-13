@@ -1,0 +1,25 @@
+scenario "steals an artifact from the opponent" {
+  battlefield A: 6 "Island"
+  battlefield B: "Food", "Grizzly Bears"
+  hand A: "Bilbo's Burglaring"
+  turn 1 A: cast "Bilbo's Burglaring" targeting B "Food"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Food"
+  assert battlefield B lacks "Food"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "may choose no target" {
+  battlefield A: 6 "Island"
+  battlefield B: "Food"
+  hand A: "Bilbo's Burglaring"
+  turn 1 A: cast "Bilbo's Burglaring" targeting none
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Food"
+}
+scenario "cannot target a creature that is not an artifact" {
+  battlefield A: 6 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Bilbo's Burglaring"
+  illegal turn 1 A: cast "Bilbo's Burglaring" targeting B "Grizzly Bears"
+  run_to turn 1 begin_combat
+}

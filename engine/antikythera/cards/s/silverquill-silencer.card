@@ -1,0 +1,8 @@
+card "Silverquill Silencer" {
+  oracle_id df9ab83c-850a-4be7-89cd-5122353081f6
+  cost {W}{B}
+  type Creature — Human Cleric
+  pt 3/2
+  as this enters choose nonland card name
+  triggered whenever an opponent casts with chosen name spell: they lose 3 life and you draw 1 card
+}

@@ -1,0 +1,24 @@
+scenario "green creature spells cost one more" {
+  battlefield A: "High Seas", 2 "Forest"
+  hand A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "green creature castable with the extra mana" {
+  battlefield A: "High Seas", 3 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "red creature spells cost one more, white ones do not" {
+  battlefield A: "High Seas", 3 "Mountain", "Plains"
+  hand A: "Hill Giant", "Savannah Lions"
+  illegal turn 1 A: cast "Hill Giant"
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+}

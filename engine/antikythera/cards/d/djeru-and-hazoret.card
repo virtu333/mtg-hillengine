@@ -1,0 +1,9 @@
+card "Djeru and Hazoret" {
+  oracle_id 2c0061ab-4123-4b0c-8286-3207e8f9497d
+  cost {2}{R}{R}{W}
+  type Legendary Creature — Human God
+  pt 5/4
+  short_name "Djeru and Hazoret"
+  static as long as hand 1 or less, this: has vigilance, haste
+  triggered whenever this attacks: dig 6 take legendary creature card may exile rest bottom random; until end of turn, cast free just exiled card
+}

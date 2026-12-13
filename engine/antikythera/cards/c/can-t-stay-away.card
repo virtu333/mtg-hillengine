@@ -1,0 +1,7 @@
+card "Can't Stay Away" {
+  oracle_id 69ae219e-bf97-4626-9b16-7901f51f0343
+  cost {W}{B}
+  type Sorcery
+  spell: return target creature card with mana value 3 or less from your graveyard to battlefield; target 1 gains ability { replace this dies: exile } indefinitely
+  flashback {3}{W}{B}
+}

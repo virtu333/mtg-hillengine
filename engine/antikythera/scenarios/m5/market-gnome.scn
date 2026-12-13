@@ -1,0 +1,36 @@
+# Market Gnome: "When this creature is exiled from the battlefield while
+# you're activating a craft ability, you gain 1 life and draw a card."
+
+scenario "Market Gnome: exiled as a craft material" {
+  battlefield A: 3 "Plains", "Oteclan Landmark // Oteclan Levitator", "Market Gnome"
+  library A: "Island", "Forest"
+  turn 1 A: activate "Oteclan Landmark"
+  run_to turn 1 end
+  assert battlefield A contains "Oteclan Levitator"
+  assert exile A contains "Market Gnome"
+  assert life A 21
+  assert hand A contains "Island"
+}
+
+scenario "Market Gnome: exiled some other way, nothing" {
+  battlefield A: 3 "Plains", "Market Gnome"
+  battlefield B: "Plains"
+  hand A: "Unmake"
+  library A: "Island", "Forest"
+  turn 1 A: cast "Unmake" targeting "Market Gnome"
+  run_to turn 1 end
+  assert exile A contains "Market Gnome"
+  assert hand A lacks "Island"
+}
+
+scenario "Market Gnome: dies, gain 1 and draw" {
+  battlefield A: "Market Gnome"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: "Island", "Forest"
+  turn 1 B: cast "Lightning Bolt" targeting "Market Gnome"
+  run_to turn 1 end
+  assert graveyard A contains "Market Gnome"
+  assert life A 21
+  assert hand A contains "Island"
+}

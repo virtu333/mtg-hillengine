@@ -1,0 +1,7 @@
+card "Permeating Mass" {
+  oracle_id 5e719329-612e-4ad5-ac95-6eb5328738ab
+  cost {G}
+  type Creature — Spirit
+  pt 1/3
+  triggered whenever this deals combat damage to creature: that creature becomes a copy of this creature indefinitely
+}

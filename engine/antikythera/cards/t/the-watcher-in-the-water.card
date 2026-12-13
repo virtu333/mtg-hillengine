@@ -1,0 +1,10 @@
+card "The Watcher in the Water" {
+  oracle_id a9ddb3dc-f289-46a1-af17-3a8523a26b0d
+  cost {3}{U}{U}
+  type Legendary Creature — Kraken
+  pt 9/9
+  enters tapped
+  enters with 9 stun counters
+  triggered whenever you draw a card if not your turn: create 1 "1/1 blue Tentacle creature"
+  triggered whenever Tentacle you control dies: untap up to 1 target Kraken and put 1 stun counter on up to 1 target nonland permanent
+}

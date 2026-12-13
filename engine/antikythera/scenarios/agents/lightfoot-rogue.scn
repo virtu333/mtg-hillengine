@@ -1,0 +1,16 @@
+scenario "Lightfoot Rogue gains deathtouch whatever the roll" {
+  seed 3
+  battlefield A: "Lightfoot Rogue"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Lightfoot Rogue"
+  turn 1 B: block "Lightfoot Rogue" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Lightfoot Rogue is a plain 2/1 before it attacks" {
+  battlefield A: "Lightfoot Rogue"
+  run_to turn 1 precombat_main
+  assert power "Lightfoot Rogue" 2
+  assert has not "Lightfoot Rogue" deathtouch
+}

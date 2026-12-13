@@ -1,0 +1,7 @@
+card "Guerrilla Tactics" {
+  oracle_id 65ad90f5-4dae-494b-83fb-8052e77e0b12
+  cost {1}{R}
+  type Instant
+  spell: deal 2 damage to any target
+  triggered when a spell or ability an opponent controls causes you to discard this: deal 4 damage to any target
+}

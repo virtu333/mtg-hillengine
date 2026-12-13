@@ -1,0 +1,8 @@
+card "Vizier of the True" {
+  oracle_id 0e31d70e-2b5e-4c32-81cf-aed2a13e8aa5
+  cost {3}{W}
+  type Creature — Human Cleric
+  pt 3/2
+  exert
+  triggered whenever you exert a creature: tap target creature an opponent controls
+}

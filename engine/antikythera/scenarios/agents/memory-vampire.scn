@@ -1,0 +1,23 @@
+scenario "Memory Vampire mills the chosen player by the damage dealt" {
+  battlefield A: "Memory Vampire"
+  start turn 1 A
+  turn 1 A: attack "Memory Vampire"
+  turn 1 A: trigger "Memory Vampire" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B count 4
+}
+
+scenario "Memory Vampire collects evidence and casts a card from the graveyard" {
+  battlefield A: "Memory Vampire"
+  graveyard A: "Serra Angel", "Hill Giant"
+  library B: "Grizzly Bears", "Plains", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A
+  turn 1 A: attack "Memory Vampire"
+  turn 1 A: trigger "Memory Vampire" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Serra Angel"
+  assert exile A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}

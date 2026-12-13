@@ -1,0 +1,18 @@
+card "Volatile Arsonist // Dire-Strain Anarchist" {
+  oracle_id 215dfa88-b130-44df-9cfc-f1f0e4a36f4d
+  layout transform
+  cost {3}{R}{R}
+  type Creature — Human Werewolf
+  pt 4/4
+  keywords menace, haste
+  triggered whenever this attacks: deal 1 damage to up to 1 target creature and up to 1 target player and up to 1 target planeswalker
+  daybound
+  face "Dire-Strain Anarchist" {
+    type Creature — Werewolf
+    pt 5/5
+    color red
+    keywords menace, haste
+    triggered whenever this attacks: deal 2 damage to up to 1 target creature and up to 1 target player and up to 1 target planeswalker
+    nightbound
+  }
+}

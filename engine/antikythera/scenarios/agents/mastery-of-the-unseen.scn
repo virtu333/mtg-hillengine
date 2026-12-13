@@ -1,0 +1,11 @@
+scenario "turning a manifested creature face up gains life per creature" {
+  battlefield A: "Mastery of the Unseen", 4 "Plains", 2 "Forest", "Grizzly Bears"
+  library A: "Grizzly Bears", "Forest", "Forest"
+  turn 1 A: activate "Mastery of the Unseen"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains "face-down creature"
+  turn 1 postcombat_main A: unmorph "Grizzly Bears"
+  run_to turn 1 end
+  assert life A 22
+}

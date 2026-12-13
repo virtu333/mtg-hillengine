@@ -1,0 +1,6 @@
+card "Slaughter the Strong" {
+  oracle_id 7a3569a0-a55f-40c9-9588-92db35e26567
+  cost {1}{W}{W}
+  type Sorcery
+  spell: each player chooses any number creature they control with total power 4 or less then each player sacrifices all unchosen creature they control
+}

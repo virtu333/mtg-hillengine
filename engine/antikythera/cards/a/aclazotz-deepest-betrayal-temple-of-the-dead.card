@@ -1,0 +1,16 @@
+card "Aclazotz, Deepest Betrayal // Temple of the Dead" {
+  oracle_id fcdfe9d5-2743-4d3e-ab57-bf0f96beaa15
+  layout transform
+  cost {3}{B}{B}
+  type Legendary Creature — Bat God
+  pt 4/4
+  keywords flying, lifelink
+  triggered whenever this attacks: each opponent discards 1 card; for each opponent who can't, you draw 1 card
+  triggered whenever an opponent discards a land card: create 1 "1/1 black Bat creature with flying"
+  triggered when this dies: return this to battlefield tapped and transformed under its owner's control
+  face "Temple of the Dead" {
+    type Land
+    mana {B}
+    activated {2}{B}, {T}, if any player hand 1 or less, sorcery: transform this
+  }
+}

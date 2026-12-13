@@ -1,0 +1,6 @@
+card "Pest Infestation" {
+  oracle_id 1b704798-0c69-4c18-ac7e-42933ce90028
+  cost {X}{X}{G}
+  type Sorcery
+  spell: destroy up to X target artifact or enchantment; create 2 times X "1/1 black and green Pest creature that gains life"
+}

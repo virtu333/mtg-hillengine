@@ -1,0 +1,357 @@
+# More randomness of the twenty-eighth wave (group 05): a coin for each
+# creature, control scrambled at random, a random graveyard card, random
+# sacrifices until a land, coin flips until both come up heads, a random
+# exile from the top of the library, a coin as a permanent enters, random
+# reveals from a hand, a repeated random discard, and a die's result read
+# by its trigger.
+
+# Edgar makes every coin of the first flipping instruction heads.
+scenario "Rakdos, the Showstopper: all heads, nothing destroyed" {
+  battlefield A: 4 "Swamp", 2 "Mountain", "Edgar, King of Figaro"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Rakdos, the Showstopper"
+  turn 1 A: cast "Rakdos, the Showstopper"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Edgar, King of Figaro"
+}
+
+scenario "Rakdos, the Showstopper: tails destroys, Demons and Devils flip no coin" {
+  seed 2
+  battlefield A: 4 "Swamp", 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Forge Devil"
+  hand A: "Rakdos, the Showstopper"
+  turn 1 A: cast "Rakdos, the Showstopper"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Forge Devil"
+  assert battlefield A contains "Rakdos, the Showstopper"
+}
+
+scenario "Scrambleverse: nonland permanents change hands at random and untap" {
+  seed 1
+  battlefield A: 8 "Mountain", "Grizzly Bears" tapped
+  battlefield B: "Hill Giant" tapped, "Serra Angel"
+  hand A: "Scrambleverse"
+  turn 1 A: cast "Scrambleverse"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert untapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+  assert battlefield A contains 8 "Mountain"
+}
+
+scenario "Deadbridge Chant: mills ten as it enters" {
+  battlefield A: 4 "Swamp", 2 "Forest"
+  hand A: "Deadbridge Chant"
+  turn 1 A: cast "Deadbridge Chant"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 10
+}
+
+scenario "Deadbridge Chant: a creature card chosen at random enters" {
+  battlefield A: "Deadbridge Chant"
+  graveyard A: "Grizzly Bears"
+  run_to turn 1 draw
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Deadbridge Chant: any other card goes to the hand" {
+  battlefield A: "Deadbridge Chant"
+  graveyard A: "Lightning Bolt"
+  run_to turn 1 draw
+  assert hand A contains "Lightning Bolt"
+}
+
+scenario "Tyrant of Discord: nonland permanents go until a land does" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Tyrant of Discord"
+  turn 1 A: cast "Tyrant of Discord"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 0
+  assert graveyard B count 3
+}
+
+scenario "Tyrant of Discord: a land sacrificed stops it" {
+  battlefield A: 7 "Mountain"
+  battlefield B: 3 "Forest"
+  hand A: "Tyrant of Discord"
+  turn 1 A: cast "Tyrant of Discord"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 2
+}
+
+scenario "Mana Clash: both coins heads on the first flip, no damage" {
+  battlefield A: "Mountain", "Edgar, King of Figaro"
+  battlefield B: "Edgar, King of Figaro"
+  hand A: "Mana Clash"
+  turn 1 A: cast "Mana Clash" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Mana Clash: a tails coin deals 1 to its player, until both are heads" {
+  seed 5
+  battlefield A: "Mountain"
+  hand A: "Mana Clash"
+  turn 1 A: cast "Mana Clash" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 18
+}
+
+scenario "Orcish Librarian: four of the top eight exiled at random, the rest on top" {
+  battlefield A: "Orcish Librarian", "Mountain"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Orcish Librarian"
+  run_to turn 1 postcombat_main
+  assert exile A count 4
+  assert library A count 6
+  assert exile A lacks "Grizzly Bears"
+  assert exile A lacks "Hill Giant"
+}
+
+scenario "Molten Sentry: heads, a 5/2 with haste" {
+  seed 1
+  battlefield A: 4 "Mountain"
+  hand A: "Molten Sentry"
+  turn 1 A: cast "Molten Sentry"
+  run_to turn 1 begin_combat
+  assert power "Molten Sentry" 5
+  assert toughness "Molten Sentry" 2
+  assert has "Molten Sentry" haste
+}
+
+scenario "Molten Sentry: tails, a 2/5 with defender" {
+  seed 0
+  battlefield A: 4 "Mountain"
+  hand A: "Molten Sentry"
+  turn 1 A: cast "Molten Sentry"
+  run_to turn 1 begin_combat
+  assert power "Molten Sentry" 2
+  assert toughness "Molten Sentry" 5
+  assert has "Molten Sentry" defender
+  assert has not "Molten Sentry" haste
+}
+
+scenario "Rise: a creature card from a graveyard and a creature on the battlefield to hands" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard B: "Grizzly Bears"
+  hand A: "Rise // Fall"
+  turn 1 A: cast "Rise" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Fall: two cards revealed at random, the nonland ones discarded" {
+  battlefield A: "Swamp", "Mountain"
+  hand A: "Rise // Fall"
+  hand B: "Mountain", "Lightning Bolt"
+  turn 1 A: cast "Fall" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Mountain"
+  assert graveyard B contains "Lightning Bolt"
+  assert hand B count 1
+}
+
+scenario "Kindle the Carnage: a discarded card's mana value to each creature" {
+  battlefield A: 3 "Mountain", "Serra Angel"
+  battlefield B: "Grizzly Bears"
+  hand A: "Kindle the Carnage", "Hill Giant"
+  turn 1 A: cast "Kindle the Carnage"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Serra Angel"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Kindle the Carnage: declining to repeat" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Kindle the Carnage", "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: cast "Kindle the Carnage"
+  turn 1 A: decline "Kindle the Carnage"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert damage "Hill Giant" 2
+}
+
+scenario "Farideh: a roll of 10 or higher draws a card" {
+  seed 4
+  battlefield A: 4 "Island", "Farideh, Devil's Chosen"
+  hand A: "Contact Other Plane"
+  turn 1 A: cast "Contact Other Plane"
+  run_to turn 1 postcombat_main
+  assert has "Farideh, Devil's Chosen" flying
+  assert has "Farideh, Devil's Chosen" menace
+  assert hand A count 4
+}
+
+scenario "Farideh: a roll under 10 draws nothing more" {
+  seed 2
+  battlefield A: 4 "Island", "Farideh, Devil's Chosen"
+  hand A: "Contact Other Plane"
+  turn 1 A: cast "Contact Other Plane"
+  run_to turn 1 postcombat_main
+  assert has "Farideh, Devil's Chosen" flying
+  assert hand A count 2
+}
+
+scenario "Atraxa, Grand Unifier: a card of each card type into the hand" {
+  battlefield A: 2 "Forest", 2 "Plains", 2 "Island", "Swamp"
+  hand A: "Atraxa, Grand Unifier"
+  library A: "Grizzly Bears", "Hill Giant", "Forest", "Lightning Bolt", "Island"
+  turn 1 A: cast "Atraxa, Grand Unifier"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+  assert hand A contains "Lightning Bolt"
+  assert hand A count 3
+  assert library A count 2
+}
+
+# Edgar wins the first flip; seed 0 loses the next random one.
+scenario "Fiery Gambit: one flip won, then stopping: 3 damage" {
+  seed 0
+  battlefield A: 3 "Mountain", "Edgar, King of Figaro"
+  battlefield B: "Hill Giant"
+  hand A: "Fiery Gambit"
+  turn 1 A: cast "Fiery Gambit" targeting "Hill Giant"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "Fiery Gambit: flipping again and losing, no effect" {
+  seed 0
+  battlefield A: 3 "Mountain", "Edgar, King of Figaro"
+  battlefield B: "Hill Giant"
+  hand A: "Fiery Gambit"
+  turn 1 A: cast "Fiery Gambit" targeting "Hill Giant"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 0
+}
+
+scenario "Fiery Gambit: the first flip lost, no effect" {
+  seed 0
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Fiery Gambit"
+  turn 1 A: cast "Fiery Gambit" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert life B 20
+}
+
+scenario "Fossil Find: a card at random back to the hand" {
+  battlefield A: "Mountain"
+  graveyard A: "Grizzly Bears"
+  hand A: "Fossil Find"
+  turn 1 A: cast "Fossil Find"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Fossil Find: the rest stay in the graveyard, reordered" {
+  battlefield A: "Mountain"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Fossil Find"
+  turn 1 A: cast "Fossil Find"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert graveyard A count 3
+}
+
+scenario "Signal the Clans: three different creature cards, one at random to the hand" {
+  battlefield A: "Mountain", "Forest"
+  hand A: "Signal the Clans"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Island", "Island"
+  turn 1 A: cast "Signal the Clans"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert library A count 4
+}
+
+scenario "Signal the Clans: two with the same name, none to the hand" {
+  battlefield A: "Mountain", "Forest"
+  hand A: "Signal the Clans"
+  library A: "Grizzly Bears", "Grizzly Bears", "Hill Giant", "Island"
+  turn 1 A: cast "Signal the Clans"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 4
+}
+
+scenario "Signal the Clans: fewer than three found, none to the hand" {
+  battlefield A: "Mountain", "Forest"
+  hand A: "Signal the Clans"
+  library A: "Grizzly Bears", "Hill Giant", "Island"
+  turn 1 A: cast "Signal the Clans"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Open the Way: X lands put onto the battlefield tapped" {
+  battlefield A: 4 "Forest"
+  hand A: "Open the Way"
+  library A: "Grizzly Bears", "Plains", "Hill Giant", "Island", "Swamp"
+  turn 1 A: cast "Open the Way" x 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+  assert battlefield A contains "Island"
+  assert tapped "Plains"
+  assert library A count 3
+  assert battlefield A lacks "Swamp"
+}
+
+scenario "Open the Way: X can't be greater than the number of players" {
+  battlefield A: 5 "Forest"
+  hand A: "Open the Way"
+  illegal turn 1 A: cast "Open the Way" x 3
+  run_to turn 1 postcombat_main
+  assert hand A contains "Open the Way"
+}
+
+scenario "Old Stickfingers: creature cards revealed go to the graveyard as it is cast" {
+  battlefield A: 2 "Swamp", 2 "Forest"
+  hand A: "Old Stickfingers"
+  library A: "Grizzly Bears", "Island", "Hill Giant", "Serra Angel", "Swamp"
+  turn 1 A: cast "Old Stickfingers" x 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert library A count 3
+  assert power "Old Stickfingers" 2
+  assert toughness "Old Stickfingers" 2
+}
+
+scenario "Wild Evocation: a land revealed is put onto the battlefield" {
+  battlefield A: "Wild Evocation"
+  hand A: "Forest"
+  run_to turn 1 draw
+  assert battlefield A contains "Forest"
+}
+
+scenario "Wild Evocation: a spell revealed is cast without paying its mana cost" {
+  battlefield A: "Wild Evocation"
+  hand A: "Grizzly Bears"
+  run_to turn 1 draw
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Wild Evocation: a spell that can't be cast stays in the hand" {
+  battlefield A: "Wild Evocation"
+  hand A: "Murder"
+  run_to turn 1 draw
+  assert hand A contains "Murder"
+}

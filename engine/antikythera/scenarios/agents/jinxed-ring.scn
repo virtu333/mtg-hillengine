@@ -1,0 +1,17 @@
+scenario "ring hurts on own permanent dying and can be passed on" {
+  battlefield A: "Jinxed Ring", "Grizzly Bears"
+  turn 1 precombat_main A: activate "Jinxed Ring" sacrificing "Grizzly Bears" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Jinxed Ring"
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 19
+}
+scenario "ring deals no damage for opponent's permanents" {
+  battlefield A: "Jinxed Ring", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 20
+}

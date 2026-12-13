@@ -1,0 +1,7 @@
+card "Quantum Entanglement" {
+  oracle_id 4b072fbb-5e61-4009-bcb1-d493eb4a1be4
+  cost {1}{W}
+  type Enchantment
+  keywords flash
+  triggered whenever this enters and at beginning of your end step: you may pay {1}{W}; when you do, exile target creature you control then return that card to battlefield under its owner's control
+}

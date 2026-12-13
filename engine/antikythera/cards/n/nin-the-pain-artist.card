@@ -1,0 +1,8 @@
+card "Nin, the Pain Artist" {
+  oracle_id ec439630-e18b-45f6-8034-2ecbea27772f
+  cost {U}{R}
+  type Legendary Creature — Vedalken Wizard
+  pt 1/1
+  short_name "Nin"
+  activated {X}{U}{R}, {T}: deal X damage to target creature; controller of that target 1 draws X cards
+}

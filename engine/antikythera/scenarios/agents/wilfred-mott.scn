@@ -1,0 +1,26 @@
+scenario "first upkeep: one counter, looks at one card" {
+  battlefield A: "Wilfred Mott"
+  library A: "Grizzly Bears", "Hill Giant", "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert counters "Wilfred Mott" time 1
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "an expensive card among the looked-at cards stays out" {
+  battlefield A: "Wilfred Mott"
+  library A: "Hill Giant", "Forest", "Island"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert counters "Wilfred Mott" time 1
+  assert battlefield A lacks "Hill Giant"
+}
+scenario "two counters: looks at two cards" {
+  battlefield A: "Wilfred Mott" with 1 time
+  library A: "Hill Giant", "Grizzly Bears", "Forest"
+  start turn 3 A upkeep
+  turn 3 upkeep A: choose "Grizzly Bears"
+  run_to turn 3 draw
+  assert counters "Wilfred Mott" time 2
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+}

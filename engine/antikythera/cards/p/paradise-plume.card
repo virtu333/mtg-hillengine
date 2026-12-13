@@ -1,0 +1,8 @@
+card "Paradise Plume" {
+  oracle_id 665e52f1-901b-49a1-bfbd-ee38bdee8983
+  cost {4}
+  type Artifact
+  as this enters choose color
+  triggered whenever a player casts permanent of chosen color spell: you may you gain 1 life
+  mana chosen
+}

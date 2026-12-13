@@ -1,0 +1,9 @@
+card "Return of the Wildspeaker" {
+  oracle_id 2b76f9e9-cd28-4eaf-8674-215c34263f96
+  cost {4}{G}
+  type Instant
+  spell: choose one {
+    mode: draw count equal greatest power non-Human creature you control cards
+    mode: each non-Human creature you control gets +3/+3 until end of turn
+  }
+}

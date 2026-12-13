@@ -1,0 +1,8 @@
+card "Duskmantle Seer" {
+  oracle_id d8d9c7e2-8ae7-4e1c-9859-bb3b85a48117
+  cost {2}{U}{B}
+  type Creature — Vampire Wizard
+  pt 4/4
+  keywords flying
+  triggered at beginning of your upkeep: each player reveals top card, loses count equal mana value of that card life then puts it into hand
+}

@@ -1,0 +1,6 @@
+card "Disruptor Pistol" {
+  oracle_id bb8c2c0f-fc63-40c6-98c6-691e42b3b8c9
+  cost {2}
+  type Artifact
+  activated {4}, {T}, sacrifice this: deal 5 damage to target creature
+}

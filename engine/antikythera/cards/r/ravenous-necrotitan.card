@@ -1,0 +1,7 @@
+card "Ravenous Necrotitan" {
+  oracle_id 90109cb4-1e16-4d54-9332-b5fb1e71042c
+  cost {2}{B}{B}
+  type Creature — Phyrexian Horror
+  pt 6/6
+  label "Corrupted" triggered whenever this enters: sacrifice 1 creature chosen unless opponent poison 3 or more
+}

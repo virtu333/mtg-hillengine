@@ -1,0 +1,8 @@
+card "Loxodon Lifechanter" {
+  oracle_id 24adb147-95b2-4854-86a5-17d43f904601
+  cost {5}{W}
+  type Creature — Elephant Cleric
+  pt 4/6
+  triggered when this enters: you may your life total becomes count equal total toughness creature you control
+  activated {5}{W}: this gets +1/+1 count where life until end of turn
+}

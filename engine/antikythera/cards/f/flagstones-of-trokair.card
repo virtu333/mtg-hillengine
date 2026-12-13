@@ -1,0 +1,6 @@
+card "Flagstones of Trokair" {
+  oracle_id f73979bb-91a5-4388-b70b-0cd7a4e14291
+  type Legendary Land
+  mana {W}
+  triggered when this is put into a graveyard from the battlefield: you may search Plains card to battlefield tapped
+}

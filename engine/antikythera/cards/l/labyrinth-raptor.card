@@ -1,0 +1,9 @@
+card "Labyrinth Raptor" {
+  oracle_id a29b2e93-d872-4be8-8b15-57f57282ed45
+  cost {B}{R}
+  type Creature — Nightmare Dinosaur
+  pt 2/2
+  keywords menace
+  triggered whenever creature you control with menace becomes blocked: defending player sacrifices 1 creature that's blocking it
+  activated {B}{R}: each creature you control with menace gets +1/+0 until end of turn
+}

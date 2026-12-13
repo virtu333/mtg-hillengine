@@ -1,0 +1,24 @@
+scenario "enters with one +1/+1 counter" {
+  battlefield A: 2 "Forest"
+  hand A: "Sisterhood of Karn"
+  turn 1 A: cast "Sisterhood of Karn"
+  run_to turn 1 postcombat_main
+  assert counters "Sisterhood of Karn" +1/+1 1
+  assert power "Sisterhood of Karn" 1
+}
+
+scenario "casting from the graveyard doubles the counters" {
+  battlefield A: "Sisterhood of Karn" with 3 +1/+1, 5 "Mountain"
+  graveyard A: "Firebolt"
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Sisterhood of Karn" +1/+1 6
+}
+
+scenario "casting from hand does not double" {
+  battlefield A: "Sisterhood of Karn" with 3 +1/+1, "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Sisterhood of Karn" +1/+1 3
+}

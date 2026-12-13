@@ -1,0 +1,7 @@
+card "Coppercoat Vanguard" {
+  oracle_id 9f6fc734-4935-42d9-93a0-1b5ad8d8d277
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 2/2
+  static each other Human you control: +1/+0, has ward {1}
+}

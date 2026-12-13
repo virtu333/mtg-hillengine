@@ -1,0 +1,7 @@
+card "Increasing Devotion" {
+  oracle_id 7a5ff4d4-27b7-47d4-ba88-970c63c4e3fb
+  cost {3}{W}{W}
+  type Sorcery
+  spell: create 5 "1/1 white Human creature"; if cast from graveyard, create 10 "1/1 white Human creature" instead
+  flashback {7}{W}{W}
+}

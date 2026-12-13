@@ -1,0 +1,8 @@
+card "Nekrataal" {
+  oracle_id d40adf5d-5edf-48a0-98f3-fcdbf1b5f25c
+  cost {2}{B}{B}
+  type Creature — Human Assassin
+  pt 2/1
+  keywords first strike
+  triggered whenever this enters: destroy target nonartifact nonblack creature without regeneration that
+}

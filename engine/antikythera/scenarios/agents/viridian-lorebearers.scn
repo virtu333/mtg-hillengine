@@ -1,0 +1,15 @@
+scenario "Viridian Lorebearers pumps by opposing artifacts" {
+  battlefield A: "Viridian Lorebearers", 4 "Forest", "Grizzly Bears", "Ornithopter"
+  battlefield B: "Ornithopter", "Ornithopter"
+  turn 1 precombat_main A: activate "Viridian Lorebearers" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+}
+
+scenario "Viridian Lorebearers with no opposing artifacts pumps nothing" {
+  battlefield A: "Viridian Lorebearers", 4 "Forest", "Grizzly Bears", "Ornithopter"
+  turn 1 precombat_main A: activate "Viridian Lorebearers" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+}

@@ -1,0 +1,9 @@
+card "Barrowin of Clan Undurr" {
+  oracle_id c16d5daf-4995-4342-815c-a6b29d594f26
+  cost {2}{W}{B}
+  type Legendary Creature — Dwarf Cleric
+  pt 3/3
+  short_name "Barrowin"
+  triggered when this enters: venture
+  triggered whenever this attacks: return up to 1 creature with mana value 3 or less card from your graveyard to battlefield chosen if completed dungeon
+}

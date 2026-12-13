@@ -1,0 +1,82 @@
+scenario "Palantír of Orthanc: declined, X cards milled and their total mana value lost" {
+  battlefield A: "Palantír of Orthanc" with 1 influence
+  library A: "Hill Giant", "Grizzly Bears", "Island", "Island", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 end A: trigger "Palantír of Orthanc" targeting player B
+  turn 1 end B: decline "Palantír of Orthanc"
+  run_to turn 1 cleanup
+  assert counters "Palantír of Orthanc" influence 2
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A count 2
+  assert life B 14
+}
+
+scenario "Palantír of Orthanc: accepted, its controller draws" {
+  battlefield A: "Palantír of Orthanc"
+  library A: "Hill Giant", "Grizzly Bears", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 end A: trigger "Palantír of Orthanc" targeting player B
+  turn 1 end B: accept "Palantír of Orthanc"
+  run_to turn 1 cleanup
+  assert graveyard A count 0
+  assert hand A count 1
+  assert life B 20
+}
+
+scenario "Discerning Taste gains the greatest power among the creature cards it put into the graveyard" {
+  battlefield A: 3 "Swamp"
+  hand A: "Discerning Taste"
+  library A: "Island", "Hill Giant", "Grizzly Bears", "Craw Wurm", "Forest"
+  turn 1 A: cast "Discerning Taste"
+  turn 1 A: choose "Island"
+  run_to turn 1 combat_damage
+  assert hand A contains "Island"
+  assert graveyard A contains "Craw Wurm"
+  assert life A 26
+}
+
+scenario "Invoke Despair repeats for an enchantment and a planeswalker" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Grizzly Bears", "Pacifism" on "Grizzly Bears"
+  hand A: "Invoke Despair"
+  library A: 5 "Island"
+  turn 1 A: cast "Invoke Despair" targeting player B
+  run_to turn 1 combat_damage
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Pacifism"
+  assert life B 18
+  assert hand A count 1
+}
+
+scenario "Invoke Despair: nothing to sacrifice three times" {
+  battlefield A: 5 "Swamp"
+  hand A: "Invoke Despair"
+  library A: 5 "Island"
+  turn 1 A: cast "Invoke Despair" targeting player B
+  run_to turn 1 combat_damage
+  assert life B 14
+  assert hand A count 3
+}
+
+scenario "Thousand-Faced Shadow copies another attacker when ninjutsu puts it onto the battlefield" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 4 "Island"
+  hand A: "Thousand-Faced Shadow"
+  start turn 2 A
+  turn 2 A: attack "Grizzly Bears", "Hill Giant"
+  turn 2 declare_blockers A: activate "Thousand-Faced Shadow" sacrificing "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert hand A contains "Grizzly Bears"
+  assert tapped newest A "Hill Giant"
+}
+
+scenario "Thousand-Faced Shadow cast from hand copies nothing" {
+  battlefield A: "Hill Giant", 4 "Island"
+  hand A: "Thousand-Faced Shadow"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Thousand-Faced Shadow"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A contains "Thousand-Faced Shadow"
+}

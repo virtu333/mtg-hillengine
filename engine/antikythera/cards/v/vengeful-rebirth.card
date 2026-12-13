@@ -1,0 +1,9 @@
+card "Vengeful Rebirth" {
+  oracle_id 522297b1-493a-4c62-a82a-3017c44183e8
+  cost {4}{R}{G}
+  type Sorcery
+  spell {
+    return target card from your graveyard to hand; if you return nonland card to hand this way, deal damage equal mana value of that target 1 to any target
+    exile this spell
+  }
+}

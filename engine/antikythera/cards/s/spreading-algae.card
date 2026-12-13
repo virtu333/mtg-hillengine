@@ -1,0 +1,8 @@
+card "Spreading Algae" {
+  oracle_id a08189f2-1643-496a-8a91-74864528b4db
+  cost {G}
+  type Enchantment — Aura
+  enchant Swamp
+  triggered when enchanted land becomes tapped: destroy it
+  triggered when this is put into a graveyard from the battlefield: return this to owner's hand
+}

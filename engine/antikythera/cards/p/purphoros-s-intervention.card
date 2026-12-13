@@ -1,0 +1,9 @@
+card "Purphoros's Intervention" {
+  oracle_id e190f086-ebee-447f-907f-7b37ec8824ac
+  cost {X}{R}
+  type Sorcery
+  spell: choose one {
+    mode: create 1 "0/1 red Elemental creature with trample and haste" sized x; delayed that token: sacrifice it at beginning of the next end step
+    mode: deal 2 times X damage to target creature or planeswalker
+  }
+}

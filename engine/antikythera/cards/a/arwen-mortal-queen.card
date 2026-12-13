@@ -1,0 +1,10 @@
+card "Arwen, Mortal Queen" {
+  oracle_id 9519a4ea-c4a0-4127-b06a-aac9ffaf7a32
+  cost {1}{G}{W}
+  type Legendary Creature — Elf Noble
+  pt 2/2
+  short_name "Arwen"
+  pronoun she
+  enters with 1 indestructible counter
+  activated {1}, remove 1 indestructible counter from this: another target creature gains indestructible until end of turn; put 1 +1/+1 counter and 1 lifelink counter on target 1 and put 1 +1/+1 counter and 1 lifelink counter on this
+}

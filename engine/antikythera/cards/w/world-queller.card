@@ -1,0 +1,7 @@
+card "World Queller" {
+  oracle_id 2ac27b74-aa44-412d-8099-ace5009628f0
+  cost {3}{W}{W}
+  type Creature — Avatar
+  pt 4/4
+  triggered at beginning of your upkeep: you may choose card type; if you do, each player sacrifices 1 permanent of their choice of that type
+}

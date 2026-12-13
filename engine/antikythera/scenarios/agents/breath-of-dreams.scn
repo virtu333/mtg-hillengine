@@ -1,0 +1,15 @@
+scenario "Breath of Dreams: a green creature without mana is sacrificed" {
+  battlefield A: "Breath of Dreams", "Grizzly Bears", "Hill Giant"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+scenario "Breath of Dreams: paying keeps the green creature" {
+  battlefield A: "Breath of Dreams", "Grizzly Bears", "Forest", "Island"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" age 1
+  assert tapped "Forest"
+}

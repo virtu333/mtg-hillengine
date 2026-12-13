@@ -1,0 +1,8 @@
+card "Daredevil Dragster" {
+  oracle_id 6aa96a6e-9a88-4662-aa26-b4c16c0ef650
+  cost {3}
+  type Artifact — Vehicle
+  pt 4/4
+  triggered at end of combat if attacked or blocked this combat: put 1 velocity counter on this; then if this has 2 or more velocity counters, sacrifice this and draw 2 cards
+  crew 2
+}

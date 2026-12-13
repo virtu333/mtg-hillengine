@@ -1,0 +1,21 @@
+scenario "Defense of the Heart fetches two creatures when an opponent has three" {
+  battlefield A: "Defense of the Heart"
+  battlefield B: 3 "Grizzly Bears"
+  library A: "Serra Angel", "Hill Giant", "Forest", "Forest"
+  start turn 1 A upkeep
+  turn 1 upkeep A: choose "Serra Angel"
+  turn 1 upkeep A: choose "Hill Giant"
+  run_to turn 1 draw
+  assert graveyard A contains "Defense of the Heart"
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+}
+scenario "Defense of the Heart does not trigger with only two" {
+  battlefield A: "Defense of the Heart"
+  battlefield B: 2 "Grizzly Bears"
+  library A: "Serra Angel", "Hill Giant"
+  start turn 1 A upkeep
+  run_to turn 1 draw
+  assert battlefield A contains "Defense of the Heart"
+  assert battlefield A lacks "Serra Angel"
+}

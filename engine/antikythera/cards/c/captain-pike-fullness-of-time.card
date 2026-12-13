@@ -1,0 +1,8 @@
+card "Captain Pike, Fullness of Time" {
+  oracle_id 745633e6-8635-4d99-8a4e-edc5d500bb3d
+  cost {1}{G}{G}
+  type Legendary Creature — Human Officer Scout
+  label "Strange new worlds" static this: cda pt differently named land you control
+  may look top
+  play from top lands
+}

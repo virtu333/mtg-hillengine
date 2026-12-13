@@ -1,0 +1,8 @@
+card "Golgari Brownscale" {
+  oracle_id 34242c44-a987-412c-9652-5242b9b5200c
+  cost {1}{G}{G}
+  type Creature — Lizard
+  pt 2/3
+  triggered when this is put into your hand from your graveyard: you gain 2 life
+  dredge 2
+}

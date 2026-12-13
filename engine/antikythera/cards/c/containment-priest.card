@@ -1,0 +1,8 @@
+card "Containment Priest" {
+  oracle_id 8a76a9b9-3127-45fe-b20f-a8f643276281
+  cost {1}{W}
+  type Creature — Human Cleric
+  pt 2/2
+  keywords flash
+  replace nontoken creature enter not cast: exile
+}

@@ -1,0 +1,6 @@
+card "Cloakwood Hermit" {
+  oracle_id f898bf43-6a9c-46eb-b805-63cb12bab273
+  cost {2}{G}
+  type Legendary Enchantment — Background
+  static commander creature you own: has ability { triggered at beginning of your end step if creature card to your graveyard this turn: create 2 tapped "1/1 green Squirrel creature" }
+}

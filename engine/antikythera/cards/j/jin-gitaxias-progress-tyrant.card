@@ -1,0 +1,8 @@
+card "Jin-Gitaxias, Progress Tyrant" {
+  oracle_id f5daadc1-98ff-480a-82bb-fe7bfaa7b60e
+  cost {5}{U}{U}
+  type Legendary Creature — Phyrexian Praetor
+  pt 5/5
+  triggered once each turn whenever you cast artifact or instant or sorcery spell: copy that spell new targets
+  triggered once each turn whenever an opponent casts artifact or instant or sorcery spell: counter that spell
+}

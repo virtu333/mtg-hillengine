@@ -1,0 +1,8 @@
+card "Patriot, Young Avenger" {
+  oracle_id 6c44d62f-52de-446c-9824-6b474534a612
+  cost {2}{R/W}
+  type Legendary Creature — Human Hero
+  pt 3/2
+  keywords prowess
+  static as long as equipped, other creature you control: +1/+0
+}

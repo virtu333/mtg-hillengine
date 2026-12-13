@@ -1,0 +1,7 @@
+card "Sludge Strider" {
+  oracle_id fe0d73b6-39eb-49cc-932b-f443d7638176
+  cost {1}{W}{U}{B}
+  type Artifact Creature — Insect
+  pt 3/3
+  triggered whenever other artifact you control enters or leaves the battlefield: you may pay {1}; if you do, target player loses 1 life and you gain 1 life
+}

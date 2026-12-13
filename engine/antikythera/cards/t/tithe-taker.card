@@ -1,0 +1,8 @@
+card "Tithe Taker" {
+  oracle_id c916b81f-700e-4a1a-8c8e-c4685ceaecd2
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 2/1
+  static during your turn, spells your opponents cast cost {1} more and abilities unless mana
+  afterlife 1
+}

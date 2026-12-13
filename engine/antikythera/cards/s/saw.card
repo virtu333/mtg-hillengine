@@ -1,0 +1,8 @@
+card "Saw" {
+  oracle_id d88bfa98-6869-4d64-a9d2-07a308a67fe2
+  cost {2}
+  type Artifact — Equipment
+  static equipped: +2/+0
+  triggered whenever equipped creature attacks: you may sacrifice 1 permanent other than enchanted other than this chosen; if you do, draw 1 card
+  equip {2}
+}

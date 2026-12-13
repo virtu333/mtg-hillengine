@@ -1,0 +1,7 @@
+card "Possessed Portal" {
+  oracle_id 33345c43-3e77-4d9c-a9b5-5d723e1e5c69
+  cost {8}
+  type Artifact
+  replace a player draws: skip
+  triggered at beginning of every end step: each player sacrifices 1 permanent unless they discard 1 card
+}

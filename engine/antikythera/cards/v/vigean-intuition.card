@@ -1,0 +1,6 @@
+card "Vigean Intuition" {
+  oracle_id 0be157fa-b2d3-415e-acb0-173fd1603fde
+  cost {3}{G}{U}
+  type Instant
+  spell: choose card type then dig 4 reveal take all of chosen type card rest graveyard
+}

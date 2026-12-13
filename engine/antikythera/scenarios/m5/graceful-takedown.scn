@@ -1,0 +1,85 @@
+# Graceful Takedown: a variable target group that isn't the ability's
+# last target, with an optional target joined to it as one subject (CR
+# 601.2c). The engine chooses the creature you don't control first, then
+# the optional "other" creature, then the group; each creature deals
+# damage equal to its own power (CR 120.3).
+
+scenario "Graceful Takedown: two enchanted creatures and one other each deal damage equal to their power" {
+  battlefield A: "Grizzly Bears", "Flight" on "Grizzly Bears", "Hill Giant", "Flight" on "Hill Giant", "Llanowar Elves", 2 "Forest"
+  battlefield B: "Craw Wurm"
+  hand A: "Graceful Takedown"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Graceful Takedown" targeting B "Craw Wurm", "Llanowar Elves", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert damage "Grizzly Bears" 0
+  assert damage "Llanowar Elves" 0
+}
+
+scenario "Graceful Takedown: the amounts add up from each creature" {
+  battlefield A: "Grizzly Bears", "Flight" on "Grizzly Bears", "Llanowar Elves", 2 "Forest"
+  battlefield B: "Craw Wurm"
+  hand A: "Graceful Takedown"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Graceful Takedown" targeting B "Craw Wurm", "Llanowar Elves", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert damage "Craw Wurm" 3
+}
+
+scenario "Graceful Takedown: the optional creature declined, only the group deals damage" {
+  battlefield A: "Grizzly Bears", "Flight" on "Grizzly Bears", "Llanowar Elves", 2 "Forest"
+  battlefield B: "Craw Wurm"
+  hand A: "Graceful Takedown"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Graceful Takedown" targeting B "Craw Wurm", none, "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert damage "Craw Wurm" 2
+}
+
+scenario "Graceful Takedown: only the other creature, no enchanted one" {
+  battlefield A: "Hill Giant", 2 "Forest"
+  battlefield B: "Craw Wurm"
+  hand A: "Graceful Takedown"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Graceful Takedown" targeting B "Craw Wurm", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Craw Wurm" 3
+}
+
+scenario "Graceful Takedown: an unenchanted creature can't join the group" {
+  battlefield A: "Grizzly Bears", "Flight" on "Grizzly Bears", "Llanowar Elves", "Hill Giant", 2 "Forest"
+  battlefield B: "Craw Wurm"
+  hand A: "Graceful Takedown"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Graceful Takedown" targeting B "Craw Wurm", "Llanowar Elves", "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Graceful Takedown: the other creature can't also be in the group" {
+  battlefield A: "Grizzly Bears", "Flight" on "Grizzly Bears", 2 "Forest"
+  battlefield B: "Craw Wurm"
+  hand A: "Graceful Takedown"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Graceful Takedown" targeting B "Craw Wurm", "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Graceful Takedown: a creature you control can't be the one dealt damage" {
+  battlefield A: "Grizzly Bears", "Flight" on "Grizzly Bears", "Hill Giant", 2 "Forest"
+  hand A: "Graceful Takedown"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Graceful Takedown" targeting "Hill Giant", none, "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Graceful Takedown: a group creature gone, the rest still deal damage" {
+  battlefield A: "Grizzly Bears", "Flight" on "Grizzly Bears", "Hill Giant", "Flight" on "Hill Giant", 2 "Forest", "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Graceful Takedown", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Graceful Takedown" targeting B "Craw Wurm", none, "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears" in response to "Graceful Takedown"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Craw Wurm" 3
+}

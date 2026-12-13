@@ -1,0 +1,6 @@
+card "Power Matrix" {
+  oracle_id 4355507e-e3a4-4c49-a1f7-344150213a2f
+  cost {4}
+  type Artifact
+  activated {T}: target creature gets +1/+1 and gains flying, first strike and trample until end of turn
+}

@@ -1,0 +1,16 @@
+scenario "attacking deals 1 damage to a non-Zombie creature" {
+  battlefield A: "Purifying Dragon"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Purifying Dragon"
+  turn 1 A: trigger "Purifying Dragon" targeting "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert damage "Hill Giant" 1
+}
+scenario "deals 2 damage to a Zombie instead" {
+  battlefield A: "Purifying Dragon"
+  battlefield B: "Walking Corpse"
+  turn 1 A: attack "Purifying Dragon"
+  turn 1 A: trigger "Purifying Dragon" targeting "Walking Corpse"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Walking Corpse"
+}

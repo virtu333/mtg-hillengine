@@ -1,0 +1,5 @@
+card "River of Tears" {
+  oracle_id 8a83d284-75a0-4901-b7d9-c4b7586ee327
+  type Land
+  activated {T}: add {U}; if played land this turn, add {B} instead
+}

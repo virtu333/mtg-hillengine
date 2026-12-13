@@ -1,0 +1,7 @@
+card "Goblin Bangchuckers" {
+  oracle_id f2561cc9-3840-4bd7-ad8b-a85d35e47f71
+  cost {2}{R}{R}
+  type Creature — Goblin Warrior
+  pt 2/2
+  activated {T}: flip coin; if you win the flip, this deals 2 damage to any target; if you lose the flip, this deals 2 damage to this
+}

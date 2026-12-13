@@ -1,0 +1,7 @@
+card "Jolrael, Empress of Beasts" {
+  oracle_id 7972d118-c105-4b33-8c3b-ec85da538471
+  cost {3}{G}{G}
+  type Legendary Creature — Human Spellshaper
+  pt 3/3
+  activated {2}{G}, {T}, discard 2 cards: every land target player controls becomes 3/3 creature until end of turn
+}

@@ -1,0 +1,9 @@
+card "Fugitive Codebreaker" {
+  oracle_id af2b36ee-2945-41d3-a186-8fd28f3cde16
+  cost {1}{R}
+  type Creature — Goblin Rogue
+  pt 2/1
+  keywords prowess, haste
+  disguise {5}{R} less count each graveyard instant or sorcery
+  triggered when this is turned face up: discard hand, then draw 3 cards
+}

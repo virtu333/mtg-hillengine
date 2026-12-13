@@ -1,0 +1,402 @@
+# Wave 27, wording-03: who acts and how the player is named.
+
+scenario "Exhaustion: creatures and lands target opponent controls skip their next untap" {
+  battlefield A: 3 "Island"
+  hand A: "Exhaustion"
+  battlefield B: "Grizzly Bears" tapped, "Forest" tapped, "Ornithopter" tapped
+  turn 1 A: cast "Exhaustion" targeting player B
+  run_to turn 2 precombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Forest"
+  run_to turn 4 precombat_main
+  assert untapped "Grizzly Bears"
+  assert untapped "Forest"
+}
+
+scenario "Sleep: those creatures don't untap during that player's next untap step" {
+  battlefield A: 4 "Island", "Hill Giant"
+  hand A: "Sleep"
+  battlefield B: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Sleep" targeting player B
+  run_to turn 1 begin_combat
+  assert tapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+  run_to turn 2 precombat_main
+  assert tapped "Grizzly Bears"
+  run_to turn 4 precombat_main
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Icebreaker Kraken: artifacts and creatures stay tapped, lands untap" {
+  battlefield A: 12 "Snow-Covered Island"
+  hand A: "Icebreaker Kraken"
+  battlefield B: "Grizzly Bears" tapped, "Ornithopter" tapped, "Forest" tapped
+  turn 1 A: cast "Icebreaker Kraken"
+  turn 1 A: trigger "Icebreaker Kraken" targeting player B
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Icebreaker Kraken"
+  assert tapped "Grizzly Bears"
+  assert tapped "Ornithopter"
+  assert untapped "Forest"
+}
+
+scenario "Imaginary Threats: forced attack, then that player's creatures stay tapped" {
+  battlefield A: 4 "Island"
+  hand A: "Imaginary Threats"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Imaginary Threats" targeting player B
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert tapped "Grizzly Bears"
+  run_to turn 4 precombat_main
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Spectral Force doesn't untap after attacking a player with no black permanents" {
+  battlefield A: "Spectral Force"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Spectral Force"
+  run_to turn 3 precombat_main
+  assert life B 12
+  assert tapped "Spectral Force"
+}
+
+scenario "Spectral Force untaps when the defending player controls a black permanent" {
+  battlefield A: "Spectral Force"
+  battlefield B: "Typhoid Rats"
+  turn 1 A: attack "Spectral Force"
+  run_to turn 3 precombat_main
+  assert untapped "Spectral Force"
+}
+
+scenario "Faerie Tauntings: a spell cast on an opponent's turn makes each opponent lose 1 life" {
+  battlefield A: "Faerie Tauntings", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 precombat_main
+  assert life B 16
+  assert life A 20
+}
+
+scenario "Faerie Tauntings: nothing on your own turn" {
+  battlefield A: "Faerie Tauntings", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+scenario "Giant Ambush Beetle: the target must block it" {
+  battlefield A: "Swamp", "Mountain", 3 "Forest"
+  hand A: "Giant Ambush Beetle"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Giant Ambush Beetle"
+  turn 1 A: trigger "Giant Ambush Beetle" targeting "Grizzly Bears"
+  turn 1 A: attack "Giant Ambush Beetle"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Grab the Reins: you gain control of target creature and it gains haste" {
+  battlefield A: 4 "Mountain"
+  hand A: "Grab the Reins"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Grab the Reins" mode 1 targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert life B 17
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Grab the Reins: sacrifice a creature, damage equal to that creature's power" {
+  battlefield A: 4 "Mountain", "Hill Giant"
+  hand A: "Grab the Reins"
+  turn 1 A: cast "Grab the Reins" mode 2 targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert life B 17
+}
+
+scenario "Warriors' Lesson: up to two target creatures each gain a card-draw ability" {
+  battlefield A: "Forest", "Grizzly Bears", "Hill Giant"
+  hand A: "Warriors' Lesson"
+  turn 1 A: cast "Warriors' Lesson" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert hand A count 2
+}
+
+scenario "Varragoth: target player searches, then shuffles and puts that card on top" {
+  battlefield A: "Varragoth, Bloodsky Sire", "Swamp", "Mountain"
+  library A: "Plains", "Island", "Hill Giant", "Plains"
+  turn 1 A: attack "Varragoth, Bloodsky Sire"
+  turn 1 postcombat_main A: activate "Varragoth, Bloodsky Sire" targeting player A
+  turn 1 postcombat_main A: choose "Hill Giant"
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Scheming Symmetry: each of two target players searches and puts that card on top" {
+  battlefield A: "Swamp"
+  hand A: "Scheming Symmetry"
+  library A: "Plains", "Hill Giant", "Plains"
+  library B: "Island", "Grizzly Bears", "Island"
+  turn 1 A: cast "Scheming Symmetry" targeting player A, player B
+  turn 1 precombat_main A: choose "Hill Giant"
+  turn 1 precombat_main B: choose "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert hand B contains "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Smothering Tithe: the player doesn't pay, you create a Treasure" {
+  battlefield A: "Smothering Tithe"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Smothering Tithe: the player pays {2}, no Treasure" {
+  battlefield A: "Smothering Tithe"
+  battlefield B: 2 "Island"
+  start turn 2 B
+  turn 2 draw B: accept "Smothering Tithe"
+  run_to turn 2 precombat_main
+  assert battlefield A lacks "Treasure"
+  assert tapped B "Island"
+}
+
+scenario "Ashling: the player sacrifices the chosen creature" {
+  battlefield A: "Ashling, the Extinguisher"
+  battlefield B: "Grizzly Bears", "Hill Giant" tapped
+  turn 1 A: attack "Ashling, the Extinguisher"
+  turn 1 A: trigger "Ashling, the Extinguisher" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Redcap Melee: a nonred permanent dealt damage, you sacrifice a land" {
+  battlefield A: "Mountain", "Forest"
+  hand A: "Redcap Melee"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Redcap Melee" targeting "Grizzly Bears"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+}
+
+scenario "Redcap Melee: a red creature, no sacrifice" {
+  battlefield A: "Mountain", "Forest"
+  hand A: "Redcap Melee"
+  battlefield B: "Goblin Piker"
+  turn 1 A: cast "Redcap Melee" targeting "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Goblin Piker"
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Mountain"
+}
+
+scenario "Arcum Dagsson: the artifact creature's controller sacrifices it and may search" {
+  battlefield A: "Arcum Dagsson"
+  battlefield B: "Ornithopter"
+  library B: "Island", "Darksteel Relic", "Island"
+  turn 1 A: activate "Arcum Dagsson" targeting "Ornithopter"
+  turn 1 precombat_main B: choose "Darksteel Relic"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B contains "Darksteel Relic"
+  assert battlefield A lacks "Darksteel Relic"
+}
+
+scenario "Mercy Killing: the controller sacrifices it, then creates X Elf Warriors" {
+  battlefield A: "Forest", 2 "Plains"
+  hand A: "Mercy Killing"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Mercy Killing" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains 3 "Elf Warrior"
+  assert battlefield A lacks "Elf Warrior"
+}
+
+scenario "Cauldron Haze: each of those creatures gains persist" {
+  battlefield A: "Plains", "Swamp", "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "Cauldron Haze", "Lightning Bolt"
+  turn 1 A: cast "Cauldron Haze" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" -1/-1 1
+}
+
+scenario "Cauldron of Souls: target creatures gain persist" {
+  battlefield A: "Cauldron of Souls", "Mountain", "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Cauldron of Souls" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" -1/-1 1
+}
+
+scenario "Self-Inflicted Wound: that player sacrifices and loses 2 life" {
+  battlefield A: 2 "Swamp"
+  hand A: "Self-Inflicted Wound"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Self-Inflicted Wound" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "Self-Inflicted Wound: nothing green or white, no life loss" {
+  battlefield A: 2 "Swamp"
+  hand A: "Self-Inflicted Wound"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Self-Inflicted Wound" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "Warlock Class level 3: each opponent loses the life they lost this turn" {
+  battlefield A: "Warlock Class", 9 "Swamp", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Warlock Class"
+  turn 1 A: wait
+  turn 1 A: activate "Warlock Class"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 upkeep
+  assert life B 14
+}
+
+scenario "Tasha's Hideous Laughter: exiles until that player has exiled total mana value 20" {
+  battlefield A: 3 "Island"
+  hand A: "Tasha's Hideous Laughter"
+  library B: 5 "Hill Giant", "Island", "Plains"
+  turn 1 A: cast "Tasha's Hideous Laughter"
+  run_to turn 1 begin_combat
+  assert exile B contains 5 "Hill Giant"
+  assert library B contains "Island"
+}
+
+scenario "Not Forgotten: you choose the bottom of its owner's library" {
+  battlefield A: "Plains", "Island"
+  hand A: "Not Forgotten"
+  graveyard B: "Hill Giant"
+  library B: "Island", "Island"
+  turn 1 A: cast "Not Forgotten" targeting "Hill Giant"
+  turn 1 A: decline "Hill Giant"
+  run_to turn 2 precombat_main
+  assert library B contains "Hill Giant"
+  assert hand B lacks "Hill Giant"
+  assert battlefield A contains "Spirit"
+}
+
+scenario "Not Forgotten: you choose the top of its owner's library" {
+  battlefield A: "Plains", "Island"
+  hand A: "Not Forgotten"
+  graveyard B: "Hill Giant"
+  library B: "Island", "Island"
+  turn 1 A: cast "Not Forgotten" targeting "Hill Giant"
+  turn 1 A: accept "Hill Giant"
+  run_to turn 2 precombat_main
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Arashin Sovereign: you may put it on top of your library" {
+  battlefield A: "Arashin Sovereign", 2 "Swamp"
+  hand A: "Doom Blade"
+  library A: "Plains", "Plains"
+  turn 1 A: cast "Doom Blade" targeting "Arashin Sovereign"
+  run_to turn 3 precombat_main
+  assert hand A contains "Arashin Sovereign"
+}
+
+scenario "Arashin Sovereign: declined, it stays in the graveyard" {
+  battlefield A: "Arashin Sovereign", 2 "Swamp"
+  hand A: "Doom Blade"
+  turn 1 A: cast "Doom Blade" targeting "Arashin Sovereign"
+  turn 1 A: decline "Arashin Sovereign"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Arashin Sovereign"
+}
+
+scenario "Concussive Bolt with metalcraft: that player's creatures can't block" {
+  battlefield A: 5 "Mountain", 3 "Darksteel Relic", "Hill Giant"
+  hand A: "Concussive Bolt"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Concussive Bolt" targeting player B
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "Concussive Bolt without metalcraft: blocking allowed" {
+  battlefield A: 5 "Mountain", 2 "Darksteel Relic", "Hill Giant"
+  hand A: "Concussive Bolt"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Concussive Bolt" targeting player B
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Invert: switch the power and toughness of each of up to two target creatures" {
+  battlefield A: "Island"
+  hand A: "Invert // Invent"
+  battlefield B: "Goblin Piker", "Ornithopter"
+  turn 1 A: cast "Invert" targeting "Goblin Piker", "Ornithopter"
+  run_to turn 1 begin_combat
+  assert power "Goblin Piker" 1
+  assert toughness "Goblin Piker" 2
+  assert graveyard B contains "Ornithopter"
+}
+
+scenario "Invent: an instant card and a sorcery card into your hand" {
+  battlefield A: 3 "Island", 3 "Mountain"
+  hand A: "Invert // Invent"
+  library A: "Plains", "Lightning Bolt", "Sleep", "Plains"
+  turn 1 A: cast "Invent"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Sleep"
+  run_to turn 1 begin_combat
+  assert hand A contains "Lightning Bolt"
+  assert hand A contains "Sleep"
+}
+
+scenario "Harald Unites the Elves I: mill three, you may put an Elf card from your graveyard onto the battlefield" {
+  battlefield A: "Swamp", 3 "Forest"
+  hand A: "Harald Unites the Elves"
+  library A: "Plains", "Llanowar Elves", "Plains", "Plains"
+  turn 1 A: cast "Harald Unites the Elves"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Llanowar Elves"
+  assert graveyard A lacks "Llanowar Elves"
+}
+
+scenario "Harald Unites the Elves I: declined, the Elf stays in the graveyard" {
+  battlefield A: "Swamp", 3 "Forest"
+  hand A: "Harald Unites the Elves"
+  library A: "Plains", "Llanowar Elves", "Plains", "Plains"
+  turn 1 A: cast "Harald Unites the Elves"
+  turn 1 A: decline "Harald Unites the Elves"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Llanowar Elves"
+}

@@ -1,0 +1,8 @@
+card "Necrosynthesis" {
+  oracle_id 661618a2-54c7-4136-beff-fff5ff7d84cb
+  cost {1}{B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { triggered whenever other creature dies: put 1 +1/+1 counter on this }
+  triggered when enchanted creature dies: dig count where power of it take card rest bottom random reword
+}

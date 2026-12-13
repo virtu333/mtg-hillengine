@@ -1,0 +1,21 @@
+scenario "attacking pumps other Rats by Rat count" {
+  battlefield A: "Ashcoat of the Shadow Swarm", "Bog Rats", "Typhoid Rats", "Grizzly Bears"
+  turn 1 A: attack "Ashcoat of the Shadow Swarm"
+  run_to turn 1 declare_blockers
+  assert power "Bog Rats" 4
+  assert power "Typhoid Rats" 4
+  assert power "Grizzly Bears" 2
+  assert power "Ashcoat of the Shadow Swarm" 3
+}
+
+scenario "end step mills four and returns Rats" {
+  battlefield A: "Ashcoat of the Shadow Swarm"
+  library A: "Bog Rats", "Typhoid Rats", "Forest", "Forest", "Plains"
+  turn 1 end A: accept "Ashcoat of the Shadow Swarm"
+  turn 1 end A: choose "Bog Rats"
+  turn 1 end A: choose "Typhoid Rats"
+  run_to turn 1 cleanup
+  assert hand A count 2
+  assert graveyard A contains 2 "Forest"
+  assert library A count 1
+}

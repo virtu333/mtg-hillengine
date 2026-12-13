@@ -1,0 +1,10 @@
+card "Rogue Class" {
+  oracle_id 76f0f39a-ce1b-4935-a6b8-5c4e1a27ab24
+  cost {U}{B}
+  type Enchantment — Class
+  triggered whenever creature you control deals combat damage to a player: exile top 1 card of that player face down; may look remains it
+  level 2 {1}{U}{B}
+  static creatures you control: has menace
+  level 3 {2}{U}{B}
+  play exiled any color lands and spells
+}

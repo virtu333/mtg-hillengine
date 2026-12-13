@@ -1,0 +1,8 @@
+card "Idol of False Gods" {
+  oracle_id b30d583b-e770-47e8-9f26-fca7ef43285c
+  cost {2}
+  type Kindred Artifact — Eldrazi
+  activated {1}{C}, {T}: create 1 "Eldrazi Spawn"
+  triggered whenever another Eldrazi you control dies: put 1 +1/+1 counters on this
+  static as long as this has 8 or more +1/+1 counters, this: add type creature, base 0/0, has annihilator 2
+}

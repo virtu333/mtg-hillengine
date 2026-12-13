@@ -1,0 +1,31 @@
+# "This effect reduces only the amount of colored mana you pay." (CR
+# 601.2f): no generic mana off where the cost has none of a color.
+
+scenario "Ragemonger: {B}{R} less takes only the {R} off a red Minotaur" {
+  battlefield A: "Ragemonger", 3 "Mountain"
+  hand A: "Borderland Minotaur"
+  turn 1 A: cast "Borderland Minotaur"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Borderland Minotaur"
+}
+
+scenario "Ragemonger: the {B} doesn't reduce generic mana" {
+  battlefield A: "Ragemonger", 2 "Mountain"
+  hand A: "Borderland Minotaur"
+  illegal turn 1 A: cast "Borderland Minotaur"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Borderland Minotaur"
+}
+
+scenario "Morophon: spells of the chosen type cost {W}{U}{B}{R}{G} less, colored only" {
+  battlefield A: 7 "Mountain"
+  hand A: "Morophon, the Boundless", "Raging Goblin", "Goblin Piker"
+  turn 1 A: cast "Morophon, the Boundless"
+  turn 1 A: choose Goblin
+  turn 1 postcombat_main A: cast "Raging Goblin"
+  illegal turn 1 postcombat_main A: cast "Goblin Piker"
+  run_to turn 1 end
+  assert battlefield A contains "Raging Goblin"
+  assert power "Raging Goblin" 2
+  assert hand A contains "Goblin Piker"
+}

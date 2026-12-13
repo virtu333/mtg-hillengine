@@ -1,0 +1,8 @@
+card "Conclave Mentor" {
+  oracle_id a2fe5937-212c-4e71-8d6e-f408b38100aa
+  cost {G}{W}
+  type Creature — Centaur Cleric
+  pt 2/2
+  replace +1/+1 counters put on creature you control: plus one on that creature
+  triggered when this dies: you gain count equal power of it life
+}

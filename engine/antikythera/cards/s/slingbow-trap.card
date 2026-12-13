@@ -1,0 +1,7 @@
+card "Slingbow Trap" {
+  oracle_id 66ce0ae5-7000-4e4a-891f-f571f0e58cd7
+  cost {3}{G}
+  type Instant — Trap
+  alternative cost {G}, if on battlefield 1 attacking black creature with flying
+  spell: destroy target attacking creature with flying
+}

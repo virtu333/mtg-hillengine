@@ -1,0 +1,15 @@
+scenario "Dreadhorde Invasion amasses each upkeep" {
+  battlefield A: "Dreadhorde Invasion"
+  start turn 1 A upkeep
+  run_to turn 1 draw
+  assert life A 19
+  assert counters "Zombie Army" +1/+1 1
+}
+scenario "Dreadhorde Invasion gives big Zombie lifelink" {
+  battlefield A: "Dreadhorde Invasion", "Zombie Army" with 6 +1/+1
+  battlefield B: "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Zombie Army"
+  run_to turn 3 declare_blockers
+  assert has "Zombie Army" lifelink
+}

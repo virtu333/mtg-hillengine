@@ -1,0 +1,22 @@
+scenario "Blessed Sanctuary makes a Unicorn for a nontoken creature" {
+  battlefield A: "Blessed Sanctuary", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Unicorn"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Blessed Sanctuary prevents noncombat damage to you and your creatures" {
+  battlefield A: "Blessed Sanctuary", "Grizzly Bears"
+  battlefield B: "Mountain", "Mountain"
+  hand B: "Shock", "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}

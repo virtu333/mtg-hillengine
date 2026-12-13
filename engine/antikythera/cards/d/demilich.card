@@ -1,0 +1,9 @@
+card "Demilich" {
+  oracle_id eeb50bfc-8443-482b-bfc1-ea96b37809cd
+  cost {U}{U}{U}{U}
+  type Creature — Skeleton Wizard
+  pt 4/3
+  this spell costs {U} less count each instant and sorcery spells cast this turn
+  triggered whenever this attacks: exile up to 1 target instant or sorcery card from your graveyard; copy target 1 may cast
+  cast from graveyard with exile 4 andor instant or sorcery card from graveyard
+}

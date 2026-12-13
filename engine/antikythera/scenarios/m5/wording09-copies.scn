@@ -1,0 +1,313 @@
+# Wave 27 wording-09: copy effects and their exceptions.
+
+# "create a token that's a copy of that artifact" (the artifact that entered).
+scenario "Mirrorworks copies an artifact that enters" {
+  battlefield A: "Mirrorworks", 2 "Island"
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Ornithopter"
+}
+
+scenario "Mirrorworks: no copy without paying" {
+  battlefield A: "Mirrorworks", 2 "Island"
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: decline "Mirrorworks"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Ornithopter"
+}
+
+scenario "Replication Specialist copies a nontoken artifact" {
+  battlefield A: "Replication Specialist", 2 "Island"
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Ornithopter"
+}
+
+# "for each token you control that entered this turn, create a token
+# that's a copy of it" (with the city's blessing).
+scenario "Ocelot Pride copies the Cat with the city's blessing" {
+  battlefield A: "Ocelot Pride", 9 "Plains"
+  hand A: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Cat"
+  assert blessing A yes
+}
+
+scenario "Ocelot Pride without the city's blessing makes one Cat" {
+  battlefield A: "Ocelot Pride", 7 "Plains"
+  hand A: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Cat"
+}
+
+scenario "Ocelot Pride makes nothing without life gained" {
+  battlefield A: "Ocelot Pride", 9 "Plains"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Cat"
+}
+
+# "you may create a token that's a copy of that creature. Exile that token
+# at end of combat."
+scenario "Mirror Mockery copies the attacking creature until end of combat" {
+  battlefield A: "Grizzly Bears", "Mirror Mockery" on "Grizzly Bears"
+  start turn 2 A
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 declare_blockers
+  assert battlefield A contains 2 "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert life B 18
+}
+
+# "except it's 1/1 and it's a Nightmare in addition to its other types"
+scenario "Nightmare Shepherd returns a dead creature as a 1/1 Nightmare" {
+  battlefield A: "Nightmare Shepherd", "Hill Giant", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert battlefield A contains "Hill Giant"
+  assert power "Hill Giant" 1
+  assert toughness "Hill Giant" 1
+  assert is "Hill Giant" Nightmare
+  assert is "Hill Giant" Giant
+}
+
+# "Create two tokens that are copies of Jace, except they're not legendary."
+scenario "Jace, Cunning Castaway makes two nonlegendary copies" {
+  battlefield A: "Jace, Cunning Castaway" with 6 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, Cunning Castaway" ability 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Jace, Cunning Castaway"
+}
+
+# "except they're 3/3 creatures in addition to their other types and they
+# have vigilance and menace"
+scenario "Rebuild the City makes three 3/3 land creatures" {
+  battlefield A: "Swamp", "Mountain", 4 "Forest"
+  hand A: "Rebuild the City"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rebuild the City" targeting "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Swamp"
+  assert is newest A "Swamp" creature
+  assert power newest A "Swamp" 3
+  assert has newest A "Swamp" vigilance
+  assert has newest A "Swamp" menace
+}
+
+# "If it wasn't an Aura, create a token that's a copy of it, except it's a
+# 1/1 white Spirit creature with flying in addition to its other types."
+scenario "Kaya, Intangible Slayer copies an exiled creature as a 1/1 Spirit" {
+  battlefield A: "Kaya, Intangible Slayer"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Intangible Slayer" ability 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield A contains "Hill Giant"
+  assert power "Hill Giant" 1
+  assert is "Hill Giant" Spirit
+  assert is "Hill Giant" white
+  assert has "Hill Giant" flying
+}
+
+scenario "Kaya, Intangible Slayer makes no copy of an Aura" {
+  battlefield A: "Kaya, Intangible Slayer"
+  battlefield B: "Hill Giant", "Pacifism" on "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Intangible Slayer" ability 3 targeting "Pacifism"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Pacifism"
+  assert battlefield A lacks "Pacifism"
+}
+
+# "Copy target creature spell you control, except it isn't legendary if
+# the spell is legendary."
+scenario "Double Major copies a legendary creature spell as a nonlegendary token" {
+  battlefield A: "Plains", "Forest", "Island"
+  hand A: "Isamaru, Hound of Konda", "Double Major"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  turn 1 A: cast "Double Major" targeting "Isamaru, Hound of Konda" in response to "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Isamaru, Hound of Konda"
+}
+
+# "If this spell was cast from a graveyard, copy that spell twice instead."
+scenario "Increasing Vengeance copies a Shock once" {
+  battlefield A: 3 "Mountain"
+  hand A: "Shock", "Increasing Vengeance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Increasing Vengeance" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Increasing Vengeance with flashback copies a Shock twice" {
+  battlefield A: 6 "Mountain"
+  hand A: "Shock"
+  graveyard A: "Increasing Vengeance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Increasing Vengeance" from graveyard targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert exile A contains "Increasing Vengeance"
+}
+
+scenario "Sea Gate Stormcaller copies the next cheap instant once" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Sea Gate Stormcaller", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sea Gate Stormcaller"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Sea Gate Stormcaller kicked copies it twice" {
+  battlefield A: 7 "Island", "Mountain"
+  hand A: "Sea Gate Stormcaller", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sea Gate Stormcaller" kicked
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+# "Copy any number of target instant and/or sorcery spells. You may choose
+# new targets for the copies."
+scenario "Display of Power copies an opponent's Shock back at them" {
+  battlefield A: "Grizzly Bears", 3 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Display of Power"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Display of Power" targeting "Shock" in response to "Shock"
+  turn 2 A: choose "player B"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert life B 18
+}
+
+# "Copy target instant or sorcery spell, then return it to its owner's
+# hand."
+scenario "Narset's Reversal copies a Shock and bounces it" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Narset's Reversal"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 2 A: cast "Narset's Reversal" targeting "Shock" in response to "Shock"
+  turn 2 A: choose "player B"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand B contains "Shock"
+  assert life B 18
+}
+
+# "For each of them, create a token that's a copy of that creature, except
+# it has haste. Exile those tokens at the beginning of the next end step."
+scenario "Twinflame copies a creature with haste until the end step" {
+  battlefield A: "Grizzly Bears", 2 "Mountain"
+  hand A: "Twinflame"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twinflame" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert has newest A "Grizzly Bears" haste
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "Splinter Twin's creature copies itself with haste" {
+  battlefield A: "Grizzly Bears", "Splinter Twin" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert has newest A "Grizzly Bears" haste
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+# "except it enters with X additional +1/+1 counters on it"
+scenario "Altered Ego copies a creature with X more counters" {
+  battlefield A: "Forest", "Island", 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Altered Ego"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Altered Ego" x 2
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters A "Hill Giant" +1/+1 2
+  assert power A "Hill Giant" 5
+}
+
+scenario "Howl of the Horde copies the next instant" {
+  battlefield A: 4 "Mountain"
+  hand A: "Howl of the Horde", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Howl of the Horde"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Howl of the Horde with raid copies it an additional time" {
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  hand A: "Howl of the Horde", "Shock"
+  start turn 2 A
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 postcombat_main A: cast "Howl of the Horde"
+  turn 2 postcombat_main A: wait
+  turn 2 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 2 end
+  assert life B 12
+}
+
+scenario "Sevinne's Reclamation from the graveyard copies itself" {
+  battlefield A: "Plains", 4 "Forest"
+  graveyard A: "Sevinne's Reclamation", "Grizzly Bears", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sevinne's Reclamation" from graveyard targeting "Grizzly Bears"
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Ornithopter"
+  assert exile A contains "Sevinne's Reclamation"
+}
+
+# "you may have this creature become a copy of target creature, except it
+# has this ability"
+scenario "Artisan of Forms becomes a copy of the target when targeted" {
+  battlefield A: "Artisan of Forms", "Forest"
+  battlefield B: "Serra Angel"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Artisan of Forms"
+  turn 1 A: trigger "Artisan of Forms" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert power A "Serra Angel" 7
+}

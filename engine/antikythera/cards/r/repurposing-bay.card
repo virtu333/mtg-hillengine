@@ -1,0 +1,6 @@
+card "Repurposing Bay" {
+  oracle_id 1787ac2f-762d-4f3a-b7e5-12db6d3d470d
+  cost {2}{U}
+  type Artifact
+  activated {2}, {T}, sacrifice another artifact, sorcery: search artifact card with mana value equal to count equal plus 1 mana value of the sacrificed artifact to battlefield that card
+}

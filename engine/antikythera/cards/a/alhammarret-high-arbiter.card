@@ -1,0 +1,9 @@
+card "Alhammarret, High Arbiter" {
+  oracle_id c2531360-61f8-4edc-886b-408811a0639d
+  cost {5}{U}{U}
+  type Legendary Creature — Sphinx
+  pt 5/5
+  keywords flying
+  as this enters choose nonland card name from opponents hands
+  your opponents can't cast spells with chosen name
+}

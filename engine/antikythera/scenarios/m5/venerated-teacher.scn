@@ -1,0 +1,17 @@
+# Venerated Teacher: "When this creature enters, put two level counters on
+# each creature you control with level up." (CR 702.87, 711): only
+# creatures with a level up ability, yours.
+
+scenario "Venerated Teacher: two level counters on each creature you control with level up" {
+  battlefield A: "Student of Warfare", "Grizzly Bears", 3 "Island"
+  battlefield B: "Caravan Escort"
+  hand A: "Venerated Teacher"
+  turn 1 A: cast "Venerated Teacher"
+  run_to turn 1 end
+  assert counters "Student of Warfare" level 2
+  assert power "Student of Warfare" 3
+  assert has "Student of Warfare" first_strike
+  assert counters "Grizzly Bears" level 0
+  assert counters "Venerated Teacher" level 0
+  assert counters "Caravan Escort" level 0
+}

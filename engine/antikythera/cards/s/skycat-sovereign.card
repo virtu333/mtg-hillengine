@@ -1,0 +1,9 @@
+card "Skycat Sovereign" {
+  oracle_id 84adce5c-39c7-425e-b163-4a1a3977364b
+  cost {W}{U}
+  type Creature — Elemental Cat
+  pt 1/1
+  keywords flying
+  static this: +1/+1 count each other creature you control with flying
+  activated {2}{W}{U}: create 1 "1/1 white Cat Bird creature with flying"
+}

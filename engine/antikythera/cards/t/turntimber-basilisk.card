@@ -1,0 +1,8 @@
+card "Turntimber Basilisk" {
+  oracle_id 661a99ef-8d5b-4aac-98f6-52b17a8ecf52
+  cost {1}{G}{G}
+  type Creature — Basilisk
+  pt 2/1
+  keywords deathtouch
+  label "Landfall" triggered whenever land you control enters: you may target creature blocks this this turn if able
+}

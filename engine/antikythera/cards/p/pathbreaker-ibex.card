@@ -1,0 +1,7 @@
+card "Pathbreaker Ibex" {
+  oracle_id 7e52e91b-70e6-4f26-a5d4-b8e33d1debbf
+  cost {4}{G}{G}
+  type Creature — Goat
+  pt 3/3
+  triggered whenever this attacks: each creature you control gains trample and each creature you control gets +1/+1 count where greatest power creature you control until end of turn
+}

@@ -1,0 +1,6 @@
+card "Fist of Suns" {
+  oracle_id 6fd5e591-fae8-4128-a4d3-a848c8a8ffda
+  cost {3}
+  type Artifact
+  spells you cast have alternative cost {W}{U}{B}{R}{G}
+}

@@ -1,0 +1,9 @@
+card "Psychic Rebuttal" {
+  oracle_id 08dd393f-12d8-4801-882c-6d76009b4f12
+  cost {1}{U}
+  type Instant
+  spell {
+  counter target instant or sorcery spell that targets you
+  label "Spell mastery" if 2 instant or sorcery cards in your graveyard, you may copy that target 1 new targets
+  }
+}

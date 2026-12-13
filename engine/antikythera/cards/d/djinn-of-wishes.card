@@ -1,0 +1,9 @@
+card "Djinn of Wishes" {
+  oracle_id a34c3012-f787-4998-93c7-89c4decaa1ba
+  cost {3}{U}{U}
+  type Creature — Djinn
+  pt 4/4
+  keywords flying
+  enters with 3 wish counters
+  activated {2}{U}{U}, remove 1 wish counter from this: reveal top card; play free that card; if you dont, exile that card
+}

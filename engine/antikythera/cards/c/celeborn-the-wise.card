@@ -1,0 +1,9 @@
+card "Celeborn the Wise" {
+  oracle_id 64fa0416-16b7-4128-ac6c-f30373074a1e
+  cost {3}{G}
+  type Legendary Creature — Elf Noble
+  pt 3/3
+  short_name "Celeborn"
+  triggered whenever you attack with one or more Elf: scry 1
+  triggered whenever you scry: this gets +1/+1 count each looked at while scrying
+}

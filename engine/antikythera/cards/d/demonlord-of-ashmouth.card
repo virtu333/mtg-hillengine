@@ -1,0 +1,9 @@
+card "Demonlord of Ashmouth" {
+  oracle_id 049777d0-910d-46d2-9ca1-10277b2fb845
+  cost {2}{B}{B}
+  type Creature — Demon
+  pt 5/4
+  keywords flying
+  triggered whenever this enters: exile this unless you sacrifice 1 another creature chosen
+  keywords undying
+}

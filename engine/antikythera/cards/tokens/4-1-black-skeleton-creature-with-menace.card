@@ -1,0 +1,7 @@
+token "4/1 black Skeleton creature with menace" {
+  name "Skeleton"
+  type Creature — Skeleton
+  pt 4/1
+  color black
+  keywords menace
+}

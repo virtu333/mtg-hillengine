@@ -1,0 +1,9 @@
+card "Sigarda, Heron's Grace" {
+  oracle_id 79b56cf8-d573-40cf-b797-6b4eef2bed23
+  cost {3}{G}{W}
+  type Legendary Creature — Angel
+  pt 4/5
+  keywords flying
+  static you and Human you control: has hexproof
+  activated {2}, exile card from graveyard: create 1 "1/1 white Human Soldier creature"
+}

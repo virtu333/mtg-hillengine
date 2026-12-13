@@ -1,0 +1,18 @@
+scenario "Guul Draz Overseer's landfall gives +2/+0 for a Swamp" {
+  battlefield A: "Guul Draz Overseer", "Grizzly Bears"
+  hand A: "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: play "Swamp"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 4
+  assert power "Guul Draz Overseer" 3
+}
+
+scenario "Guul Draz Overseer's landfall gives +1/+0 for another land" {
+  battlefield A: "Guul Draz Overseer", "Grizzly Bears"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 3
+}

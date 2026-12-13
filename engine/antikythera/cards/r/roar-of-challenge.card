@@ -1,0 +1,9 @@
+card "Roar of Challenge" {
+  oracle_id 9d83a1d3-ef0f-4134-a38b-c992d396592b
+  cost {2}{G}
+  type Sorcery
+  spell {
+    target creature gains lure until end of turn
+    label "Ferocious" that target 1 gains indestructible until end of turn if you control creature with power 4 or greater
+  }
+}

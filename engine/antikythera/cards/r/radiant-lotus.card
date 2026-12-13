@@ -1,0 +1,6 @@
+card "Radiant Lotus" {
+  oracle_id 307be184-176a-40a8-944c-48aa00cfdd29
+  cost {6}
+  type Artifact
+  activated {T}, sacrifice one or more artifact: choose color; target player does add chosen color count each 3 artifact sacrificed this way
+}

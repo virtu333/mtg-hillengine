@@ -1,0 +1,15 @@
+scenario "boast deals 2 plus mana value" {
+  battlefield A: "Broadside Bombardiers", "Hill Giant"
+  turn 1 A: attack "Broadside Bombardiers"
+  turn 1 declare_attackers A: activate "Broadside Bombardiers" sacrificing "Hill Giant" targeting player B
+  run_to turn 1 declare_blockers
+  assert life B 14
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "boast needs an attack" {
+  battlefield A: "Broadside Bombardiers", "Hill Giant"
+  illegal turn 1 precombat_main A: activate "Broadside Bombardiers" sacrificing "Hill Giant" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 20
+}

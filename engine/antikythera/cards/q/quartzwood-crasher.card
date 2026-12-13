@@ -1,0 +1,8 @@
+card "Quartzwood Crasher" {
+  oracle_id 178a79e2-64fd-4777-95fe-98b7834a642a
+  cost {2}{R}{R}{G}
+  type Creature — Dinosaur Beast
+  pt 6/6
+  keywords trample
+  triggered whenever one or more creature you control with trample deal combat damage to a player: create 1 "0/0 green Dinosaur Beast creature with trample" sized count where damage those creatures dealt to that player
+}

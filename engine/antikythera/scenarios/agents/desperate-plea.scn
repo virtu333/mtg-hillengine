@@ -1,0 +1,30 @@
+scenario "both modes: reanimate a creature of lesser power and destroy another" {
+  battlefield A: "Grizzly Bears", 2 "Swamp"
+  battlefield B: "Serra Angel"
+  graveyard A: "Wind Drake"
+  hand A: "Desperate Plea"
+  turn 1 A: cast "Desperate Plea" mode 3 sacrificing "Grizzly Bears" targeting "Wind Drake", "Serra Angel"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Wind Drake"
+  assert graveyard B contains "Serra Angel"
+}
+scenario "a creature with too much power stays in the graveyard" {
+  battlefield A: "Grizzly Bears", 2 "Swamp"
+  battlefield B: "Serra Angel"
+  graveyard A: "Hill Giant"
+  hand A: "Desperate Plea"
+  turn 1 A: cast "Desperate Plea" mode 3 sacrificing "Grizzly Bears" targeting "Hill Giant", "Serra Angel"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+}
+scenario "needs a creature to sacrifice" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Desperate Plea"
+  illegal turn 1 A: cast "Desperate Plea" mode 2 targeting "Serra Angel"
+  run_to turn 1 begin_combat
+  assert hand A contains "Desperate Plea"
+}

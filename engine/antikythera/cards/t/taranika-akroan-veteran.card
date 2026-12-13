@@ -1,0 +1,8 @@
+card "Taranika, Akroan Veteran" {
+  oracle_id 1e3c1920-7bf5-44f9-b1ff-b17d6420e69b
+  cost {1}{W}{W}
+  type Legendary Creature — Human Soldier
+  pt 3/3
+  keywords vigilance
+  triggered whenever this attacks: untap another target creature you control; until end of turn, that target 1 has base power and toughness 4/4 and gains indestructible
+}

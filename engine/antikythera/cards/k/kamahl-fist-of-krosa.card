@@ -1,0 +1,8 @@
+card "Kamahl, Fist of Krosa" {
+  oracle_id 8b21146d-3e92-46e7-b5d9-8240fba5088e
+  cost {4}{G}{G}
+  type Legendary Creature — Human Druid
+  pt 4/3
+  activated {G}: target land becomes 1/1 creature until end of turn
+  activated {2}{G}{G}{G}: each creature you control gets +3/+3 and gains trample until end of turn
+}

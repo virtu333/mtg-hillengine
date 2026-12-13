@@ -1,0 +1,8 @@
+card "Battlefield Scavenger" {
+  oracle_id f88b0634-144a-4a33-a369-62df8edf05fe
+  cost {1}{R}
+  type Creature — Jackal Rogue
+  pt 2/2
+  exert
+  triggered whenever you exert a creature: you may discard 1 cards; if you do, draw 1 cards
+}

@@ -1,0 +1,6 @@
+card "Expedited Inheritance" {
+  oracle_id 11e2f581-7c3c-4f2f-877f-e41540ab967e
+  cost {R}{R}
+  type Enchantment
+  triggered whenever creature is dealt damage: its controller may impulse that much next turn
+}

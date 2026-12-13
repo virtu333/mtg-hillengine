@@ -1,0 +1,21 @@
+scenario "reconfigured onto a creature: 5/5 menace black Demon" {
+  battlefield A: "Blade of the Oni", "Grizzly Bears", 4 "Swamp"
+  turn 1 precombat_main A: activate "Blade of the Oni" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Blade of the Oni" to "Grizzly Bears"
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 5
+  assert has "Grizzly Bears" menace
+  assert is "Grizzly Bears" black
+  assert is "Grizzly Bears" "Demon"
+  assert is not "Blade of the Oni" creature
+}
+
+scenario "unattached it is a 3/1 menace creature" {
+  battlefield A: "Blade of the Oni"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert is "Blade of the Oni" creature
+  assert power "Blade of the Oni" 3
+  assert has "Blade of the Oni" menace
+}

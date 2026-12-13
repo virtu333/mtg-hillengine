@@ -1,0 +1,7 @@
+token "2/1 red Klingon Warrior creature with haste" {
+  name "Klingon Warrior"
+  type Creature — Klingon Warrior
+  pt 2/1
+  color red
+  keywords haste
+}

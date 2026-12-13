@@ -1,0 +1,15 @@
+scenario "Gyre Sage evolves" {
+  battlefield A: "Gyre Sage", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Gyre Sage" +1/+1 1
+  assert power "Gyre Sage" 2
+}
+scenario "Gyre Sage taps for G per counter" {
+  battlefield A: "Gyre Sage" with 2 +1/+1, "Island"
+  hand A: "Wind Drake"
+  turn 1 A: cast "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wind Drake"
+}

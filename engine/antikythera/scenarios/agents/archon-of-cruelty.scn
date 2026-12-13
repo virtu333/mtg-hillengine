@@ -1,0 +1,29 @@
+scenario "Archon of Cruelty enters: opponent sacrifices, discards, loses 3; you draw and gain 3" {
+  hand A: "Archon of Cruelty"
+  battlefield A: 8 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand B: "Shock"
+  library A: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archon of Cruelty"
+  turn 1 A: trigger "Archon of Cruelty" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+  assert life B 17
+  assert life A 23
+  assert hand A count 1
+}
+scenario "Archon of Cruelty attacks: same effect" {
+  battlefield A: "Archon of Cruelty"
+  battlefield B: "Grizzly Bears"
+  hand B: "Shock"
+  start turn 3 A
+  turn 3 A: attack "Archon of Cruelty"
+  turn 3 A: trigger "Archon of Cruelty" targeting player B
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+  assert life B 11
+  assert life A 23
+}

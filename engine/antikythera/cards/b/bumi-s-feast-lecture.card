@@ -1,0 +1,6 @@
+card "Bumi's Feast Lecture" {
+  oracle_id 41f53bb5-8a62-4e6b-b9c3-5aa530a036bc
+  cost {1}{G}
+  type Sorcery — Lesson
+  spell: create 1 "Food"; then earthbend count where 2 Food you control
+}

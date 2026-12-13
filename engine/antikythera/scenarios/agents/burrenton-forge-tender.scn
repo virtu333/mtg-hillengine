@@ -1,0 +1,22 @@
+scenario "sacrifice prevents damage from a chosen red source" {
+  battlefield A: "Burrenton Forge-Tender", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 precombat_main A: activate "Burrenton Forge-Tender"
+  turn 2 precombat_main A: choose "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Burrenton Forge-Tender"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "protection from red: can't be targeted by Shock" {
+  battlefield A: "Burrenton Forge-Tender"
+  hand B: "Shock"
+  battlefield B: "Mountain"
+  start turn 2 B precombat_main
+  illegal turn 2 precombat_main B: cast "Shock" targeting "Burrenton Forge-Tender"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Burrenton Forge-Tender"
+}

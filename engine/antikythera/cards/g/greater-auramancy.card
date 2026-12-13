@@ -1,0 +1,7 @@
+card "Greater Auramancy" {
+  oracle_id e6e888ea-9935-4df2-a344-c54637e55f43
+  cost {1}{W}
+  type Enchantment
+  static other enchantment you control: has shroud
+  static creature with Aura you control: has shroud
+}

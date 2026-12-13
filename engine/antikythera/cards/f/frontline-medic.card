@@ -1,0 +1,8 @@
+card "Frontline Medic" {
+  oracle_id 36a3c910-95b8-45a2-9f84-5681336d868c
+  cost {2}{W}
+  type Creature — Human Cleric
+  pt 3/3
+  label "Battalion" triggered whenever this and at least 2 other creatures attack: all creature you control gains indestructible until end of turn
+  activated sacrifice this: counter target with X cost spell unless its controller pays {3}
+}

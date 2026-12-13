@@ -1,0 +1,6 @@
+card "Slagstone Refinery" {
+  oracle_id a23c4378-9242-46a0-9f62-ca91f0baa428
+  cost {4}
+  type Artifact
+  triggered whenever nontoken artifact you control dies or is put into exile from battlefield: create 1 tapped "Powerstone"
+}

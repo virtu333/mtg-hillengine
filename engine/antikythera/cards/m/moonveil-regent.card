@@ -1,0 +1,9 @@
+card "Moonveil Regent" {
+  oracle_id 61c2a2cb-6424-4a20-81fb-f8e15a8f95ce
+  cost {3}{R}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying
+  triggered whenever you cast a spell: you may discard hand; if you do, draw count each colors of that spell cards
+  triggered when this dies: this deals count where colors among permanents damage to any target
+}

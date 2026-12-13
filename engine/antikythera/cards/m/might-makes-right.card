@@ -1,0 +1,6 @@
+card "Might Makes Right" {
+  oracle_id ec73863f-417b-45d7-a6b7-97a69ce0196a
+  cost {5}{R}
+  type Enchantment
+  triggered at beginning of your combat if you control each creature on the battlefield with the greatest power: gain control of target creature an opponent controls until end of turn; untap that target 1; target 1 gains haste until end of turn
+}

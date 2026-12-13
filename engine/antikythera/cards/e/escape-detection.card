@@ -1,0 +1,10 @@
+card "Escape Detection" {
+  oracle_id e16c5516-f73c-40c4-9ffa-39c6b2e92ab7
+  cost {1}{U}{U}
+  type Instant
+  freerunning return blue creature you control
+  spell {
+    return target creature to hand
+    draw 1 card
+  }
+}

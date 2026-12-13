@@ -1,0 +1,7 @@
+card "Aetherplasm" {
+  oracle_id 0cd99210-8d34-4112-8e41-7e8c5d2a95b9
+  cost {2}{U}{U}
+  type Creature — Illusion
+  pt 1/1
+  triggered whenever this blocks a creature: you may return this to hand; if you do, you may put creature card from hand onto battlefield blocking that creature
+}

@@ -1,0 +1,21 @@
+scenario "thickest in the thicket doubles a creature's power with counters" {
+  hand A: "Thickest in the Thicket"
+  battlefield A: 5 "Forest", "Hill Giant"
+  turn 1 precombat_main A: cast "Thickest in the Thicket"
+  turn 1 precombat_main A: trigger "Thickest in the Thicket" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 3
+  assert power "Hill Giant" 6
+}
+scenario "thickest in the thicket draws two when you control the greatest power" {
+  battlefield A: "Thickest in the Thicket", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert hand A count 2
+}
+scenario "thickest in the thicket draws nothing when an opponent has more power" {
+  battlefield A: "Thickest in the Thicket", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  run_to turn 1 cleanup
+  assert hand A count 0
+}

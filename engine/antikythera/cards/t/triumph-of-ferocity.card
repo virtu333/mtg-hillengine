@@ -1,0 +1,6 @@
+card "Triumph of Ferocity" {
+  oracle_id eabcbaca-6df9-455a-85e5-32d6ad4d1b44
+  cost {2}{G}
+  type Enchantment
+  triggered at beginning of your upkeep step: draw 1 card if you control creature with greatest power of all
+}

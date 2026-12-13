@@ -1,0 +1,26 @@
+scenario "dovin +1: combat damage adds loyalty" {
+  battlefield A: "Dovin, Grand Arbiter", "Grizzly Bears"
+  turn 1 A: activate "Dovin, Grand Arbiter" ability 1
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert counters "Dovin, Grand Arbiter" loyalty 5
+}
+
+scenario "dovin -1: thopter and a life" {
+  battlefield A: "Dovin, Grand Arbiter"
+  turn 1 A: activate "Dovin, Grand Arbiter" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thopter"
+  assert has "Thopter" flying
+  assert life A 21
+  assert counters "Dovin, Grand Arbiter" loyalty 2
+}
+
+scenario "dovin -7: three of the top ten into hand" {
+  battlefield A: "Dovin, Grand Arbiter" with 7 loyalty
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Island"
+  turn 1 A: activate "Dovin, Grand Arbiter" ability 3
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}

@@ -1,0 +1,3 @@
+emblem "Chandra, Chill of Compliance emblem" {
+  triggered whenever you cast a spell: draw 1 card
+}

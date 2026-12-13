@@ -1,0 +1,8 @@
+card "Jace's Mindseeker" {
+  oracle_id 8ebf337d-eac0-40de-978c-3a8fc3bbe03c
+  cost {4}{U}{U}
+  type Creature — Fish Illusion
+  pt 4/4
+  keywords flying
+  triggered when this enters: target opponent mills 5 cards; cast free up to 1 instant or sorcery spell from among them
+}

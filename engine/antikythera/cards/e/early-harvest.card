@@ -1,0 +1,6 @@
+card "Early Harvest" {
+  oracle_id 32001382-3079-4bbe-8d86-05da654c0d1a
+  cost {1}{G}{G}
+  type Instant
+  spell: untap all basic land target player controls
+}

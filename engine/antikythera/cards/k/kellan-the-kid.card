@@ -1,0 +1,8 @@
+card "Kellan, the Kid" {
+  oracle_id afacc200-16ff-40f3-9d43-268438131d24
+  cost {G}{W}{U}
+  type Legendary Creature — Human Faerie Rogue
+  pt 3/3
+  keywords flying, lifelink
+  triggered whenever you cast a spell from anywhere other than your hand: cast free noninstant nonsorcery spell from hand with mana value up to count where mana value of that spell; if you dont, you may put land card from hand onto battlefield
+}

@@ -1,0 +1,9 @@
+card "Garna, the Bloodflame" {
+  oracle_id 97cb993c-90ae-49ff-8ccb-b4fe317a43ef
+  cost {3}{B}{R}
+  type Legendary Creature — Human Warrior
+  pt 3/3
+  keywords flash
+  triggered whenever this enters: return all creature card from your graveyard put there from anywhere this turn to hand
+  static other creature you control: has haste
+}

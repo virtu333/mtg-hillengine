@@ -1,0 +1,11 @@
+scenario "sacrificing three transforms and opponent sacrifices three" {
+  battlefield A: "Voldaren Pariah", 3 "Grizzly Bears"
+  battlefield B: 4 "Hill Giant"
+  turn 1 A: activate "Voldaren Pariah" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 3 "Grizzly Bears"
+  assert power "Abolisher of Bloodlines" 6
+  assert toughness "Abolisher of Bloodlines" 5
+  assert battlefield B contains 1 "Hill Giant"
+  assert graveyard B contains 3 "Hill Giant"
+}

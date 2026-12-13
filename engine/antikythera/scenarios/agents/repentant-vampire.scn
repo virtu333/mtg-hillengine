@@ -1,0 +1,34 @@
+scenario "Repentant Vampire grows when a creature it damaged dies" {
+  battlefield A: "Repentant Vampire"
+  battlefield B: "Wind Drake"
+  start turn 1 A
+  turn 1 A: attack "Repentant Vampire"
+  turn 1 B: block "Repentant Vampire" with "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wind Drake"
+  assert counters "Repentant Vampire" +1/+1 1
+  assert power "Repentant Vampire" 4
+}
+
+scenario "Repentant Vampire threshold destroys a black creature" {
+  battlefield A: "Repentant Vampire"
+  battlefield B: "Typhoid Rats"
+  graveyard A: 7 "Plains"
+  start turn 1 A precombat_main
+  assert is "Repentant Vampire" white
+  turn 1 A: activate "Repentant Vampire" targeting "Typhoid Rats"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Typhoid Rats"
+  assert tapped "Repentant Vampire"
+}
+
+scenario "Repentant Vampire without threshold has no ability" {
+  battlefield A: "Repentant Vampire"
+  battlefield B: "Typhoid Rats"
+  graveyard A: 6 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Repentant Vampire" targeting "Typhoid Rats"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Typhoid Rats"
+  assert is not "Repentant Vampire" white
+}

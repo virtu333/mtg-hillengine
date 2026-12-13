@@ -1,0 +1,33 @@
+scenario "attacking scries 1, then taps one target nonland permanent" {
+  battlefield A: "Elvish Mariner"
+  battlefield B: "Grizzly Bears", "Forest"
+  library A: "Island", "Island"
+  turn 1 declare_attackers A: attack "Elvish Mariner"
+  turn 1 declare_attackers A: scry none
+  turn 1 declare_attackers A: trigger "Elvish Mariner" targeting B "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert tapped "Grizzly Bears"
+  assert untapped "Forest"
+}
+scenario "scrying two cards allows two targets" {
+  battlefield A: "Elvish Mariner", "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Preordain"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Preordain"
+  turn 1 precombat_main A: scry none
+  turn 1 precombat_main A: trigger "Elvish Mariner" targeting B "Grizzly Bears", B "Hill Giant"
+  run_to turn 1 begin_combat
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+}
+scenario "scrying one card allows only one target" {
+  battlefield A: "Elvish Mariner", "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Opt"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Opt"
+  turn 1 precombat_main A: scry none
+  illegal turn 1 precombat_main A: trigger "Elvish Mariner" targeting B "Grizzly Bears", B "Hill Giant"
+  run_to turn 1 begin_combat
+}

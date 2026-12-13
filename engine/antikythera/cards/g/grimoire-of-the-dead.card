@@ -1,0 +1,7 @@
+card "Grimoire of the Dead" {
+  oracle_id 922c6e1b-abcf-40e0-847e-9ebb7d0b6fd4
+  cost {4}
+  type Legendary Artifact — Book
+  activated {1}, {T}, discard 1 card: put 1 study counter on this
+  activated {T}, remove 3 study counters from this, sacrifice this: put all creature card from all graveyards onto battlefield under your control; they is black Zombie in addition
+}

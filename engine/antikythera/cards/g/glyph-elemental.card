@@ -1,0 +1,10 @@
+card "Glyph Elemental" {
+  oracle_id 288ea954-a880-4731-8fe7-93d2ff6a043f
+  cost {1}{W}
+  type Enchantment Creature — Elemental
+  pt 2/2
+  noun permanent
+  bestow {1}{W}
+  label "Landfall" triggered whenever land you control enters: put 1 +1/+1 counter on this
+  static enchanted: +1/+1 count each +1/+1 counter on this
+}

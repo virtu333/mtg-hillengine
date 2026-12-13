@@ -1,0 +1,23 @@
+scenario "Arcane Proxy prototyped copies a cheap spell from the graveyard" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Arcane Proxy"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcane Proxy" prototyped
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert power "Arcane Proxy" 2
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Arcane Proxy prototyped cannot reach a spell above its power" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Arcane Proxy"
+  graveyard A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcane Proxy" prototyped
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+  assert battlefield A contains "Arcane Proxy"
+}

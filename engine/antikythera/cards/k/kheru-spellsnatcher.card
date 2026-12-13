@@ -1,0 +1,8 @@
+card "Kheru Spellsnatcher" {
+  oracle_id c01411e0-77b2-4e65-a369-5dbe13745769
+  cost {3}{U}
+  type Creature — Snake Wizard
+  pt 3/3
+  morph {4}{U}{U}
+  triggered when this is turned face up: counter target spell to exile; may cast that card remains free
+}

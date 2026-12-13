@@ -1,0 +1,21 @@
+scenario "Prison Term locks a creature and moves to a new opposing creature" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Prison Term"
+  hand B: "Grizzly Bears"
+  battlefield B: 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prison Term" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert attached "Prison Term" to "Hill Giant"
+}
+
+scenario "Prison Term attaches to a creature an opponent casts" {
+  battlefield A: "Prison Term" on "Hill Giant"
+  battlefield B: "Hill Giant", 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert attached "Prison Term" to "Grizzly Bears"
+}

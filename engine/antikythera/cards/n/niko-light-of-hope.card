@@ -1,0 +1,8 @@
+card "Niko, Light of Hope" {
+  oracle_id f153e369-1d5b-4d8b-a2f6-d93b849cabb5
+  cost {2}{W}{U}
+  type Legendary Creature — Human Wizard
+  pt 3/4
+  triggered when this enters: create 2 "Shard"
+  activated {2}, {T}: exile target nonlegendary creature you control; all Shard you control becomes a copy of it until the next end step; delayed target 1: return it to battlefield at beginning of the next end step
+}

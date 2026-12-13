@@ -1,0 +1,11 @@
+card "Kayla's Command" {
+  oracle_id 3d937cd9-b1e1-406d-9e29-3b9d3ceea3be
+  cost {1}{W}{W}
+  type Sorcery
+  choose two {
+    mode: create 1 "2/2 colorless Construct artifact creature"
+    mode: put 1 +1/+1 counter on 1 chosen creature you control; it gains double strike until end of turn
+    mode: search basic Plains card reveal to hand
+    mode: you gain 2 life and scry 2
+  }
+}

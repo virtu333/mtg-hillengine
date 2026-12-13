@@ -1,0 +1,26 @@
+scenario "Saheeli makes a Servo when you cast a noncreature spell" {
+  battlefield A: "Saheeli, Sublime Artificer", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Servo"
+  assert is "Servo" artifact
+}
+
+scenario "Saheeli does not make a Servo for a creature spell" {
+  battlefield A: "Saheeli, Sublime Artificer", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Servo"
+}
+
+scenario "Saheeli minus two copies a creature onto an artifact" {
+  battlefield A: "Saheeli, Sublime Artificer", "Sol Ring", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Saheeli, Sublime Artificer" targeting "Sol Ring", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Saheeli, Sublime Artificer" loyalty 3
+  assert battlefield A contains 2 "Hill Giant"
+}

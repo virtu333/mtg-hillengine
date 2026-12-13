@@ -1,0 +1,25 @@
+scenario "white creature takes 4" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Lightning Dart"
+  turn 1 precombat_main A: cast "Lightning Dart" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+scenario "blue creature takes 4" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Wind Drake"
+  hand A: "Lightning Dart"
+  turn 1 precombat_main A: cast "Lightning Dart" targeting "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wind Drake"
+}
+scenario "green creature takes 1" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Dart"
+  turn 1 precombat_main A: cast "Lightning Dart" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 1
+}

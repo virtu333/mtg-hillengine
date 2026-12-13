@@ -1,0 +1,16 @@
+card "Ultimecia, Time Sorceress // Ultimecia, Omnipotent" {
+  oracle_id 70773879-b773-4e81-99ca-8f4bba478962
+  layout transform
+  cost {3}{U}{B}
+  type Legendary Creature — Human Warlock
+  pt 4/5
+  triggered whenever this enters or attacks: surveil 2
+  triggered at beginning of your end step: you may pay {4}{U}{U}{B}{B} and exile 8 cards from your graveyard chosen; if you do, transform this
+  face "Ultimecia, Omnipotent" {
+    type Legendary Creature — Nightmare Warlock
+    pt 7/7
+    color blue black
+    keywords menace
+    label "Time Compression" triggered when this transforms: you take extra turn
+  }
+}

@@ -1,0 +1,7 @@
+card "Lair of the Hydra" {
+  oracle_id 126e9140-2c05-4c00-8b01-5653456c736a
+  type Land
+  enters tapped if you control 2 other land
+  activated {T}: add {G}
+  activated {X}{G}, x can't be 0: until end of turn, this becomes green Hydra creature size x
+}

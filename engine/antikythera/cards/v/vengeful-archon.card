@@ -1,0 +1,8 @@
+card "Vengeful Archon" {
+  oracle_id c3ef4311-c7f1-45ae-8bd5-9c05bdf2ae88
+  cost {4}{W}{W}{W}
+  type Creature — Archon
+  pt 7/7
+  keywords flying
+  activated {X}: prevent next x damage to you this turn if { deal that much damage to target player or planeswalker }
+}

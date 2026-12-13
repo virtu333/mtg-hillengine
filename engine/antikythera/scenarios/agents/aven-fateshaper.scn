@@ -1,0 +1,25 @@
+scenario "enters: looks at the top four and puts them back" {
+  battlefield A: 7 "Island"
+  hand A: "Aven Fateshaper"
+  library A: "Forest", "Swamp", "Mountain", "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aven Fateshaper"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Aven Fateshaper"
+  assert has "Aven Fateshaper" flying
+  assert hand A count 0
+  assert known A "Forest"
+  assert library A contains "Forest"
+  assert library A count 5
+}
+
+scenario "activated: look at the top four again" {
+  battlefield A: 5 "Island", "Aven Fateshaper"
+  library A: "Forest", "Swamp", "Mountain", "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aven Fateshaper"
+  run_to turn 1 postcombat_main
+  assert library A count 5
+  assert hand A count 0
+  assert known A "Forest"
+}

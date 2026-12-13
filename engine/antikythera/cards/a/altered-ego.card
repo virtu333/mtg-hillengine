@@ -1,0 +1,11 @@
+card "Altered Ego" {
+  oracle_id 7c35f3fd-c64e-4944-a4d5-37ce916d23c3
+  cost {X}{2}{G}{U}
+  type Creature — Shapeshifter
+  pt 0/0
+  this spell can't be countered
+  enters as copy of creature
+  except {
+    enters with X +1/+1 counters
+  }
+}

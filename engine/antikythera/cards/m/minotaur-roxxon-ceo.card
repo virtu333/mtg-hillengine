@@ -1,0 +1,8 @@
+card "Minotaur, Roxxon CEO" {
+  oracle_id f81207e8-d5a2-4a5e-8a81-803ac563fe76
+  cost {4}{B}{B}
+  type Legendary Creature — Minotaur Villain
+  pt 4/4
+  short_name "Minotaur, Roxxon CEO"
+  triggered whenever this or nontoken creature dies: you create 1 "2/1 black Villain creature with menace"
+}

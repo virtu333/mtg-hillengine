@@ -1,0 +1,13 @@
+card "Waterlogged Teachings // Inundated Archive" {
+  oracle_id e6ad1be9-f13d-4590-b3db-e2d0fff46f03
+  layout modal_dfc
+  cost {3}{U/B}
+  type Instant
+  spell: search instant card or a permanent with flash card reveal to hand
+  face "Inundated Archive" {
+    type Land
+    enters tapped
+    mana {U}
+    mana {B}
+  }
+}

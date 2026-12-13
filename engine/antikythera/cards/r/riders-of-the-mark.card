@@ -1,0 +1,9 @@
+card "Riders of the Mark" {
+  oracle_id c7031047-5109-482f-b2e9-14800b9279bf
+  cost {6}{R}
+  type Creature — Human Knight
+  pt 7/4
+  affinity for Human
+  keywords trample, haste
+  triggered at beginning of your end step if this is that attacked this turn: return this to hand; if you do, create count equal toughness "1/1 white Human Soldier creature"
+}

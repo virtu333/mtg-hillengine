@@ -1,0 +1,4 @@
+token "Junk" {
+  type Artifact — Junk
+  activated {T}, sacrifice this, sorcery: impulse 1 this turn
+}

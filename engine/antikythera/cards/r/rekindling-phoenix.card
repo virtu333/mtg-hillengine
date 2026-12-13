@@ -1,0 +1,8 @@
+card "Rekindling Phoenix" {
+  oracle_id f34be4b8-126d-4b5c-8ebb-23b5e5370012
+  cost {2}{R}{R}
+  type Creature — Phoenix
+  pt 4/3
+  keywords flying
+  triggered when this dies: create 1 "0/1 red Elemental creature with \"At the beginning of your upkeep, sacrifice this token and return target card named Rekindling Phoenix from your graveyard to the battlefield. It gains haste until end of turn.\""
+}

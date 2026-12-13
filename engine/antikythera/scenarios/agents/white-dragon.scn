@@ -1,0 +1,14 @@
+scenario "White Dragon taps a creature and it doesn't untap next untap step" {
+  battlefield A: "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "White Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "White Dragon"
+  turn 1 A: trigger "White Dragon" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert tapped "Hill Giant"
+  run_to turn 4 precombat_main
+  assert untapped "Hill Giant"
+}

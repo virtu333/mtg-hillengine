@@ -1,0 +1,8 @@
+card "Lairwatch Giant" {
+  oracle_id dac0dc4c-acf3-40de-b6b5-963ff4176d3a
+  cost {5}{W}
+  type Creature — Giant Warrior
+  pt 5/3
+  keywords can block an additional creature each combat
+  triggered whenever this blocks 2 or more creatures: this gains first strike until end of turn
+}

@@ -1,0 +1,23 @@
+scenario "Deadly Vanity keeps the chosen creature" {
+  battlefield A: 8 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Deadly Vanity"
+  turn 1 A: cast "Deadly Vanity"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Selfless Glyphweaver saves creatures you control" {
+  battlefield A: "Selfless Glyphweaver", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  turn 2 A: activate "Selfless Glyphweaver"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Selfless Glyphweaver"
+}

@@ -1,0 +1,28 @@
+scenario "a bigger green creature entering gives Yorvo two counters" {
+  battlefield A: "Yorvo, Lord of Garenbrig" with 1 +1/+1, 8 "Forest"
+  hand A: "Craw Wurm"
+  turn 1 A: cast "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert counters "Yorvo, Lord of Garenbrig" +1/+1 3
+}
+scenario "a smaller green creature entering gives Yorvo one counter" {
+  battlefield A: "Yorvo, Lord of Garenbrig" with 4 +1/+1, 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Yorvo, Lord of Garenbrig" +1/+1 5
+}
+scenario "an equal-power creature is not greater" {
+  battlefield A: "Yorvo, Lord of Garenbrig" with 1 +1/+1, 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Yorvo, Lord of Garenbrig" +1/+1 2
+}
+scenario "Yorvo enters with four counters" {
+  battlefield A: 3 "Forest"
+  hand A: "Yorvo, Lord of Garenbrig"
+  turn 1 A: cast "Yorvo, Lord of Garenbrig"
+  run_to turn 1 begin_combat
+  assert counters "Yorvo, Lord of Garenbrig" +1/+1 4
+}

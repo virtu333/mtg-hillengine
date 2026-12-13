@@ -1,0 +1,20 @@
+scenario "Chimeric Idol taps lands and attacks as a 3/3" {
+  battlefield A: "Chimeric Idol", "Forest", "Island"
+  start turn 3 A
+  turn 3 precombat_main A: activate "Chimeric Idol"
+  turn 3 A: attack "Chimeric Idol"
+  run_to turn 3 postcombat_main
+  assert tapped "Forest"
+  assert tapped "Island"
+  assert life B 17
+  assert is "Chimeric Idol" creature
+}
+scenario "Chimeric Idol stops being a creature at end of turn" {
+  battlefield A: "Chimeric Idol", "Forest"
+  start turn 3 A
+  turn 3 precombat_main A: activate "Chimeric Idol"
+  run_to turn 3 begin_combat
+  assert power "Chimeric Idol" 3
+  run_to turn 4 upkeep
+  assert is not "Chimeric Idol" creature
+}

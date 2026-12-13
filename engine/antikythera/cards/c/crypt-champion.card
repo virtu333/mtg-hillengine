@@ -1,0 +1,9 @@
+card "Crypt Champion" {
+  oracle_id 59135531-6189-4c44-9f6f-602f44f20422
+  cost {3}{B}
+  type Creature — Zombie
+  pt 2/2
+  keywords double strike
+  triggered when this enters: each player puts 1 creature with mana value 3 or less card from graveyard onto battlefield
+  triggered when this enters: sacrifice this unless spent {R}
+}

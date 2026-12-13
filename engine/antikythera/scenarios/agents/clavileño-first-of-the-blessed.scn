@@ -1,0 +1,24 @@
+scenario "clavileno gives an attacking vampire a death trigger" {
+  battlefield A: "Clavileño, First of the Blessed", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Forest", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Clavileño, First of the Blessed"
+  turn 2 A: trigger "Clavileño, First of the Blessed" targeting "Clavileño, First of the Blessed"
+  turn 2 declare_blockers A: cast "Lightning Bolt" targeting "Clavileño, First of the Blessed"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Clavileño, First of the Blessed"
+  assert hand A count 1
+  assert battlefield A contains "Vampire Demon"
+}
+
+scenario "clavileno does nothing for a creature that is not attacking" {
+  battlefield A: "Clavileño, First of the Blessed", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Forest", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lightning Bolt" targeting "Clavileño, First of the Blessed"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Clavileño, First of the Blessed"
+  assert hand A count 0
+}

@@ -1,0 +1,7 @@
+card "Urza's Saga" {
+  oracle_id 4c6a0c30-b547-4eff-8ff4-0ca25803c076
+  type Enchantment Land — Urza's Saga
+  triggered chapter 1: this gains ability { activated {T}: add {C} } indefinitely
+  triggered chapter 2: this gains ability { activated {2}, {T}: create 1 "0/0 colorless Construct artifact creature with artifact pump" } indefinitely
+  triggered chapter 3: search artifact card with mana cost {0} or {1} to battlefield
+}

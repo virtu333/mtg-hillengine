@@ -1,0 +1,8 @@
+card "Manaform Hellkite" {
+  oracle_id f426aa1a-e1dc-4563-b450-2e23d6bd980b
+  cost {2}{R}{R}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying
+  triggered whenever you cast noncreature spell: create 1 "0/0 red Dragon Illusion creature with flying and haste" sized count where mana spent that spell; delayed that token: exile that token at beginning of the next end step
+}

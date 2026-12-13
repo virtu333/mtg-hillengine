@@ -1,0 +1,6 @@
+card "Unravel" {
+  oracle_id 1525cbc1-0d95-4f58-99fb-136e54c4d486
+  cost {1}{U}{U}
+  type Instant
+  spell: counter target spell; if target 1 underpaid, you draw 1 card
+}

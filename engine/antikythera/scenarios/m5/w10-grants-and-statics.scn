@@ -1,0 +1,265 @@
+scenario "Astor gives Vehicles crew 1" {
+  battlefield A: "Astor, Bearer of Blades", "Smuggler's Copter", "Grizzly Bears"
+  turn 1 A: activate "Smuggler's Copter" ability 2
+  run_to turn 1 declare_attackers
+  assert is "Smuggler's Copter" creature
+}
+
+scenario "Propagator Drone gives creature tokens evolve" {
+  battlefield A: "Propagator Drone", 6 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Propagator Drone"
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Eldrazi Spawn" +1/+1 1
+  assert counters "Propagator Drone" +1/+1 0
+}
+
+scenario "Kinzu copies a dying creature as a 1/1 with toxic 1" {
+  battlefield A: "Kinzu of the Bleak Coven", "Hill Giant"
+  battlefield B: "Mountain", "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert exile A contains "Hill Giant"
+  assert battlefield A contains "Hill Giant"
+  assert power "Hill Giant" 1
+}
+
+scenario "Quicksmith Rebel's artifact pings" {
+  battlefield A: "Mountain", "Mountain", "Mountain", "Mountain", "Ornithopter"
+  hand A: "Quicksmith Rebel"
+  battlefield B: "Llanowar Elves"
+  turn 1 A: cast "Quicksmith Rebel"
+  turn 1 A: trigger "Quicksmith Rebel" targeting "Ornithopter"
+  turn 1 postcombat_main A: activate "Ornithopter" targeting "Llanowar Elves"
+  run_to turn 1 end
+  assert graveyard B contains "Llanowar Elves"
+}
+
+scenario "Vorpal Sword's wielder makes its victim lose the game" {
+  battlefield A: "Vorpal Sword" on "Grizzly Bears", "Grizzly Bears", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  turn 1 A: activate "Vorpal Sword"
+  run_to turn 1 declare_attackers
+  turn 1 A: attack "Grizzly Bears"
+  run_to end
+  assert winner A
+}
+
+scenario "One with the Stars makes a creature a mere enchantment" {
+  battlefield A: "Island", "Island", "Island", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "One with the Stars"
+  turn 1 A: cast "One with the Stars" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Grizzly Bears" enchantment
+  assert is not "Grizzly Bears" creature
+}
+
+scenario "Idol of False Gods becomes a creature with eight counters" {
+  battlefield A: "Idol of False Gods" with 8 +1/+1
+  run_to turn 1 precombat_main
+  assert is "Idol of False Gods" creature
+  assert power "Idol of False Gods" 8
+}
+
+scenario "Idol of False Gods is no creature with seven counters" {
+  battlefield A: "Idol of False Gods" with 7 +1/+1
+  run_to turn 1 precombat_main
+  assert is not "Idol of False Gods" creature
+}
+
+scenario "Futurist Operative is a 1/1 unblockable Human Citizen while tapped" {
+  battlefield A: "Futurist Operative"
+  battlefield B: "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Futurist Operative" 3
+  run_to turn 3 declare_attackers
+  turn 3 A: attack "Futurist Operative"
+  run_to turn 3 declare_blockers
+  assert power "Futurist Operative" 1
+  assert is "Futurist Operative" "Citizen"
+  assert is not "Futurist Operative" "Ninja"
+  run_to turn 3 end
+  assert life B 19
+  assert tapped "Futurist Operative"
+}
+
+scenario "Stormtide Leviathan makes every land an Island and grounds the rest" {
+  battlefield A: "Stormtide Leviathan"
+  battlefield B: "Mountain", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert is "Mountain" island
+  assert is "Mountain" mountain
+  illegal turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 end
+}
+
+scenario "Sarkhan becomes a 4/4 Dragon that is no planeswalker until end of turn" {
+  battlefield A: "Sarkhan, the Dragonspeaker"
+  turn 1 A: activate "Sarkhan, the Dragonspeaker" ability 1
+  run_to turn 1 postcombat_main
+  assert is "Sarkhan, the Dragonspeaker" creature
+  assert is not "Sarkhan, the Dragonspeaker" planeswalker
+  assert has "Sarkhan, the Dragonspeaker" flying
+  assert power "Sarkhan, the Dragonspeaker" 4
+  run_to turn 2 upkeep
+  assert is "Sarkhan, the Dragonspeaker" planeswalker
+  assert counters "Sarkhan, the Dragonspeaker" loyalty 5
+}
+
+scenario "Sarkhan's emblem draws two extra cards" {
+  battlefield A: "Sarkhan, the Dragonspeaker" with 6 loyalty
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Sarkhan, the Dragonspeaker" ability 3
+  run_to turn 3 precombat_main
+  assert hand A count 3
+}
+
+scenario "Koth animates a Mountain and its emblem lets Mountains ping" {
+  battlefield A: "Koth of the Hammer" with 5 loyalty, "Mountain"
+  battlefield B: "Llanowar Elves"
+  turn 1 A: activate "Koth of the Hammer" ability 3
+  turn 1 postcombat_main A: activate "Mountain" targeting "Llanowar Elves"
+  run_to turn 1 end
+  assert graveyard B contains "Llanowar Elves"
+}
+
+scenario "Koth's +1 untaps and animates a Mountain" {
+  battlefield A: "Koth of the Hammer", "Mountain" tapped
+  turn 1 A: activate "Koth of the Hammer" ability 1 targeting "Mountain"
+  run_to turn 1 postcombat_main
+  assert untapped "Mountain"
+  assert is "Mountain" creature
+  assert is "Mountain" land
+  assert power "Mountain" 4
+}
+
+scenario "Awakening of Vitu-Ghazi makes a 9/9 legendary land creature" {
+  battlefield A: "Forest", "Forest", "Forest", "Forest", "Forest", "Plains"
+  hand A: "Awakening of Vitu-Ghazi"
+  turn 1 A: cast "Awakening of Vitu-Ghazi" targeting "Plains"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Vitu-Ghazi"
+  assert power "Vitu-Ghazi" 9
+  assert is "Vitu-Ghazi" land
+  assert has "Vitu-Ghazi" haste
+}
+
+scenario "Waker of the Wilds makes an X/X land creature" {
+  battlefield A: "Waker of the Wilds", "Forest", "Forest", "Forest", "Forest", "Plains"
+  turn 1 A: activate "Waker of the Wilds" x 2 targeting "Plains"
+  run_to turn 1 postcombat_main
+  assert power "Plains" 2
+  assert is "Plains" creature
+  assert is "Plains" land
+  run_to turn 3 precombat_main
+  assert is "Plains" creature
+}
+
+scenario "Spawning Pool becomes a regenerating Skeleton" {
+  battlefield A: "Spawning Pool", "Swamp", "Swamp", "Swamp"
+  turn 1 A: activate "Spawning Pool"
+  run_to turn 1 postcombat_main
+  assert is "Spawning Pool" creature
+  assert is "Spawning Pool" "Skeleton"
+  assert power "Spawning Pool" 1
+  run_to turn 2 upkeep
+  assert is not "Spawning Pool" creature
+}
+
+scenario "Dollhouse of Horrors makes a Construct copy of a creature card" {
+  battlefield A: "Dollhouse of Horrors", "Wastes", "Wastes"
+  graveyard A: "Hill Giant"
+  turn 1 A: activate "Dollhouse of Horrors"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert battlefield A contains "Hill Giant"
+  assert is "Hill Giant" "Construct"
+  assert is "Hill Giant" artifact
+  assert power "Hill Giant" 1
+  assert has "Hill Giant" haste
+}
+
+scenario "Jaxis copies a creature that draws a card when it dies" {
+  battlefield A: "Jaxis, the Troublemaker", "Hill Giant", "Mountain"
+  hand A: "Forest"
+  library A: "Island", "Island"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Jaxis, the Troublemaker" targeting "Hill Giant"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting newest "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Island"
+}
+
+scenario "Ghalta and Mavren makes an attacking Dinosaur as big as the biggest attacker" {
+  battlefield A: "Ghalta and Mavren", "Craw Wurm", "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  turn 1 A: attack "Craw Wurm", "Grizzly Bears"
+  turn 1 A: trigger "Ghalta and Mavren" mode 1
+  run_to turn 1 declare_blockers
+  assert battlefield A contains "Dinosaur"
+  assert power "Dinosaur" 6
+  assert tapped "Dinosaur"
+  assert has "Dinosaur" trample
+}
+
+scenario "Parhelion II makes two untapped attacking Angels" {
+  battlefield A: "Parhelion II", "Serra Angel", "Serra Angel"
+  turn 1 A: activate "Parhelion II"
+  run_to turn 1 declare_attackers
+  turn 1 A: attack "Parhelion II"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains 2 "Angel"
+  assert untapped newest "Angel"
+  run_to turn 1 end
+  assert life B 7
+}
+
+scenario "Kari Zev makes Ragavan attacking, then exiles it" {
+  battlefield A: "Kari Zev, Skyship Raider"
+  run_to turn 1 declare_attackers
+  turn 1 A: attack "Kari Zev, Skyship Raider"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains "Ragavan"
+  assert tapped "Ragavan"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Ragavan"
+  assert life B 17
+}
+
+scenario "Mascot Exhibition makes three tokens" {
+  battlefield A: 7 "Wastes"
+  hand A: "Mascot Exhibition"
+  turn 1 A: cast "Mascot Exhibition"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Inkling"
+  assert battlefield A contains "Spirit"
+  assert battlefield A contains "Elemental"
+  assert power "Elemental" 4
+}
+
+scenario "Awaken the Ancient makes the Mountain a 7/7 Giant" {
+  battlefield A: "Mountain", "Mountain", "Mountain", "Mountain"
+  hand A: "Awaken the Ancient"
+  battlefield B: "Mountain"
+  turn 1 A: cast "Awaken the Ancient" targeting B "Mountain"
+  run_to turn 1 postcombat_main
+  assert power B "Mountain" 7
+  assert is B "Mountain" "Giant"
+  assert has B "Mountain" haste
+}
+
+scenario "Rune of Sustenance gives an equipped creature lifelink" {
+  battlefield A: "Bonesplitter" on "Grizzly Bears", "Grizzly Bears", "Plains", "Plains"
+  hand A: "Rune of Sustenance"
+  library A: "Plains"
+  turn 1 A: cast "Rune of Sustenance" targeting "Bonesplitter"
+  run_to turn 1 declare_attackers
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert has "Grizzly Bears" lifelink
+  assert life A 24
+}

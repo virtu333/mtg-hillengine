@@ -1,0 +1,13 @@
+# No commanders in a scenario game (CR 903): "Commander creatures you own"
+# matches nothing, so an ordinary creature gets neither menace nor the bonus.
+scenario "Criminal Past resolves but gives a non-commander creature nothing" {
+  battlefield A: 3 "Swamp", "Grizzly Bears"
+  graveyard A: "Hill Giant", "Serra Angel"
+  hand A: "Criminal Past"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Criminal Past"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Criminal Past"
+  assert power "Grizzly Bears" 2
+  assert has not "Grizzly Bears" menace
+}

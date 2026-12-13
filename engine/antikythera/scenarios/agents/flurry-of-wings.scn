@@ -1,0 +1,20 @@
+scenario "one Bird Soldier per attacking creature" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Forest", "Plains", "Island"
+  hand A: "Flurry of Wings"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 declare_attackers A: cast "Flurry of Wings"
+  run_to turn 1 end_combat
+  assert battlefield A contains 2 "Bird Soldier"
+  assert has newest A "Bird Soldier" flying
+  assert power newest A "Bird Soldier" 1
+  assert is newest A "Bird Soldier" white
+}
+
+scenario "no attackers means no tokens" {
+  battlefield A: "Grizzly Bears", "Forest", "Plains", "Island"
+  hand A: "Flurry of Wings"
+  turn 1 begin_combat A: cast "Flurry of Wings"
+  run_to turn 1 end_combat
+  assert not game_over
+  assert battlefield A lacks "Bird Soldier"
+}

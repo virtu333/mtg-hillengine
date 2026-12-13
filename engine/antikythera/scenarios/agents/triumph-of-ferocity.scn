@@ -1,0 +1,24 @@
+scenario "draws when you control the biggest creature" {
+  battlefield A: "Triumph of Ferocity", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert hand A count 3
+}
+scenario "tied for the greatest power still draws" {
+  battlefield A: "Triumph of Ferocity", "Hill Giant"
+  battlefield B: "Hill Giant"
+  hand A: "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert hand A count 3
+}
+scenario "no extra card when an opponent's creature is bigger" {
+  battlefield A: "Triumph of Ferocity", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert hand A count 2
+}

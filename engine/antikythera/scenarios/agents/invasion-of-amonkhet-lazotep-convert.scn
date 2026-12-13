@@ -1,0 +1,18 @@
+scenario "Invasion of Amonkhet: each player mills three, opponent discards, you draw" {
+  battlefield A: "Island", "Swamp", "Swamp"
+  hand A: "Invasion of Amonkhet // Lazotep Convert"
+  hand B: "Shock"
+  library A: "Grizzly Bears", "Hill Giant", "Wind Drake", "Serra Angel"
+  library B: "Forest", "Mountain", "Plains", "Island"
+  turn 1 A: cast "Invasion of Amonkhet"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Invasion of Amonkhet"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Wind Drake"
+  assert hand A contains "Serra Angel"
+  assert graveyard B contains "Forest"
+  assert graveyard B contains "Plains"
+  assert graveyard B contains "Shock"
+  assert hand B count 0
+}

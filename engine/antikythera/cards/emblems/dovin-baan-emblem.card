@@ -1,0 +1,3 @@
+emblem "Dovin Baan emblem" {
+  opponents can't untap more than 2 permanent
+}

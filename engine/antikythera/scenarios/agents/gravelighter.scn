@@ -1,0 +1,27 @@
+scenario "Gravelighter makes each player sacrifice when nothing died" {
+  battlefield A: "Swamp", 2 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Gravelighter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gravelighter"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Gravelighter"
+}
+
+scenario "Gravelighter draws if a creature died this turn" {
+  battlefield A: "Swamp", 2 "Mountain", "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Gravelighter", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Gravelighter"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Gravelighter"
+  assert hand A count 1
+}

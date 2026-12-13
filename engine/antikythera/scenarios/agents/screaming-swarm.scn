@@ -1,0 +1,22 @@
+scenario "Attacking with two creatures mills that many cards" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Screaming Swarm"
+  library B: "Island", "Forest", "Swamp", "Mountain", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears", "Hill Giant"
+  turn 3 A: trigger "Screaming Swarm" targeting player B
+  run_to turn 3 postcombat_main
+  assert graveyard B count 2
+  assert graveyard B contains "Island"
+  assert library B count 3
+}
+
+scenario "Swarm returns from graveyard into the library" {
+  battlefield A: 3 "Island"
+  graveyard A: "Screaming Swarm"
+  library A: "Forest", "Swamp", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Screaming Swarm"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Screaming Swarm"
+  assert library A count 4
+}

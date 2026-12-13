@@ -1,0 +1,9 @@
+card "Skarrgan Hellkite" {
+  oracle_id bfbe28a2-b656-4575-8b7e-9dbc22f8d4bc
+  cost {3}{R}{R}
+  type Creature — Dragon
+  pt 4/4
+  riot
+  keywords flying
+  activated {3}{R}, if this has 1 or more +1/+1 counters: deal 2 damage divided among 1 to 2 targets
+}

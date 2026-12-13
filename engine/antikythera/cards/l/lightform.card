@@ -1,0 +1,7 @@
+card "Lightform" {
+  oracle_id f2df375c-3741-409f-91d1-21bf632b2e1d
+  cost {1}{W}{W}
+  type Enchantment
+  triggered when this enters: become aura; manifest and attach this
+  static enchanted: has flying, lifelink
+}

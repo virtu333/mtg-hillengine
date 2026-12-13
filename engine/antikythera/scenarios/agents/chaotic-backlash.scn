@@ -1,0 +1,20 @@
+scenario "Chaotic Backlash counts white and blue permanents twice over" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Serra Angel", "Wind Drake", "Hill Giant", "Plains"
+  hand A: "Chaotic Backlash"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chaotic Backlash" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 20
+}
+
+scenario "Chaotic Backlash with no white or blue permanents does nothing" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant", "Plains"
+  hand A: "Chaotic Backlash"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chaotic Backlash" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

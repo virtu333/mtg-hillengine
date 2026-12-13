@@ -1,0 +1,7 @@
+card "Hologram Janeway" {
+  oracle_id b572be16-ad13-4f9f-bcf6-085f81e5292c
+  cost {2}{W}
+  type Legendary Artifact Creature — Illusion Officer
+  pt 3/3
+  triggered whenever you attack while total power 8 or more: put 1 +1/+1 counters on target creature
+}

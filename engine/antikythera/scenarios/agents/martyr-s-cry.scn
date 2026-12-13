@@ -1,0 +1,28 @@
+scenario "Martyr's Cry exiles white creatures and their controllers draw" {
+  battlefield A: "Plains", "Plains", "Serra Angel"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  hand A: "Martyr's Cry"
+  library A: "Forest", "Forest"
+  library B: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Martyr's Cry"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Serra Angel"
+  assert battlefield B contains 0 "Serra Angel"
+  assert battlefield B contains "Grizzly Bears"
+  assert exile A contains "Serra Angel"
+  assert exile B contains "Serra Angel"
+  assert hand A count 1
+  assert hand B count 1
+}
+
+scenario "Martyr's Cry draws once per exiled creature" {
+  battlefield A: "Plains", "Plains"
+  battlefield B: "Serra Angel", "Serra Angel", "Serra Angel"
+  hand A: "Martyr's Cry"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Martyr's Cry"
+  run_to turn 1 postcombat_main
+  assert hand B count 3
+  assert hand A count 0
+}

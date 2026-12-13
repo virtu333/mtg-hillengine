@@ -1,0 +1,9 @@
+scenario "creatures with +1/+1 counters become 4/4 flying Angels" {
+  battlefield A: "Sigarda's Summons", "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 5
+  assert has "Grizzly Bears" flying
+  assert is "Grizzly Bears" "Angel"
+  assert power "Hill Giant" 3
+  assert has not "Hill Giant" flying
+}

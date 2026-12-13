@@ -1,0 +1,8 @@
+card "Memory Vampire" {
+  oracle_id 6031d854-10a8-43da-b5c4-b561194bcd4e
+  cost {4}{U}{B}
+  type Creature — Vampire Detective
+  pt 4/4
+  keywords flying
+  triggered whenever this deals combat damage to a player: any number of target players each mill that much cards; then you may collect evidence 9; when you do, cast free target nonland card from defending player's graveyard
+}

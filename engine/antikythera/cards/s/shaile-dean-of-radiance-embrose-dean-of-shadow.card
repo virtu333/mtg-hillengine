@@ -1,0 +1,16 @@
+card "Shaile, Dean of Radiance // Embrose, Dean of Shadow" {
+  oracle_id b0907441-30fe-436a-b29c-585b57eabfc3
+  layout modal_dfc
+  cost {1}{W}
+  type Legendary Creature — Bird Cleric
+  pt 1/1
+  keywords flying, vigilance
+  activated {T}: put 1 +1/+1 counter on each creature that entered under your control this turn
+  face "Embrose, Dean of Shadow" {
+    cost {2}{B}{B}
+    type Legendary Creature — Human Warlock
+    pt 4/4
+    activated {T}: put 1 +1/+1 counter on another target creature, then this deals 2 damage to that target 1
+    triggered whenever creature you control with +1/+1 counter dies: draw 1 card
+  }
+}

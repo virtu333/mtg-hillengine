@@ -1,0 +1,7 @@
+card "Haunting Voyage" {
+  oracle_id 334c284e-7bc3-4c18-9f8d-4d846f80008e
+  cost {4}{B}{B}
+  type Sorcery
+  spell: choose creature type; return up to 2 of that type creature card from your graveyard to battlefield chosen; if foretold, return all of that type creature card from your graveyard to battlefield instead
+  foretell {5}{B}{B}
+}

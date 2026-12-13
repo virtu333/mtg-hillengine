@@ -1,0 +1,10 @@
+card "Sarcophagus, Ship of the Dead" {
+  oracle_id 22b86863-c992-405b-949a-bdf8859884ef
+  cost {2}{R}
+  type Legendary Artifact — Spacecraft
+  pt 4/4
+  static other creature you control: +1/+0
+  triggered whenever creature dies if this isnt creature: put 1 charge counters on this
+  station
+  station 10: flying
+}

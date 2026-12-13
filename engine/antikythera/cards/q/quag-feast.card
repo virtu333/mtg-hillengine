@@ -1,0 +1,6 @@
+card "Quag Feast" {
+  oracle_id 78957246-4092-4f4a-80e3-142e24226962
+  cost {1}{B}
+  type Sorcery
+  spell: choose target creature or planeswalker or Vehicle; mill 2 cards then destroy the chosen target 1 if target 1 last is with mana value at most count equal graveyard
+}

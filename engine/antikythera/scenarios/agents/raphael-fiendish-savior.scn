@@ -1,0 +1,26 @@
+scenario "other Imps get +1/+1 and lifelink" {
+  battlefield A: "Raphael, Fiendish Savior", "Bog Imp", "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Bog Imp" 2
+  assert toughness "Bog Imp" 2
+  assert has "Bog Imp" lifelink
+  assert power "Grizzly Bears" 2
+  assert has not "Grizzly Bears" lifelink
+  assert power "Raphael, Fiendish Savior" 4
+}
+
+scenario "no creature card, no Devil" {
+  battlefield A: "Raphael, Fiendish Savior", "Swamp", "Mountain"
+  run_to turn 1 cleanup
+  assert battlefield A lacks "Devil"
+}
+
+scenario "devil created when a creature dies" {
+  battlefield A: "Raphael, Fiendish Savior", "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Devil"
+  assert power "Devil" 2
+  assert has "Devil" lifelink
+}

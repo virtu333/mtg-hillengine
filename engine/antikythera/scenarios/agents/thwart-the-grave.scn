@@ -1,0 +1,29 @@
+scenario "Thwart the Grave returns a creature and a party-type creature" {
+  battlefield A: 6 "Swamp"
+  graveyard A: "Grizzly Bears", "Soul Warden"
+  hand A: "Thwart the Grave"
+  turn 1 A: cast "Thwart the Grave" targeting "Grizzly Bears", "Soul Warden"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Soul Warden"
+  assert graveyard A lacks "Grizzly Bears"
+}
+
+scenario "Thwart the Grave costs 1 less per party member" {
+  battlefield A: 5 "Swamp", "Soul Warden"
+  graveyard A: "Grizzly Bears"
+  hand A: "Thwart the Grave"
+  turn 1 A: cast "Thwart the Grave" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Thwart the Grave is not castable for 5 without a party" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Thwart the Grave"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Thwart the Grave" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Thwart the Grave"
+}

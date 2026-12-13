@@ -1,0 +1,8 @@
+card "Bonehoard" {
+  oracle_id 83c69c05-173d-4c1b-9541-1dde474fef5f
+  cost {4}
+  type Artifact — Equipment
+  living weapon
+  static equipped creature: +1/+1 count where all graveyards creature
+  equip {2}
+}

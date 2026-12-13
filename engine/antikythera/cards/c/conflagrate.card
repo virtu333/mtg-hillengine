@@ -1,0 +1,7 @@
+card "Conflagrate" {
+  oracle_id 0de0bc10-9699-47f9-bb98-b5bac2063756
+  cost {X}{X}{R}
+  type Sorcery
+  spell: deal X damage divided among any number of targets
+  flashback {R}{R}, discard X cards
+}

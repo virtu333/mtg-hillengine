@@ -1,0 +1,17 @@
+scenario "creature with a counter destroys what it damages at end of combat" {
+  battlefield A: "Simic Basilisk" with 3 +1/+1, 2 "Forest"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Simic Basilisk" targeting "Simic Basilisk"
+  turn 1 A: wait
+  turn 1 A: attack "Simic Basilisk"
+  turn 1 B: block "Simic Basilisk" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A contains "Simic Basilisk"
+}
+
+scenario "no counter, no target" {
+  battlefield A: "Grizzly Bears", "Simic Basilisk" with 3 +1/+1, 2 "Forest"
+  illegal turn 1 A: activate "Simic Basilisk" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}

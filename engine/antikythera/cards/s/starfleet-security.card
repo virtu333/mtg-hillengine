@@ -1,0 +1,8 @@
+card "Starfleet Security" {
+  oracle_id 896077f9-b26e-4964-9279-03ee284a3e89
+  cost {R}
+  type Creature — Human Officer
+  pt 1/1
+  keywords haste
+  triggered when this dies during your turn: investigate
+}

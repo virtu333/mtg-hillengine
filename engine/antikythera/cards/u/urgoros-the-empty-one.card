@@ -1,0 +1,8 @@
+card "Urgoros, the Empty One" {
+  oracle_id 43e7b834-d3a9-4297-bf79-2dab5507bebe
+  cost {4}{B}{B}
+  type Legendary Creature — Specter
+  pt 4/3
+  keywords flying
+  triggered whenever this deals combat damage to a player: that player discards 1 card at random; if the player can't, you draw 1 card
+}

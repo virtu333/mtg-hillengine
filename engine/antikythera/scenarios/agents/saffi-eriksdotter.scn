@@ -1,0 +1,29 @@
+scenario "the target put into your graveyard this turn returns to the battlefield" {
+  battlefield A: "Saffi Eriksdotter", "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Saffi Eriksdotter" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Saffi Eriksdotter"
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "an opponent's creature goes to its owner's graveyard, not yours: nothing returns" {
+  battlefield A: "Saffi Eriksdotter", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Saffi Eriksdotter" targeting B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+scenario "it dying on a later turn returns nothing" {
+  battlefield A: "Saffi Eriksdotter", "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Saffi Eriksdotter" targeting "Grizzly Bears"
+  turn 3 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

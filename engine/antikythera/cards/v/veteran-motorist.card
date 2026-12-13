@@ -1,0 +1,8 @@
+card "Veteran Motorist" {
+  oracle_id 3e6f51ae-7239-4fcc-919f-aa2437e8ef15
+  cost {R}{W}
+  type Creature — Dwarf Pilot
+  pt 3/1
+  triggered when this enters: scry 2
+  triggered whenever this crews a Vehicle: that creature gets +1/+1 until end of turn
+}

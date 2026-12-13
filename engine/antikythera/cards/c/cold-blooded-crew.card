@@ -1,0 +1,9 @@
+card "Cold-Blooded Crew" {
+  oracle_id d5e9b04f-4a97-4da1-bf86-3715fc75ab23
+  cost {4}{G}{G}
+  type Creature — Gorn Warrior
+  pt 4/4
+  triggered when this enters: put 2 +1/+1 counters on target creature
+  can't be blocked by creature with power 2 or less
+  basic landcycling {2}
+}

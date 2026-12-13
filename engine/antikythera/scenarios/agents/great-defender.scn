@@ -1,0 +1,9 @@
+scenario "Great Defender adds toughness equal to mana value" {
+  battlefield A: "Plains", "Hill Giant"
+  hand A: "Great Defender"
+  turn 1 precombat_main A: cast "Great Defender" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert toughness "Hill Giant" 7
+  assert power "Hill Giant" 3
+  assert graveyard A contains "Great Defender"
+}

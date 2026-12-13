@@ -1,0 +1,9 @@
+card "Rhythmic Water Vortex" {
+  oracle_id 373c6cd0-0bf7-4dab-bc18-7ecf5f015e10
+  cost {3}{U}{U}
+  type Sorcery
+  spell {
+    return up to 2 target creature to owner's hand
+    search library or graveyard card named "Mu Yanling" reveal to hand
+  }
+}

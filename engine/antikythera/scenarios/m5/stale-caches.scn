@@ -1,0 +1,31 @@
+scenario "Crackling Drake counts a flashback spell exiled as it leaves the stack" {
+  battlefield A: "Crackling Drake", 3 "Island"
+  graveyard A: "Think Twice"
+  library A: 3 "Island"
+  turn 1 A: cast "Think Twice" from graveyard
+  run_to turn 1 postcombat_main
+  assert exile A contains "Think Twice"
+  assert power "Crackling Drake" 1
+}
+
+scenario "Isleback Spawn grows as a draw leaves a library with twenty cards" {
+  battlefield A: "Isleback Spawn"
+  library A: 30 "Island"
+  library B: 21 "Island"
+  run_to turn 2 precombat_main
+  assert library B count 20
+  assert power "Isleback Spawn" 8
+  assert toughness "Isleback Spawn" 16
+}
+
+scenario "Maro counts a card brought into the hand from outside the game" {
+  battlefield A: "Maro", 2 "Island", 3 "Mountain"
+  hand A: "North Wind Avatar", "Forest"
+  sideboard A: "Serra Angel"
+  turn 1 A: cast "North Wind Avatar"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert power "Maro" 2
+  assert toughness "Maro" 2
+}

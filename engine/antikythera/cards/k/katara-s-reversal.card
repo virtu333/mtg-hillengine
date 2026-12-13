@@ -1,0 +1,9 @@
+card "Katara's Reversal" {
+  oracle_id 83ccbcb1-7cf0-41a0-8abd-18f4bc647b5f
+  cost {2}{U}{U}
+  type Instant
+  spell {
+    counter up to 4 target spell or ability
+    untap up to 4 target artifact or creature
+  }
+}

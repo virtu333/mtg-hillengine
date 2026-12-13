@@ -1,0 +1,8 @@
+card "Maulfist Revolutionary" {
+  oracle_id 65d41af0-978e-4071-9f64-0e3b5826763a
+  cost {1}{G}{G}
+  type Creature — Human Warrior
+  pt 3/3
+  keywords trample
+  triggered when this enters or dies: give another counter of each kind to target permanent or player
+}

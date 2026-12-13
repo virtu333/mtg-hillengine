@@ -1,0 +1,7 @@
+card "Elemental Mastery" {
+  oracle_id 4234f07e-583f-40db-8b47-7e16c7316e19
+  cost {3}{R}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { activated {T}: create count where power "1/1 red Elemental creature with haste"; delayed those tokens: exile them at beginning of the next end step }
+}

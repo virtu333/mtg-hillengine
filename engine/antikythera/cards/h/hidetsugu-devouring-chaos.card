@@ -1,0 +1,8 @@
+card "Hidetsugu, Devouring Chaos" {
+  oracle_id d56f24a1-04dc-4769-9941-05bd99508e40
+  cost {3}{B}
+  type Legendary Creature — Ogre Demon
+  pt 4/4
+  activated {B}, sacrifice creature: scry 2
+  activated {2}{R}, {T}: impulse 1 this turn; when you exile nonland card this way, deal damage equal mana value of the exiled card to any target
+}

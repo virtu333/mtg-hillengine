@@ -1,0 +1,8 @@
+card "Lord of the Void" {
+  oracle_id 626b85f8-8889-46e6-9659-460bac79ae9b
+  cost {4}{B}{B}{B}
+  type Creature — Demon
+  pt 7/7
+  keywords flying
+  triggered whenever this deals combat damage to a player: exile top 7 cards of that player, then put 1 creature card exiled this way onto battlefield under your control chosen
+}

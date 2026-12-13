@@ -1,0 +1,15 @@
+card "The Legend of Yangchen // Avatar Yangchen" {
+  oracle_id 521a63cf-5e83-4649-9800-c62b2fc474d6
+  layout transform
+  cost {3}{W}{W}
+  type Enchantment — Saga
+  triggered chapter 1: starting with you, each player chooses up to 1 permanent with mana value 3 or greater from among permanent your opponents control; exile those permanents
+  triggered chapter 2: you may target opponent draws 3 cards; if you do, draw 3 cards
+  triggered chapter 3: exile this then return this to battlefield transformed under your control
+  face "Avatar Yangchen" {
+    type Legendary Creature — Avatar
+    pt 4/5
+    keywords flying
+    triggered whenever you cast your second spell each turn: airbend up to 1 another target nonland permanent
+  }
+}

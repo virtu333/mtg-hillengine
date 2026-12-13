@@ -1,0 +1,6 @@
+card "Kindred Dominance" {
+  oracle_id ccaa44f2-96be-44e2-884f-c31baa3908d5
+  cost {5}{B}{B}
+  type Sorcery
+  spell: choose creature type; destroy all creature not of chosen type
+}

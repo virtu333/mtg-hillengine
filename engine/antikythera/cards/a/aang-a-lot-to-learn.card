@@ -1,0 +1,8 @@
+card "Aang, A Lot to Learn" {
+  oracle_id 854278bc-2bcf-45dd-abd5-6aca7a1e5fc9
+  cost {2}{G/W}
+  type Legendary Creature — Human Avatar Ally
+  pt 3/2
+  static this: has vigilance as long as there's Lesson card in your graveyard
+  triggered whenever other creature you control dies: put 1 +1/+1 counter on this
+}

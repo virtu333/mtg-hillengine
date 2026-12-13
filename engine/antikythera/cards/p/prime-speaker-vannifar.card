@@ -1,0 +1,7 @@
+card "Prime Speaker Vannifar" {
+  oracle_id b543bfa2-0174-4dd8-9ee6-09b92fb44934
+  cost {2}{G}{U}
+  type Legendary Creature — Elf Ooze Wizard
+  pt 2/4
+  activated {T}, sorcery, sacrifice other creature: search creature card with mana value equal to count equal plus 1 mana value of the sacrificed creature to battlefield that card
+}

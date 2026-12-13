@@ -1,0 +1,7 @@
+card "Myr Mindservant" {
+  oracle_id c0ea83ab-f62e-43ee-b7ad-ddbbc8916632
+  cost {1}
+  type Artifact Creature — Myr
+  pt 1/1
+  activated {2}, {T}: shuffle library
+}

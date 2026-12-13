@@ -1,0 +1,19 @@
+scenario "Grand Warlord Radha adds one mana for each attacker, kept until the turn ends" {
+  battlefield A: "Grand Warlord Radha", "Grizzly Bears", "Hill Giant"
+  hand A: "Bottle Gnomes"
+  start turn 2 A
+  turn 2 A: attack "Grand Warlord Radha", "Grizzly Bears", "Hill Giant"
+  turn 2 postcombat_main A: cast "Bottle Gnomes"
+  run_to turn 2 end
+  assert battlefield A contains "Bottle Gnomes"
+}
+
+scenario "Grand Warlord Radha with two attackers adds only two mana" {
+  battlefield A: "Grand Warlord Radha", "Grizzly Bears", "Hill Giant"
+  hand A: "Bottle Gnomes"
+  start turn 2 A
+  turn 2 A: attack "Grand Warlord Radha", "Grizzly Bears"
+  illegal turn 2 postcombat_main A: cast "Bottle Gnomes"
+  run_to turn 2 end
+  assert hand A contains "Bottle Gnomes"
+}

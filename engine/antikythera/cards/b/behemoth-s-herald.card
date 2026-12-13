@@ -1,0 +1,7 @@
+card "Behemoth's Herald" {
+  oracle_id 967c509f-dbde-44ee-93fa-a01376f34b99
+  cost {G}
+  type Creature — Elf Shaman
+  pt 1/1
+  activated {2}{G}, {T}, sacrifice red creature plus green creature plus white creature: search card named "Godsire" to battlefield
+}

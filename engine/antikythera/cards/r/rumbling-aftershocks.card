@@ -1,0 +1,6 @@
+card "Rumbling Aftershocks" {
+  oracle_id 851a2214-5f87-4e5b-b099-1c5c90784a97
+  cost {4}{R}
+  type Enchantment
+  triggered whenever you cast kicked spell: you may deal count equal times that spell kicked damage to any target
+}

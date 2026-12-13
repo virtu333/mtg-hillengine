@@ -1,0 +1,444 @@
+scenario "Hallowed Burial puts every creature on the bottom of its owner's library" {
+  battlefield A: "Grizzly Bears", 5 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Hallowed Burial"
+  library A: "Island", "Island"
+  library B: "Island", "Island"
+  turn 1 A: cast "Hallowed Burial"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Grizzly Bears"
+  assert battlefield B contains 0 "Hill Giant"
+  assert library A contains "Grizzly Bears"
+  assert library B contains "Hill Giant"
+}
+scenario "Terminus puts every creature on the bottom of its owner's library" {
+  battlefield A: "Grizzly Bears", 6 "Plains"
+  battlefield B: "Hill Giant", "Memnite"
+  hand A: "Terminus"
+  turn 1 A: cast "Terminus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Grizzly Bears"
+  assert battlefield B contains 0 "Hill Giant"
+  assert library B contains "Hill Giant"
+  assert library B contains "Memnite"
+  assert library A contains "Grizzly Bears"
+}
+scenario "Serpent of Yawning Depths: a Serpent can't be blocked by a non-sea creature" {
+  battlefield A: "Serpent of Yawning Depths"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Serpent of Yawning Depths"
+  illegal turn 1 B: block "Serpent of Yawning Depths" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+scenario "Serpent of Yawning Depths: an Octopus can block it" {
+  battlefield A: "Serpent of Yawning Depths"
+  battlefield B: "Cephalid Constable"
+  turn 1 A: attack "Serpent of Yawning Depths"
+  turn 1 B: block "Serpent of Yawning Depths" with "Cephalid Constable"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Cephalid Constable"
+}
+scenario "Veilstone Amulet: after a spell, an opponent can't target your creatures" {
+  battlefield A: "Veilstone Amulet", "Grizzly Bears", "Island"
+  battlefield B: "Mountain"
+  hand A: "Opt"
+  hand B: "Shock"
+  turn 1 upkeep A: cast "Opt"
+  illegal turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Veilstone Amulet: without a spell, the creature can be targeted" {
+  battlefield A: "Veilstone Amulet", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "Dust Elemental returns three creatures you control, itself among them" {
+  battlefield A: "Grizzly Bears", "Memnite", 4 "Plains"
+  hand A: "Dust Elemental"
+  turn 1 A: cast "Dust Elemental"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Memnite"
+  assert hand A contains "Dust Elemental"
+}
+scenario "Domineer takes control of an artifact creature" {
+  battlefield A: 3 "Island"
+  battlefield B: "Ornithopter"
+  hand A: "Domineer"
+  turn 1 A: cast "Domineer" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert battlefield B contains 0 "Ornithopter"
+}
+scenario "Domineer can't enchant a creature that isn't an artifact" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Domineer"
+  illegal turn 1 A: cast "Domineer" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+scenario "Nahiri's -8 puts a creature onto the battlefield with haste and returns it to your hand" {
+  battlefield A: "Nahiri, the Harbinger" with 8 loyalty
+  library A: "Hill Giant", "Island"
+  turn 1 A: activate "Nahiri, the Harbinger" ability 3
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert has "Hill Giant" haste
+  run_to turn 2 upkeep
+  assert hand A contains "Hill Giant"
+}
+scenario "Bag of Holding exiles a discarded card and returns it to its owner's hand" {
+  battlefield A: "Bag of Holding", 6 "Island"
+  hand A: "Hill Giant"
+  library A: "Island", "Island"
+  turn 1 A: activate "Bag of Holding" ability 1
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  turn 3 A: activate "Bag of Holding" ability 2
+  run_to turn 3 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Bag of Holding"
+}
+scenario "Detention Sphere exiles a permanent and its namesakes until it leaves" {
+  battlefield A: 2 "Plains", "Island", 2 "Forest"
+  battlefield B: 2 "Grizzly Bears", "Hill Giant", "Forest"
+  hand A: "Detention Sphere", "Naturalize"
+  turn 1 A: cast "Detention Sphere"
+  turn 1 A: trigger "Detention Sphere" targeting B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Naturalize" targeting "Detention Sphere"
+  run_to turn 1 begin_combat
+  assert battlefield B contains 2 "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+scenario "Detention Sphere: the exiled cards stay exiled while it remains" {
+  battlefield A: 2 "Plains", "Island"
+  battlefield B: 2 "Grizzly Bears", "Hill Giant"
+  hand A: "Detention Sphere"
+  turn 1 A: cast "Detention Sphere"
+  turn 1 A: trigger "Detention Sphere" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains 2 "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+scenario "Realm Razer exiles all lands and returns them tapped when it leaves" {
+  battlefield A: 2 "Plains", 2 "Mountain", 2 "Forest"
+  battlefield B: "Swamp", "Hill Giant"
+  hand A: "Realm Razer"
+  turn 1 A: cast "Realm Razer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Plains"
+  assert battlefield B contains 0 "Swamp"
+  assert exile B contains "Swamp"
+  turn 3 A: attack "Realm Razer"
+  turn 3 B: block "Realm Razer" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Realm Razer"
+  assert battlefield B contains "Swamp"
+  assert battlefield A contains 2 "Plains"
+  assert tapped "Swamp"
+}
+scenario "Phyrexian Scriptures chapter III exiles all opponents' graveyards" {
+  battlefield A: "Phyrexian Scriptures" with 2 lore
+  graveyard A: "Hill Giant"
+  graveyard B: "Grizzly Bears"
+  start turn 2 A
+  run_to turn 2 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+scenario "Helvault returns the creatures it exiled when it goes to the graveyard" {
+  battlefield A: "Helvault", "Grizzly Bears", 2 "Plains"
+  hand A: "Naturalize"
+  battlefield A: 2 "Forest"
+  turn 1 A: activate "Helvault" ability 1 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Naturalize" targeting "Helvault"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Helvault"
+}
+scenario "Sudden Disappearance exiles a player's nonland permanents until the end step" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears", "Ornithopter", "Forest"
+  hand A: "Sudden Disappearance"
+  turn 1 A: cast "Sudden Disappearance" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Ornithopter"
+  assert battlefield B contains "Forest"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Ornithopter"
+}
+scenario "Eerie Interlude blinks your creatures at the end step" {
+  battlefield A: "Grizzly Bears" with 2 +1/+1, "Memnite", 3 "Plains"
+  hand A: "Eerie Interlude"
+  turn 1 A: cast "Eerie Interlude" targeting "Grizzly Bears", "Memnite"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Memnite"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+scenario "Cephalid Constable returns up to as many permanents as the damage it dealt" {
+  battlefield A: "Cephalid Constable" with 1 +1/+1
+  battlefield B: "Grizzly Bears", "Ornithopter", "Forest"
+  turn 1 A: attack "Cephalid Constable"
+  turn 1 A: trigger "Cephalid Constable" targeting "Grizzly Bears", "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert hand B contains "Ornithopter"
+  assert battlefield B contains "Forest"
+}
+scenario "Plow Under puts two lands on top of their owners' libraries" {
+  battlefield A: 5 "Forest", "Plains"
+  battlefield B: "Island"
+  hand A: "Plow Under"
+  library A: "Swamp"
+  library B: "Swamp"
+  turn 1 A: cast "Plow Under" targeting "Plains", "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Plains"
+  assert battlefield B contains 0 "Island"
+  assert library A contains "Plains"
+  assert library B contains "Island"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Island"
+}
+scenario "Rebuking Ceremony puts two artifacts on top of their owners' libraries" {
+  battlefield A: 5 "Forest", "Memnite"
+  battlefield B: "Ornithopter"
+  hand A: "Rebuking Ceremony"
+  library B: "Swamp"
+  turn 1 A: cast "Rebuking Ceremony" targeting "Memnite", "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert library A contains "Memnite"
+  assert library B contains "Ornithopter"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Ornithopter"
+}
+scenario "Spreading Algae destroys the Swamp when it becomes tapped and returns to hand" {
+  battlefield A: "Forest"
+  battlefield B: "Swamp"
+  hand A: "Spreading Algae"
+  hand B: "Dark Ritual"
+  turn 1 A: cast "Spreading Algae" targeting "Swamp"
+  turn 2 B: cast "Dark Ritual"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Swamp"
+  assert hand A contains "Spreading Algae"
+}
+scenario "Spreading Algae can only enchant a Swamp" {
+  battlefield A: "Forest"
+  hand A: "Spreading Algae"
+  illegal turn 1 A: cast "Spreading Algae" targeting "Forest"
+  run_to turn 1 postcombat_main
+}
+scenario "Skizzik unkicked is sacrificed at the end step" {
+  battlefield A: 4 "Mountain"
+  hand A: "Skizzik"
+  turn 1 A: cast "Skizzik"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Skizzik"
+}
+scenario "Skizzik kicked stays" {
+  battlefield A: 5 "Mountain"
+  hand A: "Skizzik"
+  turn 1 A: cast "Skizzik" kicked
+  run_to turn 2 upkeep
+  assert battlefield A contains "Skizzik"
+}
+scenario "Sphinx of Lost Truths unkicked draws three then discards three" {
+  battlefield A: 5 "Island"
+  hand A: "Sphinx of Lost Truths"
+  library A: "Opt", "Shock", "Memnite"
+  turn 1 A: cast "Sphinx of Lost Truths"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Opt"
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Memnite"
+}
+scenario "Sphinx of Lost Truths kicked keeps the three cards" {
+  battlefield A: 7 "Island"
+  hand A: "Sphinx of Lost Truths"
+  library A: "Opt", "Shock", "Memnite"
+  turn 1 A: cast "Sphinx of Lost Truths" kicked
+  run_to turn 1 postcombat_main
+  assert hand A contains "Opt"
+  assert hand A contains "Shock"
+  assert hand A contains "Memnite"
+}
+scenario "Spell Contortion draws a card for each time it was kicked" {
+  battlefield A: 7 "Island"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  hand A: "Spell Contortion"
+  library A: "Opt", "Memnite", "Island"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Spell Contortion" multikicked 2 targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert hand A contains "Opt"
+  assert hand A contains "Memnite"
+  assert library A contains "Island"
+}
+scenario "Nested Shambler leaves a tapped Squirrel for each point of its power" {
+  battlefield A: "Nested Shambler" with 1 +1/+1, "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Nested Shambler"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Nested Shambler"
+  assert battlefield A contains 2 "Squirrel"
+  assert tapped oldest "Squirrel"
+}
+scenario "Krenko grows and makes Goblins equal to its power" {
+  battlefield A: "Krenko, Tin Street Kingpin"
+  start turn 2 A
+  turn 2 A: attack "Krenko, Tin Street Kingpin"
+  run_to turn 2 postcombat_main
+  assert counters "Krenko, Tin Street Kingpin" +1/+1 1
+  assert battlefield A contains 2 "Goblin"
+}
+scenario "Stormfront Riders returns two creatures and makes a Soldier for each" {
+  battlefield A: "Grizzly Bears", "Memnite", 5 "Plains"
+  hand A: "Stormfront Riders"
+  turn 1 A: cast "Stormfront Riders"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Memnite"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Memnite"
+  assert battlefield A contains 2 "Soldier"
+}
+scenario "Stormfront Riders: an opponent's creature returned to its owner's hand makes no Soldier" {
+  battlefield A: "Stormfront Riders", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Unsummon"
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert battlefield A contains 0 "Soldier"
+}
+scenario "Azorius Aethermage draws when a permanent returns to your hand" {
+  battlefield A: "Azorius Aethermage", "Memnite", 2 "Island"
+  hand A: "Unsummon"
+  library A: "Opt"
+  turn 1 A: cast "Unsummon" targeting "Memnite"
+  turn 1 A: accept "Azorius Aethermage"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Memnite"
+  assert hand A contains "Opt"
+}
+scenario "Azorius Aethermage: an opponent's permanent returned doesn't trigger it" {
+  battlefield A: "Azorius Aethermage", 2 "Island"
+  battlefield B: "Memnite"
+  hand A: "Unsummon"
+  library A: "Opt"
+  turn 1 A: cast "Unsummon" targeting "Memnite"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Memnite"
+  assert hand A contains 0 "Opt"
+}
+scenario "Akuta returns from the graveyard when you have more cards in hand" {
+  battlefield A: "Swamp"
+  graveyard A: "Akuta, Born of Ash"
+  hand A: "Opt", "Shock"
+  hand B: "Memnite"
+  start turn 2 A
+  turn 2 upkeep A: accept "Akuta, Born of Ash"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Akuta, Born of Ash"
+  assert graveyard A contains "Swamp"
+}
+scenario "Akuta stays in the graveyard without more cards in hand" {
+  battlefield A: "Swamp"
+  graveyard A: "Akuta, Born of Ash"
+  hand A: "Opt"
+  hand B: "Memnite", "Shock"
+  start turn 2 A
+  library A: "Island"
+  run_to turn 2 precombat_main
+  assert graveyard A contains "Akuta, Born of Ash"
+  assert battlefield A contains "Swamp"
+}
+scenario "Grunn kicked enters with five counters and doubles alone" {
+  battlefield A: 9 "Forest"
+  hand A: "Grunn, the Lonely King"
+  turn 1 A: cast "Grunn, the Lonely King" kicked
+  run_to turn 1 postcombat_main
+  assert counters "Grunn, the Lonely King" +1/+1 5
+  assert power "Grunn, the Lonely King" 10
+}
+scenario "Grunn attacking alone doubles its power and toughness" {
+  battlefield A: "Grunn, the Lonely King"
+  turn 1 A: attack "Grunn, the Lonely King"
+  run_to turn 1 combat_damage
+  assert power "Grunn, the Lonely King" 10
+  assert toughness "Grunn, the Lonely King" 10
+}
+scenario "Rending Flame deals 2 more to a Spirit's controller" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Kami of Ancient Law"
+  hand A: "Rending Flame"
+  turn 1 A: cast "Rending Flame" targeting "Kami of Ancient Law"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Kami of Ancient Law"
+  assert life B 18
+}
+scenario "Rending Flame: a creature that isn't a Spirit costs its controller nothing" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Rending Flame"
+  turn 1 A: cast "Rending Flame" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+scenario "Kami's Flare deals 2 more with a modified creature" {
+  battlefield A: 2 "Mountain", "Grizzly Bears" with 1 +1/+1
+  battlefield B: "Hill Giant"
+  hand A: "Kami's Flare"
+  turn 1 A: cast "Kami's Flare" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 18
+}
+scenario "Kami's Flare without a modified creature" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Kami's Flare"
+  turn 1 A: cast "Kami's Flare" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+scenario "Shagrat attaches an Equipment then amasses for each Equipment attached to it" {
+  battlefield A: "Shagrat, Loot Bearer", "Bonesplitter", "Leonin Scimitar" on "Shagrat, Loot Bearer"
+  turn 1 A: attack "Shagrat, Loot Bearer"
+  turn 1 A: trigger "Shagrat, Loot Bearer" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Shagrat, Loot Bearer"
+  assert battlefield A contains "Orc Army"
+  assert counters "Orc Army" +1/+1 2
+}
+scenario "Swift Warkite puts a creature from the graveyard with haste and returns it to your hand" {
+  battlefield A: 5 "Mountain", "Swamp"
+  hand A: "Swift Warkite"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Swift Warkite"
+  turn 1 A: accept "Swift Warkite"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert has "Grizzly Bears" haste
+  run_to turn 2 upkeep
+  assert hand A contains "Grizzly Bears"
+}

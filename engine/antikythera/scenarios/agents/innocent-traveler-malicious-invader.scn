@@ -1,0 +1,16 @@
+scenario "Transforms when the opponent has nothing to sacrifice" {
+  battlefield A: "Innocent Traveler // Malicious Invader"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert power "Malicious Invader" 3
+  assert has "Malicious Invader" flying
+}
+
+scenario "Stays put when the opponent sacrifices a creature" {
+  battlefield A: "Innocent Traveler // Malicious Invader"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert power "Innocent Traveler" 1
+}

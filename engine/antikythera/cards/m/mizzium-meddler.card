@@ -1,0 +1,8 @@
+card "Mizzium Meddler" {
+  oracle_id 48a909b6-e6ee-4148-8b50-b35f11bc065f
+  cost {2}{U}
+  type Creature — Vedalken Wizard
+  pt 1/4
+  keywords flash
+  triggered when this enters: you may change a target of target spell or ability to this
+}

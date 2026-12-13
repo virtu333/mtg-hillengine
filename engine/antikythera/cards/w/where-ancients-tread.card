@@ -1,0 +1,6 @@
+card "Where Ancients Tread" {
+  oracle_id fca2fcab-4f17-448d-bf6d-f6c913159df8
+  cost {4}{R}
+  type Enchantment
+  triggered whenever creature you control with power 5 or greater enters: you may deal 5 damage to any target
+}

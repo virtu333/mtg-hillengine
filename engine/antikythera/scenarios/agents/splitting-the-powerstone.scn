@@ -1,0 +1,25 @@
+scenario "sacrifice a nonlegendary artifact: two powerstones, no draw" {
+  battlefield A: 3 "Island", "Ornithopter"
+  hand A: "Splitting the Powerstone"
+  library A: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Splitting the Powerstone" sacrificing "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert battlefield A contains 2 "Powerstone"
+  assert tapped newest A "Powerstone"
+  assert tapped oldest A "Powerstone"
+  assert hand A count 0
+}
+
+scenario "sacrifice a legendary artifact: draw a card" {
+  battlefield A: 3 "Island", "Chromatic Orrery"
+  hand A: "Splitting the Powerstone"
+  library A: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Splitting the Powerstone" sacrificing "Chromatic Orrery"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Powerstone"
+  assert hand A count 1
+  assert hand A contains "Forest"
+}

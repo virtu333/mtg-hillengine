@@ -1,0 +1,9 @@
+card "Angel of Grace" {
+  oracle_id fcfcac6b-6d26-4ffe-ae9e-b0ee7fa49787
+  cost {3}{W}{W}
+  type Creature — Angel
+  pt 5/4
+  keywords flash, flying
+  triggered when this enters: you life floor this turn
+  activated {4}{W}{W}, exile this from graveyard: your life total becomes 10
+}

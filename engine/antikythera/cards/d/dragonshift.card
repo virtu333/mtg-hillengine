@@ -1,0 +1,7 @@
+card "Dragonshift" {
+  oracle_id b02d24fd-62b4-4f78-96af-57f88c98c5c8
+  cost {1}{U}{R}
+  type Instant
+  spell: until end of turn, target creature you control loses all abilities and becomes blue red Dragon base 4/4 and gains flying
+  overload {3}{U}{U}{R}{R}
+}

@@ -1,0 +1,8 @@
+card "Baboon Spirit" {
+  oracle_id eb036e02-f43e-46a2-90f1-931579467c9b
+  cost {2}{U}
+  type Creature — Monkey Spirit
+  pt 2/4
+  triggered whenever other nontoken Spirit you control enters: create 1 "1/1 colorless Spirit creature that can't block or be blocked by non-Spirits"
+  activated {3}{U}: exile another target creature you control; delayed target 1: return it to battlefield at beginning of the next end step
+}

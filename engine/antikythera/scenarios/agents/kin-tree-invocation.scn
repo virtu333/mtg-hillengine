@@ -1,0 +1,17 @@
+scenario "Kin-Tree Invocation sizes the Spirit by greatest toughness" {
+  battlefield A: "Hill Giant", "Serra Angel", "Swamp", "Forest"
+  hand A: "Kin-Tree Invocation"
+  turn 1 A: cast "Kin-Tree Invocation"
+  run_to turn 1 postcombat_main
+  assert power "Spirit Warrior" 4
+  assert toughness "Spirit Warrior" 4
+  assert is "Spirit Warrior" black
+  assert is "Spirit Warrior" green
+}
+scenario "Kin-Tree Invocation with no creatures makes a dead token" {
+  battlefield A: "Swamp", "Forest"
+  hand A: "Kin-Tree Invocation"
+  turn 1 A: cast "Kin-Tree Invocation"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Spirit Warrior"
+}

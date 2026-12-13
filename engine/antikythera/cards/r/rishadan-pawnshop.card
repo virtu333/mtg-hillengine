@@ -1,0 +1,6 @@
+card "Rishadan Pawnshop" {
+  oracle_id 9eef1d16-4405-40e0-8b8b-008e08aac4ac
+  cost {2}
+  type Artifact
+  activated {2}, {T}: shuffle target nontoken permanent you control into library
+}

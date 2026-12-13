@@ -1,0 +1,9 @@
+card "The Gitrog, Ravenous Ride" {
+  oracle_id 7739311a-682b-48a6-8db2-c07f44141751
+  cost {3}{B}{G}
+  type Legendary Creature — Frog Horror Mount
+  pt 6/5
+  keywords trample, haste
+  triggered whenever this deals combat damage to a player: you may sacrifice 1 creature saddled it chosen; if you do, draw count where power of the sacrificed creature cards, then put up to count where power of the sacrificed creature land card from hand onto battlefield tapped chosen
+  saddle 1
+}

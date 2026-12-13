@@ -1,0 +1,5 @@
+token "Land Mine" {
+  name "Land Mine"
+  type Artifact
+  activated {R}, sacrifice this: this token deals 2 damage to target attacking creature without flying
+}

@@ -1,0 +1,8 @@
+card "Wonder" {
+  oracle_id 232284f7-c623-4895-9ab9-8b1a39926830
+  cost {3}{U}
+  type Creature — Incarnation
+  pt 2/2
+  keywords flying
+  static as long as this in graveyard and you control Island, creature you control: has flying
+}

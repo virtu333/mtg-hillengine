@@ -1,0 +1,6 @@
+card "Scattering Stroke" {
+  oracle_id 314a9604-34ec-4529-bd14-7b63be28669f
+  cost {2}{U}{U}
+  type Instant
+  spell: counter target spell; clash; if you win, delayed target 1: at beginning of your next main phase, you may add {C} count equal mana value of that target 1
+}

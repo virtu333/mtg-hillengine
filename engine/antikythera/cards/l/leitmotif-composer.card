@@ -1,0 +1,9 @@
+card "Leitmotif Composer" {
+  oracle_id 61816f98-9d1a-4b16-9194-cb7249880710
+  cost {2}{U}
+  type Creature — Human Bard
+  pt 2/2
+  triggered whenever this deals combat damage to a player: draw 1 card
+  triggered whenever you cast with mana value 5 or greater instant or sorcery spell: create token copy of this creature
+  activated {2}{U}: each creature named this gains can't be blocked until end of turn
+}

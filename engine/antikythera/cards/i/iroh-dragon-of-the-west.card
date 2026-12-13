@@ -1,0 +1,9 @@
+card "Iroh, Dragon of the West" {
+  oracle_id 98f9b97b-4c15-4d24-895a-a9bebb68e79b
+  cost {2}{R}{R}
+  type Legendary Creature — Human Noble Ally
+  pt 4/4
+  keywords haste
+  mentor
+  triggered at beginning of your combat step: each single creature you control with counter gains firebending 2 until end of turn
+}

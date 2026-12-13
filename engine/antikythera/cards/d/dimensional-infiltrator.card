@@ -1,0 +1,8 @@
+card "Dimensional Infiltrator" {
+  oracle_id b93732e4-7aeb-4c37-a415-2b0ff46e2056
+  cost {1}{U}
+  type Creature — Eldrazi
+  pt 2/1
+  keywords devoid, flash, flying
+  activated {1}{C}: target opponent exiles top 1 card; if it is land card, you may return this to hand
+}

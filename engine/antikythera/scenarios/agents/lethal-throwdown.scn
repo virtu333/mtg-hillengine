@@ -1,0 +1,33 @@
+scenario "Lethal Throwdown sacrificing a modified creature draws a card" {
+  battlefield A: "Swamp", "Grizzly Bears" with 1 +1/+1
+  battlefield B: "Hill Giant"
+  hand A: "Lethal Throwdown"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lethal Throwdown" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert hand A contains "Island"
+}
+scenario "Lethal Throwdown sacrificing an unmodified creature draws nothing" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Lethal Throwdown"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lethal Throwdown" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert hand A lacks "Island"
+}
+scenario "Lethal Throwdown sacrificing an equipped creature draws a card" {
+  battlefield A: "Swamp", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Lethal Throwdown"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lethal Throwdown" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert hand A contains "Island"
+}

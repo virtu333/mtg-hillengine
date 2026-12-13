@@ -1,0 +1,16 @@
+card "Smoldering Egg // Ashmouth Dragon" {
+  oracle_id 7493d78c-26c4-402e-bec5-6449773d0344
+  layout transform
+  cost {1}{R}
+  type Creature — Dragon Egg
+  pt 0/4
+  keywords defender
+  triggered whenever you cast instant or sorcery spell: put count equal mana spent that spell ember counters on this; then if this has 7 or more ember counters named, remove all ember counters from this worded them and transform this creature
+  face "Ashmouth Dragon" {
+    type Creature — Dragon
+    pt 4/4
+    color red
+    keywords flying
+    triggered whenever you cast instant or sorcery spell: this deals 2 damage to any target
+  }
+}

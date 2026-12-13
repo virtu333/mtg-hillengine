@@ -1,0 +1,8 @@
+card "Empyreal Voyager" {
+  oracle_id e7112d60-1154-4770-9ec4-c7038157be8a
+  cost {1}{G}{U}
+  type Creature — Vedalken Scout
+  pt 2/3
+  keywords flying, trample
+  triggered whenever this deals combat damage to a player: you get that much energy
+}

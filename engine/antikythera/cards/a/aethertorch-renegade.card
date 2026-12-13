@@ -1,0 +1,9 @@
+card "Aethertorch Renegade" {
+  oracle_id 7db864fe-e0b7-4b32-8706-2ad01f93f7ca
+  cost {2}{R}
+  type Creature — Human Rogue
+  pt 1/2
+  triggered when this enters: you get 4 energy
+  activated {T}, pay 2 energy: deal 1 damage to target creature
+  activated {T}, pay 8 energy: deal 6 damage to target player or planeswalker
+}

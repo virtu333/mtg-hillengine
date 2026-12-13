@@ -1,0 +1,20 @@
+scenario "Cho-Arrim Alchemist: chosen source's next damage becomes life, once" {
+  battlefield A: "Cho-Arrim Alchemist", 3 "Plains"
+  hand A: "Forest"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: activate "Cho-Arrim Alchemist" discarding "Forest"
+  turn 2 declare_attackers A: choose "Hill Giant"
+  turn 2 postcombat_main B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert life A 21
+  assert graveyard A contains "Forest"
+  assert tapped "Cho-Arrim Alchemist"
+}
+scenario "Cho-Arrim Alchemist: needs a card to discard" {
+  battlefield A: "Cho-Arrim Alchemist", 3 "Plains"
+  illegal turn 1 A: activate "Cho-Arrim Alchemist"
+  run_to turn 1 postcombat_main
+}

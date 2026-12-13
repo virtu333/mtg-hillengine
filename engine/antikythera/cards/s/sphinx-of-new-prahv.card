@@ -1,0 +1,8 @@
+card "Sphinx of New Prahv" {
+  oracle_id 3bdd3090-4503-4382-9a11-3e1cfcdffd71
+  cost {W}{W}{U}{U}
+  type Creature — Sphinx
+  pt 4/3
+  keywords flying, vigilance
+  spells your opponents cast that target this cost {2} more
+}

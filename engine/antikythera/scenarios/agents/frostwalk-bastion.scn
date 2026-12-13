@@ -1,0 +1,21 @@
+scenario "Frostwalk Bastion becomes a 2/3 creature and freezes what it damages" {
+  battlefield A: "Frostwalk Bastion", "Snow-Covered Island", "Snow-Covered Plains"
+  battlefield B: "Ageless Guardian"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Ageless Guardian"
+  turn 2 declare_attackers A: activate "Frostwalk Bastion"
+  turn 2 A: block "Ageless Guardian" with "Frostwalk Bastion"
+  run_to turn 2 postcombat_main
+  assert is "Frostwalk Bastion" creature
+  assert damage "Frostwalk Bastion" 1
+  run_to turn 4 upkeep
+  assert tapped B "Ageless Guardian"
+}
+
+scenario "Frostwalk Bastion is only a land until animated" {
+  battlefield A: "Frostwalk Bastion"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert is not "Frostwalk Bastion" creature
+  assert is "Frostwalk Bastion" land
+}

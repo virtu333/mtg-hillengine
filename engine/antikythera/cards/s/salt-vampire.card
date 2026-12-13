@@ -1,0 +1,8 @@
+card "Salt Vampire" {
+  oracle_id 31c7453e-33b8-4eb6-abac-28cdb35fb993
+  cost {1}{B}
+  type Creature — Vampire Shapeshifter
+  pt 2/2
+  keywords lifelink
+  triggered when this enters: look at hand of target opponent exiling may nonland card they exile; if you do, that player draws 1 card
+}

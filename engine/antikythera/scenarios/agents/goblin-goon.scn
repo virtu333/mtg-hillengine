@@ -1,0 +1,22 @@
+scenario "goblin goon attacks when you control more creatures" {
+  battlefield A: "Goblin Goon", "Grizzly Bears"
+  turn 1 A: attack "Goblin Goon"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+scenario "goblin goon can't attack without more creatures" {
+  battlefield A: "Goblin Goon"
+  battlefield B: "Grizzly Bears"
+  illegal turn 1 declare_attackers A: attack "Goblin Goon"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+scenario "goblin goon can't block without more creatures" {
+  battlefield A: "Goblin Goon"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 declare_blockers A: block "Grizzly Bears" with "Goblin Goon"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}

@@ -1,0 +1,17 @@
+scenario "bonus with only white creatures" {
+  battlefield A: "Angelic Voices", "Serra Angel"
+  run_to turn 1 precombat_main
+  assert power "Serra Angel" 5
+}
+scenario "no bonus with a nonwhite nonartifact creature" {
+  battlefield A: "Angelic Voices", "Serra Angel", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Serra Angel" 4
+  assert power "Grizzly Bears" 2
+}
+scenario "opponent's nonwhite creature does not matter" {
+  battlefield A: "Angelic Voices", "Serra Angel"
+  battlefield B: "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert toughness "Serra Angel" 5
+}

@@ -1,0 +1,39 @@
+# Leyline of Transformation's types and the layers. Its type change
+# applies in layer 4, on the battlefield and off it; an ability-removing
+# effect applies in layer 6, after it, whatever their timestamps (CR
+# 613.1d, 613.1f, 613.6; Mistform Ultimus's ruling: "Type-changing static
+# abilities will apply in layer 4 before effects such as Sudden
+# Spoiling's remove them in layer 6"), so a Leyline that loses all its
+# abilities still gives the type. One that becomes a copy of something
+# else (layer 1) no longer has the ability at all.
+
+scenario "Leyline of Transformation made a creature that loses all abilities (Opalescence, Humility) still gives its type" {
+  opening hand
+  hand A: "Leyline of Transformation"
+  battlefield A: "Opalescence", "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  hand B: "Humility"
+  battlefield B: 4 "Plains"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Zombie
+  turn 2 B: cast "Humility"
+  run_to turn 2 postcombat_main
+  assert no_abilities "Leyline of Transformation"
+  assert is "Leyline of Transformation" creature
+  assert is "Grizzly Bears" Zombie
+  assert is "Hill Giant" Zombie
+}
+
+scenario "Leyline of Transformation that becomes a copy of a creature stops typing cards off the battlefield (Mirrorform)" {
+  opening hand
+  hand A: "Leyline of Transformation", "Mirrorform"
+  battlefield A: 6 "Island"
+  graveyard A: "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Zombie
+  turn 1 A: cast "Mirrorform" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert is not "Grizzly Bears" Zombie
+}

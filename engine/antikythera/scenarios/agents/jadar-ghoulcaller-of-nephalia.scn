@@ -1,0 +1,13 @@
+scenario "Jadar makes a decayed Zombie at end step when you have none" {
+  battlefield A: "Jadar, Ghoulcaller of Nephalia"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Zombie"
+}
+
+scenario "Jadar makes no Zombie while you control a decayed creature" {
+  battlefield A: "Jadar, Ghoulcaller of Nephalia", "Zombie"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Zombie"
+}

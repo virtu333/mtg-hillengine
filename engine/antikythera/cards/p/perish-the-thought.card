@@ -1,0 +1,6 @@
+card "Perish the Thought" {
+  oracle_id 8955996a-76c9-496a-9238-5fd89bcdaae4
+  cost {2}{B}
+  type Sorcery
+  spell: target opponent reveals hand shuffling card
+}

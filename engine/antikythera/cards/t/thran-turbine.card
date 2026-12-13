@@ -1,0 +1,6 @@
+card "Thran Turbine" {
+  oracle_id 6c31f06d-bf02-48a7-9c17-be2a226b8eae
+  cost {1}
+  type Artifact
+  triggered at beginning of your upkeep step: you may add {C}{C} not to cast spells
+}

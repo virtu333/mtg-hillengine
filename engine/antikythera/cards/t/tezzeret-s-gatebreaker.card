@@ -1,0 +1,7 @@
+card "Tezzeret's Gatebreaker" {
+  oracle_id eb35d7e5-eddd-4e02-99ac-1a42cd575041
+  cost {4}
+  type Artifact
+  triggered when this enters: dig 5 take blue or artifact card may revealing rest bottom random
+  activated {5}{U}, {T}, sacrifice this: creatures you control can't be blocked this turn
+}

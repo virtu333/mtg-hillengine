@@ -1,0 +1,14 @@
+card "Hide // Seek" {
+  oracle_id 60e59923-ecd9-457e-b772-693138e05ab2
+  layout split
+  face "Hide" {
+    cost {R}{W}
+    type Instant
+    spell: put target artifact or enchantment on bottom of library
+  }
+  face "Seek" {
+    cost {W}{B}
+    type Instant
+    spell: search library of target opponent, card to exile unshuffled; you gain count equal mana value of it life; then that player shuffles
+  }
+}

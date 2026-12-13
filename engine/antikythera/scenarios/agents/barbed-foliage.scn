@@ -1,0 +1,10 @@
+scenario "barbed foliage pings non-flying attackers only" {
+  battlefield A: "Barbed Foliage"
+  battlefield B: "Grizzly Bears", "Wind Drake"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Wind Drake"
+  run_to turn 2 end_combat
+  assert damage "Grizzly Bears" 1
+  assert damage "Wind Drake" 0
+  assert life A 16
+}

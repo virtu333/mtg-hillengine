@@ -1,0 +1,9 @@
+card "Greensleeves, Maro-Sorcerer" {
+  oracle_id 2ac2d483-2d2a-4912-8db4-04a5a2080831
+  cost {3}{G}{G}
+  type Legendary Creature — Elemental Sorcerer
+  protection from planeswalker
+  protection from Wizard
+  static this: cda pt count land you control
+  label "Landfall" triggered whenever land you control enters: create 1 "3/3 green Badger creature"
+}

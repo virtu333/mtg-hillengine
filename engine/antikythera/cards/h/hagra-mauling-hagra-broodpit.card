@@ -1,0 +1,13 @@
+card "Hagra Mauling // Hagra Broodpit" {
+  oracle_id 37783ce6-af58-4ef6-8ab4-587079970307
+  layout modal_dfc
+  cost {2}{B}{B}
+  type Instant
+  this spell costs {1} less if opponent controls no basic land
+  spell: destroy target creature
+  face "Hagra Broodpit" {
+    type Land
+    enters tapped
+    mana {B}
+  }
+}

@@ -1,0 +1,8 @@
+card "Miles O'Brien, Transporter Ops" {
+  oracle_id 31e3f39f-8b18-4316-984f-4d57d2d480ca
+  cost {2}{W}
+  type Legendary Creature — Human Artificer
+  pt 3/3
+  triggered when this enters: return up to 1 another target creature or artifact you control to hand
+  triggered at beginning of every end step if 1 permanents returned to your hand this turn: draw 1 card
+}

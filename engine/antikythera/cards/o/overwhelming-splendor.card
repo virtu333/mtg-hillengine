@@ -1,0 +1,8 @@
+card "Overwhelming Splendor" {
+  oracle_id 1099588c-cc26-4523-8bd2-90e1e1433f53
+  cost {6}{W}{W}
+  type Enchantment — Aura Curse
+  enchant player
+  static creature enchanted player controls: loses all abilities, base 1/1
+  enchanted player can't activate unless mana or loyalty
+}

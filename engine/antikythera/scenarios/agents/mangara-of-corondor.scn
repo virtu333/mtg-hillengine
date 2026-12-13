@@ -1,0 +1,18 @@
+scenario "exiles itself and the target permanent" {
+  battlefield A: "Mangara of Corondor"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Mangara of Corondor" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Mangara of Corondor"
+  assert exile B contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+}
+
+scenario "can exile a land" {
+  battlefield A: "Mangara of Corondor"
+  battlefield B: "Forest"
+  turn 1 A: activate "Mangara of Corondor" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Forest"
+  assert battlefield A lacks "Mangara of Corondor"
+}

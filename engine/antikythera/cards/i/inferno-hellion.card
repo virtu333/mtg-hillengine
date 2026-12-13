@@ -1,0 +1,8 @@
+card "Inferno Hellion" {
+  oracle_id 68c88a4c-8c2b-4e6f-b835-7e269eb073c8
+  cost {3}{R}
+  type Creature — Hellion
+  pt 7/3
+  keywords trample
+  triggered at beginning of every end step if this attacked or blocked this turn: owner shuffles this into library
+}

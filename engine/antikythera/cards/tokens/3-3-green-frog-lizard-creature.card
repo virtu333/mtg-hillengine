@@ -1,0 +1,6 @@
+token "3/3 green Frog Lizard creature" {
+  name "Frog Lizard"
+  type Creature — Frog Lizard
+  pt 3/3
+  color green
+}

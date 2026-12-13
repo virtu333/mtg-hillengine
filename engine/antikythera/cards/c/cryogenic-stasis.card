@@ -1,0 +1,9 @@
+card "Cryogenic Stasis" {
+  oracle_id 846ba66c-a4eb-4d00-a0f1-d9f9524b9695
+  cost {1}{U}
+  type Instant
+  spell {
+    tap target creature and put 1 stun counters on target 1
+    draw 1 cards
+  }
+}

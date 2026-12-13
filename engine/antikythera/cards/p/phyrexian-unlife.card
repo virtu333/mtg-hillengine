@@ -1,0 +1,7 @@
+card "Phyrexian Unlife" {
+  oracle_id 6598d988-d60e-4441-88b6-8d0995c4675a
+  cost {2}{W}
+  type Enchantment
+  you don't lose for zero life
+  damage to you as infect as long as your life 0 or less
+}

@@ -1,0 +1,6 @@
+card "Bounty of the Luxa" {
+  oracle_id e6b20c30-88c2-4cb0-a5e4-46f1df924a7c
+  cost {2}{G}{U}
+  type Enchantment
+  triggered at beginning of your first main phase: remove all flood counters from this; if count below 1 counters removed this way, put 1 flood counter on this and draw 1 card; otherwise, add {C}{G}{U}
+}

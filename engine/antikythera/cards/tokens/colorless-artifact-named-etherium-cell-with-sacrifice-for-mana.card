@@ -1,0 +1,6 @@
+token "colorless artifact named Etherium Cell with sacrifice for mana" {
+  name "Etherium Cell"
+  type Artifact
+  color
+  mana any, sacrifice this
+}

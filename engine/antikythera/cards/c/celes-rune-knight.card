@@ -1,0 +1,9 @@
+card "Celes, Rune Knight" {
+  oracle_id aea8345a-191d-4c62-8d15-a716a9934b66
+  cost {1}{R}{W}{B}
+  type Legendary Creature — Human Wizard Knight
+  pt 4/4
+  short_name "Celes"
+  triggered whenever this enters: discard any number cards chosen then draw count that many plus 1 discarded this way cards
+  triggered whenever one or more other creature you control enter if one or more of them entered from graveyard or was cast from graveyard: put 1 +1/+1 counter on each creature you control
+}

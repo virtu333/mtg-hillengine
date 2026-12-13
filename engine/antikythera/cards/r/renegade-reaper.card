@@ -1,0 +1,8 @@
+card "Renegade Reaper" {
+  oracle_id d72489b5-a213-4bd8-a519-8caeb1acea5f
+  cost {2}{B}
+  type Creature — Angel Berserker
+  pt 2/3
+  keywords flying
+  triggered when this enters: mill 4 cards; if at least one Angel card is milled this way, you gain 4 life
+}

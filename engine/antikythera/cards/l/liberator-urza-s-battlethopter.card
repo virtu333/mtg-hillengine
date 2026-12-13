@@ -1,0 +1,10 @@
+card "Liberator, Urza's Battlethopter" {
+  oracle_id 798a4a6f-7443-4e8e-afcb-0a694fdfcbb3
+  cost {3}
+  type Legendary Artifact Creature — Thopter
+  pt 1/2
+  keyword flash
+  keyword flying
+  spells colorless or artifact you cast have flash
+  triggered whenever you cast a spell if spent over power: put 1 +1/+1 counter on this
+}

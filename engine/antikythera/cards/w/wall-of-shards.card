@@ -1,0 +1,8 @@
+card "Wall of Shards" {
+  oracle_id 8fab68ad-169d-46d3-93c4-5bdee4eea2ce
+  cost {1}{W}
+  type Snow Creature — Wall
+  pt 1/8
+  keywords defender, flying
+  cumulative upkeep: an opponent gains 1 life
+}

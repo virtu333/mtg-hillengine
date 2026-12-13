@@ -1,0 +1,12 @@
+scenario "Scourge of Numai costs 2 life without an Ogre" {
+  battlefield A: "Scourge of Numai"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert life A 18
+}
+scenario "Scourge of Numai is free with an Ogre" {
+  battlefield A: "Scourge of Numai", "Ogre Taskmaster"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert life A 20
+}

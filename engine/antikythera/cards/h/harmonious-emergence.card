@@ -1,0 +1,10 @@
+card "Harmonious Emergence" {
+  oracle_id ad8fd4e9-f6ae-4f24-b806-4509c8f4ee47
+  cost {3}{G}
+  type Enchantment — Aura
+  enchant land you control
+  static enchanted: base 4/5, set color green, add subtype Spirit, add type creature, has vigilance, haste
+  replace destroy enchanted: instead of destroy {
+    sacrifice this; that creature gains indestructible until end of turn
+  }
+}

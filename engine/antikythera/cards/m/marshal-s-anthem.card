@@ -1,0 +1,8 @@
+card "Marshal's Anthem" {
+  oracle_id 41fb2b0e-d0a0-4e47-a6f3-fc9860ade65a
+  cost {2}{W}{W}
+  type Enchantment
+  multikicker {1}{W}
+  static creature you control: +1/+1
+  triggered when this enters: return up to count where times kicked target creature card from your graveyard to battlefield
+}

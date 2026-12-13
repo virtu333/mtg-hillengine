@@ -1,0 +1,7 @@
+card "Avenger en-Dal" {
+  oracle_id 62009b63-ca6c-4fb0-8c9a-eccdec51cb18
+  cost {1}{W}
+  type Creature — Human Spellshaper
+  pt 1/1
+  activated {2}{W}, {T}, discard 1 card: exile target attacking creature; its controller gains count equal toughness of target 1 life
+}

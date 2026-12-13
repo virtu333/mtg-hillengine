@@ -1,0 +1,36 @@
+scenario "Fireball divides X evenly among its targets" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Fireball"
+  turn 1 A: cast "Fireball" x 4 targeting player B, "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert damage "Hill Giant" 2
+}
+scenario "rounded down" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Fireball"
+  turn 1 A: cast "Fireball" x 5 targeting player B, "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+}
+scenario "a target gone before it resolves leaves the rest to the others" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand A: "Fireball"
+  hand B: "Shock"
+  turn 1 A: cast "Fireball" x 4 targeting player B, "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to "Fireball"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+scenario "each target beyond the first costs one more" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Fireball"
+  illegal turn 1 A: cast "Fireball" x 4 targeting player B, "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Fireball"
+}

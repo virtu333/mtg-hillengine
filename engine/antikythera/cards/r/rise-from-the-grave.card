@@ -1,0 +1,6 @@
+card "Rise from the Grave" {
+  oracle_id 4e769107-0f32-4181-9e57-ffebc2228d3a
+  cost {4}{B}
+  type Sorcery
+  spell: return target creature card from a graveyard to battlefield under your control; that creature is black Zombie in addition
+}

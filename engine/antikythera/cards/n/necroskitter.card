@@ -1,0 +1,8 @@
+card "Necroskitter" {
+  oracle_id 536f7c92-2f1e-49e7-98de-47382a9488f1
+  cost {1}{B}{B}
+  type Creature — Elemental
+  pt 1/4
+  keywords wither
+  triggered whenever creature an opponent controls with -1/-1 counter dies: you may return triggering card to battlefield under your control
+}

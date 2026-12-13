@@ -1,0 +1,8 @@
+card "Battery Bearer" {
+  oracle_id de6fd93e-16d8-4855-a655-1cc0755c5d15
+  cost {2}{G}{U}
+  type Creature — Human Artificer
+  pt 3/4
+  static creature you control: has ability { activated {T}: add {C} not to cast nonartifact spell }
+  triggered whenever you cast with mana value 6 or greater artifact spell: draw 1 card
+}

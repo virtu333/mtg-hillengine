@@ -1,0 +1,7 @@
+card "Nyx Lotus" {
+  oracle_id cfb8cdde-11f6-441a-942b-32d8c191fc90
+  cost {4}
+  type Legendary Artifact
+  enters tapped
+  activated {T}: add any count equal devotion chosen
+}

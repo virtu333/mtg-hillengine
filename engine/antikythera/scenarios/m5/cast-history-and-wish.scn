@@ -1,0 +1,68 @@
+# "you've cast another spell named Approach of the Second Sun this game"
+# (a per-game record of the spells each player cast) and Wish's one-shot
+# permission to play a card from outside the game this turn (CR 400.11a).
+
+scenario "Approach of the Second Sun: the first cast goes seventh from the top and gains 7 life" {
+  battlefield A: 7 "Plains"
+  hand A: "Approach of the Second Sun"
+  library A: 10 "Island"
+  turn 1 A: cast "Approach of the Second Sun"
+  run_to turn 1 postcombat_main
+  assert life A 27
+  assert library A contains "Approach of the Second Sun"
+  assert library A count 11
+}
+
+scenario "Approach of the Second Sun: the second cast from hand wins" {
+  battlefield A: 14 "Plains"
+  hand A: 2 "Approach of the Second Sun"
+  library A: 10 "Island"
+  turn 1 A: cast "Approach of the Second Sun"
+  turn 1 A: cast "Approach of the Second Sun"
+  run_to turn 1 end
+  assert winner A
+}
+
+scenario "Approach of the Second Sun: an opponent's Approach doesn't count" {
+  battlefield A: 7 "Plains"
+  battlefield B: 7 "Plains"
+  hand A: "Approach of the Second Sun"
+  hand B: "Approach of the Second Sun"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  turn 1 A: cast "Approach of the Second Sun"
+  turn 2 B: cast "Approach of the Second Sun"
+  run_to turn 2 end
+  assert life B 27
+  assert library B count 10
+}
+
+scenario "Wish: a land from outside the game played this turn" {
+  battlefield A: 3 "Mountain"
+  hand A: "Wish"
+  sideboard A: "Forest", "Hill Giant"
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+}
+
+scenario "Wish: one card only" {
+  battlefield A: 7 "Mountain"
+  hand A: "Wish"
+  sideboard A: "Shock", "Lightning Bolt"
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  illegal turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "Wish: the permission ends with the turn" {
+  battlefield A: 3 "Mountain"
+  hand A: "Wish"
+  sideboard A: "Shock"
+  turn 1 A: cast "Wish"
+  illegal turn 3 precombat_main A: cast "Shock" targeting player B
+  run_to turn 3 end
+}

@@ -1,0 +1,8 @@
+card "Mindscour Dragon" {
+  oracle_id c5d326a9-c047-4f77-9f0c-b30daf268f15
+  cost {4}{U}{U}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying
+  triggered whenever this deals combat damage to opponent: target player mills 4 cards
+}

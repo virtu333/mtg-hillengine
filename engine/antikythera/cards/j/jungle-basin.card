@@ -1,0 +1,7 @@
+card "Jungle Basin" {
+  oracle_id f922f90a-b1a2-4630-9266-40726ca89f74
+  type Land
+  enters tapped
+  triggered whenever this enters: sacrifice this unless you return 1 untapped Forest you control chosen
+  activated {T}: add {C}{G}
+}

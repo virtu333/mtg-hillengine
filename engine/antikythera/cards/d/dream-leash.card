@@ -1,0 +1,8 @@
+card "Dream Leash" {
+  oracle_id b7fde102-7b89-48c7-818c-bdf0eb33c2ee
+  cost {3}{U}{U}
+  type Enchantment — Aura
+  enchant permanent
+  cast target tapped permanent
+  static enchanted permanent: control
+}

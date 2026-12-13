@@ -1,0 +1,19 @@
+scenario "Where Ancients Tread deals 5 when a power 5 creature enters" {
+  battlefield A: "Where Ancients Tread", 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Cobblebrute", "Grizzly Bears"
+  turn 1 A: cast "Cobblebrute"
+  turn 1 A: trigger "Where Ancients Tread" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+scenario "Where Ancients Tread ignores small creatures" {
+  battlefield A: "Where Ancients Tread", "Forest", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert stack count 0
+  assert damage "Hill Giant" 0
+}

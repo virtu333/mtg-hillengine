@@ -1,0 +1,15 @@
+scenario "first end step: choose a bead; later ones choose different beads" {
+  battlefield A: "Kimoyo Beads"
+  turn 1 end A: trigger "Kimoyo Beads" mode 1
+  turn 3 end A: trigger "Kimoyo Beads" mode 2
+  run_to turn 3 cleanup
+  assert battlefield A contains 2 "Soldier"
+  assert hand A count 2
+}
+scenario "Prime Bead gains 3 life and the artifact re-enters" {
+  battlefield A: "Kimoyo Beads"
+  turn 1 end A: trigger "Kimoyo Beads" mode 3
+  run_to turn 1 cleanup
+  assert life A 23
+  assert battlefield A contains "Kimoyo Beads"
+}

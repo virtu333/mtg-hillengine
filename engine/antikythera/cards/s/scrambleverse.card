@@ -1,0 +1,6 @@
+card "Scrambleverse" {
+  oracle_id 35fe3c61-8eaa-465d-ac34-63efda72fef2
+  cost {6}{R}{R}
+  type Sorcery
+  spell: scramble control of each nonland permanent
+}

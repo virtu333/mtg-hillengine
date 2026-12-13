@@ -1,0 +1,11 @@
+card "Savage Beating" {
+  oracle_id 89d1cd45-8148-4396-a9b8-e0f495e94b5b
+  cost {3}{R}{R}
+  type Instant
+  cast only during combat and your turn
+  choose one {
+    mode: all creature you control gains double strike until end of turn
+    mode: untap all creature you control; after this phase, additional combat phase
+  }
+  entwine {1}{R}
+}

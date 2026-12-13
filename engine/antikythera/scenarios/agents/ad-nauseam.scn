@@ -1,0 +1,24 @@
+scenario "repeat as many times as you like, losing each card's mana value" {
+  battlefield A: 5 "Swamp"
+  hand A: "Ad Nauseam"
+  library A: "Hill Giant", "Shock", "Island", "Grizzly Bears"
+  turn 1 precombat_main A: cast "Ad Nauseam"
+  turn 1 precombat_main A: accept "Ad Nauseam"
+  turn 1 precombat_main A: accept "Ad Nauseam"
+  turn 1 precombat_main A: decline "Ad Nauseam"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert hand A contains "Island"
+  assert life A 15
+  assert library A contains "Grizzly Bears"
+}
+scenario "stopping at once takes one card" {
+  battlefield A: 5 "Swamp"
+  hand A: "Ad Nauseam"
+  library A: "Hill Giant", "Shock"
+  turn 1 precombat_main A: cast "Ad Nauseam"
+  turn 1 precombat_main A: decline "Ad Nauseam"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life A 16
+}

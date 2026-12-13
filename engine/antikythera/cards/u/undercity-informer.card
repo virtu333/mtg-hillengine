@@ -1,0 +1,7 @@
+card "Undercity Informer" {
+  oracle_id ccf5a0d4-69e8-4607-a76c-cfca336899e4
+  cost {2}{B}
+  type Creature — Human Rogue
+  pt 2/3
+  activated {1}, sacrifice creature: target player reveals until land card then puts those revealed into graveyard
+}

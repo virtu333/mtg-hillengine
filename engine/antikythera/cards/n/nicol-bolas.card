@@ -1,0 +1,9 @@
+card "Nicol Bolas" {
+  oracle_id e26bf6a9-b31c-4bc0-b55b-c01f2f69be6b
+  cost {2}{U}{U}{B}{B}{R}{R}
+  type Legendary Creature — Elder Dragon
+  pt 7/7
+  keywords flying
+  triggered at beginning of your upkeep step: sacrifice this unless you pay {U}{B}{R}
+  triggered whenever this deals damage to opponent: that player discards hand
+}

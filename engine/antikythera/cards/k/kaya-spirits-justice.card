@@ -1,0 +1,13 @@
+card "Kaya, Spirits' Justice" {
+  oracle_id 0a094c5f-cefb-4ba1-90c8-dd78ae8efe95
+  cost {2}{W}{B}
+  type Legendary Planeswalker — Kaya
+  loyalty 3
+  triggered whenever one or more creature you control andor creature cards in your graveyard are put into exile: you may choose 1 creature card from among the batch chosen; until end of turn, target token you control becomes a copy of that created it with exceptions until end of turn
+  loyalty +2: surveil 2, then exile 1 card from a graveyard chosen
+  loyalty +1: create 1 "1/1 white and black Spirit creature with flying"
+  loyalty -2: exile target creature you control; for each other player, exile up to 1 target creature that opponent controls
+  except {
+    keywords flying
+  }
+}

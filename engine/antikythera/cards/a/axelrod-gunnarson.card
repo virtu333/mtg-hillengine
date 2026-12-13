@@ -1,0 +1,9 @@
+card "Axelrod Gunnarson" {
+  oracle_id c640350b-16a5-4227-87fa-8b24fdb367c7
+  cost {4}{B}{B}{R}{R}
+  type Legendary Creature — Giant
+  pt 5/5
+  short_name "Axelrod Gunnarson"
+  keywords trample
+  triggered whenever creature dealt damage by this this turn dies: you gain 1 life and deal 1 damage to target player or planeswalker
+}

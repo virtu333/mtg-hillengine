@@ -1,0 +1,11 @@
+scenario "Embargo keeps nonland permanents tapped but lands untap" {
+  battlefield A: "Embargo", "Grizzly Bears" tapped, "Island" tapped
+  battlefield B: "Hill Giant" tapped
+  start turn 2 B untap
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  run_to turn 3 precombat_main
+  assert tapped "Grizzly Bears"
+  assert untapped "Island"
+  assert life A 18
+}

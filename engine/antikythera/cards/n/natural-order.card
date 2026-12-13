@@ -1,0 +1,7 @@
+card "Natural Order" {
+  oracle_id 8c1fe337-375a-4add-93b6-0ac39ed72b4f
+  cost {2}{G}{G}
+  type Sorcery
+  additional cost sacrifice green creature
+  spell: search green creature card to battlefield
+}

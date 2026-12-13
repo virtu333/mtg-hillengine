@@ -1,0 +1,19 @@
+scenario "enters animates noncreature artifacts and grants flying" {
+  battlefield A: 6 "Island", "Treasure"
+  hand A: "Cyberdrive Awakener"
+  turn 1 A: cast "Cyberdrive Awakener"
+  run_to turn 1 begin_combat
+  assert is "Treasure" creature
+  assert power "Treasure" 4
+  assert toughness "Treasure" 4
+  assert has "Treasure" flying
+  assert has "Cyberdrive Awakener" flying
+}
+scenario "animation ends at end of turn" {
+  battlefield A: 6 "Island", "Treasure"
+  hand A: "Cyberdrive Awakener"
+  turn 1 A: cast "Cyberdrive Awakener"
+  run_to turn 2 upkeep
+  assert is not "Treasure" creature
+  assert has not "Treasure" flying
+}

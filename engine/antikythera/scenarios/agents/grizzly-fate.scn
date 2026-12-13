@@ -1,0 +1,25 @@
+scenario "Grizzly Fate makes two Bears" {
+  battlefield A: 5 "Forest"
+  hand A: "Grizzly Fate"
+  turn 1 A: cast "Grizzly Fate"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Bear"
+}
+
+scenario "Grizzly Fate with threshold makes four Bears" {
+  battlefield A: 5 "Forest"
+  hand A: "Grizzly Fate"
+  graveyard A: 7 "Plains"
+  turn 1 A: cast "Grizzly Fate"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Bear"
+}
+
+scenario "Grizzly Fate flashback" {
+  battlefield A: 7 "Forest"
+  graveyard A: "Grizzly Fate"
+  turn 1 A: cast "Grizzly Fate" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Bear"
+  assert exile A contains "Grizzly Fate"
+}

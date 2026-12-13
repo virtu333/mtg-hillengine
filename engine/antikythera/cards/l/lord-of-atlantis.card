@@ -1,0 +1,7 @@
+card "Lord of Atlantis" {
+  oracle_id cc7f290f-ca00-4285-9bdb-4b4402444f30
+  cost {U}{U}
+  type Creature — Merfolk
+  pt 2/2
+  static other Merfolk: +1/+1, has islandwalk
+}

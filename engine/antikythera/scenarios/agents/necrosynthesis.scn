@@ -1,0 +1,20 @@
+scenario "Necrosynthesis puts a counter when another creature dies" {
+  battlefield A: "Grizzly Bears", "Necrosynthesis" on "Grizzly Bears", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+scenario "Necrosynthesis digs for its power when the enchanted creature dies" {
+  battlefield A: "Grizzly Bears", "Necrosynthesis" on "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Island", "Forest", "Swamp"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+  assert hand A count 1
+}

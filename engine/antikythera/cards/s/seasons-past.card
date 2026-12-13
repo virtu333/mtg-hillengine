@@ -1,0 +1,6 @@
+card "Seasons Past" {
+  oracle_id c46738a4-e0d4-41dc-a20d-4800f00cea62
+  cost {4}{G}{G}
+  type Sorcery
+  spell: return any number with different mana values card from your graveyard to hand chosen; put this on bottom of library
+}

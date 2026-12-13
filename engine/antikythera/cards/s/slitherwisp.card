@@ -1,0 +1,8 @@
+card "Slitherwisp" {
+  oracle_id ccc4f21f-cf8c-40bb-a6d6-1f624320c5b2
+  cost {U}{B}{B}
+  type Creature — Elemental Nightmare
+  pt 3/2
+  keywords flash
+  triggered whenever you cast another with flash spell: you draw 1 card and each opponent loses 1 life
+}

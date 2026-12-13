@@ -1,0 +1,8 @@
+card "Backstreet Bruiser" {
+  oracle_id 354d9db1-18a6-4701-be3c-c4ded900e2ff
+  cost {1}{U}
+  type Creature — Octopus Rogue
+  pt 3/3
+  keywords defender
+  static as long as count 2 counters on creature you control, this: has can attack as though it didn't have defender
+}

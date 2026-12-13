@@ -1,0 +1,10 @@
+card "Jace Reawakened" {
+  oracle_id cbd483b5-5554-43ed-a729-535d01b0d5d3
+  cost {U}{U}
+  type Legendary Planeswalker — Jace
+  loyalty 3
+  cast only not early turn
+  loyalty +1: draw 1 cards then discard 1 cards
+  loyalty +1: you may exile 1 nonland with mana value 3 or less card from your hand chosen; if you do, that card becomes plotted
+  loyalty -6: until end of turn, delayed this: whenever you cast spell, copy it new targets
+}

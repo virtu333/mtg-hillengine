@@ -1,0 +1,112 @@
+# Wishes with a filter (CR 400.11a): "You may reveal a multicolored card you
+# own from outside the game and put it into your hand."
+
+scenario "Glittering Wish: a multicolored card from outside the game, then exiled" {
+  battlefield A: "Forest", "Plains"
+  hand A: "Glittering Wish"
+  sideboard A: "Lightning Bolt", "Lightning Helix"
+  turn 1 A: cast "Glittering Wish"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Helix"
+  assert hand A count 1
+  assert exile A contains "Glittering Wish"
+}
+
+scenario "Glittering Wish: a monocolored card can't be chosen" {
+  battlefield A: "Forest", "Plains"
+  hand A: "Glittering Wish"
+  sideboard A: "Lightning Bolt"
+  turn 1 A: cast "Glittering Wish"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert exile A contains "Glittering Wish"
+}
+
+scenario "Granted: a noncreature card, not a creature" {
+  battlefield A: 4 "Island"
+  hand A: "Fae of Wishes"
+  sideboard A: "Serra Angel", "Lightning Bolt"
+  turn 1 A: cast "Granted"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert exile A contains "Fae of Wishes"
+}
+
+scenario "Legion Angel: another Legion Angel from outside the game" {
+  battlefield A: 2 "Plains", 2 "Island"
+  hand A: "Legion Angel"
+  sideboard A: "Serra Angel", "Legion Angel"
+  turn 1 A: cast "Legion Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Legion Angel"
+  assert hand A count 1
+  assert battlefield A contains "Legion Angel"
+}
+
+scenario "Legion Angel: declined" {
+  battlefield A: 4 "Plains"
+  hand A: "Legion Angel"
+  sideboard A: "Legion Angel"
+  turn 1 A: cast "Legion Angel"
+  turn 1 A: decline "Legion Angel"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "The Raven's Warning III: a card from outside the game on top of the library" {
+  battlefield A: "The Raven's Warning" with 2 lore
+  library A: "Island", "Island"
+  sideboard A: "Serra Angel"
+  turn 1 A: accept "The Raven's Warning"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 3
+}
+
+scenario "The Raven's Warning I: a Bird and 2 life" {
+  hand A: "The Raven's Warning"
+  battlefield A: "Plains", "Island", "Island"
+  turn 1 A: cast "The Raven's Warning"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bird"
+  assert life A 22
+}
+
+scenario "Vivien, Arkbow Ranger: -5 reveals a creature card from outside the game" {
+  battlefield A: "Vivien, Arkbow Ranger" with 5 loyalty
+  sideboard A: "Lightning Bolt", "Serra Angel"
+  turn 1 A: activate "Vivien, Arkbow Ranger" ability 3
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert hand A count 1
+}
+
+scenario "Karn, the Great Creator: -2 takes an artifact card from exile" {
+  battlefield A: "Karn, the Great Creator"
+  exile A: "Ornithopter", "Grizzly Bears"
+  sideboard A: "Serra Angel"
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ornithopter"
+}
+
+scenario "Coax from the Blind Eternities: a face-up Eldrazi card in exile" {
+  battlefield A: 3 "Island"
+  hand A: "Coax from the Blind Eternities"
+  exile A: "Ulamog's Crusher"
+  sideboard A: "Serra Angel"
+  turn 1 A: cast "Coax from the Blind Eternities"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ulamog's Crusher"
+}
+
+scenario "Coax from the Blind Eternities: an Eldrazi card from outside the game" {
+  battlefield A: 3 "Island"
+  hand A: "Coax from the Blind Eternities"
+  exile A: "Grizzly Bears"
+  sideboard A: "Ulamog's Crusher", "Serra Angel"
+  turn 1 A: cast "Coax from the Blind Eternities"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ulamog's Crusher"
+  assert exile A contains "Grizzly Bears"
+}

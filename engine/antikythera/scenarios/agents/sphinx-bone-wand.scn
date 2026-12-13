@@ -1,0 +1,27 @@
+scenario "Sphinx-Bone Wand adds a counter and deals damage equal to counters" {
+  battlefield A: "Sphinx-Bone Wand", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Sphinx-Bone Wand" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Sphinx-Bone Wand" charge 1
+  assert life B 17
+}
+
+scenario "Sphinx-Bone Wand with existing counters" {
+  battlefield A: "Sphinx-Bone Wand" with 2 charge, "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Sphinx-Bone Wand" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Sphinx-Bone Wand" charge 3
+  assert life B 15
+}
+
+scenario "Sphinx-Bone Wand ignores a creature spell" {
+  battlefield A: "Sphinx-Bone Wand", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Sphinx-Bone Wand" charge 0
+}

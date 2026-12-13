@@ -1,0 +1,6 @@
+card "Balance of Power" {
+  oracle_id c57ee68e-6832-4d4c-b710-fc03a2c10a9c
+  cost {3}{U}{U}
+  type Sorcery
+  spell: if target opponent more cards in hand than you, draw count equal difference hand of target 1 minus hand cards
+}

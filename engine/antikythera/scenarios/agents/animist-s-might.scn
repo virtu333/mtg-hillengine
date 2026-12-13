@@ -1,0 +1,27 @@
+scenario "Animist's Might deals damage equal to twice the creature's power" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  battlefield B: "Serra Angel"
+  hand A: "Animist's Might"
+  turn 1 A: cast "Animist's Might" targeting "Grizzly Bears", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Animist's Might costs 2 less targeting a legendary creature you control" {
+  battlefield A: "Kazarov, Sengir Pureblood", 1 "Forest"
+  battlefield B: "Serra Angel"
+  hand A: "Animist's Might"
+  turn 1 A: cast "Animist's Might" targeting "Kazarov, Sengir Pureblood", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Animist's Might is not cheaper for a nonlegendary creature" {
+  battlefield A: "Grizzly Bears", 1 "Forest"
+  battlefield B: "Serra Angel"
+  hand A: "Animist's Might"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Animist's Might" targeting "Grizzly Bears", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Animist's Might"
+}

@@ -1,0 +1,7 @@
+card "Haven of the Spirit Dragon" {
+  oracle_id acc9c16a-5e72-43bd-87e1-56a16aa892f5
+  type Land
+  activated {T}: add {C}
+  activated {T}: add any only to cast Dragon creature spell
+  activated {2}, {T}, sacrifice this: return target Dragon creature card or Ugin planeswalker card from your graveyard to hand
+}

@@ -1,0 +1,11 @@
+card "Federation Probe" {
+  oracle_id 6fc7401f-66fe-4d17-be2f-afcf892be740
+  cost {U}
+  type Artifact Creature — Construct
+  pt 1/1
+  keywords flying
+  triggered when this enters: choose one {
+    mode: target creature gets +1/+1
+    mode: surveil 1
+  }
+}

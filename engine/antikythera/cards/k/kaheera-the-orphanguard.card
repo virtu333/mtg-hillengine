@@ -1,0 +1,9 @@
+card "Kaheera, the Orphanguard" {
+  oracle_id 35428c77-9731-4d4d-8f75-e939a491cf86
+  cost {1}{G/W}{G/W}
+  type Legendary Creature — Cat Beast
+  pt 3/2
+  companion "Each creature card in your starting deck is a Cat, Elemental, Nightmare, Dinosaur, or Beast card."
+  keywords vigilance
+  static each thatare orlist other Cat or other Elemental or other Nightmare or other Dinosaur or other Beast creature you control: +1/+1, has vigilance
+}

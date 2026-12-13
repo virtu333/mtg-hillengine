@@ -1,0 +1,60 @@
+# Locus of Enlightenment: "You may activate each of those abilities only
+# once each turn." holds for a crafted mana ability too (CR 702.167c,
+# 605.1a, 602.5b): once activated, whether as an action or while paying a
+# cost, it can't be activated again that turn, and payment doesn't count
+# its mana. Dramatic Reversal untaps the Locus; only the Locus makes {G}.
+
+scenario "Locus of Enlightenment: a crafted mana ability activated, then refused both ways" {
+  battlefield A: "The Enigma Jewel // Locus of Enlightenment", 9 "Island"
+  graveyard A: "Pestilence", "Prodigal Sorcerer", "Quirion Elves", "Icy Manipulator"
+  hand A: "Dramatic Reversal", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: activate "The Enigma Jewel"
+  turn 4 A: activate "Locus of Enlightenment" ability 3
+  turn 4 A: cast "Dramatic Reversal"
+  turn 4 A: wait
+  illegal turn 4 A: activate "Locus of Enlightenment" ability 3
+  illegal turn 4 A: cast "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert untapped "Locus of Enlightenment"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Locus of Enlightenment: a crafted mana ability paid with, then refused both ways" {
+  battlefield A: "The Enigma Jewel // Locus of Enlightenment", 9 "Island"
+  graveyard A: "Pestilence", "Prodigal Sorcerer", "Quirion Elves", "Icy Manipulator"
+  hand A: "Dramatic Reversal", 2 "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: activate "The Enigma Jewel"
+  turn 4 A: cast "Grizzly Bears"
+  turn 4 A: wait
+  turn 4 A: cast "Dramatic Reversal"
+  turn 4 A: wait
+  illegal turn 4 A: activate "Locus of Enlightenment" ability 3
+  illegal turn 4 A: cast "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert untapped "Locus of Enlightenment"
+  assert battlefield A contains 1 "Grizzly Bears"
+  turn 6 A: activate "Locus of Enlightenment" ability 3
+  run_to turn 6 postcombat_main
+  assert tapped "Locus of Enlightenment"
+}
+
+scenario "Locus of Enlightenment: a crafted {T}: Add {G} pays once a turn, and again next turn" {
+  battlefield A: "The Enigma Jewel // Locus of Enlightenment", 9 "Island"
+  graveyard A: "Pestilence", "Prodigal Sorcerer", "Llanowar Elves", "Icy Manipulator"
+  hand A: "Dramatic Reversal", 2 "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: activate "The Enigma Jewel"
+  turn 4 A: cast "Grizzly Bears"
+  turn 4 A: wait
+  turn 4 A: cast "Dramatic Reversal"
+  turn 4 A: wait
+  illegal turn 4 A: cast "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert untapped "Locus of Enlightenment"
+  assert battlefield A contains 1 "Grizzly Bears"
+  turn 6 A: cast "Grizzly Bears"
+  run_to turn 6 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+}

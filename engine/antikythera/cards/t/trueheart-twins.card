@@ -1,0 +1,8 @@
+card "Trueheart Twins" {
+  oracle_id 5d3be0d2-0940-4904-9f12-de592c990bdb
+  cost {4}{R}
+  type Creature — Jackal Warrior
+  pt 4/4
+  exert
+  triggered whenever you exert a creature: creatures you control get +1/+0 until end of turn
+}

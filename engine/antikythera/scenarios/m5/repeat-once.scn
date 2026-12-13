@@ -1,0 +1,35 @@
+# Calamity, Galloping Inferno: "Whenever Calamity attacks while saddled,
+# choose a nonlegendary creature that saddled it this turn and create a
+# tapped and attacking token that's a copy of it. Sacrifice that token at
+# the beginning of the next end step. Repeat this process once."
+# (`repeat 1 more times` prints "Repeat this process once.")
+
+scenario "Calamity: two attacking copies of the saddler, gone at the end step" {
+  battlefield A: "Calamity, Galloping Inferno", "Hill Giant"
+  turn 1 A: activate "Calamity, Galloping Inferno"
+  turn 1 A: attack "Calamity, Galloping Inferno"
+  run_to turn 1 postcombat_main
+  # 4 from Calamity, 3 from each Hill Giant token.
+  assert life B 10
+  assert battlefield A count 4
+  run_to turn 2 upkeep
+  assert battlefield A count 2
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Calamity: unsaddled, no copies" {
+  battlefield A: "Calamity, Galloping Inferno", "Hill Giant"
+  turn 1 A: attack "Calamity, Galloping Inferno"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield A count 2
+}
+
+scenario "Calamity: a legendary saddler isn't copied" {
+  battlefield A: "Calamity, Galloping Inferno", "Isamaru, Hound of Konda"
+  turn 1 A: activate "Calamity, Galloping Inferno"
+  turn 1 A: attack "Calamity, Galloping Inferno"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield A count 2
+}

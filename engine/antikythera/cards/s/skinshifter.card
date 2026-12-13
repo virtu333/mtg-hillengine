@@ -1,0 +1,11 @@
+card "Skinshifter" {
+  oracle_id cfa3f2a4-2724-4bc1-bdaf-244051db95ed
+  cost {1}{G}
+  type Creature — Human Shaman
+  pt 1/1
+  activated {G}, once: choose one {
+    mode: until end of turn, this becomes Rhino base 4/4 and gains trample
+    mode: until end of turn, this becomes Bird base 2/2 and gains flying
+    mode: until end of turn, this becomes Plant base 0/8
+  }
+}

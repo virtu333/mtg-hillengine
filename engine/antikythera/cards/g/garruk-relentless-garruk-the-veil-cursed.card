@@ -1,0 +1,21 @@
+card "Garruk Relentless // Garruk, the Veil-Cursed" {
+  oracle_id 7cec9021-6f25-4fd8-b40e-adf4ffd3a7b8
+  layout transform
+  cost {3}{G}
+  type Legendary Planeswalker — Garruk
+  loyalty 3
+  short_name "Garruk"
+  pronoun he
+  triggered when this has 2 or fewer loyalty counters: transform this
+  loyalty 0: this deals 3 damage to target creature; that target 1 bites this
+  loyalty 0: create 1 "2/2 green Wolf creature"
+  face "Garruk, the Veil-Cursed" {
+    type Legendary Planeswalker — Garruk
+    color black green
+    short_name "Garruk"
+    pronoun he
+    loyalty +1: create 1 "1/1 black Wolf creature with deathtouch"
+    loyalty -1: sacrifice 1 creature chosen; if you do, search creature card reveal to hand
+    loyalty -3: creatures you control gain trample and get +1/+1 count where graveyard creature until end of turn
+  }
+}

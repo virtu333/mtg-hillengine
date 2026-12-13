@@ -1,0 +1,7 @@
+card "Hex Parasite" {
+  oracle_id c180f21b-f553-4839-80c7-a3ce2fae9b5a
+  cost {1}
+  type Artifact Creature — Phyrexian Insect
+  pt 1/1
+  activated {X}{B/P}: remove up to X counters from target permanent; this gets +1/+0 count foreach counters removed this way until end of turn
+}

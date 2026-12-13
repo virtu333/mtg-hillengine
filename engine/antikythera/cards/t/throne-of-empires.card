@@ -1,0 +1,6 @@
+card "Throne of Empires" {
+  oracle_id 12afe8e6-eaf0-45c9-8086-4c658db7cb7e
+  cost {4}
+  type Artifact
+  activated {1}, {T}: create 1 "1/1 white Soldier creature"; create 5 "1/1 white Soldier creature" instead if you control artifact named "Crown of Empires" and you control artifact named "Scepter of Empires"
+}

@@ -1,0 +1,40 @@
+# "exile any number of other nontoken creatures you control until it leaves
+# the battlefield" (CR 610.3): chosen, not targeted; they return when the
+# source leaves.
+
+scenario "Lumbering Battlement: exiles the chosen creatures, gets +2/+2 for each, and returns them" {
+  battlefield A: 5 "Plains", "Grizzly Bears", "Hill Giant", "Llanowar Elves"
+  battlefield B: 2 "Swamp"
+  hand A: "Lumbering Battlement"
+  hand B: "Doom Blade"
+  turn 1 A: cast "Lumbering Battlement"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+  assert battlefield A contains "Llanowar Elves"
+  assert power "Lumbering Battlement" 8
+  assert toughness "Lumbering Battlement" 9
+  turn 2 B: cast "Doom Blade" targeting "Lumbering Battlement"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Glorious Protector: exiles non-Angels until it leaves" {
+  battlefield A: 4 "Plains", "Grizzly Bears", "Serra Angel"
+  battlefield B: 2 "Swamp"
+  hand A: "Glorious Protector"
+  hand B: "Doom Blade"
+  # the Bears are the only non-Angel: "any number" with one candidate
+  # takes it
+  turn 1 A: cast "Glorious Protector"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Serra Angel"
+  turn 2 B: cast "Doom Blade" targeting "Glorious Protector"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+}

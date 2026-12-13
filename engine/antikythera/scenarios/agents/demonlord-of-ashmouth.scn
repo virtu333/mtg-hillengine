@@ -1,0 +1,33 @@
+scenario "sacrificing another creature keeps it" {
+  battlefield A: "Grizzly Bears", 4 "Swamp"
+  hand A: "Demonlord of Ashmouth"
+  turn 1 A: cast "Demonlord of Ashmouth"
+  turn 1 A: accept "Demonlord of Ashmouth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Demonlord of Ashmouth"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "declining to sacrifice exiles it" {
+  battlefield A: "Grizzly Bears", 4 "Swamp"
+  hand A: "Demonlord of Ashmouth"
+  turn 1 A: cast "Demonlord of Ashmouth"
+  turn 1 A: decline "Demonlord of Ashmouth"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Demonlord of Ashmouth"
+  assert exile A contains "Demonlord of Ashmouth"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "undying returns it with a counter and its enters trigger asks again" {
+  battlefield A: "Demonlord of Ashmouth", "Grizzly Bears"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  start turn 1 A
+  turn 1 B: cast "Murder" targeting "Demonlord of Ashmouth"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Murder"
+  assert battlefield A contains "Demonlord of Ashmouth"
+  assert counters "Demonlord of Ashmouth" +1/+1 1
+  assert graveyard A contains "Grizzly Bears"
+}

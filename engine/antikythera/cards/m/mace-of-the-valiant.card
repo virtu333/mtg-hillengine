@@ -1,0 +1,8 @@
+card "Mace of the Valiant" {
+  oracle_id 881c3dd4-49df-48c3-b514-509990332e25
+  cost {2}{W}
+  type Artifact — Equipment
+  static equipped creature: +1/+1 count each charge counters on this, has vigilance
+  triggered whenever creature you control enters: put 1 charge counter on this
+  equip {3}
+}

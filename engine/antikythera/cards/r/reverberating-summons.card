@@ -1,0 +1,7 @@
+card "Reverberating Summons" {
+  oracle_id 1fd78bf7-43ba-4e09-834b-14bfc1fd9d0d
+  cost {1}{R}
+  type Enchantment
+  triggered at beginning of each combat if cast 2 spell this turn: this becomes 3/3 Monk creature with haste in addition until end of turn
+  activated {1}{R}, discard hand, sacrifice this: draw 2 cards
+}

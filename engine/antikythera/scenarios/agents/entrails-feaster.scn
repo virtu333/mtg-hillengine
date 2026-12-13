@@ -1,0 +1,18 @@
+scenario "exile a creature card: counter" {
+  battlefield A: "Entrails Feaster"
+  graveyard B: "Grizzly Bears"
+  turn 1 upkeep A: accept "Entrails Feaster"
+  run_to turn 1 precombat_main
+  assert counters "Entrails Feaster" +1/+1 1
+  assert exile B contains "Grizzly Bears"
+  assert untapped "Entrails Feaster"
+}
+scenario "decline: tapped" {
+  battlefield A: "Entrails Feaster"
+  graveyard B: "Grizzly Bears"
+  turn 1 upkeep A: decline "Entrails Feaster"
+  run_to turn 1 precombat_main
+  assert counters "Entrails Feaster" +1/+1 0
+  assert graveyard B contains "Grizzly Bears"
+  assert tapped "Entrails Feaster"
+}

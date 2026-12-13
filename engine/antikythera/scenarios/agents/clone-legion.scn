@@ -1,0 +1,20 @@
+scenario "Clone Legion copies each creature target player controls" {
+  battlefield A: 9 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Clone Legion"
+  turn 1 A: cast "Clone Legion" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Clone Legion copies nothing when the player has no creatures" {
+  battlefield A: 9 "Island", "Serra Angel"
+  hand A: "Clone Legion"
+  turn 1 A: cast "Clone Legion" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Serra Angel"
+  assert graveyard A contains "Clone Legion"
+}

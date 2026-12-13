@@ -1,0 +1,22 @@
+scenario "two legendary attackers get counters" {
+  battlefield A: "Master's Guidance", "Baird, Steward of Argive", "Ayumi, the Last Visitor", "Grizzly Bears"
+  turn 1 A: attack "Baird, Steward of Argive", "Ayumi, the Last Visitor", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Baird, Steward of Argive" +1/+1 1
+}
+scenario "one legendary attacker does nothing" {
+  battlefield A: "Master's Guidance", "Baird, Steward of Argive", "Grizzly Bears"
+  turn 1 A: attack "Baird, Steward of Argive", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+}
+scenario "no end step draw without power 4" {
+  battlefield A: "Master's Guidance", "Hill Giant"
+  run_to turn 1 cleanup
+  assert hand A count 0
+}
+scenario "end step draw with power 4 creature" {
+  battlefield A: "Master's Guidance", "Serra Angel"
+  run_to turn 1 cleanup
+  assert hand A count 1
+}

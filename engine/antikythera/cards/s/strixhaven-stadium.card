@@ -1,0 +1,8 @@
+card "Strixhaven Stadium" {
+  oracle_id 2ed0c6fc-b8b4-47da-a04b-1d995bdeecb0
+  cost {3}
+  type Artifact
+  activated {T}: add {C}; put 1 point counter on this
+  triggered whenever creature deals combat damage to you: remove 1 point counter from this
+  triggered whenever creature you control deals combat damage to an opponent: put 1 point counter on this; then if this has 10 or more point counters, remove all point counters from this worded them all and that player loses game
+}

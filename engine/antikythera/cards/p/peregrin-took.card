@@ -1,0 +1,8 @@
+card "Peregrin Took" {
+  oracle_id 188da0ad-8524-4fb2-915e-1876dc9df89f
+  cost {2}{G}
+  type Legendary Creature — Halfling Citizen
+  pt 2/3
+  replace tokens created under your control: plus additional "Food"
+  activated sacrifice 3 Food: draw 1 card
+}

@@ -1,0 +1,8 @@
+card "Malfegor" {
+  oracle_id 52e1546a-63eb-48d7-acc4-81b912aabc90
+  cost {2}{B}{B}{R}{R}
+  type Legendary Creature — Demon Dragon
+  pt 6/6
+  keywords flying
+  triggered whenever this enters: discard hand; each opponent sacrifices count each discarded this way creature
+}

@@ -1,0 +1,9 @@
+card "Power Conduit" {
+  oracle_id 2e358f7e-c282-4b92-8255-1436c99cda49
+  cost {2}
+  type Artifact
+  activated {T}, remove 1 counter from a permanent you control: choose one {
+    mode: put 1 charge counter on target artifact
+    mode: put 1 +1/+1 counter on target creature
+  }
+}

@@ -1,0 +1,9 @@
+card "Samut, the Tested" {
+  oracle_id fffdc2ac-bde4-4e4c-a5bd-0e6c6e49ad91
+  cost {2}{R}{G}
+  type Legendary Planeswalker — Samut
+  loyalty 4
+  loyalty +1: up to 1 target creature gains double strike until end of turn
+  loyalty -2: deal 2 damage divided among 1 to 2 targets
+  loyalty -7: search up to 2 creature or planeswalker card to battlefield
+}

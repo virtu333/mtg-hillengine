@@ -1,0 +1,7 @@
+card "Wand of Vertebrae" {
+  oracle_id dbf7d799-98c9-4dc6-a58c-258bd9c19425
+  cost {1}
+  type Artifact
+  activated {T}: mill 1 card
+  activated {2}, {T}, exile this: shuffle up to 5 target card from your graveyard into library
+}

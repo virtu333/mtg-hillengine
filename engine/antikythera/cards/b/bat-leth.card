@@ -1,0 +1,8 @@
+card "Bat'leth" {
+  oracle_id 1000d26e-7a29-48df-806f-9eb7d4e1082d
+  cost {2}{B}
+  type Artifact — Equipment
+  triggered when this enters: target creature an opponent controls gets -2/-2
+  static enchanted: +2/+0
+  equip {2}
+}

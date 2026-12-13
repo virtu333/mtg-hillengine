@@ -1,0 +1,19 @@
+scenario "Duskmantle Guildmage mills two cards" {
+  battlefield A: "Duskmantle Guildmage", 2 "Island", 2 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Duskmantle Guildmage" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains 2 "Plains"
+}
+
+scenario "Duskmantle Guildmage drains for each card milled" {
+  battlefield A: "Duskmantle Guildmage", 4 "Island", 3 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Duskmantle Guildmage" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Duskmantle Guildmage" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains 2 "Plains"
+}

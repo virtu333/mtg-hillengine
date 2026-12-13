@@ -1,0 +1,7 @@
+card "Soul of Eternity" {
+  oracle_id 4d211447-9f18-4d23-8f19-cdf6ad3c68ba
+  cost {5}{W}{W}
+  type Creature — Avatar
+  static this: cda pt your life
+  encore {7}{W}{W}
+}

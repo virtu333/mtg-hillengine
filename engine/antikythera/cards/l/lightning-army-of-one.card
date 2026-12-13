@@ -1,0 +1,8 @@
+card "Lightning, Army of One" {
+  oracle_id 585eb5bc-5a3d-44d8-b593-1ff0d67f96a7
+  cost {1}{R}{W}
+  type Legendary Creature — Human Soldier
+  pt 3/2
+  keywords first strike, trample, lifelink
+  label "Stagger" triggered whenever this deals combat damage to a player: until your next turn, replace damage to that player and permanent that player controls: double
+}

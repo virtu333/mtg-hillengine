@@ -1,0 +1,19 @@
+scenario "winning the flip destroys the artifact and untaps the goblin" {
+  seed 1
+  battlefield A: "Goblin Archaeologist", "Mountain"
+  battlefield B: "Howling Mine"
+  turn 1 A: activate "Goblin Archaeologist" targeting "Howling Mine"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Howling Mine"
+  assert battlefield A contains "Goblin Archaeologist"
+  assert untapped "Goblin Archaeologist"
+}
+scenario "losing the flip sacrifices the goblin and spares the artifact" {
+  seed 2
+  battlefield A: "Goblin Archaeologist", "Mountain"
+  battlefield B: "Howling Mine"
+  turn 1 A: activate "Goblin Archaeologist" targeting "Howling Mine"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Goblin Archaeologist"
+  assert battlefield B contains "Howling Mine"
+}

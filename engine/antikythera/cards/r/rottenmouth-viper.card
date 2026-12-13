@@ -1,0 +1,9 @@
+card "Rottenmouth Viper" {
+  oracle_id 2c75623c-59f4-4449-ab43-9d1225185ad9
+  cost {5}{B}
+  type Creature — Elemental Snake
+  pt 6/6
+  additional cost may sacrifice any number nonland permanent
+  this spell costs {1} less X
+  triggered whenever this enters or attacks: put 1 blight counter on this; then repeat count each blight counters on it, each opponent loses 4 life unless each opponent sacrifices nonland permanent else discards 1 card
+}

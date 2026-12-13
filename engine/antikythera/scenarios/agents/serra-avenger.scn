@@ -1,0 +1,18 @@
+scenario "can't be cast on your third turn" {
+  battlefield A: 2 "Plains"
+  hand A: "Serra Avenger"
+  start turn 5 A precombat_main
+  illegal turn 5 A: cast "Serra Avenger"
+  run_to turn 5 end
+  assert hand A contains "Serra Avenger"
+}
+scenario "can be cast on your fourth turn" {
+  battlefield A: 2 "Plains"
+  hand A: "Serra Avenger"
+  start turn 7 A precombat_main
+  turn 7 A: cast "Serra Avenger"
+  run_to turn 7 end
+  assert battlefield A contains "Serra Avenger"
+  assert has "Serra Avenger" flying
+  assert has "Serra Avenger" vigilance
+}

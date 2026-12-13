@@ -1,0 +1,8 @@
+card "Those Old Scientists" {
+  oracle_id 5ca4e8c4-8358-49be-bafb-85849bf9bd01
+  cost {2}{U}
+  type Enchantment — Saga
+  triggered chapter 1: draw 2 cards then discard 2 cards
+  triggered chapter 2: return up to 1 target artifact or instant or sorcery card from your graveyard to hand
+  triggered chapter 3: choose up to 2 target card in graveyards; owners of those cards shuffle them into library
+}

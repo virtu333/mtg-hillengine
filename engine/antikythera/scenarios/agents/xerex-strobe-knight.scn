@@ -1,0 +1,22 @@
+scenario "Xerex Strobe-Knight makes a Knight after two spells this turn" {
+  battlefield A: "Xerex Strobe-Knight", 2 "Mountain"
+  hand A: 2 "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Xerex Strobe-Knight"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Knight"
+  assert tapped "Xerex Strobe-Knight"
+  assert life B 16
+}
+scenario "Xerex Strobe-Knight can't make a Knight after only one spell" {
+  battlefield A: "Xerex Strobe-Knight", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: activate "Xerex Strobe-Knight"
+  run_to turn 1 postcombat_main
+  assert untapped "Xerex Strobe-Knight"
+}

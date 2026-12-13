@@ -1,0 +1,7 @@
+token "Tamiyo's Notebook" {
+  name "Tamiyo's Notebook"
+  type Legendary Artifact — Book
+  color
+  spells you cast cost {2} less
+  activated {T}: draw 1 card
+}

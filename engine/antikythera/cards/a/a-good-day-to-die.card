@@ -1,0 +1,6 @@
+card "A Good Day to Die" {
+  oracle_id 4c4559a5-a7a4-4a40-8a8f-e7375c741748
+  cost {B}
+  type Instant
+  spell: target creature gets +2/+0 until end of turn; delayed target 1: when that creature dies this turn, you draw 1 card
+}

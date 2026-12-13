@@ -1,0 +1,8 @@
+card "Grilka, Widowed Warrior" {
+  oracle_id d8366080-dd0c-40cf-84e9-f628dfe8f45c
+  cost {5}{R}
+  type Legendary Creature — Klingon Warrior
+  pt 5/5
+  short_name "Grilka"
+  triggered whenever this enters: gain control of target creature an opponent controls until end of turn; untap target 1; until end of turn, target 1 gains trample and haste and target 1 gains ability { triggered whenever this deals combat damage to a player: create that much tapped "Treasure" }
+}

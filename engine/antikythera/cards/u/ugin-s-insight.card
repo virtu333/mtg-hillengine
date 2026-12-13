@@ -1,0 +1,6 @@
+card "Ugin's Insight" {
+  oracle_id ad7b9db0-e061-4360-9b81-0408d18d971d
+  cost {3}{U}{U}
+  type Sorcery
+  spell: scry count where greatest mana value among permanent you control then draw 3 cards
+}

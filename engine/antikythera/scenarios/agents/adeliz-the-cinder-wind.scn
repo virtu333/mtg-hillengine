@@ -1,0 +1,21 @@
+scenario "Adeliz pumps Wizards when an instant is cast" {
+  battlefield A: "Adeliz, the Cinder Wind", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert power "Adeliz, the Cinder Wind" 3
+  assert toughness "Adeliz, the Cinder Wind" 3
+  assert has "Adeliz, the Cinder Wind" flying
+  assert has "Adeliz, the Cinder Wind" haste
+}
+scenario "Adeliz pump ends at end of turn and skips non-Wizards" {
+  battlefield A: "Adeliz, the Cinder Wind", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+  run_to turn 2 upkeep
+  assert power "Adeliz, the Cinder Wind" 2
+}

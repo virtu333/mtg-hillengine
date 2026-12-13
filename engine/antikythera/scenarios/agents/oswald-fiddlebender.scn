@@ -1,0 +1,18 @@
+scenario "sacrificing a one-drop fetches a two-drop" {
+  battlefield A: "Oswald Fiddlebender", "Plains", "Sol Ring"
+  library A: "Plains", "Wayfarer's Bauble", "Mind Stone", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Oswald Fiddlebender" sacrificing "Sol Ring"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Sol Ring"
+  assert battlefield A contains "Mind Stone"
+  assert battlefield A lacks "Wayfarer's Bauble"
+}
+
+scenario "only at sorcery speed" {
+  battlefield A: "Oswald Fiddlebender", "Plains", "Sol Ring"
+  start turn 1 A begin_combat
+  illegal turn 1 A: activate "Oswald Fiddlebender" sacrificing "Sol Ring"
+  run_to turn 1 end_combat
+  assert battlefield A contains "Sol Ring"
+}

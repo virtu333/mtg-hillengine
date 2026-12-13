@@ -1,0 +1,29 @@
+scenario "enters: two Fish and two tapped Treasures" {
+  hand A: "Frost Fair Lure Fish"
+  battlefield A: 4 "Island", 3 "Mountain"
+  turn 1 A: cast "Frost Fair Lure Fish"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Fish"
+  assert battlefield A contains 2 "Treasure"
+  assert tapped oldest A "Treasure"
+  assert tapped newest A "Treasure"
+}
+scenario "new Fish have haste (and attack the turn they enter)" {
+  hand A: "Frost Fair Lure Fish"
+  battlefield A: 4 "Island", 3 "Mountain"
+  turn 1 A: cast "Frost Fair Lure Fish"
+  turn 1 declare_attackers A: attack "Fish", "Fish", "Frost Fair Lure Fish"
+  run_to turn 1 end_combat
+  assert life B 11
+}
+scenario "Fish can't be blocked by Humans" {
+  battlefield A: "Frost Fair Lure Fish"
+  battlefield B: "Wilfred Mott", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Frost Fair Lure Fish"
+  illegal turn 3 B: block "Frost Fair Lure Fish" with "Wilfred Mott"
+  turn 3 B: block "Frost Fair Lure Fish" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+}

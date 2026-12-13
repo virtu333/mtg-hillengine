@@ -1,0 +1,11 @@
+scenario "adds green for each creature with power 4 or greater" {
+  battlefield A: "Giant-Man, Gargantuan Genius", "Serra Angel", "Hill Giant"
+  hand A: "Giant Growth", "Giant Growth", "Giant Growth"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Giant Growth" targeting "Hill Giant"
+  turn 1 precombat_main A: cast "Giant Growth" targeting "Hill Giant"
+  turn 1 precombat_main A: wait
+  illegal turn 1 precombat_main A: cast "Giant Growth" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert power "Hill Giant" 9
+}

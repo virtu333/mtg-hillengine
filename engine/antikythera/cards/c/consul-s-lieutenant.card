@@ -1,0 +1,9 @@
+card "Consul's Lieutenant" {
+  oracle_id a38b672f-4739-4b7e-8958-2a455510656e
+  cost {W}{W}
+  type Creature — Human Soldier
+  pt 2/1
+  keywords first strike
+  renown 1
+  triggered whenever this attacks if renowned: each other attacking creature you control gets +1/+1 until end of turn
+}

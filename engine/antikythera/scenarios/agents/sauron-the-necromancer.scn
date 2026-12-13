@@ -1,0 +1,19 @@
+scenario "Sauron, the Necromancer makes a 3/3 black Wraith copy with menace, exiled at end step" {
+  battlefield A: "Sauron, the Necromancer"
+  graveyard A: "Hill Giant"
+  start turn 1 A
+  turn 1 A: attack "Sauron, the Necromancer"
+  turn 1 declare_attackers A: trigger "Sauron, the Necromancer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert battlefield A contains "Hill Giant"
+  assert power newest A "Hill Giant" 3
+  assert toughness newest A "Hill Giant" 3
+  assert is newest A "Hill Giant" black
+  assert is newest A "Hill Giant" Wraith
+  assert is not newest A "Hill Giant" Giant
+  assert has newest A "Hill Giant" menace
+  assert life B 13
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Hill Giant"
+}

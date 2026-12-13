@@ -1,0 +1,29 @@
+scenario "Gwaihir gives an attacking creature flying" {
+  battlefield A: "Gwaihir, Greatest of the Eagles", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gwaihir, Greatest of the Eagles", "Grizzly Bears"
+  turn 1 declare_attackers A: trigger "Gwaihir, Greatest of the Eagles" targeting "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert has "Grizzly Bears" flying
+}
+
+scenario "Gwaihir makes a Bird after gaining 3 life" {
+  battlefield A: "Gwaihir, Greatest of the Eagles", "Forest", "Plains", "Plains", "Plains"
+  hand A: "Lone Missionary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lone Missionary"
+  run_to turn 2 upkeep
+  assert life A 24
+  assert battlefield A contains "Bird"
+  assert power "Bird" 3
+  assert has "Bird" flying
+}
+
+scenario "Gwaihir makes no Bird without the life gain" {
+  battlefield A: "Gwaihir, Greatest of the Eagles"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert not game_over
+  assert battlefield A contains 1 "Gwaihir, Greatest of the Eagles"
+  assert battlefield A lacks "Bird"
+}

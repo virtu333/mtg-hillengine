@@ -1,0 +1,9 @@
+card "Shorecrasher Elemental" {
+  oracle_id 5eb0d8dc-be4b-4a20-b480-f70514ffb299
+  cost {U}{U}{U}
+  type Creature — Elemental
+  pt 3/3
+  activated {U}: exile this then return it face down
+  activated {1}: this gets +1/-1 until end of turn or this gets -1/+1 until end of turn
+  megamorph {4}{U}
+}

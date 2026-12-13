@@ -1,0 +1,6 @@
+card "Channel Harm" {
+  oracle_id 4b3d1cfb-9f1d-4e4e-a15a-2e248ff5bdfc
+  cost {5}{W}
+  type Instant
+  spell: prevent all damage to you and permanent you control this turn from permanent you don't control if { you may deal that much damage to target creature }
+}

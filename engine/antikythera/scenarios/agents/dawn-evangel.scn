@@ -1,0 +1,32 @@
+scenario "a creature dying with your Aura on it returns a cheap creature card" {
+  battlefield A: "Dawn Evangel", "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  graveyard A: "Typhoid Rats"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  turn 2 A: trigger "Dawn Evangel" targeting "Typhoid Rats"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Typhoid Rats"
+}
+scenario "an opponent's creature with your Aura on it counts too" {
+  battlefield A: "Dawn Evangel", "Holy Strength" on "Grizzly Bears", 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Typhoid Rats"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 A: trigger "Dawn Evangel" targeting "Typhoid Rats"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Typhoid Rats"
+}
+scenario "no Aura of yours: no trigger" {
+  battlefield A: "Dawn Evangel", "Grizzly Bears"
+  battlefield B: 3 "Swamp", "Holy Strength" on "Grizzly Bears"
+  graveyard A: "Typhoid Rats"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Typhoid Rats"
+}

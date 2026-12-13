@@ -1,0 +1,27 @@
+scenario "flashed in at declare attackers, it exiles the attackers" {
+  battlefield A: 7 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel", "Wind Drake"
+  hand A: "Angel of the Dire Hour"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant", "Serra Angel"
+  turn 2 declare_attackers A: cast "Angel of the Dire Hour"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield B lacks "Serra Angel"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Serra Angel"
+  assert battlefield B contains "Wind Drake"
+  assert battlefield A contains "Angel of the Dire Hour"
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 20
+}
+scenario "cast on its own turn with nothing attacking, nothing is exiled" {
+  battlefield A: 7 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Angel of the Dire Hour"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Angel of the Dire Hour"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert has "Angel of the Dire Hour" flying
+}

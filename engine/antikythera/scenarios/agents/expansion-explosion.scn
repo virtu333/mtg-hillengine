@@ -1,0 +1,19 @@
+scenario "Expansion copies a cheap spell" {
+  battlefield A: 2 "Mountain", "Mountain"
+  hand A: "Shock", "Expansion"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Shock" targeting player B
+  turn 3 precombat_main A: cast "Expansion" targeting "Shock" in response to "Shock"
+  run_to turn 3 postcombat_main
+  assert life B 16
+}
+scenario "Explosion deals X and draws X" {
+  battlefield A: 2 "Island", 2 "Mountain", 3 "Mountain"
+  hand A: "Expansion // Explosion"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Explosion" x 3 targeting player B, player A
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert hand A count 3
+}

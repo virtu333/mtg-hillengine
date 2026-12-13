@@ -1,0 +1,23 @@
+scenario "Ana Sanctuary gives +1/+1 with a blue permanent" {
+  battlefield A: "Ana Sanctuary", "Wind Drake", "Grizzly Bears"
+  start turn 3 A upkeep
+  turn 3 A: trigger "Ana Sanctuary" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Ana Sanctuary gives +5/+5 with a blue and a black permanent" {
+  battlefield A: "Ana Sanctuary", "Wind Drake", "Typhoid Rats", "Grizzly Bears"
+  start turn 3 A upkeep
+  turn 3 A: trigger "Ana Sanctuary" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert power "Grizzly Bears" 7
+  assert toughness "Grizzly Bears" 7
+}
+
+scenario "Ana Sanctuary does nothing without a blue or black permanent" {
+  battlefield A: "Ana Sanctuary", "Grizzly Bears"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert power "Grizzly Bears" 2
+}

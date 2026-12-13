@@ -1,0 +1,19 @@
+scenario "Hazel's Brewmaster exiles a card and makes a Food" {
+  battlefield A: "Hazel's Brewmaster"
+  graveyard B: "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Hazel's Brewmaster"
+  turn 1 declare_attackers A: trigger "Hazel's Brewmaster" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert battlefield A contains 1 "Food"
+}
+scenario "Foods gain the activated abilities of exiled creature cards" {
+  battlefield A: "Hazel's Brewmaster"
+  graveyard B: "Prodigal Sorcerer"
+  turn 1 declare_attackers A: attack "Hazel's Brewmaster"
+  turn 1 declare_attackers A: trigger "Hazel's Brewmaster" targeting "Prodigal Sorcerer"
+  turn 1 postcombat_main A: activate "Food" ability 2 targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert tapped "Food"
+}

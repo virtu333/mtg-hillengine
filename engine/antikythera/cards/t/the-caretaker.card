@@ -1,0 +1,9 @@
+card "The Caretaker" {
+  oracle_id f77ea393-4142-4c06-8bb3-589ca74a7338
+  cost {5}{U}
+  type Legendary Creature — Elemental
+  pt 5/6
+  keywords vigilance
+  ward {2}
+  triggered at beginning of every end step if 1 dilemmas faced this turn: target opponent exiles until nonland card; cast free that card
+}

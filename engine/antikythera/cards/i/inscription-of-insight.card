@@ -1,0 +1,11 @@
+card "Inscription of Insight" {
+  oracle_id 1551fe97-437e-4e89-a0d2-c398cb2155e4
+  cost {3}{U}
+  type Sorcery
+  kicker {2}{U}{U}
+  choose one or any number if kicked {
+    mode: return up to 2 target creature to hand
+    mode: scry 2 then draw 2 cards
+    mode: target player creates 1 "0/0 blue Illusion creature" sized count where their hand of target 1
+  }
+}

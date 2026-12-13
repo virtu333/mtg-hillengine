@@ -1,0 +1,21 @@
+scenario "Tezzeret's -8 puts the artifact cards exiled from the top ten onto the battlefield" {
+  battlefield A: "Tezzeret, Master of the Bridge" with 8 loyalty
+  library A: "Ornithopter", "Grizzly Bears", "Memnite", "Forest", "Darksteel Relic", "Island", "Island", "Island", "Island", "Island", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Tezzeret, Master of the Bridge" ability 3
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "Memnite"
+  assert battlefield A contains "Darksteel Relic"
+  assert exile A contains "Grizzly Bears"
+  assert library A count 1
+}
+
+scenario "Tezzeret's +2 drains for each artifact" {
+  battlefield A: "Tezzeret, Master of the Bridge", "Ornithopter", "Memnite"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Tezzeret, Master of the Bridge" ability 1
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert life A 22
+}

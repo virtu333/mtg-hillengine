@@ -1,0 +1,6 @@
+card "Lightning Dart" {
+  oracle_id 7bc53740-86e7-4e9d-aab6-b5ae62a42133
+  cost {1}{R}
+  type Instant
+  spell: deal 1 damage to target creature; if that target 1 is andor white or blue creature, deal 4 damage to target 1 instead
+}

@@ -1,0 +1,6 @@
+card "Sigarda's Summons" {
+  oracle_id 7fd06710-0721-4e3e-90ed-d0ccecb1919a
+  cost {4}{W}{W}
+  type Enchantment
+  static plural creature you control with +1/+1 counter: base 4/4, has flying, add subtype Angel
+}

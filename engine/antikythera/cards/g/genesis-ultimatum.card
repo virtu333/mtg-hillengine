@@ -1,0 +1,6 @@
+card "Genesis Ultimatum" {
+  oracle_id 06f42f49-32f0-413b-8437-b8efa4d647c2
+  cost {G}{G}{U}{U}{U}{R}{R}
+  type Sorcery
+  spell: dig 5 take any permanent card onto battlefield rest hand; exile this
+}

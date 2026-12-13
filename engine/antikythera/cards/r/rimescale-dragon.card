@@ -1,0 +1,9 @@
+card "Rimescale Dragon" {
+  oracle_id 3f8182e5-4df5-4beb-a3b7-387ed1e86c99
+  cost {5}{R}{R}
+  type Snow Creature — Dragon
+  pt 5/5
+  keywords flying
+  activated {2}{S}: tap target creature and put 1 ice counter on target 1
+  static creature with ice counter: has doesn't untap during its controller's untap step
+}

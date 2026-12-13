@@ -1,0 +1,30 @@
+scenario "plus two sacrifices for life and a card" {
+  battlefield A: "Vraska, Golgari Queen", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vraska, Golgari Queen" ability 1
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 21
+  assert hand A count 1
+  assert counters "Vraska, Golgari Queen" loyalty 6
+}
+
+scenario "minus three destroys a cheap permanent only" {
+  battlefield A: "Vraska, Golgari Queen"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Vraska, Golgari Queen" ability 2 targeting "Serra Angel"
+  turn 1 A: activate "Vraska, Golgari Queen" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "ultimate emblem makes combat damage lethal" {
+  battlefield A: "Vraska, Golgari Queen" with 9 loyalty, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vraska, Golgari Queen" ability 3
+  turn 1 A: attack "Grizzly Bears"
+  run_to end
+  assert winner A
+}

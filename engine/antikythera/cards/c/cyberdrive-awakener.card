@@ -1,0 +1,9 @@
+card "Cyberdrive Awakener" {
+  oracle_id 126a5d0b-e7d6-458e-87af-47d845678014
+  cost {5}{U}
+  type Artifact Creature — Construct
+  pt 4/4
+  keywords flying
+  static other artifact creature you control: has flying
+  triggered whenever this enters: each single noncreature artifact you control becomes 4/4 artifact creature until end of turn
+}

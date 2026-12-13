@@ -1,0 +1,33 @@
+scenario "Unexpected Results casts a revealed nonland card free" {
+  battlefield A: 2 "Forest", 2 "Island"
+  hand A: "Unexpected Results"
+  library A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unexpected Results"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Unexpected Results"
+}
+
+scenario "Unexpected Results puts a revealed land onto the battlefield and returns to hand" {
+  battlefield A: 2 "Forest", 2 "Island"
+  hand A: "Unexpected Results"
+  library A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unexpected Results"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mountain"
+  assert hand A contains "Unexpected Results"
+}
+
+scenario "Unexpected Results: a land not put onto the battlefield keeps the spell in the graveyard" {
+  battlefield A: 2 "Forest", 2 "Island"
+  hand A: "Unexpected Results"
+  library A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unexpected Results"
+  turn 1 A: decline "Unexpected Results"
+  run_to turn 1 postcombat_main
+  assert library A contains "Mountain"
+  assert graveyard A contains "Unexpected Results"
+}

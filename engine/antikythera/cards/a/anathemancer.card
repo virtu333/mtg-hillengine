@@ -1,0 +1,8 @@
+card "Anathemancer" {
+  oracle_id 137b5708-50a9-4f4c-84e6-9043be9f1989
+  cost {1}{B}{R}
+  type Creature — Zombie Wizard
+  pt 2/2
+  triggered whenever this enters: deal count equal their nonbasic land damage to target player
+  unearth {5}{B}{R}
+}

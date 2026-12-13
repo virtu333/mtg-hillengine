@@ -1,0 +1,6 @@
+card "Acquire" {
+  oracle_id f1c3d749-5cdb-4af2-967f-6413d6cb04fe
+  cost {3}{U}{U}
+  type Sorcery
+  spell: search library of target opponent, artifact card to battlefield that card then
+}

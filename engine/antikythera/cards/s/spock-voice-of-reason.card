@@ -1,0 +1,7 @@
+card "Spock, Voice of Reason" {
+  oracle_id 4d338db9-e968-49ec-8959-141480b17b8f
+  cost {2}{U}
+  type Legendary Creature — Vulcan Human Scientist
+  pt 3/2
+  activated {2}, {T}: draw count each nontoken permanent you control that entered this turn cards
+}

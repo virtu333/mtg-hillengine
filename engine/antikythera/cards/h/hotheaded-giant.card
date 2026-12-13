@@ -1,0 +1,8 @@
+card "Hotheaded Giant" {
+  oracle_id f90b2cc6-9edb-4666-849a-7c1f6d669daa
+  cost {3}{R}
+  type Creature — Giant Warrior
+  pt 4/4
+  keywords haste
+  enters with 2 -1/-1 counters unless cast another red spell this turn
+}

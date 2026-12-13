@@ -1,0 +1,8 @@
+card "Wolfrider's Saddle" {
+  oracle_id d0eeb863-6c1b-4e84-9199-e77f15724626
+  cost {3}{G}
+  type Artifact — Equipment
+  triggered whenever this enters: create 1 "2/2 green Wolf creature" then attach to that token
+  static equipped: +1/+1, has ability { can't be blocked by more than one creature }
+  equip {3}
+}

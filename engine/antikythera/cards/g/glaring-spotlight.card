@@ -1,0 +1,7 @@
+card "Glaring Spotlight" {
+  oracle_id 21570481-190e-4cfa-a5fd-a0642e2af569
+  cost {1}
+  type Artifact
+  creatures your opponents control exposed to you
+  activated {3}, sacrifice this: creatures you control gain hexproof until end of turn and can't be blocked this turn
+}

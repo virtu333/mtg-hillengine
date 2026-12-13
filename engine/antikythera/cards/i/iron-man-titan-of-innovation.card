@@ -1,0 +1,8 @@
+card "Iron Man, Titan of Innovation" {
+  oracle_id 67ab82de-1167-42f5-90bd-21c63edcc712
+  cost {3}{U}{R}
+  type Legendary Artifact Creature — Human Hero
+  pt 4/4
+  keywords flying, haste
+  label "Genius Industrialist" triggered whenever this attacks: create 1 "Treasure" then you may sacrifice 1 noncreature artifact chosen; if you do, search artifact with mana value equal to count equal plus 1 mana value of the sacrificed artifact card to battlefield tapped
+}

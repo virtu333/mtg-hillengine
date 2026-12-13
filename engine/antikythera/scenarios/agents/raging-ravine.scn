@@ -1,0 +1,23 @@
+scenario "becomes a 3/3, attacks, grows" {
+  battlefield A: "Raging Ravine", "Mountain", "Forest", "Mountain", "Forest"
+  turn 1 precombat_main A: activate "Raging Ravine" ability 2
+  turn 1 declare_attackers A: attack "Raging Ravine"
+  run_to turn 1 postcombat_main
+  assert is "Raging Ravine" creature
+  assert is "Raging Ravine" land
+  assert is "Raging Ravine" red
+  assert is "Raging Ravine" green
+  assert counters "Raging Ravine" +1/+1 1
+  assert power "Raging Ravine" 4
+  assert life B 16
+  run_to turn 2 untap
+  assert is not "Raging Ravine" creature
+}
+
+scenario "enters tapped" {
+  hand A: "Raging Ravine"
+  start turn 1 A precombat_main
+  turn 1 A: play "Raging Ravine"
+  run_to turn 1 postcombat_main
+  assert tapped "Raging Ravine"
+}

@@ -1,0 +1,7 @@
+card "Waterbender's Restoration" {
+  oracle_id 285046f6-b3c4-4eb7-8712-9dffebabc762
+  cost {U}{U}
+  type Instant — Lesson
+  additional cost waterbend {X}
+  spell: exile X target creature you control; delayed target 1: return those cards to battlefield at beginning of the next end step
+}

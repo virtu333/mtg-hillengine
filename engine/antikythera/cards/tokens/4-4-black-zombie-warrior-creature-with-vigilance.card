@@ -1,0 +1,7 @@
+token "4/4 black Zombie Warrior creature with vigilance" {
+  name "Zombie Warrior"
+  type Creature — Zombie Warrior
+  pt 4/4
+  color black
+  keywords vigilance
+}

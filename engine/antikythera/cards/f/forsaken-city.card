@@ -1,0 +1,7 @@
+card "Forsaken City" {
+  oracle_id 6bb00a28-8b5a-4049-93b7-3db02de88aeb
+  type Land
+  keywords doesn't untap during its controller's untap step
+  triggered at beginning of your upkeep step: you may exile 1 card from your hand chosen; if you do, untap this
+  mana any
+}

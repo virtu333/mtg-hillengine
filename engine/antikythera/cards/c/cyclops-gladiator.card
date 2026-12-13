@@ -1,0 +1,7 @@
+card "Cyclops Gladiator" {
+  oracle_id ca5711d1-8cc9-4540-a567-778b56d51f50
+  cost {1}{R}{R}{R}
+  type Creature — Cyclops Warrior
+  pt 4/4
+  triggered whenever this attacks: you may this bites target creature defending player controls; if you do, that target 1 bites this
+}

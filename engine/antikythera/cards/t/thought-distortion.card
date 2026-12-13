@@ -1,0 +1,7 @@
+card "Thought Distortion" {
+  oracle_id 5f089ac6-9e92-4ec2-bf46-a0b08d1e2979
+  cost {4}{B}{B}
+  type Sorcery
+  this spell can't be countered
+  spell: target opponent reveals hand; exile all noncreature nonland card from hand and graveyard of that player
+}

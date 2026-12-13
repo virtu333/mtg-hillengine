@@ -1,0 +1,23 @@
+scenario "the exiled card is playable only during your next turn" {
+  battlefield A: 3 "Mountain", "Mountain"
+  hand A: "Galvanic Relay"
+  library A: "Lightning Bolt", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Galvanic Relay"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  illegal turn 2 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Lightning Bolt"
+}
+scenario "the permission ends with your next turn" {
+  battlefield A: 3 "Mountain", "Mountain"
+  hand A: "Galvanic Relay"
+  library A: "Lightning Bolt", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Galvanic Relay"
+  illegal turn 5 A: cast "Lightning Bolt" targeting player B
+  run_to turn 5 postcombat_main
+  assert exile A contains "Lightning Bolt"
+  assert life B 20
+}

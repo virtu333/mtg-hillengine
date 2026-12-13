@@ -1,0 +1,9 @@
+card "Hazel's Brewmaster" {
+  oracle_id e8180024-1979-4677-9a0d-e08d4b7c825a
+  cost {3}{B}
+  type Creature — Squirrel Warlock
+  pt 3/4
+  keywords menace
+  triggered whenever this enters or attacks: exile up to 1 target card from a graveyard and create 1 "Food"
+  static Food you control: has all activated abilities of all exiled with this creature card
+}

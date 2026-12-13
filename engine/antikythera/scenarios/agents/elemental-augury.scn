@@ -1,0 +1,11 @@
+scenario "augury looks at top three of a library" {
+  battlefield A: "Elemental Augury", 3 "Island"
+  library B: "Forest", "Mountain", "Swamp", "Plains"
+  turn 1 precombat_main A: activate "Elemental Augury" targeting player B
+  run_to turn 1 postcombat_main
+  assert tapped oldest A "Island"
+  assert known A "Forest"
+  assert known A "Swamp"
+  assert unknown A "Plains"
+  assert stack count 0
+}

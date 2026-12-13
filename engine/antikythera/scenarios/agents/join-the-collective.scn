@@ -1,0 +1,13 @@
+scenario "destroys all creatures and makes a Borg per nonartifact creature destroyed" {
+  battlefield A: 7 "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel", "Ornithopter"
+  hand A: "Join the Collective"
+  turn 1 A: cast "Join the Collective"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Serra Angel"
+  assert graveyard B contains "Ornithopter"
+  assert battlefield A contains 3 "Borg"
+  assert is oldest A "Borg" artifact
+  assert power oldest A "Borg" 1
+}

@@ -1,0 +1,6 @@
+token "1/1 black Slug creature" {
+  name "Slug"
+  type Creature — Slug
+  pt 1/1
+  color black
+}

@@ -1,0 +1,9 @@
+card "Oakhame Adversary" {
+  oracle_id 3afe4852-d506-45d7-8a19-ddcbc3dd90d4
+  cost {3}{G}
+  type Creature — Elf Warrior
+  pt 2/3
+  this spell costs {2} less if opponent controls green permanent
+  keywords deathtouch
+  triggered whenever this deals combat damage to a player: draw 1 card
+}

@@ -1,0 +1,9 @@
+card "Steel Hellkite" {
+  oracle_id 6e64f1e0-ddd6-4ee7-8797-086e234b02e8
+  cost {6}
+  type Artifact Creature — Dragon
+  pt 5/5
+  keywords flying
+  activated {2}: this gets +1/+0 until end of turn
+  activated {X}, once: destroy each single nonland permanent with mana value X whose controller was dealt combat damage by this this turn
+}

@@ -1,0 +1,7 @@
+card "Collation Trimatrix" {
+  oracle_id 4042ab14-c579-4d82-a642-576b88508ec7
+  cost {B}
+  type Artifact Creature — Borg
+  pt 1/1
+  activated tap 3 untapped artifact creature you control: you draw 1 card and you lose 1 life
+}

@@ -1,0 +1,6 @@
+card "Encroaching Mycosynth" {
+  oracle_id 1f0bb053-4967-4289-b2b1-f6309f2eca7d
+  cost {3}{U}
+  type Artifact
+  static plural nonland permanent you control: add type artifact, same off battlefield
+}

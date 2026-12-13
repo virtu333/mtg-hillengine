@@ -1,0 +1,12 @@
+card "Chaos Channeler" {
+  oracle_id ea9031de-6169-4b1c-9390-7fdaf876c7cd
+  cost {2}{R}{R}
+  type Creature — Human Shaman
+  pt 4/3
+  label "Wild Magic Surge" triggered whenever this attacks {
+    roll d20
+    result 1 to 9: impulse 1 this turn it
+    result 10 to 19: impulse 2 this turn it
+    result 20: impulse 3 this turn it
+  }
+}

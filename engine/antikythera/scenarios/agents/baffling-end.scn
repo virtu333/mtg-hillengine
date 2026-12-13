@@ -1,0 +1,26 @@
+scenario "Baffling End exiles a cheap creature and gives a Dinosaur when it leaves" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Grizzly Bears", "Plains", "Plains"
+  hand A: "Baffling End"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Baffling End"
+  turn 1 A: trigger "Baffling End" targeting "Grizzly Bears"
+  turn 1 end B: cast "Disenchant" targeting "Baffling End"
+  run_to turn 2 upkeep
+  assert exile B contains "Grizzly Bears"
+  assert graveyard A contains "Baffling End"
+  assert battlefield B contains "Dinosaur"
+  assert power "Dinosaur" 3
+  assert has "Dinosaur" trample
+}
+
+scenario "Baffling End can't target a creature with mana value 5" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Serra Angel"
+  hand A: "Baffling End"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Baffling End"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+}

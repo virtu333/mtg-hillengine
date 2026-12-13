@@ -1,0 +1,8 @@
+card "Myr Prototype" {
+  oracle_id 496e0fbb-cb01-41d6-9c56-23e3ae2bb4f7
+  cost {5}
+  type Artifact Creature — Myr
+  pt 2/2
+  triggered at beginning of your upkeep: put 1 +1/+1 counters on this
+  tax this attack or block {X} count each +1/+1 counter on it
+}

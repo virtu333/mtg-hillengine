@@ -1,0 +1,29 @@
+scenario "Dovin taxes opponent's instants" {
+  battlefield A: "Dovin, Hand of Control"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+scenario "Dovin taxed spell is castable with an extra mana" {
+  battlefield A: "Dovin, Hand of Control"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+scenario "Dovin minus one prevents damage dealt by target permanent" {
+  battlefield A: "Dovin, Hand of Control"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Dovin, Hand of Control" targeting "Hill Giant"
+  turn 2 declare_attackers B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert counters "Dovin, Hand of Control" loyalty 4
+  assert life A 20
+  assert damage "Dovin, Hand of Control" 0
+}

@@ -1,0 +1,7 @@
+card "Swallow Whole" {
+  oracle_id 54d4c632-1e7c-42f1-938c-9b4bd9b9a9b9
+  cost {W}
+  type Sorcery
+  additional cost tap 1 untapped creature you control
+  spell: exile target tapped creature; put 1 +1/+1 counter on the creature tapped to pay
+}

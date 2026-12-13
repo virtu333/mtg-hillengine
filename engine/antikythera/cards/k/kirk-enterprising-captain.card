@@ -1,0 +1,8 @@
+card "Kirk, Enterprising Captain" {
+  oracle_id 6a70e571-6932-45d8-9f14-ede4a561cc49
+  cost {3}{R}
+  type Legendary Creature — Human Officer
+  pt 4/3
+  keywords menace
+  triggered whenever this attacks while total power 8 or more: impulse 1 this turn
+}

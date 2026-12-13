@@ -1,0 +1,10 @@
+card "Lion Sash" {
+  oracle_id 50330e48-db74-4c5f-a0bc-f9a8607e8f31
+  cost {1}{W}
+  type Artifact Creature — Equipment Cat
+  pt 1/1
+  noun permanent
+  activated {W}: exile target card from a graveyard; if permanent card was exiled this way, put 1 +1/+1 counter on this
+  static equipped creature: +1/+1 count each +1/+1 counter on this
+  reconfigure {2}
+}

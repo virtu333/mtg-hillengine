@@ -1,0 +1,8 @@
+card "Eladamri, Lord of Leaves" {
+  oracle_id dcbb6b0e-2219-4ba4-9720-3e58b59b4328
+  cost {G}{G}
+  type Legendary Creature — Elf Warrior
+  pt 2/2
+  static other Elf creature: has forestwalk
+  static other Elf: has shroud
+}

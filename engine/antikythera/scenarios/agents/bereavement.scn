@@ -1,0 +1,33 @@
+scenario "controller of a dying green creature discards" {
+  battlefield A: "Bereavement", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  hand B: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand B count 1
+}
+
+scenario "a nongreen creature dying does not make anyone discard" {
+  battlefield A: "Bereavement", "Mountain"
+  battlefield B: "Wind Drake"
+  hand A: "Shock"
+  hand B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wind Drake"
+  assert hand B count 1
+}
+
+scenario "your own green creature dying makes you discard" {
+  battlefield A: "Bereavement", "Mountain", "Grizzly Bears"
+  hand A: "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}

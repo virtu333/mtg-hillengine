@@ -1,0 +1,12 @@
+card "Jace, Cunning Castaway" {
+  oracle_id d2341a16-ffde-42fa-9746-0d8888e812d4
+  cost {1}{U}{U}
+  type Legendary Planeswalker — Jace
+  loyalty 3
+  loyalty +1: delayed this: whenever one or more creature you control deal combat damage to a player this turn, draw 1 card, then discard 1 card
+  loyalty -2: create 1 "2/2 blue Illusion creature with \"When this token becomes the target of a spell, sacrifice it.\""
+  loyalty -5: create 2 token copies of this with exceptions
+  except {
+    its not legendary
+  }
+}

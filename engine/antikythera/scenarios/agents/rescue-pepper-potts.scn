@@ -1,0 +1,30 @@
+scenario "rescue returns an artifact and gets a counter" {
+  battlefield A: 2 "Island", "Sol Ring"
+  hand A: "Rescue, Pepper Potts"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Rescue, Pepper Potts"
+  turn 2 A: trigger "Rescue, Pepper Potts" targeting "Sol Ring"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Sol Ring"
+  assert counters "Rescue, Pepper Potts" +1/+1 1
+}
+
+scenario "rescue returns a creature without a counter" {
+  battlefield A: 2 "Island", "Grizzly Bears"
+  hand A: "Rescue, Pepper Potts"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Rescue, Pepper Potts"
+  turn 2 A: trigger "Rescue, Pepper Potts" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert counters "Rescue, Pepper Potts" +1/+1 0
+}
+
+scenario "rescue can be cast at instant speed with flash" {
+  battlefield A: 2 "Island"
+  hand A: "Rescue, Pepper Potts"
+  start turn 2 B precombat_main
+  turn 2 postcombat_main A: cast "Rescue, Pepper Potts"
+  run_to turn 2 end
+  assert battlefield A contains "Rescue, Pepper Potts"
+}

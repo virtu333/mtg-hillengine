@@ -1,0 +1,7 @@
+card "Launch the Fleet" {
+  oracle_id 3362dec2-b157-4a00-8abf-0d7b5a14c6f8
+  cost {W}
+  type Sorcery
+  strive {1}
+  spell: until end of turn, any number of target creature each gain ability { triggered whenever this attacks: create 1 tapped and attacking "1/1 white Soldier creature" }
+}

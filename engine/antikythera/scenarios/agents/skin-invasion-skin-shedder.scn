@@ -1,0 +1,23 @@
+scenario "Skin Invasion forces an attack, and the creature's death returns Skin Shedder" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Skin Invasion"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Skin Invasion" targeting "Grizzly Bears"
+  turn 3 declare_attackers A: attack "Grizzly Bears"
+  turn 3 declare_blockers B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Skin Shedder"
+  assert power "Skin Shedder" 3
+  assert toughness "Skin Shedder" 4
+  assert is "Skin Shedder" creature
+}
+scenario "The enchanted creature must attack" {
+  battlefield A: "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "Skin Invasion"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Skin Invasion" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}

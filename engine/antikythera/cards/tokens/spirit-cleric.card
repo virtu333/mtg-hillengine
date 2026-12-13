@@ -1,0 +1,5 @@
+token "Spirit Cleric" {
+  type Creature — Spirit Cleric
+  color white
+  static this: cda pt count Spirit you control
+}

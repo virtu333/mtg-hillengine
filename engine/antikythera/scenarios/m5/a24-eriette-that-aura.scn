@@ -1,0 +1,70 @@
+# Eriette, the Beguiler: "gain control of that permanent for as long as
+# that Aura is attached to it" follows the Aura whose attaching triggered
+# the ability (`StackAbility::trigger_other`), not another Aura of the
+# same player's on that permanent (CR 603.2, 611.2b, 400.7). Sea Legs
+# (mana value 1) on Grizzly Bears (mana value 2) doesn't trigger, and is
+# the newer Aura as the Pacifism trigger resolves.
+
+scenario "Eriette: the triggering Aura leaves, control ends" {
+  battlefield A: "Eriette, the Beguiler", 4 "Plains", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Pacifism", "Sea Legs", "Disenchant"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Pacifism" targeting "Grizzly Bears"
+  turn 2 A: cast "Sea Legs" targeting "Grizzly Bears" in response to trigger "Eriette, the Beguiler"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert attached "Sea Legs" to "Grizzly Bears"
+  turn 2 postcombat_main A: cast "Disenchant" targeting "Pacifism"
+  run_to turn 2 end
+  assert graveyard A contains "Pacifism"
+  assert attached "Sea Legs" to "Grizzly Bears"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Eriette: another Aura leaves, control stays" {
+  battlefield A: "Eriette, the Beguiler", 4 "Plains", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Pacifism", "Sea Legs", "Disenchant"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Pacifism" targeting "Grizzly Bears"
+  turn 2 A: cast "Sea Legs" targeting "Grizzly Bears" in response to trigger "Eriette, the Beguiler"
+  turn 2 postcombat_main A: cast "Disenchant" targeting "Sea Legs"
+  run_to turn 2 end
+  assert graveyard A contains "Sea Legs"
+  assert attached "Pacifism" to "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+}
+
+scenario "Eriette: the Aura moved to another permanent, control of the first ends" {
+  battlefield A: "Eriette, the Beguiler", 2 "Plains", 2 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Pacifism", "Sea Legs", "Aura Finesse"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Pacifism" targeting "Grizzly Bears"
+  turn 2 A: cast "Sea Legs" targeting "Grizzly Bears" in response to trigger "Eriette, the Beguiler"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  turn 2 postcombat_main A: cast "Aura Finesse" targeting "Pacifism", "Hill Giant"
+  run_to turn 2 end
+  assert attached "Pacifism" to "Hill Giant"
+  assert attached "Sea Legs" to "Grizzly Bears"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Eriette: the Aura gone before the ability resolves, no control change" {
+  battlefield A: "Eriette, the Beguiler", 4 "Plains", "Holy Strength" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  hand A: "Pacifism", "Disenchant"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Pacifism" targeting "Grizzly Bears"
+  turn 2 A: cast "Disenchant" targeting "Pacifism" in response to trigger "Eriette, the Beguiler"
+  run_to turn 2 end
+  assert graveyard A contains "Pacifism"
+  assert attached "Holy Strength" to "Grizzly Bears"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}

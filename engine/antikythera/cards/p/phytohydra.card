@@ -1,0 +1,9 @@
+card "Phytohydra" {
+  oracle_id 4f5a7b65-b7f4-4bad-acfd-35edfb8f86a7
+  cost {2}{G}{W}{W}
+  type Creature — Plant Hydra
+  pt 1/1
+  replace damage to this: instead of damage {
+    put that much +1/+1 counters on this
+  }
+}

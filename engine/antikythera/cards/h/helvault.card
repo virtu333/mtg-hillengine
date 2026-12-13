@@ -1,0 +1,8 @@
+card "Helvault" {
+  oracle_id fa3d8a6f-dc5b-4890-a806-f785a41660c7
+  cost {3}
+  type Legendary Artifact
+  activated {1}, {T}: exile target creature you control
+  activated {7}, {T}: exile target creature you don't control
+  triggered when this is put into a graveyard from the battlefield: return all card exiled with it to battlefield under owners' control
+}

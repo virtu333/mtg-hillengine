@@ -1,0 +1,10 @@
+# No commanders in a scenario game (CR 903): "Commander creatures you own"
+# matches nothing, so the granted end step trigger exists on no creature
+# and the tapped creature stays where it is.
+scenario "Far Traveler grants nothing without a commander" {
+  battlefield A: "Far Traveler", "Grizzly Bears" tapped
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+}

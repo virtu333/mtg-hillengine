@@ -1,0 +1,6 @@
+card "Havoc" {
+  oracle_id d95aeeb0-b722-4f70-85fc-6866be4854bd
+  cost {1}{R}
+  type Enchantment
+  triggered whenever an opponent casts white spell: they lose 2 life
+}

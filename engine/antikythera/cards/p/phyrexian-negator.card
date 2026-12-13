@@ -1,0 +1,8 @@
+card "Phyrexian Negator" {
+  oracle_id f22fcd17-bc24-41df-81ce-6d11208861b9
+  cost {2}{B}
+  type Creature — Phyrexian Horror
+  pt 5/5
+  keywords trample
+  triggered whenever this is dealt damage: you sacrifice that much permanent
+}

@@ -1,0 +1,10 @@
+card "Bard Class" {
+  oracle_id 5bbc3ad0-4865-43f0-8baf-e7f4af5db656
+  cost {R}{G}
+  type Enchantment — Class
+  replace legendary creature you control enter: with 1 +1/+1 counters
+  level 2 {R}{G}
+  spells legendary you cast cost {R}{G} less only colored
+  level 3 {3}{R}{G}
+  triggered whenever you cast a legendary spell: impulse 2 this turn it
+}

@@ -1,0 +1,7 @@
+card "Urban Retreat" {
+  oracle_id 18290c4b-cff6-4ee5-a487-fe0d5706d3de
+  type Land
+  enters tapped
+  mana {G} or {W} or {U}
+  activated {2}, return tapped creature you control, sorcery: put this card from hand onto battlefield
+}

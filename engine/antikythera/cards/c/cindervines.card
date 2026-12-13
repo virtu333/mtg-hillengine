@@ -1,0 +1,7 @@
+card "Cindervines" {
+  oracle_id 92d95e12-fa51-4360-88e4-9078ccc5d8d3
+  cost {R}{G}
+  type Enchantment
+  triggered whenever an opponent casts noncreature spell: deal 1 damage to that player
+  activated {1}, sacrifice this: destroy target artifact or enchantment; this enchantment deals 2 damage to controller of that target 1
+}

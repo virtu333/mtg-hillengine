@@ -1,0 +1,9 @@
+card "Tatyova, Steward of Tides" {
+  oracle_id 7d5e734f-3efc-4124-b1d8-4fe3e9d3db28
+  cost {G}{G}{U}
+  type Legendary Creature — Merfolk Druid
+  pt 3/3
+  short_name "Tatyova"
+  static Land creature you control: has flying
+  triggered whenever land you control enters if you control 7 land: up to 1 target land you control becomes 3/3 Elemental creature with haste indefinitely
+}

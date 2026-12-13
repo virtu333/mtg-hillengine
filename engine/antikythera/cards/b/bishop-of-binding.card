@@ -1,0 +1,8 @@
+card "Bishop of Binding" {
+  oracle_id c2dd6c78-e482-4a3c-ad9c-7dd71b3e34d2
+  cost {3}{W}
+  type Creature — Vampire Cleric
+  pt 1/1
+  triggered whenever this enters: exile target creature an opponent controls until this leaves
+  triggered whenever this attacks: target Vampire gets +1/+1 count where power of exiled card until end of turn
+}

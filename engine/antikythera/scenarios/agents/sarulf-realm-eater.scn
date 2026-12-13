@@ -1,0 +1,28 @@
+scenario "Sarulf grows when an opponent's permanent dies, then exiles small nonland permanents" {
+  battlefield A: "Sarulf, Realm Eater", "Mountain", "Grizzly Bears"
+  battlefield B: "Llanowar Elves", "Llanowar Elves", "Hill Giant", "Forest"
+  hand A: "Shock"
+  library A: "Island", "Island"
+  start turn 1 A
+  turn 1 A: cast "Shock" targeting oldest B "Llanowar Elves"
+  turn 3 upkeep A: accept "Sarulf, Realm Eater"
+  run_to turn 3 precombat_main
+  assert counters "Sarulf, Realm Eater" +1/+1 0
+  assert battlefield A contains "Sarulf, Realm Eater"
+  assert battlefield A contains "Grizzly Bears"
+  assert exile B contains "Llanowar Elves"
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Forest"
+}
+
+scenario "Sarulf keeps its counters when you decline" {
+  battlefield A: "Sarulf, Realm Eater" with 2 +1/+1
+  battlefield B: "Llanowar Elves"
+  library A: "Island", "Island"
+  start turn 2 A
+  turn 2 upkeep A: decline "Sarulf, Realm Eater"
+  run_to turn 2 precombat_main
+  assert counters "Sarulf, Realm Eater" +1/+1 2
+  assert battlefield B contains "Llanowar Elves"
+}

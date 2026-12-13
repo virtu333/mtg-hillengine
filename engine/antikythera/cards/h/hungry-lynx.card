@@ -1,0 +1,9 @@
+card "Hungry Lynx" {
+  oracle_id a5fdc358-25de-4a5b-b965-53a01df6019c
+  cost {1}{G}
+  type Creature — Cat
+  pt 2/2
+  static Cat you control: has protection from Rat
+  triggered at beginning of your end step: target opponent creates 1 "1/1 black Rat creature with deathtouch"
+  triggered whenever a Rat dies: put 1 +1/+1 counter on each Cat you control
+}

@@ -1,0 +1,7 @@
+card "Taigam, Master Opportunist" {
+  oracle_id 49f2cbc3-bd03-48e6-b1c4-d7f315b8579d
+  cost {1}{U}
+  type Legendary Creature — Human Monk
+  pt 2/2
+  label "Flurry" triggered whenever you cast your second spell each turn: copy it then exile that spell suspended 4
+}

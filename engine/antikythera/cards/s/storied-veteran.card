@@ -1,0 +1,9 @@
+card "Storied Veteran" {
+  oracle_id b1012ac3-77f8-4384-b947-84c094d6b59e
+  cost {B}
+  type Creature — Klingon Advisor
+  pt 2/1
+  static this: has can't block
+  cast from graveyard
+  enters with 1 finality counter if cast from graveyard
+}

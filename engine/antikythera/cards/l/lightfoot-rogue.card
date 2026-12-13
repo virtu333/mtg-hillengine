@@ -1,0 +1,12 @@
+card "Lightfoot Rogue" {
+  oracle_id 8a825e4c-4a87-4b8d-84f7-3e50b896d7cb
+  cost {1}{B}
+  type Creature — Halfling Rogue
+  pt 2/1
+  label "Sneak Attack" triggered whenever this attacks {
+    roll d20
+    result 1 to 9: this gains deathtouch until end of turn
+    result 10 to 19: it gets +1/+0 and gains deathtouch until end of turn
+    result 20: it gets +3/+0 and gains first strike and deathtouch until end of turn
+  }
+}

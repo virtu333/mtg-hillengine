@@ -1,0 +1,29 @@
+scenario "Merieke leaving the battlefield destroys the stolen creature" {
+  battlefield A: "Merieke Ri Berit", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Merieke Ri Berit" targeting B "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Merieke Ri Berit"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+scenario "Merieke becoming untapped destroys the stolen creature" {
+  battlefield A: "Merieke Ri Berit", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Vitalize"
+  turn 1 A: activate "Merieke Ri Berit" targeting B "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Vitalize"
+  run_to turn 1 postcombat_main
+  assert untapped "Merieke Ri Berit"
+  assert graveyard B contains "Hill Giant"
+}
+scenario "while Merieke stays tapped, you keep the creature on later turns" {
+  battlefield A: "Merieke Ri Berit"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Merieke Ri Berit" targeting B "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert tapped "Merieke Ri Berit"
+  assert battlefield A contains "Hill Giant"
+}

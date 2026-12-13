@@ -1,0 +1,6 @@
+card "Zealous Persecution" {
+  oracle_id ccf8d919-1399-4bef-94ac-04c67f122828
+  cost {W}{B}
+  type Instant
+  spell: until end of turn, all creature you control gets +1/+1 and all creature your opponents control gets -1/-1
+}

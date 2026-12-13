@@ -1,0 +1,7 @@
+card "Creeping Renaissance" {
+  oracle_id e2375f13-fd45-4087-abd1-c884acc6c736
+  cost {3}{G}{G}
+  type Sorcery
+  spell: choose permanent type; return all of chosen type card from your graveyard to hand
+  flashback {5}{G}{G}
+}

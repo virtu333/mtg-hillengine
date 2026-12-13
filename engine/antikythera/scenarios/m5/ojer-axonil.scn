@@ -1,0 +1,118 @@
+# Ojer Axonil, Deepest Might // Temple of Power: a damage replacement
+# raising a red source's noncombat damage to an opponent up to Ojer
+# Axonil's power (CR 614.1a), and the turn tally of noncombat damage red
+# sources a player controlled dealt.
+
+scenario "ojer axonil: Shock to an opponent deals 4" {
+  battlefield A: "Ojer Axonil, Deepest Might", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "ojer axonil: its power as the damage would be dealt" {
+  battlefield A: "Ojer Axonil, Deepest Might", 2 "Mountain", "Forest"
+  hand A: "Shock", "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Ojer Axonil, Deepest Might"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 13
+}
+
+scenario "ojer axonil: more damage than its power is not changed" {
+  battlefield A: "Ojer Axonil, Deepest Might", 5 "Mountain"
+  hand A: "Lava Axe"
+  turn 1 A: cast "Lava Axe" targeting player B
+  run_to turn 1 end
+  assert life B 15
+}
+
+scenario "ojer axonil: not damage to a creature" {
+  battlefield A: "Ojer Axonil, Deepest Might", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 end
+  assert damage "Hill Giant" 2
+}
+
+scenario "ojer axonil: not combat damage" {
+  battlefield A: "Ojer Axonil, Deepest Might", "Raging Goblin"
+  turn 1 A: attack "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "ojer axonil: not a source of another color" {
+  battlefield A: "Ojer Axonil, Deepest Might", "Prodigal Sorcerer"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "ojer axonil: not an opponent's red source" {
+  battlefield A: "Ojer Axonil, Deepest Might"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 B
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert life A 18
+}
+
+scenario "ojer axonil: dies and returns tapped as Temple of Power" {
+  battlefield A: "Ojer Axonil, Deepest Might"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "Ojer Axonil, Deepest Might"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Temple of Power"
+  assert tapped "Temple of Power"
+  assert is "Temple of Power" land
+}
+
+scenario "temple of power: transforms after 4 noncombat damage by red sources" {
+  battlefield A: "Temple of Power", 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Temple of Power"
+  run_to turn 1 end
+  assert battlefield A contains "Ojer Axonil, Deepest Might"
+  assert life B 18
+}
+
+scenario "temple of power: 2 noncombat damage is not enough" {
+  battlefield A: "Temple of Power", 4 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: activate "Temple of Power"
+  run_to turn 1 end
+  assert battlefield A contains "Temple of Power"
+}
+
+scenario "temple of power: combat damage doesn't count" {
+  battlefield A: "Temple of Power", 3 "Mountain", 2 "Hill Giant"
+  turn 1 A: attack "Hill Giant", "Hill Giant"
+  illegal turn 1 postcombat_main A: activate "Temple of Power"
+  run_to turn 1 end
+  assert life B 14
+  assert battlefield A contains "Temple of Power"
+}
+
+scenario "temple of power: an opponent's red damage doesn't count" {
+  battlefield A: "Temple of Power", 3 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt", "Shock"
+  turn 1 upkeep B: cast "Lightning Bolt" targeting player A
+  turn 1 upkeep B: cast "Shock" targeting player A
+  illegal turn 1 A: activate "Temple of Power"
+  run_to turn 1 end
+  assert life A 15
+}

@@ -1,0 +1,9 @@
+card "Saheeli, Filigree Master" {
+  oracle_id 68cf7415-b434-4284-89b4-c7d44a003eb8
+  cost {2}{U}{R}
+  type Legendary Planeswalker — Saheeli
+  loyalty 3
+  loyalty +1: scry 1; you may tap 1 untapped artifact you control chosen; if you do, draw 1 card
+  loyalty -2: create 2 "1/1 colorless Thopter artifact creature with flying"; those tokens gains haste until end of turn
+  loyalty -4: emblem "Saheeli, Filigree Master emblem"
+}

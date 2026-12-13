@@ -1,0 +1,8 @@
+card "Kirk, Commanding Officer" {
+  oracle_id e85ad29a-ebd6-4f81-af99-556deaedbfe0
+  cost {1}{R}{W}
+  type Legendary Creature — Human Officer
+  pt 3/3
+  triggered whenever you attack while total power 8 or more: impulse 1 this turn
+  activated {2}, sacrifice this: destroy target artifact or enchantment
+}

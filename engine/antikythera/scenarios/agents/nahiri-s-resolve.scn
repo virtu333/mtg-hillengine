@@ -1,0 +1,13 @@
+scenario "Nahiri's Resolve exiles chosen permanents at end step and returns them at the next upkeep" {
+  battlefield A: "Nahiri's Resolve", "Grizzly Bears", "Hill Giant"
+  start turn 1 A postcombat_main
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose done
+  run_to turn 2 upkeep
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Grizzly Bears" 3
+  assert has "Grizzly Bears" haste
+}

@@ -1,0 +1,6 @@
+card "Back to Basics" {
+  oracle_id 05c2dec2-d2f7-4036-b91f-4fccba10a8bb
+  cost {2}{U}
+  type Enchantment
+  static plural nonbasic land: has doesn't untap during its controller's untap step
+}

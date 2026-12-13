@@ -1,0 +1,8 @@
+card "Grave Scrabbler" {
+  oracle_id b1afaf1c-2311-4fdc-b78c-98bf1892d1de
+  cost {3}{B}
+  type Creature — Zombie
+  pt 2/2
+  madness {1}{B}
+  triggered when this enters if madness paid: you may return target creature card from a graveyard to its owner's hand
+}

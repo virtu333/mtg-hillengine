@@ -1,0 +1,7 @@
+token "4/2 green Plant Warrior creature with reach" {
+  name "Plant Warrior"
+  type Creature — Plant Warrior
+  pt 4/2
+  color green
+  keywords reach
+}

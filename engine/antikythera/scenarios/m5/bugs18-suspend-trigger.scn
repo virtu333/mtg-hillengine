@@ -1,0 +1,26 @@
+# CR 702.62a: "When the last time counter is removed from this card, ..."
+# is a trigger: players may respond before the free cast.
+scenario "suspend: the last time counter removed puts a cast trigger on the stack" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Rift Bolt", "Fury Charm"
+  hand B: "Shock"
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: cast "Fury Charm" mode 3 targeting "Rift Bolt"
+  turn 1 B: cast "Shock" targeting player A in response to trigger "Rift Bolt"
+  turn 1 A: cast "Rift Bolt" targeting player B
+  run_to turn 1 end
+  assert life A 18
+  assert life B 17
+  assert graveyard A contains "Rift Bolt"
+}
+
+scenario "suspend: the upkeep's last counter still casts the card" {
+  battlefield A: "Mountain"
+  hand A: "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 3 upkeep A: cast "Rift Bolt" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 17
+  assert graveyard A contains "Rift Bolt"
+}

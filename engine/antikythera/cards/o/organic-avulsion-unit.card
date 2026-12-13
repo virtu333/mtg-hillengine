@@ -1,0 +1,7 @@
+card "Organic Avulsion Unit" {
+  oracle_id f1e28022-b06b-4efb-9f85-c36d8302ef99
+  cost {2}{B}
+  type Artifact Creature — Borg
+  pt 2/3
+  activated {2}: each artifact creature you control gains menace
+}

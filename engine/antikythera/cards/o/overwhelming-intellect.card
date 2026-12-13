@@ -1,0 +1,6 @@
+card "Overwhelming Intellect" {
+  oracle_id 8038337b-aff9-49aa-800c-0e12d2688765
+  cost {4}{U}{U}
+  type Instant
+  spell: counter target creature spell; draw count equal mana value of that target 1 cards
+}

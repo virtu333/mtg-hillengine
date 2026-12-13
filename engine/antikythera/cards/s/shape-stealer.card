@@ -1,0 +1,7 @@
+card "Shape Stealer" {
+  oracle_id fa9a6617-fd89-490e-9ca5-8e6da99d89ed
+  cost {U}{U}
+  type Creature — Shapeshifter Spirit
+  pt 1/1
+  triggered whenever this blocks or becomes blocked by a creature: this base pt becomes count equal power of that creature and count equal toughness of that creature
+}

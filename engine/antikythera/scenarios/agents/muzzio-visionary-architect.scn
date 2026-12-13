@@ -1,0 +1,21 @@
+scenario "Muzzio looks at X cards and puts an artifact onto the battlefield" {
+  battlefield A: "Muzzio, Visionary Architect", "Juggernaut", 3 "Plains", "Island"
+  library A: "Plains", "Swamp", "Sol Ring", "Forest", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Muzzio, Visionary Architect"
+  turn 1 A: choose "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sol Ring"
+  assert tapped "Muzzio, Visionary Architect"
+  assert library A count 4
+}
+
+scenario "Muzzio looks at nothing without artifacts" {
+  battlefield A: "Muzzio, Visionary Architect", 3 "Plains", "Island"
+  library A: "Sol Ring", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Muzzio, Visionary Architect"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Sol Ring"
+  assert library A count 2
+}

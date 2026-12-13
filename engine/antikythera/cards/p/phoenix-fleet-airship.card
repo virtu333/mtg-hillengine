@@ -1,0 +1,10 @@
+card "Phoenix Fleet Airship" {
+  oracle_id 6ffe71c0-acb5-4ba9-8c2f-719330e1ea69
+  cost {2}{B}{B}
+  type Artifact — Vehicle
+  pt 4/4
+  keywords flying
+  triggered at beginning of your end step if sacrificed permanent this turn: create token copy of this
+  static as long as you control 8 permanent named this, this: set type artifact creature
+  crew 1
+}

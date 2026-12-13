@@ -1,0 +1,69 @@
+# "Equipped creature gets +1/+0. It gets +3/+1 instead as long as ...":
+# one of the two applies (CR 611.3a).
+
+scenario "Mind Carver: +1/+0 without the condition" {
+  battlefield A: "Mind Carver", "Grizzly Bears", 3 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mind Carver" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 2
+}
+
+scenario "Mind Carver: +3/+1 instead with eight cards in an opponent's graveyard" {
+  battlefield A: "Mind Carver", "Grizzly Bears", 3 "Swamp"
+  graveyard B: 8 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mind Carver" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 3
+}
+
+scenario "Precipitous Drop: -2/-2 before a dungeon is completed" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Precipitous Drop"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Precipitous Drop" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 1
+  assert toughness "Hill Giant" 1
+}
+
+scenario "So Tiny: -2/-0 with a small graveyard" {
+  battlefield A: "Island"
+  battlefield B: "Hill Giant"
+  hand A: "So Tiny"
+  start turn 1 A precombat_main
+  turn 1 A: cast "So Tiny" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 1
+  assert toughness "Hill Giant" 3
+}
+
+scenario "So Tiny: -6/-0 instead once its controller has seven cards in their graveyard" {
+  battlefield A: "Island"
+  battlefield B: "Hill Giant", "Mountain"
+  graveyard B: 6 "Island"
+  hand A: "So Tiny"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "So Tiny" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" -3
+  assert toughness "Hill Giant" 3
+}
+
+scenario "So Tiny: the enchanted creature's controller's graveyard, not yours" {
+  battlefield A: "Island"
+  battlefield B: "Hill Giant"
+  graveyard A: 7 "Island"
+  hand A: "So Tiny"
+  start turn 1 A precombat_main
+  turn 1 A: cast "So Tiny" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 1
+}

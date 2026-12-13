@@ -1,0 +1,6 @@
+card "Plasma Cascade" {
+  oracle_id 46ce40e9-b7fb-4f40-a7ab-f8a2234d1d63
+  cost {2}{R}
+  type Instant
+  spell: deal 3 damage to any target; you may discard 1 cards; if you do, draw 1 cards
+}

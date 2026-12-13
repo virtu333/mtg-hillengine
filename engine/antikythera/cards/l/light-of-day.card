@@ -1,0 +1,6 @@
+card "Light of Day" {
+  oracle_id cd854e00-c9da-4593-8402-4bae637f5185
+  cost {3}{W}
+  type Enchantment
+  static black creature: has can't attack, can't block
+}

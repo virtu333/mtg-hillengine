@@ -1,0 +1,7 @@
+card "Dreadhorde Invasion" {
+  oracle_id 01deabbb-af6a-4998-99a7-35b7cfa9ef77
+  cost {1}{B}
+  type Enchantment
+  triggered at beginning of your upkeep step: you lose 1 life and amass Zombies 1
+  triggered whenever Zombie token you control with power 6 or greater attacks: it gains lifelink until end of turn
+}

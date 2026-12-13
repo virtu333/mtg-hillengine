@@ -1,0 +1,6 @@
+card "Aethersnatch" {
+  oracle_id 45892ec2-8996-444f-a61c-5151926baa0b
+  cost {4}{U}{U}
+  type Instant
+  spell: gain control of target spell indefinitely; choose new targets for target 1
+}

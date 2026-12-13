@@ -1,0 +1,9 @@
+card "Teferi, Timeless Voyager" {
+  oracle_id 7240037f-ddea-425e-9824-866e2bb0dc84
+  cost {4}{U}{U}
+  type Legendary Planeswalker — Teferi
+  loyalty 4
+  loyalty +1: draw 1 card
+  loyalty -3: put target creature on top of library
+  loyalty -8: each single creature target opponent controls phases out; until the end of your next turn, they can't phase in
+}

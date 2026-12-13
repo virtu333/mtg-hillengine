@@ -1,0 +1,8 @@
+card "Edward Kenway" {
+  oracle_id b2fe6d17-d045-45c6-9ca2-21e73d2e38d2
+  cost {2}{U}{B}{R}
+  type Legendary Creature — Human Assassin Pirate
+  pt 5/5
+  triggered at beginning of your end step: create count each andor tapped Assassin or Pirate or Vehicle you control "Treasure"
+  triggered whenever Vehicle you control deals combat damage to a player: impulse 1 remains look then face down from that player
+}

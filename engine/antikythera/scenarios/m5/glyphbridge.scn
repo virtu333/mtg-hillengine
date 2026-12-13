@@ -1,0 +1,45 @@
+# Unstable Glyphbridge // Sandswirl Wanderglyph: a choice for each player
+# then a destroy; "an opponent casts a spell during their turn"; "they
+# can't attack you ... this turn"; "each opponent who attacked you ... this
+# turn can't cast spells".
+
+scenario "Unstable Glyphbridge: one creature with power 2 or less of each player survives" {
+  battlefield A: 5 "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel", "Wind Drake", "Runeclaw Bear"
+  hand A: "Unstable Glyphbridge"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Unstable Glyphbridge"
+  turn 3 A: choose "Wind Drake"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield B contains "Wind Drake"
+  assert graveyard B contains "Serra Angel"
+  assert graveyard B contains "Runeclaw Bear"
+}
+
+scenario "Sandswirl Wanderglyph: an opponent who casts a spell on their turn can't attack you that turn" {
+  battlefield A: 5 "Plains", "Unstable Glyphbridge", "Ornithopter"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Unstable Glyphbridge"
+  turn 4 B: cast "Shock" targeting player A
+  illegal turn 4 B: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert battlefield A contains "Sandswirl Wanderglyph"
+  assert life A 18
+}
+
+scenario "Sandswirl Wanderglyph: an opponent who attacked you can't cast spells for the rest of the turn" {
+  battlefield A: 5 "Plains", "Unstable Glyphbridge", "Ornithopter"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Unstable Glyphbridge"
+  turn 4 B: attack "Grizzly Bears"
+  illegal turn 4 postcombat_main B: cast "Shock" targeting player A
+  turn 6 B: cast "Shock" targeting player A
+  run_to turn 6 end
+  assert life A 16
+}

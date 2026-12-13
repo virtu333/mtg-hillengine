@@ -1,0 +1,6 @@
+card "Ray of Enfeeblement" {
+  oracle_id 647e5639-6339-48af-af96-e48729e1cad3
+  cost {B}
+  type Instant
+  spell: target creature gets -4/-1; if that target 1 is white, it gets -4/-4 instead
+}

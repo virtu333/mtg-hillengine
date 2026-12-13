@@ -1,0 +1,7 @@
+card "Spectral Cloak" {
+  oracle_id fadfa9f9-d096-4083-8630-1c18928133ff
+  cost {U}{U}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has shroud as long as attached is untapped
+}

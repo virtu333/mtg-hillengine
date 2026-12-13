@@ -1,0 +1,48 @@
+scenario "Wrenn and Realmbreaker: lands you control tap for any color" {
+  battlefield A: "Wrenn and Realmbreaker", "Forest"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Wrenn and Realmbreaker +1: a land becomes a 3/3 Elemental until your next turn" {
+  battlefield A: "Wrenn and Realmbreaker", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wrenn and Realmbreaker" ability 1 targeting "Forest"
+  run_to turn 2 upkeep
+  assert is "Forest" creature
+  assert is "Forest" land
+  assert power "Forest" 3
+  assert has "Forest" hexproof
+  run_to turn 3 precombat_main
+  assert is not "Forest" creature
+}
+
+scenario "Wrenn and Realmbreaker -2: mill three, take a permanent card" {
+  battlefield A: "Wrenn and Realmbreaker"
+  library A: "Lightning Bolt", "Grizzly Bears", "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wrenn and Realmbreaker" ability 2
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Island"
+  assert library A count 1
+}
+
+scenario "Wrenn and Realmbreaker -7: play lands and cast permanent spells from your graveyard" {
+  battlefield A: "Wrenn and Realmbreaker" with 7 loyalty, "Forest", "Forest"
+  graveyard A: "Mountain", "Grizzly Bears", "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wrenn and Realmbreaker" ability 3
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  illegal turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mountain"
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Giant Growth"
+}

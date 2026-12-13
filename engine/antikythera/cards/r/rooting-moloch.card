@@ -1,0 +1,8 @@
+card "Rooting Moloch" {
+  oracle_id 4056c1dd-9db4-4ff6-9dc5-a69e8da1d2a6
+  cost {4}{R}
+  type Creature — Lizard
+  pt 4/4
+  triggered when this enters: exile target with cycling ability card from your graveyard; may play that card next turn first
+  cycling {2}
+}

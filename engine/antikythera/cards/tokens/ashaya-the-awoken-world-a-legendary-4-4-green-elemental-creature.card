@@ -1,0 +1,6 @@
+token "Ashaya, the Awoken World, a legendary 4/4 green Elemental creature" {
+  name "Ashaya, the Awoken World"
+  type Legendary Creature — Elemental
+  pt 4/4
+  color green
+}

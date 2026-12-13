@@ -1,0 +1,11 @@
+scenario "Fear, Fire, Foes! deals 1 damage to each other creature the target's controller controls" {
+  battlefield A: 3 "Mountain", "Llanowar Elves"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Fear, Fire, Foes!"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fear, Fire, Foes!" x 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert damage "Grizzly Bears" 1
+  assert battlefield A contains "Llanowar Elves"
+}

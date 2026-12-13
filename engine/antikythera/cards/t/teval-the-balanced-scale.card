@@ -1,0 +1,9 @@
+card "Teval, the Balanced Scale" {
+  oracle_id c8cbf0ec-ec98-4cb3-8068-60e92bbd740d
+  cost {1}{B}{G}{U}
+  type Legendary Creature — Spirit Dragon
+  pt 4/4
+  keywords flying
+  triggered whenever this attacks: mill 3 cards; then you may return 1 land card from your graveyard to battlefield tapped chosen
+  triggered whenever one or more cards leave your graveyard: create 1 "2/2 black Zombie Druid creature"
+}

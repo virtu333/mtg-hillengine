@@ -1,0 +1,8 @@
+card "Yisan, the Wanderer Bard" {
+  oracle_id 7f4b0233-a2b0-41a2-8448-2df1f845148c
+  cost {2}{G}
+  type Legendary Creature — Human Rogue Bard
+  pt 2/3
+  short_name "Yisan"
+  activated {2}{G}, {T}, put 1 verse counter on this: search creature card with mana value equal to count equal verse counters on this to battlefield
+}

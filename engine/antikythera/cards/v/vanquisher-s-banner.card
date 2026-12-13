@@ -1,0 +1,8 @@
+card "Vanquisher's Banner" {
+  oracle_id 8cf38025-5821-45a0-9483-266353b7e82d
+  cost {5}
+  type Artifact
+  as this enters choose creature type
+  static creature you control of chosen type: +1/+1
+  triggered whenever you cast creature of chosen type spell: draw 1 card
+}

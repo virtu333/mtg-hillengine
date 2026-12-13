@@ -1,0 +1,7 @@
+card "Tezzeret's Strider" {
+  oracle_id cac79a2b-1de3-4461-95ac-fa0f1129cd6b
+  cost {3}
+  type Artifact Creature — Golem
+  pt 3/1
+  static as long as you control Tezzeret planeswalker, this: has menace
+}

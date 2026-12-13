@@ -1,0 +1,25 @@
+scenario "Rune-Tail flips when you reach 30 life, then prevents damage to your creatures" {
+  life A 27
+  battlefield A: "Rune-Tail, Kitsune Ascendant", "Grizzly Bears", 2 "Plains", "Mountain"
+  hand A: "Healing Salve", "Shock"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert life A 30
+  assert is "Rune-Tail's Essence" enchantment
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+scenario "below 30 life Rune-Tail stays unflipped" {
+  life A 26
+  battlefield A: "Rune-Tail, Kitsune Ascendant", "Grizzly Bears", 2 "Plains", "Mountain"
+  hand A: "Healing Salve", "Shock"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert life A 29
+  assert battlefield A contains "Rune-Tail, Kitsune Ascendant"
+  assert graveyard A contains "Grizzly Bears"
+}

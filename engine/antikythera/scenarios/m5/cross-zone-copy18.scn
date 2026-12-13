@@ -1,0 +1,40 @@
+// A target on the battlefield or in a graveyard, copied until your next
+// turn with name and type exceptions (CR 707.2, 707.9b).
+
+scenario "Taskmaster: a copy of a creature card in a graveyard, keeping his name and types" {
+  battlefield A: "Taskmaster, Mercenary Mimic"
+  graveyard B: "Serra Angel"
+  turn 1 precombat_main A: trigger "Taskmaster, Mercenary Mimic" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Taskmaster, Mercenary Mimic"
+  assert has "Taskmaster, Mercenary Mimic" flying
+  assert has "Taskmaster, Mercenary Mimic" vigilance
+  assert power "Taskmaster, Mercenary Mimic" 4
+  assert is "Taskmaster, Mercenary Mimic" legendary
+  assert is "Taskmaster, Mercenary Mimic" Human
+  assert is "Taskmaster, Mercenary Mimic" Villain
+  assert is not "Taskmaster, Mercenary Mimic" Angel
+  assert is "Taskmaster, Mercenary Mimic" white
+  assert graveyard B contains "Serra Angel"
+  run_to turn 2 end
+  assert has "Taskmaster, Mercenary Mimic" flying
+}
+
+scenario "Taskmaster: a copy of a creature on the battlefield" {
+  battlefield A: "Taskmaster, Mercenary Mimic"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: trigger "Taskmaster, Mercenary Mimic" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Taskmaster, Mercenary Mimic" 3
+  assert toughness "Taskmaster, Mercenary Mimic" 3
+  assert is "Taskmaster, Mercenary Mimic" Human
+  assert is not "Taskmaster, Mercenary Mimic" Giant
+}
+
+scenario "Taskmaster: a noncreature card in a graveyard can't be chosen" {
+  battlefield A: "Taskmaster, Mercenary Mimic"
+  graveyard B: "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert power "Taskmaster, Mercenary Mimic" 3
+  assert toughness "Taskmaster, Mercenary Mimic" 5
+}

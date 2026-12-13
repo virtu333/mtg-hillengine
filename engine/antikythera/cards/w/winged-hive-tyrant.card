@@ -1,0 +1,8 @@
+card "Winged Hive Tyrant" {
+  oracle_id 6f0d8900-8460-4b31-8b67-eb4e470c3317
+  cost {3}{U}{R}
+  type Creature — Tyranid
+  pt 4/4
+  keywords flying, haste
+  label "The Will of the Hive Mind" static other creature you control with counter: has flying, haste
+}

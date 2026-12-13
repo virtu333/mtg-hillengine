@@ -1,0 +1,12 @@
+# Converted from XMage's cards/requirement/AttackRequirementTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `antikythera-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AttackRequirementTest.testSimpleAttackRequirementBerserkersofBloodRidge" {
+  # from cards/requirement/AttackRequirementTest.java
+  battlefield A: "Berserkers of Blood Ridge"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 16
+  assert tapped "Berserkers of Blood Ridge"
+}

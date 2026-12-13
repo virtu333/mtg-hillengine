@@ -1,0 +1,8 @@
+card "Narset, Enlightened Master" {
+  oracle_id aeaf7768-ed67-487d-8506-e667babb88ba
+  cost {3}{U}{R}{W}
+  type Legendary Creature — Human Monk
+  pt 3/2
+  keywords first strike, hexproof
+  triggered whenever this attacks: exile top 4 cards; may cast noncreature spells from among those cards this turn free
+}

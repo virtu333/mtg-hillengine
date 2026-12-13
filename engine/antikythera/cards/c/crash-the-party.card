@@ -1,0 +1,6 @@
+card "Crash the Party" {
+  oracle_id 337e322b-6144-4e0b-b998-df475166fcf6
+  cost {5}{G}
+  type Instant
+  spell: create count each tapped creature you control tapped "4/4 green Rhino Warrior creature"
+}

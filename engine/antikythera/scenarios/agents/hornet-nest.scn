@@ -1,0 +1,9 @@
+scenario "Hornet Nest makes an Insect per damage" {
+  battlefield A: "Hornet Nest", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Hornet Nest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Insect"
+  assert has oldest A "Insect" flying
+  assert has oldest A "Insect" deathtouch
+}

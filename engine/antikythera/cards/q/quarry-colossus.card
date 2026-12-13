@@ -1,0 +1,7 @@
+card "Quarry Colossus" {
+  oracle_id ad5e2208-df68-4119-b225-a7c133b70359
+  cost {5}{W}{W}
+  type Creature — Giant
+  pt 5/6
+  triggered when this enters: put target creature into library beneath top count where Plains you control
+}

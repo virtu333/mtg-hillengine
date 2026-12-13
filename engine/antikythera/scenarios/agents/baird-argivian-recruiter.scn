@@ -1,0 +1,10 @@
+scenario "pumped creature makes a soldier" {
+  battlefield A: "Baird, Argivian Recruiter", "Grizzly Bears" with 1 +1/+1
+  run_to turn 1 cleanup
+  assert battlefield A contains "Soldier"
+}
+scenario "no pumped creature no soldier" {
+  battlefield A: "Baird, Argivian Recruiter", "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A lacks "Soldier"
+}

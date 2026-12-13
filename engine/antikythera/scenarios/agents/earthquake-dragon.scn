@@ -1,0 +1,26 @@
+scenario "returns from the graveyard by sacrificing a land" {
+  battlefield A: 3 "Forest"
+  graveyard A: "Earthquake Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Earthquake Dragon" sacrificing "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Earthquake Dragon"
+  assert battlefield A contains 2 "Forest"
+}
+scenario "costs less by the total mana value of Dragons" {
+  battlefield A: "Shivan Dragon", 9 "Forest"
+  hand A: "Earthquake Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthquake Dragon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Earthquake Dragon"
+  assert power "Earthquake Dragon" 10
+}
+scenario "full cost without Dragons is out of reach" {
+  battlefield A: 9 "Forest"
+  hand A: "Earthquake Dragon"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Earthquake Dragon"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Earthquake Dragon"
+}

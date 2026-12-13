@@ -1,0 +1,17 @@
+scenario "attacking makes a Coward, pumps, and the Coward cannot block" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Gornog, the Red Reaper"
+  turn 1 A: cast "Gornog, the Red Reaper"
+  turn 1 A: attack "Gornog, the Red Reaper"
+  illegal turn 1 declare_blockers B: block "Gornog, the Red Reaper" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Grizzly Bears" "Coward"
+  assert life B 17
+}
+scenario "not attacking, no pump" {
+  battlefield A: "Gornog, the Red Reaper"
+  battlefield B: "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Gornog, the Red Reaper" 2
+}

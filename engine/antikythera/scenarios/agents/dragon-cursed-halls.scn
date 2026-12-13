@@ -1,0 +1,16 @@
+scenario "dragon-cursed halls gives a treasure trigger" {
+  battlefield A: "Dragon-Cursed Halls", "Forest", "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: activate "Dragon-Cursed Halls" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Treasure"
+}
+scenario "dragon-cursed halls ability needs the mana" {
+  battlefield A: "Dragon-Cursed Halls", "Grizzly Bears"
+  start turn 1 A
+  illegal turn 1 A: activate "Dragon-Cursed Halls" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert untapped "Dragon-Cursed Halls"
+}

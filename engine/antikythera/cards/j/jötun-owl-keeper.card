@@ -1,0 +1,8 @@
+card "Jötun Owl Keeper" {
+  oracle_id 3acef3dc-61ee-48e0-9b2e-a8e29d5f4ac7
+  cost {2}{W}
+  type Creature — Giant
+  pt 3/3
+  cumulative upkeep {W/U}
+  triggered when this dies: create count each age counter on it "1/1 white Bird creature with flying"
+}

@@ -1,0 +1,14 @@
+card "Hostile Hostel // Creeping Inn" {
+  oracle_id 1b340f71-502f-48e9-85ed-9af62f356115
+  layout transform
+  type Land
+  activated {T}: add {C}
+  activated {1}, {T}, sacrifice creature, sorcery: put 1 soul counter on this; then if there are 3 or more soul counters on this, remove count where soul counters on this soul counters from this, transform it, then untap this
+  face "Creeping Inn" {
+    type Artifact Creature — Horror Construct
+    pt 3/7
+    color black
+    triggered whenever this attacks: you may exile 1 creature card from your graveyard chosen; if you do, each opponent loses count where exiled with this creature card life and you gain count where exiled with this creature card life
+    activated {4}: this phases out
+  }
+}

@@ -1,0 +1,7 @@
+card "Sigil of Valor" {
+  oracle_id b9447f25-f285-4b62-8976-4a49363dfdd7
+  cost {2}
+  type Artifact — Equipment
+  triggered whenever equipped creature attacks alone: it gets +1/+1 count each other creature you control
+  equip {1}
+}

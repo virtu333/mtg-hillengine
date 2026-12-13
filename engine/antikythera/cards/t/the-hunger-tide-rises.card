@@ -1,0 +1,7 @@
+card "The Hunger Tide Rises" {
+  oracle_id 356edd68-7dd5-4ab6-a738-6cb0eb2d4e56
+  cost {2}{G}
+  type Enchantment — Saga
+  triggered chapter 1, 2, 3: create 1 "1/1 black and green Insect creature"
+  triggered chapter 4: sacrifice any number creature chosen; search library or graveyard creature card with mana value at most count each creature sacrificed this way to battlefield
+}

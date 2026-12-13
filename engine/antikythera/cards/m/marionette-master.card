@@ -1,0 +1,8 @@
+card "Marionette Master" {
+  oracle_id dabbf796-3b88-499e-8839-06fa36fe01ac
+  cost {4}{B}{B}
+  type Creature — Human Artificer
+  pt 1/3
+  fabricate 3
+  triggered whenever artifact you control is put into a graveyard from the battlefield: target opponent loses count equal power life
+}

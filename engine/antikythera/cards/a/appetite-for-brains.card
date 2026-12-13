@@ -1,0 +1,6 @@
+card "Appetite for Brains" {
+  oracle_id 4ffc16e0-1778-4aba-ade3-58146c800f5f
+  cost {B}
+  type Sorcery
+  spell: target opponent reveals hand exiling with mana value 4 or greater card
+}

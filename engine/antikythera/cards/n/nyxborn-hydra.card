@@ -1,0 +1,11 @@
+card "Nyxborn Hydra" {
+  oracle_id 4d1b655f-05b8-4b82-9cb9-67660f570a9b
+  cost {X}{G}
+  type Enchantment Creature — Hydra
+  pt 0/1
+  noun permanent
+  bestow {X}{G}{G}
+  keywords reach, trample
+  enters with X +1/+1 counters
+  static enchanted: +1/+1 count each +1/+1 counters on this, has reach, trample
+}

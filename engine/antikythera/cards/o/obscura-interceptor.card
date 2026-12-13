@@ -1,0 +1,8 @@
+card "Obscura Interceptor" {
+  oracle_id b0870f91-c544-446a-8f7b-a8d03fdb0a2a
+  cost {1}{W}{U}{B}
+  type Creature — Octopus Wizard
+  pt 3/1
+  keywords flash, lifelink
+  triggered whenever this enters: this connives; when you do, return up to 1 target spell to hand
+}

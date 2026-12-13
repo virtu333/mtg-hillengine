@@ -1,0 +1,8 @@
+card "Ognis, the Dragon's Lash" {
+  oracle_id a6e50e06-6d1d-457d-8fbb-ec9a866960c3
+  cost {1}{B/R}{R}{R/G}
+  type Legendary Creature — Lizard Warrior
+  pt 3/3
+  keywords haste
+  triggered whenever creature with haste you control attacks: create 1 tapped "Treasure"
+}

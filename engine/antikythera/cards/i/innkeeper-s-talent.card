@@ -1,0 +1,10 @@
+card "Innkeeper's Talent" {
+  oracle_id 915b75d1-b5e3-4aca-a54c-beaccef0a2e4
+  cost {1}{G}
+  type Enchantment — Class
+  triggered at beginning of your combat: put 1 +1/+1 counter on target creature you control
+  level 2 {G}
+  static permanent you control with counter: has ward {1}
+  level 3 {3}{G}
+  replace counters you put on permanent or player: double
+}

@@ -1,0 +1,6 @@
+card "Scald" {
+  oracle_id 1de0b522-f12a-4597-9d5f-9a246443487e
+  cost {1}{R}
+  type Enchantment
+  triggered whenever a player taps Island for mana: deal 1 damage to that player
+}

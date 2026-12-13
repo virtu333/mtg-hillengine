@@ -1,0 +1,602 @@
+# Wave 27, feature-10: casting rules. Spell bans with filters and
+# durations (CR 101.2, 611.2b), cast-timing restrictions, flash grants
+# (CR 702.8) and cast permissions.
+
+# ----- Spell bans from effects -----
+
+scenario "Sphinx's Decree: no instant or sorcery during the opponent's next turn" {
+  battlefield A: 2 "Plains"
+  battlefield B: 3 "Mountain", 2 "Forest"
+  hand A: "Sphinx's Decree"
+  hand B: "Shock", "Lightning Bolt", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sphinx's Decree"
+  turn 1 end B: cast "Shock" targeting player A
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert life A 18
+  assert battlefield B contains "Grizzly Bears"
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Sphinx's Decree: the ban ends with that turn" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Sphinx's Decree"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sphinx's Decree"
+  turn 3 B: cast "Lightning Bolt" targeting player A
+  run_to turn 3 end
+  assert life A 17
+}
+
+scenario "Sphinx's Decree: the caster isn't banned" {
+  battlefield A: 2 "Plains", "Mountain"
+  hand A: "Sphinx's Decree", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sphinx's Decree"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "Azor, the Lawbringer: entering bans the opponent's instants next turn" {
+  battlefield A: 2 "Plains", 4 "Island"
+  battlefield B: "Mountain"
+  hand A: "Azor, the Lawbringer"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Azor, the Lawbringer"
+  illegal turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert life A 20
+  assert hand B contains "Shock"
+}
+
+scenario "Ranger-Captain of Eos: opponents can't cast noncreature spells this turn" {
+  battlefield A: "Ranger-Captain of Eos"
+  battlefield B: "Mountain", 2 "Forest"
+  hand B: "Shock", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ranger-Captain of Eos"
+  illegal turn 1 end B: cast "Shock" targeting player A
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 end
+  assert life A 18
+  assert graveyard A contains "Ranger-Captain of Eos"
+}
+
+scenario "Calamity's Wake: graveyards exiled, no noncreature spells this turn" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Mountain"
+  graveyard B: "Grizzly Bears"
+  hand A: "Calamity's Wake"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Calamity's Wake"
+  illegal turn 1 end B: cast "Shock" targeting player A
+  run_to turn 1 cleanup
+  assert graveyard B lacks "Grizzly Bears"
+  assert graveyard A lacks "Calamity's Wake"
+  assert hand B contains "Shock"
+}
+
+scenario "Single Combat: no creature spells until the end of the caster's next turn" {
+  battlefield A: 5 "Plains", "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Mountain", 2 "Forest"
+  hand A: "Single Combat", "Llanowar Elves"
+  hand B: "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Single Combat"
+  illegal turn 2 B: cast "Grizzly Bears"
+  turn 2 B: cast "Shock" targeting player A
+  illegal turn 3 A: cast "Llanowar Elves"
+  turn 4 B: cast "Grizzly Bears"
+  run_to turn 4 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert life A 18
+}
+
+scenario "Single Combat: each player keeps one creature" {
+  battlefield A: 5 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Llanowar Elves"
+  hand A: "Single Combat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Single Combat"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B count 1
+}
+
+# ----- Cast-timing restrictions -----
+
+scenario "Teferi, Time Raveler: opponents cast spells only at sorcery speed" {
+  battlefield A: "Teferi, Time Raveler"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock", "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 end B: cast "Shock" targeting player A
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A 17
+  assert hand B contains "Shock"
+}
+
+scenario "Teferi, Time Raveler: +1 lets sorceries be cast at instant speed until your next turn" {
+  battlefield A: "Teferi, Time Raveler", 6 "Island"
+  hand A: "Divination", "Divination"
+  library A: 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Time Raveler" ability 1
+  turn 2 end A: cast "Divination"
+  illegal turn 4 end A: cast "Divination"
+  run_to turn 4 cleanup
+  assert counters "Teferi, Time Raveler" loyalty 5
+  assert hand A contains "Divination"
+}
+
+scenario "Dosan the Falling Leaf: players cast spells only during their own turns" {
+  battlefield A: "Dosan the Falling Leaf", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock", "Lightning Bolt"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 end B: cast "Shock" targeting player A
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  illegal turn 2 A: cast "Shock" targeting player B
+  run_to turn 2 end
+  assert life A 20
+  assert life B 17
+}
+
+# ----- Flash grants -----
+
+scenario "Complete the Circuit: sorceries this turn as though they had flash, the next copied twice" {
+  battlefield A: 9 "Island"
+  hand A: "Complete the Circuit", "Divination"
+  library A: 8 "Island"
+  start turn 1 A precombat_main
+  turn 1 end A: cast "Complete the Circuit"
+  turn 1 end A: wait
+  turn 1 end A: cast "Divination"
+  run_to turn 1 cleanup
+  assert hand A count 6
+}
+
+scenario "Complete the Circuit: creatures still need their usual timing" {
+  battlefield A: 8 "Island"
+  hand A: "Complete the Circuit", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 end A: cast "Complete the Circuit"
+  illegal turn 1 end A: cast "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Quicken: the next sorcery this turn may be cast as though it had flash" {
+  battlefield A: 7 "Island"
+  hand A: "Quicken", "Divination", "Divination"
+  library A: 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 end A: cast "Quicken"
+  turn 1 end A: wait
+  turn 1 end A: cast "Divination"
+  turn 1 end A: wait
+  illegal turn 1 end A: cast "Divination"
+  run_to turn 1 cleanup
+  assert hand A count 4
+}
+
+scenario "Scout's Warning: the next creature card may be played as though it had flash" {
+  battlefield A: "Plains", 2 "Forest"
+  hand A: "Scout's Warning", "Grizzly Bears"
+  library A: 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 end A: cast "Scout's Warning"
+  turn 1 end A: wait
+  turn 1 end A: cast "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Borne Upon a Wind: spells this turn as though they had flash" {
+  battlefield A: 2 "Island", 2 "Forest"
+  hand A: "Borne Upon a Wind", "Grizzly Bears"
+  library A: 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 end A: cast "Borne Upon a Wind"
+  turn 1 end A: wait
+  turn 1 end A: cast "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "Emergence Zone: spells this turn as though they had flash" {
+  battlefield A: "Emergence Zone", 3 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 end A: activate "Emergence Zone" ability 2
+  turn 1 end A: wait
+  turn 1 end A: cast "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Emergence Zone"
+}
+
+# ----- Permissions -----
+
+scenario "Past in Flames: instants in the graveyard gain flashback" {
+  battlefield A: 4 "Mountain", "Mountain"
+  graveyard A: "Shock"
+  hand A: "Past in Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert exile A contains "Shock"
+}
+
+scenario "Past in Flames: cards put into the graveyard later don't gain it" {
+  battlefield A: 6 "Mountain"
+  hand A: "Past in Flames", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "Iona, Shield of Emeria: opponents can't cast spells of the chosen color" {
+  battlefield A: 9 "Plains"
+  battlefield B: 2 "Mountain", 2 "Forest"
+  hand A: "Iona, Shield of Emeria"
+  hand B: "Shock", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Iona, Shield of Emeria"
+  turn 1 A: choose red
+  illegal turn 2 B: cast "Shock" targeting player A
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert life A 20
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Chainer, Nightmare Adept: a creature spell from the graveyard, with haste" {
+  battlefield A: "Chainer, Nightmare Adept", 2 "Forest"
+  graveyard A: "Grizzly Bears"
+  hand A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chainer, Nightmare Adept" discarding "Island"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "Misthollow Griffin: cast from exile" {
+  battlefield A: 4 "Island"
+  exile A: "Misthollow Griffin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Misthollow Griffin"
+  run_to turn 1 end
+  assert battlefield A contains "Misthollow Griffin"
+}
+
+scenario "Drannith Magistrate: opponents can't cast spells from the graveyard" {
+  battlefield A: "Drannith Magistrate"
+  battlefield B: 2 "Mountain"
+  graveyard B: "Faithless Looting"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Faithless Looting" from graveyard
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert life A 18
+  assert graveyard B contains "Faithless Looting"
+}
+
+scenario "Drannith Magistrate: its controller still may" {
+  battlefield A: "Drannith Magistrate", 3 "Mountain"
+  graveyard A: "Faithless Looting"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faithless Looting" from graveyard
+  run_to turn 1 end
+  assert exile A contains "Faithless Looting"
+}
+
+scenario "Experimental Frenzy: no plays from the hand, plays from the top of the library" {
+  battlefield A: "Experimental Frenzy", "Mountain"
+  hand A: "Shock", "Forest"
+  library A: "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: play "Forest"
+  illegal turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert hand A contains "Shock"
+}
+
+scenario "Irencrag Feat: only one more spell this turn" {
+  battlefield A: 4 "Mountain"
+  hand A: "Irencrag Feat", "Shock", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Irencrag Feat"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert hand A contains "Lightning Bolt"
+}
+
+scenario "Irencrag Feat: the limit ends with the turn" {
+  battlefield A: 4 "Mountain"
+  hand A: "Irencrag Feat", "Shock", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Irencrag Feat"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 15
+}
+
+scenario "Squee, the Immortal: cast from the graveyard" {
+  battlefield A: 3 "Mountain"
+  graveyard A: "Squee, the Immortal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Squee, the Immortal" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Squee, the Immortal"
+}
+
+scenario "Squee, the Immortal: cast from exile" {
+  battlefield A: 3 "Mountain"
+  exile A: "Squee, the Immortal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Squee, the Immortal"
+  run_to turn 1 end
+  assert battlefield A contains "Squee, the Immortal"
+}
+
+scenario "Ebondeath, Dracolich: cast from the graveyard after another creature died" {
+  battlefield A: 4 "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Ebondeath, Dracolich"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Ebondeath, Dracolich" from graveyard
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Ebondeath, Dracolich" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Ebondeath, Dracolich"
+  assert tapped "Ebondeath, Dracolich"
+}
+
+scenario "Ebondeath, Dracolich: its own death doesn't count" {
+  battlefield A: "Ebondeath, Dracolich", 4 "Swamp", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Ebondeath, Dracolich"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Ebondeath, Dracolich" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Ebondeath, Dracolich"
+}
+
+scenario "Gaea's Will: lands and spells from the graveyard this turn, exiled instead" {
+  battlefield A: "Mountain", "Forest"
+  graveyard A: "Forest", "Shock"
+  hand A: "Gaea's Will"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Gaea's Will"
+  turn 9 upkeep A: cast "Gaea's Will"
+  turn 9 A: play "Forest"
+  turn 9 A: cast "Shock" from graveyard targeting player B
+  run_to turn 9 end
+  assert life B 18
+  assert exile A contains "Shock"
+  assert graveyard A lacks "Gaea's Will"
+  assert battlefield A count 3
+}
+
+scenario "Gaea's Will: the permission ends with the turn" {
+  battlefield A: "Mountain", "Forest"
+  graveyard A: "Shock"
+  hand A: "Gaea's Will"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Gaea's Will"
+  turn 9 upkeep A: cast "Gaea's Will"
+  illegal turn 11 A: cast "Shock" from graveyard targeting player B
+  run_to turn 11 end
+  assert life B 20
+}
+
+scenario "Teferi, Mage of Zhalfir: creature cards have flash" {
+  battlefield A: "Teferi, Mage of Zhalfir", 2 "Forest"
+  hand A: "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 end A: cast "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Teferi, Mage of Zhalfir: opponents cast spells only at sorcery speed" {
+  battlefield A: "Teferi, Mage of Zhalfir"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 end B: cast "Shock" targeting player A
+  run_to turn 1 cleanup
+  assert life A 20
+}
+
+scenario "Worldheart Phoenix: cast from the graveyard for five colors, with two counters" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest"
+  graveyard A: "Worldheart Phoenix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worldheart Phoenix" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Worldheart Phoenix"
+  assert counters "Worldheart Phoenix" +1/+1 2
+}
+
+scenario "Worldheart Phoenix: cast from the hand, no counters" {
+  battlefield A: 5 "Mountain"
+  hand A: "Worldheart Phoenix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worldheart Phoenix"
+  run_to turn 1 end
+  assert counters "Worldheart Phoenix" +1/+1 0
+}
+
+scenario "Tenacious Underdog: blitzed from the graveyard" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Tenacious Underdog"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tenacious Underdog" from graveyard blitzed
+  turn 1 declare_attackers A: attack "Tenacious Underdog"
+  run_to turn 1 cleanup
+  assert life A 18
+  assert life B 17
+  assert graveyard A contains "Tenacious Underdog"
+  assert hand A count 1
+}
+
+scenario "Tenacious Underdog: not for its mana cost from the graveyard" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Tenacious Underdog"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Tenacious Underdog" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Tenacious Underdog"
+}
+
+scenario "Eternal Scourge: cast from exile, exiled when an opponent targets it" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Mountain"
+  exile A: "Eternal Scourge"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eternal Scourge"
+  turn 1 A: wait
+  turn 1 end B: cast "Shock" targeting "Eternal Scourge"
+  run_to turn 1 cleanup
+  assert exile A contains "Eternal Scourge"
+}
+
+scenario "Furious Rise: the exiled card may be played until another is exiled" {
+  battlefield A: "Furious Rise", "Craw Wurm", "Mountain"
+  library A: "Lightning Bolt", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  run_to turn 3 precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 17
+  assert hand A lacks "Lightning Bolt"
+}
+
+scenario "Furious Rise: no creature with power 4, no card exiled" {
+  battlefield A: "Furious Rise", "Grizzly Bears"
+  library A: "Island", "Lightning Bolt"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert exile A count 0
+}
+
+scenario "Unstable Amulet: play the exiled card, damage for a spell not from the hand" {
+  battlefield A: "Unstable Amulet", "Mountain"
+  energy A: 2
+  library A: "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Unstable Amulet"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert energy A 0
+}
+
+scenario "Sword of Once and Future: surveil, then an instant from the graveyard free" {
+  battlefield A: "Grizzly Bears", "Sword of Once and Future" on "Grizzly Bears"
+  graveyard A: "Shock"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  turn 1 combat_damage A: surveil none
+  turn 1 combat_damage A: choose "Shock"
+  turn 1 combat_damage A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert exile A contains "Shock"
+}
+
+scenario "Sword of Once and Future: not a spell with mana value 3 or more" {
+  battlefield A: "Grizzly Bears", "Sword of Once and Future" on "Grizzly Bears"
+  graveyard A: "Lava Axe"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  turn 1 combat_damage A: surveil none
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Lava Axe"
+}
+
+scenario "Jace's Mindseeker: an instant from among the milled cards, free" {
+  battlefield A: 6 "Island"
+  hand A: "Jace's Mindseeker"
+  library B: "Lightning Bolt", "Forest", "Grizzly Bears", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jace's Mindseeker"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  assert library B count 1
+}
+
+scenario "Savage Beating: only during combat on your turn" {
+  battlefield A: "Grizzly Bears", 5 "Mountain"
+  hand A: "Savage Beating"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Savage Beating" mode 1
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Savage Beating" mode 1
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "Savage Beating: not during combat on an opponent's turn" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Savage Beating"
+  start turn 2 B precombat_main
+  turn 2 declare_attackers B: attack "Grizzly Bears"
+  illegal turn 2 declare_attackers A: cast "Savage Beating" mode 1
+  run_to turn 2 end
+  assert hand A contains "Savage Beating"
+}

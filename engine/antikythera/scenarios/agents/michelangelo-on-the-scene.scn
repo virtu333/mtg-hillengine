@@ -1,0 +1,19 @@
+scenario "Michelangelo enters with a counter per land" {
+  battlefield A: 6 "Forest", 2 "Mountain"
+  hand A: "Michelangelo, On the Scene"
+  turn 1 precombat_main A: cast "Michelangelo, On the Scene"
+  run_to turn 1 postcombat_main
+  assert counters "Michelangelo, On the Scene" +1/+1 8
+  assert power "Michelangelo, On the Scene" 10
+}
+
+scenario "Michelangelo returns to hand when it dies" {
+  battlefield A: "Michelangelo, On the Scene" with 2 +1/+1
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Murder" targeting "Michelangelo, On the Scene"
+  run_to turn 2 postcombat_main
+  assert graveyard A lacks "Michelangelo, On the Scene"
+  assert hand A contains "Michelangelo, On the Scene"
+}

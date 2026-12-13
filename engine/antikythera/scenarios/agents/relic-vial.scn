@@ -1,0 +1,27 @@
+scenario "Relic Vial sacrifices a creature to draw" {
+  battlefield A: "Relic Vial", "Grizzly Bears", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Relic Vial" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Relic Vial drains with a Cleric" {
+  battlefield A: "Relic Vial", "Benalish Faithbonder", "Grizzly Bears", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Relic Vial" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}
+
+scenario "Relic Vial does not drain without a Cleric" {
+  battlefield A: "Relic Vial", "Grizzly Bears", "Hill Giant", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Relic Vial" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert life A 20
+}

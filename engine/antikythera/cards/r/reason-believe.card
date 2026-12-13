@@ -1,0 +1,15 @@
+card "Reason // Believe" {
+  oracle_id e2b152ea-82d5-465e-8e13-3d62aacd6692
+  layout split
+  face "Reason" {
+    cost {U}
+    type Sorcery
+    spell: scry 3
+  }
+  face "Believe" {
+    cost {4}{G}
+    type Sorcery
+    keywords aftermath
+    spell: look at top card; you may put it onto battlefield if it is creature card; if you dont, put it into hand
+  }
+}

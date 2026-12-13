@@ -1,0 +1,6 @@
+card "Praetor's Grasp" {
+  oracle_id 6d56aeb1-0a50-46b6-abdb-cd6575a98dc3
+  cost {1}{B}{B}
+  type Sorcery
+  spell: search library of target opponent, card to exile face down then; may play that card remains
+}

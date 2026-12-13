@@ -1,0 +1,30 @@
+scenario "Chandra's Defeat kills a red creature and no loot" {
+  battlefield A: "Mountain"
+  battlefield B: "Goblin Piker"
+  hand A: "Chandra's Defeat", "Forest"
+  library A: "Island", "Island"
+  turn 1 A: cast "Chandra's Defeat" targeting "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Goblin Piker"
+  assert hand A count 1
+  assert graveyard A lacks "Forest"
+}
+scenario "Chandra's Defeat on a non-red creature is illegal" {
+  battlefield A: "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Chandra's Defeat"
+  illegal turn 1 A: cast "Chandra's Defeat" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "Chandra's Defeat on a Chandra planeswalker loots" {
+  battlefield A: "Mountain"
+  battlefield B: "Chandra Nalaar"
+  hand A: "Chandra's Defeat", "Forest"
+  library A: "Island", "Island"
+  turn 1 A: cast "Chandra's Defeat" targeting "Chandra Nalaar"
+  run_to turn 1 postcombat_main
+  assert counters "Chandra Nalaar" loyalty 1
+  assert graveyard A contains "Forest"
+  assert hand A count 1
+}

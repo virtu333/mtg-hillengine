@@ -1,0 +1,8 @@
+card "Selfless Samurai" {
+  oracle_id 20c9fb06-3941-456f-ba02-4fbde9deb1e2
+  cost {1}{W}
+  type Creature — Fox Samurai
+  pt 2/2
+  triggered whenever Samurai or Warrior you control attacks alone: it gains lifelink until end of turn
+  activated sacrifice this: another target creature you control gains indestructible until end of turn
+}

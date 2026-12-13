@@ -1,0 +1,8 @@
+card "Blossombind" {
+  oracle_id 0ecb35b3-5bd1-4467-a4a3-ce468023ced2
+  cost {1}{U}
+  type Enchantment — Aura
+  enchant creature
+  triggered when this enters: tap enchanted creature
+  static enchanted: has can't become untapped, has can't have counters put on it
+}

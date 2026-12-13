@@ -1,0 +1,8 @@
+card "Hope of Ghirapur" {
+  oracle_id 1a20e805-c80b-4710-917b-706d29ec395e
+  cost {1}
+  type Legendary Artifact Creature — Thopter
+  pt 1/1
+  keywords flying
+  activated sacrifice this: target player who was dealt combat damage by this creature this turn can't cast noncreature spell until your next turn
+}

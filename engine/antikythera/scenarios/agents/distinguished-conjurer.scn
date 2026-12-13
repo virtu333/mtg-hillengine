@@ -1,0 +1,25 @@
+scenario "gain life when another creature enters" {
+  battlefield A: "Distinguished Conjurer", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 21
+}
+scenario "blink a creature returns it and gains life" {
+  battlefield A: "Distinguished Conjurer", "Grizzly Bears" with 2 +1/+1, 4 "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Distinguished Conjurer" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 0
+  assert tapped "Distinguished Conjurer"
+  assert life A 21
+}
+scenario "cannot blink itself" {
+  battlefield A: "Distinguished Conjurer", 4 "Plains", "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Distinguished Conjurer" targeting "Distinguished Conjurer"
+  run_to turn 1 postcombat_main
+  assert untapped "Distinguished Conjurer"
+}

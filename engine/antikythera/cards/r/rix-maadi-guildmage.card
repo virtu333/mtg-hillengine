@@ -1,0 +1,8 @@
+card "Rix Maadi Guildmage" {
+  oracle_id cb88ada9-d3bf-4f0a-817a-c41f0ea9cc78
+  cost {B}{R}
+  type Creature — Human Shaman
+  pt 2/2
+  activated {B}{R}: target blocking creature gets -1/-1 until end of turn
+  activated {B}{R}: target player who lost life this turn loses 1 life
+}

@@ -1,0 +1,8 @@
+card "Combadge" {
+  oracle_id ccd0e613-17c1-4a97-b519-de0376d596f0
+  cost {3}
+  type Artifact — Communicator Equipment
+  triggered when you cast this: copy it
+  static equipped: has ability { triggered whenever this attacks while you control another creature with attached Communicator: this creature can't be blocked this turn }
+  equip {2}
+}

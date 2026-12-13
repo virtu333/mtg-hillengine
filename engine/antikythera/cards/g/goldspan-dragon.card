@@ -1,0 +1,9 @@
+card "Goldspan Dragon" {
+  oracle_id 716b3ea2-45b7-4a8f-af72-de7f4e510eff
+  cost {3}{R}{R}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying, haste
+  triggered whenever this attacks or whenever this becomes targeted by spell: create 1 "Treasure"
+  static Treasure you control: has ability { activated {T}, sacrifice this: add any 2 }
+}

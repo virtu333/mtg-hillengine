@@ -1,0 +1,6 @@
+card "Shared Animosity" {
+  oracle_id a27445db-33f2-4571-98b5-83206b797484
+  cost {2}{R}
+  type Enchantment
+  triggered whenever creature you control attacks: it gets +1/+0 count each sharing type with it other attacking creature
+}

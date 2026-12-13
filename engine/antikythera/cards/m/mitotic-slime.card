@@ -1,0 +1,7 @@
+card "Mitotic Slime" {
+  oracle_id 1162c7ff-c0cb-469a-ad3c-322b0981ae1d
+  cost {4}{G}
+  type Creature — Ooze
+  pt 4/4
+  triggered when this dies: create 2 "2/2 green Ooze creature with dies split" it has
+}

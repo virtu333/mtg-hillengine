@@ -1,0 +1,8 @@
+card "Hisoka's Guard" {
+  oracle_id 6136f019-da8f-471e-9ac5-41e535aa8a21
+  cost {1}{U}
+  type Creature — Human Wizard
+  pt 1/1
+  keywords may choose not to untap
+  activated {1}{U}, {T}: target creature you control other than this gains shroud for as long as this remains tapped
+}

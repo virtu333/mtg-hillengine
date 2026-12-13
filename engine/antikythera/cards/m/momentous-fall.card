@@ -1,0 +1,7 @@
+card "Momentous Fall" {
+  oracle_id 6a5ce1b0-ac78-4a74-9eb7-4064e1687bf1
+  cost {2}{G}{G}
+  type Instant
+  additional cost sacrifice creature
+  spell: you draw count equal power of the sacrificed creature cards and then you gain count equal toughness of its sacrificed creature life
+}

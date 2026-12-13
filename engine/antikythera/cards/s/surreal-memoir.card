@@ -1,0 +1,7 @@
+card "Surreal Memoir" {
+  oracle_id fa482ded-b24c-4f9e-948e-d0620e907b8b
+  cost {3}{R}
+  type Sorcery
+  keywords rebound
+  spell: return 1 instant card from your graveyard to hand at random
+}

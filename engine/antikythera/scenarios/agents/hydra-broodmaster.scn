@@ -1,0 +1,18 @@
+scenario "monstrosity X makes X X/X Hydras" {
+  battlefield A: "Hydra Broodmaster", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hydra Broodmaster" x 2
+  run_to turn 1 end
+  assert counters "Hydra Broodmaster" +1/+1 2
+  assert battlefield A contains 2 "Hydra"
+  assert power oldest A "Hydra" 2
+  assert toughness newest A "Hydra" 2
+}
+scenario "X of one makes a single 1/1" {
+  battlefield A: "Hydra Broodmaster", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hydra Broodmaster" x 1
+  run_to turn 1 end
+  assert battlefield A contains 1 "Hydra"
+  assert power "Hydra" 1
+}

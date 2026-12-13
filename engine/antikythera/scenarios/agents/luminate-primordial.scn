@@ -1,0 +1,24 @@
+scenario "Luminate Primordial exiles an opponent's creature and that player gains life equal to its power" {
+  battlefield A: 7 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Luminate Primordial"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Luminate Primordial"
+  turn 1 A: trigger "Luminate Primordial" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 23
+  assert life A 20
+}
+
+scenario "Luminate Primordial with no target exiles nothing" {
+  battlefield A: 7 "Plains", "Grizzly Bears"
+  hand A: "Luminate Primordial"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Luminate Primordial"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 20
+  assert life B 20
+}

@@ -1,0 +1,13 @@
+scenario "sacrifices three Clerics (itself included)" {
+  battlefield A: "Dark Supplicant", 2 "Alabaster Host Sanctifier"
+  turn 1 A: activate "Dark Supplicant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Dark Supplicant"
+  assert battlefield A lacks "Alabaster Host Sanctifier"
+  assert graveyard A contains 2 "Alabaster Host Sanctifier"
+}
+scenario "needs three Clerics" {
+  battlefield A: "Dark Supplicant", "Alabaster Host Sanctifier"
+  illegal turn 1 A: activate "Dark Supplicant"
+  run_to turn 1 begin_combat
+}

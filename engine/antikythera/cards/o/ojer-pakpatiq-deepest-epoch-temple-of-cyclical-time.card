@@ -1,0 +1,15 @@
+card "Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time" {
+  oracle_id 34ef174e-1b3d-43d5-9f72-3d35befbdd7f
+  layout transform
+  cost {2}{U}{U}
+  type Legendary Creature — God
+  pt 4/3
+  keywords flying
+  triggered whenever you cast instant spell from your hand: that spell gains rebound
+  triggered when this dies: return this to battlefield tapped and transformed under its owner's control with 3 time counters
+  face "Temple of Cyclical Time" {
+    type Land
+    activated {T}: add {U}; remove 1 time counter from this
+    activated {2}{U}, {T}, if this has no time counters, sorcery: transform this
+  }
+}

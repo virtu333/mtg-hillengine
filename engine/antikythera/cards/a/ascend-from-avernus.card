@@ -1,0 +1,6 @@
+card "Ascend from Avernus" {
+  oracle_id 451e8ece-7389-4d52-8bc9-450cb5e53e6a
+  cost {X}{W}{W}{W}
+  type Sorcery
+  spell: return all andlist creature or planeswalker with mana value X or less card from your graveyard to battlefield; exile this
+}

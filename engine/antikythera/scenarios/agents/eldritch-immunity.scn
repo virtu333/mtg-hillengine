@@ -1,0 +1,34 @@
+scenario "Gives protection from each color until end of turn" {
+  battlefield A: "Grizzly Bears", "Wastes"
+  battlefield B: "Mountain"
+  hand A: "Eldritch Immunity"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Eldritch Immunity" targeting "Grizzly Bears"
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Overloaded: each creature you control gains protection" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 5 "Wastes"
+  battlefield B: 2 "Mountain", "Serra Angel"
+  hand A: "Eldritch Immunity"
+  hand B: "Lightning Bolt", "Shock"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Eldritch Immunity" overloaded
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 B: cast "Shock" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert graveyard B contains "Lightning Bolt"
+}
+scenario "Control: without it the target dies" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

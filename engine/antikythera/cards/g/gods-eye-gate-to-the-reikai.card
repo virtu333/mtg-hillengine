@@ -1,0 +1,6 @@
+card "Gods' Eye, Gate to the Reikai" {
+  oracle_id a66008c9-1ede-4dcf-8d35-6c0ed2390996
+  type Legendary Land
+  mana {C}
+  triggered whenever this dies: create 1 "1/1 colorless Spirit creature"
+}

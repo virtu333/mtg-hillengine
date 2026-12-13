@@ -1,0 +1,9 @@
+card "Brass Herald" {
+  oracle_id ea9b2e3d-2de4-4cde-b233-6d0ba5797c20
+  cost {6}
+  type Artifact Creature — Golem
+  pt 2/2
+  as this enters choose creature type
+  triggered when this enters: dig 4 reveal take all creature of chosen type card rest bottom
+  static creature of chosen type: +1/+1
+}

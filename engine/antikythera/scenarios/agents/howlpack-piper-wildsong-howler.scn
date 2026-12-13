@@ -1,0 +1,21 @@
+scenario "Howlpack Piper puts a Wolf and untaps" {
+  battlefield A: "Howlpack Piper", 2 "Forest"
+  hand A: "Snarling Wolf"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Howlpack Piper"
+  turn 3 A: choose "Snarling Wolf"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Snarling Wolf"
+  assert untapped "Howlpack Piper"
+}
+
+scenario "Howlpack Piper stays tapped for a non-Wolf" {
+  battlefield A: "Howlpack Piper", 2 "Forest"
+  hand A: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Howlpack Piper"
+  turn 3 A: choose "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert tapped "Howlpack Piper"
+}

@@ -1,0 +1,19 @@
+scenario "copies an artifact token and mills two" {
+  battlefield A: "Tawnos, Solemn Survivor", "Treasure", "Island", "Island"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Tawnos, Solemn Survivor" ability 1 targeting "Treasure"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Treasure"
+  assert graveyard A count 2
+  assert tapped "Tawnos, Solemn Survivor"
+}
+
+scenario "exiles a creature card from the graveyard and makes an artifact token copy of it" {
+  battlefield A: "Tawnos, Solemn Survivor", 2 "Treasure", "Plains", "Island", "Swamp", "Island"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: activate "Tawnos, Solemn Survivor" ability 2
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Treasure"
+}

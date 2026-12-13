@@ -1,0 +1,9 @@
+card "Teferi, Mage of Zhalfir" {
+  oracle_id 2b6cbd55-5adc-4a34-ac45-8531705a7ee1
+  cost {2}{U}{U}{U}
+  type Legendary Creature — Human Wizard
+  pt 3/4
+  keywords flash
+  cards creature you own have flash
+  opponents can cast spells only as sorcery
+}

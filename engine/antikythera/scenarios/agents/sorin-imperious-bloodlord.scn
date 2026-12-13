@@ -1,0 +1,40 @@
+scenario "+1: deathtouch and lifelink; a Vampire also gets a counter" {
+  battlefield A: "Sorin, Imperious Bloodlord", "Skyshroud Vampire"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sorin, Imperious Bloodlord" ability 1 targeting "Skyshroud Vampire"
+  run_to turn 1 postcombat_main
+  assert has "Skyshroud Vampire" deathtouch
+  assert has "Skyshroud Vampire" lifelink
+  assert counters "Skyshroud Vampire" +1/+1 1
+  assert counters "Sorin, Imperious Bloodlord" loyalty 5
+}
+
+scenario "+1: a non-Vampire gets no counter" {
+  battlefield A: "Sorin, Imperious Bloodlord", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sorin, Imperious Bloodlord" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" deathtouch
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "second +1: sacrifice a Vampire for 3 damage and 3 life" {
+  battlefield A: "Sorin, Imperious Bloodlord", "Skyshroud Vampire"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sorin, Imperious Bloodlord" ability 2
+  turn 1 A: trigger "Sorin, Imperious Bloodlord" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Skyshroud Vampire"
+  assert life B 17
+  assert life A 23
+}
+
+scenario "-3: put a Vampire from hand onto the battlefield" {
+  battlefield A: "Sorin, Imperious Bloodlord"
+  hand A: "Skyshroud Vampire"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sorin, Imperious Bloodlord" ability 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Skyshroud Vampire"
+  assert counters "Sorin, Imperious Bloodlord" loyalty 1
+}

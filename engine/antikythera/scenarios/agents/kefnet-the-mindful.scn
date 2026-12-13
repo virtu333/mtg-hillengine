@@ -1,0 +1,27 @@
+scenario "Kefnet cannot attack with fewer than seven cards in hand" {
+  battlefield A: "Kefnet the Mindful"
+  hand A: "Forest", "Forest"
+  start turn 3 A
+  illegal turn 3 A: attack "Kefnet the Mindful"
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+scenario "Kefnet attacks with seven or more cards in hand" {
+  battlefield A: "Kefnet the Mindful"
+  hand A: 7 "Forest"
+  start turn 1 A
+  turn 1 A: attack "Kefnet the Mindful"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+scenario "Kefnet draws a card then may return a land" {
+  battlefield A: "Kefnet the Mindful", 4 "Island"
+  library A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kefnet the Mindful"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mountain"
+  assert hand A contains "Island"
+  assert battlefield A contains 3 "Island"
+}

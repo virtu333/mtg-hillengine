@@ -1,0 +1,7 @@
+card "April O'Neil, Human Element" {
+  oracle_id 020963ef-24c0-48cc-8776-bc257df684bc
+  cost {3}{U}
+  type Legendary Creature — Human Detective
+  pt 2/5
+  triggered whenever a player casts artifact or instant or sorcery spell: you create 1 "Mutagen"
+}

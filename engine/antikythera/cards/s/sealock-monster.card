@@ -1,0 +1,9 @@
+card "Sealock Monster" {
+  oracle_id 351c4f85-8792-4710-8cc9-d3e36657f6db
+  cost {3}{U}{U}
+  type Creature — Octopus
+  pt 5/5
+  can't attack unless defending player controls Island
+  activated {5}{U}{U}: monstrosity 3
+  triggered when this becomes monstrous: target land becomes Island in addition indefinitely
+}

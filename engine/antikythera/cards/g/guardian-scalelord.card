@@ -1,0 +1,9 @@
+card "Guardian Scalelord" {
+  oracle_id d6c7d7a6-2d38-4c06-ab83-bee9cc18de52
+  cost {4}{W}
+  type Creature — Dragon
+  pt 3/4
+  backup 1
+  keyword flying
+  triggered whenever this attacks: return target nonland permanent card with mana value at most count where power from your graveyard to battlefield
+}

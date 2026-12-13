@@ -1,0 +1,6 @@
+card "Unnerving Assault" {
+  oracle_id 023f9e20-51fc-493d-a7aa-c9fcbdc7cd04
+  cost {2}{U/R}
+  type Instant
+  spell: all creature your opponents control gets -1/-0 until end of turn if spent {U}, and all creature you control gets +1/+0 until end of turn if spent {R}
+}

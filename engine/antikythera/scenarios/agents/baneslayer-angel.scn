@@ -1,0 +1,19 @@
+scenario "lifelink and flying" {
+  life A 10
+  battlefield A: "Baneslayer Angel"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Baneslayer Angel"
+  illegal turn 1 B: block "Baneslayer Angel" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert life A 15
+}
+
+scenario "protection from Dragons: can't be blocked by one" {
+  battlefield A: "Baneslayer Angel"
+  battlefield B: "Shivan Dragon"
+  turn 1 A: attack "Baneslayer Angel"
+  illegal turn 1 B: block "Baneslayer Angel" with "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}

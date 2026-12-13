@@ -1,0 +1,53 @@
+scenario "Invasion of Gobakhan exiles a card its owner may cast for {2} more" {
+  battlefield A: 2 "Plains"
+  battlefield B: 3 "Mountain"
+  hand A: "Invasion of Gobakhan // Lightshield Array"
+  hand B: "Shock", "Island"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Invasion of Gobakhan"
+  turn 1 A: trigger "Invasion of Gobakhan" targeting player B
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 end
+  assert battlefield A contains "Invasion of Gobakhan"
+  assert counters "Invasion of Gobakhan" defense 3
+  assert exile B contains "Shock"
+  assert hand B contains "Island"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert life A 18
+  assert tapped B "Mountain"
+}
+
+scenario "owner can't cast the exiled card without the extra {2}" {
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Invasion of Gobakhan // Lightshield Array"
+  hand B: "Shock"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Invasion of Gobakhan"
+  turn 1 A: trigger "Invasion of Gobakhan" targeting player B
+  turn 1 precombat_main A: discard "Shock"
+  illegal turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert exile B contains "Shock"
+  assert life A 20
+}
+
+scenario "defeated, Lightshield Array counters attackers and its sacrifice protects" {
+  battlefield A: "Invasion of Gobakhan // Lightshield Array" with 3 defense, "Hill Giant", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Hill Giant" at "Invasion of Gobakhan"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Lightshield Array"
+  assert battlefield A lacks "Invasion of Gobakhan"
+  run_to turn 4 upkeep
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+  turn 4 upkeep A: activate "Lightshield Array"
+  run_to turn 4 draw
+  assert graveyard A contains "Invasion of Gobakhan"
+  assert has "Hill Giant" hexproof
+  assert has "Grizzly Bears" indestructible
+}

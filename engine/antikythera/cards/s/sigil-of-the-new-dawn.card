@@ -1,0 +1,6 @@
+card "Sigil of the New Dawn" {
+  oracle_id cb029c0f-b08a-4952-b236-8166b9f17119
+  cost {3}{W}
+  type Enchantment
+  triggered whenever creature is put into your graveyard from battlefield: you may pay {1}{W}; if you do, return triggering card to your hand
+}

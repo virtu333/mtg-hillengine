@@ -1,0 +1,7 @@
+card "Rubblebelt Raiders" {
+  oracle_id 7904dd02-f231-4538-b1bb-81bce69309b1
+  cost {1}{R/G}{R/G}{R/G}
+  type Creature — Human Warrior
+  pt 3/3
+  triggered whenever this attacks: put count each attacking creature you control +1/+1 counters on this
+}

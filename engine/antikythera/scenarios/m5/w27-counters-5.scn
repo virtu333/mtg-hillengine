@@ -1,0 +1,514 @@
+# Wave 27, second counters pass (w27-feature-01b): cards on forms that
+# exist, counter-linked grants, and any-kind counter removal.
+
+scenario "Aquitect's Will makes a land an Island while it has a flood counter, and draws with a Merfolk" {
+  battlefield A: "Island", "Plains", "Merfolk of the Pearl Trident"
+  hand A: "Aquitect's Will"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aquitect's Will" targeting "Plains"
+  run_to turn 1 postcombat_main
+  assert counters "Plains" flood 1
+  assert is "Plains" island
+  assert is "Plains" plains
+  assert hand A count 1
+}
+
+scenario "Aquitect's Will without a Merfolk draws nothing" {
+  battlefield A: "Island", "Plains"
+  hand A: "Aquitect's Will"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aquitect's Will" targeting "Plains"
+  run_to turn 1 postcombat_main
+  assert is "Plains" island
+  assert hand A count 0
+}
+
+scenario "Maulfist Revolutionary gives a permanent another counter of each kind as it enters" {
+  battlefield A: 3 "Forest", "Hill Giant" with 2 +1/+1 and 1 flying
+  hand A: "Maulfist Revolutionary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Maulfist Revolutionary"
+  turn 1 A: trigger "Maulfist Revolutionary" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 3
+  assert counters "Hill Giant" flying 2
+}
+
+scenario "Maulfist Revolutionary gives a player another poison counter when it dies" {
+  battlefield A: "Maulfist Revolutionary", "Mountain"
+  hand A: "Lightning Bolt"
+  poison B: 2
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Maulfist Revolutionary"
+  turn 1 A: trigger "Maulfist Revolutionary" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Maulfist Revolutionary"
+  assert poison B 3
+}
+
+scenario "Skyship Plunderer's combat damage gives another counter of each kind" {
+  battlefield A: "Skyship Plunderer", "Hill Giant" with 1 +1/+1
+  start turn 1 A
+  turn 1 A: attack "Skyship Plunderer"
+  turn 1 A: trigger "Skyship Plunderer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert counters "Hill Giant" +1/+1 2
+}
+
+scenario "Rimescale Dragon taps a creature and its ice counter keeps it tapped" {
+  battlefield A: "Rimescale Dragon", 2 "Snow-Covered Mountain", "Mountain"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rimescale Dragon" targeting "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert counters "Grizzly Bears" ice 1
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Rimescale Dragon: a creature without an ice counter untaps" {
+  battlefield A: "Rimescale Dragon"
+  battlefield B: "Grizzly Bears" tapped, "Hill Giant" tapped with 1 ice
+  start turn 1 A precombat_main
+  run_to turn 2 precombat_main
+  assert untapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+}
+
+scenario "Sanctuary Warden removes a counter from a creature you control to draw and make a Citizen" {
+  battlefield A: 6 "Plains", "Hill Giant" with 1 +1/+1
+  hand A: "Sanctuary Warden"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sanctuary Warden"
+  turn 1 A: accept "Sanctuary Warden"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 0
+  assert counters "Sanctuary Warden" shield 2
+  assert battlefield A contains "Citizen"
+  assert hand A count 1
+}
+
+scenario "Sanctuary Warden may remove one of its own shield counters when it attacks" {
+  battlefield A: "Sanctuary Warden" with 2 shield
+  start turn 1 A
+  turn 1 A: attack "Sanctuary Warden"
+  turn 1 A: accept "Sanctuary Warden"
+  run_to turn 1 postcombat_main
+  assert counters "Sanctuary Warden" shield 1
+  assert battlefield A contains "Citizen"
+  assert hand A count 1
+}
+
+scenario "Sanctuary Warden declined: nothing happens" {
+  battlefield A: "Sanctuary Warden" with 2 shield
+  start turn 1 A
+  turn 1 A: attack "Sanctuary Warden"
+  turn 1 A: decline "Sanctuary Warden"
+  run_to turn 1 postcombat_main
+  assert counters "Sanctuary Warden" shield 2
+  assert battlefield A lacks "Citizen"
+  assert hand A count 0
+}
+
+scenario "Tetzimoc puts prey counters from the hand, then destroys those creatures as it enters" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Tetzimoc, Primal Death"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tetzimoc, Primal Death" targeting "Grizzly Bears"
+  turn 1 A: cast "Tetzimoc, Primal Death"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Tetzimoc, Primal Death"
+}
+
+scenario "Tetzimoc's reveal ability is only during your turn" {
+  battlefield A: "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Tetzimoc, Primal Death"
+  start turn 2 B precombat_main
+  illegal turn 2 A: activate "Tetzimoc, Primal Death" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+}
+
+scenario "Replicating Ring: the eighth night counter makes eight Replicated Rings" {
+  battlefield A: "Replicating Ring" with 7 night
+  start turn 1 A untap
+  run_to turn 1 precombat_main
+  assert counters "Replicating Ring" night 0
+  assert battlefield A contains 8 "Replicated Ring"
+}
+
+scenario "Replicating Ring: fewer than eight night counters make nothing" {
+  battlefield A: "Replicating Ring" with 5 night
+  start turn 1 A untap
+  run_to turn 1 precombat_main
+  assert counters "Replicating Ring" night 6
+  assert battlefield A lacks "Replicated Ring"
+}
+
+scenario "Obsidian Fireheart: the land deals 1 damage to its controller each upkeep while it has a blaze counter" {
+  battlefield A: "Obsidian Fireheart", 3 "Mountain"
+  battlefield B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Obsidian Fireheart" targeting "Forest"
+  run_to turn 2 precombat_main
+  assert counters "Forest" blaze 1
+  assert life B 19
+  assert life A 20
+}
+
+scenario "Obsidian Fireheart can't target a land that already has a blaze counter" {
+  battlefield A: "Obsidian Fireheart", 3 "Mountain"
+  battlefield B: "Forest" with 1 blaze
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Obsidian Fireheart" targeting "Forest"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Obsidian Fireheart: the land stops burning once its blaze counter is gone" {
+  battlefield A: "Obsidian Fireheart", 3 "Mountain", "Vampire Hexmage"
+  battlefield B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Obsidian Fireheart" targeting "Forest"
+  turn 1 postcombat_main A: activate "Vampire Hexmage" targeting "Forest"
+  run_to turn 2 precombat_main
+  assert counters "Forest" blaze 0
+  assert life B 20
+}
+
+scenario "Grimoire of the Dead returns every creature card as black Zombies under your control" {
+  battlefield A: "Grimoire of the Dead" with 3 study
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Hill Giant", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grimoire of the Dead"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert is "Hill Giant" black
+  assert is "Hill Giant" red
+  assert is "Hill Giant" zombie
+  assert is "Hill Giant" giant
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard A contains "Grimoire of the Dead"
+}
+
+scenario "Grimoire of the Dead puts a study counter on itself by discarding" {
+  battlefield A: "Grimoire of the Dead", "Swamp"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grimoire of the Dead"
+  run_to turn 1 postcombat_main
+  assert counters "Grimoire of the Dead" study 1
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Gremlin Mine removes up to four charge counters: all four" {
+  battlefield A: "Gremlin Mine", "Plains"
+  battlefield B: "Coalition Relic" with 6 charge
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gremlin Mine" ability 2 targeting "Coalition Relic"
+  run_to turn 1 postcombat_main
+  assert counters "Coalition Relic" charge 2
+  assert graveyard A contains "Gremlin Mine"
+}
+
+scenario "Gremlin Mine: its controller may stop early" {
+  battlefield A: "Gremlin Mine", "Plains"
+  battlefield B: "Coalition Relic" with 6 charge
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gremlin Mine" ability 2 targeting "Coalition Relic"
+  turn 1 A: choose "1"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert counters "Coalition Relic" charge 5
+}
+
+scenario "Gremlin Mine: counters only from a noncreature artifact; 4 damage to an artifact creature" {
+  battlefield A: "Gremlin Mine", "Plains"
+  battlefield B: "Ornithopter"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Gremlin Mine" ability 2 targeting "Ornithopter"
+  turn 1 A: activate "Gremlin Mine" ability 1 targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+}
+
+scenario "Soul Diviner removes a counter from a land you control to draw" {
+  battlefield A: "Soul Diviner", "Forest" with 1 blaze
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soul Diviner"
+  run_to turn 1 postcombat_main
+  assert counters "Forest" blaze 0
+  assert hand A count 1
+}
+
+scenario "Soul Diviner needs a counter to remove" {
+  battlefield A: "Soul Diviner", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Soul Diviner"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Magosi, the Waterveil: an eon counter skips your next turn, then returns for an extra turn" {
+  battlefield A: "Magosi, the Waterveil", "Island"
+  hand A: "Forest", "Plains"
+  hand B: "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magosi, the Waterveil" ability 1
+  turn 2 B: play "Forest"
+  turn 3 B: play "Swamp"
+  run_to turn 3 postcombat_main
+  assert counters "Magosi, the Waterveil" eon 1
+  assert battlefield B contains "Swamp"
+}
+
+scenario "Magosi, the Waterveil: removing the eon counter returns it and takes an extra turn" {
+  battlefield A: "Magosi, the Waterveil" with 1 eon
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magosi, the Waterveil" ability 2
+  turn 2 A: play "Forest"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Magosi, the Waterveil"
+  assert battlefield A contains "Forest"
+}
+
+scenario "Hex Parasite removes up to X counters, chosen one at a time, and gets +1/+0 for each" {
+  battlefield A: "Hex Parasite", "Swamp", 2 "Plains"
+  battlefield B: "Hill Giant" with 2 +1/+1 and 1 flying
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hex Parasite" x 2 targeting "Hill Giant"
+  turn 1 A: choose "1"
+  turn 1 A: choose "1"
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" +1/+1 0
+  assert counters "Hill Giant" flying 1
+  assert power "Hex Parasite" 3
+}
+
+scenario "Hex Parasite: stopping early counts only what came off" {
+  battlefield A: "Hex Parasite", "Swamp", 3 "Plains"
+  battlefield B: "Hill Giant" with 3 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hex Parasite" x 3 targeting "Hill Giant"
+  turn 1 A: choose "1"
+  turn 1 A: choose done
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" +1/+1 2
+  assert power "Hex Parasite" 2
+}
+
+scenario "Chisei: remove a counter from a permanent you control to keep it" {
+  battlefield A: "Chisei, Heart of Oceans", "Hill Giant" with 2 +1/+1
+  start turn 3 A upkeep
+  turn 3 upkeep A: accept "Chisei, Heart of Oceans"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Chisei, Heart of Oceans"
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "Chisei: sacrificed with no counter to remove" {
+  battlefield A: "Chisei, Heart of Oceans", "Hill Giant"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Chisei, Heart of Oceans"
+}
+
+scenario "Chisei: declining sacrifices it" {
+  battlefield A: "Chisei, Heart of Oceans", "Hill Giant" with 2 +1/+1
+  start turn 3 A upkeep
+  turn 3 upkeep A: decline "Chisei, Heart of Oceans"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Chisei, Heart of Oceans"
+  assert counters "Hill Giant" +1/+1 2
+}
+
+scenario "Backstreet Bruiser attacks with two counters among your creatures" {
+  battlefield A: "Backstreet Bruiser", "Hill Giant" with 1 +1/+1 and 1 flying
+  start turn 1 A
+  turn 1 A: attack "Backstreet Bruiser"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Backstreet Bruiser can't attack with only one counter" {
+  battlefield A: "Backstreet Bruiser", "Hill Giant" with 1 +1/+1
+  start turn 1 A
+  illegal turn 1 A: attack "Backstreet Bruiser"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Makeshift Mannequin: the returned creature is sacrificed when it becomes a target" {
+  battlefield A: 4 "Swamp", "Mountain"
+  graveyard A: "Hill Giant"
+  hand A: "Makeshift Mannequin", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Makeshift Mannequin" targeting "Hill Giant"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert counters "Hill Giant" mannequin 1
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Makeshift Mannequin: targeting it sacrifices it" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Mountain"
+  graveyard A: "Hill Giant"
+  hand A: "Makeshift Mannequin"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Makeshift Mannequin" targeting "Hill Giant"
+  turn 1 postcombat_main B: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert life A 20
+}
+
+scenario "Thornmantle Striker removes counters equal to the Elves you control" {
+  battlefield A: 5 "Swamp", "Llanowar Elves"
+  battlefield B: "Hill Giant" with 3 +1/+1
+  hand A: "Thornmantle Striker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thornmantle Striker"
+  turn 1 A: trigger "Thornmantle Striker" mode 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "Thornmantle Striker: the controller chooses the kind of each counter" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant" with 1 +1/+1 and 1 flying
+  hand A: "Thornmantle Striker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thornmantle Striker"
+  turn 1 A: trigger "Thornmantle Striker" mode 1 targeting "Hill Giant"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Hill Giant" flying 0
+}
+
+scenario "Blademane Baku gets +2/+0 for each ki counter removed" {
+  battlefield A: "Blademane Baku" with 3 ki, "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Blademane Baku" x 2
+  run_to turn 1 begin_combat
+  assert counters "Blademane Baku" ki 1
+  assert power "Blademane Baku" 5
+}
+
+scenario "Blademane Baku puts a ki counter on itself for a Spirit spell" {
+  battlefield A: "Blademane Baku", "Mountain"
+  hand A: "Frostling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frostling"
+  turn 1 A: accept "Blademane Baku"
+  run_to turn 1 postcombat_main
+  assert counters "Blademane Baku" ki 1
+}
+
+scenario "The Ozolith collects the counters of a creature that leaves, then may move them" {
+  battlefield A: "The Ozolith", "Grizzly Bears" with 1 +1/+1 and 1 flying, "Hill Giant", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 3 begin_combat A: accept "The Ozolith"
+  turn 3 begin_combat A: trigger "The Ozolith" targeting "Hill Giant"
+  run_to turn 3 declare_attackers
+  assert counters "The Ozolith" +1/+1 0
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Hill Giant" flying 1
+}
+
+scenario "The Ozolith takes the counters of a creature that dies" {
+  battlefield A: "The Ozolith", "Grizzly Bears" with 1 +1/+1, "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "The Ozolith" +1/+1 1
+}
+
+scenario "Descendant of Masumaro: counters for your hand, then off for the opponent's" {
+  battlefield A: "Descendant of Masumaro"
+  hand A: "Forest", "Island", "Swamp"
+  hand B: "Forest"
+  start turn 3 A upkeep
+  turn 3 upkeep A: trigger "Descendant of Masumaro" targeting player B
+  run_to turn 3 precombat_main
+  assert counters "Descendant of Masumaro" +1/+1 2
+}
+
+scenario "Aven Mimeomancer: base 3/1 with flying while the feather counter stays" {
+  battlefield A: "Aven Mimeomancer"
+  battlefield B: "Hill Giant"
+  start turn 3 A upkeep
+  turn 3 upkeep A: trigger "Aven Mimeomancer" targeting "Hill Giant"
+  turn 3 upkeep A: accept "Aven Mimeomancer"
+  run_to turn 3 precombat_main
+  assert counters "Hill Giant" feather 1
+  assert power "Hill Giant" 3
+  assert toughness "Hill Giant" 1
+  assert has "Hill Giant" flying
+}
+
+scenario "Aven Mimeomancer: the effect ends once the feather counter is removed" {
+  battlefield A: "Aven Mimeomancer", "Vampire Hexmage"
+  battlefield B: "Hill Giant"
+  start turn 3 A upkeep
+  turn 3 upkeep A: trigger "Aven Mimeomancer" targeting "Hill Giant"
+  turn 3 upkeep A: accept "Aven Mimeomancer"
+  turn 3 precombat_main A: activate "Vampire Hexmage" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert power "Hill Giant" 3
+  assert toughness "Hill Giant" 3
+  assert has not "Hill Giant" flying
+}
+
+scenario "Chevill puts no bounty counter while an opponent's permanent has one" {
+  battlefield A: "Chevill, Bane of Monsters"
+  battlefield B: "Hill Giant", "Grizzly Bears" with 1 bounty
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert counters "Hill Giant" bounty 0
+  assert counters "Grizzly Bears" bounty 1
+}
+
+scenario "Chevill: a bounty creature dying gains 3 life and draws" {
+  battlefield A: "Chevill, Bane of Monsters", "Mountain"
+  battlefield B: "Grizzly Bears" with 1 bounty
+  hand A: "Shock"
+  start turn 3 A upkeep
+  turn 3 precombat_main A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life A 23
+  assert hand A count 2
+}
+
+scenario "Chevill marks a creature when opponents have no bounty counters" {
+  battlefield A: "Chevill, Bane of Monsters"
+  battlefield B: "Hill Giant"
+  start turn 3 A upkeep
+  turn 3 upkeep A: trigger "Chevill, Bane of Monsters" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert counters "Hill Giant" bounty 1
+}
+
+scenario "Invoke the Ancients: a counter of the chosen kind on each Spirit" {
+  battlefield A: 5 "Forest"
+  hand A: "Invoke the Ancients"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invoke the Ancients"
+  turn 1 A: choose "1"
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Spirit"
+  assert has oldest A "Spirit" reach
+  assert has newest A "Spirit" trample
+  assert has not newest A "Spirit" reach
+}

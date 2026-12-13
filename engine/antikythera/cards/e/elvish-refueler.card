@@ -1,0 +1,8 @@
+card "Elvish Refueler" {
+  oracle_id 4b62f9fe-e3f4-4a21-aa6b-4dbd411d0c44
+  cost {2}{G}
+  type Creature — Elf Druid
+  pt 2/3
+  exhaust again
+  exhaust {1}{G}: put 1 +1/+1 counter on this
+}

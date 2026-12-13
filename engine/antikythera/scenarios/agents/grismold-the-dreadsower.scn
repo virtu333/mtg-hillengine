@@ -1,0 +1,20 @@
+scenario "each player makes a Plant at end step" {
+  battlefield A: "Grismold, the Dreadsower"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert battlefield A contains "Plant"
+  assert battlefield B contains "Plant"
+  assert counters "Grismold, the Dreadsower" +1/+1 0
+}
+scenario "token dying grows Grismold, nontoken does not" {
+  battlefield A: "Grismold, the Dreadsower", "Grizzly Bears", "Plant"
+  hand A: "Shock", "Lightning Bolt"
+  battlefield A: 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Plant"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Grismold, the Dreadsower" +1/+1 1
+  assert graveyard A contains "Grizzly Bears"
+}

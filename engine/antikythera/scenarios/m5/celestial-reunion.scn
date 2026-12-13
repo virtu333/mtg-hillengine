@@ -1,0 +1,93 @@
+# Celestial Reunion: "As an additional cost to cast this spell, you may
+# choose a creature type and behold two creatures of that type." (CR
+# 701.69a: the type is chosen as the cost is paid, among those it can be
+# paid with) and a search whose found card goes onto the battlefield only
+# if the cost was paid and it is the chosen type.
+
+scenario "celestial reunion: two Elves beheld, an Elf card found enters" {
+  battlefield A: 2 "Llanowar Elves", 4 "Forest"
+  hand A: "Celestial Reunion"
+  library A: "Elvish Visionary", "Plains"
+  turn 1 A: cast "Celestial Reunion" x 3
+  turn 1 A: choose Elf
+  turn 1 A: choose "Elvish Visionary"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elvish Visionary"
+  assert hand A lacks "Elvish Visionary"
+}
+
+scenario "celestial reunion: a card not of the chosen type goes to hand" {
+  battlefield A: 2 "Llanowar Elves", 4 "Forest"
+  hand A: "Celestial Reunion"
+  library A: "Grizzly Bears", "Plains"
+  turn 1 A: cast "Celestial Reunion" x 3
+  turn 1 A: choose Elf
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "celestial reunion: the cost declined, the Elf goes to hand" {
+  battlefield A: 2 "Llanowar Elves", 4 "Forest"
+  hand A: "Celestial Reunion"
+  library A: "Elvish Visionary", "Plains"
+  turn 1 A: cast "Celestial Reunion" other_cost x 3
+  turn 1 A: choose "Elvish Visionary"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Elvish Visionary"
+  assert battlefield A lacks "Elvish Visionary"
+}
+
+scenario "celestial reunion: one Elf can't pay the behold" {
+  battlefield A: "Llanowar Elves", "Grizzly Bears", 4 "Forest"
+  hand A: "Celestial Reunion"
+  library A: "Elvish Visionary", "Plains"
+  turn 1 A: cast "Celestial Reunion" x 3
+  turn 1 A: choose "Elvish Visionary"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Elvish Visionary"
+}
+
+scenario "celestial reunion: a permanent and a card in hand behold together" {
+  battlefield A: "Llanowar Elves", 4 "Forest"
+  hand A: "Celestial Reunion", "Elvish Visionary"
+  library A: "Elvish Visionary", "Plains"
+  turn 1 A: cast "Celestial Reunion" x 3
+  turn 1 A: choose "Elvish Visionary"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elvish Visionary"
+  assert hand A contains 1 "Elvish Visionary"
+}
+
+scenario "celestial reunion: with two types, Goblin chosen, the Elf goes to hand" {
+  battlefield A: 2 "Llanowar Elves", 2 "Raging Goblin", 4 "Forest"
+  hand A: "Celestial Reunion"
+  library A: "Elvish Visionary", "Plains"
+  turn 1 A: cast "Celestial Reunion" x 3
+  turn 1 A: choose Goblin
+  turn 1 A: choose "Elvish Visionary"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Elvish Visionary"
+}
+
+scenario "celestial reunion: with two types, Elf chosen, the Elf enters" {
+  battlefield A: 2 "Llanowar Elves", 2 "Raging Goblin", 4 "Forest"
+  hand A: "Celestial Reunion"
+  library A: "Elvish Visionary", "Plains"
+  turn 1 A: cast "Celestial Reunion" x 3
+  turn 1 A: choose Elf
+  turn 1 A: choose "Elvish Visionary"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elvish Visionary"
+}
+
+scenario "celestial reunion: mana value greater than X isn't found" {
+  battlefield A: 2 "Llanowar Elves", 2 "Forest"
+  hand A: "Celestial Reunion"
+  library A: "Elvish Visionary", "Plains"
+  turn 1 A: cast "Celestial Reunion" x 1
+  run_to turn 1 postcombat_main
+  assert library A contains "Elvish Visionary"
+  assert battlefield A lacks "Elvish Visionary"
+}

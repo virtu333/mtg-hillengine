@@ -1,0 +1,6 @@
+card "Feed the Pack" {
+  oracle_id 48981194-6465-4900-8cea-206f8ab5d00e
+  cost {5}{G}
+  type Enchantment
+  triggered at beginning of your end step: you may sacrifice 1 nontoken creature chosen; if you do, create count where toughness of the sacrificed creature "2/2 green Wolf creature"
+}

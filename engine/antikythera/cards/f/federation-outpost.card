@@ -1,0 +1,10 @@
+card "Federation Outpost" {
+  oracle_id a8bcc930-3efe-4595-b164-f5985e1dc289
+  type Land
+  enters tapped unless you control 2 other land
+  triggered when this enters while this is untapped: choose one {
+    mode: you gain 2 life
+    mode: surveil 1
+  }
+  activated {T}: add {W}
+}

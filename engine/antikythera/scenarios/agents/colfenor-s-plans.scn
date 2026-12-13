@@ -1,0 +1,20 @@
+scenario "Colfenor's Plans exiles seven face down, lets you play them, skips draws, one spell a turn" {
+  battlefield A: 4 "Swamp", 2 "Forest", "Mountain"
+  hand A: "Colfenor's Plans", "Shock"
+  library A: "Grizzly Bears", 6 "Plains", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Colfenor's Plans"
+  illegal turn 1 postcombat_main A: cast "Shock" targeting player B
+  turn 3 A: cast "Grizzly Bears"
+  illegal turn 3 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert face_down "Grizzly Bears"
+  assert library A count 2
+  run_to turn 3 precombat_main
+  assert hand A count 1
+  run_to turn 3 end
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 20
+  assert hand A contains "Shock"
+}

@@ -1,0 +1,30 @@
+scenario "landfall makes an Officer" {
+  battlefield A: "Shuttlecraft Galileo"
+  hand A: "Plains"
+  turn 1 A: play "Plains"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Officer"
+  assert power "Officer" 1
+}
+scenario "stationing puts charge counters equal to the tapped creature's power" {
+  battlefield A: "Shuttlecraft Galileo", "Serra Angel"
+  turn 1 A: activate "Shuttlecraft Galileo"
+  run_to turn 1 begin_combat
+  assert counters "Shuttlecraft Galileo" charge 4
+  assert tapped "Serra Angel"
+}
+scenario "with 6 charge counters it is a flying creature whose attack trigger grants flying" {
+  battlefield A: "Shuttlecraft Galileo" with 6 charge, "Grizzly Bears"
+  turn 1 A: attack "Shuttlecraft Galileo", "Grizzly Bears"
+  turn 1 declare_attackers A: trigger "Shuttlecraft Galileo" targeting "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert is "Shuttlecraft Galileo" creature
+  assert has "Shuttlecraft Galileo" flying
+  assert has "Grizzly Bears" flying
+}
+scenario "without enough charge it is not a creature" {
+  battlefield A: "Shuttlecraft Galileo" with 5 charge
+  run_to turn 1 begin_combat
+  assert is not "Shuttlecraft Galileo" creature
+  assert has not "Shuttlecraft Galileo" flying
+}

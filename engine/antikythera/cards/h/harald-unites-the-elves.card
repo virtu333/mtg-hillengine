@@ -1,0 +1,8 @@
+card "Harald Unites the Elves" {
+  oracle_id d0cc7e79-69dc-4f9d-9eed-1848f8ddb1be
+  cost {2}{B}{G}
+  type Enchantment — Saga
+  triggered chapter 1: mill 3 cards; you may put 1 Elf or Tyvar card from your graveyard onto battlefield chosen
+  triggered chapter 2: put 1 +1/+1 counter on each Elf you control
+  triggered chapter 3: delayed this: whenever Elf you control attacks this turn, target creature an opponent controls gets -1/-1 until end of turn
+}

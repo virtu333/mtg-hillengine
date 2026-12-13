@@ -1,0 +1,8 @@
+card "Shakedown Heavy" {
+  oracle_id 77b24f10-93af-44b9-af78-3a2f5ab32251
+  cost {2}{B}
+  type Creature — Ogre Warrior
+  pt 6/4
+  keywords menace
+  triggered whenever this attacks: that defending player may have you draw 1 card; if they do, untap this creature and remove this from combat
+}

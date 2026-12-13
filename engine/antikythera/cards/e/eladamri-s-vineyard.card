@@ -1,0 +1,6 @@
+card "Eladamri's Vineyard" {
+  oracle_id faa085c3-705f-465d-9290-0e22276ad06d
+  cost {G}
+  type Enchantment
+  triggered at beginning of each player's first main: that player does add {G}{G}
+}

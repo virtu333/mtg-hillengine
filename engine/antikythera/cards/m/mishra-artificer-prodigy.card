@@ -1,0 +1,7 @@
+card "Mishra, Artificer Prodigy" {
+  oracle_id b38adaac-3714-4348-9fec-cb2e2ad518b1
+  cost {1}{U}{B}{R}
+  type Legendary Creature — Human Artificer
+  pt 4/4
+  triggered whenever you cast artifact spell: you may search graveyard, hand, or library with same name as that spell card to battlefield
+}

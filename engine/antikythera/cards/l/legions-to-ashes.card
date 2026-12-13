@@ -1,0 +1,6 @@
+card "Legions to Ashes" {
+  oracle_id dc29cb25-57f5-4cac-9764-efa644b41296
+  cost {1}{W}{B}
+  type Sorcery
+  spell: exile target nonland an opponent controls and all token controller of target 1 controls with same name as target 1
+}

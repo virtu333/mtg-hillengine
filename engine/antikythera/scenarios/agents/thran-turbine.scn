@@ -1,0 +1,14 @@
+scenario "turbine mana can't pay for spells" {
+  battlefield A: "Thran Turbine", "Plains"
+  hand A: "Energybending"
+  illegal turn 1 upkeep A: cast "Energybending"
+  run_to turn 1 draw
+  assert graveyard A lacks "Energybending"
+}
+scenario "lands still pay" {
+  battlefield A: "Thran Turbine", 2 "Plains"
+  hand A: "Energybending"
+  turn 1 upkeep A: cast "Energybending"
+  run_to turn 1 draw
+  assert graveyard A contains "Energybending"
+}

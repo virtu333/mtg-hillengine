@@ -1,0 +1,23 @@
+scenario "Memory Worm triggers on flashback cast" {
+  battlefield A: "Memory Worm", 5 "Mountain"
+  graveyard A: "Firebolt"
+  hand B: "Forest", "Island"
+  library B: "Plains", "Swamp"
+  seed 1
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  turn 1 A: trigger "Memory Worm" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert counters "Memory Worm" +1/+1 1
+  assert power "Memory Worm" 2
+  assert hand B count 2
+}
+
+scenario "Memory Worm ignores spell cast from hand" {
+  battlefield A: "Memory Worm", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert power "Memory Worm" 1
+}

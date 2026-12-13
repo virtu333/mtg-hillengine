@@ -1,0 +1,9 @@
+card "Fangorn, Tree Shepherd" {
+  oracle_id 04166d20-88c9-4c89-be9d-3e422f90959a
+  cost {4}{G}{G}{G}
+  type Legendary Creature — Treefolk
+  pt 4/10
+  static Treefolk you control: has vigilance
+  triggered whenever one or more Treefolk you control attack: add {G} 2 times that much
+  you don't lose unspent green mana
+}

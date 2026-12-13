@@ -1,0 +1,8 @@
+card "Cranial Ram" {
+  oracle_id e958b3c5-0666-4a99-a933-e5cb8b0da9da
+  cost {B}{R}
+  type Artifact — Equipment
+  living weapon
+  static equipped creature: +1/+0 count where artifact you control, +0/+1
+  equip {2}
+}

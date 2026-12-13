@@ -1,0 +1,8 @@
+card "Dungeon Crawler" {
+  oracle_id 26b53524-9ec5-4ec9-a1e2-73e78959481b
+  cost {B}
+  type Creature — Zombie
+  pt 2/1
+  enters tapped
+  triggered from graveyard whenever you complete a dungeon: you may return this to hand
+}

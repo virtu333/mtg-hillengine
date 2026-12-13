@@ -1,0 +1,21 @@
+scenario "Scarblade Elite exiles an Assassin card from the graveyard to destroy a creature" {
+  battlefield A: "Scarblade Elite"
+  battlefield B: "Hill Giant"
+  graveyard A: "Scarblade Elite"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Scarblade Elite" targeting "Hill Giant"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Scarblade Elite"
+  assert tapped "Scarblade Elite"
+}
+
+scenario "Scarblade Elite can't activate without an Assassin card" {
+  battlefield A: "Scarblade Elite"
+  battlefield B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Scarblade Elite" targeting "Hill Giant"
+  run_to turn 3 begin_combat
+  assert battlefield B contains "Hill Giant"
+}

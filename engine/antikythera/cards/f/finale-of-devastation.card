@@ -1,0 +1,6 @@
+card "Finale of Devastation" {
+  oracle_id 69872a9a-fe54-4e58-940c-89395af71acd
+  cost {X}{G}{G}
+  type Sorcery
+  spell: search library or graveyard creature card with mana value X or less to battlefield; if x 10 or more, each creature you control gets +1/+1 X and gains haste until end of turn
+}

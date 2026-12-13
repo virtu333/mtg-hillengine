@@ -1,0 +1,12 @@
+card "Storvald, Frost Giant Jarl" {
+  oracle_id 5d7802a7-df6e-47fb-9065-c7461ea24a19
+  cost {4}{G}{W}{U}
+  type Legendary Creature — Giant
+  pt 7/7
+  ward {3}
+  static other creature you control: has ward {3}
+  triggered whenever this enters or attacks: choose one or both {
+    mode: target creature has base power and toughness 7/7
+    mode: target creature has base power and toughness 1/1
+  }
+}

@@ -1,0 +1,15 @@
+scenario "Marauding Knight grows with each Plains an opponent controls" {
+  battlefield A: "Marauding Knight", "Plains"
+  battlefield B: 3 "Plains", "Forest"
+  run_to turn 1 precombat_main
+  assert power "Marauding Knight" 5
+  assert toughness "Marauding Knight" 5
+}
+scenario "Marauding Knight has protection from white" {
+  battlefield A: "Marauding Knight"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Marauding Knight"
+  illegal turn 1 B: block "Marauding Knight" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

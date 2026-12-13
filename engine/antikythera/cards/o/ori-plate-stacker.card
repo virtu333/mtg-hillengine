@@ -1,0 +1,7 @@
+card "Ori, Plate Stacker" {
+  oracle_id 7fc9f7e3-5347-4ea1-9bec-9e04ed78d16a
+  cost {5}{W}{W}
+  type Legendary Creature — Dwarf Bard
+  pt 3/3
+  triggered whenever this enters: destroy each artifact or enchantment your opponents control; you gain count each permanent destroyed this way life
+}

@@ -1,0 +1,13 @@
+scenario "Confirm Suspicions counters a spell and investigates three times" {
+  battlefield A: 5 "Island"
+  battlefield B: "Mountain"
+  hand A: "Confirm Suspicions"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Confirm Suspicions" targeting "Shock" in response to "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Shock"
+  assert battlefield A contains 3 "Clue"
+}

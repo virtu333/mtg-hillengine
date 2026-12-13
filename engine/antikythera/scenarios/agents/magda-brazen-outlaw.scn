@@ -1,0 +1,18 @@
+scenario "attacking taps a Dwarf and makes a Treasure" {
+  battlefield A: "Magda, Brazen Outlaw"
+  start turn 1 A
+  turn 1 A: attack "Magda, Brazen Outlaw"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Treasure"
+  assert life B 18
+}
+
+scenario "five Treasures fetch an artifact" {
+  battlefield A: "Magda, Brazen Outlaw", 5 "Treasure"
+  library A: "Sol Ring", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magda, Brazen Outlaw"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sol Ring"
+  assert battlefield A lacks "Treasure"
+}

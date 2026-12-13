@@ -1,0 +1,7 @@
+card "Avid Reclaimer" {
+  oracle_id a94bb381-74e2-488f-896d-a017a2b568ab
+  cost {2}{G}
+  type Creature — Human Druid
+  pt 2/2
+  activated {T}: add {G} or {U}; if you control Nissa planeswalker, you gain 2 life
+}

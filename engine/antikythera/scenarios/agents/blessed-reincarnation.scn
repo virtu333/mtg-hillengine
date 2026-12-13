@@ -1,0 +1,14 @@
+scenario "Blessed Reincarnation replaces the opponent's creature from their own library" {
+  hand A: "Blessed Reincarnation"
+  battlefield A: "Island", "Island", "Island", "Island"
+  battlefield B: "Serra Angel"
+  library B: "Shock", "Forest", "Grizzly Bears", "Island", "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "Blessed Reincarnation" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  assert library B count 4
+  assert exile A contains "Blessed Reincarnation"
+}

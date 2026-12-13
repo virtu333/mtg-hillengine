@@ -1,0 +1,8 @@
+card "The Traveler" {
+  oracle_id b61718eb-dc6a-4199-b7c7-42eccf4158e8
+  cost {G}{U}
+  type Legendary Creature — Scout
+  pt */3
+  keywords reach, vigilance
+  label "Strange new worlds" static this: cda power differently named land you control
+}

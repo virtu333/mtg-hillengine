@@ -1,0 +1,7 @@
+card "Say Its Name" {
+  oracle_id 474f0675-4088-4f77-8081-f9ed7d492837
+  cost {1}{G}
+  type Sorcery
+  spell: mill 3 cards; then you may return 1 creature or land card from your graveyard to hand chosen
+  activated exile this and 2 named this cards from graveyard, sorcery: search graveyard, hand, or library card named "Altanak, the Thrice-Called" to battlefield
+}

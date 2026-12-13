@@ -1,0 +1,10 @@
+card "Code of Constraint" {
+  oracle_id b2f83483-24a4-45db-a04e-42ff732ca98a
+  cost {2}{U}
+  type Instant
+  spell {
+    target creature gets -4/-0 until end of turn
+    draw 1 card
+    label "Addendum" if cast during main phase, tap that target 1, and it doesn't untap next untap step
+  }
+}

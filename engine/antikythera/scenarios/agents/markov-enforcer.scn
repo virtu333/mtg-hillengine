@@ -1,0 +1,21 @@
+scenario "Markov Enforcer fights on entering and makes Blood when its victim dies" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Markov Enforcer"
+  turn 1 precombat_main A: cast "Markov Enforcer"
+  turn 1 precombat_main A: trigger "Markov Enforcer" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Markov Enforcer" 2
+  assert battlefield A contains "Blood"
+}
+scenario "Markov Enforcer fights nothing when no target is chosen" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Markov Enforcer"
+  turn 1 precombat_main A: cast "Markov Enforcer"
+  turn 1 precombat_main A: trigger "Markov Enforcer" targeting none
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Markov Enforcer" 0
+}

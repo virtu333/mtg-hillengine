@@ -1,0 +1,30 @@
+scenario "Favored Hoplite heroic adds a counter" {
+  battlefield A: "Favored Hoplite", "Forest"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Giant Growth" targeting "Favored Hoplite"
+  run_to turn 1 begin_combat
+  assert counters "Favored Hoplite" +1/+1 1
+  assert power "Favored Hoplite" 5
+  assert toughness "Favored Hoplite" 6
+}
+scenario "Favored Hoplite heroic prevents damage this turn" {
+  battlefield A: "Favored Hoplite", "Forest"
+  battlefield B: "Mountain"
+  hand A: "Giant Growth"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Giant Growth" targeting "Favored Hoplite"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Favored Hoplite"
+  run_to turn 1 postcombat_main
+  assert damage "Favored Hoplite" 0
+  assert battlefield A contains "Favored Hoplite"
+}
+scenario "Favored Hoplite is not triggered by targeting something else" {
+  battlefield A: "Favored Hoplite", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Favored Hoplite" +1/+1 0
+}

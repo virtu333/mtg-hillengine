@@ -1,0 +1,8 @@
+card "Benalish Commander" {
+  oracle_id 3a1e85fe-7064-4df7-bc3b-24131cd15d06
+  cost {3}{W}
+  type Creature — Human Soldier
+  static this: cda pt count Soldier you control
+  suspend X {X}{W}{W}
+  triggered from exile whenever time counter removed from this while exiled: create 1 "1/1 white Soldier creature"
+}

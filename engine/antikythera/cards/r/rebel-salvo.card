@@ -1,0 +1,7 @@
+card "Rebel Salvo" {
+  oracle_id a35b7fd3-fdef-4414-b720-978f7ce70bff
+  cost {2}{R}
+  type Instant
+  affinity for Equipment
+  spell: deal 5 damage to target creature or planeswalker; that target 1 loses indestructible
+}

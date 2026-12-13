@@ -1,0 +1,21 @@
+scenario "equipped creature gets +2/+2" {
+  battlefield A: "Deathrender", "Grizzly Bears", 2 "Plains"
+  turn 1 A: activate "Deathrender" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+}
+
+scenario "when the equipped creature dies a creature from hand enters equipped" {
+  battlefield A: "Deathrender", "Grizzly Bears", 2 "Plains"
+  hand A: "Hill Giant"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: activate "Deathrender" targeting "Grizzly Bears"
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert attached "Deathrender" to "Hill Giant"
+  assert power "Hill Giant" 5
+}

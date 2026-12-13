@@ -1,0 +1,7 @@
+card "Omega, Heartless Evolution" {
+  oracle_id 3173ca98-d46a-4de3-a95e-3eaad28d4017
+  cost {5}{G}{U}
+  type Legendary Artifact Creature — Robot
+  pt 8/8
+  label "Wave Cannon" triggered when this enters: for each opponent, tap up to 1 target nonland permanent that named opponent controls; put count where nonbasic land you control stun counters on those targets and you gain count where nonbasic land you control life
+}

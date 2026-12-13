@@ -1,0 +1,48 @@
+# "When damage is prevented this way, ..." after a created one-use
+# prevention (CR 615.5, 603.12; New Way Forward): `that much` is the damage
+# prevented, `controller of that source` the prevented source's controller.
+
+scenario "New Way Forward: the prevented damage goes to the source's controller, and as many cards" {
+  battlefield A: "Island", "Mountain", "Plains", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "New Way Forward"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "New Way Forward"
+  turn 2 declare_attackers A: choose "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 17
+  assert hand A count 3
+}
+
+scenario "New Way Forward: only the next time; the second hit is dealt" {
+  battlefield A: "Island", "Mountain", "Plains", 2 "Forest"
+  battlefield B: "Hill Giant", "Mountain"
+  hand A: "New Way Forward"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "New Way Forward"
+  turn 2 declare_attackers A: choose "Hill Giant"
+  turn 2 postcombat_main B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert life A 18
+  assert life B 17
+  assert hand A count 3
+}
+
+scenario "New Way Forward: a spell's damage goes to the spell's controller" {
+  battlefield A: "Island", "Mountain", "Plains", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "New Way Forward"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 precombat_main A: cast "New Way Forward"
+  turn 2 precombat_main A: choose "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 18
+  assert hand A count 2
+}

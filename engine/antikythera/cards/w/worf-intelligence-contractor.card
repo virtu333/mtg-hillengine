@@ -1,0 +1,7 @@
+card "Worf, Intelligence Contractor" {
+  oracle_id dfff6f8f-b038-4619-8190-7a6918afab1e
+  cost {2}{R}
+  type Legendary Creature — Klingon Warrior Spy
+  pt 3/2
+  triggered when this enters: for each opponent, gain control of up to 1 target creature with mana value 3 or less that opponent controls until end of turn; untap those targets; until end of turn, they become Warrior in addition and gain haste
+}

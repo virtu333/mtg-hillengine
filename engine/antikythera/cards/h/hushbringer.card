@@ -1,0 +1,8 @@
+card "Hushbringer" {
+  oracle_id 3d21f710-6bbc-41ae-a8e5-02debe3e02bd
+  cost {1}{W}
+  type Creature — Faerie
+  pt 1/2
+  keywords flying, lifelink
+  trigger never permanent when creature enters or dies
+}

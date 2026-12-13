@@ -1,0 +1,35 @@
+scenario "Frodo attaches a cheap Equipment when he enters" {
+  battlefield A: 2 "Plains", "Banshee's Blade"
+  hand A: "Frodo, Determined Hero"
+  turn 1 A: cast "Frodo, Determined Hero"
+  turn 1 A: trigger "Frodo, Determined Hero" targeting "Banshee's Blade"
+  run_to turn 1 postcombat_main
+  assert attached "Banshee's Blade" to "Frodo, Determined Hero"
+  assert power "Frodo, Determined Hero" 2
+}
+scenario "Frodo takes no damage during his controller's turn" {
+  battlefield A: "Frodo, Determined Hero"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Frodo, Determined Hero"
+  turn 1 B: block "Frodo, Determined Hero" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Frodo, Determined Hero" 0
+  assert graveyard A lacks "Frodo, Determined Hero"
+}
+scenario "Frodo takes damage on the opponent's turn" {
+  battlefield A: "Frodo, Determined Hero"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Frodo, Determined Hero"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Frodo, Determined Hero"
+}
+scenario "Frodo cannot attach Equipment of other mana values" {
+  battlefield A: 2 "Plains", "Bonesplitter"
+  hand A: "Frodo, Determined Hero"
+  turn 1 A: cast "Frodo, Determined Hero"
+  run_to turn 1 postcombat_main
+  assert untapped "Bonesplitter"
+  assert power "Frodo, Determined Hero" 2
+}

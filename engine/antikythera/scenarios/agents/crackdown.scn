@@ -1,0 +1,9 @@
+scenario "nonwhite creatures with power 3 or more don't untap" {
+  battlefield A: "Crackdown"
+  battlefield B: "Hill Giant" tapped, "Grizzly Bears" tapped, "Serra Angel" tapped
+  start turn 2 B untap
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  assert untapped "Grizzly Bears"
+  assert untapped "Serra Angel"
+}

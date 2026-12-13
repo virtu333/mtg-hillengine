@@ -1,0 +1,26 @@
+scenario "the creature with the least power is destroyed" {
+  battlefield A: "Swamp", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Craw Wurm"
+  hand A: "Wretched Banquet"
+  turn 1 A: cast "Wretched Banquet" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+scenario "tied for least power is enough" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  hand A: "Wretched Banquet"
+  turn 1 A: cast "Wretched Banquet" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "a creature with less power anywhere saves the target" {
+  battlefield A: "Swamp", "Memnite"
+  battlefield B: "Grizzly Bears"
+  hand A: "Wretched Banquet"
+  turn 1 A: cast "Wretched Banquet" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard A contains "Wretched Banquet"
+}

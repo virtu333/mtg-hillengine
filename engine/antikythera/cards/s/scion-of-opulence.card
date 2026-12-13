@@ -1,0 +1,8 @@
+card "Scion of Opulence" {
+  oracle_id 5818b31e-2e86-4230-937e-478e14534f91
+  cost {2}{R}
+  type Creature — Vampire Noble
+  pt 3/1
+  triggered whenever this or nontoken Vampire you control dies: create 1 "Treasure"
+  activated {R}, sacrifice 2 artifact: impulse 1 this turn
+}

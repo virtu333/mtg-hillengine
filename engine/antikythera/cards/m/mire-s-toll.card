@@ -1,0 +1,6 @@
+card "Mire's Toll" {
+  oracle_id 3e0756d8-c2bd-40f1-a281-0828c5a2da03
+  cost {B}
+  type Sorcery
+  spell: target player reveals count equal Swamp you control, cards discarding card
+}

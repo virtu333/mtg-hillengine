@@ -1,0 +1,20 @@
+scenario "gets +1/+0 per nonbasic land defending player controls" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 2 "Mountain", "Forest"
+  battlefield B: "Mishra's Factory", "Urborg, Tomb of Yawgmoth", "Swamp"
+  hand A: "Mercadia's Downfall"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 declare_attackers A: cast "Mercadia's Downfall"
+  run_to turn 1 postcombat_main
+  assert life B 11
+}
+scenario "no nonbasic lands means no bonus" {
+  battlefield A: "Grizzly Bears", 2 "Mountain", "Forest"
+  battlefield B: "Swamp"
+  hand A: "Mercadia's Downfall"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Mercadia's Downfall"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

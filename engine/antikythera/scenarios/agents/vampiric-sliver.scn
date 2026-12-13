@@ -1,0 +1,10 @@
+scenario "Vampiric Sliver grows when a creature it damaged dies" {
+  battlefield A: "Vampiric Sliver"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Vampiric Sliver"
+  turn 3 B: block "Vampiric Sliver" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert counters "Vampiric Sliver" +1/+1 1
+}

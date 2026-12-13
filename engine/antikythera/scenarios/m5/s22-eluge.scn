@@ -1,0 +1,103 @@
+# "Eluge's power and toughness are each equal to the number of Islands
+# you control. / Whenever Eluge enters or attacks, put a flood counter on
+# target land. It's an Island in addition to its other types for as long
+# as it has a flood counter on it. / The first instant or sorcery spell
+# you cast each turn costs {U} (or {1}) less to cast for each land you
+# control with a flood counter on it." (Eluge, the Shoreless Sea; CR
+# 604.3, 611.2b, 305.7, 601.2f, 118.7b).
+
+scenario "Eluge: the flooded Plains is an Island, and Eluge grows" {
+  battlefield A: "Eluge, the Shoreless Sea", 2 "Island", "Plains"
+  start turn 2 A precombat_main
+  assert power "Eluge, the Shoreless Sea" 2
+  assert toughness "Eluge, the Shoreless Sea" 2
+  turn 2 A: attack "Eluge, the Shoreless Sea"
+  turn 2 declare_attackers A: trigger "Eluge, the Shoreless Sea" targeting "Plains"
+  run_to turn 2 postcombat_main
+  assert counters "Plains" flood 1
+  assert is "Plains" island
+  assert is "Plains" plains
+  assert power "Eluge, the Shoreless Sea" 3
+  assert life B 17
+}
+
+scenario "Eluge: with the flood counter removed, the Plains is no Island" {
+  battlefield A: "Eluge, the Shoreless Sea", "Island", "Plains", "Vampire Hexmage"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Eluge, the Shoreless Sea"
+  turn 2 declare_attackers A: trigger "Eluge, the Shoreless Sea" targeting "Plains"
+  run_to turn 2 postcombat_main
+  assert is "Plains" island
+  turn 2 postcombat_main A: activate "Vampire Hexmage" targeting "Plains"
+  run_to turn 2 end
+  assert counters "Plains" flood 0
+  assert is not "Plains" island
+  assert power "Eluge, the Shoreless Sea" 1
+}
+
+scenario "Eluge: two flooded lands take {U}{U} off the first instant" {
+  battlefield A: "Eluge, the Shoreless Sea", "Plains" with 1 flood, "Mountain" with 1 flood, "Island" tapped
+  hand A: "Concentrate"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Concentrate"
+  run_to turn 2 end
+  assert hand A count 3
+  assert graveyard A contains "Concentrate"
+}
+
+scenario "Eluge: one flooded land takes only {U} off" {
+  battlefield A: "Eluge, the Shoreless Sea", "Plains" with 1 flood, "Mountain", "Island" tapped
+  hand A: "Concentrate"
+  start turn 2 A precombat_main
+  illegal turn 2 A: cast "Concentrate"
+  run_to turn 2 end
+  assert hand A contains "Concentrate"
+}
+
+scenario "Eluge: more flooded lands than {U} take generic mana too, and only the first spell" {
+  battlefield A: "Eluge, the Shoreless Sea", "Plains" with 1 flood, "Mountain" with 1 flood, "Island"
+  hand A: "Opt", "Divination"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Opt"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Opt"
+  assert untapped "Island"
+  assert untapped "Plains"
+  assert untapped "Mountain"
+  turn 2 postcombat_main A: cast "Divination"
+  run_to turn 2 end
+  assert tapped "Island"
+  assert tapped "Plains"
+  assert tapped "Mountain"
+  assert hand A count 3
+}
+
+scenario "Eluge: a spell with no {U} costs {1} less for each flooded land" {
+  battlefield A: "Eluge, the Shoreless Sea", "Plains" with 1 flood, "Island" with 1 flood, "Mountain"
+  hand A: "Lava Axe"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lava Axe" targeting player B
+  run_to turn 2 end
+  assert life B 15
+}
+
+scenario "Eluge: a creature spell isn't reduced" {
+  battlefield A: "Eluge, the Shoreless Sea", "Plains" with 1 flood, "Island" with 1 flood, "Mountain"
+  hand A: "Hill Giant"
+  start turn 2 A precombat_main
+  illegal turn 2 A: cast "Hill Giant"
+  run_to turn 2 end
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Eluge: an opponent's flooded land doesn't count" {
+  battlefield A: "Eluge, the Shoreless Sea", 3 "Mountain", "Island" tapped
+  battlefield B: "Plains" with 1 flood, "Island" with 1 flood
+  hand A: "Lava Axe"
+  start turn 2 A precombat_main
+  illegal turn 2 A: cast "Lava Axe" targeting player B
+  run_to turn 2 end
+  assert life B 20
+}

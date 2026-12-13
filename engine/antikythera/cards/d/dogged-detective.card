@@ -1,0 +1,8 @@
+card "Dogged Detective" {
+  oracle_id c5a1516a-5e01-48c5-88c7-2178f4b2ad24
+  cost {1}{B}
+  type Creature — Human Rogue
+  pt 2/1
+  triggered when this enters: surveil 2
+  triggered from graveyard whenever an opponent draws their second card each turn: you may return this to hand
+}

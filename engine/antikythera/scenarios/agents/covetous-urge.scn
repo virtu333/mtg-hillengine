@@ -1,0 +1,28 @@
+scenario "Covetous Urge can take a nonland card from the graveyard" {
+  battlefield A: 4 "Swamp"
+  hand A: "Covetous Urge"
+  graveyard B: "Hill Giant"
+  turn 1 A: cast "Covetous Urge" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B lacks "Hill Giant"
+  assert exile B contains "Hill Giant"
+}
+scenario "Covetous Urge exiles a nonland card from the hand, not the land" {
+  battlefield A: 4 "Swamp"
+  hand A: "Covetous Urge"
+  hand B: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Covetous Urge" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B lacks "Grizzly Bears"
+  assert hand B contains "Forest"
+  assert exile B contains "Grizzly Bears"
+}
+scenario "Covetous Urge: you may cast the card exiled from the graveyard" {
+  battlefield A: 4 "Swamp", 5 "Island"
+  hand A: "Covetous Urge"
+  graveyard B: "Hill Giant"
+  turn 1 A: cast "Covetous Urge" targeting player B
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}

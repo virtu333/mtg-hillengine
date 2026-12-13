@@ -1,0 +1,27 @@
+scenario "Glaciers turns Mountains into Plains" {
+  battlefield A: "Glaciers", "Mountain"
+  battlefield B: "Mountain"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert is A "Mountain" plains
+  assert is B "Mountain" plains
+  assert is not A "Mountain" mountain
+}
+
+scenario "Glaciers is sacrificed when the upkeep cost is not paid" {
+  battlefield A: "Glaciers"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert battlefield A lacks "Glaciers"
+  assert graveyard A contains "Glaciers"
+}
+
+scenario "Glaciers stays when the upkeep cost is paid" {
+  battlefield A: "Glaciers", "Plains", "Island"
+  start turn 3 A upkeep
+  turn 3 upkeep A: accept "Glaciers"
+  run_to turn 3 draw
+  assert battlefield A contains "Glaciers"
+  assert tapped "Plains"
+  assert tapped "Island"
+}

@@ -1,0 +1,8 @@
+card "Adanto Vanguard" {
+  oracle_id 91c380f6-2c41-48b7-9f07-104e8659e397
+  cost {1}{W}
+  type Creature — Vampire Soldier
+  pt 1/1
+  static as long as attacking, this: +2/+0
+  activated pay 4 life: this gains indestructible
+}

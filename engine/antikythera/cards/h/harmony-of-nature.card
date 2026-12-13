@@ -1,0 +1,6 @@
+card "Harmony of Nature" {
+  oracle_id 6c943c9d-090b-41c1-9003-24c91601e589
+  cost {2}{G}
+  type Sorcery
+  spell: tap any number untapped creature you control chosen; you gain count each 4 creature tapped this way life
+}

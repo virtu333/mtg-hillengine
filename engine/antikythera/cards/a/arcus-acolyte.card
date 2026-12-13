@@ -1,0 +1,9 @@
+card "Arcus Acolyte" {
+  oracle_id 628f2deb-519e-4810-a7e5-e31316e9a4e0
+  cost {G}{W}
+  type Creature — Human Cleric Archer
+  pt 2/2
+  keywords reach, lifelink
+  outlast {G/W}
+  static each other creature you control without +1/+1 counter: has outlast {G/W}
+}

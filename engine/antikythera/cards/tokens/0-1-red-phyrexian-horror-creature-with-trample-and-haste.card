@@ -1,0 +1,7 @@
+token "0/1 red Phyrexian Horror creature with trample and haste" {
+  name "Phyrexian Horror"
+  type Creature — Phyrexian Horror
+  pt 0/1
+  color red
+  keywords trample, haste
+}

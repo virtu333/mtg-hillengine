@@ -1,0 +1,6 @@
+card "Chandra's Ignition" {
+  oracle_id f61680da-606e-4d16-b0a0-361aa5210901
+  cost {3}{R}{R}
+  type Sorcery
+  spell: target creature you control deals damage equal power of target 1 to each other creature and each opponent
+}

@@ -1,0 +1,25 @@
+scenario "Skybind exiles a permanent and returns it at end step" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant" with 2 +1/+1
+  hand A: "Skybind"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Skybind"
+  turn 3 precombat_main A: trigger "Skybind" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 3 cleanup
+  assert battlefield B contains "Hill Giant"
+  assert counters "Hill Giant" +1/+1 0
+}
+scenario "Skybind triggers off another enchantment entering" {
+  battlefield A: 5 "Plains", "Skybind"
+  battlefield B: "Hill Giant"
+  hand A: "Skybind"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Skybind"
+  turn 3 precombat_main A: trigger "Skybind" targeting "Hill Giant"
+  turn 3 precombat_main A: trigger "Skybind" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Hill Giant"
+}

@@ -1,0 +1,160 @@
+# "Your opponents can't cast spells with the same name as the exiled card."
+# (PlayerStaticKind::ExiledName, CR 607.2a): the names of the cards the
+# permanent's abilities exiled, while they stay in exile; "Players" bans
+# everyone. "That creature's owner can't cast spells with the same name as
+# that creature until your next turn." (Effect::BanOwnerName).
+
+scenario "Ixalan's Binding: the opponent can't cast the exiled card's name" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Grizzly Bears", 2 "Forest"
+  hand A: "Ixalan's Binding"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixalan's Binding"
+  turn 1 A: trigger "Ixalan's Binding" targeting "Grizzly Bears"
+  illegal turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert hand B contains "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+}
+
+scenario "Ixalan's Binding: the controller still can, and other names are castable" {
+  battlefield A: 4 "Plains", 2 "Forest"
+  battlefield B: "Grizzly Bears", 2 "Forest"
+  hand A: "Ixalan's Binding", "Grizzly Bears"
+  hand B: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixalan's Binding"
+  turn 1 A: trigger "Ixalan's Binding" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Llanowar Elves"
+}
+
+scenario "Ixalan's Binding: once it leaves, the card returns and the name is free" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Grizzly Bears", 4 "Forest"
+  hand A: "Ixalan's Binding"
+  hand B: "Naturalize", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixalan's Binding"
+  turn 1 A: trigger "Ixalan's Binding" targeting "Grizzly Bears"
+  turn 2 B: cast "Naturalize" targeting "Ixalan's Binding"
+  turn 2 B: wait
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains 2 "Grizzly Bears"
+}
+
+scenario "Exclusion Ritual: no player can cast the exiled card's name" {
+  battlefield A: 8 "Plains", 2 "Forest"
+  battlefield B: "Grizzly Bears", 2 "Forest"
+  hand A: "Exclusion Ritual", "Grizzly Bears"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Exclusion Ritual"
+  turn 1 A: trigger "Exclusion Ritual" targeting "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Grizzly Bears"
+  illegal turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand B contains "Grizzly Bears"
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "Ashiok's Erasure: the exiled spell's name is banned" {
+  battlefield A: 4 "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Ashiok's Erasure"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 end B: cast "Lightning Bolt" targeting player A
+  turn 1 end A: cast "Ashiok's Erasure" in response to "Lightning Bolt"
+  turn 1 end A: trigger "Ashiok's Erasure" targeting "Lightning Bolt"
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert exile B contains "Lightning Bolt"
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Ashiok's Erasure: leaving returns the exiled card to its owner's hand" {
+  battlefield A: 4 "Island", 2 "Forest"
+  battlefield B: 3 "Mountain"
+  hand A: "Ashiok's Erasure", "Naturalize"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 end B: cast "Lightning Bolt" targeting player A
+  turn 1 end A: cast "Ashiok's Erasure" in response to "Lightning Bolt"
+  turn 1 end A: trigger "Ashiok's Erasure" targeting "Lightning Bolt"
+  turn 3 A: cast "Naturalize" targeting "Ashiok's Erasure"
+  turn 3 end B: cast "Lightning Bolt" targeting player A
+  run_to turn 4 upkeep
+  assert graveyard A contains "Ashiok's Erasure"
+  assert life A 17
+}
+
+scenario "Circu: a card it exiled can't be cast by its opponents" {
+  battlefield A: "Circu, Dimir Lobotomist", "Island", "Island"
+  battlefield B: "Mountain"
+  hand A: "Opt"
+  hand B: "Lightning Bolt"
+  library B: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: trigger "Circu, Dimir Lobotomist" targeting player B
+  illegal turn 1 end B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 cleanup
+  assert exile B contains "Lightning Bolt"
+  assert hand B contains "Lightning Bolt"
+  assert life A 20
+}
+
+scenario "Reflector Mage: the owner can't recast the name until your next turn" {
+  battlefield A: "Plains", "Plains", "Island"
+  battlefield B: "Grizzly Bears", 2 "Forest"
+  hand A: "Reflector Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reflector Mage"
+  turn 1 A: trigger "Reflector Mage" targeting "Grizzly Bears"
+  illegal turn 2 B: cast "Grizzly Bears"
+  turn 4 B: cast "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Reflector Mage: only the owner is banned" {
+  battlefield A: "Plains", "Plains", "Island", 2 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Reflector Mage", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reflector Mage"
+  turn 1 A: trigger "Reflector Mage" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Test of Talents: counters, exiles that name from the zones, draws for the hand ones" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Test of Talents"
+  hand B: "Lightning Bolt", "Lightning Bolt", "Shock"
+  graveyard B: "Lightning Bolt"
+  library B: "Forest", "Lightning Bolt", "Swamp", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 end B: cast "Lightning Bolt" targeting player A
+  turn 1 end A: cast "Test of Talents" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 cleanup
+  assert life A 20
+  assert exile B contains 4 "Lightning Bolt"
+  assert hand B count 2
+  assert hand B contains "Shock"
+}

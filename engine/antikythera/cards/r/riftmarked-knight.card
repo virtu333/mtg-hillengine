@@ -1,0 +1,9 @@
+card "Riftmarked Knight" {
+  oracle_id a20093c6-b8b4-4051-808f-febd030f7fe4
+  cost {1}{W}{W}
+  type Creature — Human Rebel Knight
+  pt 2/2
+  keywords protection from black, flanking
+  suspend 3 {1}{W}{W}
+  triggered from exile when last time counter removed from this while exiled: create 1 "2/2 black Knight creature with flanking, protection from white, and haste"
+}

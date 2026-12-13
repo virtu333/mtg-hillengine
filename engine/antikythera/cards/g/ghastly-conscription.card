@@ -1,0 +1,6 @@
+card "Ghastly Conscription" {
+  oracle_id 3bf20e68-0e19-4242-bfba-a8a1bb244685
+  cost {5}{B}{B}
+  type Sorcery
+  spell: exile pile creature card from graveyard of target player then manifest
+}

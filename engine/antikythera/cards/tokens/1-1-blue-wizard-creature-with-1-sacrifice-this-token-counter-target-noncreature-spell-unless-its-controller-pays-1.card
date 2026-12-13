@@ -1,0 +1,7 @@
+token "1/1 blue Wizard creature with \"{1}, Sacrifice this token: Counter target noncreature spell unless its controller pays {1}.\"" {
+  name "Wizard"
+  type Creature — Wizard
+  pt 1/1
+  color blue
+  activated {1}, sacrifice this: counter target noncreature spell unless its controller pays {1}
+}

@@ -1,0 +1,9 @@
+card "Cavalier of Gales" {
+  oracle_id 08e2fead-53e9-445b-8fd1-c108bb09d81c
+  cost {2}{U}{U}{U}
+  type Creature — Elemental Knight
+  pt 5/5
+  keywords flying
+  triggered when this enters: draw 3 cards then put 2 cards from hand on top of library
+  triggered when this dies: shuffle this into library then scry 2
+}

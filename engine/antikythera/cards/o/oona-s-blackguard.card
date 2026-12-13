@@ -1,0 +1,9 @@
+card "Oona's Blackguard" {
+  oracle_id b72cedc2-73b3-4e7f-8b58-8db532a69f6e
+  cost {1}{B}
+  type Creature — Faerie Rogue
+  pt 1/1
+  keywords flying
+  replace each other Rogue creature you control enters: with 1 +1/+1 counter
+  triggered whenever creature with +1/+1 counter you control deals combat damage to a player: that player discards 1 card
+}

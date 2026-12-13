@@ -1,0 +1,12 @@
+scenario "returns a creature with mana value up to life gained" {
+  battlefield A: "Celestine, the Living Saint"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  turn 1 declare_attackers A: attack "Celestine, the Living Saint"
+  illegal turn 1 end A: trigger "Celestine, the Living Saint" targeting "Hill Giant"
+  turn 1 end A: trigger "Celestine, the Living Saint" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert life A 23
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}

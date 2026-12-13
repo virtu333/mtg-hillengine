@@ -1,0 +1,7 @@
+card "Cutthroat Negotiator" {
+  oracle_id af14101a-9cc0-4bd3-a9f9-2726353e40ff
+  cost {2}{U}{R}
+  type Creature — Orc Pirate
+  pt 4/3
+  label "Parley" triggered whenever this attacks: each player reveals top card; you create count foreach nonland card revealed this way tapped "Treasure"; then each player draws 1 card
+}

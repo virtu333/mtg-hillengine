@@ -1,0 +1,17 @@
+scenario "death cloud x=1" {
+  battlefield A: 5 "Swamp", "Hill Giant"
+  battlefield B: 2 "Forest", "Grizzly Bears"
+  hand A: "Death Cloud", "Shock"
+  hand B: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Death Cloud" x 1
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 19
+  assert hand A count 0
+  assert hand B count 0
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains 4 "Swamp"
+  assert battlefield B contains 1 "Forest"
+}

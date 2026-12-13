@@ -1,0 +1,9 @@
+card "Petrified Wood-Kin" {
+  oracle_id 3bc9649c-4350-4c6a-8441-dc76a5f833af
+  cost {6}{G}
+  type Creature — Elemental Warrior
+  pt 3/3
+  this spell can't be countered
+  bloodthirst x
+  protection from instant
+}

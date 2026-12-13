@@ -1,0 +1,19 @@
+scenario "Relic Robber gives the damaged player a Goblin Construct that pings them each upkeep" {
+  battlefield A: "Relic Robber"
+  start turn 3 A
+  turn 3 A: attack "Relic Robber"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert battlefield B contains "Goblin Construct"
+  run_to turn 4 draw
+  assert life B 17
+}
+scenario "The Goblin Construct can't block" {
+  battlefield A: "Relic Robber"
+  battlefield B: "Goblin Construct"
+  start turn 3 A
+  turn 3 A: attack "Relic Robber"
+  illegal turn 3 declare_blockers B: block "Relic Robber" with "Goblin Construct"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}

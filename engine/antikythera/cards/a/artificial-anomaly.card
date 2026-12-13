@@ -1,0 +1,6 @@
+card "Artificial Anomaly" {
+  oracle_id 7e550295-eaf4-4962-bc52-261d7c2d71ae
+  type Land
+  mana {C}
+  activated {3}{B}, {T}, sacrifice this: each opponent loses 2 life and you gain 2 life; create 1 tapped "Planet land named New Planet"
+}

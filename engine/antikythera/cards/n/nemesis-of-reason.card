@@ -1,0 +1,7 @@
+card "Nemesis of Reason" {
+  oracle_id b1d70845-869b-45f7-b4bf-1549bac51d58
+  cost {3}{U}{B}
+  type Creature — Leviathan Horror
+  pt 3/7
+  triggered whenever this attacks: defending player mills 10 cards
+}

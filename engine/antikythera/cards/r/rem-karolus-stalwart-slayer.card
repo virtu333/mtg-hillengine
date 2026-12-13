@@ -1,0 +1,9 @@
+card "Rem Karolus, Stalwart Slayer" {
+  oracle_id 21971c8b-ff9b-40f8-8c9a-93d26c2615b7
+  cost {1}{R}{W}
+  type Legendary Creature — Human Knight
+  pt 2/3
+  keywords flying, haste
+  replace damage instant or sorcery would deal to you or other permanent you control: prevent
+  replace damage instant or sorcery would deal to opponent and permanent an opponent controls: plus 1
+}

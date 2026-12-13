@@ -1,0 +1,10 @@
+scenario "Drana shrinks a target and grows by X" {
+  battlefield A: "Drana, Kalastria Bloodchief", 6 "Swamp"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Drana, Kalastria Bloodchief" x 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Drana, Kalastria Bloodchief" 7
+  assert toughness "Drana, Kalastria Bloodchief" 4
+  assert graveyard B contains "Hill Giant"
+}

@@ -1,0 +1,19 @@
+scenario "Avalanche Caller turns a snow land into a 4/4 hexproof haste Elemental until end of turn" {
+  battlefield A: "Avalanche Caller", "Snow-Covered Forest", 2 "Island"
+  turn 1 A: activate "Avalanche Caller" targeting "Snow-Covered Forest"
+  run_to turn 1 postcombat_main
+  assert is "Snow-Covered Forest" creature
+  assert is "Snow-Covered Forest" land
+  assert power "Snow-Covered Forest" 4
+  assert toughness "Snow-Covered Forest" 4
+  assert has "Snow-Covered Forest" hexproof
+  assert has "Snow-Covered Forest" haste
+  run_to turn 2 untap
+  assert is not "Snow-Covered Forest" creature
+}
+scenario "Avalanche Caller can't target a nonsnow land" {
+  battlefield A: "Avalanche Caller", "Forest", 2 "Island"
+  illegal turn 1 A: activate "Avalanche Caller" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert is not "Forest" creature
+}

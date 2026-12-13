@@ -1,0 +1,7 @@
+card "Goblin Machinist" {
+  oracle_id c6c4cc65-6ccb-437b-ae97-3201be95b6df
+  cost {4}{R}
+  type Creature — Goblin
+  pt 0/5
+  activated {2}{R}: reveal until nonland card; this gets +1/+0 count where mana value of that card until end of turn; put the revealed on bottom of library
+}

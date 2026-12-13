@@ -1,0 +1,7 @@
+card "On Serra's Wings" {
+  oracle_id f43584de-4f60-46e6-9e6b-e704bc3ecd59
+  cost {3}{W}
+  type Legendary Enchantment — Aura
+  enchant creature
+  static enchanted: add supertype legendary, +1/+1, has flying, vigilance, lifelink
+}

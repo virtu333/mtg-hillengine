@@ -1,0 +1,6 @@
+card "Ooze Garden" {
+  oracle_id ed1e065d-93b8-4017-9e12-427443548fc5
+  cost {1}{G}
+  type Enchantment
+  activated {1}{G}, sacrifice non-Ooze creature, sorcery: create 1 "0/0 green Ooze creature" sized count where power of the sacrificed creature
+}

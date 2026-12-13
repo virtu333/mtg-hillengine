@@ -1,0 +1,7 @@
+card "Submerge" {
+  oracle_id 99427ebe-c00d-4206-84ca-9764f6e952c6
+  cost {4}{U}
+  type Instant
+  alternative cost if opponent controls Forest and you control Island
+  spell: put target creature on top of library
+}

@@ -1,0 +1,9 @@
+card "Venser, the Sojourner" {
+  oracle_id a8bf8ff8-d924-4fd2-b5ed-05b38f55325a
+  cost {3}{W}{U}
+  type Legendary Planeswalker — Venser
+  loyalty 3
+  loyalty +2: exile target permanent you own; delayed target 1: return it to battlefield under your control at beginning of the next end step
+  loyalty -1: all creature can't be blocked this turn
+  loyalty -8: emblem "Venser, the Sojourner emblem"
+}

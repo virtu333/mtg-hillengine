@@ -1,0 +1,8 @@
+card "The Tarrasque" {
+  oracle_id bfd66214-e576-4a7e-8559-4e4e51d56b98
+  cost {6}{G}{G}{G}
+  type Legendary Creature — Dinosaur
+  pt 10/10
+  static this: has haste, has ward {10} as long as it was cast
+  triggered whenever this attacks: this fights target creature defending player controls
+}

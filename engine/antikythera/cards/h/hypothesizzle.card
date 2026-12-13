@@ -1,0 +1,6 @@
+card "Hypothesizzle" {
+  oracle_id e4e6cb61-f673-4f36-b95c-c84a68459503
+  cost {3}{U}{R}
+  type Instant
+  spell: draw 2 cards; then you may discard 1 nonland card chosen; when you do, this deals 4 damage to target creature
+}

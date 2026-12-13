@@ -1,0 +1,22 @@
+scenario "Shrine of Piercing Vision looks at as many cards as it has counters" {
+  battlefield A: "Shrine of Piercing Vision" with 2 charge
+  library A: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shrine of Piercing Vision"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert hand A count 1
+  assert battlefield A lacks "Shrine of Piercing Vision"
+}
+
+scenario "Shrine of Piercing Vision gains a counter at upkeep and on blue spells" {
+  battlefield A: "Shrine of Piercing Vision", "Island", "Island", "Island"
+  hand A: "Divination"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert counters "Shrine of Piercing Vision" charge 1
+  turn 3 A: cast "Divination"
+  run_to turn 3 postcombat_main
+  assert counters "Shrine of Piercing Vision" charge 2
+}

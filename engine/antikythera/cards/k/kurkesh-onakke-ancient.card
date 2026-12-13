@@ -1,0 +1,7 @@
+card "Kurkesh, Onakke Ancient" {
+  oracle_id ea7302b3-c9a2-4bc4-81b8-3a8d1d7c3b8b
+  cost {2}{R}{R}
+  type Legendary Creature — Ogre Spirit
+  pt 4/3
+  triggered whenever you activate an ability of an artifact, if it isn't a mana ability: you may pay {R}; if you do, copy that spell new targets
+}

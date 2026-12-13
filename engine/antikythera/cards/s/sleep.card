@@ -1,0 +1,6 @@
+card "Sleep" {
+  oracle_id 9b93ff69-f195-4d72-8e1d-574c3e53bca8
+  cost {2}{U}{U}
+  type Sorcery
+  spell: tap all creature target player controls; those creatures doesn't untap next untap step
+}

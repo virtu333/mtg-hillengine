@@ -1,0 +1,9 @@
+card "Guardian Augmenter" {
+  oracle_id d925e560-faa1-40a9-b25a-47065ee891e6
+  cost {2}{G}
+  type Creature — Troll Wizard
+  pt 2/2
+  keywords flash
+  static commander creature you control: +2/+2
+  static commander you control: has hexproof
+}

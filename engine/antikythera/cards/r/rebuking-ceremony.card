@@ -1,0 +1,6 @@
+card "Rebuking Ceremony" {
+  oracle_id ddd97b56-a80f-4515-9883-ae5fc1de0c5d
+  cost {3}{G}{G}
+  type Sorcery
+  spell: put 2 target artifact on top of library
+}

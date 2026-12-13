@@ -1,0 +1,15 @@
+scenario "Sauron's cast trigger amasses, mills, and reanimates" {
+  battlefield A: "Island", "Swamp", "Mountain", 5 "Plains"
+  hand A: "Sauron, Lord of the Rings"
+  graveyard A: "Hill Giant"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sauron, Lord of the Rings"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sauron, Lord of the Rings"
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains 5 "Forest"
+  assert counters "Orc Army" +1/+1 5
+  assert has "Sauron, Lord of the Rings" trample
+  assert power "Sauron, Lord of the Rings" 9
+}

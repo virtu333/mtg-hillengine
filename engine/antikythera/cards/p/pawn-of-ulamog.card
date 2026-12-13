@@ -1,0 +1,7 @@
+card "Pawn of Ulamog" {
+  oracle_id 9bcaf141-1f1f-491f-aced-13dc093b9e2c
+  cost {1}{B}{B}
+  type Creature — Vampire Shaman
+  pt 2/2
+  triggered whenever this or nontoken creature you control dies: you may create 1 "Eldrazi Spawn" it has
+}

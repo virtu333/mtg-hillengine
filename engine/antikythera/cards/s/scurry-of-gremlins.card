@@ -1,0 +1,7 @@
+card "Scurry of Gremlins" {
+  oracle_id ff24d18d-9c5d-4ffe-846f-a8d568b32724
+  cost {2}{R}{W}
+  type Enchantment
+  triggered whenever this enters: create 2 "1/1 red Gremlin creature"; then you get count equal creature you control energy
+  activated pay 4 energy: creatures you control get +1/+0 and gain haste
+}

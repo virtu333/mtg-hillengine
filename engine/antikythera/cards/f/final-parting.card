@@ -1,0 +1,6 @@
+card "Final Parting" {
+  oracle_id a5852994-d816-4e62-8a03-254223714544
+  cost {3}{B}{B}
+  type Sorcery
+  spell: search 2 card to hand and graveyard
+}

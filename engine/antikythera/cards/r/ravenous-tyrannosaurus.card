@@ -1,0 +1,8 @@
+card "Ravenous Tyrannosaurus" {
+  oracle_id 9cfac390-4638-4654-8b50-65c0f0886b18
+  cost {4}{R}{G}
+  type Creature — Dinosaur
+  pt 6/6
+  devour 3
+  triggered whenever this attacks: this deals damage equal power to up to 1 another target creature; excess damage to its controller instead
+}

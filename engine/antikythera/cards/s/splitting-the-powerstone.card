@@ -1,0 +1,7 @@
+card "Splitting the Powerstone" {
+  oracle_id 178828a5-c202-4503-9755-fc6bb2390209
+  cost {2}{U}
+  type Sorcery
+  additional cost sacrifice artifact
+  spell: create 2 tapped "Powerstone"; if the sacrificed artifact was legendary, draw 1 card
+}

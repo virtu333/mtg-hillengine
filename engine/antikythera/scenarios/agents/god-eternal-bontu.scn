@@ -1,0 +1,19 @@
+scenario "God-Eternal Bontu exiled from the battlefield goes into the library" {
+  battlefield A: "God-Eternal Bontu", "Plains"
+  hand A: "Path to Exile"
+  turn 1 A: cast "Path to Exile" targeting "God-Eternal Bontu"
+  turn 1 A: accept "God-Eternal Bontu"
+  run_to turn 1 begin_combat
+  assert exile A lacks "God-Eternal Bontu"
+  assert library A contains "God-Eternal Bontu"
+}
+scenario "God-Eternal Bontu dying goes into the library" {
+  battlefield A: "God-Eternal Bontu"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  hand B: "Murder"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "God-Eternal Bontu"
+  run_to turn 2 begin_combat
+  assert graveyard A lacks "God-Eternal Bontu"
+  assert library A contains "God-Eternal Bontu"
+}

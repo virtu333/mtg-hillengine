@@ -1,0 +1,6 @@
+card "Soul Shatter" {
+  oracle_id 615927c2-3fb0-4e64-a1a7-55fb56de1423
+  cost {2}{B}
+  type Instant
+  spell: each opponent sacrifices 1 creature or planeswalker with greatest mana value
+}

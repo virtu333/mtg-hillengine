@@ -1,0 +1,6 @@
+card "Crippling Fear" {
+  oracle_id e7a7ba65-ad14-41d5-889b-9bbeae9ab3f7
+  cost {2}{B}{B}
+  type Sorcery
+  spell: choose creature type; all creature not of chosen type gets -3/-3
+}

@@ -1,0 +1,20 @@
+scenario "Compelling Deterrence bounces, and discards with a Zombie" {
+  battlefield A: "Zombie Cannibal", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  hand B: "Shock"
+  hand A: "Compelling Deterrence"
+  turn 1 A: cast "Compelling Deterrence" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+}
+scenario "Compelling Deterrence without a Zombie only bounces" {
+  battlefield A: 2 "Island"
+  battlefield B: "Grizzly Bears"
+  hand B: "Shock"
+  hand A: "Compelling Deterrence"
+  turn 1 A: cast "Compelling Deterrence" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert hand B contains "Shock"
+}

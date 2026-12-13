@@ -1,0 +1,7 @@
+card "Contested Game Ball" {
+  oracle_id 876c9620-216c-45dd-b8a6-b9e0cba63e3d
+  cost {2}
+  type Artifact
+  triggered whenever you're dealt combat damage: attacking player gains control of this and untaps it
+  activated {2}, {T}: draw 1 card and put 1 point counter on this; then if this has 5 or more point counters, sacrifice this and create 1 "Treasure"
+}

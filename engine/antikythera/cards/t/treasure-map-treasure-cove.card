@@ -1,0 +1,12 @@
+card "Treasure Map // Treasure Cove" {
+  oracle_id 0b55eac6-a745-4bf4-8926-5ce83bc38d7d
+  layout transform
+  cost {2}
+  type Artifact
+  activated {1}, {T}: scry 1; put 1 landmark counter on this; then if there are 3 or more landmark counters on this, remove count where landmark counters on this landmark counters from this, transform this and create 3 "Treasure"
+  face "Treasure Cove" {
+    type Land
+    mana {C}
+    activated {T}, sacrifice Treasure: draw 1 card
+  }
+}

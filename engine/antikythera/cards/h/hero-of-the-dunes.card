@@ -1,0 +1,8 @@
+card "Hero of the Dunes" {
+  oracle_id eb6f936e-8dba-49da-84fc-de240b11b8e4
+  cost {3}{W}{B}
+  type Creature — Human Soldier
+  pt 3/2
+  triggered whenever this enters: return target artifact or creature card with mana value 3 or less from your graveyard to battlefield
+  static creature you control with mana value 3 or less: +1/+0
+}

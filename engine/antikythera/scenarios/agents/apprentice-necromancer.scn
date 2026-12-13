@@ -1,0 +1,21 @@
+scenario "returns a creature with haste, then sacrifices it at end step" {
+  battlefield A: "Apprentice Necromancer", "Swamp"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: activate "Apprentice Necromancer" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert has "Grizzly Bears" haste
+  assert graveyard A contains "Apprentice Necromancer"
+  assert battlefield A lacks "Apprentice Necromancer"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Grizzly Bears"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "needs black mana to activate" {
+  battlefield A: "Apprentice Necromancer", "Forest"
+  graveyard A: "Grizzly Bears"
+  illegal turn 1 A: activate "Apprentice Necromancer" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Apprentice Necromancer"
+}

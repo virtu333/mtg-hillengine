@@ -1,0 +1,7 @@
+card "Blessed Reincarnation" {
+  oracle_id ca29588c-f117-418e-be9e-fa2ee89862ca
+  cost {3}{U}
+  type Instant
+  spell: exile target creature an opponent controls; that player reveals until creature card is revealed; that player puts that card onto battlefield then shuffles the rest
+  keywords rebound
+}

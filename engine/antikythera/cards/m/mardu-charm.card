@@ -1,0 +1,10 @@
+card "Mardu Charm" {
+  oracle_id 147eabab-9d93-4cf4-811b-0efa3b84c5b5
+  cost {R}{W}{B}
+  type Instant
+  spell: choose one {
+    mode: deal 4 damage to target creature
+    mode: create 2 "1/1 white Warrior creature"; those tokens gains first strike until end of turn
+    mode: target opponent reveals hand discarding noncreature nonland card
+  }
+}

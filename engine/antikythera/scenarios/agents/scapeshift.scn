@@ -1,0 +1,27 @@
+scenario "Scapeshift sacrifices lands and fetches that many tapped" {
+  battlefield A: 4 "Forest", 2 "Island"
+  library A: "Mountain", "Mountain", "Plains", "Swamp", "Plains"
+  hand A: "Scapeshift"
+  turn 1 precombat_main A: cast "Scapeshift"
+  turn 1 precombat_main A: choose "Island"
+  turn 1 precombat_main A: choose "Island"
+  turn 1 precombat_main A: choose done
+  turn 1 precombat_main A: choose "Plains"
+  turn 1 precombat_main A: choose "Plains"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Island"
+  assert battlefield A contains 2 "Plains"
+  assert graveyard A contains 2 "Island"
+  assert graveyard A contains "Scapeshift"
+}
+
+scenario "Scapeshift sacrificing nothing fetches nothing" {
+  battlefield A: 4 "Forest"
+  library A: "Mountain", "Plains"
+  hand A: "Scapeshift"
+  turn 1 precombat_main A: cast "Scapeshift"
+  turn 1 precombat_main A: choose done
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Forest"
+  assert battlefield A contains 0 "Mountain"
+}

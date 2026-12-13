@@ -1,0 +1,7 @@
+card "Moonring Mirror" {
+  oracle_id 037c49e4-39ca-4d72-8f5c-9adc5687601b
+  cost {5}
+  type Artifact
+  triggered whenever you draw a card: exile top 1 card face down
+  triggered at beginning of your upkeep step: you may exile hand face down; if you do, put all other card you own exiled with this into hand
+}

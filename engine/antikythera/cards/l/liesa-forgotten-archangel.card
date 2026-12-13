@@ -1,0 +1,9 @@
+card "Liesa, Forgotten Archangel" {
+  oracle_id efcaadbe-24e3-4dfc-b08c-a910f003d427
+  cost {2}{W}{W}{B}
+  type Legendary Creature — Angel
+  pt 4/5
+  keywords flying, lifelink
+  triggered whenever another nontoken creature you control dies: delayed triggering it: return that card to hand at beginning of the next end step
+  replace creature an opponent controls dies: exile it instead
+}

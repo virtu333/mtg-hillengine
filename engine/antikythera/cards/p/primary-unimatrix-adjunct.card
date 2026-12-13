@@ -1,0 +1,7 @@
+card "Primary Unimatrix Adjunct" {
+  oracle_id be3dd0c8-32c2-4a56-9290-1fc9e366bae2
+  cost {3}{W}
+  type Artifact Creature — Borg
+  pt 2/3
+  static artifact creature you control: has double strike
+}

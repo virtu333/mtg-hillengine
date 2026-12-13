@@ -1,0 +1,25 @@
+scenario "emrakul: a colored spell can't target it" {
+  battlefield A: "Mountain"
+  battlefield B: "Emrakul, the Aeons Torn"
+  hand A: "Shock"
+  illegal turn 1 A: cast "Shock" targeting "Emrakul, the Aeons Torn"
+  run_to turn 1 postcombat_main
+}
+
+scenario "emrakul: a colored spell's damage is prevented" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Emrakul, the Aeons Torn", "Grizzly Bears"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 postcombat_main
+  assert damage "Emrakul, the Aeons Torn" 0
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "emrakul: an ability of a colored permanent isn't a spell" {
+  battlefield A: "Prodigal Sorcerer"
+  battlefield B: "Emrakul, the Aeons Torn"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Emrakul, the Aeons Torn"
+  run_to turn 1 postcombat_main
+  assert damage "Emrakul, the Aeons Torn" 1
+}

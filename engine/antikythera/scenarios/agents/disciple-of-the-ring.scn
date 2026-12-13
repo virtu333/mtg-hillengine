@@ -1,0 +1,31 @@
+scenario "Disciple of the Ring pumps itself by exiling an instant" {
+  battlefield A: "Disciple of the Ring", "Island"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Disciple of the Ring" mode 2
+  run_to turn 1 postcombat_main
+  assert power "Disciple of the Ring" 4
+  assert toughness "Disciple of the Ring" 5
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A lacks "Lightning Bolt"
+}
+
+scenario "Disciple of the Ring taps a creature" {
+  battlefield A: "Disciple of the Ring", "Island"
+  battlefield B: "Hill Giant"
+  graveyard A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Disciple of the Ring" mode 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert exile A contains "Divination"
+}
+
+scenario "Disciple of the Ring needs an instant or sorcery in the graveyard" {
+  battlefield A: "Disciple of the Ring", "Island"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Disciple of the Ring" mode 2
+  run_to turn 1 postcombat_main
+  assert power "Disciple of the Ring" 3
+}

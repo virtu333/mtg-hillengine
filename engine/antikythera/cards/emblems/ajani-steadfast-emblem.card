@@ -1,0 +1,3 @@
+emblem "Ajani Steadfast emblem" {
+  replace damage to you or planeswalker you control: prevent all but 1
+}

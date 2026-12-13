@@ -1,0 +1,29 @@
+scenario "chapter I scries and draws two" {
+  battlefield A: 3 "Forest", 2 "Island"
+  hand A: "Song of Eärendil"
+  turn 1 A: cast "Song of Eärendil"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert counters "Song of Eärendil" lore 1
+}
+
+scenario "chapter II makes a Treasure and a Bird" {
+  battlefield A: 3 "Forest", 2 "Island"
+  hand A: "Song of Eärendil"
+  turn 1 A: cast "Song of Eärendil"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Treasure"
+  assert battlefield A contains "Bird"
+  assert has "Bird" flying
+}
+
+scenario "chapter III gives flying counters to creatures without flying" {
+  battlefield A: 3 "Forest", 2 "Island", "Grizzly Bears"
+  hand A: "Song of Eärendil"
+  turn 1 A: cast "Song of Eärendil"
+  run_to turn 5 postcombat_main
+  assert has "Grizzly Bears" flying
+  assert counters "Grizzly Bears" flying 1
+  assert counters "Bird" flying 0
+  assert battlefield A lacks "Song of Eärendil"
+}

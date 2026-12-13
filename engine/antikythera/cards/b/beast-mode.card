@@ -1,0 +1,7 @@
+card "Beast Mode" {
+  oracle_id a465f8a9-d5aa-4dfa-b674-7aa1798cb0bd
+  cost {1}{G}
+  type Instant
+  teamwork 1
+  spell: target creature gets +2/+2 and gains trample; put 1 +1/+1 counter on that target 1 also if teamwork
+}

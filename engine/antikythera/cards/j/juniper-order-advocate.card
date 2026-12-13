@@ -1,0 +1,7 @@
+card "Juniper Order Advocate" {
+  oracle_id ded2fc21-1a69-48f8-865a-467e21b2758b
+  cost {2}{W}
+  type Creature — Human Knight
+  pt 1/2
+  static as long as this is untapped, green creature you control: +1/+1
+}

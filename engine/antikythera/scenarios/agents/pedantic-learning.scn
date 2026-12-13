@@ -1,0 +1,24 @@
+scenario "Pedantic Learning draws for each milled land if paid" {
+  battlefield A: "Pedantic Learning", "Swamp", 3 "Island"
+  hand A: "Stitcher's Supplier"
+  turn 1 A: cast "Stitcher's Supplier"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Pedantic Learning does nothing for a nonland card" {
+  battlefield A: "Pedantic Learning", "Swamp", 3 "Island"
+  hand A: "Stitcher's Supplier"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Forest"
+  turn 1 A: cast "Stitcher's Supplier"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Pedantic Learning needs the mana to pay" {
+  battlefield A: "Pedantic Learning", "Swamp"
+  hand A: "Stitcher's Supplier"
+  turn 1 A: cast "Stitcher's Supplier"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}

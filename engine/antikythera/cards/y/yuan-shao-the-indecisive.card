@@ -1,0 +1,8 @@
+card "Yuan Shao, the Indecisive" {
+  oracle_id 2fc5fffa-2eb1-4a3c-af47-3ff8c7df608d
+  cost {4}{R}
+  type Legendary Creature — Human Soldier
+  pt 2/3
+  keywords horsemanship
+  static each creature you control: has ability { can't be blocked by more than one creature }
+}

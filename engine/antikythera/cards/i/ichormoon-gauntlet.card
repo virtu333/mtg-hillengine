@@ -1,0 +1,7 @@
+card "Ichormoon Gauntlet" {
+  oracle_id 9fc7aba7-eda2-4134-9c10-31ee35201b72
+  cost {2}{U}
+  type Artifact
+  static planeswalker you control: has ability { loyalty 0: proliferate }, has ability { loyalty -12: you take extra turn }
+  triggered whenever you cast noncreature spell: put additional counter of chosen kind on target permanent
+}

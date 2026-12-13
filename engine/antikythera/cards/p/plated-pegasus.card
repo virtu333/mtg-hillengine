@@ -1,0 +1,8 @@
+card "Plated Pegasus" {
+  oracle_id 30b99bee-c16e-4936-b688-1a256dd0c196
+  cost {2}{W}
+  type Creature — Pegasus
+  pt 1/2
+  keywords flash, flying
+  replace damage from instant or sorcery to any: prevent next 1
+}

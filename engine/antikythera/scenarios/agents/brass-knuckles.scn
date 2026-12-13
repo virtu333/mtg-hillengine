@@ -1,0 +1,17 @@
+scenario "casting it makes a token copy" {
+  battlefield A: 4 "Plains"
+  hand A: "Brass Knuckles"
+  turn 1 precombat_main A: cast "Brass Knuckles"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Brass Knuckles"
+}
+scenario "two Equipment attached give double strike" {
+  battlefield A: "Brass Knuckles" on "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert has "Grizzly Bears" double_strike
+}
+scenario "one Equipment alone does not" {
+  battlefield A: "Brass Knuckles" on "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert has not "Grizzly Bears" double_strike
+}

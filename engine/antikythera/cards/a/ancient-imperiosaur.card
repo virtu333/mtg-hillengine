@@ -1,0 +1,9 @@
+card "Ancient Imperiosaur" {
+  oracle_id 3fe95820-cd7f-4f28-82bf-eb4350ea4179
+  cost {5}{G}{G}
+  type Creature — Dinosaur
+  pt 6/6
+  keywords convoke, trample
+  ward {2}
+  enters with count each 2 creature that convoked it +1/+1 counters
+}

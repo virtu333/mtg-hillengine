@@ -1,0 +1,14 @@
+scenario "sacrifice a blue creature: tokens equal to its mana value" {
+  battlefield A: "Homarid Spawning Bed", "Wind Drake", 3 "Island"
+  turn 1 A: activate "Homarid Spawning Bed" sacrificing "Wind Drake"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Wind Drake"
+  assert battlefield A contains 3 "Camarid"
+  assert power oldest A "Camarid" 1
+}
+scenario "only a blue creature may be sacrificed" {
+  battlefield A: "Homarid Spawning Bed", "Grizzly Bears", 3 "Island"
+  illegal turn 1 A: activate "Homarid Spawning Bed" sacrificing "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}

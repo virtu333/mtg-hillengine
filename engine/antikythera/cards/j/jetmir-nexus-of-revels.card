@@ -1,0 +1,9 @@
+card "Jetmir, Nexus of Revels" {
+  oracle_id da72a4bc-ce6f-4b72-bc66-2ee33cfa87df
+  cost {1}{R}{G}{W}
+  type Legendary Creature — Cat Demon
+  pt 5/4
+  static creature you control: +1/+0, has vigilance as long as you control 3 creature
+  static creature you control: +1/+0, has trample as long as you control 6 creature
+  static creature you control: +1/+0, has double strike as long as you control 9 creature
+}

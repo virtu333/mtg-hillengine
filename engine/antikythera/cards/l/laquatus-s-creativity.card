@@ -1,0 +1,6 @@
+card "Laquatus's Creativity" {
+  oracle_id d4a73cee-659b-4e1a-8821-a8d0a31c749f
+  cost {4}{U}
+  type Sorcery
+  spell: target player draws count equal their hand cards then target 1 discards count that many drawn this way cards
+}

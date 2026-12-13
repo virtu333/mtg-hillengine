@@ -1,0 +1,25 @@
+scenario "Froghemoth exiles cards from the damaged player's graveyard" {
+  battlefield A: "Froghemoth"
+  graveyard A: "Hill Giant"
+  graveyard B: "Grizzly Bears", "Shock", "Lightning Bolt"
+  turn 1 combat_damage A: trigger "Froghemoth" targeting "Grizzly Bears", "Shock", "Lightning Bolt"
+  turn 1 A: attack "Froghemoth"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert counters "Froghemoth" +1/+1 1
+  assert life A 22
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Shock"
+  assert graveyard A contains "Hill Giant"
+}
+scenario "Froghemoth can't target a card in its controller's graveyard" {
+  battlefield A: "Froghemoth"
+  graveyard A: "Hill Giant"
+  graveyard B: "Shock"
+  illegal turn 1 combat_damage A: trigger "Froghemoth" targeting A "Hill Giant"
+  turn 1 A: attack "Froghemoth"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert exile B contains "Shock"
+  assert life A 21
+}

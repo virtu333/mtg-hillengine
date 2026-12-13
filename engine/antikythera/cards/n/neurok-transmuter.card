@@ -1,0 +1,8 @@
+card "Neurok Transmuter" {
+  oracle_id 08a64b22-49da-415e-98ce-e1a61d3dfff3
+  cost {2}{U}
+  type Creature — Human Wizard
+  pt 2/2
+  activated {U}: target creature becomes artifact in addition until end of turn
+  activated {U}: until end of turn, target artifact creature becomes blue and target 1 isnt artifact
+}

@@ -1,0 +1,8 @@
+card "Angelic Cub" {
+  oracle_id c8c110db-4d98-4087-a3b0-c7fe88b5e38a
+  cost {1}{W}
+  type Creature — Cat Angel
+  pt 1/1
+  triggered whenever this becomes targeted first time each turn: put 1 +1/+1 counter on this
+  static as long as this has 3 or more +1/+1 counters, this: has flying
+}

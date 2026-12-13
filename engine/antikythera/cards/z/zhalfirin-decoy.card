@@ -1,0 +1,7 @@
+card "Zhalfirin Decoy" {
+  oracle_id b22e55ef-fb74-4991-a43b-9d3ce06c23e5
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 1/3
+  activated {T}, if had creature enter this turn: tap target creature
+}

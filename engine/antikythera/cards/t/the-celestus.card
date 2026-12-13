@@ -1,0 +1,9 @@
+card "The Celestus" {
+  oracle_id c0ad2b5f-066b-424b-bddf-d3014731e599
+  cost {3}
+  type Legendary Artifact
+  becomes day as this enters
+  mana any
+  activated {3}, {T}, sorcery: it becomes day if night else night
+  triggered whenever day becomes night or night becomes day: you gain 1 life; you may draw 1 card; if you do, discard 1 card
+}

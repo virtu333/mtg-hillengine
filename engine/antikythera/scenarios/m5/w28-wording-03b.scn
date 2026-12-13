@@ -1,0 +1,116 @@
+# Cards of the w28 wording-03 list, second group.
+
+scenario "Lost in the Woods removes an attacker when a Forest is revealed" {
+  battlefield A: "Lost in the Woods"
+  battlefield B: "Grizzly Bears"
+  library A: "Forest", "Plains"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+scenario "Lost in the Woods does nothing on a non-Forest" {
+  battlefield A: "Lost in the Woods"
+  battlefield B: "Grizzly Bears"
+  library A: "Plains", "Forest"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Ogre Geargrabber takes an Equipment for the turn and lets go of it" {
+  battlefield A: "Ogre Geargrabber"
+  battlefield B: "Bonesplitter"
+  turn 1 A: attack "Ogre Geargrabber"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains "Bonesplitter"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Bonesplitter"
+  assert power "Ogre Geargrabber" 4
+}
+
+scenario "Minimus Containment makes a creature a Treasure artifact" {
+  battlefield A: "Minimus Containment" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert graveyard B contains "Grizzly Bears"
+}
+scenario "Minimus Containment: the permanent is no creature" {
+  battlefield A: "Minimus Containment" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert is not "Grizzly Bears" creature
+  assert is "Grizzly Bears" artifact
+  assert is "Grizzly Bears" Treasure
+}
+
+scenario "Linvala: the chosen ability for every creature you control" {
+  battlefield A: "Linvala, Shield of Sea Gate", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: activate "Linvala, Shield of Sea Gate"
+  turn 1 A: choose "2"
+  turn 1 postcombat_main B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert has "Grizzly Bears" indestructible
+  assert has not "Grizzly Bears" hexproof
+}
+
+scenario "Ouphe Vandals counters an artifact's ability and destroys the artifact" {
+  battlefield A: "Ouphe Vandals", "Forest"
+  battlefield B: "Rod of Ruin", 3 "Mountain"
+  start turn 2 B
+  turn 2 B: activate "Rod of Ruin" targeting player A
+  turn 2 A: activate "Ouphe Vandals" targeting "Rod of Ruin"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Rod of Ruin"
+  assert graveyard A contains "Ouphe Vandals"
+}
+
+scenario "Noble Quarry must be blocked by all able creatures" {
+  battlefield A: "Noble Quarry"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Noble Quarry"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Noble Quarry"
+  assert life B 20
+}
+scenario "Noble Quarry bestowed: the enchanted creature must be blocked" {
+  battlefield A: "Hill Giant", 6 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Noble Quarry"
+  turn 1 A: cast "Noble Quarry" bestowed targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Nissa, Sage Animist: up to six target lands become 6/6 Elementals" {
+  battlefield A: "Nissa, Sage Animist" with 7 loyalty, "Forest" tapped, "Mountain" tapped
+  turn 1 A: activate "Nissa, Sage Animist" ability 3 targeting "Forest", "Mountain"
+  run_to turn 1 postcombat_main
+  assert untapped "Forest"
+  assert power "Forest" 6
+  assert toughness "Mountain" 6
+  assert is "Mountain" land
+  assert is "Mountain" Elemental
+}
+scenario "Nissa, Vastwood Seer flips on the seventh land and makes Ashaya" {
+  battlefield A: "Nissa, Vastwood Seer // Nissa, Sage Animist", 6 "Forest"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  turn 1 postcombat_main A: activate "Nissa, Sage Animist" ability 2
+  run_to turn 1 end
+  assert battlefield A contains "Nissa, Sage Animist"
+  assert battlefield A contains "Ashaya, the Awoken World"
+  assert power "Ashaya, the Awoken World" 4
+}

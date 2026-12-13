@@ -1,0 +1,7 @@
+card "Open the Way" {
+  oracle_id e07297c7-83bc-4162-bbb1-362bc737efe0
+  cost {X}{G}{G}
+  type Sorcery
+  x at most players
+  spell: dig X until take all land card onto battlefield tapped rest bottom random
+}

@@ -1,0 +1,22 @@
+scenario "enters with tapped permanents making Allies" {
+  battlefield A: "Grizzly Bears" tapped, "Hill Giant" tapped, "Wind Drake", 3 "Forest", 2 "Plains", 2 "Island"
+  hand A: "Aang and Katara"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aang and Katara"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Ally"
+}
+scenario "attacking taps itself and counts" {
+  battlefield A: "Aang and Katara", "Grizzly Bears" tapped
+  start turn 1 A precombat_main
+  turn 1 A: attack "Aang and Katara"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Ally"
+}
+scenario "no tapped permanents on entering, no Allies" {
+  battlefield A: 3 "Forest", 2 "Plains", 2 "Island" 
+  hand A: "Aang and Katara"
+  turn 1 A: cast "Aang and Katara"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Ally"
+}

@@ -1,0 +1,32 @@
+scenario "Clackbridge Troll gives the opponent three Goats" {
+  battlefield A: 5 "Swamp"
+  hand A: "Clackbridge Troll"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clackbridge Troll"
+  turn 1 B: decline "Clackbridge Troll"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 3 "Goat"
+}
+
+scenario "Clackbridge Troll taps when an opponent sacrifices a creature" {
+  battlefield A: "Clackbridge Troll"
+  battlefield B: "Goat", "Goat"
+  library A: "Forest", "Island", "Plains"
+  start turn 1 A
+  turn 1 B: accept "Clackbridge Troll"
+  turn 1 B: choose "Goat"
+  run_to turn 1 declare_attackers
+  assert tapped "Clackbridge Troll"
+  assert life A 23
+  assert battlefield B contains 1 "Goat"
+}
+
+scenario "Clackbridge Troll stays untapped when no one sacrifices" {
+  battlefield A: "Clackbridge Troll"
+  battlefield B: "Goat"
+  start turn 1 A
+  turn 1 B: decline "Clackbridge Troll"
+  run_to turn 1 declare_attackers
+  assert untapped "Clackbridge Troll"
+  assert life A 20
+}

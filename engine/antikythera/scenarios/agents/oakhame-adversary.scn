@@ -1,0 +1,15 @@
+scenario "Oakhame Adversary costs two less against a green permanent" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Oakhame Adversary"
+  turn 1 A: cast "Oakhame Adversary"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Oakhame Adversary"
+}
+scenario "Oakhame Adversary costs full price otherwise" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Oakhame Adversary"
+  illegal turn 1 A: cast "Oakhame Adversary"
+  run_to turn 1 postcombat_main
+}

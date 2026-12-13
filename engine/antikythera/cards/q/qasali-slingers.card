@@ -1,0 +1,8 @@
+card "Qasali Slingers" {
+  oracle_id f763d118-3183-4604-a50c-7c3933e2185e
+  cost {4}{G}
+  type Creature — Cat Warrior
+  pt 3/5
+  keywords reach
+  triggered whenever this or Cat you control enters: you may destroy target artifact or enchantment
+}

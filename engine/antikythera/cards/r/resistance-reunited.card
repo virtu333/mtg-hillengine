@@ -1,0 +1,9 @@
+card "Resistance Reunited" {
+  oracle_id e68fa0e6-9f55-498b-a13e-197cb30ca4aa
+  cost {1}{W}
+  type Instant
+  spell {
+    target creature gets +2/+2 until end of turn
+    each creature with Equipment you control gains indestructible until end of turn
+  }
+}

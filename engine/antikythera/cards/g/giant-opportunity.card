@@ -1,0 +1,6 @@
+card "Giant Opportunity" {
+  oracle_id 395aa62e-0786-4bd8-a88f-998e4700742e
+  cost {2}{G}
+  type Sorcery
+  spell: you may sacrifice 2 Food chosen; if you do, create 1 "7/7 green Giant creature"; otherwise, create 3 "Food"
+}

@@ -1,0 +1,7 @@
+card "Hall of Storm Giants" {
+  oracle_id 087c8c0e-a91c-4e3c-8387-9312db01f343
+  type Land
+  enters tapped if you control 2 other land
+  activated {T}: add {U}
+  activated {5}{U}: until end of turn, this becomes 7/7 blue Giant creature with ability { ward {3} }
+}

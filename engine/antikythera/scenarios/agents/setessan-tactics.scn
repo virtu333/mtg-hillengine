@@ -1,0 +1,22 @@
+scenario "Setessan Tactics gives two creatures a fight ability" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 3 "Forest"
+  battlefield B: "Wind Drake"
+  hand A: "Setessan Tactics"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Setessan Tactics" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Hill Giant" targeting "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert toughness "Hill Giant" 4
+  assert graveyard B contains "Wind Drake"
+  assert graveyard A contains "Setessan Tactics"
+}
+
+scenario "Setessan Tactics costs more per extra target" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 2 "Forest"
+  hand A: "Setessan Tactics"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Setessan Tactics" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Setessan Tactics"
+}

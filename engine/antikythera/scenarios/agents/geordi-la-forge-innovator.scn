@@ -1,0 +1,18 @@
+scenario "unblockable with a Spacecraft, and draws on combat damage" {
+  battlefield A: "Geordi La Forge, Innovator", "Specimen Freighter"
+  battlefield B: "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Geordi La Forge, Innovator"
+  illegal turn 1 declare_blockers B: block "Geordi La Forge, Innovator" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 1
+}
+scenario "can be blocked without a Spacecraft" {
+  battlefield A: "Geordi La Forge, Innovator"
+  battlefield B: "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Geordi La Forge, Innovator"
+  turn 1 declare_blockers B: block "Geordi La Forge, Innovator" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A count 0
+}

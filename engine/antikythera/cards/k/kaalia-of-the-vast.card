@@ -1,0 +1,9 @@
+card "Kaalia of the Vast" {
+  oracle_id cb8d80c9-ed58-4f2d-aa8c-c383370c7f1a
+  cost {1}{R}{W}{B}
+  type Legendary Creature — Human Cleric
+  pt 2/2
+  short_name "Kaalia"
+  keywords flying
+  triggered whenever this attacks an opponent: you may put Angel or Demon or Dragon creature card from hand onto battlefield tapped and attacking
+}

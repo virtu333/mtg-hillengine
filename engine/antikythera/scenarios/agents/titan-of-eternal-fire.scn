@@ -1,0 +1,14 @@
+scenario "human pings" {
+  battlefield A: "Titan of Eternal Fire", "Elite Vanguard", "Mountain"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: activate "Elite Vanguard" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert damage "Grizzly Bears" 1
+  assert tapped "Elite Vanguard"
+}
+scenario "giant does not get it" {
+  battlefield A: "Titan of Eternal Fire", "Mountain"
+  battlefield B: "Grizzly Bears"
+  illegal turn 1 precombat_main A: activate "Titan of Eternal Fire" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}

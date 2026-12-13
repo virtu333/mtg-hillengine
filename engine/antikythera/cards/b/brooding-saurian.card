@@ -1,0 +1,7 @@
+card "Brooding Saurian" {
+  oracle_id 2fb7f844-edaf-43ef-9121-318baf9ec9ce
+  cost {2}{G}{G}
+  type Creature — Lizard
+  pt 4/4
+  triggered at beginning of every end step: each player gains control of all nontoken permanent they own
+}

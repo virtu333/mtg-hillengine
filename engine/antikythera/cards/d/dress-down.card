@@ -1,0 +1,9 @@
+card "Dress Down" {
+  oracle_id c1cbbda0-e02b-4b9c-8669-ea87ca629520
+  cost {1}{U}
+  type Enchantment
+  keywords flash
+  triggered when this enters: draw 1 card
+  static plural creature: loses all abilities
+  triggered at beginning of each end step: sacrifice this
+}

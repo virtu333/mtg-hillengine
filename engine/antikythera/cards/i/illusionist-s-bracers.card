@@ -1,0 +1,7 @@
+card "Illusionist's Bracers" {
+  oracle_id 1d1d78af-7982-419d-b9be-2bf4c149d97d
+  cost {2}
+  type Artifact — Equipment
+  triggered whenever an ability of equipped creature is activated, if it isn't a mana ability: copy that spell new targets
+  equip {3}
+}

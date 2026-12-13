@@ -1,0 +1,9 @@
+card "Vraska, Regal Gorgon" {
+  oracle_id 7616e834-4852-40c8-9de6-d89f96119f12
+  cost {5}{B}{G}
+  type Legendary Planeswalker — Vraska
+  loyalty 5
+  loyalty +2: put 1 +1/+1 counter on up to 1 target creature; that creature gains menace until end of turn
+  loyalty -3: destroy target creature
+  loyalty -10: repeat count where graveyard creature, put 1 +1/+1 counter on each creature you control
+}

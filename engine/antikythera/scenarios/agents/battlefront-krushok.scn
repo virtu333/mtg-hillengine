@@ -1,0 +1,31 @@
+scenario "Krushok can't be double-blocked" {
+  battlefield A: "Battlefront Krushok"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 A
+  turn 2 A: attack "Battlefront Krushok"
+  turn 2 B: block "Battlefront Krushok" with "Grizzly Bears"
+  illegal turn 2 B: block "Battlefront Krushok" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "creature with a counter can't be double-blocked" {
+  battlefield A: "Battlefront Krushok", "Serra Angel" with 1 +1/+1
+  battlefield B: "Wind Drake", "Wind Drake"
+  start turn 2 A
+  turn 2 A: attack "Serra Angel"
+  turn 2 B: block "Serra Angel" with "Wind Drake"
+  illegal turn 2 B: block "Serra Angel" with "Wind Drake"
+  run_to turn 2 postcombat_main
+}
+
+scenario "creature without a counter can be double-blocked" {
+  battlefield A: "Battlefront Krushok", "Grizzly Bears"
+  battlefield B: "Wind Drake", "Hill Giant"
+  start turn 2 A
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 B: block "Grizzly Bears" with "Hill Giant"
+  turn 2 B: block "Grizzly Bears" with "Wind Drake"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

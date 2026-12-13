@@ -1,0 +1,6 @@
+card "Right of Vengeance" {
+  oracle_id 7e019f06-7e87-419e-b51d-e2cb86a6c7f1
+  cost {3}{W}
+  type Instant
+  spell: until end of turn, delayed this: whenever creature deals combat damage to you, destroy that creature and create 1 "2/1 red Klingon Warrior creature with haste"
+}

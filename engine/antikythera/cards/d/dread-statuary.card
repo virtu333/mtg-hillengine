@@ -1,0 +1,6 @@
+card "Dread Statuary" {
+  oracle_id a9789ce4-69cf-435c-b99a-78a21609830c
+  type Land
+  mana {C}
+  activated {4}: this becomes 4/2 Golem artifact creature until end of turn
+}

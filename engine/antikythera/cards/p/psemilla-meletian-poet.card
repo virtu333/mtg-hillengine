@@ -1,0 +1,8 @@
+card "Psemilla, Meletian Poet" {
+  oracle_id 12712419-a2a9-483d-a65a-2b727ae404ae
+  cost {2}{W}
+  type Legendary Creature — Human Bard
+  pt 1/1
+  triggered whenever you cast your first enchantment spell each turn: create 1 "2/2 white Nymph enchantment creature"
+  triggered at beginning of every combat if you control 5 enchantment: this gets +4/+4 and gains lifelink until end of turn
+}

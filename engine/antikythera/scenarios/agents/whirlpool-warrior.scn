@@ -1,0 +1,22 @@
+scenario "entering, its controller shuffles their hand away and draws that many" {
+  battlefield A: 3 "Island"
+  hand A: "Whirlpool Warrior", "Forest", "Forest"
+  hand B: "Island", "Island", "Island"
+  library A: "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Whirlpool Warrior"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Whirlpool Warrior"
+  assert hand A count 2
+  assert hand B count 3
+}
+
+scenario "sacrificed, each player draws as many as they shuffled" {
+  battlefield A: "Whirlpool Warrior", "Mountain"
+  hand A: "Forest", "Forest", "Forest"
+  hand B: "Island", "Island"
+  turn 1 A: activate "Whirlpool Warrior"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Whirlpool Warrior"
+  assert hand A count 3
+  assert hand B count 2
+}

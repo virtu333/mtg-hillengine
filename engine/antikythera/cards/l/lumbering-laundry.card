@@ -1,0 +1,8 @@
+card "Lumbering Laundry" {
+  oracle_id 6afe9cc7-80e4-4607-8633-6013d96bd19c
+  cost {5}
+  type Artifact Creature — Golem
+  pt 4/5
+  activated {2}: may look face-down this turn
+  disguise {5}
+}

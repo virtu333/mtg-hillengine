@@ -1,0 +1,13 @@
+card "Cephalid Facetaker" {
+  oracle_id cfb41a2b-4d8b-47e3-a074-95a1bd502227
+  cost {2}{U}
+  type Creature — Octopus Rogue
+  pt 1/4
+  keywords can't be blocked
+  triggered at beginning of your combat: you may this becomes a copy of another target creature with exceptions until end of turn
+  except {
+    pt 1/4
+    and is
+    static this: has can't be blocked
+  }
+}

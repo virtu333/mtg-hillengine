@@ -1,0 +1,48 @@
+# 'Planeswalkers you control have "No more than one creature can attack
+# this planeswalker each combat."' (Tomik, Orzhov Lawmage; CR 508.1c).
+
+scenario "Tomik: a second attacker can't attack the same planeswalker" {
+  battlefield A: "Tomik, Orzhov Lawmage", "Jace Beleren"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears" at "Jace Beleren"
+  illegal turn 2 B: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+  assert life A 17
+}
+
+scenario "Tomik: one attacker at the planeswalker is fine" {
+  battlefield A: "Tomik, Orzhov Lawmage", "Jace Beleren"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+}
+
+scenario "Tomik: without it, both may attack the planeswalker" {
+  battlefield A: "Jace Beleren"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears" at "Jace Beleren"
+  turn 2 B: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Jace Beleren"
+}
+
+scenario "Tomik: gives flying to a creature with a +1/+1 counter" {
+  battlefield A: "Tomik, Orzhov Lawmage", "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Tomik, Orzhov Lawmage" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert has "Grizzly Bears" flying
+}
+
+scenario "Tomik: not a creature without a counter" {
+  battlefield A: "Tomik, Orzhov Lawmage", "Hill Giant"
+  start turn 2 A precombat_main
+  illegal turn 2 A: activate "Tomik, Orzhov Lawmage" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert has not "Hill Giant" flying
+}

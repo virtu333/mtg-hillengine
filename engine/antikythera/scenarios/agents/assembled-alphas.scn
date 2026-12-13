@@ -1,0 +1,20 @@
+scenario "Assembled Alphas hurts the creature it blocks and its controller" {
+  battlefield A: "Assembled Alphas"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Assembled Alphas"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 17
+}
+scenario "Assembled Alphas hurts the creature blocking it" {
+  battlefield A: "Assembled Alphas"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Assembled Alphas"
+  turn 1 B: block "Assembled Alphas" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 17
+  assert battlefield A contains "Assembled Alphas"
+}

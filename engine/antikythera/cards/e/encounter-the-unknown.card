@@ -1,0 +1,9 @@
+card "Encounter the Unknown" {
+  oracle_id 78c423ad-1f8b-4262-b64f-a98899da9372
+  cost {1}{R}{R}
+  type Instant
+  choose one {
+    mode "Come in Peace": impulse 2 next turn first
+    mode "Shoot to Kill": deal 2 damage to each creature and each player
+  }
+}

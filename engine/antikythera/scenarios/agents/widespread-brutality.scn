@@ -1,0 +1,25 @@
+scenario "Widespread Brutality: a new Army deals its power to each non-Army creature" {
+  battlefield A: 2 "Mountain", 2 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Llanowar Elves"
+  hand A: "Widespread Brutality"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Widespread Brutality"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 2
+  assert battlefield A contains "Zombie Army"
+  assert counters "Zombie Army" +1/+1 2
+}
+
+scenario "Widespread Brutality: an existing Army grows and deals its new power" {
+  battlefield A: 2 "Mountain", 2 "Swamp", "Zombie Army" with 1 +1/+1
+  battlefield B: "Hill Giant"
+  hand A: "Widespread Brutality"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Widespread Brutality"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Zombie Army" +1/+1 3
+}

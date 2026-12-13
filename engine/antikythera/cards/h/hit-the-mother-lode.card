@@ -1,0 +1,6 @@
+card "Hit the Mother Lode" {
+  oracle_id a49900b3-cc34-428f-806d-71861dc8059d
+  cost {4}{R}{R}{R}
+  type Sorcery
+  spell: discover 10; if count below 10 discovered mana value, create count equal difference 10 discovered mana value tapped "Treasure"
+}

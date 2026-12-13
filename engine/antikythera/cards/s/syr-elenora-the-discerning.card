@@ -1,0 +1,9 @@
+card "Syr Elenora, the Discerning" {
+  oracle_id 8f6a3dcf-32e0-48c7-9265-0e298df4a5e4
+  cost {3}{U}{U}
+  type Legendary Creature — Human Knight
+  pt */4
+  static this: cda power hand
+  triggered when this enters: draw 1 card
+  spells your opponents cast that target this cost {2} more
+}

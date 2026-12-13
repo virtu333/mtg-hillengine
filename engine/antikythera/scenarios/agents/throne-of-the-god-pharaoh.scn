@@ -1,0 +1,13 @@
+scenario "Throne of the God-Pharaoh drains for each tapped creature" {
+  battlefield A: "Throne of the God-Pharaoh", "Grizzly Bears" tapped, "Hill Giant" tapped, "Serra Angel"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert life B 18
+}
+
+scenario "Throne of the God-Pharaoh does nothing with no tapped creatures" {
+  battlefield A: "Throne of the God-Pharaoh", "Serra Angel"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert life B 20
+}

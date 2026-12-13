@@ -1,0 +1,25 @@
+scenario "Midnight Entourage pumps other Aetherborn and draws when one dies" {
+  battlefield A: 2 "Midnight Entourage"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  assert power oldest A "Midnight Entourage" 4
+  turn 1 B: cast "Murder" targeting oldest A "Midnight Entourage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Midnight Entourage"
+  assert power A "Midnight Entourage" 3
+  assert hand A count 2
+  assert life A 18
+}
+
+scenario "Midnight Entourage draws when it dies alone" {
+  battlefield A: "Midnight Entourage"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Murder" targeting "Midnight Entourage"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Midnight Entourage"
+  assert hand A count 1
+  assert life A 19
+}

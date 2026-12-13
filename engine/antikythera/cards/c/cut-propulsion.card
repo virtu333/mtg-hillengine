@@ -1,0 +1,6 @@
+card "Cut Propulsion" {
+  oracle_id cf3234f2-09d7-4d8b-b871-3bf0fcb75b6d
+  cost {2}{R}
+  type Instant
+  spell: target creature bites itself; if that target 1 is with flying, target 1 bites twice itself instead
+}

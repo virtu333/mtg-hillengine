@@ -1,0 +1,9 @@
+card "Thousand-Faced Shadow" {
+  oracle_id 98636623-bbc6-4935-a2bb-2234691eb6d8
+  cost {U}
+  type Creature — Human Ninja
+  pt 1/1
+  ninjutsu {2}{U}{U}
+  keywords flying
+  triggered when this enters from your hand if attacking: create tapped and attacking token copy of another target attacking creature entering after
+}

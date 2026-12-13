@@ -1,0 +1,24 @@
+scenario "White Sun's Twilight with X=2 gains life and makes Mites" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "White Sun's Twilight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "White Sun's Twilight" x 2
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert battlefield A contains 2 "Phyrexian Mite"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "White Sun's Twilight with X=5 destroys all other creatures" {
+  battlefield A: 7 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "White Sun's Twilight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "White Sun's Twilight" x 5
+  run_to turn 1 postcombat_main
+  assert life A 25
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}

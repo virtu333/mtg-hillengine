@@ -1,0 +1,6 @@
+card "Liliana's Defeat" {
+  oracle_id 7c8b38b3-b808-4ad8-b4e5-39e216063ff6
+  cost {B}
+  type Sorcery
+  spell: destroy target black creature or black planeswalker; if that target 1 was Liliana planeswalker, controller of that target 1 loses 3 life
+}

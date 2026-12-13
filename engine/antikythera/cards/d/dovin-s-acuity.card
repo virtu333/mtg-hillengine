@@ -1,0 +1,7 @@
+card "Dovin's Acuity" {
+  oracle_id 898e480d-c44e-4080-910a-f53e4ee471e1
+  cost {1}{W}{U}
+  type Enchantment
+  triggered whenever this enters: you gain 2 life and draw 1 card
+  triggered whenever you cast instant spell while your main phase: you may return this to hand
+}

@@ -1,0 +1,7 @@
+card "Karplusan Hound" {
+  oracle_id 7af53dd7-3994-48f1-9ae1-44380ac56ee0
+  cost {3}{R}
+  type Creature — Dog
+  pt 3/3
+  triggered whenever this attacks if you control Chandra planeswalker: deal 2 damage to any target
+}

@@ -1,0 +1,74 @@
+scenario "Heliod, the Radiant Dawn returns an enchantment card that isn't a God" {
+  battlefield A: 4 "Plains"
+  graveyard A: "Pacifism", "Heliod, God of the Sun"
+  hand A: "Heliod, the Radiant Dawn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Heliod, the Radiant Dawn"
+  turn 1 A: trigger "Heliod, the Radiant Dawn" targeting "Pacifism"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Pacifism"
+}
+
+scenario "Heliod, the Radiant Dawn can't return a God" {
+  battlefield A: 4 "Plains"
+  graveyard A: "Heliod, God of the Sun"
+  hand A: "Heliod, the Radiant Dawn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Heliod, the Radiant Dawn"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Heliod, God of the Sun"
+}
+
+scenario "Desynchronization returns each nonland permanent that's not historic" {
+  battlefield A: 4 "Island", "Grizzly Bears", "Sol Ring", "Isamaru, Hound of Konda"
+  battlefield B: "Hill Giant", "Pacifism" on "Hill Giant", "History of Benalia" with 1 lore
+  hand A: "Desynchronization"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desynchronization"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains "Sol Ring"
+  assert battlefield A contains "Isamaru, Hound of Konda"
+  assert battlefield A contains "Island"
+  assert hand B contains "Hill Giant"
+  assert hand B contains "Pacifism"
+  assert battlefield B contains "History of Benalia"
+}
+
+scenario "Invasion of Ravnica exiles a permanent that isn't exactly two colors" {
+  battlefield A: 5 "Wastes"
+  battlefield B: "Hill Giant"
+  hand A: "Invasion of Ravnica"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invasion of Ravnica"
+  turn 1 A: trigger "Invasion of Ravnica" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+}
+
+scenario "Invasion of Ravnica can't exile a two-colored permanent" {
+  battlefield A: 5 "Wastes"
+  battlefield B: "Watchwolf"
+  hand A: "Invasion of Ravnica"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invasion of Ravnica"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Watchwolf"
+}
+
+scenario "Team Pennant equips a creature token for {1}" {
+  battlefield A: "Team Pennant", "Mountain", "Soldier"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Team Pennant" ability 1 targeting "Soldier"
+  run_to turn 1 postcombat_main
+  assert attached "Team Pennant" to "Soldier"
+  assert power "Soldier" 2
+}
+
+scenario "Team Pennant's {1} equip can't target a nontoken creature" {
+  battlefield A: "Team Pennant", "Mountain", "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Team Pennant" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+

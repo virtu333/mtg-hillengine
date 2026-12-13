@@ -1,0 +1,37 @@
+scenario "Halo Forager recasts a spell from a graveyard and exiles it" {
+  battlefield A: "Island", "Swamp", "Swamp", "Island"
+  hand A: "Halo Forager"
+  graveyard A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Halo Forager"
+  turn 1 precombat_main A: choose "1"
+  turn 1 precombat_main A: trigger "Halo Forager" targeting "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+  assert battlefield A contains "Halo Forager"
+}
+
+scenario "Halo Forager can take a spell from an opponent's graveyard" {
+  battlefield A: "Island", "Swamp", "Swamp", "Island"
+  hand A: "Halo Forager"
+  graveyard B: "Shock"
+  turn 1 precombat_main A: cast "Halo Forager"
+  turn 1 precombat_main A: choose "1"
+  turn 1 precombat_main A: trigger "Halo Forager" targeting "Shock"
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile B contains "Shock"
+}
+
+scenario "Halo Forager's X must match the mana value" {
+  battlefield A: "Island", "Swamp", "Swamp", "Island", "Island"
+  hand A: "Halo Forager"
+  graveyard A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Halo Forager"
+  turn 1 precombat_main A: choose "2"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lightning Bolt"
+  assert life B 20
+}

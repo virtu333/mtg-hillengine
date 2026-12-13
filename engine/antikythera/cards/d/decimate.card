@@ -1,0 +1,6 @@
+card "Decimate" {
+  oracle_id a4e5693f-12a0-451e-818d-d6efc7b4ed25
+  cost {2}{R}{G}
+  type Sorcery
+  spell: destroy target artifact and target creature and target enchantment and target land
+}

@@ -1,0 +1,13 @@
+card "Tarrian's Journal // The Tomb of Aclazotz" {
+  oracle_id a75b02ba-b0c8-47e3-a05c-e9ba221a7578
+  layout transform
+  cost {1}{B}
+  type Legendary Artifact — Book
+  activated {T}, sacrifice other artifact or creature, sorcery: draw 1 card
+  activated {2}, {T}, discard hand: transform this
+  face "The Tomb of Aclazotz" {
+    type Legendary Land — Cave
+    mana {B}
+    activated {T}: graveyard cast this turn creature cards finality one is Vampire
+  }
+}

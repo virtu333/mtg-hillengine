@@ -1,0 +1,36 @@
+scenario "Sword of Truth and Justice pumps and has protection" {
+  battlefield A: "Grizzly Bears", "Sword of Truth and Justice" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+}
+
+scenario "Sword of Truth and Justice adds a counter and proliferates on damage" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Sword of Truth and Justice" on "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert counters "Hill Giant" +1/+1 2
+}
+
+scenario "Sword of Truth and Justice equips for two" {
+  battlefield A: "Grizzly Bears", "Sword of Truth and Justice", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sword of Truth and Justice" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Sword of Truth and Justice" to "Grizzly Bears"
+  assert power "Grizzly Bears" 4
+}
+
+scenario "Sword of Truth and Justice makes the creature unblockable by white creatures" {
+  battlefield A: "Grizzly Bears", "Sword of Truth and Justice" on "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  start turn 1 A
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}

@@ -1,0 +1,6 @@
+card "Moonhold" {
+  oracle_id 9b515bb8-6e37-4b2d-8d56-bb517c3b267c
+  cost {2}{R/W}
+  type Instant
+  spell: target player can't play lands this turn if spent {R} and target 1 can't cast creature spells this turn if spent {W}
+}

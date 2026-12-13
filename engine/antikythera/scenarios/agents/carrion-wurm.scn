@@ -1,0 +1,29 @@
+scenario "Carrion Wurm deals damage when no one can exile three cards" {
+  battlefield A: "Carrion Wurm"
+  start turn 1 A
+  turn 1 A: attack "Carrion Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "Carrion Wurm assigns no damage when a player exiles three cards" {
+  battlefield A: "Carrion Wurm"
+  graveyard B: 3 "Plains"
+  start turn 1 A
+  turn 1 A: attack "Carrion Wurm"
+  turn 1 B: accept "Carrion Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert exile B contains 3 "Plains"
+}
+
+scenario "Carrion Wurm opponent declines to exile" {
+  battlefield A: "Carrion Wurm"
+  graveyard B: 3 "Plains"
+  start turn 1 A
+  turn 1 A: attack "Carrion Wurm"
+  turn 1 B: decline "Carrion Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard B contains 3 "Plains"
+}

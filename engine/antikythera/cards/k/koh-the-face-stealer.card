@@ -1,0 +1,10 @@
+card "Koh, the Face Stealer" {
+  oracle_id 2bbb33e3-7d03-457c-92bb-b0c943615fa1
+  cost {4}{B}{B}
+  type Legendary Creature — Shapeshifter Spirit
+  pt 6/6
+  triggered when this enters: exile up to 1 target other creature
+  triggered whenever other nontoken creature dies: you may exile it
+  activated pay 1 life: choose creature card exiled with this
+  static this: has all activated and triggered abilities of the last chosen card
+}

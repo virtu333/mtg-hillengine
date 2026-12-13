@@ -1,0 +1,8 @@
+card "Erica Ortegas, Plucky Pilot" {
+  oracle_id 8b2514e5-4124-4f6c-b6b7-24c0ab3d3971
+  cost {3}{R}
+  type Legendary Creature — Human Pilot
+  pt 3/3
+  keywords haste
+  triggered whenever this becomes tapped: you may put land card from hand onto battlefield; if you do, delayed you: return 1 land you control to hand chosen at beginning of the next end step
+}

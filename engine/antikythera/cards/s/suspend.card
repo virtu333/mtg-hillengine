@@ -1,0 +1,6 @@
+card "Suspend" {
+  oracle_id fef9425d-82d5-470b-9cbc-8c03a001099e
+  cost {U}
+  type Instant
+  spell: exile target creature suspended 2
+}

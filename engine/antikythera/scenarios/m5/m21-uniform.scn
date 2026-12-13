@@ -1,0 +1,52 @@
+# "Choose target creature you control and target Equipment. Gain control
+# of that Equipment until end of turn. Attach it to the chosen creature.
+# When you lose control of that Equipment this turn, if it's attached to a
+# creature you control, unattach it." (Stolen Uniform; CR 514.2, 603.7c,
+# 613.1b.)
+
+scenario "Stolen Uniform: the Equipment is yours and on your creature this turn, then goes back unattached" {
+  battlefield A: "Grizzly Bears", "Island"
+  battlefield B: "Bonesplitter", "Hill Giant"
+  hand A: "Stolen Uniform"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Stolen Uniform" targeting "Grizzly Bears", "Bonesplitter"
+  run_to turn 2 declare_attackers
+  assert battlefield A contains "Bonesplitter"
+  assert attached "Bonesplitter" to "Grizzly Bears"
+  assert power "Grizzly Bears" 4
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 16
+  run_to turn 3 upkeep
+  assert battlefield B contains "Bonesplitter"
+  assert power "Grizzly Bears" 2
+  assert power "Hill Giant" 3
+}
+
+scenario "Stolen Uniform: the opponent can equip it again after it comes back" {
+  battlefield A: "Grizzly Bears", "Island"
+  battlefield B: "Bonesplitter", "Hill Giant", "Mountain"
+  hand A: "Stolen Uniform"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Stolen Uniform" targeting "Grizzly Bears", "Bonesplitter"
+  turn 3 B: activate "Bonesplitter" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert attached "Bonesplitter" to "Hill Giant"
+  assert power "Hill Giant" 5
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Stolen Uniform: with the creature gone, the Equipment is still taken but not attached" {
+  battlefield A: "Grizzly Bears", "Island"
+  battlefield B: "Bonesplitter", "Mountain"
+  hand A: "Stolen Uniform"
+  hand B: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Stolen Uniform" targeting "Grizzly Bears", "Bonesplitter"
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Bonesplitter"
+  run_to turn 3 upkeep
+  assert battlefield B contains "Bonesplitter"
+}

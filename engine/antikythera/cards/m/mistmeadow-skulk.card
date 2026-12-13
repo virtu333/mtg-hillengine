@@ -1,0 +1,8 @@
+card "Mistmeadow Skulk" {
+  oracle_id 490df3b5-ece2-45bb-af38-fcd7f83e37b0
+  cost {1}{W}
+  type Creature — Kithkin Rogue
+  pt 1/1
+  keywords lifelink
+  protection from with mana value 3 or greater
+}

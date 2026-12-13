@@ -1,0 +1,8 @@
+card "Andúril, Flame of the West" {
+  oracle_id e6521404-8474-4727-b2d0-537d15d8a63f
+  cost {3}
+  type Legendary Artifact — Equipment
+  static equipped creature: +3/+1
+  triggered whenever equipped creature attacks: create 2 tapped "1/1 white Spirit creature with flying"; if that creature is legendary, instead create 2 tapped and attacking "1/1 white Spirit creature with flying"
+  equip {2}
+}

@@ -1,0 +1,7 @@
+card "Crashing Wave" {
+  oracle_id c8d3936f-4c08-4ffe-83c9-7ed26fb8f9cd
+  cost {U}{U}
+  type Sorcery
+  additional cost waterbend {X}
+  spell: tap up to X target creature then distribute 3 stun counters among any number of tapped creature your opponents control
+}

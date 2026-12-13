@@ -1,0 +1,12 @@
+scenario "Savor the Moment gives an extra turn whose untap step is skipped" {
+  hand A: "Savor the Moment"
+  battlefield A: "Island", "Island", "Island", "Grizzly Bears"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  library B: "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Savor the Moment"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert tapped "Grizzly Bears"
+  assert life B 18
+}

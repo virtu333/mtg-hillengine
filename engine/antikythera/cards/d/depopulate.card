@@ -1,0 +1,6 @@
+card "Depopulate" {
+  oracle_id 4a83c2fa-f2d2-4b86-8407-4269f127936d
+  cost {2}{W}{W}
+  type Sorcery
+  spell: each player who controls multicolored creature draws 1 card; then destroy each creature
+}

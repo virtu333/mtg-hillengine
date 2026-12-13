@@ -1,0 +1,10 @@
+scenario "doubles power then sacrificed at end step" {
+  battlefield A: "Wine of Blood and Iron", "Hill Giant", 4 "Mountain"
+  turn 1 A: activate "Wine of Blood and Iron" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 6
+  assert battlefield A contains "Wine of Blood and Iron"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Wine of Blood and Iron"
+  assert power "Hill Giant" 3
+}

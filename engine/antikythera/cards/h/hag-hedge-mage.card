@@ -1,0 +1,8 @@
+card "Hag Hedge-Mage" {
+  oracle_id 364e8bd6-52e5-4397-8d2a-10c4706e5a45
+  cost {2}{B/G}
+  type Creature — Hag Shaman
+  pt 2/2
+  triggered whenever this enters if you control 2 Swamp: you may target player does discard 1 card
+  triggered whenever this enters if you control 2 Forest: you may put target card from your graveyard on top of library
+}

@@ -1,0 +1,9 @@
+card "Glorious Protector" {
+  oracle_id 6bdc4996-f7d9-4dc4-b70a-aa63f6816b1d
+  cost {2}{W}{W}
+  type Creature — Angel Cleric
+  pt 3/4
+  keywords flash, flying
+  triggered when this enters: you may exile any number non-Angel creature you control until this leaves chosen
+  foretell {2}{W}
+}

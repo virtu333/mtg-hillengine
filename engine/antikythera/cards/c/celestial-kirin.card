@@ -1,0 +1,8 @@
+card "Celestial Kirin" {
+  oracle_id a5f7967e-d357-4ab6-96ac-77262864f280
+  cost {2}{W}{W}
+  type Legendary Creature — Kirin Spirit
+  pt 3/3
+  keywords flying
+  triggered whenever you cast Spirit or Arcane spell: destroy all permanent with mana value equal to count where mana value of that spell
+}

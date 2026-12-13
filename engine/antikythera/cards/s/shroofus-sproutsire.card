@@ -1,0 +1,8 @@
+card "Shroofus Sproutsire" {
+  oracle_id e0cebb09-d10d-4b70-96be-82df0e5d52d3
+  cost {2}{G}
+  type Legendary Creature — Saproling
+  pt 1/1
+  keywords trample
+  triggered whenever Saproling you control deals combat damage to a player: create that much "1/1 green Saproling creature"
+}

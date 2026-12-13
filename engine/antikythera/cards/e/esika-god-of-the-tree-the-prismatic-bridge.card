@@ -1,0 +1,16 @@
+card "Esika, God of the Tree // The Prismatic Bridge" {
+  oracle_id 92023a5d-a143-4950-a71b-d736e6b8e959
+  layout modal_dfc
+  cost {1}{G}{G}
+  type Legendary Creature — God
+  pt 1/4
+  short_name "Esika"
+  keywords vigilance
+  activated {T}: add any
+  static other legendary creature you control: has vigilance, has ability { activated {T}: add any }
+  face "The Prismatic Bridge" {
+    cost {W}{U}{B}{R}{G}
+    type Legendary Enchantment
+    triggered at beginning of your upkeep step: reveal until creature or planeswalker card; put that card onto battlefield and the rest on bottom of library random
+  }
+}

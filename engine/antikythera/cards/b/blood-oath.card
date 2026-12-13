@@ -1,0 +1,6 @@
+card "Blood Oath" {
+  oracle_id 877c34ca-6eff-42ce-b4d7-8a2071d0290a
+  cost {3}{R}
+  type Instant
+  spell: choose card type; target opponent reveals hand; deal count each 3 of chosen type card revealed this way damage to that player
+}

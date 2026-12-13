@@ -1,0 +1,19 @@
+scenario "Titan's Presence exiles a creature with power no greater than the revealed card's" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Titan's Presence", "Juggernaut"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Titan's Presence" targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+}
+scenario "Titan's Presence does nothing to a creature with greater power" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Titan's Presence", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Titan's Presence" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Titan's Presence"
+}

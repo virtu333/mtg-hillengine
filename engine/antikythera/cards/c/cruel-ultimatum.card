@@ -1,0 +1,6 @@
+card "Cruel Ultimatum" {
+  oracle_id 01294ac9-1a06-4ee8-b3b1-db1f07c9d94e
+  cost {U}{U}{B}{B}{B}{R}{R}
+  type Sorcery
+  spell: target opponent sacrifices 1 creature, discards 3 cards, then loses 5 life; you return 1 creature card from your graveyard to hand chosen, draw 3 cards, then gain 5 life
+}

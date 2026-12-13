@@ -1,0 +1,8 @@
+card "Abyssal Persecutor" {
+  oracle_id 7282f643-191b-41be-9f6f-82360c915d6d
+  cost {2}{B}{B}
+  type Creature — Demon
+  pt 6/6
+  keywords flying, trample
+  you can't win the game
+}

@@ -1,0 +1,10 @@
+card "Phyrexian Vindicator" {
+  oracle_id 9b5cfbb7-21ed-491d-b77d-547e4d30a7da
+  cost {W}{W}{W}{W}
+  type Creature — Phyrexian Horror
+  pt 5/5
+  keywords flying
+  replace damage to this: prevent when {
+    deal that much damage to any other target
+  }
+}

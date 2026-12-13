@@ -1,0 +1,43 @@
+scenario "Malignus: combat damage to the opponent shrinks it" {
+  battlefield A: "Malignus", "Grizzly Bears"
+  life B 15
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert power "Malignus" 7
+  assert toughness "Malignus" 7
+}
+
+scenario "Malignus: life loss from a spell shrinks it" {
+  battlefield A: "Malignus", "Mountain"
+  hand A: "Lightning Bolt"
+  life B 15
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert power "Malignus" 6
+}
+
+scenario "Throatseeker: unblocked from the declare blockers step on" {
+  battlefield A: "Throatseeker", "Grizzly Bears", "Savannah Lions", "Hill Giant"
+  battlefield B: "Llanowar Elves", "Elvish Mystic", "Fyndhorn Elves", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Throatseeker", "Grizzly Bears", "Savannah Lions", "Hill Giant"
+  turn 1 B: block "Grizzly Bears" with "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life A 23
+}
+
+scenario "Sting: blocked by a Goblin and others with block triggers" {
+  battlefield A: "Grizzly Bears", "Sting, the Glinting Dagger" on "Grizzly Bears"
+  battlefield B: "Goblin Cavaliers", "Labyrinth Minotaur", "Cleric of Chill Depths", "Lim-Dûl's Cohort"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Goblin Cavaliers"
+  turn 1 B: block "Grizzly Bears" with "Labyrinth Minotaur"
+  turn 1 B: block "Grizzly Bears" with "Cleric of Chill Depths"
+  turn 1 B: block "Grizzly Bears" with "Lim-Dûl's Cohort"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

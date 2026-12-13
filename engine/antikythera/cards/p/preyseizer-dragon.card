@@ -1,0 +1,9 @@
+card "Preyseizer Dragon" {
+  oracle_id 1b36eb85-0b1e-41fb-8ecd-dda13c4feffc
+  cost {4}{R}{R}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying
+  devour 2
+  triggered whenever this attacks: deal count equal +1/+1 counters on this damage to any target
+}

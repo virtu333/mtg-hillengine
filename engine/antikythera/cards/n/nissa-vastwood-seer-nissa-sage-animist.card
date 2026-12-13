@@ -1,0 +1,18 @@
+card "Nissa, Vastwood Seer // Nissa, Sage Animist" {
+  oracle_id 35754a21-9fba-4370-a254-292918a777ba
+  layout transform
+  cost {2}{G}
+  type Legendary Creature — Elf Scout
+  pt 2/2
+  pronoun she
+  triggered when this enters: you may search basic Forest card reveal to hand
+  triggered whenever land you control enters if you control 7 land: exile this then return this to battlefield transformed under its owner's control
+  face "Nissa, Sage Animist" {
+    type Legendary Planeswalker — Nissa
+    loyalty 3
+    color green
+    loyalty +1: reveal top card; if it is land card, put it onto battlefield; otherwise, put it into hand
+    loyalty -2: create 1 "Ashaya, the Awoken World, a legendary 4/4 green Elemental creature"
+    loyalty -7: untap up to 6 target land; targets 1 to 6 become 6/6 Elemental creature indefinitely
+  }
+}

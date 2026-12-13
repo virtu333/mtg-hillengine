@@ -1,0 +1,7 @@
+card "Dark Supplicant" {
+  oracle_id dc7929cb-50a9-4662-a106-c415fc03a1a9
+  cost {B}
+  type Creature — Human Cleric
+  pt 1/1
+  activated {T}, sacrifice 3 Cleric: search graveyard, hand, or library card named "Scion of Darkness" to battlefield
+}

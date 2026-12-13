@@ -1,0 +1,22 @@
+scenario "steals, untaps, and sacrifices at end step" {
+  battlefield A: "Mountain", 2 "Plains"
+  battlefield B: "Ornithopter" tapped
+  hand A: "Momo's Heist"
+  turn 1 A: cast "Momo's Heist" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert untapped "Ornithopter"
+  assert has "Ornithopter" haste
+  run_to turn 2 untap
+  assert graveyard B contains "Ornithopter"
+  assert battlefield A lacks "Ornithopter"
+}
+
+scenario "needs an artifact target" {
+  battlefield A: "Mountain", 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Momo's Heist"
+  illegal turn 1 A: cast "Momo's Heist" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+}

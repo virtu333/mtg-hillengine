@@ -1,0 +1,28 @@
+scenario "Genju of the Falls animates an Island as a 3/2 flier" {
+  battlefield A: 2 "Plains", "Island", "Genju of the Falls" on "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Genju of the Falls"
+  turn 1 A: attack "Island"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert is "Island" creature
+  assert is "Island" land
+  assert is "Island" blue
+  assert has "Island" flying
+  assert power "Island" 3
+  assert toughness "Island" 2
+}
+
+scenario "Genju of the Falls returns to hand when the Island dies" {
+  battlefield A: 2 "Plains", "Island", "Genju of the Falls" on "Island"
+  battlefield B: 2 "Swamp", "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Genju of the Falls"
+  turn 1 A: attack "Island"
+  turn 1 declare_blockers B: cast "Murder" targeting "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Genju of the Falls"
+  assert hand A contains "Genju of the Falls"
+  assert graveyard A contains "Island"
+}

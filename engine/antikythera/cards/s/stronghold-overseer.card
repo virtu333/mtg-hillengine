@@ -1,0 +1,8 @@
+card "Stronghold Overseer" {
+  oracle_id bb77b63f-e679-463c-b983-4f2a4ef7bafe
+  cost {3}{B}{B}{B}
+  type Creature — Demon
+  pt 5/5
+  keywords flying, shadow
+  activated {B}{B}: all creature with shadow gets +1/+0 until end of turn and all creature without shadow gets -1/-0 until end of turn
+}

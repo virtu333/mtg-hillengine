@@ -1,0 +1,23 @@
+scenario "power-up once" {
+  battlefield A: "Donald Blake, Guise of Thor", 6 "Plains", 6 "Plains"
+  turn 1 A: activate "Donald Blake, Guise of Thor"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert counters "Donald Blake, Guise of Thor" +1/+1 2
+  assert counters "Donald Blake, Guise of Thor" flying 1
+  assert power "Donald Blake, Guise of Thor" 3
+  assert has "Donald Blake, Guise of Thor" flying
+  assert has "Donald Blake, Guise of Thor" lifelink
+  assert is "Donald Blake, Guise of Thor" God
+  assert is "Donald Blake, Guise of Thor" Warrior
+  assert is "Donald Blake, Guise of Thor" Hero
+  assert is not "Donald Blake, Guise of Thor" Human
+}
+scenario "only once" {
+  battlefield A: "Donald Blake, Guise of Thor", 6 "Plains", 6 "Plains"
+  turn 1 A: activate "Donald Blake, Guise of Thor"
+  turn 1 A: wait
+  illegal turn 1 begin_combat A: activate "Donald Blake, Guise of Thor"
+  run_to turn 1 end
+  assert counters "Donald Blake, Guise of Thor" +1/+1 2
+}

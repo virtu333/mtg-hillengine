@@ -1,0 +1,8 @@
+card "Golden-Tail Trainer" {
+  oracle_id 9e0461e7-ccc4-413b-be80-83311be46861
+  cost {1}{G}{W}
+  type Creature — Fox Samurai
+  pt 1/3
+  spells Aura or Equipment you cast cost {1} less count where power
+  triggered whenever this attacks: each other modified creature you control gets +1/+1 count where power until end of turn
+}

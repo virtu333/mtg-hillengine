@@ -1,0 +1,8 @@
+card "Soulcatcher" {
+  oracle_id 2480e56e-365c-4656-9364-25408e896ac4
+  cost {1}{W}
+  type Creature — Bird Soldier
+  pt 1/1
+  keywords flying
+  triggered whenever a creature with flying dies: put 1 +1/+1 counter on this
+}

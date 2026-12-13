@@ -1,0 +1,8 @@
+card "Angel of the Dire Hour" {
+  oracle_id 8b1e6b7c-892d-4058-b183-9121cdd623f0
+  cost {5}{W}{W}
+  type Creature — Angel
+  pt 5/4
+  keywords flash, flying
+  triggered when this enters if cast from hand: exile all attacking creature
+}

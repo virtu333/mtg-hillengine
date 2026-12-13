@@ -1,0 +1,14 @@
+card "Drowner of Truth // Drowned Jungle" {
+  oracle_id db19a27a-ee22-4931-ae3c-0ce21f456ea6
+  layout modal_dfc
+  cost {5}{G/U}{G/U}
+  type Creature — Eldrazi
+  pt 7/6
+  keywords devoid
+  triggered when you cast this if spent {C}: create 2 "Eldrazi Spawn"
+  face "Drowned Jungle" {
+    type Land
+    enters tapped
+    mana {G} or {U}
+  }
+}

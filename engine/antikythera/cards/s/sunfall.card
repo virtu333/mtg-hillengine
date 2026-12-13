@@ -1,0 +1,6 @@
+card "Sunfall" {
+  oracle_id fb3f5097-0da0-458c-8508-60823567e2da
+  cost {3}{W}{W}
+  type Sorcery
+  spell: exile each creature; incubate count where creature exiled this way
+}

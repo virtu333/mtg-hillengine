@@ -1,0 +1,9 @@
+card "Captain Janeway, Endgame" {
+  oracle_id 488ff0d9-a74c-4ba9-9c10-3aa88230c2bd
+  cost {1}{U}{R}{W}
+  type Legendary Creature — Human Officer
+  pt 3/3
+  short_name "Captain Janeway"
+  triggered whenever one or more Officer you control deal combat damage to a player: you draw 1 card and create 1 "1/1 red Officer creature"
+  activated {2}, tap 1 untapped creature you control: this can't be blocked this turn
+}

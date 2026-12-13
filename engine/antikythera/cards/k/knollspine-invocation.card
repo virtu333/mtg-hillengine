@@ -1,0 +1,6 @@
+card "Knollspine Invocation" {
+  oracle_id a45fd5cc-0085-4d4f-872b-b9251e8706cf
+  cost {1}{R}{R}
+  type Enchantment
+  activated {X}, discard with mana value X card: deal X damage to any target
+}

@@ -1,0 +1,31 @@
+scenario "Egon exiles two cards from graveyard at upkeep" {
+  battlefield A: "Egon, God of Death"
+  graveyard A: "Forest", "Island", "Shock"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Island"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Egon, God of Death"
+  assert exile A contains "Forest"
+  assert exile A contains "Island"
+  assert graveyard A contains "Shock"
+}
+scenario "Egon is sacrificed with fewer than two cards" {
+  battlefield A: "Egon, God of Death"
+  graveyard A: "Forest"
+  library A: "Island", "Mountain"
+  run_to turn 1 precombat_main
+  assert battlefield A lacks "Egon, God of Death"
+  assert graveyard A contains "Egon, God of Death"
+  assert graveyard A contains "Forest"
+  assert hand A count 1
+}
+scenario "Throne of Death mills and draws" {
+  battlefield A: "Throne of Death", 3 "Swamp"
+  graveyard A: "Grizzly Bears"
+  library A: "Island", "Mountain", "Forest"
+  turn 1 A: activate "Throne of Death"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert hand A count 1
+  assert graveyard A contains "Island"
+}

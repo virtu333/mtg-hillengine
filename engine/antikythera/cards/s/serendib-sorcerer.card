@@ -1,0 +1,7 @@
+card "Serendib Sorcerer" {
+  oracle_id 73a59b03-168e-472e-bbb1-cabd782ea014
+  cost {1}{U}{U}
+  type Creature — Human Wizard Sorcerer
+  pt 1/1
+  activated {T}: target creature other than this has base power and toughness 0/2 until end of turn
+}

@@ -1,0 +1,15 @@
+scenario "Timberline Ridge gets a depletion counter, skips an untap, then recovers" {
+  battlefield A: "Timberline Ridge"
+  hand A: "Shock"
+  turn 1 A: activate "Timberline Ridge"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert counters "Timberline Ridge" depletion 1
+  assert tapped "Timberline Ridge"
+  run_to turn 3 draw
+  assert tapped "Timberline Ridge"
+  assert counters "Timberline Ridge" depletion 0
+  run_to turn 5 draw
+  assert untapped "Timberline Ridge"
+}

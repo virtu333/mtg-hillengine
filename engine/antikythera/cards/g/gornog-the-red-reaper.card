@@ -1,0 +1,10 @@
+card "Gornog, the Red Reaper" {
+  oracle_id adfd6c2d-a7f8-4f5c-bc31-d65c8150ed49
+  cost {2}{R}
+  type Legendary Creature — Minotaur Warrior
+  pt 2/3
+  keywords haste
+  static Coward: has ability { can't block Warrior }
+  triggered whenever one or more Warrior you control attack a player: target creature that player controls becomes Coward indefinitely
+  static attacking Warrior you control: +1/+0 count where Coward your opponents control
+}

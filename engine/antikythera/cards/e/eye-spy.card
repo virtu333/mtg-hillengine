@@ -1,0 +1,6 @@
+card "Eye Spy" {
+  oracle_id 0fef3f4f-18b6-452c-a634-c870709abcf5
+  cost {U}
+  type Sorcery
+  spell: look at top card of target player; you may put that card into graveyard of their
+}

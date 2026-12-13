@@ -1,0 +1,20 @@
+scenario "Ominous Roost makes a Bird when it enters" {
+  battlefield A: 3 "Island"
+  hand A: "Ominous Roost"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ominous Roost"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ominous Roost"
+  assert battlefield A contains 1 "Bird"
+  assert power "Bird" 1
+  assert has "Bird" flying
+}
+scenario "Ominous Roost makes a Bird on casting from graveyard" {
+  battlefield A: "Ominous Roost", 5 "Mountain"
+  graveyard A: "Firebolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains 1 "Bird"
+}

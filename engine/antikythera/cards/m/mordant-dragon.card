@@ -1,0 +1,9 @@
+card "Mordant Dragon" {
+  oracle_id c02ed1b7-1f8d-4196-a9b6-65e1b5a763d7
+  cost {3}{R}{R}{R}
+  type Creature — Dragon
+  pt 5/5
+  keywords flying
+  activated {1}{R}: this gets +1/+0 until end of turn
+  triggered whenever this deals combat damage to a player: you may deal that much damage to target creature that player controls
+}

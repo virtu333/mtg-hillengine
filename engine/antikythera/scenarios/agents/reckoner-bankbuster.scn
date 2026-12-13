@@ -1,0 +1,28 @@
+scenario "Reckoner Bankbuster draws and spends a counter" {
+  battlefield A: "Reckoner Bankbuster" with 3 charge, 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Reckoner Bankbuster"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert counters "Reckoner Bankbuster" charge 2
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Reckoner Bankbuster pays out when the last counter goes" {
+  battlefield A: "Reckoner Bankbuster" with 1 charge, 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Reckoner Bankbuster"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert battlefield A contains "Treasure"
+  assert battlefield A contains "Pilot"
+}
+
+scenario "Reckoner Bankbuster crews with power 3" {
+  battlefield A: "Reckoner Bankbuster" with 3 charge, "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Reckoner Bankbuster" ability 2
+  turn 1 A: attack "Reckoner Bankbuster"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}

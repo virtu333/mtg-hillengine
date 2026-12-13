@@ -1,0 +1,7 @@
+card "Wreath of Geists" {
+  oracle_id b11c31ac-9a52-4faa-b03e-5a78129fd43f
+  cost {G}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +1/+1 count where graveyard creature
+}

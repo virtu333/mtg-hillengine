@@ -1,0 +1,14 @@
+scenario "Kumena's Awakening: each player draws without the blessing" {
+  battlefield A: "Kumena's Awakening"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert hand A count 2
+  assert hand B count 1
+}
+scenario "Kumena's Awakening: only I draw with the city's blessing" {
+  battlefield A: "Kumena's Awakening", 9 "Plains"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert hand A count 2
+  assert hand B count 0
+}

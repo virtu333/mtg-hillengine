@@ -1,0 +1,7 @@
+card "Shield of the Avatar" {
+  oracle_id a4433da6-78b7-4669-a0dd-e7ea9672b0bc
+  cost {1}
+  type Artifact — Equipment
+  replace damage to equipped creature: prevent next count where creature you control
+  equip {2}
+}

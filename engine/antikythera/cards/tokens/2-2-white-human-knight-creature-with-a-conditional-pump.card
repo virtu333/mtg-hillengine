@@ -1,0 +1,7 @@
+token "2/2 white Human Knight creature with a conditional pump" {
+  name "Human Knight"
+  type Creature — Human Knight
+  pt 2/2
+  color white
+  static this: +2/+2 as long as artifact entered this turn
+}

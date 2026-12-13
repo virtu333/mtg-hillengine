@@ -1,0 +1,8 @@
+card "Kiora Bests the Sea God" {
+  oracle_id 84d0c616-2fce-47f4-bfdd-783741a63fd2
+  cost {5}{U}{U}
+  type Enchantment — Saga
+  triggered chapter 1: create 1 "8/8 blue Kraken creature with hexproof"
+  triggered chapter 2: tap all nonland permanent target opponent controls; them doesn't untap next untap step
+  triggered chapter 3: gain control of target permanent an opponent controls indefinitely; untap it
+}

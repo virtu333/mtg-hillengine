@@ -1,0 +1,7 @@
+card "The Gaffer" {
+  oracle_id a177295e-3b58-4e46-a1cb-fc003a7a0848
+  cost {2}{W}
+  type Legendary Creature — Halfling Peasant
+  pt 2/3
+  triggered at beginning of every end if gained 3 life this turn: draw 1 card
+}

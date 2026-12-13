@@ -1,0 +1,21 @@
+scenario "Upkeep: lands you control phase out" {
+  battlefield A: "Taniwha", 3 "Forest"
+  hand A: "Grizzly Bears"
+  battlefield B: "Island"
+  start turn 3 A upkeep
+  illegal turn 3 precombat_main A: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Taniwha"
+  assert hand A count 2
+}
+scenario "Trample: excess damage goes through" {
+  battlefield A: "Taniwha"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Taniwha"
+  turn 1 B: block "Taniwha" with "Grizzly Bears"
+  turn 1 combat_damage A: assign "Taniwha" to "Grizzly Bears" 2, player B 5
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard B contains "Grizzly Bears"
+}

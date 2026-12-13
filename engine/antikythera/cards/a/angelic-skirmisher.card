@@ -1,0 +1,8 @@
+card "Angelic Skirmisher" {
+  oracle_id 29e07d57-0f05-441c-844f-cf1d71102b2d
+  cost {4}{W}{W}
+  type Creature — Angel
+  pt 4/4
+  keywords flying
+  triggered at beginning of each combat: all creature you control gains choice of first strike or vigilance or lifelink until end of turn
+}

@@ -1,0 +1,25 @@
+scenario "Hallowed Haunting makes a Spirit Cleric when you cast an enchantment" {
+  battlefield A: "Hallowed Haunting", "Plains", "Plains"
+  hand A: "Absolute Grace"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Absolute Grace"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Spirit Cleric"
+  assert power "Spirit Cleric" 1
+  assert toughness "Spirit Cleric" 1
+}
+
+scenario "Hallowed Haunting grants flying and vigilance with seven enchantments" {
+  battlefield A: "Hallowed Haunting", 6 "Absolute Grace", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert has "Grizzly Bears" flying
+  assert has "Grizzly Bears" vigilance
+}
+
+scenario "Hallowed Haunting grants nothing with six enchantments" {
+  battlefield A: "Hallowed Haunting", 5 "Absolute Grace", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert has not "Grizzly Bears" flying
+}

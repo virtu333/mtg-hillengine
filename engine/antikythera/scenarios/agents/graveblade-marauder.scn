@@ -1,0 +1,13 @@
+scenario "Graveblade Marauder drains per creature card in my graveyard" {
+  battlefield A: "Graveblade Marauder"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Shock"
+  turn 1 A: attack "Graveblade Marauder"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+scenario "Graveblade Marauder drains nothing with an empty graveyard" {
+  battlefield A: "Graveblade Marauder"
+  turn 1 A: attack "Graveblade Marauder"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}

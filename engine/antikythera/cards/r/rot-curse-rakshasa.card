@@ -1,0 +1,8 @@
+card "Rot-Curse Rakshasa" {
+  oracle_id 9fee2572-8864-475c-bade-a64e36ef69c4
+  cost {1}{B}
+  type Creature — Demon
+  pt 5/5
+  keywords trample, decayed
+  label "Renew" activated {X}{B}{B}, exile this from graveyard, sorcery: put 1 decayed counter on X target creature
+}

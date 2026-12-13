@@ -1,0 +1,7 @@
+card "Riddleform" {
+  oracle_id cc261487-060f-47e6-ac5e-a204254058b3
+  cost {1}{U}
+  type Enchantment
+  triggered whenever you cast noncreature spell: you may this becomes 3/3 Sphinx creature with flying in addition until end of turn
+  activated {2}{U}: scry 1
+}

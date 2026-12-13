@@ -1,0 +1,17 @@
+scenario "sacrifice a green creature and fetch one" {
+  battlefield A: "Grizzly Bears", 4 "Forest"
+  hand A: "Natural Order"
+  library A: "Serra Angel", "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Natural Order" sacrificing "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 0
+}
+scenario "needs a green creature to sacrifice" {
+  battlefield A: "Hill Giant", 4 "Forest"
+  hand A: "Natural Order"
+  library A: "Grizzly Bears"
+  illegal turn 1 A: cast "Natural Order"
+  run_to turn 1 begin_combat
+}

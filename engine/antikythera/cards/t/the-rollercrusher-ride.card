@@ -1,0 +1,7 @@
+card "The Rollercrusher Ride" {
+  oracle_id aed1f0cd-8df8-415f-afd6-ccfd12234334
+  cost {X}{2}{R}
+  type Legendary Enchantment
+  label "Delirium" replace noncombat damage from permanent you control to any while 4 card types in your graveyard: double
+  triggered when this enters: it deals X damage to up to x target creature
+}

@@ -1,0 +1,9 @@
+card "Calix, Destiny's Hand" {
+  oracle_id d9f01177-2237-475e-ad91-114bfae077ce
+  cost {2}{G}{W}
+  type Legendary Planeswalker — Calix
+  loyalty 4
+  loyalty +1: dig 4 take enchantment card may revealing that card rest bottom random
+  loyalty -3: exile target creature or enchantment you don't control until target enchantment you control leaves
+  loyalty -7: return all enchantment card from your graveyard to battlefield
+}

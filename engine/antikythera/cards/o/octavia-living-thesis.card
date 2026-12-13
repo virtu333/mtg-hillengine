@@ -1,0 +1,9 @@
+card "Octavia, Living Thesis" {
+  oracle_id 65681a2a-8395-4390-845f-9be974994dcb
+  cost {8}{U}{U}
+  type Legendary Creature — Elemental Octopus
+  pt 8/8
+  this spell costs {8} less if you have 8 instant or sorcery card in your graveyard
+  ward {8}
+  label "Magecraft" triggered whenever you cast or copy an instant or sorcery spell: target creature has base power and toughness 8/8 until end of turn
+}

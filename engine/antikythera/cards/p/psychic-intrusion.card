@@ -1,0 +1,6 @@
+card "Psychic Intrusion" {
+  oracle_id fdb10291-b5e0-4da8-a103-8e7ac7f8177b
+  cost {3}{U}{B}
+  type Sorcery
+  spell: target opponent reveals hand exiling nonland card from graveyard or hand; may cast exiled card remains spend any color
+}

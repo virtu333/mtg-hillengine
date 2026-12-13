@@ -1,0 +1,8 @@
+card "Saprazzan Legate" {
+  oracle_id d20b62fc-e248-4c84-87ac-7319b92531d4
+  cost {3}{U}
+  type Creature — Merfolk Soldier
+  pt 1/3
+  alternative cost if opponent controls Mountain and you control Island
+  keywords flying
+}

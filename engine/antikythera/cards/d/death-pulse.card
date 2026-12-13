@@ -1,0 +1,8 @@
+card "Death Pulse" {
+  oracle_id 2227bab2-36a0-47f1-a797-7b82323eca9d
+  cost {2}{B}{B}
+  type Instant
+  spell: target creature gets -4/-4
+  cycling {1}{B}{B}
+  triggered when you cycle this card: you may target creature gets -1/-1
+}

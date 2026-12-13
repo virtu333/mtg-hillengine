@@ -1,0 +1,20 @@
+scenario "Nontoken artifact dying makes a Servo" {
+  battlefield A: "Sly Requisitioner", "Ornithopter"
+  hand B: "Shock"
+  battlefield B: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert battlefield A contains "Servo"
+}
+
+scenario "A dying Servo token makes nothing" {
+  battlefield A: "Sly Requisitioner", "Servo"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Servo"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Servo"
+}

@@ -1,0 +1,6 @@
+card "Zenith Flare" {
+  oracle_id ae005f00-3817-40ca-b8be-069a4085cfee
+  cost {2}{R}{W}
+  type Instant
+  spell: deal count where graveyard with cycling ability damage to any target and you gain count where graveyard with cycling ability life
+}

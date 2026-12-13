@@ -1,0 +1,9 @@
+card "Krovikan Whispers" {
+  oracle_id 4baf3db8-6f35-4101-9b21-15f4384c249a
+  cost {3}{U}
+  type Enchantment — Aura
+  enchant creature
+  cumulative upkeep {U/B}
+  static enchanted: control
+  triggered when this is put into a graveyard from the battlefield: you lose count each 2 age counters on it life
+}

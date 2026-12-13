@@ -1,0 +1,9 @@
+card "Aryel, Knight of Windgrace" {
+  oracle_id 9956f9b7-0140-484c-b606-3685690b84cc
+  cost {2}{W}{B}
+  type Legendary Creature — Human Knight
+  pt 4/4
+  keywords vigilance
+  activated {2}{W}, {T}: create 1 "2/2 white Knight creature with vigilance"
+  activated {B}, {T}, tap X untapped Knight you control: destroy target creature with power at most X
+}

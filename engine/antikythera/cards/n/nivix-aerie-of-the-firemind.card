@@ -1,0 +1,6 @@
+card "Nivix, Aerie of the Firemind" {
+  oracle_id 9c482f1d-08b4-4882-918c-448a556d3fbe
+  type Land
+  activated {T}: add {C}
+  activated {2}{U}{R}, {T}: impulse 1 before next turn spells first it if card is instant or sorcery
+}

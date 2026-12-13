@@ -1,0 +1,6 @@
+card "Thoughtlace" {
+  oracle_id 6452b6a6-6235-46a3-a712-a26592450438
+  cost {U}
+  type Instant
+  spell: target spell or permanent becomes blue indefinitely
+}

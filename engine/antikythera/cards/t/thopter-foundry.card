@@ -1,0 +1,6 @@
+card "Thopter Foundry" {
+  oracle_id 88bef744-550e-4f33-b1ff-a8ee990ec754
+  cost {W/B}{U}
+  type Artifact
+  activated {1}, sacrifice nontoken artifact: create 1 "1/1 blue Thopter artifact creature with flying"; you gain 1 life
+}

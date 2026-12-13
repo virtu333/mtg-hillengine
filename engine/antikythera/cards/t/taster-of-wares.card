@@ -1,0 +1,7 @@
+card "Taster of Wares" {
+  oracle_id 020aae46-cdba-4c37-9c54-283727c09994
+  cost {2}{B}
+  type Creature — Goblin Warlock
+  pt 3/2
+  triggered when this enters: target opponent reveals count where Goblin you control, cards exiling card; if exiled instant or sorcery card, may cast it while you control this creature any type
+}

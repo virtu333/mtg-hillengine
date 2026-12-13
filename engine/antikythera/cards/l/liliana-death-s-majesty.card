@@ -1,0 +1,10 @@
+card "Liliana, Death's Majesty" {
+  oracle_id 7fca595e-1902-40fd-a359-622caa612b6a
+  cost {3}{B}{B}
+  type Legendary Planeswalker — Liliana
+  loyalty 5
+  short_name "Liliana"
+  loyalty +1: create 1 "2/2 black Zombie creature"; mill 2 cards
+  loyalty -3: return target creature card from your graveyard to battlefield; that target 1 is black Zombie in addition
+  loyalty -7: destroy each non-Zombie creature
+}

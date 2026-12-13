@@ -1,0 +1,8 @@
+card "Narset, Enlightened Exile" {
+  oracle_id d92725de-ead0-4a6c-83db-55ec3acc7184
+  cost {1}{U}{R}{W}
+  type Legendary Creature — Human Monk
+  pt 3/4
+  static creature you control: has prowess
+  triggered whenever this attacks: exile target noncreature, nonland card with mana value less than count equal power from a graveyard and copy target 1 may cast free
+}

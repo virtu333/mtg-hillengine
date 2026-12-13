@@ -1,0 +1,16 @@
+card "Give // Take" {
+  oracle_id 67a82d5e-a9dc-4e8c-9d23-c6d6aa1e57d1
+  layout split
+  face "Give" {
+    cost {2}{G}
+    type Sorcery
+    keywords fuse
+    spell: put 3 +1/+1 counters on target creature
+  }
+  face "Take" {
+    cost {2}{U}
+    type Sorcery
+    keywords fuse
+    spell: remove all +1/+1 counters from target creature you control; draw X cards
+  }
+}

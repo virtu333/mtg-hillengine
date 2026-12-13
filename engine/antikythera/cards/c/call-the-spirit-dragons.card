@@ -1,0 +1,7 @@
+card "Call the Spirit Dragons" {
+  oracle_id 3ceb23f5-abb1-4569-a1e4-1eed9a9babcf
+  cost {W}{U}{B}{R}{G}
+  type Enchantment
+  static Dragon you control: has indestructible
+  triggered at beginning of your upkeep step: for each color put 1 +1/+1 counter on chosen Dragon you control of that color win 5
+}

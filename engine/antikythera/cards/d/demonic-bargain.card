@@ -1,0 +1,6 @@
+card "Demonic Bargain" {
+  oracle_id ae18580a-1753-4dc8-b437-8a779b1a6e4d
+  cost {2}{B}
+  type Sorcery
+  spell: exile top 13 cards, then search card to hand that card sentence
+}

@@ -1,0 +1,8 @@
+card "Atlas, Sizable Stooge" {
+  oracle_id efd5f51f-931d-46a9-9773-f74cfc318c23
+  cost {2}{B/G}{B/G}
+  type Legendary Creature — Human Villain
+  pt 5/4
+  keywords reach
+  triggered whenever this attacks or blocks: you gain count each creature you control with power 4 or greater life
+}

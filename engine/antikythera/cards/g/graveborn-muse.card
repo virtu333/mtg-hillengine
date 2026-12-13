@@ -1,0 +1,7 @@
+card "Graveborn Muse" {
+  oracle_id d2a65ff4-ab82-42f7-9d90-feb29132121e
+  cost {2}{B}{B}
+  type Creature — Zombie Spirit
+  pt 3/3
+  triggered at beginning of your upkeep step: you draw count where Zombie you control cards and you lose count where Zombie you control life
+}

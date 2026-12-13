@@ -1,0 +1,19 @@
+scenario "Atlas attacking gains life per creature with power 4 or greater" {
+  battlefield A: "Atlas, Sizable Stooge", "Serra Angel", "Grizzly Bears"
+  life A 10
+  start turn 3 A precombat_main
+  turn 3 A: attack "Atlas, Sizable Stooge"
+  run_to turn 3 end_combat
+  assert life A 12
+}
+
+scenario "Atlas blocking gains life" {
+  battlefield A: "Atlas, Sizable Stooge", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  life A 10
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Atlas, Sizable Stooge"
+  run_to turn 2 postcombat_main
+  assert life A 11
+}

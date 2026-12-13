@@ -1,0 +1,9 @@
+card "Urdnan, Dromoka Warrior" {
+  oracle_id adc1f850-9217-4a90-8e6a-02ed226ef8df
+  cost {1}{W}
+  type Legendary Creature — Human Warrior
+  pt 1/1
+  short_name "Urdnan"
+  triggered when this enters: put 1 +1/+1 counter on target creature
+  triggered whenever you attack: target attacking creature with +1/+1 counter gains first strike until end of turn; if that target 1 is with 2 or more +1/+1 counters, it gains double strike until end of turn instead
+}

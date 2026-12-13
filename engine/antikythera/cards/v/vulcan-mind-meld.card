@@ -1,0 +1,6 @@
+card "Vulcan Mind-Meld" {
+  oracle_id a6aa204a-0be9-4a38-b54c-82538adfe7f1
+  cost {U}
+  type Sorcery
+  spell: impulse 1 remains look face down from you by target opponent any type; impulse 2 remains look face down from that player any type
+}

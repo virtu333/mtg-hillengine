@@ -1,0 +1,25 @@
+scenario "you lose at the end step of the extra turn, not this turn's" {
+  battlefield A: "Mountain", "Plains", "Plains", "Grizzly Bears"
+  hand A: "Chance for Glory"
+  turn 1 A: cast "Chance for Glory"
+  run_to turn 1 cleanup
+  assert not game_over
+  run_to turn 2 upkeep
+  assert not game_over
+  assert has "Grizzly Bears" indestructible
+  run_to turn 3 upkeep
+  assert winner B
+}
+scenario "another extra turn created later comes first: you lose at the end of the later one" {
+  battlefield A: 2 "Mountain", 2 "Plains", 4 "Island"
+  hand A: "Chance for Glory", "Time Warp"
+  turn 1 A: cast "Chance for Glory"
+  turn 1 A: wait
+  turn 1 A: cast "Time Warp" targeting player A
+  run_to turn 2 postcombat_main
+  assert not game_over
+  run_to turn 3 upkeep
+  assert not game_over
+  run_to turn 4 upkeep
+  assert winner B
+}

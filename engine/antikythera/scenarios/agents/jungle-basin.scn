@@ -1,0 +1,29 @@
+scenario "returns an untapped Forest to stay" {
+  battlefield A: "Forest"
+  hand A: "Jungle Basin"
+  start turn 1 A precombat_main
+  turn 1 A: play "Jungle Basin"
+  turn 1 A: accept "Jungle Basin"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Jungle Basin"
+  assert hand A contains "Forest"
+  assert tapped "Jungle Basin"
+}
+scenario "no Forest means sacrificed" {
+  battlefield A: "Plains"
+  hand A: "Jungle Basin"
+  start turn 1 A precombat_main
+  turn 1 A: play "Jungle Basin"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Jungle Basin"
+  assert graveyard A contains "Jungle Basin"
+}
+scenario "tapped Forest does not count" {
+  battlefield A: "Forest" tapped
+  hand A: "Jungle Basin"
+  start turn 1 A precombat_main
+  turn 1 A: play "Jungle Basin"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Jungle Basin"
+  assert battlefield A contains "Forest"
+}

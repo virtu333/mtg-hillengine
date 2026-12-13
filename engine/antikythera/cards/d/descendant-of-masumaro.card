@@ -1,0 +1,7 @@
+card "Descendant of Masumaro" {
+  oracle_id d5bfb740-8ab2-4160-a8f0-5b70b63c2f3a
+  cost {2}{G}
+  type Creature — Human Monk
+  pt 1/1
+  triggered at beginning of your upkeep: put count each hand +1/+1 counters on this then remove count each hand of target opponent +1/+1 counters from this
+}

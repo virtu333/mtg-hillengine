@@ -1,0 +1,27 @@
+scenario "Genju of the Fields animates Plains and gains life on damage" {
+  battlefield A: 2 "Island", "Plains", "Genju of the Fields" on "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Genju of the Fields"
+  turn 1 A: attack "Plains"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+  assert is "Plains" creature
+  assert is "Plains" land
+  assert power "Plains" 2
+  assert toughness "Plains" 5
+}
+
+scenario "Genju returns to hand when the Plains dies" {
+  battlefield A: 2 "Island", "Plains", "Genju of the Fields" on "Plains"
+  battlefield B: 2 "Swamp", "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Genju of the Fields"
+  turn 1 A: attack "Plains"
+  turn 1 declare_blockers B: cast "Murder" targeting "Plains"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Genju of the Fields"
+  assert hand A contains "Genju of the Fields"
+  assert graveyard A contains "Plains"
+}

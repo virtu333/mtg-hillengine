@@ -1,0 +1,7 @@
+card "Wake Thrasher" {
+  oracle_id f2d1e991-e13a-43c7-85aa-d53dd14822e6
+  cost {2}{U}
+  type Creature — Merfolk Soldier
+  pt 1/1
+  triggered whenever permanent you control becomes untapped: this gets +1/+1 until end of turn
+}

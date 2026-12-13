@@ -1,0 +1,8 @@
+card "Thunderkin Awakener" {
+  oracle_id c0171343-9c0f-4001-8f4e-a5af9256c4d2
+  cost {1}{R}
+  type Creature — Elemental Shaman
+  pt 1/2
+  keywords haste
+  triggered whenever this attacks: choose target Elemental creature with toughness less than count equal toughness card from your graveyard; return that target 1 to battlefield tapped and attacking; delayed target 1: sacrifice it at beginning of the next end step
+}

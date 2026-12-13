@@ -1,0 +1,21 @@
+scenario "lands stay tapped until their controller's upkeep untaps one" {
+  battlefield A: "Hokori, Dust Drinker", "Forest" tapped
+  battlefield B: "Plains"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert tapped A "Forest"
+  run_to turn 3 precombat_main
+  assert untapped A "Forest"
+}
+scenario "the upkeep's player untaps only one of their own lands" {
+  battlefield A: "Hokori, Dust Drinker", "Forest" tapped
+  battlefield B: 2 "Mountain" tapped
+  hand B: "Shock", "Shock"
+  start turn 2 B
+  turn 2 precombat_main B: cast "Shock" targeting player A
+  turn 2 precombat_main B: wait
+  illegal turn 2 precombat_main B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert tapped A "Forest"
+}

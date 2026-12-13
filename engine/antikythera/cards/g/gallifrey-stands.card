@@ -1,0 +1,7 @@
+card "Gallifrey Stands" {
+  oracle_id 52680471-a407-418b-9e74-c32308322772
+  cost {4}{W}{U}
+  type Legendary Enchantment
+  triggered when this enters: return all Doctor card from your graveyard to hand
+  triggered at beginning of your upkeep step: you may put Doctor creature card from hand onto battlefield; then if you control 13 Doctor, you win game
+}

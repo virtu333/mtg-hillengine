@@ -1,0 +1,8 @@
+card "Thought-Stalker Warlock" {
+  oracle_id 25a63171-a1a0-4c61-ac61-49bb59fe83c1
+  cost {2}{B}
+  type Creature — Lizard Warlock
+  pt 2/2
+  keywords menace
+  triggered when this enters: choose target opponent; if they lost life this turn, target 1 reveals hand discarding nonland card; otherwise, target 1 discards 1 card
+}

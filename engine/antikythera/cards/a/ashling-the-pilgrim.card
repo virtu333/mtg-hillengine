@@ -1,0 +1,8 @@
+card "Ashling the Pilgrim" {
+  oracle_id bc92f0ba-2cf0-453c-a0d3-98a8784fe55b
+  cost {1}{R}
+  type Legendary Creature — Elemental Shaman
+  pt 1/1
+  short_name "Ashling"
+  activated {1}{R}: put 1 +1/+1 counter on this; if resolution 3, remove all +1/+1 counters from this, and this deals that much damage to each creature and each player
+}

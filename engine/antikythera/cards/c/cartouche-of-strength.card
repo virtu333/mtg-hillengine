@@ -1,0 +1,8 @@
+card "Cartouche of Strength" {
+  oracle_id cba6563e-96e5-4cd3-bddf-0cf1368f9e15
+  cost {2}{G}
+  type Enchantment — Aura Cartouche
+  enchant creature you control
+  triggered when this enters: you may enchanted creature fights target creature an opponent controls
+  static enchanted: +1/+1, has trample
+}

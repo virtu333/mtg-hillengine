@@ -1,0 +1,9 @@
+card "Palinchron" {
+  oracle_id 0023888e-7bec-43e0-8dee-d1a4eb94b372
+  cost {5}{U}{U}
+  type Creature — Illusion
+  pt 4/5
+  keywords flying
+  triggered whenever this enters: untap up to 7 land chosen
+  activated {2}{U}{U}: return this to its owner's hand
+}

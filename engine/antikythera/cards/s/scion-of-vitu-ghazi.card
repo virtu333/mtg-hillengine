@@ -1,0 +1,7 @@
+card "Scion of Vitu-Ghazi" {
+  oracle_id a34c4d5c-6ecb-4da2-8734-a2f3d35cfe8b
+  cost {3}{W}{W}
+  type Creature — Elemental
+  pt 4/4
+  triggered when this enters if cast from hand: create 1 "1/1 white Bird creature with flying", then populate
+}

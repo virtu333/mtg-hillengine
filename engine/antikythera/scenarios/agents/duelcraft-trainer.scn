@@ -1,0 +1,13 @@
+scenario "Duelcraft Trainer gives double strike with three different powers" {
+  battlefield A: "Duelcraft Trainer", "Grizzly Bears", "Serra Angel"
+  turn 1 A: trigger "Duelcraft Trainer" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+scenario "Duelcraft Trainer does nothing with fewer than three different powers" {
+  battlefield A: "Duelcraft Trainer", "Hill Giant"
+  turn 1 declare_attackers A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}

@@ -1,0 +1,6 @@
+card "Recommission" {
+  oracle_id e43e8c00-f1e7-49d2-bb27-f1c16d85cc22
+  cost {1}{W}
+  type Sorcery
+  spell: return target artifact or creature card with mana value 3 or less from your graveyard to battlefield with 1 additional +1/+1 counter if creature this way
+}

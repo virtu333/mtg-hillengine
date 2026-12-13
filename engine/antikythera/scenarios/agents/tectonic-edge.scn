@@ -1,0 +1,26 @@
+scenario "tectonic edge destroys a nonbasic land against four lands" {
+  battlefield A: "Tectonic Edge", "Plains"
+  battlefield B: 3 "Forest", "Sunscorched Desert"
+  start turn 1 A
+  turn 1 A: activate "Tectonic Edge" targeting "Sunscorched Desert"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sunscorched Desert"
+  assert graveyard A contains "Tectonic Edge"
+}
+scenario "tectonic edge needs four opposing lands" {
+  battlefield A: "Tectonic Edge", "Plains"
+  battlefield B: 2 "Forest", "Sunscorched Desert"
+  start turn 1 A
+  illegal turn 1 A: activate "Tectonic Edge" targeting "Sunscorched Desert"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Sunscorched Desert"
+}
+scenario "tectonic edge taps for colorless mana" {
+  battlefield A: "Tectonic Edge", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Tectonic Edge"
+}

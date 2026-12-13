@@ -1,0 +1,24 @@
+scenario "teval mills, returns a land and makes a zombie druid" {
+  battlefield A: "Teval, the Balanced Scale"
+  library A: "Forest", "Island", "Swamp", "Mountain"
+  start turn 1 A
+  turn 1 A: attack "Teval, the Balanced Scale"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert tapped "Forest"
+  assert graveyard A contains "Island"
+  assert graveyard A contains "Swamp"
+  assert battlefield A contains "Zombie Druid"
+  assert library A count 1
+}
+scenario "teval makes nothing when no card leaves the graveyard" {
+  battlefield A: "Teval, the Balanced Scale"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Mountain"
+  start turn 1 A
+  turn 1 A: attack "Teval, the Balanced Scale"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 3
+  assert battlefield A lacks "Zombie Druid"
+  assert life B 16
+}

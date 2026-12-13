@@ -1,0 +1,18 @@
+scenario "a tapped 4/4 Rhino Warrior for each tapped creature" {
+  battlefield A: "Grizzly Bears" tapped, "Hill Giant" tapped, "Serra Angel", 6 "Forest"
+  hand A: "Crash the Party"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Crash the Party"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino Warrior"
+  assert tapped oldest "Rhino Warrior"
+  assert tapped newest "Rhino Warrior"
+  assert power oldest "Rhino Warrior" 4
+}
+scenario "no tapped creatures: no tokens" {
+  battlefield A: "Grizzly Bears", 6 "Forest"
+  hand A: "Crash the Party"
+  turn 1 A: cast "Crash the Party"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino Warrior"
+}

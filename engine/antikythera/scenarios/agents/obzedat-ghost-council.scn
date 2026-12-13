@@ -1,0 +1,39 @@
+scenario "enters drains 2" {
+  hand A: "Obzedat, Ghost Council"
+  battlefield A: 3 "Plains", 2 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Obzedat, Ghost Council"
+  turn 1 A: trigger "Obzedat, Ghost Council" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+  assert battlefield A contains "Obzedat, Ghost Council"
+}
+
+scenario "exiles itself at end step when it may" {
+  battlefield A: "Obzedat, Ghost Council"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert exile A contains "Obzedat, Ghost Council"
+}
+
+scenario "may decline to exile" {
+  battlefield A: "Obzedat, Ghost Council"
+  start turn 1 A precombat_main
+  turn 1 end A: decline "Obzedat, Ghost Council"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Obzedat, Ghost Council"
+}
+
+scenario "returns at its controller's next upkeep with haste" {
+  battlefield A: "Obzedat, Ghost Council"
+  start turn 1 A precombat_main
+  run_to turn 2 precombat_main
+  assert exile A contains "Obzedat, Ghost Council"
+  turn 3 upkeep A: trigger "Obzedat, Ghost Council" targeting player B
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Obzedat, Ghost Council"
+  assert has "Obzedat, Ghost Council" haste
+  assert life B 18
+  assert life A 22
+}

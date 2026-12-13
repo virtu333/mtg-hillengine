@@ -1,0 +1,8 @@
+card "Bride's Gown" {
+  oracle_id 63e6c80a-a7c7-4c98-b760-271c36425dd1
+  cost {1}{W}
+  type Artifact — Equipment
+  static equipped creature: +2/+0
+  static equipped creature: additional +0/+2, has first strike as long as on battlefield Equipment named "Groom's Finery" attached to your creature
+  equip {2}
+}

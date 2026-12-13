@@ -1,0 +1,27 @@
+scenario "Encroaching Mycosynth: nonland permanents are artifacts" {
+  battlefield A: "Encroaching Mycosynth", "Grizzly Bears", "Forest"
+  run_to turn 1 precombat_main
+  assert is "Grizzly Bears" artifact
+  assert is not "Forest" artifact
+}
+scenario "Geistlight Snare: a Spirit and an enchantment take {2} off" {
+  battlefield A: "Spectral Sailor", "Quest for Pure Flame", "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Geistlight Snare"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Geistlight Snare" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard B contains "Grizzly Bears"
+}
+scenario "Geistlight Snare: a Spirit alone takes {1} off" {
+  battlefield A: "Spectral Sailor", "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Geistlight Snare"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  illegal turn 2 A: cast "Geistlight Snare" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 end
+}

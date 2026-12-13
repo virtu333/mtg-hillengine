@@ -1,0 +1,12 @@
+card "Spikefield Hazard // Spikefield Cave" {
+  oracle_id 81036c9f-fe0a-45a7-bcd5-0d344f31055a
+  layout modal_dfc
+  cost {R}
+  type Instant
+  spell: deal 1 damage to any target; this turn, replace permanent dealt damage this way dies: exile
+  face "Spikefield Cave" {
+    type Land
+    enters tapped
+    mana {R}
+  }
+}

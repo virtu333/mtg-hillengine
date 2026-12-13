@@ -1,0 +1,9 @@
+card "Erebos's Emissary" {
+  oracle_id dc39c52b-9bee-4cec-a970-1867314944ef
+  cost {3}{B}
+  type Enchantment Creature — Snake
+  pt 3/3
+  bestow {5}{B}
+  activated discard creature card: this gets +2/+2 until end of turn; if this permanent is Aura, enchanted creature gets +2/+2 until end of turn instead
+  static enchanted: +3/+3
+}

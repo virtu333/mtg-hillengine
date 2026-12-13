@@ -1,0 +1,19 @@
+scenario "Perimeter Captain gains life when a defender blocks" {
+  battlefield A: "Perimeter Captain"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Perimeter Captain"
+  run_to turn 2 postcombat_main
+  assert life A 22
+}
+
+scenario "Perimeter Captain does nothing when a non-defender blocks" {
+  battlefield A: "Perimeter Captain", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}

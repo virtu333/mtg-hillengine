@@ -1,0 +1,8 @@
+card "Nissa's Zendikon" {
+  oracle_id 1b8c4cbe-b2fc-4d52-9382-1e03c40003be
+  cost {3}{G}
+  type Enchantment — Aura
+  enchant land
+  static enchanted: base 4/4, add subtype Elemental, add type creature, has reach, haste
+  triggered when enchanted land dies: return triggering card to hand
+}

@@ -1,0 +1,15 @@
+card "Grind // Dust" {
+  oracle_id ab5b697b-ab62-4ee7-a10e-cc937fef3095
+  layout split
+  face "Grind" {
+    cost {1}{B}
+    type Sorcery
+    spell: put 1 -1/-1 counter on up to 2 target creature
+  }
+  face "Dust" {
+    cost {3}{W}
+    type Sorcery
+    keywords aftermath
+    spell: exile any number of target thatare creature with -1/-1 counter
+  }
+}

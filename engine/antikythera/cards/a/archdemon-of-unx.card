@@ -1,0 +1,8 @@
+card "Archdemon of Unx" {
+  oracle_id 41e250e6-8e38-4cbc-ae66-98800a5feba8
+  cost {5}{B}{B}
+  type Creature — Demon
+  pt 6/6
+  keywords flying, trample
+  triggered at beginning of your upkeep: sacrifice 1 non-Zombie creature chosen then create 1 "2/2 black Zombie creature"
+}

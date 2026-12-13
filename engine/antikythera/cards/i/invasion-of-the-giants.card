@@ -1,0 +1,8 @@
+card "Invasion of the Giants" {
+  oracle_id 807e35c0-8ea1-44a5-abac-51fd516aad03
+  cost {U}{R}
+  type Enchantment — Saga
+  triggered chapter 1: scry 2
+  triggered chapter 2: draw 1 card; then you may reveal Giant card from hand; when you do, this deals 2 damage to target opponent or planeswalker
+  triggered chapter 3: next Giant spell costs {2} less
+}

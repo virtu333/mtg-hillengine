@@ -1,0 +1,89 @@
+# Board statics and counts of the nineteenth wave: Storm, Windrider's
+# attack and block ban and its spell-target grant; Summon: Fenrir's
+# chapters; Yenna, Redtooth Regent's copy.
+
+scenario "Storm: a creature with flying can't attack its controller" {
+  battlefield A: "Storm, Windrider"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  start turn 2 B
+  illegal turn 2 B: attack "Serra Angel"
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Storm: a creature with flying can't block its controller's creatures" {
+  battlefield A: "Storm, Windrider", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  illegal turn 2 B: block "Grizzly Bears" with "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert life B 18
+}
+
+scenario "Storm: a spell targeting a creature gives it flying" {
+  battlefield A: "Storm, Windrider", "Grizzly Bears", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" flying
+  assert has not "Hill Giant" flying
+}
+
+scenario "Summon: Fenrir: chapter III draws with the greatest power, tied" {
+  battlefield A: "Summon: Fenrir" with 2 lore
+  battlefield B: "Hill Giant"
+  start turn 2 A
+  run_to turn 2 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Summon: Fenrir: chapter III draws nothing when outclassed" {
+  battlefield A: "Summon: Fenrir" with 2 lore
+  battlefield B: "Craw Wurm"
+  start turn 2 A
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Summon: Fenrir: chapter II's next creature enters with a counter" {
+  battlefield A: "Summon: Fenrir" with 1 lore, 4 "Forest"
+  hand A: "Grizzly Bears", "Grizzly Bears"
+  library A: "Forest", "Forest"
+  start turn 2 A
+  turn 2 A: cast "Grizzly Bears"
+  turn 2 A: wait
+  turn 2 A: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters oldest "Grizzly Bears" +1/+1 1
+  assert counters newest "Grizzly Bears" +1/+1 0
+}
+
+scenario "Yenna: copies a uniquely named enchantment, not legendary, and stays tapped" {
+  battlefield A: "Yenna, Redtooth Regent", "Glorious Anthem", 2 "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Yenna, Redtooth Regent" targeting "Glorious Anthem"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Glorious Anthem"
+  assert tapped "Yenna, Redtooth Regent"
+  assert power "Yenna, Redtooth Regent" 6
+}
+
+scenario "Yenna: an enchantment sharing a name with another permanent can't be chosen" {
+  battlefield A: "Yenna, Redtooth Regent", 2 "Glorious Anthem", 2 "Plains"
+  start turn 2 A precombat_main
+  illegal turn 2 A: activate "Yenna, Redtooth Regent" targeting oldest "Glorious Anthem"
+  run_to turn 2 postcombat_main
+  assert untapped "Yenna, Redtooth Regent"
+}
+
+scenario "Yenna: an Aura token untaps her" {
+  battlefield A: "Yenna, Redtooth Regent", "Grizzly Bears", "Holy Strength" on "Grizzly Bears", 2 "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Yenna, Redtooth Regent" targeting "Holy Strength"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Holy Strength"
+  assert untapped "Yenna, Redtooth Regent"
+}

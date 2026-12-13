@@ -1,0 +1,10 @@
+card "Goro-Goro and Satoru" {
+  oracle_id 854bdd4a-d549-41d5-af43-0e2154ed017e
+  cost {U}{B}{R}
+  type Legendary Creature — Goblin Human
+  pt 3/4
+  short_name "Goro-Goro and Satoru"
+  pronoun they
+  triggered whenever one or more creature you control that entered this turn deal combat damage to a player: create 1 "5/5 red Dragon Spirit creature with flying"
+  activated {1}{R}: each creature you control gain haste until end of turn
+}

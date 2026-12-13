@@ -1,0 +1,7 @@
+card "Awakener Druid" {
+  oracle_id 7e8f5b34-fd16-4307-9104-17b584b25b14
+  cost {2}{G}
+  type Creature — Human Druid
+  pt 1/1
+  triggered when this enters: target Forest becomes 4/5 green Treefolk creature for as long as this remains
+}

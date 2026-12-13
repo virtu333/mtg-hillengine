@@ -1,0 +1,12 @@
+scenario "Raksha Golden Cub pumps Cats and grants double strike only while equipped" {
+  battlefield A: "Raksha Golden Cub", "Bonesplitter", "Plains"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power "Raksha Golden Cub" 3
+  assert has not "Raksha Golden Cub" double_strike
+  turn 1 A: activate "Bonesplitter" targeting "Raksha Golden Cub"
+  run_to turn 1 begin_combat
+  assert power "Raksha Golden Cub" 7
+  assert toughness "Raksha Golden Cub" 6
+  assert has "Raksha Golden Cub" double_strike
+}

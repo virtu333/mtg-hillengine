@@ -1,0 +1,24 @@
+scenario "Cursed Mirror copies a creature with haste until end of turn" {
+  hand A: "Cursed Mirror"
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Cursed Mirror"
+  turn 1 A: copy B "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  run_to turn 2 upkeep
+  assert battlefield A contains "Cursed Mirror"
+  assert battlefield A lacks "Hill Giant"
+  assert is not "Cursed Mirror" creature
+}
+scenario "Cursed Mirror may enter as itself" {
+  hand A: "Cursed Mirror"
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Cursed Mirror"
+  turn 1 A: copy nothing
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Cursed Mirror"
+  assert is not "Cursed Mirror" creature
+}

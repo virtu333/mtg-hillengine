@@ -1,0 +1,6 @@
+card "Candles of Leng" {
+  oracle_id a12ac37d-02b8-4b6c-9595-74c42cfecb0a
+  cost {2}
+  type Artifact
+  activated {4}, {T}: reveal top card; if it is with same name as card in your graveyard card, put it into graveyard; otherwise, draw 1 card
+}

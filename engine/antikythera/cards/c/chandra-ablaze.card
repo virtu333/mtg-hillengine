@@ -1,0 +1,10 @@
+card "Chandra Ablaze" {
+  oracle_id 3fae28e6-2ffc-460e-9dd3-e321e8a53ba9
+  cost {4}{R}{R}
+  type Legendary Planeswalker — Chandra
+  loyalty 5
+  short_name "Chandra"
+  loyalty +1: discard 1 card; if red card is discarded this way, deal 4 damage to any target
+  loyalty -2: each player discards hand then draws 3 cards
+  loyalty -7: cast free any number andor red instant or sorcery card from your graveyard
+}

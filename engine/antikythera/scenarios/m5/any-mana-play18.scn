@@ -1,0 +1,423 @@
+# M5: playing cards exiled from other players or by other players (CR
+# 601.3, 609.4b): "mana of any type can be spent to cast ..." in its
+# wordings, "You can spend mana of any type to cast creature spells.",
+# impulse draw given to another player ("its controller may exile ...
+# They may play those cards ..."; "its owner may play it"), a dig into an
+# opponent's library exiling face down, "for as long as you control this
+# creature", "Each spell cast this way costs {1} more to cast.", "Each
+# land played this way enters tapped.", and "creatures you control but
+# don't own".
+
+scenario "Vizier of the Menagerie: a creature spell from the top, paid with blue mana" {
+  battlefield A: "Vizier of the Menagerie", 2 "Island"
+  library A: "Grizzly Bears", "Island"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Vizier of the Menagerie: not a noncreature spell, from the top or with the wrong mana" {
+  battlefield A: "Vizier of the Menagerie", 3 "Mountain"
+  hand A: "Divination"
+  library A: "Lightning Bolt", "Island"
+  illegal turn 1 A: cast "Lightning Bolt"
+  illegal turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert library A count 2
+}
+
+scenario "Black Widow: declining the counter, the exiled nonland card is cast with black mana" {
+  battlefield A: "Black Widow, Super Spy", "Swamp"
+  library B: "Island", "Lightning Bolt", "Island"
+  turn 1 A: attack "Black Widow, Super Spy"
+  turn 1 A: decline "Black Widow, Super Spy"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert counters "Black Widow, Super Spy" +1/+1 0
+  assert exile B contains "Island"
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Black Widow: with the counter, nothing may be cast; it was only until end of turn anyway" {
+  battlefield A: "Black Widow, Super Spy", "Swamp"
+  library B: "Lightning Bolt", "Island"
+  turn 1 A: attack "Black Widow, Super Spy"
+  turn 1 A: accept "Black Widow, Super Spy"
+  illegal turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert counters "Black Widow, Super Spy" +1/+1 1
+  assert life B 18
+  assert exile B contains "Lightning Bolt"
+}
+
+scenario "Black Widow: the permission ends with the turn" {
+  battlefield A: "Black Widow, Super Spy", "Swamp"
+  library B: "Lightning Bolt", "Island", "Island"
+  turn 1 A: attack "Black Widow, Super Spy"
+  turn 1 A: decline "Black Widow, Super Spy"
+  illegal turn 2 B: cast "Lightning Bolt" targeting player B
+  illegal turn 2 A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 end
+  assert exile B contains "Lightning Bolt"
+}
+
+scenario "Expedited Inheritance: the damaged creature's controller exiles and plays the cards on their turn" {
+  battlefield A: "Expedited Inheritance", "Mountain", "Forest", "Forest"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Shock"
+  library B: "Grizzly Bears", "Forest", "Island", "Island"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears"
+  turn 2 B: play "Forest"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains 2 "Forest"
+  assert hand B count 1
+}
+
+scenario "Expedited Inheritance: the player may decline; the count is the damage dealt" {
+  battlefield A: "Expedited Inheritance", "Mountain", "Mountain", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock", "Lightning Bolt"
+  library B: "Island", "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 B: decline "Expedited Inheritance"
+  run_to turn 1 postcombat_main
+  assert exile B count 0
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B count 3
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Hex Magic: the hand is exiled, as many are drawn, and the exiled cards are played" {
+  battlefield A: 3 "Mountain", "Forest"
+  hand A: "Hex Magic", "Grizzly Bears", "Forest"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Hex Magic"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert exile A count 2
+  turn 1 postcombat_main A: play "Forest"
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 2 "Forest"
+}
+
+scenario "Hex Magic: until the end of your next turn, not later" {
+  battlefield A: 3 "Mountain", 2 "Forest"
+  hand A: "Hex Magic", "Grizzly Bears", "Hill Giant"
+  library A: 10 "Island"
+  turn 1 A: cast "Hex Magic"
+  turn 3 A: cast "Grizzly Bears"
+  illegal turn 5 A: cast "Hill Giant"
+  run_to turn 5 end
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+}
+
+scenario "Suspend Aggression: each card's owner may play it until the end of their next turn" {
+  battlefield A: "Mountain", "Plains", "Mountain", 2 "Forest"
+  battlefield B: "Hill Giant", 4 "Mountain"
+  hand A: "Suspend Aggression"
+  library A: "Grizzly Bears", "Island", "Island"
+  turn 1 A: cast "Suspend Aggression" targeting "Hill Giant"
+  illegal turn 1 postcombat_main A: cast "Hill Giant"
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  turn 2 B: cast "Hill Giant"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Gwen Stacy: the exiled card is playable while she stays" {
+  battlefield A: "Mountain", "Mountain", 2 "Forest"
+  hand A: "Gwen Stacy // Ghost-Spider"
+  library A: "Grizzly Bears", "Island", "Island"
+  turn 1 A: cast "Gwen Stacy"
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Gwen Stacy: once she leaves, the card can't be played" {
+  battlefield A: "Mountain", "Mountain", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Gwen Stacy // Ghost-Spider"
+  hand B: "Shock"
+  library A: "Grizzly Bears", "Island", "Island"
+  turn 1 A: cast "Gwen Stacy"
+  turn 2 B: cast "Shock" targeting "Gwen Stacy"
+  illegal turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 end
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "Ghost-Spider: transformed, it plays a land it exiled and gets a counter" {
+  battlefield A: "Gwen Stacy // Ghost-Spider" with 2 +1/+1, "Island", "Mountain", "Plains", 2 "Forest"
+  library A: "Forest", "Island", "Island"
+  turn 1 A: activate "Gwen Stacy"
+  turn 1 postcombat_main A: activate "Ghost-Spider"
+  turn 1 postcombat_main A: play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Ghost-Spider"
+  assert battlefield A contains 3 "Forest"
+  assert counters "Ghost-Spider" +1/+1 1
+  assert has "Ghost-Spider" flying
+}
+
+scenario "Rakdos, the Muscle: the sacrificed creature's mana value in cards, cast with any mana" {
+  battlefield A: "Rakdos, the Muscle", "Grizzly Bears", "Swamp"
+  library B: "Lightning Bolt", "Hill Giant", "Island"
+  turn 1 A: activate "Rakdos, the Muscle" sacrificing "Grizzly Bears"
+  turn 1 A: trigger "Rakdos, the Muscle" targeting player B
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert exile B contains "Hill Giant"
+  assert library B count 1
+  assert tapped "Rakdos, the Muscle"
+  assert has "Rakdos, the Muscle" indestructible
+}
+
+scenario "Rakdos, the Muscle: once each turn, and the cards only until your next end step" {
+  battlefield A: "Rakdos, the Muscle", "Grizzly Bears", "Hill Giant", "Swamp"
+  library B: "Lightning Bolt", "Island", "Island"
+  turn 1 A: activate "Rakdos, the Muscle" sacrificing "Grizzly Bears"
+  turn 1 A: trigger "Rakdos, the Muscle" targeting player B
+  illegal turn 1 postcombat_main A: activate "Rakdos, the Muscle" sacrificing "Hill Giant"
+  illegal turn 1 end A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 cleanup
+  assert battlefield A contains "Hill Giant"
+  assert exile B contains "Lightning Bolt"
+}
+
+scenario "Gonti, Night Minister: a combat-damaged opponent's top card, face down, cast with any mana; the caster gets a Treasure" {
+  battlefield A: "Gonti, Night Minister", "Grizzly Bears", "Swamp"
+  library B: "Lightning Bolt", "Island"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert face_down "Lightning Bolt"
+  assert known A "Lightning Bolt"
+  assert unknown B "Lightning Bolt"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Gonti, Night Minister: damage to you is not to one of your opponents" {
+  battlefield A: "Gonti, Night Minister"
+  battlefield B: "Hill Giant"
+  library A: "Island", "Island", "Island"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 end
+  assert life A 17
+  assert exile A count 0
+}
+
+scenario "Lightstall Inquisitor: the opponent's exiled spell costs {1} more" {
+  battlefield A: "Plains"
+  battlefield B: 2 "Forest"
+  hand A: "Lightstall Inquisitor"
+  hand B: "Grizzly Bears"
+  turn 1 A: cast "Lightstall Inquisitor"
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears"
+  illegal turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "Lightstall Inquisitor: with {1} more, it is cast; a land played this way enters tapped" {
+  battlefield A: "Plains"
+  battlefield B: 3 "Forest"
+  hand A: "Lightstall Inquisitor"
+  hand B: "Grizzly Bears", "Island"
+  turn 1 A: cast "Lightstall Inquisitor"
+  turn 1 B: choose "Island"
+  turn 2 B: play "Island"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B contains "Grizzly Bears"
+  assert tapped "Island"
+}
+
+scenario "Laughing Jasper Flint: X outlaws, spells only, with any mana" {
+  battlefield A: "Laughing Jasper Flint", "Swamp"
+  library B: "Lightning Bolt", "Mountain", "Island"
+  turn 1 upkeep A: trigger "Laughing Jasper Flint" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert library B count 2
+}
+
+scenario "Laughing Jasper Flint: not a land; creatures you control but don't own are Mercenaries" {
+  battlefield A: "Laughing Jasper Flint", "Grizzly Bears", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Act of Treason"
+  library B: "Mountain", "Island"
+  turn 1 upkeep A: trigger "Laughing Jasper Flint" targeting player B
+  illegal turn 1 A: play "Mountain"
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert is "Hill Giant" "Mercenary"
+  assert is not "Grizzly Bears" "Mercenary"
+  assert is not "Laughing Jasper Flint" "Mercenary"
+}
+
+scenario "Black Cat: two of an opponent's top nine, face down, played with any mana" {
+  battlefield A: 6 "Swamp"
+  hand A: "Black Cat, Cunning Thief"
+  library B: "Grizzly Bears", "Lightning Bolt", "Forest", 7 "Island"
+  turn 1 A: cast "Black Cat, Cunning Thief"
+  turn 1 A: trigger "Black Cat, Cunning Thief" targeting player B
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert face_down "Lightning Bolt"
+  assert known A "Lightning Bolt"
+  assert unknown B "Lightning Bolt"
+  assert library B count 8
+  turn 1 postcombat_main A: play "Forest"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert battlefield A contains "Forest"
+}
+
+scenario "Thranduil's Decree: a countered permanent spell is exiled and cast free later" {
+  battlefield A: 6 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Thranduil's Decree"
+  hand B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Thranduil's Decree" targeting "Hill Giant"
+  run_to turn 2 end
+  assert exile B contains "Hill Giant"
+  turn 3 A: cast "Hill Giant"
+  run_to turn 3 end
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Memory Vessel: until your next turn, players play only the cards they exiled" {
+  battlefield A: "Memory Vessel", 2 "Forest", "Mountain"
+  battlefield B: "Forest"
+  hand A: "Grizzly Bears"
+  hand B: "Island"
+  library A: "Mountain", "Lightning Bolt", "Hill Giant", 4 "Island", 5 "Plains"
+  library B: "Forest", "Grizzly Bears", 5 "Swamp", 5 "Plains"
+  turn 1 A: activate "Memory Vessel"
+  turn 1 postcombat_main A: play "Mountain"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears"
+  illegal turn 2 B: play "Island"
+  illegal turn 2 B: cast "Hill Giant"
+  turn 2 B: play "Forest"
+  turn 2 B: cast "Grizzly Bears"
+  illegal turn 3 A: cast "Hill Giant"
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 end
+  assert life B 17
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+  assert hand B contains "Island"
+  assert graveyard A lacks "Memory Vessel"
+}
+
+scenario "Shang-Chi: creatures you control activate as though they had haste; its mana is for abilities only" {
+  battlefield A: 2 "Forest", 3 "Island"
+  hand A: "Shang-Chi, Master of Kung Fu", "Prodigal Sorcerer", "Giant Growth"
+  turn 1 A: cast "Shang-Chi, Master of Kung Fu"
+  turn 1 A: wait
+  turn 1 A: cast "Prodigal Sorcerer"
+  turn 1 postcombat_main A: activate "Prodigal Sorcerer" targeting player B
+  illegal turn 1 postcombat_main A: cast "Giant Growth" targeting "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert life B 19
+  assert tapped "Prodigal Sorcerer"
+  assert untapped "Shang-Chi, Master of Kung Fu"
+}
+
+scenario "Shang-Chi: without it, a new creature's {T} ability waits" {
+  battlefield A: 3 "Island"
+  hand A: "Prodigal Sorcerer"
+  turn 1 A: cast "Prodigal Sorcerer"
+  illegal turn 1 postcombat_main A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "Taster of Wares: an exiled instant is cast with any mana while you control it" {
+  battlefield A: 4 "Swamp"
+  hand A: "Taster of Wares"
+  hand B: "Lightning Bolt", "Grizzly Bears"
+  turn 1 A: cast "Taster of Wares"
+  turn 1 A: trigger "Taster of Wares" targeting player B
+  turn 1 B: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Lightning Bolt"
+  assert hand B contains "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "Taster of Wares: an exiled creature card can't be cast, nor the instant once it's gone" {
+  battlefield A: 4 "Swamp", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Taster of Wares"
+  hand B: "Shock", "Grizzly Bears"
+  turn 1 A: cast "Taster of Wares"
+  turn 1 A: trigger "Taster of Wares" targeting player B
+  turn 1 B: choose "Grizzly Bears"
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert exile B contains "Grizzly Bears"
+  assert hand B contains "Shock"
+}
+
+scenario "Quintorius Kand: -6 exiles cards, adds {R} for each, and they are played this turn" {
+  battlefield A: "Quintorius Kand" with 7 loyalty
+  graveyard A: "Lightning Bolt", "Mountain", "Island"
+  turn 1 A: activate "Quintorius Kand" ability 3 targeting "Lightning Bolt", "Mountain"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: play "Mountain"
+  run_to turn 1 end
+  assert life B 15
+  assert life A 22
+  assert battlefield A contains "Mountain"
+  assert graveyard A contains "Island"
+  assert counters "Quintorius Kand" loyalty 1
+}
+
+scenario "Quintorius Kand: the cards can't be played after this turn" {
+  battlefield A: "Quintorius Kand" with 7 loyalty, 2 "Mountain"
+  graveyard A: "Lightning Bolt", "Island"
+  turn 1 A: activate "Quintorius Kand" ability 3 targeting "Lightning Bolt"
+  illegal turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert exile A contains "Lightning Bolt"
+  assert life B 20
+}
+
+scenario "Thranduil's Decree: a countered instant goes to the graveyard" {
+  battlefield A: 6 "Island"
+  battlefield B: "Mountain"
+  hand A: "Thranduil's Decree"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Thranduil's Decree" targeting "Lightning Bolt"
+  run_to turn 2 end
+  assert life A 20
+  assert graveyard B contains "Lightning Bolt"
+  assert exile B count 0
+}

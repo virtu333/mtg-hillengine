@@ -1,0 +1,7 @@
+card "Treasure Cruise" {
+  oracle_id 5b6bdf5a-2742-4851-92cd-a857a3852836
+  cost {7}{U}
+  type Sorcery
+  keywords delve
+  spell: draw 3 cards
+}

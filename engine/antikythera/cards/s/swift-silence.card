@@ -1,0 +1,6 @@
+card "Swift Silence" {
+  oracle_id ec45caf7-2051-463d-bf70-3dda671d6ce2
+  cost {2}{W}{U}{U}
+  type Instant
+  spell: counter all other spells; draw count each spell countered this way cards
+}

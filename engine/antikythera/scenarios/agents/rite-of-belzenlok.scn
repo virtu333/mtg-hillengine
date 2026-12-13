@@ -1,0 +1,29 @@
+scenario "rite of belzenlok chapter 1 makes two Clerics" {
+  battlefield A: 4 "Swamp"
+  hand A: "Rite of Belzenlok"
+  start turn 1 A
+  turn 1 A: cast "Rite of Belzenlok"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Cleric"
+  assert counters "Rite of Belzenlok" lore 1
+}
+scenario "rite of belzenlok chapter 3 makes a Demon that demands a sacrifice" {
+  battlefield A: "Rite of Belzenlok" with 2 lore, "Cleric"
+  start turn 5 A
+  run_to turn 5 postcombat_main
+  assert battlefield A contains "Demon"
+  assert power "Demon" 6
+  assert has "Demon" flying
+  assert has "Demon" trample
+  assert battlefield A lacks "Rite of Belzenlok"
+  run_to turn 7 precombat_main
+  assert life A 20
+  assert battlefield A lacks "Cleric"
+}
+scenario "rite of belzenlok Demon deals 6 damage if nothing to sacrifice" {
+  battlefield A: "Rite of Belzenlok" with 2 lore
+  start turn 5 A
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Demon"
+  assert life A 14
+}

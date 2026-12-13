@@ -1,0 +1,427 @@
+# Star Trek (trk): Planet land tokens, strange new worlds (the number of
+# differently named lands you control), and the dig forms of the set.
+
+# ----- New Planet tokens -----
+
+scenario "David and Carol Marcus create a tapped New Planet that taps for any color" {
+  battlefield A: 3 "Forest"
+  hand A: "David and Carol Marcus, Creators", "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "David and Carol Marcus, Creators"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "New Planet"
+  assert tapped "New Planet"
+  assert is "New Planet" land
+  assert is "New Planet" Planet
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 17
+}
+
+scenario "Warp Speed: a New Planet put onto the battlefield tapped enters untapped" {
+  battlefield A: 3 "Forest", "Warp Speed"
+  hand A: "David and Carol Marcus, Creators"
+  turn 1 A: cast "David and Carol Marcus, Creators"
+  run_to turn 1 postcombat_main
+  assert untapped "New Planet"
+}
+
+scenario "Warp Speed finds a basic land card and reveals it" {
+  battlefield A: 3 "Forest"
+  hand A: "Warp Speed"
+  library A: "Grizzly Bears", "Island", "Plains"
+  turn 1 A: cast "Warp Speed"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert library A lacks "Island"
+}
+
+scenario "Warp Speed's draw costs {X} less for five differently named lands" {
+  battlefield A: "Warp Speed", "Forest", "Island", "Swamp", "Mountain", "Plains", "Island"
+  library A: "Grizzly Bears", "Hill Giant", "Plains"
+  turn 1 A: activate "Warp Speed"
+  run_to turn 1 end
+  assert hand A count 2
+  assert graveyard A contains "Warp Speed"
+}
+
+scenario "Warp Speed's draw: lands of one name count once" {
+  battlefield A: "Warp Speed", 6 "Island"
+  illegal turn 1 A: activate "Warp Speed"
+  run_to turn 1 end
+}
+
+scenario "Stable Wormhole makes a New Planet whenever you attack" {
+  battlefield A: "Stable Wormhole", "Grizzly Bears"
+  start turn 2 A
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "New Planet"
+  assert tapped "New Planet"
+}
+
+scenario "Saurian Explorer: a New Planet is landfall" {
+  battlefield A: "Saurian Explorer", 6 "Forest"
+  turn 1 A: activate "Saurian Explorer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "New Planet"
+  assert power "Saurian Explorer" 6
+  assert toughness "Saurian Explorer" 5
+}
+
+scenario "Artificial Anomaly drains and leaves a New Planet" {
+  battlefield A: "Artificial Anomaly", 4 "Swamp"
+  turn 1 A: activate "Artificial Anomaly"
+  run_to turn 1 end
+  assert life A 22
+  assert life B 18
+  assert graveyard A contains "Artificial Anomaly"
+  assert battlefield A contains "New Planet"
+}
+
+scenario "Spatial Anomaly deals 2 damage and leaves a New Planet" {
+  battlefield A: "Spatial Anomaly", 5 "Mountain"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Spatial Anomaly" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "New Planet"
+}
+
+scenario "Spatial Anomaly: an illegal target means no New Planet" {
+  battlefield A: "Spatial Anomaly", 5 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 1 A: activate "Spatial Anomaly" targeting "Grizzly Bears"
+  turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears" in response to trigger "Spatial Anomaly"
+  run_to turn 1 end
+  assert battlefield A lacks "New Planet"
+}
+
+scenario "Subspace Anomaly makes two Officers and a New Planet" {
+  battlefield A: "Subspace Anomaly", 5 "Plains"
+  turn 1 A: activate "Subspace Anomaly"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Officer"
+  assert battlefield A contains "New Planet"
+}
+
+scenario "Genesis Effect: the New Planet is made even if the land survives" {
+  battlefield A: 5 "Mountain", "Darksteel Citadel"
+  battlefield B: "Hill Giant"
+  hand A: "Genesis Effect"
+  turn 1 A: cast "Genesis Effect" targeting "Hill Giant", "Darksteel Citadel"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Darksteel Citadel"
+  assert battlefield A contains "New Planet"
+}
+
+scenario "Temporal Anomaly mills four, returns a permanent card, and makes a New Planet" {
+  battlefield A: "Temporal Anomaly", 4 "Forest"
+  library A: "Lightning Bolt", "Grizzly Bears", "Shock", "Plains", "Island"
+  turn 1 A: activate "Temporal Anomaly"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Plains"
+  assert battlefield A contains "New Planet"
+}
+
+# ----- strange new worlds -----
+
+scenario "Captain Pike's power and toughness count differently named lands" {
+  battlefield A: "Captain Pike, Fullness of Time", "Forest", "Forest", "Island", "New Planet"
+  run_to turn 1 precombat_main
+  assert power "Captain Pike, Fullness of Time" 3
+  assert toughness "Captain Pike, Fullness of Time" 3
+}
+
+scenario "Captain Pike: lands may be played from the top of the library" {
+  battlefield A: "Captain Pike, Fullness of Time", "Forest"
+  library A: "Mountain", "Island"
+  turn 1 A: play "Mountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mountain"
+  assert power "Captain Pike, Fullness of Time" 2
+}
+
+scenario "The Traveler's power is the number of differently named lands" {
+  battlefield A: "The Traveler", "Forest", "Island", "Island", "Swamp"
+  run_to turn 1 precombat_main
+  assert power "The Traveler" 3
+  assert toughness "The Traveler" 3
+}
+
+scenario "Astute Terraformer costs {X} less, once each turn" {
+  battlefield A: "Astute Terraformer", "Forest", "Island", "Swamp", "Mountain", "Plains", "Wastes"
+  turn 1 A: activate "Astute Terraformer"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Astute Terraformer"
+  run_to turn 1 end
+  assert power "Astute Terraformer" 4
+}
+
+scenario "Astute Terraformer: one land name leaves {5} to pay" {
+  battlefield A: "Astute Terraformer", 4 "Forest"
+  illegal turn 1 A: activate "Astute Terraformer"
+  run_to turn 1 end
+}
+
+scenario "Suus Mahna Practitioner taps a creature for {U} with four land names" {
+  battlefield A: "Suus Mahna Practitioner", "Island", "Forest", "Swamp", "Mountain"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Suus Mahna Practitioner" targeting "Hill Giant"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+}
+
+scenario "Deep Space Scan draws X and lifts the hand size until A's next turn" {
+  battlefield A: "Island", "Island", "Swamp", "Mountain", "Forest", "Plains"
+  hand A: "Deep Space Scan", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: cast "Deep Space Scan"
+  run_to turn 2 upkeep
+  assert hand A count 10
+  run_to turn 3 precombat_main
+  assert hand A count 11
+  run_to turn 4 upkeep
+  assert hand A count 7
+}
+
+scenario "Species 8472 gains life for land names" {
+  battlefield A: "Forest", "Forest", "Forest", "Forest", "Island", "Swamp"
+  hand A: "Species 8472"
+  turn 1 A: cast "Species 8472"
+  run_to turn 1 end
+  assert life A 23
+}
+
+scenario "Species 8472 can't be targeted by an opponent's artifact abilities" {
+  battlefield A: "Species 8472"
+  battlefield B: "Rod of Ruin", 3 "Mountain"
+  start turn 2 B
+  illegal turn 2 B: activate "Rod of Ruin" targeting "Species 8472"
+  run_to turn 2 end
+}
+
+scenario "Species 8472 can be targeted by an opponent's creature abilities" {
+  battlefield A: "Species 8472"
+  battlefield B: "Prodigal Sorcerer"
+  start turn 2 B
+  turn 2 B: activate "Prodigal Sorcerer" targeting "Species 8472"
+  run_to turn 2 end
+  assert damage "Species 8472" 1
+}
+
+scenario "The Destruction of Praxis: X below 6 makes no Klingons" {
+  battlefield A: "Swamp", "Swamp", "Swamp", "Island", "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "The Destruction of Praxis"
+  turn 1 A: cast "The Destruction of Praxis"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A lacks "Klingon Warrior"
+}
+
+scenario "The Destruction of Praxis: X of 6 makes two Klingons after the -X/-X" {
+  battlefield A: "Swamp", "Swamp", "Island", "Forest", "Mountain", "Plains", "Wastes"
+  hand A: "The Destruction of Praxis"
+  turn 1 A: cast "The Destruction of Praxis"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Klingon Warrior"
+}
+
+scenario "Seven of Nine discards unless five land names" {
+  battlefield A: "Seven of Nine, Unassimilated", "Island", "Island"
+  hand A: "Grizzly Bears"
+  library A: "Hill Giant", "Plains"
+  start turn 3 A draw
+  turn 3 precombat_main A: discard "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand A count 2
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Seven of Nine keeps the card with five land names" {
+  battlefield A: "Seven of Nine, Unassimilated", "Island", "Forest", "Swamp", "Mountain", "Plains"
+  hand A: "Grizzly Bears"
+  library A: "Hill Giant", "Plains", "Plains"
+  start turn 3 A draw
+  run_to turn 3 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Seven of Nine becomes 7/9 only with seven land names" {
+  battlefield A: "Seven of Nine, Unassimilated", "Island", "Forest", "Swamp", "Mountain", "Plains", "Wastes", "New Planet"
+  turn 1 A: activate "Seven of Nine, Unassimilated"
+  run_to turn 3 upkeep
+  assert power "Seven of Nine, Unassimilated" 7
+  assert toughness "Seven of Nine, Unassimilated" 9
+}
+
+scenario "Seven of Nine: six land names can't activate" {
+  battlefield A: "Seven of Nine, Unassimilated", "Island", "Forest", "Swamp", "Mountain", "Plains", "Wastes", "Island"
+  illegal turn 1 A: activate "Seven of Nine, Unassimilated"
+  run_to turn 1 end
+}
+
+# ----- moving lands -----
+
+scenario "Genesis Device finds a basic land tapped" {
+  battlefield A: 3 "Forest"
+  hand A: "Genesis Device"
+  library A: "Grizzly Bears", "Swamp"
+  turn 1 A: cast "Genesis Device"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Swamp"
+  assert tapped "Swamp"
+}
+
+scenario "Genesis Device sacrifices two lands and finds two land cards" {
+  battlefield A: "Genesis Device", 5 "Forest", "Wastes", "Island"
+  library A: "Swamp", "Grizzly Bears", "Darksteel Citadel", "Mountain"
+  turn 1 A: activate "Genesis Device"
+  turn 1 A: choose "Wastes"
+  turn 1 A: choose "Island"
+  turn 1 A: choose done
+  turn 1 A: choose "Darksteel Citadel"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 end
+  assert graveyard A contains "Wastes"
+  assert graveyard A contains "Island"
+  assert graveyard A contains "Genesis Device"
+  assert battlefield A contains "Swamp"
+  assert battlefield A contains "Darksteel Citadel"
+  assert battlefield A lacks "Mountain"
+  assert tapped "Swamp"
+}
+
+scenario "Branching Timeline puts every permanent card revealed onto the battlefield" {
+  battlefield A: 5 "Forest", "Island", "Swamp", "Mountain"
+  hand A: "Branching Timeline"
+  library A: "Grizzly Bears", "Lightning Bolt", "Plains", "Shock", "Hill Giant"
+  turn 1 A: cast "Branching Timeline"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Plains"
+  assert battlefield A lacks "Hill Giant"
+  assert tapped "Grizzly Bears"
+  assert library A contains "Lightning Bolt"
+  assert library A contains "Hill Giant"
+}
+
+scenario "Hit It! puts a land onto the battlefield and the rest into the graveyard" {
+  battlefield A: "Forest", "Mountain", "Forest"
+  hand A: "Hit It!"
+  library A: "Grizzly Bears", "Island", "Lightning Bolt", "Swamp", "Shock", "Hill Giant"
+  turn 1 A: cast "Hit It!"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 end
+  assert battlefield A contains "Swamp"
+  assert tapped "Swamp"
+  assert graveyard A contains "Island"
+  assert graveyard A contains "Grizzly Bears"
+  assert library A contains "Hill Giant"
+}
+
+scenario "Will Riker reveals two lands, which are sacrificed at the next end step" {
+  battlefield A: "Will Riker, First in the Field"
+  library A: "Grizzly Bears", "Island", "Shock", "Swamp", "Hill Giant"
+  start turn 3 A precombat_main
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Island"
+  assert battlefield A contains "Swamp"
+  assert untapped "Island"
+  assert library A contains "Grizzly Bears"
+  assert library A contains "Hill Giant"
+  run_to turn 3 cleanup
+  assert graveyard A contains "Island"
+  assert graveyard A contains "Swamp"
+}
+
+# ----- digs -----
+
+scenario "First Contact as the first spell of the game gains 2 life" {
+  battlefield A: "Forest", "Forest"
+  hand A: "First Contact"
+  library A: "Grizzly Bears", "Shock", "Shock", "Shock", "Plains"
+  turn 1 A: cast "First Contact"
+  run_to turn 1 end
+  assert life A 22
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "First Contact after another spell gains nothing" {
+  battlefield A: "Forest", "Forest", "Mountain"
+  hand A: "First Contact", "Lightning Bolt"
+  library A: "Grizzly Bears", "Shock", "Shock", "Shock", "Plains"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "First Contact"
+  run_to turn 1 end
+  assert life A 20
+}
+
+scenario "Temporal Conqueror returns a land card from the graveyard" {
+  battlefield A: 3 "Forest"
+  hand A: "Temporal Conqueror"
+  graveyard A: "Island"
+  library A: "Grizzly Bears", "Shock", "Shock", "Plains"
+  turn 1 A: cast "Temporal Conqueror"
+  run_to turn 1 end
+  assert hand A contains "Island"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Temporal Conqueror makes a Treasure with no land card to return" {
+  battlefield A: 3 "Forest"
+  hand A: "Temporal Conqueror"
+  library A: "Grizzly Bears", "Shock", "Shock", "Plains"
+  turn 1 A: cast "Temporal Conqueror"
+  run_to turn 1 end
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Captain Janeway: she and another creature explore as they enter" {
+  battlefield A: 6 "Forest"
+  hand A: "Captain Kathryn Janeway", "Grizzly Bears"
+  library A: "Shock", "Island", "Plains"
+  turn 1 A: cast "Captain Kathryn Janeway"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Captain Kathryn Janeway" +1/+1 1
+  assert hand A contains "Island"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Captain Janeway: an additional land each turn" {
+  battlefield A: "Captain Kathryn Janeway"
+  hand A: "Forest", "Island"
+  turn 1 A: play "Forest"
+  turn 1 A: play "Island"
+  run_to turn 1 end
+  assert battlefield A contains "Island"
+}
+
+scenario "Ensign Chekov exiles X of the opponent's cards; the chosen land may be played" {
+  battlefield A: "Island", "Island", "Forest", "Mountain"
+  hand A: "Ensign Pavel Chekov"
+  library B: "Grizzly Bears", "Island", "Swamp", "Shock"
+  turn 1 A: cast "Ensign Pavel Chekov"
+  turn 1 A: choose "Swamp"
+  turn 1 A: wait
+  turn 1 A: play "Swamp"
+  run_to turn 1 end
+  assert battlefield A contains "Swamp"
+  assert exile B contains "Island"
+  assert exile B contains "Grizzly Bears"
+  assert library B contains "Shock"
+  illegal turn 3 A: play "Island"
+  run_to turn 3 end
+}

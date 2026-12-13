@@ -1,0 +1,61 @@
+# Face-down exile with "You may look at it for as long as it remains
+# exiled." (CR 406.3): the exile's controller knows the card, other
+# players don't; the card is linked to the source (CR 607.2a) for its
+# other abilities ("cards exiled with this Class").
+
+scenario "Rogue Class: combat damage exiles the top card of that player's library face down; you may look at it" {
+  battlefield A: "Rogue Class", "Grizzly Bears", "Mountain"
+  library B: "Lightning Bolt", "Island"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert face_down "Lightning Bolt"
+  assert known A "Lightning Bolt"
+  assert unknown B "Lightning Bolt"
+}
+
+scenario "Rogue Class: at level 3, cards exiled with it are playable with mana of any color" {
+  battlefield A: "Rogue Class", "Grizzly Bears", 5 "Plains", 3 "Island", 3 "Swamp"
+  library B: "Lightning Bolt", "Island"
+  turn 1 A: activate "Rogue Class"
+  turn 1 A: wait
+  turn 1 A: activate "Rogue Class"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Rogue Class: level 2 gives creatures menace" {
+  battlefield A: "Rogue Class", "Grizzly Bears", 3 "Island", 3 "Swamp"
+  turn 1 A: activate "Rogue Class"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" menace
+}
+
+scenario "Thief of Sanity: exile one of the top three face down, the rest to the graveyard; cast it with any mana" {
+  battlefield A: "Thief of Sanity", 4 "Plains"
+  library B: "Hill Giant", "Shock", "Island", "Forest"
+  turn 1 A: attack "Thief of Sanity"
+  turn 1 A: choose "Hill Giant"
+  turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 1 end
+  assert life B 18
+  assert battlefield A contains "Hill Giant"
+  assert graveyard B contains "Shock"
+  assert graveyard B contains "Island"
+  assert library B count 1
+}
+
+scenario "Thief of Sanity: a land exiled this way can't be played" {
+  battlefield A: "Thief of Sanity"
+  library B: "Forest", "Shock", "Island"
+  turn 1 A: attack "Thief of Sanity"
+  turn 1 A: choose "Forest"
+  illegal turn 1 postcombat_main A: play "Forest"
+  run_to turn 1 end
+  assert face_down "Forest"
+  assert unknown B "Forest"
+}

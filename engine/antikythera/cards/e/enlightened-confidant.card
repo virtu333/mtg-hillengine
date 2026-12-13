@@ -1,0 +1,8 @@
+card "Enlightened Confidant" {
+  oracle_id a139eb7f-3853-490c-a839-35d0e5aed7b5
+  cost {1}{W}
+  type Creature — Kor Cleric
+  pt 2/1
+  keywords lifelink
+  triggered at beginning of your end step if gained life this turn: surveil 1; if you graveyarded with mana value at most count equal life you gained this turn card this way, put that card from graveyard into hand
+}

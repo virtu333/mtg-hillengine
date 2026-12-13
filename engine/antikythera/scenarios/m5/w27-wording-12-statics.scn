@@ -1,0 +1,79 @@
+scenario "Even the Odds: cast with fewer creatures than the opponent" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Even the Odds"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Even the Odds"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Soldier"
+}
+scenario "Even the Odds: not with as many creatures" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  hand A: "Even the Odds"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Even the Odds"
+  run_to turn 1 postcombat_main
+}
+scenario "Jetmir: three creatures give +1/+0 and vigilance" {
+  battlefield A: "Jetmir, Nexus of Revels", 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power oldest "Grizzly Bears" 3
+  assert has oldest "Grizzly Bears" vigilance
+  assert has not oldest "Grizzly Bears" trample
+}
+scenario "Jetmir: six creatures also give +1/+0 and trample" {
+  battlefield A: "Jetmir, Nexus of Revels", 5 "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power oldest "Grizzly Bears" 4
+  assert has oldest "Grizzly Bears" trample
+}
+scenario "Radiant Destiny: the chosen type gets +1/+1, no vigilance without the city's blessing" {
+  battlefield A: "Grizzly Bears", 3 "Plains"
+  hand A: "Radiant Destiny"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Radiant Destiny"
+  turn 1 A: choose Bear
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert has not "Grizzly Bears" vigilance
+}
+scenario "Radiant Destiny: with the city's blessing they also have vigilance" {
+  battlefield A: "Grizzly Bears", 8 "Plains"
+  hand A: "Radiant Destiny"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Radiant Destiny"
+  turn 1 A: choose Bear
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert has "Grizzly Bears" vigilance
+}
+scenario "Instill Furor: sacrificed at end step unless it attacked" {
+  battlefield A: "Grizzly Bears", "Instill Furor" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "Instill Furor: kept after it attacked" {
+  battlefield A: "Grizzly Bears", "Instill Furor" on "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 18
+}
+scenario "Novice Knight: enchanted, it can attack" {
+  battlefield A: "Novice Knight", "Holy Strength" on "Novice Knight"
+  start turn 1 A
+  turn 1 A: attack "Novice Knight"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+scenario "Novice Knight: alone, it can't attack" {
+  battlefield A: "Novice Knight"
+  start turn 1 A
+  illegal turn 1 A: attack "Novice Knight"
+  run_to turn 1 postcombat_main
+}

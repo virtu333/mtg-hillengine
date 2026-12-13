@@ -1,0 +1,8 @@
+card "Minion of the Mighty" {
+  oracle_id 058062c7-071b-4b14-903d-ae8d2876b37f
+  cost {R}
+  type Creature — Kobold
+  pt 0/1
+  keywords menace
+  label "Pack tactics" triggered whenever this attacks if attacked total power 6: you may put Dragon creature card from hand onto battlefield tapped and attacking
+}

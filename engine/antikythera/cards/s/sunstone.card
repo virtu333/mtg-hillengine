@@ -1,0 +1,6 @@
+card "Sunstone" {
+  oracle_id 300ad0f7-92a7-450d-a9de-b658836fe3cb
+  cost {3}
+  type Artifact
+  activated {2}, sacrifice snow land: prevent all combat damage this turn
+}

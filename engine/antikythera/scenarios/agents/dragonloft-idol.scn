@@ -1,0 +1,18 @@
+scenario "Dragonloft Idol with a Dragon is 4/4 flying trample" {
+  battlefield A: "Dragonloft Idol", "Shivan Dragon"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert power "Dragonloft Idol" 4
+  assert toughness "Dragonloft Idol" 4
+  assert has "Dragonloft Idol" flying
+  assert has "Dragonloft Idol" trample
+}
+
+scenario "Dragonloft Idol without a Dragon is a plain 3/3" {
+  battlefield A: "Dragonloft Idol", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert power "Dragonloft Idol" 3
+  assert has not "Dragonloft Idol" flying
+  assert has not "Dragonloft Idol" trample
+}

@@ -1,0 +1,6 @@
+card "Come Back Wrong" {
+  oracle_id 2a9783c5-084b-4cd3-b7fa-ae9d7fed51d1
+  cost {2}{B}
+  type Sorcery
+  spell: destroy target creature; if creature card is graveyarded this way, return 1 creature card put into a graveyard this way it to battlefield under your control chosen; delayed that card: sacrifice it at beginning of your next end step
+}

@@ -1,0 +1,6 @@
+card "Parallectric Feedback" {
+  oracle_id a01071c5-aca5-4faa-8a8a-30b50b642f42
+  cost {3}{R}
+  type Instant
+  spell: choose target spell; deal count equal mana value of that target 1 damage to controller of that target 1
+}

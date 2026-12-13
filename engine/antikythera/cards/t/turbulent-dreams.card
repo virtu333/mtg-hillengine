@@ -1,0 +1,7 @@
+card "Turbulent Dreams" {
+  oracle_id 83134570-debe-4bc0-9656-2a16801a3592
+  cost {U}{U}
+  type Sorcery
+  additional cost discard X cards
+  spell: return X target nonland to hand
+}

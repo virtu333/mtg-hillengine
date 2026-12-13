@@ -1,0 +1,8 @@
+card "Elrond, Master of Healing" {
+  oracle_id 28aefa3a-16d3-4207-bb8c-588b722a4041
+  cost {2}{G}{U}
+  type Legendary Creature — Elf Noble
+  pt 4/4
+  triggered whenever you scry: put 1 +1/+1 counter on up to that much target creature
+  triggered whenever creature you control with +1/+1 counter becomes targeted by opponent: you may draw 1 card
+}

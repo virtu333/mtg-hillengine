@@ -1,0 +1,31 @@
+scenario "Octavia costs {8} less with eight instants and sorceries in the graveyard" {
+  hand A: "Octavia, Living Thesis"
+  graveyard A: 8 "Lightning Bolt"
+  battlefield A: 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Octavia, Living Thesis"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Octavia, Living Thesis"
+}
+
+scenario "Octavia is not cheaper with seven" {
+  hand A: "Octavia, Living Thesis"
+  graveyard A: 7 "Lightning Bolt"
+  battlefield A: 2 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 precombat_main A: cast "Octavia, Living Thesis"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Octavia, Living Thesis"
+}
+
+scenario "Octavia magecraft makes a creature 8/8" {
+  battlefield A: "Octavia, Living Thesis", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  turn 1 precombat_main A: trigger "Octavia, Living Thesis" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 8
+  assert toughness "Grizzly Bears" 8
+}

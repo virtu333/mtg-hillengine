@@ -1,0 +1,7 @@
+card "Starnheim Unleashed" {
+  oracle_id 495ebe60-f0e5-4f0f-9d99-b2c64c95dbf4
+  cost {2}{W}{W}
+  type Sorcery
+  spell: create 1 "4/4 white Angel Warrior creature with flying and vigilance"; if foretold, create X "4/4 white Angel Warrior creature with flying and vigilance" instead
+  foretell {X}{X}{W}
+}

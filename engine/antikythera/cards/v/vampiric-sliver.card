@@ -1,0 +1,7 @@
+card "Vampiric Sliver" {
+  oracle_id 448037c0-20b5-4ca4-9d8f-2702b4697127
+  cost {3}{B}
+  type Creature — Sliver
+  pt 3/3
+  static all Sliver creature: has ability { triggered whenever creature dealt damage by this this turn dies: put 1 +1/+1 counter on this creature }
+}

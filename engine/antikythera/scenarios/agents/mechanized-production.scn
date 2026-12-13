@@ -1,0 +1,20 @@
+scenario "each upkeep copies the enchanted artifact" {
+  battlefield A: "Ornithopter", "Mechanized Production" on "Ornithopter"
+  start turn 2 A untap
+  run_to turn 2 draw
+  assert battlefield A contains 2 "Ornithopter"
+  assert not game_over
+}
+scenario "the eighth artifact with the same name wins the game" {
+  battlefield A: 7 "Ornithopter", "Mechanized Production" on "Ornithopter"
+  start turn 2 A untap
+  run_to turn 2 draw
+  assert winner A
+}
+scenario "eight artifacts with different names don't win" {
+  battlefield A: 6 "Ornithopter", "Memnite", "Mechanized Production" on "Memnite"
+  start turn 2 A untap
+  run_to turn 2 draw
+  assert battlefield A contains 2 "Memnite"
+  assert not game_over
+}

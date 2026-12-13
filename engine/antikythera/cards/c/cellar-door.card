@@ -1,0 +1,6 @@
+card "Cellar Door" {
+  oracle_id a2f79037-86c0-430c-ba91-62ac807a44ce
+  cost {2}
+  type Artifact
+  activated {3}, {T}: target player puts bottom card into graveyard; if it is creature card, you create 1 "2/2 black Zombie creature"
+}

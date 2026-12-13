@@ -1,0 +1,29 @@
+scenario "destroys the artifact and makes Saprolings with green mana" {
+  battlefield A: "Forest", 3 "Plains"
+  battlefield B: "Ornithopter"
+  hand A: "Seed Spark"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seed Spark" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert battlefield A contains 2 "Saproling"
+}
+scenario "no Saprolings without green mana" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Ornithopter"
+  hand A: "Seed Spark"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seed Spark" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert battlefield A lacks "Saproling"
+}
+scenario "needs an artifact or enchantment target" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Seed Spark"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Seed Spark" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Seed Spark"
+}

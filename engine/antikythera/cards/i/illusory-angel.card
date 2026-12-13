@@ -1,0 +1,8 @@
+card "Illusory Angel" {
+  oracle_id 6ee32b5e-3b29-47ff-87f8-913ec05f6b2f
+  cost {2}{U}
+  type Creature — Angel Illusion
+  pt 4/4
+  cast only if cast another spell this turn
+  keywords flying
+}

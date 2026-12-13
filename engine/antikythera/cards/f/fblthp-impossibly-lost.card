@@ -1,0 +1,8 @@
+card "Fblthp, Impossibly Lost" {
+  oracle_id 17e7212e-69d8-4014-af98-447baed2cae7
+  cost {1}{U}
+  type Legendary Creature — Homunculus
+  pt 1/1
+  pronoun he
+  triggered when one or more opponents are dealt combat damage during your turn: draw 2 cards; if library empty, you win game; owner shuffles this into library
+}

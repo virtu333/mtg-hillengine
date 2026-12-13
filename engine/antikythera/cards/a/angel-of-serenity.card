@@ -1,0 +1,9 @@
+card "Angel of Serenity" {
+  oracle_id f4ce6078-8c7b-4f68-b324-13130c63a983
+  cost {4}{W}{W}{W}
+  type Creature — Angel
+  pt 5/6
+  keywords flying
+  triggered whenever this enters: you may exile up to 3 another target battlefield or graveyard creature
+  triggered whenever this leaves the battlefield: return exiled cards to hand
+}

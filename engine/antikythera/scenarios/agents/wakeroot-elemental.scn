@@ -1,0 +1,17 @@
+scenario "Wakeroot Elemental animates a land permanently" {
+  battlefield A: "Wakeroot Elemental", 5 "Forest", "Mountain" tapped
+  turn 1 A: activate "Wakeroot Elemental" targeting "Mountain"
+  run_to turn 2 precombat_main
+  assert is "Mountain" creature
+  assert is "Mountain" land
+  assert power "Mountain" 5
+  assert toughness "Mountain" 5
+  assert has "Mountain" haste
+}
+
+scenario "Wakeroot Elemental untaps the land" {
+  battlefield A: "Wakeroot Elemental", 5 "Forest", "Mountain" tapped
+  turn 1 A: activate "Wakeroot Elemental" targeting "Mountain"
+  run_to turn 1 postcombat_main
+  assert untapped "Mountain"
+}

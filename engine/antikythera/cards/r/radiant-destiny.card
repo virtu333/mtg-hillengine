@@ -1,0 +1,9 @@
+card "Radiant Destiny" {
+  oracle_id 068cbbe3-43c3-425e-80ec-d1ce5c02ea9b
+  cost {2}{W}
+  type Enchantment
+  ascend
+  as this enters choose creature type
+  static creature you control of chosen type: +1/+1
+  static as long as city's blessing, creature you control of chosen type: has vigilance
+}

@@ -1,0 +1,23 @@
+scenario "Marsh Casualties kicked gives the player's creatures -2/-2" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Marsh Casualties"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Marsh Casualties" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert power "Hill Giant" 1
+  assert toughness "Hill Giant" 1
+}
+
+scenario "Marsh Casualties unkicked gives -1/-1" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Marsh Casualties"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Marsh Casualties" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert power "Grizzly Bears" 1
+  assert power "Hill Giant" 2
+}

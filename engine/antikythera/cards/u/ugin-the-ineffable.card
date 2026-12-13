@@ -1,0 +1,9 @@
+card "Ugin, the Ineffable" {
+  oracle_id 18bdc181-9592-4147-81fb-7f83ce137f70
+  cost {6}
+  type Legendary Planeswalker — Ugin
+  loyalty 4
+  spells colorless you cast cost {2} less
+  loyalty +1: exile top 1 card face down look; create 1 "2/2 colorless Spirit creature"; delayed that token: when that token leaves the battlefield, put exiled card into your hand
+  loyalty -3: destroy target permanent that's one or more colors
+}

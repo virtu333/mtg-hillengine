@@ -1,0 +1,18 @@
+scenario "spark mage pings a creature after connecting" {
+  battlefield A: "Spark Mage"
+  battlefield B: "Grizzly Bears" tapped
+  turn 1 declare_attackers A: attack "Spark Mage"
+  turn 1 combat_damage A: trigger "Spark Mage" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert damage "Grizzly Bears" 1
+}
+scenario "spark mage may decline" {
+  battlefield A: "Spark Mage"
+  battlefield B: "Grizzly Bears" tapped
+  turn 1 declare_attackers A: attack "Spark Mage"
+  turn 1 combat_damage A: decline "Spark Mage"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert damage "Grizzly Bears" 0
+}

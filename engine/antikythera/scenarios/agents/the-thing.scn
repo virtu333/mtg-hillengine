@@ -1,0 +1,22 @@
+scenario "the thing grows after a noncreature spell" {
+  battlefield A: "The Thing", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 declare_attackers
+  assert counters "The Thing" +1/+1 4
+  assert power "The Thing" 9
+}
+scenario "the thing does not grow without a noncreature spell" {
+  battlefield A: "The Thing"
+  run_to turn 1 declare_attackers
+  assert counters "The Thing" +1/+1 0
+}
+scenario "the thing doubles counters when its attack cost is paid" {
+  battlefield A: "The Thing" with 2 +1/+1, "Mountain", "Forest", "Plains", "Island"
+  turn 1 A: attack "The Thing"
+  turn 1 A: accept "The Thing"
+  turn 1 A: trigger "The Thing" targeting "The Thing"
+  run_to turn 1 postcombat_main
+  assert counters "The Thing" +1/+1 4
+  assert tapped "Mountain"
+}

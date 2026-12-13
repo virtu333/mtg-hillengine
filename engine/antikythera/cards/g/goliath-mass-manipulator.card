@@ -1,0 +1,8 @@
+card "Goliath, Mass Manipulator" {
+  oracle_id d06d7065-27e5-4119-a226-6f6d990d72c7
+  cost {1}{G}
+  type Legendary Creature — Human Scientist Hero
+  pt 2/2
+  keywords reach
+  power-up {4}{G}: put 2 +1/+1 counters on this; then draw count each creature you control with power 4 or greater cards
+}

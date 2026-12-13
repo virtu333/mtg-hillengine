@@ -1,0 +1,23 @@
+scenario "lord bonus for other infect creatures" {
+  battlefield A: "Hand of the Praetors", "Glistener Elf"
+  run_to turn 1 postcombat_main
+  assert power "Glistener Elf" 2
+  assert toughness "Glistener Elf" 2
+  assert power "Hand of the Praetors" 3
+}
+scenario "poison counter from the cast trigger" {
+  battlefield A: "Hand of the Praetors", "Forest"
+  hand A: "Glistener Elf"
+  turn 1 A: cast "Glistener Elf"
+  turn 1 A: trigger "Hand of the Praetors" targeting player B
+  run_to turn 1 postcombat_main
+  assert poison B 1
+}
+scenario "no poison for a non-infect creature" {
+  battlefield A: "Hand of the Praetors", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert poison B 0
+  assert power "Grizzly Bears" 2
+}

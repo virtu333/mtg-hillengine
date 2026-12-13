@@ -1,0 +1,8 @@
+card "Jor Kadeen, First Goldwarden" {
+  oracle_id 967897db-a34b-493c-bd48-04e2650902d2
+  cost {R}{W}
+  type Legendary Creature — Human Rebel
+  pt 2/2
+  keywords trample
+  triggered whenever this attacks: it gets +1/+1 count where creature you control with equipment until end of turn; then if this named is with power 4 or greater, draw 1 card
+}

@@ -1,0 +1,329 @@
+# Counts and comparisons of the current board, eighteenth wave (counts):
+# each card's amounts and targets.
+
+scenario "Maze's End: ten Gates with different names wins" {
+  battlefield A: "Maze's End", "Selesnya Guildgate", "Simic Guildgate", "Sea Gate", "Cliffgate", "Gruul Guildgate", "Gateway Plaza", "Izzet Guildgate", "Golgari Guildgate", "Azorius Guildgate"
+  library A: "Rakdos Guildgate", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Maze's End"
+  turn 2 A: choose "Rakdos Guildgate"
+  run_to turn 2 end
+  assert winner A
+}
+
+scenario "Maze's End: a second Gate of the same name doesn't count" {
+  battlefield A: "Maze's End", "Selesnya Guildgate", "Simic Guildgate", "Sea Gate", "Cliffgate", "Gruul Guildgate", "Gateway Plaza", "Izzet Guildgate", "Golgari Guildgate", "Azorius Guildgate"
+  library A: "Azorius Guildgate", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Maze's End"
+  turn 2 A: choose "Azorius Guildgate"
+  run_to turn 2 end
+  assert not game_over
+  assert battlefield A contains 2 "Azorius Guildgate"
+  assert hand A contains "Maze's End"
+}
+
+scenario "Tam: proliferate once per planeswalker type" {
+  battlefield A: "Tam, the Possibility", "Plains", "Island", "Swamp", "Mountain", "Forest", "Sorin, Solemn Visitor" with 4 loyalty, "Sarkhan, Fireblood" with 3 loyalty, "Grizzly Bears" with 1 +1/+1
+  start turn 2 A precombat_main
+  turn 2 A: activate "Tam, the Possibility"
+  run_to turn 2 end
+  assert counters "Grizzly Bears" +1/+1 3
+}
+
+scenario "Niv-Mizzet, Guildpact: one per different two-color pair" {
+  battlefield A: "Niv-Mizzet, Guildpact", "Abuelo, Ancestral Echo", "Alquist Proft, Master Sleuth", "Alesha, Who Laughs at Fate"
+  library A: "Plains", "Plains", "Plains", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Niv-Mizzet, Guildpact"
+  turn 2 A: trigger "Niv-Mizzet, Guildpact" targeting player B, player A
+  run_to turn 2 postcombat_main
+  assert life B 12
+  assert life A 22
+  assert hand A count 2
+}
+
+scenario "Journey On: one plus each opponent who controls an artifact" {
+  battlefield A: "Forest"
+  battlefield B: "Ornithopter", "Ornithopter"
+  hand A: "Kellan, Daring Traveler // Journey On"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Journey On"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Map"
+}
+
+scenario "Journey On: no artifact, one Map" {
+  battlefield A: "Forest", "Ornithopter"
+  hand A: "Kellan, Daring Traveler // Journey On"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Journey On"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Map"
+}
+
+scenario "Kellan: a small creature card goes to hand" {
+  battlefield A: "Kellan, Daring Traveler // Journey On"
+  library A: "Grizzly Bears", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Kellan, Daring Traveler"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Sunspine Lynx: each player takes their own nonbasic lands" {
+  battlefield A: 4 "Mountain", "Sea Gate", "Cliffgate"
+  battlefield B: "Izzet Guildgate", "Island"
+  hand A: "Sunspine Lynx"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Sunspine Lynx"
+  run_to turn 2 end
+  assert life A 18
+  assert life B 19
+}
+
+scenario "Smoky Lounge's mana unlocks Misty Salon: a 2/2 Spirit, X the unlocked doors" {
+  battlefield A: 2 "Island", "Treasure"
+  hand A: "Smoky Lounge // Misty Salon", "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Smoky Lounge"
+  illegal turn 4 A: cast "Lightning Bolt" targeting player B
+  turn 4 A: unlock "Misty Salon"
+  run_to turn 4 end
+  assert power "Spirit" 2
+  assert toughness "Spirit" 2
+  assert has "Spirit" flying
+  assert life B 20
+}
+
+scenario "Misty Salon cast first: one unlocked door, a 1/1 Spirit" {
+  battlefield A: 4 "Island"
+  hand A: "Smoky Lounge // Misty Salon"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Misty Salon"
+  run_to turn 2 end
+  assert power "Spirit" 1
+}
+
+scenario "Diligent Zookeeper: +1/+1 per creature type, not Humans (a changeling is one)" {
+  battlefield A: "Diligent Zookeeper", "Grizzly Bears", "Changeling Outcast", "Alquist Proft, Master Sleuth", "Abuelo, Ancestral Echo"
+  start turn 2 A precombat_main
+  run_to turn 2 begin_combat
+  assert power "Grizzly Bears" 3
+  assert power "Changeling Outcast" 1
+  assert power "Alquist Proft, Master Sleuth" 3
+  assert power "Abuelo, Ancestral Echo" 3
+  assert power "Diligent Zookeeper" 4
+}
+
+scenario "Getaway Glamer: destroys the creature with the greatest power" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Getaway Glamer"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Getaway Glamer" mode 2 targeting "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Getaway Glamer: not if another creature has greater power" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Getaway Glamer"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Getaway Glamer" mode 2 targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Getaway Glamer: a tie still destroys" {
+  battlefield A: 3 "Plains", "Hill Giant"
+  battlefield B: "Hill Giant"
+  hand A: "Getaway Glamer"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Getaway Glamer" mode 2 targeting B "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Klaw: reveals one plus the creature cards in your graveyard" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Swamp"
+  hand A: "Klaw, Sonic Subjugator"
+  hand B: "Lightning Bolt", "Shock", "Giant Growth", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Klaw, Sonic Subjugator"
+  turn 2 A: trigger "Klaw, Sonic Subjugator" targeting player B
+  turn 2 B: choose "Lightning Bolt"
+  turn 2 B: choose "Shock"
+  turn 2 B: choose "Giant Growth"
+  turn 2 precombat_main A: discard "Shock"
+  run_to turn 2 end
+  assert graveyard B contains "Shock"
+  assert hand B count 3
+}
+
+scenario "Quag Feast: destroys after the mill fills the graveyard" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: "Plains", "Plains"
+  hand A: "Quag Feast"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Quag Feast" targeting "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A count 5
+}
+
+scenario "Quag Feast: too few cards in the graveyard, but the mill happens" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: "Plains"
+  hand A: "Quag Feast"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Quag Feast" targeting "Hill Giant"
+  run_to turn 2 end
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A count 4
+}
+
+scenario "Slime Against Humanity: two plus Oozes and copies in exile and graveyard" {
+  battlefield A: 3 "Forest"
+  graveyard A: "Slime Against Humanity", "Acidic Slime", "Grizzly Bears"
+  exile A: "Acidic Slime", "Hill Giant"
+  hand A: "Slime Against Humanity"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Slime Against Humanity"
+  run_to turn 2 end
+  assert power "Ooze" 5
+  assert has "Ooze" trample
+}
+
+scenario "Kellan: a bigger creature card may go to the graveyard" {
+  battlefield A: "Kellan, Daring Traveler // Journey On"
+  library A: "Hill Giant", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Kellan, Daring Traveler"
+  run_to turn 2 postcombat_main
+  assert hand A lacks "Hill Giant"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Squirming Emergence: mana value up to the permanent cards in the graveyard" {
+  battlefield A: "Swamp", 2 "Forest"
+  graveyard A: "Grizzly Bears", "Forest", "Hill Giant", "Lightning Bolt"
+  hand A: "Squirming Emergence"
+  start turn 2 A precombat_main
+  illegal turn 2 A: cast "Squirming Emergence" targeting "Hill Giant"
+  turn 2 A: cast "Squirming Emergence" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Astelli Reclaimer: mana value up to the mana spent, warped" {
+  battlefield A: 3 "Plains"
+  graveyard A: "Mind Control", "Mind Stone"
+  hand A: "Astelli Reclaimer"
+  start turn 2 A precombat_main
+  illegal turn 2 A: trigger "Astelli Reclaimer" targeting "Mind Control"
+  turn 2 A: cast "Astelli Reclaimer" warped
+  turn 2 A: trigger "Astelli Reclaimer" targeting "Mind Stone"
+  run_to turn 2 end
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "Astelli Reclaimer: cast for five, a five" {
+  battlefield A: 5 "Plains"
+  graveyard A: "Angelic Chorus"
+  hand A: "Astelli Reclaimer"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Astelli Reclaimer"
+  turn 2 A: trigger "Astelli Reclaimer" targeting "Angelic Chorus"
+  run_to turn 2 end
+  assert battlefield A contains "Angelic Chorus"
+}
+
+scenario "Mockingbird: copies a creature with mana value up to the mana spent" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Mockingbird"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Mockingbird" x 2
+  turn 2 A: copy "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert has A "Grizzly Bears" flying
+  assert is A "Grizzly Bears" Bird
+  assert is A "Grizzly Bears" Bear
+}
+
+scenario "Part in Friendship: a creature card within the land count enters" {
+  battlefield A: "Part in Friendship", "Grizzly Bears", 3 "Mountain"
+  library A: "Plains", "Llanowar Elves", "Island"
+  hand A: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Llanowar Elves"
+  assert library A count 2
+}
+
+scenario "Part in Friendship: a bigger creature card goes to hand" {
+  battlefield A: "Part in Friendship", "Grizzly Bears", 3 "Mountain"
+  library A: "Plains", "Hill Giant", "Island"
+  hand A: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert hand A contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "Zimone: a land entered and a prime number of lands, Primo with that many counters" {
+  battlefield A: "Zimone, All-Questioning", 2 "Forest"
+  hand A: "Island"
+  start turn 2 A precombat_main
+  turn 2 A: play "Island"
+  run_to turn 2 cleanup
+  assert battlefield A contains "Primo, the Indivisible"
+  assert counters "Primo, the Indivisible" +1/+1 3
+  assert power "Primo, the Indivisible" 3
+}
+
+scenario "Zimone: four lands isn't prime" {
+  battlefield A: "Zimone, All-Questioning", 3 "Forest"
+  hand A: "Island"
+  start turn 2 A precombat_main
+  turn 2 A: play "Island"
+  run_to turn 2 cleanup
+  assert battlefield A lacks "Primo, the Indivisible"
+}
+
+scenario "Zimone: no land entered this turn" {
+  battlefield A: "Zimone, All-Questioning", 3 "Forest"
+  start turn 2 A precombat_main
+  run_to turn 2 cleanup
+  assert battlefield A lacks "Primo, the Indivisible"
+}
+
+scenario "Rip, Spawn Hunter: creature cards with different powers to hand" {
+  battlefield A: "Rip, Spawn Hunter"
+  library A: "Grizzly Bears", "Grizzly Bears", "Llanowar Elves", "Plains", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Rip, Spawn Hunter"
+  turn 2 postcombat_main A: choose "Grizzly Bears"
+  run_to turn 2 end
+  assert hand A contains 1 "Grizzly Bears"
+  assert hand A contains "Llanowar Elves"
+  assert hand A lacks "Plains"
+  assert library A count 3
+}
+
+scenario "Rip, Spawn Hunter: untapped, nothing happens" {
+  battlefield A: "Rip, Spawn Hunter"
+  library A: "Grizzly Bears", "Llanowar Elves", "Plains", "Island"
+  start turn 2 A precombat_main
+  run_to turn 2 end
+  assert hand A count 0
+}

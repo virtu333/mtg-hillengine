@@ -1,0 +1,8 @@
+card "Go-Shintai of Life's Origin" {
+  oracle_id 6dbcd542-ddb0-434e-b8ee-3e31e1a8b051
+  cost {3}{G}
+  type Legendary Enchantment Creature — Shrine
+  pt 3/4
+  activated {W}{U}{B}{R}{G}, {T}: return target enchantment card from your graveyard to battlefield
+  triggered whenever this or nontoken Shrine you control enters: create 1 "1/1 colorless Shrine enchantment creature"
+}

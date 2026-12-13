@@ -1,0 +1,22 @@
+scenario "Sundering Stroke divides 7 damage" {
+  battlefield A: 6 "Swamp", "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Sundering Stroke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sundering Stroke" targeting "Hill Giant", "Grizzly Bears", player B dividing 3, 2, 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "Sundering Stroke with seven red mana deals 7 to each target" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Sundering Stroke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sundering Stroke" targeting "Hill Giant", player B dividing 6, 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 13
+}

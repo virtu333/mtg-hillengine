@@ -1,0 +1,9 @@
+card "Fearless Swashbuckler" {
+  oracle_id 6a6cdb3e-c850-4b3c-bf4b-c53dd4eaf56e
+  cost {1}{U}{R}
+  type Creature — Fish Pirate
+  pt 3/3
+  keywords haste
+  static Vehicle you control: has haste
+  triggered whenever you attack if attacked this combat with Pirate and Vehicle: draw 3 cards then discard 2 cards
+}

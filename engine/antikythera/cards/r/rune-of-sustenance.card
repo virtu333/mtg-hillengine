@@ -1,0 +1,9 @@
+card "Rune of Sustenance" {
+  oracle_id 03ea5632-7d90-4390-8df7-686f63f6b1a3
+  cost {1}{W}
+  type Enchantment — Aura Rune
+  enchant permanent
+  triggered when this enters: draw 1 card
+  static as long as attached is creature, enchanted: has lifelink
+  static as long as attached is Equipment, enchanted: has ability { static equipped creature: has lifelink }
+}

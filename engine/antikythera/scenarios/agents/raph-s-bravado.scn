@@ -1,0 +1,19 @@
+scenario "attacking creatures get +1/+0 on your turn only" {
+  battlefield A: "Raph's Bravado", "Grizzly Bears", "Hill Giant"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert power "Grizzly Bears" 3
+  assert power "Hill Giant" 3
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+scenario "no bonus for the opponent's attackers on their turn" {
+  battlefield A: "Raph's Bravado"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 declare_attackers B: attack "Hill Giant"
+  run_to turn 2 declare_blockers
+  assert power "Hill Giant" 3
+  run_to turn 2 postcombat_main
+  assert life A 17
+}

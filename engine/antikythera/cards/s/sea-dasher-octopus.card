@@ -1,0 +1,9 @@
+card "Sea-Dasher Octopus" {
+  oracle_id 0b718d21-6873-4613-ad15-660d30527fcd
+  cost {1}{U}{U}
+  type Creature — Octopus
+  pt 2/2
+  mutate {1}{U}
+  keywords flash
+  triggered whenever this deals combat damage to a player: draw 1 card
+}

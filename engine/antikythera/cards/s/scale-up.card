@@ -1,0 +1,7 @@
+card "Scale Up" {
+  oracle_id 2fd025ef-14f5-4621-831d-dd12b7c604dd
+  cost {G}
+  type Sorcery
+  spell: until end of turn, target creature you control becomes green Wurm base 6/4
+  overload {4}{G}{G}
+}

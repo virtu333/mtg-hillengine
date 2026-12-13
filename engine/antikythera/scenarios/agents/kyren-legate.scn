@@ -1,0 +1,26 @@
+scenario "free when opponent has a Plains and you have a Mountain" {
+  battlefield A: "Mountain"
+  battlefield B: "Plains"
+  hand A: "Kyren Legate"
+  turn 1 A: cast "Kyren Legate" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kyren Legate"
+  assert untapped "Mountain"
+  assert has "Kyren Legate" haste
+}
+scenario "not free without the opponent's Plains" {
+  battlefield A: "Mountain"
+  battlefield B: "Forest"
+  hand A: "Kyren Legate"
+  illegal turn 1 A: cast "Kyren Legate" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Kyren Legate"
+}
+scenario "not free without your Mountain" {
+  battlefield A: "Forest"
+  battlefield B: "Plains"
+  hand A: "Kyren Legate"
+  illegal turn 1 A: cast "Kyren Legate" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Kyren Legate"
+}

@@ -1,0 +1,6 @@
+card "Chaotic Backlash" {
+  oracle_id be6cb3e6-7492-4e30-83a9-9bc413e50cdc
+  cost {4}{R}
+  type Instant
+  spell: deal count equal 2 andor white or blue permanent they control damage to target player
+}

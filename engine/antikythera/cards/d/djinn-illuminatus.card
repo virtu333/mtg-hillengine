@@ -1,0 +1,8 @@
+card "Djinn Illuminatus" {
+  oracle_id d7dcf1be-2779-419d-8c90-03800f9e7ea2
+  cost {5}{U/R}{U/R}
+  type Creature — Djinn
+  pt 3/5
+  keywords flying
+  spells each instant or sorcery you cast have replicate
+}

@@ -1,0 +1,10 @@
+card "You Hear Something on Watch" {
+  oracle_id 55d94c09-b6aa-4af5-923a-b4efc2a245df
+  cost {1}{W}
+  type Instant
+  short_name "this spell"
+  choose one {
+    mode "Rouse the Party": each creature you control gets +1/+1
+    mode "Set Off Traps": deal 5 damage to target attacking creature
+  }
+}

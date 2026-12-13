@@ -1,0 +1,31 @@
+scenario "Jagged Poppet: hellbent, the player discards cards equal to the damage" {
+  battlefield A: "Jagged Poppet"
+  hand B: "Island", "Swamp", "Forest", "Mountain", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Jagged Poppet"
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert hand B count 2
+}
+
+scenario "Jagged Poppet: with a card in hand, no discard" {
+  battlefield A: "Jagged Poppet"
+  hand A: "Island"
+  hand B: "Island", "Swamp", "Forest", "Mountain", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Jagged Poppet"
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert hand B count 5
+}
+
+scenario "Jagged Poppet: dealt damage, its controller discards that many" {
+  battlefield A: "Jagged Poppet"
+  battlefield B: "Mountain"
+  hand A: "Island", "Swamp", "Forest"
+  hand B: "Shock"
+  start turn 2 A precombat_main
+  turn 2 B: cast "Shock" targeting "Jagged Poppet"
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+}

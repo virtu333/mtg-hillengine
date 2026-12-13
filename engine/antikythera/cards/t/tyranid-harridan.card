@@ -1,0 +1,9 @@
+card "Tyranid Harridan" {
+  oracle_id 01432542-2ea7-45bc-bc90-151516faee0e
+  cost {4}{G}{U}
+  type Creature — Tyranid
+  pt 4/4
+  keywords flying
+  ward {4}
+  label "Shrieking Gargoyles" triggered whenever this or Tyranid you control deals combat damage to a player: create 1 "1/1 blue Tyranid Gargoyle creature with flying"
+}

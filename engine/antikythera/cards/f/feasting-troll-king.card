@@ -1,0 +1,9 @@
+card "Feasting Troll King" {
+  oracle_id 6f0c6876-dcae-46e5-8c62-6929733c3525
+  cost {2}{G}{G}{G}{G}
+  type Creature — Troll Noble
+  pt 7/6
+  keywords vigilance, trample
+  triggered whenever this enters if cast from hand: create 3 "Food"
+  activated sacrifice 3 Food, from graveyard, during your turn: return this to battlefield
+}

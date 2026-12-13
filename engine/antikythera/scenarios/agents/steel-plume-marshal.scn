@@ -1,0 +1,10 @@
+scenario "Steel-Plume Marshal pumps only other attacking fliers" {
+  battlefield A: "Steel-Plume Marshal", "Wind Drake", "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Steel-Plume Marshal", "Wind Drake", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Wind Drake" 4
+  assert toughness "Wind Drake" 4
+  assert power "Grizzly Bears" 2
+  assert power "Steel-Plume Marshal" 3
+  assert life B 11
+}

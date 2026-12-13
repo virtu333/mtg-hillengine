@@ -1,0 +1,29 @@
+scenario "Immortus taps for mana per card drawn, for noncreature spells" {
+  battlefield A: "Immortus, Master of Eternity", 4 "Island"
+  hand A: "Divination", "Divination", "Grizzly Bears"
+  turn 1 precombat_main A: cast "Divination"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Immortus, Master of Eternity"
+  turn 1 precombat_main A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A count 5
+  assert tapped "Immortus, Master of Eternity"
+}
+scenario "Immortus cannot pay for a creature spell with its mana" {
+  battlefield A: "Immortus, Master of Eternity", 4 "Island"
+  hand A: "Divination", "Wind Drake"
+  turn 1 precombat_main A: cast "Divination"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Immortus, Master of Eternity"
+  illegal turn 1 precombat_main A: cast "Wind Drake"
+  run_to turn 1 postcombat_main
+}
+scenario "Immortus power-up reshuffles hands and grows" {
+  battlefield A: "Immortus, Master of Eternity", 7 "Island"
+  hand A: "Grizzly Bears"
+  turn 1 precombat_main A: activate "Immortus, Master of Eternity"
+  run_to turn 1 postcombat_main
+  assert counters "Immortus, Master of Eternity" +1/+1 1
+  assert hand A count 7
+  assert hand B count 7
+}

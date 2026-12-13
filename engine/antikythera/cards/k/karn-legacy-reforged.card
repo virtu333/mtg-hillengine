@@ -1,0 +1,7 @@
+card "Karn, Legacy Reforged" {
+  oracle_id bc8802db-8c94-4eb4-817f-5f4f5408b7a4
+  cost {5}
+  type Legendary Artifact Creature — Golem
+  static this: cda pt greatest mana value among artifact you control
+  triggered at beginning of your upkeep: keep mana add {C} count each artifact you control not to cast nonartifact spells
+}

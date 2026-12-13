@@ -1,0 +1,29 @@
+scenario "The Kenriths' Royal Funeral: draws and loses the greatest mana value, then legendary spells cost less" {
+  battlefield A: 2 "Plains", 2 "Swamp"
+  hand A: "The Kenriths' Royal Funeral", "Thalia, Guardian of Thraben", "Kenrith, the Returned King"
+  graveyard A: "Isamaru, Hound of Konda", "Kenrith, the Returned King"
+  turn 1 A: cast "The Kenriths' Royal Funeral"
+  turn 1 A: trigger "The Kenriths' Royal Funeral" targeting "Isamaru, Hound of Konda", "Kenrith, the Returned King"
+  run_to turn 1 begin_combat
+  assert life A 15
+  assert exile A contains "Isamaru, Hound of Konda"
+  turn 3 A: cast "Thalia, Guardian of Thraben"
+  turn 3 A: wait
+  turn 3 A: cast "Kenrith, the Returned King"
+  run_to turn 3 end
+  assert battlefield A contains "Thalia, Guardian of Thraben"
+  assert battlefield A contains "Kenrith, the Returned King"
+}
+
+scenario "The Kenriths' Royal Funeral: nonlegendary spells cost full" {
+  battlefield A: 3 "Plains", 2 "Swamp"
+  hand A: "The Kenriths' Royal Funeral", "Grizzly Bears"
+  graveyard A: "Isamaru, Hound of Konda"
+  turn 1 A: cast "The Kenriths' Royal Funeral"
+  turn 1 A: trigger "The Kenriths' Royal Funeral" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert hand A count 2
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+}

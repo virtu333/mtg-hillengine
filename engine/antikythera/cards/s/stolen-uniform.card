@@ -1,0 +1,6 @@
+card "Stolen Uniform" {
+  oracle_id 17c0cf45-a031-40e8-a37f-eda98a8f785b
+  cost {U}
+  type Instant
+  spell: choose target creature you control and target Equipment; gain control of that target 2; attach target 2 to the chosen target 1; delayed target 2: { when you lose control of that creature this turn, if it is attached to creature you control, unattach it }
+}

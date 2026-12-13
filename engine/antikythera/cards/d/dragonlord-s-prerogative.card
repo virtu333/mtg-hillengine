@@ -1,0 +1,8 @@
+card "Dragonlord's Prerogative" {
+  oracle_id 46bc0aaf-987f-4c8d-b98b-50b90f97c9a3
+  cost {4}{U}{U}
+  type Instant
+  additional cost may reveal Dragon card
+  if beheld, this spell can't be countered
+  spell: draw 4 cards
+}

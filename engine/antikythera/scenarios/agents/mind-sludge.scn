@@ -1,0 +1,9 @@
+scenario "Mind Sludge discards per Swamp" {
+  battlefield A: 5 "Swamp"
+  hand A: "Mind Sludge"
+  hand B: 3 "Grizzly Bears", 2 "Shock", 2 "Forest"
+  turn 1 A: cast "Mind Sludge" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert graveyard B contains "Grizzly Bears"
+}

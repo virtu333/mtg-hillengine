@@ -1,0 +1,22 @@
+scenario "chosen-type nontoken creature entering makes a hasty copy that is exiled at end step" {
+  battlefield A: 8 "Mountain"
+  hand A: "Molten Echoes", "Hill Giant"
+  turn 1 A: cast "Molten Echoes"
+  turn 1 A: choose Giant
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Hill Giant"
+  assert has newest A "Hill Giant" haste
+  assert has not oldest A "Hill Giant" haste
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Hill Giant"
+}
+scenario "other creature types do not trigger it" {
+  battlefield A: 8 "Mountain"
+  hand A: "Molten Echoes", "Hill Giant"
+  turn 1 A: cast "Molten Echoes"
+  turn 1 A: choose Elf
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Hill Giant"
+}

@@ -1,0 +1,7 @@
+card "Mycosynth Fiend" {
+  oracle_id e7c4bc25-806c-4a75-85bf-a0e66308d5d8
+  cost {2}{G}
+  type Creature — Phyrexian Horror
+  pt 2/2
+  static this: +1/+1 count each poison counters opponents have
+}

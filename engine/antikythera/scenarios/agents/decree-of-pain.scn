@@ -1,0 +1,25 @@
+scenario "destroys all creatures and draws a card for each" {
+  battlefield A: 8 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Decree of Pain"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Decree of Pain"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+  assert hand A count 3
+}
+scenario "cycling shrinks every creature" {
+  battlefield A: 5 "Swamp", "Grizzly Bears", "Serra Angel"
+  battlefield B: "Hill Giant"
+  hand A: "Decree of Pain"
+  turn 1 A: activate "Decree of Pain"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Decree of Pain"
+  assert graveyard A contains "Grizzly Bears"
+  assert power "Serra Angel" 2
+  assert toughness "Serra Angel" 2
+  assert power "Hill Giant" 1
+  assert hand A count 1
+}

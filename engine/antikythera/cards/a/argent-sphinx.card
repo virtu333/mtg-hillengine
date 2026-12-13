@@ -1,0 +1,8 @@
+card "Argent Sphinx" {
+  oracle_id 7220c391-8d0e-4f43-94fc-ff77ffa2ee8d
+  cost {2}{U}{U}
+  type Creature — Sphinx
+  pt 4/3
+  keywords flying
+  label "Metalcraft" activated {U}, if you control 3 artifact: exile this; delayed this: return this to battlefield under your control at beginning of the next end step
+}

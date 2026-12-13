@@ -1,0 +1,27 @@
+scenario "casting a Spirit or Arcane spell lets Hikari blink until the end step" {
+  battlefield A: "Hikari, Twilight Guardian", "Plains"
+  hand A: "Blessed Breath"
+  turn 1 A: cast "Blessed Breath" targeting "Hikari, Twilight Guardian"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Hikari, Twilight Guardian"
+  assert exile A contains "Hikari, Twilight Guardian"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Hikari, Twilight Guardian"
+}
+
+scenario "declining keeps Hikari on the battlefield" {
+  battlefield A: "Hikari, Twilight Guardian", "Plains"
+  hand A: "Blessed Breath"
+  turn 1 A: cast "Blessed Breath" targeting "Hikari, Twilight Guardian"
+  turn 1 A: decline "Hikari, Twilight Guardian"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hikari, Twilight Guardian"
+}
+
+scenario "a non-Spirit non-Arcane spell does not trigger it" {
+  battlefield A: "Hikari, Twilight Guardian", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hikari, Twilight Guardian"
+}

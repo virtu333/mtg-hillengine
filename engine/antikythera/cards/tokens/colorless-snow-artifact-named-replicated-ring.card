@@ -1,0 +1,6 @@
+token "colorless snow artifact named Replicated Ring" {
+  name "Replicated Ring"
+  type Snow Artifact
+  color
+  mana any
+}

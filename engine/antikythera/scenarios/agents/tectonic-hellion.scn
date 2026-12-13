@@ -1,0 +1,16 @@
+scenario "most lands sacrifices two" {
+  battlefield A: "Tectonic Hellion", 4 "Mountain"
+  battlefield B: 2 "Forest"
+  turn 1 declare_attackers A: attack "Tectonic Hellion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Mountain"
+  assert battlefield B contains 2 "Forest"
+}
+scenario "tied lands both sacrifice" {
+  battlefield A: "Tectonic Hellion", 3 "Mountain"
+  battlefield B: 3 "Forest"
+  turn 1 declare_attackers A: attack "Tectonic Hellion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Mountain"
+  assert battlefield B contains 1 "Forest"
+}

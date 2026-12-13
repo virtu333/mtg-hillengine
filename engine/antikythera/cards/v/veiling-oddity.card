@@ -1,0 +1,8 @@
+card "Veiling Oddity" {
+  oracle_id 5297c493-59ec-43e9-9980-8ae03e3264d8
+  cost {3}{U}
+  type Creature — Illusion
+  pt 2/3
+  suspend 4 {1}{U}
+  triggered from exile when last time counter removed from this while exiled: all creature can't be blocked this turn
+}

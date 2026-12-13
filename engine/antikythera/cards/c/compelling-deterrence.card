@@ -1,0 +1,6 @@
+card "Compelling Deterrence" {
+  oracle_id fb0c9048-73ee-434b-a018-dbfbe32e56f5
+  cost {1}{U}
+  type Instant
+  spell: return target nonland permanent to hand; then that player discards 1 card if you control Zombie
+}

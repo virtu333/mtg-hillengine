@@ -1,0 +1,9 @@
+card "Vraska, Golgari Queen" {
+  oracle_id 131096a3-2d53-4ec2-96d3-fcb58e698a13
+  cost {2}{B}{G}
+  type Legendary Planeswalker — Vraska
+  loyalty 4
+  loyalty +2: you may sacrifice 1 another permanent chosen; if you do, you gain 1 life and draw 1 card
+  loyalty -3: destroy target nonland permanent with mana value 3 or less
+  loyalty -9: emblem "Vraska, Golgari Queen emblem"
+}

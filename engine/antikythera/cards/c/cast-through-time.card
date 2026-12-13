@@ -1,0 +1,6 @@
+card "Cast Through Time" {
+  oracle_id 0a911cb2-caae-4378-bf09-1c5b0751dd35
+  cost {4}{U}{U}{U}
+  type Enchantment
+  spells instant or sorcery you control have rebound
+}

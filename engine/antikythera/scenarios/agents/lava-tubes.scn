@@ -1,0 +1,16 @@
+scenario "Lava Tubes depletes and skips an untap" {
+  battlefield A: "Lava Tubes"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: activate "Lava Tubes"
+  turn 1 precombat_main A: choose red
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped "Lava Tubes"
+  assert counters "Lava Tubes" depletion 1
+  run_to turn 3 precombat_main
+  assert tapped "Lava Tubes"
+  assert counters "Lava Tubes" depletion 0
+  run_to turn 5 precombat_main
+  assert untapped "Lava Tubes"
+}

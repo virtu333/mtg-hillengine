@@ -1,0 +1,6 @@
+card "Lost in the Woods" {
+  oracle_id a354b7f3-bfd0-47c6-bb16-1a5f8e26467d
+  cost {3}{G}{G}
+  type Enchantment
+  triggered whenever creature attacks you or a planeswalker you control: reveal top card; if it is Forest card, remove that creature from combat; then put the revealed card on bottom of library
+}

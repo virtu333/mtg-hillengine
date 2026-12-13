@@ -1,0 +1,7 @@
+card "Animist's Might" {
+  oracle_id 4940783f-2534-41c1-b614-5dabb0dff405
+  cost {2}{G}
+  type Sorcery
+  this spell costs {2} less if it targets legendary creature you control
+  spell: target creature you control bites twice target creature or planeswalker you don't control
+}

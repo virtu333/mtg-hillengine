@@ -1,0 +1,6 @@
+card "Sphinx-Bone Wand" {
+  oracle_id 4b9e529c-4fbd-4944-828d-7fbc8f26c991
+  cost {7}
+  type Artifact
+  triggered whenever you cast an instant or sorcery spell: you may put 1 charge counter on this; if you do, this artifact deals damage equal charge counters on it to any target
+}

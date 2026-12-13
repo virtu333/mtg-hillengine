@@ -1,0 +1,9 @@
+card "Anoint with Affliction" {
+  oracle_id 402c3afe-7041-41a3-8fcd-64a060c12d4a
+  cost {1}{B}
+  type Instant
+  spell {
+    exile target creature if target 1 is thatare with mana value 3 or less
+    label "Corrupted" exile that target 1 instead if controller of target 1 poison 3 or more
+  }
+}

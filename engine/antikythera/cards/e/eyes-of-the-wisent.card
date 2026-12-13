@@ -1,0 +1,6 @@
+card "Eyes of the Wisent" {
+  oracle_id 3c59ab03-8744-4148-be06-eb1b0147f2cc
+  cost {1}{G}
+  type Kindred Enchantment — Elemental
+  triggered whenever an opponent casts blue spell during your turn: you may create 1 "4/4 green Elemental creature"
+}

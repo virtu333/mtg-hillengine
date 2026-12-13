@@ -1,0 +1,6 @@
+card "Vitalizing Cascade" {
+  oracle_id aaf176ff-646f-4182-a546-fe648498587d
+  cost {X}{G}{W}
+  type Instant
+  spell: you gain X plus 3 life
+}

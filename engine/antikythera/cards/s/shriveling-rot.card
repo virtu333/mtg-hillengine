@@ -1,0 +1,10 @@
+card "Shriveling Rot" {
+  oracle_id 9ce8691a-d9e2-45b2-bda0-2c3891b55307
+  cost {2}{B}{B}
+  type Instant
+  choose one {
+    mode: until end of turn, delayed this: whenever creature is dealt damage, destroy it
+    mode: until end of turn, delayed this: whenever creature dies, controller of that creature loses count equal toughness of it life
+  }
+  entwine {2}{B}
+}

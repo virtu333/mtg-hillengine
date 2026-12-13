@@ -1,0 +1,26 @@
+scenario "Jace, the Mind Sculptor: +2 puts the top card on the bottom of that player's library" {
+  battlefield A: "Jace, the Mind Sculptor"
+  library B: "Serra Angel", "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, the Mind Sculptor" targeting player B
+  turn 1 A: accept "Jace, the Mind Sculptor"
+  run_to turn 2 precombat_main
+  assert hand B contains "Island"
+  assert library B contains "Serra Angel"
+  assert counters "Jace, the Mind Sculptor" loyalty 5
+}
+
+scenario "Jace, the Mind Sculptor: -12 exiles a library and shuffles the hand in" {
+  battlefield A: "Jace, the Mind Sculptor" with 12 loyalty
+  hand B: "Lightning Bolt", "Shock"
+  library B: "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, the Mind Sculptor" ability 4 targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Island"
+  assert exile B contains "Swamp"
+  assert hand B count 0
+  assert library B contains "Lightning Bolt"
+  assert library B contains "Shock"
+  assert graveyard A contains "Jace, the Mind Sculptor"
+}

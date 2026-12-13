@@ -1,0 +1,8 @@
+card "Gomazoa" {
+  oracle_id 0c82ae16-f995-4ac3-adb4-a5cc93a6e6f2
+  cost {2}{U}
+  type Creature — Jellyfish
+  pt 0/3
+  keywords defender, flying
+  activated {T}: put this and each creature blocked by it on top of library then those players shuffle
+}

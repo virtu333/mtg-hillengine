@@ -1,0 +1,6 @@
+card "Skybind" {
+  oracle_id 13d34f21-f0ce-4e59-ac3e-6635bf7292d3
+  cost {3}{W}{W}
+  type Enchantment
+  label "Constellation" triggered whenever this or enchantment you control enters: exile target nonenchantment permanent; delayed target 1: return that card to battlefield at beginning of the next end step
+}

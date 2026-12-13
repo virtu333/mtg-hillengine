@@ -1,0 +1,8 @@
+card "Hologram Stalker" {
+  oracle_id 8f91e7aa-a2d4-42ed-a959-3acd621679a5
+  cost {4}{G}{G}
+  type Creature — Hirogen Warrior
+  pt 2/2
+  triggered when this enters: return target permanent card from your graveyard to hand
+  triggered once each turn whenever a card leaves your graveyard: create 1 "3/3 colorless Illusion artifact creature"
+}

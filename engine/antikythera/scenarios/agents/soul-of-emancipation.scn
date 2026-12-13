@@ -1,0 +1,25 @@
+scenario "each destroyed permanent's controller gets an Angel" {
+  battlefield A: "Forest", "Plains", "Island", 4 "Forest", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Darksteel Relic", "Ornithopter"
+  hand A: "Soul of Emancipation"
+  turn 1 A: cast "Soul of Emancipation"
+  turn 1 A: trigger "Soul of Emancipation" targeting "Grizzly Bears", "Darksteel Relic", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield B contains "Darksteel Relic"
+  assert battlefield B contains 2 "Angel"
+  assert battlefield A contains 1 "Angel"
+}
+scenario "an illegal target's controller gets no Angel" {
+  battlefield A: "Forest", "Plains", "Island", 4 "Forest", "Mountain"
+  battlefield B: "Grizzly Bears", "Ornithopter"
+  hand A: "Soul of Emancipation", "Shock"
+  turn 1 A: cast "Soul of Emancipation"
+  turn 1 A: trigger "Soul of Emancipation" targeting "Grizzly Bears", "Ornithopter"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears" in response to trigger "Soul of Emancipation"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B contains 1 "Angel"
+}

@@ -1,0 +1,8 @@
+card "Sweet-Gum Recluse" {
+  oracle_id 8ea10a5a-b698-4f7d-a9c8-520f8d835f34
+  cost {4}{G}{G}
+  type Creature — Spider
+  pt 0/3
+  keywords flash, cascade, reach
+  triggered whenever this enters: put 3 +1/+1 counters on any number of target creature that entered this turn
+}

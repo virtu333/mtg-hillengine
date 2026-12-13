@@ -1,0 +1,9 @@
+card "Anax, Hardened in the Forge" {
+  oracle_id e23cd06d-1360-4e5d-aecc-adf902bede69
+  cost {1}{R}{R}
+  type Legendary Enchantment Creature — Demigod
+  pt */3
+  short_name "Anax"
+  static this: cda power devotion red
+  triggered whenever this or nontoken creature you control dies: create 1 "1/1 red Satyr creature that can't block"; if the creature had with power 4 or greater, create 2 "1/1 red Satyr creature that can't block" instead
+}

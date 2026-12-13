@@ -1,0 +1,7 @@
+card "Krenko, Tin Street Kingpin" {
+  oracle_id e8065e1d-e937-4b56-8011-78f0d07328a0
+  cost {2}{R}
+  type Legendary Creature — Goblin
+  pt 1/2
+  triggered whenever this attacks: put 1 +1/+1 counter on this, then create count equal power "1/1 red Goblin creature"
+}

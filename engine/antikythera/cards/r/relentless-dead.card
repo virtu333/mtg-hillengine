@@ -1,0 +1,9 @@
+card "Relentless Dead" {
+  oracle_id 7404c078-228b-4296-bf1f-62f57bf832d9
+  cost {B}{B}
+  type Creature — Zombie
+  pt 2/2
+  keywords menace
+  triggered when this dies: you may pay {B}; if you do, return this to owner's hand
+  triggered when this dies: you may pay {X}; if you do, return another target Zombie creature card with mana value X from your graveyard to battlefield
+}

@@ -1,0 +1,22 @@
+scenario "Furnace Dragon costs less with artifacts and exiles all artifacts" {
+  battlefield A: 7 "Mountain", 2 "Chromatic Star"
+  battlefield B: "Sol Ring", "Grizzly Bears"
+  hand A: "Furnace Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Furnace Dragon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Furnace Dragon"
+  assert battlefield A lacks "Chromatic Star"
+  assert battlefield B lacks "Sol Ring"
+  assert battlefield B contains "Grizzly Bears"
+  assert has "Furnace Dragon" flying
+}
+
+scenario "Furnace Dragon needs the reduction to be cast with seven lands" {
+  battlefield A: 7 "Mountain"
+  hand A: "Furnace Dragon"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Furnace Dragon"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Furnace Dragon"
+}

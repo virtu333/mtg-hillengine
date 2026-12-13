@@ -1,0 +1,13 @@
+scenario "Saddled Rimestag grows when another creature enters" {
+  battlefield A: "Saddled Rimestag", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Saddled Rimestag" 4
+  assert toughness "Saddled Rimestag" 4
+}
+scenario "Saddled Rimestag is 2/2 alone" {
+  battlefield A: "Saddled Rimestag"
+  run_to turn 1 postcombat_main
+  assert power "Saddled Rimestag" 2
+}

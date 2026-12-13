@@ -1,0 +1,9 @@
+card "Thran Spider" {
+  oracle_id 78d710ea-fbf5-4855-b874-b53478bf4a87
+  cost {3}
+  type Artifact Creature — Spider
+  pt 2/4
+  keywords reach
+  triggered when this enters: you and target opponent each create 1 tapped "Powerstone"
+  activated {7}: dig 4 take artifact card may revealing rest bottom random
+}

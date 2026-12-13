@@ -1,0 +1,7 @@
+card "Cephalid Constable" {
+  oracle_id a5236bf7-c84f-4c64-bf6b-3a89c05e161a
+  cost {1}{U}{U}
+  type Creature — Octopus Wizard
+  pt 1/1
+  triggered whenever this deals combat damage to a player: return up to that much target permanent that player controls to owner's hand
+}

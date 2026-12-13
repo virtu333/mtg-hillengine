@@ -1,0 +1,13 @@
+card "Sol'Kanar the Tainted" {
+  oracle_id 4efcdefc-e49d-4bce-8581-69037bb48c0a
+  cost {2}{U}{B}{R}
+  type Legendary Creature — Elemental Demon
+  pt 5/5
+  short_name "Sol'Kanar"
+  triggered at beginning of your end step: choose one unchosen {
+    mode: draw 1 card
+    mode: each opponent loses 2 life and you gain 2 life
+    mode: deal 3 damage to up to 1 another target creature or planeswalker
+    mode: exile this then return this to battlefield under an opponent's control
+  }
+}

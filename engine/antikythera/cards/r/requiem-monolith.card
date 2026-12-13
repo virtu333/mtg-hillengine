@@ -1,0 +1,6 @@
+card "Requiem Monolith" {
+  oracle_id 13a8b19b-23bd-4e45-81ff-23371665e4fc
+  cost {2}{B}
+  type Artifact
+  activated {T}, sorcery: until end of turn, target creature gains ability { triggered whenever this is dealt damage: you draw that much cards and lose that much life } until end of turn; controller of that target 1 may have this deal 1 damage to target 1
+}

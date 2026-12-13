@@ -1,0 +1,19 @@
+scenario "Opal Guardian becomes a creature when an opponent casts a creature spell" {
+  battlefield A: "Opal Guardian"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 combat_damage
+  assert is "Opal Guardian" creature
+  assert power "Opal Guardian" 3
+  assert toughness "Opal Guardian" 4
+  assert has "Opal Guardian" flying
+}
+scenario "Opal Guardian stays an enchantment when its controller casts a creature" {
+  battlefield A: "Opal Guardian", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert is not "Opal Guardian" creature
+}

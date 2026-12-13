@@ -1,0 +1,33 @@
+scenario "Weatherlight Compleated: the fourth phyresis counter makes it a Phyrexian creature; then scry" {
+  battlefield A: "Weatherlight Compleated" with 3 phyresis, "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Weatherlight Compleated" phyresis 4
+  assert is "Weatherlight Compleated" creature
+  assert is "Weatherlight Compleated" phyrexian
+  assert hand A count 0
+}
+
+scenario "Weatherlight Compleated: with three counters it is not a creature" {
+  battlefield A: "Weatherlight Compleated" with 2 phyresis, "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Weatherlight Compleated" phyresis 3
+  assert is not "Weatherlight Compleated" creature
+}
+
+scenario "Weatherlight Compleated: the seventh counter draws a card instead of scrying" {
+  battlefield A: "Weatherlight Compleated" with 6 phyresis, "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Weatherlight Compleated" phyresis 7
+  assert hand A count 1
+}

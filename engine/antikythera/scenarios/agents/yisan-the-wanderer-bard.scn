@@ -1,0 +1,10 @@
+scenario "Yisan fetches a creature matching its verse counters" {
+  battlefield A: "Yisan, the Wanderer Bard", 3 "Forest"
+  library A: "Grizzly Bears", "Isamaru, Hound of Konda", "Forest"
+  turn 1 A: activate "Yisan, the Wanderer Bard"
+  turn 1 A: choose "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert counters "Yisan, the Wanderer Bard" verse 1
+  assert battlefield A contains "Isamaru, Hound of Konda"
+  assert battlefield A lacks "Grizzly Bears"
+}

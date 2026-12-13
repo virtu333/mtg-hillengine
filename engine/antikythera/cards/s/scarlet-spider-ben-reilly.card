@@ -1,0 +1,9 @@
+card "Scarlet Spider, Ben Reilly" {
+  oracle_id 13ab2f3f-f65e-42b5-b743-39b30a4c4751
+  cost {1}{R}{G}
+  type Legendary Creature — Spider Human Hero
+  pt 4/3
+  web slinging {R}{G}
+  keywords trample
+  label "Sensational Save" enters with count equal mana value of the returned creature +1/+1 counters if he web slung
+}

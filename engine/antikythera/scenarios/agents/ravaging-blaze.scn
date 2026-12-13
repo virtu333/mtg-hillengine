@@ -1,0 +1,22 @@
+scenario "Ravaging Blaze without spell mastery hits only the creature" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Ravaging Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ravaging Blaze" x 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 1
+  assert life B 20
+}
+
+scenario "Ravaging Blaze with spell mastery also hits the controller" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Ravaging Blaze"
+  graveyard A: "Shock", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ravaging Blaze" x 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert life B 18
+}

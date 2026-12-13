@@ -1,0 +1,6 @@
+card "Skullcage" {
+  oracle_id a96387fb-ff10-4299-8f42-aa61da693d07
+  cost {4}
+  type Artifact
+  triggered at beginning of each opponent's upkeep step: this deals 2 damage to that player unless for them either hand exactly 3 your else hand exactly 4 your
+}

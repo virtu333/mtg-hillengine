@@ -1,0 +1,6 @@
+card "Eon Hub" {
+  oracle_id 84342991-b925-4064-a88f-b6d60fd931e7
+  cost {5}
+  type Artifact
+  players skip their upkeep steps
+}

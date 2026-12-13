@@ -1,0 +1,8 @@
+card "Genju of the Cedars" {
+  oracle_id ada3c285-3449-4037-8b44-42e128456a65
+  cost {G}
+  type Enchantment — Aura
+  enchant Forest
+  activated {2}: attached becomes 4/4 green Spirit creature
+  triggered when enchanted Forest is put into a graveyard: you may return this to hand
+}

@@ -1,0 +1,17 @@
+scenario "Staff of the Sun Magus: a white spell or a Plains entering gains 1 life each" {
+  battlefield A: "Staff of the Sun Magus", "Plains"
+  hand A: "Plains", "Savannah Lions"
+  turn 1 A: play "Plains"
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+scenario "Staff of the Sun Magus: another player's white spell does nothing" {
+  battlefield A: "Staff of the Sun Magus"
+  battlefield B: "Plains"
+  hand B: "Savannah Lions"
+  start turn 2 B
+  turn 2 B: cast "Savannah Lions"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}

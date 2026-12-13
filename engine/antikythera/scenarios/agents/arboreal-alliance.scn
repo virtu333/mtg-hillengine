@@ -1,0 +1,15 @@
+scenario "Arboreal Alliance makes an X/X Treefolk" {
+  battlefield A: 5 "Forest"
+  hand A: "Arboreal Alliance"
+  turn 1 precombat_main A: cast "Arboreal Alliance" x 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Treefolk"
+  assert power "Treefolk" 3
+  assert toughness "Treefolk" 3
+}
+scenario "Arboreal Alliance populates when Elves attack" {
+  battlefield A: "Arboreal Alliance", "Llanowar Elves", "Soldier"
+  turn 1 declare_attackers A: attack "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+}

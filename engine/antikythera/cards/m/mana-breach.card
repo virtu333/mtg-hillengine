@@ -1,0 +1,6 @@
+card "Mana Breach" {
+  oracle_id 221d0305-94db-4791-9dc7-89ee96c7fcd6
+  cost {2}{U}
+  type Enchantment
+  triggered whenever a player casts spell: that player returns 1 land they control
+}

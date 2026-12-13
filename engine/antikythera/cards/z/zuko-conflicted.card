@@ -1,0 +1,14 @@
+card "Zuko, Conflicted" {
+  oracle_id b5fd82b9-77de-4358-9ce7-915cc809a889
+  cost {B}{R}
+  type Legendary Creature — Human Rogue
+  pt 2/3
+  pronoun he
+  short_name "Zuko"
+  triggered at beginning of your first main phase: choose one unchosen and you lose 2 life {
+    mode: draw 1 card
+    mode: put 1 +1/+1 counter on this
+    mode: add {R}
+    mode: exile this then return this to battlefield under an opponent's control
+  }
+}

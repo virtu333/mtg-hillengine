@@ -1,0 +1,9 @@
+card "Endrek Sahr, Master Breeder" {
+  oracle_id 47a0079f-3544-45bc-a32a-bd93844c8c43
+  cost {4}{B}
+  type Legendary Creature — Human Wizard
+  pt 2/2
+  short_name "Endrek Sahr"
+  triggered whenever you cast creature spell: create count where mana value of that spell "1/1 black Thrull creature"
+  triggered when you control 7 Thrull: sacrifice this
+}

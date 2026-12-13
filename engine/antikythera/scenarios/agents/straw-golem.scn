@@ -1,0 +1,22 @@
+scenario "an opponent casting a creature spell sacrifices Straw Golem" {
+  battlefield A: "Straw Golem"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Straw Golem"
+  assert graveyard A contains "Straw Golem"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "a noncreature spell or your own creature spell does not" {
+  battlefield A: "Straw Golem", "Mountain", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Shock"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Straw Golem"
+  assert life A 18
+}

@@ -1,0 +1,7 @@
+card "Reiterating Bolt" {
+  oracle_id 371da0d8-3845-458e-9b0a-6477017b890e
+  cost {1}{R}
+  type Sorcery
+  replicate pay 3 energy
+  spell: deal 3 damage to target creature or planeswalker
+}

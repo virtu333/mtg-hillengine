@@ -1,0 +1,21 @@
+scenario "mode 1 damages each creature" {
+  battlefield A: "Grizzly Bears", "Mountain", 2 "Plains"
+  battlefield B: "Hill Giant", "Wind Drake"
+  hand A: "Into the Fire"
+  turn 1 precombat_main A: cast "Into the Fire" mode 1
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Wind Drake"
+  assert damage "Hill Giant" 2
+}
+scenario "mode 2 bottoms cards then draws that many plus one" {
+  battlefield A: "Mountain", 2 "Plains"
+  hand A: "Into the Fire", "Shock", "Giant Growth"
+  library A: "Forest", "Island", "Swamp", "Murder"
+  turn 1 precombat_main A: cast "Into the Fire" mode 2
+  turn 1 precombat_main A: choose "Shock"
+  turn 1 precombat_main A: choose "Giant Growth"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert hand A lacks "Shock"
+}

@@ -1,0 +1,7 @@
+token "8/8 green and white Elemental creature with vigilance" {
+  name "Elemental"
+  type Creature — Elemental
+  pt 8/8
+  color green white
+  keywords vigilance
+}

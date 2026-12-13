@@ -1,0 +1,7 @@
+card "Ultron, Artificial Malevolence" {
+  oracle_id a8f25e67-2112-4355-9298-363ed04a5cb8
+  cost {3}
+  type Legendary Artifact Creature — Robot Villain
+  pt 2/4
+  triggered whenever another nontoken artifact you control enters: you may pay {2}; if you do, create token copy of it; if the token isnt creature, that token becomes 2/2 Robot Villain creature in addition indefinitely
+}

@@ -1,0 +1,8 @@
+card "Swimmer in Nightmares" {
+  oracle_id 64ca54ee-1502-4fae-b919-7e4457e641c0
+  cost {2}{U}
+  type Creature — Nightmare Merfolk
+  pt 1/4
+  static this: +3/+0 as long as 10 cards in single graveyard
+  static this: has can't be blocked as long as you control Ashiok planeswalker
+}

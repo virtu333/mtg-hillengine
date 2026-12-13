@@ -1,0 +1,8 @@
+card "Chitterspitter" {
+  oracle_id 4a338863-d599-46e7-9c30-e11b898ae1b0
+  cost {2}{G}
+  type Artifact
+  triggered at beginning of your upkeep: you may sacrifice 1 token chosen; if you do, put 1 acorn counter on this
+  static Squirrel you control: +1/+1 count each acorn counters on this
+  activated {G}, {T}: create 1 "1/1 green Squirrel creature"
+}

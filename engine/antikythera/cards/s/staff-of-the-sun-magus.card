@@ -1,0 +1,6 @@
+card "Staff of the Sun Magus" {
+  oracle_id bd8bc927-e50a-4fab-9803-0602a841c7c2
+  cost {3}
+  type Artifact
+  triggered whenever you cast white spell or whenever Plains you control enters: you gain 1 life
+}

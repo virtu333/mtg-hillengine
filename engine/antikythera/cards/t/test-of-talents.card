@@ -1,0 +1,6 @@
+card "Test of Talents" {
+  oracle_id d808262d-43ca-46f8-ab8b-b584773f9c58
+  cost {1}{U}
+  type Instant
+  spell: counter target instant or sorcery spell; exile any number same name as target 1 from its controller zones then draws for each from hand
+}

@@ -1,0 +1,10 @@
+card "Temur Charm" {
+  oracle_id 418bc6c8-972b-4f07-aac0-8d003b9c1b17
+  cost {G}{U}{R}
+  type Instant
+  choose one {
+    mode: target creature you control gets +1/+1; target 1 fights target creature you don't control
+    mode: counter target spell unless its controller pays {3}
+    mode: each creature with power 3 or less gain can't block
+  }
+}

@@ -1,0 +1,30 @@
+scenario "gitrog upkeep sacrifices a land and draws" {
+  battlefield A: "The Gitrog Monster", "Forest", "Swamp"
+  hand A: "Plains", "Island"
+  library A: "Mountain", "Mountain", "Mountain"
+  start turn 3 A upkeep
+  turn 3 A: accept "The Gitrog Monster"
+  turn 3 A: choose "Swamp"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "The Gitrog Monster"
+  assert graveyard A contains "Swamp"
+  assert hand A count 4
+}
+scenario "gitrog is sacrificed when no land is sacrificed" {
+  battlefield A: "The Gitrog Monster", "Forest"
+  start turn 3 A upkeep
+  turn 3 A: decline "The Gitrog Monster"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "The Gitrog Monster"
+  assert battlefield A contains "Forest"
+}
+scenario "gitrog allows an additional land" {
+  battlefield A: "The Gitrog Monster"
+  hand A: "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Plains"
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+  assert battlefield A contains "Island"
+}

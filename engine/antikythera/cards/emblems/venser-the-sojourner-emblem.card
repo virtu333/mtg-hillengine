@@ -1,0 +1,3 @@
+emblem "Venser, the Sojourner emblem" {
+  triggered whenever you cast spell: exile target permanent
+}

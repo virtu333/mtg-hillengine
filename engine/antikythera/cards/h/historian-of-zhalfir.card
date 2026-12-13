@@ -1,0 +1,7 @@
+card "Historian of Zhalfir" {
+  oracle_id 87e9065d-814a-47fa-9e92-19fb6fd6d78c
+  cost {2}{U}{U}
+  type Creature — Human Wizard
+  pt 3/3
+  triggered whenever this attacks if you control Teferi planeswalker: draw 1 card
+}

@@ -1,0 +1,7 @@
+card "Malignus" {
+  oracle_id f90174b3-effc-4c81-8cb0-856a0646516d
+  cost {3}{R}{R}
+  type Creature — Elemental Spirit
+  static this: cda pt half up highest opponent life
+  damage from this can't be prevented
+}

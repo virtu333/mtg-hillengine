@@ -1,0 +1,25 @@
+scenario "lavabrink venturer: odd chosen, protection from mana value 1" {
+  battlefield A: 3 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Lavabrink Venturer"
+  hand B: "Shock", "Searing Spear"
+  turn 1 A: cast "Lavabrink Venturer"
+  turn 1 A: choose "1"
+  illegal turn 2 B: cast "Shock" targeting "Lavabrink Venturer"
+  turn 2 B: cast "Searing Spear" targeting "Lavabrink Venturer"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Lavabrink Venturer"
+}
+
+scenario "lavabrink venturer: even chosen, an odd spell targets and damages it" {
+  battlefield A: 3 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Lavabrink Venturer"
+  hand B: "Shock", "Searing Spear"
+  turn 1 A: cast "Lavabrink Venturer"
+  turn 1 A: choose "2"
+  illegal turn 2 B: cast "Searing Spear" targeting "Lavabrink Venturer"
+  turn 2 B: cast "Shock" targeting "Lavabrink Venturer"
+  run_to turn 2 postcombat_main
+  assert damage "Lavabrink Venturer" 2
+}

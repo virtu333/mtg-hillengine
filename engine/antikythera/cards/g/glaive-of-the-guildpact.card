@@ -1,0 +1,7 @@
+card "Glaive of the Guildpact" {
+  oracle_id 178a1b0b-30af-4afd-8976-4a0e2133007a
+  cost {2}
+  type Artifact — Equipment
+  static enchanted creature: +1/+0 count each Gate you control, has vigilance, menace
+  equip {3}
+}

@@ -1,0 +1,6 @@
+card "Subspace Anomaly" {
+  oracle_id 1a28a83a-de27-4aaa-b35f-1e7075fc1e43
+  type Land
+  mana {C}
+  activated {4}{W}, {T}, sacrifice this: create 2 "1/1 red Officer creature"; create 1 tapped "Planet land named New Planet"
+}

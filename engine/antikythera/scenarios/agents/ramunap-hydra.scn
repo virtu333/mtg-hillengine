@@ -1,0 +1,29 @@
+scenario "ramunap hydra base" {
+  battlefield A: "Ramunap Hydra"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert power "Ramunap Hydra" 3
+}
+scenario "ramunap hydra with a Desert on the battlefield" {
+  battlefield A: "Ramunap Hydra", "Sunscorched Desert"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert power "Ramunap Hydra" 4
+  assert toughness "Ramunap Hydra" 4
+}
+scenario "ramunap hydra with a Desert in the graveyard" {
+  battlefield A: "Ramunap Hydra"
+  graveyard A: "Sunscorched Desert"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert power "Ramunap Hydra" 4
+}
+scenario "ramunap hydra with both" {
+  battlefield A: "Ramunap Hydra", "Sunscorched Desert"
+  graveyard A: "Shefet Dunes"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert power "Ramunap Hydra" 5
+  assert toughness "Ramunap Hydra" 5
+  assert has "Ramunap Hydra" reach
+}

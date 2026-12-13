@@ -1,0 +1,19 @@
+scenario "sand silos enters tapped and stores counters while tapped" {
+  hand A: "Sand Silos"
+  start turn 1 A precombat_main
+  turn 1 A: play "Sand Silos"
+  turn 3 untap A: accept "Sand Silos"
+  run_to turn 3 draw
+  assert tapped "Sand Silos"
+  assert counters "Sand Silos" storage 1
+}
+scenario "sand silos pays mana for removed storage counters" {
+  battlefield A: "Sand Silos" with 3 storage, "Island"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sand Silos" x 3
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert counters "Sand Silos" storage 0
+}

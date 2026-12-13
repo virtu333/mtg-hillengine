@@ -1,0 +1,7 @@
+card "Return of the Mole Man" {
+  oracle_id a38f7ce1-6ccc-4fd3-9e02-631e8933c1f8
+  cost {1}{G}
+  type Enchantment
+  label "Landfall" triggered whenever land you control enters: you may mill 2 cards
+  activated {5}{G}, sacrifice this, sorcery: create count where graveyard permanent card "1/1 green Minion creature named Moloid with whenever this token attacks, you may mill a card" it has
+}

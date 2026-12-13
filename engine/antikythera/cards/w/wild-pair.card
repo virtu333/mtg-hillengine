@@ -1,0 +1,6 @@
+card "Wild Pair" {
+  oracle_id 4fdde84f-4103-4209-a296-60d1bf94af65
+  cost {4}{G}{G}
+  type Enchantment
+  triggered whenever creature enters if cast from hand: you may search creature with same total power and toughness card to battlefield
+}

@@ -1,0 +1,25 @@
+scenario "the chosen creature deals the damage it is dealt to each other creature and each player" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  hand A: "Arcbond", "Lightning Bolt"
+  turn 1 A: cast "Arcbond" targeting B "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting B "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert damage "Craw Wurm" 3
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert life A 17
+  assert life B 17
+}
+scenario "damage dealt after this turn does nothing more" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Craw Wurm"
+  hand A: "Arcbond", "Lightning Bolt"
+  turn 1 A: cast "Arcbond" targeting B "Craw Wurm"
+  turn 3 A: cast "Lightning Bolt" targeting B "Craw Wurm"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 20
+  assert life B 20
+}

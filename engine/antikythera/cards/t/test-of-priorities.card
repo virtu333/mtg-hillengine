@@ -1,0 +1,9 @@
+card "Test of Priorities" {
+  oracle_id cd24de4f-ce88-4fbb-9e8d-93ea7c260b4c
+  cost {1}{U}
+  type Instant
+  choose one {
+    mode "Power to Engines": surveil 2 then draw 1 cards
+    mode "Power to Life Support": exile target creature you control; delayed target 1: return that card to battlefield at beginning of the next end step
+  }
+}

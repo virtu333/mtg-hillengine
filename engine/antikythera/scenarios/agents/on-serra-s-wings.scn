@@ -1,0 +1,23 @@
+scenario "On Serra's Wings cast on a creature" {
+  battlefield A: "Grizzly Bears", 4 "Plains"
+  hand A: "On Serra's Wings"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "On Serra's Wings" targeting "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert has "Grizzly Bears" flying
+  assert has "Grizzly Bears" vigilance
+  assert has "Grizzly Bears" lifelink
+  assert is "Grizzly Bears" legendary
+  assert attached "On Serra's Wings" to "Grizzly Bears"
+}
+
+scenario "lifelink and vigilance in combat" {
+  battlefield A: "Grizzly Bears", "On Serra's Wings" on "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+  assert untapped "Grizzly Bears"
+}

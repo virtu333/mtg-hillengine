@@ -1,0 +1,8 @@
+card "Spinebiter" {
+  oracle_id 9b844a0c-590f-46c7-b53e-c99398e0d8c0
+  cost {4}{G}{G}
+  type Creature — Phyrexian Beast
+  pt 3/4
+  keywords infect
+  keyword may assign combat damage as though it weren't blocked
+}

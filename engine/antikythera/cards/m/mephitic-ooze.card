@@ -1,0 +1,8 @@
+card "Mephitic Ooze" {
+  oracle_id 230e0bf3-3f17-4968-8723-3fb6a0909816
+  cost {4}{B}
+  type Creature — Ooze
+  pt 0/5
+  static this: +1/+0 count each artifact you control
+  triggered whenever this deals combat damage to creature: destroy that creature without regeneration the
+}

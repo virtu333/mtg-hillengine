@@ -1,0 +1,8 @@
+card "Saruman, the White Hand" {
+  oracle_id 2bade11e-04e0-42a2-8861-9257c99a7c08
+  cost {1}{U}{B}{R}
+  type Legendary Creature — Avatar Wizard
+  pt 2/5
+  triggered whenever you cast noncreature spell: amass Orcs count where mana value of that spell
+  static Goblin or Orc you control: has ward {2}
+}

@@ -1,0 +1,21 @@
+# Swallow Whole: "Put a +1/+1 counter on the creature tapped to pay this
+# spell's additional cost."
+
+scenario "Swallow Whole: the tapped creature gets the counter" {
+  battlefield A: "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Swallow Whole"
+  turn 1 A: cast "Swallow Whole" targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert counters "Grizzly Bears" +1/+1 1
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Swallow Whole: an untapped creature can't be targeted" {
+  battlefield A: "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Swallow Whole"
+  illegal turn 1 A: cast "Swallow Whole" targeting "Hill Giant"
+  run_to turn 1 end
+}

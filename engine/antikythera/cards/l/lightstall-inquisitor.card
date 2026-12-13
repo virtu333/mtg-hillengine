@@ -1,0 +1,8 @@
+card "Lightstall Inquisitor" {
+  oracle_id 57012049-06d7-4354-8125-9ea9e742f14d
+  cost {W}
+  type Creature — Angel Wizard
+  pt 2/1
+  keywords vigilance
+  triggered when this enters: each opponent exiles 1 card from hand and owner may play cards exiled this way joined remains costs {1} more each lands tapped
+}

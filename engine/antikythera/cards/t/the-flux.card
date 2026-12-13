@@ -1,0 +1,8 @@
+card "The Flux" {
+  oracle_id 8beaaf55-e05d-49c3-9320-c222c4d8ad12
+  cost {2}{R}{R}
+  type Enchantment — Saga
+  triggered chapter 1: this deals 4 damage to target creature an opponent controls
+  triggered chapter 2, 3, 4, 5: exile top 1 card; may play that card this turn
+  triggered chapter 6: add {R} 6
+}

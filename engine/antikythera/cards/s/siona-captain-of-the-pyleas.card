@@ -1,0 +1,8 @@
+card "Siona, Captain of the Pyleas" {
+  oracle_id 89e17ccf-cde7-428d-bd64-47e2f79b40d7
+  cost {1}{G}{W}
+  type Legendary Creature — Human Soldier
+  pt 2/2
+  triggered whenever this enters: dig 7 take Aura card may revealing rest bottom random
+  triggered whenever Aura you control becomes attached to creature you control: create 1 "1/1 white Human Soldier creature"
+}

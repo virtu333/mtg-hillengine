@@ -1,0 +1,9 @@
+card "Lightning Reaver" {
+  oracle_id 687abe1c-b2fc-49e0-bd36-3db3dc3a5039
+  cost {3}{B}{R}
+  type Creature — Zombie Beast
+  pt 3/3
+  keywords haste, fear
+  triggered whenever this deals combat damage to a player: put 1 charge counter on it
+  triggered at beginning of your end step: deal damage equal charge counters on it to each opponent
+}

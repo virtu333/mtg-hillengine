@@ -1,0 +1,23 @@
+scenario "returns a small creature and counts creatures" {
+  battlefield A: "Grizzly Bears", 5 "Plains"
+  graveyard A: "Wind Drake", "Serra Angel"
+  hand A: "General Leo Cristophe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "General Leo Cristophe"
+  turn 1 A: trigger "General Leo Cristophe" targeting "Wind Drake"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Wind Drake"
+  assert graveyard A lacks "Wind Drake"
+  assert graveyard A contains "Serra Angel"
+  assert counters "General Leo Cristophe" +1/+1 3
+}
+scenario "no target still counts" {
+  battlefield A: 5 "Plains"
+  graveyard A: "Serra Angel"
+  hand A: "General Leo Cristophe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "General Leo Cristophe"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Serra Angel"
+  assert counters "General Leo Cristophe" +1/+1 1
+}

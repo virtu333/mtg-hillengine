@@ -1,0 +1,9 @@
+card "Blastoneuron" {
+  oracle_id 87bcc935-e7e7-4e98-a23c-01c5a9b7cfcd
+  cost {3}{B}
+  type Creature — Jellyfish Leech
+  pt 2/2
+  keywords flying
+  triggered when this enters: exile target creature card with mana value 3 or less from your graveyard; create token copy of target 1; that created token gains haste indefinitely; delayed that token: sacrifice it at beginning of the next end step
+  triggered whenever one or more cards leave your graveyard: each opponent loses 1 life and you gains 1 life
+}

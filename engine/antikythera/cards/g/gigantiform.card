@@ -1,0 +1,9 @@
+card "Gigantiform" {
+  oracle_id d9e1bae6-2d56-45d1-bdac-2431a18aab3e
+  cost {3}{G}{G}
+  type Enchantment — Aura
+  kicker {4}
+  enchant creature
+  static enchanted: base 8/8, has trample
+  triggered whenever this enters if kicked: you may search card named this to battlefield
+}

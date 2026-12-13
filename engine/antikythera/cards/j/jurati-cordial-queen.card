@@ -1,0 +1,7 @@
+card "Jurati, Cordial Queen" {
+  oracle_id 4dc4c8a3-17d6-4c2d-bcbf-9cebf261eda6
+  cost {1}{W}{U}
+  type Legendary Artifact Creature — Borg Scientist
+  pt 3/3
+  triggered whenever one or more artifact creature you control deal combat damage to a player: create token copy of target artifact token you control
+}

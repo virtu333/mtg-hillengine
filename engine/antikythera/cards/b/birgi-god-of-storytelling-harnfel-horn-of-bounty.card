@@ -1,0 +1,14 @@
+card "Birgi, God of Storytelling // Harnfel, Horn of Bounty" {
+  oracle_id fb81e4d3-1d8c-4779-be62-87cf49277e51
+  layout modal_dfc
+  cost {2}{R}
+  type Legendary Creature — God
+  pt 3/3
+  triggered whenever you cast spell: keep mana add {R}
+  you may activate boast abilities of creature you control twice each turn during your turn
+  face "Harnfel, Horn of Bounty" {
+    cost {4}{R}
+    type Legendary Artifact
+    activated discard 1 card: exile top 2 cards; may play those cards this turn
+  }
+}

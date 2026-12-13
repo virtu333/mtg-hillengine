@@ -1,0 +1,7 @@
+card "Even the Score" {
+  oracle_id 25f5cca6-a414-46d9-82e3-ce2fa21b14ca
+  cost {X}{U}{U}{U}
+  type Instant
+  this spell costs {U}{U}{U} less if 4 cards opponent drew this turn
+  spell: draw X cards
+}

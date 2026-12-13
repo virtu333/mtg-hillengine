@@ -1,0 +1,7 @@
+card "Dockside Extortionist" {
+  oracle_id 697bcfe1-ecbf-42a1-bfc7-0766d48ca56b
+  cost {1}{R}
+  type Creature — Goblin Pirate
+  pt 1/2
+  triggered whenever this enters: create count where andlist artifact or enchantment your opponents control "Treasure"
+}

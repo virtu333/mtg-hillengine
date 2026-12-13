@@ -1,0 +1,79 @@
+# Keywords a permanent gives the spells its controller casts: ripple N
+# (Thrumming Stone, CR 702.60), replicate with the spell's mana cost
+# (Djinn Illuminatus, CR 702.56), and cascade for the first spell each
+# turn only (Maelstrom Nexus, CR 702.85).
+
+scenario "thrumming stone: a spell cast ripples 4, the free copy ripples too" {
+  battlefield A: "Thrumming Stone", 2 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Island", "Grizzly Bears", "Island", "Island", "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Grizzly Bears"
+}
+
+scenario "thrumming stone: only the top four are revealed" {
+  battlefield A: "Thrumming Stone", 2 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Island", "Island", "Island", "Island", "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert library A count 5
+}
+
+scenario "thrumming stone: the opponent's spells don't ripple" {
+  battlefield A: "Thrumming Stone"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  library B: "Grizzly Bears", "Island", "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains 1 "Grizzly Bears"
+}
+
+scenario "djinn illuminatus: an instant replicated once is copied once" {
+  battlefield A: "Djinn Illuminatus", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" replicated 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "djinn illuminatus: replicate costs the spell's mana cost each time" {
+  battlefield A: "Djinn Illuminatus", 2 "Mountain"
+  hand A: "Shock"
+  illegal turn 1 A: cast "Shock" replicated 2 targeting player B
+  run_to turn 1 postcombat_main
+}
+
+scenario "djinn illuminatus: a creature spell has no replicate" {
+  battlefield A: "Djinn Illuminatus", 4 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears" replicated 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "maelstrom nexus: the first spell each turn cascades" {
+  battlefield A: "Maelstrom Nexus", 4 "Mountain"
+  hand A: "Hill Giant"
+  library A: "Island", "Grizzly Bears", "Forest"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "maelstrom nexus: the second spell doesn't cascade" {
+  battlefield A: "Maelstrom Nexus", 5 "Mountain"
+  hand A: "Shock", "Hill Giant"
+  library A: "Island", "Llanowar Elves", "Forest", "Island", "Llanowar Elves"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Llanowar Elves"
+  assert life B 18
+}

@@ -1,0 +1,27 @@
+scenario "Breya makes two Thopters when it enters" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain"
+  hand A: "Breya, Etherium Shaper"
+  turn 1 A: cast "Breya, Etherium Shaper"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Thopter"
+  assert battlefield A contains "Breya, Etherium Shaper"
+}
+scenario "Breya sacrifices two artifacts to deal 3 damage to a player" {
+  battlefield A: "Breya, Etherium Shaper", 2 "Plains", 2 "Ornithopter"
+  turn 1 A: activate "Breya, Etherium Shaper" mode 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+scenario "Breya shrinks a creature with -4/-4" {
+  battlefield A: "Breya, Etherium Shaper", 2 "Plains", 2 "Ornithopter"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Breya, Etherium Shaper" mode 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+scenario "Breya gains 5 life" {
+  battlefield A: "Breya, Etherium Shaper", 2 "Plains", 2 "Ornithopter"
+  turn 1 A: activate "Breya, Etherium Shaper" mode 3
+  run_to turn 1 postcombat_main
+  assert life A 25
+}

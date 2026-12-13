@@ -1,0 +1,18 @@
+card "Life of Toshiro Umezawa // Memory of Toshiro" {
+  oracle_id 0a708566-2994-47b3-8d89-0547cc115e7c
+  layout transform
+  cost {1}{B}
+  type Enchantment — Saga
+  triggered chapter 1, 2: choose one {
+    mode: target creature gets +2/+2 until end of turn
+    mode: target creature gets -1/-1 until end of turn
+    mode: you gain 2 life
+  }
+  triggered chapter 3: exile this then return this to battlefield transformed under your control
+  face "Memory of Toshiro" {
+    type Enchantment Creature — Human Samurai
+    pt 2/3
+    color black
+    activated {T}, pay 1 life: add {B} only to cast instant or sorcery spell
+  }
+}

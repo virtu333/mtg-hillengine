@@ -1,0 +1,7 @@
+card "Extraplanar Lens" {
+  oracle_id e48f9fc7-72cf-4c3a-b3b3-d237edc01310
+  cost {3}
+  type Artifact
+  label "Imprint" triggered when this enters: you may exile target land you control
+  triggered whenever land with same name as exiled card is tapped for mana passive: add produced
+}

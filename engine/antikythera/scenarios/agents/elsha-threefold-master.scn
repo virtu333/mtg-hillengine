@@ -1,0 +1,19 @@
+scenario "combat damage to a player makes that many Monk tokens with prowess" {
+  battlefield A: "Elsha, Threefold Master", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 declare_attackers A: attack "Elsha, Threefold Master"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A contains 1 "Monk"
+  assert has "Monk" prowess
+}
+
+scenario "prowess makes Elsha larger so more tokens come" {
+  battlefield A: "Elsha, Threefold Master", "Mountain"
+  hand A: "Shock"
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  turn 1 declare_attackers A: attack "Elsha, Threefold Master"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield A contains 2 "Monk"
+}

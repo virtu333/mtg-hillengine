@@ -1,0 +1,7 @@
+card "New Perspectives" {
+  oracle_id e1b8a89a-b308-4fc5-ada7-61de6e21b7f9
+  cost {5}{U}
+  type Enchantment
+  triggered when this enters: draw 3 cards
+  cycling free as long as hand 7 or more
+}

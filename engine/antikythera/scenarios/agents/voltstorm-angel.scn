@@ -1,0 +1,25 @@
+scenario "Voltstorm Angel pumps others at combat for two energy" {
+  energy A: 3
+  battlefield A: "Voltstorm Angel", "Grizzly Bears"
+  turn 1 begin_combat A: trigger "Voltstorm Angel" mode 2
+  run_to turn 1 declare_attackers
+  assert power "Grizzly Bears" 3
+  assert power "Voltstorm Angel" 4
+  assert energy A 1
+}
+scenario "Voltstorm Angel can give itself vigilance and lifelink" {
+  energy A: 3
+  battlefield A: "Voltstorm Angel", "Grizzly Bears"
+  turn 1 begin_combat A: trigger "Voltstorm Angel" mode 1
+  run_to turn 1 declare_attackers
+  assert has "Voltstorm Angel" lifelink
+  assert has "Voltstorm Angel" vigilance
+  assert power "Grizzly Bears" 2
+}
+scenario "Voltstorm Angel enters with three energy" {
+  hand A: "Voltstorm Angel"
+  battlefield A: 5 "Plains"
+  turn 1 precombat_main A: cast "Voltstorm Angel"
+  run_to turn 1 begin_combat
+  assert energy A 3
+}

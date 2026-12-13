@@ -1,0 +1,8 @@
+card "Eternal Scourge" {
+  oracle_id c8b0436e-16d2-4d48-a894-454d69a3743b
+  cost {3}
+  type Creature — Eldrazi Horror
+  pt 3/3
+  cast from exile first
+  triggered when this becomes targeted by opponent: exile this creature
+}

@@ -1,0 +1,17 @@
+scenario "chroma counts green symbols among your permanents" {
+  battlefield A: "Primalcrux", "Grizzly Bears", "Forest", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert power "Primalcrux" 7
+  assert toughness "Primalcrux" 7
+  assert has "Primalcrux" trample
+}
+
+scenario "alone it counts its own six symbols" {
+  battlefield A: "Primalcrux"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert power "Primalcrux" 6
+  assert toughness "Primalcrux" 6
+}

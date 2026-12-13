@@ -1,0 +1,7 @@
+card "Swampbenders" {
+  oracle_id feb00c6d-ff43-49bc-84d5-57e2d4651258
+  cost {4}{G}{G}
+  type Creature — Human Druid Ally
+  static this: cda pt count Swamp on battlefield
+  static plural land you control: add subtype Swamp
+}

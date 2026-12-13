@@ -1,0 +1,6 @@
+card "Burgeoning" {
+  oracle_id 88cf4c1a-5863-45fc-b76d-7ad33b175b2b
+  cost {G}
+  type Enchantment
+  triggered whenever an opponent plays a land: you may put land card from hand onto battlefield
+}

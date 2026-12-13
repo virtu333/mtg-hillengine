@@ -1,0 +1,7 @@
+card "Opaline Sliver" {
+  oracle_id a871b03e-0218-4c15-8ad8-c8284b5be45f
+  cost {1}{W}{U}
+  type Creature — Sliver
+  pt 2/2
+  static all Sliver: has ability { triggered whenever this becomes targeted by opponent spell: you may draw 1 card }
+}

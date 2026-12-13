@@ -1,0 +1,7 @@
+card "Isolinear Processor" {
+  oracle_id ef5d7b38-b782-4fb0-b6cd-3da36995ab39
+  cost {2}
+  type Artifact
+  activated {T}: add {C} only to cast artifact spell or activate of artifact
+  activated {2}, {T}: draw 1 cards then discard 1 cards
+}

@@ -1,0 +1,8 @@
+card "Fortune Thief" {
+  oracle_id 860add4f-8fe4-4441-b394-f3a48d610b90
+  cost {4}{R}
+  type Creature — Human Rogue
+  pt 0/1
+  life floor 1
+  morph {R}{R}
+}

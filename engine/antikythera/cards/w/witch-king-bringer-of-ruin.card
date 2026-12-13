@@ -1,0 +1,8 @@
+card "Witch-king, Bringer of Ruin" {
+  oracle_id afcb21bb-aeb3-4024-9ce1-68ba7fb64b2d
+  cost {4}{B}{B}
+  type Legendary Creature — Wraith Noble
+  pt 5/3
+  keywords flying
+  triggered whenever this attacks: defending player sacrifices 1 creature with least power
+}

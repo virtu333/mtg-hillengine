@@ -1,0 +1,7 @@
+card "Phyrexian Soulgorger" {
+  oracle_id b6e36e77-0cea-4b7a-b968-774b1e74a992
+  cost {3}
+  type Snow Artifact Creature — Phyrexian Construct
+  pt 8/8
+  cumulative upkeep sacrifice creature
+}

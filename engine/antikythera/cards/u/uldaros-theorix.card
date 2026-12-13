@@ -1,0 +1,9 @@
+card "Uldaros Theorix" {
+  oracle_id 020d561b-2e5d-439e-9e6a-318d23e73542
+  cost {3}{U}{B}{B}
+  type Legendary Creature — Elder Sphinx
+  pt 5/5
+  pronoun he
+  keywords flying
+  triggered when this enters if you cast it: exile up to 1 target nonland card from your graveyard per card type; copy those cards may cast total mana value 6 free
+}

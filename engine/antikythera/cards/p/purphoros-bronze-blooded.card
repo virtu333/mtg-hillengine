@@ -1,0 +1,11 @@
+card "Purphoros, Bronze-Blooded" {
+  oracle_id 6728b9d0-d3ab-4ba3-af13-63cb83e0ed99
+  cost {4}{R}
+  type Legendary Enchantment Creature — God
+  pt 7/6
+  short_name "Purphoros"
+  keywords indestructible
+  static as long as count below 5 devotion red, this: isnt creature
+  static other creature you control: has haste
+  activated {2}{R}: you may put red creature or an artifact creature card from hand onto battlefield; delayed that card: sacrifice it at beginning of the next end step
+}

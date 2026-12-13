@@ -1,0 +1,19 @@
+scenario "Glasspool Mimic enters as a copy of a creature you control" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  hand A: "Glasspool Mimic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glasspool Mimic"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert is newest A "Grizzly Bears" "Shapeshifter"
+}
+
+scenario "Glasspool Shore is a land that enters tapped" {
+  hand A: "Glasspool Mimic"
+  start turn 1 A precombat_main
+  turn 1 A: play "Glasspool Shore"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Glasspool Shore"
+  assert tapped "Glasspool Shore"
+  assert is "Glasspool Shore" land
+}

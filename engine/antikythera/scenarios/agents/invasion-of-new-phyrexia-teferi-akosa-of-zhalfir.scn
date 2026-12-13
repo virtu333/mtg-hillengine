@@ -1,0 +1,42 @@
+scenario "Teferi Akosa of Zhalfir: -3 shuffles a permanent with mana value up to the number of creatures tapped" {
+  battlefield A: "Teferi Akosa of Zhalfir", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi Akosa of Zhalfir" ability 3
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: trigger "Teferi Akosa of Zhalfir" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert library B contains "Ornithopter"
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "Teferi Akosa of Zhalfir: -3 can't reach a permanent costing more than the creatures tapped" {
+  battlefield A: "Teferi Akosa of Zhalfir", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi Akosa of Zhalfir" ability 3
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "Teferi Akosa of Zhalfir: -2's emblem gives Knights +1/+0" {
+  battlefield A: "Teferi Akosa of Zhalfir", "White Knight"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi Akosa of Zhalfir" ability 2
+  run_to turn 1 postcombat_main
+  assert power "White Knight" 3
+}
+
+scenario "Invasion of New Phyrexia: X Knight tokens with vigilance" {
+  battlefield A: 4 "Plains", 2 "Island"
+  hand A: "Invasion of New Phyrexia"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invasion of New Phyrexia" x 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Knight"
+  assert has newest A "Knight" vigilance
+}

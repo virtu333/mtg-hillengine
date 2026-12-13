@@ -1,0 +1,30 @@
+// Thassa's Oracle: "If X is greater than or equal to the number of cards
+// in your library, you win the game." (X: your devotion to blue, CR 700.5)
+
+scenario "Thassa's Oracle wins with devotion two and two cards in the library" {
+  battlefield A: 2 "Island"
+  library A: "Forest", "Forest"
+  hand A: "Thassa's Oracle"
+  turn 1 precombat_main A: cast "Thassa's Oracle"
+  run_to turn 1 end
+  assert winner A
+}
+
+scenario "Thassa's Oracle: three cards in the library is too many" {
+  battlefield A: 2 "Island"
+  library A: "Forest", "Forest", "Forest"
+  hand A: "Thassa's Oracle"
+  turn 1 precombat_main A: cast "Thassa's Oracle"
+  run_to turn 1 end
+  assert not game_over
+  assert library A count 3
+}
+
+scenario "Thassa's Oracle: other blue permanents add devotion" {
+  battlefield A: 2 "Island", "Wind Drake"
+  library A: "Forest", "Forest", "Forest"
+  hand A: "Thassa's Oracle"
+  turn 1 precombat_main A: cast "Thassa's Oracle"
+  run_to turn 1 end
+  assert winner A
+}

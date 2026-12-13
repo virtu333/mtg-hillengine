@@ -1,0 +1,9 @@
+card "Dominion Infiltration" {
+  oracle_id 30597aff-ebb6-4927-b350-fe559fb92c8f
+  cost {X}{R}{R}{R}
+  type Sorcery
+  except {
+    keywords changeling
+  }
+  spell: choose x target creature your opponents control; create token copy of those targets with exceptions; those copies gain haste indefinitely; delayed those tokens: exile those tokens at beginning of the next end step
+}

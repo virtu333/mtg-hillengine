@@ -1,0 +1,8 @@
+card "Shuri, the Black Panther" {
+  oracle_id 1ea7b298-be87-4032-9f45-37f9b39ce3fa
+  cost {G}{W}
+  type Legendary Creature — Human Noble Hero
+  pt 2/3
+  keywords lifelink
+  triggered whenever this attacks: draw 1 card if you control 3 artifact; then if you control 6 artifact, each creature you control gets +2/+2 until end of turn
+}

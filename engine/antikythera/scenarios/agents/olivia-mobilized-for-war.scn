@@ -1,0 +1,26 @@
+scenario "Olivia: discard to give counter, haste, Vampire" {
+  battlefield A: "Olivia, Mobilized for War", 2 "Forest"
+  hand A: "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: accept "Olivia, Mobilized for War"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert counters "Grizzly Bears" +1/+1 1
+  assert is "Grizzly Bears" Vampire
+  assert is "Grizzly Bears" Bear
+  assert life B 17
+}
+
+scenario "Olivia: declining does nothing" {
+  battlefield A: "Olivia, Mobilized for War", 2 "Forest"
+  hand A: "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: decline "Olivia, Mobilized for War"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert counters "Grizzly Bears" +1/+1 0
+  assert is not "Grizzly Bears" Vampire
+}

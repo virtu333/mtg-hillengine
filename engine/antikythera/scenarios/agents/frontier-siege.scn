@@ -1,0 +1,42 @@
+scenario "Khans adds {G}{G} in each of your main phases" {
+  battlefield A: "Forest", 3 "Plains"
+  hand A: "Frontier Siege", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  turn 1 A: cast "Frontier Siege"
+  turn 1 A: choose "1"
+  # one Forest: green enough for three Bears only with the Siege's mana
+  # in both main phases
+  turn 3 precombat_main A: cast "Grizzly Bears"
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main A: cast "Grizzly Bears"
+  turn 3 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 3 end
+  assert battlefield A contains 3 "Grizzly Bears"
+}
+scenario "Khans does not add mana in the opponent's main phases" {
+  battlefield A: "Forest", 3 "Plains"
+  battlefield B: "Plains"
+  hand A: "Frontier Siege"
+  hand B: "Grizzly Bears"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  turn 1 A: cast "Frontier Siege"
+  turn 1 A: choose "1"
+  illegal turn 2 precombat_main B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert hand B contains "Grizzly Bears"
+}
+scenario "Dragons: a flier entering may fight" {
+  battlefield A: 4 "Forest", 5 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Frontier Siege", "Serra Angel"
+  turn 1 A: cast "Frontier Siege"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: cast "Serra Angel"
+  turn 1 A: trigger "Frontier Siege" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Serra Angel" 2
+}

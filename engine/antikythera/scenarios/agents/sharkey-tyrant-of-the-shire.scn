@@ -1,0 +1,25 @@
+scenario "Sharkey activates an opposing land's ability with mana of any type" {
+  battlefield A: "Sharkey, Tyrant of the Shire", 2 "Swamp"
+  battlefield B: "Faerie Conclave"
+  turn 1 A: activate "Sharkey, Tyrant of the Shire"
+  run_to turn 1 postcombat_main
+  assert has "Sharkey, Tyrant of the Shire" flying
+  assert power "Sharkey, Tyrant of the Shire" 2
+  assert toughness "Sharkey, Tyrant of the Shire" 1
+}
+scenario "Sharkey gains no mana abilities" {
+  battlefield A: "Sharkey, Tyrant of the Shire"
+  battlefield B: "Mutavault"
+  hand A: "Signal Pest", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Signal Pest"
+  run_to turn 1 postcombat_main
+}
+scenario "Opposing lands' nonmana abilities can't be activated" {
+  battlefield A: "Sharkey, Tyrant of the Shire"
+  battlefield B: "Mutavault", "Forest"
+  hand B: "Forest"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Mutavault" ability 2
+  run_to turn 2 postcombat_main
+}

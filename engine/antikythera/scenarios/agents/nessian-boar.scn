@@ -1,0 +1,12 @@
+scenario "Nessian Boar forces blocks and draws for the blockers' controller" {
+  battlefield A: "Nessian Boar"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Nessian Boar"
+  turn 3 combat_damage A: assign "Nessian Boar" to "Hill Giant" 5, "Grizzly Bears" 5
+  run_to turn 3 postcombat_main
+  assert hand B count 2
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Nessian Boar"
+}

@@ -1,0 +1,7 @@
+card "Gamekeeper" {
+  oracle_id c6921cfe-48f9-4378-b145-d9b430c2aaf6
+  cost {3}{G}
+  type Creature — Elf
+  pt 2/2
+  triggered whenever this dies: you may exile this; if you do, reveal until creature card; put that card onto battlefield and put all other revealed into graveyard
+}

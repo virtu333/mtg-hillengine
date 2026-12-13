@@ -1,0 +1,9 @@
+card "Maha, Its Feathers Night" {
+  oracle_id 129476ae-9dab-4e04-8e8e-f249afd56ff9
+  cost {3}{B}{B}
+  type Legendary Creature — Elemental Bird
+  pt 6/5
+  keywords flying, trample
+  ward discard 1 card
+  static creature your opponents control: base toughness 1
+}

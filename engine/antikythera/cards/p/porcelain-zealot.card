@@ -1,0 +1,7 @@
+card "Porcelain Zealot" {
+  oracle_id 4c11bda3-903f-4b7c-9e5e-f6c5c91977cf
+  cost {3}{W}
+  type Creature — Phyrexian Soldier
+  pt 2/3
+  triggered at beginning of your combat step: target creature you control gets +1/+1; if that target 1 is with toxic, instead it gets +2/+2
+}

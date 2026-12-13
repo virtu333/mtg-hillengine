@@ -1,0 +1,9 @@
+card "Legolas, Master Archer" {
+  oracle_id 5e99497f-7c73-49ae-88b3-78d5d74ba9ea
+  cost {1}{G}{G}
+  type Legendary Creature — Elf Archer
+  pt 1/4
+  keywords reach
+  triggered whenever you cast spell that targets this: put 1 +1/+1 counter on this
+  triggered whenever you cast spell that targets creature you don't control: this deals damage equal power to up to 1 target creature
+}

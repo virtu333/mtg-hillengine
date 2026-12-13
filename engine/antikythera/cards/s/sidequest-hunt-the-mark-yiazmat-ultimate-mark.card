@@ -1,0 +1,14 @@
+card "Sidequest: Hunt the Mark // Yiazmat, Ultimate Mark" {
+  oracle_id d74f9a18-8dab-4549-be3f-9697ff68d73c
+  layout transform
+  cost {3}{B}{B}
+  type Enchantment
+  triggered when this enters: destroy up to 1 target creature
+  triggered at beginning of your end step if creature died under opponent's control this turn: create 1 "Treasure"; then if you control 3 Treasure, transform this
+  face "Yiazmat, Ultimate Mark" {
+    type Legendary Creature — Dragon
+    pt 5/6
+    color black
+    activated {1}{B}, sacrifice another creature or artifact: this gains indestructible until end of turn; tap this
+  }
+}

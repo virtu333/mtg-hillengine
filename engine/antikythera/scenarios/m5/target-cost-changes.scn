@@ -1,0 +1,146 @@
+# Cost changes by a spell's targets (CR 601.2f: the total cost is
+# determined after the targets are chosen): "Spells your opponents cast
+# that target this creature cost {2} more to cast.", "Spells that target
+# this creature cost {2} less to cast.", "Spells you cast cost {1} less to
+# cast for each target.", "Each instant and sorcery spell you cast costs
+# {1} less to cast for each creature it targets."
+
+scenario "Boreal Elemental: an opponent's spell targeting it costs {2} more" {
+  battlefield A: "Boreal Elemental"
+  battlefield B: 3 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Boreal Elemental"
+  run_to turn 2 postcombat_main
+  assert damage "Boreal Elemental" 3
+}
+
+scenario "Boreal Elemental: not targetable without the extra {2}" {
+  battlefield A: "Boreal Elemental", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Boreal Elemental"
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Icefall Regent: its controller's own spells cost nothing more" {
+  battlefield A: "Icefall Regent", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Icefall Regent"
+  run_to turn 1 postcombat_main
+  assert power "Icefall Regent" 7
+}
+
+scenario "Pursued Whale: {3} more, the cast refused with too little mana" {
+  battlefield A: "Pursued Whale"
+  battlefield B: 3 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Pursued Whale"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Spellwild Ouphe: any player's spell targeting it costs {2} less" {
+  battlefield A: "Spellwild Ouphe", "Forest"
+  battlefield B: "Swamp"
+  hand A: "Titanic Growth"
+  turn 1 A: cast "Titanic Growth" targeting "Spellwild Ouphe"
+  run_to turn 1 postcombat_main
+  assert power "Spellwild Ouphe" 5
+}
+
+scenario "Spellwild Ouphe: no reduction for another target" {
+  battlefield A: "Spellwild Ouphe", "Grizzly Bears", "Forest"
+  hand A: "Titanic Growth"
+  illegal turn 1 A: cast "Titanic Growth" targeting "Grizzly Bears"
+  turn 1 A: cast "Titanic Growth" targeting "Spellwild Ouphe"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Killian: a spell you cast that targets a creature costs {2} less" {
+  battlefield A: "Killian, Ink Duelist", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Doom Blade"
+  turn 1 A: cast "Doom Blade" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Killian: a spell targeting a player costs full price" {
+  battlefield A: "Killian, Ink Duelist", "Mountain"
+  hand A: "Searing Spear"
+  illegal turn 1 A: cast "Searing Spear" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Kasmina: an opponent's spell targeting a creature you control costs {2} more" {
+  battlefield A: "Kasmina, Enigmatic Mentor", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Monastery Siege (Dragons): a spell targeting its controller costs {2} more" {
+  battlefield A: 3 "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Monastery Siege"
+  hand B: 2 "Lightning Bolt"
+  turn 1 A: cast "Monastery Siege"
+  turn 1 A: choose "2"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Monastery Siege (Khans): no cost change" {
+  battlefield A: 3 "Island"
+  battlefield B: 1 "Mountain"
+  hand A: "Monastery Siege"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Monastery Siege"
+  turn 1 A: choose "1"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Hinata: your spell costs {1} less for each target" {
+  battlefield A: "Hinata, Dawn-Crowned", "Mountain"
+  hand A: "Searing Spear"
+  turn 1 A: cast "Searing Spear" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Hinata: an opponent's spell costs {1} more for each target" {
+  battlefield A: "Hinata, Dawn-Crowned"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Battlefield Thaumaturge: {1} less for each creature it targets" {
+  battlefield A: "Battlefield Thaumaturge", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Searing Spear"
+  illegal turn 1 A: cast "Searing Spear" targeting player B
+  turn 1 A: cast "Searing Spear" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}

@@ -1,0 +1,8 @@
+card "Ms. Bumbleflower" {
+  oracle_id 25636214-c6ea-4655-a5e8-98e735da5b05
+  cost {1}{G}{W}{U}
+  type Legendary Creature — Rabbit Citizen
+  pt 1/5
+  keywords vigilance
+  triggered whenever you cast spell: target opponent draws 1 card; put 1 +1/+1 counter on target creature; target 2 gains flying until end of turn; if resolution 2, you draw 2 cards
+}

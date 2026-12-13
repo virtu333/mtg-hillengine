@@ -1,0 +1,9 @@
+card "Rosie Cotton of South Lane" {
+  oracle_id 168d5711-4459-440f-8de4-aabffd47c44d
+  cost {2}{W}
+  type Legendary Creature — Halfling Peasant
+  pt 1/1
+  short_name "Rosie Cotton"
+  triggered when this enters: create 1 "Food"
+  triggered whenever you create a token: put 1 +1/+1 counter on target creature you control other than this
+}

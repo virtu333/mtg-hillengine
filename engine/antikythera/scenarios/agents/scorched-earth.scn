@@ -1,0 +1,26 @@
+scenario "discard two lands to destroy two lands" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Forest", "Island", "Plains"
+  hand A: "Scorched Earth", 2 "Swamp"
+  turn 1 A: cast "Scorched Earth" x 2 targeting "Forest", "Island"
+  run_to turn 1 begin_combat
+  assert graveyard A count 3
+  assert battlefield B lacks "Forest"
+  assert battlefield B lacks "Island"
+  assert battlefield B contains "Plains"
+}
+scenario "X of zero destroys nothing" {
+  battlefield A: 1 "Mountain"
+  battlefield B: "Forest"
+  hand A: "Scorched Earth"
+  turn 1 A: cast "Scorched Earth"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Forest"
+}
+scenario "cannot cast for X two with only one land to discard" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Forest", "Island"
+  hand A: "Scorched Earth", "Swamp"
+  illegal turn 1 A: cast "Scorched Earth" x 2 targeting "Forest", "Island"
+  run_to turn 1 begin_combat
+}

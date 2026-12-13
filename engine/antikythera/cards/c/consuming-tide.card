@@ -1,0 +1,6 @@
+card "Consuming Tide" {
+  oracle_id 24cd8f54-c1d4-4040-93bf-a7b9b719ac30
+  cost {2}{U}{U}
+  type Sorcery
+  spell: each player chooses 1 nonland permanent they control; return all unchosen nonland permanent not chosen this way to hand; then you draw count each opponents more cards in their hand cards
+}

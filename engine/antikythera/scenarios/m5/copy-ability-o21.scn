@@ -1,0 +1,82 @@
+# Copying an ability on the stack (CR 707.10): "Whenever a creature you
+# control attacking causes a triggered ability of that creature to
+# trigger, ... you may copy that ability. You may choose new targets for
+# the copy." (Firebender Ascension: its trigger goes on the stack above
+# the attack trigger, so the copy resolves first.)
+
+scenario "Firebender Ascension: enters with a 2/2 red Soldier with firebending 1" {
+  battlefield A: 2 "Mountain"
+  hand A: "Firebender Ascension"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Firebender Ascension"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Soldier"
+  assert power "Soldier" 2
+}
+
+scenario "Firebender Ascension: an attack trigger adds a quest counter, no copy below four" {
+  battlefield A: "Firebender Ascension" with 2 quest, "Raging Regisaur"
+  battlefield B: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Raging Regisaur"
+  turn 1 declare_attackers A: trigger "Raging Regisaur" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Firebender Ascension" quest 3
+  assert life B 15
+  assert battlefield B contains "Llanowar Elves"
+}
+
+scenario "Firebender Ascension: at four quest counters the attack trigger is copied with a new target" {
+  battlefield A: "Firebender Ascension" with 3 quest, "Raging Regisaur"
+  battlefield B: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Raging Regisaur"
+  turn 1 declare_attackers A: trigger "Raging Regisaur" targeting player B
+  turn 1 declare_attackers A: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert counters "Firebender Ascension" quest 4
+  assert graveyard B contains "Llanowar Elves"
+  assert life B 15
+}
+
+scenario "Firebender Ascension: the copy keeps the target unless a new one is chosen" {
+  battlefield A: "Firebender Ascension" with 3 quest, "Raging Regisaur"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Raging Regisaur"
+  turn 1 declare_attackers A: trigger "Raging Regisaur" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "Firebender Ascension: the copy may be declined" {
+  battlefield A: "Firebender Ascension" with 3 quest, "Raging Regisaur"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Raging Regisaur"
+  turn 1 declare_attackers A: trigger "Raging Regisaur" targeting player B
+  turn 1 declare_attackers A: decline "Firebender Ascension"
+  run_to turn 1 postcombat_main
+  assert counters "Firebender Ascension" quest 4
+  assert life B 15
+}
+
+scenario "Firebender Ascension: an opponent's attack trigger and an enters trigger don't count" {
+  battlefield A: "Firebender Ascension" with 3 quest, 2 "Forest"
+  hand A: "Elvish Visionary"
+  battlefield B: "Raging Regisaur"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Elvish Visionary"
+  turn 2 B: attack "Raging Regisaur"
+  turn 2 declare_attackers B: trigger "Raging Regisaur" targeting player A
+  run_to turn 2 postcombat_main
+  assert counters "Firebender Ascension" quest 3
+  assert life A 15
+}
+
+scenario "Firebender Ascension: a firebending trigger counts" {
+  battlefield A: "Firebender Ascension", "2/2 red Soldier creature with firebending 1"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Soldier"
+  run_to turn 1 postcombat_main
+  assert counters "Firebender Ascension" quest 1
+  assert life B 18
+}

@@ -1,0 +1,7 @@
+card "Vodalian Illusionist" {
+  oracle_id ac935639-ba30-4b04-86f6-363527e85a8b
+  cost {2}{U}
+  type Creature — Merfolk Wizard
+  pt 2/2
+  activated {U}{U}, {T}: target creature phases out
+}

@@ -1,0 +1,25 @@
+scenario "attacking makes sorceries cheaper" {
+  battlefield A: "Spellbinding Soprano", 2 "Island"
+  hand A: "Divination"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spellbinding Soprano"
+  turn 1 postcombat_main A: cast "Divination"
+  run_to turn 1 end
+  assert hand A count 2
+}
+scenario "not cheaper without attacking" {
+  battlefield A: "Spellbinding Soprano", 2 "Island"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  illegal turn 1 postcombat_main A: cast "Divination"
+  run_to turn 1 end
+}
+scenario "creature spells not cheaper" {
+  battlefield A: "Spellbinding Soprano", 4 "Plains"
+  hand A: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spellbinding Soprano"
+  illegal turn 1 postcombat_main A: cast "Serra Angel"
+  run_to turn 1 end
+}

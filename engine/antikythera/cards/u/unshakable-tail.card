@@ -1,0 +1,9 @@
+card "Unshakable Tail" {
+  oracle_id 3d28e89d-d5e2-46b1-8dd2-d808b78f08fe
+  cost {2}{B}
+  type Creature — Zombie Detective
+  pt 3/2
+  triggered when this enters and at beginning of your upkeep: surveil 1
+  triggered whenever one or more creature card are put into your graveyard from your library: investigate
+  activated from graveyard, {2}, sacrifice Clue: return this to hand
+}

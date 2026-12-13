@@ -1,0 +1,7 @@
+card "Quest for Pure Flame" {
+  oracle_id 71220cc2-5f3d-4c97-ae66-05b1b79adef1
+  cost {R}
+  type Enchantment
+  triggered whenever source you control deals damage to an opponent: you may put 1 quest counter on this
+  activated remove 4 quest counters from this, sacrifice this: this turn, replace damage from permanent you control to any: double
+}

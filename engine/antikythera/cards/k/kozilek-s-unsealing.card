@@ -1,0 +1,8 @@
+card "Kozilek's Unsealing" {
+  oracle_id bd9d761f-79cc-4082-8375-51af582f1472
+  cost {2}{U}
+  type Enchantment
+  keywords devoid
+  triggered whenever you cast creature with mana value 4 to 6 spell: create 2 "Eldrazi Spawn"
+  triggered whenever you cast creature with mana value 7 or greater spell: draw 3 cards
+}

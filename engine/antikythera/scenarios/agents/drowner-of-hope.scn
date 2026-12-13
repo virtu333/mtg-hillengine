@@ -1,0 +1,11 @@
+scenario "Drowner of Hope makes two Scions; sacrificing one taps a creature" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Drowner of Hope"
+  turn 1 A: cast "Drowner of Hope"
+  turn 1 A: activate "Drowner of Hope" sacrificing "Eldrazi Scion" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Eldrazi Scion"
+  assert tapped "Hill Giant"
+  assert is "Drowner of Hope" creature
+}

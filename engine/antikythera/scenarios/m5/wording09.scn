@@ -1,0 +1,59 @@
+# Wave 27 wording-09: copies, free casts and play permissions.
+
+# "You may change any targets of target Arcane spell." (CR 115.7c)
+scenario "Sideswipe moves a Glacial Ray to another creature" {
+  battlefield A: "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Hill Giant", 2 "Mountain"
+  hand A: "Sideswipe"
+  hand B: "Glacial Ray"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Glacial Ray" targeting "Grizzly Bears"
+  turn 2 A: cast "Sideswipe" targeting "Glacial Ray" in response to "Glacial Ray"
+  turn 2 A: choose "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+}
+
+scenario "Sideswipe can't target a spell that isn't Arcane" {
+  battlefield A: "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Sideswipe"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  illegal turn 2 A: cast "Sideswipe" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# "You may change the targets of target instant or sorcery spell." (CR
+# 115.7a: every target is changed, or none is.)
+scenario "Goblin Flectomancer moves a Lightning Bolt" {
+  battlefield A: "Goblin Flectomancer", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: activate "Goblin Flectomancer" targeting "Lightning Bolt"
+  turn 2 A: choose "player B"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Goblin Flectomancer"
+  assert life B 17
+}
+
+scenario "Goblin Flectomancer changes both targets of Twin Bolt or neither" {
+  battlefield A: "Goblin Flectomancer", "Grizzly Bears", "Savannah Lions"
+  battlefield B: "Hill Giant", 2 "Mountain"
+  hand B: "Twin Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Twin Bolt" targeting "Grizzly Bears", "Savannah Lions" dividing 1, 1
+  turn 2 A: activate "Goblin Flectomancer" targeting "Twin Bolt"
+  turn 2 A: choose "Hill Giant"
+  run_to turn 2 postcombat_main
+  # The second target was kept, so the first change is undone.
+  assert damage "Grizzly Bears" 1
+  assert graveyard A contains "Savannah Lions"
+  assert damage "Hill Giant" 0
+}

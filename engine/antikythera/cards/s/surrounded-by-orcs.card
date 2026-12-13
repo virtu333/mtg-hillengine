@@ -1,0 +1,6 @@
+card "Surrounded by Orcs" {
+  oracle_id 65c5e120-7a3d-475f-9bb2-8ddb5062e4ba
+  cost {3}{U}
+  type Sorcery
+  spell: amass Orcs 3 then target player mills count where power of amassed Army cards
+}

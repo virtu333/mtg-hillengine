@@ -1,0 +1,7 @@
+card "Commence the Endgame" {
+  oracle_id fedb1947-9fa5-4655-8d02-b370fa63dd16
+  cost {4}{U}{U}
+  type Instant
+  this spell can't be countered
+  spell: draw 2 cards then amass Zombies count where hand
+}

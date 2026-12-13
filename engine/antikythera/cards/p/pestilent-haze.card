@@ -1,0 +1,9 @@
+card "Pestilent Haze" {
+  oracle_id b24d1540-ed8b-4df3-abfe-1b8492a58388
+  cost {1}{B}{B}
+  type Sorcery
+  choose one {
+    mode: each creature gets -2/-2 until end of turn
+    mode: remove 2 loyalty counters from each planeswalker
+  }
+}

@@ -1,0 +1,8 @@
+card "Warbringer" {
+  oracle_id 0636090b-49e0-45b4-a68d-48b1cdc0c54d
+  cost {3}{R}
+  type Creature — Orc Berserker
+  pt 3/3
+  dash costs {2} less
+  dash {2}{R}
+}

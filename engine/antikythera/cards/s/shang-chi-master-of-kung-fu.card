@@ -1,0 +1,8 @@
+card "Shang-Chi, Master of Kung Fu" {
+  oracle_id 700ef9c8-698b-45f7-a1fd-dec74e553224
+  cost {1}{G}
+  type Legendary Creature — Human Warrior Hero
+  pt 2/2
+  activate as though haste
+  activated {T}: add any 2 only to activate abilities of creature
+}

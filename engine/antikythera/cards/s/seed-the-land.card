@@ -1,0 +1,6 @@
+card "Seed the Land" {
+  oracle_id 75b39a67-6720-482f-935a-c142ca0f7891
+  cost {2}{G}{G}
+  type Enchantment
+  triggered whenever land enters: its controller creates 1 "1/1 green Snake creature"
+}

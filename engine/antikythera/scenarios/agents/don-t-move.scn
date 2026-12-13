@@ -1,0 +1,28 @@
+scenario "don't move destroys tapped creatures" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Grizzly Bears" tapped, "Hill Giant"
+  hand A: "Don't Move"
+  turn 1 A: cast "Don't Move"
+  run_to turn 1 declare_attackers
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+scenario "don't move destroys creatures that become tapped until your next turn" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Don't Move"
+  turn 1 A: cast "Don't Move"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 20
+}
+scenario "don't move stops destroying on your next turn" {
+  battlefield A: 5 "Plains", "Hill Giant"
+  hand A: "Don't Move"
+  turn 1 A: cast "Don't Move"
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert life B 17
+}

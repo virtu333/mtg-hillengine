@@ -1,0 +1,22 @@
+scenario "walking desecration forces creatures of the chosen type to attack" {
+  battlefield A: "Walking Desecration", "Grizzly Bears", "Hill Giant", 2 "Swamp"
+  turn 1 A: activate "Walking Desecration"
+  turn 1 A: choose Bear
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+}
+scenario "walking desecration chooses a different type" {
+  battlefield A: "Walking Desecration", "Grizzly Bears", "Hill Giant", 2 "Swamp"
+  turn 1 A: activate "Walking Desecration"
+  turn 1 A: choose Giant
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert untapped "Grizzly Bears"
+}
+scenario "walking desecration does nothing without activation" {
+  battlefield A: "Walking Desecration", "Grizzly Bears", 2 "Swamp"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

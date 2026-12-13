@@ -1,0 +1,37 @@
+# "This creature enters with your choice of two different counters on it
+# from among menace, deathtouch, and lifelink." (Grimdancer, CR 614.1c).
+
+scenario "grimdancer: the third pair, deathtouch and lifelink" {
+  battlefield A: 3 "Swamp"
+  hand A: "Grimdancer"
+  turn 1 A: cast "Grimdancer"
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert counters "Grimdancer" menace 0
+  assert counters "Grimdancer" deathtouch 1
+  assert counters "Grimdancer" lifelink 1
+  assert has "Grimdancer" lifelink
+  assert has not "Grimdancer" menace
+}
+
+scenario "grimdancer: the second pair, menace and lifelink" {
+  battlefield A: 3 "Swamp"
+  hand A: "Grimdancer"
+  turn 1 A: cast "Grimdancer"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Grimdancer" menace 1
+  assert counters "Grimdancer" deathtouch 0
+  assert counters "Grimdancer" lifelink 1
+}
+
+scenario "grimdancer: unscripted, menace and deathtouch" {
+  battlefield A: 3 "Swamp"
+  hand A: "Grimdancer"
+  turn 1 A: cast "Grimdancer"
+  run_to turn 1 postcombat_main
+  assert counters "Grimdancer" menace 1
+  assert counters "Grimdancer" deathtouch 1
+  assert counters "Grimdancer" lifelink 0
+  assert has "Grimdancer" deathtouch
+}

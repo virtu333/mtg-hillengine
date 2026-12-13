@@ -1,0 +1,25 @@
+scenario "nonbasic landwalk makes the creature unblockable against a nonbasic land" {
+  battlefield A: "Grizzly Bears", "Trailblazer's Boots" on "Grizzly Bears"
+  battlefield B: "Hill Giant", "Command Tower"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "no nonbasic land, the creature can be blocked" {
+  battlefield A: "Grizzly Bears", "Trailblazer's Boots" on "Grizzly Bears"
+  battlefield B: "Hill Giant", "Forest"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "equip for two" {
+  battlefield A: "Grizzly Bears", "Trailblazer's Boots", 2 "Forest"
+  turn 1 A: activate "Trailblazer's Boots" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Trailblazer's Boots" to "Grizzly Bears"
+}

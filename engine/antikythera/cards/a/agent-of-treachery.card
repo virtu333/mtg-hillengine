@@ -1,0 +1,8 @@
+card "Agent of Treachery" {
+  oracle_id 4cd82c7a-86df-4d29-b578-c009208c0d4b
+  cost {5}{U}{U}
+  type Creature — Human Rogue
+  pt 2/3
+  triggered when this enters: gain control of target permanent indefinitely
+  triggered at beginning of your end step if you control 3 unowned permanent: draw 3 cards
+}

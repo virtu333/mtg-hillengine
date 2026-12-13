@@ -1,0 +1,8 @@
+card "Stronghold Arena" {
+  oracle_id 7dabd64c-8d0b-4e56-b6be-5651c9e985c5
+  cost {1}{B}
+  type Enchantment
+  kicker {G} and {W}
+  triggered when this enters: you gain count each 3 times kicked life
+  triggered whenever one or more creature you control deal combat damage to a player: you may reveal top card and put it into hand; if you do, you lose count equal its mana value life
+}

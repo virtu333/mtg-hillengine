@@ -1,0 +1,155 @@
+# Revealed hands (wave 27): a card chosen "from it with mana value N or
+# greater", "That player exiles that card", the one-sentence "..., you
+# choose ... from it, then that player discards that card", and "If you
+# do, that player discards that card, then draws a card."
+
+scenario "Transgress the Mind: a card with mana value 3 or greater is exiled" {
+  battlefield A: 2 "Swamp"
+  hand A: "Transgress the Mind"
+  hand B: "Serra Angel", "Grizzly Bears", "Forest"
+  turn 1 A: cast "Transgress the Mind" targeting player B
+  illegal turn 1 precombat_main A: discard "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert hand B contains "Grizzly Bears"
+  assert hand B count 2
+}
+
+scenario "Appetite for Brains: only mana value 4 or greater; nothing to exile" {
+  battlefield A: "Swamp"
+  hand A: "Appetite for Brains"
+  hand B: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Appetite for Brains" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert exile B count 0
+}
+
+scenario "Appetite for Brains: the bigger card is exiled" {
+  battlefield A: "Swamp"
+  hand A: "Appetite for Brains"
+  hand B: "Grizzly Bears", "Serra Angel"
+  turn 1 A: cast "Appetite for Brains" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Ghastlord of Fugue: combat damage, a card from the hand exiled" {
+  battlefield A: "Ghastlord of Fugue"
+  hand B: "Forest", "Grizzly Bears"
+  turn 1 A: attack "Ghastlord of Fugue"
+  turn 1 combat_damage A: discard "Forest"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile B contains "Forest"
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "River's Grasp: {B} spent, a nonland card discarded; no {U}, nothing bounced" {
+  battlefield A: 3 "Swamp", "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "River's Grasp"
+  hand B: "Hill Giant", "Forest"
+  turn 1 A: cast "River's Grasp" targeting "Grizzly Bears", player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand B contains "Forest"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "River's Grasp: {U} spent, a creature bounced; no {B}, no discard" {
+  battlefield A: 3 "Island", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "River's Grasp"
+  hand B: "Hill Giant"
+  turn 1 A: cast "River's Grasp" targeting "Grizzly Bears", player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Devour Intellect: no Treasure, the opponent discards a card of their choice" {
+  battlefield A: "Swamp"
+  hand A: "Devour Intellect"
+  hand B: "Forest"
+  turn 1 A: cast "Devour Intellect" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+}
+
+scenario "Devour Intellect: a Treasure spent, you choose a nonland card instead" {
+  battlefield A: "Treasure"
+  hand A: "Devour Intellect"
+  hand B: "Forest", "Hill Giant"
+  turn 1 A: cast "Devour Intellect" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand B contains "Forest"
+  assert graveyard B count 1
+}
+
+scenario "Specter's Shriek: a nonblack card exiled, so you exile a card from your hand" {
+  battlefield A: "Swamp"
+  hand A: "Specter's Shriek", "Island"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Specter's Shriek" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Island"
+}
+
+scenario "Specter's Shriek: a black card exiled, your hand is kept" {
+  battlefield A: "Swamp"
+  hand A: "Specter's Shriek", "Island"
+  hand B: "Vampire Nighthawk"
+  turn 1 A: cast "Specter's Shriek" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Vampire Nighthawk"
+  assert hand A contains "Island"
+}
+
+scenario "Revealing Eye: transformed, a nonland card discarded and a card drawn" {
+  battlefield A: "Concealing Curtains // Revealing Eye", 3 "Swamp"
+  hand B: "Hill Giant", "Forest"
+  library B: "Plains"
+  turn 1 A: activate "Concealing Curtains"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand B contains "Plains"
+  assert hand B count 2
+}
+
+scenario "Revealing Eye: only lands, nothing discarded, no card drawn" {
+  battlefield A: "Concealing Curtains // Revealing Eye", 3 "Swamp"
+  hand B: "Forest"
+  library B: "Plains"
+  turn 1 A: activate "Concealing Curtains"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert hand B contains "Forest"
+}
+
+scenario "Agonizing Remorse: a land card may be taken from the graveyard" {
+  battlefield A: 2 "Swamp"
+  hand A: "Agonizing Remorse"
+  hand B: "Hill Giant"
+  graveyard B: "Forest"
+  turn 1 A: cast "Agonizing Remorse" targeting player B
+  turn 1 precombat_main A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Forest"
+  assert hand B contains "Hill Giant"
+  assert life A 19
+}
+
+scenario "Agonizing Remorse: a land in the hand can't be taken" {
+  battlefield A: 2 "Swamp"
+  hand A: "Agonizing Remorse"
+  hand B: "Forest", "Hill Giant"
+  turn 1 A: cast "Agonizing Remorse" targeting player B
+  illegal turn 1 precombat_main A: discard "Forest"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Forest"
+  assert exile B contains "Hill Giant"
+}

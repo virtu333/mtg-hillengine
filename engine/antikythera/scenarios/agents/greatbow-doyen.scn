@@ -1,0 +1,23 @@
+scenario "Greatbow Doyen: an Archer dealing damage to a creature deals that much to its controller" {
+  battlefield A: "Greatbow Doyen", "Elvish Archers"
+  battlefield B: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Elvish Archers"
+  turn 2 B: block "Elvish Archers" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert power "Elvish Archers" 3
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 17
+}
+
+scenario "Greatbow Doyen: a non-Archer's damage doesn't trigger it, and it doesn't pump itself" {
+  battlefield A: "Greatbow Doyen", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant"
+  turn 2 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+  assert power "Greatbow Doyen" 2
+}

@@ -1,0 +1,6 @@
+card "View from Above" {
+  oracle_id 3a128587-c751-4b27-b608-d4e47646b80e
+  cost {1}{U}
+  type Instant
+  spell: target creature gains flying until end of turn; if you control white permanent, return this to hand
+}

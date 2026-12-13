@@ -1,0 +1,8 @@
+card "Door of Destinies" {
+  oracle_id 9b6d3dcf-aa5a-4516-bd48-a0723e86bfd1
+  cost {4}
+  type Artifact
+  as this enters choose creature type
+  triggered whenever you cast permanent of chosen type spell: put 1 charge counter on this
+  static creature you control of chosen type: +1/+1 count each charge counters on this
+}

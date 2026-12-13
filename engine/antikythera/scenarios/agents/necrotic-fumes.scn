@@ -1,0 +1,17 @@
+scenario "Necrotic Fumes exiles a creature as a cost and exiles the target" {
+  battlefield A: "Grizzly Bears", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Necrotic Fumes"
+  turn 1 precombat_main A: cast "Necrotic Fumes" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+}
+scenario "Necrotic Fumes cannot be cast without a creature to exile" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Necrotic Fumes"
+  illegal turn 1 precombat_main A: cast "Necrotic Fumes" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+}

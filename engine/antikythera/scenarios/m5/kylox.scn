@@ -1,0 +1,43 @@
+# Kylox's Voltstrider: "Collect evidence 6: This Vehicle becomes an
+# artifact creature until end of turn." The cards the cost exiles are
+# exiled with it (CR 607.2a); "Whenever this Vehicle attacks, you may cast
+# an instant or sorcery spell from among cards exiled with it. If that
+# spell would be put into a graveyard, put it on the bottom of its owner's
+# library instead."
+
+scenario "Kylox's Voltstrider: collect evidence, attack, cast an exiled sorcery" {
+  battlefield A: "Kylox's Voltstrider", 3 "Island"
+  graveyard A: "Divination", "Serra Angel", "Shock"
+  library A: "Plains", "Forest", "Mountain", "Swamp"
+  start turn 3 A
+  turn 3 A: activate "Kylox's Voltstrider"
+  turn 3 A: attack "Kylox's Voltstrider"
+  run_to turn 3 end
+  assert life B 16
+  assert exile A contains "Serra Angel"
+  assert graveyard A contains "Shock"
+  assert graveyard A lacks "Divination"
+  assert exile A lacks "Divination"
+  assert hand A contains "Forest"
+  assert hand A contains "Mountain"
+}
+
+scenario "Kylox's Voltstrider: too little evidence" {
+  battlefield A: "Kylox's Voltstrider"
+  graveyard A: "Lightning Bolt", "Shock"
+  start turn 3 A
+  illegal turn 3 A: activate "Kylox's Voltstrider"
+  run_to turn 3 end
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Kylox's Voltstrider: crewed, no exiled cards, nothing to cast" {
+  battlefield A: "Kylox's Voltstrider", "Grizzly Bears"
+  exile A: "Lightning Bolt"
+  start turn 3 A
+  turn 3 A: activate "Kylox's Voltstrider"
+  turn 3 A: attack "Kylox's Voltstrider"
+  run_to turn 3 end
+  assert life B 16
+  assert exile A contains "Lightning Bolt"
+}

@@ -1,0 +1,7 @@
+card "Eldritch Evolution" {
+  oracle_id 0f77c0c9-4dc4-489a-b547-e93287c4d1a5
+  cost {1}{G}{G}
+  type Sorcery
+  additional cost sacrifice creature
+  spell: search creature card with mana value at most count where plus 2 mana value of the sacrificed creature to battlefield that card those; exile this
+}

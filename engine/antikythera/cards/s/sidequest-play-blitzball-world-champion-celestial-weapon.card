@@ -1,0 +1,14 @@
+card "Sidequest: Play Blitzball // World Champion, Celestial Weapon" {
+  oracle_id 9c0255ff-6579-4ce4-810d-01df9922ab33
+  layout transform
+  cost {2}{R}
+  type Enchantment
+  triggered at beginning of your combat: target creature you control gets +2/+0 until end of turn
+  triggered at end of combat on your turn if player was dealt 6 combat damage this turn: transform this then attach this to chosen creature you control
+  face "World Champion, Celestial Weapon" {
+    type Legendary Artifact — Equipment
+    color red
+    label "Double Overdrive" static equipped creature: +2/+0, has double strike
+    equip {3}
+  }
+}

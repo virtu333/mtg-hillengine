@@ -1,0 +1,30 @@
+scenario "Vraska +2 pumps creatures" {
+  battlefield A: "Vraska, Scheming Gorgon", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Vraska, Scheming Gorgon" ability 1
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert power "Hill Giant" 3
+  assert counters "Vraska, Scheming Gorgon" loyalty 7
+}
+scenario "Vraska -3 destroys a creature" {
+  battlefield A: "Vraska, Scheming Gorgon"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Vraska, Scheming Gorgon" ability 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Vraska, Scheming Gorgon" loyalty 2
+}
+scenario "Vraska -10 cannot be activated at 5 loyalty" {
+  battlefield A: "Vraska, Scheming Gorgon" with 5 loyalty
+  illegal turn 1 A: activate "Vraska, Scheming Gorgon" ability 3
+  run_to turn 1 postcombat_main
+  assert counters "Vraska, Scheming Gorgon" loyalty 5
+}
+scenario "Vraska -10 makes damage lethal" {
+  battlefield A: "Vraska, Scheming Gorgon" with 10 loyalty, "Grizzly Bears"
+  turn 1 A: activate "Vraska, Scheming Gorgon" ability 3
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert winner A
+}

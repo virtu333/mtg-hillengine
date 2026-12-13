@@ -1,0 +1,64 @@
+# Wave 28, feature group 04b: "Buyback—Discard two cards." (CR
+# 702.27a: the cards discarded as the costs are paid; `kicked` pays it),
+# and "any player may pay half their life, rounded up" (CR 107.1a).
+
+scenario "Demonic Collusion: bought back by discarding two cards" {
+  battlefield A: 5 "Swamp"
+  hand A: "Demonic Collusion", "Hill Giant", "Grizzly Bears"
+  library A: "Shock", "Plains"
+  turn 1 A: cast "Demonic Collusion" kicked
+  run_to turn 1 end
+  assert hand A contains "Demonic Collusion"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 2
+}
+
+scenario "Demonic Collusion: the discards are chosen" {
+  battlefield A: 5 "Swamp"
+  hand A: "Demonic Collusion", "Hill Giant", "Grizzly Bears", "Savannah Lions"
+  library A: "Shock", "Plains"
+  turn 1 A: cast "Demonic Collusion" kicked
+  turn 1 A: choose "Savannah Lions"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Demonic Collusion"
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Savannah Lions"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Demonic Collusion: one other card can't pay buyback" {
+  battlefield A: 5 "Swamp"
+  hand A: "Demonic Collusion", "Hill Giant"
+  library A: "Shock", "Plains"
+  turn 1 A: cast "Demonic Collusion" kicked
+  run_to turn 1 end
+  assert graveyard A contains "Demonic Collusion"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Temporal Extortion: an opponent pays half their life to counter it" {
+  battlefield A: 4 "Swamp"
+  hand A: "Temporal Extortion"
+  life B 15
+  turn 1 A: cast "Temporal Extortion"
+  turn 1 A: decline "Temporal Extortion"
+  turn 1 B: accept "Temporal Extortion"
+  run_to turn 1 end
+  assert life B 7
+  assert graveyard A contains "Temporal Extortion"
+}
+
+scenario "Temporal Extortion: nobody pays, an extra turn" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  hand A: "Temporal Extortion"
+  library A: 3 "Swamp"
+  turn 1 A: cast "Temporal Extortion"
+  turn 1 A: decline "Temporal Extortion"
+  turn 1 B: decline "Temporal Extortion"
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert life B 18
+  assert life A 20
+}

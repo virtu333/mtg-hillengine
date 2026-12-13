@@ -1,0 +1,6 @@
+card "Dream Salvage" {
+  oracle_id a05d478c-a703-4fc4-9496-2894a6acdaef
+  cost {U/B}
+  type Instant
+  spell: draw count equal discarded by target opponent this turn cards
+}

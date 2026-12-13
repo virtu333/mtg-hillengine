@@ -1,0 +1,6 @@
+card "Dovescape" {
+  oracle_id d9f4af37-c85e-44ab-9fea-3c67e2f3cf27
+  cost {3}{W/U}{W/U}{W/U}
+  type Enchantment
+  triggered whenever a player casts noncreature spell: counter that spell; that player creates count where mana value of the spell "1/1 white and blue Bird creature with flying"
+}

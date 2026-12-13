@@ -1,0 +1,20 @@
+scenario "attack trigger sacrifices a creature for a counter and menace" {
+  battlefield A: "Mukotai Soulripper", "Hill Giant", "Grizzly Bears"
+  turn 1 A: activate "Mukotai Soulripper"
+  turn 1 declare_attackers A: attack "Mukotai Soulripper"
+  turn 1 declare_attackers A: accept "Mukotai Soulripper"
+  turn 1 declare_attackers A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Mukotai Soulripper" +1/+1 1
+  assert has "Mukotai Soulripper" menace
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "declining the sacrifice gives no counter" {
+  battlefield A: "Mukotai Soulripper", "Hill Giant", "Grizzly Bears"
+  turn 1 A: activate "Mukotai Soulripper"
+  turn 1 declare_attackers A: attack "Mukotai Soulripper"
+  turn 1 declare_attackers A: decline "Mukotai Soulripper"
+  run_to turn 1 postcombat_main
+  assert counters "Mukotai Soulripper" +1/+1 0
+  assert battlefield A contains "Grizzly Bears"
+}

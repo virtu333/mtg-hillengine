@@ -1,0 +1,10 @@
+scenario "five alarm fire counts and fires" {
+  battlefield A: "Five-Alarm Fire" with 4 blaze, "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Five-Alarm Fire" blaze 5
+  turn 1 postcombat_main A: activate "Five-Alarm Fire" targeting player B
+  run_to turn 1 end
+  assert life B 13
+  assert counters "Five-Alarm Fire" blaze 0
+}

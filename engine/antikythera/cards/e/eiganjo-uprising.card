@@ -1,0 +1,9 @@
+card "Eiganjo Uprising" {
+  oracle_id fe2fe9f2-908b-49a9-9648-b01e0417a364
+  cost {X}{R}{W}
+  type Sorcery
+  spell {
+    create x "2/2 white Samurai creature with vigilance"; those tokens gain menace and haste until end of turn
+    each opponent creates count equal x minus one "2/2 white Samurai creature with vigilance"
+  }
+}

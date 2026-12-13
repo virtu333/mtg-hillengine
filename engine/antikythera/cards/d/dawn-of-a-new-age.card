@@ -1,0 +1,7 @@
+card "Dawn of a New Age" {
+  oracle_id 37df5ade-6a21-4b0c-89f8-e2e917589a8d
+  cost {1}{W}
+  type Enchantment
+  enters with count each creature you control hope counters
+  triggered at beginning of your end step: remove 1 hope counter from this; if you do, draw 1 card; then if this has no hope counters named, sacrifice this and you gain 4 life
+}

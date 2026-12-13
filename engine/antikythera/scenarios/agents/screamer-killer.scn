@@ -1,0 +1,20 @@
+scenario "casting a mana value 5+ creature deals 5 damage" {
+  battlefield A: "Screamer-Killer", 5 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Serra Angel"
+  turn 1 A: cast "Serra Angel"
+  turn 1 A: trigger "Screamer-Killer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+}
+scenario "a cheaper creature does not trigger it" {
+  battlefield A: "Screamer-Killer", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 0
+  assert life B 20
+}

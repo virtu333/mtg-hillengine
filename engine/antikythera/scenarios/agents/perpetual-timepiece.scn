@@ -1,0 +1,18 @@
+scenario "Perpetual Timepiece mills two" {
+  battlefield A: "Perpetual Timepiece"
+  library A: "Forest", "Island", "Swamp"
+  turn 1 A: activate "Perpetual Timepiece"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Island"
+  assert library A lacks "Island"
+}
+scenario "Perpetual Timepiece exiles itself to shuffle cards back" {
+  battlefield A: "Perpetual Timepiece", 2 "Plains"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Perpetual Timepiece" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Perpetual Timepiece"
+  assert graveyard A lacks "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}

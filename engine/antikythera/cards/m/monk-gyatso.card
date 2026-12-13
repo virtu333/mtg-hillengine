@@ -1,0 +1,7 @@
+card "Monk Gyatso" {
+  oracle_id ff92fa60-f0fe-496e-8155-d9d6f5af651b
+  cost {3}{W}
+  type Legendary Creature — Human Monk
+  pt 3/3
+  triggered whenever another creature you control becomes targeted: you may airbend that creature
+}

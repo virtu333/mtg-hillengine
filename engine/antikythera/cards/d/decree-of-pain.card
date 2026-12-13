@@ -1,0 +1,8 @@
+card "Decree of Pain" {
+  oracle_id 932668fa-d6e3-41c0-ad0c-8e0a00e68d11
+  cost {6}{B}{B}
+  type Sorcery
+  spell: destroy all creatures without regeneration; draw count each creature destroyed this way cards
+  cycling {3}{B}{B}
+  triggered when you cycle this card: each creature gets -2/-2 until end of turn
+}

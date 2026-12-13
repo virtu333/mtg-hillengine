@@ -1,0 +1,6 @@
+card "Withering Gaze" {
+  oracle_id 9225016d-adfd-43c6-99cd-d41a7e0d35d6
+  cost {2}{U}
+  type Sorcery
+  spell: target opponent reveals hand; you draw count each Forest or green card in it cards
+}

@@ -1,0 +1,8 @@
+card "Tester of the Tangential" {
+  oracle_id a30a2b96-4a8c-4d18-b276-5005b8aff7ed
+  cost {1}{U}
+  type Creature — Djinn Wizard
+  pt 1/1
+  increment
+  triggered at beginning of your combat: you may pay {X}; when you do, move X +1/+1 counters from this onto another target creature
+}

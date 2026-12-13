@@ -1,0 +1,14 @@
+card "Foreboding Statue // Forsaken Thresher" {
+  oracle_id d8c0f103-4658-4f4f-8429-c06bdd017846
+  layout transform
+  cost {3}
+  type Artifact Creature — Construct
+  pt 1/2
+  activated {T}: add any; put 1 omen counter on this
+  triggered at beginning of your end step if there are 3 or more omen counters on this: untap this, then transform this
+  face "Forsaken Thresher" {
+    type Artifact Creature — Construct
+    pt 5/5
+    triggered at beginning of your first main: add any
+  }
+}

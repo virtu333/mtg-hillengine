@@ -1,0 +1,6 @@
+card "Clash of Elements" {
+  oracle_id 78304a06-4c9a-4cdf-b67f-067d88762381
+  cost {1}{U}{R}
+  type Instant
+  spell: choose target nonland permanent; owner may top target 1 dealing 2 damage else bottom
+}

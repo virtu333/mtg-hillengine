@@ -1,0 +1,7 @@
+card "Sphinx's Tutelage" {
+  oracle_id 158db438-52ba-4c30-b7bf-d1c4f76da917
+  cost {2}{U}
+  type Enchantment
+  triggered whenever you draw a card: target opponent mills 2 cards; if two nonland cards that share a color were milled this way, repeat this process
+  activated {5}{U}: draw 1 card then discard 1 card
+}

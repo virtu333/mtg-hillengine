@@ -1,0 +1,8 @@
+card "Targ Wrangler" {
+  oracle_id a066eeb1-61fc-448b-bbab-650d672652ad
+  cost {2}{R}
+  type Creature — Klingon Warrior
+  pt 5/3
+  keywords menace
+  triggered at beginning of your end step if this is that attacked this turn: you sacrifice 1 nonland permanent
+}

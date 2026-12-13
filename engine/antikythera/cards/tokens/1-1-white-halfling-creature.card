@@ -1,0 +1,6 @@
+token "1/1 white Halfling creature" {
+  name "Halfling"
+  type Creature — Halfling
+  pt 1/1
+  color white
+}

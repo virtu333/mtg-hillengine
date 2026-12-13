@@ -1,0 +1,6 @@
+card "Friendly Rivalry" {
+  oracle_id e6850561-3c57-4354-8850-c467a6449563
+  cost {R}{G}
+  type Instant
+  spell: target creature you control and up to 1 another target legendary creature you control bites target creature you don't control
+}

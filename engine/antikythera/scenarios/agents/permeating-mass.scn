@@ -1,0 +1,18 @@
+scenario "Permeating Mass turns a creature it damages into a copy of itself" {
+  battlefield A: "Permeating Mass"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Permeating Mass"
+  turn 1 B: block "Permeating Mass" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Permeating Mass"
+  assert battlefield B lacks "Hill Giant"
+  assert power B "Permeating Mass" 1
+  assert toughness B "Permeating Mass" 3
+}
+
+scenario "Permeating Mass does not change a player it hits" {
+  battlefield A: "Permeating Mass"
+  turn 1 A: attack "Permeating Mass"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}

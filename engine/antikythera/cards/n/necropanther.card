@@ -1,0 +1,8 @@
+card "Necropanther" {
+  oracle_id 7df82bf8-b232-48e1-858b-1571c48b6f46
+  cost {1}{W}{B}
+  type Creature — Cat Nightmare
+  pt 3/3
+  mutate {2}{W/B}{W/B}
+  triggered whenever this mutates: return target creature card with mana value 3 or less from your graveyard to battlefield
+}

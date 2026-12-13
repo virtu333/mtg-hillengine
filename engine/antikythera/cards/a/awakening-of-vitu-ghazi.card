@@ -1,0 +1,6 @@
+card "Awakening of Vitu-Ghazi" {
+  oracle_id 5c326102-005d-463c-b9f7-14b034b66baa
+  cost {3}{G}{G}
+  type Instant
+  spell: put 9 +1/+1 counters on target land you control; target 1 becomes legendary 0/0 Elemental creature named "Vitu-Ghazi" with haste indefinitely
+}

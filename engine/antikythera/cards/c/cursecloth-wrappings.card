@@ -1,0 +1,7 @@
+card "Cursecloth Wrappings" {
+  oracle_id d9c4996a-35eb-4d38-9680-57d9d039ed82
+  cost {2}{B}{B}
+  type Artifact
+  static Zombie you control: +1/+1
+  activated {T}: target creature card from your graveyard gains embalm
+}

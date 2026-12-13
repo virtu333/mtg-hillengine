@@ -1,0 +1,8 @@
+card "Baron Strucker, HYDRA Overlord" {
+  oracle_id c91e64d4-e687-4ccd-a56e-796cff6e052c
+  cost {2}{B}
+  type Legendary Creature — Human Villain
+  pt 2/2
+  spells Villain you cast cost {1} less
+  triggered do once each turn whenever other Villain you control enters: you may it connives
+}

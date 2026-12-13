@@ -1,0 +1,162 @@
+# Another player acts as a resolution asks (CR 608.2d): "that player may
+# put a permanent card from their hand onto the battlefield", "that player
+# adds {G}", "that spell's controller may draw a card".
+
+scenario "Divine Gambit exiles a permanent and its controller may put a permanent card onto the battlefield" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Divine Gambit"
+  hand B: "Serra Angel", "Lightning Bolt"
+  turn 1 A: cast "Divine Gambit" targeting "Hill Giant"
+  turn 1 B: choose "Serra Angel"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Divine Gambit: the opponent may decline" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Divine Gambit"
+  hand B: "Serra Angel"
+  turn 1 A: cast "Divine Gambit" targeting "Hill Giant"
+  turn 1 B: choose done
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert hand B contains "Serra Angel"
+}
+
+scenario "Iwamori lets each opponent put a legendary creature card onto the battlefield" {
+  battlefield A: 4 "Forest"
+  hand A: "Iwamori of the Open Fist"
+  hand B: "Zur the Enchanter", "Serra Angel"
+  turn 1 A: cast "Iwamori of the Open Fist"
+  turn 1 B: choose "Zur the Enchanter"
+  run_to turn 1 end
+  assert battlefield B contains "Zur the Enchanter"
+  assert hand B contains "Serra Angel"
+}
+
+scenario "Iwamori: a nonlegendary creature card can't be put" {
+  battlefield A: 4 "Forest"
+  hand A: "Iwamori of the Open Fist"
+  hand B: "Serra Angel"
+  turn 1 A: cast "Iwamori of the Open Fist"
+  run_to turn 1 end
+  assert hand B contains "Serra Angel"
+  assert battlefield B lacks "Serra Angel"
+}
+
+scenario "Braids lets the upkeep's player put a land card from their hand onto the battlefield" {
+  battlefield A: "Braids, Conjurer Adept"
+  hand B: "Forest", "Lightning Bolt"
+  library B: 3 "Island"
+  start turn 2 B
+  turn 2 B: choose "Forest"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Forest"
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Braids: its controller gets the same offer on their own upkeep" {
+  battlefield A: "Braids, Conjurer Adept"
+  hand A: "Serra Angel"
+  library A: 3 "Island"
+  start turn 3 A
+  turn 3 A: choose "Serra Angel"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Tangleroot gives the caster of a creature spell {G}" {
+  battlefield A: "Tangleroot", "Forest"
+  hand A: "Llanowar Elves", "Giant Growth"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+  assert power "Grizzly Bears" 5
+}
+
+scenario "Tangleroot: a noncreature spell adds nothing" {
+  battlefield A: "Tangleroot", "Forest"
+  hand A: "Giant Growth", "Giant Growth"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  illegal turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 end
+}
+
+scenario "Vex counters a spell and its controller may draw a card" {
+  battlefield A: 3 "Island"
+  hand A: "Vex"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library B: "Hill Giant", "Island", "Island"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Vex" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 end
+  assert life A 20
+  assert graveyard B contains "Lightning Bolt"
+  assert library B count 1
+}
+
+scenario "Vex: the spell's controller may decline the draw" {
+  battlefield A: 3 "Island"
+  hand A: "Vex"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library B: "Hill Giant", "Island", "Island"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Vex" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  turn 2 B: decline "Vex"
+  run_to turn 2 end
+  assert life A 20
+  assert library B count 2
+}
+
+scenario "Shizuko's mana is the upkeep player's, not her controller's" {
+  battlefield A: "Shizuko, Caller of Autumn"
+  hand A: "Giant Growth"
+  library B: 3 "Island"
+  start turn 2 B
+  illegal turn 2 A: cast "Giant Growth" targeting "Shizuko, Caller of Autumn"
+  run_to turn 2 end
+}
+
+scenario "Shizuko's mana survives into the main phase" {
+  battlefield A: "Shizuko, Caller of Autumn"
+  battlefield B: 3 "Forest"
+  hand B: "Craw Wurm"
+  library B: 3 "Island"
+  start turn 2 B
+  turn 2 B: cast "Craw Wurm"
+  run_to turn 2 end
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "Seek exiles a card from the opponent's library and you gain life equal to its mana value" {
+  battlefield A: "Plains", "Swamp"
+  hand A: "Hide // Seek"
+  library B: "Forest", "Serra Angel", "Island"
+  turn 1 A: cast "Seek" targeting player B
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert exile B contains "Serra Angel"
+  assert life A 25
+  assert library B count 2
+}
+
+scenario "Hide puts an artifact on the bottom of its owner's library" {
+  battlefield A: "Mountain", "Plains"
+  battlefield B: "Darksteel Relic"
+  hand A: "Hide // Seek"
+  turn 1 A: cast "Hide" targeting "Darksteel Relic"
+  run_to turn 1 end
+  assert library B contains "Darksteel Relic"
+}

@@ -1,0 +1,10 @@
+card "Pearl-Ear, Imperial Advisor" {
+  oracle_id 9bdc1e63-1cf9-4ddb-a7d5-f2a2eb91bdfd
+  cost {1}{W}{W}
+  type Legendary Creature — Fox Advisor
+  pt 3/4
+  short_name "Pearl-Ear"
+  keywords lifelink
+  spells enchantment you cast have affinity for Aura
+  triggered whenever you cast Aura spell that targets modified permanent you control: draw 1 card
+}

@@ -1,0 +1,23 @@
+scenario "sand squid locks a creature down while it stays tapped" {
+  battlefield A: "Sand Squid"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Sand Squid" targeting "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Sand Squid"
+}
+scenario "sand squid's target untaps once the squid untaps" {
+  battlefield A: "Sand Squid"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Sand Squid" targeting "Grizzly Bears"
+  run_to turn 4 precombat_main
+  assert untapped "Grizzly Bears"
+}
+scenario "sand squid is unblockable against islands" {
+  battlefield A: "Sand Squid"
+  battlefield B: "Island", "Grizzly Bears"
+  turn 1 A: attack "Sand Squid"
+  illegal turn 1 B: block "Sand Squid" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

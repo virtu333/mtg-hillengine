@@ -1,0 +1,7 @@
+card "Lightning Coils" {
+  oracle_id bbb16f23-fdb1-444b-bef8-ce3e177c2678
+  cost {3}
+  type Artifact
+  triggered whenever nontoken creature you control dies: put 1 charge counter on this
+  triggered at beginning of your upkeep if this has 5 or more charge counters: remove all charge counters from this and create X "3/1 red Elemental creature with haste"; delayed those tokens: exile them at beginning of the next end step
+}

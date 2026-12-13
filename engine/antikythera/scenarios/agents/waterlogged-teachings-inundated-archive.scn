@@ -1,0 +1,27 @@
+scenario "Waterlogged Teachings tutors an instant" {
+  battlefield A: 4 "Island"
+  hand A: "Waterlogged Teachings"
+  library A: "Grizzly Bears", "Lightning Bolt", "Forest"
+  turn 1 A: cast "Waterlogged Teachings"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert hand A count 1
+  assert graveyard A contains "Waterlogged Teachings"
+}
+scenario "Waterlogged Teachings does not find a plain creature" {
+  battlefield A: 4 "Island"
+  hand A: "Waterlogged Teachings"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Waterlogged Teachings"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A contains "Grizzly Bears"
+}
+scenario "Inundated Archive enters tapped" {
+  hand A: "Waterlogged Teachings"
+  turn 1 A: play "Inundated Archive"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Inundated Archive"
+  assert tapped "Inundated Archive"
+}

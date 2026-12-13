@@ -1,0 +1,27 @@
+scenario "entering deals damage equal to Heroes" {
+  battlefield A: 3 "Mountain", "Plains"
+  hand A: "Hawkeye, Trick Shot"
+  turn 1 A: cast "Hawkeye, Trick Shot"
+  turn 1 A: trigger "Hawkeye, Trick Shot" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert has "Hawkeye, Trick Shot" first_strike
+  assert has "Hawkeye, Trick Shot" reach
+}
+
+scenario "another Hero entering counts both Heroes" {
+  battlefield A: "Hawkeye, Trick Shot", 2 "Plains", "Forest"
+  hand A: "Hawkeye, Bowslinger"
+  turn 1 A: cast "Hawkeye, Bowslinger"
+  turn 1 A: trigger "Hawkeye, Trick Shot" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "non-Hero entering does nothing" {
+  battlefield A: "Hawkeye, Trick Shot", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life B 20
+}

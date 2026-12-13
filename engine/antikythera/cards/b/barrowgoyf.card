@@ -1,0 +1,8 @@
+card "Barrowgoyf" {
+  oracle_id 74c0164c-130f-4572-9066-626c77f6e2ff
+  cost {2}{B}
+  type Creature — Lhurgoyf
+  keywords deathtouch, lifelink
+  static this: cda pt card types in graveyards +1
+  triggered whenever this deals combat damage to a player: you may mill that much cards; if you do, you may put 1 creature card from among them into hand chosen
+}

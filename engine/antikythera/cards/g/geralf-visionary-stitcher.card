@@ -1,0 +1,8 @@
+card "Geralf, Visionary Stitcher" {
+  oracle_id 0a0743b0-07c2-4e11-8b30-6b1b8156bdd0
+  cost {2}{U}
+  type Legendary Creature — Human Wizard
+  pt 1/4
+  static Zombie you control: has flying
+  activated {U}, {T}, sacrifice other nontoken creature: create 1 "0/0 blue Zombie creature" sized count where toughness of the sacrificed creature
+}

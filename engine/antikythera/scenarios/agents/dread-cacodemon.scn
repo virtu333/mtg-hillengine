@@ -1,0 +1,13 @@
+scenario "cast from hand wipes opponents and taps own others" {
+  battlefield A: 10 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Dread Cacodemon"
+  turn 1 A: cast "Dread Cacodemon"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Dread Cacodemon"
+  assert untapped "Dread Cacodemon"
+  assert tapped "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+}

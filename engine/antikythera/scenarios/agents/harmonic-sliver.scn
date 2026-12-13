@@ -1,0 +1,21 @@
+scenario "Harmonic Sliver destroys an artifact when a Sliver enters" {
+  battlefield A: 3 "Forest", "Plains"
+  battlefield B: "Sol Ring"
+  hand A: "Harmonic Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Harmonic Sliver"
+  turn 1 A: trigger "Harmonic Sliver" targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Harmonic Sliver"
+  assert battlefield B lacks "Sol Ring"
+}
+scenario "Harmonic Sliver gives another Sliver the enters trigger" {
+  battlefield A: "Harmonic Sliver", 3 "Forest", 3 "Plains", 3 "Island", 3 "Swamp", 3 "Mountain"
+  battlefield B: "Sol Ring"
+  hand A: "Horned Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Horned Sliver"
+  turn 1 A: trigger "Horned Sliver" targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Sol Ring"
+}

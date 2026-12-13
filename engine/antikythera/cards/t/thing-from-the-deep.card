@@ -1,0 +1,7 @@
+card "Thing from the Deep" {
+  oracle_id 9542bd7f-bb99-4b59-a4e3-b88ed9f798bf
+  cost {6}{U}{U}{U}
+  type Creature — Leviathan
+  pt 9/9
+  triggered whenever this attacks: sacrifice this unless you sacrifice 1 Island chosen
+}

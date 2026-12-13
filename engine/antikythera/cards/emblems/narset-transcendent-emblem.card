@@ -1,0 +1,3 @@
+emblem "Narset Transcendent emblem" {
+  opponents can't cast noncreature spell
+}

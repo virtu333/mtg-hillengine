@@ -1,0 +1,18 @@
+scenario "Stone Haven Pilgrim pumps and gains lifelink with an artifact" {
+  battlefield A: "Stone Haven Pilgrim", "Sol Ring"
+  life A 10
+  start turn 1 A
+  turn 1 A: attack "Stone Haven Pilgrim"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 13
+}
+scenario "Stone Haven Pilgrim does nothing without an artifact or enchantment" {
+  battlefield A: "Stone Haven Pilgrim"
+  life A 10
+  start turn 1 A
+  turn 1 A: attack "Stone Haven Pilgrim"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 10
+}

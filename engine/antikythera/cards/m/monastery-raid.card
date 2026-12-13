@@ -1,0 +1,7 @@
+card "Monastery Raid" {
+  oracle_id 62f4a2db-6d7c-487b-be37-22f06c1e779e
+  cost {2}{R}
+  type Sorcery
+  freerunning {X}{R}
+  spell: impulse 2 next turn instead count X if freerunning paid
+}

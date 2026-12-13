@@ -1,0 +1,11 @@
+card "Kobayashi Maru Scenario" {
+  oracle_id 2b7ac3e8-0a7d-4b8a-a6a6-4cacc9b4f9de
+  cost {1}{U}{U}
+  type Enchantment
+  triggered at beginning of your upkeep: choose one unchosen {
+    mode "Hail": return up to 1 target creature an opponent controls with mana value 3 or less to hand
+    mode "Sensors": draw 2 cards
+    mode "Transport": create 2 "1/1 red Officer creature"
+    mode "Abandon Ship": you lose game
+  }
+}

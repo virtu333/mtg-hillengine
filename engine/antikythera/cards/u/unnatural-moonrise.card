@@ -1,0 +1,7 @@
+card "Unnatural Moonrise" {
+  oracle_id df33b298-9e4b-4522-96e5-c8d8d6af2bb4
+  cost {R}{G}
+  type Sorcery
+  spell: it becomes night; until end of turn, target creature gets +1/+0 and gains trample and gains ability { triggered whenever this deals combat damage to a player: draw 1 card }
+  flashback {2}{R}{G}
+}

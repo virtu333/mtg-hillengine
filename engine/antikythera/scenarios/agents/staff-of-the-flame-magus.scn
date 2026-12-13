@@ -1,0 +1,17 @@
+scenario "Staff of the Flame Magus: a red spell or a Mountain entering gains 1 life each" {
+  battlefield A: "Staff of the Flame Magus", "Mountain"
+  hand A: "Mountain", "Raging Goblin"
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+scenario "Staff of the Flame Magus: another player's red spell does nothing" {
+  battlefield A: "Staff of the Flame Magus"
+  battlefield B: "Mountain"
+  hand B: "Raging Goblin"
+  start turn 2 B
+  turn 2 B: cast "Raging Goblin"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}

@@ -1,0 +1,8 @@
+card "Boreal Elemental" {
+  oracle_id 68a2e371-ccf0-4c2a-aeef-c66852811e1a
+  cost {4}{U}
+  type Creature — Elemental
+  pt 3/4
+  keywords flying
+  spells your opponents cast that target this cost {2} more
+}

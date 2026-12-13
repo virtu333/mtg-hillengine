@@ -1,0 +1,8 @@
+card "Sisay, Weatherlight Captain" {
+  oracle_id fb777610-7562-4d9d-8497-62c562e6d7cb
+  cost {2}{W}
+  type Legendary Creature — Human Soldier
+  pt 2/2
+  static this: +1/+1 count each colors among other legendary permanent you control
+  activated {W}{U}{B}{R}{G}: search legendary noninstant nonsorcery card with mana value less than count where power to battlefield that card
+}

@@ -1,0 +1,8 @@
+card "Sage's Reverie" {
+  oracle_id bd92cacd-c7d8-43a2-a261-ea4754fefdc5
+  cost {3}{W}
+  type Enchantment — Aura
+  enchant creature
+  triggered when this enters: draw count each thatare Aura you control attached to creature cards
+  static enchanted: +1/+1 count each thatare Aura you control attached to creature
+}

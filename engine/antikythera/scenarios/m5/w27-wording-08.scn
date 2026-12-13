@@ -1,0 +1,265 @@
+scenario "Dress Down: creatures lose all abilities" {
+  battlefield A: "Dress Down", "Serra Angel"
+  battlefield B: "Typhoid Rats"
+  run_to turn 1 precombat_main
+  assert has not "Serra Angel" flying
+  assert has not "Typhoid Rats" deathtouch
+}
+scenario "Dress Down: sacrificed at the end step" {
+  battlefield A: "Island", "Island"
+  hand A: "Dress Down"
+  turn 1 A: cast "Dress Down"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Dress Down"
+}
+scenario "Cyclone Summoner returns all permanents except Giants, Wizards, and lands" {
+  battlefield A: 7 "Island", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Prodigal Sorcerer", "Ornithopter", "Forest"
+  hand A: "Cyclone Summoner"
+  turn 1 A: cast "Cyclone Summoner"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand B contains "Ornithopter"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Cyclone Summoner"
+  assert battlefield B contains "Prodigal Sorcerer"
+  assert battlefield B contains "Forest"
+  assert battlefield A contains 7 "Island"
+}
+scenario "Scourglass destroys all permanents except artifacts and lands" {
+  battlefield A: "Scourglass", "Grizzly Bears", "Plains", "Ornithopter"
+  battlefield B: "Hill Giant", "Pacifism" on "Hill Giant", "Forest"
+  turn 1 upkeep A: activate "Scourglass"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Pacifism"
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "Plains"
+  assert battlefield B contains "Forest"
+}
+scenario "Scourglass can't be activated outside the upkeep" {
+  battlefield A: "Scourglass", "Grizzly Bears"
+  illegal turn 1 A: activate "Scourglass"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Elspeth Tirel -5 spares lands and tokens" {
+  battlefield A: "Elspeth Tirel" with 7 loyalty, "Grizzly Bears", "Plains"
+  battlefield B: "Hill Giant", "Ornithopter", "Forest"
+  turn 1 A: activate "Elspeth Tirel" ability 2
+  turn 3 A: activate "Elspeth Tirel" ability 3
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 3 "Soldier"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Ornithopter"
+  assert battlefield A contains "Plains"
+  assert battlefield B contains "Forest"
+}
+scenario "Elspeth Tirel +2 gains a life for each creature" {
+  battlefield A: "Elspeth Tirel", "Grizzly Bears", "Memnite"
+  turn 1 A: activate "Elspeth Tirel" ability 1
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+scenario "Slinn Voda kicked returns all creatures except Merfolk, Krakens, Leviathans, Octopuses, and Serpents" {
+  battlefield A: 10 "Island", "Grizzly Bears", "Coral Merfolk"
+  battlefield B: "Hill Giant", "Cephalid Constable"
+  hand A: "Slinn Voda, the Rising Deep"
+  turn 1 A: cast "Slinn Voda, the Rising Deep" kicked
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+  assert battlefield A contains "Coral Merfolk"
+  assert battlefield A contains "Slinn Voda, the Rising Deep"
+  assert battlefield B contains "Cephalid Constable"
+}
+scenario "Slinn Voda unkicked returns nothing" {
+  battlefield A: 8 "Island", "Grizzly Bears"
+  hand A: "Slinn Voda, the Rising Deep"
+  turn 1 A: cast "Slinn Voda, the Rising Deep"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Whelming Wave returns all creatures except the sea creatures" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Cephalid Constable"
+  hand A: "Whelming Wave"
+  turn 1 A: cast "Whelming Wave"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+  assert battlefield B contains "Cephalid Constable"
+}
+scenario "Moonmist prevents combat damage by creatures other than Werewolves and Wolves" {
+  battlefield A: "Grizzly Bears", "Forest", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Moonmist"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Moonmist"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+scenario "Moonmist doesn't prevent a Wolf's combat damage" {
+  battlefield A: "Forest", "Forest"
+  battlefield B: "Watchwolf"
+  hand A: "Moonmist"
+  start turn 2 B
+  turn 2 B: attack "Watchwolf"
+  turn 2 declare_attackers A: cast "Moonmist"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+scenario "Ghostway exiles each creature you control and returns them at the end step" {
+  battlefield A: "Grizzly Bears", 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Ghostway"
+  turn 1 A: cast "Ghostway"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Aetherborn Marauder moves counters from each other permanent you control" {
+  battlefield A: "Grizzly Bears" with 2 +1/+1, "Memnite" with 1 +1/+1, 4 "Swamp"
+  hand A: "Aetherborn Marauder"
+  turn 1 A: cast "Aetherborn Marauder"
+  run_to turn 1 postcombat_main
+  assert counters "Aetherborn Marauder" +1/+1 3
+  assert counters "Grizzly Bears" +1/+1 0
+  assert counters "Memnite" +1/+1 0
+}
+scenario "Arbaaz Mir triggers for a nontoken artifact entering" {
+  battlefield A: "Arbaaz Mir"
+  hand A: "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}
+scenario "Arbaaz Mir doesn't trigger for a nonhistoric creature" {
+  battlefield A: "Arbaaz Mir", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+scenario "Caterwauling Boggart gives Goblins and Elementals you control menace" {
+  battlefield A: "Caterwauling Boggart", "Raging Goblin", "Grizzly Bears"
+  battlefield B: "Goblin Piker"
+  run_to turn 1 precombat_main
+  assert has "Raging Goblin" menace
+  assert has "Caterwauling Boggart" menace
+  assert has not "Grizzly Bears" menace
+  assert has not "Goblin Piker" menace
+}
+scenario "Excalibur costs less by the total mana value of historic permanents" {
+  battlefield A: "Darksteel Colossus", "Plains"
+  hand A: "Excalibur, Sword of Eden"
+  turn 1 A: cast "Excalibur, Sword of Eden"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Excalibur, Sword of Eden"
+}
+scenario "Hexgold Hoverwings: creatures you control that are equipped get +1/+0" {
+  battlefield A: "Hexgold Hoverwings" on "Grizzly Bears", "Grizzly Bears", "Memnite"
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 3
+  assert has "Grizzly Bears" flying
+  assert power "Memnite" 1
+}
+scenario "World Queller: each player sacrifices a permanent of the chosen type" {
+  battlefield A: "World Queller", "Ornithopter"
+  battlefield B: "Memnite", "Hill Giant"
+  turn 1 upkeep A: choose "1"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Ornithopter"
+  assert graveyard B contains "Memnite"
+  assert battlefield B contains "Hill Giant"
+}
+scenario "Exile into Darkness: a creature with mana value 3 or less" {
+  battlefield A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Exile into Darkness"
+  turn 1 A: cast "Exile into Darkness" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+scenario "Exile into Darkness: nothing with mana value 4 or more" {
+  battlefield A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  battlefield B: "Craw Wurm"
+  hand A: "Exile into Darkness"
+  turn 1 A: cast "Exile into Darkness" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Craw Wurm"
+}
+scenario "Predatory Rampage: each creature your opponents control blocks" {
+  battlefield A: "Grizzly Bears", 5 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Predatory Rampage"
+  turn 1 A: cast "Predatory Rampage"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Reckoner Shakedown: no nonland card, counters on a Vehicle" {
+  battlefield A: "Smuggler's Copter", 3 "Swamp"
+  hand A: "Reckoner Shakedown"
+  hand B: "Forest"
+  turn 1 A: cast "Reckoner Shakedown" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Smuggler's Copter" +1/+1 2
+  assert hand B contains "Forest"
+}
+scenario "Reckoner Shakedown: discards the chosen nonland card" {
+  battlefield A: "Grizzly Bears", 3 "Swamp"
+  hand A: "Reckoner Shakedown"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Reckoner Shakedown" targeting player B
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+scenario "Sanguine Praetor destroys each creature with the sacrificed creature's mana value" {
+  battlefield A: "Sanguine Praetor", "Grizzly Bears", "Swamp"
+  battlefield B: "Watchwolf", "Hill Giant"
+  turn 1 A: activate "Sanguine Praetor" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Watchwolf"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Sanguine Praetor"
+}
+scenario "Urza's Ruinous Blast exiles all nonland permanents that aren't legendary" {
+  battlefield A: "Isamaru, Hound of Konda", "Grizzly Bears", 5 "Plains"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Urza's Ruinous Blast"
+  turn 1 A: cast "Urza's Ruinous Blast"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert battlefield A contains "Isamaru, Hound of Konda"
+  assert battlefield B contains "Forest"
+}
+scenario "Wingmantle Chaplain makes a Bird for each creature with defender you control" {
+  battlefield A: "Wall of Stone", 4 "Plains"
+  battlefield B: "Wall of Wood"
+  hand A: "Wingmantle Chaplain"
+  turn 1 A: cast "Wingmantle Chaplain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Bird"
+}
+scenario "Shalai: you, planeswalkers you control, and other creatures you control have hexproof" {
+  battlefield A: "Shalai, Voice of Plenty", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  illegal turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  illegal turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 B: cast "Lightning Bolt" targeting "Shalai, Voice of Plenty"
+  run_to turn 1 postcombat_main
+  assert damage "Shalai, Voice of Plenty" 3
+}

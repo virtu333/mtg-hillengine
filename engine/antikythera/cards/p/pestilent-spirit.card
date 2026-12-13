@@ -1,0 +1,8 @@
+card "Pestilent Spirit" {
+  oracle_id 83930f98-5596-4713-998c-732d5ecedf72
+  cost {2}{B}
+  type Creature — Spirit
+  pt 3/2
+  keywords menace, deathtouch
+  spells instant or sorcery you control have deathtouch
+}

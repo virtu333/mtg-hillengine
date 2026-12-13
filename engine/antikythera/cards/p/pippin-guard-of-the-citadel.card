@@ -1,0 +1,9 @@
+card "Pippin, Guard of the Citadel" {
+  oracle_id 25afddd2-6e48-4742-b34e-e3b5def7c0fd
+  cost {W}{U}
+  type Legendary Creature — Halfling Soldier
+  pt 2/2
+  keywords vigilance
+  ward {1}
+  activated {T}: another target creature you control gains protection from card type of choice until end of turn
+}

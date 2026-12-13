@@ -1,0 +1,8 @@
+card "Eidolon of Astral Winds" {
+  oracle_id 4c9b8b82-7f61-4dc0-aeac-fba5dc115e91
+  cost {2}{W}
+  type Enchantment Creature — Spirit
+  pt 2/4
+  keywords vigilance
+  label "Constellation" triggered whenever this or enchantment you control enters: choose target creature you control; until end of turn, that target 1 has base power and toughness 4/4 and that target 1 gains flying
+}

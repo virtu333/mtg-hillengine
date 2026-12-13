@@ -1,0 +1,9 @@
+card "Ramunap Hydra" {
+  oracle_id a2dadaf5-eaa1-4c43-9e21-bb2334ceb918
+  cost {3}{G}
+  type Creature — Snake Hydra
+  pt 3/3
+  keywords reach, vigilance, trample
+  static this: +1/+1 as long as you control Desert
+  static this: +1/+1 as long as there is Desert card in your graveyard
+}

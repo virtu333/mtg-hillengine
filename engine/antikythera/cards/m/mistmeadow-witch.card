@@ -1,0 +1,7 @@
+card "Mistmeadow Witch" {
+  oracle_id 38e274e2-bd04-48de-a1df-44f0ee987ba8
+  cost {1}{W/U}
+  type Creature — Kithkin Wizard
+  pt 1/1
+  activated {2}{W}{U}: exile target creature; delayed target 1: return that card to battlefield at beginning of the next end step
+}

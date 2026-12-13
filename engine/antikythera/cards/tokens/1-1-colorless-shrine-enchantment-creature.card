@@ -1,0 +1,6 @@
+token "1/1 colorless Shrine enchantment creature" {
+  name "Shrine"
+  type Enchantment Creature — Shrine
+  pt 1/1
+  color
+}

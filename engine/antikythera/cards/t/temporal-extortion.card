@@ -1,0 +1,7 @@
+card "Temporal Extortion" {
+  oracle_id 13da5255-2fc5-43a4-a44c-13a5d9ff77c3
+  cost {B}{B}{B}{B}
+  type Sorcery
+  triggered when you cast this: any player may pay life count equal half up life; if a player does, counter this
+  spell: you take extra turn
+}

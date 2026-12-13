@@ -1,0 +1,9 @@
+card "Ajani, Strength of the Pride" {
+  oracle_id c3974ec7-7af0-4b65-baf6-4c1c4fe8a5c4
+  cost {2}{W}{W}
+  type Legendary Planeswalker — Ajani
+  loyalty 5
+  loyalty +1: you gain count equal creature you control plus planeswalker you control life
+  loyalty -2: create 1 "2/2 white Cat Soldier creature named Ajani's Pridemate"
+  loyalty 0: if life 15 more than starting, exile this and each single andlist artifact or creature your opponents control
+}

@@ -1,0 +1,8 @@
+card "Marauding Knight" {
+  oracle_id 8745b061-d5c6-46c1-a3fc-4d71d717f19e
+  cost {2}{B}{B}
+  type Creature — Phyrexian Zombie Knight
+  pt 2/2
+  keywords protection from white
+  static this: +1/+1 count each Plains your opponents control
+}

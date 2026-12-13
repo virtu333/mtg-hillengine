@@ -1,0 +1,17 @@
+scenario "Staff of the Wild Magus: a green spell or a Forest entering gains 1 life each" {
+  battlefield A: "Staff of the Wild Magus", "Forest"
+  hand A: "Forest", "Llanowar Elves"
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+scenario "Staff of the Wild Magus: another player's green spell does nothing" {
+  battlefield A: "Staff of the Wild Magus"
+  battlefield B: "Forest"
+  hand B: "Llanowar Elves"
+  start turn 2 B
+  turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}

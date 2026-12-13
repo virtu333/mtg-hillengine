@@ -1,0 +1,9 @@
+card "Ancient Greenwarden" {
+  oracle_id 3bcf090c-e890-4a9f-a8aa-6079e4ec9947
+  cost {4}{G}{G}
+  type Creature — Elemental
+  pt 5/7
+  keywords reach
+  you may play lands from your graveyard
+  trigger again permanent you control when land enters
+}

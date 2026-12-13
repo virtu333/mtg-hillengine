@@ -1,0 +1,21 @@
+scenario "Netherborn Phalanx drains one per opposing creature" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Netherborn Phalanx"
+  start turn 1 A
+  turn 1 A: cast "Netherborn Phalanx"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 20
+}
+scenario "Netherborn Phalanx transmute finds a card of the same mana value" {
+  battlefield A: 3 "Swamp"
+  hand A: "Netherborn Phalanx"
+  library A: "Hill Giant", "Netherborn Phalanx", "Forest"
+  start turn 1 A
+  turn 1 A: activate "Netherborn Phalanx"
+  turn 1 A: choose "Netherborn Phalanx"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Netherborn Phalanx"
+  assert graveyard A contains "Netherborn Phalanx"
+}

@@ -1,0 +1,21 @@
+scenario "damaged opponent creature is destroyed this turn" {
+  hand A: "Green Dragon", "Shock"
+  battlefield A: 6 "Forest", "Mountain"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Green Dragon"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "no effect on later turns" {
+  hand A: "Green Dragon"
+  battlefield A: 6 "Forest", "Mountain"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Shock"
+  turn 1 A: cast "Green Dragon"
+  turn 2 B: cast "Shock" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}

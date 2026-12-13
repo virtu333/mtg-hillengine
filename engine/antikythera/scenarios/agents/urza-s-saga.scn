@@ -1,0 +1,33 @@
+scenario "Urza's Saga chapter III finds an artifact with mana cost {1}" {
+  battlefield A: "Urza's Saga" with 2 lore
+  library A: "Island", "Bonesplitter", "Island"
+  start turn 3 A upkeep
+  turn 3 A: choose "Bonesplitter"
+  run_to turn 3 end
+  assert battlefield A contains "Bonesplitter"
+}
+scenario "Urza's Saga chapter III finds an artifact with mana cost {0}" {
+  battlefield A: "Urza's Saga" with 2 lore
+  library A: "Island", "Ornithopter", "Island"
+  start turn 3 A upkeep
+  turn 3 A: choose "Ornithopter"
+  run_to turn 3 end
+  assert battlefield A contains "Ornithopter"
+}
+scenario "Urza's Saga chapter III can't find a mana cost of {X} or no mana cost" {
+  battlefield A: "Urza's Saga" with 2 lore
+  library A: "Island", "Walking Ballista", "Darksteel Citadel", "Millstone"
+  start turn 3 A upkeep
+  run_to turn 3 end
+  assert battlefield A lacks "Walking Ballista"
+  assert battlefield A lacks "Darksteel Citadel"
+  assert battlefield A lacks "Millstone"
+}
+scenario "Urza's Saga's chapter II makes Constructs" {
+  battlefield A: "Urza's Saga" with 1 lore, 2 "Island", "Bonesplitter"
+  start turn 2 A upkeep
+  turn 2 A: activate "Urza's Saga"
+  run_to turn 2 end
+  assert battlefield A contains "Construct"
+  assert power "Construct" 2
+}

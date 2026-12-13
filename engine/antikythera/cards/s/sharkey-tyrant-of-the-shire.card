@@ -1,0 +1,9 @@
+card "Sharkey, Tyrant of the Shire" {
+  oracle_id 93a476c0-c77e-43b0-8695-ada40368a002
+  cost {2}{U}{B}
+  type Legendary Creature — Avatar Rogue
+  pt 2/4
+  static plural land your opponents control: has can't activate except mana
+  static this: has all activated abilities of land your opponents control except mana abilities
+  spells this you cast have spend any type abilities only
+}

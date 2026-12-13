@@ -1,0 +1,40 @@
+scenario "Isochron Scepter: imprint an instant, then copy and cast it free" {
+  battlefield A: 4 "Mountain"
+  hand A: "Isochron Scepter", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  # The copy is cast free: the four Mountains paid for the Scepter and
+  # its ability.
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Isochron Scepter: a card not exiled with it is not copied" {
+  battlefield A: 2 "Mountain"
+  battlefield A: "Isochron Scepter"
+  exile A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Isochron Scepter"
+  run_to turn 1 postcombat_main
+  # Nothing was imprinted by this Scepter: nothing to copy.
+  assert life B 20
+  assert life A 20
+}
+
+scenario "Isochron Scepter: declining the copy casts nothing" {
+  battlefield A: 4 "Mountain"
+  hand A: "Isochron Scepter", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 3 A: activate "Isochron Scepter"
+  turn 3 A: decline "Isochron Scepter"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert exile A contains "Lightning Bolt"
+  assert tapped "Isochron Scepter"
+}

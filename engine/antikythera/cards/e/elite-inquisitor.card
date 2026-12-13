@@ -1,0 +1,10 @@
+card "Elite Inquisitor" {
+  oracle_id 4f7e865b-6ab0-4361-b864-63c38cdb2fed
+  cost {W}{W}
+  type Creature — Human Soldier
+  pt 2/2
+  keywords first strike, vigilance
+  protection from Vampire
+  protection from Werewolf
+  protection from Zombie
+}

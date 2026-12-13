@@ -1,0 +1,10 @@
+card "Soul of Windgrace" {
+  oracle_id 2d73a3bd-f052-4f48-9a72-12db03e27249
+  cost {1}{B}{R}{G}
+  type Legendary Creature — Cat Avatar
+  pt 5/4
+  triggered whenever this enters or attacks: you may put 1 land card from a graveyard onto battlefield tapped under your control chosen
+  activated {G}, discard land card: you gain 3 life
+  activated {1}{R}, discard land card: draw 1 card
+  activated {2}{B}, discard land card: this gains indestructible until end of turn; tap this
+}

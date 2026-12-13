@@ -1,0 +1,17 @@
+scenario "Custodi Soulbinders enters with a counter for each other creature" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Custodi Soulbinders"
+  turn 1 A: cast "Custodi Soulbinders"
+  run_to turn 1 postcombat_main
+  assert counters "Custodi Soulbinders" +1/+1 2
+  assert power "Custodi Soulbinders" 2
+}
+scenario "Custodi Soulbinders trades a counter for a Spirit" {
+  battlefield A: 3 "Plains", "Custodi Soulbinders" with 2 +1/+1
+  turn 1 A: activate "Custodi Soulbinders"
+  run_to turn 1 postcombat_main
+  assert counters "Custodi Soulbinders" +1/+1 1
+  assert battlefield A contains "Spirit"
+  assert has "Spirit" flying
+}

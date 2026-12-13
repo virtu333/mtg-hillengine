@@ -1,0 +1,7 @@
+card "Scourge of Numai" {
+  oracle_id 540d1878-7afe-48a5-8b40-3dd1b06a024a
+  cost {3}{B}
+  type Creature — Demon Spirit
+  pt 4/4
+  triggered at beginning of your upkeep: you lose 2 life if you don't control Ogre
+}

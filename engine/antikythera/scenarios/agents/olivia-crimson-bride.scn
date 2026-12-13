@@ -1,0 +1,23 @@
+scenario "Olivia returns a creature attacking, which stays while you control her" {
+  battlefield A: "Olivia, Crimson Bride"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Olivia, Crimson Bride"
+  turn 1 A: trigger "Olivia, Crimson Bride" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+}
+scenario "the returned creature is exiled when Olivia leaves" {
+  battlefield A: "Olivia, Crimson Bride", "Island"
+  graveyard A: "Hill Giant"
+  hand A: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Olivia, Crimson Bride"
+  turn 1 A: trigger "Olivia, Crimson Bride" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  turn 1 postcombat_main A: cast "Unsummon" targeting "Olivia, Crimson Bride"
+  run_to turn 1 end
+  assert hand A contains "Olivia, Crimson Bride"
+  assert exile A contains "Hill Giant"
+}

@@ -1,0 +1,8 @@
+card "Oscorp Industries" {
+  oracle_id f432eb6a-f1bf-4ce7-b915-1488dccb4bb9
+  type Land
+  enters tapped
+  triggered when this enters from graveyard: you lose 2 life
+  mana {U} or {B} or {R}
+  mayhem
+}

@@ -1,0 +1,10 @@
+scenario "dies: you gain control of all enchantments" {
+  battlefield A: "Aura Thief", "Seal of Fire", 4 "Swamp"
+  battlefield B: "Seal of Fire", "Island"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Aura Thief"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Aura Thief"
+  assert battlefield A contains 2 "Seal of Fire"
+  assert battlefield B contains 0 "Seal of Fire"
+}

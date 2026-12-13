@@ -1,0 +1,8 @@
+card "Void Winnower" {
+  oracle_id 70ac902e-1eb5-4f83-a5a6-00ac89cfe50f
+  cost {9}
+  type Creature — Eldrazi
+  pt 11/9
+  opponents can't cast with even mana value spell
+  static creature with even mana value your opponents control: has can't block
+}

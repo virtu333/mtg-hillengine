@@ -1,0 +1,8 @@
+card "Garnet, Princess of Alexandria" {
+  oracle_id 8c709873-84b5-46c2-bb29-85b041a6df88
+  cost {G}{W}
+  type Legendary Creature — Human Noble Cleric
+  pt 2/2
+  keywords lifelink
+  triggered whenever this attacks: you may remove 1 lore counter from any number Saga you control chosen; put count each lore counters removed this way +1/+1 counters on this creature
+}

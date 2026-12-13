@@ -1,0 +1,7 @@
+card "Blight Mound" {
+  oracle_id c4fe854e-8783-492e-bb2e-9f242ada8a5b
+  cost {2}{B}
+  type Enchantment
+  static attacking Pest you control: +1/+0, has menace
+  triggered whenever nontoken creature you control dies: create 1 "1/1 black and green Pest creature that gains life"
+}

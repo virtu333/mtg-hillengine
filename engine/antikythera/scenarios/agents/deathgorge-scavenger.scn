@@ -1,0 +1,25 @@
+scenario "exile a creature card: gain 2 life" {
+  battlefield A: 3 "Forest"
+  hand A: "Deathgorge Scavenger"
+  graveyard B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deathgorge Scavenger"
+  turn 1 A: trigger "Deathgorge Scavenger" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert exile B contains "Grizzly Bears"
+  assert power "Deathgorge Scavenger" 3
+}
+
+scenario "exile a noncreature card: +1/+1" {
+  battlefield A: 3 "Forest"
+  hand A: "Deathgorge Scavenger"
+  graveyard B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deathgorge Scavenger"
+  turn 1 A: trigger "Deathgorge Scavenger" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert exile B contains "Shock"
+  assert power "Deathgorge Scavenger" 4
+}

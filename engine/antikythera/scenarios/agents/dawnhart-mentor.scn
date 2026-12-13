@@ -1,0 +1,26 @@
+scenario "Dawnhart Mentor makes a Human token" {
+  battlefield A: 3 "Forest"
+  hand A: "Dawnhart Mentor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dawnhart Mentor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Human"
+  assert battlefield A contains "Dawnhart Mentor"
+}
+
+scenario "Dawnhart Mentor coven pump with three different powers" {
+  battlefield A: "Dawnhart Mentor", "Grizzly Bears", "Hill Giant", 6 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dawnhart Mentor" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 5
+  assert has "Grizzly Bears" trample
+}
+
+scenario "Dawnhart Mentor coven needs three different powers" {
+  battlefield A: "Dawnhart Mentor", 2 "Grizzly Bears", 6 "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Dawnhart Mentor" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power oldest "Grizzly Bears" 2
+}

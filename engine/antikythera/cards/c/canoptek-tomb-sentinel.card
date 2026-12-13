@@ -1,0 +1,9 @@
+card "Canoptek Tomb Sentinel" {
+  oracle_id 678b3fb5-aa9f-4268-9433-2a89dd37b927
+  cost {4}
+  type Artifact Creature — Insect
+  pt 4/3
+  keywords vigilance
+  label "Exile Cannon" triggered when this enters from graveyard: exile up to 1 target nonland permanent
+  unearth {7}
+}

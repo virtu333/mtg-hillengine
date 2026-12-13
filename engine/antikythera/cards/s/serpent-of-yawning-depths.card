@@ -1,0 +1,7 @@
+card "Serpent of Yawning Depths" {
+  oracle_id d31c6043-e005-4efe-9aa7-d82cb122eebe
+  cost {4}{U}{U}
+  type Enchantment Creature — Serpent
+  pt 6/6
+  static Kraken or Leviathan or Octopus or Serpent you control: has ability { can't be blocked except by Kraken or Leviathan or Octopus or Serpent }
+}

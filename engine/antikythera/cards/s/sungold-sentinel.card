@@ -1,0 +1,8 @@
+card "Sungold Sentinel" {
+  oracle_id 410f5067-3380-4afb-9881-4b3bf0268493
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 3/2
+  triggered whenever this enters or attacks: exile up to 1 target card from a graveyard
+  label "Coven" activated {1}{W}, if 3 different powers: choose color; this gains hexproof from chosen color until end of turn and can't be blocked by chosen color creature this turn
+}

@@ -1,0 +1,27 @@
+scenario "Sakashima copies a creature, keeps its name, is legendary" {
+  battlefield A: 4 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Sakashima the Impostor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sakashima the Impostor"
+  assert power "Sakashima the Impostor" 4
+  assert has "Sakashima the Impostor" flying
+  assert is "Sakashima the Impostor" legendary
+  assert is "Sakashima the Impostor" Angel
+}
+
+scenario "Sakashima's granted ability returns it at the next end step" {
+  battlefield A: 8 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Sakashima the Impostor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Serra Angel"
+  turn 1 postcombat_main A: activate "Sakashima the Impostor"
+  run_to turn 1 cleanup
+  assert hand A contains "Sakashima the Impostor"
+  assert battlefield A lacks "Sakashima the Impostor"
+}

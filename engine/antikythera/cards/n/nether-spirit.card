@@ -1,0 +1,7 @@
+card "Nether Spirit" {
+  oracle_id 194e2563-c0bf-4151-bbb0-0d626130b055
+  cost {1}{B}{B}
+  type Creature — Spirit
+  pt 2/2
+  triggered from graveyard at beginning of your upkeep if this is only creature card in your graveyard: you may return this card to battlefield
+}

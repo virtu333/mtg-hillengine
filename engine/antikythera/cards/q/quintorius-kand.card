@@ -1,0 +1,10 @@
+card "Quintorius Kand" {
+  oracle_id 91babc5f-ebeb-4894-8c35-b0f60249cb80
+  cost {3}{R}{W}
+  type Legendary Planeswalker — Quintorius
+  loyalty 4
+  triggered whenever you cast a spell from exile: this deals 2 damage to each opponent and you gain 2 life
+  loyalty +1: create 1 "3/2 red and white Spirit creature"
+  loyalty -3: discover 4
+  loyalty -6: exile any number of target card from your graveyard; add {R} count each exiled this way; may play those cards this turn
+}

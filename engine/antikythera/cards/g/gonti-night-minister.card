@@ -1,0 +1,8 @@
+card "Gonti, Night Minister" {
+  oracle_id e16f79c1-ffbb-4893-b62a-d4e9d15e2b16
+  cost {2}{B}{B}
+  type Legendary Creature — Aetherborn Rogue
+  pt 3/4
+  triggered whenever a player casts a spell they don't own: that player creates 1 "Treasure"
+  triggered whenever creature deals combat damage to one of your opponents: impulse 1 remains look face down from that player by its controller any type a spell this way
+}

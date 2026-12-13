@@ -1,0 +1,8 @@
+card "Leech Bonder" {
+  oracle_id 3f03d0e6-c7c0-484c-bb65-b8cbf0bd802b
+  cost {2}{U}
+  type Creature — Merfolk Soldier
+  pt 3/3
+  enters with 2 -1/-1 counters
+  activated {U}, {Q}: move 1 counter from target creature onto target creature
+}

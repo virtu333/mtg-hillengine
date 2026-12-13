@@ -1,0 +1,21 @@
+scenario "Urza's Tome exile a historic card to keep the drawn card" {
+  battlefield A: "Urza's Tome", 3 "Forest"
+  graveyard A: "Urza's Tome"
+  library A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Urza's Tome"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 1
+  assert exile A contains "Urza's Tome"
+  assert graveyard A lacks "Urza's Tome"
+}
+
+scenario "Urza's Tome discards without a historic card" {
+  battlefield A: "Urza's Tome", 3 "Forest"
+  graveyard A: "Grizzly Bears"
+  library A: "Hill Giant", "Serra Angel"
+  turn 1 A: activate "Urza's Tome"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A contains "Hill Giant"
+}

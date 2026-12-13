@@ -1,0 +1,13 @@
+card "Nightmare Shepherd" {
+  oracle_id b8ee0dfc-f588-43b6-ab96-f3a3c58a8a3d
+  cost {2}{B}{B}
+  type Enchantment Creature — Demon
+  pt 4/4
+  keywords flying
+  triggered whenever another nontoken creature you control dies: you may exile it; if you do, create token copy of that creature with exceptions
+  except {
+    pt 1/1
+    pt apart
+    subtypes Nightmare
+  }
+}

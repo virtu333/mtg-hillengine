@@ -1,0 +1,12 @@
+scenario "The Frightful Four drains the first noncreature spell only" {
+  battlefield A: "The Frightful Four"
+  battlefield B: 3 "Island", "Mountain", "Mountain"
+  hand B: "Divination", "Lightning Bolt", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Divination"
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert life A 17
+}

@@ -1,0 +1,6 @@
+card "Chain Stasis" {
+  oracle_id 1ec365f8-bfb8-416f-b4db-868a8f5d042a
+  cost {U}
+  type Instant
+  spell: you may tap or untap target creature; then controller of that target 1 may pay {2}{U}; if you do, controller of that target 1 may copy this new targets
+}

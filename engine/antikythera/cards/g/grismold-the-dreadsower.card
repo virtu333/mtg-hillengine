@@ -1,0 +1,9 @@
+card "Grismold, the Dreadsower" {
+  oracle_id d0d28e2c-416e-432c-b4bf-07f6302c52ea
+  cost {1}{B}{G}
+  type Legendary Creature — Troll Shaman
+  pt 3/3
+  keywords trample
+  triggered at beginning of your end step: each player creates 1 "1/1 green Plant creature"
+  triggered whenever a creature token dies: put 1 +1/+1 counter on this creature
+}

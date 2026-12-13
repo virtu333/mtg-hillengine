@@ -1,0 +1,6 @@
+card "Bereavement" {
+  oracle_id fae834ee-2b2e-4f68-b4a4-81592cbecefb
+  cost {1}{B}
+  type Enchantment
+  triggered whenever green creature dies: its controller discards 1 card
+}

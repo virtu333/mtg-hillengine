@@ -1,0 +1,14 @@
+scenario "Bontu's Last Reckoning destroys all creatures and keeps lands tapped through the next untap" {
+  battlefield A: 2 "Swamp", "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Bontu's Last Reckoning"
+  turn 1 A: cast "Bontu's Last Reckoning"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+  run_to turn 3 upkeep
+  assert tapped "Island"
+  run_to turn 5 upkeep
+  assert untapped "Island"
+}

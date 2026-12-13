@@ -1,0 +1,8 @@
+card "Solphim, Mayhem Dominus" {
+  oracle_id 895f23a2-55b7-4cc0-8939-2efaaf097e6f
+  cost {2}{R}{R}
+  type Legendary Creature — Phyrexian Horror
+  pt 5/4
+  replace noncombat damage from permanent you control to opponent and permanent an opponent controls: double
+  activated {1}{R/P}{R/P}, discard 2 cards: put 1 indestructible counter on this
+}

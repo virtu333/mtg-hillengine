@@ -1,0 +1,34 @@
+scenario "an exiled instant may be cast until your next turn, even on the opponent's turn" {
+  battlefield A: "Nivix, Aerie of the Firemind", 2 "Island", 3 "Mountain"
+  library A: "Lightning Bolt", "Plains", "Plains"
+  turn 1 A: activate "Nivix, Aerie of the Firemind" ability 2
+  turn 2 A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 17
+}
+scenario "an exiled land can't be played" {
+  battlefield A: "Nivix, Aerie of the Firemind", 2 "Island", 2 "Mountain"
+  library A: "Forest", "Plains", "Plains"
+  turn 1 A: activate "Nivix, Aerie of the Firemind" ability 2
+  turn 1 A: wait
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Forest"
+}
+scenario "an exiled creature can't be cast" {
+  battlefield A: "Nivix, Aerie of the Firemind", 2 "Island", 2 "Mountain", "Forest", "Forest"
+  library A: "Grizzly Bears", "Plains", "Plains"
+  turn 1 A: activate "Nivix, Aerie of the Firemind" ability 2
+  turn 1 A: wait
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+}
+scenario "the permission ends as your next turn begins" {
+  battlefield A: "Nivix, Aerie of the Firemind", 2 "Island", 2 "Mountain"
+  library A: "Lightning Bolt", "Plains", "Plains"
+  turn 1 A: activate "Nivix, Aerie of the Firemind" ability 2
+  illegal turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert exile A contains "Lightning Bolt"
+}

@@ -1,0 +1,9 @@
+card "Mazirek, Kraul Death Priest" {
+  oracle_id e0420f2c-d578-421e-ae75-e7dc5f70661a
+  cost {3}{B}{G}
+  type Legendary Creature — Insect Shaman
+  pt 2/2
+  keywords flying
+  short_name "Mazirek"
+  triggered whenever a player sacrifices another permanent: put 1 +1/+1 counter on each creature you control
+}

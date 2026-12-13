@@ -1,0 +1,8 @@
+card "Relic Seeker" {
+  oracle_id 1f101363-c7d1-405a-b3a9-e93b46928dbf
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 2/2
+  renown 1
+  triggered when this becomes renowned: you may search Equipment card reveal to hand
+}

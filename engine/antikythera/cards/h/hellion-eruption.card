@@ -1,0 +1,6 @@
+card "Hellion Eruption" {
+  oracle_id e1894a57-0faa-4e0d-8ab9-e4785f0457a4
+  cost {5}{R}
+  type Sorcery
+  spell: sacrifice all creature you control then create count that many sacrificed this way "4/4 red Hellion creature"
+}

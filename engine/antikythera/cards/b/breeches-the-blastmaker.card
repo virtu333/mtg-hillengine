@@ -1,0 +1,8 @@
+card "Breeches, the Blastmaker" {
+  oracle_id 8514f20a-50c7-4319-84cb-2bf263548234
+  cost {1}{U}{R}
+  type Legendary Creature — Goblin Pirate
+  pt 3/3
+  keywords menace
+  triggered whenever you cast your second spell each turn: you may sacrifice 1 artifact chosen; if you do, flip coin; when you win the flip, copy that spell new targets; when you lose the flip, this deals damage equal mana value of that spell to any target
+}

@@ -1,0 +1,7 @@
+card "Plague Sliver" {
+  oracle_id ee10dc06-26e1-4f50-a0a6-6d039e71b75f
+  cost {2}{B}{B}
+  type Creature — Sliver
+  pt 5/5
+  static all Sliver: has ability { triggered at beginning of your upkeep step: deal 1 damage to you }
+}

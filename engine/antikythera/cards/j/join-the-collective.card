@@ -1,0 +1,6 @@
+card "Join the Collective" {
+  oracle_id b1a6d794-0e48-4bbe-b3a3-d9957ed1bfbf
+  cost {5}{W}{W}
+  type Sorcery
+  spell: destroy all creature; create count where nonartifact creature destroyed this way "1/1 colorless Borg artifact creature"
+}

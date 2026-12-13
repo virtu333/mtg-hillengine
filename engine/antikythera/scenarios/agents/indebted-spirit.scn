@@ -1,0 +1,24 @@
+scenario "Indebted Spirit: the enchanted creature gets +1/+1 and its afterlife makes a Spirit" {
+  battlefield A: "Grizzly Bears", 3 "Plains", "Mountain"
+  hand A: "Indebted Spirit", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Indebted Spirit" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Indebted Spirit"
+  assert battlefield A contains 1 "Spirit"
+  assert has "Spirit" flying
+}
+
+scenario "Indebted Spirit: bestowed, the creature is 3/3" {
+  battlefield A: "Grizzly Bears", 3 "Plains"
+  hand A: "Indebted Spirit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Indebted Spirit" bestowed targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert battlefield A lacks "Spirit"
+}

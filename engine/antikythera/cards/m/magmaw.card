@@ -1,0 +1,7 @@
+card "Magmaw" {
+  oracle_id bc891258-2f22-4248-9972-4f41905744c6
+  cost {3}{R}{R}
+  type Creature — Elemental
+  pt 4/4
+  activated {1}, sacrifice nonland permanent: deal 1 damage to any target
+}

@@ -1,0 +1,15 @@
+card "Leonardo da Vinci" {
+  oracle_id 92a287a0-b3cc-4040-a530-fb71510cfc67
+  cost {2}{U}
+  type Legendary Creature — Human Artificer
+  pt 3/3
+  activated {3}{U}{U}: until end of turn, each Thopter you control has base power and toughness count where hand
+  activated {2}{U}, {T}: draw 1 card, then discard 1 card; if the discarded card was artifact card, exile it from graveyard; if you do, create token copy of that created it with exceptions
+  except {
+    pt 0/2
+    subtypes Thopter
+    types Artifact Creature
+    keywords flying
+    keywords with
+  }
+}

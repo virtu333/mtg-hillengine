@@ -1,0 +1,8 @@
+card "Petrified Hamlet" {
+  oracle_id 78a2972c-14f4-41f3-99f9-167948bdd73a
+  type Land
+  triggered when this enters: choose land card name for this
+  activated abilities of sources with chosen name can't be activated unless mana
+  static land with chosen name: has ability { mana {C} }
+  mana {C}
+}

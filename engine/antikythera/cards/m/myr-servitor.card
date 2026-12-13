@@ -1,0 +1,7 @@
+card "Myr Servitor" {
+  oracle_id b6a50858-a013-4703-a9d7-5b69ef9bd9ae
+  cost {1}
+  type Artifact Creature — Myr
+  pt 1/1
+  triggered at beginning of your upkeep if this on battlefield: each player returns all named this card from their graveyard to battlefield
+}

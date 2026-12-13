@@ -1,0 +1,8 @@
+card "Moria Scavenger" {
+  oracle_id a598e824-ad8e-4947-896b-70c5275b615a
+  cost {1}{B}{R}
+  type Creature — Orc Rogue
+  pt 1/4
+  keywords deathtouch, haste
+  activated {T}, discard 1 card: draw 1 card; if the discarded card was creature card, amass Orcs 1
+}

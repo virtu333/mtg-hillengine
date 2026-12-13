@@ -1,0 +1,6 @@
+card "Arcane Bombardment" {
+  oracle_id 1e36a42f-58e2-49bc-8c14-7f75e1d8ef98
+  cost {4}{R}{R}
+  type Enchantment
+  triggered whenever you cast your first instant or sorcery spell each turn: exile 1 instant or sorcery card from your graveyard at random; then copy each card exiled with this may cast any number free
+}

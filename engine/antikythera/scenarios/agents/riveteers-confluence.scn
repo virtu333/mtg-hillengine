@@ -1,0 +1,26 @@
+scenario "Riveteers Confluence draws twice and pings once" {
+  battlefield A: "Swamp", "Mountain", "Forest", 3 "Plains", "Grizzly Bears"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Riveteers Confluence"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Riveteers Confluence" mode 2
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert hand A count 2
+  assert damage B "Grizzly Bears" 1
+  assert damage B "Hill Giant" 1
+  assert damage A "Grizzly Bears" 0
+}
+
+scenario "Riveteers Confluence puts lands from hand tapped" {
+  battlefield A: "Swamp", "Mountain", "Forest", 3 "Plains"
+  hand A: "Riveteers Confluence", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Riveteers Confluence" mode 10
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Island"
+  assert tapped oldest A "Island"
+  assert tapped newest A "Island"
+  assert hand A count 0
+}

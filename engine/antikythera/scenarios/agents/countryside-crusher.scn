@@ -1,0 +1,17 @@
+scenario "lands are milled until a nonland, each grows it" {
+  battlefield A: "Countryside Crusher"
+  library A: "Mountain", "Forest", "Grizzly Bears", "Island"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Mountain"
+  assert graveyard A contains "Forest"
+  assert graveyard A lacks "Grizzly Bears"
+  assert power "Countryside Crusher" 5
+}
+scenario "a nonland on top stops the process at once" {
+  battlefield A: "Countryside Crusher"
+  library A: "Grizzly Bears", "Mountain"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert power "Countryside Crusher" 3
+}

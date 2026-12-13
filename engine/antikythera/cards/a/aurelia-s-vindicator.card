@@ -1,0 +1,11 @@
+card "Aurelia's Vindicator" {
+  oracle_id 4f452ce7-1166-4810-afed-ea5e156a6f52
+  cost {2}{W}{W}
+  type Creature — Angel
+  pt 4/2
+  keywords flying, lifelink
+  ward {2}
+  disguise {X}{3}{W}
+  triggered when this is turned face up: exile up to x another target battlefield or graveyard creature
+  triggered when this leaves the battlefield: return exiled cards to hand
+}

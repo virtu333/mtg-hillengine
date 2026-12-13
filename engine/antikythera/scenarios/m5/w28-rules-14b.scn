@@ -1,0 +1,402 @@
+scenario "Gomazoa: it and the creature it blocks are shuffled into their owners' libraries" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Gomazoa"
+  library A: "Forest"
+  library B: "Island"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Gomazoa"
+  turn 1 declare_blockers B: activate "Gomazoa"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield B lacks "Gomazoa"
+  assert library A contains "Hill Giant"
+  assert library B contains "Gomazoa"
+  assert library A count 2
+  assert library B count 2
+}
+
+scenario "Gomazoa: not blocking, only Gomazoa goes" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Gomazoa"
+  library B: "Island"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: activate "Gomazoa"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert library B contains "Gomazoa"
+}
+
+scenario "Vortex Elemental: it and the creature blocking it leave; another attacker stays" {
+  battlefield A: "Vortex Elemental", "Grizzly Bears", "Island"
+  battlefield B: "Hill Giant", "Savannah Lions"
+  turn 1 A: attack "Vortex Elemental", "Grizzly Bears"
+  turn 1 B: block "Vortex Elemental" with "Hill Giant"
+  turn 1 B: block "Grizzly Bears" with "Savannah Lions"
+  turn 1 declare_blockers A: activate "Vortex Elemental" ability 1
+  run_to turn 1 postcombat_main
+  assert library A contains "Vortex Elemental"
+  assert library B contains "Hill Giant"
+  assert graveyard B contains "Savannah Lions"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Kaalia of the Vast: attacking the opponent puts a Dragon tapped and attacking" {
+  battlefield A: "Kaalia of the Vast"
+  hand A: "Shivan Dragon", "Hill Giant"
+  turn 1 A: attack "Kaalia of the Vast"
+  turn 1 declare_attackers A: choose "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shivan Dragon"
+  assert tapped "Shivan Dragon"
+  assert life B 13
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Kaalia of the Vast: attacking a planeswalker doesn't trigger" {
+  battlefield A: "Kaalia of the Vast"
+  battlefield B: "Jace Beleren"
+  hand A: "Shivan Dragon"
+  turn 1 A: attack "Kaalia of the Vast" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shivan Dragon"
+  assert life B 20
+}
+
+scenario "Premature Burial: a creature that entered on the opponent's last turn is a legal target" {
+  battlefield B: "Hill Giant"
+  hand A: "Premature Burial", "Swamp", "Swamp"
+  battlefield A: 2 "Swamp"
+  hand B: "Grizzly Bears"
+  battlefield B: 2 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 3 A: cast "Premature Burial" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Premature Burial: a creature already there before your last turn ended isn't" {
+  battlefield B: "Hill Giant"
+  battlefield A: 2 "Swamp"
+  hand A: "Premature Burial"
+  library A: "Island", "Island", "Island"
+  library B: "Forest", "Forest", "Forest"
+  illegal turn 3 A: cast "Premature Burial" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Samut: a creature that entered this turn draws on combat damage; an older one doesn't" {
+  battlefield A: "Samut, Vizier of Naktamun", "Grizzly Bears"
+  library A: "Forest", "Island", "Swamp"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Samut: a haste creature cast this turn deals combat damage and its controller draws" {
+  battlefield A: "Samut, Vizier of Naktamun", 2 "Mountain"
+  hand A: "Raging Goblin"
+  library A: "Forest", "Island", "Swamp"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Raging Goblin"
+  turn 2 A: attack "Raging Goblin"
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+  assert life B 19
+}
+
+scenario "Rigo: attacking a player and a planeswalker with small creatures draws twice" {
+  battlefield A: "Rigo, Streetwise Mentor", "Llanowar Elves", "Raging Goblin", "Hill Giant"
+  battlefield B: "Jace Beleren"
+  library A: "Forest", "Island", "Swamp"
+  turn 1 A: attack "Raging Goblin"
+  turn 1 A: attack "Llanowar Elves" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Rigo: no creature with power 1 or less attacks, no draw" {
+  battlefield A: "Rigo, Streetwise Mentor", "Hill Giant"
+  library A: "Forest", "Island", "Swamp"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Vraska the Unseen: a creature dealing combat damage to her is destroyed" {
+  battlefield A: "Vraska the Unseen"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vraska the Unseen" ability 1
+  turn 2 B: attack "Hill Giant" at "Vraska the Unseen"
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert counters "Vraska the Unseen" loyalty 3
+  assert life A 18
+}
+
+scenario "Aetherplasm: returned to hand, a creature from hand blocks the attacker" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Aetherplasm"
+  hand B: "Craw Wurm"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Aetherplasm"
+  turn 1 declare_blockers B: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Aetherplasm"
+  assert battlefield B contains "Craw Wurm"
+  assert graveyard A contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "Aetherplasm: declining keeps it blocking" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Aetherplasm"
+  hand B: "Craw Wurm"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Aetherplasm"
+  turn 1 declare_blockers B: decline "Aetherplasm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Aetherplasm"
+  assert hand B contains "Craw Wurm"
+}
+
+scenario "Valor's Reach Tag Team: a token attacking with another creature token grows" {
+  battlefield A: 2 "3/2 red and white Warrior creature that grows attacking with a token", "Grizzly Bears"
+  turn 1 A: attack "Warrior", "Warrior"
+  run_to turn 1 postcombat_main
+  assert counters oldest A "Warrior" +1/+1 1
+  assert counters newest A "Warrior" +1/+1 1
+  assert life B 12
+}
+
+scenario "Valor's Reach Tag Team: attacking with a nontoken creature only, no counter" {
+  battlefield A: "3/2 red and white Warrior creature that grows attacking with a token", "Grizzly Bears"
+  turn 1 A: attack "Warrior", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Warrior" +1/+1 0
+  assert life B 15
+}
+
+scenario "Shaile: only creatures that entered under your control this turn get a counter" {
+  battlefield A: "Shaile, Dean of Radiance", "Hill Giant", "Plains"
+  hand A: "Savannah Lions"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Savannah Lions"
+  turn 2 A: wait
+  turn 2 A: activate "Shaile, Dean of Radiance"
+  run_to turn 2 postcombat_main
+  assert counters "Savannah Lions" +1/+1 1
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Gideon's Triumph: only a creature that attacked can be sacrificed" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: 2 "Plains"
+  hand B: "Gideon's Triumph"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_blockers B: cast "Gideon's Triumph" targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Gideon's Triumph: with a Gideon, two of those creatures" {
+  battlefield A: "Hill Giant", "Grizzly Bears", "Savannah Lions"
+  battlefield B: "Gideon, Ally of Zendikar", 2 "Plains"
+  hand B: "Gideon's Triumph"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  turn 1 declare_blockers B: cast "Gideon's Triumph" targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Savannah Lions"
+}
+
+scenario "Paradox Haze: one additional upkeep, not a loop" {
+  battlefield B: 3 "Island"
+  hand B: "Paradox Haze"
+  battlefield A: "Phyrexian Arena"
+  library A: "Forest", "Island", "Swamp", "Mountain", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Paradox Haze" targeting player A
+  run_to turn 3 precombat_main
+  assert life A 18
+  assert hand A count 3
+}
+
+scenario "Thirsting Axe: no combat damage to a creature, the equipped creature is sacrificed" {
+  battlefield A: "Grizzly Bears", "Thirsting Axe" on "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 14
+}
+
+scenario "Thirsting Axe: combat damage to a blocker keeps it" {
+  battlefield A: "Grizzly Bears", "Thirsting Axe" on "Grizzly Bears"
+  battlefield B: "Wall of Wood"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Wood"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Wall of Wood"
+}
+
+scenario "Vessel of the All-Consuming: ten damage to a player this turn makes them lose" {
+  battlefield A: "Vessel of the All-Consuming" with 7 +1/+1
+  turn 1 A: attack "Vessel of the All-Consuming"
+  run_to turn 1 postcombat_main
+  assert winner A
+}
+
+scenario "Vessel of the All-Consuming: eight damage, a counter, no loss" {
+  battlefield A: "Vessel of the All-Consuming" with 5 +1/+1
+  turn 1 A: attack "Vessel of the All-Consuming"
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert life B 12
+  assert counters "Vessel of the All-Consuming" +1/+1 6
+}
+
+scenario "Vessel of the All-Consuming: double strike damage adds up over the turn" {
+  battlefield A: "Vessel of the All-Consuming" with 2 +1/+1, "Fireshrieker" on "Vessel of the All-Consuming"
+  turn 1 A: attack "Vessel of the All-Consuming"
+  run_to turn 1 postcombat_main
+  assert winner A
+}
+
+scenario "Sting: blocked by a Goblin, the equipped creature strikes first" {
+  battlefield A: "Grizzly Bears", "Sting, the Glinting Dagger" on "Grizzly Bears"
+  battlefield B: "Goblin Cavaliers"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Goblin Cavaliers"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Goblin Cavaliers"
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Sting: blocking an Orc, the equipped creature strikes first" {
+  battlefield A: "Alesha's Vanguard"
+  battlefield B: "Grizzly Bears", "Sting, the Glinting Dagger" on "Grizzly Bears"
+  turn 1 A: attack "Alesha's Vanguard"
+  turn 1 B: block "Alesha's Vanguard" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Alesha's Vanguard"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Sting: blocked by another creature, no first strike" {
+  battlefield A: "Grizzly Bears", "Sting, the Glinting Dagger" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Sting: the equipped creature untaps at the beginning of combat" {
+  battlefield A: "Grizzly Bears" tapped, "Sting, the Glinting Dagger" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Verity Circle: an opponent's creature tapped by an ability draws a card" {
+  battlefield A: "Verity Circle", 5 "Island"
+  battlefield B: "Grizzly Bears"
+  library A: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Verity Circle" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "Verity Circle: a creature tapped as it attacks draws nothing" {
+  battlefield A: "Verity Circle"
+  battlefield B: "Hill Giant"
+  library A: "Forest", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+  assert life A 17
+}
+
+scenario "The Eternal Wanderer: only one creature can attack her" {
+  battlefield A: "Grizzly Bears", "Savannah Lions"
+  battlefield B: "The Eternal Wanderer"
+  turn 1 A: attack "Grizzly Bears" at "The Eternal Wanderer"
+  illegal turn 1 A: attack "Savannah Lions" at "The Eternal Wanderer"
+  run_to turn 1 postcombat_main
+  assert counters "The Eternal Wanderer" loyalty 3
+  assert life B 18
+}
+
+scenario "The Eternal Wanderer: the exiled creature returns at its owner's next end step" {
+  battlefield A: "The Eternal Wanderer"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Eternal Wanderer" ability 1 targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  run_to turn 2 cleanup
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "The Eternal Wanderer: each player keeps one creature" {
+  battlefield A: "The Eternal Wanderer", "Grizzly Bears", "Savannah Lions"
+  battlefield B: "Hill Giant", "Goblin Cavaliers"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Eternal Wanderer" ability 3
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Savannah Lions"
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B contains "Goblin Cavaliers"
+}
+
+scenario "Tide of War: won flip, the blocking creature is sacrificed" {
+  seed 1
+  battlefield A: "Hill Giant", "Savannah Lions"
+  battlefield B: "Tide of War", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant", "Savannah Lions"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Savannah Lions"
+  assert life B 18
+}
+
+scenario "Tide of War: lost flip, the blocked creature is sacrificed, not the unblocked one" {
+  seed 2
+  battlefield A: "Hill Giant", "Savannah Lions"
+  battlefield B: "Tide of War", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant", "Savannah Lions"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Savannah Lions"
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "Tide of War: no blockers, no flip" {
+  seed 2
+  battlefield A: "Hill Giant"
+  battlefield B: "Tide of War", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert life B 17
+}

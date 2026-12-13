@@ -1,0 +1,8 @@
+card "Origin of Thor" {
+  oracle_id d4e4614d-8247-4fc5-8883-e37204939aa4
+  cost {2}{R}
+  type Enchantment — Saga
+  triggered chapter 1: you may discard 1 card; if you do, draw 2 cards
+  triggered chapter 2: delayed this: whenever you cast spell this turn, put 1 +1/+1 counter on target creature you control
+  triggered chapter 3: target creature you control bites each opponent
+}

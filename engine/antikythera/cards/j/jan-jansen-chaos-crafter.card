@@ -1,0 +1,9 @@
+card "Jan Jansen, Chaos Crafter" {
+  oracle_id cb491d8a-2e9f-46fe-9590-44c3b4a25f1b
+  cost {R}{W}{B}
+  type Legendary Creature — Gnome Artificer
+  pt 3/3
+  keywords haste
+  activated {T}, sacrifice artifact creature: create 2 "Treasure"
+  activated {T}, sacrifice noncreature artifact: create 2 "1/1 colorless Construct artifact creature"
+}

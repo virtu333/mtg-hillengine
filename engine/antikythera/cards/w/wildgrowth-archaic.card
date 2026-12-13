@@ -1,0 +1,9 @@
+card "Wildgrowth Archaic" {
+  oracle_id 4469ff35-54ec-4ff5-bc19-3808ae0f711b
+  cost {2/G}{2/G}
+  type Creature — Avatar
+  pt 0/0
+  keywords reach, trample
+  label "Converge" enters with count each colors spent +1/+1 counters
+  triggered whenever you cast creature spell: that spell enters with count where colors spent that spell additional +1/+1 counters
+}

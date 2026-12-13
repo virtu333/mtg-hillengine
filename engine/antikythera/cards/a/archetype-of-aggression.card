@@ -1,0 +1,8 @@
+card "Archetype of Aggression" {
+  oracle_id 263408e6-b315-4af5-8cb8-3fd1aa88e48c
+  cost {1}{R}{R}
+  type Enchantment Creature — Human Warrior
+  pt 3/2
+  static creature you control: has trample
+  static creature your opponents control: loses trample, cant have trample
+}

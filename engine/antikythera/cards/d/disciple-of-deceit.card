@@ -1,0 +1,7 @@
+card "Disciple of Deceit" {
+  oracle_id 34ace274-8401-4e3c-89cd-75fe2337bf7d
+  cost {U}{B}
+  type Creature — Human Rogue
+  pt 1/3
+  label "Inspired" triggered whenever this becomes untapped: you may discard 1 nonland card chosen; if you do, search card with mana value equal to count where mana value of the discarded card reveal to hand
+}

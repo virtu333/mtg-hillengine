@@ -1,0 +1,6 @@
+card "Memory Vessel" {
+  oracle_id 0179bc62-823e-46b9-b536-342904fedafc
+  cost {3}{R}{R}
+  type Artifact
+  activated {T}, exile this, sorcery: each player exiles top 7 cards; until your next turn, players may play cards exiled this way before next turn and players can't play cards from hand this turn
+}

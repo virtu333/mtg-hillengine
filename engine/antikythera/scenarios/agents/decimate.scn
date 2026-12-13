@@ -1,0 +1,22 @@
+scenario "destroys one of each" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  battlefield B: "Ornithopter", "Hill Giant", "Pacifism" on "Hill Giant", "Swamp"
+  hand A: "Decimate"
+  turn 1 A: cast "Decimate" targeting "Ornithopter", "Hill Giant", "Pacifism", "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 0 "Ornithopter"
+  assert battlefield B contains 0 "Hill Giant"
+  assert battlefield B contains 0 "Swamp"
+  assert graveyard B contains "Ornithopter"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Pacifism"
+  assert graveyard B contains "Swamp"
+}
+scenario "needs all four targets" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  battlefield B: "Ornithopter", "Hill Giant", "Swamp"
+  hand A: "Decimate"
+  illegal turn 1 A: cast "Decimate" targeting "Ornithopter", "Hill Giant", "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}

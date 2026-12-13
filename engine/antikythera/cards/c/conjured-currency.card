@@ -1,0 +1,6 @@
+card "Conjured Currency" {
+  oracle_id 427ba80d-cfdf-4651-a1eb-89a2125a9217
+  cost {5}{U}
+  type Enchantment
+  triggered at beginning of your upkeep: you may exchange control of this and target unowned permanent you don't control
+}

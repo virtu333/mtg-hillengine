@@ -1,0 +1,20 @@
+scenario "Sunken Hope bounces a creature of each upkeep's player" {
+  battlefield A: "Sunken Hope", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A untap
+  run_to turn 1 draw
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  run_to turn 2 draw
+  assert hand B contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+}
+scenario "Sunken Hope lets the player choose which creature" {
+  battlefield A: "Sunken Hope", "Grizzly Bears", "Serra Angel"
+  start turn 1 A untap
+  turn 1 upkeep A: choose "Serra Angel"
+  run_to turn 1 draw
+  assert hand A contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+}

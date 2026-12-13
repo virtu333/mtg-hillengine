@@ -1,0 +1,8 @@
+card "Weaver of Harmony" {
+  oracle_id 494b31b2-27ef-4ca1-ac72-c2fcfc8a23a1
+  cost {1}{G}
+  type Enchantment Creature — Snake Druid
+  pt 2/2
+  static other enchantment creature you control: gets +1/+1
+  activated {G}, {T}: copy target activated or triggered ability you control from an enchantment source new targets
+}

@@ -1,0 +1,9 @@
+card "Chandra, Acolyte of Flame" {
+  oracle_id 626e8acc-20da-496c-9a79-bfbf7529c01d
+  cost {1}{R}{R}
+  type Legendary Planeswalker — Chandra
+  loyalty 4
+  loyalty 0: put 1 loyalty counter on each red planeswalker you control
+  loyalty 0: create 2 "1/1 red Elemental creature"; those tokens gain haste indefinitely; delayed those tokens: sacrifice them at beginning of the next end step
+  loyalty -2: cast now target instant or sorcery card with mana value 3 or less from your graveyard exile instead
+}

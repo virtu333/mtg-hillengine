@@ -1,0 +1,13 @@
+scenario "Scarab returns Auras attached to a permanent and draws next upkeep" {
+  battlefield A: "Scarab of the Unseen", "Grizzly Bears", "Flight" on "Grizzly Bears"
+  library A: "Island", "Mountain"
+  turn 1 precombat_main A: activate "Scarab of the Unseen" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Flight"
+  assert graveyard A contains "Scarab of the Unseen"
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 1
+  run_to turn 2 draw
+  assert hand A contains "Island"
+  assert hand A count 2
+}

@@ -1,0 +1,31 @@
+scenario "Treacherous Vampire is sacrificed unless a graveyard card is exiled" {
+  battlefield A: "Treacherous Vampire"
+  turn 1 declare_attackers A: attack "Treacherous Vampire"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Treacherous Vampire"
+  assert life B 20
+}
+
+scenario "Exiling a graveyard card keeps it alive" {
+  battlefield A: "Treacherous Vampire"
+  graveyard A: "Forest"
+  turn 1 declare_attackers A: attack "Treacherous Vampire"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Treacherous Vampire"
+  assert exile A contains "Forest"
+  assert life B 16
+}
+
+scenario "Threshold gives +2/+2 and a death drawback" {
+  battlefield A: "Treacherous Vampire"
+  graveyard A: 7 "Forest"
+  assert power "Treacherous Vampire" 6
+  assert toughness "Treacherous Vampire" 6
+  battlefield B: "Hill Giant"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Murder" targeting "Treacherous Vampire"
+  run_to turn 2 postcombat_main
+  assert life A 14
+}

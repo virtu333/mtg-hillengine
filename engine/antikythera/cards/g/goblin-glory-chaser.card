@@ -1,0 +1,8 @@
+card "Goblin Glory Chaser" {
+  oracle_id cad1cd10-4810-495e-9305-0ae812596f6a
+  cost {R}
+  type Creature — Goblin Warrior
+  pt 1/1
+  renown 1
+  static as long as renowned, this: has menace
+}

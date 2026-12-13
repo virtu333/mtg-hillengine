@@ -1,0 +1,7 @@
+card "Their Number Is Legion" {
+  oracle_id 8cd45064-2ad9-4247-902e-aefaf3bc1a43
+  cost {X}{B}{B}{B}{B}
+  type Sorcery
+  spell: create X tapped "2/2 black Necron Warrior artifact creature", then you gain count equal artifact you control life; exile this
+  cast from graveyard
+}

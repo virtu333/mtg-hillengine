@@ -1,0 +1,29 @@
+scenario "Unshakable Tail investigates when surveil puts a creature in the graveyard" {
+  battlefield A: "Unshakable Tail"
+  library A: "Grizzly Bears", "Plains", "Plains"
+  start turn 3 A upkeep
+  turn 3 A: surveil "Grizzly Bears"
+  run_to turn 3 draw
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Clue"
+}
+
+scenario "Unshakable Tail does not investigate for a land" {
+  battlefield A: "Unshakable Tail"
+  library A: "Plains", "Plains", "Plains"
+  start turn 3 A upkeep
+  turn 3 A: surveil "Plains"
+  run_to turn 3 draw
+  assert graveyard A contains "Plains"
+  assert battlefield A lacks "Clue"
+}
+
+scenario "Unshakable Tail returns from the graveyard by sacrificing a Clue" {
+  battlefield A: "Plains", "Plains", "Clue"
+  graveyard A: "Unshakable Tail"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Unshakable Tail"
+  run_to turn 3 end_combat
+  assert hand A contains "Unshakable Tail"
+  assert battlefield A lacks "Clue"
+}

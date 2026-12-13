@@ -1,0 +1,17 @@
+card "Hidetsugu Consumes All // Vessel of the All-Consuming" {
+  oracle_id 5b8be856-c08d-4356-925d-fce843565189
+  layout transform
+  cost {1}{B}{R}
+  type Enchantment — Saga
+  triggered chapter 1: destroy each single nonland permanent with mana value 1 or less
+  triggered chapter 2: exile all graveyards
+  triggered chapter 3: exile this then return this to battlefield transformed under your control
+  face "Vessel of the All-Consuming" {
+    type Enchantment Creature — Ogre Shaman
+    pt 3/3
+    color black red
+    keywords trample
+    triggered whenever this deals damage: put 1 +1/+1 counter on this
+    triggered whenever this deals damage to player if this dealt 10 or more damage to that player this turn: they lose game
+  }
+}

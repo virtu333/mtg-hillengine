@@ -1,0 +1,17 @@
+card "Huntmaster of the Fells // Ravager of the Fells" {
+  oracle_id 582328cd-660d-47a4-bb23-e91e80b9a907
+  layout transform
+  cost {2}{R}{G}
+  type Creature — Human Werewolf
+  pt 2/2
+  triggered whenever this enters or transforms: create 1 "2/2 green Wolf creature" and you gain 2 life
+  triggered at beginning of every upkeep if no spells were cast last turn: transform this
+  face "Ravager of the Fells" {
+    type Creature — Werewolf
+    pt 4/4
+    color green red
+    keywords trample
+    triggered whenever this transforms: deal 2 damage to target opponent or planeswalker and deal 2 damage to up to 1 target creature that player or planeswalker 1 controls
+    triggered at beginning of every upkeep if a player cast two or more spells last turn: transform this
+  }
+}

@@ -1,0 +1,8 @@
+card "Naomi, Pillar of Order" {
+  oracle_id cd6018de-5791-4c13-b134-38c410f04872
+  cost {3}{W}{B}
+  type Legendary Creature — Human Advisor
+  pt 4/4
+  short_name "Naomi"
+  triggered whenever this enters or attacks if you control artifact and enchantment: create 1 "2/2 white Samurai creature with vigilance"
+}

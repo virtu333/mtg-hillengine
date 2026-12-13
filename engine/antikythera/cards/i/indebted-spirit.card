@@ -1,0 +1,9 @@
+card "Indebted Spirit" {
+  oracle_id c4c0a622-7325-4024-8b2e-6335f9a729e9
+  cost {W}
+  type Enchantment Creature — Spirit
+  pt 1/1
+  bestow {2}{W}
+  afterlife 1
+  static enchanted: +1/+1, has afterlife 1
+}

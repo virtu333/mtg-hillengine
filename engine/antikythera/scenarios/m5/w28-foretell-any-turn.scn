@@ -1,0 +1,37 @@
+# "Foretelling cards from your hand costs {1} less and can be done on any
+# player's turn." (Cosmos Charger; CR 702.143a).
+
+scenario "Cosmos Charger: foretell on an opponent's turn for {1}" {
+  battlefield A: "Cosmos Charger", "Island"
+  hand A: "Saw It Coming"
+  start turn 2 B
+  turn 2 A: foretell "Saw It Coming"
+  run_to turn 2 end
+  assert exile A contains "Saw It Coming"
+  assert tapped "Island"
+}
+
+scenario "Cosmos Charger: foretell on your own turn for {1}" {
+  battlefield A: "Cosmos Charger", "Island"
+  hand A: "Saw It Coming"
+  turn 1 A: foretell "Saw It Coming"
+  run_to turn 1 end
+  assert exile A contains "Saw It Coming"
+}
+
+scenario "without Cosmos Charger: no foretelling on an opponent's turn" {
+  battlefield A: 2 "Island"
+  hand A: "Saw It Coming"
+  start turn 2 B
+  illegal turn 2 A: foretell "Saw It Coming"
+  run_to turn 2 end
+  assert hand A contains "Saw It Coming"
+}
+
+scenario "without Cosmos Charger: foretelling costs {2}" {
+  battlefield A: "Island"
+  hand A: "Saw It Coming"
+  illegal turn 1 A: foretell "Saw It Coming"
+  run_to turn 1 end
+  assert hand A contains "Saw It Coming"
+}

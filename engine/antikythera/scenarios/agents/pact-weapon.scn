@@ -1,0 +1,25 @@
+scenario "pact weapon pumps and costs life by the revealed card's mana value" {
+  battlefield A: "Pact Weapon", "Grizzly Bears"
+  hand A: "Plains"
+  library A: "Serra Angel", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Pact Weapon" targeting "Grizzly Bears"
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 13
+  assert life A 15
+  assert hand A contains "Serra Angel"
+}
+
+scenario "pact weapon keeps you alive at zero or less life" {
+  battlefield A: "Pact Weapon", "Grizzly Bears"
+  hand A: "Plains"
+  library A: "Serra Angel", "Forest"
+  life A 3
+  start turn 2 A precombat_main
+  turn 2 A: activate "Pact Weapon" targeting "Grizzly Bears"
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert life A -2
+  assert battlefield A contains "Grizzly Bears"
+}

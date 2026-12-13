@@ -1,0 +1,17 @@
+card "Katilda, Dawnhart Martyr // Katilda's Rising Dawn" {
+  oracle_id 493b2820-c250-48bd-9f3c-e1b5639ee101
+  layout transform
+  cost {1}{W}{W}
+  type Legendary Creature — Spirit Warlock
+  keywords flying, lifelink
+  protection from Vampire
+  static this: cda pt count andor thatare Spirit or enchantment you control
+  disturb {3}{W}{W}
+  face "Katilda's Rising Dawn" {
+    type Legendary Enchantment — Aura
+    color white
+    enchant creature
+    static enchanted: has flying, has lifelink, has protection from Vampire, +1/+1 count where andor thatare Spirit or enchantment you control
+    exiled instead of graveyard
+  }
+}

@@ -1,0 +1,34 @@
+scenario "plus one takes every creature card of the top five" {
+  battlefield A: "Garruk, Caller of Beasts"
+  library A: "Grizzly Bears", "Forest", "Hill Giant", "Island", "Serra Angel", "Wind Drake"
+  turn 1 A: activate "Garruk, Caller of Beasts" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Garruk, Caller of Beasts" loyalty 5
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Serra Angel"
+  assert hand A lacks "Forest"
+  assert hand A lacks "Wind Drake"
+}
+
+scenario "minus three puts a green creature from hand onto the battlefield" {
+  battlefield A: "Garruk, Caller of Beasts"
+  hand A: "Grizzly Bears", "Serra Angel"
+  turn 1 A: activate "Garruk, Caller of Beasts" ability 2
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Garruk, Caller of Beasts" loyalty 1
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "minus seven emblem tutors a creature when casting one" {
+  battlefield A: "Garruk, Caller of Beasts" with 7 loyalty, 2 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Hill Giant", "Forest"
+  turn 1 A: activate "Garruk, Caller of Beasts" ability 3
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}

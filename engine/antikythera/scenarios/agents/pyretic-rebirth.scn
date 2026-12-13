@@ -1,0 +1,19 @@
+scenario "pyretic rebirth: return a creature card and deal damage equal to its mana value" {
+  battlefield A: "Swamp", "Swamp", "Mountain", "Mountain"
+  battlefield B: "Serra Angel"
+  graveyard A: "Hill Giant"
+  hand A: "Pyretic Rebirth"
+  turn 1 A: cast "Pyretic Rebirth" targeting "Hill Giant", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "pyretic rebirth: no creature target is fine" {
+  battlefield A: "Swamp", "Swamp", "Mountain", "Mountain"
+  graveyard A: "Grizzly Bears"
+  hand A: "Pyretic Rebirth"
+  turn 1 A: cast "Pyretic Rebirth" targeting "Grizzly Bears", none
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}

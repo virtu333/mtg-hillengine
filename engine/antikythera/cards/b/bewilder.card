@@ -1,0 +1,9 @@
+card "Bewilder" {
+  oracle_id 7cc945ed-d0aa-4b1a-a94d-656e03b6b5d3
+  cost {2}{U}
+  type Instant
+  spell {
+    target creature gets -3/-0
+    draw 1 cards
+  }
+}

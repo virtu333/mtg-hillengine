@@ -1,0 +1,8 @@
+card "Adarkar Valkyrie" {
+  oracle_id 2932baae-bdf1-455a-9ac4-23ba1f83e7e1
+  cost {4}{W}{W}
+  type Snow Creature — Angel
+  pt 4/5
+  keywords flying, vigilance
+  activated {T}: delayed target creature other than this: when that creature dies this turn, return triggering card to battlefield under your control
+}

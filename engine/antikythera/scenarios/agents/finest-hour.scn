@@ -1,0 +1,19 @@
+scenario "Finest Hour untaps the lone attacker and adds a combat" {
+  battlefield A: "Finest Hour", "Grizzly Bears", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 declare_attackers combat 1 A: attack "Grizzly Bears"
+  run_to turn 3 declare_blockers
+  assert untapped "Grizzly Bears"
+  assert power "Grizzly Bears" 3
+  turn 3 declare_attackers combat 2 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 13
+}
+scenario "Finest Hour: two attackers is no trigger" {
+  battlefield A: "Finest Hour", "Grizzly Bears", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 declare_attackers A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert life B 15
+}

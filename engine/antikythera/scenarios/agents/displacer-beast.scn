@@ -1,0 +1,17 @@
+scenario "Displacer Beast ventures when it enters" {
+  battlefield A: 3 "Island"
+  hand A: "Displacer Beast"
+  turn 1 A: cast "Displacer Beast"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Displacer Beast"
+  assert not game_over
+  assert dungeon A "Lost Mine of Phandelver" "Cave Entrance"
+}
+
+scenario "Displacer Beast returns itself to hand for 3U" {
+  battlefield A: 4 "Island", "Displacer Beast"
+  turn 1 A: activate "Displacer Beast"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Displacer Beast"
+  assert battlefield A lacks "Displacer Beast"
+}

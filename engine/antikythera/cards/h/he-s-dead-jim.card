@@ -1,0 +1,6 @@
+card "He's Dead, Jim" {
+  oracle_id ee7150d1-8b38-4387-9b9c-a40180430170
+  cost {3}{B}
+  type Instant
+  spell: destroy target creature; surveil 1
+}

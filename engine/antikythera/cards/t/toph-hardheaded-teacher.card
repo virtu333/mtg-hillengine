@@ -1,0 +1,8 @@
+card "Toph, Hardheaded Teacher" {
+  oracle_id 8c1c0117-6fc0-43c5-a4c8-6472de6503d9
+  cost {2}{R}{G}
+  type Legendary Creature — Human Warrior Ally
+  pt 3/4
+  triggered when this enters: you may discard 1 card; if you do, return target instant or sorcery card from your graveyard to hand
+  triggered whenever you cast a spell: earthbend 1; if that spell is Lesson, put 1 +1/+1 counter on that target 1
+}

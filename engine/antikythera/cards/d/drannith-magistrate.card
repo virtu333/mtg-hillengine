@@ -1,0 +1,7 @@
+card "Drannith Magistrate" {
+  oracle_id aadd10d0-6dd0-4bdc-8d93-ff08e29a5863
+  cost {1}{W}
+  type Creature — Human Wizard
+  pt 1/3
+  opponents cast only from hand
+}

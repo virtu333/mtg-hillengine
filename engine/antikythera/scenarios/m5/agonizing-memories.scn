@@ -1,0 +1,35 @@
+# Agonizing Memories: "Look at target player's hand and choose two cards
+# from it. Put them on top of that player's library in any order." The
+# caster chooses the two; the one chosen last ends on top.
+
+scenario "Agonizing Memories puts two chosen cards on top, the last chosen on top" {
+  battlefield A: 4 "Swamp"
+  hand A: "Agonizing Memories"
+  hand B: "Shock", "Hill Giant", "Forest"
+  library B: 2 "Island"
+  turn 1 A: cast "Agonizing Memories" targeting player B
+  turn 1 precombat_main A: discard "Shock"
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 end
+  assert hand B count 1
+  assert hand B contains "Forest"
+  assert library B count 4
+  assert graveyard B count 0
+  run_to turn 2 precombat_main
+  assert hand B contains "Hill Giant"
+  assert hand B lacks "Shock"
+  assert library B contains "Shock"
+}
+
+scenario "Agonizing Memories with one card in hand puts that card on top" {
+  battlefield A: 4 "Swamp"
+  hand A: "Agonizing Memories"
+  hand B: "Shock"
+  library B: 2 "Island"
+  turn 1 A: cast "Agonizing Memories" targeting player B
+  run_to turn 1 end
+  assert hand B count 0
+  assert library B count 3
+  run_to turn 2 precombat_main
+  assert hand B contains "Shock"
+}

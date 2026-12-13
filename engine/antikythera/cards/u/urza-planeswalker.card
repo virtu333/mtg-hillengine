@@ -1,0 +1,12 @@
+card "Urza, Planeswalker" {
+  oracle_id 759406d7-44ae-4260-9ef5-3bb2c92f751a
+  type Legendary Planeswalker — Urza
+  loyalty 7
+  color blue white
+  you may activate the loyalty abilities of this twice each turn
+  loyalty +2: spells artifact or instant or sorcery cost {2} less this turn; you gain 2 life
+  loyalty +1: draw 2 cards then discard 1 cards
+  loyalty 0: create 2 "1/1 colorless Soldier artifact creature"
+  loyalty -3: exile target nonland permanent
+  loyalty -10: each andlist artifact or planeswalker you control gain indestructible; destroy each nonland permanent
+}

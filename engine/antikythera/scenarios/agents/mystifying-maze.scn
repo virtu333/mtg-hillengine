@@ -1,0 +1,15 @@
+scenario "exiles attacker and returns it tapped at end step" {
+  battlefield A: "Mystifying Maze", 4 "Plains"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Mystifying Maze" targeting "Grizzly Bears"
+  run_to turn 2 combat_damage
+  assert life A 20
+  assert battlefield B lacks "Grizzly Bears"
+  assert exile B contains "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert battlefield B contains "Grizzly Bears"
+}

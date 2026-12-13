@@ -1,0 +1,7 @@
+card "Scute Swarm" {
+  oracle_id aa854d50-444c-49d9-bfb1-5476b33c1c0b
+  cost {2}{G}
+  type Creature — Insect
+  pt 1/1
+  label "Landfall" triggered whenever land you control enters: create 1 "1/1 green Insect creature"; if you control 6 land, create token copy of this creature instead
+}

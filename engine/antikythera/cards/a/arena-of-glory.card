@@ -1,0 +1,7 @@
+card "Arena of Glory" {
+  oracle_id 63dfe794-5f56-41ec-9883-5523b41cc3e0
+  type Land
+  enters tapped unless you control Mountain
+  mana {R}
+  activated {R}, {T}, exert this: add {R}{R} if any spent on creature spell: triggering it gains haste
+}

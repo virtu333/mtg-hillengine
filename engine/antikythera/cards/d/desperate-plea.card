@@ -1,0 +1,10 @@
+card "Desperate Plea" {
+  oracle_id bc1ea0ba-46bf-49b6-af95-51eaf1ab915e
+  cost {1}{B}
+  type Sorcery — Lesson
+  additional cost sacrifice creature
+  choose one or both {
+    mode: return target creature card from your graveyard to battlefield if target 1 is with power at most count equal power of the sacrificed creature
+    mode: destroy target creature
+  }
+}

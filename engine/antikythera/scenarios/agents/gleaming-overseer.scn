@@ -1,0 +1,11 @@
+scenario "amass token has hexproof and menace" {
+  battlefield A: "Island", "Swamp", "Swamp"
+  hand A: "Gleaming Overseer"
+  turn 1 A: cast "Gleaming Overseer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Zombie Army"
+  assert counters "Zombie Army" +1/+1 1
+  assert has "Zombie Army" hexproof
+  assert has "Zombie Army" menace
+  assert has not "Gleaming Overseer" hexproof
+}

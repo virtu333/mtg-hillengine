@@ -1,0 +1,6 @@
+card "Storm World" {
+  oracle_id 868f4ab2-a846-4ad0-8720-95fd234dd36b
+  cost {R}
+  type World Enchantment
+  triggered at beginning of each player's upkeep: deal count where 4 minus their hand damage to that player
+}

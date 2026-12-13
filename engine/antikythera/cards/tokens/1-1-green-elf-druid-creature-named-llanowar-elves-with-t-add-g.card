@@ -1,0 +1,7 @@
+token "1/1 green Elf Druid creature named Llanowar Elves with {T}: add {G}" {
+  name "Llanowar Elves"
+  type Creature — Elf Druid
+  pt 1/1
+  color green
+  mana {G}
+}

@@ -1,0 +1,8 @@
+card "Elementalist's Palette" {
+  oracle_id 6d588e25-7b4d-43c0-b45b-1b0ffb277a78
+  cost {3}
+  type Artifact
+  triggered whenever you cast a spell with X cost: put 2 charge counters on this
+  activated {T}: add any
+  activated {T}: add {C} count each charge counter on this on costs with x
+}

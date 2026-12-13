@@ -1,0 +1,9 @@
+card "Ral, Storm Conduit" {
+  oracle_id b7da26c9-78a6-41c5-a5ef-6555e8274d7a
+  cost {2}{U}{R}
+  type Legendary Planeswalker — Ral
+  loyalty 4
+  triggered whenever you cast or copy instant or sorcery spell: deal 1 damage to target opponent or planeswalker
+  loyalty +2: scry 1
+  loyalty -2: delayed this: when next you cast an instant or sorcery spell this turn, copy that spell new targets
+}

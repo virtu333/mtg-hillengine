@@ -1,0 +1,6 @@
+card "Soulquake" {
+  oracle_id 0b9a477b-f2dd-47b2-8493-eb63f44a2688
+  cost {3}{U}{U}{B}{B}
+  type Sorcery
+  spell: return all creature from battlefield and graveyards to hand
+}

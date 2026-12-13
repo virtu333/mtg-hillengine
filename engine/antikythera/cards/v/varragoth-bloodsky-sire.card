@@ -1,0 +1,8 @@
+card "Varragoth, Bloodsky Sire" {
+  oracle_id 68b41a04-8cb0-4edf-b488-a219494453ae
+  cost {2}{B}
+  type Legendary Creature — Demon Rogue
+  pt 2/3
+  keywords deathtouch
+  boast {1}{B}: target player searches card to top
+}

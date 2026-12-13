@@ -1,0 +1,9 @@
+card "Scab-Clan Berserker" {
+  oracle_id d4f659ba-c277-47a2-8b95-ce81ddac34fb
+  cost {1}{R}{R}
+  type Creature — Human Berserker
+  pt 2/2
+  keywords haste
+  renown 1
+  triggered whenever an opponent casts noncreature spell if renowned: this deals 2 damage to that player
+}

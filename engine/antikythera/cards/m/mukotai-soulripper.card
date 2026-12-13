@@ -1,0 +1,8 @@
+card "Mukotai Soulripper" {
+  oracle_id 060d109f-2969-4f9e-a723-535d662a571a
+  cost {1}{B}
+  type Artifact — Vehicle
+  pt 4/3
+  triggered whenever this attacks: you may sacrifice 1 another artifact or creature chosen; if you do, put 1 +1/+1 counter on this and this gains menace
+  crew 2
+}

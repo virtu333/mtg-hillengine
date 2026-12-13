@@ -1,0 +1,8 @@
+card "Avatar of the Resolute" {
+  oracle_id 15fd66db-f9dd-40ab-92bc-9e0575bd7489
+  cost {G}{G}
+  type Creature — Avatar
+  pt 3/2
+  keywords reach, trample
+  enters with count each other creature you control with +1/+1 counter +1/+1 counters
+}

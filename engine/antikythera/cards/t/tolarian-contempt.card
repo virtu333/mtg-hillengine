@@ -1,0 +1,7 @@
+card "Tolarian Contempt" {
+  oracle_id 831623c9-8279-439e-a42b-ac47cacdb058
+  cost {3}{U}{U}
+  type Enchantment
+  triggered when this enters: put 1 rejection counter on each creature your opponents control
+  triggered at beginning of your end step: for each opponent, choose up to 1 target creature with rejection counter they control; owner puts that target 1 on top or bottom of library
+}

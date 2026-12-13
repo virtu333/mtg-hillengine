@@ -1,0 +1,8 @@
+card "Cleon, Merry Champion" {
+  oracle_id 5e0e5060-2be0-476b-8108-c8c7cd76942f
+  cost {2}{R}
+  type Legendary Creature — Human Soldier
+  pt 2/2
+  keywords double strike
+  label "Heroic" triggered whenever you cast a spell that targets this: impulse 1 next turn
+}

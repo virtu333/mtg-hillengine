@@ -1,0 +1,9 @@
+card "Gisela, Blade of Goldnight" {
+  oracle_id 66f9f325-5e8e-4ebf-b5b3-c6410d80f2c5
+  cost {4}{R}{W}{W}
+  type Legendary Creature — Angel
+  pt 5/5
+  keywords flying, first strike
+  replace damage source would deal to opponent and permanent an opponent controls: double
+  replace damage to you or permanent you control: prevent half rounded up
+}

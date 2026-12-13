@@ -1,0 +1,6 @@
+card "Brought Back" {
+  oracle_id f6ed46e2-08f9-4e89-aae3-e5dd7f30f007
+  cost {W}{W}
+  type Instant
+  spell: choose up to 2 target permanent card from your graveyard put there from battlefield this turn; return targets 1 to 2 to battlefield tapped
+}

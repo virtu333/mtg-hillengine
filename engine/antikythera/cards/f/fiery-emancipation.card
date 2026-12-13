@@ -1,0 +1,6 @@
+card "Fiery Emancipation" {
+  oracle_id 52159875-354c-47f9-bb1c-cd65395fcc68
+  cost {3}{R}{R}{R}
+  type Enchantment
+  replace damage from permanent you control to any: triple to that
+}

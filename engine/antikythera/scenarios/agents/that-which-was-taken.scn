@@ -1,0 +1,28 @@
+scenario "a divinity counter makes a permanent indestructible" {
+  battlefield A: "That Which Was Taken", 4 "Plains", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: activate "That Which Was Taken" targeting "Grizzly Bears"
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Grizzly Bears" divinity 1
+  assert has "Grizzly Bears" indestructible
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Murder"
+}
+
+scenario "without a counter the creature dies" {
+  battlefield A: "That Which Was Taken", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "it can't target itself" {
+  battlefield A: "That Which Was Taken", 4 "Plains"
+  illegal turn 1 A: activate "That Which Was Taken" targeting "That Which Was Taken"
+  run_to turn 1 postcombat_main
+}

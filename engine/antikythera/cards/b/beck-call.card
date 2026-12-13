@@ -1,0 +1,16 @@
+card "Beck // Call" {
+  oracle_id 5b8472c8-a7e7-46f2-aecf-e954082a5ef5
+  layout split
+  face "Beck" {
+    cost {G}{U}
+    type Sorcery
+    keywords fuse
+    spell: delayed this: whenever creature enters this turn, you may draw 1 card
+  }
+  face "Call" {
+    cost {4}{W}{U}
+    type Sorcery
+    keywords fuse
+    spell: create 4 "1/1 white Bird creature with flying"
+  }
+}

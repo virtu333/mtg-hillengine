@@ -1,0 +1,6 @@
+card "Crackdown" {
+  oracle_id fa5a9083-e6f7-4f61-9327-a6b96db220c7
+  cost {2}{W}
+  type Enchantment
+  static nonwhite creature with power 3 or greater: has doesn't untap during its controller's untap step
+}

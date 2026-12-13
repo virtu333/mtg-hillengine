@@ -1,0 +1,6 @@
+card "Hall of the Bandit Lord" {
+  oracle_id 32fe7ac4-86f5-44af-9f73-ee8f6a9ce2ba
+  type Legendary Land
+  enters tapped
+  activated {T}, pay 3 life: add {C} if spent on creature spell: that spell gains haste indefinitely
+}

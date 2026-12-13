@@ -1,0 +1,97 @@
+# "Exile target creature or enchantment you don't control until target
+# enchantment you control leaves the battlefield." (Calix, Destiny's Hand;
+# CR 610.3): the card returns when the second target leaves, not the
+# planeswalker; with that enchantment gone before resolution, nothing is
+# exiled (610.3a).
+
+scenario "Calix: the exiled creature returns when the target enchantment leaves" {
+  battlefield A: "Calix, Destiny's Hand", "Glorious Anthem"
+  battlefield B: "Hill Giant"
+  hand A: "Disenchant"
+  battlefield A: 2 "Plains"
+  turn 1 A: activate "Calix, Destiny's Hand" ability 2 targeting "Hill Giant", "Glorious Anthem"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+  turn 1 postcombat_main A: cast "Disenchant" targeting "Glorious Anthem"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert exile B count 0
+}
+
+scenario "Calix: leaving the battlefield itself doesn't return the card" {
+  battlefield A: "Calix, Destiny's Hand", "Glorious Anthem"
+  battlefield B: "Hill Giant", 3 "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Calix, Destiny's Hand" ability 2 targeting "Hill Giant", "Glorious Anthem"
+  turn 1 A: wait
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Calix, Destiny's Hand"
+  run_to turn 1 end
+  assert battlefield A lacks "Calix, Destiny's Hand"
+  assert exile B contains "Hill Giant"
+}
+
+scenario "Calix: with the enchantment gone before it resolves, nothing is exiled" {
+  battlefield A: "Calix, Destiny's Hand", "Glorious Anthem"
+  battlefield B: "Hill Giant", 2 "Plains"
+  hand B: "Disenchant"
+  turn 1 A: activate "Calix, Destiny's Hand" ability 2 targeting "Hill Giant", "Glorious Anthem"
+  turn 1 B: cast "Disenchant" targeting "Glorious Anthem" in response to trigger "Calix, Destiny's Hand"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Glorious Anthem"
+}
+
+scenario "Calix: +1 puts a revealed enchantment card into hand" {
+  battlefield A: "Calix, Destiny's Hand"
+  library A: "Glorious Anthem", "Forest", "Island", "Swamp", "Plains"
+  turn 1 A: activate "Calix, Destiny's Hand" ability 1
+  turn 1 A: choose "Glorious Anthem"
+  run_to turn 1 end
+  assert hand A contains "Glorious Anthem"
+  assert library A count 4
+}
+
+scenario "Kaho: cast a spell with mana value X from among the instants it exiled, free" {
+  battlefield A: 4 "Island", 2 "Mountain"
+  hand A: "Kaho, Minamo Historian"
+  library A: "Forest", "Lightning Bolt", "Counterspell", "Plains"
+  turn 1 A: cast "Kaho, Minamo Historian"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Counterspell"
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Kaho, Minamo Historian" x 1
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 17
+  assert exile A contains "Counterspell"
+}
+
+scenario "Kaho: X must equal the spell's mana value" {
+  battlefield A: 4 "Island", 2 "Mountain"
+  hand A: "Kaho, Minamo Historian"
+  library A: "Forest", "Lightning Bolt", "Plains"
+  turn 1 A: cast "Kaho, Minamo Historian"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Kaho, Minamo Historian" x 2
+  run_to turn 3 end
+  assert life B 20
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Gisela and Bruna meld into Brisela at the beginning of the end step" {
+  battlefield A: "Gisela, the Broken Blade", "Bruna, the Fading Light"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Brisela, Voice of Nightmares"
+  assert battlefield A lacks "Gisela, the Broken Blade"
+  assert power "Brisela, Voice of Nightmares" 9
+}
+
+scenario "Gisela: no meld without Bruna" {
+  battlefield A: "Gisela, the Broken Blade", "Serra Angel"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Gisela, the Broken Blade"
+}

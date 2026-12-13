@@ -1,0 +1,24 @@
+scenario "Chromanticore bestowed gives +4/+4 and keywords" {
+  battlefield A: "Grizzly Bears", "Plains", "Island", "Swamp", "Mountain", "Forest", 2 "Plains"
+  hand A: "Chromanticore"
+  turn 1 A: cast "Chromanticore" bestowed targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Chromanticore" to "Grizzly Bears"
+  assert is not "Chromanticore" creature
+  assert power "Grizzly Bears" 6
+  assert toughness "Grizzly Bears" 6
+  assert has "Grizzly Bears" flying
+  assert has "Grizzly Bears" lifelink
+  assert has "Grizzly Bears" first_strike
+}
+
+scenario "Chromanticore cast normally is a 4/4 flier" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Chromanticore"
+  turn 1 A: cast "Chromanticore"
+  run_to turn 1 postcombat_main
+  assert is "Chromanticore" creature
+  assert power "Chromanticore" 4
+  assert has "Chromanticore" vigilance
+  assert has "Chromanticore" trample
+}

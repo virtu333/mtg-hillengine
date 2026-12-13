@@ -1,0 +1,7 @@
+card "Nantuko Cultivator" {
+  oracle_id b8dab16c-681c-4abe-b164-fcfb5dc66678
+  cost {3}{G}
+  type Creature — Insect Druid
+  pt 2/2
+  triggered when this enters: you may discard any number land card chosen; put count that many discarded this way +1/+1 counters on this creature and draw count that many discarded this way cards
+}

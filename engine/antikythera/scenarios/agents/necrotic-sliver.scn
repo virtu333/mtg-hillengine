@@ -1,0 +1,19 @@
+scenario "Necrotic Sliver lets a Sliver sacrifice to destroy a permanent" {
+  battlefield A: "Necrotic Sliver", 3 "Plains"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Necrotic Sliver" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Necrotic Sliver"
+}
+
+scenario "Necrotic Sliver gives the ability to opponents' Slivers too" {
+  battlefield A: "Necrotic Sliver"
+  battlefield B: "Necrotic Sliver", 3 "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: activate B "Necrotic Sliver" targeting A "Necrotic Sliver"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Necrotic Sliver"
+  assert graveyard A contains "Necrotic Sliver"
+}

@@ -1,0 +1,6 @@
+card "Empty the Catacombs" {
+  oracle_id 49e0af9d-eb76-4ad6-b60a-430ae353728c
+  cost {3}{B}
+  type Sorcery
+  spell: each player returns all creature card from their graveyard to hand
+}

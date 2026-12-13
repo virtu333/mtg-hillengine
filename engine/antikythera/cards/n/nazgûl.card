@@ -1,0 +1,10 @@
+card "Nazgûl" {
+  oracle_id 48a62778-7c11-486f-a0e1-020c283a7ef9
+  cost {2}{B}
+  type Creature — Wraith Knight
+  pt 1/2
+  keywords deathtouch
+  triggered when this enters: the ring tempts you
+  triggered whenever the ring tempts you: put 1 +1/+1 counter on each Wraith you control
+  deck up to 9
+}

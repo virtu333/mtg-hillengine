@@ -1,0 +1,26 @@
+scenario "target land becomes a 2/2 creature that is still a land" {
+  battlefield A: "Forest", "Forest"
+  hand A: "Verdant Touch"
+  turn 1 A: cast "Verdant Touch" targeting oldest A "Forest"
+  run_to turn 1 begin_combat
+  assert is oldest A "Forest" creature
+  assert is oldest A "Forest" land
+  assert power oldest A "Forest" 2
+  assert toughness oldest A "Forest" 2
+  assert graveyard A contains "Verdant Touch"
+}
+scenario "buyback returns it to hand" {
+  battlefield A: 5 "Forest"
+  hand A: "Verdant Touch"
+  turn 1 A: cast "Verdant Touch" kicked targeting oldest A "Forest"
+  run_to turn 1 begin_combat
+  assert hand A contains "Verdant Touch"
+  assert power oldest A "Forest" 2
+}
+scenario "the effect lasts indefinitely" {
+  battlefield A: "Forest", "Forest"
+  hand A: "Verdant Touch"
+  turn 1 A: cast "Verdant Touch" targeting oldest A "Forest"
+  run_to turn 3 precombat_main
+  assert is oldest A "Forest" creature
+}

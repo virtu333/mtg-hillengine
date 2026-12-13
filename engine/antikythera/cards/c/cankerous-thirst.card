@@ -1,0 +1,6 @@
+card "Cankerous Thirst" {
+  oracle_id 724390aa-240d-4023-9dcb-6bdb2c2090f5
+  cost {3}{B/G}
+  type Instant
+  spell: if spent {B}, you may target creature gets -3/-3; if spent {G}, you may target creature gets +3/+3
+}

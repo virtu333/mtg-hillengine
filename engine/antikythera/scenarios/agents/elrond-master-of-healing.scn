@@ -1,0 +1,30 @@
+scenario "scrying two cards puts a counter on each of two targets" {
+  battlefield A: "Elrond, Master of Healing", "Grizzly Bears", "Island"
+  hand A: "Preordain"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Preordain"
+  turn 1 precombat_main A: scry none
+  turn 1 precombat_main A: trigger "Elrond, Master of Healing" targeting "Elrond, Master of Healing", "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Elrond, Master of Healing" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 1
+}
+scenario "scrying one card allows only one target" {
+  battlefield A: "Elrond, Master of Healing", "Grizzly Bears", "Island"
+  hand A: "Opt"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Opt"
+  turn 1 precombat_main A: scry none
+  illegal turn 1 precombat_main A: trigger "Elrond, Master of Healing" targeting "Elrond, Master of Healing", "Grizzly Bears"
+  run_to turn 1 begin_combat
+}
+scenario "an opponent targeting a creature with a counter draws a card" {
+  battlefield A: "Elrond, Master of Healing", "Grizzly Bears" with 1 +1/+1
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  library A: "Island", "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting A "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+}

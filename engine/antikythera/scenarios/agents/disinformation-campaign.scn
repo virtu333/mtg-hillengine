@@ -1,0 +1,21 @@
+scenario "Disinformation Campaign draws and makes the opponent discard on entering" {
+  battlefield A: 3 "Island", "Swamp"
+  hand A: "Disinformation Campaign"
+  hand B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Disinformation Campaign"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand B count 1
+  assert battlefield A contains "Disinformation Campaign"
+}
+
+scenario "Disinformation Campaign returns to hand when you surveil" {
+  battlefield A: "Disinformation Campaign", "Island"
+  hand A: "Consider"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consider"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Disinformation Campaign"
+  assert battlefield A lacks "Disinformation Campaign"
+}

@@ -1,0 +1,7 @@
+card "Muldrotha, the Gravetide" {
+  oracle_id e4625704-1d52-44e4-804f-2f45644d76ac
+  cost {3}{B}{G}{U}
+  type Legendary Creature — Elemental Avatar
+  pt 6/6
+  static permanent card in your graveyard: has play each type
+}

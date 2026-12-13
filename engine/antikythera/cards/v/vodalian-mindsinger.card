@@ -1,0 +1,9 @@
+card "Vodalian Mindsinger" {
+  oracle_id 3823afcf-6b15-46a9-ba49-3a9a39f8114e
+  cost {1}{U}{U}
+  type Creature — Merfolk Wizard
+  pt 2/2
+  kicker {1}{R} and {1}{G}
+  enters with count each 2 times kicked +1/+1 counters
+  triggered when this enters: gain control of target creature with power less than count equal power for as long as you control this
+}

@@ -1,0 +1,8 @@
+card "Sly Requisitioner" {
+  oracle_id 15ea4698-86b4-47c5-a9a7-60af16063a61
+  cost {4}{B}
+  type Creature — Human Artificer
+  pt 2/2
+  keywords improvise
+  triggered whenever nontoken artifact you control is put into a graveyard from the battlefield: create 1 "1/1 colorless Servo artifact creature"
+}

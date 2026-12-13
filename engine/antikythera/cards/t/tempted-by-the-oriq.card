@@ -1,0 +1,6 @@
+card "Tempted by the Oriq" {
+  oracle_id 304450b0-bde6-4d69-bcaf-fb9b9bae2e4b
+  cost {1}{U}{U}{U}
+  type Sorcery
+  spell: for each opponent, gain control of up to 1 target creature or planeswalker with mana value 3 or less that opponent controls indefinitely
+}

@@ -1,0 +1,7 @@
+card "Vexing Drone" {
+  oracle_id 8e90e417-65ca-48bc-a32d-b93976519fe9
+  cost {1}{W}
+  type Artifact Creature — Borg
+  pt 2/2
+  triggered when this enters: tap target creature an opponent controls
+}

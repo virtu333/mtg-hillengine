@@ -1,0 +1,9 @@
+card "Rune of Might" {
+  oracle_id 7826ce52-2fcc-422e-817e-6040de70f5f1
+  cost {1}{G}
+  type Enchantment — Aura Rune
+  enchant permanent
+  triggered when this enters: draw 1 card
+  static as long as attached is creature, enchanted: +1/+1, has trample
+  static as long as attached is Equipment, enchanted: has ability { static equipped creature: +1/+1, has trample }
+}

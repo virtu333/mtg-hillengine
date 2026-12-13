@@ -1,0 +1,8 @@
+card "Dragon Turtle" {
+  oracle_id a3270e64-38d2-49e5-8a1e-a5e81205776b
+  cost {1}{U}{U}
+  type Creature — Dragon Turtle
+  pt 3/5
+  keywords flash
+  label "Drag Below" triggered when this enters: tap this and up to 1 target creature an opponent controls; they doesn't untap next untap steps
+}

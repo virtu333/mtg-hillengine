@@ -1,0 +1,21 @@
+scenario "destroying a land: its controller fetches up to two basic lands" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  battlefield B: "Plains"
+  hand A: "Dire-Strain Rampage"
+  library B: "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Dire-Strain Rampage" targeting "Plains"
+  run_to turn 1 end
+  assert graveyard B contains "Plains"
+  assert battlefield B contains 2 "Island"
+  assert tapped B "Island"
+}
+scenario "destroying an artifact: its controller fetches one basic land" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  battlefield B: "Ornithopter"
+  hand A: "Dire-Strain Rampage"
+  library B: "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Dire-Strain Rampage" targeting "Ornithopter"
+  run_to turn 1 end
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B contains 1 "Island"
+}

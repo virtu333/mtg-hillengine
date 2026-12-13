@@ -1,0 +1,6 @@
+card "Warren Weirding" {
+  oracle_id d9c1c4d5-cc60-4762-9fc1-c768a1f61539
+  cost {1}{B}
+  type Kindred Sorcery — Goblin
+  spell: target player sacrifices 1 creature; if Goblin is sacrificed this way, that player creates 2 "1/1 black Goblin Rogue creature", and those copies gain haste until end of turn
+}

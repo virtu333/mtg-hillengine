@@ -1,0 +1,9 @@
+card "Kiora, the Crashing Wave" {
+  oracle_id 58cc2097-f4b4-4695-9076-78666050cdb6
+  cost {2}{G}{U}
+  type Legendary Planeswalker — Kiora
+  loyalty 2
+  loyalty +1: until your next turn, prevent all damage to and from target permanent an opponent controls this turn
+  loyalty -1: draw 1 card; play additional land this turn
+  loyalty -5: emblem "Kiora, the Crashing Wave emblem"
+}

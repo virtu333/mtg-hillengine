@@ -1,0 +1,8 @@
+card "Satoru, the Infiltrator" {
+  oracle_id 7555c429-5f2d-4171-b6b0-8e3c8da7f314
+  cost {U}{B}
+  type Legendary Creature — Human Ninja Rogue
+  pt 2/3
+  keywords menace
+  triggered whenever this or one or more other nontoken creature you control enter if none of them cast with mana: draw 1 card
+}

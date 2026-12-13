@@ -1,0 +1,25 @@
+scenario "Pearl-Ear draws when an Aura targets a modified permanent" {
+  battlefield A: "Pearl-Ear, Imperial Advisor", "Grizzly Bears" with 1 +1/+1, "Island"
+  hand A: "Flight"
+  turn 1 A: cast "Flight" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Flight" to "Grizzly Bears"
+  assert hand A count 1
+}
+scenario "Pearl-Ear does not draw for an unmodified permanent" {
+  battlefield A: "Pearl-Ear, Imperial Advisor", "Grizzly Bears", "Island"
+  hand A: "Flight"
+  turn 1 A: cast "Flight" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Flight" to "Grizzly Bears"
+  assert hand A count 0
+}
+scenario "Pearl-Ear gives enchantment spells affinity for Auras" {
+  battlefield A: "Pearl-Ear, Imperial Advisor", "Grizzly Bears", "Flight" on "Grizzly Bears", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Pacifism"
+  turn 1 A: cast "Pacifism" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Pacifism" to "Hill Giant"
+  assert hand A count 0
+}

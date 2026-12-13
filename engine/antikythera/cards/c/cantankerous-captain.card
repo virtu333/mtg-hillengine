@@ -1,0 +1,7 @@
+card "Cantankerous Captain" {
+  oracle_id 2375e6e4-bea2-4fa2-b0d5-467e3076962c
+  cost {2}{R}
+  type Creature — Tellarite Officer
+  pt 2/3
+  triggered at beginning of your combat: target creature you control gets +1/+0; then that creature gains menace if total power 8 or more
+}

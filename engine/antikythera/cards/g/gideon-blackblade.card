@@ -1,0 +1,10 @@
+card "Gideon Blackblade" {
+  oracle_id 813c19f5-3580-488d-9eee-c7a563def532
+  cost {1}{W}{W}
+  type Legendary Planeswalker — Gideon
+  loyalty 4
+  static during your turn, this: set subtype Human, add subtype Soldier, add type creature, base 4/4, has indestructible
+  during your turn replace damage to this: prevent
+  loyalty +1: up to 1 target other creature you control gains choice of vigilance or lifelink or indestructible
+  loyalty -6: exile target nonland permanent
+}

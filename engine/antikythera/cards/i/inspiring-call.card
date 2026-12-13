@@ -1,0 +1,6 @@
+card "Inspiring Call" {
+  oracle_id 9b9a10ff-5a5d-4df8-88aa-18d84ff9117c
+  cost {2}{G}
+  type Instant
+  spell: draw count each creature you control with +1/+1 counter cards; those creatures gain indestructible until end of turn
+}

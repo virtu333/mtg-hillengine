@@ -1,0 +1,7 @@
+card "Brave the Sands" {
+  oracle_id 4e89bd75-f59d-4f08-be51-5660fbbba3c2
+  cost {1}{W}
+  type Enchantment
+  static creature you control: has vigilance
+  static each creature you control: has can block an additional creature each combat
+}

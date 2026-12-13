@@ -1,0 +1,6 @@
+card "Mox Amber" {
+  oracle_id 7a43bd27-fdd8-41f0-9bc4-92568f3408f1
+  cost {0}
+  type Legendary Artifact
+  activated {T}: add any color among andlist legendary creature or planeswalker you control
+}

@@ -1,0 +1,8 @@
+card "Callaphe, Beloved of the Sea" {
+  oracle_id faf081dc-1fb2-47ac-a9c7-8001b4904120
+  cost {1}{U}{U}
+  type Legendary Enchantment Creature — Demigod
+  pt */3
+  static this: cda power devotion blue
+  static andlist creature or enchantment you control: has ability { spells your opponents cast that target this cost {1} more }
+}

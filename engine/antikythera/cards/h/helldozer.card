@@ -1,0 +1,7 @@
+card "Helldozer" {
+  oracle_id d0b17b41-bf8e-4ffd-9301-8db745b01112
+  cost {3}{B}{B}{B}
+  type Creature — Zombie Giant
+  pt 6/5
+  activated {B}{B}{B}, {T}: destroy target land; if target 1 was nonbasic, untap this
+}

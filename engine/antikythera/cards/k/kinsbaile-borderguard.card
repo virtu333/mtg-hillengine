@@ -1,0 +1,8 @@
+card "Kinsbaile Borderguard" {
+  oracle_id b420d983-4edf-4cc1-b442-af2b67e49c76
+  cost {1}{W}{W}
+  type Creature — Kithkin Soldier
+  pt 1/1
+  enters with count each other Kithkin you control +1/+1 counters
+  triggered when this dies: create count each counters on it "1/1 white Kithkin Soldier creature"
+}

@@ -1,0 +1,12 @@
+card "Rune-Tail, Kitsune Ascendant // Rune-Tail's Essence" {
+  oracle_id 710f1f8a-e5f7-4889-9f12-2611f42d5c73
+  layout flip
+  cost {2}{W}
+  type Legendary Creature — Fox Monk
+  pt 2/2
+  triggered when your life 30 or more: flip this
+  face "Rune-Tail's Essence" {
+    type Legendary Enchantment
+    replace damage to creature you control: prevent
+  }
+}

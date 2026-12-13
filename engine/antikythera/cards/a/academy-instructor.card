@@ -1,0 +1,8 @@
+card "Academy Instructor" {
+  oracle_id 8802b7f0-1ed1-4872-9939-182afb8441ca
+  cost {2}{R}
+  type Creature — Bolian Officer
+  pt 0/3
+  static this: +1/+0 count each Officer token you control
+  triggered whenever you cast a noncreature spell: create 1 "1/1 red Officer creature"
+}

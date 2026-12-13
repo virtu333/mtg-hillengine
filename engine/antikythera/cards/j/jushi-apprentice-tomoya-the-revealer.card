@@ -1,0 +1,13 @@
+card "Jushi Apprentice // Tomoya the Revealer" {
+  oracle_id 2b565791-1b94-4dad-a48d-be7fc2198e19
+  layout flip
+  cost {1}{U}
+  type Creature — Human Wizard
+  pt 1/2
+  activated {2}{U}, {T}: draw 1 card; if hand 9 or more, flip this
+  face "Tomoya the Revealer" {
+    type Legendary Creature — Human Wizard
+    pt 2/3
+    activated {3}{U}{U}, {T}: target player draws count where hand cards
+  }
+}

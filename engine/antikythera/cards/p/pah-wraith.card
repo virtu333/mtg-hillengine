@@ -1,0 +1,8 @@
+card "Pah-Wraith" {
+  oracle_id e47c340d-b20b-4103-955b-3f76424c43f8
+  cost {5}{R}{R}
+  type Creature — Wraith
+  pt 4/4
+  keywords first strike, haste
+  label "Strange new worlds" triggered whenever this attacks: each creature you control gets +1/+0 count where differently named land you control
+}

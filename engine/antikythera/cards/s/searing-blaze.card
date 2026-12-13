@@ -1,0 +1,9 @@
+card "Searing Blaze" {
+  oracle_id 74b08a70-b0bb-4340-98a0-b1d5b7c9d2cc
+  cost {R}{R}
+  type Instant
+  spell {
+    deal 1 damage to target player or planeswalker and deal 1 damage to target creature that player or planeswalker 1 controls
+    label "Landfall" if land entered this turn, deal 3 damage to that target 1 and deal 3 damage to that target 2 instead
+  }
+}

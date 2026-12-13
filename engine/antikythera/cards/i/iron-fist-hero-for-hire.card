@@ -1,0 +1,9 @@
+card "Iron Fist, Hero for Hire" {
+  oracle_id 58c8bf6a-1b13-4c90-9e0b-24fb687f1e13
+  cost {1}{R}
+  type Legendary Creature — Human Mercenary Hero
+  pt 2/2
+  short_name "Iron Fist"
+  keywords trample, prowess
+  power-up {7}{R}: deal 5 damage divided among 0 to 5 targets; put 5 +1/+1 counters on this creature
+}

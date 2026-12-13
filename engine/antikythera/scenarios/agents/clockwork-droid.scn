@@ -1,0 +1,23 @@
+scenario "clockwork droid exerted can't be blocked and stays tapped" {
+  battlefield A: "Clockwork Droid"
+  battlefield B: "Grizzly Bears"
+  library A: "Serra Angel", "Hill Giant"
+  turn 1 declare_attackers A: attack "Clockwork Droid"
+  turn 1 declare_attackers A: accept "Clockwork Droid"
+  illegal turn 1 declare_blockers B: block "Clockwork Droid" with "Grizzly Bears"
+  turn 1 declare_attackers A: scry "Serra Angel"
+  run_to turn 3 upkeep
+  assert life B 17
+  assert tapped "Clockwork Droid"
+  run_to turn 5 upkeep
+  assert untapped "Clockwork Droid"
+}
+scenario "clockwork droid not exerted can be blocked" {
+  battlefield A: "Clockwork Droid"
+  battlefield B: "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Clockwork Droid"
+  turn 1 declare_attackers A: decline "Clockwork Droid"
+  turn 1 declare_blockers B: block "Clockwork Droid" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

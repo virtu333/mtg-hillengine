@@ -1,0 +1,8 @@
+card "Wardscale Dragon" {
+  oracle_id 1fb53b6a-b456-4252-9614-12ac72968113
+  cost {4}{W}{W}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying
+  defending player can't cast spells while attacking
+}

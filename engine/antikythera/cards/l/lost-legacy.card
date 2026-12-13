@@ -1,0 +1,6 @@
+card "Lost Legacy" {
+  oracle_id 532f3f03-37af-46b6-bafb-031e9a3df056
+  cost {1}{B}{B}
+  type Sorcery
+  spell: choose nonartifact nonland card name; exile any number with chosen name from zones of target player then draws for each from hand
+}

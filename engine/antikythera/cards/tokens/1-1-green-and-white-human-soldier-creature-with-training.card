@@ -1,0 +1,7 @@
+token "1/1 green and white Human Soldier creature with training" {
+  name "Human Soldier"
+  type Creature — Human Soldier
+  pt 1/1
+  color green white
+  training
+}

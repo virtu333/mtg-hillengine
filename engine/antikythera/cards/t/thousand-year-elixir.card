@@ -1,0 +1,7 @@
+card "Thousand-Year Elixir" {
+  oracle_id 4dc5726e-2f7e-4c2b-9616-c3301d212f78
+  cost {3}
+  type Artifact
+  activate as though haste
+  activated {1}, {T}: untap target creature
+}

@@ -1,0 +1,6 @@
+card "Starfleet Academy" {
+  oracle_id de8ebef9-fa0e-42df-a1bc-5c4b86d1bdd1
+  type Legendary Land
+  activated {T}: add {C}
+  label "Federation" activated {5}, {T}: add any count equal creature types among non-Borg creature you control
+}

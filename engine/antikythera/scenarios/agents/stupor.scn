@@ -1,0 +1,21 @@
+scenario "Stupor: opponent discards at random then discards a card of their choice" {
+  hand A: "Stupor"
+  battlefield A: 3 "Swamp"
+  hand B: "Lightning Bolt", "Shock", "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stupor" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert stack count 0
+}
+scenario "Stupor on a one-card hand" {
+  hand A: "Stupor"
+  battlefield A: 3 "Swamp"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stupor" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+  assert graveyard B contains "Shock"
+  assert graveyard A contains "Stupor"
+}

@@ -1,0 +1,7 @@
+card "Clockwork Servant" {
+  oracle_id 67dae813-907e-456d-9e91-2d7c85f1d574
+  cost {3}
+  type Artifact Creature — Gnome
+  pt 2/3
+  label "Adamant" triggered when this enters if spent 3 same: draw 1 card
+}

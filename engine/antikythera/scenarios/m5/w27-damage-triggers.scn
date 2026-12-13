@@ -1,0 +1,146 @@
+# Damage triggers by recipient (CR 120.3, 510.2): "a creature deals combat
+# damage to you", "... to an opponent", "... to a planeswalker".
+
+scenario "Hixus: flashed in this turn, it exiles the creature that hit you" {
+  battlefield A: 5 "Plains"
+  hand A: "Hixus, Prison Warden"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Hixus, Prison Warden"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert battlefield B lacks "Grizzly Bears"
+  assert exile B contains "Grizzly Bears"
+  assert battlefield A contains "Hixus, Prison Warden"
+}
+
+scenario "Hixus: the creature comes back when Hixus leaves" {
+  battlefield A: 5 "Plains", "Swamp", "Swamp"
+  hand A: "Hixus, Prison Warden", "Murder"
+  battlefield B: "Grizzly Bears"
+  battlefield A: "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Hixus, Prison Warden"
+  turn 2 postcombat_main A: cast "Murder" targeting "Hixus, Prison Warden"
+  run_to turn 2 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Hixus: on the battlefield since an earlier turn, it doesn't trigger" {
+  battlefield A: "Hixus, Prison Warden"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Contested War Zone: a creature that hits you gives its controller the land" {
+  battlefield A: "Contested War Zone"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Contested War Zone"
+}
+
+scenario "Contested War Zone: {1}, {T}: attacking creatures get +1/+0" {
+  battlefield A: "Contested War Zone", "Grizzly Bears", "Mountain"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: activate "Contested War Zone"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Strixhaven Stadium: the tenth point counter makes the opponent lose" {
+  battlefield A: "Strixhaven Stadium" with 9 point, "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert game_over
+  assert winner A
+}
+
+scenario "Strixhaven Stadium: below ten, a counter is put on and the game goes on" {
+  battlefield A: "Strixhaven Stadium" with 5 point, "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Strixhaven Stadium" point 6
+  assert life B 18
+}
+
+scenario "Strixhaven Stadium: a creature that hits you removes a counter; tapping adds one" {
+  battlefield A: "Strixhaven Stadium" with 5 point
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Strixhaven Stadium" point 4
+}
+
+scenario "Zagras: combat damage to a planeswalker destroys it" {
+  battlefield A: "Zagras, Thief of Heartbeats", "Grizzly Bears"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "Zagras: damage to the player destroys nothing" {
+  battlefield A: "Zagras, Thief of Heartbeats", "Grizzly Bears"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Jace Beleren"
+  assert life B 18
+}
+
+scenario "Zagras: other creatures you control have deathtouch" {
+  battlefield A: "Zagras, Thief of Heartbeats", "Grizzly Bears"
+  battlefield B: "Colossal Dreadmaw"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Colossal Dreadmaw"
+}
+
+scenario "Curse of Stalked Prey: a creature that hits the enchanted player gets a counter" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  hand A: "Curse of Stalked Prey"
+  turn 1 A: cast "Curse of Stalked Prey" targeting player B
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert life B 18
+}
+
+scenario "Curse of Stalked Prey: damage to the Curse's controller doesn't count" {
+  battlefield A: 2 "Mountain"
+  hand A: "Curse of Stalked Prey"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Curse of Stalked Prey" targeting player B
+  run_to turn 2 precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Tamanoa: damage from a noncreature source you control gains that much life" {
+  battlefield A: "Tamanoa", "Mountain"
+  hand A: "Shock"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life A 22
+}
+
+scenario "Tamanoa: a creature's damage gains nothing" {
+  battlefield A: "Tamanoa", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 20
+}

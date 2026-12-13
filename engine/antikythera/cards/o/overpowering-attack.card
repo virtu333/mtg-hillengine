@@ -1,0 +1,7 @@
+card "Overpowering Attack" {
+  oracle_id e31235f0-1f25-4158-b46e-cacde2f58b7e
+  cost {3}{R}{R}
+  type Sorcery
+  freerunning {2}{R}
+  spell: untap all creature you control that attacked this turn; if your main phase, additional combat phase after this phase then main phase
+}

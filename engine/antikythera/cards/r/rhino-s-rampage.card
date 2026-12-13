@@ -1,0 +1,6 @@
+card "Rhino's Rampage" {
+  oracle_id 0a744206-04c4-46cb-b64d-cf192c9324df
+  cost {R/G}
+  type Sorcery
+  spell: target creature you control gets +1/+0 until end of turn; it fights target creature an opponent controls; when excess damage dealt to creature an opponent controls this way, destroy up to 1 target noncreature artifact with mana value 3 or less
+}

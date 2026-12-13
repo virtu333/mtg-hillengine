@@ -1,0 +1,8 @@
+card "Edgar, King of Figaro" {
+  oracle_id 264efed9-65ab-40ad-877f-c6c25ca0281e
+  cost {4}{U}{U}
+  type Legendary Creature — Human Artificer Noble
+  pt 4/5
+  triggered when this enters: draw count each artifact you control cards
+  label "Two-Headed Coin" replace you flip coins: first each turn win
+}

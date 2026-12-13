@@ -1,0 +1,10 @@
+card "Draconic Intervention" {
+  oracle_id 9fe75f56-c2e4-4c82-8113-039b8c486fae
+  cost {2}{R}{R}
+  type Sorcery
+  additional cost exile instant or sorcery card from graveyard
+  spell {
+    deal count where mana value of the exiled card damage to each non-Dragon creature; this turn, replace creature dealt damage this way dies: exile
+    exile this spell
+  }
+}

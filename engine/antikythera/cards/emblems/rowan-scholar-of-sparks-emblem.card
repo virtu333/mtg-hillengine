@@ -1,0 +1,3 @@
+emblem "Rowan, Scholar of Sparks emblem" {
+  triggered whenever you cast an instant or sorcery spell: you may pay {2}; if you do, copy that spell new targets
+}

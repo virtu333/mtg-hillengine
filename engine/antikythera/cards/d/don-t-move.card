@@ -1,0 +1,6 @@
+card "Don't Move" {
+  oracle_id 23cf095c-d43e-4a80-9bc5-f0f46ff885c4
+  cost {3}{W}{W}
+  type Sorcery
+  spell: destroy all tapped creature; until your next turn, delayed this: whenever creature becomes tapped, destroy it
+}

@@ -1,0 +1,30 @@
+scenario "Jubilant Skybonder taxes an opponent's spell targeting a flyer" {
+  battlefield A: "Jubilant Skybonder", "Wind Drake"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Shock" targeting "Wind Drake"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Wind Drake"
+}
+
+scenario "Jubilant Skybonder's tax is paid with enough mana" {
+  battlefield A: "Jubilant Skybonder", "Wind Drake"
+  battlefield B: 3 "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Wind Drake"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Wind Drake"
+  assert tapped B "Mountain"
+}
+
+scenario "Jubilant Skybonder doesn't tax spells targeting creatures without flying" {
+  battlefield A: "Jubilant Skybonder", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

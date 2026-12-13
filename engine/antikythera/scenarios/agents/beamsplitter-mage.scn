@@ -1,0 +1,19 @@
+scenario "a spell at Beamsplitter Mage is copied onto the chosen other creature" {
+  battlefield A: "Beamsplitter Mage", "Grizzly Bears", "Hill Giant", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Beamsplitter Mage"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert power "Beamsplitter Mage" 5
+  assert power "Hill Giant" 6
+  assert power "Grizzly Bears" 2
+}
+scenario "with no other creature there is no copy" {
+  battlefield A: "Beamsplitter Mage", "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Beamsplitter Mage"
+  run_to turn 1 begin_combat
+  assert power "Beamsplitter Mage" 5
+  assert power "Grizzly Bears" 2
+}

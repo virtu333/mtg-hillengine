@@ -1,0 +1,22 @@
+scenario "Karvanista puts a +1/+1 counter on each Human when it attacks" {
+  battlefield A: "Karvanista, Loyal Lupari", "Elite Vanguard", "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: attack "Karvanista, Loyal Lupari"
+  run_to turn 1 postcombat_main
+  assert counters "Elite Vanguard" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+  assert counters "Karvanista, Loyal Lupari" +1/+1 0
+  assert life B 15
+}
+
+scenario "Lupari Shield makes Humans indestructible and exiles the card" {
+  battlefield A: "Elite Vanguard", "Forest", "Forest"
+  hand A: "Karvanista, Loyal Lupari"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lupari Shield"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Karvanista, Loyal Lupari"
+  assert has "Elite Vanguard" indestructible
+  assert has not "Hill Giant" indestructible
+}

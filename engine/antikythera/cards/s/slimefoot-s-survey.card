@@ -1,0 +1,6 @@
+card "Slimefoot's Survey" {
+  oracle_id 8ace9425-fcdd-45b0-abf0-1a7d601de25e
+  cost {4}{G}
+  type Sorcery
+  label "Domain" spell: search up to 2 land with basic land type card to battlefield tapped; dig count where domain take card may top rest bottom random short
+}

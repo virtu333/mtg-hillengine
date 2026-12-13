@@ -1,0 +1,9 @@
+card "High Sentinels of Arashin" {
+  oracle_id f0e7d147-379e-45b7-bfc4-d926637e060d
+  cost {3}{W}
+  type Creature — Bird Soldier
+  pt 3/4
+  keywords flying
+  static this: +1/+1 count each other creature with +1/+1 counter you control
+  activated {3}{W}: put 1 +1/+1 counter on target creature
+}

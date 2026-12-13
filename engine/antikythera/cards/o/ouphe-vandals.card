@@ -1,0 +1,7 @@
+card "Ouphe Vandals" {
+  oracle_id 7bee3848-24e2-4e12-a341-a759214308c0
+  cost {2}{G}
+  type Creature — Ouphe Rogue
+  pt 2/2
+  activated {G}, sacrifice this: counter target activated ability from an artifact source and destroy countered source artifact
+}

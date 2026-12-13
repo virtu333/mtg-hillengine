@@ -1,0 +1,8 @@
+card "Rosheen, Roaring Prophet" {
+  oracle_id 3108a4fe-b18a-4d02-9545-b19812454362
+  cost {2}{R}{G}
+  type Legendary Creature — Giant Shaman
+  pt 4/4
+  triggered when this enters: mill 6 cards; you may put 1 with x cost card from among them into hand chosen
+  activated {T}: reveal any number with x cost card in hand chosen; add {C} count each 2 revealed this way on costs with x
+}

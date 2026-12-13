@@ -1,0 +1,8 @@
+card "Bygone Bishop" {
+  oracle_id a47d9ea3-95fe-4774-8e72-30e7f56756f4
+  cost {2}{W}
+  type Creature — Spirit Cleric
+  pt 2/3
+  keywords flying
+  triggered whenever you cast creature with mana value 3 or less spell: investigate
+}

@@ -1,0 +1,29 @@
+scenario "combat damage gives two counters, spend one to gain 2 life" {
+  battlefield A: "Umezawa's Jitte", "Grizzly Bears", 2 "Plains"
+  turn 1 A: activate "Umezawa's Jitte" ability 2 targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Umezawa's Jitte" ability 1 mode 3
+  run_to turn 1 end
+  assert counters "Umezawa's Jitte" charge 1
+  assert life A 22
+  assert life B 18
+}
+
+scenario "mode two shrinks a creature" {
+  battlefield A: "Umezawa's Jitte" with 1 charge, "Grizzly Bears"
+  battlefield B: "Wind Drake"
+  turn 1 A: activate "Umezawa's Jitte" ability 1 mode 2 targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 1
+  assert counters "Umezawa's Jitte" charge 0
+}
+
+scenario "mode one pumps the equipped creature" {
+  battlefield A: "Umezawa's Jitte" with 1 charge, "Grizzly Bears", 2 "Plains"
+  turn 1 A: activate "Umezawa's Jitte" ability 2 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Umezawa's Jitte" ability 1 mode 1
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+}

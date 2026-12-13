@@ -1,0 +1,8 @@
+card "Arachnus Spinner" {
+  oracle_id 8fea91ee-5849-4c46-8198-fd383d9a55e8
+  cost {5}{G}
+  type Creature — Spider
+  pt 5/7
+  keywords reach
+  activated tap untapped Spider you control: search graveyard or library card named "Arachnus Web" to battlefield attached to target creature
+}

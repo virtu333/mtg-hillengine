@@ -1,0 +1,9 @@
+card "Teysa, Envoy of Ghosts" {
+  oracle_id 98b283dc-96a6-45a3-8a3f-11458497f358
+  cost {5}{W}{B}
+  type Legendary Creature — Human Advisor
+  pt 4/4
+  keywords vigilance
+  protection from creature
+  triggered whenever creature deals combat damage to you: destroy that creature; create 1 "1/1 white and black Spirit creature with flying"
+}

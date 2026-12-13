@@ -1,0 +1,24 @@
+scenario "Vorinclex fetches two Forests" {
+  battlefield A: 5 "Forest"
+  hand A: "Vorinclex // The Grand Evolution"
+  library A: "Forest", "Plains", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vorinclex"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Vorinclex"
+  assert power "Vorinclex" 6
+  assert has "Vorinclex" trample
+  assert hand A count 2
+}
+
+scenario "Vorinclex transforms into The Grand Evolution and mills ten" {
+  battlefield A: "Vorinclex // The Grand Evolution", 8 "Forest"
+  library A: "Grizzly Bears", "Hill Giant", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vorinclex"
+  run_to turn 1 begin_combat
+  assert is "The Grand Evolution" enchantment
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains 8 "Plains"
+}

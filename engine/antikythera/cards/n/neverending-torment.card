@@ -1,0 +1,7 @@
+card "Neverending Torment" {
+  oracle_id 0f07d3d0-1f79-4d50-ab3e-f9dc5ef59482
+  cost {4}{B}{B}
+  type Sorcery
+  spell: search library of target player, count where hand, card to exile then
+  keywords epic
+}

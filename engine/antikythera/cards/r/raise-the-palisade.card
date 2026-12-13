@@ -1,0 +1,6 @@
+card "Raise the Palisade" {
+  oracle_id f55a3781-fe33-4301-9bb5-6a54b9c13c4f
+  cost {4}{U}
+  type Sorcery
+  spell: choose creature type; return all creature not of chosen type to their owners' hands
+}

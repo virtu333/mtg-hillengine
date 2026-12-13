@@ -1,0 +1,7 @@
+card "Frostwalk Bastion" {
+  oracle_id ae4a18ec-70a3-4d21-b9e5-b13ab4901600
+  type Snow Land
+  activated {T}: add {C}
+  activated {1}{S}: until end of turn, this becomes 2/3 Construct artifact creature
+  triggered whenever this deals combat damage to creature: tap that creature, and triggering it doesn't untap next untap step
+}

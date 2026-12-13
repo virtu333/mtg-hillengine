@@ -1,0 +1,16 @@
+card "Concealing Curtains // Revealing Eye" {
+  oracle_id a3a56b02-7290-4352-a862-f2de608f2a86
+  layout transform
+  cost {B}
+  type Creature — Wall
+  pt 0/4
+  keywords defender
+  activated {2}{B}, sorcery: transform this
+  face "Revealing Eye" {
+    type Creature — Eye Horror
+    pt 3/4
+    color black
+    keywords menace
+    triggered when this transforms: target opponent reveals hand discarding may nonland card; if you do, that player draws 1 card
+  }
+}

@@ -1,0 +1,9 @@
+card "Dovin, Hand of Control" {
+  oracle_id 95bbe04c-bcea-461d-9946-6c1a35dfbeb1
+  cost {2}{W/U}
+  type Legendary Planeswalker — Dovin
+  loyalty 5
+  short_name "Dovin"
+  spells artifact or instant or sorcery your opponents cast cost {1} more
+  loyalty -1: until your next turn, prevent all damage to and from target permanent an opponent controls this turn
+}

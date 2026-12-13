@@ -1,0 +1,14 @@
+card "Conduit of Storms // Conduit of Emrakul" {
+  oracle_id 1c4cf7c9-9dc5-49da-8d43-1ecd41c74ad3
+  layout transform
+  cost {2}{R}
+  type Creature — Werewolf Horror
+  pt 2/3
+  triggered whenever this attacks: delayed this: add {R} at beginning of your next main phase this turn
+  activated {3}{R}{R}: transform this
+  face "Conduit of Emrakul" {
+    type Creature — Eldrazi Werewolf
+    pt 5/4
+    triggered whenever this attacks: delayed this: add {C}{C} at beginning of your next main phase this turn
+  }
+}

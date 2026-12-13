@@ -1,0 +1,30 @@
+scenario "Legolas grows when a spell targets him" {
+  battlefield A: "Legolas, Master Archer", "Forest"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Legolas, Master Archer"
+  run_to turn 1 postcombat_main
+  assert counters "Legolas, Master Archer" +1/+1 1
+}
+
+scenario "Legolas shoots when a spell targets an opposing creature" {
+  battlefield A: "Legolas, Master Archer", "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: trigger "Legolas, Master Archer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Hill Giant" 1
+}
+
+scenario "Legolas does not shoot when the spell targets his own creature" {
+  battlefield A: "Legolas, Master Archer", "Grizzly Bears", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+}

@@ -1,0 +1,7 @@
+card "Sickbay Orderly" {
+  oracle_id 94688e62-f39f-41fd-9309-f16b715ef724
+  cost {2}{W}
+  type Creature — Caitian Doctor
+  pt 3/2
+  keywords lifelink
+}

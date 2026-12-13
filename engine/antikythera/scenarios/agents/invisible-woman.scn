@@ -1,0 +1,29 @@
+scenario "invisible woman makes a wall after a noncreature spell" {
+  battlefield A: "Invisible Woman", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Wall"
+  assert power "Wall" 0
+  assert toughness "Wall" 3
+  assert has "Wall" defender
+  assert has "Wall" reach
+}
+scenario "invisible woman makes no wall without a noncreature spell" {
+  battlefield A: "Invisible Woman", "Mountain"
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert battlefield A contains 1 "Invisible Woman"
+  assert battlefield A lacks "Wall"
+}
+scenario "invisible woman pumps and makes unblockable" {
+  battlefield A: "Invisible Woman", "Grizzly Bears", "Mountain", "Forest", "Plains", "Island"
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 A: attack "Invisible Woman", "Grizzly Bears"
+  turn 1 A: trigger "Invisible Woman" targeting "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert power "Grizzly Bears" 4
+}

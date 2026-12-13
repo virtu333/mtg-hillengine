@@ -1,0 +1,6 @@
+card "Synchronized Strike" {
+  oracle_id 59d9070c-dc60-420e-aa0e-32cfb97dfe88
+  cost {2}{G}
+  type Instant
+  spell: untap up to 2 target creature; targets 1 to 2 gets +2/+2
+}

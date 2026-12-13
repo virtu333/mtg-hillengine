@@ -1,0 +1,9 @@
+card "Szarel, Genesis Shepherd" {
+  oracle_id 1f3c3365-7dc8-47e1-b304-2a09aa229292
+  cost {2}{B}{R}{G}
+  type Legendary Creature — Insect Druid
+  pt 2/5
+  keywords flying
+  you may play lands from your graveyard
+  triggered whenever you sacrifice other nontoken permanent during your turn: put +1/+1 counters equal power on up to 1 another target creature
+}

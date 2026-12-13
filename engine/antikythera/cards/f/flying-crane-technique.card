@@ -1,0 +1,6 @@
+card "Flying Crane Technique" {
+  oracle_id 44cf99b0-8a5e-4df9-abc5-552f8b838c56
+  cost {3}{U}{R}{W}
+  type Instant
+  spell: untap all creature you control; them gain flying, double strike
+}

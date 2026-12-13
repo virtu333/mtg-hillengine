@@ -1,0 +1,17 @@
+scenario "unblocked: destroys an artifact and deals no combat damage" {
+  battlefield A: "Floral Spuzzem"
+  battlefield B: "Bonesplitter"
+  turn 1 A: attack "Floral Spuzzem"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Bonesplitter"
+  assert life B 20
+}
+scenario "declining keeps combat damage" {
+  battlefield A: "Floral Spuzzem"
+  battlefield B: "Bonesplitter"
+  turn 1 A: attack "Floral Spuzzem"
+  turn 1 A: decline "Floral Spuzzem"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Bonesplitter"
+  assert life B 18
+}

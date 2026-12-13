@@ -1,0 +1,26 @@
+scenario "Zimone puts a land from hand onto the battlefield tapped" {
+  battlefield A: "Zimone, Quandrix Prodigy", "Island"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Zimone, Quandrix Prodigy"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert tapped "Forest"
+  assert hand A count 0
+}
+
+scenario "Zimone draws one card with fewer than eight lands" {
+  battlefield A: "Zimone, Quandrix Prodigy", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Zimone, Quandrix Prodigy" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Zimone draws two cards with eight or more lands" {
+  battlefield A: "Zimone, Quandrix Prodigy", 8 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Zimone, Quandrix Prodigy" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}

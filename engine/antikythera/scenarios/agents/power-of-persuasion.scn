@@ -1,0 +1,31 @@
+scenario "low roll returns the creature to its owner's hand" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Power of Persuasion"
+  seed 2
+  turn 1 A: cast "Power of Persuasion" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "natural 20 gains control" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Power of Persuasion"
+  seed 4
+  turn 1 A: cast "Power of Persuasion" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "middle roll puts it into the library" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Power of Persuasion"
+  seed 1
+  turn 1 A: cast "Power of Persuasion" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Grizzly Bears"
+  assert hand B lacks "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}

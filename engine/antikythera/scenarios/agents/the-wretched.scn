@@ -1,0 +1,23 @@
+scenario "The Wretched steals the creatures that blocked it" {
+  battlefield A: "The Wretched"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "The Wretched"
+  turn 3 B: block "The Wretched" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "The Wretched: control ends when it leaves the battlefield" {
+  battlefield A: "The Wretched"
+  hand B: "Murder"
+  battlefield B: "Hill Giant", "Swamp", "Swamp", "Swamp"
+  start turn 3 A
+  turn 3 A: attack "The Wretched"
+  turn 3 B: block "The Wretched" with "Hill Giant"
+  turn 3 postcombat_main B: cast "Murder" targeting "The Wretched"
+  run_to turn 3 end
+  assert graveyard A contains "The Wretched"
+  assert battlefield B contains "Hill Giant"
+}

@@ -1,0 +1,7 @@
+card "Ego Erasure" {
+  oracle_id a7a47969-b29a-4f99-9500-29c59af43c48
+  cost {2}{U}
+  type Kindred Instant — Shapeshifter
+  keywords changeling
+  spell: each creature target player controls gets -2/-0 and loses all creature types until end of turn
+}

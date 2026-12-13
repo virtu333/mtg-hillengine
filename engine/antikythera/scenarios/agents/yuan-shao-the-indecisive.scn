@@ -1,0 +1,28 @@
+scenario "Yuan Shao's creatures can't be double-blocked" {
+  battlefield A: "Yuan Shao, the Indecisive", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+scenario "A single blocker is still allowed" {
+  battlefield A: "Yuan Shao, the Indecisive", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "Without Yuan Shao a double block works" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Hill Giant", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

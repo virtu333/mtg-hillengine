@@ -1,0 +1,13 @@
+scenario "march of souls destroys all creatures and gives spirits" {
+  battlefield A: "Grizzly Bears", 5 "Plains"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "March of Souls"
+  turn 1 A: cast "March of Souls"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains 1 "Spirit"
+  assert battlefield B contains 2 "Spirit"
+  assert has A "Spirit" flying
+}

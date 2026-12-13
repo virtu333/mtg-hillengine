@@ -1,0 +1,7 @@
+card "Veteran Warleader" {
+  oracle_id 784bda96-5bc1-47bc-a69e-e38b047ed914
+  cost {1}{G}{W}
+  type Creature — Human Soldier Ally
+  static this: cda pt count creature you control
+  activated tap another untapped Ally you control: this gains choice of first strike or vigilance or trample until end of turn
+}

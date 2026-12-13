@@ -1,0 +1,7 @@
+card "Villainous Syndication" {
+  oracle_id 4777fa96-12a5-42d5-840f-ddd85f4a4b68
+  cost {1}{B}
+  type Enchantment — Plan
+  activated tap untapped Villain you control, sorcery: mill 1 card; put 1 plan counter on this
+  triggered when nth 4 plan counter put on this: sacrifice this; when you do, return target creature card from your graveyard to battlefield
+}

@@ -1,0 +1,8 @@
+card "The Measure of a Man" {
+  oracle_id 727e98cc-b295-47f9-9d3d-bcf38c9f56d2
+  cost {2}{W}
+  type Enchantment — Saga
+  triggered chapter 1: exile up to 1 target nontoken artifact or creature
+  triggered chapter 2: investigate
+  triggered chapter 3: return exiled card to battlefield; you gains 2 life
+}

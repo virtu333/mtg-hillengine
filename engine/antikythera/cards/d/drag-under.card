@@ -1,0 +1,9 @@
+card "Drag Under" {
+  oracle_id 021d8596-782a-4cfd-8b70-ac5bb8a5aff1
+  cost {2}{U}
+  type Sorcery
+  spell {
+    return target creature to hand
+    draw 1 cards
+  }
+}

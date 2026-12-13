@@ -1,0 +1,3 @@
+emblem "Liliana, the Last Hope emblem" {
+  triggered at beginning of your end step: create count where plus two Zombie you control "2/2 black Zombie creature"
+}

@@ -1,0 +1,22 @@
+scenario "palinchron untaps seven lands, paying for its own bounce" {
+  hand A: "Palinchron"
+  battlefield A: 7 "Island"
+  turn 1 precombat_main A: cast "Palinchron"
+  turn 1 precombat_main A: choose "Island"
+  turn 1 precombat_main A: choose "Island"
+  turn 1 precombat_main A: choose "Island"
+  turn 1 precombat_main A: choose "Island"
+  turn 1 precombat_main A: choose "Island"
+  turn 1 precombat_main A: choose "Island"
+  turn 1 precombat_main A: choose "Island"
+  turn 1 precombat_main A: activate "Palinchron"
+  run_to turn 1 begin_combat
+  assert hand A contains "Palinchron"
+}
+scenario "palinchron returns to hand for 2UU" {
+  battlefield A: "Palinchron", 4 "Island"
+  turn 1 precombat_main A: activate "Palinchron"
+  run_to turn 1 begin_combat
+  assert hand A contains "Palinchron"
+  assert battlefield A lacks "Palinchron"
+}

@@ -1,0 +1,16 @@
+scenario "Mysterio's Mirage makes an Illusion Villain after a discard" {
+  battlefield A: "Mysterio's Mirage", 2 "Mountain"
+  hand A: "Tormenting Voice", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tormenting Voice" discarding "Forest"
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Illusion Villain"
+  assert power "Illusion Villain" 3
+  assert is "Illusion Villain" "Villain"
+}
+scenario "Mysterio's Mirage does nothing without a discard" {
+  battlefield A: "Mysterio's Mirage"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert battlefield A lacks "Illusion Villain"
+}

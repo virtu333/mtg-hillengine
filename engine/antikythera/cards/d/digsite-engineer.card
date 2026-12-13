@@ -1,0 +1,7 @@
+card "Digsite Engineer" {
+  oracle_id e57025ed-3de6-4b2f-92bd-5481fd33b7f1
+  cost {2}{W}
+  type Creature — Dwarf Artificer
+  pt 3/3
+  triggered whenever you cast artifact spell: you may pay {2}; if you do, create 1 "0/0 colorless Construct artifact creature with artifact pump"
+}

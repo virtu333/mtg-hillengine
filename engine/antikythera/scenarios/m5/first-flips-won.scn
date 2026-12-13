@@ -1,0 +1,56 @@
+# "The first time you flip one or more coins each turn, those coins come up
+# heads and you win those flips." (Edgar, King of Figaro; CR 705, 614.1a):
+# only its controller's first coin-flipping instruction of each turn. With
+# nothing else random first, seed 0 loses the first random flip.
+
+scenario "Edgar: the first flip of the turn is won" {
+  seed 0
+  battlefield A: "Edgar, King of Figaro", 3 "Mountain"
+  hand A: "Molten Birth"
+  turn 1 A: cast "Molten Birth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Elemental"
+  assert hand A contains "Molten Birth"
+}
+
+scenario "Edgar: the second flip that turn is random again" {
+  seed 0
+  battlefield A: "Edgar, King of Figaro", 4 "Mountain", "Tavern Scoundrel", "Grizzly Bears"
+  hand A: "Molten Birth"
+  turn 1 A: cast "Molten Birth"
+  turn 1 postcombat_main A: activate "Tavern Scoundrel" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Molten Birth"
+  # The won flip's two, none from the lost one.
+  assert battlefield A contains 2 "Treasure"
+}
+
+# Seed 2 loses the first two random flips.
+scenario "Edgar: a flip earlier in the turn uses up the first time" {
+  seed 2
+  battlefield A: 8 "Mountain", 6 "Island", "Tavern Scoundrel", "Grizzly Bears"
+  hand A: "Edgar, King of Figaro", "Molten Birth"
+  turn 1 A: activate "Tavern Scoundrel" sacrificing "Grizzly Bears"
+  turn 1 A: cast "Edgar, King of Figaro"
+  turn 1 postcombat_main A: cast "Molten Birth"
+  run_to turn 1 end
+  assert battlefield A lacks "Treasure"
+  assert graveyard A contains "Molten Birth"
+}
+
+scenario "Edgar: an opponent's flips are theirs to lose" {
+  seed 0
+  battlefield A: "Mountain", "Tavern Scoundrel", "Grizzly Bears"
+  battlefield B: "Edgar, King of Figaro"
+  turn 1 A: activate "Tavern Scoundrel" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Edgar: draws a card for each artifact as it enters" {
+  battlefield A: 6 "Island", "Ornithopter", "Sol Ring"
+  hand A: "Edgar, King of Figaro"
+  turn 1 A: cast "Edgar, King of Figaro"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}

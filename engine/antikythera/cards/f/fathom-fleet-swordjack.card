@@ -1,0 +1,8 @@
+card "Fathom Fleet Swordjack" {
+  oracle_id 77828ebf-58d2-4aca-ae6f-0efa50d5d640
+  cost {3}{R}
+  type Creature — Orc Pirate
+  pt 4/3
+  triggered whenever this attacks: deal count equal artifact you control damage to defending player
+  encore {5}{R}
+}

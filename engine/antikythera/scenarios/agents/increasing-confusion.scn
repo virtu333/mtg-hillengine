@@ -1,0 +1,18 @@
+scenario "Increasing Confusion: from the hand, the player mills X cards" {
+  battlefield A: 3 "Island"
+  hand A: "Increasing Confusion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Increasing Confusion" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 2 "Plains"
+}
+
+scenario "Increasing Confusion: flashed back, the player mills twice that many" {
+  battlefield A: 3 "Island"
+  graveyard A: "Increasing Confusion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Increasing Confusion" from graveyard x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 4 "Plains"
+  assert exile A contains "Increasing Confusion"
+}

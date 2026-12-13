@@ -1,0 +1,7 @@
+card "Jake Sisko, War Correspondent" {
+  oracle_id f0c1c97f-b8e1-49ec-b369-3d2694c33f29
+  cost {1}{G}
+  type Legendary Creature — Human Citizen
+  pt 2/2
+  label "Landfall" triggered whenever land you control enters: you gain 1 life; if resolution 2, investigate
+}

@@ -1,0 +1,9 @@
+card "Grakmaw, Skyclave Ravager" {
+  oracle_id 9c93acf3-d3da-4b4b-947f-ec8fc99d0d34
+  cost {1}{B}{G}
+  type Legendary Creature — Hydra Horror
+  pt 0/0
+  enters with 3 +1/+1 counters
+  triggered whenever another creature you control dies if it had +1/+1 counter: put 1 +1/+1 counter on this
+  triggered when this dies: create 1 "0/0 black and green Hydra creature" sized count where +1/+1 counters on this
+}

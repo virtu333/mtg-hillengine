@@ -1,0 +1,15 @@
+card "Startled Awake // Persistent Nightmare" {
+  oracle_id 99d42ae8-8cee-449b-812b-98a81a593077
+  layout transform
+  cost {2}{U}{U}
+  type Sorcery
+  spell: target opponent mills 13 cards
+  activated from graveyard, {3}{U}{U}, sorcery: put this onto battlefield transformed
+  face "Persistent Nightmare" {
+    type Creature — Nightmare
+    pt 1/1
+    color blue
+    keywords skulk
+    triggered when this deals combat damage to a player: return this to owner's hand
+  }
+}

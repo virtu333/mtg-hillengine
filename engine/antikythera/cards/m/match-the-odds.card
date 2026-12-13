@@ -1,0 +1,6 @@
+card "Match the Odds" {
+  oracle_id 797d8776-9dcf-45b1-8c5e-1d025f916773
+  cost {2}{G}
+  type Sorcery — Lesson
+  spell: create 1 "1/1 white Ally creature"; put count each creature your opponents control +1/+1 counters on it
+}

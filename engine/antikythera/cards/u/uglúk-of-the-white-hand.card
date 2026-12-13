@@ -1,0 +1,8 @@
+card "Uglúk of the White Hand" {
+  oracle_id ebd6a3a0-ae8d-44e6-8d0b-048da6dd1f03
+  cost {2}{B}{R}
+  type Legendary Creature — Orc Soldier
+  pt 3/3
+  short_name "Uglúk"
+  triggered whenever other creature you control dies: put 1 +1/+1 counter on this; if that creature was Goblin or Orc creature, put 2 +1/+1 counters on this instead
+}

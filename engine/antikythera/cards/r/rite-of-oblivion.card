@@ -1,0 +1,8 @@
+card "Rite of Oblivion" {
+  oracle_id 99957aa7-b654-41b5-9b96-7bce47545d25
+  cost {W}{B}
+  type Sorcery
+  additional cost sacrifice nonland permanent
+  spell: exile target nonland permanent
+  flashback {2}{W}{B}
+}

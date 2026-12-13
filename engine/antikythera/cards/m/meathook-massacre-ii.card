@@ -1,0 +1,8 @@
+card "Meathook Massacre II" {
+  oracle_id 68957dca-df5c-4051-af22-407cb7e47200
+  cost {X}{X}{B}{B}{B}{B}
+  type Legendary Enchantment
+  triggered when this enters: each player sacrifices X creature
+  triggered whenever a creature you control dies: you may pay 3 life; if you do, return triggering card under your control with 1 finality counter
+  triggered whenever a creature an opponent controls dies: they may pay 3 life; if they don't, return triggering card under your control with 1 finality counter
+}

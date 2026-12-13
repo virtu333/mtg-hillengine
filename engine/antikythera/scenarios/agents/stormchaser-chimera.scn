@@ -1,0 +1,16 @@
+scenario "Stormchaser Chimera gets +X/+0 from the revealed card's mana value" {
+  battlefield A: "Stormchaser Chimera", 2 "Island", 2 "Mountain"
+  library A: "Hill Giant", "Forest"
+  turn 1 A: activate "Stormchaser Chimera"
+  turn 1 A: attack "Stormchaser Chimera"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+scenario "Stormchaser Chimera gets +0 from a land" {
+  battlefield A: "Stormchaser Chimera", 2 "Island", 2 "Mountain"
+  library A: "Forest", "Hill Giant"
+  turn 1 A: activate "Stormchaser Chimera"
+  turn 1 A: attack "Stormchaser Chimera"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

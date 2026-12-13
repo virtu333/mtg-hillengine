@@ -1,0 +1,39 @@
+scenario "Reidane: snow lands opponents control enter tapped and big noncreature spells cost more" {
+  battlefield A: "Reidane, God of the Worthy"
+  hand B: "Snow-Covered Forest"
+  start turn 2 B precombat_main
+  turn 2 B: play "Snow-Covered Forest"
+  run_to turn 2 postcombat_main
+  assert tapped "Snow-Covered Forest"
+}
+
+scenario "Valkmira prevents 1 damage from an opponent's source" {
+  battlefield A: "Valkmira, Protector's Shield"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Valkmira counters an opponent's spell targeting another permanent you control unless they pay {1}" {
+  battlefield A: "Valkmira, Protector's Shield", "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+  assert battlefield A contains "Hill Giant"
+  assert damage "Hill Giant" 0
+}
+
+scenario "Valkmira doesn't trigger when it is the target itself" {
+  battlefield A: "Valkmira, Protector's Shield"
+  battlefield B: "Forest", "Forest"
+  hand B: "Naturalize"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Naturalize" targeting "Valkmira, Protector's Shield"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Valkmira, Protector's Shield"
+}

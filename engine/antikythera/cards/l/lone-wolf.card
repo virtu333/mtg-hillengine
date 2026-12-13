@@ -1,0 +1,7 @@
+card "Lone Wolf" {
+  oracle_id f77dfcb6-72b0-4d50-8177-6f6c57a034b9
+  cost {2}{G}
+  type Creature — Wolf
+  pt 2/2
+  keyword may assign combat damage as though it weren't blocked
+}

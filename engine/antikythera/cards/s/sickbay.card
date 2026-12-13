@@ -1,0 +1,7 @@
+card "Sickbay" {
+  oracle_id 1d4163d9-ca02-4f25-9f53-01f6d7cc4b70
+  cost {5}
+  type Artifact
+  triggered whenever creature you control enters: you gain 1 life
+  triggered at beginning of your combat: put count where plus one life you gained this turn +1/+1 counters on target creature you control
+}

@@ -1,0 +1,16 @@
+scenario "Su-Chi Cave Guard has vigilance" {
+  battlefield A: "Su-Chi Cave Guard"
+  assert has "Su-Chi Cave Guard" vigilance
+}
+
+scenario "Su-Chi Cave Guard death gives eight colorless mana that lasts the turn" {
+  battlefield A: "Su-Chi Cave Guard", 3 "Swamp"
+  hand A: "Murder", "Urza's Tome", "Eldrazi Monument"
+  turn 1 A: cast "Murder" targeting "Su-Chi Cave Guard"
+  turn 1 A: cast "Urza's Tome"
+  turn 1 A: cast "Eldrazi Monument"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Su-Chi Cave Guard"
+  assert battlefield A contains "Urza's Tome"
+  assert battlefield A contains "Eldrazi Monument"
+}

@@ -1,0 +1,6 @@
+card "Pulse of the Forge" {
+  oracle_id f1c05ba3-7225-4d29-96aa-9d9c0b54de53
+  cost {1}{R}{R}
+  type Instant
+  spell: this deals 4 damage to target player or planeswalker; then if that player or that planeswalker's controller has more life than you, return this to its owner's hand
+}

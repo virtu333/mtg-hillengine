@@ -1,0 +1,23 @@
+scenario "creates a changeling token" {
+  battlefield A: "Maskwood Nexus", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Maskwood Nexus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shapeshifter"
+  assert power "Shapeshifter" 2
+  assert is "Shapeshifter" blue
+}
+scenario "creatures are every creature type" {
+  battlefield A: "Maskwood Nexus", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert is "Grizzly Bears" "Elf"
+  assert is "Grizzly Bears" "Goblin"
+}
+scenario "only your creatures" {
+  battlefield A: "Maskwood Nexus"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert is not "Grizzly Bears" "Elf"
+}

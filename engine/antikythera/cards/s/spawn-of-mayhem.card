@@ -1,0 +1,9 @@
+card "Spawn of Mayhem" {
+  oracle_id 6a290adf-7b75-451e-bb79-9c13e10b38aa
+  cost {2}{B}{B}
+  type Creature — Demon
+  pt 4/4
+  spectacle {1}{B}{B}
+  keywords flying, trample
+  triggered at beginning of your upkeep: this deals 1 damage to each player; then if your life 10 or less, put 1 +1/+1 counter on this creature
+}

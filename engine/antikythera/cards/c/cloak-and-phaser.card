@@ -1,0 +1,7 @@
+card "Cloak and Phaser" {
+  oracle_id 668a9b6b-731c-4127-9c88-1c6112ffd590
+  cost {8}{U}
+  type Sorcery
+  label "Strange new worlds" this spell costs {1} less count where differently named land you control
+  spell: create 2 "2/2 black Romulan creature"; draw 2 cards then discard 1 cards
+}

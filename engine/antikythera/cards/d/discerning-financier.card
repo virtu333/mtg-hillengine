@@ -1,0 +1,8 @@
+card "Discerning Financier" {
+  oracle_id 734a5186-caa6-4811-b6d7-91b7b32fc403
+  cost {2}{W}
+  type Creature — Human Noble
+  pt 2/3
+  triggered at beginning of your upkeep if opponent controls more lands: create 1 "Treasure"
+  activated {2}{W}: another player gains control of target Treasure you control; you draw 1 card
+}

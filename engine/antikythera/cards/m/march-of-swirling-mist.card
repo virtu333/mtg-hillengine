@@ -1,0 +1,7 @@
+card "March of Swirling Mist" {
+  oracle_id debc69ea-372a-4720-838a-16856cd50b07
+  cost {X}{U}
+  type Instant
+  additional cost may exile any number blue cards from hand less {2} each
+  spell: up to x target creature phases out
+}

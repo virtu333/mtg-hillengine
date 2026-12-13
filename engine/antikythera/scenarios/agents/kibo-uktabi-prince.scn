@@ -1,0 +1,28 @@
+scenario "Kibo makes a Banana for each player" {
+  battlefield A: "Kibo, Uktabi Prince"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Kibo, Uktabi Prince"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Banana"
+  assert battlefield B contains "Banana"
+  assert tapped "Kibo, Uktabi Prince"
+}
+
+scenario "Banana sacrifice gains 2 life" {
+  battlefield A: "Banana"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Banana"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert battlefield A lacks "Banana"
+}
+
+scenario "Kibo attacking makes the defender sacrifice an artifact and grows" {
+  battlefield A: "Kibo, Uktabi Prince"
+  battlefield B: "Treasure"
+  start turn 1 A
+  turn 1 A: attack "Kibo, Uktabi Prince"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Treasure"
+  assert counters "Kibo, Uktabi Prince" +1/+1 1
+}

@@ -1,0 +1,7 @@
+card "Necrotic Sliver" {
+  oracle_id 9655569d-bfa5-4665-9371-9f275b8d223e
+  cost {1}{W}{B}
+  type Creature — Sliver
+  pt 2/2
+  static all Sliver: has ability { activated {3}, sacrifice this: destroy target permanent }
+}

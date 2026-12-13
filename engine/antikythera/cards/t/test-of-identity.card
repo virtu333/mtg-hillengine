@@ -1,0 +1,9 @@
+card "Test of Identity" {
+  oracle_id 8cb700bb-daa5-4a26-bb84-e22bc11bdaff
+  cost {1}{R}
+  type Instant
+  choose one {
+    mode "I Am Klingon": target Klingon gets +1/+1 and gains double strike
+    mode "I Am Starfleet": discard 1 cards; if you do, draw 2 cards
+  }
+}

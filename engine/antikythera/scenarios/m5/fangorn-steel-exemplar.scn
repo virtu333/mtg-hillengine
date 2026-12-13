@@ -1,0 +1,41 @@
+// Fangorn, Tree Shepherd: "Whenever one or more Treefolk you control
+// attack, add twice that much {G}." and its green mana kept.
+// Steel Exemplar: "This creature enters with two +1/+1 counters on it
+// unless two or more colors of mana were spent to cast it."
+
+scenario "Fangorn: two attacking Treefolk add four green, kept for the second main phase" {
+  battlefield A: "Fangorn, Tree Shepherd", "Blanchwood Treefolk"
+  hand A: "Leatherback Baloth"
+  turn 1 A: attack "Fangorn, Tree Shepherd", "Blanchwood Treefolk"
+  turn 1 postcombat_main A: cast "Leatherback Baloth"
+  run_to turn 1 end
+  assert battlefield A contains "Leatherback Baloth"
+  assert untapped "Fangorn, Tree Shepherd"
+  assert untapped "Blanchwood Treefolk"
+}
+
+scenario "Fangorn: a non-Treefolk attacking alone adds nothing" {
+  battlefield A: "Fangorn, Tree Shepherd", "Grizzly Bears"
+  hand A: "Giant Growth"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 postcombat_main A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Steel Exemplar: one color of mana, two counters" {
+  battlefield A: 5 "Mountain"
+  hand A: "Steel Exemplar"
+  turn 1 precombat_main A: cast "Steel Exemplar"
+  run_to turn 1 end
+  assert counters "Steel Exemplar" +1/+1 2
+}
+
+scenario "Steel Exemplar: two colors of mana, no counters" {
+  battlefield A: 4 "Mountain", "Forest"
+  hand A: "Steel Exemplar"
+  turn 1 precombat_main A: cast "Steel Exemplar"
+  run_to turn 1 end
+  assert battlefield A contains "Steel Exemplar"
+  assert counters "Steel Exemplar" +1/+1 0
+}

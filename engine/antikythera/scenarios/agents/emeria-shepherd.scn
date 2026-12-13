@@ -1,0 +1,19 @@
+scenario "Emeria Shepherd with a Plains returns the card to the battlefield" {
+  battlefield A: "Emeria Shepherd"
+  hand A: "Plains"
+  graveyard A: "Hill Giant"
+  turn 1 A: play "Plains"
+  turn 1 A: trigger "Emeria Shepherd" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+scenario "Emeria Shepherd with another land returns the card to hand" {
+  battlefield A: "Emeria Shepherd"
+  hand A: "Forest"
+  graveyard A: "Hill Giant"
+  turn 1 A: play "Forest"
+  turn 1 A: trigger "Emeria Shepherd" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}

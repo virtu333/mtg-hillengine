@@ -1,0 +1,28 @@
+scenario "Death's Oasis mills two and returns a creature card with lesser mana value" {
+  battlefield A: "Death's Oasis", "Hill Giant", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Serra Angel", "Grizzly Bears", "Plains"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Serra Angel"
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 1
+}
+scenario "Death's Oasis returns nothing when no creature card has lesser mana value" {
+  battlefield A: "Death's Oasis", "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Serra Angel", "Hill Giant", "Plains"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 0
+}
+scenario "Death's Oasis sacrificed gains life equal to the greatest mana value among your creatures" {
+  battlefield A: "Death's Oasis", "Hill Giant", "Grizzly Bears", "Mountain"
+  turn 1 A: activate "Death's Oasis"
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert graveyard A contains "Death's Oasis"
+}

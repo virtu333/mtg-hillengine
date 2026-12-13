@@ -1,0 +1,8 @@
+card "Thief of Sanity" {
+  oracle_id 68b51d58-7566-4a26-8c31-8da32799bea7
+  cost {1}{U}{B}
+  type Creature — Specter
+  pt 2/2
+  keywords flying
+  triggered whenever this deals combat damage to a player: impulse 1 remains spells dig 3 graveyard from that player any type
+}

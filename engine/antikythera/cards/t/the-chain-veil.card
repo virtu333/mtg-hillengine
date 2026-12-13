@@ -1,0 +1,7 @@
+card "The Chain Veil" {
+  oracle_id fb88fb3d-6a85-4bb1-b316-7f759b45a0fa
+  cost {4}
+  type Legendary Artifact
+  triggered at beginning of your end step if didn't activate loyalty this turn: you lose 2 life
+  activated {4}, {T}: loyalty abilities again this turn
+}

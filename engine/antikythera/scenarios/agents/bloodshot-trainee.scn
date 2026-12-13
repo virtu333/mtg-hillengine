@@ -1,0 +1,18 @@
+scenario "Bloodshot Trainee with power 4 deals 4 damage" {
+  battlefield A: "Bloodshot Trainee" with 2 +1/+1
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bloodshot Trainee" targeting "Serra Angel"
+  run_to turn 1 declare_attackers
+  assert graveyard B contains "Serra Angel"
+  assert tapped "Bloodshot Trainee"
+}
+
+scenario "Bloodshot Trainee with power 2 cannot activate" {
+  battlefield A: "Bloodshot Trainee"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Bloodshot Trainee" targeting "Serra Angel"
+  run_to turn 1 declare_attackers
+  assert battlefield B contains "Serra Angel"
+}

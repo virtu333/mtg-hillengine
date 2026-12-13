@@ -1,0 +1,9 @@
+card "Olivia, Opulent Outlaw" {
+  oracle_id 4e5e0b22-ee5a-4c19-be95-2f9bd50641bc
+  cost {1}{R}{W}{B}
+  type Legendary Creature — Vampire Assassin
+  pt 3/3
+  keywords flying, lifelink
+  triggered whenever one or more outlaw you control deal combat damage to a player: create 1 "Treasure"
+  activated {3}, sacrifice 2 Treasure, sorcery: put 2 +1/+1 counters on each creature you control
+}

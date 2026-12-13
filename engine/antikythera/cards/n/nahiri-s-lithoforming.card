@@ -1,0 +1,6 @@
+card "Nahiri's Lithoforming" {
+  oracle_id 888e711a-1251-4704-8ef1-b4b98ec54b5a
+  cost {X}{R}{R}
+  type Sorcery
+  spell: you sacrifice X land; repeat count each land sacrificed this way, draw 1 card; play x additional land this turn; this turn, replace land you control enter: tapped
+}

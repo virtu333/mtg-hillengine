@@ -1,0 +1,8 @@
+card "Mirkwood Bats" {
+  oracle_id 0636b6c3-0662-420a-b30d-f0a14e7c512d
+  cost {3}{B}
+  type Creature — Bat
+  pt 2/3
+  keywords flying
+  triggered whenever you create a token or whenever you sacrifice token: each opponent loses 1 life
+}

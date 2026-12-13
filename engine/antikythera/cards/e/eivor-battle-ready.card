@@ -1,0 +1,8 @@
+card "Eivor, Battle-Ready" {
+  oracle_id 1b4a07bd-5345-4520-bd05-b5173e08135c
+  cost {3}{R}{W}
+  type Legendary Creature — Human Assassin Warrior
+  pt 5/5
+  keywords vigilance, haste
+  triggered whenever this attacks: deal damage equal Equipment you control to each opponent
+}

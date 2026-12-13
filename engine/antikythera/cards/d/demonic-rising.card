@@ -1,0 +1,6 @@
+card "Demonic Rising" {
+  oracle_id 10064a1d-66f4-4018-94c2-c727e7838850
+  cost {3}{B}{B}
+  type Enchantment
+  triggered at beginning of your end step if you control exactly 1 creature: create 1 "5/5 black Demon creature with flying"
+}

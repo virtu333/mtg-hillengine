@@ -1,0 +1,6 @@
+card "Scapeshift" {
+  oracle_id c235015e-a7a9-4f8d-bf4a-cf68b3847f83
+  cost {2}{G}{G}
+  type Sorcery
+  spell: sacrifice any number land chosen; search up to count that many land sacrificed this way, land card to battlefield tapped
+}

@@ -1,0 +1,15 @@
+card "Appeal // Authority" {
+  oracle_id 3ecc4b57-3e0c-48b8-9952-e4b63b6bc45d
+  layout split
+  face "Appeal" {
+    cost {G}
+    type Sorcery
+    spell: until end of turn, target creature gains trample and gets +1/+1 count where creature you control
+  }
+  face "Authority" {
+    cost {1}{W}
+    type Sorcery
+    keywords aftermath
+    spell: tap up to 2 target creature your opponents control; each creature you control gains vigilance
+  }
+}

@@ -1,0 +1,19 @@
+scenario "an opponent's permanent returns under its owner's control, and Phelia gets no counter" {
+  battlefield A: "Phelia, Exuberant Shepherd"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 A: trigger "Phelia, Exuberant Shepherd" targeting B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Hill Giant"
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 0
+}
+scenario "your own permanent returns under your control: Phelia gets a +1/+1 counter" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Grizzly Bears"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 A: trigger "Phelia, Exuberant Shepherd" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 1
+}

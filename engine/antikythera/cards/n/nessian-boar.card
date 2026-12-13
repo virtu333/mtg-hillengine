@@ -1,0 +1,8 @@
+card "Nessian Boar" {
+  oracle_id 139a5f0b-6f76-4918-96e6-cdcf27253230
+  cost {3}{G}{G}
+  type Creature — Boar
+  pt 10/6
+  keywords lure
+  triggered whenever this becomes blocked by a creature: controller of that creature draws 1 card
+}

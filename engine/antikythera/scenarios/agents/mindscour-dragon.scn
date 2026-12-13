@@ -1,0 +1,19 @@
+scenario "Mindscour Dragon mills four cards on combat damage to an opponent" {
+  battlefield A: "Mindscour Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Mindscour Dragon"
+  turn 1 A: trigger "Mindscour Dragon" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B count 4
+}
+
+scenario "Mindscour Dragon can mill its controller instead" {
+  battlefield A: "Mindscour Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Mindscour Dragon"
+  turn 1 A: trigger "Mindscour Dragon" targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A count 4
+  assert graveyard B count 0
+}

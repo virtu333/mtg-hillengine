@@ -1,0 +1,18 @@
+card "Sygg, Wanderwine Wisdom // Sygg, Wanderbrine Shield" {
+  oracle_id 9cc91ac5-6f2b-4fc0-b810-cdc92eebe6de
+  layout transform
+  cost {1}{U}
+  type Legendary Creature — Merfolk Wizard
+  pt 2/2
+  keywords can't be blocked
+  triggered whenever this enters or transforms: target creature gains ability { triggered whenever this deals combat damage to a player or planeswalker: draw 1 card } until end of turn
+  triggered at beginning of your first main: you may pay {W}; if you do, transform this
+  face "Sygg, Wanderbrine Shield" {
+    type Legendary Creature — Merfolk Rogue
+    pt 2/2
+    color white
+    keywords can't be blocked
+    triggered whenever this transforms: target creature you control gains protection from white, protection from blue, protection from black, protection from red, protection from green until your next turn
+    triggered at beginning of your first main: you may pay {U}; if you do, transform this
+  }
+}

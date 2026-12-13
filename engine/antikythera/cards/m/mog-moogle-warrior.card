@@ -1,0 +1,8 @@
+card "Mog, Moogle Warrior" {
+  oracle_id f18cce8c-8fb6-49a7-8f79-2529c0ee3ecc
+  cost {1}{R}{W}
+  type Legendary Creature — Moogle Warrior
+  pt 1/2
+  keywords lifelink
+  label "Dance" triggered at beginning of your end step: each player may discard 1 card; each player who discarded draws 1 card; if creature card was discarded this way, you create 1 "1/2 white Moogle creature with lifelink"; then if noncreature card was discarded this way, put 1 +1/+1 counter on each Moogle you control
+}

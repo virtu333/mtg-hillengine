@@ -1,0 +1,6 @@
+card "Mercy Killing" {
+  oracle_id 4d80bac5-ce62-4c5c-873a-ce81d2697842
+  cost {2}{G/W}
+  type Instant
+  spell: choose target creature; controller of that target 1 sacrifices that target 1; controller of that target 1 creates count where power of that target 1 "1/1 green and white Elf Warrior creature"
+}

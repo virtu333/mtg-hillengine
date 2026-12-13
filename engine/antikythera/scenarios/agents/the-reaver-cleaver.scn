@@ -1,0 +1,21 @@
+scenario "equipped creature gets +1/+1, trample, and makes Treasures" {
+  battlefield A: "Grizzly Bears", "The Reaver Cleaver", 3 "Mountain"
+  turn 1 A: activate "The Reaver Cleaver" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert has "Grizzly Bears" trample
+  assert life B 17
+  assert battlefield A contains 3 "Treasure"
+}
+scenario "blocked creature deals no combat damage to a player" {
+  battlefield A: "Grizzly Bears", "The Reaver Cleaver", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "The Reaver Cleaver" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A lacks "Treasure"
+}

@@ -1,0 +1,6 @@
+card "Flood of Tears" {
+  oracle_id 3d92f2e6-27df-4329-b552-cf905f7616ba
+  cost {4}{U}{U}
+  type Sorcery
+  spell: return all nonland permanents to hand; if count 4 nontoken permanent you control returned this way, you may put permanent card from hand onto battlefield
+}

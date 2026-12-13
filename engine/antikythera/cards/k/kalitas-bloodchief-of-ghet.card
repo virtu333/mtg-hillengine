@@ -1,0 +1,7 @@
+card "Kalitas, Bloodchief of Ghet" {
+  oracle_id 003bf21f-6815-4098-a186-aa15f5947541
+  cost {5}{B}{B}
+  type Legendary Creature — Vampire Warrior
+  pt 5/5
+  activated {B}{B}{B}, {T}: destroy target creature; if that creature dies this way, create 1 "black Vampire creature"; created pt count equal power of that target 1 and count equal toughness of that target 1
+}

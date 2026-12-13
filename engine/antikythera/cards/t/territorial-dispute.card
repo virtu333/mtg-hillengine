@@ -1,0 +1,7 @@
+card "Territorial Dispute" {
+  oracle_id a1785817-f17b-471b-a63b-866e7972df1f
+  cost {4}{R}{R}
+  type Enchantment
+  triggered at beginning of your upkeep step: sacrifice this unless you sacrifice 1 land chosen
+  players can't play lands
+}

@@ -1,0 +1,7 @@
+card "Favored Hoplite" {
+  oracle_id 145a15f9-89a9-4eb7-9924-e768f17e7e68
+  cost {W}
+  type Creature — Human Soldier
+  pt 1/2
+  label "Heroic" triggered whenever you cast a spell that targets this: put 1 +1/+1 counter on this and prevent all damage to this this turn
+}

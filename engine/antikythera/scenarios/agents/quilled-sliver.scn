@@ -1,0 +1,10 @@
+scenario "Quilled Sliver pings an attacking creature" {
+  battlefield A: "Quilled Sliver"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Quilled Sliver" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert damage "Grizzly Bears" 1
+  assert tapped "Quilled Sliver"
+}

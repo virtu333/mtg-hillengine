@@ -1,0 +1,7 @@
+card "Bajor" {
+  oracle_id 93d7f6e7-b6b0-48f3-891a-73970826af3b
+  type Land — Planet
+  enters tapped
+  triggered when this enters: you gains 1 life
+  mana {R} or {W}
+}

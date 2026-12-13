@@ -1,0 +1,6 @@
+card "Cerebral Vortex" {
+  oracle_id c68b4003-e539-4b88-acc9-e95c100173c0
+  cost {1}{U}{R}
+  type Instant
+  spell: target player draws 2 cards then this deals count equal their drawn this turn damage to that player
+}

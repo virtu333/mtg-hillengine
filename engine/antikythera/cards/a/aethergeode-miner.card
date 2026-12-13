@@ -1,0 +1,8 @@
+card "Aethergeode Miner" {
+  oracle_id 92045f6c-9ec2-4bf0-826c-e21ef253011c
+  cost {1}{W}
+  type Creature — Dwarf Scout
+  pt 3/1
+  triggered whenever this attacks: you get 2 energy
+  activated pay 2 energy: exile this then return this to battlefield
+}

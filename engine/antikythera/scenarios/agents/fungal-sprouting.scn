@@ -1,0 +1,7 @@
+scenario "fungal sprouting uses greatest power" {
+  hand A: "Fungal Sprouting"
+  battlefield A: "Hill Giant", "Grizzly Bears", 4 "Forest"
+  turn 1 precombat_main A: cast "Fungal Sprouting"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Saproling"
+}

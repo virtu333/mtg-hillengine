@@ -1,0 +1,187 @@
+# More player-level rules: mana value parity bans (Void Winnower), a cast
+# ban on the defending player (Wardscale Dragon), boasting twice (Birgi,
+# God of Storytelling), and a loyalty cost increase (Carth the Lion).
+
+scenario "Void Winnower: an opponent can't cast an even mana value spell" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Void Winnower"
+  hand A: "Grizzly Bears", "Llanowar Elves"
+  illegal turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Void Winnower: zero is even" {
+  battlefield B: "Void Winnower"
+  hand A: "Memnite"
+  illegal turn 1 A: cast "Memnite"
+  run_to turn 1 end
+  assert hand A contains "Memnite"
+}
+
+scenario "Void Winnower: its controller casts even spells freely" {
+  battlefield A: "Void Winnower", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Void Winnower: even creatures can't block, odd ones can" {
+  battlefield A: "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Void Winnower"
+  turn 2 B: attack "Void Winnower"
+  illegal turn 2 A: block "Void Winnower" with "Grizzly Bears"
+  turn 2 A: block "Void Winnower" with "Llanowar Elves"
+  run_to turn 2 end
+  assert graveyard A contains "Llanowar Elves"
+  assert life A 20
+}
+
+scenario "Wardscale Dragon: the defending player can't cast spells while it attacks" {
+  battlefield A: "Wardscale Dragon"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Wardscale Dragon"
+  illegal turn 1 declare_attackers B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert life B 16
+  assert hand B contains "Shock"
+}
+
+scenario "Wardscale Dragon: before it attacks, spells are cast" {
+  battlefield A: "Wardscale Dragon"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 begin_combat B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert life A 18
+}
+
+scenario "Birgi: a creature boasts twice during your turn" {
+  battlefield A: "Birgi, God of Storytelling", "Axgard Braggart", 4 "Plains"
+  turn 1 A: attack "Axgard Braggart"
+  turn 1 postcombat_main A: activate "Axgard Braggart"
+  turn 1 postcombat_main A: activate "Axgard Braggart"
+  illegal turn 1 postcombat_main A: activate "Axgard Braggart"
+  run_to turn 1 end
+  assert counters "Axgard Braggart" +1/+1 2
+}
+
+scenario "without Birgi, boast only once" {
+  battlefield A: "Axgard Braggart", 4 "Plains"
+  turn 1 A: attack "Axgard Braggart"
+  turn 1 postcombat_main A: activate "Axgard Braggart"
+  illegal turn 1 postcombat_main A: activate "Axgard Braggart"
+  run_to turn 1 end
+  assert counters "Axgard Braggart" +1/+1 1
+}
+
+scenario "Carth the Lion: a +2 ability gives three loyalty" {
+  battlefield A: "Carth the Lion", "Jace Beleren"
+  library A: "Island", "Island"
+  library B: "Island", "Island"
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 6
+}
+
+scenario "Carth the Lion: a -1 ability costs nothing net" {
+  battlefield A: "Carth the Lion", "Jace Beleren"
+  library A: "Island", "Island"
+  turn 1 A: activate "Jace Beleren" ability 2 targeting player A
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 3
+  assert hand A count 1
+}
+
+scenario "Carth the Lion: only its controller's planeswalkers" {
+  battlefield A: "Carth the Lion"
+  battlefield B: "Jace Beleren"
+  library A: "Island", "Island"
+  library B: "Island", "Island"
+  turn 2 B: activate "Jace Beleren" ability 1
+  run_to turn 2 end
+  assert counters "Jace Beleren" loyalty 5
+}
+
+# "Enchanted player can't activate abilities that aren't mana abilities or
+# loyalty abilities." (Overwhelming Splendor).
+scenario "Overwhelming Splendor: only mana and loyalty abilities" {
+  battlefield A: 8 "Plains"
+  battlefield B: "Prodigal Sorcerer", "Jace Beleren", "Millstone", 4 "Forest"
+  hand A: "Overwhelming Splendor"
+  hand B: "Grizzly Bears"
+  library A: "Island", "Island"
+  library B: "Island", "Island"
+  turn 1 A: cast "Overwhelming Splendor" targeting player B
+  illegal turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  illegal turn 2 B: activate "Millstone" targeting player A
+  turn 2 B: activate "Jace Beleren" ability 1
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert counters "Jace Beleren" loyalty 5
+  assert power "Prodigal Sorcerer" 1
+  assert toughness "Prodigal Sorcerer" 1
+  assert battlefield B contains "Grizzly Bears"
+  assert life A 20
+}
+
+scenario "Overwhelming Splendor: its controller is free" {
+  battlefield A: 8 "Plains", "Prodigal Sorcerer"
+  hand A: "Overwhelming Splendor"
+  turn 1 A: cast "Overwhelming Splendor" targeting player B
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 end
+  assert life B 19
+}
+
+# "each Dragon you control deals 1 damage to that creature" (Sarkhan the
+# Masterless): each Dragon a source of its own damage.
+scenario "Sarkhan the Masterless: two Dragons kill an attacking 2/2" {
+  battlefield A: "Sarkhan the Masterless", 2 "Shivan Dragon", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 20
+}
+
+scenario "Sarkhan the Masterless: a non-Dragon deals no damage" {
+  battlefield A: "Sarkhan the Masterless", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B contains "Grizzly Bears"
+  assert life A 18
+}
+
+# Solemnity: "Players can't get counters. Counters can't be put on
+# artifacts, creatures, enchantments, or lands."
+scenario "Solemnity: no poison counters from infect" {
+  battlefield A: "Glistener Elf"
+  battlefield B: "Solemnity"
+  turn 1 A: attack "Glistener Elf"
+  run_to turn 1 end
+  assert poison B 0
+  assert life B 20
+}
+
+scenario "Solemnity: no +1/+1 counters on a creature" {
+  battlefield A: "Solemnity", "Grizzly Bears", "Forest"
+  hand A: "Battlegrowth"
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Solemnity: planeswalkers still get loyalty counters" {
+  battlefield A: "Solemnity", "Jace Beleren"
+  library A: "Island", "Island"
+  library B: "Island", "Island"
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 5
+}

@@ -1,0 +1,6 @@
+card "Krark's Thumb" {
+  oracle_id a97c8482-775c-4f11-9872-25b4f9bfcb1a
+  cost {2}
+  type Legendary Artifact
+  replace you flip coins: flip two ignore one
+}

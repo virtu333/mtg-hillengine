@@ -1,0 +1,46 @@
+# Searches bounded by another object's mana value or power: "a card with
+# the same mana value as that card" (the card discarded before), "a
+# legendary permanent card with mana value less than Sisay's power".
+
+scenario "Disciple of Deceit: discard, then a card with the same mana value" {
+  battlefield A: "Disciple of Deceit" tapped
+  hand A: "Shock"
+  library A: "Grizzly Bears", "Lightning Bolt", "Forest"
+  start turn 3 A untap
+  run_to turn 3 draw
+  assert graveyard A contains "Shock"
+  assert hand A contains "Lightning Bolt"
+  assert hand A lacks "Grizzly Bears"
+}
+
+scenario "Disciple of Deceit: declining the discard searches nothing" {
+  battlefield A: "Disciple of Deceit" tapped
+  hand A: "Shock"
+  library A: "Grizzly Bears", "Lightning Bolt", "Forest"
+  start turn 3 A untap
+  turn 3 upkeep A: decline "Disciple of Deceit"
+  run_to turn 3 draw
+  assert hand A contains "Shock"
+  assert hand A count 2
+  assert library A contains "Lightning Bolt"
+}
+
+scenario "Sisay: mana value less than her power, not equal" {
+  battlefield A: "Sisay, Weatherlight Captain", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  library A: "Thalia, Guardian of Thraben", "Lightning Bolt", "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sisay, Weatherlight Captain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Isamaru, Hound of Konda"
+  assert library A contains "Thalia, Guardian of Thraben"
+}
+
+scenario "Sisay: other legendary permanents' colors raise her power and the bound" {
+  battlefield A: "Sisay, Weatherlight Captain", "Isamaru, Hound of Konda", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  library A: "Lightning Bolt", "Thalia, Guardian of Thraben"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sisay, Weatherlight Captain"
+  run_to turn 1 postcombat_main
+  assert power "Sisay, Weatherlight Captain" 3
+  assert battlefield A contains "Thalia, Guardian of Thraben"
+}

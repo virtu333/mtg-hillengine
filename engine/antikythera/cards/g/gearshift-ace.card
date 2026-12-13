@@ -1,0 +1,8 @@
+card "Gearshift Ace" {
+  oracle_id dde61c4c-1815-45b3-9e68-3097c28c363c
+  cost {1}{W}
+  type Creature — Dwarf Pilot
+  pt 2/1
+  keywords first strike
+  triggered whenever this crews a Vehicle: that creature gains first strike until end of turn
+}

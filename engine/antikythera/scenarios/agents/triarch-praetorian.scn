@@ -1,0 +1,19 @@
+scenario "unearthing draws two cards and loses 2 life" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Triarch Praetorian"
+  turn 1 A: activate "Triarch Praetorian"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Triarch Praetorian"
+  assert has "Triarch Praetorian" haste
+  assert hand A count 2
+  assert life A 18
+}
+scenario "casting from hand draws nothing" {
+  battlefield A: 2 "Swamp"
+  hand A: "Triarch Praetorian"
+  turn 1 A: cast "Triarch Praetorian"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Triarch Praetorian"
+  assert hand A count 0
+  assert life A 20
+}

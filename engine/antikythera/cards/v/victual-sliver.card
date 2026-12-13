@@ -1,0 +1,7 @@
+card "Victual Sliver" {
+  oracle_id bd803b1c-1370-40db-a6c6-abad4b3d1602
+  cost {G}{W}
+  type Creature — Sliver
+  pt 2/2
+  static all Sliver: has ability { activated {2}, sacrifice this: you gain 4 life }
+}

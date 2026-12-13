@@ -1,0 +1,6 @@
+card "Debt to the Deathless" {
+  oracle_id 6130f22d-7901-4f9f-b777-27bb0dacc063
+  cost {X}{W}{W}{B}{B}
+  type Sorcery
+  spell: each opponent loses 2 times X life; you gain count equal life lost this way life
+}

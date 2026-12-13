@@ -1,0 +1,32 @@
+scenario "Eldrazi Confluence: three Scions" {
+  battlefield A: 4 "Wastes"
+  hand A: "Eldrazi Confluence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eldrazi Confluence" mode 10
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Eldrazi Scion"
+  assert graveyard A contains "Eldrazi Confluence"
+}
+
+scenario "Eldrazi Confluence: shrink a creature and make two Scions" {
+  battlefield A: 4 "Wastes"
+  battlefield B: "Grizzly Bears"
+  hand A: "Eldrazi Confluence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eldrazi Confluence" mode 6 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Eldrazi Scion"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Eldrazi Confluence: blink a permanent, it returns tapped" {
+  battlefield A: 4 "Wastes"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  hand A: "Eldrazi Confluence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eldrazi Confluence" mode 5 targeting "Grizzly Bears", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert tapped "Serra Angel"
+  assert battlefield A contains 1 "Eldrazi Scion"
+  assert battlefield B contains 1 "Serra Angel"
+}

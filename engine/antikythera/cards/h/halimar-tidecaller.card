@@ -1,0 +1,8 @@
+card "Halimar Tidecaller" {
+  oracle_id 3aa709b5-0465-4103-aea1-8cfb15086f76
+  cost {2}{U}
+  type Creature — Human Wizard Ally
+  pt 2/3
+  triggered when this enters: you may return target with awaken card from your graveyard to hand
+  static land creature you control: has flying
+}

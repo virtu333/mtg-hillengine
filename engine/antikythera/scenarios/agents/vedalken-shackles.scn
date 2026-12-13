@@ -1,0 +1,15 @@
+scenario "Vedalken Shackles steals a creature while tapped" {
+  battlefield A: "Vedalken Shackles", 3 "Island", 2 "Mountain"
+  battlefield B: "Hill Giant", "Serra Angel"
+  turn 1 A: activate "Vedalken Shackles" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert tapped "Vedalken Shackles"
+}
+scenario "Vedalken Shackles cannot target a creature with too much power" {
+  battlefield A: "Vedalken Shackles", 2 "Island", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: activate "Vedalken Shackles" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}

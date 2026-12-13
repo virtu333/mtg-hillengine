@@ -1,0 +1,25 @@
+scenario "Captivating Vampire anthem pumps other Vampires only" {
+  battlefield A: "Captivating Vampire", "Vampire Nighthawk", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Captivating Vampire" 2
+  assert power "Grizzly Bears" 2
+  assert power "Vampire Nighthawk" 3
+}
+
+scenario "Captivating Vampire steals a creature by tapping five Vampires" {
+  battlefield A: "Captivating Vampire", 4 "Vampire Nighthawk"
+  battlefield B: "Serra Angel"
+  turn 1 precombat_main A: activate "Captivating Vampire" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert is "Serra Angel" Vampire
+  assert is "Serra Angel" Angel
+}
+
+scenario "Captivating Vampire needs five untapped Vampires" {
+  battlefield A: "Captivating Vampire", 3 "Vampire Nighthawk"
+  battlefield B: "Serra Angel"
+  illegal turn 1 precombat_main A: activate "Captivating Vampire" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+}

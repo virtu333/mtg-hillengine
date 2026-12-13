@@ -1,0 +1,33 @@
+scenario "Minas Tirith enters tapped without a legendary creature" {
+  hand A: "Minas Tirith"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: play "Minas Tirith"
+  run_to turn 3 postcombat_main
+  assert tapped "Minas Tirith"
+}
+scenario "Minas Tirith enters untapped with a legendary creature" {
+  battlefield A: "Isamaru, Hound of Konda"
+  hand A: "Minas Tirith"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: play "Minas Tirith"
+  run_to turn 3 postcombat_main
+  assert untapped "Minas Tirith"
+}
+scenario "Minas Tirith draws only after two creatures attacked" {
+  battlefield A: "Minas Tirith", 2 "Plains", "Grizzly Bears", "Hill Giant"
+  hand A: "Plains"
+  start turn 3 A precombat_main
+  illegal turn 3 precombat_main A: activate "Minas Tirith" ability 2
+  turn 3 declare_attackers A: attack "Grizzly Bears", "Hill Giant"
+  turn 3 postcombat_main A: activate "Minas Tirith" ability 2
+  run_to turn 3 end
+  assert hand A count 2
+}
+scenario "Minas Tirith can't draw after a single attacker" {
+  battlefield A: "Minas Tirith", 2 "Plains", "Grizzly Bears", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 declare_attackers A: attack "Grizzly Bears"
+  illegal turn 3 postcombat_main A: activate "Minas Tirith" ability 2
+  run_to turn 3 end
+  assert hand A count 0
+}

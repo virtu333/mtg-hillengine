@@ -1,0 +1,10 @@
+card "Gandalf, White Rider" {
+  oracle_id 7a80212a-aae3-483b-abb6-7271a62dff8a
+  cost {3}{W}
+  type Legendary Creature — Avatar Wizard
+  pt 3/3
+  short_name "Gandalf"
+  keywords vigilance
+  triggered whenever you cast spell: each creature you control gets +1/+0 until end of turn; scry 1
+  triggered when this dies: you may put this into library 5 from top
+}

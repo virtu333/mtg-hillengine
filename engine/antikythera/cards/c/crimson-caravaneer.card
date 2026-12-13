@@ -1,0 +1,8 @@
+card "Crimson Caravaneer" {
+  oracle_id ab3360e5-6a60-4806-bbc2-b7b26c119856
+  cost {2}{R}
+  type Creature — Human Scout
+  pt 1/2
+  keywords double strike, trample
+  triggered whenever this deals combat damage to a player: create 1 "Junk"
+}

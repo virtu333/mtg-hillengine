@@ -1,0 +1,6 @@
+card "Mystic Sanctuary" {
+  oracle_id 17b60106-a4c7-410a-8ac3-ec8e74e29a7c
+  type Land — Island
+  enters tapped unless you control 3 other Island
+  triggered whenever this enters while this is untapped permanent: you may put target instant or sorcery card from your graveyard on top of library
+}

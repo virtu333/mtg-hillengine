@@ -1,0 +1,6 @@
+card "Mind's Dilation" {
+  oracle_id d4b5e09b-9ca2-4b51-a4f8-080741810df8
+  cost {5}{U}{U}
+  type Enchantment
+  triggered whenever an opponent casts their first spell each turn: that player exiles top 1 card; if it is nonland card, cast free it
+}

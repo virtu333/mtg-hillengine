@@ -1,0 +1,9 @@
+card "Gruul Spellbreaker" {
+  oracle_id 827b3ed0-09b3-4d89-8b81-dd89cc002782
+  cost {1}{R}{G}
+  type Creature — Ogre Warrior
+  pt 3/3
+  riot
+  keywords trample
+  static during your turn, you and this: has hexproof
+}

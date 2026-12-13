@@ -1,0 +1,77 @@
+# Wave 28, feature group 04b: cards whose forms already existed (tap X
+# Knights with X in the target's power, sacrifice X Squirrels for +X/-X,
+# a token-creation replacement) or needed only a wording ("a card with
+# mana value X").
+
+scenario "Aryel: tap two Knights to destroy a creature with power 2 or less" {
+  battlefield A: "Aryel, Knight of Windgrace", "Swamp", "White Knight", "Black Knight"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Aryel, Knight of Windgrace" ability 2 x 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert tapped "White Knight"
+  assert tapped "Black Knight"
+}
+
+scenario "Aryel: two Knights can't reach power 3" {
+  battlefield A: "Aryel, Knight of Windgrace", "Swamp", "White Knight", "Black Knight"
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: activate "Aryel, Knight of Windgrace" ability 2 x 2 targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Aryel: makes a 2/2 Knight with vigilance" {
+  battlefield A: "Aryel, Knight of Windgrace", 3 "Plains"
+  turn 1 A: activate "Aryel, Knight of Windgrace"
+  run_to turn 1 end
+  assert battlefield A contains "Knight"
+  assert has "Knight" vigilance
+}
+
+scenario "Chatterfang: tokens come with as many Squirrels" {
+  battlefield A: "Chatterfang, Squirrel General", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Soldier"
+  assert battlefield A contains 2 "Squirrel"
+}
+
+scenario "Chatterfang: sacrifice two Squirrels, +2/-2" {
+  battlefield A: "Squirrel", "Squirrel", "Swamp", "Chatterfang, Squirrel General"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Chatterfang, Squirrel General" x 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 5
+  assert toughness "Hill Giant" 1
+  assert battlefield A lacks "Squirrel"
+}
+
+scenario "Knollspine Invocation: discard an instant with mana value 1 for 1 damage" {
+  battlefield A: "Knollspine Invocation", "Mountain"
+  hand A: "Shock"
+  turn 1 A: activate "Knollspine Invocation" x 1 discarding "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 19
+  assert graveyard A contains "Shock"
+}
+
+scenario "Knollspine Invocation: X is the discarded card's mana value" {
+  battlefield A: "Knollspine Invocation", 4 "Mountain"
+  hand A: "Hill Giant"
+  turn 1 A: activate "Knollspine Invocation" discarding "Hill Giant" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert tapped oldest A "Mountain"
+  assert tapped newest A "Mountain"
+}
+
+scenario "Knollspine Invocation: a card it can't pay X for does nothing" {
+  battlefield A: "Knollspine Invocation", 2 "Mountain"
+  hand A: "Hill Giant"
+  turn 1 A: activate "Knollspine Invocation" discarding "Hill Giant" targeting player B
+  run_to turn 1 end
+  assert life B 20
+  assert hand A contains "Hill Giant"
+}

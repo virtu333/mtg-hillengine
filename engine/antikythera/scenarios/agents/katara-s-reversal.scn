@@ -1,0 +1,19 @@
+scenario "counters a spell and untaps creatures" {
+  battlefield A: "Mountain", 4 "Island", "Grizzly Bears" tapped, "Serra Angel" tapped
+  hand A: "Shock", "Katara's Reversal"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Katara's Reversal" targeting "Shock", "Grizzly Bears", "Serra Angel" in response to "Shock"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert graveyard A contains "Shock"
+  assert untapped "Grizzly Bears"
+  assert untapped "Serra Angel"
+}
+
+scenario "works with no spell to counter" {
+  battlefield A: 4 "Island", "Grizzly Bears" tapped
+  hand A: "Katara's Reversal"
+  turn 1 A: cast "Katara's Reversal" targeting none, "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert untapped "Grizzly Bears"
+}

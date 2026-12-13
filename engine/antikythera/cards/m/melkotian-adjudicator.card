@@ -1,0 +1,8 @@
+card "Melkotian Adjudicator" {
+  oracle_id 1fdcdb1c-a140-40ee-b711-5ea539eb1084
+  cost {2}{U}
+  type Creature — Melkotian Advisor
+  pt 2/1
+  keywords flying, vigilance
+  triggered whenever you face a dilemma: put 1 +1/+1 counter on this
+}

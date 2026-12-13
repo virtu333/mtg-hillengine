@@ -1,0 +1,9 @@
+card "Roshan, Hidden Magister" {
+  oracle_id f60b21c1-d192-4a02-9b1f-a08e9e08a84a
+  cost {3}{B}
+  type Legendary Creature — Human Assassin
+  pt 4/4
+  static plural other creature you control: add subtype Assassin, same off battlefield
+  static face-down creature you control: has menace
+  triggered whenever permanent you control is turned face up: you draw 1 card, and you lose 1 life
+}

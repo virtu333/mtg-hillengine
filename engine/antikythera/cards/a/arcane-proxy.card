@@ -1,0 +1,8 @@
+card "Arcane Proxy" {
+  oracle_id 792f8235-f23b-4858-bdd4-c7a186b7a470
+  cost {7}
+  type Artifact Creature — Wizard
+  pt 4/3
+  prototype {1}{U}{U} 2/1
+  triggered when this enters if you cast it: exile target instant or sorcery card with mana value at most this power from your graveyard; copy that target 1 may cast free
+}

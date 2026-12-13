@@ -1,0 +1,160 @@
+# Wave 27: cards that needed only a new named counter kind.
+
+scenario "Hoofprints of the Stag makes an Elemental for four hoofprint counters" {
+  battlefield A: "Hoofprints of the Stag" with 4 hoofprint, 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hoofprints of the Stag"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elemental"
+  assert counters "Hoofprints of the Stag" hoofprint 0
+}
+
+scenario "Hoofprints of the Stag can't be activated with three hoofprint counters" {
+  battlefield A: "Hoofprints of the Stag" with 3 hoofprint, 3 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Hoofprints of the Stag"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Elemental"
+}
+
+scenario "Hoofprints of the Stag adds a hoofprint counter for a draw" {
+  battlefield A: "Hoofprints of the Stag"
+  start turn 3 A upkeep
+  turn 3 draw A: accept "Hoofprints of the Stag"
+  run_to turn 3 precombat_main
+  assert counters "Hoofprints of the Stag" hoofprint 1
+}
+
+scenario "Ominous Seas makes a Kraken for eight foreshadow counters" {
+  battlefield A: "Ominous Seas" with 8 foreshadow
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ominous Seas"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kraken"
+  assert power "Kraken" 8
+}
+
+scenario "Ominous Seas counts draws" {
+  battlefield A: "Ominous Seas" with 7 foreshadow
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert counters "Ominous Seas" foreshadow 8
+}
+
+scenario "Dragon's Hoard gets a gold counter for a Dragon and draws with it" {
+  battlefield A: "Dragon's Hoard", 4 "Mountain", 2 "Plains"
+  hand A: "Shivan Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert counters "Dragon's Hoard" gold 1
+}
+
+scenario "Dragon's Hoard draws a card for a gold counter" {
+  battlefield A: "Dragon's Hoard" with 1 gold
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dragon's Hoard"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert counters "Dragon's Hoard" gold 0
+}
+
+scenario "Spell Satchel puts a book counter for an instant" {
+  battlefield A: "Spell Satchel", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Spell Satchel" book 1
+  assert life B 17
+}
+
+scenario "Spell Satchel draws for three book counters" {
+  battlefield A: "Spell Satchel" with 3 book, 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spell Satchel" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert counters "Spell Satchel" book 0
+}
+
+scenario "The Magic Mirror draws a card for each knowledge counter" {
+  battlefield A: "The Magic Mirror" with 2 knowledge
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert counters "The Magic Mirror" knowledge 3
+  # three from the Mirror and one for the draw step
+  assert hand A count 4
+}
+
+scenario "Helix Pinnacle wins with 100 tower counters" {
+  battlefield A: "Helix Pinnacle" with 100 tower
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert winner A
+}
+
+scenario "Helix Pinnacle does nothing with 99 tower counters" {
+  battlefield A: "Helix Pinnacle" with 99 tower
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert not game_over
+}
+
+scenario "Helix Pinnacle puts X tower counters" {
+  battlefield A: "Helix Pinnacle", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Helix Pinnacle" x 3
+  run_to turn 1 postcombat_main
+  assert counters "Helix Pinnacle" tower 3
+}
+
+scenario "Briber's Purse enters with X gem counters and stops an attacker" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Briber's Purse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Briber's Purse" x 2
+  run_to turn 1 postcombat_main
+  assert counters "Briber's Purse" gem 2
+}
+
+scenario "Briber's Purse: a creature can't attack" {
+  battlefield A: "Briber's Purse" with 1 gem, "Plains"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Briber's Purse" targeting "Grizzly Bears"
+  illegal turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Briber's Purse" gem 0
+  assert life A 20
+}
+
+scenario "Emissary of Soulfire puts an exalted counter, and exalted pumps a lone attacker" {
+  battlefield A: "Grizzly Bears"
+  battlefield A: 3 "Plains"
+  hand A: "Emissary of Soulfire"
+  battlefield A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emissary of Soulfire"
+  turn 1 A: activate "Emissary of Soulfire" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" exalted 1
+  assert has "Grizzly Bears" exalted
+  assert energy A 1
+  assert life B 17
+}
+
+scenario "Isareth returns a creature card with mana value X" {
+  battlefield A: "Isareth the Awakener", 2 "Swamp"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Isareth the Awakener"
+  turn 1 declare_attackers A: accept "Isareth the Awakener"
+  turn 1 declare_attackers A: choose "2"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" corpse 1
+  assert graveyard A contains "Hill Giant"
+}

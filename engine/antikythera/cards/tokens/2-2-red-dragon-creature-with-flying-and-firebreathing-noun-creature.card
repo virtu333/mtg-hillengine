@@ -1,0 +1,9 @@
+token "2/2 red Dragon creature with flying and firebreathing (noun creature)" {
+  name "Dragon"
+  type Creature — Dragon
+  pt 2/2
+  color red
+  noun creature
+  keywords flying
+  activated {R}: this gets +1/+0
+}

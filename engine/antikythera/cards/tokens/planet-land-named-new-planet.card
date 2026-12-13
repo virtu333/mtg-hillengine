@@ -1,0 +1,5 @@
+token "Planet land named New Planet" {
+  name "New Planet"
+  type Land — Planet
+  mana any
+}

@@ -1,0 +1,7 @@
+card "Even the Odds" {
+  oracle_id 6cd3605c-7885-4d32-8585-3b0b0f733702
+  cost {2}{W}
+  type Instant
+  cast only if you control fewer creatures than each opponent
+  spell: create 3 "1/1 white Soldier creature"
+}

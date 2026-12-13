@@ -1,0 +1,24 @@
+scenario "equipment entering makes a Rebel" {
+  battlefield A: "Barret, Avalanche Leader", "Mountain"
+  hand A: "Bonesplitter"
+  turn 1 A: cast "Bonesplitter"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Rebel"
+  assert power "Rebel" 2
+}
+
+scenario "combat attaches equipment to a Rebel" {
+  battlefield A: "Barret, Avalanche Leader", "Bonesplitter", "Grizzly Bears"
+  turn 1 begin_combat A: trigger "Barret, Avalanche Leader" targeting "Bonesplitter", "Barret, Avalanche Leader"
+  run_to turn 1 declare_attackers
+  assert attached "Bonesplitter" to "Barret, Avalanche Leader"
+  assert power "Barret, Avalanche Leader" 6
+}
+
+scenario "non-equipment does not make a Rebel" {
+  battlefield A: "Barret, Avalanche Leader", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rebel"
+}

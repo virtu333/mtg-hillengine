@@ -1,0 +1,17 @@
+scenario "Cloudhoof Kirin mills the target player for the Spirit spell's mana value" {
+  battlefield A: "Cloudhoof Kirin", 3 "Plains"
+  hand A: "Benevolent Ancestor"
+  turn 1 A: cast "Benevolent Ancestor"
+  turn 1 A: trigger "Cloudhoof Kirin" targeting player B
+  run_to turn 1 postcombat_main
+  assert library B count 37
+}
+scenario "Cloudhoof Kirin can be declined" {
+  battlefield A: "Cloudhoof Kirin", 3 "Plains"
+  hand A: "Benevolent Ancestor"
+  turn 1 A: cast "Benevolent Ancestor"
+  turn 1 A: trigger "Cloudhoof Kirin" targeting player B
+  turn 1 A: decline "Cloudhoof Kirin"
+  run_to turn 1 postcombat_main
+  assert library B count 40
+}

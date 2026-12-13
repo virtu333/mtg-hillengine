@@ -1,0 +1,9 @@
+card "Defiler of Faith" {
+  oracle_id 88ac2d09-7993-4bce-8aae-b2683c5c25a5
+  cost {3}{W}{W}
+  type Creature — Phyrexian Human
+  pt 5/5
+  keywords vigilance
+  spells noninstant nonsorcery white permanent you cast pay life for {W}
+  triggered whenever you cast noninstant nonsorcery white permanent spell: create 1 "1/1 white Soldier creature"
+}

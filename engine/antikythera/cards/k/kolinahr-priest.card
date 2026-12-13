@@ -1,0 +1,7 @@
+card "Kolinahr Priest" {
+  oracle_id b03c6720-b899-4eba-b28d-54ded03e086d
+  cost {2}{U}
+  type Creature — Vulcan Monk
+  pt 3/2
+  keywords flash
+}

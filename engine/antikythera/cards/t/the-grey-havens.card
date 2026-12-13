@@ -1,0 +1,7 @@
+card "The Grey Havens" {
+  oracle_id a1a9695e-073b-4a65-b3ec-2cfddc23202a
+  type Legendary Land
+  triggered when this enters: scry 1
+  mana {C}
+  activated {T}: add any color among graveyard legendary creature
+}

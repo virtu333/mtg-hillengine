@@ -1,0 +1,8 @@
+card "Chittering Harvester" {
+  oracle_id 9473b445-294b-4572-8267-f1f2fc2a05a7
+  cost {5}{B}
+  type Creature — Nightmare
+  pt 4/6
+  mutate {4}{B}
+  triggered whenever this mutates: each opponent sacrifices 1 creature of their choice
+}

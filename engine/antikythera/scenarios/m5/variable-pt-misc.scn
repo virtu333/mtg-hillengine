@@ -1,0 +1,152 @@
+# Base power and toughness from an amount: an enchantment made a creature
+# by its mana value, a choice of base power or toughness, the resolution
+# count, a token's characteristic-defining size, an animation that drops a
+# subtype, and a reduced maximum hand size.
+
+scenario "Zur: an enchantment becomes a creature with base P/T its mana value" {
+  battlefield A: "Zur, Eternal Schemer", "Glorious Anthem", 2 "Plains"
+  turn 1 A: activate "Zur, Eternal Schemer" targeting "Glorious Anthem"
+  run_to turn 1 begin_combat
+  assert is "Glorious Anthem" creature
+  assert is "Glorious Anthem" enchantment
+  # 3/3, and its own +1/+1.
+  assert power "Glorious Anthem" 4
+  assert toughness "Glorious Anthem" 4
+  # an enchantment creature: Zur's grant.
+  assert has "Glorious Anthem" deathtouch
+  assert has "Glorious Anthem" hexproof
+  run_to turn 3 upkeep
+  assert is "Glorious Anthem" creature
+}
+
+scenario "Zur can't target an Aura" {
+  battlefield A: "Zur, Eternal Schemer", 2 "Plains", "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  illegal turn 1 A: activate "Zur, Eternal Schemer" targeting "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert is not "Holy Strength" creature
+}
+
+scenario "Master of Winds: base 4/1" {
+  battlefield A: "Master of Winds", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main A: choose "1"
+  run_to turn 1 begin_combat
+  assert power "Master of Winds" 4
+  assert toughness "Master of Winds" 1
+}
+
+scenario "Master of Winds: base 1/4" {
+  battlefield A: "Master of Winds", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main A: choose "2"
+  run_to turn 1 begin_combat
+  assert power "Master of Winds" 1
+  assert toughness "Master of Winds" 4
+}
+
+scenario "Master of Winds: may decline" {
+  battlefield A: "Master of Winds", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main A: decline "Master of Winds"
+  run_to turn 1 begin_combat
+  assert power "Master of Winds" 1
+  assert toughness "Master of Winds" 4
+}
+
+scenario "Vhati il-Dal: base toughness 1" {
+  battlefield A: "Vhati il-Dal"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Vhati il-Dal" targeting "Hill Giant"
+  turn 1 precombat_main A: choose "2"
+  run_to turn 1 begin_combat
+  assert power "Hill Giant" 3
+  assert toughness "Hill Giant" 1
+  run_to turn 2 upkeep
+  assert toughness "Hill Giant" 3
+}
+
+scenario "Vhati il-Dal: base power 1" {
+  battlefield A: "Vhati il-Dal"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Vhati il-Dal" targeting "Hill Giant"
+  turn 1 precombat_main A: choose "1"
+  run_to turn 1 begin_combat
+  assert power "Hill Giant" 1
+  assert toughness "Hill Giant" 3
+}
+
+scenario "Bronze Cudgels: +X/+0 for each time the ability has resolved this turn" {
+  battlefield A: "Grizzly Bears", "Bronze Cudgels" on "Grizzly Bears", 6 "Plains"
+  turn 1 A: activate "Bronze Cudgels"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Bronze Cudgels"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Bronze Cudgels"
+  run_to turn 1 begin_combat
+  # +1, then +2, then +3.
+  assert power "Grizzly Bears" 8
+  assert toughness "Grizzly Bears" 2
+  run_to turn 2 upkeep
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Seize the Storm: instants and sorceries in your graveyard and flashback cards in exile" {
+  battlefield A: 5 "Mountain"
+  hand A: "Seize the Storm"
+  graveyard A: "Shock", "Divination", "Grizzly Bears"
+  exile A: "Firebolt"
+  exile B: "Firebolt"
+  turn 1 A: cast "Seize the Storm"
+  run_to turn 1 postcombat_main
+  # Shock and Divination, Seize the Storm itself, and A's Firebolt.
+  assert power "Elemental" 4
+  assert toughness "Elemental" 4
+  assert has "Elemental" trample
+}
+
+scenario "Inspired Idea: draw three, maximum hand size reduced by three" {
+  battlefield A: 3 "Island"
+  hand A: "Inspired Idea", 4 "Plains"
+  library A: 6 "Island"
+  turn 1 A: cast "Inspired Idea"
+  run_to turn 2 upkeep
+  # seven cards; a maximum of four.
+  assert hand A count 4
+}
+
+scenario "Inspired Idea cleaved: no reduction" {
+  battlefield A: 5 "Island"
+  hand A: "Inspired Idea", 4 "Plains"
+  library A: 6 "Island"
+  turn 1 A: cast "Inspired Idea" alternative
+  run_to turn 2 upkeep
+  assert hand A count 7
+}
+
+scenario "Haunted Plate Mail: a 4/4 Spirit that's no longer an Equipment" {
+  battlefield A: "Haunted Plate Mail"
+  turn 1 A: activate "Haunted Plate Mail" ability 1
+  run_to turn 1 begin_combat
+  assert is "Haunted Plate Mail" creature
+  assert is "Haunted Plate Mail" "Spirit"
+  assert is not "Haunted Plate Mail" "Equipment"
+  assert power "Haunted Plate Mail" 4
+  run_to turn 2 upkeep
+  assert is "Haunted Plate Mail" "Equipment"
+}
+
+scenario "Haunted Plate Mail: not while you control a creature" {
+  battlefield A: "Haunted Plate Mail", "Grizzly Bears"
+  illegal turn 1 A: activate "Haunted Plate Mail" ability 1
+  run_to turn 1 postcombat_main
+  assert is not "Haunted Plate Mail" creature
+}
+
+scenario "Haunted Plate Mail: equipped creature gets +4/+4" {
+  battlefield A: "Grizzly Bears", "Haunted Plate Mail" on "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 6
+}

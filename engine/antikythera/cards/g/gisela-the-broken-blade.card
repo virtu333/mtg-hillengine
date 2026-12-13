@@ -1,0 +1,8 @@
+card "Gisela, the Broken Blade" {
+  oracle_id f3e23d5e-bd88-4e7c-a3fb-db2a8cb05b22
+  cost {2}{W}{W}
+  type Legendary Creature — Angel Horror
+  pt 4/3
+  keywords flying, first strike, lifelink
+  triggered at beginning of your end step: meld with "Bruna, the Fading Light" into "Brisela, Voice of Nightmares"
+}

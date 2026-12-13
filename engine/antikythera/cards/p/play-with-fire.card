@@ -1,0 +1,6 @@
+card "Play with Fire" {
+  oracle_id 5ffc1e77-152b-4a82-8ea8-2c79cc31d5ef
+  cost {R}
+  type Instant
+  spell: deal 2 damage to any target; if player is damaged this way, scry 1
+}

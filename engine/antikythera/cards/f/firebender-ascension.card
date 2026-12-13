@@ -1,0 +1,7 @@
+card "Firebender Ascension" {
+  oracle_id 96cc63af-69d1-4493-b241-0cb244a9e48a
+  cost {1}{R}
+  type Enchantment
+  triggered when this enters: create 1 "2/2 red Soldier creature with firebending 1"
+  triggered whenever creature you control attacking triggers its ability: put 1 quest counter on this; then if this has 4 or more quest counters, you may copy that spell new targets
+}

@@ -1,0 +1,7 @@
+card "Setessan Tactics" {
+  oracle_id 755e2f3e-bb32-4902-af8d-d80f9899c69f
+  cost {1}{G}
+  type Instant
+  strive {G}
+  spell: until end of turn, any number of target creature each gets +1/+1 and gains ability { activated {T}: this fights another target creature }
+}

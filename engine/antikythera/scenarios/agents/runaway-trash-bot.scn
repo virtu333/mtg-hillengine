@@ -1,0 +1,15 @@
+scenario "Runaway Trash-Bot counts artifact and enchantment cards in the graveyard" {
+  battlefield A: "Runaway Trash-Bot"
+  graveyard A: "Sol Ring", "Pacifism", "Grizzly Bears"
+  graveyard B: "Sol Ring"
+  start turn 1 A precombat_main
+  assert power "Runaway Trash-Bot" 2
+  assert toughness "Runaway Trash-Bot" 4
+  assert has "Runaway Trash-Bot" trample
+}
+
+scenario "Runaway Trash-Bot is 0/4 with an empty graveyard" {
+  battlefield A: "Runaway Trash-Bot"
+  start turn 1 A precombat_main
+  assert power "Runaway Trash-Bot" 0
+}

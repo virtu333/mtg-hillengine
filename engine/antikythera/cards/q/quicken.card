@@ -1,0 +1,9 @@
+card "Quicken" {
+  oracle_id cf188dd3-1927-481b-b8c0-93b1222dbf53
+  cost {U}
+  type Instant
+  spell {
+    next sorcery spell flash
+    draw 1 card
+  }
+}

@@ -1,0 +1,12 @@
+card "Umezawa's Jitte" {
+  oracle_id 1da10d5c-36a8-473f-a5d4-782ad61d8057
+  cost {2}
+  type Legendary Artifact — Equipment
+  triggered whenever equipped creature deals combat damage: put 2 charge counter on this
+  activated remove 1 charge counter from this: choose one {
+    mode: equipped creature gets +2/+2
+    mode: target creature gets -1/-1 until end of turn
+    mode: you gain 2 life
+  }
+  equip {2}
+}

@@ -1,0 +1,80 @@
+# The spells cast this turn as they were cast (CR 601.2i) and as they last
+# existed on the stack (CR 608.2h), not by their cards' printed values
+# (`GameState::casts_this_turn`, `cast_as`): the types Leyline of
+# Transformation gave a creature spell, and the front face's mana value
+# of a spell cast transformed (CR 712.8c).
+
+scenario "a spell cast before Leyline of Transformation arrived isn't a spell of its type (Torgal)" {
+  battlefield A: "Torgal, A Fine Hound", 4 "Forest", 4 "Island"
+  hand A: "Llanowar Elves", "Leyline of Transformation", "Grizzly Bears"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Leyline of Transformation"
+  turn 1 A: choose Human
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  # The Elves were no Human as they were cast: the Bears are the first
+  # Human creature spell (one Wolf: one counter).
+  assert is "Grizzly Bears" Human
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Llanowar Elves" +1/+1 0
+}
+
+scenario "a creature spell Leyline of Transformation made a Human stays the first Human spell after it leaves (Torgal)" {
+  opening hand
+  hand A: "Leyline of Transformation", "Grizzly Bears", "Boomerang", "Elite Vanguard"
+  battlefield A: "Torgal, A Fine Hound", 2 "Forest", 2 "Island", "Plains"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Human
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Boomerang" targeting "Leyline of Transformation"
+  turn 1 A: wait
+  turn 1 A: cast "Elite Vanguard"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Leyline of Transformation"
+  assert counters "Grizzly Bears" +1/+1 1
+  # The Bears were a Human spell as cast: the Vanguard is the second.
+  assert counters "Elite Vanguard" +1/+1 0
+}
+
+scenario "a flier Leyline of Transformation made a Lemur doesn't use up Momo's first non-Lemur reduction" {
+  opening hand
+  hand A: "Leyline of Transformation", 2 "Wind Drake", "Boomerang"
+  battlefield A: "Momo, Friendly Flier", 7 "Island"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Lemur
+  # A Lemur spell: full price, {2}{U}.
+  turn 1 A: cast "Wind Drake"
+  turn 1 A: wait
+  turn 1 A: cast "Boomerang" targeting "Leyline of Transformation"
+  turn 1 A: wait
+  # The first non-Lemur creature spell with flying: {1}{U}.
+  turn 1 A: cast "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Wind Drake"
+  assert hand A contains "Leyline of Transformation"
+}
+
+scenario "a spell cast disturbed has its front face's mana value among the spells cast this turn (Rhino)" {
+  battlefield A: "Rhino, Barreling Brute", 5 "Island"
+  graveyard A: "Galedrifter // Waildrifter"
+  turn 1 A: cast "Galedrifter" disturbed
+  turn 1 A: wait
+  turn 1 A: attack "Rhino, Barreling Brute"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Waildrifter"
+  # Mana value 4 (Galedrifter's {3}{U}), not the back face's 0: a card.
+  assert hand A count 1
+}
+
+scenario "a spell of mana value 3 doesn't satisfy Rhino" {
+  battlefield A: "Rhino, Barreling Brute", 3 "Island"
+  hand A: "Wind Drake"
+  turn 1 A: cast "Wind Drake"
+  turn 1 A: wait
+  turn 1 A: attack "Rhino, Barreling Brute"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}

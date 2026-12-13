@@ -1,0 +1,29 @@
+// "If you would create one or more Treasure tokens, instead create those
+// tokens plus an additional Treasure token." (Xorn; CR 614.1a, 111.1)
+
+scenario "Xorn: a Treasure becomes two" {
+  battlefield A: "Xorn", "Mountain"
+  hand A: "Strike It Rich"
+  turn 1 precombat_main A: cast "Strike It Rich"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Treasure"
+}
+
+scenario "Xorn: other artifact tokens are not doubled" {
+  battlefield A: "Xorn", "Plains"
+  hand A: "Thraben Inspector"
+  turn 1 precombat_main A: cast "Thraben Inspector"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Xorn: an opponent's Treasure is not doubled" {
+  battlefield A: "Xorn"
+  battlefield B: "Mountain"
+  hand B: "Strike It Rich"
+  start turn 2 B
+  turn 2 precombat_main B: cast "Strike It Rich"
+  run_to turn 2 end
+  assert battlefield B contains 1 "Treasure"
+}

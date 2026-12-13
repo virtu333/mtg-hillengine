@@ -1,0 +1,7 @@
+card "Call for Unity" {
+  oracle_id 288d5415-ef44-400f-ab88-7c8a4deaaf4b
+  cost {3}{W}{W}
+  type Enchantment
+  label "Revolt" triggered at beginning of your end step if permanent left this turn: put 1 unity counter on this
+  static creature you control: +1/+1 count each unity counters on this
+}

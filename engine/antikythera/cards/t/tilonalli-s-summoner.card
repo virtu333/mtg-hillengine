@@ -1,0 +1,8 @@
+card "Tilonalli's Summoner" {
+  oracle_id 830d3450-18e7-4bac-b330-3906ef5e4514
+  cost {1}{R}
+  type Creature — Human Shaman
+  pt 1/1
+  ascend
+  triggered whenever this attacks: you may pay {X}{R}; if you do, create X tapped and attacking "1/1 red Elemental creature"; delayed those tokens: at beginning of the next end step, exile those tokens unless city's blessing
+}

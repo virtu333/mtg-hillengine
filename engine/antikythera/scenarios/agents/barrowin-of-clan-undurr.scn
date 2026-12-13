@@ -1,0 +1,28 @@
+scenario "Barrowin returns a cheap creature once a dungeon is completed" {
+  battlefield A: 20 "Island", "Secret Door", "Barrowin of Clan Undurr"
+  graveyard A: "Grizzly Bears", "Serra Angel"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: attack "Barrowin of Clan Undurr"
+  run_to turn 1 postcombat_main
+  assert completed A 1
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "Barrowin returns nothing without a completed dungeon" {
+  battlefield A: "Barrowin of Clan Undurr"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: attack "Barrowin of Clan Undurr"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}

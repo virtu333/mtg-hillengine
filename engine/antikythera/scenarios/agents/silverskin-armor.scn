@@ -1,0 +1,20 @@
+scenario "Silverskin Armor pumps and makes an artifact creature" {
+  battlefield A: "Grizzly Bears", "Silverskin Armor", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Silverskin Armor" targeting "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert is "Grizzly Bears" artifact
+  assert is "Grizzly Bears" creature
+  assert attached "Silverskin Armor" to "Grizzly Bears"
+}
+
+scenario "Silverskin Armor can't equip an opponent's creature" {
+  battlefield A: "Silverskin Armor", 2 "Plains"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Silverskin Armor" targeting "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert power "Hill Giant" 3
+}

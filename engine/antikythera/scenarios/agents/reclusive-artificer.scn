@@ -1,0 +1,19 @@
+scenario "Reclusive Artificer deals damage equal to artifacts" {
+  battlefield A: 4 "Mountain", 2 "Island", 3 "Ornithopter"
+  battlefield B: "Hill Giant"
+  hand A: "Reclusive Artificer"
+  turn 1 A: cast "Reclusive Artificer"
+  turn 1 A: trigger "Reclusive Artificer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Reclusive Artificer"
+  assert graveyard B contains "Hill Giant"
+}
+scenario "Reclusive Artificer with no artifacts" {
+  battlefield A: 4 "Mountain", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Reclusive Artificer"
+  turn 1 A: cast "Reclusive Artificer"
+  turn 1 A: trigger "Reclusive Artificer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+}

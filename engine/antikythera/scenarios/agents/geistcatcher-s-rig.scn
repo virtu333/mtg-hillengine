@@ -1,0 +1,21 @@
+scenario "Geistcatcher's Rig kills a flyer" {
+  battlefield A: 6 "Plains"
+  hand A: "Geistcatcher's Rig"
+  battlefield B: "Wind Drake", "Hill Giant"
+  turn 1 precombat_main A: cast "Geistcatcher's Rig"
+  turn 1 precombat_main A: trigger "Geistcatcher's Rig" targeting "Wind Drake"
+  run_to turn 1 end
+  assert graveyard B contains "Wind Drake"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Geistcatcher's Rig"
+}
+
+scenario "Geistcatcher's Rig cannot target a non-flyer" {
+  battlefield A: 6 "Plains"
+  hand A: "Geistcatcher's Rig"
+  battlefield B: "Wind Drake", "Hill Giant"
+  turn 1 precombat_main A: cast "Geistcatcher's Rig"
+  illegal turn 1 precombat_main A: trigger "Geistcatcher's Rig" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+}

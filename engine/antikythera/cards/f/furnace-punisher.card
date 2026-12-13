@@ -1,0 +1,8 @@
+card "Furnace Punisher" {
+  oracle_id 606af824-e711-4957-99c0-d02b0f6c729d
+  cost {2}{R}
+  type Creature — Phyrexian Warrior
+  pt 3/3
+  keywords menace
+  triggered at beginning of each player's upkeep step: this deals 2 damage to that player unless for them you control 2 basic land
+}

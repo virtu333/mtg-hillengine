@@ -1,0 +1,7 @@
+card "Throatseeker" {
+  oracle_id edb7bd88-971a-4fcc-9d76-d73f21a4926a
+  cost {2}{B}
+  type Creature — Vampire Ninja
+  pt 3/2
+  static unblocked attacking Ninja you control: has lifelink
+}

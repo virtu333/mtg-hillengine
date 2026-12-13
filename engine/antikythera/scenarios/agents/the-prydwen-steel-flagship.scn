@@ -1,0 +1,24 @@
+scenario "another artifact makes a pumped Knight" {
+  battlefield A: "The Prydwen, Steel Flagship", 2 "Plains"
+  hand A: "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Human Knight"
+  assert power "Human Knight" 4
+  assert toughness "Human Knight" 4
+}
+scenario "Knight shrinks on a later turn" {
+  battlefield A: "The Prydwen, Steel Flagship", "Human Knight"
+  start turn 2 A precombat_main
+  run_to turn 2 begin_combat
+  assert power "Human Knight" 2
+}
+scenario "Prydwen itself or creatures do not trigger" {
+  battlefield A: "The Prydwen, Steel Flagship", 3 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Human Knight"
+}

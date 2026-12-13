@@ -1,0 +1,8 @@
+card "Selesnya Keyrune" {
+  oracle_id d4ecee6d-b23f-48e7-b7e5-347027225709
+  cost {3}
+  type Artifact
+  mana {G}
+  mana {W}
+  activated {G}{W}: this becomes 3/3 green white Wolf artifact creature
+}

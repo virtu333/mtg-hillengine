@@ -1,0 +1,6 @@
+token "2/2 black Romulan creature" {
+  name "Romulan"
+  type Creature — Romulan
+  pt 2/2
+  color black
+}

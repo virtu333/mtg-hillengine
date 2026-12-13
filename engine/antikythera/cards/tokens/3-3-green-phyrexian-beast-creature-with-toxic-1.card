@@ -1,0 +1,7 @@
+token "3/3 green Phyrexian Beast creature with toxic 1" {
+  name "Phyrexian Beast"
+  type Creature — Phyrexian Beast
+  pt 3/3
+  color green
+  toxic 1
+}

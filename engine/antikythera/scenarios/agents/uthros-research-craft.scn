@@ -1,0 +1,33 @@
+scenario "at 3+ casting an artifact draws and adds a charge counter" {
+  battlefield A: "Uthros Research Craft" with 3 charge, 2 "Island"
+  hand A: "Mind Stone"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert counters "Uthros Research Craft" charge 4
+  assert power "Uthros Research Craft" 2
+}
+
+scenario "below 3 counters casting an artifact does nothing" {
+  battlefield A: "Uthros Research Craft" with 2 charge, 2 "Island"
+  hand A: "Mind Stone"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert counters "Uthros Research Craft" charge 2
+}
+
+scenario "at 12+ it is a flying artifact creature" {
+  battlefield A: "Uthros Research Craft" with 12 charge
+  start turn 1 A precombat_main
+  turn 1 A: attack "Uthros Research Craft"
+  run_to turn 1 postcombat_main
+  assert is "Uthros Research Craft" creature
+  assert has "Uthros Research Craft" flying
+  assert toughness "Uthros Research Craft" 8
+  assert life B 19
+}

@@ -1,0 +1,10 @@
+card "Q Continuum" {
+  oracle_id 457cf958-8129-4bf6-b4d5-211eb8c58763
+  type Land
+  enters tapped unless you control 2 other land
+  triggered when this enters while this is untapped: choose one {
+    mode: target creature gets +1/+1 and gains vigilance until end of turn
+    mode: surveil 1
+  }
+  activated {T}: add {G}
+}

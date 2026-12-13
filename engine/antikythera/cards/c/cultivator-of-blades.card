@@ -1,0 +1,8 @@
+card "Cultivator of Blades" {
+  oracle_id ca4c0945-7035-47dc-aba8-fbda351d9b7b
+  cost {3}{G}{G}
+  type Creature — Elf Artificer
+  pt 1/1
+  fabricate 2
+  triggered whenever this attacks: you may each other attacking creature gets +1/+1 count where power until end of turn
+}

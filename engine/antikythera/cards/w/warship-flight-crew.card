@@ -1,0 +1,6 @@
+card "Warship Flight Crew" {
+  oracle_id d55977f8-1655-4d97-adbf-ef6cb979ea55
+  cost {1}{R}
+  type Creature — Klingon Pilot
+  pt 2/2
+}

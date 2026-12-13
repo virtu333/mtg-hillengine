@@ -1,0 +1,7 @@
+card "Baird, Argivian Recruiter" {
+  oracle_id 1d078108-f88c-4a32-a28f-bae5182b2f53
+  cost {R}{W}
+  type Legendary Creature — Human Soldier
+  pt 2/2
+  triggered at beginning of your end step if you control creature with power over base: create 1 "1/1 white Soldier creature"
+}

@@ -1,0 +1,8 @@
+card "Tomebound Lich" {
+  oracle_id 6d243164-e21d-46c5-943e-9a2eb759c742
+  cost {1}{U}{B}
+  type Creature — Zombie Wizard
+  pt 1/3
+  keywords deathtouch, lifelink
+  triggered whenever this enters or deals combat damage to a player: draw 1 card then discard 1 card
+}

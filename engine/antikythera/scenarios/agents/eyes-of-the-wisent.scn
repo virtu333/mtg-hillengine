@@ -1,0 +1,19 @@
+scenario "Eyes of the Wisent makes an Elemental when the opponent casts blue during your turn" {
+  battlefield A: "Eyes of the Wisent"
+  battlefield B: "Island"
+  hand B: "Opt"
+  turn 1 B: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elemental"
+  assert power "Elemental" 4
+}
+
+scenario "Eyes of the Wisent ignores spells cast during the opponent's own turn" {
+  battlefield A: "Eyes of the Wisent"
+  battlefield B: "Island"
+  hand B: "Opt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Opt"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Elemental"
+}

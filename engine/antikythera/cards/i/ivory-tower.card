@@ -1,0 +1,6 @@
+card "Ivory Tower" {
+  oracle_id d416a4ed-9f16-4a8b-8aee-03c630e1eb6c
+  cost {1}
+  type Artifact
+  triggered at beginning of your upkeep step: you gain count where hand minus 4 life
+}

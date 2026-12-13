@@ -1,0 +1,7 @@
+card "Isochron Scepter" {
+  oracle_id ddd649f4-dbaf-48ec-8ff7-95581257772d
+  cost {2}
+  type Artifact
+  label "Imprint" triggered when this enters: you may exile 1 instant with mana value 2 or less card from your hand chosen
+  activated {2}, {T}: you may copy exiled card may cast free
+}

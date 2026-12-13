@@ -1,0 +1,20 @@
+card "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar" {
+  oracle_id 1ed9e351-0000-4b75-8ecb-d15bd88df68a
+  layout transform
+  cost {U}
+  type Legendary Creature — Moonfolk Wizard
+  pt 0/3
+  short_name "Tamiyo"
+  pronoun she
+  keywords flying
+  triggered whenever this attacks: investigate
+  triggered when you draw your third card in a turn: exile this then return this to battlefield transformed under its owner's control
+  face "Tamiyo, Seasoned Scholar" {
+    type Legendary Planeswalker — Tamiyo
+    loyalty 2
+    color green blue
+    loyalty +2: until your next turn, delayed this: whenever creature attacks you or a planeswalker you control, it gets -1/-0 until end of turn
+    loyalty -3: return target instant or sorcery card from your graveyard to hand; if it returned is green card, add any
+    loyalty -7: draw count equal half up your library cards; emblem "Tamiyo, Seasoned Scholar emblem"
+  }
+}

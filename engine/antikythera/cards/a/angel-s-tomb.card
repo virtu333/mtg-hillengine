@@ -1,0 +1,6 @@
+card "Angel's Tomb" {
+  oracle_id de3ed52e-7cc2-49ea-96d9-4254aac46168
+  cost {3}
+  type Artifact
+  triggered whenever creature you control enters: you may this becomes 3/3 white Angel artifact creature with flying until end of turn
+}

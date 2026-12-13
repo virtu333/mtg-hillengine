@@ -1,0 +1,10 @@
+card "Kefnet the Mindful" {
+  oracle_id caf626a8-7abc-496b-9d3a-23194ce70e01
+  short_name "Kefnet"
+  cost {2}{U}
+  type Legendary Creature — God
+  pt 5/5
+  keywords flying, indestructible
+  can't attack or block unless hand 7 or more
+  activated {3}{U}: draw 1 card then you may return 1 land you control to hand chosen
+}

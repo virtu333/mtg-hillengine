@@ -1,0 +1,9 @@
+card "Kira Nerys, Firebrand" {
+  oracle_id ff9f5bbb-43c4-481e-9bd7-db9f246355ae
+  cost {1}{R}{W}
+  type Legendary Creature — Bajoran Soldier
+  pt 4/3
+  keywords trample
+  replace creature you control enter while you control attacking creature: tapped and attacking
+  triggered whenever other creature you control enters: it gets +1/+1 until end of turn
+}

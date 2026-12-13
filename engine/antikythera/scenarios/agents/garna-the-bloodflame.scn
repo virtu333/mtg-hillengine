@@ -1,0 +1,23 @@
+scenario "returns creatures that died this turn" {
+  battlefield A: "Grizzly Bears", 2 "Mountain", 4 "Swamp"
+  graveyard A: "Hill Giant"
+  hand A: "Lightning Bolt", "Garna, the Bloodflame"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Garna, the Bloodflame"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Lightning Bolt"
+  assert battlefield A contains "Garna, the Bloodflame"
+}
+
+scenario "other creatures have haste" {
+  battlefield A: "Garna, the Bloodflame", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert life B 18
+}

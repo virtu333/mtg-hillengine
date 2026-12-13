@@ -1,0 +1,7 @@
+card "Hollowsage" {
+  oracle_id 4e1efd99-8bfc-4650-a430-a754578facbd
+  cost {3}{B}
+  type Creature — Merfolk Wizard
+  pt 2/2
+  triggered whenever this becomes untapped: you may target player discards 1 card
+}

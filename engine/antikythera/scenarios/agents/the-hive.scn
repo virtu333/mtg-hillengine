@@ -1,0 +1,9 @@
+scenario "makes a Wasp" {
+  battlefield A: "The Hive", 5 "Plains"
+  turn 1 A: activate "The Hive"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wasp"
+  assert has "Wasp" flying
+  assert is "Wasp" artifact
+  assert tapped "The Hive"
+}

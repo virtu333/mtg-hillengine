@@ -1,0 +1,8 @@
+card "Precipitous Drop" {
+  oracle_id d60c8cfe-435c-419e-a44b-b47d49d1afef
+  cost {2}{B}
+  type Enchantment — Aura
+  enchant creature
+  triggered when this enters: venture
+  static enchanted: -2/-2 instead -5/-5 as long as completed dungeon
+}

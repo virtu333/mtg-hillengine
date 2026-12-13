@@ -1,0 +1,10 @@
+card "God-Eternal Bontu" {
+  oracle_id 183891b0-b5ec-47f4-8d09-b9d3cfc4e7f1
+  cost {3}{B}{B}
+  type Legendary Creature — Zombie God
+  pt 5/6
+  pronoun she
+  keywords menace
+  triggered when this enters: sacrifice any number other permanent chosen, then draw count that many sacrificed this way cards
+  triggered when this dies or is put into exile from battlefield: you may put this into library 3 from top
+}

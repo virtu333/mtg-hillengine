@@ -1,0 +1,9 @@
+card "Hidetsugu and Kairi" {
+  oracle_id 18591d9e-c9f5-4ae8-aee1-8580bc8fa600
+  cost {2}{U}{U}{B}
+  type Legendary Creature — Ogre Demon Dragon
+  pt 5/4
+  keywords flying
+  triggered when this enters: draw 3 cards, then put 2 cards from hand on top of library
+  triggered when this dies: exile top 1 card; target opponent loses count equal mana value of it life; if it is instant or sorcery card, cast free it
+}

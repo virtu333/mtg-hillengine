@@ -1,0 +1,7 @@
+card "Martyr of Bones" {
+  oracle_id a099d8fa-d51e-4dbc-a03f-6f912097d41e
+  cost {B}
+  type Creature — Human Wizard
+  pt 1/1
+  activated {1}, reveal x black cards, sacrifice this: exile up to X target card from a graveyard
+}

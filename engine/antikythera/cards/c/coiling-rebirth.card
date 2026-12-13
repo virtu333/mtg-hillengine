@@ -1,0 +1,10 @@
+card "Coiling Rebirth" {
+  oracle_id 27a91ebd-39f4-432d-b6cc-cd86b4a3979a
+  cost {3}{B}{B}
+  type Sorcery
+  gift card
+  spell: return target creature card from your graveyard to battlefield; then if kicked, if that target 1 isnt legendary, create token copy of that target 1 with exceptions
+  except {
+    pt 1/1
+  }
+}

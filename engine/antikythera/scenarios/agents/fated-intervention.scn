@@ -1,0 +1,22 @@
+scenario "on your turn: two centaurs and scry" {
+  battlefield A: 5 "Forest"
+  hand A: "Fated Intervention"
+  library A: "Island", "Swamp", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fated Intervention"
+  turn 1 A: scry "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Centaur"
+  assert is oldest A "Centaur" enchantment
+  assert power oldest A "Centaur" 3
+  assert graveyard A contains "Fated Intervention"
+}
+
+scenario "on opponent's turn: no scry" {
+  battlefield A: 5 "Forest"
+  hand A: "Fated Intervention"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Fated Intervention"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Centaur"
+}

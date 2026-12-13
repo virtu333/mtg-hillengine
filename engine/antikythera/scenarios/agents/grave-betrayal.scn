@@ -1,0 +1,14 @@
+scenario "Grave Betrayal returns an opponent's dead creature at end of turn as a black Zombie with a counter" {
+  battlefield A: "Grave Betrayal", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 1
+  assert is "Grizzly Bears" black
+  assert is "Grizzly Bears" green
+  assert is "Grizzly Bears" Zombie
+  assert is "Grizzly Bears" Bear
+}

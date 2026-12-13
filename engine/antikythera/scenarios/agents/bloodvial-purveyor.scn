@@ -1,0 +1,26 @@
+scenario "opponent's spell gives that player a Blood token" {
+  battlefield A: "Bloodvial Purveyor"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 upkeep B: cast "Shock" targeting player A
+  run_to turn 1 draw
+  assert battlefield B contains "Blood"
+  assert life A 18
+}
+
+scenario "attack pump counts defending player's Blood tokens" {
+  battlefield A: "Bloodvial Purveyor"
+  battlefield B: 2 "Blood"
+  turn 1 A: attack "Bloodvial Purveyor"
+  run_to turn 1 combat_damage
+  assert power "Bloodvial Purveyor" 7
+}
+
+scenario "your own spells do not trigger it" {
+  battlefield A: "Bloodvial Purveyor", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Blood"
+  assert battlefield B lacks "Blood"
+}

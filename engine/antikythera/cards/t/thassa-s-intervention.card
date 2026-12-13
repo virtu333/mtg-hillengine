@@ -1,0 +1,9 @@
+card "Thassa's Intervention" {
+  oracle_id f7c89d03-606e-4284-90dd-64b1fbebfb4d
+  cost {X}{U}{U}
+  type Instant
+  choose one {
+    mode: dig X take 2 card may rest bottom random
+    mode: counter target spell unless its controller pays {X}{X}
+  }
+}

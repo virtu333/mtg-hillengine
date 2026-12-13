@@ -1,0 +1,25 @@
+scenario "mind's desire exiles the top card and it can be cast for free" {
+  battlefield A: 6 "Island"
+  hand A: "Mind's Desire"
+  library A: 3 "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Mind's Desire"
+  turn 2 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 end
+  assert life B 17
+  assert library A count 2
+}
+
+scenario "mind's desire storm copies it for each earlier spell" {
+  battlefield A: 6 "Island", "Mountain"
+  hand A: "Mind's Desire", "Shock"
+  library A: 4 "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting player B
+  turn 2 A: cast "Mind's Desire"
+  turn 2 postcombat_main A: cast "Lightning Bolt" targeting player B
+  turn 2 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 end
+  assert life B 12
+  assert library A count 2
+}

@@ -1,0 +1,8 @@
+card "Vanille, Cheerful l'Cie" {
+  oracle_id 577725ae-290f-4081-8352-3317521a096f
+  cost {3}{G}
+  type Legendary Creature — Human Cleric
+  pt 3/2
+  triggered when this enters: mill 2 cards then return 1 permanent card from your graveyard to hand chosen
+  triggered at beginning of your first main phase: meld with "Fang, Fearless l'Cie" into "Ragnarok, Divine Deliverance" paying {3}{B}{G}
+}

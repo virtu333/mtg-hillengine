@@ -1,0 +1,607 @@
+# Wave 27, feature 14: choices made as an effect resolves or as a
+# permanent enters, and untargeted recipients chosen on resolution.
+
+# "Put a menace counter on a creature you control." (CR 608.2d): chosen as
+# the spell resolves, not targeted.
+scenario "Blood Curdle: destroy the target, then a menace counter on a creature you control" {
+  battlefield A: 4 "Swamp", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Blood Curdle"
+  turn 1 A: cast "Blood Curdle" targeting "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert counters "Hill Giant" menace 1
+  assert counters "Grizzly Bears" menace 0
+}
+
+scenario "Blood Curdle: with no creature of yours, only the destroy" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Blood Curdle"
+  turn 1 A: cast "Blood Curdle" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Humiliate: a nonland card discarded, then a +1/+1 counter" {
+  battlefield A: "Swamp", "Plains", "Grizzly Bears"
+  hand A: "Humiliate"
+  hand B: "Lightning Bolt", "Mountain"
+  turn 1 A: cast "Humiliate" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+  assert hand B contains "Mountain"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Choking Miasma: kicked, a +1/+1 counter first, then -2/-2 to all" {
+  battlefield A: 4 "Swamp", "Forest", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Choking Miasma"
+  turn 1 A: cast "Choking Miasma" kicked
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert counters "Hill Giant" +1/+1 1
+  assert power "Hill Giant" 2
+}
+
+scenario "Choking Miasma: unkicked, no counter" {
+  battlefield A: 4 "Swamp", "Hill Giant"
+  hand A: "Choking Miasma"
+  turn 1 A: cast "Choking Miasma"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 0
+  assert power "Hill Giant" 1
+}
+
+scenario "Finality: two +1/+1 counters on a creature you control, then -4/-4" {
+  battlefield A: 4 "Swamp", 2 "Forest", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Find // Finality"
+  turn 1 A: cast "Finality"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Serra Angel"
+}
+
+# "Choose a card type, then reveal the top four cards of your library.
+# Put all cards of the chosen type revealed this way into your hand and the
+# rest into your graveyard." (`choose "3"` is creature: artifact, battle,
+# creature, ... in CR 205.2a's order).
+scenario "Vigean Intuition: the creature cards to hand, the rest to the graveyard" {
+  battlefield A: 3 "Island", 2 "Forest"
+  hand A: "Vigean Intuition"
+  library A: "Grizzly Bears", "Forest", "Hill Giant", "Shock", "Island"
+  turn 1 A: cast "Vigean Intuition"
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Shock"
+  assert library A count 1
+}
+
+scenario "Winding Way: land chosen, the lands to hand" {
+  battlefield A: 2 "Forest"
+  hand A: "Winding Way"
+  library A: "Grizzly Bears", "Forest", "Hill Giant", "Island", "Swamp"
+  turn 1 A: cast "Winding Way"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert hand A contains "Island"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert library A count 1
+}
+
+# "Choose a permanent type.": artifact, battle, creature, enchantment,
+# land, planeswalker (`choose "3"` is creature).
+scenario "Creeping Renaissance: every creature card returned, the rest stay" {
+  battlefield A: 5 "Forest"
+  hand A: "Creeping Renaissance"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Forest", "Shock"
+  turn 1 A: cast "Creeping Renaissance"
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Shock"
+}
+
+# Cloud Key: `choose "2"` is creature among artifact, creature, enchantment,
+# instant, sorcery.
+scenario "Cloud Key: creature spells cost {1} less, others don't" {
+  battlefield A: 3 "Plains", "Forest"
+  hand A: "Cloud Key", "Grizzly Bears", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cloud Key"
+  turn 1 A: choose "2"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Cloud Key: an unchosen type pays full cost" {
+  battlefield A: 3 "Plains", "Forest"
+  hand A: "Cloud Key", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cloud Key"
+  turn 1 A: choose "1"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+# "Choose a nonartifact, nonland card name." Only such names are offered.
+scenario "Lost Legacy: every card with the name exiled, a card drawn for each from hand" {
+  battlefield A: 3 "Swamp", 2 "Island"
+  hand A: "Lost Legacy"
+  hand B: "Lightning Bolt", "Lightning Bolt", "Mountain"
+  graveyard B: "Lightning Bolt"
+  library B: "Lightning Bolt", "Island", "Island", "Island"
+  turn 1 A: cast "Lost Legacy" targeting player B
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert exile B count 4
+  assert hand B count 3
+  assert hand B contains "Mountain"
+}
+
+scenario "Lost Legacy: an artifact name isn't offered" {
+  battlefield A: 3 "Swamp", 2 "Island"
+  hand A: "Lost Legacy"
+  hand B: "Ornithopter", "Lightning Bolt"
+  turn 1 A: cast "Lost Legacy" targeting player B
+  illegal turn 1 A: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Dispossess: the artifact name's cards exiled from every zone" {
+  battlefield A: 3 "Swamp"
+  hand A: "Dispossess"
+  hand B: "Ornithopter", "Memnite"
+  graveyard B: "Ornithopter"
+  library B: "Ornithopter", "Island"
+  turn 1 A: cast "Dispossess" targeting player B
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert exile B count 3
+  assert hand B count 1
+  assert hand B contains "Memnite"
+}
+
+scenario "Dispossess: a nonartifact name isn't offered" {
+  battlefield A: 3 "Swamp"
+  hand A: "Dispossess"
+  hand B: "Lightning Bolt", "Ornithopter", "Memnite"
+  turn 1 A: cast "Dispossess" targeting player B
+  illegal turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+}
+
+# "Your opponents can't cast spells with the chosen name." and "Spells with
+# the chosen name you cast cost {2} less to cast."
+scenario "Council of the Absolute: the opponent can't cast the name" {
+  battlefield A: 4 "Island", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Council of the Absolute"
+  hand B: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Council of the Absolute"
+  turn 1 A: choose "Lightning Bolt"
+  illegal turn 1 end B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 cleanup
+  assert life A 20
+}
+
+scenario "Council of the Absolute: its controller casts the name for {2} less" {
+  battlefield A: "Plains", 4 "Island"
+  hand A: "Council of the Absolute", "Divination", "Shock"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Council of the Absolute"
+  turn 1 A: choose "Divination"
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Council of the Absolute: a creature name isn't offered" {
+  battlefield A: 4 "Island", "Plains"
+  hand A: "Council of the Absolute", "Grizzly Bears", "Shock", "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Council of the Absolute"
+  illegal turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+# "Choose a card name, then reveal the top card of your library. If that
+# card has the chosen name, sacrifice this artifact and draw three cards."
+scenario "Diviner's Lockbox: the named top card, sacrificed and three drawn" {
+  battlefield A: "Diviner's Lockbox", "Island"
+  library A: "Lightning Bolt", "Island", "Island", "Island"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Diviner's Lockbox"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Diviner's Lockbox"
+  assert hand A count 3
+}
+
+scenario "Diviner's Lockbox: another name, nothing happens" {
+  battlefield A: "Diviner's Lockbox", "Island"
+  library A: "Lightning Bolt", "Island", "Island", "Island"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Diviner's Lockbox"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Diviner's Lockbox"
+  assert hand A count 0
+  assert library A count 4
+}
+
+# "Choose a card name, then reveal a card at random from your hand. If that
+# card has the chosen name, this creature deals 2 damage to any target."
+scenario "Magus of the Scroll: the named card revealed, 2 damage" {
+  battlefield A: "Magus of the Scroll", 3 "Mountain"
+  hand A: "Lightning Bolt"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magus of the Scroll" targeting player B
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Magus of the Scroll: another name, no damage" {
+  battlefield A: "Magus of the Scroll", 3 "Mountain"
+  hand A: "Lightning Bolt"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magus of the Scroll" targeting player B
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# "Put a creature card from a graveyard onto the battlefield under your
+# control. It gains haste until end of turn.": any graveyard, not targeted.
+scenario "Entering: an opponent's creature card, under your control with haste" {
+  battlefield A: 4 "Swamp", 2 "Mountain"
+  hand A: "Breaking // Entering"
+  graveyard B: "Serra Angel"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Entering"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert has "Serra Angel" haste
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# "you may put a land card from a graveyard onto the battlefield tapped
+# under your control".
+scenario "Soul of Windgrace: an opponent's land card enters tapped under your control" {
+  battlefield A: "Swamp", "Mountain", 2 "Forest"
+  hand A: "Soul of Windgrace"
+  graveyard B: "Island"
+  turn 1 A: cast "Soul of Windgrace"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert tapped "Island"
+}
+
+scenario "Soul of Windgrace: declined, the land stays" {
+  battlefield A: "Swamp", "Mountain", 2 "Forest"
+  hand A: "Soul of Windgrace"
+  graveyard B: "Island"
+  turn 1 A: cast "Soul of Windgrace"
+  turn 1 A: decline "Soul of Windgrace"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Island"
+}
+
+# "Destroy up to two target creatures. Put up to two creature cards from
+# graveyards onto the battlefield under your control."
+scenario "Liliana, the Necromancer: -7 destroys two, then takes two from graveyards" {
+  battlefield A: "Liliana, the Necromancer" with 7 loyalty
+  battlefield B: "Serra Angel", "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana, the Necromancer" ability 3 targeting "Serra Angel", "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+# "You shuffle up to four cards from your graveyard into your library."
+scenario "Stream of Thought: the chosen cards shuffled into your library" {
+  battlefield A: "Island"
+  hand A: "Stream of Thought"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Shock"
+  library A: "Island"
+  library B: 5 "Island"
+  turn 1 A: cast "Stream of Thought" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert library A count 3
+  assert graveyard A contains "Hill Giant"
+  assert library A contains "Grizzly Bears"
+  assert library A contains "Shock"
+  assert graveyard B count 4
+}
+
+# "you may put an instant or sorcery card from your graveyard on the bottom
+# of your library. If you do, exile the top two cards of your library. You
+# may play those cards this turn."
+scenario "Ardent Dustspeaker: a sorcery to the bottom, then two cards to play" {
+  battlefield A: "Ardent Dustspeaker", "Mountain"
+  graveyard A: "Divination"
+  library A: "Shock", "Mountain", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ardent Dustspeaker"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert library A count 2
+  assert graveyard A contains "Shock"
+}
+
+scenario "Ardent Dustspeaker: no instant or sorcery in the graveyard, nothing exiled" {
+  battlefield A: "Ardent Dustspeaker", "Mountain"
+  graveyard A: "Grizzly Bears"
+  library A: "Shock", "Mountain", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ardent Dustspeaker"
+  run_to turn 1 end
+  assert library A count 3
+  assert exile A count 0
+}
+
+# "put a creature you control on top of its owner's library": not targeted.
+scenario "Nulltread Gargantuan: the chosen creature to the top of its owner's library" {
+  battlefield A: 2 "Forest", 2 "Island", "Grizzly Bears"
+  hand A: "Nulltread Gargantuan"
+  library A: "Island"
+  turn 1 A: cast "Nulltread Gargantuan"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library A count 2
+  assert library A contains "Grizzly Bears"
+  assert battlefield A contains "Nulltread Gargantuan"
+}
+
+scenario "Nulltread Gargantuan: alone, it goes on top itself" {
+  battlefield A: 2 "Forest", 2 "Island"
+  hand A: "Nulltread Gargantuan"
+  library A: "Island"
+  turn 1 A: cast "Nulltread Gargantuan"
+  run_to turn 1 postcombat_main
+  assert library A contains "Nulltread Gargantuan"
+}
+
+# "Choose a Dwarf you control. Attach any number of Equipment you control to
+# it."
+scenario "Armed and Armored: both Equipment onto the chosen Dwarf, the Vehicle a creature" {
+  battlefield A: 2 "Plains", "Skewer Slinger", "Grizzly Bears", "Bonesplitter", "Short Sword", "Skybox Ferry"
+  hand A: "Armed and Armored"
+  turn 1 A: cast "Armed and Armored"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Skewer Slinger"
+  assert attached "Short Sword" to "Skewer Slinger"
+  assert power "Skewer Slinger" 4
+  assert is "Skybox Ferry" creature
+}
+
+# "choose a card name. That player reveals their hand. If a card with the
+# chosen name is revealed this way, search your library for a creature card
+# with flying ..."
+scenario "Isperia the Inscrutable: the named card in hand, a flier found" {
+  battlefield A: "Isperia the Inscrutable"
+  hand B: "Lightning Bolt", "Shock"
+  library A: "Serra Angel", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Isperia the Inscrutable"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 17
+  assert hand A contains "Serra Angel"
+}
+
+scenario "Isperia the Inscrutable: a name not in hand, no search" {
+  battlefield A: "Isperia the Inscrutable"
+  hand B: "Lightning Bolt", "Shock"
+  library A: "Serra Angel", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Isperia the Inscrutable"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert library A count 2
+}
+
+# "Choose a nonlegendary creature on the battlefield. Target creature
+# becomes a copy of that creature until end of turn."
+scenario "Cytoshape: the target becomes a copy of the chosen creature" {
+  battlefield A: "Forest", "Island", "Island", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Cytoshape"
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Serra Angel"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Cytoshape: a legendary creature isn't offered" {
+  battlefield A: "Forest", "Island", "Island", "Grizzly Bears", "Isperia the Inscrutable"
+  battlefield B: "Serra Angel"
+  hand A: "Cytoshape"
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  illegal turn 1 A: choose "Isperia the Inscrutable"
+  run_to turn 1 postcombat_main
+}
+
+# "As this creature enters, choose an opponent." (two players: forced)
+# "This creature gets -1/-1 for each card in the chosen player's hand."
+scenario "Nyxathid: -1/-1 for each card in the opponent's hand" {
+  battlefield A: 3 "Swamp"
+  hand A: "Nyxathid"
+  hand B: "Island", "Island", "Shock"
+  turn 1 A: cast "Nyxathid"
+  run_to turn 1 postcombat_main
+  assert power "Nyxathid" 4
+  assert toughness "Nyxathid" 4
+}
+
+scenario "Nyxathid: its controller's hand doesn't count" {
+  battlefield A: 3 "Swamp"
+  hand A: "Nyxathid", "Island", "Island", "Island"
+  turn 1 A: cast "Nyxathid"
+  run_to turn 1 postcombat_main
+  assert power "Nyxathid" 7
+}
+
+# "As this creature enters, choose a player. ... Whenever this creature is
+# dealt damage, it deals that much damage to the chosen player."
+scenario "Stuffy Doll: damage to it is dealt to the chosen opponent" {
+  battlefield A: 5 "Plains", "Mountain"
+  hand A: "Stuffy Doll", "Lightning Bolt"
+  turn 1 A: cast "Stuffy Doll"
+  turn 1 A: choose "player B"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Stuffy Doll"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 20
+  assert battlefield A contains "Stuffy Doll"
+}
+
+scenario "Stuffy Doll: a player may choose themselves" {
+  battlefield A: 5 "Plains", "Mountain"
+  hand A: "Stuffy Doll", "Lightning Bolt"
+  turn 1 A: cast "Stuffy Doll"
+  turn 1 A: choose "player A"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Stuffy Doll"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 20
+}
+
+scenario "Stuffy Doll: it deals 1 damage to itself, and that to the chosen player" {
+  battlefield A: 5 "Plains"
+  hand A: "Stuffy Doll"
+  turn 1 A: cast "Stuffy Doll"
+  turn 1 A: choose "player B"
+  turn 3 A: activate "Stuffy Doll"
+  run_to turn 3 postcombat_main
+  assert life B 19
+}
+
+# "At the beginning of the chosen player's upkeep, this artifact deals X
+# damage to that player, where X is 3 minus the number of cards in their
+# hand."
+scenario "The Rack: 3 minus the cards in the opponent's hand, at their upkeep" {
+  battlefield A: "Island"
+  hand A: "The Rack"
+  hand B: "Island"
+  turn 1 A: cast "The Rack"
+  run_to turn 2 draw
+  assert life B 18
+  assert life A 20
+}
+
+scenario "The Rack: no damage with three or more cards, none at your own upkeep" {
+  battlefield A: "Island"
+  hand A: "The Rack"
+  hand B: "Island", "Island", "Island", "Island"
+  turn 1 A: cast "The Rack"
+  run_to turn 3 draw
+  assert life B 20
+  assert life A 20
+}
+
+# "As this creature enters, choose an opponent. This creature enters with a
+# -1/-1 counter on it for each creature that player controls."
+scenario "Canker Abomination: a -1/-1 counter for each creature the opponent controls" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Canker Abomination"
+  turn 1 A: cast "Canker Abomination"
+  run_to turn 1 postcombat_main
+  assert counters "Canker Abomination" -1/-1 2
+  assert power "Canker Abomination" 4
+}
+
+# "Target creature gains protection from the color of its controller's
+# choice until end of turn." ({Q}: untap it as a cost.)
+scenario "Pale Wayfarer: your creature, your choice of color" {
+  battlefield A: "Pale Wayfarer" tapped, 4 "Plains", "Mountain", "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pale Wayfarer" targeting "Grizzly Bears"
+  turn 1 A: choose red
+  turn 1 A: wait
+  illegal turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert untapped "Pale Wayfarer"
+}
+
+scenario "Pale Wayfarer: an opponent's creature, the opponent chooses" {
+  battlefield A: "Pale Wayfarer" tapped, 4 "Plains", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pale Wayfarer" targeting "Hill Giant"
+  turn 1 B: choose white
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+# "As this creature enters, choose another creature you control. Sacrifice
+# this creature: The chosen creature gains indestructible until end of
+# turn."
+scenario "Dauntless Bodyguard: the chosen creature survives lethal damage" {
+  battlefield A: "Plains", "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "Dauntless Bodyguard", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dauntless Bodyguard"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Dauntless Bodyguard"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Dauntless Bodyguard"
+}
+
+scenario "Dauntless Bodyguard: a creature not chosen isn't protected" {
+  battlefield A: "Plains", "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "Dauntless Bodyguard", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dauntless Bodyguard"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Dauntless Bodyguard"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

@@ -1,0 +1,7 @@
+card "Aetherworks Marvel" {
+  oracle_id 470ec98e-120c-446d-ade6-7d80aa836b55
+  cost {4}
+  type Legendary Artifact
+  triggered whenever a permanent you control is put into a graveyard: you get 1 energy
+  activated {T}, pay 6 energy: dig 6 take card may cast free rest bottom random
+}

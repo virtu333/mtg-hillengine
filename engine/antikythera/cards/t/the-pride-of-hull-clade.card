@@ -1,0 +1,9 @@
+card "The Pride of Hull Clade" {
+  oracle_id bbd7b756-bbee-451e-9446-06019791cb36
+  cost {10}{G}
+  type Legendary Creature — Crocodile Elk Turtle
+  pt 2/15
+  this spell costs {1} less count where total toughness creature you control
+  keywords defender
+  activated {2}{U}{U}: until end of turn, target creature you control gets +1/+0, gains ability { triggered whenever this deals combat damage to player: draw count equal toughness cards } and can attack as though it didn't have defender
+}

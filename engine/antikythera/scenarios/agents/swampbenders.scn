@@ -1,0 +1,18 @@
+scenario "size counts Swamps and your lands become Swamps" {
+  battlefield A: "Swampbenders", 2 "Forest", "Island"
+  battlefield B: "Swamp", "Plains"
+  run_to turn 1 begin_combat
+  assert power "Swampbenders" 4
+  assert toughness "Swampbenders" 4
+  assert is "Island" swamp
+  assert is not "Plains" swamp
+}
+
+scenario "Forests tap for black" {
+  battlefield A: "Swampbenders", 3 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+}

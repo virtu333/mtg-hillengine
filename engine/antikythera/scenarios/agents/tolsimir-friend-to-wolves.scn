@@ -1,0 +1,20 @@
+scenario "Tolsimir makes Voja, who gains life and fights" {
+  battlefield A: 3 "Forest", 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Tolsimir, Friend to Wolves"
+  turn 1 A: cast "Tolsimir, Friend to Wolves"
+  turn 1 A: trigger "Tolsimir, Friend to Wolves" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Voja, Friend to Elves"
+  assert life A 23
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Voja, Friend to Elves" 2
+}
+scenario "Tolsimir fight is optional (up to one target)" {
+  battlefield A: 3 "Forest", 2 "Plains"
+  hand A: "Tolsimir, Friend to Wolves"
+  turn 1 A: cast "Tolsimir, Friend to Wolves"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert battlefield A contains "Tolsimir, Friend to Wolves"
+}

@@ -1,0 +1,9 @@
+card "Wingmantle Chaplain" {
+  oracle_id 99e24041-910e-4ae2-a55b-b938d752eeff
+  cost {3}{W}
+  type Creature — Human Cleric
+  pt 0/3
+  keywords defender
+  triggered when this enters: create count each creature with defender you control late "1/1 white Bird creature with flying"
+  triggered whenever another creature you control with defender enters: create 1 "1/1 white Bird creature with flying"
+}

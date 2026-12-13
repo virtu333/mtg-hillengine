@@ -1,0 +1,6 @@
+card "Deicide" {
+  oracle_id e421d2bd-740a-40dd-8a10-205edd4991ee
+  cost {1}{W}
+  type Instant
+  spell: exile target enchantment; if the exiled card is God card, exile any number same name as that target 1 from its controller zones
+}

@@ -1,0 +1,8 @@
+card "Hunted Dragon" {
+  oracle_id 39a4416f-9b40-432e-aeb6-cc7bf519b37a
+  cost {3}{R}{R}
+  type Creature — Dragon
+  pt 6/6
+  keywords flying, haste
+  triggered whenever this enters: target opponent creates 3 "2/2 white Knight creature with first strike"
+}

@@ -1,0 +1,17 @@
+scenario "Melira's Keepers can't have counters put on it" {
+  battlefield A: "Melira's Keepers", "Grizzly Bears", "Forest"
+  hand A: "Battlegrowth"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Battlegrowth" targeting "Melira's Keepers"
+  run_to turn 1 postcombat_main
+  assert power "Melira's Keepers" 4
+  assert counters "Melira's Keepers" +1/+1 0
+}
+scenario "Other creatures still get counters" {
+  battlefield A: "Melira's Keepers", "Grizzly Bears", "Forest"
+  hand A: "Battlegrowth"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Battlegrowth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+}

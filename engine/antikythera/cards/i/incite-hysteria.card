@@ -1,0 +1,6 @@
+card "Incite Hysteria" {
+  oracle_id 0a992ad5-136f-482d-8390-fdfe745fe764
+  cost {2}{R}
+  type Sorcery
+  label "Radiance" spell: until end of turn, target creature and each other creature that shares color with target 1 gains ability { static this: has can't block }
+}

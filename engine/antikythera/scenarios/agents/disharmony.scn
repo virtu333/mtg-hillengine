@@ -1,0 +1,33 @@
+scenario "steal an attacker and remove it from combat" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Disharmony"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Disharmony" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A contains "Grizzly Bears"
+  assert untapped "Grizzly Bears"
+}
+
+scenario "control returns at end of turn" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Disharmony"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Disharmony" targeting "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "can't be cast outside combat" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Disharmony"
+  start turn 2 B
+  illegal turn 2 precombat_main A: cast "Disharmony" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Disharmony"
+}

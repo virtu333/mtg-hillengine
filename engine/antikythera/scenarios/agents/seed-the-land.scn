@@ -1,0 +1,18 @@
+scenario "Seed the Land gives a Snake to each land's controller" {
+  battlefield A: "Seed the Land"
+  hand A: "Forest"
+  hand B: "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Snake"
+  assert power "Snake" 1
+}
+scenario "Seed the Land triggers for the opponent's land" {
+  battlefield A: "Seed the Land"
+  hand B: "Forest"
+  start turn 2 B
+  turn 2 B: play "Forest"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Snake"
+  assert not game_over
+}

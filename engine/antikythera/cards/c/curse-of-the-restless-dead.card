@@ -1,0 +1,7 @@
+card "Curse of the Restless Dead" {
+  oracle_id 0b5f7a1b-fbb9-4659-8fcb-7822dc0263bc
+  cost {2}{B}
+  type Enchantment — Aura Curse
+  enchant player
+  triggered whenever land enchanted player controls enters: you create 1 "2/2 black Zombie creature with decayed"
+}

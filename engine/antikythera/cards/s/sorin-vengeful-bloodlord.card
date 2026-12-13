@@ -1,0 +1,9 @@
+card "Sorin, Vengeful Bloodlord" {
+  oracle_id cffb615c-2de0-4c65-9d0b-08a649ba0695
+  cost {2}{W}{B}
+  type Legendary Planeswalker — Sorin
+  loyalty 4
+  static during your turn, andlist creature or planeswalker you control: has lifelink
+  loyalty +2: deal 1 damage to target player or planeswalker
+  loyalty -X: return target creature card with mana value X from your graveyard to battlefield; that creature is Vampire in addition
+}

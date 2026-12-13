@@ -1,0 +1,10 @@
+card "Red XIII, Proud Warrior" {
+  oracle_id 9d302e2a-d852-4878-ac9d-d51d9924144b
+  cost {1}{R}{G}
+  type Legendary Creature — Beast Warrior
+  pt 3/3
+  keywords vigilance, trample
+  short_name "Red XIII"
+  static other modified creature you control: has vigilance, trample
+  label "Cosmo Memory" triggered when this enters: return target Aura or Equipment card from your graveyard to hand
+}

@@ -1,0 +1,12 @@
+scenario "Necrotic Hex sacrifices six each and makes six tapped Zombies" {
+  battlefield A: 7 "Swamp", 6 "Grizzly Bears"
+  battlefield B: 7 "Hill Giant"
+  hand A: "Necrotic Hex"
+  turn 1 A: cast "Necrotic Hex"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Grizzly Bears"
+  assert battlefield B contains 1 "Hill Giant"
+  assert graveyard B contains 6 "Hill Giant"
+  assert battlefield A contains 6 "Zombie"
+  assert tapped oldest A "Zombie"
+}

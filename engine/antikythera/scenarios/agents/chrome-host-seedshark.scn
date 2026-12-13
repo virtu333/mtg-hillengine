@@ -1,0 +1,15 @@
+scenario "Chrome Host Seedshark incubates for a noncreature spell" {
+  battlefield A: "Chrome Host Seedshark", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Incubator"
+  assert counters "Incubator" +1/+1 1
+}
+scenario "Chrome Host Seedshark ignores creature spells" {
+  battlefield A: "Chrome Host Seedshark", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Incubator"
+}

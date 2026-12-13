@@ -1,0 +1,8 @@
+card "Daredevil, Fearless Fighter" {
+  oracle_id 9436a736-9139-4d8a-9eb0-9dbf706da51c
+  cost {2}{R}
+  type Legendary Creature — Human Hero
+  pt 3/3
+  triggered whenever a source you control deals damage to you: this deals that much damage to target opponent
+  triggered whenever this attacks: exile top 1 card; this creature deals count equal mana value of that card damage to you; may play it this turn
+}

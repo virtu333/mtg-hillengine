@@ -1,0 +1,8 @@
+card "Archfiend's Vessel" {
+  oracle_id 62c240ac-f2dd-4e39-9e82-50307efa833e
+  cost {B}
+  type Creature — Human Cleric
+  pt 1/1
+  keywords lifelink
+  triggered when this enters if it entered from your graveyard or you cast it from your graveyard: exile this; if you do, create 1 "5/5 black Demon creature with flying"
+}

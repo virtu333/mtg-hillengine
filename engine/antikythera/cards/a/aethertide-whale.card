@@ -1,0 +1,9 @@
+card "Aethertide Whale" {
+  oracle_id 53b2c8f2-db9a-4ab0-a4e8-17385b2fa3bd
+  cost {4}{U}{U}
+  type Creature — Whale
+  pt 6/4
+  keywords flying
+  triggered whenever this enters: you get 6 energy
+  activated pay 4 energy: return this to hand
+}

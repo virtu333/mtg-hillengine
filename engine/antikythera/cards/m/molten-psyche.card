@@ -1,0 +1,9 @@
+card "Molten Psyche" {
+  oracle_id 6f98c1eb-0f52-4d21-a266-e8d52f98c1b3
+  cost {1}{R}{R}
+  type Sorcery
+  spell {
+    each player shuffles cards from hand into library then draws count that many shuffled this way cards
+    label "Metalcraft" if metalcraft, deal count equal their drawn this turn damage to each opponent
+  }
+}

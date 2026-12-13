@@ -1,0 +1,16 @@
+scenario "Sanctuary Raptor gets +2/+0 and first strike with three tokens" {
+  battlefield A: "Sanctuary Raptor", 3 "Food"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Sanctuary Raptor"
+  run_to turn 1 declare_blockers
+  assert power "Sanctuary Raptor" 4
+  assert has "Sanctuary Raptor" first_strike
+}
+scenario "Sanctuary Raptor stays 2/1 with only two tokens" {
+  battlefield A: "Sanctuary Raptor", 2 "Food"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Sanctuary Raptor"
+  run_to turn 1 declare_blockers
+  assert power "Sanctuary Raptor" 2
+  assert has not "Sanctuary Raptor" first_strike
+}

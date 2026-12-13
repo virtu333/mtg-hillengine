@@ -1,0 +1,8 @@
+card "Super-Adaptoid" {
+  oracle_id f93fa6ec-1f13-4109-aa60-11e148f7ba88
+  cost {2}
+  type Legendary Artifact Creature — Robot Villain
+  pt */2
+  static this: cda power count legendary creature you control
+  triggered whenever this enters or attacks: choose another target creature; keyword counters haste, flying, first strike, double strike, deathtouch, indestructible, lifelink, menace, reach, trample, vigilance from that target 1
+}

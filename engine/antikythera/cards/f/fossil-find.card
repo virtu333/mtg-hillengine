@@ -1,0 +1,6 @@
+card "Fossil Find" {
+  oracle_id 97b97728-bfe6-483a-a323-c758f41ff9dc
+  cost {R/G}
+  type Sorcery
+  spell: return 1 card from your graveyard to hand at random, then reorder your graveyard
+}

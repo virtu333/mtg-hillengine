@@ -1,0 +1,622 @@
+# Turn and combat tallies (the eighteenth wave): conditions and counts on
+# what happened this turn or this combat.
+
+# "When this Case enters, it deals 3 damage to target creature an
+# opponent controls. To solve — Three or more sources you controlled
+# dealt damage this turn. Solved — Sacrifice this Case: Exile the top
+# three cards of your library. Choose one of them. You may play that card
+# this turn."
+scenario "Case of the Burning Masks: enters dealing 3 damage to an opponent's creature" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Case of the Burning Masks"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Case of the Burning Masks"
+  turn 1 A: trigger "Case of the Burning Masks" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Case of the Burning Masks: three sources dealt damage, solved, one card played" {
+  battlefield A: "Case of the Burning Masks", 3 "Mountain"
+  hand A: 3 "Shock"
+  library A: "Forest", "Plains", "Lightning Bolt", "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Case of the Burning Masks"
+  turn 3 A: choose "Lightning Bolt"
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 11
+  assert graveyard A contains "Case of the Burning Masks"
+  assert exile A contains "Plains"
+  assert exile A contains "Island"
+}
+
+scenario "Case of the Burning Masks: one source dealing damage twice doesn't solve it" {
+  battlefield A: "Case of the Burning Masks", "Prodigal Sorcerer", 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 3 precombat_main
+  illegal turn 3 A: activate "Case of the Burning Masks"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Case of the Burning Masks"
+}
+
+# "When this Case enters, destroy up to one target creature that was dealt
+# damage this turn. To solve — Three or more creature cards were put into
+# graveyards from anywhere this turn. Solved — This Case is a 4/4 Gorgon
+# creature with deathtouch and lifelink in addition to its other types."
+scenario "Case of the Gorgon's Kiss: destroys a creature dealt damage this turn" {
+  battlefield A: 2 "Mountain", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Shock", "Case of the Gorgon's Kiss"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Case of the Gorgon's Kiss"
+  turn 1 A: trigger "Case of the Gorgon's Kiss" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Case of the Gorgon's Kiss: an undamaged creature can't be its target" {
+  battlefield A: "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Case of the Gorgon's Kiss"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Case of the Gorgon's Kiss"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Case of the Gorgon's Kiss: three creature cards to graveyards solve it, a 4/4 Gorgon" {
+  battlefield A: "Case of the Gorgon's Kiss", 2 "Mountain"
+  battlefield B: 3 "Grizzly Bears"
+  hand A: "Pyroclasm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 3 precombat_main
+  assert graveyard B contains 3 "Grizzly Bears"
+  assert is "Case of the Gorgon's Kiss" creature
+  assert is "Case of the Gorgon's Kiss" Gorgon
+  assert is "Case of the Gorgon's Kiss" enchantment
+  assert power "Case of the Gorgon's Kiss" 4
+  assert toughness "Case of the Gorgon's Kiss" 4
+  assert has "Case of the Gorgon's Kiss" deathtouch
+  assert has "Case of the Gorgon's Kiss" lifelink
+}
+
+scenario "Case of the Gorgon's Kiss: two creature cards don't solve it" {
+  battlefield A: "Case of the Gorgon's Kiss", 2 "Mountain"
+  battlefield B: 2 "Grizzly Bears"
+  hand A: "Pyroclasm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 3 precombat_main
+  assert is not "Case of the Gorgon's Kiss" creature
+}
+
+# "When this enchantment enters and at the beginning of your upkeep, you
+# lose 1 life and create a Clue token. Whenever you attack, put X +1/+1
+# counters on target attacking creature, where X is the number of
+# permanents you've sacrificed this turn. If X is three or more, that
+# creature gains lifelink until end of turn."
+scenario "Obsessive Pursuit: enters and each upkeep, lose 1 life and a Clue" {
+  battlefield A: 2 "Swamp"
+  hand A: "Obsessive Pursuit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Obsessive Pursuit"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert battlefield A contains 1 "Clue"
+  run_to turn 3 draw
+  assert life A 18
+  assert battlefield A contains 2 "Clue"
+}
+
+scenario "Obsessive Pursuit: three permanents sacrificed, three counters and lifelink" {
+  battlefield A: "Obsessive Pursuit", "Ashnod's Altar", 3 "Llanowar Elves", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ashnod's Altar" sacrificing "Llanowar Elves"
+  turn 1 A: activate "Ashnod's Altar" sacrificing "Llanowar Elves"
+  turn 1 A: activate "Ashnod's Altar" sacrificing "Llanowar Elves"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: trigger "Obsessive Pursuit" targeting "Hill Giant"
+  run_to turn 1 end
+  assert counters "Hill Giant" +1/+1 3
+  assert has "Hill Giant" lifelink
+  assert life B 14
+  assert life A 26
+}
+
+scenario "Obsessive Pursuit: two permanents sacrificed, two counters and no lifelink" {
+  battlefield A: "Obsessive Pursuit", "Ashnod's Altar", 2 "Llanowar Elves", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ashnod's Altar" sacrificing "Llanowar Elves"
+  turn 1 A: activate "Ashnod's Altar" sacrificing "Llanowar Elves"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: trigger "Obsessive Pursuit" targeting "Hill Giant"
+  run_to turn 1 end
+  assert counters "Hill Giant" +1/+1 2
+  assert has not "Hill Giant" lifelink
+  assert life B 15
+  assert life A 20
+}
+
+# "Lifelink / When Tolsimir enters, create Voja Fenstalker, a legendary 5/5
+# green and white Wolf creature token with trample. / Whenever a Wolf you
+# control attacks, if Tolsimir attacked this combat, target creature an
+# opponent controls blocks that Wolf this combat if able."
+scenario "Tolsimir, Midnight's Light: enters with Voja Fenstalker" {
+  battlefield A: 2 "Forest", 3 "Plains"
+  hand A: "Tolsimir, Midnight's Light"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tolsimir, Midnight's Light"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Voja Fenstalker"
+  assert power "Voja Fenstalker" 5
+  assert has "Voja Fenstalker" trample
+  assert is "Voja Fenstalker" Wolf
+  assert is "Voja Fenstalker" legendary
+}
+
+scenario "Tolsimir, Midnight's Light: Tolsimir attacked, the target blocks the Wolf" {
+  battlefield A: "Tolsimir, Midnight's Light", "Voja Fenstalker, a legendary 5/5 green and white Wolf creature with trample"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Tolsimir, Midnight's Light", "Voja Fenstalker"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 17
+  assert life A 23
+}
+
+scenario "Tolsimir, Midnight's Light: Tolsimir didn't attack, no forced block" {
+  battlefield A: "Tolsimir, Midnight's Light", "Voja Fenstalker, a legendary 5/5 green and white Wolf creature with trample"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Voja Fenstalker"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 15
+}
+
+# "Flying / At the beginning of your end step, if you sacrificed a
+# permanent this turn, create a token that's a copy of this Vehicle. / As
+# long as you control eight or more permanents named Phoenix Fleet
+# Airship, this Vehicle is an artifact creature. / Crew 1"
+scenario "Phoenix Fleet Airship: a permanent sacrificed, a copy at the end step" {
+  battlefield A: "Phoenix Fleet Airship", "Ashnod's Altar", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ashnod's Altar" sacrificing "Llanowar Elves"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Phoenix Fleet Airship"
+  assert is not newest A "Phoenix Fleet Airship" creature
+  assert has newest A "Phoenix Fleet Airship" flying
+}
+
+scenario "Phoenix Fleet Airship: nothing sacrificed, no copy" {
+  battlefield A: "Phoenix Fleet Airship", "Ashnod's Altar", "Llanowar Elves"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Phoenix Fleet Airship"
+}
+
+scenario "Phoenix Fleet Airship: eight of them are artifact creatures" {
+  battlefield A: 7 "Phoenix Fleet Airship", "Ashnod's Altar", "Llanowar Elves"
+  start turn 1 A precombat_main
+  assert is not oldest A "Phoenix Fleet Airship" creature
+  turn 1 A: activate "Ashnod's Altar" sacrificing "Llanowar Elves"
+  run_to turn 2 upkeep
+  # Each of the seven triggers: fourteen in all.
+  assert battlefield A contains 14 "Phoenix Fleet Airship"
+  assert is oldest A "Phoenix Fleet Airship" creature
+  assert is newest A "Phoenix Fleet Airship" creature
+  assert is oldest A "Phoenix Fleet Airship" artifact
+  assert is oldest A "Phoenix Fleet Airship" Vehicle
+}
+
+# "Counter target spell. If the amount of mana spent to cast that spell
+# was less than its mana value, you draw a card." (CR 601.2h, 202.3)
+scenario "Unravel: a spell cast for less than its mana value, countered and a card drawn" {
+  battlefield A: 3 "Island"
+  battlefield B: 4 "Ornithopter"
+  hand A: "Unravel"
+  hand B: "Frogmite"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Frogmite"
+  turn 2 A: cast "Unravel" targeting "Frogmite"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Frogmite"
+  assert hand A count 1
+}
+
+scenario "Unravel: a spell paid in full, countered and no card" {
+  battlefield A: 3 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Unravel"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Unravel" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "Unravel: mana value 0 and nothing spent is not less" {
+  battlefield A: 3 "Island"
+  hand A: "Unravel"
+  hand B: "Ornithopter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ornithopter"
+  turn 2 A: cast "Unravel" targeting "Ornithopter"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert hand A count 0
+}
+
+scenario "Unravel: X counts in the mana value and the mana spent" {
+  battlefield A: 3 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Unravel"
+  hand B: "Blaze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blaze" x 3 targeting player A
+  turn 2 A: cast "Unravel" targeting "Blaze"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert hand A count 0
+}
+
+# "This spell can't be countered. / Menace / Whenever a player casts a
+# spell, if the amount of mana spent to cast it was less than its mana
+# value, Tokka & Rahzar deal 3 damage to that player."
+scenario "Tokka & Rahzar, Terrible Twos: a spell cast for less deals 3 to its caster" {
+  battlefield A: "Tokka & Rahzar, Terrible Twos"
+  battlefield B: 4 "Ornithopter", 2 "Forest"
+  hand B: "Frogmite", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Frogmite"
+  turn 2 B: wait
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Frogmite"
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 17
+  assert life A 20
+}
+
+scenario "Tokka & Rahzar, Terrible Twos: its controller's own cheap spell hurts them" {
+  battlefield A: "Tokka & Rahzar, Terrible Twos", 4 "Ornithopter"
+  hand A: "Frogmite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frogmite"
+  run_to turn 1 postcombat_main
+  assert life A 17
+}
+
+scenario "Tokka & Rahzar, Terrible Twos: can't be countered, has menace" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Tokka & Rahzar, Terrible Twos"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tokka & Rahzar, Terrible Twos"
+  turn 1 B: cast "Counterspell" targeting "Tokka & Rahzar, Terrible Twos"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tokka & Rahzar, Terrible Twos"
+  assert has "Tokka & Rahzar, Terrible Twos" menace
+}
+
+# "Haste / Vehicles you control have haste. / Whenever you attack, if a
+# Pirate and a Vehicle attacked this combat, draw three cards, then
+# discard two cards."
+scenario "Fearless Swashbuckler: a Pirate and a Vehicle attacked, draw three, discard two" {
+  battlefield A: "Fearless Swashbuckler", "Sleek Schooner", "Grizzly Bears"
+  library A: "Island", "Forest", "Plains", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sleek Schooner"
+  turn 1 A: attack "Fearless Swashbuckler", "Sleek Schooner"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert hand A count 1
+  assert graveyard A count 2
+  assert life B 13
+}
+
+scenario "Fearless Swashbuckler: the Pirate alone, no cards" {
+  battlefield A: "Fearless Swashbuckler", "Sleek Schooner", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Fearless Swashbuckler"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life B 17
+}
+
+scenario "Fearless Swashbuckler: Vehicles you control have haste" {
+  battlefield A: "Fearless Swashbuckler", "Grizzly Bears", 3 "Island"
+  hand A: "Sleek Schooner"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sleek Schooner"
+  run_to turn 1 postcombat_main
+  assert has "Sleek Schooner" haste
+}
+
+# "When Way of the Mind Sculptor enters, empower Jace 5. / Whenever you
+# activate a loyalty ability, if you removed two or more loyalty counters
+# to activate it, draw a card."
+scenario "Way of the Mind Sculptor: a -3 ability draws a card" {
+  battlefield A: "Way of the Mind Sculptor", "Chandra, Torch of Defiance"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand A count 1
+}
+
+scenario "Way of the Mind Sculptor: a -1 or +1 ability draws nothing" {
+  battlefield A: "Way of the Mind Sculptor", "Jace Beleren", "Chandra, Torch of Defiance"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert hand B count 1
+}
+
+scenario "Way of the Mind Sculptor: -X with X of 2 draws a card" {
+  battlefield A: "Way of the Mind Sculptor", "Chandra Nalaar"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra Nalaar" ability 2 x 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "Way of the Mind Sculptor: enters and empowers Jace 5" {
+  battlefield A: 5 "Island"
+  hand A: "Way of the Mind Sculptor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Way of the Mind Sculptor"
+  run_to turn 1 postcombat_main
+  assert counters "Jace" loyalty 5
+}
+
+# "Flying / {2}: This creature gets +1/+0 until end of turn. / {X}: Destroy
+# each nonland permanent with mana value X whose controller was dealt
+# combat damage by this creature this turn. Activate only once each turn."
+scenario "Steel Hellkite: after combat damage to a player, their permanents with mana value X" {
+  battlefield A: "Steel Hellkite", "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Mind Stone", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Steel Hellkite"
+  turn 1 postcombat_main A: activate "Steel Hellkite" ability 2 x 2
+  run_to turn 1 end
+  assert life B 15
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Mind Stone"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Forest"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Steel Hellkite: no combat damage dealt, nothing destroyed" {
+  battlefield A: "Steel Hellkite", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main A: activate "Steel Hellkite" ability 2 x 2
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Steel Hellkite: noncombat damage doesn't count" {
+  battlefield A: "Steel Hellkite", "Prodigal Sorcerer", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 postcombat_main A: activate "Steel Hellkite" ability 2 x 2
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Steel Hellkite: activate only once each turn" {
+  battlefield A: "Steel Hellkite", 4 "Mountain"
+  battlefield B: "Grizzly Bears", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Steel Hellkite"
+  turn 1 postcombat_main A: activate "Steel Hellkite" ability 2 x 1
+  turn 1 postcombat_main A: wait
+  illegal turn 1 postcombat_main A: activate "Steel Hellkite" ability 2 x 2
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Steel Hellkite: {2} pumps it" {
+  battlefield A: "Steel Hellkite", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Steel Hellkite" ability 1
+  run_to turn 1 postcombat_main
+  assert power "Steel Hellkite" 6
+}
+
+# "Ninjutsu {1}{U}{B} / During your turn, as long as Kaito has one or more
+# loyalty counters on him, he's a 3/4 Ninja creature and has hexproof. /
+# +1: You get an emblem with "Ninjas you control get +1/+1." / 0: Surveil
+# 2. Then draw a card for each opponent who lost life this turn. / −2:
+# Tap target creature. Put two stun counters on it."
+scenario "Kaito, Bane of Nightmares: a 3/4 Ninja creature with hexproof during your turn" {
+  battlefield A: "Kaito, Bane of Nightmares"
+  start turn 1 A precombat_main
+  assert is "Kaito, Bane of Nightmares" creature
+  assert is "Kaito, Bane of Nightmares" planeswalker
+  assert is "Kaito, Bane of Nightmares" Ninja
+  assert power "Kaito, Bane of Nightmares" 3
+  assert toughness "Kaito, Bane of Nightmares" 4
+  assert has "Kaito, Bane of Nightmares" hexproof
+  run_to turn 2 upkeep
+  assert is not "Kaito, Bane of Nightmares" creature
+  assert has not "Kaito, Bane of Nightmares" hexproof
+}
+
+scenario "Kaito, Bane of Nightmares: +1 emblem, Ninjas get +1/+1" {
+  battlefield A: "Kaito, Bane of Nightmares"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaito, Bane of Nightmares" ability 2
+  run_to turn 1 postcombat_main
+  assert counters "Kaito, Bane of Nightmares" loyalty 5
+  assert power "Kaito, Bane of Nightmares" 4
+  assert toughness "Kaito, Bane of Nightmares" 5
+}
+
+scenario "Kaito, Bane of Nightmares: 0 surveils 2, then draws for an opponent who lost life" {
+  battlefield A: "Kaito, Bane of Nightmares", "Mountain"
+  hand A: "Shock"
+  library A: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Kaito, Bane of Nightmares" ability 3
+  turn 1 A: surveil "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Island"
+  assert hand A contains "Forest"
+  assert hand A count 1
+}
+
+scenario "Kaito, Bane of Nightmares: 0 with no opponent losing life draws nothing" {
+  battlefield A: "Kaito, Bane of Nightmares"
+  library A: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaito, Bane of Nightmares" ability 3
+  turn 1 A: surveil none
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Kaito, Bane of Nightmares: -2 taps a creature with two stun counters" {
+  battlefield A: "Kaito, Bane of Nightmares"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaito, Bane of Nightmares" ability 4 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 2
+  assert counters "Kaito, Bane of Nightmares" loyalty 2
+}
+
+scenario "Kaito, Bane of Nightmares: ninjutsu, enters tapped and attacking as a creature" {
+  battlefield A: "Grizzly Bears", 2 "Island", "Swamp"
+  hand A: "Kaito, Bane of Nightmares"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Kaito, Bane of Nightmares" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains "Kaito, Bane of Nightmares"
+  assert tapped "Kaito, Bane of Nightmares"
+  assert life B 17
+}
+
+# "Eerie — Whenever an enchantment you control enters and whenever you
+# fully unlock a Room, surveil 2 if this is the first time this ability has
+# resolved this turn. If it's the second time, each opponent discards a
+# card. If it's the third time, put a creature card from a graveyard onto
+# the battlefield under your control."
+scenario "Victor, Valgavoth's Seneschal: first surveil, second discard, third reanimate" {
+  battlefield A: "Victor, Valgavoth's Seneschal", 9 "Plains"
+  hand A: 3 "Glorious Anthem"
+  library A: "Island", "Forest", "Plains", "Swamp"
+  hand B: "Lightning Bolt"
+  graveyard B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glorious Anthem"
+  turn 1 A: surveil "Island", "Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Glorious Anthem"
+  turn 1 A: wait
+  turn 1 A: cast "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Island"
+  assert graveyard A contains "Forest"
+  assert graveyard B contains "Lightning Bolt"
+  assert battlefield A contains "Hill Giant"
+  assert graveyard B lacks "Hill Giant"
+}
+
+# "Menace / When this creature enters, choose target opponent. If they lost
+# life this turn, they reveal their hand, you choose a nonland card from
+# it, and they discard that card. Otherwise, they discard a card."
+scenario "Thought-Stalker Warlock: the opponent lost life, you choose the nonland card" {
+  battlefield A: "Mountain", 3 "Swamp"
+  hand A: "Shock", "Thought-Stalker Warlock"
+  hand B: "Grizzly Bears", "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Thought-Stalker Warlock"
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand B contains "Grizzly Bears"
+  assert hand B contains "Forest"
+  assert has "Thought-Stalker Warlock" menace
+}
+
+scenario "Thought-Stalker Warlock: no life lost, they discard a card of their choice" {
+  battlefield A: 3 "Swamp"
+  hand A: "Thought-Stalker Warlock"
+  hand B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought-Stalker Warlock"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+  assert hand B count 0
+}
+
+# "Deathtouch / Whenever this creature attacks the player with the most
+# life or tied for most life, create a 1/1 white Vampire creature token
+# with lifelink. / Whenever this creature attacks while you have the most
+# life or are tied for most life, you draw a card and you lose 1 life."
+scenario "Preacher of the Schism: tied for most life, both trigger" {
+  battlefield A: "Preacher of the Schism"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Preacher of the Schism"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Vampire"
+  assert hand A count 1
+  assert life A 19
+  assert life B 18
+}
+
+scenario "Preacher of the Schism: you have the most life, a card and no token" {
+  battlefield A: "Preacher of the Schism"
+  life B 10
+  start turn 1 A precombat_main
+  turn 1 A: attack "Preacher of the Schism"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Vampire"
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "Preacher of the Schism: the defender has the most life, a token and no card" {
+  battlefield A: "Preacher of the Schism"
+  life A 10
+  start turn 1 A precombat_main
+  turn 1 A: attack "Preacher of the Schism"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Vampire"
+  assert hand A count 0
+  assert life A 10
+}
+

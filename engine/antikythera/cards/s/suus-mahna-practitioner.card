@@ -1,0 +1,7 @@
+card "Suus Mahna Practitioner" {
+  oracle_id e7d22ef6-a926-4964-bfd6-f7345b20e74e
+  cost {2}{U}
+  type Creature — Vulcan Officer
+  pt 3/2
+  label "Strange new worlds" activated {4}{U}, {T}, reduced {1} where differently named land you control: tap target creature
+}

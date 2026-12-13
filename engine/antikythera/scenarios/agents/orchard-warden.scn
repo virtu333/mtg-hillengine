@@ -1,0 +1,22 @@
+scenario "Orchard Warden gains life equal to another Treefolk's toughness" {
+  battlefield A: "Orchard Warden", 4 "Forest"
+  hand A: "Scarwood Treefolk"
+  turn 1 A: cast "Scarwood Treefolk"
+  run_to turn 1 postcombat_main
+  assert life A 25
+}
+scenario "Orchard Warden ignores non-Treefolk" {
+  battlefield A: "Orchard Warden", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+scenario "Orchard Warden may decline" {
+  battlefield A: "Orchard Warden", 4 "Forest"
+  hand A: "Scarwood Treefolk"
+  turn 1 A: cast "Scarwood Treefolk"
+  turn 1 A: decline "Orchard Warden"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}

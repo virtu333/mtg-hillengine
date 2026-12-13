@@ -1,0 +1,36 @@
+scenario "Vivien, Monsters' Advocate +1: a Beast with the chosen counter" {
+  battlefield A: "Vivien, Monsters' Advocate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vivien, Monsters' Advocate" ability 1
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Beast"
+  assert has "Beast" trample
+  assert has not "Beast" reach
+  assert counters "Vivien, Monsters' Advocate" loyalty 4
+}
+
+scenario "Vivien, Monsters' Advocate -2: the next creature spell finds one of lesser mana value" {
+  battlefield A: "Vivien, Monsters' Advocate", 4 "Mountain"
+  hand A: "Hill Giant"
+  library A: "Serra Angel", "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vivien, Monsters' Advocate" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert library A contains "Serra Angel"
+  assert counters "Vivien, Monsters' Advocate" loyalty 1
+}
+
+scenario "Vivien, Monsters' Advocate lets you cast a creature from the top of your library" {
+  battlefield A: "Vivien, Monsters' Advocate", 2 "Forest"
+  library A: "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}

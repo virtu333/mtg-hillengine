@@ -1,0 +1,8 @@
+card "Amok Time" {
+  oracle_id 98a752ff-f041-4032-9f3f-c6c4007f10f1
+  cost {2}{G}
+  type Enchantment — Saga
+  triggered chapter 1: target creature you control fights up to 1 target creature an opponent controls
+  triggered chapter 2: you gains 3 life
+  triggered chapter 3: return target creature card from your graveyard to hand
+}

@@ -1,0 +1,9 @@
+card "Torgaar, Famine Incarnate" {
+  oracle_id 4229140f-fa5b-4727-a16a-cbbd756d979e
+  cost {6}{B}{B}
+  type Legendary Creature — Avatar
+  pt 7/6
+  additional cost may sacrifice any number creature
+  this spell costs {2} less X
+  triggered when this enters: up to 1 target player life total becomes half starting down
+}

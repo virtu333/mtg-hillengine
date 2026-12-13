@@ -1,0 +1,9 @@
+card "Shalai, Voice of Plenty" {
+  oracle_id a0c47ab6-dfb4-46ee-a3f7-9e1521b4bb4b
+  cost {3}{W}
+  type Legendary Creature — Angel
+  pt 3/4
+  keywords flying
+  static you and planeswalker you control or another creature you control: has hexproof
+  activated {4}{G}{G}: put 1 +1/+1 counter on each creature you control
+}

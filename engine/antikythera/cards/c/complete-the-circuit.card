@@ -1,0 +1,10 @@
+card "Complete the Circuit" {
+  oracle_id 402506fa-6bd5-4814-8353-90c148dd576c
+  cost {5}{U}
+  type Instant
+  keywords convoke
+  spell {
+    you gain ability { spells sorcery you cast have flash } until end of turn
+    delayed this: when next you cast instant or sorcery spell this turn, copy that spell times 2 new targets
+  }
+}

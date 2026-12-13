@@ -1,0 +1,29 @@
+scenario "Sorin, Lord of Innistrad plus one makes a lifelink Vampire" {
+  battlefield A: "Sorin, Lord of Innistrad"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sorin, Lord of Innistrad" ability 1
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Vampire"
+  assert has "Vampire" lifelink
+}
+
+scenario "Sorin, Lord of Innistrad minus two: creatures you control get +1/+0" {
+  battlefield A: "Sorin, Lord of Innistrad", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sorin, Lord of Innistrad" ability 2
+  run_to turn 1 combat_damage
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 2
+}
+
+scenario "Sorin, Lord of Innistrad minus six returns what it destroyed under your control" {
+  battlefield A: "Sorin, Lord of Innistrad" with 6 loyalty
+  battlefield B: "Hill Giant", "Serra Angel", "Ajani Goldmane"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sorin, Lord of Innistrad" ability 3 targeting "Hill Giant", "Serra Angel", "Ajani Goldmane"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Ajani Goldmane"
+  assert battlefield B count 0
+}

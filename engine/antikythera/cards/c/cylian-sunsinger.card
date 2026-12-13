@@ -1,0 +1,7 @@
+card "Cylian Sunsinger" {
+  oracle_id dcc82c14-d632-4333-be35-4a206a10b184
+  cost {1}{G}
+  type Creature — Elf Shaman
+  pt 2/2
+  activated {R}{G}{W}: this and each other creature named this get +3/+3
+}

@@ -1,0 +1,20 @@
+scenario "Spiteful Returned attacking drains defending player" {
+  battlefield A: "Spiteful Returned"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spiteful Returned"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Spiteful Returned bestowed pumps and triggers on enchanted attacker" {
+  battlefield A: "Grizzly Bears", 4 "Swamp"
+  hand A: "Spiteful Returned"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spiteful Returned" bestowed targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert attached "Spiteful Returned" to "Grizzly Bears"
+  assert life B 15
+}

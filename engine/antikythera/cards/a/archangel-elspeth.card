@@ -1,0 +1,9 @@
+card "Archangel Elspeth" {
+  oracle_id 0b2481d6-97a0-4f92-b7e5-3451863fd7fb
+  cost {2}{W}{W}
+  type Legendary Planeswalker — Elspeth
+  loyalty 4
+  loyalty +1: create 1 "1/1 white Soldier creature with lifelink"
+  loyalty -2: put 2 +1/+1 counters on target creature; target 1 becomes Angel in addition and gains flying indefinitely
+  loyalty -6: return all nonland noninstant nonsorcery permanent with mana value 3 or less card from your graveyard to battlefield
+}

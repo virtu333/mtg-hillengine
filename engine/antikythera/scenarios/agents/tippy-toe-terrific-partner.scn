@@ -1,0 +1,20 @@
+scenario "a token spell also makes a Food" {
+  battlefield A: "Tippy-Toe, Terrific Partner", "Plains", "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Soldier"
+  assert battlefield A contains 1 "Food"
+}
+scenario "no extra Food without a token" {
+  battlefield A: "Tippy-Toe, Terrific Partner"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Food"
+}
+scenario "gained life this turn draws at end step" {
+  battlefield A: "Tippy-Toe, Terrific Partner", "Food", "Plains", "Plains"
+  turn 1 A: activate "Food"
+  run_to turn 1 cleanup
+  assert life A 23
+  assert hand A count 1
+}

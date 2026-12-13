@@ -1,0 +1,19 @@
+scenario "creates tapped tokens, gains life per artifact, then exiles" {
+  battlefield A: 6 "Swamp", "Xanthic Statue"
+  hand A: "Their Number Is Legion"
+  turn 1 A: cast "Their Number Is Legion" x 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Necron Warrior"
+  assert tapped oldest "Necron Warrior"
+  assert life A 23
+  assert exile A contains "Their Number Is Legion"
+}
+scenario "can be cast from the graveyard" {
+  battlefield A: 6 "Swamp"
+  graveyard A: "Their Number Is Legion"
+  turn 1 A: cast "Their Number Is Legion" from graveyard x 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Necron Warrior"
+  assert life A 22
+  assert graveyard A lacks "Their Number Is Legion"
+}

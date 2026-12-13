@@ -1,0 +1,19 @@
+scenario "Herbology Instructor gains 3 life when it enters" {
+  battlefield A: 2 "Forest"
+  hand A: "Herbology Instructor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Herbology Instructor"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert power "Herbology Instructor" 1
+}
+
+scenario "Herbology Instructor transforms and shrinks an opposing creature" {
+  battlefield A: "Herbology Instructor", 7 "Swamp"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Herbology Instructor"
+  run_to turn 1 postcombat_main
+  assert power "Malady Invoker" 3
+  assert toughness "Serra Angel" 1
+}

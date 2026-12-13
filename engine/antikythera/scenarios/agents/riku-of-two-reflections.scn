@@ -1,0 +1,29 @@
+scenario "Riku copies an instant for {U}{R}" {
+  battlefield A: "Riku of Two Reflections", 2 "Mountain", "Island"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: accept "Riku of Two Reflections"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Riku does not copy the spell when the payment is declined" {
+  battlefield A: "Riku of Two Reflections", 2 "Mountain", "Island"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: decline "Riku of Two Reflections"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Riku copies another nontoken creature entering for {G}{U}" {
+  battlefield A: "Riku of Two Reflections", 3 "Forest", 2 "Island"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: accept "Riku of Two Reflections"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+}

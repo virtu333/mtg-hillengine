@@ -1,0 +1,17 @@
+scenario "enters: flood counter makes the land an Island" {
+  battlefield A: "Forest", "Island", 4 "Mountain"
+  hand A: "Xolatoyac, the Smiling Flood"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Xolatoyac, the Smiling Flood"
+  turn 1 A: trigger "Xolatoyac, the Smiling Flood" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert counters "Forest" flood 1
+  assert is "Forest" island
+}
+scenario "end step untaps permanents with counters" {
+  battlefield A: "Xolatoyac, the Smiling Flood", "Grizzly Bears" tapped with 1 +1/+1, "Hill Giant" tapped
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert untapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+}

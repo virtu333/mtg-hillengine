@@ -1,0 +1,7 @@
+card "Flaring Flame-Kin" {
+  oracle_id 40832734-fa83-4c02-9fbf-4614ce2919b7
+  cost {2}{R}
+  type Creature — Elemental Warrior
+  pt 2/2
+  static as long as enchanted, this: +2/+2, has trample, has ability { activated {R}: this gets +1/+0 until end of turn }
+}

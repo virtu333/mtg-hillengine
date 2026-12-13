@@ -1,0 +1,10 @@
+card "The Mightstone and Weakstone" {
+  oracle_id c396db03-bf11-4e20-b630-4f9aa8fd78da
+  cost {5}
+  type Legendary Artifact — Powerstone
+  triggered when this enters: choose one {
+    mode: draw 2 cards
+    mode: target creature gets -5/-5 until end of turn
+  }
+  activated {T}: add {C}{C} not to cast nonartifact spells
+}

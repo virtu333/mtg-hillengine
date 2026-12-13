@@ -1,0 +1,24 @@
+scenario "each creature gets +2/+0 for each Equipment attached to it" {
+  battlefield A: "Bruenor Battlehammer", "Grizzly Bears", "Bonesplitter" on "Bruenor Battlehammer"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert power "Bruenor Battlehammer" 9
+  assert power "Grizzly Bears" 2
+}
+
+scenario "the bonus follows the Equipment to another creature" {
+  battlefield A: "Bruenor Battlehammer", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert power "Bruenor Battlehammer" 5
+  assert power "Grizzly Bears" 6
+}
+
+scenario "the first equip each turn is free" {
+  battlefield A: "Bruenor Battlehammer", "Grizzly Bears", "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert attached "Bonesplitter" to "Grizzly Bears"
+  assert power "Grizzly Bears" 6
+}

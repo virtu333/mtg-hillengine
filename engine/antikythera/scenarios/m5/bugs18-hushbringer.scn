@@ -1,0 +1,31 @@
+# Hushbringer: "Creatures entering or dying don't cause abilities to
+# trigger."
+scenario "Hushbringer: a creature dying doesn't trigger Blood Artist" {
+  battlefield A: "Hushbringer", "Blood Artist", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Hushbringer: a creature entering doesn't trigger its enters ability" {
+  battlefield A: "Hushbringer", "Forest", "Forest"
+  hand A: "Elvish Visionary"
+  library A: "Island", "Forest"
+  turn 1 A: cast "Elvish Visionary"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "without Hushbringer, Blood Artist triggers" {
+  battlefield A: "Blood Artist", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 21
+}

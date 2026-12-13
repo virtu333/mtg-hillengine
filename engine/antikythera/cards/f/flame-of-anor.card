@@ -1,0 +1,10 @@
+card "Flame of Anor" {
+  oracle_id ecd49d85-9c8c-4cc9-9a83-072ecd433677
+  cost {1}{U}{R}
+  type Instant
+  choose one or two if may you control Wizard {
+    mode: target player draws 2 cards
+    mode: destroy target artifact
+    mode: this deals 5 damage to target creature
+  }
+}

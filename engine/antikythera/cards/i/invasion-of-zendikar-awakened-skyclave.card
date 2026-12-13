@@ -1,0 +1,16 @@
+card "Invasion of Zendikar // Awakened Skyclave" {
+  oracle_id 4b1874af-4ea5-4e22-a4d4-e718d75fe95e
+  layout transform
+  cost {3}{G}
+  type Battle — Siege
+  defense 3
+  triggered when this enters: search up to 2 basic land card to battlefield tapped
+  face "Awakened Skyclave" {
+    type Creature — Elemental
+    pt 4/4
+    color green
+    keywords vigilance, haste
+    static this: add type land
+    activated {T}: add any
+  }
+}

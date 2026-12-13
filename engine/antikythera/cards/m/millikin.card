@@ -1,0 +1,7 @@
+card "Millikin" {
+  oracle_id fa4dffda-6f04-4d0b-829d-28a1a5794dee
+  cost {2}
+  type Artifact Creature — Construct
+  pt 0/1
+  activated {T}, mill 1 card: add {C}
+}

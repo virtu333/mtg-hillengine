@@ -1,0 +1,8 @@
+card "Aetherborn Marauder" {
+  oracle_id ff6427f6-d2b1-4e33-984d-c06bd15d7c2c
+  cost {3}{B}
+  type Creature — Aetherborn Rogue
+  pt 2/2
+  keywords flying, lifelink
+  triggered when this enters: move any number +1/+1 counters from all other permanent you control onto this
+}

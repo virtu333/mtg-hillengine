@@ -1,0 +1,8 @@
+card "Master Symmetrist" {
+  oracle_id ffce416c-90c6-43ed-9019-e5a32accad6d
+  cost {2}{G}{G}
+  type Creature — Rhino Druid
+  pt 4/4
+  keywords reach
+  triggered whenever creature you control with power equal toughness attacks: it gains trample until end of turn
+}

@@ -1,0 +1,8 @@
+card "Countryside Crusher" {
+  oracle_id 1636c4d2-f699-4af7-8508-dbce2f0b7b52
+  cost {1}{R}{R}
+  type Creature — Giant Warrior
+  pt 3/3
+  triggered at beginning of your upkeep step: reveal top card; if it is land card, put it into graveyard and repeat this process
+  triggered whenever land card is put into your graveyard from anywhere: put 1 +1/+1 counter on this
+}

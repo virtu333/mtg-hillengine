@@ -1,0 +1,38 @@
+scenario "Mimic Vat imprints a dying creature and keeps it" {
+  battlefield A: "Mimic Vat", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert graveyard B lacks "Grizzly Bears"
+}
+
+scenario "Mimic Vat: a second imprint returns the first card to its graveyard" {
+  battlefield A: "Mimic Vat", 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert exile B lacks "Grizzly Bears"
+}
+
+scenario "Mimic Vat makes a hasty token copy that is exiled at end step" {
+  battlefield A: "Mimic Vat", 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Mimic Vat"
+  turn 1 declare_attackers A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains "Hill Giant"
+  run_to turn 2
+  assert battlefield A lacks "Hill Giant"
+  assert exile B contains "Hill Giant"
+}

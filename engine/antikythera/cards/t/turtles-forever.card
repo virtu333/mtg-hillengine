@@ -1,0 +1,6 @@
+card "Turtles Forever" {
+  oracle_id cff5aca2-72c5-4053-a32c-c0bd3174c52d
+  cost {3}{W}
+  type Instant
+  spell: wish search legendary creature reveal 4 keep 2
+}

@@ -1,0 +1,8 @@
+card "Fiendish Duo" {
+  oracle_id ab0dfae5-b9d4-417b-8a0d-2525ae3a73b9
+  cost {4}{R}{R}
+  type Creature — Devil
+  pt 5/5
+  keywords first strike
+  replace damage to each opponent: double
+}

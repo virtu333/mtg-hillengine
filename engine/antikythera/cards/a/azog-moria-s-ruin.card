@@ -1,0 +1,7 @@
+card "Azog, Moria's Ruin" {
+  oracle_id a8b018a7-0350-4ee0-9582-8d391018bdee
+  cost {2}{B}
+  type Legendary Creature — Goblin Soldier
+  pt 1/3
+  triggered when this enters: destroy up to 1 another target creature; its controller does amass Goblins count where power of that target 1; if you controlled target 1, draw 1 card
+}

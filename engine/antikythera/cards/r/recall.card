@@ -1,0 +1,6 @@
+card "Recall" {
+  oracle_id 4158f397-4ee4-4f53-90f2-3b64bfe4f9b8
+  cost {X}{X}{U}
+  type Sorcery
+  spell: discard x cards, then return count each discarded this way card from your graveyard to hand chosen; exile this
+}

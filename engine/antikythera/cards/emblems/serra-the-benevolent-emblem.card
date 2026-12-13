@@ -1,0 +1,3 @@
+emblem "Serra the Benevolent emblem" {
+  life floor 1 if you control creature
+}

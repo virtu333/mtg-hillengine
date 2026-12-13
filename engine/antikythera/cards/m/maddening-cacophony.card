@@ -1,0 +1,7 @@
+card "Maddening Cacophony" {
+  oracle_id e0f0f290-c83f-4d97-9f5d-786c7136b0d1
+  cost {1}{U}
+  type Sorcery
+  kicker {3}{U}
+  spell: each opponent mills 8 cards; if kicked, instead each opponent mills half up library
+}

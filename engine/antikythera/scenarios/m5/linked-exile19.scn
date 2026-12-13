@@ -1,0 +1,206 @@
+# M5: cards exiled with a permanent (CR 607.2a): "you may play that card
+# until you exile another card with this creature", and "choose target
+# opponent and up to one target creature they control".
+
+scenario "Superior Foes: the exiled card may be played until the next is exiled" {
+  battlefield A: "Superior Foes of Spider-Man", 8 "Mountain"
+  hand A: "Hill Giant", "Hill Giant"
+  library A: "Lightning Bolt", "Shock", "Mountain"
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: accept "Superior Foes of Spider-Man"
+  run_to turn 1 begin_combat
+  assert exile A contains "Lightning Bolt"
+  turn 1 postcombat_main A: cast "Hill Giant"
+  turn 1 postcombat_main A: accept "Superior Foes of Spider-Man"
+  run_to turn 3 precombat_main
+  assert exile A contains "Shock"
+  illegal turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 end
+  assert life B 18
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Superior Foes: the permission lasts past the turn and past the creature" {
+  battlefield A: "Superior Foes of Spider-Man", 6 "Mountain"
+  hand A: "Hill Giant", "Lightning Bolt"
+  library A: "Shock", "Mountain", "Mountain", "Mountain"
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: accept "Superior Foes of Spider-Man"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Superior Foes of Spider-Man"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Superior Foes of Spider-Man"
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 end
+  assert life B 18
+}
+
+scenario "Superior Foes: declined, nothing is exiled; a small spell doesn't trigger" {
+  battlefield A: "Superior Foes of Spider-Man", 6 "Mountain"
+  hand A: "Hill Giant", "Shock"
+  library A: "Lightning Bolt", "Mountain"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: decline "Superior Foes of Spider-Man"
+  run_to turn 1 end
+  assert exile A count 0
+  assert library A count 2
+}
+
+scenario "Cloak and Dagger: a card from the hand, back when they leave" {
+  battlefield A: "Plains", "Swamp", "Mountain", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Cloak and Dagger, Entwined", "Lightning Bolt"
+  hand B: "Shock", "Forest"
+  turn 1 A: cast "Cloak and Dagger, Entwined"
+  turn 1 A: trigger "Cloak and Dagger, Entwined" targeting player B, "Grizzly Bears"
+  turn 1 A: choose "Shock"
+  run_to turn 1 begin_combat
+  assert exile B contains "Shock"
+  assert battlefield B contains "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Cloak and Dagger, Entwined"
+  run_to turn 1 end
+  assert hand B contains "Shock"
+  assert exile B lacks "Shock"
+}
+
+scenario "Cloak and Dagger: the chosen creature, back when they leave" {
+  battlefield A: "Plains", "Swamp", "Mountain", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Cloak and Dagger, Entwined", "Lightning Bolt"
+  hand B: "Shock", "Forest"
+  turn 1 A: cast "Cloak and Dagger, Entwined"
+  turn 1 A: trigger "Cloak and Dagger, Entwined" targeting player B, "Grizzly Bears"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert exile B contains "Grizzly Bears"
+  assert hand B contains "Shock"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Cloak and Dagger, Entwined"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Cloak and Dagger: not a creature of their own controller's" {
+  battlefield A: "Plains", "Swamp", "Mountain", "Grizzly Bears"
+  hand A: "Cloak and Dagger, Entwined"
+  hand B: "Forest"
+  turn 1 A: cast "Cloak and Dagger, Entwined"
+  illegal turn 1 A: trigger "Cloak and Dagger, Entwined" targeting player B, A "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert hand B contains "Forest"
+}
+
+scenario "Cloak and Dagger: lands can't be taken, and nothing need be" {
+  battlefield A: "Plains", "Swamp", "Mountain"
+  hand A: "Cloak and Dagger, Entwined"
+  hand B: "Forest", "Shock"
+  turn 1 A: cast "Cloak and Dagger, Entwined"
+  turn 1 A: trigger "Cloak and Dagger, Entwined" targeting player B
+  turn 1 A: choose done
+  run_to turn 1 end
+  assert hand B contains "Forest"
+  assert hand B contains "Shock"
+}
+
+scenario "Ghost Vacuum: each creature card exiled with it returns a 1/1 Spirit with a flying counter" {
+  battlefield A: "Ghost Vacuum", 6 "Plains"
+  graveyard B: "Hill Giant", "Shock"
+  turn 1 A: activate "Ghost Vacuum" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert exile B contains "Hill Giant"
+  turn 3 A: activate "Ghost Vacuum" ability 1 targeting "Shock"
+  run_to turn 5 precombat_main
+  turn 5 A: activate "Ghost Vacuum" ability 2
+  run_to turn 5 end
+  assert battlefield A contains "Hill Giant"
+  assert exile B contains "Shock"
+  assert graveyard A contains "Ghost Vacuum"
+  assert counters "Hill Giant" flying 1
+  assert has "Hill Giant" flying
+  assert power "Hill Giant" 1
+  assert toughness "Hill Giant" 1
+  assert is "Hill Giant" "Spirit"
+  assert is "Hill Giant" "Giant"
+}
+
+scenario "Ghost Vacuum: only as a sorcery" {
+  battlefield A: "Ghost Vacuum", 6 "Plains"
+  graveyard B: "Hill Giant"
+  illegal turn 2 A: activate "Ghost Vacuum" ability 2
+  run_to turn 2 end
+  assert battlefield A contains "Ghost Vacuum"
+}
+
+scenario "Agatha's Soul Cauldron: a creature card exiled puts a counter, and the creature gains its abilities" {
+  battlefield A: "Agatha's Soul Cauldron", "Grizzly Bears"
+  graveyard B: "Prodigal Sorcerer"
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Prodigal Sorcerer"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert exile B contains "Prodigal Sorcerer"
+  assert counters "Grizzly Bears" +1/+1 1
+  turn 1 postcombat_main A: activate "Grizzly Bears" targeting player B
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "Agatha's Soul Cauldron: a noncreature card exiled puts no counter" {
+  battlefield A: "Agatha's Soul Cauldron", "Grizzly Bears"
+  graveyard B: "Shock"
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Shock"
+  run_to turn 1 end
+  assert exile B contains "Shock"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Agatha's Soul Cauldron: blue mana pays a creature's red ability, but not a red spell" {
+  battlefield A: "Agatha's Soul Cauldron", "Shivan Dragon", "Island", "Island"
+  hand A: "Lightning Bolt"
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: activate "Shivan Dragon"
+  run_to turn 1 begin_combat
+  assert power "Shivan Dragon" 6
+}
+
+scenario "Agatha's Soul Cauldron: a creature without a counter doesn't gain the abilities" {
+  battlefield A: "Agatha's Soul Cauldron", "Grizzly Bears", "Hill Giant" with 1 +1/+1
+  graveyard B: "Prodigal Sorcerer"
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Prodigal Sorcerer"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Hill Giant"
+  illegal turn 1 postcombat_main A: activate "Grizzly Bears" targeting player B
+  turn 1 postcombat_main A: activate "Hill Giant" targeting player B
+  run_to turn 1 end
+  assert life B 19
+  assert counters "Hill Giant" +1/+1 2
+}
+
+scenario "Maralen: once each turn, a free spell from among the cards exiled this turn" {
+  battlefield A: "Maralen, Fae Ascendant", "Forest"
+  hand A: "Llanowar Elves"
+  library B: "Lightning Bolt", "Shock", "Island"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: trigger "Maralen, Fae Ascendant" targeting player B
+  run_to turn 1 begin_combat
+  assert exile B contains "Lightning Bolt"
+  assert exile B contains "Shock"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  illegal turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert exile B contains "Shock"
+}
+
+scenario "Maralen: the mana value is bounded by Elves and Faeries; not on a later turn" {
+  battlefield A: "Maralen, Fae Ascendant", "Forest", 4 "Mountain"
+  hand A: "Llanowar Elves"
+  library B: "Hill Giant", "Shock", "Island", "Island", "Island"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: trigger "Maralen, Fae Ascendant" targeting player B
+  illegal turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 3 precombat_main
+  illegal turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 end
+  assert life B 20
+  assert exile B contains "Hill Giant"
+}

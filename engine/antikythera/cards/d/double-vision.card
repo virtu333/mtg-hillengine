@@ -1,0 +1,6 @@
+card "Double Vision" {
+  oracle_id 6629a48b-be9a-4636-8add-69d096a1ca7e
+  cost {3}{R}{R}
+  type Enchantment
+  triggered whenever you cast your first instant or sorcery spell each turn: copy that spell new targets
+}

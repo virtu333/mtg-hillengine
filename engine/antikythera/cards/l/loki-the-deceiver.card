@@ -1,0 +1,12 @@
+card "Loki, the Deceiver" {
+  oracle_id 17e45fd8-c924-4b42-87ad-189469a8dd18
+  cost {1}{U}{B}{R}
+  type Legendary Creature — God Sorcerer Villain
+  pt 4/4
+  triggered whenever this attacks: create tapped and attacking token copy of another target Villain you control with exceptions; delayed that token: sacrifice that token at beginning of the next end step
+  except {
+    not legendary
+    subtypes Illusion
+  }
+  triggered whenever one or more Villain you control deal combat damage to a player: draw 1 card
+}

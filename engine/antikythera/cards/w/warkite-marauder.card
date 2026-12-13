@@ -1,0 +1,8 @@
+card "Warkite Marauder" {
+  oracle_id 8b566757-e5e4-4d47-b5ef-80ed7d853679
+  cost {1}{U}
+  type Creature — Human Pirate
+  pt 2/1
+  keywords flying
+  triggered whenever this attacks: target creature defending player controls loses all abilities and has base power and toughness 0/1 until end of turn
+}

@@ -1,0 +1,7 @@
+card "Essence of the Wild" {
+  oracle_id 9d105f83-583d-438b-8f26-b39e818ed295
+  cost {3}{G}{G}{G}
+  type Creature — Avatar
+  pt 6/6
+  replace creature you control enter: copy of this
+}

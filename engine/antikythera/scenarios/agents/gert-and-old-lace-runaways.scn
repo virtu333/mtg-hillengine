@@ -1,0 +1,24 @@
+scenario "discarding a card fetches a basic land into hand" {
+  battlefield A: 3 "Mountain"
+  hand A: "Gert and Old Lace, Runaways", "Hill Giant"
+  library A: "Forest", "Island", "Plains"
+  turn 1 precombat_main A: cast "Gert and Old Lace, Runaways"
+  turn 1 precombat_main A: discard "Hill Giant"
+  turn 1 precombat_main A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A contains "Forest"
+  assert hand A count 1
+}
+
+scenario "declining does not search" {
+  battlefield A: 3 "Mountain"
+  hand A: "Gert and Old Lace, Runaways", "Hill Giant"
+  library A: "Forest", "Island", "Plains"
+  turn 1 precombat_main A: cast "Gert and Old Lace, Runaways"
+  turn 1 precombat_main A: decline "Gert and Old Lace, Runaways"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Hill Giant"
+  assert has "Gert and Old Lace, Runaways" trample
+}

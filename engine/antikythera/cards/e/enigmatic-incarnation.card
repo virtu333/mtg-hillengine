@@ -1,0 +1,6 @@
+card "Enigmatic Incarnation" {
+  oracle_id 915091d5-3f58-4429-8f3a-0fd7aef87afe
+  cost {2}{G}{U}
+  type Enchantment
+  triggered at beginning of your end step: you may sacrifice 1 other enchantment chosen; if you do, search creature with mana value equal to count equal plus 1 mana value of the sacrificed enchantment card to battlefield that card
+}

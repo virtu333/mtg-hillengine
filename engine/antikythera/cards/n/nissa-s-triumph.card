@@ -1,0 +1,6 @@
+card "Nissa's Triumph" {
+  oracle_id 8d4ef98d-228e-41ff-9133-53f0987e58d8
+  cost {G}{G}
+  type Sorcery
+  spell: search up to 2 basic Forest card reveal to hand short; if you control Nissa planeswalker, instead search up to 3 land card reveal to hand sentence
+}

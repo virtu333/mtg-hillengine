@@ -1,0 +1,8 @@
+card "Folio of Fancies" {
+  oracle_id 9030d508-5cfe-46ed-954b-21d970bc3b5a
+  cost {1}{U}
+  type Artifact — Book
+  hand size players none
+  activated {X}{X}, {T}: each player draws X cards
+  activated {2}{U}, {T}: each opponent mills count equal their hand cards
+}

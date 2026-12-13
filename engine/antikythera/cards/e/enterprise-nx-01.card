@@ -1,0 +1,9 @@
+card "Enterprise NX-01" {
+  oracle_id 947729a8-f8b0-4e08-9a87-6602af0e3c0a
+  cost {3}{U}
+  type Legendary Artifact — Spacecraft
+  pt 4/3
+  triggered when this enters: tap target creature an opponent controls and put 1 stun counters on target 1
+  station
+  station 6: flying, vigilance
+}

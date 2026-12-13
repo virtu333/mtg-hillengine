@@ -1,0 +1,16 @@
+scenario "creatures get +X/+X for cards drawn this turn" {
+  battlefield A: "Knowledge Is Power", "Grizzly Bears", 3 "Island"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  assert power "Grizzly Bears" 2
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+}
+scenario "draw step counts" {
+  battlefield A: "Knowledge Is Power", "Grizzly Bears"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert power "Grizzly Bears" 3
+}

@@ -1,0 +1,22 @@
+scenario "llawan bounces blue creatures of opponents" {
+  battlefield A: "Island", 3 "Island"
+  battlefield B: "Wind Drake", "Grizzly Bears"
+  hand A: "Llawan, Cephalid Empress"
+  turn 1 precombat_main A: cast "Llawan, Cephalid Empress"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llawan, Cephalid Empress"
+  assert hand B contains "Wind Drake"
+  assert battlefield B lacks "Wind Drake"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "opponents cannot cast blue creature spells" {
+  battlefield A: "Llawan, Cephalid Empress"
+  battlefield B: 3 "Island", "Forest"
+  hand B: "Wind Drake", "Grizzly Bears"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Wind Drake"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert hand B contains "Wind Drake"
+}

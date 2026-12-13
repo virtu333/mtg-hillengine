@@ -1,0 +1,17 @@
+scenario "Prevents damage from flying creatures this turn" {
+  battlefield A: 6 "Plains", "Scarecrow"
+  battlefield B: "Serra Angel", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: activate "Scarecrow"
+  turn 2 B: attack "Serra Angel", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+scenario "Without the ability the flyer hits" {
+  battlefield A: 6 "Plains", "Scarecrow"
+  battlefield B: "Serra Angel", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Serra Angel", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 13
+}

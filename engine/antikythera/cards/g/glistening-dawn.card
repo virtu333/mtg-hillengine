@@ -1,0 +1,6 @@
+card "Glistening Dawn" {
+  oracle_id 13ee85c3-a16a-41ac-bbaa-c7549c700a03
+  cost {2}{G}{G}
+  type Sorcery
+  spell: incubate count where land you control; incubate count where land you control
+}

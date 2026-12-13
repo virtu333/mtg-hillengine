@@ -1,0 +1,6 @@
+card "Monologue Tax" {
+  oracle_id ace8e88e-ca6a-4bdf-8c6d-1b914fc00259
+  cost {2}{W}
+  type Enchantment
+  triggered whenever an opponent casts their second spell each turn: you create 1 "Treasure"
+}

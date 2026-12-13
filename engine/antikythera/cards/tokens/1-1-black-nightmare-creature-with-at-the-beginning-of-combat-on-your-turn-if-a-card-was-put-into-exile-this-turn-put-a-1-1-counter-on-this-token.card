@@ -1,0 +1,7 @@
+token "1/1 black Nightmare creature with at the beginning of combat on your turn, if a card was put into exile this turn, put a +1/+1 counter on this token" {
+  name "Nightmare"
+  type Creature — Nightmare
+  pt 1/1
+  color black
+  triggered at beginning of your combat if a card exiled this turn: put 1 +1/+1 counter on this
+}

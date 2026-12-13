@@ -1,0 +1,8 @@
+card "Council of Reeds" {
+  oracle_id 33fa949c-f29e-4a98-9381-ecfa9e5c3f6d
+  cost {2}{U}
+  type Legendary Creature — Human Scientist Hero
+  pt 2/2
+  legend rule doesn't apply to creature you control
+  triggered at beginning of your combat step if cast noncreature spell this turn: create token copy of this
+}

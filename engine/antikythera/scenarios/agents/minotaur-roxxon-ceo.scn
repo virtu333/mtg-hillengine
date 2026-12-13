@@ -1,0 +1,22 @@
+scenario "Minotaur makes a Villain when another nontoken creature dies" {
+  battlefield A: "Minotaur, Roxxon CEO", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains 1 "Villain"
+  assert power "Villain" 2
+  assert has "Villain" menace
+}
+scenario "Minotaur makes a Villain when it dies itself" {
+  battlefield A: "Minotaur, Roxxon CEO"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Minotaur, Roxxon CEO"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Minotaur, Roxxon CEO"
+  assert battlefield A contains 1 "Villain"
+}

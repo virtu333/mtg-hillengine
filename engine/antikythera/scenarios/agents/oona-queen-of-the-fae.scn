@@ -1,0 +1,23 @@
+scenario "Oona makes a Faerie Rogue for each exiled card of the chosen color" {
+  battlefield A: "Oona, Queen of the Fae", 4 "Island"
+  library B: "Wind Drake", "Grizzly Bears", "Counterspell", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Oona, Queen of the Fae" x 3 targeting player B
+  turn 3 A: choose blue
+  run_to turn 3 postcombat_main
+  assert exile B contains "Wind Drake"
+  assert exile B contains "Counterspell"
+  assert battlefield A contains 2 "Faerie Rogue"
+  assert is newest A "Faerie Rogue" black
+  assert is newest A "Faerie Rogue" blue
+}
+
+scenario "Oona makes none when no exiled card has the chosen color" {
+  battlefield A: "Oona, Queen of the Fae", 3 "Island"
+  library B: "Wind Drake", "Grizzly Bears", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Oona, Queen of the Fae" x 2 targeting player B
+  turn 3 A: choose red
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Faerie Rogue"
+}

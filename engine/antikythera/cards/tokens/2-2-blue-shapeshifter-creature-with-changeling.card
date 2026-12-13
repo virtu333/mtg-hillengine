@@ -1,0 +1,7 @@
+token "2/2 blue Shapeshifter creature with changeling" {
+  name "Shapeshifter"
+  type Creature — Shapeshifter
+  pt 2/2
+  color blue
+  keywords changeling
+}

@@ -1,0 +1,10 @@
+card "Cemetery Puca" {
+  oracle_id 7e93ea61-bc16-4d22-a5e5-e6ba0f7ae14f
+  cost {1}{U/B}{U/B}
+  type Creature — Shapeshifter
+  pt 1/2
+  triggered whenever a creature dies: you may pay {1}; if you do, this becomes a copy of that creature with exceptions
+  except {
+    triggered whenever a creature dies: you may pay {1}; if you do, this becomes a copy of that creature with exceptions
+  }
+}

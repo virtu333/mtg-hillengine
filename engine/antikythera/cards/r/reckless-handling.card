@@ -1,0 +1,6 @@
+card "Reckless Handling" {
+  oracle_id f1ea7dc5-01cb-4780-947c-08ea9324c52f
+  cost {1}{R}
+  type Sorcery
+  spell: search artifact card reveal to hand then discard 1 cards at random; if artifact card was discarded this way, this deals 2 damage to each opponent
+}

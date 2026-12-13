@@ -1,0 +1,27 @@
+scenario "casting a Dog makes a Food" {
+  battlefield A: "Lucky the Pizza Dog", 3 "Mountain"
+  hand A: "Zodiac Dog"
+  turn 1 A: cast "Zodiac Dog"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Food"
+}
+scenario "casting a non-Cat, Dog, or Hero makes no Food" {
+  battlefield A: "Lucky the Pizza Dog", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 0 "Food"
+}
+scenario "gaining life grows Lucky at end step" {
+  battlefield A: "Lucky the Pizza Dog", 2 "Plains"
+  hand A: "Revitalize"
+  turn 1 A: cast "Revitalize"
+  run_to turn 2 upkeep
+  assert counters "Lucky the Pizza Dog" +1/+1 1
+  assert power "Lucky the Pizza Dog" 3
+}
+scenario "no life gained, no counter" {
+  battlefield A: "Lucky the Pizza Dog"
+  run_to turn 2 upkeep
+  assert counters "Lucky the Pizza Dog" +1/+1 0
+}

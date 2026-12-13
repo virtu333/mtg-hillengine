@@ -1,0 +1,21 @@
+scenario "Bloodline Shaman finds a creature of the chosen type" {
+  battlefield A: "Bloodline Shaman"
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Bloodline Shaman"
+  turn 1 precombat_main A: choose Bear
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert tapped "Bloodline Shaman"
+}
+
+scenario "Bloodline Shaman mills a creature of another type" {
+  battlefield A: "Bloodline Shaman"
+  library A: "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Bloodline Shaman"
+  turn 1 precombat_main A: choose Bear
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 0
+}

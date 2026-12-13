@@ -1,0 +1,6 @@
+card "Curious Herd" {
+  oracle_id e6f2e363-e361-4571-af37-6c63da04bdbf
+  cost {3}{G}
+  type Instant
+  spell: choose target opponent; you create count where artifact that player 1 controls "3/3 green Beast creature"
+}

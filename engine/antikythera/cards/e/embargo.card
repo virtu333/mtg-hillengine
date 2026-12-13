@@ -1,0 +1,7 @@
+card "Embargo" {
+  oracle_id edadd0bf-15c8-4e9c-810e-2edfd77a9d01
+  cost {3}{U}
+  type Enchantment
+  static nonland permanent: has doesn't untap during its controller's untap step
+  triggered at beginning of your upkeep step: you lose 2 life
+}

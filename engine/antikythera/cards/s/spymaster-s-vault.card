@@ -1,0 +1,7 @@
+card "Spymaster's Vault" {
+  oracle_id 69ddca4b-5cc0-45f3-b2e6-a047c8d601be
+  type Land
+  enters tapped unless you control Swamp
+  mana {B}
+  activated {B}, {T}: target creature you control connives count where creature died this turn
+}

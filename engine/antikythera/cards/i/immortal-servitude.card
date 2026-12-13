@@ -1,0 +1,6 @@
+card "Immortal Servitude" {
+  oracle_id c946be2c-1e8f-46bc-ab75-861926d4aa63
+  cost {X}{W/B}{W/B}{W/B}
+  type Sorcery
+  spell: return each creature with mana value X card from your graveyard to battlefield
+}

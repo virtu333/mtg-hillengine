@@ -1,0 +1,8 @@
+card "Curious Obsession" {
+  oracle_id 22a23706-a5fe-46f3-b845-6f58d558c723
+  cost {U}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +1/+1, has ability { triggered whenever this deals combat damage to a player: you may draw 1 card }
+  triggered at beginning of your end step if didn't attack this turn: sacrifice this
+}

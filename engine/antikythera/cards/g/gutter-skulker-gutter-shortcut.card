@@ -1,0 +1,16 @@
+card "Gutter Skulker // Gutter Shortcut" {
+  oracle_id d2d753d4-3bb7-4503-8cc0-8f948b7a461e
+  layout transform
+  cost {3}{U}
+  type Creature — Spirit
+  pt 3/3
+  static this: has can't be blocked as long as attacking alone
+  disturb {3}{U}
+  face "Gutter Shortcut" {
+    type Enchantment — Aura
+    color blue
+    enchant creature
+    static enchanted: has can't be blocked as long as attached is that's attacking alone
+    exiled instead of graveyard
+  }
+}

@@ -1,0 +1,231 @@
+# Double-faced cards of the nineteenth wave: "a creature died under an
+# opponent's control this turn", airbending a creature or a spell, "If
+# it's an Equipment, attach it to ...", "the blighted creature", and "Do
+# this only once each turn" on a damage trigger.
+
+scenario "Hunt the Mark: entering, it destroys up to one target creature" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Sidequest: Hunt the Mark"
+  turn 1 A: cast "Sidequest: Hunt the Mark"
+  turn 1 A: trigger "Sidequest: Hunt the Mark" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Hunt the Mark: a creature died under an opponent's control, so a Treasure at the end step" {
+  battlefield A: "Sidequest: Hunt the Mark // Yiazmat, Ultimate Mark", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Treasure"
+  assert battlefield A contains "Sidequest: Hunt the Mark"
+}
+
+scenario "Hunt the Mark: a creature of yours dying makes no Treasure" {
+  battlefield A: "Sidequest: Hunt the Mark // Yiazmat, Ultimate Mark", "Mountain", "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting A "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Hunt the Mark: the third Treasure transforms it into Yiazmat" {
+  battlefield A: "Sidequest: Hunt the Mark // Yiazmat, Ultimate Mark", "Mountain", 2 "Treasure"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains 3 "Treasure"
+  assert battlefield A contains "Yiazmat, Ultimate Mark"
+}
+
+scenario "Hunt the Mark: with two Treasures after the new one, it stays" {
+  battlefield A: "Sidequest: Hunt the Mark // Yiazmat, Ultimate Mark", "Mountain", "Treasure"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains 2 "Treasure"
+  assert battlefield A contains "Sidequest: Hunt the Mark"
+}
+
+scenario "Yiazmat: sacrificing an artifact gives it indestructible and taps it" {
+  battlefield A: "Yiazmat, Ultimate Mark", 2 "Swamp", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yiazmat, Ultimate Mark" sacrificing "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert has "Yiazmat, Ultimate Mark" indestructible
+  assert tapped "Yiazmat, Ultimate Mark"
+}
+
+scenario "Aang, Swift Savior: flashed in, it airbends an opponent's creature spell" {
+  battlefield A: 2 "Plains", "Island"
+  battlefield B: 5 "Mountain"
+  hand A: "Aang, Swift Savior"
+  hand B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Aang, Swift Savior" in response to "Hill Giant"
+  turn 2 A: trigger "Aang, Swift Savior" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Aang, Swift Savior"
+  assert exile B contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+}
+
+scenario "Aang, Swift Savior: it airbends a creature, but not itself" {
+  battlefield A: 2 "Plains", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Aang, Swift Savior"
+  turn 1 A: cast "Aang, Swift Savior"
+  illegal turn 1 A: trigger "Aang, Swift Savior" targeting "Aang, Swift Savior"
+  turn 1 A: trigger "Aang, Swift Savior" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert battlefield A contains "Aang, Swift Savior"
+}
+
+scenario "Aang, Swift Savior: waterbend {8} transforms it" {
+  battlefield A: "Aang, Swift Savior // Aang and La, Ocean's Fury", 8 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aang, Swift Savior"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Aang and La, Ocean's Fury"
+  assert has "Aang and La, Ocean's Fury" trample
+}
+
+scenario "Aang and La: attacking, a +1/+1 counter on each tapped creature you control" {
+  battlefield A: "Aang and La, Ocean's Fury", "Grizzly Bears", "Hill Giant", "Serra Angel" tapped
+  start turn 1 A precombat_main
+  turn 1 A: attack "Aang and La, Ocean's Fury", "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert counters "Aang and La, Ocean's Fury" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Serra Angel" +1/+1 1
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Tony Stark: {1}, {T} puts a revealed artifact card into the hand" {
+  battlefield A: "Tony Stark // The Invincible Iron Man", "Island"
+  library A: "Island", "Ornithopter", "Plains", "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tony Stark"
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ornithopter"
+  assert tapped "Tony Stark"
+}
+
+scenario "Tony Stark: {4}{U}{R} transforms him, only as a sorcery" {
+  battlefield A: "Tony Stark // The Invincible Iron Man", 5 "Island", "Mountain"
+  start turn 1 A upkeep
+  illegal turn 1 upkeep A: activate "Tony Stark" ability 2
+  turn 1 A: activate "Tony Stark" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Invincible Iron Man"
+}
+
+scenario "Iron Man: an Equipment put from the hand is attached to him" {
+  battlefield A: "The Invincible Iron Man"
+  hand A: "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: choose "Bonesplitter"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Bonesplitter"
+  assert attached "Bonesplitter" to "The Invincible Iron Man"
+  assert power "The Invincible Iron Man" 7
+}
+
+scenario "Iron Man: another artifact put from the hand isn't attached" {
+  battlefield A: "The Invincible Iron Man", "Bonesplitter"
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: choose "Ornithopter"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Ornithopter"
+  assert power "The Invincible Iron Man" 5
+}
+
+scenario "Jennifer Walters: opponents can't cast spells during your turn" {
+  battlefield A: "Jennifer Walters // The Sensational She-Hulk"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand B contains "Shock"
+}
+
+scenario "Jennifer Walters: on the opponent's turn they may cast" {
+  battlefield A: "Jennifer Walters // The Sensational She-Hulk"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "She-Hulk: a creature of yours dealt damage, she deals that much, once each turn" {
+  battlefield A: "The Sensational She-Hulk", "Hill Giant"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Hill Giant"
+  turn 2 A: trigger "The Sensational She-Hulk" targeting player B
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "The Sensational She-Hulk"
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert damage "The Sensational She-Hulk" 3
+}
+
+scenario "She-Hulk: declining once leaves the ability for later in the turn" {
+  battlefield A: "The Sensational She-Hulk", "Hill Giant"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Hill Giant"
+  turn 2 A: trigger "The Sensational She-Hulk" targeting player B
+  turn 2 A: decline "The Sensational She-Hulk"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "The Sensational She-Hulk"
+  turn 2 A: trigger "The Sensational She-Hulk" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 17
+}
+
+scenario "Grub, Storied Matriarch: entering, she returns a Goblin card" {
+  battlefield A: 3 "Swamp"
+  hand A: "Grub, Storied Matriarch"
+  graveyard A: "Goblin Piker", "Grizzly Bears"
+  turn 1 A: cast "Grub, Storied Matriarch"
+  turn 1 A: trigger "Grub, Storied Matriarch" targeting "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Goblin Piker"
+}
+
+scenario "Grub: paying {R} in the first main phase transforms her" {
+  battlefield A: "Grub, Storied Matriarch // Grub, Notorious Auntie", "Mountain"
+  start turn 1 A upkeep
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grub, Notorious Auntie"
+  assert tapped "Mountain"
+}
+
+scenario "Grub, Notorious Auntie: blighting, a tapped and attacking copy of the blighted creature, sacrificed at the end step" {
+  battlefield A: "Grub, Notorious Auntie", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grub, Notorious Auntie"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert counters oldest A "Hill Giant" -1/-1 1
+  assert battlefield A contains 2 "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Hill Giant"
+}

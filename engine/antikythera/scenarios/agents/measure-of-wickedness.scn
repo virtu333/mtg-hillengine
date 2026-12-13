@@ -1,0 +1,19 @@
+scenario "end step sacrifice and 8 life" {
+  battlefield A: "Measure of Wickedness"
+  run_to turn 1 cleanup
+  assert life A 12
+  assert graveyard A contains "Measure of Wickedness"
+}
+
+scenario "a card to your graveyard gives it to the opponent, who pays at their end step" {
+  battlefield A: "Measure of Wickedness", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert battlefield B contains "Measure of Wickedness"
+  assert life B 18
+  run_to turn 2 cleanup
+  assert life B 10
+  assert graveyard A contains "Measure of Wickedness"
+  assert life A 20
+}

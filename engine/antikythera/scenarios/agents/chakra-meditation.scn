@@ -1,0 +1,24 @@
+scenario "enters returns an instant, casting loots" {
+  battlefield A: 2 "Island", 2 "Mountain"
+  hand A: "Chakra Meditation", "Shock", "Island"
+  graveyard A: "Lightning Bolt"
+  library A: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chakra Meditation"
+  turn 1 A: trigger "Chakra Meditation" targeting "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert graveyard A contains "Shock"
+  assert life B 18
+}
+scenario "three Lessons in the graveyard means no discard" {
+  battlefield A: "Chakra Meditation", "Mountain"
+  hand A: "Shock", "Island"
+  graveyard A: "Zuko's Exile", "Start from Scratch", "Sokka's Haiku"
+  library A: "Forest", "Plains"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert life B 18
+}

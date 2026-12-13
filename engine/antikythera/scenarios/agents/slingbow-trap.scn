@@ -1,0 +1,31 @@
+scenario "Slingbow Trap destroys an attacking flier" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Serra Angel"
+  hand A: "Slingbow Trap"
+  start turn 2 B
+  turn 2 B: attack "Serra Angel"
+  turn 2 declare_attackers A: cast "Slingbow Trap" targeting "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert life A 20
+}
+scenario "Slingbow Trap for G when a black flier attacks" {
+  battlefield A: "Forest"
+  battlefield B: "Vampire Interloper"
+  hand A: "Slingbow Trap"
+  start turn 2 B
+  turn 2 B: attack "Vampire Interloper"
+  turn 2 declare_attackers A: cast "Slingbow Trap" alternative targeting "Vampire Interloper"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Vampire Interloper"
+}
+scenario "Slingbow Trap alternative cost needs a black flier" {
+  battlefield A: "Forest"
+  battlefield B: "Serra Angel"
+  hand A: "Slingbow Trap"
+  start turn 2 B
+  turn 2 B: attack "Serra Angel"
+  illegal turn 2 declare_attackers A: cast "Slingbow Trap" alternative targeting "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert life A 16
+}

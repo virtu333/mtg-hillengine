@@ -1,0 +1,15 @@
+scenario "Firewake Sliver gives all Slivers haste" {
+  battlefield A: "Mountain", "Forest", "Plains"
+  hand A: "Firewake Sliver"
+  turn 1 A: cast "Firewake Sliver"
+  run_to turn 1 declare_attackers
+  assert has "Firewake Sliver" haste
+}
+scenario "Firewake Sliver sacrifices to pump a Sliver" {
+  battlefield A: "Firewake Sliver", "Muscle Sliver", "Mountain"
+  turn 1 A: activate "Firewake Sliver" targeting "Muscle Sliver"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Firewake Sliver"
+  assert power "Muscle Sliver" 4
+  assert toughness "Muscle Sliver" 4
+}

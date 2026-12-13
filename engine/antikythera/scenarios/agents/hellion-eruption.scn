@@ -1,0 +1,21 @@
+scenario "each sacrificed creature becomes a 4/4 Hellion" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Serra Angel", 6 "Mountain"
+  battlefield B: "Wind Drake"
+  hand A: "Hellion Eruption"
+  turn 1 A: cast "Hellion Eruption"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Serra Angel"
+  assert battlefield A contains 3 "Hellion"
+  assert power newest A "Hellion" 4
+  assert battlefield B contains "Wind Drake"
+}
+
+scenario "no creatures makes no Hellions" {
+  battlefield A: 6 "Mountain"
+  hand A: "Hellion Eruption"
+  turn 1 A: cast "Hellion Eruption"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Hellion"
+}

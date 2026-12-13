@@ -1,0 +1,7 @@
+card "Desiccated Naga" {
+  oracle_id ab172e3e-e71e-4627-9b9a-a9295b891533
+  cost {2}{B}
+  type Creature — Zombie Snake
+  pt 3/2
+  activated {3}{B}, if you control Liliana planeswalker: target opponent loses 2 life and you gain 2 life
+}

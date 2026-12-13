@@ -1,0 +1,21 @@
+scenario "white: sacrifice a Cleric to gain life equal to its toughness" {
+  battlefield A: "Starlit Sanctum", "Plains", "Abbey Matron"
+  life A 10
+  turn 1 A: activate "Starlit Sanctum" ability 1 sacrificing "Abbey Matron"
+  run_to turn 1 begin_combat
+  assert life A 13
+  assert graveyard A contains "Abbey Matron"
+}
+scenario "black: sacrifice a Cleric to make a player lose life equal to its power" {
+  battlefield A: "Starlit Sanctum", "Swamp", "Abbey Matron"
+  turn 1 A: activate "Starlit Sanctum" ability 2 sacrificing "Abbey Matron" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert graveyard A contains "Abbey Matron"
+}
+scenario "needs a Cleric" {
+  battlefield A: "Starlit Sanctum", "Plains", "Grizzly Bears"
+  illegal turn 1 A: activate "Starlit Sanctum" ability 1 sacrificing "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}

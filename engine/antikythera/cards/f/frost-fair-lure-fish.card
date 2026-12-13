@@ -1,0 +1,9 @@
+card "Frost Fair Lure Fish" {
+  oracle_id 51e0a61d-69f0-475d-b40b-50d69252800d
+  cost {5}{U}{R}
+  type Creature — Fish
+  pt 7/7
+  triggered whenever this enters: create 2 "1/1 blue Fish creature" and create 2 tapped "Treasure"
+  static Fish you control: has haste, has ability { can't be blocked by Human }
+  foretell {3}{U}{R}
+}

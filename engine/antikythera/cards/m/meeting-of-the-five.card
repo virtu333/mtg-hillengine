@@ -1,0 +1,6 @@
+card "Meeting of the Five" {
+  oracle_id 60fc4c2d-1bf9-4c9a-a240-ab9b1c9c6817
+  cost {3}{W}{U}{B}{R}{G}
+  type Sorcery
+  spell: exile top 10 cards; may cast three-colored spells from among them this turn; add {W}{W}{U}{U}{B}{B}{R}{R}{G}{G} only to cast three-colored spells
+}

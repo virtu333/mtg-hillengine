@@ -1,0 +1,8 @@
+card "Notion Thief" {
+  oracle_id f8dab16e-1d50-443e-9431-8b6f1cf61c9c
+  cost {2}{U}{B}
+  type Creature — Human Rogue
+  pt 3/1
+  keywords flash
+  replace an opponent draws a card except first in draw step: skip and you draw
+}

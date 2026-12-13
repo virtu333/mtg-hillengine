@@ -1,0 +1,7 @@
+card "Exuberant Wolfbear" {
+  oracle_id 40f5f8b9-5c2c-41d4-8b83-55a2e51ced64
+  cost {3}{G}
+  type Creature — Wolf Bear
+  pt 4/4
+  triggered whenever this attacks: you may target Human you control base pt becomes count equal power and count equal toughness
+}

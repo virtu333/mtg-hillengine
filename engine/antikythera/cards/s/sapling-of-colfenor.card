@@ -1,0 +1,8 @@
+card "Sapling of Colfenor" {
+  oracle_id 0c1e2bb8-0629-466c-b435-c4c71cdc755d
+  cost {3}{B/G}{B/G}
+  type Legendary Creature — Treefolk Shaman
+  pt 2/5
+  keywords indestructible
+  triggered whenever this attacks: reveal top card; if it is creature card, you gain count equal toughness of that revealed card life, lose count equal power of its revealed card life, then put it into hand
+}

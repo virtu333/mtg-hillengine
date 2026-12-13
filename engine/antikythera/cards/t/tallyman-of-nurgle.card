@@ -1,0 +1,8 @@
+card "Tallyman of Nurgle" {
+  oracle_id 7cc4a635-8730-4018-a8fd-b29fb5479928
+  cost {2}{B}
+  type Creature — Astartes Warrior
+  pt 2/3
+  keywords lifelink
+  label "The Seven-fold Chant" triggered at beginning of your end step if creature died this turn: you draw 1 card, and you lose 1 life; if 7 creatures died this turn, instead you draw 7 cards, and you lose 7 life
+}

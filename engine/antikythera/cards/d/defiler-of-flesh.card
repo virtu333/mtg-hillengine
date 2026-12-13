@@ -1,0 +1,9 @@
+card "Defiler of Flesh" {
+  oracle_id 3ad002de-8be3-48d2-a0e0-865538144789
+  cost {2}{B}{B}
+  type Creature — Phyrexian Horror
+  pt 4/4
+  keywords menace
+  spells noninstant nonsorcery black permanent you cast pay life for {B}
+  triggered whenever you cast noninstant nonsorcery black permanent spell: target creature you control gets +1/+1 and gains menace until end of turn
+}

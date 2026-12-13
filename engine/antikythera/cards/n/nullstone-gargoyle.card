@@ -1,0 +1,8 @@
+card "Nullstone Gargoyle" {
+  oracle_id 7b175a33-a05c-49fa-802a-36f7013c892a
+  cost {9}
+  type Artifact Creature — Gargoyle
+  pt 4/5
+  keywords flying
+  triggered whenever the first noncreature spell of a turn is cast: counter that spell
+}

@@ -1,0 +1,8 @@
+card "Slimefoot and Squee" {
+  oracle_id 5a6f4181-f5ad-4ecf-9566-e52870af14d0
+  cost {B}{R}{G}
+  type Legendary Creature — Fungus Goblin
+  pt 3/3
+  triggered whenever this enters or attacks: create 1 "1/1 green Saproling creature"
+  activated {1}{B}{R}{G}, sacrifice Saproling, from graveyard, sorcery: return this and up to 1 another target creature card from your graveyard to battlefield
+}

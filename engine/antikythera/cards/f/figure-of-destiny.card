@@ -1,0 +1,9 @@
+card "Figure of Destiny" {
+  oracle_id cd51cc2d-0d39-4aba-b0ea-70e8118149bc
+  cost {R/W}
+  type Creature — Kithkin
+  pt 1/1
+  activated {R/W}: this becomes Kithkin Spirit base 2/2 indefinitely
+  activated {R/W}{R/W}{R/W}: if this is Spirit, this becomes Kithkin Spirit Warrior base 4/4 indefinitely
+  activated {R/W}{R/W}{R/W}{R/W}{R/W}{R/W}: if this is Warrior, this becomes Kithkin Spirit Warrior Avatar base 8/8 with flying, first strike indefinitely
+}
