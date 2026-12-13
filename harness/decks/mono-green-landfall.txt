@@ -1,0 +1,26 @@
+# Mono-Green Landfall. Built 2026-12-13 by rounding MTGGoldfish's average
+# copies per card for the archetype. Not a real player's list.
+Deck
+4 Llanowar Elves
+4 Sazh's Chocobo
+4 Carnivorous Cultivator
+4 Mossborn Hydra
+4 Icetill Explorer
+3 Mightform Harmonizer
+3 Esper Origins
+4 Earthbender Ascension
+3 Sapling Nursery
+3 Ba Sing Se
+1 Demolition Field
+4 Elven Passage
+1 Escape Tunnel
+4 Fabled Passage
+14 Forest
+Sideboard
+3 Hard-Hitting Question
+3 Meltstrider's Resolve
+2 Test of Courage
+2 Karn, Argent Defender
+2 Torpor Orb
+2 Warg Tactics
+1 Surrak, Elusive Hunter

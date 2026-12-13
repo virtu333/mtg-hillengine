@@ -1,0 +1,38 @@
+# Jund Sacrifice. Built 2026-12-13 by rounding MTGGoldfish's average copies
+# per card for the archetype. Not a real player's list.
+Deck
+4 Gene Pollinator
+4 Greedy Freebooter
+4 Biotech Specialist
+4 The Sackville-Bagginses
+3 Umbral Collar Zealot
+2 Magda, the Hoardmaster
+1 The Ooze
+1 Wolverine, Fierce Fighter
+1 Smaug the Magnificent
+4 Lively Dirge
+4 Obsessive Pursuit
+4 Torch the Tower
+2 Witherbloom Charm
+1 Deadly Precision
+4 Blooming Marsh
+4 Starting Town
+3 Overgrown Tomb
+3 Blood Crypt
+3 Stomping Ground
+2 Blazemire Verge
+1 Wastewood Verge
+1 Thornspire Verge
+Sideboard
+2 Duress
+1 Deathmark
+1 Bitter Triumph
+2 Engineered Explosives
+2 Chandra, Spark Hunter
+1 Fire Magic
+1 Test of Courage
+1 Strategic Betrayal
+1 Vicious Rivalry
+1 Guerrilla Gorilla
+1 Leatherhead, Swamp Stalker
+1 Q, Stacking the Deck

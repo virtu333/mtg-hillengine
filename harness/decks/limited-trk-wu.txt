@@ -1,0 +1,29 @@
+# Limited test deck: 40 cards, white-blue, Star Trek (TRK) commons and uncommons.
+# Picked at random by script from Forge's TRK edition file (seed 3) to test
+# Limited import and set coverage. Not a drafted or tuned deck.
+Deck
+1 Emergency Medical Hologram
+1 Federation Probe
+1 Cloistered Telepath
+1 Vexing Drone
+1 Brad Boimler, Eager Ensign
+1 Hemmer, Fixing What Is Broken
+1 Melkotian Adjudicator
+1 Andromedan Automatons
+1 Zefram Cochrane, Warp Pioneer
+1 Suus Mahna Practitioner
+1 Emergency Holographic Crew
+1 Cetacean Ops
+1 Federation Field Medic
+1 Shuttle Ace
+1 Free Borg Revolutionaries
+1 Una Chin-Riley, Number One
+1 Open Communications
+1 Set Phasers to . . .
+1 Highly Illogical
+1 Anthropological Mission
+1 The Measure of a Man
+1 Enterprise NX-01
+1 Rules of Acquisition
+9 Plains
+8 Island

@@ -1,0 +1,33 @@
+# Azorius Momo, version B: -1 Practiced Offense, -1 The Wondrous Wasp, +1 Get Lost, +1 Erode. Built 2026-12-13 by rounding MTGGoldfish's average
+# copies per card for the archetype (7-day paper view). Not a real player's list.
+Deck
+4 Momo, Friendly Flier
+4 Sage of the Skies
+4 Steamcore Scholar
+4 Quantum Riddler
+4 Starfield Shepherd
+1 The Wondrous Wasp
+1 Guiding Hydra
+1 Nurturing Pixie
+4 Daydream
+3 Practiced Offense
+2 Erode
+2 Get Lost
+2 Seam Rip
+4 Springleaf Drum
+4 Floodfarm Verge
+3 Gleaming Bastion
+4 Hallowed Fountain
+2 Multiversal Passage
+1 Island
+6 Plains
+Sideboard
+2 Seam Rip
+1 Spell Pierce
+2 No More Lies
+1 Rest in Peace
+2 Spider-Sense
+2 Clarion Conqueror
+1 Pyrrhic Strike
+2 Avatar's Wrath
+2 The Theorist, Jace Beleren
