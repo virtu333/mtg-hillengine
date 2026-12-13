@@ -7,7 +7,9 @@ import type {
   ObjectId,
   PlayerId,
 } from "../../adapter/types.ts";
+import { usePlayerId } from "../../hooks/usePlayerId.ts";
 import { getSeatColor } from "../../hooks/useSeatColor.ts";
+import { getPlayerDisplayName } from "../../stores/multiplayerStore.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { assertNever } from "../../utils/assertNever.ts";
 import {
@@ -43,6 +45,7 @@ function renderSegment(
   segment: LogSegment,
   index: number,
   seatOrder: PlayerId[] | undefined,
+  viewer: PlayerId,
   onInspectObjectSticky?: (objectId: ObjectId, fallbackCardName?: string) => void,
 ) {
   switch (segment.type) {
@@ -72,7 +75,9 @@ function renderSegment(
           className="font-bold"
           style={{ color: getSeatColor(segment.value.player_id, seatOrder) }}
         >
-          {segment.value.name}
+          {/* The name the board shows for this seat ("You", the opponent's
+              name), so the log and the table never name a player differently. */}
+          {getPlayerDisplayName(segment.value.player_id, viewer)}
         </span>
       );
     case "Number":
@@ -136,6 +141,7 @@ export const LogEntry = memo(function LogEntry({
   const surfaceClass = toneClass(presentation.tone);
   const emphasisClass = importanceClass(presentation.importance);
   const seatOrder = useGameStore((s) => s.gameState?.seat_order);
+  const viewer = usePlayerId();
 
   return (
     <div
@@ -159,7 +165,7 @@ export const LogEntry = memo(function LogEntry({
           <span className="sr-only">{`${categoryLabel}: `}</span>
         ) : null}
         {entry.segments.map((segment, index) =>
-          renderSegment(segment, index, seatOrder, onInspectObjectSticky),
+          renderSegment(segment, index, seatOrder, viewer, onInspectObjectSticky),
         )}
       </span>
     </div>

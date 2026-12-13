@@ -136,11 +136,20 @@ export function ReplacementModal() {
   };
 
   if (!isOrdering) {
+    // A "you may" (a shock land's 2 life) or a found card's destination is a
+    // plain choice about one card: name the card and offer the engine's labels,
+    // without the replacement-effect rules vocabulary.
+    const sharedSource = candidates.length > 0
+      && candidates.every((c) => c.source_name && c.source_id === candidates[0].source_id)
+      ? candidates[0]
+      : null;
+    const plainChoice = kindType !== "Order" && sharedSource !== null;
     return (
       <DialogShell
-        eyebrow={t("replacement.eyebrow")}
-        title={t("replacement.title")}
-        subtitle={t("replacement.chooseSubtitle")}
+        eyebrow={plainChoice ? undefined : t("replacement.eyebrow")}
+        title={plainChoice ? sharedSource.source_name : t("replacement.title")}
+        subtitle={plainChoice ? undefined : t("replacement.chooseSubtitle")}
+        previewObjectId={plainChoice ? sharedSource.source_id : undefined}
         size="md"
       >
         <div className="px-3 py-3 lg:px-5 lg:py-5">
@@ -157,7 +166,7 @@ export function ReplacementModal() {
                   <span className="block font-semibold text-white">
                     <RichLabel text={labelFor(index)} size="sm" />
                   </span>
-                  {candidate?.source_name && (
+                  {candidate?.source_name && !plainChoice && (
                     <span className="mt-0.5 block text-xs text-white/60">
                       {candidate.source_name}
                     </span>

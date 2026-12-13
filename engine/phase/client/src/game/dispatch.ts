@@ -1008,9 +1008,9 @@ async function runAction(
     const turnPlayerId = (turnEvent.data as { player_id: number }).player_id;
     const isYourTurn = turnPlayerId === getPlayerId();
     const bannerText = turnBannerText(turnPlayerId, isYourTurn);
-    // CR 500: per-player turn count (skipped turns excluded). Engine increments
-    // turns_taken before TurnStarted fires, so newState already has the value.
-    const turnNumber = newState.players[turnPlayerId]?.turns_taken ?? 1;
+    // The game's turn number, the same count the log and the engine use, so
+    // the banner and the log always agree.
+    const turnNumber = turnEvent.data.turn_number;
     useUiStore.getState().flashTurnBanner(bannerText, turnNumber, isYourTurn, () => {
       const gs = useGameStore.getState().gameState;
       return gs?.turn_number === turnEvent.data.turn_number && gs.active_player === turnPlayerId;
@@ -1650,8 +1650,9 @@ async function processRemoteUpdateInner(
     const turnPlayerId = (turnEvent.data as { player_id: number }).player_id;
     const isYourTurn = turnPlayerId === getPlayerId();
     const bannerText = turnBannerText(turnPlayerId, isYourTurn);
-    // CR 500: per-player turn count from the post-update state.
-    const turnNumber = state.players[turnPlayerId]?.turns_taken ?? 1;
+    // The game's turn number, the same count the log and the engine use, so
+    // the banner and the log always agree.
+    const turnNumber = turnEvent.data.turn_number;
     useUiStore.getState().flashTurnBanner(bannerText, turnNumber, isYourTurn, () => {
       const gs = useGameStore.getState().gameState;
       return gs?.turn_number === turnEvent.data.turn_number && gs.active_player === turnPlayerId;
