@@ -53,3 +53,19 @@ scenario "Gene Pollinator and its land pay together for two mana only once" {
   illegal turn 1 A: cast "Daring Apprentice"
   run_to turn 1 postcombat_main
 }
+scenario "two Springleaf Drums each tap a different creature for one spell" {
+  battlefield A: "Springleaf Drum", "Springleaf Drum", "Grizzly Bears", "Elite Vanguard"
+  hand A: "Glory Seeker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glory Seeker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Glory Seeker"
+}
+scenario "two Gene Pollinators each tap a different creature for one spell" {
+  battlefield A: "Gene Pollinator", "Gene Pollinator", "Grizzly Bears", "Elite Vanguard"
+  hand A: "Glory Seeker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glory Seeker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Glory Seeker"
+}

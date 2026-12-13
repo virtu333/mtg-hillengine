@@ -1364,6 +1364,13 @@ fn plan_with_abilities(
         for (n, k) in combo.iter().zip(&kinds) {
             let mut left = *n;
             for m in &k.members {
+                // Two copies of a tapping ability with the same target
+                // choice share a kind ("Springleaf Drum tapping Grizzly
+                // Bears"): skip a member whose source an earlier kind
+                // already taps, so the other copy is used.
+                if (m.tap || m.sac) && on.contains(&m.id) {
+                    continue;
+                }
                 let t = left.min(m.times);
                 for _ in 0..t {
                     acts.push(m);
