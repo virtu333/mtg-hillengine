@@ -831,6 +831,62 @@ pub(crate) fn is_lethal_damage_determined_by_power_static(lower: &str) -> bool {
     parse_lethal_damage_determined_by_power(lower).is_ok()
 }
 
+/// CR 615.12: "[Combat] damage [that would be dealt by <sources>] can't be
+/// prevented." printed as a permanent's own line (Leyline of Punishment,
+/// Sunspine Lynx, Frenzied Baloth, Questing Beast, Excruciator). It is a
+/// static ability of the permanent, not a one-shot restriction. Exact grammar:
+/// a duration ("this turn") or an anaphoric subject ("the damage") belongs to a
+/// resolving spell or ability and stays with the effect parser.
+fn parse_damage_cant_be_prevented(
+    input: &str,
+) -> OracleResult<
+    '_,
+    (
+        crate::types::ability::DamageKindFilter,
+        Option<TargetFilter>,
+    ),
+> {
+    use crate::types::ability::DamageKindFilter;
+    let (input, damage) = alt((
+        value(DamageKindFilter::CombatOnly, tag("combat damage")),
+        value(DamageKindFilter::Any, tag("damage")),
+    ))
+    .parse(input)?;
+    let (input, sources) = opt(preceded(
+        tag(" that would be dealt by "),
+        alt((
+            value(
+                TargetFilter::SelfRef,
+                alt((tag("~"), tag("this creature"), tag("this permanent"))),
+            ),
+            nom_target::parse_type_phrase,
+        )),
+    ))
+    .parse(input)?;
+    let (input, _) = alt((tag(" can't be prevented"), tag(" cannot be prevented"))).parse(input)?;
+    let (input, _) = opt(tag(".")).parse(input)?;
+    eof(input)?;
+    Ok((input, (damage, sources)))
+}
+
+pub(crate) fn is_damage_cant_be_prevented_static(lower: &str) -> bool {
+    parse_damage_cant_be_prevented(lower).is_ok()
+}
+
+pub(crate) fn try_parse_damage_cant_be_prevented_static(
+    text: &str,
+    lower: &str,
+) -> Option<StaticDefinition> {
+    nom_on_lower(text, lower, parse_damage_cant_be_prevented).map(|((damage, sources), _)| {
+        let def = StaticDefinition::new(StaticMode::DamageCantBePrevented { damage })
+            .description(text.to_string());
+        match sources {
+            Some(sources) => def.affected(sources),
+            None => def,
+        }
+    })
+}
+
 pub(crate) fn try_parse_lethal_damage_determined_by_power_static(
     text: &str,
     lower: &str,
@@ -1105,6 +1161,11 @@ pub(crate) fn parse_static_line_inner(
     // CR 120.6 + CR 704.5g: "Lethal damage dealt to [subject] is determined by their power
     // rather than their toughness." (Zilortha, Strength Incarnate).
     if let Some(def) = try_parse_lethal_damage_determined_by_power_static(&text, &lower) {
+        return Some(def);
+    }
+    // CR 615.12: "[Combat] damage [that would be dealt by <sources>] can't be
+    // prevented." on a permanent (Leyline of Punishment, Sunspine Lynx).
+    if let Some(def) = try_parse_damage_cant_be_prevented_static(&text, &lower) {
         return Some(def);
     }
     // CR 101.2 + CR 109.5: "Each opponent who [did X] this turn can't [Y]" —

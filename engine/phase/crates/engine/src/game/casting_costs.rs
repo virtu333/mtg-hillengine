@@ -1815,7 +1815,8 @@ pub(crate) fn handle_decide_additional_cost(
     // so finish_pending_cast_cost_or_pay skips re-detecting the cost after
     // the player selects targets.
     if current_instance.is_none()
-        && updated_pending.deferred_target_selection
+        && (updated_pending.deferred_target_selection
+            || updated_pending.deferred_modal_choice.is_some())
         && matches!(
             updated_pending.additional_cost_flow,
             Some(AdditionalCost::Optional {
@@ -4284,6 +4285,37 @@ pub(crate) fn finish_pending_cost_or_cast(
         repeatability: crate::types::ability::AdditionalCostRepeatability::Once,
     }) = pending.additional_cost_flow
     {
+        // CR 601.2b + CR 700.2: a modal spell whose mode count depends on this
+        // cost ("choose both instead" if it was paid — Pyrrhic Strike) declares
+        // the cost before its modes, exactly as a targeting spell declares it
+        // before its targets.
+        if pending.deferred_modal_choice.is_some() {
+            let optional_cost = optional_cost.clone();
+            // CR 601.2b: an optional cost with no legal object choice is
+            // skipped as if the player declined to pay it.
+            if !additional_cost_declaration_is_offerable(
+                state,
+                player,
+                &pending,
+                optional_cost.clone(),
+            )? {
+                pending.additional_cost_flow = None;
+                pending.additional_cost_decided = true;
+                pending.additional_cost_source = SpellCostSource::Other;
+                return finish_pending_cost_or_cast(state, player, pending, events);
+            }
+            return Ok(make_optional_cost_choice(
+                state,
+                player,
+                AdditionalCost::Optional {
+                    cost: optional_cost,
+                    printed_additional_cost_ordinal,
+                    repeatability: crate::types::ability::AdditionalCostRepeatability::Once,
+                },
+                0,
+                pending,
+            ));
+        }
         if pending.deferred_target_selection {
             let optional_cost = AdditionalCost::Optional {
                 cost: optional_cost.clone(),
@@ -12423,6 +12455,34 @@ pub(super) fn begin_modal_additional_cost_declaration(
         .objects
         .get(&object_id)
         .and_then(|obj| obj.additional_cost.clone());
+    // CR 601.2b + CR 700.2: a printed one-shot optional additional cost (Pyrrhic
+    // Strike's blight) that a "choose both instead" override reads is declared
+    // before the modes. Keyword costs (teamwork, casualty, ...) keep their own
+    // queue below.
+    let keyword_queued = build_effective_additional_cost_queue(state, player, object_id)
+        .iter()
+        .any(|instance| instance.origin != AdditionalCostOrigin::Printed);
+    if let Some(
+        optional @ AdditionalCost::Optional {
+            repeatability: crate::types::ability::AdditionalCostRepeatability::Once,
+            ..
+        },
+    ) = additional.clone().filter(|_| !keyword_queued)
+    {
+        let mut pending = PendingCast::new(object_id, card_id, ability, cost);
+        pending.base_cost = base_cost;
+        pending.casting_variant = casting_variant;
+        pending.alternative_cost_keyword = alternative_cost_keyword;
+        pending.casting_permission_index = casting_permission_index;
+        pending.cast_timing_permission = cast_timing_permission;
+        pending.distribute = distribute;
+        pending.origin_zone = origin_zone;
+        pending.linked_exile = linked_exile;
+        pending.payment_mode = payment_mode;
+        pending.deferred_modal_choice = Some(Box::new(modal));
+        pending.additional_cost_flow = Some(optional);
+        return finish_pending_cost_or_cast(state, player, pending, events);
+    }
     let Some(AdditionalCost::Kicker {
         costs,
         repeatability,

@@ -8664,12 +8664,15 @@ pub(crate) fn damage_event_chooses_among(
     applicable.len() >= 2 && applicable.iter().any(|rid| shields.contains(rid))
 }
 
-/// CR 615.12: whether a restriction makes this source's damage to this recipient
-/// unpreventable. A target-scoped restriction can only name an object.
+/// CR 615.12: whether a restriction or a static ability makes this source's
+/// damage to this recipient unpreventable. A target-scoped restriction can only
+/// name an object. `is_combat` is the damage's kind (CR 120.2a/b), which a
+/// "Combat damage can't be prevented" static reads.
 fn has_damage_prevention_restriction(
     state: &GameState,
     source: ObjectId,
     recipient: Option<ObjectId>,
+    is_combat: bool,
 ) -> bool {
     use crate::types::ability::{GameRestriction, RestrictionScope};
 
@@ -8689,11 +8692,40 @@ fn has_damage_prevention_restriction(
             GameRestriction::ProhibitActivity { .. }
             | GameRestriction::CantEnterBattlefieldFrom { .. } => false,
         })
+        || static_makes_damage_unpreventable(state, source, is_combat)
+}
+
+/// CR 615.12 + CR 604.1: a functioning "damage can't be prevented" static
+/// (Leyline of Punishment, Sunspine Lynx, Questing Beast) whose damage kind
+/// matches and whose `affected` filter, if any, matches the damage source.
+fn static_makes_damage_unpreventable(state: &GameState, source: ObjectId, is_combat: bool) -> bool {
+    use crate::types::ability::DamageKindFilter;
+    use crate::types::statics::StaticMode;
+
+    let kind = if is_combat {
+        DamageKindFilter::CombatOnly
+    } else {
+        DamageKindFilter::NoncombatOnly
+    };
+    let context = super::static_abilities::StaticCheckContext {
+        target_id: Some(source),
+        ..Default::default()
+    };
+    [DamageKindFilter::Any, kind].into_iter().any(|damage| {
+        super::static_abilities::check_static_ability(
+            state,
+            StaticMode::DamageCantBePrevented { damage },
+            &context,
+        )
+    })
 }
 
 fn is_prevention_disabled(state: &GameState, proposed: &ProposedEvent) -> bool {
     let ProposedEvent::Damage {
-        source_id, target, ..
+        source_id,
+        target,
+        is_combat,
+        ..
     } = proposed
     else {
         return false;
@@ -8702,7 +8734,7 @@ fn is_prevention_disabled(state: &GameState, proposed: &ProposedEvent) -> bool {
         TargetRef::Object(id) => Some(*id),
         TargetRef::Player(_) => None,
     };
-    has_damage_prevention_restriction(state, *source_id, recipient)
+    has_damage_prevention_restriction(state, *source_id, recipient, *is_combat)
 }
 
 /// CR 615.12: the proportional, mandatory self-removal class reads the damage
@@ -8769,17 +8801,18 @@ fn proportional_counter_removal(def: &ReplacementDefinition) -> Option<&AbilityD
 pub(crate) fn damage_may_have_unpreventable_rider(state: &GameState, source: ObjectId) -> bool {
     use crate::types::ability::GameRestriction;
 
-    state.restrictions.iter().any(|restriction| {
+    (state.restrictions.iter().any(|restriction| {
         matches!(
             restriction,
             GameRestriction::DamagePreventionDisabled { .. }
         )
-    }) && super::functioning_abilities::active_replacements(state).any(|(_, host, definition)| {
-        host.is_phased_in_permanent()
-            && proportional_counter_removal(definition).is_some()
-            && super::functioning_abilities::replacement_functions_in_zone(host, definition)
-            && has_damage_prevention_restriction(state, source, Some(host.id))
-    })
+    }) || static_makes_damage_unpreventable(state, source, false))
+        && super::functioning_abilities::active_replacements(state).any(|(_, host, definition)| {
+            host.is_phased_in_permanent()
+                && proportional_counter_removal(definition).is_some()
+                && super::functioning_abilities::replacement_functions_in_zone(host, definition)
+                && has_damage_prevention_restriction(state, source, Some(host.id), false)
+        })
 }
 
 /// CR 615.12 + CR 400.7: bind the physical recipient at selection. An

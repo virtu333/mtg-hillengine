@@ -6336,6 +6336,7 @@ mod tests {
                             },
                             max_choices: 1,
                             otherwise_max_choices: 0,
+                            min_choices: None,
                         },
                     );
                     definition.modal = Some(modal);

@@ -3821,6 +3821,23 @@ pub(crate) fn parse_for_each_clause_with_context(
         PlayerAntecedents::for_each_iteration(ctx),
         ctx,
     )?;
+    // CR 603.10a + CR 608.2k: in a battlefield-departure trigger whose subject
+    // is "a creature"/"a permanent" (The Ooze: "Whenever a creature you control
+    // with a +1/+1 counter on it leaves the battlefield, create a Mutagen token
+    // for each +1/+1 counter on it"), the counter-COUNT pronoun names the object
+    // that left, read through last-known information — unless an earlier
+    // clause has already pointed the pronoun at this object ("put a counter on
+    // ~ ... on it"). `departure_subject_noun` is already withheld once an
+    // earlier instruction declared an object target.
+    if ctx.departure_subject_noun().is_some()
+        && ctx.object_pronoun_ref != Some(TargetFilter::SelfRef)
+    {
+        if let QuantityRef::CountersOn { scope, .. } = &mut qty {
+            if *scope == ObjectScope::Anaphoric {
+                *scope = ObjectScope::EventSource;
+            }
+        }
+    }
     // CR 608.2k: same settle as `parse_for_each_clause` — the counter-COUNT
     // anaphor keeps its established reading here, the ability's own object.
     settle_deferred_counter_anaphor_ref(&mut qty);

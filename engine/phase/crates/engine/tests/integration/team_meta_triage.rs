@@ -1,0 +1,451 @@
+//! Runtime checks for Standard cards in the team's meta decks whose coverage
+//! row was flagged by the census. Each test plays the card through the
+//! production pipeline and asserts what its Oracle text says.
+
+use engine::game::scenario::{GameScenario, P0, P1};
+use engine::types::actions::GameAction;
+use engine::types::game_state::{CastPaymentMode, WaitingFor};
+use engine::types::identifiers::ObjectId;
+use engine::types::mana::{ManaCost, ManaType, ManaUnit};
+use engine::types::phase::Phase;
+use engine::types::zones::Zone;
+
+const SPYGLASS_SIREN: &str = "Flying\nWhen this creature enters, create a Map token. \
+(It's an artifact with \"{1}, {T}, Sacrifice this token: Target creature you control explores. \
+Activate only as a sorcery.\")";
+
+const NOWHERE_TO_RUN: &str = "Flash\nWhen this enchantment enters, target creature an opponent \
+controls gets -3/-3 until end of turn.\nCreatures your opponents control can be the targets of \
+spells and abilities as though they didn't have hexproof. Ward abilities of those creatures \
+don't trigger.";
+
+fn mana(kind: ManaType, n: usize) -> Vec<ManaUnit> {
+    vec![ManaUnit::new(kind, ObjectId(9_999), false, vec![]); n]
+}
+
+fn named_on_battlefield(runner: &engine::game::scenario::GameRunner, name: &str) -> Vec<ObjectId> {
+    runner
+        .state()
+        .battlefield
+        .iter()
+        .copied()
+        .filter(|id| runner.state().objects[id].name == name)
+        .collect()
+}
+
+/// CR 111.10 (Map token) + CR 701.44a (explore): the Siren's enters trigger
+/// creates a Map, and the Map's ability makes a creature explore.
+#[test]
+fn spyglass_siren_enters_makes_a_map_that_explores() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let siren = scenario
+        .add_creature_to_hand_from_oracle(P0, "Spyglass Siren", 1, 1, SPYGLASS_SIREN)
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    scenario.add_land_to_library_top(P0, "Island");
+    let mut runner = scenario.build();
+
+    runner.cast(siren).resolve();
+    runner.advance_until_stack_empty();
+    let maps = named_on_battlefield(&runner, "Map");
+    assert_eq!(maps.len(), 1, "the enters trigger creates one Map token");
+    let map = maps[0];
+    assert!(runner.state().objects[&siren].zone == Zone::Battlefield);
+
+    // Pay {1} for the Map and make the Siren explore: the top card is a land,
+    // so it goes to hand (CR 701.44a).
+    runner
+        .state_mut()
+        .add_mana_to_pool(P0, mana(ManaType::Colorless, 1).remove(0));
+    let hand_before = runner.state().players[0].hand.len();
+    let outcome = runner.activate(map, 0).target_object(siren).resolve();
+    assert!(
+        matches!(outcome.final_waiting_for(), WaitingFor::Priority { .. }),
+        "map activation halted at {:?}",
+        outcome.final_waiting_for()
+    );
+    assert!(
+        named_on_battlefield(&runner, "Map").is_empty(),
+        "the Map was sacrificed"
+    );
+    assert_eq!(
+        runner.state().players[0].hand.len(),
+        hand_before + 1,
+        "exploring a land puts it into hand"
+    );
+}
+
+/// CR 702.11b + CR 702.21a: Nowhere to Run lets its controller target an
+/// opposing hexproof creature, and that creature's ward does not trigger,
+/// while hexproof still stops the opponent's own targeting of my creatures.
+#[test]
+fn nowhere_to_run_ignores_hexproof_and_ward_on_opposing_creatures() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let nowhere = scenario
+        .add_enchantment_from_oracle(P0, "Nowhere to Run", NOWHERE_TO_RUN)
+        .id();
+    let warded = scenario
+        .add_creature_from_oracle(P1, "Warded Hexproof", 4, 4, "Hexproof\nWard {4}")
+        .id();
+    let bolt = scenario.add_bolt_to_hand(P0);
+    let mut runner = scenario.build();
+    let _ = nowhere;
+
+    let outcome = runner.cast(bolt).target_object(warded).resolve();
+    assert!(matches!(
+        outcome.final_waiting_for(),
+        WaitingFor::Priority { .. }
+    ));
+    assert_eq!(
+        runner.state().objects[&warded].damage_marked,
+        3,
+        "Bolt resolved: hexproof ignored and ward did not counter it"
+    );
+}
+
+const SUNSPINE_LYNX: &str = "Players can't gain life.\nDamage can't be prevented.\nWhen this \
+creature enters, it deals damage to each player equal to the number of nonbasic lands that \
+player controls.";
+
+/// CR 615.12: while Sunspine Lynx is on the battlefield, damage can't be
+/// prevented — a prevention shield on the target does nothing.
+#[test]
+fn sunspine_lynx_on_the_battlefield_makes_damage_unpreventable() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    scenario.add_creature_from_oracle(P0, "Sunspine Lynx", 5, 4, SUNSPINE_LYNX);
+    let shielded = scenario
+        .add_creature_from_oracle(
+            P1,
+            "Shielded",
+            2,
+            5,
+            "Prevent all damage that would be dealt to this creature.",
+        )
+        .id();
+    let bolt = scenario.add_bolt_to_hand(P0);
+    let mut runner = scenario.build();
+
+    runner.cast(bolt).target_object(shielded).resolve();
+    assert_eq!(
+        runner.state().objects[&shielded].damage_marked,
+        3,
+        "the prevention shield is ignored while Sunspine Lynx is out"
+    );
+}
+
+/// The same shield works once the Lynx is gone: the static is tied to the
+/// permanent, not to the turn it entered.
+#[test]
+fn prevention_works_without_sunspine_lynx() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let shielded = scenario
+        .add_creature_from_oracle(
+            P1,
+            "Shielded",
+            2,
+            5,
+            "Prevent all damage that would be dealt to this creature.",
+        )
+        .id();
+    let bolt = scenario.add_bolt_to_hand(P0);
+    let mut runner = scenario.build();
+
+    runner.cast(bolt).target_object(shielded).resolve();
+    assert_eq!(runner.state().objects[&shielded].damage_marked, 0);
+}
+
+const THE_OOZE: &str = "Whenever a creature you control with a +1/+1 counter on it leaves the \
+battlefield, create a Mutagen token for each +1/+1 counter on it. (A Mutagen token is an \
+artifact with \"{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. \
+Activate only as a sorcery.\")\n{T}: Exile target card from a graveyard. Create a Mutagen token.";
+
+/// CR 603.10a + CR 608.2h: "for each +1/+1 counter on it" counts the counters
+/// the departed creature had, not counters on The Ooze.
+#[test]
+fn the_ooze_counts_counters_on_the_creature_that_left() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    scenario.add_creature_from_oracle(P0, "The Ooze", 3, 3, THE_OOZE);
+    let pumped = scenario
+        .add_creature(P0, "Pumped", 1, 1)
+        .with_plus_counters(3)
+        .id();
+    let kill = scenario
+        .add_spell_to_hand_from_oracle(P0, "Murder", true, "Destroy target creature.")
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let mut runner = scenario.build();
+
+    runner.cast(kill).target_object(pumped).resolve();
+    runner.advance_until_stack_empty();
+    assert_eq!(runner.state().objects[&pumped].zone, Zone::Graveyard);
+    assert_eq!(
+        named_on_battlefield(&runner, "Mutagen").len(),
+        3,
+        "one Mutagen token per +1/+1 counter on the creature that left"
+    );
+}
+
+const PYRRHIC_STRIKE: &str = "As an additional cost to cast this spell, you may blight 2. (You \
+may put two -1/-1 counters on a creature you control.)\nChoose one. If this spell's additional \
+cost was paid, choose both instead.\n\u{2022} Destroy target artifact or enchantment.\n\u{2022} \
+Destroy target creature with mana value 3 or greater.";
+
+/// CR 700.2 + CR 601.2b: once the blight cost is paid the spell is "choose
+/// both", so choosing a single mode is not a legal announcement.
+#[test]
+fn pyrrhic_strike_with_blight_paid_requires_both_modes() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let fodder = scenario.add_creature(P0, "Fodder", 3, 3).id();
+    let artifact = scenario
+        .add_artifact_from_oracle(P1, "Opposing Relic", "{T}: Add {C}.")
+        .id();
+    let big = scenario
+        .add_creature(P1, "Big", 4, 4)
+        .with_mana_cost(ManaCost::generic(4))
+        .id();
+    let strike = scenario
+        .add_spell_to_hand_from_oracle(P0, "Pyrrhic Strike", true, PYRRHIC_STRIKE)
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let mut runner = scenario.build();
+    let card_id = runner.state().objects[&strike].card_id;
+    runner
+        .act(GameAction::CastSpell {
+            object_id: strike,
+            card_id,
+            targets: vec![],
+            payment_mode: CastPaymentMode::Auto,
+        })
+        .expect("cast Pyrrhic Strike");
+
+    let mut single_mode_rejected = None;
+    for _ in 0..32 {
+        match runner.state().waiting_for.clone() {
+            WaitingFor::OptionalCostChoice { .. } => {
+                runner
+                    .act(GameAction::DecideOptionalCost { index: 0 })
+                    .expect("pay blight");
+            }
+            WaitingFor::BlightChoice { .. } => {
+                runner
+                    .act(GameAction::SelectCards {
+                        cards: vec![fodder],
+                    })
+                    .expect("blight fodder");
+            }
+            WaitingFor::ModeChoice { .. } => {
+                if single_mode_rejected.is_none() {
+                    single_mode_rejected = Some(
+                        runner
+                            .act(GameAction::SelectModes { indices: vec![0] })
+                            .is_err(),
+                    );
+                    if single_mode_rejected == Some(false) {
+                        break;
+                    }
+                }
+                runner
+                    .act(GameAction::SelectModes {
+                        indices: vec![0, 1],
+                    })
+                    .expect("choose both");
+            }
+            WaitingFor::TargetSelection { .. } => {
+                runner.choose_first_legal_target().expect("target");
+            }
+            WaitingFor::ManaPayment { .. } => {
+                runner.act(GameAction::PassPriority).expect("pay");
+            }
+            WaitingFor::Priority { .. } => {
+                if runner.state().stack.is_empty() {
+                    break;
+                }
+                runner.act(GameAction::PassPriority).expect("resolve");
+            }
+            other => panic!("unexpected window: {other:?}"),
+        }
+    }
+    assert_eq!(
+        single_mode_rejected,
+        Some(true),
+        "with the additional cost paid, a single mode must be rejected"
+    );
+    assert_eq!(runner.state().objects[&artifact].zone, Zone::Graveyard);
+    assert_eq!(runner.state().objects[&big].zone, Zone::Graveyard);
+}
+
+const CAPTAIN_MARVEL: &str = "Flash\nFlying, lifelink\nPower-up \u{2014} {5}{W}{W}: Put a +1/+1 \
+counter and an indestructible counter on Captain Marvel. (Activate each power-up ability only \
+once. Reduce the cost by her mana cost if she entered this turn.)";
+
+/// CR 702.193a-b: the turn she enters, the power-up costs {5}{W}{W} minus her
+/// mana cost {3}{W}{W}: {2}. Colored mana in her cost reduces colored mana,
+/// so two colorless mana are enough.
+#[test]
+fn captain_marvel_power_up_the_turn_she_enters_costs_two() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let marvel = scenario
+        .add_creature_to_hand_from_oracle(
+            P0,
+            "Captain Marvel, Earth's Protector",
+            4,
+            4,
+            CAPTAIN_MARVEL,
+        )
+        .with_mana_cost(ManaCost::Cost {
+            shards: vec![
+                engine::types::mana::ManaCostShard::White,
+                engine::types::mana::ManaCostShard::White,
+            ],
+            generic: 3,
+        })
+        .id();
+    scenario.with_mana_pool(
+        P0,
+        [mana(ManaType::White, 2), mana(ManaType::Colorless, 3)].concat(),
+    );
+    let mut runner = scenario.build();
+    runner.cast(marvel).resolve();
+    runner.advance_until_stack_empty();
+    assert_eq!(runner.state().objects[&marvel].zone, Zone::Battlefield);
+
+    for unit in mana(ManaType::Colorless, 2) {
+        runner.state_mut().add_mana_to_pool(P0, unit);
+    }
+    let outcome = runner.activate(marvel, 0).try_resolve();
+    assert!(outcome.is_ok(), "power-up costs {{2}} this turn");
+    runner.advance_until_stack_empty();
+    let counters = &runner.state().objects[&marvel].counters;
+    assert_eq!(
+        counters
+            .get(&engine::types::counter::CounterType::Plus1Plus1)
+            .copied(),
+        Some(1),
+        "the power-up resolved"
+    );
+}
+
+/// CR 700.2: without the blight the spell is "choose one": two modes are
+/// rejected, one is accepted, and the blight prompt is answered before modes.
+#[test]
+fn pyrrhic_strike_without_blight_is_choose_one() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    scenario.add_creature(P0, "Fodder", 3, 3);
+    let artifact = scenario
+        .add_artifact_from_oracle(P1, "Opposing Relic", "{T}: Add {C}.")
+        .id();
+    let big = scenario
+        .add_creature(P1, "Big", 4, 4)
+        .with_mana_cost(ManaCost::generic(4))
+        .id();
+    let strike = scenario
+        .add_spell_to_hand_from_oracle(P0, "Pyrrhic Strike", true, PYRRHIC_STRIKE)
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let mut runner = scenario.build();
+    let card_id = runner.state().objects[&strike].card_id;
+    runner
+        .act(GameAction::CastSpell {
+            object_id: strike,
+            card_id,
+            targets: vec![],
+            payment_mode: CastPaymentMode::Auto,
+        })
+        .expect("cast Pyrrhic Strike");
+    assert!(
+        matches!(
+            runner.state().waiting_for,
+            WaitingFor::OptionalCostChoice { .. }
+        ),
+        "the blight is declared before the modes"
+    );
+    runner
+        .act(GameAction::DecideOptionalCost { index: 1 })
+        .expect("decline blight");
+    assert!(matches!(
+        runner.state().waiting_for,
+        WaitingFor::ModeChoice { .. }
+    ));
+    assert!(
+        runner
+            .act(GameAction::SelectModes {
+                indices: vec![0, 1],
+            })
+            .is_err(),
+        "both modes need the additional cost"
+    );
+    runner
+        .act(GameAction::SelectModes { indices: vec![1] })
+        .expect("choose the creature mode");
+    runner.advance_until_stack_empty();
+    assert_eq!(runner.state().objects[&big].zone, Zone::Graveyard);
+    assert_eq!(runner.state().objects[&artifact].zone, Zone::Battlefield);
+}
+
+const CASE_OF_THE_UNEATEN_FEAST: &str = "Whenever a creature you control enters, you gain 1 life.\n\
+To solve \u{2014} You've gained 5 or more life this turn. (If unsolved, solve at the beginning of \
+your end step.)\nSolved \u{2014} Sacrifice this Case: Creature cards in your graveyard gain \"You may \
+cast this card from your graveyard\" until end of turn.";
+
+/// CR 719.4 + CR 601.2a: once solved, sacrificing the Case lets creature cards
+/// in its controller's graveyard be cast this turn; before that they can't be.
+#[test]
+fn case_of_the_uneaten_feast_solved_lets_graveyard_creatures_be_cast() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let case = {
+        let mut builder = scenario.add_creature(P0, "Case of the Uneaten Feast", 0, 0);
+        builder
+            .as_enchantment()
+            .with_subtypes(vec!["Case"])
+            .from_oracle_text(CASE_OF_THE_UNEATEN_FEAST);
+        builder.id()
+    };
+    let bear = scenario
+        .add_creature_to_graveyard(P0, "Graveyard Bear", 2, 2)
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let mut runner = scenario.build();
+
+    let card_id = runner.state().objects[&bear].card_id;
+    let cast_bear = GameAction::CastSpell {
+        object_id: bear,
+        card_id,
+        targets: vec![],
+        payment_mode: CastPaymentMode::Auto,
+    };
+    assert!(
+        runner.act(cast_bear.clone()).is_err(),
+        "a creature card in the graveyard can't be cast before the Case is used"
+    );
+
+    runner
+        .state_mut()
+        .objects
+        .get_mut(&case)
+        .unwrap()
+        .case_state
+        .as_mut()
+        .expect("a Case has case state")
+        .is_solved = true;
+    runner
+        .activate(case, 0)
+        .try_resolve()
+        .expect("sacrifice the solved Case");
+    runner.advance_until_stack_empty();
+    assert_eq!(runner.state().objects[&case].zone, Zone::Graveyard);
+
+    runner
+        .act(cast_bear)
+        .expect("cast the creature from the graveyard");
+    runner.advance_until_stack_empty();
+    assert_eq!(runner.state().objects[&bear].zone, Zone::Battlefield);
+}

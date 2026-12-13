@@ -11569,6 +11569,7 @@ mod kicker_synthesis_tests {
                         },
                         max_choices: 2,
                         otherwise_max_choices: 1,
+                        min_choices: None,
                     }],
                     ..Default::default()
                 }),

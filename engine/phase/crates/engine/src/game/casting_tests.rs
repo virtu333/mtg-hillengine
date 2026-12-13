@@ -25828,6 +25828,7 @@ fn conditional_commander_modal_caps_modes_without_commander() {
                 },
                 max_choices: 2,
                 otherwise_max_choices: 1,
+                min_choices: None,
             });
     }
     add_mana(&mut state, PlayerId(0), ManaType::Red, 1);
@@ -25862,6 +25863,7 @@ fn conditional_commander_modal_allows_extra_mode_with_commander() {
                 },
                 max_choices: 2,
                 otherwise_max_choices: 1,
+                min_choices: None,
             });
     }
     let commander_id = create_object(
@@ -25908,6 +25910,7 @@ fn conditional_static_modal_caps_modes_when_condition_false() {
                 },
                 max_choices: 2,
                 otherwise_max_choices: 1,
+                min_choices: None,
             });
     }
     add_mana(&mut state, PlayerId(0), ManaType::Red, 1);
@@ -25946,6 +25949,7 @@ fn conditional_static_modal_allows_extra_mode_when_condition_true() {
                 },
                 max_choices: 2,
                 otherwise_max_choices: 1,
+                min_choices: None,
             });
     }
     let creature_id = create_object(
@@ -26003,6 +26007,7 @@ fn create_kicker_modal_charm(state: &mut GameState, player: PlayerId) -> ObjectI
             },
             max_choices: usize::MAX,
             otherwise_max_choices: 1,
+            min_choices: None,
         });
     obj_id
 }

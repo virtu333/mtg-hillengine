@@ -9527,12 +9527,17 @@ fn extract_if_condition_with_card_name(
     }
 
     // CR 701.57a: "if you cast it" — zoneless cast check (Discover ETBs).
-    // Guard: must not be followed by " from" (zone-specific variant).
-    if let Some(pos) = tp.find("if you cast it") {
-        let after = &lower[pos + "if you cast it".len()..];
+    // A named card's personal pronoun ("if you cast him", Uldaros Theorix) is
+    // the same check. Guard: must not be followed by " from" (zone-specific
+    // variant).
+    for clause in ["if you cast it", "if you cast him", "if you cast her"] {
+        let Some(pos) = tp.find(clause) else {
+            continue;
+        };
+        let after = &lower[pos + clause.len()..];
         if !after.starts_with(" from") {
             return IfExtraction::hoisted(
-                strip_condition_clause(text, pos, "if you cast it".len()),
+                strip_condition_clause(text, pos, clause.len()),
                 TriggerCondition::WasCast {
                     zone: None,
                     controller: None,

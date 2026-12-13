@@ -631,6 +631,7 @@ fn modal_constraint_history(c: &ModalSelectionConstraint, mode: ScanMode) -> His
             condition,
             max_choices: _,
             otherwise_max_choices: _,
+            min_choices: _,
         } => match condition {
             ModalSelectionCondition::Static { condition } => {
                 scan_static_condition(condition, mode).history
@@ -9371,6 +9372,7 @@ fn static_mode_axes(static_mode: &StaticMode, mode: ScanMode) -> Axes<'_> {
         } => census_opt(spell_filter, mode).or(census_opt(activation_source_filter, mode)),
         StaticMode::Continuous
         | StaticMode::DamageNotRemovedDuringCleanup
+        | StaticMode::DamageCantBePrevented { .. }
         | StaticMode::LethalDamageDeterminedByPower
         | StaticMode::CantAttack
         | StaticMode::CantBlock

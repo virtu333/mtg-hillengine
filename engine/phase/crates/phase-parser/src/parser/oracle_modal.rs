@@ -844,11 +844,25 @@ fn parse_conditional_modal_override_constraints(
         host,
     ) {
         // Count override on a controller-chosen base ("choose one. If X, [you may] choose both instead").
-        (_, TargetSelectionMode::Chosen, TargetSelectionMode::Chosen, Some(max_choices), _, _) => {
+        // CR 700.2: a mandatory override to an exact count ("choose both
+        // instead") is that many modes, so it raises the minimum too; "you may
+        // choose both instead" and "choose any number instead" keep it.
+        (
+            _,
+            TargetSelectionMode::Chosen,
+            TargetSelectionMode::Chosen,
+            Some(max_choices),
+            optionality,
+            _,
+        ) => {
+            let min_choices = (optionality == ModalOptionality::Mandatory
+                && max_choices != usize::MAX)
+                .then_some(max_choices);
             vec![ModalSelectionConstraint::ConditionalMaxChoices {
                 condition,
                 max_choices,
                 otherwise_max_choices,
+                min_choices,
             }]
         }
         // Selection flip ("choose one at random. If X, you choose one instead").
@@ -2461,6 +2475,7 @@ fn cap_modal_constraints(
                 condition,
                 max_choices,
                 otherwise_max_choices,
+                min_choices,
             } => {
                 if is_pawprint_budget {
                     // CR 700.2i: conditional caps on pawprint modals are point
@@ -2469,12 +2484,14 @@ fn cap_modal_constraints(
                         condition,
                         max_choices,
                         otherwise_max_choices,
+                        min_choices,
                     }
                 } else {
                     ModalSelectionConstraint::ConditionalMaxChoices {
                         condition,
                         max_choices: max_choices.min(mode_count),
                         otherwise_max_choices: otherwise_max_choices.min(mode_count),
+                        min_choices: min_choices.map(|min| min.min(mode_count)),
                     }
                 }
             }

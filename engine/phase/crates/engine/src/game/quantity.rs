@@ -12178,6 +12178,7 @@ mod tests {
                 },
                 max_choices: 1,
                 otherwise_max_choices: 0,
+                min_choices: None,
             });
         definition.modal = Some(modal);
         assert!(!ability_definition_is_cast_stable_for_pre_cast(&definition));

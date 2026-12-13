@@ -345,12 +345,12 @@ fn hades_graveyard_play_permission_is_limited_to_your_turns() {
     assert_cast_rejected(&mut runner, second);
 }
 
-/// SHAPE and published coverage fence for the graveyard object-grant gap.
+/// SHAPE and published coverage for the graveyard object grant.
 #[test]
-fn kethis_and_case_of_the_uneaten_feast_stay_red_honest() {
+fn kethis_and_case_of_the_uneaten_feast_publish_supported() {
     use engine::database::card_db::CardDatabase;
-    use engine::game::coverage::{analyze_coverage, GapDiagnosis};
-    use engine::types::confirmed_misparse::{ConfirmedMisparses, MisparseClass};
+    use engine::game::coverage::analyze_coverage;
+    use engine::types::confirmed_misparse::ConfirmedMisparses;
     use engine::types::CardFace;
 
     let fixture = crate::support::shared_card_db().expect("fixture database");
@@ -428,34 +428,13 @@ Solved — Sacrifice this Case: Creature cards in your graveyard gain "You may c
         analyze_coverage(&db)
     }
 
-    let list = ConfirmedMisparses::committed();
-    list.stamp_all(faces.iter_mut().map(|(key, face)| (*key, face)));
+    // CR 611.2c + CR 113.6: the engine now honours a grant to graveyard cards
+    // (`transient_permission_holder`), so neither face carries a census row
+    // and both publish as supported.
+    ConfirmedMisparses::committed().stamp_all(faces.iter_mut().map(|(key, face)| (*key, face)));
     let published = report(&faces);
     assert_eq!(published.cards.len(), faces.len());
     for card in published.cards {
-        let key = card.card_face_key.as_deref().expect("exact export key");
-        let clause = faces[key]
-            .oracle_text
-            .as_deref()
-            .unwrap()
-            .lines()
-            .last()
-            .unwrap();
-        assert!(!card.supported, "{key}");
-        assert!(card.gap_details.iter().any(|gap| {
-            gap.handler == "Misparse:missing_effect"
-                && gap.diagnoses.iter().any(|diagnosis| matches!(
-                    diagnosis,
-                    GapDiagnosis::Misparse { class: MisparseClass::MissingEffect, clause: diagnosed }
-                        if diagnosed == clause
-                ))
-        }), "{key}: {:?}", card.gap_details);
-    }
-
-    ConfirmedMisparses::empty().stamp_all(faces.iter_mut().map(|(key, face)| (*key, face)));
-    let unfenced = report(&faces);
-    assert_eq!(unfenced.cards.len(), faces.len());
-    for card in unfenced.cards {
         assert!(card.supported, "{}: {:?}", card.card_name, card.gap_details);
     }
 }

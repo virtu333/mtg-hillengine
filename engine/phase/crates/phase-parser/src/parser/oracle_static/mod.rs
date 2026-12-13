@@ -104,6 +104,7 @@ pub(crate) use shared::parse_commander_subject_filter_prefix;
 pub(crate) use shared::peel_color_quality_prefix;
 pub(crate) use shared::{add_property, properties_allow_only_battlefield};
 
+pub(crate) use dispatch::is_damage_cant_be_prevented_static;
 pub(crate) use dispatch::is_lethal_damage_determined_by_power_static;
 pub(crate) use dispatch::is_speed_unlock_sentence;
 pub(crate) use dispatch::parse_may_look_at_face_down_filter;

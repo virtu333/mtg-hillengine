@@ -7291,10 +7291,7 @@ fn transient_graveyard_permission_sources(
             // lands"), not to the source object's presence — the sorcery is in a
             // graveyard by the time anyone consults this, and Magus of the Will
             // exiles itself as an activation cost.
-            let TargetFilter::SpecificPlayer { id } = tce.affected else {
-                return false;
-            };
-            if id != player {
+            if transient_permission_holder(state, tce, player).is_none() {
                 return false;
             }
             // CR 611.2b + CR 514.2: every gate of a resolution-created effect must
@@ -7307,6 +7304,8 @@ fn transient_graveyard_permission_sources(
             })
         })
         .flat_map(move |tce| {
+            let permission_source =
+                transient_permission_holder(state, tce, player).unwrap_or(tce.source_id);
             tce.modifications.iter().enumerate().filter_map(
                 move |(modification_index, modification)| {
                     let ContinuousModification::GrantStaticAbility { definition } = modification
@@ -7357,9 +7356,9 @@ fn transient_graveyard_permission_sources(
                             // (`graveyard_cast_permissions_used*`) are keyed on this id,
                             // so a resolution-created grant keys on the card that
                             // created it exactly as a battlefield permanent does.
-                            source_id: tce.source_id,
+                            source_id: permission_source,
                             permission: crate::types::game_state::GraveyardPermissionId {
-                                source: tce.source_id,
+                                source: permission_source,
                                 grant: crate::types::game_state::PermissionGrant::Transient {
                                     effect_id: tce.id,
                                     modification: modification_index as u32,
@@ -7381,6 +7380,35 @@ fn transient_graveyard_permission_sources(
                 },
             )
         })
+}
+
+/// CR 611.2c + CR 113.6: who holds a resolution-created graveyard permission
+/// for `player`, as the permission's source. A grant to the PLAYER ("you may
+/// cast spells from your graveyard") is keyed on the effect's own source, as
+/// before. A grant to one CARD in `player`'s graveyard ("Creature cards in your
+/// graveyard gain 'You may cast this card from your graveyard'", Case of the
+/// Uneaten Feast) is an ability of that card (CR 113.6: it functions there), so
+/// the card is the source and its `SelfRef` filter names it. Layer 6 does not
+/// install granted statics on graveyard cards, so this reads the effect
+/// directly; the effect is pruned when the card leaves the graveyard (CR 400.7).
+/// `None` when the effect grants nothing to `player` or their graveyard.
+fn transient_permission_holder(
+    state: &GameState,
+    tce: &crate::types::game_state::TransientContinuousEffect,
+    player: PlayerId,
+) -> Option<ObjectId> {
+    match tce.affected {
+        TargetFilter::SpecificPlayer { id } if id == player => Some(tce.source_id),
+        TargetFilter::SpecificObject { id } => state
+            .objects
+            .get(&id)
+            .filter(|obj| {
+                obj.zone == Zone::Graveyard
+                    && state.object_in_players_zone(obj, Zone::Graveyard, player)
+            })
+            .map(|_| id),
+        _ => None,
+    }
 }
 
 /// CR 113.1b + CR 109.5: true when every leaf of a player-granted permission's
@@ -38671,6 +38699,28 @@ impl ActivationCostModifiers {
         }
     }
 
+    /// CR 118.7b-d: a reduction by an amount of typed mana (power-up's "this
+    /// permanent's mana cost", CR 702.193b). Colored and colorless mana reduce
+    /// mana of their type and spill to generic.
+    fn push_mana_reduction(
+        &mut self,
+        amount: ManaCost,
+        provenance: ReductionProvenance,
+        display_name: &str,
+    ) {
+        if amount.mana_value() == 0 {
+            return;
+        }
+        self.reductions.push(CostReductionEntry {
+            amount,
+            multiplier: 1,
+            reach: CostReductionReach::SpillsToGeneric,
+            provenance,
+            display_name: display_name.to_string(),
+            minimum_mana: 0,
+        });
+    }
+
     pub(crate) fn is_empty(&self) -> bool {
         self.raise_total == 0 && !self.raise_unbounded && self.reductions.is_empty()
     }
@@ -38762,6 +38812,35 @@ pub(crate) fn collect_activation_cost_modifiers(
                 source_name,
             ),
             None => {}
+        }
+    }
+
+    // CR 702.193a-b + CR 118.7: a power-up ability's cost is reduced by its
+    // permanent's mana cost if that permanent entered this turn. Generic mana
+    // in the mana cost reduces generic mana; colored and colorless mana reduce
+    // mana of the same type, any excess reducing generic mana (118.7b-d). The
+    // reduction is defined by the keyword, so it is applied here from the
+    // ability's tag rather than parsed per card. It reads no target.
+    if ability_def.ability_tag == Some(crate::types::ability::AbilityTag::PowerUp)
+        && !gating.takes_target_gated()
+        && crate::game::restrictions::evaluate_condition(
+            state,
+            player,
+            source_id,
+            &crate::types::ability::ParsedCondition::SourceEnteredThisTurn,
+        )
+    {
+        if let Some(mana_cost) = state
+            .objects
+            .get(&source_id)
+            .map(|obj| obj.mana_cost.clone())
+            .filter(|cost| matches!(cost, ManaCost::Cost { .. }))
+        {
+            modifiers.push_mana_reduction(
+                mana_cost,
+                ReductionProvenance::AbilityCostRider,
+                source_name,
+            );
         }
     }
 
@@ -40450,16 +40529,38 @@ enum RiderAmount {
 }
 
 /// CR 601.2f: the generic reduction one activation entry applies.
+///
+/// A typed entry (power-up, CR 702.193b) is applied to the mana legs by
+/// [`reduce_typed_in_cost`] instead; its generic part is still reported here so
+/// the election treats it as one more positive reducer with floor 0.
 fn activation_reduction_amount(entry: &CostReductionEntry) -> u32 {
-    debug_assert!(
-        !entry.is_order_relevant(),
-        "activation reductions are generic-only (CR 118.7a)"
-    );
     let per = match &entry.amount {
         ManaCost::Cost { generic, .. } => *generic,
         _ => 0,
     };
     per.saturating_mul(entry.multiplier)
+}
+
+/// CR 118.7b-d + CR 702.193b: apply a typed activation reduction (one that
+/// names colored or colorless mana) to every mana leg of `cost`, in order,
+/// until the reduction is used up. Each colored or colorless symbol of the
+/// reduction removes a symbol of the same type where one exists, the rest
+/// reduce generic mana; any amount left after a leg carries to the next.
+fn reduce_typed_in_cost(cost: &mut AbilityCost, entry: &CostReductionEntry) {
+    match cost {
+        AbilityCost::Mana { cost: mana } => {
+            apply_cost_mod_to_mana(mana, &entry.amount, entry.multiplier, false, entry.reach);
+        }
+        AbilityCost::Composite { costs } => {
+            if let Some(leg) = costs
+                .iter_mut()
+                .find(|leg| matches!(leg, AbilityCost::Mana { .. }))
+            {
+                reduce_typed_in_cost(leg, entry);
+            }
+        }
+        _ => {}
+    }
 }
 
 /// CR 601.2f: the generic mana below which `entry` cannot reduce `cost` — its
@@ -40530,6 +40631,10 @@ pub(crate) fn fold_activation_cost(
         }),
     }
     for entry in ordered {
+        if entry.is_order_relevant() {
+            reduce_typed_in_cost(&mut cost, entry);
+            continue;
+        }
         reduce_generic_in_selected_cost(
             &mut cost,
             activation_reduction_amount(entry),

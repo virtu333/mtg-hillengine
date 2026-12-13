@@ -1207,6 +1207,20 @@ pub enum StaticMode {
     /// filter, marked damage is checked against power instead of toughness wherever the game
     /// checks for lethal damage. Reader: `game::lethal_damage::lethal_damage_basis`.
     LethalDamageDeterminedByPower,
+    /// CR 615.12: "Damage can't be prevented." as a static ability of a
+    /// permanent (Leyline of Punishment, Sunspine Lynx). Prevention effects
+    /// don't apply to the matching damage while the static functions. The
+    /// definition's `affected` filter names the damage SOURCES the rule covers
+    /// ("damage that would be dealt by this creature" → `SelfRef`; "by
+    /// creatures you control" → creatures you control); no filter means every
+    /// source. `damage` narrows it to combat damage ("Combat damage can't be
+    /// prevented" — Frenzied Baloth, Questing Beast). The resolution-created,
+    /// duration-bound form is `GameRestriction::DamagePreventionDisabled`; both
+    /// are read by `replacement::has_damage_prevention_restriction`.
+    DamageCantBePrevented {
+        #[serde(default)]
+        damage: crate::types::ability::DamageKindFilter,
+    },
     CantAttack,
     CantBlock,
     CantAttackOrBlock,
@@ -2706,6 +2720,7 @@ pub enum StaticModeKind {
     Continuous,
     DamageNotRemovedDuringCleanup,
     LethalDamageDeterminedByPower,
+    DamageCantBePrevented,
     CantAttack,
     CantBlock,
     CantAttackOrBlock,
@@ -2870,6 +2885,7 @@ impl StaticMode {
             StaticMode::LethalDamageDeterminedByPower => {
                 StaticModeKind::LethalDamageDeterminedByPower
             }
+            StaticMode::DamageCantBePrevented { .. } => StaticModeKind::DamageCantBePrevented,
             StaticMode::CantAttack => StaticModeKind::CantAttack,
             StaticMode::CantBlock => StaticModeKind::CantBlock,
             StaticMode::CantAttackOrBlock => StaticModeKind::CantAttackOrBlock,
@@ -3168,6 +3184,7 @@ impl StaticMode {
             | StaticMode::LinkedCollectionCounterPlayPermission
             | StaticMode::DamageNotRemovedDuringCleanup
             | StaticMode::LethalDamageDeterminedByPower
+            | StaticMode::DamageCantBePrevented { .. }
             | StaticMode::CantSetSchemeInMotion
             | StaticMode::Other(_) => None,
         }
@@ -3290,6 +3307,7 @@ impl Hash for StaticMode {
             }
             StaticMode::UnspentManaLossCausesLifeLoss => {}
             StaticMode::WinFirstCoinFlipSetEachTurn => {}
+            StaticMode::DamageCantBePrevented { damage } => damage.hash(state),
             StaticMode::IgnoreLandwalkForBlocking { qualifier } => qualifier.hash(state),
             StaticMode::Other(s) => s.hash(state),
             StaticMode::GraveyardCastPermission {
@@ -3559,6 +3577,7 @@ impl StaticMode {
             | StaticMode::LinkedCollectionCounterPlayPermission
             | StaticMode::DamageNotRemovedDuringCleanup
             | StaticMode::LethalDamageDeterminedByPower
+            | StaticMode::DamageCantBePrevented { .. }
             | StaticMode::CantSetSchemeInMotion
             | StaticMode::Other(_) => None,
         }
@@ -3575,6 +3594,15 @@ impl fmt::Display for StaticMode {
             StaticMode::LethalDamageDeterminedByPower => {
                 write!(f, "LethalDamageDeterminedByPower")
             }
+            StaticMode::DamageCantBePrevented { damage } => match damage {
+                crate::types::ability::DamageKindFilter::Any => write!(f, "DamageCantBePrevented"),
+                crate::types::ability::DamageKindFilter::CombatOnly => {
+                    write!(f, "DamageCantBePrevented(CombatOnly)")
+                }
+                crate::types::ability::DamageKindFilter::NoncombatOnly => {
+                    write!(f, "DamageCantBePrevented(NoncombatOnly)")
+                }
+            },
             StaticMode::CantAttack => write!(f, "CantAttack"),
             StaticMode::CantBlock => write!(f, "CantBlock"),
             StaticMode::CantAttackOrBlock => write!(f, "CantAttackOrBlock"),
@@ -4090,6 +4118,15 @@ impl FromStr for StaticMode {
         let mode = match s {
             "Continuous" => StaticMode::Continuous,
             "LethalDamageDeterminedByPower" => StaticMode::LethalDamageDeterminedByPower,
+            "DamageCantBePrevented" => StaticMode::DamageCantBePrevented {
+                damage: crate::types::ability::DamageKindFilter::Any,
+            },
+            "DamageCantBePrevented(CombatOnly)" => StaticMode::DamageCantBePrevented {
+                damage: crate::types::ability::DamageKindFilter::CombatOnly,
+            },
+            "DamageCantBePrevented(NoncombatOnly)" => StaticMode::DamageCantBePrevented {
+                damage: crate::types::ability::DamageKindFilter::NoncombatOnly,
+            },
             "CantAttack" => StaticMode::CantAttack,
             "CantBlock" => StaticMode::CantBlock,
             "CantAttackOrBlock" => StaticMode::CantAttackOrBlock,

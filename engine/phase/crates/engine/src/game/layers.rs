@@ -12509,6 +12509,7 @@ fn static_mode_needs_source_controller_anchor(mode: &crate::types::statics::Stat
         // refers to the installing player (CR 109.5).
         StaticMode::Continuous
         | StaticMode::DamageNotRemovedDuringCleanup
+        | StaticMode::DamageCantBePrevented { .. }
         | StaticMode::LethalDamageDeterminedByPower
         | StaticMode::CantAttack
         | StaticMode::CantBlock
