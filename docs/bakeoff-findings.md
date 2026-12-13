@@ -8,7 +8,7 @@ Do not build the custom Rust kernel now. Antikythera already meets the simulatio
 
 - **Simulation:** adopt Antikythera as the first simulation engine, behind the adapter. Before trusting its numbers, write the remaining scenarios of the 200-scenario set and run differential games against Forge, because its whole Standard pool was written in the last seven weeks.
 - **Team play:** still open. Phase has not been measured, because this session could not reach MTGJSON, which Phase needs to build its card database. A follow-up thread on the new environment does that. XMage, the fallback, lacks 63 of 311 cards in the newest set (Star Trek), which matters for Limited.
-- **Drop:** SA-engine, which is about 35 times slower than Antikythera on the same decks and whose clean-room claim does not hold up. gorge, which its author has deprecated in favor of a Commander-first successor.
+- **Drop:** SA-engine, which is about 35 times slower than Antikythera on the same decks and whose clean-room claim can't be relied on. gorge, which its author has deprecated in favor of a Commander-first successor.
 - **Keep:** Forge as the rulings comparator and AI baseline. It is complete on Standard and its seeded simulations reproduce exactly.
 
 A game here means two agents playing random or simple legal moves. Search agents will be far slower per game; the throughput only says the engine itself is not the bottleneck.
@@ -26,7 +26,7 @@ Antikythera is the only candidate that clears every simulation bar measured here
 | Throughput, one core, real decks | No bar in the spec | 300 to 700 games/s | 9 to 18 games/s | About 26 games/s with its bot | About 0.5 games/s with its AI | — |
 | Hidden information | Per-player views exist | Yes | Yes | Yes, server-enforced | Yes | Yes, server-enforced |
 | Cards are data | Not code | Yes, its own card language | Yes, Forge syntax | Yes, compiles Forge scripts | Yes, its scripts | No, one Java class per card |
-| Provenance | Clean license history | MIT; cards written from Oracle text | Claims clean-room; 3,110 scripts match Forge's | Uses Forge's GPL scripts | GPL-3.0 | MIT |
+| Provenance | Clean license history | MIT; cards written from Oracle text | Claims clean-room; 1,724 scripts match Forge's exactly | Uses Forge's GPL scripts | GPL-3.0 | MIT |
 | Code we could own | Readable, maintainable fork | Readable; 7 weeks old | — | Deprecated | Large, mature | Large, mature |
 | Play client | Smooth team play | None (command line) | Demo table only | Browser client | Desktop | Desktop client and server |
 
@@ -38,7 +38,7 @@ Antikythera runs real Standard games 35 times faster than SA-engine and over 10 
 | --- | --- | --- | --- | --- | --- |
 | Azorius Momo vs Jund Sacrifice | 315 games/s | 701 games/s | 8.9 games/s | 26 games/s | 0.5 games/s |
 | Azorius Momo vs Mono-Green Landfall | 366 games/s | 663 games/s | 11.4 games/s | 25 games/s | 0.5 games/s |
-| Jund Sacrifice vs Mono-Green Landfall | 611 games/s | 643 games/s | 18.0 games/s | 29 games/s | 0.5 games/s |
+| Jund Sacrifice vs Mono-Green Landfall | 611 games/s | 643 games/s | 18.3 games/s | 29 games/s | 0.5 games/s |
 
 - The agents differ by engine, so compare within a column more than across. Random games run about 470 to 690 decisions each; greedy games end sooner, which is why they run faster.
 - Antikythera's README claims 3,800 games/s per core. That figure is for simple built-in decks; real Standard decks run 6 to 12 times slower, which its README warns about.
@@ -62,7 +62,7 @@ The list comes from the Scryfall snapshot of 1 December 2026 that Antikythera sh
 | Phase | not measured | not measured | not measured | Needs its MTGJSON build |
 
 - All 83 distinct cards in the four Standard test decks are defined in every engine except XMage, which lacks Q, Stacking the Deck.
-- XMage's other gaps by set: Reality Fracture 4, The Hobbit 9, Marvel Super Heroes 1. For Limited on the newest set, XMage is not usable yet.
+- XMage's other gaps by set: The Hobbit 9, Reality Fracture 4, Marvel Super Heroes 1, Avatar 1. For Limited on the newest set, XMage is not usable yet.
 - "Defined" is not "correct". The next two sections cover correctness.
 
 ## Determinism and replay
@@ -102,7 +102,7 @@ The scenarios are in the repository at `harness/scenarios/pilot.scn`. Each expec
 | Antikythera has 100% Standard availability | Its README and the outside review | True at the definition level: 5,473 of 5,473, and all four test decks pass its playability check. Its README itself says availability is not correctness. The last Standard cards landed on 28 November 2026, in the 22nd of a series of LLM-assisted authoring waves; the repository's first commit is 24 October 2026. |
 | Antikythera runs about 3,800 games/s per core | Its README | Plausible for its simple built-in decks; 300 to 700 on real Standard decks here. |
 | Antikythera's cards pass a round-trip gate against Oracle text | Its design notes | Not checked: the gate needs Scryfall's bulk data, which this session could not reach. |
-| SA-engine's 33,000 card scripts are clean-room | Its README | Doubtful. Comparing with Forge's scripts for the same cards, ignoring Oracle text and the card's name: 3,110 scripts (9.4%) are identical, and 15% of long ability, trigger and replacement lines match Forge's word for word. Independent authors would rarely produce identical 60-character lines in Forge's syntax. Treat its cards as possibly derived from GPL-3.0 code. |
+| SA-engine's 33,000 card scripts are clean-room | Its README | Unproven either way. Comparing with Forge's scripts for the same cards, and ignoring lines that restate public card data (Oracle text, name, cost, types, P/T, keywords): 1,724 of 31,289 cards (5.5%) have scripting identical to Forge's, 22% of scripted lines match word for word, and 15% of lines over 60 characters do. A shared syntax explains some of this, since ability lines quote the Oracle text, but not obviously all of it. Don't rely on the clean-room claim without asking its author. |
 | SA-engine clones a game in 4.84 µs and runs 33 random games/s | Its README | 6.6 µs and 24 games/s on its own test deck here, under load; 9 to 18 games/s on real decks. |
 | gorge is a candidate | The spec | Its README now says it is deprecated in favor of gaussian, a Rust engine that is Commander-first. gaussian is not a candidate for two-player Standard today. |
 | XMage's tests are MIT and convertible | The spec | Antikythera has already converted many of them into its scenario suite. |

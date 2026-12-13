@@ -46,7 +46,7 @@ python3 -I harness/coverage/coverage.py harness/data/standard-names-2026-12-01.t
 python3 -I harness/provenance/compare_scripts.py ~/eng/SA-engine/cards/cardsfolder ~/eng/forge/forge-gui/res/cardsfolder
 ~/eng/Antikythera/target/release/aky scenario harness/scenarios/pilot.scn
 ENG=~/eng harness/bench/run_speed.sh
-cp harness/gorge/bakeoff_cov_test.go ~/eng/gorge/cmd/forgec/ && (cd ~/eng/gorge && NAMES=$PWD/../../mtg-hillengine/harness/data/standard-names-2026-12-01.txt go test ./cmd/forgec -run TestBakeoffCoverage -v)
+cp harness/gorge/bakeoff_cov_test.go ~/eng/gorge/cmd/forgec/ && NAMES="$PWD/harness/data/standard-names-2026-12-01.txt" && (cd ~/eng/gorge && NAMES="$NAMES" go test ./cmd/forgec -run TestBakeoffCoverage -v)
 ```
 
 Antikythera's own scenario suite: `aky scenario` with no arguments. Its deck
