@@ -30,6 +30,19 @@ TEAM_PASSWORD=... npm start   # serves the app and API on :8787
 
 Re-run `npm run cards:sync` after a set release or a ban announcement.
 
+## Host it on Railway
+
+`Dockerfile` and `railway.json` in this folder are the deploy config. In the Railway service:
+
+- Settings → Source: this repo, branch `main`, Root Directory `/workspace`.
+- Add a volume mounted at `/data`. The database and card file live there; without it every deploy starts empty.
+- Variables: `TEAM_PASSWORD`. Railway sets `PORT`.
+- Settings → Networking: Generate Domain.
+
+On start the container downloads Scryfall's cards into `/data/cards.json` if the file is missing or more than 7 days old, so a redeploy refreshes cards after a set release. A failed download keeps the old file. The health check is `/api/meta`.
+
+To run the same image elsewhere: `docker build -t workspace . && docker run -p 8787:8787 -v workspace-data:/data -e TEAM_PASSWORD=... workspace`.
+
 ## What's here
 
 | Screen | What it does |
