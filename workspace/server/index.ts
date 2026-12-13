@@ -13,7 +13,7 @@ mkdirSync(dataDir, { recursive: true });
 
 const store = new Store(path.join(dataDir, 'workspace.sqlite'));
 const cards = loadCards(process.env.CARDS_FILE ?? path.join(dataDir, 'cards.json'));
-const app = createApp({ store, cards, teamPassword: process.env.TEAM_PASSWORD || undefined });
+const app = createApp({ store, cards, teamPassword: process.env.TEAM_PASSWORD || undefined, voiceDir: path.join(dataDir, 'voice') });
 
 if (process.env.NODE_ENV === 'production') {
   const dist = path.relative(process.cwd(), path.join(root, 'dist'));

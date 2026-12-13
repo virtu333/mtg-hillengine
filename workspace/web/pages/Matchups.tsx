@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { MIN_MATCHES, type CellStats, type Matrix } from '../../shared/analytics.ts';
 import { played } from '../../shared/stats.ts';
-import { pct, rec, useApi } from '../ui.tsx';
+import { fmtDate, pct, rec, useApi } from '../ui.tsx';
+import { Playback } from '../voice.tsx';
+import { MODE_INFO, type Match, type SessionMode, type VoiceNote } from '../../shared/model.ts';
 import { SimGrid } from './SimMatchups.tsx';
 
-const SOURCES: [string, string][] = [['controlled', 'Controlled tests'], ['rehearsal', 'Rehearsals'], ['controlled,rehearsal', 'Both'], ['sim', 'Simulated']];
+const SOURCES: [string, string][] = [['controlled', 'Controlled tests'], ['ladder', 'Leagues and ladder'], ['rehearsal', 'Rehearsals'], ['controlled,ladder,rehearsal', 'All counted'], ['sim', 'Simulated']];
 
 export function MatchupsPage() {
-  const [modes, setModes] = useState('controlled');
+  const [modes, setModes] = useState('controlled,ladder,rehearsal');
   const [allVersions, setAllVersions] = useState(false);
   const sim = modes === 'sim';
   const { data } = useApi<Matrix>(sim ? null : `/analytics/matrix?modes=${modes}&current=${allVersions ? 0 : 1}`, [modes, allVersions]);
@@ -41,7 +43,7 @@ export function MatchupsPage() {
           </table>
         </div>
       )}
-      {!sim && cell && sel && data && <Detail c={cell} title={`${data.rows.find((r) => r.deck.id === sel.row)!.deck.name} vs ${data.columns.find((c) => c.id === sel.col)!.name}`} />}
+      {!sim && cell && sel && data && <Detail c={cell} deck={sel.row} opp={sel.col} title={`${data.rows.find((r) => r.deck.id === sel.row)!.deck.name} vs ${data.columns.find((c) => c.id === sel.col)!.name}`} />}
     </>
   );
 }
@@ -58,7 +60,7 @@ function Cell({ c, on, pick }: { c?: CellStats; on: boolean; pick: () => void })
   );
 }
 
-function Detail({ c, title }: { c: CellStats; title: string }) {
+function Detail({ c, title, deck, opp }: { c: CellStats; title: string; deck: string; opp: string }) {
   const losses = Object.entries(c.lossReasons).sort((a, b) => b[1] - a[1]);
   const max = Math.max(1, ...losses.map(([, n]) => n));
   return (
@@ -75,6 +77,32 @@ function Detail({ c, title }: { c: CellStats; title: string }) {
           {losses.map(([why, n]) => <div key={why}><span>{why}</span><i style={{ width: (n / max) * 160, background: why === 'Untagged' ? '#C9C6BD' : undefined }} /><span>{n}</span></div>)}
         </div>
       )}
+      <MatchupNotes deck={deck} opp={opp} />
     </section>
+  );
+}
+
+type NoteRow = Match & { date: string; score: string; result: string; mode: SessionMode; aDeckName: string; voice: VoiceNote[] };
+
+/** Everything the team wrote or recorded about this matchup, newest first. Includes uncounted matches. */
+function MatchupNotes({ deck, opp }: { deck: string; opp: string }) {
+  const { data } = useApi<NoteRow[]>(`/notes/matchup?deck=${encodeURIComponent(deck)}&opp=${encodeURIComponent(opp)}`, [deck, opp]);
+  if (!data?.length) return null;
+  return (
+    <div className="col" style={{ gap: 16 }}>
+      <div className="small muted">Notes</div>
+      {data.map((m) => (
+        <div key={m.id} className="col" style={{ gap: 4 }}>
+          <div className="small muted">
+            {fmtDate(m.date)} · <span className={m.result === 'W' ? 'good' : m.result === 'L' ? 'warn' : ''}>{m.score}</span> · {m.aPlayer ?? 'Us'} vs {m.bPlayer ?? 'Them'} · {m.aDeckName}
+            {!MODE_INFO[m.mode].isData && ' · not counted'}
+            {!!m.lossReasons?.length && <> · {m.lossReasons.join(', ')}</>}
+          </div>
+          {m.notes && <div style={{ whiteSpace: 'pre-wrap' }}>{m.notes}</div>}
+          {m.games.filter((g) => g.note).map((g) => <div key={g.number} className="small" style={{ whiteSpace: 'pre-wrap' }}>G{g.number} {g.aOnPlay ? 'play' : 'draw'}, {g.winner === 'a' ? 'won' : g.winner === 'b' ? 'lost' : 'drew'}: {g.note}</div>)}
+          {!!m.voice.length && <div className="bar" style={{ gap: 12 }}>{m.voice.map((n) => <span key={n.id} className="small muted bar" style={{ gap: 4 }}>{n.game ? `G${n.game}` : 'Match'} <Playback note={n} /></span>)}</div>}
+        </div>
+      ))}
+    </div>
   );
 }

@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api.ts';
+import { api, apiBytes } from '../api.ts';
 import { matchResult } from '../../shared/analytics.ts';
-import { MODE_INFO, type Game, type Match, type Session, type SessionMode } from '../../shared/model.ts';
+import { LOSS_REASONS, MODE_INFO, type Game, type Match, type Session, type SessionMode, type VoiceNote } from '../../shared/model.ts';
 import { fmtDate, go, Modal, today, useApi, useToast } from '../ui.tsx';
-import type { Player, Question, VersionRef } from '../types.ts';
+import { Mic, Playback, useMeta } from '../voice.tsx';
+import type { DeckSummary, Player, Question, VersionRef } from '../types.ts';
 
 type SessionRow = Session & { matchCount: number; completeCount: number };
-const MODE_OPTIONS: [SessionMode, string][] = [['controlled', 'Controlled test'], ['rehearsal', 'Rehearsal'], ['exploration', 'Exploration (not counted)']];
+const MODE_OPTIONS: [SessionMode, string][] = [['controlled', 'Controlled test'], ['ladder', 'Leagues and ladder'], ['rehearsal', 'Rehearsal'], ['exploration', 'Exploration (not counted)']];
+/** Matches as the session endpoint returns them, with deck names filled in. */
+type MatchRow = Match & { aDeckName: string; bDeckName: string };
 
 export function SessionsPage({ id }: { id?: string }) {
   return id ? <SessionView id={id} /> : <SessionList />;
@@ -14,10 +17,26 @@ export function SessionsPage({ id }: { id?: string }) {
 
 function SessionList() {
   const { data, reload } = useApi<SessionRow[]>('/sessions');
+  const versions = useApi<VersionRef[]>('/versions');
   const [creating, setCreating] = useState(false);
+  const [logging, setLogging] = useState(false);
+  const toast = useToast();
+  const exportCsv = async () => {
+    try {
+      const url = URL.createObjectURL(await (await apiBytes('/export/matches.csv')).blob());
+      const a = document.createElement('a');
+      a.href = url; a.download = `matches-${today()}.csv`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e: any) { toast(e.message); }
+  };
   return (
     <>
-      <div className="bar"><h1>Sessions</h1><div className="grow" /><button className="btn primary" onClick={() => setCreating(true)}>New session</button></div>
+      <div className="bar">
+        <h1>Sessions</h1><div className="grow" />
+        {!!data?.length && <button className="btn ghost" onClick={exportCsv}>Export</button>}
+        <button className="btn" onClick={() => setCreating(true)}>New session</button>
+        <button className="btn primary" onClick={() => setLogging(true)} disabled={!versions.data}>Log match</button>
+      </div>
       {data && !data.length && <div className="card empty">No sessions yet.</div>}
       {!!data?.length && (
         <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 900 }}>
@@ -35,6 +54,7 @@ function SessionList() {
         </div>
       )}
       {creating && <NewSession onClose={() => setCreating(false)} onDone={(sid) => { reload(); go('sessions', sid); }} />}
+      {logging && versions.data && <MatchForm versions={versions.data} onClose={() => setLogging(false)} onDone={() => { setLogging(false); reload(); }} />}
     </>
   );
 }
@@ -67,14 +87,12 @@ function NewSession({ onClose, onDone }: { onClose: () => void; onDone: (id: str
 }
 
 function SessionView({ id }: { id: string }) {
-  const s = useApi<Session & { matches: Match[] }>(`/sessions/${id}`);
+  const s = useApi<Session & { matches: MatchRow[] }>(`/sessions/${id}`);
   const versions = useApi<VersionRef[]>('/versions');
   const [adding, setAdding] = useState<Match | 'new' | null>(null);
   const toast = useToast();
   if (s.error) return <div className="card bad">{s.error}</div>;
   if (!s.data || !versions.data) return null;
-  const vmap = new Map(versions.data.map((v) => [v.id, v]));
-  const vname = (vid: string) => { const v = vmap.get(vid); return v ? `${v.deckName} v${v.number}` : '?'; };
   const matches = s.data.matches;
   const maxGames = Math.max(3, ...matches.map((m) => m.games.length));
   const setMode = async (mode: SessionMode) => { await api(`/sessions/${id}`, { method: 'PATCH', body: { mode } }); s.reload(); };
@@ -103,11 +121,14 @@ function SessionView({ id }: { id: string }) {
                 const r = matchResult(m);
                 const a = m.games.filter((g) => g.winner === 'a').length, b = m.games.filter((g) => g.winner === 'b').length;
                 const excluded = m.modeOverride === 'exploration' && s.data!.mode !== 'exploration';
+                const notes = [...m.games.filter((g) => g.note).map((g) => `G${g.number}: ${g.note}`), m.notes].filter(Boolean);
                 return (
                   <tr key={m.id} style={excluded ? { color: 'var(--muted)' } : undefined}>
                     <td>
                       <div>{m.aPlayer ?? 'Us'} vs {m.bPlayer ?? 'Them'}</div>
-                      <div className="small muted">{vname(m.aVersionId)} vs {vname(m.bVersionId)}{m.venue ? ` · ${m.venue}` : ''}{excluded ? ' · not counted' : ''}</div>
+                      <div className="small muted">{m.aDeckName} vs {m.bDeckName}{m.venue ? ` · ${m.venue}` : ''}{excluded ? ' · not counted' : ''}</div>
+                      {!!m.lossReasons?.length && <div className="small warn">{m.lossReasons.join(', ')}</div>}
+                      {notes.map((n, i) => <div key={i} className="small" style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{n}</div>)}
                     </td>
                     {Array.from({ length: maxGames }, (_, i) => {
                       const g = m.games[i];
@@ -131,20 +152,42 @@ function SessionView({ id }: { id: string }) {
   );
 }
 
-type GameDraft = { aOnPlay: boolean | null; winner: Game['winner'] | null; lossReason: string };
+type GameDraft = { aOnPlay: boolean | null; winner: Game['winner'] | null; note: string; lossReason?: string };
+const blankGame = (): GameDraft => ({ aOnPlay: null, winner: null, note: '' });
+const PILOT_KEY = 'cw.pilot', VENUE_KEY = 'cw.venue';
 
-function MatchForm({ sessionId, match, versions, last, onClose, onDone }: { sessionId: string; match?: Match; versions: VersionRef[]; last?: Match; onClose: () => void; onDone: () => void }) {
+/**
+ * Add or edit a match. Without a session, the match is logged as a ladder result for its date.
+ * The opponent's deck is typed by name; a new name registers it as a gauntlet deck with no list.
+ */
+export function MatchForm({ sessionId, match, versions, last, onClose, onDone }: { sessionId?: string; match?: Match; versions: VersionRef[]; last?: Match; onClose: () => void; onDone: () => void }) {
   const players = useApi<Player[]>('/players');
-  const ours = versions.filter((v) => v.kind === 'ours' && v.latest);
-  const options = [...versions].sort((x, y) => Number(y.latest) - Number(x.latest) || x.deckName.localeCompare(y.deckName));
+  const decks = useApi<DeckSummary[]>('/decks');
+  const meta = useMeta();
+  const ours = versions.filter((v) => v.kind === 'ours').sort((x, y) => Number(y.latest) - Number(x.latest) || x.deckName.localeCompare(y.deckName) || y.number - x.number);
   const [a, setA] = useState(match?.aVersionId ?? last?.aVersionId ?? ours[0]?.id ?? '');
-  const [b, setB] = useState(match?.bVersionId ?? last?.bVersionId ?? versions.find((v) => v.kind === 'gauntlet' && v.latest)?.id ?? '');
-  const [aPlayer, setAPlayer] = useState(match?.aPlayer ?? '');
+  const [aPlayer, setAPlayer] = useState(match?.aPlayer ?? (match ? '' : last?.aPlayer ?? localStorage.getItem(PILOT_KEY) ?? ''));
+  const [bDeck, setBDeck] = useState('');
   const [bPlayer, setBPlayer] = useState(match?.bPlayer ?? '');
-  const [venue, setVenue] = useState(match?.venue ?? '');
-  const [games, setGames] = useState<GameDraft[]>(match?.games.map((g) => ({ aOnPlay: g.aOnPlay, winner: g.winner, lossReason: g.lossReason ?? '' })) ?? [{ aOnPlay: null, winner: null, lossReason: '' }, { aOnPlay: null, winner: null, lossReason: '' }]);
+  const [venue, setVenue] = useState(match?.venue ?? (match ? '' : localStorage.getItem(VENUE_KEY) ?? (sessionId ? '' : 'MTGO')));
+  const [date, setDate] = useState(today());
+  const [games, setGames] = useState<GameDraft[]>(match?.games.map((g) => ({ aOnPlay: g.aOnPlay, winner: g.winner, note: g.note ?? '', lossReason: g.lossReason })) ?? [blankGame(), blankGame()]);
+  const [reasons, setReasons] = useState<string[]>(match?.lossReasons ?? []);
+  const [notes, setNotes] = useState(match?.notes ?? '');
+  const [voice, setVoice] = useState<VoiceNote[]>([]);
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
   const toast = useToast();
+
+  // Fill the opponent's deck name once decks load: the match's deck, or the last opponent in this session.
+  const deckNames = new Map(decks.data?.map((d) => [d.id, d.name]));
+  const versionDeck = new Map(versions.map((v) => [v.id, v.deckId]));
+  const initialOpp = (m?: Match) => m && deckNames.get((m.bVersionId && versionDeck.get(m.bVersionId)) || m.bDeckId || '');
+  useEffect(() => {
+    if (decks.data && !bDeck) setBDeck(initialOpp(match) ?? (sessionId ? initialOpp(last) : '') ?? '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [decks.data]);
+  useEffect(() => { if (match) api<VoiceNote[]>(`/voice?matchId=${match.id}`).then(setVoice).catch(() => {}); }, [match]);
 
   const set = (i: number, patch: Partial<GameDraft>) => setGames((gs) => gs.map((g, j) => (j === i ? { ...g, ...patch } : g)).map((g, j, all) => {
     // The loser of a game usually chooses to be on the play next game: suggest it.
@@ -155,53 +198,97 @@ function MatchForm({ sessionId, match, versions, last, onClose, onDone }: { sess
   const aw = done.filter((g) => g.winner === 'a').length, bw = done.filter((g) => g.winner === 'b').length;
   // At 1–1, open a third game with the game-2 loser on the play.
   useEffect(() => {
-    if (games.length === 2 && aw === 1 && bw === 1) setGames((gs) => (gs.length === 2 ? [...gs, { aOnPlay: gs[1].winner === 'b', winner: null, lossReason: '' }] : gs));
+    if (games.length === 2 && aw === 1 && bw === 1) setGames((gs) => (gs.length === 2 ? [...gs, { ...blankGame(), aOnPlay: gs[1].winner === 'b' }] : gs));
   }, [aw, bw, games.length]);
 
   const save = async () => {
     setErr('');
     const played = games.filter((g) => g.winner !== null);
     if (played.some((g) => g.aOnPlay === null)) { setErr('Mark who was on the play in each game.'); return; }
-    // Keep engine data (turns, seeds) and an unfinished match's state when editing.
-    const body = { sessionId, aVersionId: a, bVersionId: b, aPlayer, bPlayer, venue, complete: match?.complete ?? true, games: played.map((g, i) => ({ ...(match?.games[i] ?? {}), aOnPlay: g.aOnPlay, winner: g.winner, lossReason: g.lossReason.trim() || undefined })) };
+    if (!bDeck.trim()) { setErr("Name the opponent's deck."); return; }
+    const lostAny = played.some((g) => g.winner === 'b');
+    const body = {
+      ...(sessionId ? { sessionId } : { ladder: true, date }),
+      aVersionId: a, bDeck: bDeck.trim(), aPlayer, bPlayer, venue, complete: match?.complete ?? true,
+      games: played.map((g) => ({ aOnPlay: g.aOnPlay, winner: g.winner, note: g.note, lossReason: g.lossReason })),
+      lossReasons: lostAny ? reasons : [], notes, voiceIds: voice.map((v) => v.id),
+    };
+    setBusy(true);
     try {
       if (match) await api(`/matches/${match.id}`, { method: 'PATCH', body });
       else await api('/matches', { body });
       for (const n of [aPlayer, bPlayer]) if (n.trim() && !players.data?.some((p) => p.name.toLowerCase() === n.trim().toLowerCase())) await api('/players', { body: { name: n } });
+      if (aPlayer.trim()) localStorage.setItem(PILOT_KEY, aPlayer.trim());
+      if (venue) localStorage.setItem(VENUE_KEY, venue);
       toast('Saved'); onDone();
-    } catch (e: any) { setErr(e.message); }
+    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   };
 
   const pick = (on: boolean, label: string, click: () => void) => <button type="button" className={`btn small ${on ? 'on' : ''}`} onClick={click}>{label}</button>;
+  const recordable = !!meta?.voice;
+  // Recordings made in this form that never got attached to a saved match are deleted on close.
+  const close = () => {
+    for (const n of voice) if (!n.matchId) api(`/voice/${n.id}`, { method: 'DELETE' }).catch(() => {});
+    onClose();
+  };
+  const onNote = (n: VoiceNote) => setVoice((vs) => [...vs, n]);
+  const dropNote = async (n: VoiceNote) => { await api(`/voice/${n.id}`, { method: 'DELETE' }).catch(() => {}); setVoice((vs) => vs.filter((x) => x.id !== n.id)); };
+  const notesFor = (game: number) => voice.filter((n) => n.game === game);
+  const clips = (game: number) => !!notesFor(game).length && (
+    <div className="bar" style={{ gap: 12, paddingLeft: 36 }}>
+      {notesFor(game).map((n) => <span key={n.id} className="bar" style={{ gap: 6 }}><Playback note={n} /><button type="button" className="link small muted" onClick={() => dropNote(n)} aria-label="Delete recording">×</button></span>)}
+    </div>
+  );
+
   return (
-    <Modal title={match ? 'Edit result' : 'Add result'} onClose={onClose}>
+    <Modal title={match ? 'Edit result' : sessionId ? 'Add result' : 'Log match'} onClose={close}>
       <datalist id="players">{players.data?.map((p) => <option key={p.id} value={p.name} />)}</datalist>
+      <datalist id="decks">{decks.data?.filter((d) => !d.archived).map((d) => <option key={d.id} value={d.name} />)}</datalist>
       <div className="bar">
-        <label className="field grow">Us<select className="select" value={a} onChange={(e) => setA(e.target.value)}>{options.map((v) => <option key={v.id} value={v.id}>{v.deckName} v{v.number}</option>)}</select></label>
-        <label className="field" style={{ width: 140 }}>Pilot<input className="input" list="players" value={aPlayer} onChange={(e) => setAPlayer(e.target.value)} /></label>
+        <label className="field grow">Us<select className="select" value={a} onChange={(e) => setA(e.target.value)}>{ours.map((v) => <option key={v.id} value={v.id}>{v.deckName} v{v.number}</option>)}</select></label>
+        <label className="field" style={{ width: 150 }}>Pilot<input className="input" list="players" value={aPlayer} onChange={(e) => setAPlayer(e.target.value)} /></label>
       </div>
       <div className="bar">
-        <label className="field grow">Them<select className="select" value={b} onChange={(e) => setB(e.target.value)}>{options.map((v) => <option key={v.id} value={v.id}>{v.deckName} v{v.number}</option>)}</select></label>
-        <label className="field" style={{ width: 140 }}>Pilot<input className="input" list="players" value={bPlayer} onChange={(e) => setBPlayer(e.target.value)} /></label>
+        <label className="field grow">Them<input className="input" list="decks" value={bDeck} onChange={(e) => setBDeck(e.target.value)} placeholder="Izzet Prowess" autoFocus={!match} /></label>
+        <label className="field" style={{ width: 150 }}>Opponent<input className="input" list="players" value={bPlayer} onChange={(e) => setBPlayer(e.target.value)} /></label>
       </div>
       <div className="col" style={{ gap: 8 }}>
         {games.map((g, i) => (
-          <div key={i} className="bar" style={{ gap: 8 }}>
-            <span style={{ width: 28 }}>G{i + 1}</span>
-            {pick(g.aOnPlay === true, 'Play', () => set(i, { aOnPlay: true }))}
-            {pick(g.aOnPlay === false, 'Draw', () => set(i, { aOnPlay: false }))}
-            <span style={{ width: 12 }} />
-            {pick(g.winner === 'a', 'W', () => set(i, { winner: 'a' }))}
-            {pick(g.winner === 'b', 'L', () => set(i, { winner: 'b' }))}
-            {pick(g.winner === 'draw', 'D', () => set(i, { winner: 'draw' }))}
-            {g.winner && g.winner !== 'draw' && <input className="input grow" style={{ height: 32, minWidth: 120 }} placeholder="Why the loser lost" value={g.lossReason} onChange={(e) => set(i, { lossReason: e.target.value })} aria-label={`Game ${i + 1} loss reason`} />}
+          <div key={i} className="col" style={{ gap: 6 }}>
+            <div className="bar" style={{ gap: 8 }}>
+              <span style={{ width: 28 }}>G{i + 1}</span>
+              {pick(g.aOnPlay === true, 'Play', () => set(i, { aOnPlay: true }))}
+              {pick(g.aOnPlay === false, 'Draw', () => set(i, { aOnPlay: false }))}
+              <span style={{ width: 8 }} />
+              {pick(g.winner === 'a', 'W', () => set(i, { winner: 'a' }))}
+              {pick(g.winner === 'b', 'L', () => set(i, { winner: 'b' }))}
+              {pick(g.winner === 'draw', 'D', () => set(i, { winner: 'draw' }))}
+              <input className="input grow" style={{ height: 32, minWidth: 140 }} value={g.note} onChange={(e) => set(i, { note: e.target.value })} aria-label={`Game ${i + 1} notes`} />
+              {recordable && <Mic game={i + 1} matchId={match?.id} onNote={onNote} onError={setErr} />}
+            </div>
+            {clips(i + 1)}
           </div>
         ))}
-        {games.length < 5 && <button className="link small" style={{ alignSelf: 'flex-start' }} onClick={() => setGames((gs) => [...gs, { aOnPlay: null, winner: null, lossReason: '' }])}>Add game</button>}
+        {games.length < 5 && <button className="link small" style={{ alignSelf: 'flex-start' }} onClick={() => setGames((gs) => [...gs, blankGame()])}>Add game</button>}
       </div>
-      <label className="field">Where<select className="select" value={venue} onChange={(e) => setVenue(e.target.value)}><option value="">—</option><option>MTGO</option><option>Arena</option><option>Paper</option></select></label>
+      {done.some((g) => g.winner === 'b') && (
+        <div className="bar" style={{ gap: 6 }} role="group" aria-label="Why we lost">
+          {LOSS_REASONS.map((r) => pick(reasons.includes(r), r, () => setReasons((rs) => (rs.includes(r) ? rs.filter((x) => x !== r) : [...rs, r]))))}
+        </div>
+      )}
+      <div className="col" style={{ gap: 6 }}>
+        <div className="bar" style={{ gap: 8, alignItems: 'flex-start' }}>
+          <textarea className="textarea grow" style={{ fontFamily: 'inherit', fontSize: 14 }} rows={3} placeholder="Takeaways" aria-label="Takeaways" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          {recordable && <Mic game={0} matchId={match?.id} onNote={onNote} onError={setErr} />}
+        </div>
+        {clips(0)}
+      </div>
+      <div className="bar">
+        {!sessionId && <label className="field"><span>Date</span><input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>}
+        <label className="field">Where<select className="select" value={venue} onChange={(e) => setVenue(e.target.value)}><option value="">—</option><option>MTGO</option><option>Arena</option><option>Paper</option></select></label>
+      </div>
       {err && <div className="bad">{err}</div>}
-      <div className="bar"><div className="grow" /><button className="btn primary" onClick={save} disabled={!a || !b || !done.length}>Save</button></div>
+      <div className="bar"><div className="grow" /><button className="btn primary" onClick={save} disabled={busy || !a || !bDeck.trim() || !done.length}>Save</button></div>
     </Modal>
   );
 }

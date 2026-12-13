@@ -21,3 +21,16 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   if (!res.ok) throw new ApiError(res.status, data.error ?? `Request failed (${res.status}).`, data);
   return data as T;
 }
+
+/** Send or fetch raw bytes (audio) with the team password. */
+export async function apiBytes(path: string, opts: { body?: Blob; type?: string } = {}): Promise<Response> {
+  const token = localStorage.getItem(TOKEN_KEY);
+  const res = await fetch(`/api${path}`, {
+    method: opts.body ? 'POST' : 'GET',
+    headers: { ...(opts.type ? { 'content-type': opts.type } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: opts.body,
+  });
+  if (res.status === 401) { onAuthNeeded(); throw new ApiError(401, 'Team password required.'); }
+  if (!res.ok) { const data = await res.json().catch(() => ({})); throw new ApiError(res.status, data.error ?? `Request failed (${res.status}).`, data); }
+  return res;
+}

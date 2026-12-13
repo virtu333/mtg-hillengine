@@ -1,23 +1,33 @@
 import { Hono } from 'hono';
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { cardMatchers, findMentions } from '../shared/mentions.ts';
 import type { CardIndex, CardInfo } from '../shared/cards.ts';
 import { canonicalDeck, diffDecks, exportArena, exportMtgo, parseDecklist, resolveNames, count, type DeckLists } from '../shared/decklist.ts';
 import { checkDeck, FORMATS } from '../shared/legality.ts';
 import { compileGuide, type GuideBranch } from '../shared/guide.ts';
-import { buildMatrix, matchMode } from '../shared/analytics.ts';
+import { buildMatrix, matchMode, matchResult, opponentDeckId } from '../shared/analytics.ts';
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
-import { questionScore, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode } from '../shared/model.ts';
+import { questionScore, type Game, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode } from '../shared/model.ts';
 import type { Store } from './store.ts';
 
-export interface AppOptions { store: Store; cards: CardIndex; teamPassword?: string }
+export interface AppOptions {
+  store: Store;
+  cards: CardIndex;
+  teamPassword?: string;
+  /** Where voice note audio is kept. Voice notes are off without it. */
+  voiceDir?: string;
+}
 
 const now = () => new Date().toISOString();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function readJson(c: { req: { json: () => Promise<unknown> } }): Promise<any> {
   try { const b = await c.req.json(); return b && typeof b === 'object' ? b : {}; } catch { throw new HttpError(400, 'Body must be JSON.'); }
 }
-const MODES: SessionMode[] = ['exploration', 'controlled', 'rehearsal'];
+const MODES: SessionMode[] = ['exploration', 'controlled', 'rehearsal', 'ladder'];
+const MAX_AUDIO = 25 * 1024 * 1024;
 
 export function deckHash(lists: DeckLists) {
   return createHash('sha256').update(canonicalDeck(lists)).digest('hex');
@@ -27,8 +37,9 @@ class HttpError extends Error { constructor(public status: number, message: stri
 const bad = (msg: string) => new HttpError(400, msg);
 const notFound = (what: string) => new HttpError(404, `${what} not found.`);
 
-export function createApp({ store, cards, teamPassword }: AppOptions) {
+export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) {
   const app = new Hono();
+  if (voiceDir) mkdirSync(voiceDir, { recursive: true });
 
   app.onError((err, c) => {
     if (err instanceof HttpError) return c.json({ error: err.message }, err.status as 400);
@@ -36,7 +47,7 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
     return c.json({ error: 'Server error.' }, 500);
   });
 
-  app.get('/api/meta', (c) => c.json({ cardsUpdatedAt: cards.db.updatedAt, cardCount: cards.db.cards.length, authRequired: !!teamPassword, formats: Object.values(FORMATS) }));
+  app.get('/api/meta', (c) => c.json({ cardsUpdatedAt: cards.db.updatedAt, cardCount: cards.db.cards.length, authRequired: !!teamPassword, formats: Object.values(FORMATS), voice: !!voiceDir }));
 
   if (teamPassword) {
     const want = Buffer.from(teamPassword);
@@ -224,10 +235,6 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
     const s: Session = { id: store.newId(), title: b.title?.trim() || 'Test session', date: b.date || now().slice(0, 10), mode: b.mode, questionId: b.questionId || undefined, notes: b.notes ?? '', createdAt: now() };
     return c.json(store.put('sessions', s), 201);
   });
-  app.get('/api/sessions/:id', (c) => {
-    const s = mustGet<Session>('sessions', c.req.param('id'), 'Session');
-    return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id) });
-  });
   app.patch('/api/sessions/:id', async (c) => {
     const s = mustGet<Session>('sessions', c.req.param('id'), 'Session');
     const b = await readJson(c);
@@ -244,10 +251,80 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
     return c.json(store.put('sessions', s));
   });
 
+  const deckName = (id?: string) => (id ? store.get<Deck>('decks', id)?.name : undefined);
+  const withNames = (m: Match, vs: Map<string, DeckVersion>) => {
+    const a = vs.get(m.aVersionId), b = m.bVersionId ? vs.get(m.bVersionId) : undefined;
+    return { ...m, aDeckName: a ? `${deckName(a.deckId) ?? '?'} v${a.number}` : '?', bDeckName: (deckName(opponentDeckId(m, vs)) ?? '?') + (b ? ` v${b.number}` : '') };
+  };
+  app.get('/api/sessions/:id', (c) => {
+    const s = mustGet<Session>('sessions', c.req.param('id'), 'Session');
+    const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
+    return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id).map((m) => withNames(m, vs)) });
+  });
+
+  /** Find a deck by name, or register a new gauntlet deck with no list (an archetype). */
+  const deckByName = (name: string, format: string): Deck => {
+    const want = name.trim().toLowerCase();
+    const hit = store.all<Deck>('decks').find((d) => d.name.toLowerCase() === want && !d.archived) ?? store.all<Deck>('decks').find((d) => d.name.toLowerCase() === want);
+    if (hit) return hit;
+    return store.put('decks', { id: store.newId(), name: name.trim(), format, kind: 'gauntlet', createdAt: now() });
+  };
+  /** Ladder results go to one session per day. */
+  const ladderSession = (date: string): Session => {
+    const s = store.all<Session>('sessions').find((x) => x.mode === 'ladder' && x.date === date && x.title === 'Leagues and ladder');
+    return s ?? store.put('sessions', { id: store.newId(), title: 'Leagues and ladder', date, mode: 'ladder', notes: '', createdAt: now() });
+  };
+  const cleanReasons = (rs: unknown): string[] | undefined => {
+    if (rs === undefined || rs === null) return undefined;
+    if (!Array.isArray(rs)) throw bad('Loss reasons must be a list.');
+    const out = [...new Set(rs.filter((r): r is string => typeof r === 'string').map((r) => r.trim()).filter(Boolean))];
+    return out.length ? out : undefined;
+  };
+  const cleanGames = (gs: unknown, keep: Game[] = []): Game[] => {
+    if (!Array.isArray(gs)) throw bad('Games must be a list.');
+    return gs.map((g: any, i: number) => ({
+      ...(keep[i] ?? {}),
+      number: i + 1, aOnPlay: g?.aOnPlay, winner: g?.winner,
+      turns: g?.turns ?? keep[i]?.turns,
+      lossReason: typeof g?.lossReason === 'string' && g.lossReason.trim() ? g.lossReason.trim() : undefined,
+      note: typeof g?.note === 'string' && g.note.trim() ? g.note.trim() : undefined,
+    }));
+  };
+  /**
+   * Opponent from `bDeck` (a name), `bDeckId`, or `bVersionId`. A name or deck id sets the archetype only:
+   * the exact list stays unknown unless a version is picked, or the one already set belongs to that deck.
+   */
+  const applyOpponent = (m: Match, b: any) => {
+    const format = store.get<Deck>('decks', store.get<DeckVersion>('versions', m.aVersionId)?.deckId ?? '')?.format ?? 'standard';
+    let deckId: string | undefined;
+    if (typeof b.bDeck === 'string' && b.bDeck.trim()) {
+      const current = m.bDeckId ? store.get<Deck>('decks', m.bDeckId) : undefined;
+      deckId = current && current.name.toLowerCase() === b.bDeck.trim().toLowerCase() ? current.id : deckByName(b.bDeck, format).id;
+    } else if (typeof b.bDeckId === 'string' && b.bDeckId) deckId = b.bDeckId;
+    if (b.bVersionId !== undefined) m.bVersionId = b.bVersionId || undefined;
+    if (deckId) {
+      m.bDeckId = deckId;
+      if (m.bVersionId && store.get<DeckVersion>('versions', m.bVersionId)?.deckId !== deckId) m.bVersionId = undefined;
+    }
+    if (m.bVersionId) {
+      const v = store.get<DeckVersion>('versions', m.bVersionId);
+      if (!v) throw bad("Pick the opponent's deck version.");
+      m.bDeckId = v.deckId;
+    }
+  };
+  const attachVoice = (m: Match, ids: unknown) => {
+    if (!Array.isArray(ids)) return;
+    for (const id of ids) {
+      const n = typeof id === 'string' ? store.get<VoiceNote>('voice', id) : undefined;
+      if (n && (!n.matchId || n.matchId === m.id)) store.put('voice', { ...n, matchId: m.id });
+    }
+  };
+
   const checkMatch = (m: Partial<Match>) => {
     if (!m.sessionId || !store.get('sessions', m.sessionId)) throw bad('Pick a session.');
     if (!m.aVersionId || !store.get('versions', m.aVersionId)) throw bad('Pick our deck version.');
-    if (!m.bVersionId || !store.get('versions', m.bVersionId)) throw bad("Pick the opponent's deck version.");
+    if (!m.bDeckId || !store.get('decks', m.bDeckId)) throw bad("Name the opponent's deck.");
+    if (m.bVersionId && !store.get('versions', m.bVersionId)) throw bad("Pick the opponent's deck version.");
     if (!Array.isArray(m.games)) throw bad('Games must be a list.');
     if (m.complete && !m.games.length) throw bad('A finished match needs at least one game.');
     m.games.forEach((g, i) => {
@@ -263,28 +340,176 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
   });
   app.post('/api/matches', async (c) => {
     const b = await readJson(c);
+    // Without a session, a ladder result goes to that day's ladder session.
+    const ladderDate = !b.sessionId && b.ladder ? (typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : now().slice(0, 10)) : undefined;
     const m: Match = {
-      id: store.newId(), sessionId: b.sessionId, aVersionId: b.aVersionId, bVersionId: b.bVersionId, aPlayer: b.aPlayer || undefined, bPlayer: b.bPlayer || undefined,
-      games: (b.games ?? []).map((g: any, i: number) => ({ number: i + 1, aOnPlay: g.aOnPlay, winner: g.winner, turns: g.turns, lossReason: g.lossReason || undefined })),
-      complete: b.complete ?? true, modeOverride: b.modeOverride || undefined, source: 'manual', venue: b.venue || undefined, notes: b.notes ?? '', tags: b.tags ?? [], createdAt: now(),
+      id: store.newId(), sessionId: b.sessionId, aVersionId: b.aVersionId, aPlayer: b.aPlayer?.trim() || undefined, bPlayer: b.bPlayer?.trim() || undefined,
+      games: cleanGames(b.games ?? []), lossReasons: cleanReasons(b.lossReasons),
+      complete: b.complete ?? true, modeOverride: b.modeOverride || undefined, source: 'manual', venue: b.venue || undefined, notes: typeof b.notes === 'string' ? b.notes.trim() : '', tags: b.tags ?? [], createdAt: now(),
     };
-    checkMatch(m);
-    return c.json(store.put('matches', m), 201);
+    const saved = store.transaction(() => {
+      if (ladderDate && store.get('versions', m.aVersionId)) m.sessionId = ladderSession(ladderDate).id;
+      applyOpponent(m, b);
+      checkMatch(m);
+      store.put('matches', m);
+      attachVoice(m, b.voiceIds);
+      return m;
+    });
+    return c.json(saved, 201);
   });
   app.patch('/api/matches/:id', async (c) => {
     const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
     const b = await readJson(c);
-    for (const k of ['aVersionId', 'bVersionId', 'aPlayer', 'bPlayer', 'complete', 'venue', 'notes', 'tags', 'sessionId'] as const) if (b[k] !== undefined) (m as any)[k] = b[k];
+    for (const k of ['aVersionId', 'aPlayer', 'bPlayer', 'complete', 'venue', 'notes', 'tags', 'sessionId'] as const) if (b[k] !== undefined) (m as any)[k] = b[k];
+    if (b.lossReasons !== undefined) m.lossReasons = cleanReasons(b.lossReasons);
     if (b.modeOverride !== undefined) m.modeOverride = b.modeOverride || undefined;
-    if (b.games !== undefined) m.games = b.games.map((g: any, i: number) => ({ ...g, number: i + 1 }));
-    checkMatch(m);
-    return c.json(store.put('matches', m));
+    if (b.games !== undefined) m.games = cleanGames(b.games, m.games);
+    const saved = store.transaction(() => {
+      applyOpponent(m, b);
+      checkMatch(m);
+      store.put('matches', m);
+      attachVoice(m, b.voiceIds);
+      return m;
+    });
+    return c.json(saved);
   });
   app.delete('/api/matches/:id', (c) => {
     const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
     store.put('log', { id: store.newId(), at: now(), what: `Deleted match ${m.id}`, match: m });
     store.delete('matches', m.id);
+    for (const n of store.all<VoiceNote>('voice')) if (n.matchId === m.id) deleteVoice(n);
     return c.json({ ok: true });
+  });
+
+  // ---------- voice notes ----------
+  const audioExt = (mime: string) => (mime.includes('mp4') || mime.includes('m4a') ? 'm4a' : mime.includes('ogg') ? 'ogg' : mime.includes('wav') ? 'wav' : mime.includes('mpeg') ? 'mp3' : 'webm');
+  const audioPath = (n: VoiceNote) => path.join(voiceDir!, `${n.id}.${audioExt(n.mime)}`);
+  function deleteVoice(n: VoiceNote) {
+    store.delete('voice', n.id);
+    if (voiceDir) rmSync(audioPath(n), { force: true });
+  }
+  /** Read a request body, refusing it once it passes `max` bytes. */
+  const readLimited = async (req: Request, max: number): Promise<Buffer> => {
+    if (!req.body) return Buffer.alloc(0);
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    const reader = req.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > max) { await reader.cancel(); throw new HttpError(413, 'That recording is too long.'); }
+      parts.push(value);
+    }
+    return Buffer.concat(parts);
+  };
+  app.post('/api/voice', async (c) => {
+    if (!voiceDir) throw new HttpError(503, 'Voice notes are not set up on this server.');
+    const mime = (c.req.header('content-type') ?? '').split(';')[0].trim();
+    if (!mime.startsWith('audio/')) throw bad('Send the recording as audio.');
+    if (Number(c.req.header('content-length') ?? 0) > MAX_AUDIO) throw new HttpError(413, 'That recording is too long.');
+    const buf = await readLimited(c.req.raw, MAX_AUDIO);
+    if (!buf.length) throw bad('The recording is empty.');
+    const game = Number(c.req.query('game') ?? 0);
+    const matchId = c.req.query('matchId') || undefined;
+    if (matchId) mustGet<Match>('matches', matchId, 'Match');
+    const n: VoiceNote = { id: store.newId(), matchId, game: Number.isInteger(game) && game >= 0 ? game : 0, mime, bytes: buf.length, createdAt: now() };
+    writeFileSync(audioPath(n), buf);
+    return c.json(store.put('voice', n), 201);
+  });
+  app.get('/api/voice', (c) => {
+    const mid = c.req.query('matchId');
+    if (!mid) throw bad('matchId is required.');
+    return c.json(store.all<VoiceNote>('voice').filter((n) => n.matchId === mid));
+  });
+  app.get('/api/voice/:id/audio', (c) => {
+    const n = mustGet<VoiceNote>('voice', c.req.param('id'), 'Voice note');
+    if (!voiceDir) throw notFound('Recording');
+    let buf: Buffer;
+    try { buf = readFileSync(audioPath(n)); } catch { throw notFound('Recording'); }
+    return c.body(new Uint8Array(buf), 200, { 'content-type': n.mime, 'cache-control': 'private, max-age=86400' });
+  });
+  app.patch('/api/voice/:id', async (c) => {
+    const n = mustGet<VoiceNote>('voice', c.req.param('id'), 'Voice note');
+    const b = await readJson(c);
+    if (Number.isInteger(b.game) && b.game >= 0) n.game = b.game;
+    return c.json(store.put('voice', n));
+  });
+  app.delete('/api/voice/:id', (c) => {
+    deleteVoice(mustGet<VoiceNote>('voice', c.req.param('id'), 'Voice note'));
+    return c.json({ ok: true });
+  });
+  // ---------- notes: by matchup and by card ----------
+  const resultFor = (m: Match) => {
+    const a = m.games.filter((g) => g.winner === 'a').length, bw = m.games.filter((g) => g.winner === 'b').length;
+    const r = matchResult(m);
+    return { score: `${a}-${bw}`, result: r === 'a' ? 'W' : r === 'b' ? 'L' : 'D' };
+  };
+  /** Everything written or said about matches between two decks, newest first. */
+  app.get('/api/notes/matchup', (c) => {
+    const deck = c.req.query('deck'), opp = c.req.query('opp');
+    if (!deck || !opp) throw bad('deck and opp are required.');
+    const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
+    const sessions = new Map(store.all<Session>('sessions').map((s) => [s.id, s]));
+    const voice = store.all<VoiceNote>('voice');
+    const out = store.all<Match>('matches')
+      .filter((m) => vs.get(m.aVersionId)?.deckId === deck && opponentDeckId(m, vs) === opp)
+      .map((m) => ({ ...withNames(m, vs), ...resultFor(m), date: sessions.get(m.sessionId)?.date ?? m.createdAt.slice(0, 10), mode: matchMode(m, sessions), voice: voice.filter((n) => n.matchId === m.id) }))
+      .filter((m) => m.notes || m.lossReasons?.length || m.games.some((g) => g.note) || m.voice.length)
+      .sort((x, y) => y.date.localeCompare(x.date) || y.createdAt.localeCompare(x.createdAt));
+    return c.json(out);
+  });
+  /** For each card in the deck's newest list, the notes that mention it. */
+  app.get('/api/decks/:id/card-notes', (c) => {
+    const deck = mustGet<Deck>('decks', c.req.param('id'), 'Deck');
+    const latest = latestOf(deck.id);
+    if (!latest) return c.json([]);
+    const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
+    const sessions = new Map(store.all<Session>('sessions').map((s) => [s.id, s]));
+    const qty = new Map<string, { main: number; side: number }>();
+    for (const e of latest.main) qty.set(e.name, { main: e.qty, side: qty.get(e.name)?.side ?? 0 });
+    for (const e of latest.side) qty.set(e.name, { main: qty.get(e.name)?.main ?? 0, side: e.qty });
+    const matchers = cardMatchers([...qty.keys()]);
+    const notes = new Map<string, { matchId: string; date: string; opponent: string; result: string; game: number; text: string }[]>();
+    for (const m of store.all<Match>('matches')) {
+      if (vs.get(m.aVersionId)?.deckId !== deck.id) continue;
+      const base = { matchId: m.id, date: sessions.get(m.sessionId)?.date ?? m.createdAt.slice(0, 10), opponent: deckName(opponentDeckId(m, vs)) ?? '?', result: resultFor(m).score };
+      const texts: [number, string][] = [[0, m.notes], ...m.games.map((g): [number, string] => [g.number, g.note ?? ''])];
+      for (const [game, text] of texts) {
+        if (!text?.trim()) continue;
+        for (const [card, lines] of findMentions(text, matchers)) for (const line of lines) {
+          const l = notes.get(card) ?? [];
+          l.push({ ...base, game, text: line });
+          notes.set(card, l);
+        }
+      }
+    }
+    return c.json([...qty.entries()].map(([name, q]) => ({ name, ...q, notes: (notes.get(name) ?? []).sort((a, b) => b.date.localeCompare(a.date)) }))
+      .filter((x) => x.notes.length).sort((a, b) => b.notes.length - a.notes.length || a.name.localeCompare(b.name)));
+  });
+
+  /** The match log as a spreadsheet, in the columns the team used before. */
+  app.get('/api/export/matches.csv', (c) => {
+    const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
+    const sessions = new Map(store.all<Session>('sessions').map((s) => [s.id, s]));
+    const cell = (x: unknown) => {
+      let t = String(x ?? '');
+      // A leading = + - @ would run as a formula in a spreadsheet.
+      if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`;
+      return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    };
+    const rows = [['Date', 'Format', 'Deck', 'Version', 'Pilot', 'Opponent', 'Matchup', 'Play/Draw', 'Result', 'Result detail', 'Loss reasons', 'Takeaways', 'Game notes', 'Session', 'Venue']];
+    const ms = store.all<Match>('matches').map((m) => ({ m, date: sessions.get(m.sessionId)?.date ?? m.createdAt.slice(0, 10) })).sort((x, y) => x.date.localeCompare(y.date) || x.m.createdAt.localeCompare(y.m.createdAt));
+    for (const { m, date } of ms) {
+      const a = vs.get(m.aVersionId);
+      const deck = a ? store.get<Deck>('decks', a.deckId) : undefined;
+      const r = resultFor(m);
+      const reasons = [...(m.lossReasons ?? []), ...m.games.flatMap((g) => (g.lossReason ? [g.lossReason] : []))];
+      rows.push([date, deck?.format ?? '', deck?.name ?? '', a ? `v${a.number}` : '', m.aPlayer ?? '', m.bPlayer ?? '', deckName(opponentDeckId(m, vs)) ?? '',
+        m.games[0] ? (m.games[0].aOnPlay ? 'P' : 'D') : '', r.result, r.score, [...new Set(reasons)].join('; '), m.notes,
+        m.games.filter((g) => g.note).map((g) => `G${g.number}: ${g.note}`).join('\n'), sessions.get(m.sessionId)?.title ?? '', m.venue ?? '']);
+    }
+    return c.body(rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n', 200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="matches.csv"' });
   });
 
   // ---------- questions ----------
@@ -483,8 +708,15 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
       engine: { name: rec.engine.name, version: rec.engine.version, recordId: rec.recordId, seed: rec.games[0]?.seed },
       notes: existing?.notes ?? '', tags: existing?.tags ?? (rec.usedManualMode ? ['manual-mode'] : []), createdAt: existing?.createdAt ?? now(),
     };
-    // Keep loss tags the team already added to games.
-    if (existing) m.games.forEach((g, i) => { if (existing.games[i]?.lossReason) g.lossReason = existing.games[i].lossReason; });
+    // Keep what the team already added: loss tags, notes, the opponent's archetype.
+    if (existing) {
+      m.games.forEach((g, i) => {
+        if (existing.games[i]?.lossReason) g.lossReason = existing.games[i].lossReason;
+        if (existing.games[i]?.note) g.note = existing.games[i].note;
+      });
+      m.lossReasons = existing.lossReasons;
+    }
+    m.bDeckId = b.deckId;
     store.put('matches', m);
     const s = store.get<Session>('sessions', sessionId)!;
     return { created: !existing, matchId: m.id, sessionId, counts: m.complete && matchMode(m, new Map([[s.id, s]])) !== 'exploration' };
