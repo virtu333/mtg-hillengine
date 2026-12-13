@@ -37,6 +37,22 @@ pub struct MatchConfig {
     pub loop_detection: LoopDetectionMode,
 }
 
+/// One finished game of a match, recorded by
+/// `match_flow::handle_game_over_transition` when the game ends. Match-level
+/// bookkeeping for reporting (who was on the play, who won, how long it ran);
+/// it implements no game rule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MatchGameResult {
+    /// The game's number within the match, from 1.
+    pub game_number: u8,
+    /// CR 103.1: the player who took the first turn.
+    pub starting_player: PlayerId,
+    /// `None` for a drawn game (CR 104.4a).
+    pub winner: Option<PlayerId>,
+    /// Game turns taken (CR 500.1), counting every player's turns.
+    pub turns: u32,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct MatchScore {
     pub p0_wins: u8,

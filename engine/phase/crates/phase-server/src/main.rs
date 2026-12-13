@@ -30,6 +30,7 @@ mod socket_spectator_order_tests;
 #[cfg(test)]
 mod socket_test_hooks;
 mod wire;
+mod workspace_ingest;
 
 use socket_io::NegotiatedSocket;
 
@@ -1068,6 +1069,8 @@ struct Limits {
     max_games: usize,
     /// Largest application frame a socket's encoder writes.
     max_frame_bytes: usize,
+    /// Whether a client may create a sandbox game (`--no-sandbox` clears it).
+    allow_sandbox: bool,
 }
 
 impl Default for Limits {
@@ -1076,6 +1079,7 @@ impl Default for Limits {
             max_connections: DEFAULT_MAX_CONNECTIONS,
             max_games: DEFAULT_MAX_GAMES,
             max_frame_bytes: server_core::game_state_snapshot_wire_guard::MAX_SERVER_FRAME_BYTES,
+            allow_sandbox: true,
         }
     }
 }
@@ -1300,6 +1304,11 @@ struct Cli {
     /// Maximum concurrent game sessions before CreateGame is refused.
     #[arg(long, default_value_t = DEFAULT_MAX_GAMES, env = "PHASE_MAX_GAMES")]
     max_games: usize,
+
+    /// Refuse to create sandbox games (debug tools on), so every game this
+    /// server hosts is played under the rules. For a team's match server.
+    #[arg(long, env = "PHASE_NO_SANDBOX")]
+    no_sandbox: bool,
 
     /// Concurrent game-compute jobs. Defaults to max(1, available CPUs - 1),
     /// honoring affinity/cgroup limits. An override may consume I/O headroom.
@@ -1615,6 +1624,22 @@ fn hello_acceptance(mode: ServerMode) -> HelloAcceptance {
 /// decides its mode policy. A catch-all `_ => None` would default-allow
 /// future variants in both modes, which is the wrong default for a
 /// security-relevant gate.
+/// On a `--no-sandbox` server, the refusal for a request to create a sandbox
+/// game. Sandbox is the only route to debug actions in a shared-server game:
+/// the session rejects them in every other game, so refusing it at creation
+/// keeps every hosted game under the rules.
+fn reject_if_sandbox_refused(msg: &ClientMessage, allow_sandbox: bool) -> Option<&'static str> {
+    match msg {
+        ClientMessage::CreateGameWithSettings {
+            format_config: Some(config),
+            ..
+        } if !allow_sandbox && config.allow_debug_actions => {
+            Some("This server does not host sandbox games")
+        }
+        _ => None,
+    }
+}
+
 fn reject_if_disabled(msg: &ClientMessage, mode: ServerMode) -> Option<&'static str> {
     const LOBBY_ONLY_REJECTION: &str =
         "Server is in lobby-only mode — this message is not supported";
@@ -3212,6 +3237,7 @@ async fn serve() {
         limits: Limits {
             max_connections: cli.max_connections,
             max_games: cli.max_games,
+            allow_sandbox: !cli.no_sandbox,
             ..Limits::default()
         },
         replica_ordinal: cli.replica_ordinal,
@@ -3537,6 +3563,8 @@ async fn serve() {
     // Administrative endpoints are destructive and information-disclosing, and
     // reachable through the same reverse proxy as `/ws` (see deploy nginx).
     // Mount them only when PHASE_ADMIN_TOKEN is set; otherwise absent (404).
+    workspace_ingest::start_from_env();
+
     let admin_token = admin_token_from_env();
     match admin_token.as_deref() {
         Some(_) => info!("admin HTTP endpoints enabled (bearer-token authenticated)"),
@@ -7103,6 +7131,9 @@ fn terminal_artifact(
         .full_runtime
         .as_ref()
         .ok_or_else(|| "Full session has no runtime identity".to_string())?;
+    // Every path that ends a Full session's match builds its terminal here,
+    // so this is where a finished match is reported to the team workspace.
+    workspace_ingest::report_finished_match(session);
     let mut recipients = Vec::new();
     for (player_id, token) in session.player_tokens.iter().enumerate() {
         if token.is_empty() {
@@ -12997,6 +13028,13 @@ async fn handle_client_message(
     // need to second-guess whether the message should reach them.
     if let Some(reason) = reject_if_disabled(&client_msg, mode) {
         warn!(?mode, msg = ?std::mem::discriminant(&client_msg), %reason, "rejecting message disabled by server mode");
+        let msg = operation_failed_message(&client_msg, reason)
+            .unwrap_or_else(|| ServerMessage::error(reason));
+        let _ = socket.enqueue_reply(msg);
+        return;
+    }
+    if let Some(reason) = reject_if_sandbox_refused(&client_msg, context.limits.allow_sandbox) {
+        warn!(%reason, "rejecting sandbox game on a no-sandbox server");
         let msg = operation_failed_message(&client_msg, reason)
             .unwrap_or_else(|| ServerMessage::error(reason));
         let _ = socket.enqueue_reply(msg);

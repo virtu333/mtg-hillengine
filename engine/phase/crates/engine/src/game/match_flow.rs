@@ -8,7 +8,7 @@ use crate::types::events::GameEvent;
 use crate::types::format::{CompanionSlot, SideboardPolicy};
 use crate::types::game_state::{GameState, PlayerDeckPool, WaitingFor};
 use crate::types::match_config::{
-    DeckCardCount, MatchForfeitCause, MatchForfeitResult, MatchPhase, MatchType,
+    DeckCardCount, MatchForfeitCause, MatchForfeitResult, MatchGameResult, MatchPhase, MatchType,
 };
 use crate::types::player::PlayerId;
 
@@ -238,6 +238,15 @@ pub fn handle_game_over_transition(state: &mut GameState) {
         WaitingFor::GameOver { winner } => winner,
         _ => return,
     };
+
+    std::sync::Arc::make_mut(state.match_games.get_or_insert_with(Default::default)).push(
+        MatchGameResult {
+            game_number: state.game_number,
+            starting_player: state.current_starting_player,
+            winner,
+            turns: state.turn_number,
+        },
+    );
 
     let archenemy = crate::game::topology::archenemy(state);
     if state.match_config.match_type != MatchType::Bo3
@@ -550,6 +559,7 @@ fn restart_between_games_with_starting_player(
     next_state.set_match_config(state.match_config);
     next_state.match_phase = MatchPhase::InGame;
     next_state.match_score = state.match_score;
+    next_state.match_games = state.match_games.clone();
     next_state.game_number = state.game_number;
     next_state.current_starting_player = starting_player;
     // If the game is drawn, this chooser gets to choose again. Archenemy fixes
@@ -800,6 +810,45 @@ mod tests {
         assert_eq!(state.match_phase, MatchPhase::Completed);
         assert_eq!(state.match_score.p0_wins, 2);
         assert_eq!(state.match_score.p1_wins, 1);
+    }
+
+    #[test]
+    fn each_finished_game_is_recorded_once_with_its_starter_winner_and_turns() {
+        let mut state = GameState::new_two_player(7);
+        state.match_config.match_type = MatchType::Bo3;
+        state.match_phase = MatchPhase::InGame;
+        state.current_starting_player = PlayerId(1);
+        state.turn_number = 9;
+        state.waiting_for = WaitingFor::GameOver {
+            winner: Some(PlayerId(0)),
+        };
+        handle_game_over_transition(&mut state);
+        // A repeated call on the same ended game records nothing new.
+        handle_game_over_transition(&mut state);
+
+        state.match_phase = MatchPhase::InGame;
+        state.current_starting_player = PlayerId(1);
+        state.turn_number = 4;
+        state.waiting_for = WaitingFor::GameOver { winner: None };
+        handle_game_over_transition(&mut state);
+
+        assert_eq!(
+            state.match_games.as_deref().cloned().unwrap_or_default(),
+            vec![
+                MatchGameResult {
+                    game_number: 1,
+                    starting_player: PlayerId(1),
+                    winner: Some(PlayerId(0)),
+                    turns: 9,
+                },
+                MatchGameResult {
+                    game_number: 2,
+                    starting_player: PlayerId(1),
+                    winner: None,
+                    turns: 4,
+                },
+            ]
+        );
     }
 
     #[test]

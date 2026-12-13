@@ -66,7 +66,9 @@ use super::keywords::{Keyword, KeywordKind};
 use super::mana::{
     ColoredManaCount, ManaColor, ManaCost, ManaPipId, ManaType, ManaUnit, StepEndManaAction,
 };
-use super::match_config::{MatchConfig, MatchForfeitResult, MatchPhase, MatchScore};
+use super::match_config::{
+    MatchConfig, MatchForfeitResult, MatchGameResult, MatchPhase, MatchScore,
+};
 use super::object_map::ObjectMap;
 use super::phase::{Phase, PhaseStop, PhaseStopScope, TurnDirection, TurnSegment};
 use super::player::{Player, PlayerCounterKind, PlayerId};
@@ -34875,6 +34877,12 @@ declare_game_state! {
     /// construct this result; see `match_flow::apply_trusted_match_forfeit`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub match_forfeit_result: Option<MatchForfeitResult>,
+    /// The match's finished games, in order. Appended when a game ends and
+    /// carried into the next game of a best-of-three. Behind one pointer
+    /// (`None` until a game ends) so it stays out of `GameState`'s stack budget
+    /// (`game_state_size.rs`) and an AI-search clone copies no list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub match_games: Option<std::sync::Arc<Vec<MatchGameResult>>>,
     #[serde(default = "default_game_number")]
     pub game_number: u8,
     #[serde(default)]
@@ -46523,6 +46531,7 @@ impl GameState {
             match_phase: MatchPhase::InGame,
             match_score: MatchScore::default(),
             match_forfeit_result: None,
+            match_games: None,
             game_number: default_game_number(),
             current_starting_player: starting_player,
             next_game_chooser: None,
@@ -50846,6 +50855,7 @@ impl GameState {
             match_phase: _,
             match_score: _,
             match_forfeit_result: _,
+            match_games: _,
             game_number: _,
             current_starting_player: _,
             next_game_chooser: _,
@@ -52509,6 +52519,7 @@ fn _gamestate_partition_is_total(s: &GameState) {
         match_phase: _,
         match_score: _,
         match_forfeit_result: _,
+        match_games: _,
         game_number: _,
         current_starting_player: _,
         next_game_chooser: _,
@@ -53249,6 +53260,7 @@ impl PartialEq for GameState {
             && self.match_phase == other.match_phase
             && self.match_score == other.match_score
             && self.match_forfeit_result == other.match_forfeit_result
+            && self.match_games == other.match_games
             && self.game_number == other.game_number
             && self.current_starting_player == other.current_starting_player
             && self.next_game_chooser == other.next_game_chooser
