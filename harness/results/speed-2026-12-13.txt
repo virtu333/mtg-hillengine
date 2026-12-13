@@ -1,0 +1,64 @@
+# machine: 4 cores,  Intel(R) Xeon(R) Processor @ 2.10GHz
+## azorius-momo-a vs jund-sacrifice
+### antikythera random, 1 thread, 2000 games
+wins: P1 1606  P2 394  draws 0  unfinished 0  panics 0
+mean turns 21.6, mean decisions 573
+throughput: 313 games/s wall (4 threads), 315 games/s per core
+### antikythera greedy, 1 thread, 300 games
+wins: P1 256  P2 44  draws 0  unfinished 0  panics 0
+mean turns 12.1, mean decisions 295
+throughput: 692 games/s wall (4 threads), 701 games/s per core
+### sa-engine random, 1 thread, 200 games
+card db load: 0.00s
+200 games in 22.39s on one thread: 8.9 games/s, 6134 decisions/s
+wins P1 164 P2 35  draws 0  hit step cap 0  engine errors 1  panics 0
+mean decisions/game 687
+### gorge heuristic bot, 1 process, 300 games
+wall_seconds 11.506189232
+    238 winner=azorius-momo-a
+     62 winner=jund-sacrifice
+### forge AI, 20 games
+wall_seconds 41.115531705
+Match Result: Ai(1)-azorius-momo-a: 11 Ai(2)-jund-sacrifice: 9 
+## azorius-momo-a vs mono-green-landfall
+### antikythera random, 1 thread, 2000 games
+wins: P1 248  P2 1752  draws 0  unfinished 0  panics 0
+mean turns 19.1, mean decisions 569
+throughput: 364 games/s wall (4 threads), 366 games/s per core
+### antikythera greedy, 1 thread, 300 games
+wins: P1 202  P2 98  draws 0  unfinished 0  panics 0
+mean turns 12.8, mean decisions 326
+throughput: 654 games/s wall (4 threads), 663 games/s per core
+### sa-engine random, 1 thread, 200 games
+card db load: 0.00s
+200 games in 17.61s on one thread: 11.4 games/s, 6987 decisions/s
+wins P1 51 P2 149  draws 0  hit step cap 0  engine errors 0  panics 0
+mean decisions/game 615
+### gorge heuristic bot, 1 process, 300 games
+wall_seconds 12.038991958
+     79 winner=azorius-momo-a
+    221 winner=mono-green-landfall
+### forge AI, 20 games
+wall_seconds 41.013449275
+Match Result: Ai(1)-azorius-momo-a: 6 Ai(2)-mono-green-landfall: 14 
+## jund-sacrifice vs mono-green-landfall
+### antikythera random, 1 thread, 2000 games
+wins: P1 100  P2 1900  draws 0  unfinished 0  panics 0
+mean turns 17.4, mean decisions 472
+throughput: 606 games/s wall (4 threads), 611 games/s per core
+### antikythera greedy, 1 thread, 300 games
+wins: P1 81  P2 219  draws 0  unfinished 0  panics 0
+mean turns 13.0, mean decisions 334
+throughput: 635 games/s wall (4 threads), 643 games/s per core
+### sa-engine random, 1 thread, 200 games
+card db load: 0.00s
+200 games in 10.91s on one thread: 18.3 games/s, 9643 decisions/s
+wins P1 10 P2 190  draws 0  hit step cap 0  engine errors 0  panics 0
+mean decisions/game 526
+### gorge heuristic bot, 1 process, 300 games
+wall_seconds 10.227779929
+     29 winner=jund-sacrifice
+    271 winner=mono-green-landfall
+### forge AI, 20 games
+wall_seconds 39.749915685
+Match Result: Ai(1)-jund-sacrifice: 11 Ai(2)-mono-green-landfall: 9 

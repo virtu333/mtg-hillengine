@@ -1,0 +1,5476 @@
+# Standard-legal and Standard-banned card names (5,473) from Scryfall oracle-cards 2026-12-01,
+# as recorded in Antikythera data/formats/legality.tsv. Cross-checked against Forge res/formats
+# Sanctioned/Standard.txt plus its edition files: same set once split/room names are normalized.
+70,000 Light-Years from Home
+A Good Day to Die
+A Killer Among Us
+A Realm Reborn
+A Tale for the Ages
+A.I.M. Labs
+A.I.M. Scientists
+A.I.M. Synthoids
+Aang's Iceberg
+Aang's Journey
+Aang, Swift Savior // Aang and La, Ocean's Fury
+Aang, at the Crossroads // Aang, Destined Savior
+Aang, the Last Airbender
+Aatchik, Emerald Radian
+Abandon Attachments
+Abandoned Air Temple
+Abandoned Campground
+Aberrant Manawurm
+Abhorrent Oculus
+Abigale, Eloquent First-Year
+Abigale, Poet Laureate // Heroic Stanza
+Abomination, Terrifying Titan
+Abrade
+Abraded Bluffs
+Absolute Virtue
+Absolving Lammasu
+Absorbing Man
+Abstract Paintmage
+Abuelo's Awakening
+Abuelo, Ancestral Echo
+Abyssal Gorestalker
+Abyssal Harvester
+Abzan Devotee
+Abzan Monument
+Academic Ascent
+Academy Instructor
+Accumulate Wisdom
+Aclazotz, Deepest Betrayal // Temple of the Dead
+Acolyte of Aclazotz
+Acrobatic Cheerleader
+Acrobatic Leap
+Action News Crew
+Adagia, Windswept Bastion
+Adamant Will
+Adaptive Automaton
+Adaptive Gemguard
+Additive Evolution
+Adelbert Steiner
+Adept Watershaper
+Adorned Crocodile
+Adrenaline Jockey
+Adventurer's Airship
+Adventurer's Inn
+Adventuring Gear
+Adventurous Eater // Have a Bite
+Adversary by Algorithm
+Aegis Sculptor
+Aegis Turtle
+Aerial Doombot
+Aerid Konstrari
+Aerith Gainsborough
+Aerith Rescue Mission
+Aether Syphon
+Aetherize
+Aetherjacket
+Aettir and Priwen
+Affectionate Indrik
+Afterburner Expert
+Aftermath Analyst
+Afterthought Sentry
+Agate Assault
+Agate-Blade Assassin
+Agatha of the Vile Cauldron
+Agatha's Champion
+Agatha's Soul Cauldron
+Agency Coroner
+Agency Outfitter
+Agent 13, Sharon Carter
+Agent Bishop, Man in Black
+Agent Maria Hill
+Agent Phil Coulson
+Agent Venom
+Agent of Atlas
+Agent of Kotis
+Agents of HYDRA
+Agents of S.H.I.E.L.D.
+Aggressive Mammoth
+Aggressive Negotiations
+Agna Qel'a
+Agonasaur Rex
+Agrus Kos, Spirit of Justice
+Ahriman
+Ainok Wayfarer
+Air Nomad Legacy
+Air Response Unit
+Airbender Ascension
+Airbender's Reversal
+Airbending Lesson
+Airship Crash
+Airship Engine Room
+Airtight Alibi
+Ajani Resolute
+Ajani Unrelenting
+Ajani's Anguish
+Ajani's Pridemate
+Ajani's Response
+Ajani, Caller of the Pride
+Ajani, Outland Chaperone
+Akal Pakal, First Among Equals
+Akawalli, the Seething Tower
+Akul the Unrepentant
+Al Bhed Salvagers
+Alacrian Armory
+Alacrian Jaguar
+Alania's Pathmaker
+Alania, Divergent Storm
+Alchemist's Assistant
+Alesha's Legacy
+Alesha, Who Laughs at Fate
+Alien Invasion
+Alien Symbiosis
+All Good Things...
+All-Fates Scroll
+All-Fates Stalker
+All-Out Assault
+Alley Assailant
+Allies at Last
+Aloe Alchemist
+Along the Crooked Way
+Alpharael, Dreaming Acolyte
+Alpharael, Stonechosen
+Alquist Proft, Master Sleuth
+Altanak, the Thrice-Called
+Amalia Benavides Aguirre
+Amazing Acrobatics
+Ambitious Augmenter
+Ambling Stormshell
+Ambrosia Whiteheart
+Ambush Gigapede
+Ambush Wolf
+Amok Time
+Amonkhet Raceway
+An Offer You Can't Refuse
+An Unexpected Party // At the Door
+Anafenza, Unyielding Lineage
+Analyze the Pollen
+Ancestor Dragon
+Ancestors' Aid
+Ancestral Anger
+Ancestral Reminiscence
+Anchovy & Banana Pizza
+Ancient Adamantoise
+Ancient Cornucopia
+Ancient Vendetta
+Andoria
+Andromedan Automatons
+Angel of Finality
+Angel of Vitality
+Angelic Destiny
+Angelic Edict
+Angry Rabble
+Anim Pakal, Thousandth Moon
+Ankle Biter
+Annie Flash, the Veteran
+Annie Joins Up
+Annul
+Another Chance
+Another Round
+Ant-Man's Army
+Ant-Man, Colony Commander
+Antagonist Incorporator
+Anthem of Champions
+Anthropede
+Anthropological Mission
+Anti-Venom, Horrifying Healer
+Anticausal Vestige
+Antiquities on the Loose
+Anzrag's Rampage
+Anzrag, the Quake-Mole
+Apex Witchstalker
+Apocalypse Runner
+Apothecary Stomper
+Appa, Loyal Sky Bison
+Appa, Steadfast Guardian
+Appeal to Eirdu
+Appendage Amalgam
+Applied Geometry
+April O'Neil, Hacktivist
+April O'Neil, Kunoichi Trainee
+April, Reporter of the Weird
+Aquatic Alchemist // Bubble Up
+Aquitect's Defenses
+Arabella, Abandoned Doll
+Arachne, Psionic Weaver
+Arahbo, the First Fang
+Arashin Sunshield
+Araña, Heart of the Spider
+Arbiter of Woe
+Arc Reactor
+Arcane Amphisbaena
+Arcane Epiphany
+Arcane Omens
+Arcanis the Omnipotent
+Archaic's Agony
+Archangel of Tithes
+Archdruid's Charm
+Archenemy's Charm
+Archive Arbiter
+Archive Dragon
+Archmage of Runes
+Archmage's Newt
+Archon of the Wild Rose
+Archon's Glory
+Archway Angel
+Ardyn, the Usurper
+Ares, God of War
+Arid Archway
+Ark of Hunger
+Armaggon, Future Shark
+Armament Dragon
+Armasaur Guide
+Armor Wars
+Armored Armadillo
+Armored Kincaller
+Armory Mice
+Armus, Skin of Evil
+Arni, Humble Scribe
+Arni, Renowned Champion
+Arnim Zola, Bio-Fanatic
+Arnyn, Deathbloom Botanist
+Artificial Anomaly
+Artifist Acumen
+Artist's Talent
+Artistic Process
+Ascendant Dustspeaker
+Asgardian Citadel
+Ash, Party Crasher
+Ashe, Princess of Dalmasca
+Ashiok's Reaper
+Ashiok, Wicked Manipulator
+Ashling's Command
+Ashling, Rekindled // Ashling, Rimebound
+Ashroot Animist
+Asinine Antics
+Assassin's Trophy
+Assault Drone
+Assemble the Players
+Assembly Specialist
+Assert Perfection
+Assimilation Aegis
+Astelli Reclaimer
+Astrologian's Planisphere
+Astute Terraformer
+At Knifepoint
+Atlantean Cavalry
+Atlantis Attacks
+Atmospheric Greenhouse
+Atomic Microsizer
+Attack-in-the-Box
+Attentive Sunscribe
+Attercop
+Attuma, Atlantean Warlord
+Attuned Hunter
+Audience with Trostani
+Aunt May
+Auntie's Sentence
+Aurelia's Vindicator
+Aurelia, the Law Above
+Aurelia, the Warleader
+Auron's Inspiration
+Aurora Awakener
+Auroral Procession
+Auspicious Arrival
+Autarch Mammoth
+Authority of the Consuls
+Automated Warfare System
+Auxiliary Boosters
+Avatar Aang // Aang, Master of Elements
+Avatar Destiny
+Avatar Enthusiasts
+Avatar of Burgeoning Echoes
+Avatar's Wrath
+Aven Interrupter
+Avenger of the Fallen
+Avengers Assemble!
+Avengers Disassembled
+Avengers Hangar
+Avengers Tower
+Avengers: Under Siege
+Avishkar Raceway
+Awaken the Honored Dead
+Awaken the Inferno
+Axebane Ferox
+Axgard Cavalry
+Ayli, Eternal Pilgrim
+Aziza, Mage Tower Captain
+Azog, Moria's Ruin
+Azorius Guildgate
+Azula Always Lies
+Azula, Cunning Usurper
+Azula, On the Hunt
+Azure Beastbinder
+Ba Sing Se
+Back for Seconds
+Back on Track
+Badgermole
+Badgermole Cub
+Badlands Revival
+Bagel and Schmear
+Bajor
+Bake into a Pie
+Bakersbane Duo
+Balamb Garden, SeeD Academy // Balamb Garden, Airborne
+Balamb T-Rexaur
+Balemurk Leech
+Balin, Loremaster
+Ball Lightning
+Ballyrush Banneret
+Balmor, Battlemage Captain
+Balthier and Fran
+Balustrade Wurm
+Bandit's Haul
+Bandit's Talent
+Banishing Betrayal
+Banishing Light
+Banner of Kinship
+Barbed Bloodletter
+Barbed Servitor
+Bard the Bowman
+Bard's Bow
+Bard's Company
+Bard, King of Dale
+Bark of Doran
+Bark-Knuckle Boxer
+Barkform Harvester
+Baron Bertram Graywater
+Baron Helmut Zemo
+Baron Strucker, HYDRA Overlord
+Baron, Airship Kingdom
+Barrels of Blasting Jelly
+Barrensteppe Siege
+Barret Wallace
+Barrow Naughty
+Bartolomé del Presidio
+Bartz and Boko
+Baseball Bat
+Bashful Beastie
+Basilica Stalker
+Basilisk Collar
+Basking Capybara
+Basri, Tomorrow's Champion
+Bat Colony
+Bat'leth
+Battle Menu
+Battle-Rattle Shaman
+Battle-Scarred Survivalist
+Battlesong Berserker
+Baxter Building
+Baxter Stockman
+Baylen, the Haymaker
+Beamsaw Prospector
+Beanstalk Wurm // Plant Beans
+Bear Cub
+Bear Trap
+Bearer of Glory
+Beast, Erudite Aerialist
+Beast-Kin Ranger
+Beastbond Outcaster
+Beastie Beatdown
+Beastrider Vanguard
+Beatrix, Loyal General
+Bebop & Rocksteady
+Bebop, Warthog Warrior
+Beckett Mariner, Impetuous Ensign
+Become Brutes
+Bedhead Beastie
+Bedrock Tortoise
+Beetle, Legacy Criminal
+Beetle-Headed Merchants
+Behind the Mask
+Behold the Sinister Six!
+Beifong's Bounty Hunters
+Bejeweled Warg
+Belladonna Took
+Belligerent Yearling
+Belligerent of the Ball
+Bellowing Bruiser // Beat a Path
+Bellowing Crier
+Beluna Grandsquall // Seek Thrills
+Beluna's Gatekeeper // Entry Denied
+Bender's Waterskin
+Benevolent River Spirit
+Benthic Criminologists
+Beorn the Fierce
+Beorn's Hospitality
+Beorn, Reluctant Host // Till and Tend
+Berta, Wise Extrapolator
+Beseech the Mirror
+Besotted Knight // Betroth the Beast
+Bespoke Battlegarb
+Bespoke Bō
+Bestial Bloodline
+Bestial Incursion
+Bestow Greatness
+Betor, Kin to All
+Betrayal at the Vault
+Betrayer's Bargain
+Bewildering Blizzard
+Beyond the Quiet
+Beza, the Bounding Spring
+Biblioplex Tomekeeper
+Bifur, Melodic Rider
+Bigfin Bouncer
+Bilbo Baggins, Burglar // Take a Glance
+Bilbo's Deadly Slice
+Bilbo's Gambit
+Bilbo, Luckwearer // Burglar's Plot
+Bilbo, Thief in the Night
+Bile-Vial Boggart
+Billowing Shriekmass
+Binding Negotiation
+Bioengineered Future
+Biogenic Upgrade
+Biomechan Engineer
+Biorganic Carapace
+Biosynthic Burst
+Biotech Specialist
+Birnin Zana Plaza
+Bishop's Soldier
+Bite Down
+Bite Down on Crime
+Bitter Chill
+Bitter Triumph
+Bitter Work
+Bitterbloom Bearer
+Black Cat, Cunning Thief
+Black Mage's Rod
+Black Panther, Vanguard
+Black Waltz No. 3
+Black Widow, Double Agent
+Black Widow, Super Spy
+Blacksmith's Talent
+Blacksnag Buzzard
+Blade of the Swarm
+Blanchwood Armor
+Blasphemous Edict
+Blastoneuron
+Blazemire Verge
+Blazing Bomb
+Blazing Crescendo
+Blazing Firesinger // Seething Song
+Bleachbone Verge
+Blech, Loafing Pest
+Bleeding Woods
+Blessed Ghoul
+Blight Rot
+Blighted Blackthorn
+Blitzball
+Blitzball Shot
+Blood Crypt
+Blood Hustler
+Blood Spatter Analysis
+Bloodfell Caves
+Bloodghast
+Bloodletter of Aclazotz
+Bloodline Bidding
+Bloodline Recollector // Ancestral Craving
+Bloodthirsty Conqueror
+Bloodthorn Flail
+Bloodtithe Collector
+Bloom Tender
+Bloombrute
+Blooming Blast
+Blooming Marsh
+Blooming Stinger
+Bloomvine Regent // Claim Territory
+Blossom-Blessed Angel // Seed Suture
+Blossombind
+Blossoming Defense
+Blossoming Sands
+Blossoming Tortoise
+Boar-q-pine
+Boarding Action
+Bofur, Reliable Guardian // Concerted Care
+Boggart Cursecrafter
+Boggart Mischief
+Boggart Prankster
+Bogslither's Embrace
+Bogwater Lumaret
+Boilerbilges Ripper
+Boiling Rock Prison
+Boiling Rock Rioter
+Bold Biochemist
+Boldwyr Aggressor
+Bolg of the North
+Bolg's Company
+Bolrac-Clan Basher
+Bolt Bend
+Boltwave
+Bombard
+Bombur, Gentle Dreamer
+Bone-Cairn Butcher
+Bonebind Orator
+Bonecache Overseer
+Boneclub Berserker
+Bonehoard Dracosaur
+Boneyard Desecrator
+Bonny Pall, Clearcutter
+Boom Box
+Boom Scholar
+Boomerang Basics
+Boommobile
+Boosted Sloop
+Borg Cube
+Boros Charm
+Boros Guildgate
+Borough Backup
+Borrowed Knowledge
+Bot Bashing Time
+Botanical Sanctum
+Bothersome Noisemaker
+Bottomless Pool // Locker Room
+Boughside Wanderers
+Boulder Dash
+Boulderborn Dragon
+Bounce Off
+Boundary Lands Ranger
+Bounding Felidar
+Bovine Intervention
+Brackish Blunder
+Brad Boimler, Eager Ensign
+Braided Net // Braided Quipu
+Bramble Familiar // Fetch Quest
+Brambleback Brute
+Brambleguard Captain
+Brambleguard Veteran
+Branch of Vitu-Ghazi
+Branching Timeline
+Brass's Bounty
+Brass's Tunnel-Grinder // Tecutlan, the Searing Rift
+Brave Brawler
+Brave the Wilds
+Brave-Kin Duo
+Brazen Blademaster
+Brazen Bluff
+Brazen Collector
+Brazen Scourge
+Bre of Clan Stoutarm
+Breaching Dragonstorm
+Break Down the Door
+Break Out
+Break Under Pressure
+Break the Spell
+Breeches, Eager Pillager
+Breeches, the Blastmaker
+Breeding Pool
+Bria, Riptide Rogue
+Bridled Bighorn
+Brightblade Stoat
+Brightfield Glider
+Brightfield Mustang
+Brightglass Gearhulk
+Brightspear Zealot
+Brigid's Command
+Brigid, Clachan's Heart // Brigid, Doun's Mind
+Brilliance Unleashed
+Brimstone Roundup
+Brineborn Cutthroat
+Bringer of the Last Gift
+Bristlebane Battler
+Bristlebane Outrider
+Bristlebud Farmer
+Bristlepack Sentry
+Bristling Backwoods
+Bristly Bill, Spine Sower
+Broadcast Rambler
+Broadcast Takeover
+Broadside Barrage
+Broken Wings
+Broodguard Elite
+Broodheart Engine
+Broodrage Mycoid
+Broodspinner
+Bruce Banner // The Incredible Hulk
+Bruse Tarl, Roving Rancher
+Brush Off
+Bubble Smuggler
+Bucolic Ranch
+Budding Insurgent
+Builder's Talent
+Bulk Up
+Bullseye, Death Dealer
+Bulwark Ox
+Bumbleflower's Sharepot
+Bumi Bash
+Bumi, King of Three Trials
+Bumi, Unleashed
+Burden of Proof
+Burdened Stoneback
+Burglar Rat
+Buried Treasure
+Buried in the Garden
+Burn, Burn, Tree and Fern
+Burner Rocket
+Burning Curiosity
+Burning Sun Cavalry
+Burnished Hart
+Burnout Bashtronaut
+Burrog Banemaker
+Burrog Barrage
+Burrog Befuddler
+Burrowguard Mentor
+Burst Lightning
+Bushwhack
+Bushy Bodyguard
+Buster Sword
+Buzz Bots
+Buzzard-Wasp Colony
+Bygone Colossus
+Byrke, Long Ear of the Law
+Byway Barterer
+Cache Grab
+Cackling Prowler
+Cackling Slasher
+Cactarantula
+Cactuar
+Cactusfolk Sureshot
+Caelorna, Coral Tyrant
+Calamitous Cave-In
+Calamitous Tide
+Calamity, Galloping Inferno
+Call Damage Control
+Call a Surprise Witness
+Call the Mountain Chocobo
+Call the Spirit Dragons
+Callous Inspector
+Callous Sell-Sword // Burn Together
+Camellia, the Seedmiser
+Camera Launcher
+Campus Composer // Aqueous Aria
+Campus Crier
+Campus Guide
+Cancel
+Candlestick
+Candy Grapple
+Candy Trail
+Canonized in Blood
+Cantankerous Captain
+Cantankerous Keepers
+Canyon Crab
+Canyon Crawler
+Canyon Vaulter
+Caparocti Sunborn
+Capital City
+Captain America's Shield
+Captain America, Living Legend
+Captain America, Super-Soldier
+Captain America, Wings of Freedom
+Captain Benjamin Sisko
+Captain Howler, Sea Scourge
+Captain James T. Kirk
+Captain Jean-Luc Picard
+Captain Jonathan Archer
+Captain Kathryn Janeway
+Captain Mar-Vell, Space-Born
+Captain Marvel, Earth's Protector
+Captain Michael Burnham
+Captain Pike, Fullness of Time
+Captain Storm, Cosmium Raider
+Captain's Tutelage
+Captivating Cave
+Caradora, Heart of Alacria
+Cardassia Prime
+Careening Mine Cart
+Caretaker's Talent
+Cargo Ship
+Carnage, Crimson Chaos
+Carnelian Orb of Dragonkind
+Carnivorous Cultivator // Enroot
+Carrion Cruiser
+Carrot Cake
+Cartographer's Companion
+Case File Auditor
+Case of the Burning Masks
+Case of the Crimson Pulse
+Case of the Filched Falcon
+Case of the Gateway Express
+Case of the Gorgon's Kiss
+Case of the Locked Hothouse
+Case of the Pilfered Proof
+Case of the Ransacked Lab
+Case of the Shattered Pact
+Case of the Stashed Skeleton
+Case of the Trampled Garden
+Case of the Uneaten Feast
+Casey Jones, Jury-Rig Justiciar
+Casey Jones, Vigilante
+Cast Away Doubt
+Castle Doom
+Cat Collector
+Cat-Gator
+Cat-Owl
+Cathar Commando
+Catharsis
+Cathartic Parting
+Caught Red-Handed
+Caught in the Crossfire
+Cauldron of Essence
+Caustic Bronco
+Caustic Exhale
+Cautious Survivor
+Cavern Stomper
+Cavern of Souls
+Cavernous Maw
+Cease // Desist
+Cecil, Dark Knight // Cecil, Redeemed Paladin
+Celebrate the Mountain-king
+Celestial Armor
+Celestial Reunion
+Cemetery Recruitment
+Cenote Scout
+Central Elevator // Promising Stairs
+Cephalid Inkmage
+Cerebral Confiscation
+Cerebral Download
+Cetacean Ops
+Cha'DIch Investigator
+Chainsaw
+Chalk Outline
+Chameleon, Master of Disguise
+Champion of Dusan
+Champion of the Clachan
+Champion of the Path
+Champion of the Weird
+Champions of the Perfect
+Champions of the Shoal
+Chancellor of Tales
+Chandra's Emberling
+Chandra, Chill of Compliance
+Chandra, Flameshaper
+Chandra, Spark Hunter
+Chandra, Torch of Defiance
+Changeling Wayfinder
+Channeled Dragonfire
+Chaos Spewer
+Charge the Sanctum
+Charging Hooligan
+Charging Strifeknight
+Charmed Clothier
+Charmed Sleep
+Charming Prince
+Charming Scoundrel
+Charred Foyer // Warped Space
+Chart a Course
+Chase Inspiration
+Cheeky House-Mouse // Squeak By
+Cheerful Osteomancer // Raise Dead
+Cheering Crowd
+Chelonian Tackle
+Chief Warg's Company
+Child of the Volcano
+Chimil, the Inner Sun
+Chitin Gravestalker
+Chitinous Graspling
+Choco, Seeker of Paradise
+Choco-Comet
+Chocobo Kick
+Chocobo Racetrack
+Chomping Changeling
+Chorale of the Void
+Choreographed Sparks
+Chrome Companion
+Chrome Dome
+Chronicle of Victory
+Chupacabra Echo
+Cid, Timeless Artificer
+Cinder Strike
+Cindering Cutthroat
+Circle of Power
+Circuitous Route
+City Pigeon
+Clachan Festival
+Claim Jumper
+Claim the Kingdom
+Clammy Prowler
+Clamorous Ironclad
+Clandestine Meddler
+Clarion Conqueror
+Clash of Elements
+Clash of the Eikons
+Class-F Shuttlecraft
+Claws Out
+Clay-Fired Bricks // Cosmium Kiln
+Clement, the Worrywort
+Cleveland Booker, Empath
+Clifftop Lookout
+Clinquant Skymage
+Clive's Hideaway
+Clive, Ifrit's Dominant // Ifrit, Warden of Inferno
+Cloak and Dagger, Entwined
+Cloak and Phaser
+Clockwork Percussionist
+Cloistered Telepath
+Close Encounter
+Cloud of Darkness
+Cloud, Midgar Mercenary
+Cloud, Planet's Champion
+Cloudblazer
+Cloudbound Moogle
+Cloudsculpt Technician
+Cloudspire Captain
+Cloudspire Coordinator
+Cloudspire Skycycle
+Coalstoke Gearhulk
+Coati Scavenger
+Codecracker Hound
+Codie, Ravenous Codex
+Coerced to Kill
+Coeurl
+Cogwork Wrestler
+Coiling Rebirth
+Cold Case Cracker
+Cold-Blooded Crew
+Coliseum Behemoth
+Collation Trimatrix
+Collective Drone
+Collective Inferno
+Collector's Cage
+Collector's Vault
+Colleen Wing, Street Samurai
+Collision Course
+Colorstorm Stallion
+Colossadactyl
+Colossal Rattlewurm
+Colossification
+Colossus of the Blood Age
+Combadge
+Combat Tutorial
+Combustion Man
+Combustion Technique
+Come Back Wrong
+Comet Crawler
+Comforting Counsel
+Command Bridge
+Command Decision
+Command Subadjunct
+Command the Stage
+Commander Raffi Musiker
+Commercial District
+Common Crook
+Common Goal
+Commune with Beavers
+Commune with Evil
+Commune with Nature
+Compass Gnome
+Compassionate Healer
+Compel Brutality
+Concealed Courtyard
+Concealed Weapon
+Conceited Witch // Price of Beauty
+Conciliator's Duelist
+Conduct Electricity
+Conductive Machete
+Conduit Pylons
+Confiscate
+Confounding Riddle
+Confusticate and Bebother
+Congregation Gryff
+Connecting the Dots
+Conquest Mission
+Consider the Prime Directive
+Conspiracy Unraveler
+Constable Odo
+Constrictor Sage
+Construct a Cosmic Cube
+Consult the Star Charts
+Consumed by Greed
+Consuming Aberration
+Consuming Ashes
+Contested Game Ball
+Convenient Target
+Cool but Rude
+Cooped Up
+Coordinated Clobbering
+Coordinated Maneuver
+Coral Sword
+Cori Mountain Monastery
+Cori Mountain Stalwart
+Cori-Steel Cutter
+Cornered Crook
+Cornered by Black Mages
+Corpseberry Cultivator
+Corpses of the Lost
+Corroding Dragonstorm
+Corrupt Court Official
+Corrupted Conviction
+Corsair Captain
+Coruscation Mage
+Cosmic Cube
+Cosmic Spider-Man
+Cosmium Blast
+Cosmium Confluence
+Cosmogoyf
+Cosmogrand Zenith
+Cost of Brilliance
+Costume Closet
+Council of Echoes
+Count on Luck
+Countersculpt
+Country Roads
+Courageous Goblin
+Courier of Comestibles
+Coveted Falcon
+Cowabunga!
+Cracked Skull
+Crackling Cyclops
+Craftwork Crusher
+Crash Through
+Crash and Burn
+Crashing Wave
+Craterclaw Colossus
+Craterhoof Behemoth
+Crawling Barrens
+Creakwood Safewright
+Creeping Peeper
+Creosote Heath
+Crescent Island Temple
+Crib Swap
+Crime Novelist
+Crimestopper Sprite
+Crimson Operative
+Crossbones, Malicious Mercenary
+Crossroads Village
+Crossroads Watcher
+Crossway Troublemakers
+Crow of Dark Tidings
+Crowd of True Believers
+Crowd-Control Warden
+Crude Bent Blade
+Cruel Administrator
+Cruel Alliance
+Cruel Calculations
+Cruel Somnophage // Can't Wake Up
+Cruel Truths
+Cruelclaw's Heist
+Crumb and Get It
+Crusader of Odric
+Crustacean Commando
+Cryogen Relic
+Cryoshatter
+Cryotheory Adept
+Crypt Feaster
+Cryptcaller Chariot
+Cryptex
+Cryptic Caves
+Cryptic Coat
+Cryptid Inspector
+Crystal Barricade
+Crystal Fragments // Summon: Alexander
+Crystal Grotto
+Crystalline Entity
+Cuboid Colony
+Culber and Stamets, Star-Crossed
+Cult Healer
+Cultivator's Caravan
+Culvert Ambusher
+Cunning Coyote
+Cunning Maneuver
+Curator of Destinies
+Curator of Sun's Creation
+Curious Cadaver
+Curious Colossus
+Curious Farm Animals
+Curious Forager
+Curious Inquiry
+Curse of the Werefox
+Curse-Marred Demon
+Cursecloth Wrappings
+Cursed Courtier
+Cursed Recording
+Cursed Windbreaker
+Cut In
+Cut Propulsion
+Cybernetic Specialist
+Cycle of Renewal
+Cynical Loner
+D'Ghor Bloodletter
+D'Vana Tendi, Optimistic Ensign
+D-7 Battle Cruiser
+DOT-7 Repair Squad
+Daggerfang Duo
+Daggermaw Megalodon
+Dahar Master
+Dai Li Agents
+Dai Li Indoctrination
+Daily Bugle Building
+Daily Bugle Reporters
+Dal R'El, Augment Orphan
+Dalkovan Encampment
+Dalkovan Packbeasts
+Damage Control Crew
+Dance of the Tumbleweeds
+Dancing from Dark to Dawn
+Daniels, Temporal Agent
+Danitha, Spear of Agony
+Danitha, Sword of Hope
+Daredevil, Man Without Fear
+Daretti, Rocketeer Engineer
+Daring Discovery
+Daring Mechanic
+Daring Thunder-Thief
+Daring Waverider
+Dark Confidant
+Dark Deed
+Dark Endurance
+Dark Fortress
+Dark Knight's Greatsword
+Dark Leo & Shredder
+Dark Matter Manipulator
+Darklight Phoenix
+Darkness Descends
+Darkstar Augur
+Darksteel Colossus
+Dashing Bloodsucker
+Data, New Life
+Dathon and Picard at El-Adrel
+Dathon, His Heart Open
+Dauntless Dismantler
+Dauntless Scrapbot
+Dauntless Veteran
+David and Carol Marcus, Creators
+Dawn's Light Archer
+Dawn's Truce
+Dawn-Blessed Pennant
+Dawnhand Dissident
+Dawnhand Eulogist
+Dawnsire, Sunstar Dreadnought
+Dawnstrike Vanguard
+Dawnwing Marshal
+Day of Black Sun
+Day of Judgment
+Daydream
+Dazzling Angel
+Dazzling Denial
+Dazzling Theater // Prop Room
+De-evolve
+Dead Weight
+Deadeye Duelist
+Deadly Brew
+Deadly Complication
+Deadly Cover-Up
+Deadly Embrace
+Deadly Plot
+Deadly Precision
+Deadly Riposte
+Deanna Troi, Psychic Counsel
+Death Baron
+Death Begets Life
+Death Is Irrelevant
+Death in the Family
+Death to Our Enemies
+Deathcap Glade
+Deathcap Marionette
+Deathless Pilot
+Deathmark
+Debris Beetle
+Debris Field Crusher
+Decadent Dragon // Expensive Taste
+Deceit
+Decode Transmissions
+Deconstruction Hammer
+Decorum Dissertation
+Decoy Ploy
+Dedicated Commons
+Deduce
+Deep Goblin Skulltaker
+Deep Space 9
+Deep Space Scan
+Deep-Cavern Bat
+Deepchannel Duelist
+Deepfathom Echo
+Deepmuck Desperado
+Deeproot Pilgrimage
+Deepway Navigator
+Defend the Rider
+Defenestrated Phantom
+Defiant Survivor
+Defibrillating Current
+Defiled Crypt // Cadaver Lab
+Defossilize
+Delivery Moogle
+Delney, Streetwise Lookout
+Delta Bloodflies
+Deluge Virtuoso
+Demand Answers
+Demolition Field
+Demon Wall
+Demonic Counsel
+Demonic Junker
+Demonic Pact
+Demonic Ruckus
+Denzilore Fatehold
+Dependable Quinjet
+Depower
+Depressurize
+Derelict Attic // Widow's Walk
+Descendant of Storms
+Desculpting Blast
+Desecration Demon
+Desert Were-Worm
+Desert's Due
+Deserted Beach
+Deserter's Disciple
+Desolation Prowler
+Desolation of Smaug
+Desperate Bloodseeker
+Desperate Futurescribe
+Desperate Measures
+Destined Confrontation
+Detective's Satchel
+Detention Chariot
+Devastating Onslaught
+Devoted Duelist
+Devouring Sugarmaw // Have for Dinner
+Devout Decree
+Dewdrop Cure
+Diamond Mare
+Diamond Pick-Axe
+Diamond Weapon
+Diary of Dreams
+Dictate of Kruphix
+Didact Echo
+Dig Site Inventory
+Digsite Conservator
+Diligent Zookeeper
+Dimension X
+Dimensional Exile
+Diminisher Witch
+Dimir Guildgate
+Dina's Guidance
+Dinotomaton
+Dion, Bahamut's Dominant // Bahamut, Warden of Light
+Diplomatic Relations
+Dire Downdraft
+Dire Flail // Dire Blunderbuss
+Diregraf Ghoul
+Diresight
+Dirgur Island Dragon // Skimming Strike
+Discerning Financier
+Discerning Peddler
+Disdainful Stroke
+Disenchant
+Dismal Backwater
+Dispelling Exhale
+Disruptive Stormbrood // Petty Revenge
+Disruptor Wanderglyph
+Disruptor of Currents
+Dissection Practice
+Dissection Tools
+District Mascot
+Disturbed Slumber
+Disturbing Mirth
+Dive Down
+Divergent Equation
+Diversion Specialist
+Diversion Unit
+Divert Disaster
+Divine Resilience
+Diviner of Victory // Unwind History
+Divining Duelist
+Djinn of Fool's Fall
+Doc Aurlock, Grizzled Genius
+Doc Ock's Henchmen
+Doc Ock's Tentacles
+Doc Ock, Sinister Scientist
+Doc Samson, Super Psychiatrist
+Dockworker Drone
+Doctor Doom
+Doctor Octopus, Master Planner
+Does Machines
+Dog Walker
+Dollmaker's Shop // Porcelain Gallery
+Dominion Assault Force
+Dominion Infiltration
+Dominion Saboteur
+Dominion Supervisor
+Don & Leo, Problem Solvers
+Don & Raph, Hard Science
+Don't Make a Sound
+Donatello's Technique
+Donatello, Gadget Master
+Donatello, Mutant Mechanic
+Donatello, Turtle Techie
+Donatello, Way with Machines
+Doom Reigns Supreme
+Doomsday Excruciator
+Doorkeeper Thrull
+Doppelgang
+Doran, Besieged by Time
+Dori, Bearer of Friends
+Dose of Dawnglow
+Double Down
+Doubling Season
+Dour Port-Mage
+Down in the Valley
+Down, Down to Goblin-town
+Downwind Ambusher
+Dowsing Device // Geode Grotto
+Dr. Beverly Crusher
+Dr. Joseph M'Benga
+Dr. Leonard "Bones" McCoy
+Dr. McCoy, Surly Surgeon
+Dracogenesis
+Draconautics Engineer
+Draconic Visitor
+Dracosaur Auxiliary
+Drag the Canal
+Drag to the Roots
+Dragon Fodder
+Dragon Mage
+Dragon Sniper
+Dragon Trainer
+Dragon's Prey
+Dragonback Assault
+Dragonback Lancer
+Dragonbroods' Relic
+Dragonclaw Strike
+Dragonfire Blade
+Dragonfly Swarm
+Dragonhawk, Fate's Tempest
+Dragonlord's Servant
+Dragonmaster Outcast
+Dragonologist
+Dragonstorm Forecaster
+Dragonstorm Globe
+Dragoon's Lance
+Dragoon's Wyvern
+Drake Hatcher
+Drakuseth, Maw of Flames
+Dramatic Accusation
+Dread Summons
+Dreaded Bat-Cloud
+Dreadmaw's Ire
+Dreadwing Scavenger
+Dream Beavers
+Dream Harvest
+Dream Seizer
+Dream Spoilers
+Dreamdew Entrancer
+Dreamroot Cascade
+Dreams of Laguna
+Dredger's Insight
+Driftgloom Coyote
+Drill Too Deep
+Driver of the Dead
+Drix Fatemaker
+Drogskol Reaver
+Dropkick Bomber
+Drover Grizzly
+Druid of the Cowl
+Druid of the Spade
+Dryad Militant
+Dual-Sun Adepts
+Dual-Sun Technique
+Dubious Delicacy
+Due Diligence
+Duel Tactics
+Duelist of the Mind
+Dundoolin Weaver
+Dune Drifter
+Duress
+Dusk Rose Reliquary
+Duskmourn's Domination
+Duskwatch Hunter
+Dust Animus
+Dusyut Earthcarver
+Dutiful Griffin
+Duty Beyond Death
+Dwalin, Weaponmaster
+Dwarven Castle Guard
+Dwarven Mattock
+Dwarven Mauler
+Dwarven Provisioner
+Dwarven Shortsword
+Dwynen's Elite
+Dwynen, Gilt-Leaf Daen
+Dyadrine, Synthesis Amalgam
+Dynamite Diver
+Dáin Ironfoot
+Dáin's Company
+Dáin, Lord of the Iron Hills
+EPF Point Squad
+Eager Glyphmage
+Eager Trufflesnout
+Eagle of the Great Shelf
+Eagle's Rescue
+Eardrum Rattler
+Early Winter
+Earth King's Lieutenant
+Earth Kingdom General
+Earth Kingdom Jailer
+Earth Kingdom Protectors
+Earth Kingdom Soldier
+Earth Rumble
+Earth Rumble Wrestlers
+Earth Village Ruffians
+Earth's Mightiest Heroes
+Earth, Sector 001
+Earthbender Ascension
+Earthbending Lesson
+Earthen Ally
+Earthrumbler
+Earthshaker Dreadmaw
+East Wind Avatar
+Eaten Alive
+Eaten by Piranhas
+Echo of Dusk
+Echo, Perceptive Prodigy
+Echocasting Symposium
+Echoing Deeps
+Eclipsed Boggart
+Eclipsed Elf
+Eclipsed Flamekin
+Eclipsed Kithkin
+Eclipsed Merrow
+Eclipsed Realms
+Eddie Brock // Venom, Lethal Protector
+Eddymurk Crab
+Eden, Seat of the Sanctum
+Edgar, Ancient Bloodlord
+Edgar, King of Figaro
+Edgar, Moonlit Sovereign
+Edge Rover
+Edgewall Inn
+Edgewall Pack
+Eerie Gravestone
+Eerie Interference
+Efflorescence
+Effortless Master
+Ego Drain
+Eirdu, Carrier of Dawn // Isilu, Carrier of Twilight
+Eject
+Eject the Warp Core
+Elder Auntie
+Electro's Bolt
+Electro, Assaulting Battery
+Electroduplicate
+Elegant Parlor
+Elegy Acolyte
+Elektra, Daughter of the Hand
+Elemental Mascot
+Elemental Teachings
+Elementalist Adept
+Elenda, Saint of Dusk
+Elfsworn Giant
+Elim Garak, Simple Tailor
+Eliminate the Impossible
+Elite Interceptor // Rejoinder
+Elixir
+Elrond, Moon-Reader
+Elspeth's Smite
+Elspeth, Storm Slayer
+Eluge, the Shoreless Sea
+Elusive Otter // Grove's Bounty
+Elven Passage
+Elven Raft-Steerer
+Elvenking's Halls
+Elvenking's Harper
+Elvish Archdruid
+Elvish Archivist
+Elvish Refueler
+Elvish Regrower
+Embalmed Ascendant
+Ember Island Production
+Embereth Veteran
+Emberheart Challenger
+Embermouth Sentinel
+Embrace Oblivion
+Embrace the Paradox
+Emerge from the Cocoon
+Emergency Eject
+Emergency Holographic Crew
+Emergency Medical Hologram
+Emergency Phytomedic // Seed Suture
+Emergent Haunting
+Emeritus of Abundance // Regrowth
+Emeritus of Conflict // Lightning Bolt
+Emeritus of Ideation // Ancestral Recall
+Emeritus of Truce // Swords to Plowshares
+Emeritus of Woe // Demonic Tutor
+Emet-Selch, Unsundered // Hades, Sorcerer of Eld
+Emil, Vastlands Roamer
+Emissary Escort
+Emptiness
+Empyrean Eagle
+Emrakul, the Exigent Doom
+Enchanted River's Grasp
+Encounter the Unknown
+Encouraging Aviator // Jump
+Encroaching Dragonstorm
+Encumbered Reejerey
+End of the Hunt
+End-Blaze Epiphany
+Endrider Catalyzer
+Endrider Spikespitter
+Enduring Courage
+Enduring Curiosity
+Enduring Innocence
+Enduring Tenacity
+Enduring Vitality
+Energize
+Energybending
+Engine Rat
+Engineered Explosives
+Enigma Drake
+Enlightened Confidant
+Ennis, Debate Moderator
+Enraged Flamecaster
+Ensign Pavel Chekov
+Enter the Avatar State
+Enter the Enigma
+Enterprise NX-01
+Enterprising Scallywag
+Entity Tracker
+Entropic Battlecruiser
+Entrust the Spark
+Environmental Scientist
+Envoy of Okinec Ahau
+Epic Downfall
+Epic Fight
+Equilibrium Adept
+Erica Ortegas, Plucky Pilot
+Eriette of the Charmed Apple
+Eriette's Lullaby
+Eriette's Tempting Apple
+Eriette's Whisper
+Eriette, the Beguiler
+Erode
+Eroded Canyon
+Erratic Apparition
+Ertha Jo, Frontier Mentor
+Erudite Wizard
+Escape Tunnel
+Esgaroth Garrison
+Eshki Dragonclaw
+Esoteric Duplicator
+Esper Origins // Summon: Esper Maduin
+Essence Anchor
+Essence Burn
+Essence Channeler
+Essence Scatter
+Essence of Antiquity
+Essenceknit Scholar
+Etali's Favor
+Etali, Primal Storm
+Etched Cornfield
+Eternal Student
+Ether
+Ethereal Armor
+Etrata, Deadly Fugitive
+Eumidian Terrabotanist
+Eusocial Engineering
+Evendo, Waking Haven
+Evershrike's Gift
+Everything Pizza
+Evidence Examiner
+Evil Reawakened
+Evil's Thrall
+Evolving Wilds
+Exalted Sunborn
+Excalbian Gamemaster
+Excalibur II
+Exclusion Mage
+Exdeath, Void Warlock // Neo Exdeath, Dimension's End
+Exemplar of Light
+Exhibition Tidecaller
+Exit Specialist
+Exorcise
+Exosuit Savior
+Expedited Inheritance
+Expedition Map
+Expel the Interlopers
+Experimental Confectioner
+Exploratory Mission
+Explorer's Cache
+Explosive Derailment
+Explosive Getaway
+Explosive Prodigy
+Expose the Culprit
+Expressive Firedancer
+Exsanguinate
+Extended Absence
+Extinguisher Battleship
+Extract a Confession
+Extraordinary Journey
+Extrapolate the Impossible
+Extravagant Replication
+Eye of Jace
+Ezekiel Sims, Spider-Totem
+Ezrim, Agency Chief
+Fabled Passage
+Fabrication Foundry
+Face Yourself
+Fae Flight
+Faebloom Trick
+Faerie Dreamthief
+Faerie Fencing
+Faerie Slumber Party
+Faerie Snoop
+Failed Fording
+Fake Your Own Death
+Falcon's Wing Harness
+Falcon, Winged Wonder
+Faller's Faithful
+Family Reunion
+Famished Worldsire
+Fanatic of the Harrowing
+Fanatical Firebrand
+Fanatical Offering
+Fanatical Strength
+Fancy Footwork
+Fang Guardian
+Fang, Fearless l'Cie
+Fang-Druid Summoner
+Fangkeeper's Familiar
+Far Fortune, End Boss
+Farsight Ritual
+Fatal Fissure
+Fate of the Sun-Cryst
+Fated Firepower
+Fateful Discovery
+Fatehold Annex
+Fatehold Charm
+Fatehold Chronologist // Peer Review
+Fateshaper Aspirant
+Faunsbane Troll
+Fblthp, Impossibly Lost
+Fblthp, Knows the Way
+Fblthp, Lost on the Range
+Fear of Abduction
+Fear of Being Hunted
+Fear of Burning Alive
+Fear of Exposure
+Fear of Failed Tests
+Fear of Falling
+Fear of Immobility
+Fear of Impostors
+Fear of Infinity
+Fear of Isolation
+Fear of Lost Teeth
+Fear of Missing Out
+Fear of Surveillance
+Fear of the Dark
+Fearless Swashbuckler
+Fearsome Goblin Pair
+Feather of Flight
+Featherbrained Filcher
+Fecund Greenshell
+Federation Field Medic
+Federation Outpost
+Federation Probe
+Federation Resupply
+Feed the Cauldron
+Feed the Cycle
+Feed the Flames
+Feed the Swarm
+Feisty Spikeling
+Feldon's Cane
+Felidar Cub
+Felidar Retreat
+Felidar Savior
+Fell
+Fell Gravship
+Fell Horseman // Deathly Ride
+Felling Blow
+Felonious Rage
+Felothar, Dawn of the Abzan
+Feral Deathgorger // Dusk Sight
+Feral Encounter
+Ferenginar
+Ferocification
+Ferocious Werefox // Guard Change
+Ferocity of the Hunt
+Festering Gulch
+Festerleech
+Festival of Embers
+Fields of Strife
+Fiendish Panda
+Fierce Empath
+Fiery Annihilation
+Fight On!
+Figure of Fable
+Fin Fang Foom
+Final Frontier
+Final Showdown
+Final Vengeance
+Finale of Revelation
+Finch Formation
+Finneas, Ace Archer
+Firdoch Core
+Fire Elemental
+Fire Lord Azula
+Fire Lord Zuko
+Fire Magic
+Fire Nation Attacks
+Fire Nation Cadets
+Fire Nation Engineer
+Fire Nation Palace
+Fire Nation Raider
+Fire Nation Warship
+Fire Navy Trebuchet
+Fire Sages
+Fire-Rim Form
+Firebender Ascension
+Firebending Lesson
+Firebending Student
+Firebrand Archer
+Fireglass Mentor
+Fireshrieker
+Firespitter Whelp
+Firion, Wild Rose Warrior
+First Contact
+First-Time Flyer
+Fishing Pole
+Fisk Tower
+Fix What's Broken
+Flame Lash
+Flame-Chain Mauler
+Flamebraider
+Flamecache Gecko
+Flamehold Grappler
+Flamekin Gildweaver
+Flamewake Phoenix
+Flaring Cinder
+Flash Thompson, Spider-Fan
+Flashback
+Flashfreeze
+Fleeting Distraction
+Fleeting Effigy
+Fleeting Flight
+Fleeting Reflection
+Flesh Burrower
+Flexible Waterbender
+Flick a Coin
+Flickering Hound
+Flight-Deck Coordinator
+Flitterwing Nuisance
+Flock Impostor
+Flood the Engine
+Floodfarm Verge
+Floodpits Drowner
+Flopsie, Bumi's Buddy
+Flotsam // Jetsam
+Flourishing Bloom-Kin
+Flourishing Grapple
+Flow State
+Flowerfoot Swordmaster
+Flying Octobot
+Focus Fire
+Focus the Mind
+Fog Bank
+Foggy Bottom Swamp
+Foggy Swamp Hunters
+Foggy Swamp Spirit Keeper
+Foggy Swamp Vinebender
+Foggy Swamp Visions
+Follow the Lumarets
+Fomori Vault
+Food Coma
+Food Fight
+Foolish Fate
+Foot Elite
+Foot Headquarters
+Foot Mystic
+Foot Ninjas
+For the Common Good
+Foraging Wickermaw
+Forecasting Fortune Teller
+Forensic Gadgeteer
+Forensic Researcher
+Forest
+Forgotten Monument
+Forlorn Flats
+Form a Posse
+Formation Breaker
+Formidable Commons
+Formidable Speaker
+Forsaken Miner
+Fortress Kin-Guard
+Fortune, Loyal Steed
+Forum Familiar
+Forum Necroscribe
+Forum of Amity
+Foul Roads
+Found Footage
+Fountainport
+Fountainport Bell
+Fractal Anomaly
+Fractal Mascot
+Fractal Tender
+Fractalize
+Frantic Firebolt
+Frantic Scapegoat
+Frantic Strength
+Free Borg Revolutionaries
+Freestrider Commando
+Freestrider Lookout
+Freeze in Place
+Frenzied Baloth
+Frenzied Goblin
+Fresh Start
+Freya Crescent
+Friendly Ghost
+Friendly Neighborhood
+Friendly Teddy
+Frilled Cave-Wurm
+Frilled Sparkshooter
+Frog Butler
+Frolicking Familiar // Blow Off Steam
+From Father to Son
+Front Porch Sentries
+Frontier Bivouac
+Frontier Seeker
+Frontline Rush
+Frontline War-Rager
+Frostbite Pyromental
+Frostbridge Guard
+Frostcliff Siege
+Frozen in Ice
+Fuel the Flames
+Fugitive Codebreaker
+Fugitive Droid
+Fugitive Listener
+Full Bore
+Full Steam Ahead
+Full Throttle
+Fulminous Forte
+Fumigate
+Funeral Room // Awakening Hall
+Fungal Colossus
+Fungal Fortitude
+Furious Forebear
+Furtive Courier
+Fuss // Bother
+Futurist Forge
+Fynn, the Fangbearer
+Fíli the Pathfinder
+G'raha Tia
+Gabriel Lorca, Mirror Menace
+Gadget Technician
+Gadwick's First Duel
+Gaelicat
+Gaius van Baelsar
+Galactic Wayfarer
+Galewind Moose
+Galion, Elvenking's Butler
+Gallant Citizen
+Gallant Fowlknight
+Gallant Pie-Wielder
+Gallant Strike
+Gallia, Tragic Host
+Gallia, the Merrymaker
+Galuf's Final Act
+Galvanic Giant // Storm Reading
+Galvanize
+Galvanizing Sawship
+Gandalf, Goblins' Bane // Flameshape
+Gandalf, Spark Starter
+Gandalf, Wandering Wizard
+Gangly Stompling
+Gardenize
+Gargantuan Leech
+Garland, Knight of Cornelia // Chaos, the Endless
+Garna, Bloodfist of Keld
+Garnet, Princess of Alexandria
+Garrison Excavator
+Garruk's Uprising
+Garruk, Curse Breaker
+Garruk, Veiled Butcher
+Gas Guzzler
+Gaseous Anomaly
+Gastal Blockbuster
+Gastal Raider
+Gastal Thrillroller
+Gastal Thrillseeker
+Gate Colossus
+Gatekeeper of Malakir
+Gateway Sneak
+Gather the White Lotus
+Gathering Place
+Gathering Stone
+Gathering of Darkness
+Gearbane Orangutan
+Gearseeker Serpent
+Geist of Saint Thalia
+Gene Pollinator
+Genemorph Imago
+General Chang, Cold Warrior
+General Traag, Heart of Stone
+Generous Plunderer
+Generous Revival
+Genesis Device
+Genesis Effect
+Genesis Wave
+Genghis Frog
+Genji Glove
+Geological Appraiser
+Geometer's Arthropod
+Georgiou, Terran Emperor
+Geralf, the Fleshwright
+Germinate Recruits
+Germinating Wurm
+Germination Practicum
+Get Lost
+Get Out
+Get a Leg Up
+Getaway Barrel
+Getaway Glamer
+Gev, Scaled Scorch
+Geyser Drake
+Geyser Leaper
+Ghalta the Immovable
+Ghalta the Unstoppable
+Ghalta, Primal Hunger
+Ghalta, Stampede Tyrant
+Ghired, Mirror of the Wilds
+Ghitu Lavarunner
+Ghost Vacuum
+Ghost of Illyria
+Ghost, Spectral Saboteur
+Ghostly Dancers
+Ghostly Keybearer
+Giada, Font of Hope
+Giant Beaver
+Giant Cindermaw
+Giant Growth
+Giant Koi
+Giant's Boulder
+Giant-Sized Flying Ant
+Giantfall
+Gideon the Oathless
+Gideon's Memorial
+Gigantic Big Bear
+Gigantoad
+Gigantosaurus
+Gigastorm Titan
+Gila Courser
+Gilded Ghoda
+Gilded Lotus
+Gilgamesh, Master-at-Arms
+Gilt-Leaf's Embrace
+Gingerbread Hunter // Puny Snack
+Gingerbrute
+Giott, King of the Dwarves
+Gisa, the Hellraiser
+Gishath, Sun's Avatar
+Give In to Violence
+Glacial Dragonhunt
+Glacier Godmaw
+Glacierwood Siege
+Gladiolus Amicitia
+Glamdring, Foe-hammer // Gleam of Death
+Glamer Gifter
+Glamermite
+Glarb, Calamity's Augur
+Glass Casket
+Glassworks // Shattered Yard
+Gleaming Barrier
+Gleaming Bastion
+Gleaming Geardrake
+Gleaming Splendor
+Glen Elendra Guardian
+Glen Elendra's Answer
+Glidedive Duo
+Glider Kids
+Glider Staff
+Glimmer Seeker
+Glimmerburst
+Glimmerlight
+Glimpse the Core
+Glint Weaver
+Glister Bairn
+Glitch Ghost Surveyor
+Gloom Ripper
+Gloomlake Verge
+Glorifier of Suffering
+Glorious Decay
+Gloryheath Lynx
+Glowcap Lantern
+Glóin the Mighty // Easy Pickings
+Gnarlback Rhino
+Gnarlbark Elm
+Gnarlid Colony
+Gnashing of Teeth
+Gnawing Crescendo
+Go Ninja Go
+Go Nuts!
+Goatnap
+Goblin Boarders
+Goblin Firebomb
+Goblin Glasswright // Craft with Pride
+Goblin Maskmaker
+Goblin Negotiation
+Goblin Oriflamme
+Goblin Plate Mail
+Goblin Smuggler
+Goblin Surprise
+Goblin Surveyor
+Goblin Tomb Raider
+Goblin-town
+Goblin-town Flunkies
+Goddric, Cloaked Reveler
+Godless Shrine
+Gogo, Master of Mimicry
+Gohn, Town of Ruin
+Golbez, Crystal Collector
+Gold Pan
+Gold Rush
+Goldfury Strider
+Goldmeadow Nomad
+Goldvein Hydra
+Goldvein Pick
+Golgari Guildgate
+Goliath Daydreamer
+Gollum the Abandoned
+Gollum, Riddle Master
+Gollum, Silent Slinker // Meager Meal
+Gongaga, Reactor Town
+Gonti, Night Minister
+Goobbue Gardener
+Good-Fortune Unicorn
+Gorehorn Raider
+Gossip's Talent
+Gowron, Eager for Battle
+Grab the Prize
+Grabby Giant // That's Mine
+Graceful Takedown
+Graduation Day
+Graft Surgeon
+Gran Pulse Ochu
+Gran-Gran
+Grand Abolisher
+Grand Ball Guest
+Grand Entryway // Elegant Rotunda
+Grand Nagus Zek
+Granite Witness
+Grapple with Death
+Grappling Kraken
+Grasping Longneck
+Grasping Shadows // Shadows' Lair
+Gratuitous Violence
+Gravblade Heavy
+Grave Researcher // Reanimate
+Gravelgill Scoundrel
+Graveshifter
+Gravestone Strider
+Gravkill
+Gravpack Monoist
+Gray and Adira, Forever Joined
+Greasewrench Goblin
+Great Arashin City
+Great Divide Guide
+Great Fierce Bee
+Great Forest Druid
+Great Gilded Boat
+Great Hall of the Biblioplex
+Great Train Heist
+Great Ugly-Looking Goblin // Clap! Snap!
+Greed's Gambit
+Greedy Freebooter
+Green Goblin, Revenant
+Greenbelt Guardian
+Greenbelt Radical
+Greenhouse // Rickety Gazebo
+Greenhouse Propagator
+Gremlin Tamer
+Greta, Sweettooth Scourge
+Grievous Wound
+Griffnaut Tracker
+Grim Bauble
+Grim Javelineer
+Grim Reaper, Lethal Legionnaire
+Grim Repriser
+Gristle Glutton
+Groundchuck & Dirtbag
+Grounded for Life
+Group Project
+Grow Extra Arms
+Grow from the Ashes
+Growing Dread
+Growing Rites of Itlimoc // Itlimoc, Cradle of the Sun
+Growth Curve
+Grub's Command
+Grub, Storied Matriarch // Grub, Notorious Auntie
+Gruff Triplets
+Gruul Guildgate
+Guac & Marshmallow Pizza
+Guadosalam, Farplane Gateway
+Guarded Heir
+Guardian Sunmare
+Guardian of the Great Door
+Guardian of the Halls
+Guerrilla Gorilla
+Guidance Failure
+Guidelight Matrix
+Guidelight Optimizer
+Guidelight Pathmaker
+Guidelight Synergist
+Guiding Hydra
+Gul Dukat, Colonial Prefect
+Gumdrop Poisoner // Tempt with Treats
+Gundabad Opportunist
+Gurmag Nightwatch
+Gurmag Rakshasa
+Guru Pathik
+Gutless Plunderer
+Gutsplitter Gang
+Guttersnipe
+Guy in the Chair
+Gwen Stacy // Ghost-Spider
+Gwenom, Remorseless
+Gwyndala, the Progeny
+Gysahl Greens
+H.E.R.B.I.E. Scout Unit
+H.M.S. Bounty, Unlikely Timeship
+HULK SMASH!
+HYDRA Assault Robot
+HYDRA Infiltration
+HYDRA Troopers
+Haazda Vigilante
+Hakoda, Selfless Commander
+Halana and Alena, Partners
+Haliya, Ascendant Cadet
+Haliya, Guided by Light
+Hall of Echoes
+Hallowed Fountain
+Hallway Heckler // Vicious Verse
+Hama, the Bloodbender
+Hamato Guardian Stance
+Hamlet Glutton
+Hand That Feeds
+Hapatra, the Desert Fang
+Hapatra, the Desert Frost
+Harbinger of the Tides
+Hard-Hitting Question
+Hard-Won Jitte
+Hardbristle Bandit
+Hardened Academic
+Hardened Escort
+Hardened Tactician
+Hardlight Containment
+Hare Apparent
+Harmless Offering
+Harmonious Grovestrider
+Harmonized Crescendo
+Harmonized Trio // Brainstorm
+Harnesser of Storms
+Harried Dronesmith
+Harried Spearguard
+Harrier Strix
+Harsh Annotation
+Haru, Hidden Talent
+Harvester of Misery
+Harvestrite Host
+Haste Magic
+Haunt the Network
+Haunted Hellride
+Haunted Ridge
+Haunted Screen
+Hauntwoods Shrieker
+Hawkeye's Bow
+Hawkeye, Master Marksman
+Hawkeye, Young Avenger
+Hazard of the Dunes
+Hazardroot Herbalist
+Hazel's Nocturne
+Hazoret, Godseeker
+He's Dead, Jim
+Head of the Homestead
+Head of the Hunt
+Healer's Hawk
+Heaped Harvest
+Heartfire Hero
+Heartfire Immolator
+Heartflame Duelist // Heartflame Slash
+Hearth Elemental // Stoke Genius
+Hearthborn Battler
+Heartless Act
+Heartstring Puller
+Heartwood Crafter // Soul Tether
+Heated Argument
+Hecteyes
+Hedge Maze
+Hedge Shredder
+Hedge Whisperer
+Hedron Archive
+Hei Bai, Spirit of Balance
+Heirloom Auntie
+Heirloom Epic
+Helga, Skittish Seer
+Helicarrier Strike
+Hell to Pay
+Hell's Kitchen
+Hellcat, Undying Vigilante
+Hellish Sideswipe
+Hellspur Brute
+Hellspur Posse Boss
+Helpful Hunter
+Helping Hand
+Hemmer, Fixing What Is Broken
+Hemosymbic Mite
+Henchbots
+Herald of Eternal Dawn
+Herald of Faith
+Heraldic Banner
+Hercules, Prince of Power
+Herd Heirloom
+Heritage Reclamation
+Hermitic Herbalist
+Hermitic Nautilus
+Hero in Training
+Hero's Downfall
+Heroes' Bane
+Heroes' Hangout
+Heroic Feast
+Heroic Reinforcements
+Hex Magic
+Hexhaven Battalion
+Hexhaven Dueling Arena
+Hexhaven Invigorator
+Hexing Squelcher
+Hidden Cataract
+Hidden Courtyard
+Hidden Grotto
+Hidden Lair
+Hidden Necropolis
+Hidden Nursery
+Hidden Volcano
+Hide in Plain Sight
+Hide on the Ceiling
+Hidetsugu's Second Rite
+High Fae Negotiator
+High Fae Trickster
+High Noon
+High Perfect Morcant
+High Stride
+High-Flying Ace
+High-Society Hunter
+Highborn Vampire
+Highly Illogical
+Highspire Bell-Ringer
+Highway Robbery
+Hill Gigas
+Hinterland Sanctifier
+Hire a Crew
+Hired Claw
+Hit It!
+Hit the Mother Lode
+Hive Mind Coprocessor
+Hivespine Wolverine
+Hoarder's Overflow
+Hoarding Dragon
+Hobbit Hole
+Hobgoblin, Mantled Marauder
+Hog-Monkey
+Hollow Marauder
+Hollow Scavenger // Bakery Raid
+Hollowmurk Siege
+Holo-Engineer
+Hologram Janeway
+Hologram Stalker
+Holy Cow
+Homesickness
+Homicide Investigator
+Homunculus Horde
+Honest Rutstein
+Honest Work
+Honor
+Honorbound Page // Forum's Favor
+Honored Dreyleader
+Honored Knight-Captain
+Hop to It
+Hope Estheim
+Hopeful Vigil
+Hopeless Nightmare
+Horned Loch-Whale // Lagoon Breach
+Horrid Vigor
+Horta
+Hoshi Sato, Exolinguist
+Host of the Hereafter
+Hostile Investigator
+Hot Dog Cart
+Hotfoot Gnome
+Hotshot Investigators
+Hour of Defeat
+Hour of Victory
+House Cartographer
+Hovel Hurler
+Hoverstone Pilgrim
+How to Start a Riot
+Howler's Heavy
+Howling Galefang
+Howlsquad Heavy
+Huatli's Final Strike
+Huatli, Poet of Unity // Roar of the Fifth People
+Hugs, Grisly Guardian
+Hulk, Gamma Goliath
+Hulking Raptor
+Hulkling, Burgeoning Bruiser
+Hullcarver
+Hulldrifter
+Human Torch, Johnny Storm
+Humbling Elder
+Humpback Whales
+Hundred-Battle Veteran
+Hungering Puppetbeast
+Hungry Ghoul
+Hungry Graffalon
+Hunted Bonebrute
+Hunter's Axe
+Hunter's Blowgun
+Hunter's Talent
+Hurl into History
+Hushwood Verge
+Huskburster Swarm
+Hustle // Bustle
+Hydraulic Helper
+Hydro-Channeler
+Hydro-Man, Fluid Felon
+Hylda of the Icy Crown
+Hylda's Crown of Winter
+Hylderblade
+Hymn of the Faller
+I Am Iron Man
+I'm a Doctor, Not a . . .
+Ice Cream Kitty
+Ice Flan
+Ice Magic
+Ice Out
+Icecave Crasher
+Iceridge Serpent
+Icetill Explorer
+Icewind Elemental
+Icewrought Sentry
+Icy Reception
+Identity Echo
+Idol of the Deep King // Sovereign's Macuahuitl
+Ignis Scientia
+Iguana Parrot
+Il Mheg Pixie
+Ill-Timed Explosion
+Illegitimate Business
+Illicit Masquerade
+Illusion Spinners
+Illvoi Galeblade
+Illvoi Infiltrator
+Illvoi Light Jammer
+Illvoi Operative
+Immersturm Predator
+Imodane's Recruiter // Train Troops
+Imodane, the Pyrohammer
+Impact Tremors
+Imperious Inkmage
+Imperious Perfect
+Impolite Entrance
+Impossible Choice
+Impossible Inferno
+Impostor Syndrome
+Impractical Joke
+Imprisoned in the Moon
+Improvisation Capstone
+Improvised Arsenal
+In the Pale Moonlight
+In the Presence of Ages
+Incinerating Blast
+Incinerator of the Guilty
+Inevitable Defeat
+Infernal Phantom
+Infernal Vessel
+Infestation Sage
+Infinite Coursework
+Infinite Diversity
+Infinite Guideline Station
+Infirmary Healer // Stream of Life
+Informed Inkwright
+Ingenious Leonin
+Ingenious Prodigy
+Ingris Stingerquill
+Inkling Mascot
+Inkshape Demonstrator
+Inner Demons Gangsters
+Innkeeper's Talent
+Innocent Bystander
+Innocuous Rat
+Innovative Commons
+Inquisitive Glimmer
+Insatiable Avarice
+Insatiable Skittermaw
+Insectoid Exterminator
+Inside Information
+Inside Source
+Insidious Fungus
+Insidious Roots
+Insomnia, Crown City
+Inspiration from Beyond
+Inspired Tethermage
+Inspiring Call
+Inspiring Overseer
+Inspiring Paladin
+Inspiring Vantage
+Inspirited Vanguard
+Instant Ramen
+Interceptor Mechan
+Interdimensional Web Watch
+Interface Ace
+Interjection
+Interstellar Effigy
+Inti, Seneschal of the Sun
+Intimidation Campaign
+Intimidation Tactics
+Into the Fae Court
+Into the Flood Maw
+Into the Roil
+Intrepid Paleontologist
+Intrepid Rabbit
+Intrepid Stablemaster
+Intrepid Tenderfoot
+Intrepid Trufflesnout // Go Hog Wild
+Intrude on the Mind
+Intruding Soulrager
+Invasion Reinforcements
+Invasion Submersible
+Invasion Tactics
+Invasive Maneuvers
+Inventive Wingsmith
+Inverted Iceberg // Iceberg Titan
+Invisible Woman, Sue Storm
+Involuntary Employment
+Irascible Wolverine
+Iridescent Tiger
+Iridescent Vinelasher
+Iroh's Demonstration
+Iroh, Grand Lotus
+Iroh, Tea Master
+Iron Fist, Living Weapon
+Iron Giant
+Iron Hills
+Iron Hills Blacksmith
+Iron Hills Stalwart
+Iron Lad, Diverging Destiny
+Iron Man Armor
+Iron Man, Master of Machines
+Iron Spider, Stark Upgrade
+Iron-Fist Pulverizer
+Iron-Shield Elf
+Ironheart, Clever Champion
+Ironpaw Aspirant
+Irreverent Gremlin
+Ishgard, the Holy See // Faith & Grief
+Island
+Isolinear Processor
+It Doesn't Add Up
+It'll Quench Ya!
+Item Shopkeep
+Itzquinth, Firstborn of Gishath
+Ixalli's Lorekeeper
+Izoni, Center of the Web
+Izzet Guildgate
+J. Jonah Jameson
+Jace Reawakened
+Jace's Machinations
+Jace, Reality Sculptor
+Jackal, Genius Geneticist
+Jackdaw Savior
+Jade Seedstones // Jadeheart Attendant
+Jade-Cast Sentinel
+Jaded Analyst
+Jadelight Spelunker
+Jadzi, Steward of Fate // Oracle's Gift
+Jadzia Dax, Living Legacy
+Jagged Barrens
+Jailbreak Scheme
+Jake Sisko, War Correspondent
+Jasmine Dragon Tea Shop
+Jazal Goldmane
+Jecht, Reluctant Guardian // Braska's Final Aeon
+Jem Lightfoote, Sky Explorer
+Jennifer Walters // The Sensational She-Hulk
+Jennika's Technique
+Jennika, Bad Apple Big Sister
+Jenova, Ancient Calamity
+Jeong Jeong's Deserters
+Jeong Jeong, the Deserter
+Jeskai Brushmaster
+Jeskai Devotee
+Jeskai Monument
+Jeskai Revelation
+Jeskai Shrinekeeper
+Jessica Jones, Private Eye
+Jet's Brainwashing
+Jet, Freedom Fighter
+Jett Reno, Problem Solver
+Jiang Yanggu, Alone
+Jiang Yanggu, Never Alone
+Jibbirik Omnivore
+Jidoor, Aristocratic Capital // Overture
+Jill, Shiva's Dominant // Shiva, Warden of Ice
+Johann's Stopgap
+Johann, Apprentice Sorcerer
+Join the Dead
+Joined Researchers // Secret Rendezvous
+Jolene, Plundering Pugilist
+Jolly Gerbils
+Joo Dee, One of Many
+Joraga Invocation
+Joshua, Phoenix's Dominant // Phoenix, Warden of Fire
+Joust Through
+Judge Magister Gabranth
+Judgment Bolt
+Judith, Carnage Connoisseur
+Juggernaut
+Jumbo Cactuar
+Jump Scare
+June, Bounty Hunter
+Jungle Hollow
+Junkblade Bruiser
+Justice, Vance Astrovik
+K'un-Lun Warrior
+Ka-Zar of the Savage Land
+Kaervek, the Punisher
+Kai Winn, Faithless Leader
+Kain, Traitorous Dragoon
+Kaito, Bane of Nightmares
+Kaito, Cunning Infiltrator
+Kalakscion, Hunger Tyrant
+Kalastria Highborn
+Kambal, Profiteering Mayor
+Kang the Conqueror
+Kang, Temporal Tyrant
+Kapow!
+Karai's Technique
+Karai, Future of the Foot
+Karakyk Guardian
+Kargan Dragonrider
+Karlov Watchdog
+Karn, Argent Defender
+Karn, Gilded Guardian
+Kaslem's Stonetree // Kaslem's Strider
+Kastral, the Windcrested
+Katara, Bending Prodigy
+Katara, Water Tribe's Hope
+Katara, the Fearless
+Kav Landseeker
+Kavaron Harrier
+Kavaron Skywarden
+Kavaron Turbodrone
+Kavaron, Memorial World
+Kaya, Spirits' Justice
+Keen Buccaneer
+Keen-Eyed Curator
+Keep Out
+Keeper of the Quiet Hour
+Kefka, Court Mage // Kefka, Ruler of Ruin
+Kellan Joins Up
+Kellan's Lightblades
+Kellan, Daring Traveler // Journey On
+Kellan, Inquisitive Prodigy // Tail the Suspect
+Kellan, Planar Trailblazer
+Kellan, the Fae-Blooded // Birthright Boon
+Kellan, the Kid
+Ketramose, the New Dawn
+Key to the Side-Door
+Keys to the House
+Khaaaaaaaaaaaannn!
+Khan, Despot by Design
+Khan, Vengeful Heart
+Kheru Goldkeeper
+Kickoff Celebrations
+Kid Loki
+Killer's Mask
+Killian's Confidence
+Killmonger, Scourge of Wakanda
+Kin-Tree Nurturer
+Kin-Tree Severance
+Kinbinding
+Kindle the Inner Flame
+Kindled Fury
+Kindled Heroism
+Kindlespark Duo
+Kindred Judgment
+King T'Challa // Black Panther, Hope Enduring
+Kingpin's Enforcers
+Kinjalli's Dawnrunner
+Kinsbaile Aspirant
+Kinscaer Sentry
+Kiora of Fire and Ashes
+Kiora of Salt and Sand
+Kiora, the Rising Tide
+Kira Nerys, Firebrand
+Kirk, Commanding Officer
+Kirol, Attentive First-Year
+Kirol, History Buff // Pack a Punch
+Kishla Skimmer
+Kishla Trawlers
+Kishla Village
+Kitesail Corsair
+Kitesail Larcenist
+Kithkeeper
+Kitnap
+Kitsa, Otterball Elite
+Kitsune's Technique
+Kitsune, Dragon's Daughter
+Klaw, Sonic Subjugator
+Knife
+Knight Luminary
+Knight of Doves
+Knight of Grace
+Knight of Malice
+Knight of Wundagore
+Knightfisher
+Knockout Maneuver
+Knowledge Seeker
+Kobayashi Maru Scenario
+Koh, the Face Stealer
+Kolodin, Triumph Caster
+Koma, World-Eater
+Kona, Rescue Beastie
+Konstrari Annex
+Konstrari Charm
+Konstrari Improviser // Soul Tether
+Korvold and the Noble Thief
+Koth of the Homestead
+Koth, the Geomancer
+Kotis, the Fangkeeper
+Koya, Death from Above
+Krang & Shredder
+Krang, Master Mind
+Krang, Utrom Warlord
+Kraul Whipcracker
+Kraum, Violent Cacophony
+Kraven the Hunter
+Kraven's Cats
+Kraven's Last Hunt
+Kraven, Proud Predator
+Kree Commandos
+Kree Sentinel
+Krenko's Buzzcrusher
+Krenko, Baron of Tin Street
+Krenko, Mob Boss
+Krotiq Nestguard
+Krovod Haunch
+Krumar Initiate
+Kuja, Genome Sorcerer // Trance Kuja, Fate Defied
+Kulrath Mystic
+Kulrath Zealot
+Kutzil's Flanker
+Kutzil, Malamet Exemplar
+Kwia Vigorbloom
+Kykar, Zephyr Awakener
+Kylox's Voltstrider
+Kylox, Visionary Inventor
+Kyoshi Battle Fan
+Kyoshi Island Plaza
+Kyoshi Village
+Kyoshi Warriors
+Kíli the Resourceful
+L'Rell, Fierce Visionary
+La'An Noonien-Singh, Security
+Lady Octopus, Inspired Inventor
+Lady of Laughter
+Lagorin, Soul of Alacria
+Lake-town
+Lake-town Lookout
+Lake-town Mariners // Gone Fishing
+Lake-town Toymaker
+Lakeshore Apothecary
+Lakeside Shack
+Lamplight Phoenix
+Landscape Painter // Vibrant Idea
+Large Bear
+Larval Scoutlander
+Lashwhip Predator
+Lassoed by the Law
+Last Gasp
+Last Light of Durin's Day
+Lasting Tarfire
+Lasyd Prowler
+Lathliss, Dragon Queen
+Lathril, Blade of the Elves
+Laughing Jasper Flint
+Laughing Mad
+Lavaleaper
+Lavaspur Boots
+Lazav, Familiar Stranger
+Lazav, Wearer of Faces
+Lead Pipe
+Leader's Talent
+Leader, Super-Genius
+Leaping Ambush
+Leatherhead, Swamp Stalker
+Leaves from the Vine
+Lecturing Scornmage
+Leech Collector // Bloodletting
+Leering Onlooker
+Legion Extruder
+Leonardo's Technique
+Leonardo, Big Brother
+Leonardo, Cutting Edge
+Leonardo, Leader in Blue
+Leonardo, Sewer Samurai
+Leonin Skyhunter
+Leonin Surveyor
+Leonin Vanguard
+Lessons from Life
+Let's Play a Game
+Leyline Axe
+Leyline of Hope
+Leyline of Mutation
+Leyline of Resonance
+Leyline of Transformation
+Leyline of the Guildpact
+Leyline of the Void
+Lich's Relic
+Lich-Knights' Conquest
+Lie in Wait
+Lieutenant Commander Data
+Lifecraft Engine
+Lifecreed Duo
+Light of Judgment
+Lightfoot Technique
+Lightless Evangel
+Lightning Helix
+Lightning Strike
+Lightning, Army of One
+Lightning, Security Sergeant
+Lightshell Duo
+Lightshield Parry
+Lightstall Inquisitor
+Lightwheel Enhancements
+Likeness Looter
+Lilah, Undefeated Slickshot
+Liliana the Faultless
+Liliana the Repentant
+Liliana, Dreadhorde General
+Lilypad Village
+Lilysplash Mentor
+Liminal Hold
+Lindblum, Industrial Regency // Mage Siege
+Linden, the Steadfast Queen
+Lion Heart
+Lionheart Glimmer
+Lita, Little Orphan Amphibian
+Lithobraking
+Little Bear
+Live Long and Prosper
+Live or Die
+Lively Dirge
+Living Brain, Mechanical Marvel
+Living Conundrum
+Living History
+Living Lectern
+Living Library
+Living Phone
+Lizard, Connors's Curse
+Llanowar Elves
+Lluwen, Exchange Student // Pest Friend
+Lluwen, Imperfect Naturalist
+Lo and Li, Twin Tutors
+Loading Zone
+Loan Shark
+Loch Mare
+Locke Cole
+Locust Spray
+Locutus, the One Who Speaks
+Lodestone Needle // Guidestone Compass
+Lofty Dreams
+Loki Laufeyson
+Loki, God of Mischief
+Lonely Arroyo
+Long Feng, Grand Secretariat
+Long Goodbye
+Long Lake Nuisance
+Long River Lurker
+Long River's Pull
+Long-Bodied Grey Dog
+Longhorn Sharpshooter
+Longstalk Brawl
+Loot, Exuberant Explorer
+Loot, the Anomaly
+Loot, the Key to Everything
+Loot, the Nexus
+Loot, the Pathfinder
+Loporrit Scout
+Lord Dregg, Insect Invader
+Lord Skitter's Blessing
+Lord Skitter's Butcher
+Lord Skitter, Sewer King
+Lore, Positronic Provocateur
+Lorehold Charm
+Lorehold, the Historian
+Los Diablos Missile Base
+Lost Days
+Lost Jitte
+Lost in Space
+Lost in the Maze
+Lotus Ring
+Lotusguard Disciple
+Lotuslight Dancers
+Louisoix's Sacrifice
+Loxodon Battle Priest
+Loxodon Eavesdropper
+Loxodon Surveyor
+Loyal Tutor
+Lt. Cmdr. Geordi La Forge
+Luke Cage, Power Man
+Lumaret's Favor
+Lumbering Laundry
+Lumbering Worldwagon
+Lumen-Class Frigate
+Luminollusk
+Luminous Rebuke
+Lumra, Bellow of the Woods
+Lunar Convocation
+Lunar Insight
+Lunatic Pandora
+Lupinflower Village
+Lurking Lizards
+Lush Oasis
+Lush Portico
+Luxknight Breacher
+Luxurious Locomotive
+Lwaxana Troi, Charming Guest
+Lyra Dawnbringer
+Lyra, Archangel of Dawn
+Lyra, Tolarian Archangel
+Lys Alana Dignitary
+Lys Alana Informant
+M.O.D.O.K.
+MACO Strike Team
+Maalfeld Twins
+Mabel's Mettle
+Mabel, Bitter Recluse
+Mabel, Heir to Cragflame
+Mabel, Valley Hero
+Macabre Reconstruction
+Macabre Waltz
+Machinesmith Automaton
+Machinist's Arsenal
+Madame Hydra
+Madame Masque
+Madame Null, Power Broker
+Madame Web, Clairvoyant
+Maelstrom Artisan // Rocket Volley
+Maelstrom Pulse
+Maelstrom of the Spirit Dragon
+Magda, the Hoardmaster
+Mage Tower Referee
+Magebane Lizard
+Magic Damper
+Magic Pot
+Magitek Armor
+Magitek Infantry
+Magitek Scythe
+Magmablood Archaic
+Magmakin Artillerist
+Magmatic Galleon
+Magmatic Hellkite
+Magnetic Snuffler
+Magnificent End
+Magnifying Glass
+Magnigoth Sentry
+Maha, Its Feathers Night
+Mai, Jaded Edge
+Mai, Scornful Striker
+Make It So
+Make Your Move
+Make Your Own Luck
+Make a Stand
+Makeshift Binding
+Malamet Battle Glyph
+Malamet Brawler
+Malamet Scythe
+Malamet Veteran
+Malamet War Scribe
+Malboro
+Malcolm, Alluring Scoundrel
+Malcolm, the Eyes
+Malevolent Chandelier
+Malevolent Witchkite
+Malfunctioning Holodeck
+Malicious Eclipse
+Mammoth Bellow
+Mana Sculpt
+Manhole Missile
+Manifest Dread
+Manifold Mouse
+Map the Frontier
+Maralen, Fae Ascendant
+Marang River Regent // Coil and Catch
+Marauding Blight-Priest
+Marauding Brinefang
+Marauding Mako
+Marauding Sphinx
+March of the World Ooze
+Marchesa, Dealer of Death
+Mardu Devotee
+Mardu Monument
+Mardu Siegebreaker
+Marina Vendrell
+Marina Vendrell's Grimoire
+Market Gnome
+Marketback Walker
+Marketwatch Phantom
+Marooned
+Marshal of the Lost
+Marshals' Pathcruiser
+Marvin, Murderous Mimic
+Marwyn, the Clearcutter
+Marwyn, the Preserver
+Mary Jane Watson
+Masked Meower
+Massacre Girl, Known Killer
+Massacre Girl, Most Wanted
+Massacre Wurm
+Master Pakku
+Master Piandao
+Master of Barbs
+Master's Councillors
+Master's Guide-Mural // Master's Manufactory
+Masterful Flourish
+Mathemagics
+Matoya, Archon Elder
+Matterbending Mage
+Matzalantli, the Great Door // The Core
+Maximum Carnage
+Maximum Overdrive
+Maze's End
+Mazemind Tome
+Meanders Guide
+Meat Locker // Drowned Diner
+Meathook Massacre II
+Mechan Assembler
+Mechan Navigator
+Mechan Shieldmate
+Mechanical Mobster
+Mechanized Ninja Cavalry
+Mechanozoa
+Meddling Youths
+Medic's Kitesail
+Meditation Pools
+Meek Attack
+Melancholic Poet
+Melded Moxite
+Melek, Reforged Researcher
+Melkotian Adjudicator
+Meltstrider Eulogist
+Meltstrider's Gear
+Meltstrider's Resolve
+Memorial Team Leader
+Memorial Vault
+Memories Returning
+Memory Guardian
+Memory Trap
+Memory Vessel
+Mendicant Core, Guidelight
+Mental Modulation
+Mentor of the Meek
+Mephitic Draught
+Merchant of Many Hats
+Merciless Enforcers
+Merfolk Cave-Diver
+Merfolk Coralsmith
+Merrow Skyswimmer
+Merry Bards
+Messenger Hawk
+Metalhead
+Metamorphic Blast
+Meteor Golem
+Meteor Sword
+Meticulous Archive
+Meticulous Artisan
+Meticulous Commons
+Miasma Demon
+Mica, Reader of Ruins
+Michelangelo's Technique
+Michelangelo, Game Master
+Michelangelo, Improviser
+Michelangelo, Mutant BFF
+Michelangelo, Weirdness to 11
+Micromancer
+Midgar, City of Mako // Reactor Raid
+Midnight Mangler
+Midnight Mayhem
+Midnight Reaper
+Midnight Snack
+Midnight Tilling
+Might of the Ancestors
+Might of the Meek
+Mightform Harmonizer
+Mighty Mutanimals
+Migrating Ketradon
+Mikey & Don, Party Planners
+Mikey & Leo, Chaos & Order
+Mild-Mannered Librarian
+Miles Morales // Ultimate Spider-Man
+Miles O'Brien, Transporter Ops
+Mimeoplasm, Revered One
+Mind Drill Assailant
+Mind Meanderer
+Mind Roots
+Mind Spiral
+Mind Spring
+Mind Transfer Protocol
+Mind into Matter
+Mindful Biomancer
+Mindseeker Oculus
+Mindsparker
+Mindspring Merfolk
+Mindwhisker
+Mine Raider
+Minecart Daredevil // Ride the Rails
+Miner's Guidewing
+Mineshaft Spider
+Mintstrosity
+Minwu, White Mage
+Mirage Mesa
+Miriam, Herd Whisperer
+Mirkwood
+Mirkwood Meditator
+Mirkwood Nurturer
+Mirkwood Pathmaker
+Mirror Room // Fractured Realm
+Mirror Universe Intrusion
+Mirrorform
+Mirrormind Crown
+Mischievous Mystic
+Mischievous Pup
+Mischievous Sneakling
+Misleading Motes
+Mistbreath Elder
+Mister Fantastic, Reed Richards
+Mister Hyde, Monster Within
+Mister Negative
+Mistmeadow Council
+Mistrise Village
+Mistway Spy
+Misty Knight, Hero for Hire
+Misty Mountains Raider
+Misty Palms Oasis
+Mjölnir, Hammer of Thor
+Mm'menon, Uthros Exile
+Mm'menon, the Right Hand
+Mob Lookout
+Mobile Homestead
+Mocking Sprite
+Mockingbird
+Mockingbird, Ace Agent
+Mold Adder
+Moldering Gym // Weight Room
+Mole Man, Moloid Master
+Molecular Modifier
+Molt Tender
+Molten Collapse
+Molten Duplication
+Molten Exhale
+Molten Man, Inferno Incarnate
+Molten Note
+Molten-Core Maestro
+Moment of Craving
+Moment of Glory
+Moment of Reckoning
+Moment of Triumph
+Moment of Valor
+Momentum Breaker
+Momo, Friendly Flier
+Momo, Playful Pet
+Mona Lisa, Science Geek
+Monastery Messenger
+Mondo Gecko
+Mongoose Lizard
+Monica Rambeau // Photon, Living Light
+Monk's Fist
+Monoist Circuit-Feeder
+Monoist Sentry
+Monstrous Emergence
+Monstrous Rage
+Monument to Endurance
+Moogles' Valor
+Moon Girl and Devil Dinosaur
+Moon-Vigil Adherents
+Moonglove Extractor
+Moonlit Lamenter
+Moonlit Meditation
+Moonrise Cleric
+Moonshadow
+Moonshaker Cavalry
+Moonstone Harbinger
+Moonstone, Harsh Mistress
+Moopsy
+Morbius the Living Vampire
+Morcant's Eyes
+Morcant's Loyalist
+Morlun, Devourer of Spiders
+Morningtide's Light
+Mornsong Aria
+Mortify
+Moseo, Vein's New Dean
+Mossborn Hydra
+Mosswood Dreadknight // Dread Whispers
+Most Decrepit Old Bird // Speak Secrets
+Most Valuable Slayer
+Mountain
+Mourner's Surprise
+Mouse Trapper
+Mouser Attack!
+Mouser Foundry
+Mouser Mark III
+Mouth of the Storm
+Mox Jasper
+Mr. Spock, Science Officer
+Ms. Marvel, Kamala Khan
+Mu Yanling, Wind Rider
+Mudbutton Cursetosser
+Mudflat Village
+Muerra, Trash Tactician
+Mugato
+Muldrotha, the Gravetide
+Multiply by Zero
+Multiversal Incursion
+Multiversal Passage
+Munitions Enthusiast
+Muraganda Raceway
+Murder
+Murdock's Crusade
+Murky Sewer
+Murmuring Volume
+Muse Seeker
+Muse's Encouragement
+Museum Nightwatch
+Mutable Explorer
+Mutagen Man, Living Ooze
+Mutant Chain Reaction
+Mutant Surveyor
+Mutant Town
+Mutant Town Musicians
+Mutinous Massacre
+My Precious // Allure of Power
+Myojin of Night's Reach
+Mysidian Elder
+Mysterio's Phantasm
+Mysterio, Master of Illusion
+Mystic Archaeologist
+Mystic Monastery
+Mystical Teachings
+Mystical Tether
+Naga Fleshcrafter
+Namazu Trader
+Nameless Inversion
+Namor the Sub-Mariner
+Nanoform Sentinel
+Narset's Rebuke
+Narset, Jeskai Waymaster
+Nashi, Searcher in the Dark
+Nasty Little Rabbit
+Nature's Rhythm
+Nebula Dragon
+Needletooth Pack
+Neelix, Moral Support
+Negate
+Neglected Manor
+Neighborhood Guardian
+Neriv, Heart of the Storm
+Nervous Gardener
+Nessian Hornbeetle
+Nesting Bot
+Nettle Guard
+Neutralize the Guards
+Neva, Stalked by Nightmares
+New Generation's Technique
+New Horizons
+New Way Forward
+News Helicopter
+Nexus of Becoming
+Nezumi Linkbreaker
+Ni'Var Science Academy
+Nibelheim Aflame
+Nicanzil, Current Conductor
+Nick Fury, Agent of S.H.I.E.L.D.
+Night Market
+Night Nurse, Healer of Heroes
+Night of the Sweets' Revenge
+Nightblade Brigade
+Nightdrinker Moroii
+Nighthowl Pursuer
+Nightmare Sower
+Nightwhorl Hermit
+Niko, Light of Hope
+Nimble Brigand
+Nimble Thopterist
+Nine-Lives Familiar
+Ninja Teen
+Ninja of the Hand
+Ninja's Blades
+Nita, Forum Conciliator
+Niv-Mizzet, Guildpact
+Niv-Mizzet, Visionary
+No Admittance
+No More Lies
+No Witnesses
+Nobody
+Noctis, Prince of Lucis
+Nocturnal Hunger
+Nog, Ambitious Cadet
+Noggle Robber
+Noggle the Mind
+Nomad Outpost
+Nori, Teller of Tales
+Norin, Swift Survivalist
+Norman Osborn // Green Goblin
+North Pole Gates
+North Pole Patrol
+North Wind Avatar
+Northampton Farm
+Northern Air Temple
+Not Dead After All
+Not on My Watch
+Nova Hellkite
+Novel Nunchaku
+Novice Inspector
+Nowhere to Run
+Noxious Newt
+Null Group Biological Assets
+Null Summoner
+Nullpriest of Oblivion
+Nurturing Bristleback
+Nurturing Pixie
+Nutrient Block
+Nyota Uhura, Communications
+Oaken Siren
+Oakhollow Village
+Oasis Gardener
+Obeka, Splitter of Seconds
+Oberth-Class Starship
+Obliterating Bolt
+Oblivious Bookworm
+Obsessive Pursuit
+Obsidian Order Operative
+Obyra's Attendants // Desperate Parry
+Obyra, Dreaming Duelist
+Octopus Form
+Offender at Large
+Offer Immortality
+Officious Interrogation
+Ogre Chitterlord
+Oildeep Gearhulk
+Ojer Axonil, Deepest Might // Temple of Power
+Ojer Kaslem, Deepest Growth // Temple of Cultivation
+Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time
+Ojer Taq, Deepest Foundation // Temple of Civilization
+Oko, Lorwyn Liege // Oko, Shadowmoor Scion
+Oko, the Ringleader
+Okoye, Dora Milaje Leader
+Old Fat Spider
+Old Fat Spider Can't See Me
+Old Flitterfang
+Old Hob, Alleycat Blues
+Old Thrush
+Old-Growth Educator
+Oltec Archaeologists
+Oltec Cloud Guard
+Oltec Matterweaver
+Omashu City
+Omega, Heartless Evolution
+Omenpath Journey
+Omenport Vigilante
+Ominous Asylum
+Omni-Changeling
+Omni-Cheese Pizza
+Omnipresence
+Omniscience
+Omnivorous Flytrap
+On the Job
+One Last Job
+Ooze Patrol
+Ooze Spill
+Open Communications
+Opera Love Song
+Opt
+Optimistic Scavenger
+Opulent Palace
+Oracle's Restoration
+Orazca Puzzle-Door
+Orbital Plunge
+Orcrist, Goblin-cleaver
+Ordeal of Nylea
+Ordinary Bear
+Oreplate Pangolin
+Organic Avulsion Unit
+Ori, Keeper of Songs
+Origin of Metalbending
+Origin of Spider-Man
+Origin of the Avengers
+Orion
+Ornery Tumblewagg
+Oroku Saki, Shredder Rising
+Orphans of the Wheat
+Orysa, Tide Choreographer
+Orzhov Guildgate
+Oscorp Industries
+Oscorp Research Team
+Osseous Exhale
+Osseous Sticktwister
+Osteomancer Adept
+Ostrich-Horse
+Oteclan Landmark // Oteclan Levitator
+Otter-Penguin
+Otterball Antics
+Ouroboroid
+Out Cold
+Out of Air
+Outcaster Greenblade
+Outcaster Trailblazer
+Outlaw Medic
+Outlaw Stitcher
+Outlaws' Fury
+Outpace Oblivion
+Outrageous Robbery
+Over the Edge
+Overflow Submatrix
+Overgrown Farmland
+Overgrown Tomb
+Overgrown Zealot
+Overkill
+Overlord of the Balemurk
+Overlord of the Boilerbilges
+Overlord of the Floodpits
+Overlord of the Hauntwoods
+Overlord of the Mistmoors
+Overprotect
+Overrun
+Overwhelming Surge
+Overwrite the Multiverse
+Overzealous Muscle
+Ovika, Enigma Goliath
+Oviya, Automech Artisan
+Owlin Historian
+Ozai's Cruelty
+Ozai, the Phoenix King
+Pacesetter Paragon
+Pacifism
+Pactdoll Terror
+Page, Loose Leaf
+Pah-Wraith
+Pain 101
+Pain for All
+Painful Quandary
+Painter's Studio // Defaced Gallery
+Paladin's Arms
+Palani's Hatcher
+Panicked Altisaur
+Panther Pounce
+Paradox Gardens
+Paradox Shaper // Omit Variables
+Paradox Surveyor
+Paramecia Coloniex
+Paranormal Analyst
+Parker Luck
+Part in Friendship
+Parting Gust
+Party Dude
+Passenger Ferry
+Patched Plaything
+Patchwork Banner
+Patchwork Beastie
+Path to Redemption
+Pathfinding Axejaw
+Patient Instructor
+Patient Naturalist
+Patriot, Shield Wielder
+Pattern Buffer Preservation
+Pawpatch Formation
+Pawpatch Recruit
+Peace in Our Time
+Pearl of Wisdom
+Peculiar Lighthouse
+Pedal to the Metal
+Peer Past the Veil
+Peerless Recycling
+Peerless Ropemaster
+Pelakka Wurm
+Pensive Professor
+Perennation
+Perfect Intimidation
+Perfected Theory
+Perforating Artist
+Perigee Beckoner
+Perilous Snare
+Perils of the Past
+Perimeter Enforcer
+Persistent Marshstalker
+Person of Interest
+Personify
+Persuasive Interrogators
+Pest Control
+Pest Mascot
+Pestbrood Sloth
+Pestered Wellguard
+Pests of Honor
+Pet Avengers
+Pet Sehlat
+Peter Parker // Amazing Spider-Man
+Peter Parker's Camera
+Petrified Hamlet
+Petrify
+Phantom Interference
+Phantom Train
+Phlox, Unorthodox Doctor
+Phoenix Down
+Phoenix Fleet Airship
+Photon Blast Barrage
+Photosynthetic Physician
+Phyrexian Arena
+Pia, Aether Ascetic
+Pia, Determined Rebuilder
+Picard, Leading by Example
+Pick Your Poison
+Picklock Prankster // Free the Fae
+Picnic Ruiner // Stolen Goodies
+Pictures of Spider-Man
+Piercing Exhale
+Piggy Bank
+Pigment Wrangler // Striking Palette
+Pileated Provisioner
+Pilfer
+Pillage the Bog
+Pillar Launch
+Pinecone Strike
+Pinnacle Emissary
+Pinnacle Kill-Ship
+Pinnacle Starcage
+Piranha Fly
+Pirate Hat
+Pirate Peddlers
+Pirate's Cutlass
+Pit Automaton
+Pit of Offerings
+Pitiless Carnage
+Pitiless Fists
+Pizza Face, Gastromancer
+Plains
+Plan for All Outcomes
+Plan the Heist
+Planar Engineering
+Planetarium of Wan Shi Tong
+Planetary Bombardment
+Planetary Patrol
+Plasma Bolt
+Plasma Cascade
+Platypus-Bear
+Playful Shove
+Plow Through
+Plumecreed Escort
+Plumecreed Mentor
+Plunder the Trollshaws
+Plundering Pirate
+Plunge into Winter
+Poetic Ingenuity
+Point the Way
+Poised Practitioner
+Poison Dart Frog
+Poison the Waters
+Poisoner's Apprentice
+Political Triumph
+Pollen-Shield Hare // Hare Raising
+Polliwallop
+Polygraph Orb
+Pompous Battlemage // Improvised Act
+Pompous Gadabout
+Pond Prophet
+Popular Egotist
+Portent of Calamity
+Possessed Goat
+Possession Engine
+Possibility Technician
+Postmortem Professor
+Pothole Mole
+Potioner's Trove
+Powerful Broker
+Pox Plague
+Practiced Offense
+Practiced Scrollsmith
+Prairie Dog
+Prayer of Binding
+Preacher of the Schism
+Precise Redaction
+Predator Ooze
+Predictive Preparations
+Prehistoric Pet
+Preposterous Proportions
+Presumed Dead
+Pretending Poxbearers
+Price of Freedom
+Prickly Pair
+Pride of the Road
+Prideful Feastling
+Prideful Parent
+Primal Might
+Primal Witchstalker
+Primary Research
+Primary Unimatrix Adjunct
+Prime Speaker Zegana
+Primeval Bounty
+Primordial Gnawer
+Primordial Pachyderm
+Prishe's Wanderings
+Prismabasher
+Prismari Charm
+Prismari, the Inspiration
+Prismatic Undercurrents
+Prison Break
+Private Eye
+Procrastinate
+Proctor of Potential
+Proctor's Gaze
+Professional Wrestler
+Professor Dellian Fel
+Professor Zei, Anthropologist
+Proft's Eidetic Memory
+Proft, Consulting Detective
+Proft, Sinister Mastermind
+Progenitus
+Project Deathlok Soldier
+Projektor Inspector
+Promising Vein
+Prompto Argentum
+Prophesied End
+Prophetic Prism
+Prosperity Tycoon
+Protective Parents
+Protective Response
+Protege's Awakening
+Provisions Merchant
+Prowcatcher Specialist
+Prowler, Clawed Thief
+Prudent Fateseer // Peer Review
+Psychic Whorl
+Pterafractyl
+PuPu UFO
+Public Thoroughfare
+Puca's Eye
+Pugnacious Hammerskull
+Pull Through the Weft
+Pull from the Grave
+Pulsar Squadron Ace
+Pulse Tracker
+Pummeler for Hire
+Pumpkin Bombardment
+Punishing Punch
+Punk Frogs
+Puppet Crafting
+Pure Energy
+Purging Stormbrood // Absorb Essence
+Purple Dragon Punks
+Pursue the Past
+Push // Pull
+Push the Limit
+Putrid Pals
+Pym Particles
+Pym Technologies
+Pyre Rhymer // Molten Tide
+Pyrewood Gearhulk
+Pyroclasm
+Pyromancer's Goggles
+Pyrotechnic Performer
+Pyrrhic Strike
+Q Continuum
+Q, Stacking the Deck
+Qarsi Revenant
+Qiqirn Merchant
+Qo'noS
+Quag Feast
+Quake, Agent of S.H.I.E.L.D.
+Quakestrider Ceratops
+Quaketusk Boar
+Quandrix Charm
+Quandrix, the Proof
+Quantum Riddler
+Quark's Bar
+Quark, Humble Proprietor
+Quarrel
+Queen Brahne
+Queen's Bay Paladin
+Questing Druid // Seek the Beast
+Quick Draw
+Quick Study
+Quick-Draw Katana
+Quicksand Whirlpool
+Quicksilver, Brash Blur
+Quill-Blade Laureate // Twofold Intent
+Quilled Charger
+Quilled Greatwurm
+Quina, Qu Gourmet
+Quintessential Katana
+Quintorius Kand
+Quistis Trepe
+Qutrub Forayer
+Rabanastre, Royal City
+Rabaroo Troop
+Rabbit Response
+Rabid Attack
+Rabid Bite
+Rabid Gnaw
+Raccoon Rallier
+Racers' Scoreboard
+Radagast of Rhosgobel
+Radiant Lotus
+Radiant Strike
+Radioactive Spider
+Raft Security Officer
+Ragamuffin Raptor
+Rage into the Valley
+Ragged Playmate
+Ragged Short Spear
+Raging Battle Mouse
+Raging Goblinoids
+Raging Redcap
+Ragnarok, Divine Deliverance
+Ragost, Deft Gastronaut
+Raiding Schemes
+Railway Brawler
+Rainveil Rejuvenator
+Raise the Past
+Rakdos Guildgate
+Rakdos Joins Up
+Rakdos, Patron of Chaos
+Rakdos, the Muscle
+Rakish Crew
+Rakish Scoundrel
+Rakshasa's Bargain
+Ral Zarek, Guest Lecturer
+Ral, Crackling Wit
+Rally the Monastery
+Rambling Possum
+Ramos, Dragon Engine
+Rampaging Baloths
+Rampaging Ceratops
+Rampaging Soulrager
+Rampaging Spiketail
+Rampart Hunter
+Ran and Shaw
+Rancorous Archaic
+Random Encounter
+Rangers' Aetherhive
+Rangers' Refueler
+Rank Rat
+Rankle's Prank
+Rapacious Dragon
+Raph & Leo, Sibling Rivals
+Raph & Mikey, Troublemakers
+Raphael's Technique
+Raphael, Most Attitude
+Raphael, Ninja Destroyer
+Raphael, Tough Turtle
+Raphael, the Nightwatcher
+Rapid Rescue
+Rapier Wit
+Rapturous Moment
+Rat King, Verminister
+Rat Out
+Ratcatcher Trainee // Pest Problem
+Rattleback Apothecary
+Raubahn, Bull of Ala Mhigo
+Raucous Audience
+Raucous Carnival
+Raucous Entertainer
+Raucous Theater
+Raven Eagle
+Raven of Fell Omens
+Ravenhill Flock
+Ravening Warg
+Ravenous Amulet
+Ravenous Cosmozoan
+Ravenous Giant
+Ravenous Robots
+Ravine Raider
+Ray Fillet, Man Ray
+Ray of Ruin
+Rayblade Trooper
+Razor Rings
+Razorkin Hordecaller
+Razorkin Needlehead
+Razortrap Gorge
+Razzle-Dazzler
+Reach for the Sky
+Reach the Horizon
+Realm of Koh
+Realm-Scorcher Hellkite
+Reaping Willow
+Rearing Embermare
+Reasonable Doubt
+Reassembling Skeleton
+Rebellious Captives
+Rebellious Strike
+Reckless Detective
+Reckless Impulse
+Reckless Lackey
+Reckless Ransacking
+Reckless Velocitaur
+Reclamation Sage
+Recursive Recruitment
+Red Alert!
+Red Guardian, Super-Soldier
+Red Herring
+Red Hulk
+Red Mage's Rapier
+Red Room Recruit
+Red Tiger Mechan
+Redcap Gutter-Dweller
+Redcap Thief
+Redirect Lightning
+Rediscover the Way
+Redrock Sentinel
+Redshift, Rocketeer Chief
+Redtooth Genealogist
+Redtooth Vanguard
+Reef Roads
+Reenact the Crime
+Refute
+Refute Destiny
+Regal Bunnicorn
+Regal Caracal
+Regal Imperiosaur
+Rehearsed Debater
+Reigning Victor
+Release the Dogs
+Relentless Drednok
+Relentless X-ATM092
+Relic's Roar
+Relive the Past
+Relm's Sketching
+Reluctant Dounguard
+Reluctant Role Model
+Remnant Elemental
+Render Speechless
+Renet, Temporal Apprentice
+Reno and Rude
+Rent Is Due
+Repeat Offender
+Repel Calamity
+Replicator
+Reptil, Dinomorpher
+Reptilian Recruiter
+Repulsive Mutation
+Repulsor Blast
+Repurposed Enforcer
+Repurposing Bay
+Reputable Merchant
+Requiem Monolith
+Requisition Raid
+Requiting Hex
+Reroute Systems
+Rescue Girl, First Responder
+Rescue Leopard
+Rescue Skiff
+Resentful Revelation
+Resilient Roadrunner
+Resistance Is Futile
+Resolute Reinforcements
+Resonating Lute
+Resplendent Angel
+Rest in Peace
+Restless Anchorage
+Restless Bivouac
+Restless Cottage
+Restless Fortress
+Restless Prairie
+Restless Reef
+Restless Ridgeline
+Restless Spire
+Restless Vents
+Restless Vinestalk
+Restoration Magic
+Restoration Seminar
+Restorative Technique
+Restore with Empathy
+Restricted Office // Lecture Hall
+Resurrected Cultist
+Retched Wretch
+Retrieve the Esper
+Retro-Mutation
+Return Triumphant
+Return from the Wilds
+Return the Favor
+Return to the Light Realms
+Return to the Sewers
+Revenge of the Rats
+Reverberating Summons
+Reverent Howl
+Revival of the Ancestors
+Rewrite History
+Rewrite Regrets
+Rhino's Rampage
+Rhino, Barreling Brute
+Rhovanion Rampager
+Rhys, the Evermore
+Rick Jones, Destined Sidekick
+Rictus Robber
+Riddles in the Dark
+Ride the Shoopuf
+Ride's End
+Riftburst Hellion
+Rig for War
+Riku of Many Paths
+Riling Dawnbreaker // Signaling Roar
+Rime Chill
+Rimefire Torque
+Rimefur Reindeer
+Rimekin Recluse
+Ring of the Lucii
+Ringing Strike Mastery
+Rinoa Heartilly
+Rip, Spawn Hunter
+Ripchain Razorkin
+Ripclaw Wrangler
+Riptide Gearhulk
+Risa
+Rise from the Wreck
+Rise of the Dark Realms
+Rise of the Deathbringer
+Rise of the Varmints
+Risen Necroregent
+Risky Research
+Risky Shortcut
+Rite of Renewal
+Rite of Replication
+Rite of the Dragoncaller
+Rite of the Moth
+River Herald Guide
+River Herald Scout
+River's Rebuke
+Riverchurn Monument
+Riverguard's Reflexes
+Riverpyre Verge
+Riverwalk Technique
+Riverwheel Sweep
+Road Rage
+Roads Go Ever, Ever On
+Roadside Assistance
+Roadside Blowout
+Roamer's Routine
+Roaming Throne
+Roar of Endless Song
+Roaring Furnace // Steaming Sauna
+Robot Domination
+Robotics Mastery
+Rock Soldiers
+Rockalanche
+Rocket-Powered Goblin Glider
+Rocketeer Boostbuggy
+Rockface Village
+Rockfall Vale
+Rocksteady, Crash Courser
+Rocky Rebuke
+Rocky Roads
+Rodeo Pyromancers
+Rogue Artificial Intelligence
+Rogue's Passage
+Roiling Canopy
+Roiling Dragonstorm
+Rok-Tahk, Budding Scientist
+Roll-Roll-Roll-Roll
+Romantic Rendezvous
+Romulan Bird-of-Prey
+Romulus
+Ronin, Shadow Stalker
+Rooftop Assassin
+Rooftop Percher
+Rook Turret
+Room of Refuge
+Root Manipulation
+Rootrider Faun
+Rootwise Survivor
+Rope
+Rosa, Resolute White Mage
+Rot Farm Mortipede
+Rot-Curse Rakshasa
+Rotisserie Elemental
+Rottenmouth Viper
+Rough Rhino Cavalry
+Roughshod Duo
+Rover Blades
+Roving Actuator
+Rowan's Grim Search
+Rowan, Scion of War
+Rowdy Research
+Rowdy Snowballers
+Roxanne, Starfall Savant
+Roxxon Brutes
+Royal Treatment
+Rubble Rouser
+Rubblebelt Braggart
+Rubblebelt Maverick
+Ruby, Daring Tracker
+Rufus Shinra
+Rugged Highlands
+Ruin-Lurker Bat
+Ruinous Rampage
+Ruinous Waterbending
+Rules of Acquisition
+Rumble Arena
+Rumbling Rockslide
+Run Away Together
+Run Behind
+Run Over
+Runaway Boulder
+Rune-Brand Juggler
+Rune-Scarred Demon
+Rune-Sealed Wall
+Runescale Stormbrood // Chilling Screech
+Ruric Thar, Biomagus
+Ruric Thar, Magecrusher
+Rush of Dread
+Rust Harvester
+Rust-Shield Rampager
+Rustler Rampage
+Rutherford, Upgraded Ensign
+Ruthless Lawbringer
+Ruthless Negotiation
+Rydia's Return
+Rydia, Summoner of Mist
+S.H.I.E.L.D. Deployment Drone
+S.H.I.E.L.D. Flying Car
+S.H.I.E.L.D. Helicarrier
+S.H.I.E.L.D. Spy Kit
+SP//dr, Piloted by Peni
+Saavik, Stoic Student
+Sab-Sunen, Luxa Embodied
+Saber-Tooth Moose-Lion
+Sabotage Strategist
+Sabotender
+Sacred Foundry
+Safewright Cavalry
+Sage of Days
+Sage of the Fang
+Sage of the Skies
+Sage's Nouliths
+Sagu Pummeler
+Sagu Wildling // Roost Seek
+Sahagin
+Saheeli's Lattice // Mastercraft Raptor
+Saheeli, Consul of Oversight
+Saheeli, Jewel of Avishkar
+Saheeli, the Sun's Brilliance
+Sally Pride, Lioness Leader
+Salt Road Packbeast
+Salt Road Skirmish
+Salt Vampire
+Salvation Engine
+Salvation Swan
+Sami's Curiosity
+Sami, Ship's Engineer
+Sami, Wildcat Captain
+Sample Collector
+Samurai's Katana
+Samut, Hazoret's Champion
+Samut, Tyrant of Naktamun
+Samut, the Driving Force
+Sanar, Innovative First-Year
+Sanar, Unfinished Genius // Wild Idea
+Sanctuary Wall
+Sanctum Lurker
+Sandbender Scavengers
+Sandbenders' Storm
+Sandman's Quicksand
+Sandman, Shifting Scoundrel
+Sandskitter Outrider
+Sandsteppe Citadel
+Sandstorm Salvager
+Sandstorm Verge
+Sandworm
+Sanguine Evangelist
+Sanguine Indulgence
+Sanguine Savior
+Sanguine Syphoner
+Sanitation Automaton
+Sapling Nursery
+Sarcophagus, Ship of the Dead
+Sarek, Federation Ambassador
+Sarkhan's Resolve
+Sarkhan, Dragon Ascendant
+Saru, Unthreatened
+Satoru, the Infiltrator
+Saurian Explorer
+Savage Land Dinosaur
+Savage Mansion
+Savage Ventmaw
+Savannah Lions
+Savanti Romero, Time's Exile
+Saved by the Shell
+Savior of the Sleeping
+Savior of the Small
+Savor
+Savvy Profiteer
+Saw
+Sawblade Skinripper
+Say Its Name
+Sazacap's Brew
+Sazh Katzroy
+Sazh's Chocobo
+Scalding Viper // Steam Clean
+Scales of Shale
+Scalestorm Summoner
+Scampering Surveyor
+Scarblade Scout
+Scarblade's Malice
+Scarecrow Guide
+Scarlet Spider, Ben Reilly
+Scarlet Spider, Kaine
+Scathing Shadelock // Venomous Words
+Scavenger Regent // Exude Toxin
+Scavenger's Talent
+Scavenging Ooze
+Scene of the Crime
+Scheming Silvertongue // Sign in Blood
+School Daze
+Scientist Supreme of A.I.M.
+Scolding Administrator
+Scorching Dragonfire
+Scorching Shot
+Scorpion Sentinel
+Scorpion's Sting
+Scorpion, Seething Striker
+Scotty, Miracle Worker
+Scour for Scrap
+Scoured Barrens
+Scout for Survivors
+Scout the City
+Scrabbling Skullcrab
+Scrap Compactor
+Scrapshooter
+Scrawling Crawler
+Scream Puff
+Screaming Nemesis
+Screaming Phantom
+Screeching Soulbreaker
+Scrounge for Eternity
+Scrounging Skyray
+Scuzzback Scrounger
+Scytheclaw Raptor
+Seam Rip
+Sear
+Searslicer Goblin
+Season of Gathering
+Season of Loss
+Season of Weaving
+Season of the Bold
+Season of the Burrow
+Seasoned Consultant
+Seasoned Cryomancer
+Seasoned Warrenguard
+Secluded Courtyard
+Secluded Starforge
+Secret Identity
+Secret Invasion
+Secret Tunnel
+Secret of Bloodbending
+Seedglaive Mentor
+Seedpod Squire
+Seedship Agrarian
+Seedship Broodtender
+Seedship Impact
+Seeker of Sunlight
+Seeker's Folly
+Seifer Almasy
+Seismic Monstrosaur
+Seismic Rupture
+Seismic Sense
+Seize Opportunity
+Seize the Secrets
+Seize the Spoils
+Seized from Slumber
+Sela, Tal Shiar Paradox
+Selesnya Guildgate
+Self-Destruct
+Self-Reflection
+Selfcraft Mechan
+Selfless Police Captain
+Selfless Safewright
+Selvala, Eager Trailblazer
+Semester Foreseer // Peer Review
+Send in the Pest
+Sentinel of Lost Lore
+Sentinel of the Nameless City
+Sephiroth's Intervention
+Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel
+Sephiroth, Planet's Heir
+Serah Farron // Crystallized Serah
+Seraphic Steed
+Serpent Specialist
+Serpent of the Pass
+Serpent's Pass
+Serra Angel
+Serra Redeemer
+Servant of the Stinger
+Set Phasers to . . .
+Settle the Wreckage
+Seven of Nine
+Seven of Nine, Unassimilated
+Severance Priest
+Sewer-veillance Cam
+Seymour Flux
+Shackle Slinger
+Shadow Urchin
+Shadow of the Goblin
+Shadowy Backstreet
+Shady Informant
+Shambling Cie'th
+Shang-Chi, Master of Kung Fu
+Shantotto, Tactician Magician
+Sharae of Numbing Depths
+Shardmage's Rescue
+Shared Roots
+Shark Shredder, Killer Clone
+Sharlayan, Nation of Scholars
+Sharp-Eyed Rookie
+Shatter the Oath
+Shattered Acolyte
+Shattered Sanctum
+Shattered Wings
+Shatterwing Pegasus
+She-Hulk, Jade Defender
+Shefet Archfiend
+Sheltered by Ghosts
+Shepherd of the Clouds
+Shepherding Spirits
+Sheriff of Safe Passage
+Shields Up!
+Shifting Grift
+Shiko, Paragon of the Way
+Shimmercreep
+Shimmerwilds Growth
+Shinestriker
+Shinra Reinforcements
+Shipwreck Dowser
+Shipwreck Marsh
+Shipwreck Sentry
+Shivan Dragon
+Shock
+Shock Brigade
+Shocker, Unshakable
+Shocking Sharpshooter
+Shoot the Sheriff
+Shopkeeper's Bane
+Shore Lurker
+Shore Up
+Shoreline Looter
+Short Bow
+Shredder's Armor
+Shredder's Revenge
+Shredder's Technique
+Shredder, Unrelenting
+Shrewd Storyteller
+Shriek, Treblemaker
+Shrike Force
+Shrouded Shepherd // Cleave Shadows
+Shroudstomper
+Shuri, Wakandan Inventor
+Shuttle Ace
+Sibsig Appraiser
+Sickbay
+Sidequest: Card Collection // Magicked Card
+Sidequest: Catch a Fish // Cooking Campsite
+Sidequest: Hunt the Mark // Yiazmat, Ultimate Mark
+Sidequest: Play Blitzball // World Champion, Celestial Weapon
+Sidequest: Raise a Chocobo // Black Chocobo
+Sidisi, Regent of the Mire
+Silence the Echo
+Silent Hallcreeper
+Silicate Surveyor
+Silk, Web Weaver
+Silken Strength
+Silvan Reveler
+Silver Deputy
+Silver Sable, Mercenary Leader
+Silvergill Mentor
+Silvergill Peddler
+Silverquill Charm
+Silverquill, the Disputant
+Simic Guildgate
+Simulacrum Shaper
+Simulacrum Synthesizer
+Sin, Spira's Punishment
+Singularity Rupture
+Sinister Cryologist
+Sinister Hideout
+Sinister Monolith
+Sinkhole Surveyor
+Sinuous Benthisaur
+Sire of Seven Deaths
+Sita Varma, Masked Racer
+Sizzling Changeling
+Skateboard
+Skeleton Archer
+Skewer Slinger
+Skilled Battlecarver
+Skirmish Rhino
+Skulduggery
+Skullcap Snail
+Skullsnap Nuisance
+Skybeast Tracker
+Skybox Ferry
+Skycoach Conductor // All Aboard
+Skycoach Waypoint
+Skycrash
+Skyknight Squire
+Skyraker Giant
+Skyseer's Chariot
+Skyserpent Seeker
+Skyship Buccaneer
+Skyskipper Duo
+Skystinger
+Skystreak Engineer
+Skyward Spider
+Slagdrill Scrapper
+Slagstorm
+Slash of Light
+Slash, Reptile Rampager
+Slavering Branchsnapper
+Sledge-Class Seedship
+Sleep Magic
+Sleep-Cursed Faerie
+Sleight of Hand
+Slice from the Shadows
+Slick Imitator
+Slick Sequence
+Slickshot Lockpicker
+Slickshot Show-Off
+Slickshot Vault-Buster
+Slime Against Humanity
+Slimy Dualleech
+Slithering Cryptid
+Slumbering Cerberus
+Slumbering Keepguard
+Slumbering Trudge
+Slumbering Walker
+Smaug the Magnificent
+Smaug's Fury
+Smaug, Wicked Worm
+Smaug, the Great Calamity // Spew Flame
+Smile at Death
+Smoky Lounge // Misty Salon
+Smuggler's Surprise
+Snakeskin Veil
+Snaremaster Sprite
+Snarl Song
+Snarling Gorehound
+Sneering Shadewriter
+Snooping Page
+Snow Villiers
+Snowmelt Stag
+Snowslope Hunter
+Soaring Sandwing
+Soaring Stoneglider
+Social Snub
+Sokka's Haiku
+Sokka, Bold Boomeranger
+Sokka, Lateral Strategist
+Sokka, Tenacious Tactician
+Solarium Sentry
+Sold Out
+Solemn Simulacrum
+Solitary Cell
+Solitary Sanctuary
+Solstice Revelations
+Solve for Disappointment
+Something Worth Saving
+Sonar Strike
+Song of Stupefaction
+Song of Totentanz
+Songcrafter Mage
+Sonic Shrieker
+Sorceress's Schemes
+Sorcerous Spyglass
+Sothera, the Supervoid
+Soul Enervation
+Soul Immolation
+Soul Search
+Soul-Guide Lantern
+Soul-Shackled Zombie
+Soulbright Seeker
+Soulcoil Viper
+Souls of the Lost
+Soulstone Sanctuary
+Sound the Trumpets
+Sourbread Auntie
+Soured Springs
+South Pole Voyager
+South Wind Avatar
+Southern Air Temple
+Sovereign Okinec Ahau
+Sower of Chaos
+Sozin's Comet
+Space-Time Anomaly
+Sparring Dummy
+Spatial Anomaly
+Species 8472
+Specimen Freighter
+Spectacle Summit
+Spectacular Pileup
+Spectacular Skywhale
+Spectacular Spider-Man
+Spectacular Tactics
+Specter of Mortality
+Spectral Denial
+Spectral Interference
+Spectral Sailor
+Spectral Snatcher
+Speed, Young Avenger
+Speedball, New Warrior
+Spell Pierce
+Spell Snare
+Spell Stutter
+Spellbook Seeker // Careful Study
+Spellbook Vendor
+Spellgyre
+Spellscorn Coven // Take It Back
+Spelunking
+Sphinx of False Conclusions
+Sphinx of Forgotten Lore
+Sphinx of the Final Word
+Sphinx's Approach
+Spicy Oatmeal Pizza
+Spider Food
+Spider Manifestation
+Spider-Bot
+Spider-Byte, Web Warden
+Spider-Girl, Legacy Hero
+Spider-Gwen, Free Spirit
+Spider-Ham, Peter Porker
+Spider-Islanders
+Spider-Man 2099
+Spider-Man India
+Spider-Man No More
+Spider-Man Noir
+Spider-Man, Brooklyn Visionary
+Spider-Man, To the Rescue
+Spider-Man, Web-Slinger
+Spider-Mobile
+Spider-Punk
+Spider-Rex, Daring Dino
+Spider-Sense
+Spider-Slayer, Hatred Honed
+Spider-Suit
+Spider-UK
+Spider-Verse
+Spider-Woman, Secret Agent
+Spider-Woman, Stunning Savior
+Spiders-Man, Heroic Horde
+Spikeshell Harrier
+Spin Out
+Spinerock Tyrant
+Spineseeker Centipede
+Spinewoods Armadillo
+Spinewoods Paladin
+Spinner of Souls
+Spinneret and Spiderling
+Spiral into Solitude
+Spire Mechcycle
+Spirebluff Canal
+Spirit Mascot
+Spirit Water Revival
+Spiritcall Enthusiast // Scrollboost
+Spiteful Hexmage
+Spitfire Lagac
+Splash Lasher
+Splash Portal
+Splashy Spellcaster
+Splatter Technique
+Splinter's Technique
+Splinter, Hamato Yoshi
+Splinter, Radical Rat
+Split Up
+Splitskin Doll
+Spock, Always Your Friend
+Sporogenic Infection
+Spotcycle Scouter
+Spring Splasher
+Spring-Loaded Sawblades // Bladewheel Chariot
+Springbloom Druid
+Springleaf Drum
+Spry and Mighty
+Spyglass Siren
+Squad Rallier
+Squall, SeeD Mercenary
+Squawkroaster
+Squire's Lightblade
+Squirming Emergence
+Squirrelanoids
+Stab
+Stable Wormhole
+Stadium Headliner
+Stadium Tidalmage
+Stagecoach Security
+Staggering Size
+Stalactite Dagger
+Stalactite Stalker
+Stalked Researcher
+Stall Out
+Stalwart Successor
+Stampeding Scurryfoot
+Stand Up for Yourself
+Star Charter
+Starbreach Whale
+Starfall Invocation
+Starfield Shepherd
+Starfield Vocalist
+Starfighter Pilot
+Starfleet Academy
+Starfleet Security
+Starfleet Spanner Jockey
+Starforged Sword
+Stargaze
+Stark Industries
+Stark Industries Executive
+Starlight Snare
+Starling, Aerial Ally
+Starlit Soothsayer
+Starport Security
+Starry-Eyed Skyrider
+Starscape Cleric
+Starseer Mentor
+Starting Column
+Starting Town
+Startled Relic Sloth
+Starving Revenant
+Starwinder
+Stasis Snare
+Static Snare
+Station Monitor
+Stature, Size Shifter
+Staunch Crewmate
+Stay Hidden, Stay Silent
+Steal the Show
+Steam Vents
+Steamcore Scholar
+Steampath Charger
+Steel Hellkite
+Steel Wrecking Ball
+Steelswarm Operator
+Steer Clear
+Stegron the Dinosaur Man
+Step Between Worlds
+Sterling Hound
+Sterling Keykeeper
+Sterling Supplier
+Stickytongue Sentinel
+Stillness in Motion
+Stiltzkin, Moogle Merchant
+Sting, Bilbo's Sword
+Sting-Slinger
+Stingblade Assassin
+Stingcaster Mage
+Stingerback Terror
+Stingerquill Annex
+Stingerquill Charm
+Stingerquill Voxmancer // Vicious Verse
+Stinging Cave Crawler
+Stinging Vitriol
+Stir Up Trouble
+Stirring Honormancer
+Stirring Hopesinger
+Stock Up
+Stocking the Pantry
+Stockman, Mad Fly-entist
+Stockpiling Celebrant
+Stoic Grove-Guide
+Stoic Sphinx
+Stolen Stark Tech
+Stolen Uniform
+Stomped by the Foot
+Stomping Ground
+Stone Docent
+Stone by Sunlight
+Stone-Giant of High Pass
+Stonesplitter Bolt
+Stony-Voiced Goblins
+Stop Cold
+Storied Veteran
+Storm Fleet Spy
+Storm, Windrider
+Stormbeacon Blade
+Stormcarved Coast
+Stormcatch Mentor
+Stormchaser's Talent
+Stormkeld Prowler
+Stormkeld Vanguard // Bear Down
+Stormplain Detainment
+Stormscale Scion
+Stormshriek Feral // Flush Out
+Stormsplitter
+Storyteller Pixie
+Strangled Cemetery
+Strategic Betrayal
+Stratosoarer
+Stray from History
+Streaking Oilgorger
+Strength of Will
+Stress Dream
+Strife Scholar // Awaken the Ages
+Strix Lookout
+Strixhaven Skycoach
+Stroke of Midnight
+Stromkirk Bloodthief
+Stromkirk Noble
+Strongbox Raider
+Stubborn Burrowfiend
+Stuck in Summoner's Sanctum
+Studious First-Year // Rampant Growth
+Subcommander T'Pol
+Subspace Anomaly
+Subterranean Cavern
+Subterranean Schooner
+Suburban Sanctuary
+Subway Train
+Succumb to the Cold
+Sudden Setback
+Sudden Strike
+Sugar Coat
+Sugar Rush
+Suki, Courageous Rescuer
+Suki, Kyoshi Warrior
+Sultai Devotee
+Sultai Monument
+Sulu, Space Swashbuckler
+Sumala Sentry
+Summit Intimidator
+Summit Sentinel
+Summon: Anima
+Summon: Bahamut
+Summon: Brynhildr
+Summon: Choco/Mog
+Summon: Esper Ramuh
+Summon: Fat Chocobo
+Summon: Fenrir
+Summon: G.F. Cerberus
+Summon: G.F. Ifrit
+Summon: Knights of Round
+Summon: Leviathan
+Summon: Primal Garuda
+Summon: Primal Odin
+Summon: Shiva
+Summon: Titan
+Summoned Dromedary
+Summoner's Grimoire
+Sun Warriors
+Sun-Blessed Healer
+Sun-Blessed Peak
+Sun-Dappled Celebrant
+Sun-Spider, Nimble Webber
+Sunbillow Verge
+Sunbird Standard // Sunbird Effigy
+Sunderflock
+Sundering Archaic
+Sundial, Dawn Tyrant
+Sundown Pass
+Sunfire Torch
+Sunken Citadel
+Sunpearl Kirin
+Sunset Saboteur
+Sunset Strikemaster
+Sunshot Militia
+Sunshower Druid
+Sunspine Lynx
+Sunstar Chaplain
+Sunstar Expansionist
+Sunstar Lightsmith
+Super Intelligence
+Super Shredder
+Super Speed
+Super Strength
+Super Suit
+Super Villain Lockup
+Super-Adaptoid
+Super-Skrull
+Super-Soldier Serum
+Superior Foes of Spider-Man
+Superior Spider-Man
+Suplex
+Supper for Spiders
+Support Mission
+Supportive Parents
+Sure Strike
+Sureshot Sower
+Surgical Precision
+Surgical Suite // Hospital Room
+Surly Farrier
+Surrak, Elusive Hunter
+Surrak, the Hunt Caller
+Surveillance Monitor
+Surveillance Phantasm
+Surveillance Room
+Survey Mechan
+Suspend Aggression
+Suspicious Detonation
+Suspicious Shambler
+Susur Secundi, Void Altar
+Susurian Dirgecraft
+Susurian Voidborn
+Suurok-Class Science Vessel
+Suus Mahna Practitioner
+Swab Goblin
+Swallowed by Leviathan
+Swamp
+Swampsnare Trap
+Swarm Culler
+Swarm, Being of Bees
+Swashbuckler's Whip
+Swat Away
+Sweettooth Witch
+Swiftblade Vindicator
+Swiftfoot Boots
+Swiftwater Cliffs
+Swiftwing Assailant
+Sword of Vengeance
+Sword of Wealth and Power
+Swordsman, Sharp Scoundrel
+Sygg's Command
+Sygg, Wanderwine Wisdom // Sygg, Wanderbrine Shield
+Sylvan Scavenging
+Sylvia Tilly, Joy of Discovery
+Symbiote Spider-Man
+Synapse Necromage
+Synchronized Charge
+Syncopate
+Syndicate Liquidators
+Synthesizer Labship
+Syphon Fuel
+Syr Alin, the Lion's Claw
+Syr Armont, the Redeemer
+Syr Ginger, the Meal Ender
+Syr Vondam, Sunstar Exemplar
+Syr Vondam, the Lucent
+Systems Override
+TCRI Building
+Tablet of Discovery
+Tackle Artist
+Tactical Officer
+Taigam, Master Opportunist
+Taii Wakeen, Perfect Shot
+Tainted Treats
+Tajuru Pathwarden
+Take Out the Trash
+Take Up the Shield
+Take for a Ride
+Take the Fall
+Taken by Nightmares
+Tal Shiar Analyst
+Tal Shiar Operative
+Talion's Messenger
+Talion, the Kindly Lord
+Tam's Resistance
+Tam, Mindful First-Year
+Tam, Observant Sequencer // Deep Sight
+Tam, the Possibility
+Tangle Tumbler
+Tangled Colony
+Tanglespan Lookout
+Tannuk, Memorial Ensign
+Tannuk, Steadfast Second
+Tanufel Rimespeaker
+Tapestry Warden
+Targ Wrangler
+Tarmogoyf
+Tarnation Vista
+Tarrian's Journal // The Tomb of Aclazotz
+Tarrian's Soulcleaver
+Tasha Yar, Out of Time
+Taskmaster, Mercenary Mimic
+Taster of Wares
+Tattered Ratter
+Tatyova, Benthic Druid
+Taurean Mauler
+Taxi Driver
+Tea, Earl Grey, Hot
+Teach by Example
+Teacher's Pest
+Team Avatar
+Team Tactics
+Teapot Slinger
+Technodrome
+Tectonic Hazard
+Teeming Dragonstorm
+Tell Me What You See
+Tellah, Great Sage
+Tempest Angler
+Tempest Djinn
+Tempest Hart // Scan the Clouds
+Tempest Hawk
+Temple Garden
+Temple of Abandon
+Temple of Deceit
+Temple of Enlightenment
+Temple of Epiphany
+Temple of Malady
+Temple of Malice
+Temple of Mystery
+Temple of Plenty
+Temple of Silence
+Temple of Triumph
+Temporal Anomaly
+Temporal Cleansing
+Temporal Conqueror
+Temporal Intervention
+Temur Battlecrier
+Temur Devotee
+Temur Monument
+Temur Tawnyback
+Tenacious Drone
+Tenacious Tomeseeker
+Tend the Sprigs
+Tender Wildguide
+Tenderize
+Tendril of the Mycotyrant
+Tenth District Hero
+Tenured Concocter
+Tenured Tethermage
+Teo, Spirited Glider
+Terminal Criticism
+Terminal Velocity
+Terra, Magical Adept // Esper Terra
+Terramorphic Expanse
+Terrapact Intimidator
+Terrasymbiosis
+Terrian, World Tyrant
+Terrific Team-Up
+Territorial Bruntar
+Territorial Witchstalker
+Territory Forge
+Terror Tide
+Terror of Mount Velus
+Terror of the Peaks
+Tersa Lightshatter
+Test of Conviction
+Test of Courage
+Test of Identity
+Test of Loyalty
+Test of Priorities
+Tester of the Tangential
+Tether Technician
+Tethermage's Advantage
+Tetsuko Umezawa, Fugitive
+Tetsuko Umezawa, Pursuer
+Teval, Arbiter of Virtue
+Textbook Tabulator
+Teyo, Diamondblade Mage
+Teyo, Lightshield Expert
+Teysa, Opulent Oligarch
+Tezzeret, Cruel Captain
+Thalia, the Survivor
+Thanos, the Mad Titan
+Thaumaton Torpedo
+Thawbringer
+The Aetherspark
+The Ancient One
+The Apprentice's Folly
+The Arkenstone // Seek the Heart
+The Astonishing Ant-Man
+The Belligerent
+The Black Arrow
+The Boulder, Ready to Rumble
+The Caretaker
+The Cave of Two Lovers
+The Chase Is On
+The Chief Warg
+The City on the Edge of Forever
+The Clone Saga
+The Cloning of Shredder
+The Coming of Galactus
+The Crystal's Chosen
+The Darkness Crystal
+The Dawning Archaic
+The Death of Gwen Stacy
+The Destruction of Praxis
+The Doctor, EMH
+The Dominion Bracelet
+The Duras Sisters
+The Eagles Are Coming!
+The Earth Crystal
+The Earth King
+The Echoverse Fulcrum
+The Emperor of Palamecia // The Lord Master of Hell
+The End
+The Endstone
+The Enigma Jewel // Locus of Enlightenment
+The Eternity Elevator
+The Everflowing Well // The Myriad Pools
+The Final Days
+The Fire Crystal
+The Fire Nation Drill
+The Gitrog, Ravenous Ride
+The Gold Saucer
+The Goose Mother
+The Great Goblin
+The Holodeck
+The Huntsman's Redemption
+The Infamous Cruelclaw
+The Inner Light
+The Irencrag
+The Jolly Balloon Man
+The Key to the Vault
+The Kingpin of Crime
+The Last Agni Kai
+The Last Ride
+The Last Ronin
+The Last Ronin's Technique
+The Legend of Kuruk // Avatar Kuruk
+The Legend of Kyoshi // Avatar Kyoshi
+The Legend of Roku // Avatar Roku
+The Legend of Yangchen // Avatar Yangchen
+The Lion-Turtle
+The Lonely Mountain
+The Lord of the Eagles
+The Lunar Whale
+The Masamune
+The Master of Lake-town
+The Masters of Evil
+The Measure of a Man
+The Mechanist, Aerial Artisan
+The Mighty Thor, Jane Foster
+The Millennium Calendar
+The Mind Stone
+The Mindskinner
+The Misty Mountains Cold
+The Mountain-king's Return
+The Mycotyrant
+The Naked Time
+The Needs of the Many
+The Neutrinos
+The Notary Hobbits
+The Ooze
+The Pride of Hull Clade
+The Prima Vista
+The Princess Takes Flight
+The Queen of Dale
+The Regalia
+The Rise of Sozin // Fire Lord Sozin
+The Rollercrusher Ride
+The Ruinous Wrecking Crew
+The Sackville-Bagginses
+The Scarlet Witch
+The Sentry, Golden Guardian
+The Seriema
+The Serpent Society
+The Sibsig Ceremony
+The Skullspore Nexus
+The Soul Stone
+The Speed Demon
+The Spirit Oasis
+The Spot's Portal
+The Spot, Living Portal
+The Super Hero Civil War
+The Swarmweaver
+The Tale of Tamiyo
+The Ten Rings
+The Theorist, Jace Beleren
+The Thing, Ben Grimm
+The Traveler
+The Unagi of Kyoshi Island
+The Unbeatable Squirrel Girl
+The Unicomplex
+The Vision
+The Walls of Ba Sing Se
+The Wandering Minstrel
+The Wandering Rescuer
+The Water Crystal
+The Wind Crystal
+The Witch's Vanity
+The Wondrous Wasp
+The Wrath of Khan
+Theoretical Necromancer
+Theorist's Proxy
+Theorist's Sanctum
+Theorix Annex
+Theorix Charm
+Theorix Metamage // Omit Variables
+There's Coffee in that Nebula
+They Went This Way
+Thief's Knife
+Thieving Otter
+Think Twice
+Thinking Cap
+Thirst for Identity
+Thirst for Knowledge
+This Town Ain't Big Enough
+Thistledown Players
+Thopter Fabricator
+Thor Odinson
+Thor, God of Thunder
+Thorin Oakenshield
+Thorin's Last Stand
+Thorin, Mountain-king
+Thornfist Striker
+Thornplate Intimidator
+Thornspire Verge
+Thornvault Forager
+Thornweald Archer
+Thornwood Falls
+Those Old Scientists
+Thought Shucker
+Thought-Stalker Warlock
+Thoughtweft Charge
+Thoughtweft Imbuer
+Thoughtweft Lieutenant
+Thousand Moons Crackshot
+Thousand Moons Infantry
+Thousand Moons Smithy // Barracks of the Thousand
+Thousand-Year Storm
+Thranduil's Company
+Thranduil's Decree
+Thranduil, Sindarin Liege // Silvan Rally
+Thranduil, the Elvenking
+Thrashing Brontodon
+Threadbind Clique // Rip the Seams
+Threats Around Every Corner
+Three Blind Mice
+Three Bowls of Porridge
+Three Steps Ahead
+Three Tree City
+Three Tree Mascot
+Three Tree Rootweaver
+Three Tree Scribe
+Threefold Thunderhulk
+Thrill of Possibility
+Throne of the Grim Captain // The Grim Captain
+Through the Forest Gate
+Throw from the Saddle
+Thrumming Hivepool
+Thrór's Map
+Thunder Lasso
+Thunder Magic
+Thunder Salvo
+Thunder of Unity
+Thunderbolts Conspiracy
+Thunderdrum Soloist
+Thunderhead Gunner
+Thundering Broodwagon
+Thundering Falls
+Thunderous Debut
+Thunderous Velocipede
+Thundertrap Trainer
+Thwip!
+Ticket Booth // Tunnel of Hate
+Ticket Tortoise
+Tidecaller Mentor
+Tidings of War
+Tidus, Blitzball Star
+Tifa Lockhart
+Tifa's Limit Break
+Tiger-Dillo
+Tiger-Seal
+Tigra, Feline Fury
+Time Stop
+Timeline Culler
+Timid Shieldbearer
+Tin Street Gossip
+Tinker's Tote
+Tinybones Joins Up
+Tinybones, Bauble Burglar
+Tinybones, Pocket Nuisance
+Tinybones, the Pickpocket
+Tishana's Tidebinder
+Titan's Grave
+Titanbones, Towering Heart
+Titania, Rugged Rumbler
+Titanic Growth
+Tithing Blade // Consuming Sepulcher
+Toadstool Admirer
+Toby, Beastie Befriender
+Together as One
+Tokka & Rahzar, Terrible Twos
+Tolarian Terror
+Tolls of War
+Tolsimir, Midnight's Light
+Tom, Bert, and William
+Tomb Trawler
+Tombstone, Career Criminal
+Tome Blast
+Tomik, Izzet Sparkmage
+Tomik, Orzhov Lawmage
+Tomik, Wielder of Law
+Tonberry
+Tony Stark // The Invincible Iron Man
+Too Evil to Stay Dead
+Toph, Hardheaded Teacher
+Toph, the Blind Bandit
+Toph, the First Metalbender
+Topiary Lecturer
+Topiary Panther
+Torch the Tower
+Torch the Witness
+Torgal, A Fine Hound
+Torpor Orb
+Totentanz, Swarm Piper
+Tough Cookie
+Town Greeter
+Toxin Analysis
+Tractor Beam
+Trade Route Envoy
+Trade the Helm
+Tragedy Feaster
+Tragic Banshee
+Tragic Trajectory
+Trained Arynx
+Training Compound
+Training Regimen
+Tranquil Cove
+Transcendent Archaic
+Transdimensional Bovine
+Transformative Commons
+Transit Mage
+Transmutation Font
+Transporter Malfunction
+Trapped in the Screen
+Trash the Town
+Traumatic Critique
+Travel the Overworld
+Traveling Botanist
+Traveling Chocobo
+Traxos, Academy Guardian
+Traxos, Scourge Eternal
+Treacherous Greed
+Treasure Dredger
+Treasure Map // Treasure Cove
+Treeguard Duo
+Treetop Freedom Fighters
+Treetop Sentries
+Treetop Snarespinner
+Treno, Dark City
+Trial of Agony
+Tributary Vaulter
+Tribute to Hunger
+Triceraton Commander
+Trick Shot
+Trickster's Stratagem
+Tricorder
+Trip Up
+Triple Triad
+Triumphant Chomp
+Troll Negotiations
+Troop of Ponies
+Trostani, Three Whispers
+Troublemaker Ouphe
+Troubling Tribbles
+Troyan, Gutsy Explorer
+Truck Toss
+True Ancestry
+Trumpeting Carnosaur
+Trusty Boomerang
+Trygon Predator
+Trystan's Command
+Trystan, Callous Cultivator // Trystan, Penitent Culler
+Tuinvale Guide
+Tumbleweed Rising
+Tundra Tank
+Tune Up
+Tunnel Rats
+Tunnel Surveyor
+Tunnel Tipster
+Turn Inside Out
+Turncoat Kunoichi
+Turtle Blimp
+Turtle Lair
+Turtle Power!
+Turtle Van
+Turtle-Duck
+Turtles Forever
+Turtles in Time
+Tweeze
+Twilight Diviner
+Twin Blades
+Twin Bolt
+Twinblade Blessing
+Twinblade Paladin
+Twinflame Travelers
+Twinflame Tyrant
+Twining Twins // Swift Spiral
+Twinmaw Stormbrood // Charring Bite
+Twinned Vision
+Twist Reality
+Twisted Fates
+Twisted Fealty
+Twisted Sewer-Witch
+Twists and Turns // Mycoid Maze
+Twitching Doll
+Two-Headed Hunter // Twice the Rage
+Ty Lee, Artful Acrobat
+Ty Lee, Chi Blocker
+Type-2 Phaser
+Tyrox, Saurid Tyrant
+Tyvar, the Pummeler
+U.S.Agent, John Walker
+U.S.S. Cerritos, Following Up
+U.S.S. Discovery, at Black Alert
+U.S.S. Enterprise-A, Free Spirit
+U.S.S. Enterprise-D, Galaxy-Class
+U.S.S. Excelsior, Cutting Edge
+U.S.S. Reliant, From Hell's Heart
+U.S.S. Voyager, Lone Wanderer
+Uchbenbak, the Great Mistake
+Ugin, Eye of the Storms
+Uldaros Theorix
+Ulna Alley Shopkeep
+Ultima
+Ultima Weapon
+Ultima, Origin of Oblivion
+Ultimate Green Goblin
+Ultimecia, Temporal Threat
+Ultimecia, Time Sorceress // Ultimecia, Omnipotent
+Ultron Drone
+Ultron, Artificial Malevolence
+Ultros, Obnoxious Octopus
+Umbral Collar Zealot
+Una Chin-Riley, Number One
+Unable to Scream
+Unassuming Sage
+Unauthorized Exit
+Unburied Earthcarver
+Unbury
+Uncharted Haven
+Uncharted Voyage
+Uncle Iroh
+Uncover the Moon-Letters
+Undead Sprinter
+Under the Skin
+Undercity Dire Rat
+Undercity Eliminator
+Undercity Sewers
+Undercover Crocodelf
+Undercover Skrull
+Underfoot Underdogs
+Underground Mortuary
+Undergrowth Leopard
+Undergrowth Recon
+Underwater Tunnel // Slimy Aquarium
+Undulating Witness
+Undying Malice
+Uneasy Alliance
+Uneasy Partings
+Unending Whisper
+Unexpected Assistance
+Unexpected Request
+Unexplored Territory
+Unflinching Courage
+Unflinching Hortimancer
+Unforgiving Aim
+Unfortunate Accident
+Unholy Annex // Ritual Chamber
+Unidentified Hovership
+United Battlefront
+United Front
+University Campus
+Unliving Legionnaire
+Unlucky Cabbage Merchant
+Unlucky Drop
+Unnerving Grasp
+Unravel
+Unrooted Ancestor
+Unruly Catapult
+Unscrupulous Agent
+Unscrupulous Contractor
+Unsettling Twins
+Unsparing Boltcaster
+Unstable Experiment
+Unstable Glyphbridge // Sandswirl Wanderglyph
+Unstoppable Plan
+Unstoppable Slasher
+Unsubtle Mockery
+Unsummon
+Unswerving Sloth
+Untamed Hunger
+Untimely Malfunction
+Unwanted Remake
+Unwelcome Sprite
+Unwilling Vessel
+Unyielding Gatekeeper
+Up the Beanstalk
+Urban Retreat
+Ureni's Rebuff
+Ureni, the Song Unending
+Urgent Necropsy
+Uthros Psionicist
+Uthros Scanship
+Uthros, Titanic Godcore
+Utrom Scientists
+V'Ger, the Intruder
+Vaan, Street Thief
+Vadmir, New Blood
+Valgavoth's Faithful
+Valgavoth's Lair
+Valgavoth's Onslaught
+Valgavoth, Terror Eater
+Valkyrie Aerial Unit
+Valkyrie's Call
+Valley Flamecaller
+Valley Floodcaller
+Valley Mightcaller
+Valley Questcaller
+Valley Rally
+Valley Rotcaller
+Valor's Flagship
+Valorous Stance
+Vampire Gourmand
+Vampire Interloper
+Vampire Neonate
+Vampire Nighthawk
+Vampire Soulcaller
+Vampire Spawn
+Vampiric Rites
+Vanguard Seraph
+Vanguard of the Rose
+Vanille, Cheerful l'Cie
+Vanish from Sight
+Vannifar, Evolved Enigma
+Vantress Transmuter // Croaking Curse
+Variable Chaser // Arc of Fortune
+Vash, Freelance Archaeologist
+Vastlands Scavenger // Bind to Life
+Vault Plunderer
+Vaultborn Tyrant
+Vaultguard Trooper
+Vayne's Treachery
+Vector, Imperial Capital
+Vein Ripper
+Veloheart Bike
+Velvetwing Butterflies // Gaze in Wonder
+Venat, Heart of Hydaelyn // Hydaelyn, the Mothercrystal
+Venerated Stormsinger
+Vengeance Mission
+Vengeful Bloodwitch
+Vengeful Creeper
+Vengeful Possession
+Vengeful Townsfolk
+Vengeful Tracker
+Vengeful Villagers
+Venom Connoisseur
+Venom's Hunger
+Venom, Evil Unleashed
+Venomized Cat
+Venomsac Lagac
+Venus, Torn Between Worlds
+Verdant Kraken
+Verdant Outrider
+Veteran Beastrider
+Veteran Guardmouse
+Veteran Ice Climber
+Veteran Survivor
+Vexing Drone
+Vial Smasher, Gleeful Grenadier
+Viashino Pyromancer
+Vibrance
+Vibranium Energy Daggers
+Vibrant Cityscape
+Vibrant Outburst
+Vicious Clown
+Vicious Rivalry
+Victor, Valgavoth's Seneschal
+Vigorbloom Annex
+Vigorbloom Charm
+Vigorbloom Vanguard // Seed Suture
+Vile Entomber
+Vile Mutilator
+Villainous Hideout
+Villainous Wrath
+Vincent Valentine // Galian Beast
+Vincent's Limit Break
+Vindictive Triumph
+Vindictive Warden
+Vinebred Brawler
+Vinelasher Adept
+Vinereap Mentor
+Violent Echoes
+Violent Urge
+Virtue of Courage // Embereth Blaze
+Virtue of Knowledge // Vantress Visions
+Virtue of Loyalty // Ardenvale Fealty
+Virtue of Persistence // Locthwain Scorn
+Virtue of Strength // Garenbrig Growth
+Virulent Emissary
+Virulent Silencer
+Virus Beetle
+Visage Bandit
+Visage of Dread // Dread Osseosaur
+Vision Quest
+Vision of Love
+Visionary's Dance
+Visions of Villainy
+Vito's Inquisitor
+Vito, Fanatic of Aclazotz
+Vitu-Ghazi Inspector
+Viv Vision, Teen Synthezoid
+Vivi Ornitier
+Vivien Reid
+Vizier of the Menagerie
+Vnwxt, Verbose Host
+Voice of Victory
+Void Extrapolator // Omit Variables
+Voidforged Titan
+Voja, Jaws of the Conclave
+Volatile Fault
+Volatile Wanderglyph
+Volcanic Villain
+Volley Veteran
+Voracious Greatshark
+Voracious Tome-Skimmer
+Voracious Varmint
+Voracious Vermin
+Vote Out
+Vow to Erebor
+Voyage Home
+Voyager Glidecar
+Voyager Quickwelder
+Vraska Joins Up
+Vraska's Final Mercy
+Vraska, Soul of Stone
+Vraska, the Cutting Glare
+Vraska, the Silencer
+Vren, the Relentless
+Vulcan
+Vulcan Mind-Meld
+Vulture, Scheming Scavenger
+Wail of War
+Wail of the Forgotten
+Wakandan Drone Flock
+Wakandan Royal Guard
+Walk with the Ancestors
+Walk-In Closet // Forgotten Cellar
+Walking Sarcophagus
+Wall Crawl
+Walltop Sentries
+Waltz of Rage
+Wan Shi Tong, Librarian
+Wander Off
+Wanderbrine Preacher
+Wanderbrine Trapper
+Wandering Musicians
+Wandertale Mentor
+Wanderwine Distracter
+Wanderwine Farewell
+Wanted Griffin
+War Balloon
+War Effort
+War Machine, Legacy of Iron
+War Squeak
+Warden of the Grove
+Warden of the Inner Sky
+Wardens of the Cycle
+Warehouse Tabby
+Warg Tactics
+Wargling
+Warleader's Call
+Warmaker Gunship
+Warp Core
+Warp Speed
+Warren Elder
+Warren Torchmaster
+Warren Warleader
+Warrior's Blades
+Warrior's Sword
+Wartime Protestors
+Wary Farmer
+Wary Thespian
+Wary Watchdog
+Wastes
+Wastewood Verge
+Watcher of the Wayside
+Water Tribe Captain
+Water Tribe Rallier
+Water Wings
+Waterbender Ascension
+Waterbending Lesson
+Waterbending Scroll
+Waterlogged Hulk // Watertight Gondola
+Waterspout Warden
+Waterwind Scout
+Watery Grasp
+Watery Grave
+Wax-Wane Witness
+Waxen Shapethief
+Way of the Cryomancer
+Way of the Deathbringer
+Way of the Healer
+Way of the Mentor
+Way of the Mind Sculptor
+Way of the Necromancer
+Way of the Paradox
+Way of the Pyromancer
+Way of the Warlord
+Way of the Wildspeaker
+Waylaying Pirates
+Wayspeaker Bodyguard
+We Say Thee Nay!
+Weapons Manufacturing
+Weapons Vendor
+Wear Down
+Weather Maker
+Web Up
+Web of Life and Destiny
+Web-Shooters
+Web-Warriors
+Webstrike Elite
+Wedgelight Rammer
+Weftblade Enhancer
+Weftstalker Ardent
+Weftwalking
+Welcome to Sweettooth
+Well-Worn Spatula
+Werefox Bodyguard
+Wesley Crusher, Starfleet Cadet
+West Wind Avatar
+Whiplash Wordsmith // Vicious Verse
+Whiplash, Vengeful Engineer
+Whirlwing Stormbrood // Dynamic Soar
+Whiskerquill Scribe
+Whiskervale Forerunner
+White Auracite
+White Lotus Hideout
+White Lotus Reinforcements
+White Lotus Tile
+White Mage's Staff
+White Tiger, Ava Ayala
+White Widow, Free Agent
+Whoosh!
+Wiccan, Rising Magician
+Wick's Patrol
+Wick, the Whorled Mind
+Wicked Visitor
+Wickerfolk Indomitable
+Wickerfolk Thresher
+Widow's Bite
+Wild Hypothesis
+Wild Pack Squad
+Wild Ride
+Wild Roads
+Wild Unraveling
+Wildborn Preserver
+Wilderland Scrounger
+Wildfire Howl
+Wildfire Wickerfolk
+Wildgrowth Archaic
+Wildheart Invoker
+Wildvine Pummeler
+Wildwood Mentor
+Wildwood Scourge
+Will Riker, First in the Field
+Will, Scion of Peace
+Willowrush Verge
+Wilt in the Heat
+Wilt-Leaf Liege
+Wind-Scarred Crag
+Windcrag Siege
+Windurst, Federation Center
+Wingblade Disciple
+Wingnut, Bat on the Belfry
+Wingspan Stride
+Winnowing
+Winter Soldier, Icy Assassin
+Winter's Intervention
+Winter, Cursed Rider
+Winter, Misanthropic Guide
+Winter, Team Player
+Winter, Tormented Loner
+Winternight Stories
+Wisdom of Ages
+Wisecrack
+Wishclaw Talisman
+Wishing Well
+Wispdrinker Vampire
+Wistfulness
+Witch's Mark
+Witchstalker Frenzy
+With Great Power . . .
+Witherbloom Charm
+Witherbloom, the Balancer
+Withering Curse
+Withering Torment
+Witness Protection
+Wizard's Staff
+Wojek Investigator
+Wolfbat
+Wolverine, Fierce Fighter
+Wonder Man, Hollywood Hero
+Wood Elves
+Woodland Acolyte // Mend the Wilds
+Woodland Weavemaster
+Woodwork Prodigy // Soul Tether
+Worf, Honor-Bound Warrior
+Worf, Intelligence Contractor
+World Map
+World War Hulk
+Worlds Within Worlds
+Worldsoul's Rage
+Worldwalker Helm
+Worthy Cost
+Wraith, Vicious Vigilante
+Wrangler of the Damned
+Wrath of the Bloodmane
+Wreck Remover
+Wreckage Wickerfolk
+Wrecking Gecko
+Wrench
+Wretched Doll
+Wurmwall Sweeper
+Wylie Duke, Atiin Hero
+Xande, Dark Mage
+Xenobotanist
+Xindi Surveyors
+Xu-Ifit, Osteoharmonist
+Y'shtola Rhul
+Yargle, Glutton of Urborg
+Yargle, Goliath of Otaria
+Yarus, Roar of the Old Gods
+Yathan Roadwatcher
+Yathan Tombguard
+Year of Hell
+Yellowjacket, Heartless Marauder
+Yenna, Redtooth Regent
+Ygra, Eater of All
+Yip Yip!
+Yoshimaru, Beloved Companion
+Yoshimaru, Scrappy Stray
+You're Not Alone
+Your Fate Ends Here
+Youthful Valkyrie
+Yue, the Moon Spirit
+Yuna, Hope of Spira
+Yuriko, Blade of the Mighty
+Yuriko, Hope from the Shadows
+Yuyan Archers
+Zack Fair
+Zaffai and the Tempests
+Zahur, Glory's Past
+Zanarkand, Ancient Metropolis // Lasting Fayth
+Zealous Display
+Zealous Lorecaster
+Zefram Cochrane, Warp Pioneer
+Zell Dincht
+Zenos yae Galvus // Shinryu, Transcendent Rival
+Zero Point Ballad
+Zero, Incorporeal Sensate
+Zetalpa, Primal Dawn
+Zhao, Ruthless Admiral
+Zhao, the Moon Slayer
+Zidane, Tantalus Thief
+Zimone's Experiment
+Zimone, All-Questioning
+Zimone, Paradox Sculptor
+Zodiark, Umbral God
+Zoetic Glyph
+Zog, Triceraton Castaway
+Zombify
+Zoo Escapees
+Zookeeper Mechan
+Zoraline, Cosmos Caller
+Zoyowa Lava-Tongue
+Zoyowa's Justice
+Zuko's Conviction
+Zuko's Exile
+Zuko, Conflicted
+Zuko, Exiled Prince
+Zul Ashur, Lich Lord
+Zurgo's Vanguard
+Zurgo, Thunder's Decree
+Óin the Brave

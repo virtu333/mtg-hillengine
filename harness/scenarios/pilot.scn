@@ -1,0 +1,417 @@
+# Bake-off pilot scenarios, written for this project (not taken from any
+# engine's corpus). Expected results come from the Oracle text and the
+# Comprehensive Rules, worked out by hand. Two instants written one after the
+# other are cast in response to each other unless a `wait` line separates them. Format: Antikythera's scenario
+# language, chosen because it is readable; other engines need a port.
+# Cards are mostly from the test decks in ../decks; a few classic Modern
+# interactions cover the spec's list of traps.
+
+scenario "P01 Torch the Tower exiles the creature it kills" {
+  battlefield A: "Mountain"
+  battlefield B: "Llanowar Elves"
+  hand A: "Torch the Tower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Torch the Tower" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Llanowar Elves"
+  assert graveyard B lacks "Llanowar Elves"
+}
+
+scenario "P02 Torch the Tower's exile clause covers a later death the same turn" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Icetill Explorer"
+  hand A: "Torch the Tower", "Fire Magic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Torch the Tower" targeting "Icetill Explorer"
+  turn 1 A: wait
+  turn 1 A: cast "Fire Magic" mode 2
+  run_to turn 1 postcombat_main
+  assert exile B contains "Icetill Explorer"
+  assert graveyard B lacks "Icetill Explorer"
+}
+
+scenario "P03 Rest in Peace: the creature never dies, so no dies trigger" {
+  battlefield A: "Rest in Peace", "Greedy Freebooter", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Greedy Freebooter"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Greedy Freebooter"
+  assert battlefield A contains 0 "Treasure"
+}
+
+scenario "P04 Greedy Freebooter without Rest in Peace makes a Treasure" {
+  battlefield A: "Greedy Freebooter", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Greedy Freebooter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Greedy Freebooter"
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "P05 Karn, Argent Defender stops a creature's enters trigger" {
+  battlefield A: "Karn, Argent Defender", 3 "Island"
+  library A: 5 "Island"
+  hand A: "Steamcore Scholar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steamcore Scholar"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Steamcore Scholar"
+  assert hand A count 0
+  assert library A count 5
+}
+
+scenario "P06 Karn, Argent Defender does not stop landfall" {
+  battlefield A: "Karn, Argent Defender", "Sazh's Chocobo"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert counters "Sazh's Chocobo" +1/+1 1
+}
+
+scenario "P07 Torpor Orb stops Momo's pump; Momo's discount still applies" {
+  battlefield A: "Torpor Orb", "Momo, Friendly Flier", 2 "Plains"
+  hand A: "Sage of the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sage of the Skies"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sage of the Skies"
+  assert power "Momo, Friendly Flier" 1
+}
+
+scenario "P08 Sage of the Skies copies itself after another spell; Momo sees both" {
+  battlefield A: "Momo, Friendly Flier", 3 "Plains"
+  hand A: "Daydream", "Sage of the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Daydream" targeting "Momo, Friendly Flier"
+  turn 1 A: cast "Sage of the Skies"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Sage of the Skies"
+  assert counters "Momo, Friendly Flier" +1/+1 1
+  assert power "Momo, Friendly Flier" 4
+}
+
+scenario "P09 A flickered creature is a new object: the Bolt aimed at it fizzles" {
+  battlefield A: "Llanowar Elves", "Mountain", "Plains"
+  hand A: "Lightning Bolt", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Llanowar Elves"
+  turn 1 A: cast "Ephemerate" targeting "Llanowar Elves" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert damage "Llanowar Elves" 0
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "P10 The Ooze counts counters by last known information" {
+  battlefield A: "The Ooze", "Mossborn Hydra" with 4 +1/+1, 2 "Swamp"
+  hand A: "Bitter Triumph"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bitter Triumph" targeting "Mossborn Hydra"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mossborn Hydra"
+  assert battlefield A contains 4 "Mutagen"
+  assert life A 17
+}
+
+scenario "P11 Wolverine heals old damage when new damage is dealt" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Wolverine, Fierce Fighter"
+  hand A: 2 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Wolverine, Fierce Fighter"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Wolverine, Fierce Fighter"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Wolverine, Fierce Fighter"
+  assert damage "Wolverine, Fierce Fighter" 3
+}
+
+scenario "P12 Mightform Harmonizer doubles its own power on landfall" {
+  battlefield A: "Mightform Harmonizer"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert power "Mightform Harmonizer" 8
+}
+
+scenario "P13 Mossborn Hydra doubles its counters on landfall" {
+  battlefield A: "Mossborn Hydra" with 3 +1/+1
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert counters "Mossborn Hydra" +1/+1 6
+  assert power "Mossborn Hydra" 6
+}
+
+scenario "P14 The Wondrous Wasp removes landfall while it stays" {
+  battlefield A: 2 "Island", "Mossborn Hydra" with 1 +1/+1
+  hand A: "The Wondrous Wasp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Wondrous Wasp"
+  turn 1 A: trigger "The Wondrous Wasp" targeting "Mossborn Hydra"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert counters "Mossborn Hydra" +1/+1 1
+  assert tapped "Mossborn Hydra"
+}
+
+scenario "P15 Sapling Nursery costs GG with six Forests and makes a Treefolk on landfall" {
+  battlefield A: 6 "Forest"
+  hand A: "Sapling Nursery", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sapling Nursery"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sapling Nursery"
+  assert battlefield A contains 1 "Treefolk"
+}
+
+scenario "P16 Fire Magic at Fira kills X/2s and marks 2 on bigger creatures" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Llanowar Elves", "Icetill Explorer"
+  hand A: "Fire Magic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fire Magic" mode 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert damage "Icetill Explorer" 2
+}
+
+scenario "P17 Vicious Rivalry for X=2 kills mana value 2 or less only" {
+  battlefield A: 2 "Swamp", 2 "Forest"
+  battlefield B: "Llanowar Elves", "Momo, Friendly Flier", "Icetill Explorer", "Springleaf Drum"
+  hand A: "Vicious Rivalry"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vicious Rivalry" x 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert graveyard B contains "Momo, Friendly Flier"
+  assert graveyard B contains "Springleaf Drum"
+  assert battlefield B contains "Icetill Explorer"
+  assert life A 18
+}
+
+scenario "P18 No More Lies exiles a spell whose controller can't pay" {
+  battlefield A: "Plains", "Island"
+  battlefield B: "Mountain"
+  hand A: "No More Lies"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: cast "No More Lies" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert exile B contains "Lightning Bolt"
+  assert graveyard B lacks "Lightning Bolt"
+}
+
+scenario "P19 Legend rule: a second Momo puts one into the graveyard" {
+  battlefield A: "Momo, Friendly Flier", "Plains"
+  hand A: "Momo, Friendly Flier"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Momo, Friendly Flier"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Momo, Friendly Flier"
+  assert graveyard A contains "Momo, Friendly Flier"
+}
+
+scenario "P20 Deathtouch blocker kills a bigger attacker" {
+  battlefield A: "Icetill Explorer"
+  battlefield B: "Carnivorous Cultivator"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Icetill Explorer"
+  turn 1 B: block "Icetill Explorer" with "Carnivorous Cultivator"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Icetill Explorer"
+  assert battlefield B contains "Carnivorous Cultivator"
+  assert damage "Carnivorous Cultivator" 2
+}
+
+# P21: CR 714.4 (since 2023) sacrifices only a Saga "with one or more chapter
+# abilities", so under Blood Moon Urza's Saga stays as a plain Mountain. An
+# earlier draft of this file expected the old answer (sacrificed).
+scenario "P21 Blood Moon: Urza's Saga loses its chapters and stays" {
+  battlefield A: "Urza's Saga" with 1 lore, 3 "Mountain"
+  hand A: "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Moon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urza's Saga"
+  assert battlefield A contains 0 "Construct"
+}
+
+# P22: Opalescence affects only *other* enchantments. With Humility's
+# timestamp first, Opalescence's later P/T-setting effect wins in layer 7b,
+# so Humility is a 4/4 creature (CR 613.6 keeps Humility's own effect applying).
+scenario "P22 Humility then Opalescence: Humility is a 4/4 creature" {
+  battlefield A: 4 "Plains", "Humility"
+  hand A: "Opalescence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opalescence"
+  run_to turn 1 postcombat_main
+  assert is "Humility" creature
+  assert power "Humility" 4
+  assert toughness "Humility" 4
+}
+
+scenario "P23 Clone copying Mossborn Hydra gets one counter, not the original's four" {
+  battlefield A: 4 "Island", "Mossborn Hydra" with 4 +1/+1
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Mossborn Hydra"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Mossborn Hydra"
+  assert power newest A "Mossborn Hydra" 1
+  assert power oldest A "Mossborn Hydra" 4
+}
+
+scenario "P24 Fling uses the sacrificed creature's last known power" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  hand A: "Giant Growth", "Fling"
+  battlefield A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Fling" sacrificing "Grizzly Bears" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "P25 Blood Artist sees itself and the others die to Wrath of God" {
+  battlefield A: 4 "Plains", "Blood Artist", "Grizzly Bears"
+  battlefield B: "Llanowar Elves"
+  hand A: "Wrath of God"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of God"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+}
+
+scenario "P26 Momo's discount covers only the first flying creature spell each turn" {
+  battlefield A: "Momo, Friendly Flier", 5 "Plains"
+  hand A: 2 "Sage of the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sage of the Skies"
+  turn 1 A: wait
+  turn 1 A: cast "Sage of the Skies"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Sage of the Skies"
+  assert power "Momo, Friendly Flier" 4
+}
+
+scenario "P27 Quantum Riddler's enters draw becomes two with an empty hand" {
+  battlefield A: 5 "Island"
+  library A: 5 "Island"
+  hand A: "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert library A count 3
+}
+
+scenario "P28 Wolverine fights on entering" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  battlefield B: "Llanowar Elves"
+  hand A: "Wolverine, Fierce Fighter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wolverine, Fierce Fighter"
+  turn 1 A: trigger "Wolverine, Fierce Fighter" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert damage "Wolverine, Fierce Fighter" 1
+}
+
+scenario "P29 Obsessive Pursuit costs a life and makes a Clue on entering" {
+  battlefield A: 2 "Swamp"
+  hand A: "Obsessive Pursuit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Obsessive Pursuit"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert battlefield A contains 1 "Clue"
+}
+
+scenario "P30 Seam Rip's exile ends when it leaves; Get Lost gives its controller two Maps" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Llanowar Elves"
+  hand A: "Seam Rip", "Get Lost"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seam Rip"
+  turn 1 A: trigger "Seam Rip" targeting "Llanowar Elves"
+  run_to turn 1 precombat_main
+  turn 1 A: wait
+  turn 1 A: cast "Get Lost" targeting "Seam Rip"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Llanowar Elves"
+  assert graveyard A contains "Seam Rip"
+  assert battlefield A contains 2 "Map"
+}
+
+scenario "P31 Clarion Conqueror shuts off creatures' mana abilities" {
+  battlefield A: "Clarion Conqueror", "Llanowar Elves"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Llanowar Elves"
+}
+
+scenario "P32 Spider-Sense counters a triggered ability" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Obsessive Pursuit"
+  hand B: "Spider-Sense"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Obsessive Pursuit"
+  turn 1 B: cast "Spider-Sense" targeting "Obsessive Pursuit" in response to trigger "Obsessive Pursuit"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert battlefield A contains 0 "Clue"
+  assert battlefield A contains "Obsessive Pursuit"
+}
+
+scenario "P33 Daydream: the returned Hydra is new, with one enters counter and one from Daydream" {
+  battlefield A: "Mossborn Hydra" with 4 +1/+1, "Plains"
+  hand A: "Daydream"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Daydream" targeting "Mossborn Hydra"
+  run_to turn 1 postcombat_main
+  assert counters "Mossborn Hydra" +1/+1 2
+  assert power "Mossborn Hydra" 2
+}
+
+scenario "P34 Esper Origins cast by flashback returns as its Saga back face" {
+  battlefield A: 4 "Forest"
+  library A: 5 "Forest"
+  graveyard A: "Esper Origins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Esper Origins" from graveyard
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert battlefield A contains "Summon: Esper Maduin"
+  assert counters "Summon: Esper Maduin" finality 1
+}
+
+scenario "P35 Avatar's Wrath airbends every other creature" {
+  battlefield A: 4 "Plains", "Momo, Friendly Flier"
+  battlefield B: "Llanowar Elves", "Icetill Explorer"
+  hand A: "Avatar's Wrath"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avatar's Wrath" targeting "Momo, Friendly Flier"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Momo, Friendly Flier"
+  assert exile B contains "Llanowar Elves"
+  assert exile B contains "Icetill Explorer"
+  assert exile A contains "Avatar's Wrath"
+}
