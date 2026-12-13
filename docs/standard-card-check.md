@@ -1,0 +1,102 @@
+# Standard card check (2026-12-13)
+
+This check tests Antikythera's rules for every card in the current top Standard decks. The per-card result is in `harness/card-trust/standard.tsv`.
+
+## Method
+
+- **Decks.** I took the 16 most-played archetypes from MTGGoldfish's paper Standard metagame page on 2026-12-13. Together they make up about 80% of the metagame. The lists are in `harness/decks/meta-2026-12-13/`, and each file's header gives its source URL and share. All 16 pass `aky deck-check --format standard --playable`. The lists use 230 distinct nonbasic cards.
+- **Scenarios.** I wrote 338 new scenarios in Antikythera's scenario language. They are in `harness/scenarios/standard/`:
+  - `lands.scn`: lands.
+  - `removal.scn`: removal and discard.
+  - `spells.scn`: counterspells, card draw and other spells.
+  - `creatures1.scn` and `creatures2.scn`: creatures and other permanents.
+  - `interactions.scn`: cross-card interactions likely in these matchups, such as ward against removal, Tidebinder against planeswalkers, landfall with fetches, and copy effects.
+
+  Each card is the subject of at least one scenario, except Llanowar Elves and Hinterland Sanctifier. They have no scenario of their own but act as supporting cards in many.
+- **Expected results.** Each scenario's expected result comes from the card's Oracle text, its Scryfall rulings, and the Comprehensive Rules (2025-09-25 text, shipped with Antikythera). When a scenario failed, I checked my expectation against those sources before I counted the failure as an engine bug.
+- **Engine versions.** I ran the scenarios, together with the 35 pilot scenarios, on two builds:
+  - upstream Antikythera at ee7b1e9a0;
+  - the fork, which is upstream plus the two patches in `harness/patches/`.
+
+  The outputs are in `harness/results/standard-scenarios-*.txt`.
+
+## Results
+
+| Build | Passed | Failed | Skipped |
+|---|---|---|---|
+| Upstream ee7b1e9a0 | 365 | 5 | 3 |
+| Fork (with patches) | 370 | 0 | 3 |
+
+The 5 upstream failures come from two engine bugs, and the patches fix both. The 3 skips are one disputed ruling and two scenarios for a third bug that is not fixed yet.
+
+The patches don't break anything else in the fork:
+
+- Antikythera's own scenario corpus passes in full: 26,779 passed, 0 failed, 1 skipped (that skip comes from upstream).
+- The Oracle round-trip gate gives 25,506 matches and 0 mismatches.
+- `cargo test` for antikythera-core and antikythera-scenario passes.
+
+Per-card status for the 230 cards:
+
+| Status | Cards | Meaning |
+|---|---|---|
+| verified | 223 | Scenarios named after the card pass on upstream and the fork. |
+| tested | 2 | The card only appears as a supporting card in passing scenarios (Llanowar Elves, Hinterland Sanctifier). |
+| fixed-in-fork | 3 | Wrong on upstream, right with the patches: Springleaf Drum, Gene Pollinator, Kaito, Bane of Nightmares. |
+| known-bug | 2 | Wrong in both builds, with a workaround: Great Hall of the Biblioplex, Tablet of Discovery. |
+
+The TSV also lists, for each card, the decks that play it, our scenario ids, and how many upstream scenarios name it. 68 of the 230 cards had no upstream scenario before this check.
+
+To rebuild the TSV after a new run: `python3 harness/card-trust/build.py`.
+
+## Engine bugs
+
+1. **Payment ignored mana abilities that tap another permanent** (fixed in patch 0002).
+   - Cards: Springleaf Drum ("{T}, Tap an untapped creature you control") and Gene Pollinator.
+   - The payment planner excluded these abilities, so a spell that needed that mana was never offered. Activating the ability by hand also sacrificed the source, because the planner treated any sacrifice-style cost as "sacrifice this".
+   - The fix taps up to three candidate permanents, preferring those that make no mana themselves, and never taps one permanent twice.
+   - The patch adds 5 engine scenarios in `scenarios/m5/tap-other-for-mana.scn`.
+2. **Kaito, Bane of Nightmares stayed a planeswalker on his turn** (fixed in patch 0001).
+   - The card text said "add type creature". The Oracle text and the ruling say he stops being a planeswalker while he is a creature, so damage to him on his turn doesn't remove loyalty.
+   - The fix changes the definition to "set type creature" and updates the renderer so the round-trip gate still matches.
+   - One upstream scenario asserted the old behaviour. The patch corrects it and adds a combat damage case.
+3. **Payment ignores restricted activated mana** (not fixed).
+   - Cards: Great Hall of the Biblioplex's any-color ability, Tablet of Discovery's RR ability, and Hydro Channeler (not in these decks).
+   - All three make mana that can only be spent on instants and sorceries. Automatic payment never uses it.
+   - Workaround: activate the ability by hand, then cast the spell. Scenarios L62b and K91b show this, and the patch adds an entry to Antikythera's KNOWN-ISSUES.
+   - For simulation this means a bot may not see a castable spell when only this mana would pay for it. It matters for the 4c-control, Dimir control and Izzet decks.
+
+## For the judge
+
+- **I35b. Kaito under Tishana's Tidebinder.** Kaito activates an ability on his own turn while he is a 3/4 hexproof creature. Tidebinder's trigger then makes him lose all abilities.
+  - The creature part is settled: under CR 613.6, an effect that has started to apply keeps applying in later layers, so he stays a creature. The engine agrees.
+  - The open question is hexproof. Our reading is that in layer 6, Kaito's own effect grants hexproof first (earlier timestamp) and Tidebinder's effect then removes it, so he loses hexproof.
+  - The engine keeps hexproof. The scenario is skipped until the judge rules.
+
+## Triage
+
+About 22 scenario failures turned out to be my mistakes, not engine bugs. In the pilot, 2 of the first 4 failures were wrong expectations, and the share here was higher. The causes:
+
+- **Scenario syntax:** ability numbering, which step a discard happens in, how a choice is written.
+- **Game state:** a creature was still summoning sick, or I set up the wrong mana or life total.
+- **Rules details I had wrong:**
+  - Sear can't target players.
+  - Headliner counts the creatures at resolution, not counting itself.
+  - Surrak's trigger doesn't see a creature that is still on the stack.
+  - Leatherhead enters with hexproof.
+  - Ward made the opponent's removal unpayable.
+  - The Royal Role token is named "Royal".
+  - Long River's Pull promises the gift automatically when only the gifted mode has a target.
+
+Each of these was checked against the card text, the rulings, or the Comprehensive Rules before I fixed the scenario.
+
+## Upstream reports (drafts)
+
+This session can't open issues outside our repository. These are ready to file on Epistemic-Technology/Antikythera:
+
+1. **Payment skips "{T}, Tap an untapped creature you control: Add one mana of any color."** Springleaf Drum and Gene Pollinator are never used by automatic payment, and activating them by hand sacrifices the source. A fix is in `harness/patches/0002-*.patch`.
+2. **Kaito, Bane of Nightmares should stop being a planeswalker on his turn.** See the Scryfall ruling. The definition uses "add type creature" where it needs "set type creature". A fix is in `harness/patches/0001-*.patch`.
+3. **Automatic payment doesn't use restricted activated mana** (Great Hall of the Biblioplex, Tablet of Discovery, Hydro Channeler). There is no fix yet. The workaround is to activate the ability by hand.
+
+## Where the fixes land
+
+The two patches apply to the vendored engine on the match-structure branch with `git am --directory=engine/antikythera harness/patches/*.patch`. They were checked against vendor commit 9d3f89c35.

@@ -1,0 +1,29 @@
+# selesnya-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-13
+# (https://www.mtggoldfish.com/archetype/standard-selesnya-landfall-woe). Metagame share 2.4%.
+# The site's featured list for the archetype, not a specific player's.
+3 Esper Origins
+3 Doorkeeper Thrull
+2 Erode
+2 Escape Tunnel
+2 Carnivorous Cultivator
+3 Mightform Harmonizer
+4 Earthbender Ascension
+10 Forest
+4 Temple Garden
+2 Plains
+4 Sazh's Chocobo
+3 Ba Sing Se
+4 Llanowar Elves
+4 Icetill Explorer
+4 Mossborn Hydra
+4 Fabled Passage
+2 Elven Passage
+
+sideboard
+3 Surrak, Elusive Hunter
+2 Sheltered by Ghosts
+1 Seam Rip
+1 Doorkeeper Thrull
+4 Clarion Conqueror
+1 Erode
+3 Sapling Nursery

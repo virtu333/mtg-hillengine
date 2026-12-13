@@ -1,0 +1,692 @@
+# Lands from the top Standard decks (MTGGoldfish metagame, 2026-12-13).
+# Expected results come from Oracle text and the Comprehensive Rules.
+
+scenario "L01 Hallowed Fountain: paying 2 life lets it enter untapped" {
+  hand A: "Hallowed Fountain", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Hallowed Fountain"
+  turn 1 A: accept "Hallowed Fountain"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert graveyard A contains "Opt"
+}
+
+scenario "L02 Steam Vents: not paying means it enters tapped" {
+  hand A: "Steam Vents"
+  start turn 1 A precombat_main
+  turn 1 A: play "Steam Vents"
+  turn 1 A: decline "Steam Vents"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert tapped "Steam Vents"
+}
+
+scenario "L03 Watery Grave paid for, taps for black" {
+  hand A: "Watery Grave", "Duress"
+  start turn 1 A precombat_main
+  turn 1 A: play "Watery Grave"
+  turn 1 A: accept "Watery Grave"
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert graveyard A contains "Duress"
+}
+
+scenario "L04 Sacred Foundry is a Mountain Plains" {
+  battlefield A: "Sacred Foundry"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert is "Sacred Foundry" mountain
+  assert is "Sacred Foundry" plains
+}
+
+scenario "L05 Temple Garden declined enters tapped" {
+  hand A: "Temple Garden"
+  start turn 1 A precombat_main
+  turn 1 A: play "Temple Garden"
+  turn 1 A: decline "Temple Garden"
+  run_to turn 1 postcombat_main
+  assert tapped "Temple Garden"
+  assert life A 20
+}
+
+scenario "L06 Blood Crypt paid for, untapped" {
+  hand A: "Blood Crypt", "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: play "Blood Crypt"
+  turn 1 A: accept "Blood Crypt"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 18
+}
+
+scenario "L07 Godless Shrine and Stomping Ground are dual-typed" {
+  battlefield A: "Godless Shrine", "Stomping Ground"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert is "Godless Shrine" swamp
+  assert is "Stomping Ground" forest
+}
+
+scenario "L08 Floodfarm Verge alone can't make blue" {
+  battlefield A: "Floodfarm Verge"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Opt"
+}
+
+scenario "L09 Floodfarm Verge makes blue with a Plains" {
+  battlefield A: "Floodfarm Verge", "Plains"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Opt"
+}
+
+scenario "L10 Gloomlake Verge makes black with an Island" {
+  battlefield A: "Gloomlake Verge", "Island"
+  hand A: "Duress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Duress"
+}
+
+scenario "L11 Riverpyre Verge makes blue with a Mountain" {
+  battlefield A: "Riverpyre Verge", "Mountain"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Opt"
+}
+
+scenario "L12 Sunbillow Verge makes red with a Plains" {
+  battlefield A: "Sunbillow Verge", "Plains"
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "L13 Thornspire Verge makes green with a Mountain" {
+  battlefield A: "Thornspire Verge", "Mountain"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "L14 Hushwood Verge makes white with a Forest" {
+  battlefield A: "Hushwood Verge", "Forest"
+  hand A: "Momo, Friendly Flier"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Momo, Friendly Flier"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Momo, Friendly Flier"
+}
+
+scenario "L15 Wastewood Verge makes black with a Forest" {
+  battlefield A: "Wastewood Verge", "Forest"
+  hand A: "Duress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Duress"
+}
+
+scenario "L16 Blazemire Verge alone can't make red" {
+  battlefield A: "Blazemire Verge"
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "L17 Blooming Marsh enters untapped with two other lands" {
+  battlefield A: 2 "Swamp"
+  hand A: "Blooming Marsh"
+  start turn 1 A precombat_main
+  turn 1 A: play "Blooming Marsh"
+  run_to turn 1 postcombat_main
+  assert untapped "Blooming Marsh"
+}
+
+scenario "L18 Concealed Courtyard enters tapped with three other lands" {
+  battlefield A: 3 "Plains"
+  hand A: "Concealed Courtyard"
+  start turn 1 A precombat_main
+  turn 1 A: play "Concealed Courtyard"
+  run_to turn 1 postcombat_main
+  assert tapped "Concealed Courtyard"
+}
+
+scenario "L19 Inspiring Vantage enters untapped on an empty board" {
+  hand A: "Inspiring Vantage"
+  start turn 1 A precombat_main
+  turn 1 A: play "Inspiring Vantage"
+  run_to turn 1 postcombat_main
+  assert untapped "Inspiring Vantage"
+}
+
+scenario "L20 Spirebluff Canal enters tapped with three other lands" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Spirebluff Canal"
+  start turn 1 A precombat_main
+  turn 1 A: play "Spirebluff Canal"
+  run_to turn 1 postcombat_main
+  assert tapped "Spirebluff Canal"
+}
+
+scenario "L21 Deserted Beach enters tapped with one other land" {
+  battlefield A: "Plains"
+  hand A: "Deserted Beach"
+  start turn 1 A precombat_main
+  turn 1 A: play "Deserted Beach"
+  run_to turn 1 postcombat_main
+  assert tapped "Deserted Beach"
+}
+
+scenario "L22 Shipwreck Marsh enters untapped with two other lands" {
+  battlefield A: "Island", "Swamp"
+  hand A: "Shipwreck Marsh"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shipwreck Marsh"
+  run_to turn 1 postcombat_main
+  assert untapped "Shipwreck Marsh"
+}
+
+scenario "L23 Shattered Sanctum and Stormcarved Coast: tapped with one other land, untapped with two" {
+  battlefield A: "Plains"
+  hand A: "Shattered Sanctum", "Stormcarved Coast"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shattered Sanctum"
+  run_to turn 3 precombat_main
+  turn 3 A: play "Stormcarved Coast"
+  run_to turn 3 postcombat_main
+  assert untapped "Stormcarved Coast"
+}
+
+scenario "L24 Quark's Bar enters untapped with two other lands and pings" {
+  battlefield A: 2 "Mountain"
+  hand A: "Quark's Bar"
+  start turn 1 A precombat_main
+  turn 1 A: play "Quark's Bar"
+  turn 1 A: trigger "Quark's Bar" mode 1
+  run_to turn 1 postcombat_main
+  assert untapped "Quark's Bar"
+  assert life B 19
+}
+
+scenario "L25 Quark's Bar entering tapped has no trigger" {
+  battlefield A: "Mountain"
+  hand A: "Quark's Bar"
+  start turn 1 A precombat_main
+  turn 1 A: play "Quark's Bar"
+  run_to turn 1 postcombat_main
+  assert tapped "Quark's Bar"
+  assert life B 20
+}
+
+scenario "L26 Ni'Var Science Academy untapped gives a creature flying" {
+  battlefield A: 2 "Island", "Llanowar Elves"
+  hand A: "Ni'Var Science Academy"
+  start turn 1 A precombat_main
+  turn 1 A: play "Ni'Var Science Academy"
+  turn 1 A: trigger "Ni'Var Science Academy" mode 1 targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert has "Llanowar Elves" flying
+}
+
+scenario "L27 Abandoned Air Temple enters tapped without a basic land" {
+  battlefield A: "Hallowed Fountain"
+  hand A: "Abandoned Air Temple"
+  start turn 1 A precombat_main
+  turn 1 A: play "Abandoned Air Temple"
+  run_to turn 1 postcombat_main
+  assert tapped "Abandoned Air Temple"
+}
+
+scenario "L28 Abandoned Air Temple puts a counter on each creature you control" {
+  battlefield A: "Abandoned Air Temple", 4 "Plains", "Llanowar Elves", "Momo, Friendly Flier"
+  battlefield B: "Greedy Freebooter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Abandoned Air Temple"
+  run_to turn 1 postcombat_main
+  assert counters "Llanowar Elves" +1/+1 1
+  assert counters "Momo, Friendly Flier" +1/+1 1
+  assert counters "Greedy Freebooter" +1/+1 0
+}
+
+scenario "L29 Ba Sing Se earthbends a land into a 2/2 haste creature" {
+  battlefield A: "Ba Sing Se", 3 "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ba Sing Se" targeting "Island"
+  run_to turn 1 postcombat_main
+  assert is "Island" creature
+  assert power "Island" 2
+  assert toughness "Island" 2
+  assert has "Island" haste
+}
+
+scenario "L30 Earthbent land returns tapped when it dies" {
+  battlefield A: "Ba Sing Se", 3 "Forest", "Island"
+  battlefield B: 2 "Mountain"
+  hand B: "Sear"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ba Sing Se" targeting "Island"
+  turn 1 postcombat_main B: cast "Sear" targeting "Island"
+  run_to turn 1 end
+  assert battlefield A contains "Island"
+  assert tapped "Island"
+  assert is not "Island" creature
+}
+
+scenario "L31 Cori Mountain Monastery enters untapped with an Island" {
+  battlefield A: "Island"
+  hand A: "Cori Mountain Monastery"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cori Mountain Monastery"
+  run_to turn 1 postcombat_main
+  assert untapped "Cori Mountain Monastery"
+}
+
+scenario "L32 Mistrise Village enters tapped without a Mountain or Forest" {
+  battlefield A: "Island"
+  hand A: "Mistrise Village"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mistrise Village"
+  run_to turn 1 postcombat_main
+  assert tapped "Mistrise Village"
+}
+
+scenario "L33 Mistrise Village makes the next spell uncounterable" {
+  battlefield A: "Mistrise Village", 2 "Island", "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Llanowar Elves"
+  hand B: "Long River's Pull"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mistrise Village"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 B: cast "Long River's Pull" targeting "Llanowar Elves" in response to "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "L34 Great Arashin City makes a Spirit by exiling a creature card" {
+  battlefield A: "Great Arashin City", 2 "Swamp"
+  graveyard A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Great Arashin City"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Spirit"
+  assert exile A contains "Llanowar Elves"
+}
+
+scenario "L35 Gleaming Bastion that didn't enter this turn and no basic: colorless only" {
+  battlefield A: "Gleaming Bastion"
+  hand A: "Momo, Friendly Flier"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Momo, Friendly Flier"
+  run_to turn 1 postcombat_main
+}
+
+scenario "L36 Gleaming Bastion makes white the turn it enters" {
+  hand A: "Gleaming Bastion", "Momo, Friendly Flier"
+  start turn 1 A precombat_main
+  turn 1 A: play "Gleaming Bastion"
+  turn 1 A: cast "Momo, Friendly Flier"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Momo, Friendly Flier"
+}
+
+scenario "L37 Hidden Lair makes black with a basic land" {
+  battlefield A: "Hidden Lair", "Plains"
+  hand A: "Duress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Duress"
+}
+
+scenario "L38 Multiversal Passage as an Island, paid for" {
+  hand A: "Multiversal Passage", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Multiversal Passage"
+  turn 1 A: choose Island
+  turn 1 A: accept "Multiversal Passage"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert is "Multiversal Passage" island
+  assert life A 18
+  assert graveyard A contains "Opt"
+}
+
+scenario "L39 Multiversal Passage as a Plains turns on Floodfarm Verge" {
+  battlefield A: "Floodfarm Verge"
+  hand A: "Multiversal Passage", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Multiversal Passage"
+  turn 1 A: choose Plains
+  turn 1 A: decline "Multiversal Passage"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert tapped "Multiversal Passage"
+  assert graveyard A contains "Opt"
+}
+
+scenario "L40 Starting Town enters untapped on your third turn" {
+  hand A: "Starting Town"
+  start turn 5 A precombat_main
+  turn 5 A: play "Starting Town"
+  run_to turn 5 postcombat_main
+  assert untapped "Starting Town"
+}
+
+scenario "L41 Starting Town enters tapped on your fourth turn" {
+  hand A: "Starting Town"
+  start turn 7 A precombat_main
+  turn 7 A: play "Starting Town"
+  run_to turn 7 postcombat_main
+  assert tapped "Starting Town"
+}
+
+scenario "L42 Starting Town pays 1 life for colored mana" {
+  battlefield A: "Starting Town"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert graveyard A contains "Opt"
+}
+
+scenario "L43 Cavern of Souls: an Elf spell can't be countered" {
+  battlefield B: 2 "Island"
+  hand A: "Cavern of Souls", "Llanowar Elves"
+  hand B: "Long River's Pull"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Elf
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 B: cast "Long River's Pull" targeting "Llanowar Elves" in response to "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "L44 Cavern of Souls's colored mana can't cast a noncreature spell" {
+  hand A: "Cavern of Souls", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Elf
+  illegal turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+}
+
+scenario "L45 Fabled Passage: the fetched land counts toward four" {
+  battlefield A: "Fabled Passage", 3 "Plains"
+  library A: "Island", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fabled Passage"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert untapped "Island"
+}
+
+scenario "L46 Fabled Passage with too few lands: tapped" {
+  battlefield A: "Fabled Passage", 2 "Plains"
+  library A: "Island", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fabled Passage"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert tapped "Island"
+}
+
+scenario "L47 Elven Passage without an Elf: tapped, 1 life" {
+  battlefield A: "Elven Passage"
+  library A: "Forest", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elven Passage"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert tapped "Forest"
+}
+
+scenario "L48 Elven Passage beholding an Elf untaps the land" {
+  battlefield A: "Elven Passage", "Llanowar Elves"
+  library A: "Forest", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elven Passage"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert untapped "Forest"
+}
+
+scenario "L49 Escape Tunnel makes a small creature unblockable" {
+  battlefield A: "Escape Tunnel", "Llanowar Elves"
+  battlefield B: "Icetill Explorer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Escape Tunnel" ability 2 targeting "Llanowar Elves"
+  turn 1 A: attack "Llanowar Elves"
+  illegal turn 1 B: block "Llanowar Elves" with "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "L50 Pit of Offerings exiles graveyard cards and makes their colors" {
+  graveyard B: "Lightning Bolt", "Opt"
+  hand A: "Pit of Offerings"
+  start turn 1 A precombat_main
+  turn 1 A: play "Pit of Offerings"
+  turn 1 A: trigger "Pit of Offerings" targeting "Lightning Bolt", "Opt"
+  run_to turn 1 postcombat_main
+  assert tapped "Pit of Offerings"
+  assert exile B contains "Lightning Bolt"
+  assert exile B contains "Opt"
+}
+
+scenario "L51 Pit of Offerings taps for a color of an exiled card" {
+  battlefield A: "Pit of Offerings"
+  hand A: "Burst Lightning"
+  graveyard B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 postcombat_main
+}
+
+scenario "L52 Petrified Hamlet stops a named land's ability and gives it colorless mana" {
+  battlefield A: "Ba Sing Se", 3 "Forest", "Island"
+  battlefield B: "Plains"
+  hand B: "Petrified Hamlet"
+  start turn 1 B precombat_main
+  turn 1 B: play "Petrified Hamlet"
+  turn 1 B: choose "Ba Sing Se"
+  run_to turn 2 precombat_main
+  illegal turn 2 A: activate "Ba Sing Se" targeting "Island"
+  run_to turn 2 postcombat_main
+}
+
+scenario "L53 Restless Reef attacks as a 4/4 and mills four" {
+  battlefield A: "Restless Reef", 2 "Island", 2 "Swamp"
+  library B: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Restless Reef"
+  turn 1 A: attack "Restless Reef"
+  turn 1 A: trigger "Restless Reef" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B count 4
+}
+
+scenario "L54 Restless Anchorage attacks as a 2/3 flier and makes a Map" {
+  battlefield A: "Restless Anchorage", 2 "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Restless Anchorage"
+  turn 1 A: attack "Restless Anchorage"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains 1 "Map"
+}
+
+scenario "L55 Rockface Village's red pays only for creatures" {
+  battlefield A: "Rockface Village"
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 postcombat_main
+}
+
+scenario "L56 Rockface Village gives a Mouse +1/+0 and haste" {
+  battlefield A: "Rockface Village", "Mountain", "Manifold Mouse"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rockface Village" targeting "Manifold Mouse"
+  run_to turn 1 postcombat_main
+  assert power "Manifold Mouse" 2
+  assert has "Manifold Mouse" haste
+}
+
+scenario "L57 Soulstone Sanctuary becomes a 3/3 with every creature type" {
+  battlefield A: "Soulstone Sanctuary", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soulstone Sanctuary"
+  run_to turn 1 declare_attackers
+  assert is "Soulstone Sanctuary" creature
+  assert power "Soulstone Sanctuary" 3
+  assert has "Soulstone Sanctuary" vigilance
+  assert is "Soulstone Sanctuary" Elf
+}
+
+scenario "L58 Temporal Anomaly mills four and makes a tapped New Planet" {
+  battlefield A: "Temporal Anomaly", 4 "Forest"
+  library A: "Llanowar Elves", "Opt", "Island", "Opt", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Temporal Anomaly"
+  turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Llanowar Elves"
+  assert graveyard A count 4
+  assert battlefield A contains "New Planet"
+  assert tapped "New Planet"
+}
+
+scenario "L59 Volatile Fault destroys a nonbasic land and gives a Treasure" {
+  battlefield A: "Volatile Fault", "Mountain"
+  battlefield B: "Hallowed Fountain"
+  library B: "Plains", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Volatile Fault" targeting "Hallowed Fountain"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hallowed Fountain"
+  assert battlefield A contains 1 "Treasure"
+  assert graveyard A contains "Volatile Fault"
+}
+
+scenario "L60 Demolition Field: both players may fetch a basic, untapped" {
+  battlefield A: "Demolition Field", 2 "Plains"
+  battlefield B: "Hallowed Fountain"
+  library A: "Island", 5 "Plains"
+  library B: "Plains", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Demolition Field" targeting "Hallowed Fountain"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hallowed Fountain"
+  assert battlefield A contains "Island"
+  assert untapped "Island"
+  assert battlefield B contains 1 "Plains"
+}
+
+scenario "L61 Fountainport makes a Fish for 3 and 1 life" {
+  battlefield A: "Fountainport", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fountainport" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Fish"
+  assert life A 19
+}
+
+# L62: known engine gap (KNOWN-ISSUES): automatic payment doesn't use a
+# printed activated mana ability with a spend restriction. L62b shows the
+# workaround: activate it by hand, then cast.
+scenario "L62 Great Hall of the Biblioplex: any color only for instants and sorceries" {
+  skip "known bug: automatic payment skips restricted activated mana (Great Hall)"
+  battlefield A: "Great Hall of the Biblioplex"
+  hand A: "Momo, Friendly Flier", "Opt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Momo, Friendly Flier"
+  turn 1 postcombat_main A: cast "Opt"
+  run_to turn 1 end
+  assert life A 19
+  assert graveyard A contains "Opt"
+}
+
+scenario "L62b Great Hall of the Biblioplex activated by hand pays for an instant" {
+  battlefield A: "Great Hall of the Biblioplex"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Great Hall of the Biblioplex"
+  turn 1 A: choose blue
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert graveyard A contains "Opt"
+}
+
+scenario "L63 Meticulous Archive enters tapped and surveils" {
+  hand A: "Meticulous Archive"
+  library A: "Island", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Meticulous Archive"
+  turn 1 A: surveil "Island"
+  run_to turn 1 postcombat_main
+  assert tapped "Meticulous Archive"
+  assert graveyard A contains "Island"
+}
+
+scenario "L64 Undercity Sewers is an Island Swamp and surveils" {
+  hand A: "Undercity Sewers"
+  library A: "Opt", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Undercity Sewers"
+  turn 1 A: surveil none
+  run_to turn 1 postcombat_main
+  assert is "Undercity Sewers" swamp
+  assert library A count 6
+}
+
+scenario "L65 Theorist's Sanctum enters tapped without a Jace" {
+  hand A: "Theorist's Sanctum"
+  start turn 1 A precombat_main
+  turn 1 A: play "Theorist's Sanctum"
+  run_to turn 1 postcombat_main
+  assert tapped "Theorist's Sanctum"
+}
+
+scenario "L66 Theorist's Sanctum beholding a Jace in hand enters untapped" {
+  hand A: "Theorist's Sanctum", "The Theorist, Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: play "Theorist's Sanctum"
+  turn 1 A: accept "Theorist's Sanctum"
+  run_to turn 1 postcombat_main
+  assert untapped "Theorist's Sanctum"
+}
+
+scenario "L67 Theorist's Sanctum empowers Jace 2: a Jace token with 2 loyalty" {
+  battlefield A: "Theorist's Sanctum", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Theorist's Sanctum"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Jace"
+  assert counters "Jace" loyalty 2
+}

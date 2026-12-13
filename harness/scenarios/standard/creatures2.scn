@@ -1,0 +1,863 @@
+# Creatures and other permanents from the top Standard decks, part 2
+# (MTGGoldfish, 2026-12-13). Expected results come from Oracle text and the
+# Comprehensive Rules.
+
+scenario "K52 Manifold Mouse gives a Mouse double strike at combat" {
+  battlefield A: "Manifold Mouse"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Manifold Mouse" targeting "Manifold Mouse"
+  turn 1 begin_combat A: choose "1"
+  turn 1 A: attack "Manifold Mouse"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "K53 Manifold Mouse with offspring makes a 1/1 token copy" {
+  battlefield A: 4 "Mountain"
+  hand A: "Manifold Mouse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manifold Mouse" kicked
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Manifold Mouse"
+  assert power newest A "Manifold Mouse" 1
+  assert toughness newest A "Manifold Mouse" 1
+}
+
+scenario "K54 Master of Barbs: noncombat damage to the opponent pumps the team" {
+  battlefield A: "Master of Barbs", "Llanowar Elves", "Mountain"
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 postcombat_main
+  assert power "Master of Barbs" 3
+  assert power "Llanowar Elves" 2
+}
+
+scenario "K55 Michelangelo: the Mutagen puts two counters" {
+  battlefield A: 3 "Forest"
+  hand A: "Michelangelo, Weirdness to 11"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Michelangelo, Weirdness to 11"
+  turn 1 A: wait
+  turn 1 A: activate "Mutagen" targeting "Michelangelo, Weirdness to 11"
+  run_to turn 1 postcombat_main
+  assert counters "Michelangelo, Weirdness to 11" +1/+1 2
+}
+
+scenario "K56 Michelangelo adds one to Mossborn Hydra's doubling" {
+  battlefield A: "Michelangelo, Weirdness to 11", "Mossborn Hydra" with 2 +1/+1
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert counters "Mossborn Hydra" +1/+1 5
+}
+
+scenario "K57 Moseo returns a creature with mana value up to the life gained (the Pest and the returned Elves each gain 1 with Sanctifier)" {
+  battlefield A: 3 "Swamp", "Hinterland Sanctifier"
+  graveyard A: "Llanowar Elves", "Icetill Explorer"
+  hand A: "Moseo, Vein's New Dean"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Moseo, Vein's New Dean"
+  turn 1 end A: trigger "Moseo, Vein's New Dean" targeting "Llanowar Elves"
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Pest"
+  assert life A 23
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "K58 Moseo can't return a creature costing more than the life gained" {
+  battlefield A: 3 "Swamp", "Hinterland Sanctifier"
+  graveyard A: "Icetill Explorer"
+  hand A: "Moseo, Vein's New Dean"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Moseo, Vein's New Dean"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Icetill Explorer"
+  assert battlefield A lacks "Icetill Explorer"
+}
+
+scenario "K59 Nova Hellkite warped: hasty flier, pings, exiled at end step" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Llanowar Elves"
+  hand A: "Nova Hellkite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nova Hellkite" warped
+  turn 1 A: trigger "Nova Hellkite" targeting "Llanowar Elves"
+  turn 1 A: attack "Nova Hellkite"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Llanowar Elves"
+  assert life B 16
+  assert exile A contains "Nova Hellkite"
+}
+
+scenario "K60 Nurturing Pixie returns a permanent and gets a counter" {
+  battlefield A: "Plains", "Seam Rip"
+  hand A: "Nurturing Pixie"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nurturing Pixie"
+  turn 1 A: trigger "Nurturing Pixie" targeting "Seam Rip"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Seam Rip"
+  assert counters "Nurturing Pixie" +1/+1 1
+}
+
+scenario "K61 Nurturing Pixie returning nothing gets no counter" {
+  battlefield A: "Plains"
+  hand A: "Nurturing Pixie"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nurturing Pixie"
+  run_to turn 1 postcombat_main
+  assert counters "Nurturing Pixie" +1/+1 0
+}
+
+scenario "K62 Ouroboroid puts counters equal to its power on each creature" {
+  battlefield A: "Ouroboroid", "Llanowar Elves"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert counters "Ouroboroid" +1/+1 1
+  assert counters "Llanowar Elves" +1/+1 1
+}
+
+scenario "K63 Overlord of the Balemurk impending: mills four, returns a creature, not a creature itself" {
+  battlefield A: 2 "Swamp"
+  library A: "Icetill Explorer", "Opt", "Island", "Sear", 5 "Plains"
+  hand A: "Overlord of the Balemurk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  run_to turn 1 postcombat_main
+  assert hand A contains "Icetill Explorer"
+  assert graveyard A count 3
+  assert is not "Overlord of the Balemurk" creature
+  assert counters "Overlord of the Balemurk" time 5
+}
+
+scenario "K64 Pawpatch Recruit: an opponent's targeting grows another creature" {
+  battlefield A: "Pawpatch Recruit", "Llanowar Elves"
+  battlefield B: 2 "Mountain"
+  hand B: "Sear"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Sear" targeting "Llanowar Elves"
+  turn 1 A: trigger "Pawpatch Recruit" targeting "Pawpatch Recruit"
+  run_to turn 1 postcombat_main
+  assert counters "Pawpatch Recruit" +1/+1 1
+}
+
+scenario "K65 Pompous Battlemage's prepared Improvised Act loots" {
+  battlefield A: 2 "Mountain"
+  hand A: "Pompous Battlemage", "Island"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pompous Battlemage"
+  turn 1 postcombat_main A: cast "Improvised Act"
+  turn 1 postcombat_main A: discard "Island"
+  run_to turn 1 end
+  assert graveyard A contains "Island"
+  assert hand A count 1
+  assert power "Pompous Battlemage" 2
+}
+
+scenario "K66 Q exiles until a nonland card" {
+  battlefield A: 4 "Mountain"
+  library A: "Island", "Island", "Sear"
+  hand A: "Q, Stacking the Deck"
+  seed 1
+  start turn 1 A precombat_main
+  turn 1 A: cast "Q, Stacking the Deck"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Sear"
+}
+
+scenario "K67 Ral gains loyalty from noncreature spells and +1 makes an Otter" {
+  battlefield A: "Ral, Crackling Wit" with 4 loyalty, "Island"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: activate "Ral, Crackling Wit" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Ral, Crackling Wit" loyalty 6
+  assert battlefield A contains 1 "Otter"
+  assert has "Otter" prowess
+}
+
+scenario "K68 Ravenous Cosmozoan costs less per noncreature, nonland card in the graveyard" {
+  battlefield A: 2 "Mountain"
+  graveyard A: "Sear", "Opt", "Duress", "Seam Rip", "Island", "Llanowar Elves"
+  hand A: "Ravenous Cosmozoan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ravenous Cosmozoan"
+  turn 1 A: attack "Ravenous Cosmozoan"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "K69 Salt Vampire: the opponent exiles the chosen card and draws" {
+  battlefield A: 2 "Swamp"
+  hand A: "Salt Vampire"
+  hand B: "Sear", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Salt Vampire"
+  turn 1 A: trigger "Salt Vampire" targeting player B
+  turn 1 precombat_main A: discard "Sear"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Sear"
+  assert hand B count 2
+}
+
+scenario "K70 Sandman is as big as your land count and evades small blockers" {
+  battlefield A: "Sandman, Shifting Scoundrel", 4 "Forest"
+  battlefield B: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sandman, Shifting Scoundrel"
+  illegal turn 1 B: block "Sandman, Shifting Scoundrel" with "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "K71 Sandman returns with a land from the graveyard" {
+  battlefield A: 5 "Forest"
+  graveyard A: "Sandman, Shifting Scoundrel", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sandman, Shifting Scoundrel" targeting "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sandman, Shifting Scoundrel"
+  assert battlefield A contains "Island"
+  assert tapped "Island"
+  assert power "Sandman, Shifting Scoundrel" 6
+}
+
+scenario "K72 Seasoned Cryomancer: discarding nonlands stuns" {
+  battlefield A: 3 "Island"
+  battlefield B: "Icetill Explorer"
+  library A: "Sear", "Opt", 5 "Plains"
+  hand A: "Seasoned Cryomancer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seasoned Cryomancer"
+  turn 1 A: trigger "Seasoned Cryomancer" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sear"
+  assert graveyard A contains "Opt"
+  assert tapped "Icetill Explorer"
+  assert counters "Icetill Explorer" stun 1
+}
+
+scenario "K73 Skateboard taps a permanent and gives haste" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Icetill Explorer"
+  hand A: "Skateboard", "Llanowar Elves"
+  battlefield A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skateboard"
+  turn 1 A: trigger "Skateboard" targeting "Icetill Explorer"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: activate "Skateboard" targeting "Llanowar Elves"
+  turn 1 A: attack "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "K74 Slickshot Show-Off: +2/+0 per noncreature spell" {
+  battlefield A: "Slickshot Show-Off", 2 "Island"
+  hand A: 2 "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert power "Slickshot Show-Off" 5
+}
+
+scenario "K75 Slickshot Show-Off plotted, then cast free on a later turn" {
+  battlefield A: 2 "Mountain"
+  hand A: "Slickshot Show-Off"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 3 A: cast "Slickshot Show-Off"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Slickshot Show-Off"
+}
+
+scenario "K76 Smaug makes a Treasure each upkeep and burns for each on attack" {
+  battlefield A: "Smaug the Magnificent", "Treasure"
+  start turn 3 A upkeep
+  turn 3 A: attack "Smaug the Magnificent"
+  turn 3 A: trigger "Smaug the Magnificent" targeting player B
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Treasure"
+  assert life B 14
+}
+
+scenario "K77 Sphinx of False Conclusions returns as a token copy" {
+  battlefield A: "Sphinx of False Conclusions"
+  battlefield B: 2 "Mountain"
+  hand B: "Sear"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Sear" targeting "Sphinx of False Conclusions"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sphinx of False Conclusions"
+  assert battlefield A contains 1 "Sphinx of False Conclusions"
+}
+
+scenario "K78 Sphinx of False Conclusions' token copy doesn't come back" {
+  battlefield A: "Sphinx of False Conclusions"
+  battlefield B: 4 "Mountain"
+  hand B: 2 "Sear"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Sear" targeting "Sphinx of False Conclusions"
+  turn 1 postcombat_main B: cast "Sear" targeting "Sphinx of False Conclusions"
+  run_to turn 1 end
+  assert battlefield A contains 0 "Sphinx of False Conclusions"
+}
+
+scenario "K79 Sphinx of False Conclusions loots on attack" {
+  battlefield A: "Sphinx of False Conclusions"
+  hand A: "Island"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sphinx of False Conclusions"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert graveyard A count 1
+  assert life B 16
+}
+
+scenario "K80 Spyglass Siren's Map makes a creature explore" {
+  battlefield A: 2 "Island"
+  library A: "Sear", 5 "Plains"
+  hand A: "Spyglass Siren"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spyglass Siren"
+  turn 1 A: wait
+  turn 1 A: activate "Map" targeting "Spyglass Siren"
+  run_to turn 1 postcombat_main
+  assert counters "Spyglass Siren" +1/+1 1
+  assert battlefield A contains 0 "Map"
+}
+
+scenario "K81 Stadium Headliner mobilizes a Warrior that is sacrificed at end step" {
+  battlefield A: "Stadium Headliner"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Stadium Headliner"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  run_to turn 2 upkeep
+  assert battlefield A contains 0 "Warrior"
+}
+
+scenario "K82 Stadium Headliner's sacrifice counts creatures at resolution, without itself" {
+  battlefield A: "Stadium Headliner", "Llanowar Elves", 2 "Mountain"
+  battlefield B: "Steamcore Scholar"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stadium Headliner" targeting "Steamcore Scholar"
+  run_to turn 1 postcombat_main
+  assert damage "Steamcore Scholar" 1
+  assert battlefield B contains "Steamcore Scholar"
+}
+
+scenario "K83 Starscape Cleric drains on each life gain and can't block" {
+  battlefield A: "Starscape Cleric", "Hinterland Sanctifier", "Forest"
+  battlefield B: "Llanowar Elves"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 2 declare_attackers
+  assert life B 19
+}
+
+scenario "K84 Starscape Cleric can't block" {
+  battlefield A: "Starscape Cleric"
+  battlefield B: "Llanowar Elves"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Llanowar Elves"
+  illegal turn 2 A: block "Llanowar Elves" with "Starscape Cleric"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+scenario "K85 Sunderflock costs less by the biggest Elemental and bounces non-Elementals" {
+  battlefield A: 4 "Island", "Hearth Elemental", "Llanowar Elves"
+  battlefield B: "Icetill Explorer"
+  battlefield A: "Island"
+  hand A: "Sunderflock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sunderflock"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sunderflock"
+  assert battlefield A contains "Hearth Elemental"
+  assert hand A contains "Llanowar Elves"
+  assert hand B contains "Icetill Explorer"
+}
+
+scenario "K86 Sunspine Lynx burns each player for their nonbasic lands" {
+  battlefield A: 2 "Mountain", "Steam Vents", "Sacred Foundry"
+  battlefield B: "Hallowed Fountain", "Island"
+  hand A: "Sunspine Lynx"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sunspine Lynx"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 19
+}
+
+scenario "K87 Superior Spider-Man copies a creature card from a graveyard" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  graveyard B: "Icetill Explorer"
+  hand A: "Superior Spider-Man"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Superior Spider-Man"
+  turn 1 A: copy "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Superior Spider-Man"
+  assert power "Superior Spider-Man" 4
+  assert toughness "Superior Spider-Man" 4
+  assert is "Superior Spider-Man" Insect
+  assert is "Superior Spider-Man" Spider
+  assert exile B contains "Icetill Explorer"
+}
+
+scenario "K88 Surrak draws when an opponent targets your creature" {
+  battlefield A: "Surrak, Elusive Hunter"
+  battlefield B: 2 "Mountain"
+  hand B: "Sear"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Sear" targeting "Surrak, Elusive Hunter"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "K89 Surrak can't be countered (its own trigger doesn't work from the stack)" {
+  battlefield A: 3 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Surrak, Elusive Hunter"
+  hand B: "Long River's Pull"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surrak, Elusive Hunter"
+  turn 1 B: cast "Long River's Pull" targeting "Surrak, Elusive Hunter" in response to "Surrak, Elusive Hunter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Surrak, Elusive Hunter"
+  assert hand A count 0
+}
+
+scenario "K89b Surrak draws when an opponent targets another creature spell you control" {
+  battlefield A: "Surrak, Elusive Hunter", "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Llanowar Elves"
+  hand B: "Long River's Pull"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 B: cast "Long River's Pull" targeting "Llanowar Elves" in response to "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  assert hand A count 1
+}
+
+scenario "K90 Tablet of Discovery: play the milled land this turn" {
+  battlefield A: 3 "Mountain"
+  library A: "Island", 5 "Plains"
+  hand A: "Tablet of Discovery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tablet of Discovery"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+}
+
+# K91: same known gap as L62 (restricted activated mana). K91b: by hand.
+scenario "K91 Tablet of Discovery's RR pays for an instant" {
+  skip "known bug: automatic payment skips restricted activated mana (Tablet's RR)"
+  battlefield A: "Tablet of Discovery"
+  hand A: "Sear"
+  battlefield B: "Icetill Explorer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sear" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Icetill Explorer"
+}
+
+scenario "K91b Tablet of Discovery's RR activated by hand pays for an instant" {
+  battlefield A: "Tablet of Discovery"
+  hand A: "Sear"
+  battlefield B: "Icetill Explorer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tablet of Discovery" ability 2
+  turn 1 A: cast "Sear" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Icetill Explorer"
+}
+
+scenario "K92 The Legend of Roku chapter I exiles three to play" {
+  battlefield A: 4 "Mountain"
+  library A: "Island", "Sear", "Opt", 5 "Plains"
+  hand A: "The Legend of Roku"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Legend of Roku"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert exile A contains "Sear"
+}
+
+scenario "K93 The Legend of Roku chapter III returns as Avatar Roku" {
+  battlefield A: "The Legend of Roku" with 2 lore
+  start turn 3 A upkeep
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Avatar Roku"
+  assert is "Avatar Roku" creature
+}
+
+scenario "K94 The Naked Time fetches a tapped Mountain" {
+  battlefield A: 2 "Mountain"
+  library A: "Mountain", 5 "Plains"
+  hand A: "The Naked Time"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Naked Time"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Mountain"
+}
+
+scenario "K95 The Sackville-Bagginses: sacrifice for a card and a Treasure; token sacrifice drains" {
+  battlefield A: 2 "Swamp", "Llanowar Elves"
+  library A: 10 "Plains"
+  hand A: "The Sackville-Bagginses"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Sackville-Bagginses"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  assert battlefield A contains 1 "Treasure"
+  assert hand A count 1
+}
+
+scenario "K96 The Sackville-Bagginses: sacrificing a Treasure costs the opponent 1" {
+  battlefield A: "The Sackville-Bagginses", "Treasure"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: trigger "The Sackville-Bagginses" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "K97 Thor deals damage equal to a noncreature spell's mana value" {
+  battlefield A: "Thor, God of Thunder", 2 "Mountain"
+  battlefield B: "Icetill Explorer"
+  hand A: "Sear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sear" targeting "Icetill Explorer"
+  turn 1 A: trigger "Thor, God of Thunder" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "K98 Thor's enters ability recasts an instant from the graveyard" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Icetill Explorer"
+  graveyard A: "Sear"
+  hand A: "Thor, God of Thunder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thor, God of Thunder"
+  turn 1 A: trigger "Thor, God of Thunder" targeting "Sear"
+  turn 1 A: wait
+  turn 1 A: cast "Sear" targeting "Icetill Explorer"
+  turn 1 A: trigger "Thor, God of Thunder" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Icetill Explorer"
+  assert life B 18
+}
+
+scenario "K99 Umbral Collar Zealot sacrifices to surveil" {
+  battlefield A: "Umbral Collar Zealot", "Llanowar Elves"
+  library A: "Island", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Llanowar Elves"
+  turn 1 A: surveil "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  assert graveyard A contains "Island"
+}
+
+scenario "K100 Vengeful Tracker punishes an artifact sacrifice" {
+  battlefield A: "Vengeful Tracker"
+  battlefield B: "Treasure"
+  hand B: "Opt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Opt"
+  run_to turn 2 postcombat_main
+  assert life B 18
+}
+
+scenario "K101 Voice of Victory: opponents can't cast spells on your turn" {
+  battlefield A: "Voice of Victory"
+  battlefield B: 2 "Mountain"
+  hand B: "Sear"
+  start turn 1 A precombat_main
+  illegal turn 1 B: cast "Sear" targeting "Voice of Victory"
+  run_to turn 1 postcombat_main
+}
+
+scenario "K102 Voice of Victory mobilizes two Warriors" {
+  battlefield A: "Voice of Victory"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Voice of Victory"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "K103 Wan Shi Tong X=4: four counters, draws two" {
+  battlefield A: 6 "Island"
+  library A: 10 "Plains"
+  hand A: "Wan Shi Tong, Librarian"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wan Shi Tong, Librarian" x 4
+  run_to turn 1 postcombat_main
+  assert counters "Wan Shi Tong, Librarian" +1/+1 4
+  assert hand A count 2
+}
+
+scenario "K104 Wan Shi Tong grows when an opponent searches" {
+  battlefield A: "Wan Shi Tong, Librarian"
+  battlefield B: "Fabled Passage"
+  library A: 10 "Plains"
+  library B: "Forest", 5 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Fabled Passage"
+  run_to turn 2 postcombat_main
+  assert counters "Wan Shi Tong, Librarian" +1/+1 1
+  assert hand A count 1
+}
+
+scenario "K105 Uldaros Theorix casts copies of cards from the graveyard free" {
+  battlefield A: 3 "Swamp", 3 "Island"
+  battlefield B: "Icetill Explorer"
+  graveyard A: "Sear", "Llanowar Elves"
+  hand A: "Uldaros Theorix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Uldaros Theorix"
+  turn 1 A: trigger "Uldaros Theorix" targeting "Sear", "Llanowar Elves"
+  turn 1 A: cast "Sear" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Icetill Explorer"
+  assert exile A contains "Sear"
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "K106 Springleaf Drum taps a creature to pay for a spell" {
+  battlefield A: "Springleaf Drum", "Llanowar Elves"
+  hand A: "Momo, Friendly Flier"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Momo, Friendly Flier"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Momo, Friendly Flier"
+  assert battlefield A contains "Springleaf Drum"
+  assert tapped "Springleaf Drum"
+  assert tapped "Llanowar Elves"
+}
+
+scenario "K106b Springleaf Drum can tap a creature that just arrived" {
+  battlefield A: "Springleaf Drum", "Plains"
+  hand A: "Momo, Friendly Flier", "Hinterland Sanctifier"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Momo, Friendly Flier"
+  turn 1 A: wait
+  turn 1 A: cast "Hinterland Sanctifier"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hinterland Sanctifier"
+  assert tapped "Momo, Friendly Flier"
+}
+
+scenario "K107 Icetill Explorer plays a land from the graveyard as an extra land" {
+  battlefield A: "Icetill Explorer"
+  graveyard A: "Island"
+  hand A: "Forest"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert graveyard A count 2
+}
+
+scenario "K108 Hexing Squelcher: your spells can't be countered, others get ward" {
+  battlefield A: "Hexing Squelcher", "Mountain", "Llanowar Elves"
+  battlefield B: 2 "Island", 2 "Mountain"
+  hand A: "Burst Lightning"
+  hand B: "Negate", "Sear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: cast "Negate" targeting "Burst Lightning" in response to "Burst Lightning"
+  turn 1 postcombat_main B: cast "Sear" targeting "Llanowar Elves"
+  run_to turn 1 end
+  assert life B 16
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "K109 Colorstorm Stallion copies itself off a five-mana spell" {
+  battlefield A: "Colorstorm Stallion", 5 "Mountain"
+  battlefield B: "Icetill Explorer"
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" kicked targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Colorstorm Stallion"
+  assert power oldest A "Colorstorm Stallion" 4
+}
+
+scenario "K110 Enduring Curiosity draws on combat damage" {
+  battlefield A: "Enduring Curiosity", "Llanowar Elves"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Enduring Curiosity", "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert life B 15
+}
+
+scenario "K111 Steamcore Scholar: discard one instant instead of two cards" {
+  battlefield A: 3 "Island"
+  library A: "Sear", "Island", 5 "Plains"
+  hand A: "Steamcore Scholar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steamcore Scholar"
+  turn 1 precombat_main A: discard "Sear"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sear"
+  assert hand A count 1
+}
+
+scenario "K112 Carnivorous Cultivator's prepared Enroot mills a land" {
+  battlefield A: 3 "Forest"
+  library A: "Island", 5 "Plains"
+  hand A: "Carnivorous Cultivator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Carnivorous Cultivator"
+  turn 1 postcombat_main A: cast "Enroot"
+  turn 1 postcombat_main A: choose "Island"
+  run_to turn 1 end
+  assert graveyard A contains "Island"
+}
+
+scenario "K113 Carnivorous Cultivator returns a land on combat damage" {
+  battlefield A: "Carnivorous Cultivator"
+  graveyard A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Carnivorous Cultivator"
+  turn 1 A: trigger "Carnivorous Cultivator" targeting "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert life B 18
+}
+
+scenario "K114 Obsessive Pursuit: counters equal to permanents sacrificed this turn" {
+  battlefield A: "Obsessive Pursuit", "Umbral Collar Zealot", "Llanowar Elves", "Treasure"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Treasure"
+  turn 1 A: attack "Umbral Collar Zealot"
+  turn 1 A: trigger "Obsessive Pursuit" targeting "Umbral Collar Zealot"
+  run_to turn 1 postcombat_main
+  assert counters "Umbral Collar Zealot" +1/+1 2
+  assert life B 15
+}
+
+scenario "K115 Mightform Harmonizer warped doubles another creature's power" {
+  battlefield A: 3 "Forest", "Icetill Explorer"
+  hand A: "Mightform Harmonizer", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mightform Harmonizer" warped
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: trigger "Mightform Harmonizer" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert power "Icetill Explorer" 4
+}
+
+scenario "K116 Quantum Riddler warped draws and is exiled at end step" {
+  battlefield A: 2 "Island"
+  library A: 10 "Plains"
+  hand A: "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  run_to turn 2 upkeep
+  assert exile A contains "Quantum Riddler"
+  assert hand A count 2
+}
+
+scenario "K117 Starfield Shepherd finds a one-drop creature" {
+  battlefield A: 5 "Plains"
+  hand A: "Starfield Shepherd"
+  library A: 5 "Island", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Starfield Shepherd"
+  turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Llanowar Elves"
+  assert library A count 5
+}
+
+scenario "K118 Starfield Shepherd warped finds a Plains and is exiled at end step" {
+  battlefield A: 2 "Plains"
+  hand A: "Starfield Shepherd"
+  library A: 5 "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Starfield Shepherd" warped
+  turn 1 A: choose "Plains"
+  run_to turn 2 upkeep
+  assert hand A contains "Plains"
+  assert exile A contains "Starfield Shepherd"
+}
+
+scenario "K119 Starfield Shepherd can't find a nonbasic land or a two-drop" {
+  battlefield A: 5 "Plains"
+  hand A: "Starfield Shepherd"
+  library A: "Hallowed Fountain", "Grizzly Bears", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Starfield Shepherd"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 5
+}
+
+scenario "K120 The Theorist draws on each opponent's draw step" {
+  battlefield A: "The Theorist, Jace Beleren" with 3 loyalty
+  library A: 5 "Island"
+  library B: 5 "Mountain"
+  start turn 1 A end
+  run_to turn 2 precombat_main
+  assert hand A count 1
+  assert hand B count 1
+}
+
+scenario "K121 The Theorist +1 makes a 1/1 Illusion" {
+  battlefield A: "The Theorist, Jace Beleren" with 3 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Theorist, Jace Beleren" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "The Theorist, Jace Beleren" loyalty 4
+  assert battlefield A count 2
+}
+
+scenario "K122 The Theorist -2 bounces an opponent's creature" {
+  battlefield A: "The Theorist, Jace Beleren" with 3 loyalty
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Theorist, Jace Beleren" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "The Theorist, Jace Beleren" loyalty 1
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "K123 Sazh's Chocobo grows on each land" {
+  battlefield A: "Sazh's Chocobo"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert counters "Sazh's Chocobo" +1/+1 1
+  assert power "Sazh's Chocobo" 1
+}

@@ -1,0 +1,33 @@
+# lifegain: MTGGoldfish Standard archetype page, paper, fetched 2026-12-13
+# (https://www.mtggoldfish.com/archetype/standard-lifegain-woe). Metagame share 4.0%.
+# The site's featured list for the archetype, not a specific player's.
+4 Enlightened Confidant
+3 Erode
+4 Concealed Courtyard
+2 Aunt May
+4 Starting Town
+4 Amalia Benavides Aguirre
+1 Fountainport
+4 Haliya, Guided by Light
+4 Case of the Uneaten Feast
+4 Multiversal Passage
+4 Moseo, Vein's New Dean
+3 Lunar Convocation
+4 Hinterland Sanctifier
+4 Plains
+2 Liliana the Faultless
+3 Starscape Cleric
+1 Salt Vampire
+1 Great Arashin City
+4 Godless Shrine
+
+sideboard
+2 Sheltered by Ghosts
+1 Cathar Commando
+3 Seam Rip
+2 Pyrrhic Strike
+3 Duress
+1 Vicious Rivalry
+1 Lunar Convocation
+1 Space-Time Anomaly
+1 Curious Farm Animals

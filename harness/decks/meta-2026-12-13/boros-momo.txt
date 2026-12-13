@@ -1,0 +1,32 @@
+# boros-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-13
+# (https://www.mtggoldfish.com/archetype/standard-boros-momo-woe). Metagame share 4.6%.
+# The site's featured list for the archetype, not a specific player's.
+1 Guiding Hydra
+4 Momo, Friendly Flier
+1 Erode
+3 Inspiring Vantage
+2 Starting Town
+4 Torch the Tower
+3 Mountain
+2 Practiced Offense
+2 Multiversal Passage
+2 Springleaf Drum
+4 Sacred Foundry
+4 Sage of the Skies
+1 Abandoned Air Temple
+4 Starfield Shepherd
+4 Plains
+3 Captain James T. Kirk
+4 The Naked Time
+4 Nurturing Pixie
+4 Nova Hellkite
+4 Sunbillow Verge
+
+sideboard
+2 Sheltered by Ghosts
+2 Seam Rip
+2 Authority of the Consuls
+2 Rest in Peace
+3 Sunspine Lynx
+1 Erode
+3 Clarion Conqueror

@@ -1,0 +1,106 @@
+From 6d5c4c99deea90eea635ce1d6207560d1030feed Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 13 Dec 2026 05:57:16 +0000
+Subject: [PATCH 1/2] Kaito, Bane of Nightmares stops being a planeswalker on
+ his turn
+
+Oracle ruling: his static ability "causes him to stop being a
+planeswalker during your turn". As a planeswalker-creature he lost
+loyalty to combat damage. The card now sets its type to creature; the
+renderer's Kaito template accepts the set type, so the gate still
+matches the Oracle text.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Cq2DnpVe6c7CHSynDBoXTG
+---
+ cards/k/kaito-bane-of-nightmares.card |  2 +-
+ crates/antikythera-dsl/src/render.rs  | 10 ++++++++--
+ scenarios/m5/tallies18.scn            | 17 ++++++++++++++++-
+ 3 files changed, 25 insertions(+), 4 deletions(-)
+
+diff --git a/cards/k/kaito-bane-of-nightmares.card b/cards/k/kaito-bane-of-nightmares.card
+index c238a16dd..399ed4d35 100644
+--- a/cards/k/kaito-bane-of-nightmares.card
++++ b/cards/k/kaito-bane-of-nightmares.card
+@@ -5,7 +5,7 @@ card "Kaito, Bane of Nightmares" {
+   loyalty 4
+   pronoun he
+   ninjutsu {1}{U}{B}
+-  static during your turn, as long as this has one or more loyalty counters, this: base 3/4, add subtype Ninja, add type creature, has hexproof
++  static during your turn, as long as this has one or more loyalty counters, this: base 3/4, add subtype Ninja, set type creature, has hexproof
+   loyalty +1: emblem "Kaito, Bane of Nightmares emblem"
+   loyalty 0: surveil 2; then draw count each opponents lost life this turn cards
+   loyalty -2: tap target creature; put 2 stun counters on target 1
+diff --git a/crates/antikythera-dsl/src/render.rs b/crates/antikythera-dsl/src/render.rs
+index 3cf82a19b..3406b7e5c 100644
+--- a/crates/antikythera-dsl/src/render.rs
++++ b/crates/antikythera-dsl/src/render.rs
+@@ -35558,12 +35558,16 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup)
+             toughness: PtValue::Fixed(t),
+         },
+         subs @ ..,
+-        Mod::AddTypes(types),
++        Mod::AddTypes(types) | Mod::SetTypes(types),
+         Mod::AddKeywords(ks),
+     ] = mods
+         && !plural_form
+         && !filter.enchanted
+         && subs.iter().all(|m| matches!(m, Mod::AddSubtype(_)))
++        // Card types set rather than added only for the planeswalker
++        // wording below: Kaito stops being a planeswalker (its ruling).
++        && (matches!(mods[mods.len() - 2], Mod::AddTypes(_))
++            || card.types.contains(&CardType::Planeswalker))
+     {
+         let mut words = vec![format!("{p}/{t}")];
+         words.extend(subs.iter().filter_map(|m| match m {
+@@ -35572,7 +35576,9 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup)
+         }));
+         words.extend(types.iter().map(|t| type_noun(*t).to_string()));
+         // "he's a 3/4 Ninja creature and has hexproof" (Kaito, Bane of
+-        // Nightmares): a planeswalker that is a creature too.
++        // Nightmares): a planeswalker that is a creature instead (its
++        // ruling: "causes him to stop being a planeswalker during your
++        // turn"), written `set type creature`.
+         if card.types.contains(&CardType::Planeswalker) {
+             return format!(
+                 "{subject} is a {} and has {}.",
+diff --git a/scenarios/m5/tallies18.scn b/scenarios/m5/tallies18.scn
+index aea52cb3d..7e6486f97 100644
+--- a/scenarios/m5/tallies18.scn
++++ b/scenarios/m5/tallies18.scn
+@@ -459,16 +459,31 @@ scenario "Kaito, Bane of Nightmares: a 3/4 Ninja creature with hexproof during y
+   battlefield A: "Kaito, Bane of Nightmares"
+   start turn 1 A precombat_main
+   assert is "Kaito, Bane of Nightmares" creature
+-  assert is "Kaito, Bane of Nightmares" planeswalker
++  # Oracle ruling: "Kaito's second ability causes him to stop being a
++  # planeswalker during your turn"; damage then doesn't remove loyalty.
++  assert is not "Kaito, Bane of Nightmares" planeswalker
+   assert is "Kaito, Bane of Nightmares" Ninja
+   assert power "Kaito, Bane of Nightmares" 3
+   assert toughness "Kaito, Bane of Nightmares" 4
+   assert has "Kaito, Bane of Nightmares" hexproof
+   run_to turn 2 upkeep
+   assert is not "Kaito, Bane of Nightmares" creature
++  assert is "Kaito, Bane of Nightmares" planeswalker
+   assert has not "Kaito, Bane of Nightmares" hexproof
+ }
+ 
++scenario "Kaito, Bane of Nightmares: combat damage on his turn is marked, no loyalty lost" {
++  battlefield A: "Kaito, Bane of Nightmares"
++  battlefield B: "Grizzly Bears"
++  start turn 1 A precombat_main
++  turn 1 A: attack "Kaito, Bane of Nightmares"
++  turn 1 B: block "Kaito, Bane of Nightmares" with "Grizzly Bears"
++  run_to turn 1 postcombat_main
++  assert counters "Kaito, Bane of Nightmares" loyalty 4
++  assert damage "Kaito, Bane of Nightmares" 2
++  assert graveyard B contains "Grizzly Bears"
++}
++
+ scenario "Kaito, Bane of Nightmares: +1 emblem, Ninjas get +1/+1" {
+   battlefield A: "Kaito, Bane of Nightmares"
+   start turn 1 A precombat_main
+-- 
+2.43.0
+
