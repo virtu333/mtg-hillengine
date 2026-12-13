@@ -37,3 +37,7 @@ With `TEAM_PASSWORD` set, send `Authorization: Bearer <password>`.
 ## Writing an adapter
 
 Implement `EngineAdapter` in `shared/engine.ts`: a `toGameRecord(nativeLog)` function, and optionally `replayUrl(recordId)`. For phase-rs this likely runs in its game server or client at game end. For XMage it would read the server's game log. Which hook to use is a question for the bake-off thread, which is measuring both engines.
+
+## Simulated results
+
+Simulations don't use `/api/ingest/match`. The simulator's report goes to `POST /api/ingest/sim` (see [`shared/sim.ts`](../shared/sim.ts) and `sim/README.md`). Studies are stored in their own collection, keyed by the simulator's study id, and shown on the Matchups page under "Simulated". They never become matches and never enter the human grid. Deck lists are matched to registered versions by hash; an unknown list is registered as a gauntlet deck under its file name.

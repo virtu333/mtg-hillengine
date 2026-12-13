@@ -6,6 +6,7 @@ import { checkDeck, FORMATS } from '../shared/legality.ts';
 import { compileGuide, type GuideBranch } from '../shared/guide.ts';
 import { buildMatrix, matchMode } from '../shared/analytics.ts';
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
+import { buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { questionScore, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode } from '../shared/model.ts';
 import type { Store } from './store.ts';
 
@@ -400,6 +401,8 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
     return c.json(m);
   });
 
+  app.get('/api/analytics/sim-matrix', (c) => c.json(buildSimMatrix(store.all('decks'), store.all('versions'), store.all<SimStudy>('simStudies'), c.req.query('pilot'))));
+
   // ---------- engine ingest ----------
   app.post('/api/ingest/match', async (c) => {
     const rec = (await readJson(c)) as GameRecord;
@@ -409,7 +412,39 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
     return c.json(result, result.created ? 201 : 200);
   });
 
-  function versionForSeat(seat: GameRecord['seats'][number], engine: string): DeckVersion {
+  const r3 = (r: { w: number; l: number; d: number }) => ({ w: r.w, l: r.l, d: r.d });
+  const iv = (i: { p: number; lo: number; hi: number }) => ({ p: i.p, lo: i.lo, hi: i.hi });
+  // Simulated results go to their own collection and never become matches.
+  app.post('/api/ingest/sim', async (c) => {
+    const rep = (await readJson(c)) as SimReport;
+    const problems = validateSimReport(rep);
+    if (problems.length) return c.json({ error: 'Invalid simulation report.', problems }, 400);
+    const result = store.transaction(() => rep.studies.map((s) => {
+      const existing = store.all<SimStudy>('simStudies').find((x) => x.studyId === s.id);
+      const a = versionForSeat({ player: 'sim', deck: s.a.list }, rep.engine.name, s.a.name);
+      const b = versionForSeat({ player: 'sim', deck: s.b.list }, rep.engine.name, s.b.name);
+      const control = (side: typeof s.a) => rep.controls?.find((x) => x.hash === side.hash && x.pilot === side.pilot)?.pass;
+      const doc: SimStudy = {
+        id: existing?.id ?? store.newId(), studyId: s.id,
+        tool: { name: String(rep.tool?.name ?? 'unknown'), version: String(rep.tool?.version ?? '') },
+        engine: { name: rep.engine.name, version: rep.engine.version },
+        aVersionId: a.id, bVersionId: b.id, aPilot: s.a.pilot, bPilot: s.b.pilot, unit: s.unit, pairs: s.pairs, baseSeed: s.base_seed,
+        games: r3(s.games), winRate: iv(s.win_rate), unresolvedRange: [s.unresolved_range[0], s.unresolved_range[1]], onPlay: r3(s.on_play), onDraw: r3(s.on_draw), game1: r3(s.game1),
+        postBoard: s.post_board ? r3(s.post_board) : undefined, matches: s.matches ? r3(s.matches) : undefined,
+        unresolved: { unfinished: s.unresolved.unfinished, engineErrors: s.unresolved.engine_errors },
+        meanTurns: s.mean_turns, label: s.label, caveats: [...(s.caveats ?? [])],
+        unverified: { a: s.a.unverified?.length ?? 0, b: s.b.unverified?.length ?? 0 },
+        controls: { a: control(s.a), b: control(s.b) }, digest: s.digest, replayCheck: s.replay_check,
+        // Re-sending an old report doesn't make it the newest study.
+        receivedAt: existing?.receivedAt ?? now(),
+      };
+      store.put('simStudies', doc);
+      return { studyId: s.id, id: doc.id, created: !existing };
+    }));
+    return c.json({ studies: result }, result.some((r) => r.created) ? 201 : 200);
+  });
+
+  function versionForSeat(seat: GameRecord['seats'][number], engine: string, nameForNew?: string): DeckVersion {
     if (seat.deckVersionId) return mustGet<DeckVersion>('versions', seat.deckVersionId, 'Version');
     const parsed = typeof seat.deck === 'string' ? (() => { const p = parseDecklist(seat.deck as string); return resolveNames(p, cards); })() : resolveNames({ main: (seat.deck as DeckLists).main, side: (seat.deck as DeckLists).side ?? [], companion: (seat.deck as DeckLists).companion }, cards);
     const lists: DeckLists = { main: parsed.main, side: parsed.side, companion: parsed.companion };
@@ -417,7 +452,7 @@ export function createApp({ store, cards, teamPassword }: AppOptions) {
     const hit = store.all<DeckVersion>('versions').find((v) => v.hash === hash);
     if (hit) return hit;
     // Unknown list: register it as a gauntlet deck so nothing is lost. The team can rename or merge it.
-    const deck: Deck = { id: store.newId(), name: `Unregistered list from ${engine} (${hash.slice(0, 6)})`, format: 'standard', kind: 'gauntlet', createdAt: now() };
+    const deck: Deck = { id: store.newId(), name: nameForNew ? `${nameForNew} (${hash.slice(0, 6)})` : `Unregistered list from ${engine} (${hash.slice(0, 6)})`, format: 'standard', kind: 'gauntlet', createdAt: now() };
     store.put('decks', deck);
     return addVersion(deck, lists, `Created from an ${engine} game record.`, 'engine');
   }
