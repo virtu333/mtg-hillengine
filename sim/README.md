@@ -6,7 +6,7 @@ Plays the team's decks against each other on [Antikythera](https://github.com/Ep
 
 ```
 cd sim && cargo build --release
-./target/release/hillsim run ../harness/decks/azorius-momo-a.txt ../harness/decks/jund-sacrifice.txt ../harness/decks/mono-green-landfall.txt --out report.json
+./target/release/hillsim run ../harness/decks/azorius-momo-a.txt ../harness/decks/jund-sacrifice.txt ../harness/decks/mono-green-landfall.txt --trust ../harness/card-trust/standard.tsv --out report.json
 cd ../workspace && npm run sim:push -- ../sim/report.json http://localhost:8787
 ```
 
@@ -46,5 +46,5 @@ Every result is labeled exploratory simulation: the pilots haven't been measured
 
 - **Best of three.** Game 1 only: no sideboards, no play/draw choice, no match points. The "Add match structure to Antikythera" work adds these; the report already has `matches` and `post_board` fields for them.
 - **Engine fork.** The engine is pinned by git commit. Switch `Cargo.toml` to the vendored fork at `engine/antikythera` when it is on main.
-- **Card trust file.** Waiting on the Standard card-correctness checks.
+- **Card trust file.** `harness/card-trust/standard.tsv` comes with PR #5. Its fork-only statuses (fixed-in-fork, known-bug) count as unverified here.
 - **Unverified-card exposure per game** (share of games where an unverified card was actually played) needs the event log; today a card counts if it is in the deck.
