@@ -21,7 +21,7 @@ BASICS = {"Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"}
 OVERRIDES = {
     "Springleaf Drum": ("fixed-in-fork", "upstream payment ignored 'tap an untapped creature' mana; patch 0002"),
     "Gene Pollinator": ("fixed-in-fork", "upstream payment ignored 'tap an untapped permanent' mana; patch 0002"),
-    "Kaito, Bane of Nightmares": ("fixed-in-fork", "upstream kept him a planeswalker on his turn, so combat damage removed loyalty; patch 0001. disputed: keeps hexproof under Tishana's Tidebinder? (I35b)"),
+    "Kaito, Bane of Nightmares": ("fixed-in-fork", "upstream kept him a planeswalker on his turn, so combat damage removed loyalty; patch 0001; also kept hexproof under a later Tishana's Tidebinder (judge ruled it loses it, I35b), patch 0003"),
     "Great Hall of the Biblioplex": ("known-bug", "automatic payment skips its restricted any-color ability; activate it by hand first"),
     "Tablet of Discovery": ("known-bug", "automatic payment skips its RR ability (instants and sorceries only); activate it by hand first"),
 }

@@ -390,11 +390,11 @@ scenario "I35 Tishana's Tidebinder counters Kaito's loyalty ability; Kaito stays
   assert is "Kaito, Bane of Nightmares" creature
 }
 
-# I35b: whether Kaito keeps hexproof here is for the judge. Our reading:
-# the layer 6 part of Kaito's effect (hexproof) has an earlier timestamp
-# than Tidebinder's "loses all abilities", so hexproof is removed.
+# I35b: the team's judge ruled (2026-12-13) that Kaito loses hexproof but
+# stays a creature. Kaito's effect started in layer 4, so it keeps applying
+# (CR 613.6) and doesn't depend on Tidebinder's; in layer 6 the two apply in
+# timestamp order, and the later "loses all abilities" removes hexproof.
 scenario "I35b Kaito under Tidebinder loses the hexproof his own ability grants" {
-  skip "disputed: CR 613.6 and layer 6 timestamps; ask the judge"
   battlefield A: "Kaito, Bane of Nightmares" with 4 loyalty
   battlefield B: 3 "Island", "Icetill Explorer"
   hand B: "Tishana's Tidebinder"
@@ -404,6 +404,7 @@ scenario "I35b Kaito under Tidebinder loses the hexproof his own ability grants"
   turn 1 B: trigger "Tishana's Tidebinder" targeting "Kaito, Bane of Nightmares"
   run_to turn 1 postcombat_main
   assert has not "Kaito, Bane of Nightmares" hexproof
+  assert is "Kaito, Bane of Nightmares" creature
 }
 
 scenario "I36 The Wondrous Wasp can't tap Kaito on the opponent's turn" {

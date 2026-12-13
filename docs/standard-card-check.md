@@ -16,7 +16,7 @@ This check tests Antikythera's rules for every card in the current top Standard 
 - **Expected results.** Each scenario's expected result comes from the card's Oracle text, its Scryfall rulings, and the Comprehensive Rules (2025-09-25 text, shipped with Antikythera). When a scenario failed, I checked my expectation against those sources before I counted the failure as an engine bug.
 - **Engine versions.** I ran the scenarios, together with the 35 pilot scenarios, on two builds:
   - upstream Antikythera at ee7b1e9a0;
-  - the fork, which is upstream plus the two patches in `harness/patches/`.
+  - the fork, which is upstream plus the three patches in `harness/patches/`.
 
   The outputs are in `harness/results/standard-scenarios-*.txt`.
 
@@ -25,13 +25,13 @@ This check tests Antikythera's rules for every card in the current top Standard 
 | Build | Passed | Failed | Skipped |
 |---|---|---|---|
 | Upstream ee7b1e9a0 | 365 | 5 | 3 |
-| Fork (with patches) | 370 | 0 | 3 |
+| Fork (with patches) | 371 | 0 | 2 |
 
-The 5 upstream failures come from two engine bugs, and the patches fix both. The 3 skips are one disputed ruling and two scenarios for a third bug that is not fixed yet.
+The 5 upstream failures come from two engine bugs, and the patches fix both. In the upstream run I35b was still skipped as a disputed ruling; upstream fails it once the judge's ruling is the expected result, and patch 0003 fixes that. The 2 skips are for a bug that is not fixed yet.
 
 The patches don't break anything else in the fork:
 
-- Antikythera's own scenario corpus passes in full: 26,779 passed, 0 failed, 1 skipped (that skip comes from upstream).
+- Antikythera's own scenario corpus passes in full: 26,786 passed, 0 failed, 1 skipped (including the 7 engine scenarios the patches add) (that skip comes from upstream).
 - The Oracle round-trip gate gives 25,506 matches and 0 mismatches.
 - `cargo test` for antikythera-core and antikythera-scenario passes.
 
@@ -41,7 +41,7 @@ Per-card status for the 230 cards:
 |---|---|---|
 | verified | 223 | Scenarios named after the card pass on upstream and the fork. |
 | tested | 2 | The card only appears as a supporting card in passing scenarios (Llanowar Elves, Hinterland Sanctifier). |
-| fixed-in-fork | 3 | Wrong on upstream, right with the patches: Springleaf Drum, Gene Pollinator, Kaito, Bane of Nightmares. |
+| fixed-in-fork | 3 | Wrong on upstream, right with the patches: Springleaf Drum, Gene Pollinator, Kaito, Bane of Nightmares (two bugs). |
 | known-bug | 2 | Wrong in both builds, with a workaround: Great Hall of the Biblioplex, Tablet of Discovery. |
 
 The TSV also lists, for each card, the decks that play it, our scenario ids, and how many upstream scenarios name it. 68 of the 230 cards had no upstream scenario before this check.
@@ -65,12 +65,15 @@ To rebuild the TSV after a new run: `python3 harness/card-trust/build.py`.
    - Workaround: activate the ability by hand, then cast the spell. Scenarios L62b and K91b show this, and the patch adds an entry to Antikythera's KNOWN-ISSUES.
    - For simulation this means a bot may not see a castable spell when only this mana would pay for it. It matters for the 4c-control, Dimir control and Izzet decks.
 
-## For the judge
+4. **Kaito kept hexproof under a later "loses all abilities"** (fixed in patch 0003).
+   - On his turn Kaito is a 3/4 creature with hexproof. If Tishana's Tidebinder then counters his ability, he loses all abilities.
+   - The team's judge ruled on 2026-12-13 that he loses hexproof but stays a creature.
+   - The engine treated Kaito's effect as depending on Tidebinder's in layer 6, so it applied Kaito's hexproof last. Under CR 613.6 his effect has already started in layer 4, so it keeps applying and has no such dependency. The two effects then apply in timestamp order, and Tidebinder's later effect removes hexproof.
+   - The patch adds an engine scenario to `scenarios/m5/tallies18.scn`, and I35b now asserts the ruling.
 
-- **I35b. Kaito under Tishana's Tidebinder.** Kaito activates an ability on his own turn while he is a 3/4 hexproof creature. Tidebinder's trigger then makes him lose all abilities.
-  - The creature part is settled: under CR 613.6, an effect that has started to apply keeps applying in later layers, so he stays a creature. The engine agrees.
-  - The open question is hexproof. Our reading is that in layer 6, Kaito's own effect grants hexproof first (earlier timestamp) and Tidebinder's effect then removes it, so he loses hexproof.
-  - The engine keeps hexproof. The scenario is skipped until the judge rules.
+## Judge rulings
+
+- **I35b. Kaito under Tishana's Tidebinder** (ruled 2026-12-13): Kaito stays a creature and loses hexproof. Patch 0003 makes the engine agree.
 
 ## Triage
 
@@ -95,8 +98,9 @@ This session can't open issues outside our repository. These are ready to file o
 
 1. **Payment skips "{T}, Tap an untapped creature you control: Add one mana of any color."** Springleaf Drum and Gene Pollinator are never used by automatic payment, and activating them by hand sacrifices the source. A fix is in `harness/patches/0002-*.patch`.
 2. **Kaito, Bane of Nightmares should stop being a planeswalker on his turn.** See the Scryfall ruling. The definition uses "add type creature" where it needs "set type creature". A fix is in `harness/patches/0001-*.patch`.
-3. **Automatic payment doesn't use restricted activated mana** (Great Hall of the Biblioplex, Tablet of Discovery, Hydro Channeler). There is no fix yet. The workaround is to activate the ability by hand.
+3. **An effect that has started in an earlier layer shouldn't depend on a later "loses all abilities" (CR 613.6).** Kaito, Bane of Nightmares keeps hexproof under Tishana's Tidebinder on his turn. A fix is in `harness/patches/0003-*.patch`.
+4. **Automatic payment doesn't use restricted activated mana** (Great Hall of the Biblioplex, Tablet of Discovery, Hydro Channeler). There is no fix yet. The workaround is to activate the ability by hand.
 
 ## Where the fixes land
 
-The two patches apply to the vendored engine on the match-structure branch with `git am --directory=engine/antikythera harness/patches/*.patch`. They were checked against vendor commit 9d3f89c35.
+The three patches apply to the vendored engine on the match-structure branch with `git am --directory=engine/antikythera harness/patches/*.patch`. They were checked against vendor commit 9d3f89c35.
