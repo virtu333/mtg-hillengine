@@ -1,0 +1,16 @@
+scenario "Shore Leave Planet enters tapped" {
+  hand A: "Shore Leave Planet"
+  turn 1 precombat_main A: play "Shore Leave Planet"
+  run_to turn 1 postcombat_main
+  assert tapped "Shore Leave Planet"
+}
+scenario "Shore Leave Planet copies a creature as a nonlegendary Robot artifact" {
+  battlefield A: "Shore Leave Planet", "Isamaru, Hound of Konda", 5 "Island"
+  turn 1 precombat_main A: activate "Shore Leave Planet" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert is oldest A "Isamaru, Hound of Konda" creature
+  assert is oldest A "Isamaru, Hound of Konda" artifact
+  assert is oldest A "Isamaru, Hound of Konda" Robot
+  assert is not oldest A "Isamaru, Hound of Konda" legendary
+  assert battlefield A contains 2 "Isamaru, Hound of Konda"
+}

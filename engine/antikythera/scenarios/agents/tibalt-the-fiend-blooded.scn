@@ -1,0 +1,27 @@
+scenario "+1 draws then discards at random" {
+  battlefield A: "Tibalt, the Fiend-Blooded"
+  hand A: "Forest"
+  library A: "Island"
+  turn 1 A: activate "Tibalt, the Fiend-Blooded" ability 1
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert graveyard A count 1
+  assert counters "Tibalt, the Fiend-Blooded" loyalty 3
+}
+scenario "-4 damage equal to cards in target player's hand" {
+  battlefield A: "Tibalt, the Fiend-Blooded" with 4 loyalty
+  hand B: "Forest", "Island", "Swamp"
+  turn 1 A: activate "Tibalt, the Fiend-Blooded" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 20
+}
+scenario "-6 steals all creatures, untaps, haste" {
+  battlefield A: "Tibalt, the Fiend-Blooded" with 6 loyalty, "Grizzly Bears"
+  battlefield B: "Hill Giant" tapped
+  turn 1 A: activate "Tibalt, the Fiend-Blooded" ability 3
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert life B 17
+}

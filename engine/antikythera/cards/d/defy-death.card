@@ -1,0 +1,6 @@
+card "Defy Death" {
+  oracle_id dbf9c3e8-35dd-4b80-bd23-f43e21cfd991
+  cost {3}{W}{W}
+  type Sorcery
+  spell: return target creature card from your graveyard to battlefield; if target 1 is Angel, put 2 +1/+1 counters on target 1
+}

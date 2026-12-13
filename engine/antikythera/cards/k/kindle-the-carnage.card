@@ -1,0 +1,6 @@
+card "Kindle the Carnage" {
+  oracle_id 6562f141-7f57-4218-b873-f2fc0211e124
+  cost {1}{R}{R}
+  type Sorcery
+  spell: discard 1 card at random; if you do, deal damage equal mana value of that card to each creature; you may repeat this process any number of times
+}

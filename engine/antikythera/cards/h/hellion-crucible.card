@@ -1,0 +1,7 @@
+card "Hellion Crucible" {
+  oracle_id c238ef51-4b46-43d5-a70b-40270a96a1fd
+  type Land
+  mana {C}
+  activated {1}{R}, {T}: put 1 pressure counter on this
+  activated {1}{R}, {T}, remove 2 pressure counters from this, sacrifice this: create 1 "4/4 red Hellion creature with haste"
+}

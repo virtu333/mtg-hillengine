@@ -1,0 +1,8 @@
+card "Suki, Kyoshi Captain" {
+  oracle_id 558513bb-a76d-434a-98fc-3707a5d8886a
+  cost {2}{W}
+  type Legendary Creature — Human Warrior Ally
+  pt 3/3
+  static other Warrior you control: +1/+1
+  activated {3}{W}: each attacking Warrior you control gains double strike until end of turn
+}

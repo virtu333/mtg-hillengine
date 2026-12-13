@@ -1,0 +1,6 @@
+card "Horn of the Mark" {
+  oracle_id 9b836c32-84f0-41ae-b7d9-67b92c743c60
+  cost {2}
+  type Legendary Artifact
+  triggered whenever 2 or more creature you control attack a player: dig 5 take creature card may revealing rest bottom random
+}

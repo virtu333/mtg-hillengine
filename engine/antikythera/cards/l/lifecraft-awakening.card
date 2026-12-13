@@ -1,0 +1,6 @@
+card "Lifecraft Awakening" {
+  oracle_id 8919c8dd-d3b3-406f-a387-44cc1b6d92f3
+  cost {X}{G}
+  type Instant
+  spell: put x +1/+1 counter on target artifact you control; if target 1 isnt creature or Vehicle, target 1 becomes 0/0 Construct artifact creature indefinitely
+}

@@ -1,0 +1,14 @@
+card "Find // Finality" {
+  oracle_id 212af747-2ac1-4d33-9456-8b3cc8988f5d
+  layout split
+  face "Find" {
+    cost {B/G}{B/G}
+    type Sorcery
+    spell: return up to 2 target creature card from your graveyard to hand
+  }
+  face "Finality" {
+    cost {4}{B}{G}
+    type Sorcery
+    spell: you may put 2 +1/+1 counters on 1 chosen creature you control; then each creature gets -4/-4 until end of turn
+  }
+}

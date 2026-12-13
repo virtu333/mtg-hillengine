@@ -1,0 +1,13 @@
+scenario "Phyrexian Rebirth makes a Horror sized by creatures destroyed" {
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Phyrexian Rebirth"
+  turn 1 A: cast "Phyrexian Rebirth"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+  assert power "Phyrexian Horror" 3
+  assert toughness "Phyrexian Horror" 3
+  assert is "Phyrexian Horror" artifact
+}

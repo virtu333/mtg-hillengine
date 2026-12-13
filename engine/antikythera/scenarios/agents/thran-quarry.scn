@@ -1,0 +1,22 @@
+scenario "sacrificed at the end step with no creatures" {
+  battlefield A: "Thran Quarry"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Thran Quarry"
+  assert battlefield A lacks "Thran Quarry"
+}
+
+scenario "stays with a creature" {
+  battlefield A: "Thran Quarry", "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Thran Quarry"
+}
+
+scenario "also sacrificed at the end of the opponent's turn" {
+  battlefield A: "Thran Quarry", "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Thran Quarry"
+}

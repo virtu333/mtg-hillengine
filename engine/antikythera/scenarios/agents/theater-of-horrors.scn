@@ -1,0 +1,30 @@
+scenario "Theater of Horrors: after an opponent lost life, cast a card it exiled" {
+  battlefield A: "Theater of Horrors", 5 "Mountain"
+  library A: "Lightning Bolt", "Island"
+  start turn 3 A untap
+  turn 3 A: activate "Theater of Horrors" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Theater of Horrors: no life lost, no casting from it" {
+  battlefield A: "Theater of Horrors", 5 "Mountain"
+  library A: "Lightning Bolt", "Island"
+  start turn 3 A untap
+  illegal turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Theater of Horrors: not during an opponent's turn" {
+  battlefield A: "Theater of Horrors", 5 "Mountain"
+  library A: "Lightning Bolt", "Island", "Island"
+  start turn 3 A untap
+  turn 3 A: activate "Theater of Horrors" targeting player B
+  illegal turn 4 upkeep A: cast "Lightning Bolt" targeting player B
+  run_to turn 4 draw
+  assert exile A contains "Lightning Bolt"
+}

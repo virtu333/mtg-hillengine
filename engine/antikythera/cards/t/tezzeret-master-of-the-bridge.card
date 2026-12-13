@@ -1,0 +1,10 @@
+card "Tezzeret, Master of the Bridge" {
+  oracle_id d097991c-41df-47de-a439-57a0693b9581
+  cost {4}{U}{B}
+  type Legendary Planeswalker — Tezzeret
+  loyalty 5
+  spells creature or planeswalker you cast have affinity for artifact
+  loyalty +2: deal count where artifact you control damage to each opponent; you gain count where artifact you control life
+  loyalty -3: return target artifact card from your graveyard to hand
+  loyalty -8: exile top 10 cards; put all artifact card from among them onto battlefield chosen
+}

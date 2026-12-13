@@ -1,0 +1,7 @@
+card "Assassin Initiate" {
+  oracle_id 23be5c68-6530-474d-b677-551da4745b3c
+  cost {B}
+  type Creature — Human Assassin
+  pt 1/1
+  activated {1}: this gains choice of flying or deathtouch or lifelink
+}

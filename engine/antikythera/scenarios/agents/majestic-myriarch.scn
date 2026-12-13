@@ -1,0 +1,28 @@
+scenario "Majestic Myriarch is twice your creatures and copies keywords at each combat" {
+  battlefield A: "Majestic Myriarch", "Serra Angel", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power "Majestic Myriarch" 6
+  assert toughness "Majestic Myriarch" 6
+  assert has not "Majestic Myriarch" flying
+  run_to turn 1 declare_attackers
+  assert has "Majestic Myriarch" flying
+  assert has "Majestic Myriarch" vigilance
+  assert has not "Majestic Myriarch" trample
+  assert has not "Majestic Myriarch" haste
+  run_to turn 2 upkeep
+  assert has not "Majestic Myriarch" flying
+}
+
+scenario "Majestic Myriarch shrinks as creatures leave" {
+  battlefield A: "Majestic Myriarch", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert power "Majestic Myriarch" 2
+  assert toughness "Majestic Myriarch" 2
+  assert has not "Majestic Myriarch" flying
+}

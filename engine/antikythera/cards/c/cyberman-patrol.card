@@ -1,0 +1,7 @@
+card "Cyberman Patrol" {
+  oracle_id 1e51fab7-3ca5-4fbb-a1e9-b39c842895e8
+  cost {2}
+  type Artifact Creature — Cyberman
+  pt 2/2
+  static artifact creature you control: has afflict 3
+}

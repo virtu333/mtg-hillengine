@@ -1,0 +1,7 @@
+card "Cut Short" {
+  oracle_id 428d131c-b0fa-4e96-9c02-e2e6714357b9
+  cost {2}{W}
+  type Instant
+  keywords convoke
+  spell: destroy target planeswalker that was activated this turn or tapped creature
+}

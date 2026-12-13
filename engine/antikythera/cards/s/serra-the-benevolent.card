@@ -1,0 +1,9 @@
+card "Serra the Benevolent" {
+  oracle_id 8b0e2382-dd91-42e6-aba3-5e8a15418a49
+  cost {2}{W}{W}
+  type Legendary Planeswalker — Serra
+  loyalty 4
+  loyalty +2: each creature with flying you control gets +1/+1 until end of turn
+  loyalty -3: create 1 "4/4 white Angel creature with flying and vigilance"
+  loyalty -6: emblem "Serra the Benevolent emblem"
+}

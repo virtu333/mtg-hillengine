@@ -1,0 +1,6 @@
+card "Ominous Roost" {
+  oracle_id 745fc118-ffab-45c6-b51a-7bef2f6931e8
+  cost {2}{U}
+  type Enchantment
+  triggered when this enters and whenever you cast a spell from your graveyard: create 1 "1/1 blue Bird creature with flying and can block only flying"
+}

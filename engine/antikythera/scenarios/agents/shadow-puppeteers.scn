@@ -1,0 +1,22 @@
+scenario "Shadow Puppeteers makes two Faerie Rogues" {
+  battlefield A: 7 "Island"
+  hand A: "Shadow Puppeteers"
+  turn 1 precombat_main A: cast "Shadow Puppeteers"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Faerie Rogue"
+  assert has oldest A "Faerie Rogue" flying
+}
+
+scenario "An attacking flyer becomes a 4/4 red Dragon" {
+  battlefield A: "Shadow Puppeteers", "Wind Drake"
+  turn 1 declare_attackers A: attack "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "A non-flyer does not become a Dragon" {
+  battlefield A: "Shadow Puppeteers", "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

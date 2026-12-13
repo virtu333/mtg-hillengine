@@ -1,0 +1,8 @@
+card "Curzon Dax, Bound by Blood" {
+  oracle_id 035bee4c-6f79-4123-9b6c-feba190052e8
+  cost {2}{R}{W}
+  type Legendary Creature — Trill Warrior
+  pt 4/3
+  triggered whenever another Klingon or Warrior you control dies: this deals 1 damage to each opponent
+  triggered when this dies: you may put creature card with mana value 3 or less from hand onto battlefield
+}

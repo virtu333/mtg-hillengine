@@ -1,0 +1,6 @@
+card "Verdant Crescendo" {
+  oracle_id b184d12d-41d8-4a74-99b1-8c7fced212f8
+  cost {3}{G}
+  type Sorcery
+  spell: search basic land card to battlefield tapped unshuffled; search library and graveyard card named "Nissa, Nature's Artisan" reveal to hand
+}

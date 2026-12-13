@@ -1,0 +1,41 @@
+scenario "Runeforge Champion fetches a Rune card from the library" {
+  battlefield A: 3 "Plains"
+  hand A: "Runeforge Champion"
+  library A: "Grizzly Bears", "Rune of Might", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runeforge Champion"
+  turn 1 A: choose "Rune of Might"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Rune of Might"
+  assert battlefield A contains "Runeforge Champion"
+}
+
+scenario "Runeforge Champion fetches a Rune card from the graveyard" {
+  battlefield A: 3 "Plains"
+  hand A: "Runeforge Champion"
+  graveyard A: "Rune of Speed"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runeforge Champion"
+  turn 1 A: choose "Rune of Speed"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Rune of Speed"
+  assert graveyard A lacks "Rune of Speed"
+}
+
+scenario "Runeforge Champion lets Rune spells be cast for one mana" {
+  battlefield A: "Runeforge Champion", "Plains", "Grizzly Bears"
+  hand A: "Rune of Might"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rune of Might" alternative targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Rune of Might"
+}
+
+scenario "Runeforge Champion does not discount other spells" {
+  battlefield A: "Runeforge Champion", "Plains"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}

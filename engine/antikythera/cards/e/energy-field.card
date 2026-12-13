@@ -1,0 +1,7 @@
+card "Energy Field" {
+  oracle_id fbf7a7f4-9915-4a53-84b3-e55e9f487323
+  cost {1}{U}
+  type Enchantment
+  replace damage from permanent you don't control to you: prevent
+  triggered when a card is put into your graveyard from anywhere: sacrifice this
+}

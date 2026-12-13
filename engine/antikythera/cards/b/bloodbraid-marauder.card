@@ -1,0 +1,8 @@
+card "Bloodbraid Marauder" {
+  oracle_id 25ca4b6c-2c4a-40f1-aee8-3bd373572eb7
+  cost {1}{R}
+  type Creature — Human Berserker
+  pt 3/1
+  keywords can't block
+  label "Delirium" spell has cascade as long as delirium
+}

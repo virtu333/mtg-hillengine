@@ -1,0 +1,20 @@
+scenario "entering loots" {
+  hand A: "Tomebound Lich", "Forest"
+  battlefield A: "Island", "Swamp", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tomebound Lich"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tomebound Lich"
+  assert graveyard A count 1
+  assert hand A count 1
+}
+
+scenario "combat damage loots and gains life" {
+  battlefield A: "Tomebound Lich"
+  start turn 1 A
+  turn 1 A: attack "Tomebound Lich"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+  assert graveyard A count 1
+}

@@ -1,0 +1,7 @@
+card "Alania, Divergent Storm" {
+  oracle_id 63d50d5e-56de-44c4-b906-b2a21a56e3f3
+  cost {3}{U}{R}
+  type Legendary Creature — Otter Wizard
+  pt 3/5
+  triggered whenever you cast a spell if first instant sorcery or other Otter this turn: you may target opponent draws 1 card; if you do, copy that spell new targets
+}

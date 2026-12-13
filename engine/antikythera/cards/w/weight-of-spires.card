@@ -1,0 +1,6 @@
+card "Weight of Spires" {
+  oracle_id 722324de-3e77-4a22-aa07-7f8a21be76c2
+  cost {R}
+  type Instant
+  spell: deal count equal nonbasic land controller of target creature controls damage to target 1
+}

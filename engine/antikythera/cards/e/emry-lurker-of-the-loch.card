@@ -1,0 +1,9 @@
+card "Emry, Lurker of the Loch" {
+  oracle_id da3e7d3d-2ca0-40c3-9602-fca37c92f507
+  cost {2}{U}
+  type Legendary Creature — Merfolk Wizard
+  pt 1/2
+  affinity for artifact
+  triggered when this enters: mill 4 cards
+  activated {T}: choose target artifact card from your graveyard; may cast that card this turn
+}

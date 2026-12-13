@@ -1,0 +1,19 @@
+scenario "free when opponent has a Forest and you an Island" {
+  battlefield A: "Island"
+  battlefield B: "Forest", "Hill Giant"
+  hand A: "Submerge"
+  turn 1 A: cast "Submerge" alternative targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert library B contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+  assert graveyard A contains "Submerge"
+}
+
+scenario "not free without the lands" {
+  battlefield A: "Island"
+  battlefield B: "Plains", "Hill Giant"
+  hand A: "Submerge"
+  illegal turn 1 A: cast "Submerge" alternative targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Submerge"
+}

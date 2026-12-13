@@ -1,0 +1,7 @@
+card "Demon's Herald" {
+  oracle_id 9f4e4d6e-bb1d-41d6-9184-3cac45197285
+  cost {B}
+  type Creature — Human Wizard
+  pt 1/1
+  activated {2}{B}, {T}, sacrifice blue creature plus black creature plus red creature: search card named "Prince of Thralls" to battlefield
+}

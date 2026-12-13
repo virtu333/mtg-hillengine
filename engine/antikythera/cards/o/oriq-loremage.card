@@ -1,0 +1,7 @@
+card "Oriq Loremage" {
+  oracle_id 7d1dbe80-9ad0-41ad-8ba6-e1094f596eaf
+  cost {2}{B}{B}
+  type Creature — Human Warlock
+  pt 3/3
+  activated {T}: search card to graveyard; if it milled is instant or sorcery card, put 1 +1/+1 counter on this
+}

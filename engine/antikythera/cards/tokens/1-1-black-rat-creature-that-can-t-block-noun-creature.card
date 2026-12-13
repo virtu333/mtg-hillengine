@@ -1,0 +1,8 @@
+token "1/1 black Rat creature that can't block (noun creature)" {
+  name "Rat"
+  type Creature — Rat
+  pt 1/1
+  color black
+  noun creature
+  keywords can't block
+}

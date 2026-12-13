@@ -1,0 +1,12 @@
+card "Culber and Stamets, Star-Crossed" {
+  oracle_id 5b8e8ef2-2f04-4485-ae12-08f52dac81a2
+  cost {3}{G}
+  type Legendary Creature — Human Doctor Artificer
+  pt 3/4
+  short_name "Culber and Stamets"
+  pronoun they
+  triggered when this enters: choose one {
+    mode: put 1 +1/+1 counter on target creature
+    mode: add any 2
+  }
+}

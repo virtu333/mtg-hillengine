@@ -1,0 +1,8 @@
+card "Seven Dwarves" {
+  oracle_id 526ca4a9-3f50-4f7a-8169-2bda95792401
+  cost {1}{R}
+  type Creature — Dwarf
+  pt 2/2
+  static this: +1/+1 count each other creature named this you control
+  deck up to 7
+}

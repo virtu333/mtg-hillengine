@@ -1,0 +1,9 @@
+card "Su-Chi Cave Guard" {
+  oracle_id 28264920-9d14-4661-83b8-56f950fbff39
+  cost {8}
+  type Artifact Creature — Construct
+  pt 8/8
+  keywords vigilance
+  ward {4}
+  triggered when this dies: keep mana add {C} 8
+}

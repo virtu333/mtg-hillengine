@@ -1,0 +1,6 @@
+card "Doubling Cube" {
+  oracle_id 9afd8f12-0796-4500-aaa3-10b4a46ef6ec
+  cost {2}
+  type Artifact
+  activated {3}, {T}: double unspent mana
+}

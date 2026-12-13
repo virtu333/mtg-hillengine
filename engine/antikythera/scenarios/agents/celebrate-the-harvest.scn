@@ -1,0 +1,27 @@
+scenario "three different powers fetches three lands" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Serra Angel", 4 "Forest"
+  hand A: "Celebrate the Harvest"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Celebrate the Harvest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 7 "Forest"
+}
+scenario "no creatures fetches nothing" {
+  battlefield A: 4 "Forest"
+  hand A: "Celebrate the Harvest"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Celebrate the Harvest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Forest"
+}
+scenario "equal powers count once" {
+  battlefield A: 2 "Grizzly Bears", 4 "Forest"
+  hand A: "Celebrate the Harvest"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Celebrate the Harvest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 5 "Forest"
+}

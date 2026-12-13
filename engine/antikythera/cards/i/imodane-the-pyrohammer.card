@@ -1,0 +1,7 @@
+card "Imodane, the Pyrohammer" {
+  oracle_id d70d4686-2c35-4149-aed1-7e3b9e022702
+  cost {2}{R}{R}
+  type Legendary Creature — Human Knight
+  pt 4/4
+  triggered whenever instant or sorcery spell you control that targets only a single creature deals damage to that creature: deal that much damage to each opponent
+}

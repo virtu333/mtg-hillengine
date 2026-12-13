@@ -1,0 +1,8 @@
+card "Kutzil, Malamet Exemplar" {
+  oracle_id 3233af43-7826-4895-b67e-03c6102c2cd5
+  cost {1}{G}{W}
+  type Legendary Creature — Cat Warrior
+  pt 3/3
+  opponents can't cast spells during your turn
+  triggered whenever one or more creature you control with power over base deal combat damage to a player: draw 1 card
+}

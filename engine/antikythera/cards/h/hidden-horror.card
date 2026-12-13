@@ -1,0 +1,7 @@
+card "Hidden Horror" {
+  oracle_id db7c5a2f-9aea-4b14-86cf-7af79d6484af
+  cost {1}{B}{B}
+  type Creature — Horror
+  pt 4/4
+  triggered whenever this enters: sacrifice this unless you discard 1 creature card chosen
+}

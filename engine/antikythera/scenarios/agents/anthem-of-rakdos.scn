@@ -1,0 +1,15 @@
+scenario "an attacker gets +2/+0 and the enchantment deals 1 damage to you" {
+  battlefield A: "Anthem of Rakdos", "Grizzly Bears"
+  hand A: "Island"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 16
+}
+scenario "hellbent doubles damage from your sources" {
+  battlefield A: "Anthem of Rakdos", "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 12
+}

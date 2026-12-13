@@ -1,0 +1,8 @@
+card "Spectral Force" {
+  oracle_id 271bfde0-6a6f-4bc8-ac0e-d2eff6784463
+  cost {3}{G}{G}
+  type Creature — Elemental Spirit
+  pt 8/8
+  keywords trample
+  triggered whenever this attacks if defending player controls no black permanent: it doesn't untap next untap step
+}

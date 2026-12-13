@@ -1,0 +1,9 @@
+card "Ogre-Head Helm" {
+  oracle_id b73c297a-1c39-450f-99c3-c8daa31c5f3f
+  cost {1}{R}
+  type Artifact Creature — Equipment Ogre
+  pt 2/2
+  static enchanted: +2/+2
+  triggered whenever this or equipped creature deals combat damage to a player: you may sacrifice it; if you do, discard hand then draw 3 cards
+  reconfigure {3}
+}

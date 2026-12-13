@@ -1,0 +1,67 @@
+# "Whenever Ultima attacks, put a blight counter on target land. For as
+# long as that land has a blight counter on it, it loses all land types
+# and abilities and has "{T}: Add {C}." / Whenever you tap a land for
+# {C}, add an additional {C}." (Ultima, Origin of Oblivion; CR 611.2b,
+# 613.1d, 613.1f, 205.3i).
+
+scenario "Ultima: the blighted land is no Forest and taps for {C}, twice for its controller" {
+  battlefield A: "Ultima, Origin of Oblivion", "Forest"
+  hand A: "Mind Stone"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Ultima, Origin of Oblivion"
+  turn 2 declare_attackers A: trigger "Ultima, Origin of Oblivion" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert life B 16
+  assert counters "Forest" blight 1
+  assert is not "Forest" forest
+  assert is "Forest" land
+  turn 2 postcombat_main A: cast "Mind Stone"
+  run_to turn 2 end
+  assert battlefield A contains "Mind Stone"
+  assert tapped "Forest"
+}
+
+scenario "Ultima: an opponent's blighted Forest makes no green mana" {
+  battlefield A: "Ultima, Origin of Oblivion"
+  battlefield B: "Forest"
+  hand B: "Llanowar Elves", "Mind Stone"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Ultima, Origin of Oblivion"
+  turn 2 declare_attackers A: trigger "Ultima, Origin of Oblivion" targeting "Forest"
+  illegal turn 3 B: cast "Llanowar Elves"
+  illegal turn 3 B: cast "Mind Stone"
+  run_to turn 3 end
+  assert counters "Forest" blight 1
+  assert hand B contains "Llanowar Elves"
+}
+
+scenario "Ultima: an artifact land keeps its artifact type and loses its own mana ability" {
+  battlefield A: "Ultima, Origin of Oblivion"
+  battlefield B: "Tree of Tales"
+  hand B: "Llanowar Elves"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Ultima, Origin of Oblivion"
+  turn 2 declare_attackers A: trigger "Ultima, Origin of Oblivion" targeting "Tree of Tales"
+  illegal turn 3 B: cast "Llanowar Elves"
+  run_to turn 3 end
+  assert is "Tree of Tales" artifact
+  assert is "Tree of Tales" land
+}
+
+scenario "Ultima: with the blight counter removed, the land is a Forest again" {
+  battlefield A: "Ultima, Origin of Oblivion", "Vampire Hexmage"
+  battlefield B: "Forest"
+  hand B: "Llanowar Elves"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Ultima, Origin of Oblivion"
+  turn 2 declare_attackers A: trigger "Ultima, Origin of Oblivion" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert is not "Forest" forest
+  turn 2 postcombat_main A: activate "Vampire Hexmage" targeting "Forest"
+  run_to turn 2 end
+  assert counters "Forest" blight 0
+  assert is "Forest" forest
+  turn 3 B: cast "Llanowar Elves"
+  run_to turn 3 end
+  assert battlefield B contains "Llanowar Elves"
+}

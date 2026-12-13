@@ -1,0 +1,31 @@
+scenario "Tanazir Quandrix doubles the +1/+1 counters on a creature as it enters" {
+  battlefield A: 2 "Forest", 3 "Island", "Grizzly Bears" with 2 +1/+1
+  hand A: "Tanazir Quandrix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tanazir Quandrix"
+  turn 1 A: trigger "Tanazir Quandrix" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+scenario "Tanazir Quandrix attacking sets other creatures' base power and toughness to its own" {
+  battlefield A: "Tanazir Quandrix", "Llanowar Elves", "Grizzly Bears" with 1 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: attack "Tanazir Quandrix"
+  run_to turn 1 postcombat_main
+  assert power "Llanowar Elves" 4
+  assert toughness "Llanowar Elves" 4
+  assert power "Grizzly Bears" 5
+  assert power "Tanazir Quandrix" 4
+  run_to turn 2 untap
+  assert power "Llanowar Elves" 1
+}
+
+scenario "Tanazir Quandrix: declining leaves them as they are" {
+  battlefield A: "Tanazir Quandrix", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Tanazir Quandrix"
+  turn 1 A: decline "Tanazir Quandrix"
+  run_to turn 1 postcombat_main
+  assert power "Llanowar Elves" 1
+}

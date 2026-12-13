@@ -1,0 +1,8 @@
+card "Clan Guildmage" {
+  oracle_id 838eeca8-02f9-44fa-8170-1426622adf30
+  cost {R}{G}
+  type Creature — Human Shaman
+  pt 2/2
+  activated {1}{R}, {T}: target creature gains can't block until end of turn
+  activated {2}{G}, {T}: target land you control becomes 4/4 Elemental creature with haste until end of turn
+}

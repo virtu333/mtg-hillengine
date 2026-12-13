@@ -1,0 +1,8 @@
+card "Orcish Bowmasters" {
+  oracle_id ea5103f5-27e0-4eb1-902c-7f34652d6bf3
+  cost {1}{B}
+  type Creature — Orc Archer
+  pt 1/1
+  keywords flash
+  triggered when this enters and whenever an opponent draws a card except first in draw step: this deals 1 damage to any target; then amass Orcs 1
+}

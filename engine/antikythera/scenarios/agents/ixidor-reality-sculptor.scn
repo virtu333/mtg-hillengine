@@ -1,0 +1,14 @@
+scenario "Ixidor pumps face-down creatures and turns one face up" {
+  battlefield A: "Ixidor, Reality Sculptor", 6 "Island", "Grizzly Bears"
+  hand A: "Atarka Efreet"
+  battlefield A: 3 "Mountain"
+  turn 1 A: cast "Atarka Efreet" face_down
+  run_to turn 1 begin_combat
+  assert power "face-down creature" 3
+  assert toughness "face-down creature" 3
+  assert power "Grizzly Bears" 2
+  turn 1 postcombat_main A: activate "Ixidor, Reality Sculptor" targeting "face-down creature"
+  run_to turn 1 end
+  assert power "Atarka Efreet" 5
+  assert toughness "Atarka Efreet" 1
+}

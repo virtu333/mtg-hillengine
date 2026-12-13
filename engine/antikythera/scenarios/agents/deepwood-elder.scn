@@ -1,0 +1,33 @@
+scenario "X target lands become Forests until end of turn" {
+  battlefield A: 4 "Forest", "Deepwood Elder"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Deepwood Elder" x 1 discarding "Grizzly Bears" targeting "Mountain"
+  run_to turn 1 postcombat_main
+  assert is "Mountain" forest
+  assert graveyard A contains "Grizzly Bears"
+  assert tapped "Deepwood Elder"
+}
+
+scenario "it lasts only until end of turn" {
+  battlefield A: 4 "Forest", "Deepwood Elder"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Deepwood Elder" x 1 discarding "Grizzly Bears" targeting "Mountain"
+  run_to turn 2 upkeep
+  assert is not "Mountain" forest
+  assert is "Mountain" mountain
+}
+
+scenario "X = 2 turns two lands into Forests" {
+  battlefield A: 5 "Forest", "Deepwood Elder", "Mountain"
+  battlefield B: "Island"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Deepwood Elder" x 2 discarding "Grizzly Bears" targeting "Mountain", "Island"
+  run_to turn 1 postcombat_main
+  assert is "Mountain" forest
+  assert is "Island" forest
+}

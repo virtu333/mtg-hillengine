@@ -1,0 +1,7 @@
+card "Rime Transfusion" {
+  oracle_id d7ff0525-8617-4e0f-92db-660f67d706ca
+  cost {1}{B}
+  type Snow Enchantment — Aura
+  enchant creature
+  static enchanted: +2/+1, has ability { activated {S}: this gains ability { can't be blocked except by snow creature } }
+}

@@ -1,0 +1,7 @@
+card "Volcanic Torrent" {
+  oracle_id ec2968fb-163d-4907-862b-b84a1f167833
+  cost {4}{R}
+  type Sorcery
+  keywords cascade
+  spell: deal count where spells cast this turn damage to each creature or planeswalker your opponents control
+}

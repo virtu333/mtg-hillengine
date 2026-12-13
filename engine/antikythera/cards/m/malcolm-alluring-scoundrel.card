@@ -1,0 +1,8 @@
+card "Malcolm, Alluring Scoundrel" {
+  oracle_id 3bba3b36-f8d7-4fd6-892a-797226210b6e
+  cost {1}{U}
+  type Legendary Creature — Siren Pirate
+  pt 2/1
+  keywords flash, flying
+  triggered whenever this deals combat damage to a player: put 1 chorus counter on this; draw 1 card then discard 1 card; if there are 4 or more chorus counters on this named, cast free discarded card
+}

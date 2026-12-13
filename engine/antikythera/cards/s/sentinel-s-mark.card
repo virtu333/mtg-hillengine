@@ -1,0 +1,9 @@
+card "Sentinel's Mark" {
+  oracle_id ac34bc09-ba8a-4bfb-bc45-e9c3e4d7bdc0
+  cost {1}{W}
+  type Enchantment — Aura
+  keywords flash
+  enchant creature
+  static enchanted creature: +1/+2, has vigilance
+  label "Addendum" triggered when this enters if cast during main phase: enchanted creature gains lifelink until end of turn
+}

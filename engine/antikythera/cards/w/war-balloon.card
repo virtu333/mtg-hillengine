@@ -1,0 +1,10 @@
+card "War Balloon" {
+  oracle_id 021b495d-236f-4274-988d-2dfd7103c9ef
+  cost {2}{R}
+  type Artifact — Vehicle
+  pt 4/3
+  keywords flying
+  activated {1}: put 1 fire counter on this
+  static as long as this has 3 or more fire counters, this: set type artifact creature
+  crew 3
+}

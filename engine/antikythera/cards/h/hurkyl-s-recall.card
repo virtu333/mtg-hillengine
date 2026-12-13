@@ -1,0 +1,6 @@
+card "Hurkyl's Recall" {
+  oracle_id ed1e5d24-c8a8-48fe-a88f-1003ad432477
+  cost {1}{U}
+  type Instant
+  spell: return all artifact target player owns to hand
+}

@@ -1,0 +1,6 @@
+card "Doom Foretold" {
+  oracle_id e2baf24c-7055-431d-8e96-ba5ff2ef91e1
+  cost {2}{W}{B}
+  type Enchantment
+  triggered at beginning of each player's upkeep: that player sacrifices 1 nonland nontoken permanent; if you cant, that player discards 1 card, that player loses 2 life, you draw 1 card, you gain 2 life, you create 1 "2/2 white Knight creature with vigilance", then you sacrifice this
+}

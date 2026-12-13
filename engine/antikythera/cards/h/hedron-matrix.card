@@ -1,0 +1,7 @@
+card "Hedron Matrix" {
+  oracle_id dc748941-fd91-4a0e-b0c4-04c9092ff158
+  cost {4}
+  type Artifact — Equipment
+  static equipped creature: +1/+1 count where its mana value
+  equip {4}
+}

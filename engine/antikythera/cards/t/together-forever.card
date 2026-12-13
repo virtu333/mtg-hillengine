@@ -1,0 +1,7 @@
+card "Together Forever" {
+  oracle_id 36b19ec0-d581-4213-bfae-1d7808a2f60d
+  cost {W}{W}
+  type Enchantment
+  triggered when this enters: support 2
+  activated {1}: choose target creature with counter; delayed target 1: when that creature dies this turn, return triggering card to hand
+}

@@ -1,0 +1,8 @@
+card "Historian's Wisdom" {
+  oracle_id 7c2c460d-8059-41ff-b2d7-374aa498f011
+  cost {2}{G}
+  type Enchantment — Aura
+  enchant artifact or creature
+  triggered when this enters if attached is creature with greatest power of all: draw 1 card
+  static as long as attached is creature, enchanted: +2/+1
+}

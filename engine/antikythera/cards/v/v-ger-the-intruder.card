@@ -1,0 +1,11 @@
+card "V'Ger, the Intruder" {
+  oracle_id f50ec16b-13f5-4e20-ae09-9c7dee9d223b
+  cost {6}{U}
+  type Legendary Artifact Creature — Construct
+  pt 5/7
+  keywords flying
+  triggered whenever this enters or attacks: choose one {
+    mode: look at hand of target opponent then draw 1 cards
+    mode: each creature your opponents control gets -1/-0 until your next turn
+  }
+}

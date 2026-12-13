@@ -1,0 +1,7 @@
+token "2/2 black Knight creature with flanking, protection from white, and haste" {
+  name "Knight"
+  type Creature — Knight
+  pt 2/2
+  color black
+  keywords flanking, protection from white, haste
+}

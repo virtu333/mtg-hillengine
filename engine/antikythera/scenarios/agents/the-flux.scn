@@ -1,0 +1,29 @@
+scenario "the flux chapter I deals 4 damage" {
+  hand A: "The Flux"
+  battlefield A: 2 "Mountain", 2 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "The Flux"
+  turn 1 A: trigger "The Flux" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert counters "The Flux" lore 1
+}
+scenario "the flux chapter II lets you play the exiled card" {
+  battlefield A: "The Flux" with 1 lore
+  library A: "Forest", "Plains", "Plains"
+  start turn 3 A upkeep
+  turn 3 A: play "Forest"
+  run_to turn 3 end
+  assert counters "The Flux" lore 2
+  assert battlefield A contains "Forest"
+}
+scenario "the flux chapter VI adds six red mana and is sacrificed" {
+  battlefield A: "The Flux" with 5 lore
+  hand A: "Hill Giant"
+  start turn 3 A upkeep
+  turn 3 A: cast "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "The Flux"
+}

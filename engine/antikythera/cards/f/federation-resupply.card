@@ -1,0 +1,7 @@
+card "Federation Resupply" {
+  oracle_id 4450d4e0-2825-4536-bb0f-f3a36f1f682c
+  cost {1}{W}
+  type Sorcery
+  spell: search Aura or Equipment or Spacecraft card reveal to hand
+  beam me up {3}{W}
+}

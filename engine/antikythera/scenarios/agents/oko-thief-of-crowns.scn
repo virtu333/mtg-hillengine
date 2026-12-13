@@ -1,0 +1,34 @@
+scenario "plus two makes a Food" {
+  battlefield A: "Oko, Thief of Crowns"
+  turn 1 A: activate "Oko, Thief of Crowns" ability 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Food"
+  assert counters "Oko, Thief of Crowns" loyalty 6
+}
+scenario "plus one turns a creature into an Elk" {
+  battlefield A: "Oko, Thief of Crowns"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Oko, Thief of Crowns" ability 2 targeting "Serra Angel"
+  run_to turn 2 untap
+  assert power "Serra Angel" 3
+  assert toughness "Serra Angel" 3
+  assert has not "Serra Angel" flying
+  assert is "Serra Angel" "Elk"
+  assert is "Serra Angel" green
+  assert counters "Oko, Thief of Crowns" loyalty 5
+}
+scenario "minus five swaps a creature for a small one" {
+  battlefield A: "Oko, Thief of Crowns" with 5 loyalty, "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  turn 1 A: activate "Oko, Thief of Crowns" ability 3 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Oko, Thief of Crowns" loyalty 0
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "minus five cannot take power 4+" {
+  battlefield A: "Oko, Thief of Crowns" with 5 loyalty, "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  illegal turn 1 A: activate "Oko, Thief of Crowns" ability 3 targeting "Grizzly Bears", "Serra Angel"
+  run_to turn 1 postcombat_main
+}

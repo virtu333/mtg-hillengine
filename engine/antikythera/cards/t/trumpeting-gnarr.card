@@ -1,0 +1,8 @@
+card "Trumpeting Gnarr" {
+  oracle_id 734be5ec-6148-48b9-9021-380e9b62ec23
+  cost {1}{G}{U}
+  type Creature — Beast
+  pt 3/3
+  mutate {3}{G/U}{G/U}
+  triggered whenever this mutates: create 1 "3/3 green Beast creature"
+}

@@ -1,0 +1,9 @@
+card "Due Respect" {
+  oracle_id 1c367fa2-844a-4083-9484-c6def1dee8a8
+  cost {1}{W}
+  type Instant
+  spell {
+    this turn, replace permanent enter: tapped
+    draw 1 card
+  }
+}

@@ -1,0 +1,20 @@
+# A spell whose resolution creates a stored replacement effect and then
+# causes an event it and another replacement both apply to (CR 616.1):
+# Lava Coil's "If that creature would die this turn, exile it instead"
+# meets Rest in Peace as the creature dies to the spell's damage, and the
+# creature's controller is asked which applies first. The state must be
+# saved before the action (`may_need_mid_decision`: `Effect::asks` counts
+# `Effect::CreateReplacement`, so the resolving spell is judged to ask);
+# a debug build asserts otherwise.
+
+scenario "Lava Coil with Rest in Peace: the creature's controller orders the two exiles" {
+  battlefield A: "Rest in Peace", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lava Coil"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lava Coil" targeting "Grizzly Bears"
+  turn 2 B: apply "Rest in Peace"
+  run_to turn 2 end
+  assert exile B contains "Grizzly Bears"
+  assert graveyard B lacks "Grizzly Bears"
+}

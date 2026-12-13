@@ -1,0 +1,8 @@
+card "Monstrous War-Leech" {
+  oracle_id b92f2a4c-36dc-40a6-a874-7405fc97fb7a
+  cost {3}{B}
+  type Creature — Leech Horror
+  kicker {U}
+  as this enters if kicked: mill 4 cards
+  static this: cda pt greatest mana value graveyard
+}

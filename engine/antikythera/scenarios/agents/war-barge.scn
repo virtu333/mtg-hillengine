@@ -1,0 +1,45 @@
+scenario "War Barge leaving the battlefield this turn destroys that creature" {
+  battlefield A: "War Barge", 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shatter"
+  turn 1 A: activate "War Barge" targeting B "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Shatter" targeting "War Barge"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "War Barge"
+  assert graveyard B contains "Hill Giant"
+}
+scenario "the target gains islandwalk and nothing happens while War Barge stays" {
+  battlefield A: "War Barge", 3 "Mountain", "Grizzly Bears"
+  battlefield B: "Island"
+  turn 1 A: activate "War Barge" targeting A "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert has "Grizzly Bears" islandwalk
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert has not "Grizzly Bears" islandwalk
+}
+scenario "War Barge leaving on a later turn destroys nothing" {
+  battlefield A: "War Barge", 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shatter"
+  turn 1 A: activate "War Barge" targeting B "Hill Giant"
+  turn 3 A: cast "Shatter" targeting "War Barge"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "War Barge"
+  assert battlefield B contains "Hill Giant"
+}
+scenario "the creature leaving first ends it: War Barge leaving later destroys nothing" {
+  battlefield A: "War Barge", 5 "Mountain", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Shatter", "Unsummon"
+  library B: "Forest"
+  turn 1 A: activate "War Barge" targeting B "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting B "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Shatter" targeting "War Barge"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert graveyard A contains "War Barge"
+}

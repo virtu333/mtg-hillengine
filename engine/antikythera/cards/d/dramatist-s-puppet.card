@@ -1,0 +1,7 @@
+card "Dramatist's Puppet" {
+  oracle_id e3473ed5-f2b2-4a41-aed9-ee37caa9d7be
+  cost {4}
+  type Artifact Creature — Construct
+  pt 2/4
+  triggered when this enters: add or remove counter of each kind on target permanent
+}

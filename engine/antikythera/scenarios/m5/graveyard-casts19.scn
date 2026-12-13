@@ -1,0 +1,47 @@
+# M5: casting from a graveyard (CR 601.3): "You may cast this card from
+# your graveyard using its warp ability." with "Warp—{B}, Pay 2 life."
+# (CR 702.185a, 119.4).
+
+scenario "Timeline Culler: warped from the graveyard for {B} and 2 life, exiled at the end step" {
+  battlefield A: "Swamp"
+  graveyard A: "Timeline Culler"
+  turn 1 A: cast "Timeline Culler" from graveyard warped
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Timeline Culler"
+  assert life A 18
+  turn 1 A: attack "Timeline Culler"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  run_to turn 2 upkeep
+  assert exile A contains "Timeline Culler"
+}
+
+scenario "Timeline Culler: warped from the hand, cast from exile on a later turn" {
+  battlefield A: "Swamp", "Swamp"
+  hand A: "Timeline Culler"
+  turn 1 A: cast "Timeline Culler" warped
+  run_to turn 2 upkeep
+  assert exile A contains "Timeline Culler"
+  assert life A 18
+  turn 3 A: cast "Timeline Culler"
+  run_to turn 3 end
+  assert battlefield A contains "Timeline Culler"
+}
+
+scenario "Timeline Culler: not from the graveyard for its mana cost, nor warped with 1 life" {
+  battlefield A: "Swamp", "Swamp"
+  graveyard A: "Timeline Culler"
+  life A 1
+  illegal turn 1 A: cast "Timeline Culler" from graveyard warped
+  illegal turn 1 A: cast "Timeline Culler" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Timeline Culler"
+}
+
+scenario "Timeline Culler: from the graveyard only at sorcery speed" {
+  battlefield A: "Swamp"
+  graveyard A: "Timeline Culler"
+  illegal turn 2 A: cast "Timeline Culler" from graveyard warped
+  run_to turn 2 end
+  assert graveyard A contains "Timeline Culler"
+}

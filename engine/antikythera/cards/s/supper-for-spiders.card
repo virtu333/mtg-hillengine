@@ -1,0 +1,6 @@
+card "Supper for Spiders" {
+  oracle_id 4d891515-39da-492e-ac19-1aa524245449
+  cost {1}{B}
+  type Instant
+  spell: put all creature card from opponents graveyards put there from battlefield this turn onto battlefield under your control; they is Food artifact with ability { activated {2}, {T}, sacrifice this: you gain 3 life } and loses other types
+}

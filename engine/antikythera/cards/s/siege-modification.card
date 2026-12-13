@@ -1,0 +1,8 @@
+card "Siege Modification" {
+  oracle_id ac6cf9a7-732d-4ff0-9e88-aae97a2ff169
+  cost {1}{R}{R}
+  type Enchantment — Aura
+  enchant creature or Vehicle
+  static as long as attached is Vehicle, enchanted: add type creature
+  static enchanted: +3/+0, has first strike
+}

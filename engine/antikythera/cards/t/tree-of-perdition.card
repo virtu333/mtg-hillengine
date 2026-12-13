@@ -1,0 +1,8 @@
+card "Tree of Perdition" {
+  oracle_id 0cdece2a-0bdf-4e6d-9ddc-4a8d58b2ec29
+  cost {3}{B}
+  type Creature — Plant
+  pt 0/13
+  keywords defender
+  activated {T}: exchange life total of target opponent with this toughness
+}

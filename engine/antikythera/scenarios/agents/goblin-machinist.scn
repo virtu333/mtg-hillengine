@@ -1,0 +1,19 @@
+scenario "reveals to a nonland card and pumps by its mana value" {
+  battlefield A: "Goblin Machinist", 3 "Mountain"
+  library A: "Forest", "Plains", "Serra Angel", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Machinist"
+  run_to turn 1 begin_combat
+  assert power "Goblin Machinist" 5
+  assert toughness "Goblin Machinist" 5
+}
+scenario "revealed cards go to the bottom of the library" {
+  battlefield A: "Goblin Machinist", 3 "Mountain"
+  library A: "Forest", "Hill Giant", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Machinist"
+  run_to turn 1 begin_combat
+  assert power "Goblin Machinist" 4
+  assert library A count 3
+  assert hand A count 0
+}

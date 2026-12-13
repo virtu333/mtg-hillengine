@@ -1,0 +1,9 @@
+card "Erebos's Intervention" {
+  oracle_id e078585e-7058-4746-a884-3c9a14630a1b
+  cost {X}{B}
+  type Instant
+  spell: choose one {
+    mode: target creature gets -1/-1 X until end of turn; you gain X life
+    mode: exile up to x times 2 target card from graveyards
+  }
+}

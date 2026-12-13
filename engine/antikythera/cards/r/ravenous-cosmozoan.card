@@ -1,0 +1,8 @@
+card "Ravenous Cosmozoan" {
+  oracle_id 5cbe6066-07f8-45de-b3b4-b8590d111b0d
+  cost {5}{R}
+  type Creature — Fish
+  pt 3/3
+  this spell costs {1} less count each graveyard noncreature, nonland
+  keyword flying, haste
+}

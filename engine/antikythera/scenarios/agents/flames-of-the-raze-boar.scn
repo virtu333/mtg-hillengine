@@ -1,0 +1,20 @@
+scenario "Flames of the Raze-Boar deals 2 to each other creature that player controls with a 4-power creature" {
+  battlefield A: 6 "Mountain", "Serra Angel"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  hand A: "Flames of the Raze-Boar"
+  turn 1 A: cast "Flames of the Raze-Boar" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert damage B "Serra Angel" 2
+  assert damage A "Serra Angel" 0
+}
+scenario "Flames of the Raze-Boar without a 4-power creature hits only the target" {
+  battlefield A: 6 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Flames of the Raze-Boar"
+  turn 1 A: cast "Flames of the Raze-Boar" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}

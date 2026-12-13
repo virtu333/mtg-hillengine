@@ -1,0 +1,7 @@
+card "Magmatic Core" {
+  oracle_id b9526bd5-ed83-466f-8819-e9a8487bbe77
+  cost {2}{R}{R}
+  type Enchantment
+  cumulative upkeep {1}
+  triggered at beginning of your end step: deal count where age counters on it damage divided among any number of target creatures
+}

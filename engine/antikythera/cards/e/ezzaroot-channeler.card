@@ -1,0 +1,9 @@
+card "Ezzaroot Channeler" {
+  oracle_id 3e72ec1f-9941-42e6-b832-58b79b44066b
+  cost {5}{G}
+  type Creature — Treefolk Druid
+  pt 4/6
+  keywords reach
+  spells creature you cast cost {1} less count where life you gained this turn
+  activated {T}: you gain 2 life
+}

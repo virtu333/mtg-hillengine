@@ -1,0 +1,9 @@
+card "Balthier and Fran" {
+  oracle_id 570cb560-c246-4652-b230-ab34f966c78a
+  cost {1}{R}{G}
+  type Legendary Creature — Human Rabbit
+  pt 4/3
+  keywords reach
+  static Vehicle you control: +1/+1, has reach, vigilance
+  triggered whenever Vehicle crewed by this attacks if first combat phase: you may pay {1}{R}{G}; if you do, after this phase, additional combat phase
+}

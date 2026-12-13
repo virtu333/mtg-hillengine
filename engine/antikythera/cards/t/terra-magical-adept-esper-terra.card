@@ -1,0 +1,17 @@
+card "Terra, Magical Adept // Esper Terra" {
+  oracle_id 54ca5904-9099-497a-9684-101656025487
+  layout transform
+  cost {1}{R}{G}
+  type Legendary Creature — Human Wizard Warrior
+  pt 4/2
+  triggered when this enters: mill 5 cards; put up to 1 enchantment card from among short milled this way cards into hand chosen
+  label "Trance" activated {4}{R}{G}, {T}, sorcery: exile this then return this to battlefield transformed under its owner's control
+  face "Esper Terra" {
+    type Legendary Enchantment Creature — Saga Wizard
+    pt 6/6
+    color green red
+    triggered chapter 1, 2, 3: create token copy of target nonlegendary enchantment you control; that token gains haste indefinitely; if that token is Saga, put up to 3 lore counters on it; delayed that token: sacrifice it at beginning of your next end step
+    triggered chapter 4: add {W}{U}{B}{R}{G}{W}{U}{B}{R}{G}; exile this then return this to battlefield front face up
+    keyword flying
+  }
+}

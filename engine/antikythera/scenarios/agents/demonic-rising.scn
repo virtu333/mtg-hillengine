@@ -1,0 +1,19 @@
+scenario "Demonic Rising makes a 5/5 Demon with exactly one creature" {
+  battlefield A: "Demonic Rising", "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Demon"
+  assert power "Demon" 5
+  assert toughness "Demon" 5
+  assert has "Demon" flying
+}
+scenario "Demonic Rising does nothing with two creatures" {
+  battlefield A: "Demonic Rising", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  run_to turn 2 untap
+  assert battlefield A lacks "Demon"
+}
+scenario "Demonic Rising does nothing with no creatures" {
+  battlefield A: "Demonic Rising"
+  run_to turn 2 untap
+  assert battlefield A lacks "Demon"
+}

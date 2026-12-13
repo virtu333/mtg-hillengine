@@ -1,0 +1,14 @@
+card "Saheeli, Radiant Creator" {
+  oracle_id 20f602b3-814f-406c-b7eb-2d1fc98f8cf1
+  cost {1}{G}{U}{R}
+  type Legendary Creature — Human Artificer
+  pt 4/4
+  triggered whenever you cast Artificer or artifact spell: you get 1 energy
+  triggered at beginning of your combat step: you may pay 3 energy; when you do, create token copy of target permanent you control with exceptions; delayed that token: sacrifice it at beginning of the next end step
+  except {
+    pt 5/5
+    types Artifact Creature
+    and is
+    keywords haste
+  }
+}

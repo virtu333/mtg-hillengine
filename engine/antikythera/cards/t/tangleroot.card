@@ -1,0 +1,6 @@
+card "Tangleroot" {
+  oracle_id b94efd70-705d-4cdf-9990-3a065a541f28
+  cost {3}
+  type Artifact
+  triggered whenever a player casts creature spell: that player does add {G}
+}

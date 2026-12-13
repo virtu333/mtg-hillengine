@@ -1,0 +1,6 @@
+card "Okiba Salvage" {
+  oracle_id 142409ce-1187-4554-bc07-6432c4d22dbc
+  cost {4}{B}
+  type Sorcery
+  spell: return target creature or Vehicle card from your graveyard to battlefield; then put 2 +1/+1 counters on that permanent if you control artifact and you control enchantment
+}

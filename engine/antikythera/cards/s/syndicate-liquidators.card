@@ -1,0 +1,8 @@
+card "Syndicate Liquidators" {
+  oracle_id 2f32de5c-4d85-42bc-b1bf-f762a46e5efc
+  cost {4}{G}
+  type Creature — Orion Pirate
+  pt 4/4
+  keywords trample
+  label "Landfall" triggered whenever land you control enters: put 2 +1/+1 counters on target creature you control
+}

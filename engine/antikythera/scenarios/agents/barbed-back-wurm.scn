@@ -1,0 +1,18 @@
+scenario "Barbed-Back Wurm shrinks a green blocker" {
+  battlefield A: "Barbed-Back Wurm", "Swamp"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Barbed-Back Wurm"
+  turn 1 declare_blockers B: block "Barbed-Back Wurm" with "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Barbed-Back Wurm" targeting "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert damage "Barbed-Back Wurm" 1
+  assert graveyard B contains "Grizzly Bears"
+}
+scenario "Barbed-Back Wurm can't target a nongreen blocker" {
+  battlefield A: "Barbed-Back Wurm", "Swamp"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Barbed-Back Wurm"
+  turn 1 declare_blockers B: block "Barbed-Back Wurm" with "Hill Giant"
+  illegal turn 1 declare_blockers A: activate "Barbed-Back Wurm" targeting "Hill Giant"
+  run_to turn 1 combat_damage
+}

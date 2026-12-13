@@ -1,0 +1,8 @@
+card "Caustic Bronco" {
+  oracle_id 165bdc68-1da0-47db-a069-978fc4c04b3f
+  cost {1}{B}
+  type Creature — Snake Horse Mount
+  pt 2/2
+  triggered whenever this attacks: reveal top card and put it into hand; you lose count equal mana value of that card life if not saddled; otherwise, each opponent loses that much life
+  saddle 3
+}

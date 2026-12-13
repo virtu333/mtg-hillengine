@@ -1,0 +1,8 @@
+card "Runed Crown" {
+  oracle_id b8739fc4-6308-4e49-be2e-d9d92d890ee1
+  cost {3}
+  type Artifact — Equipment
+  triggered when this enters: you may search library, hand, or graveyard Rune card to battlefield attached to this
+  static equipped creature: +1/+1
+  equip {2}
+}

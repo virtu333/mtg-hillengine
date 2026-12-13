@@ -1,0 +1,9 @@
+card "Sawtooth Loon" {
+  oracle_id b917e472-2550-4381-b756-45487c2c187a
+  cost {2}{W}{U}
+  type Creature — Bird
+  pt 2/2
+  keywords flying
+  triggered when this enters: return 1 white or blue creature you control chosen
+  triggered when this enters: draw 2 cards then put 2 cards from hand on bottom of library chosen
+}

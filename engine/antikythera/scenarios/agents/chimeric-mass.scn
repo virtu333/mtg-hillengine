@@ -1,0 +1,22 @@
+scenario "Chimeric Mass enters with X counters and animates to X/X" {
+  hand A: "Chimeric Mass"
+  battlefield A: 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chimeric Mass" x 3
+  turn 1 A: activate "Chimeric Mass"
+  run_to turn 1 postcombat_main
+  assert counters "Chimeric Mass" charge 3
+  assert is "Chimeric Mass" creature
+  assert is "Chimeric Mass" artifact
+  assert power "Chimeric Mass" 3
+  assert toughness "Chimeric Mass" 3
+}
+scenario "Chimeric Mass is not a creature until activated" {
+  hand A: "Chimeric Mass"
+  battlefield A: 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chimeric Mass" x 2
+  run_to turn 1 postcombat_main
+  assert counters "Chimeric Mass" charge 2
+  assert is not "Chimeric Mass" creature
+}

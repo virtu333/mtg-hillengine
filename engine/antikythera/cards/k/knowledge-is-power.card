@@ -1,0 +1,6 @@
+card "Knowledge Is Power" {
+  oracle_id 8806ee05-10d5-4492-b672-2f6bcab94be0
+  cost {3}{W}{U}
+  type Enchantment
+  static creature you control: +1/+1 count where drawn this turn
+}

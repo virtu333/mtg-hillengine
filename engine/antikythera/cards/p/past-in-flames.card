@@ -1,0 +1,7 @@
+card "Past in Flames" {
+  oracle_id 37a18736-5fe2-4897-809b-013497bdd890
+  cost {3}{R}
+  type Sorcery
+  spell: grant flashback to instant or sorcery cards
+  flashback {4}{R}
+}

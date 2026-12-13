@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "antikythera": {
+      "command": "target/release/aky-mcp",
+      "args": ["--record-dir", "data/games"]
+    }
+  }
+}

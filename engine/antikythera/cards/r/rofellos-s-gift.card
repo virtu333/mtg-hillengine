@@ -1,0 +1,6 @@
+card "Rofellos's Gift" {
+  oracle_id 7c309759-e607-4bad-b615-f7c673e508ac
+  cost {G}
+  type Sorcery
+  spell: reveal any number green card in hand chosen; return count each revealed this way enchantment card from your graveyard to hand chosen
+}

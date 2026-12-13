@@ -1,0 +1,14 @@
+card "Central Elevator // Promising Stairs" {
+  oracle_id 927fa223-69a3-4563-80b1-b578f3d031f1
+  layout split
+  face "Central Elevator" {
+    cost {3}{U}
+    type Enchantment — Room
+    triggered when you unlock this door: search Room card that doesn't have same name as Room you control reveal to hand
+  }
+  face "Promising Stairs" {
+    cost {2}{U}
+    type Enchantment — Room
+    triggered at beginning of your upkeep: surveil 1; you win game if 8 unlocked door names
+  }
+}

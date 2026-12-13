@@ -1,0 +1,6 @@
+card "Foray of Orcs" {
+  oracle_id 60bfcaef-9014-4707-b681-cc3920bf223e
+  cost {3}{R}
+  type Sorcery
+  spell: amass Orcs 2; when you do, this deals count where power of amassed Army damage to target creature an opponent controls
+}

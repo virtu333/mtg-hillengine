@@ -1,0 +1,13 @@
+scenario "becomes an 8/8 Golem with trample and attacks" {
+  battlefield A: "Xanthic Statue", 5 "Plains"
+  turn 1 A: activate "Xanthic Statue"
+  turn 1 A: attack "Xanthic Statue"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert has "Xanthic Statue" trample
+}
+scenario "is just an artifact without activation" {
+  battlefield A: "Xanthic Statue", 5 "Plains"
+  run_to turn 1 precombat_main
+  assert is not "Xanthic Statue" creature
+}

@@ -1,0 +1,14 @@
+card "Heirloom Mirror // Inherited Fiend" {
+  oracle_id b33390dd-f2f8-4059-83a9-45c0edccd5e4
+  layout transform
+  cost {1}{B}
+  type Artifact
+  activated {1}, {T}, pay 1 life, discard 1 card, sorcery: draw 1 card, mill 1 card, then put 1 ritual counter on this; then if this has 3 or more ritual counters, remove all ritual counters from this worded them and transform this
+  face "Inherited Fiend" {
+    type Creature — Demon
+    pt 4/4
+    color black
+    keywords flying
+    activated {2}{B}: exile target creature card from a graveyard; put 1 +1/+1 counter on this
+  }
+}

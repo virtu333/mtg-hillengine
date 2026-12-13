@@ -1,0 +1,6 @@
+card "Sacred Excavation" {
+  oracle_id 5d8ff6a0-7037-4231-b6a9-ad97260bb267
+  cost {3}{U}
+  type Sorcery
+  spell: return up to 2 target with cycling card from your graveyard to hand
+}

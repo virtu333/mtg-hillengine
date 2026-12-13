@@ -1,0 +1,8 @@
+card "Forge Anew" {
+  oracle_id 4df579df-fdbb-418a-af2d-709e140ee569
+  cost {2}{W}
+  type Enchantment
+  triggered when this enters: return target Equipment card from your graveyard to battlefield
+  you may activate equip abilities any time instant during your turn
+  first equip free during your turns
+}

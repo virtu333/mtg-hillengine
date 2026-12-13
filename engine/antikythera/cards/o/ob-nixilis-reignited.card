@@ -1,0 +1,9 @@
+card "Ob Nixilis Reignited" {
+  oracle_id 65481ae1-54b2-44d2-91e1-20cd486386da
+  cost {3}{B}{B}
+  type Legendary Planeswalker — Nixilis
+  loyalty 5
+  loyalty +1: you draw 1 card, and you lose 1 life
+  loyalty -3: destroy target creature
+  loyalty -8: emblem "Ob Nixilis Reignited emblem" for target opponent
+}

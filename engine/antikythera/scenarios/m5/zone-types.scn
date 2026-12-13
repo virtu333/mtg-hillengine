@@ -1,0 +1,258 @@
+# Leyline of Transformation: "Creatures you control are the chosen type
+# in addition to their other types. The same is true for creature spells
+# you control and creature cards you own that aren't on the battlefield."
+# (`static ...: add chosen type, same off battlefield`,
+# `Modification::OffBattlefieldToo`): a spell by its controller, a card
+# elsewhere by its owner (CR 108.3, 110.2); not a copiable value (CR
+# 707.2).
+
+scenario "Leyline of Transformation from the opening hand: your creatures are the chosen type" {
+  opening hand
+  hand A: "Leyline of Transformation"
+  battlefield A: "Grizzly Bears", "Darksteel Relic"
+  battlefield B: "Hill Giant"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Zombie
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Leyline of Transformation"
+  assert is "Grizzly Bears" Zombie
+  assert is "Grizzly Bears" Bear
+  assert is not "Hill Giant" Zombie
+  assert is not "Darksteel Relic" Zombie
+  assert is not "Leyline of Transformation" Zombie
+}
+
+scenario "Leyline of Transformation: creature cards you own in the graveyard and exile, not others" {
+  opening hand
+  hand A: "Leyline of Transformation"
+  graveyard A: "Grizzly Bears", "Shock"
+  graveyard B: "Hill Giant"
+  exile A: "Wind Drake"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Zombie
+  run_to turn 1 precombat_main
+  assert is "Grizzly Bears" Zombie
+  assert is "Wind Drake" Zombie
+  assert is not "Shock" Zombie
+  assert is not "Hill Giant" Zombie
+}
+
+scenario "Leyline of Transformation: a creature spell you cast is the type (cast trigger, cost reduction)" {
+  opening hand
+  hand A: "Leyline of Transformation", "Grizzly Bears"
+  battlefield A: "Forest", "Undead Warchief", "Diregraf Colossus"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Zombie
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  # {1}{G} less {1}: one Forest pays for it.
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Zombie"
+  # Undead Warchief: Zombie creatures you control get +2/+1.
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 3
+}
+
+scenario "An opponent's Leyline of Transformation doesn't make your spells the type" {
+  opening hand
+  hand B: "Leyline of Transformation"
+  hand A: "Grizzly Bears"
+  battlefield A: "Forest", "Undead Warchief", "Diregraf Colossus"
+  turn 1 B: accept "Leyline of Transformation"
+  turn 1 B: choose Zombie
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A lacks "Zombie"
+}
+
+scenario "Leyline of Transformation: a counterspell for spells of the type can target your creature spell" {
+  opening hand
+  hand A: "Leyline of Transformation", "Grizzly Bears"
+  battlefield A: 2 "Forest"
+  hand B: "Hisoka's Defiance"
+  battlefield B: 2 "Island"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Spirit
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Hisoka's Defiance" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hisoka's Defiance"
+}
+
+scenario "Leyline of Transformation: a noncreature spell is not the type" {
+  opening hand
+  hand A: "Leyline of Transformation", "Shock"
+  battlefield A: "Mountain"
+  hand B: "Hisoka's Defiance"
+  battlefield B: 2 "Island"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Spirit
+  turn 1 A: cast "Shock" targeting player B
+  illegal turn 1 B: cast "Hisoka's Defiance" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Leyline of Transformation: a creature card in your graveyard is counted and can be targeted" {
+  opening hand
+  hand A: "Leyline of Transformation", "Diregraf Colossus"
+  graveyard A: 2 "Grizzly Bears", "Shock"
+  graveyard B: "Hill Giant"
+  battlefield A: 3 "Swamp"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Zombie
+  turn 1 A: cast "Diregraf Colossus"
+  run_to turn 1 postcombat_main
+  # Two Zombie cards in your graveyard (not Shock, not B's Hill Giant).
+  assert counters "Diregraf Colossus" +1/+1 2
+}
+
+scenario "Leyline of Transformation: return target Zombie card from your graveyard" {
+  opening hand
+  hand A: "Leyline of Transformation"
+  graveyard A: "Grizzly Bears", "Shock"
+  battlefield A: 2 "Swamp", "Lord of the Undead"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Zombie
+  illegal turn 1 A: activate "Lord of the Undead" targeting "Shock"
+  turn 1 A: activate "Lord of the Undead" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Leyline of Transformation: a search of your library for a Goblin card finds a creature card" {
+  opening hand
+  hand A: "Leyline of Transformation", "Goblin Matron"
+  battlefield A: 3 "Mountain"
+  library A: "Shock", "Grizzly Bears", "Forest"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Goblin
+  turn 1 A: cast "Goblin Matron"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert library A contains "Shock"
+}
+
+scenario "An opponent's Leyline of Transformation: the search finds nothing" {
+  opening hand
+  hand B: "Leyline of Transformation"
+  hand A: "Goblin Matron"
+  battlefield A: 3 "Mountain"
+  library A: "Shock", "Grizzly Bears", "Forest"
+  turn 1 B: accept "Leyline of Transformation"
+  turn 1 B: choose Goblin
+  turn 1 A: cast "Goblin Matron"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Grizzly Bears"
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "Leyline of Transformation: behold a Goblin by revealing a creature card from your hand" {
+  opening hand
+  hand A: "Leyline of Transformation", "Mudbutton Cursetosser", "Grizzly Bears"
+  battlefield A: "Swamp"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Goblin
+  turn 1 A: cast "Mudbutton Cursetosser"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mudbutton Cursetosser"
+  assert hand A contains "Grizzly Bears"
+  assert known B "Grizzly Bears"
+}
+
+scenario "Leyline of Transformation: nothing to behold without it" {
+  hand A: "Mudbutton Cursetosser", "Grizzly Bears"
+  battlefield A: "Swamp"
+  illegal turn 1 A: cast "Mudbutton Cursetosser"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mudbutton Cursetosser"
+}
+
+scenario "Leyline of Transformation leaves the battlefield: the types go" {
+  opening hand
+  hand A: "Leyline of Transformation"
+  battlefield A: "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  hand B: "Disenchant"
+  battlefield B: 2 "Plains"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Zombie
+  turn 2 B: cast "Disenchant" targeting "Leyline of Transformation"
+  run_to turn 1 end
+  assert is "Grizzly Bears" Zombie
+  assert is "Hill Giant" Zombie
+  run_to turn 2 end
+  assert graveyard A contains "Leyline of Transformation"
+  assert is not "Grizzly Bears" Zombie
+  assert is not "Hill Giant" Zombie
+}
+
+scenario "Two Leylines of Transformation give both types" {
+  opening hand
+  hand A: "Leyline of Transformation", "Leyline of Transformation"
+  battlefield A: "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Zombie
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Elf
+  run_to turn 1 precombat_main
+  assert is "Grizzly Bears" Zombie
+  assert is "Grizzly Bears" Elf
+  assert is "Hill Giant" Zombie
+  assert is "Hill Giant" Elf
+}
+
+scenario "A token copy of a creature card with the type is not the type (not a copiable value)" {
+  opening hand
+  hand A: "Leyline of Transformation", "Shock"
+  battlefield A: "Grizzly Bears", "Mountain"
+  battlefield B: "Abyssal Harvester"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Zombie
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: activate "Abyssal Harvester" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert battlefield B contains "Grizzly Bears"
+  assert is B "Grizzly Bears" Nightmare
+  assert is not B "Grizzly Bears" Zombie
+}
+
+# The ruling: "if Warrior is the chosen creature type and you control
+# Bramblewood Paragon ..., a Runeclaw Bear would enter with an additional
+# +1/+1 counter" (CR 614.12).
+scenario "Leyline of Transformation: an entering creature is the type for enters-with replacements" {
+  opening hand
+  hand A: "Leyline of Transformation", "Grizzly Bears"
+  battlefield A: 2 "Forest", "Bramblewood Paragon"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Warrior
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Leyline of Transformation: cast a creature spell of the type from the top of your library" {
+  opening hand
+  hand A: "Leyline of Transformation"
+  battlefield A: 2 "Forest", "Sigarda, Font of Blessings"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 A: accept "Leyline of Transformation"
+  turn 1 A: choose Angel
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Without Leyline of Transformation Sigarda doesn't allow a non-Angel non-Human" {
+  battlefield A: 2 "Forest", "Sigarda, Font of Blessings"
+  library A: "Grizzly Bears", "Forest"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library A contains "Grizzly Bears"
+}

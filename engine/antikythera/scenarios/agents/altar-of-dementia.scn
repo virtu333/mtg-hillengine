@@ -1,0 +1,18 @@
+scenario "Altar mills cards equal to power" {
+  battlefield A: "Altar of Dementia", "Hill Giant"
+  library B: "Forest", "Forest", "Forest", "Forest", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Altar of Dementia" sacrificing "Hill Giant" targeting player B
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains 3 "Forest"
+  assert library B count 2
+}
+scenario "Altar mills yourself" {
+  battlefield A: "Altar of Dementia", "Grizzly Bears"
+  library A: "Forest", "Forest", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Altar of Dementia" sacrificing "Grizzly Bears" targeting player A
+  run_to turn 3 postcombat_main
+  assert graveyard A contains 2 "Forest"
+}

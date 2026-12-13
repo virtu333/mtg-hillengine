@@ -1,0 +1,8 @@
+card "Alesha, Who Smiles at Death" {
+  oracle_id 6969a7e2-6866-4001-a139-24b3be13deae
+  cost {2}{R}
+  type Legendary Creature — Human Warrior
+  pt 3/2
+  keywords first strike
+  triggered whenever this attacks: you may pay {W/B}{W/B}; if you do, return target creature card with power 2 or less from your graveyard to battlefield tapped and attacking
+}

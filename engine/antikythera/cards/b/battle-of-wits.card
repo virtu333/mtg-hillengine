@@ -1,0 +1,6 @@
+card "Battle of Wits" {
+  oracle_id 9b544415-841d-4038-841b-efb0cede5c24
+  cost {3}{U}{U}
+  type Enchantment
+  triggered at beginning of your upkeep if you have 200 cards in your library: you win game
+}

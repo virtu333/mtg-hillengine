@@ -1,0 +1,9 @@
+card "Maelstrom Djinn" {
+  oracle_id 351988f0-59c6-492d-8a39-efa0329e1447
+  cost {7}{U}
+  type Creature — Djinn
+  pt 5/6
+  keywords flying
+  morph {2}{U}
+  triggered when this is turned face up: put 2 time counters on this and it gains ability { vanishing } indefinitely
+}

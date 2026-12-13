@@ -1,0 +1,6 @@
+card "Fracturing Gust" {
+  oracle_id 011d4f47-c6fd-434b-98f2-2f558fbff40b
+  cost {2}{G/W}{G/W}{G/W}
+  type Instant
+  spell: destroy each artifact or enchantment; you gain count each 2 permanent destroyed this way life
+}

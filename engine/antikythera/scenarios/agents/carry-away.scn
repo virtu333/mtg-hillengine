@@ -1,0 +1,19 @@
+scenario "Carry Away steals an Equipment and unattaches it" {
+  battlefield A: 2 "Island"
+  battlefield B: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  hand A: "Carry Away"
+  turn 1 A: cast "Carry Away" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert attached "Carry Away" to "Bonesplitter"
+  assert battlefield A contains "Bonesplitter"
+  assert battlefield B lacks "Bonesplitter"
+  assert power "Grizzly Bears" 2
+}
+scenario "Carry Away cannot enchant a creature" {
+  battlefield A: 2 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Carry Away"
+  illegal turn 1 A: cast "Carry Away" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Carry Away"
+}

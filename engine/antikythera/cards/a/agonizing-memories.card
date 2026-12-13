@@ -1,0 +1,6 @@
+card "Agonizing Memories" {
+  oracle_id 2ac9d397-10ca-43ce-bff9-45d631553486
+  cost {2}{B}{B}
+  type Sorcery
+  spell: look at hand of target player topping 2 card
+}

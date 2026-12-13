@@ -1,0 +1,7 @@
+card "Scroll of the Masters" {
+  oracle_id f2c7adde-492b-4585-8385-42d7e0d6e914
+  cost {2}
+  type Artifact
+  triggered whenever you cast noncreature spell: put 1 lore counter on this
+  activated {3}, {T}: target creature you control gets +1/+1 count each lore counter on this
+}

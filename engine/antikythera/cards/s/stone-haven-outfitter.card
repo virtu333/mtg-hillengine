@@ -1,0 +1,8 @@
+card "Stone Haven Outfitter" {
+  oracle_id 8e646a6b-77ba-4f7d-8ee9-b0b084453f77
+  cost {1}{W}
+  type Creature — Kor Artificer Ally
+  pt 2/2
+  static creature you control with equipment: +1/+1
+  triggered whenever a creature you control with equipment dies: draw 1 card
+}

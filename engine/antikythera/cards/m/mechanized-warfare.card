@@ -1,0 +1,6 @@
+card "Mechanized Warfare" {
+  oracle_id c912a43b-8994-434e-84c0-f4cf58abbd42
+  cost {1}{R}{R}
+  type Enchantment
+  replace damage from red you control or artifact you control to opponent and permanent an opponent controls: plus 1
+}

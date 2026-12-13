@@ -1,0 +1,7 @@
+card "Jadar, Ghoulcaller of Nephalia" {
+  oracle_id fb3defc0-c93a-4423-9ff9-c399f8a8ef1f
+  cost {1}{B}
+  type Legendary Creature — Human Wizard
+  pt 1/1
+  triggered at beginning of your end step if you control no creature with decayed: create 1 "2/2 black Zombie creature with decayed"
+}

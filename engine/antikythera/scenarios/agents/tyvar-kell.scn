@@ -1,0 +1,41 @@
+scenario "Tyvar Kell gives Elves a black mana ability" {
+  battlefield A: "Tyvar Kell", "Llanowar Elves", "Swamp", "Mountain"
+  hand A: "Murder"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Tyvar Kell +1 puts a counter on an Elf, untaps it, gives deathtouch" {
+  battlefield A: "Tyvar Kell", "Llanowar Elves" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tyvar Kell" ability 1 targeting "Llanowar Elves"
+  run_to turn 1 declare_attackers
+  assert counters "Llanowar Elves" +1/+1 1
+  assert untapped "Llanowar Elves"
+  assert has "Llanowar Elves" deathtouch
+  assert counters "Tyvar Kell" loyalty 4
+}
+
+scenario "Tyvar Kell 0 makes an Elf Warrior" {
+  battlefield A: "Tyvar Kell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tyvar Kell" ability 2
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Elf Warrior"
+  assert counters "Tyvar Kell" loyalty 3
+}
+
+scenario "Tyvar Kell emblem draws on Elf spells" {
+  battlefield A: "Tyvar Kell" with 6 loyalty, 2 "Forest"
+  hand A: "Elvish Mystic"
+  library A: "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tyvar Kell" ability 3
+  turn 1 A: cast "Elvish Mystic"
+  run_to turn 1 declare_attackers
+  assert hand A count 2
+  assert has "Elvish Mystic" haste
+}

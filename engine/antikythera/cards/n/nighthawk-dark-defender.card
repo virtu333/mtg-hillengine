@@ -1,0 +1,8 @@
+card "Nighthawk, Dark Defender" {
+  oracle_id eb8a373a-ba15-4b3f-959a-b7c708fea616
+  cost {1}{W}
+  type Legendary Creature — Human Hero
+  pt 2/1
+  keywords flying
+  triggered whenever this or Hero you control enters: target creature gets +1/+1 until end of turn
+}

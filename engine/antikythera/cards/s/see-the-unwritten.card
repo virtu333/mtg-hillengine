@@ -1,0 +1,6 @@
+card "See the Unwritten" {
+  oracle_id b0060b32-b856-4ff7-a113-cec2dc8f8dc6
+  cost {4}{G}{G}
+  type Sorcery
+  spell: dig 8 reveal take creature card may onto battlefield rest graveyard instead label "Ferocious" take 2 if you control creature with power 4 or greater
+}

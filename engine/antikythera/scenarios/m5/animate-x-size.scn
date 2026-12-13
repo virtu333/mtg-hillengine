@@ -1,0 +1,153 @@
+# "becomes an X/X ... creature": the animation's size from a count or
+# the ability's X, fixed as it resolves (CR 608.2h).
+
+scenario "Destiny Spinner: X is the number of enchantments you control" {
+  battlefield A: "Destiny Spinner", "Glorious Anthem", 4 "Forest", "Plains"
+  turn 1 A: activate "Destiny Spinner" targeting "Plains"
+  run_to turn 1 begin_combat
+  # two enchantments: 2/2, and Glorious Anthem's +1/+1.
+  assert power "Plains" 3
+  assert toughness "Plains" 3
+  assert is "Plains" creature
+  assert is "Plains" land
+  assert is "Plains" "Elemental"
+  assert has "Plains" trample
+  assert has "Plains" haste
+}
+
+scenario "Destiny Spinner: X is counted as it resolves" {
+  battlefield A: "Destiny Spinner", 4 "Forest", "Plains"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 1 A: activate "Destiny Spinner" targeting "Plains"
+  turn 1 precombat_main B: cast "Lightning Bolt" targeting "Destiny Spinner"
+  run_to turn 1 begin_combat
+  # no enchantments left as it resolves: a 0/0, put into the graveyard.
+  assert graveyard A contains "Destiny Spinner"
+  assert graveyard A contains "Plains"
+}
+
+scenario "Destiny Spinner: the size is fixed once it has resolved, and ends with the turn" {
+  battlefield A: "Destiny Spinner", 4 "Forest", "Plains"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 1 A: activate "Destiny Spinner" targeting "Plains"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Destiny Spinner"
+  run_to turn 1 declare_attackers
+  assert graveyard A contains "Destiny Spinner"
+  assert power "Plains" 1
+  assert is "Plains" creature
+  run_to turn 2 upkeep
+  assert is not "Plains" creature
+}
+
+scenario "Vastwood Animist: X is the number of Allies you control" {
+  battlefield A: "Vastwood Animist", "Vastwood Animist", "Forest"
+  turn 1 A: activate "Vastwood Animist" targeting "Forest"
+  run_to turn 1 begin_combat
+  assert power "Forest" 2
+  assert toughness "Forest" 2
+  assert is "Forest" "Elemental"
+  assert is "Forest" land
+}
+
+scenario "Elvish Branchbender: a Treefolk in addition to its other types" {
+  battlefield A: "Elvish Branchbender", "Llanowar Elves", "Forest"
+  turn 1 A: activate "Elvish Branchbender" targeting "Forest"
+  run_to turn 1 begin_combat
+  assert power "Forest" 2
+  assert toughness "Forest" 2
+  assert is "Forest" "Treefolk"
+  assert is "Forest" forest
+  assert is "Forest" creature
+}
+
+scenario "Jolrael: X is the number of cards in your hand" {
+  battlefield A: "Jolrael, Voice of Zhalfir", "Forest"
+  hand A: "Shock", "Lightning Bolt", "Giant Growth"
+  run_to turn 1 precombat_main
+  assert is not "Forest" creature
+  run_to turn 1 declare_attackers
+  assert power "Forest" 3
+  assert toughness "Forest" 3
+  assert has "Forest" flying
+  assert has "Forest" haste
+  assert is "Forest" "Bird"
+  assert is "Forest" blue
+}
+
+scenario "Chimeric Staff: an X/X Construct until end of turn" {
+  battlefield A: "Chimeric Staff", 4 "Plains"
+  turn 1 A: activate "Chimeric Staff" x 4
+  run_to turn 1 begin_combat
+  assert power "Chimeric Staff" 4
+  assert toughness "Chimeric Staff" 4
+  assert is "Chimeric Staff" "Construct"
+  assert is "Chimeric Staff" artifact
+  run_to turn 2 upkeep
+  assert is not "Chimeric Staff" creature
+}
+
+scenario "Chimeric Coils: stays an X/X until it is sacrificed at the end step" {
+  battlefield A: "Chimeric Coils", 4 "Plains"
+  turn 1 A: activate "Chimeric Coils" x 3
+  run_to turn 1 begin_combat
+  assert power "Chimeric Coils" 3
+  assert toughness "Chimeric Coils" 3
+  run_to turn 2 upkeep
+  assert graveyard A contains "Chimeric Coils"
+}
+
+scenario "Lair of the Hydra: an X/X green Hydra; X can't be 0" {
+  battlefield A: "Lair of the Hydra", 3 "Forest"
+  turn 1 A: activate "Lair of the Hydra" x 2
+  run_to turn 1 begin_combat
+  assert power "Lair of the Hydra" 2
+  assert toughness "Lair of the Hydra" 2
+  assert is "Lair of the Hydra" "Hydra"
+  assert is "Lair of the Hydra" green
+  assert is "Lair of the Hydra" land
+}
+
+scenario "Lair of the Hydra: X 0 can't be chosen" {
+  battlefield A: "Lair of the Hydra", 3 "Forest"
+  illegal turn 1 A: activate "Lair of the Hydra" x 0
+  run_to turn 1 postcombat_main
+  assert is not "Lair of the Hydra" creature
+}
+
+scenario "Lair of the Hydra enters tapped with two other lands" {
+  battlefield A: 2 "Forest"
+  hand A: "Lair of the Hydra"
+  turn 1 A: play "Lair of the Hydra"
+  run_to turn 1 postcombat_main
+  assert tapped "Lair of the Hydra"
+}
+
+scenario "Lair of the Hydra enters untapped with one other land" {
+  battlefield A: "Forest"
+  hand A: "Lair of the Hydra"
+  turn 1 A: play "Lair of the Hydra"
+  run_to turn 1 postcombat_main
+  assert untapped "Lair of the Hydra"
+}
+
+scenario "Slumbering Tora: X is the discarded card's mana value" {
+  battlefield A: "Slumbering Tora", 2 "Plains"
+  hand A: "Glacial Ray"
+  turn 1 A: activate "Slumbering Tora" discarding "Glacial Ray"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Glacial Ray"
+  assert power "Slumbering Tora" 2
+  assert toughness "Slumbering Tora" 2
+  assert is "Slumbering Tora" "Cat"
+  assert is "Slumbering Tora" artifact
+}
+
+scenario "Slumbering Tora: only a Spirit or Arcane card can be discarded" {
+  battlefield A: "Slumbering Tora", 2 "Plains"
+  hand A: "Shock"
+  illegal turn 1 A: activate "Slumbering Tora" discarding "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+}

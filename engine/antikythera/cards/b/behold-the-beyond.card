@@ -1,0 +1,6 @@
+card "Behold the Beyond" {
+  oracle_id b2402ac0-8ab8-413c-bac4-9f4ba2163c58
+  cost {5}{B}{B}
+  type Sorcery
+  spell: discard hand; search 3 cards to hand
+}

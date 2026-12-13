@@ -1,0 +1,32 @@
+scenario "enters: a 1/3 Wall with defender" {
+  battlefield A: 4 "Forest"
+  hand A: "Rampart Architect"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rampart Architect"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wall"
+  assert power "Wall" 1
+  assert toughness "Wall" 3
+  assert has "Wall" defender
+}
+
+scenario "attacks: another Wall" {
+  battlefield A: "Rampart Architect"
+  start turn 1 A
+  turn 1 A: attack "Rampart Architect"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Wall"
+}
+
+scenario "a defender dying fetches a basic land tapped" {
+  battlefield A: "Rampart Architect", "Wall of Hope"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: "Forest", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Wall of Hope"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Wall of Hope"
+  assert battlefield A contains "Forest"
+  assert tapped "Forest"
+}

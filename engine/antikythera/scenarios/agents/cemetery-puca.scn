@@ -1,0 +1,23 @@
+scenario "Cemetery Puca copies a creature that dies" {
+  battlefield A: "Cemetery Puca", "Hill Giant", "Plains"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert power "Hill Giant" 3
+  assert toughness "Hill Giant" 3
+  assert tapped "Plains"
+}
+
+scenario "Cemetery Puca stays put if the cost is declined" {
+  battlefield A: "Cemetery Puca", "Hill Giant", "Plains"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 A: decline "Cemetery Puca"
+  run_to turn 1 postcombat_main
+  assert power "Cemetery Puca" 1
+}

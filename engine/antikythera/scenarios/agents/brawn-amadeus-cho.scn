@@ -1,0 +1,30 @@
+scenario "brawn draws a card when it enters" {
+  battlefield A: 2 "Forest"
+  hand A: "Brawn, Amadeus Cho"
+  library A: "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Brawn, Amadeus Cho"
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+}
+
+scenario "brawn's power-up adds a counter for each card in hand" {
+  battlefield A: "Brawn, Amadeus Cho", 5 "Forest"
+  hand A: "Shock", "Lightning Bolt", "Giant Growth"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Brawn, Amadeus Cho"
+  run_to turn 2 postcombat_main
+  assert counters "Brawn, Amadeus Cho" +1/+1 3
+  assert power "Brawn, Amadeus Cho" 4
+}
+
+scenario "brawn's power-up costs less the turn it enters" {
+  battlefield A: 5 "Forest"
+  hand A: "Brawn, Amadeus Cho", "Shock"
+  library A: "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Brawn, Amadeus Cho"
+  turn 2 postcombat_main A: activate "Brawn, Amadeus Cho"
+  run_to turn 2 end
+  assert counters "Brawn, Amadeus Cho" +1/+1 2
+}

@@ -1,0 +1,6 @@
+card "Elminster's Simulacrum" {
+  oracle_id 3bb32408-81d3-4d0c-8674-1a1c5e3feb3b
+  cost {4}{U}{U}
+  type Instant
+  spell: for each opponent, you create token copy of up to 1 target creature that opponent controls
+}

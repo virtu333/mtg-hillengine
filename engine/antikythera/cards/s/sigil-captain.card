@@ -1,0 +1,7 @@
+card "Sigil Captain" {
+  oracle_id 7182e6f4-6caf-474a-8759-13c56f391bef
+  cost {1}{G}{W}{W}
+  type Creature — Rhino Soldier
+  pt 3/3
+  triggered whenever creature you control enters if that creature is 1/1: put 2 +1/+1 counters on it
+}

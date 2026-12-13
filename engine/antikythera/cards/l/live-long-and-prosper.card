@@ -1,0 +1,7 @@
+card "Live Long and Prosper" {
+  oracle_id ff6bc9f5-5a83-42d9-b1a4-f0979aed28ad
+  cost {5}{W}{U}
+  type Sorcery
+  this spell can't be countered
+  spell: double your life total; draw count equal hand cards; you have no maximum hand size until your next turn
+}

@@ -1,0 +1,7 @@
+card "Ravenous Trap" {
+  oracle_id e0bea449-7601-48ee-a522-f1bbe6905f6d
+  cost {2}{B}{B}
+  type Instant — Trap
+  alternative cost {0}, if opponent had 3 cards put into graveyard this turn
+  spell: exile graveyard of target player
+}

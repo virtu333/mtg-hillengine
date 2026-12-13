@@ -1,0 +1,8 @@
+card "Ardbert, Warrior of Darkness" {
+  oracle_id a9243760-b9b1-4d43-8550-3528b5571dae
+  cost {1}{W}{B}
+  type Legendary Creature — Spirit Warrior
+  pt 2/2
+  triggered whenever you cast white spell: put 1 +1/+1 counter on each legendary creature you control; them gain vigilance
+  triggered whenever you cast black spell: put 1 +1/+1 counter on each legendary creature you control; them gain menace
+}

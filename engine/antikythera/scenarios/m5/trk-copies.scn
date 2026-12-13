@@ -1,0 +1,582 @@
+# Star Trek (trk): Sagas, copies, tokens, and the smaller forms of that
+# wave's cards.
+
+scenario "The Duras Sisters: when they die, a 2/1 Klingon Warrior with haste" {
+  battlefield A: "The Duras Sisters"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "The Duras Sisters"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "The Duras Sisters"
+  assert battlefield A contains "Klingon Warrior"
+  assert has "Klingon Warrior" haste
+  assert power "Klingon Warrior" 2
+}
+
+scenario "Georgiou: at 0 or less life she doesn't lose, and makes ten Officers" {
+  life A 2
+  battlefield A: "Georgiou, Terran Emperor"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert life A -1
+  assert not game_over
+  assert hand A count 1
+  assert battlefield A contains 10 "Officer"
+}
+
+scenario "Georgiou: above 0 life, no Officers" {
+  battlefield A: "Georgiou, Terran Emperor"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert life A 17
+  assert battlefield A lacks "Officer"
+}
+
+scenario "Georgiou: once she leaves, 0 life loses the game" {
+  life A 2
+  battlefield A: "Georgiou, Terran Emperor"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  turn 1 end B: cast "Murder" targeting "Georgiou, Terran Emperor" in response to trigger "Georgiou, Terran Emperor"
+  run_to turn 2 upkeep
+  assert winner B
+}
+
+scenario "Cleveland Booker: landfall makes a Worm that can't block; {8} pumps the team" {
+  battlefield A: "Cleveland Booker, Empath", 8 "Mountain"
+  hand A: "Forest"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: activate "Cleveland Booker, Empath"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Worm"
+  assert power "Worm" 4
+  assert power "Cleveland Booker, Empath" 4
+  run_to turn 2 precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: block "Grizzly Bears" with "Worm"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Planetary Bombardment: 2 damage when no creature died this turn" {
+  battlefield A: "Mountain"
+  hand A: "Planetary Bombardment"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Planetary Bombardment" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Planetary Bombardment: 4 damage instead once a creature died this turn" {
+  battlefield A: 2 "Mountain"
+  hand A: "Planetary Bombardment", "Shock"
+  battlefield B: "Hill Giant", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Planetary Bombardment" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Highly Illogical: unkicked, it can't target a spell with mana value 4" {
+  battlefield A: 4 "Mountain"
+  hand A: "Hill Giant"
+  battlefield B: 2 "Island"
+  hand B: "Highly Illogical"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  illegal turn 1 B: cast "Highly Illogical" targeting "Hill Giant" in response to "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Highly Illogical: kicked, it counters any spell" {
+  battlefield A: 4 "Mountain"
+  hand A: "Hill Giant"
+  battlefield B: 4 "Island"
+  hand B: "Highly Illogical"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  turn 1 B: cast "Highly Illogical" kicked targeting "Hill Giant" in response to "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Highly Illogical: unkicked, it counters a two-drop" {
+  battlefield A: 2 "Forest"
+  hand A: "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand B: "Highly Illogical"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Highly Illogical" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "A Good Day to Die: +2/+0, and you draw when that creature dies this turn" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  hand A: "A Good Day to Die"
+  library A: "Island"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "A Good Day to Die" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  turn 1 begin_combat B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "A Good Day to Die: the creature lives, no card" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  hand A: "A Good Day to Die"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "A Good Day to Die" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert hand A count 0
+}
+
+scenario "Worf: steals up to one cheap creature, untaps it, makes it a hasty Warrior" {
+  battlefield A: 3 "Mountain"
+  hand A: "Worf, Intelligence Contractor"
+  battlefield B: "Grizzly Bears" tapped, "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worf, Intelligence Contractor"
+  turn 1 A: trigger "Worf, Intelligence Contractor" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Grizzly Bears"
+  assert is "Grizzly Bears" Warrior
+  assert is "Grizzly Bears" Bear
+  run_to turn 2 upkeep
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Worf: a creature with mana value 4 can't be chosen" {
+  battlefield A: 3 "Mountain"
+  hand A: "Worf, Intelligence Contractor"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worf, Intelligence Contractor"
+  illegal turn 1 A: trigger "Worf, Intelligence Contractor" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Dahar Master: sacrificing another nonland permanent deals 2 damage" {
+  battlefield A: 4 "Mountain", "Darksteel Relic"
+  hand A: "Dahar Master"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dahar Master"
+  turn 1 A: accept "Dahar Master"
+  turn 1 A: trigger "Dahar Master" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Darksteel Relic"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Dahar Master: declining, nothing is sacrificed and nothing is dealt" {
+  battlefield A: 4 "Mountain", "Darksteel Relic"
+  hand A: "Dahar Master"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dahar Master"
+  turn 1 A: decline "Dahar Master"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Darksteel Relic"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Gowron: sacrificing a Klingon draws and loses 1 life; a counter for the death" {
+  battlefield A: "Gowron, Eager for Battle", "The Duras Sisters"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gowron, Eager for Battle" sacrificing "The Duras Sisters"
+  run_to turn 1 postcombat_main
+  assert has "Gowron, Eager for Battle" trample
+  assert hand A count 1
+  assert life A 19
+  assert counters "Gowron, Eager for Battle" +1/+1 1
+}
+
+scenario "Gowron: sacrificing a non-Klingon gives only trample" {
+  battlefield A: "Gowron, Eager for Battle", "Grizzly Bears"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gowron, Eager for Battle" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Gowron, Eager for Battle" trample
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "Gul Dukat: at each end step the opponent loses again what they lost, and you gain it" {
+  battlefield A: "Gul Dukat, Colonial Prefect", 3 "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 cleanup
+  assert life B 14
+  assert life A 23
+}
+
+scenario "Gul Dukat: no life lost, nothing happens" {
+  battlefield A: "Gul Dukat, Colonial Prefect"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert life B 20
+  assert life A 20
+}
+
+scenario "The Inner Light: chapter II draws as many cards as the chosen creature's combat damage" {
+  battlefield A: "The Inner Light" with 1 lore, "Hill Giant"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 3 A upkeep
+  turn 3 A: trigger "The Inner Light" targeting "Hill Giant"
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert hand A count 4
+}
+
+scenario "The Inner Light: chapter III gains the greatest power and makes a Treasure" {
+  battlefield A: "The Inner Light" with 2 lore, "Hill Giant", "Grizzly Bears"
+  start turn 3 A upkeep
+  run_to turn 3 postcombat_main
+  assert life A 23
+  assert battlefield A contains "Treasure"
+  assert graveyard A contains "The Inner Light"
+}
+
+scenario "The Naked Time: chapter II, each creature entering this turn gets a counter and haste" {
+  battlefield A: "The Naked Time" with 1 lore, 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 3 A upkeep
+  turn 3 A: cast "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert life B 17
+}
+
+scenario "The Naked Time: chapter I fetches a tapped Mountain; chapter III sacrifices a land" {
+  battlefield A: 2 "Mountain"
+  hand A: "The Naked Time"
+  library A: "Mountain", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Naked Time"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Mountain"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains 2 "Mountain"
+  assert graveyard A contains "The Naked Time"
+}
+
+scenario "The Wrath of Khan: chapter I deals 4, then at the next combat steals, untaps, and hastes the creature" {
+  battlefield A: 3 "Mountain"
+  hand A: "The Wrath of Khan"
+  battlefield B: "Colossal Dreadmaw" tapped
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Wrath of Khan"
+  turn 1 A: trigger "The Wrath of Khan" targeting "Colossal Dreadmaw"
+  turn 1 A: attack "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert damage "Colossal Dreadmaw" 4
+  assert life B 14
+  run_to turn 2 upkeep
+  assert battlefield B contains "Colossal Dreadmaw"
+}
+
+scenario "The Wrath of Khan: chapters II and III" {
+  battlefield A: "The Wrath of Khan" with 1 lore
+  hand A: "Shock"
+  library A: "Island", "Forest", "Plains", "Swamp"
+  battlefield B: "Grizzly Bears", "Soldier"
+  start turn 3 A upkeep
+  turn 3 A: accept "The Wrath of Khan"
+  turn 3 A: choose "Shock"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Shock"
+  assert hand A count 2
+  run_to turn 5 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Soldier"
+}
+
+scenario "Those Old Scientists: chapter III shuffles up to two target cards from graveyards into their owners' libraries" {
+  battlefield A: "Those Old Scientists" with 2 lore
+  graveyard A: "Shock"
+  graveyard B: "Grizzly Bears", "Hill Giant"
+  library A: "Island", "Island"
+  library B: "Island", "Island"
+  start turn 3 A upkeep
+  turn 3 A: trigger "Those Old Scientists" targeting "Shock", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard A lacks "Shock"
+  assert graveyard B lacks "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert library A count 2
+  assert library B count 3
+}
+
+scenario "Those Old Scientists: chapter I loots two; chapter II returns an instant" {
+  battlefield A: 3 "Island"
+  hand A: "Those Old Scientists", "Forest", "Plains"
+  library A: "Island", "Swamp", "Mountain", "Island", "Island"
+  graveyard A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Those Old Scientists"
+  turn 1 precombat_main A: discard "Forest"
+  turn 1 precombat_main A: discard "Plains"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Plains"
+  assert hand A count 2
+  turn 3 A: trigger "Those Old Scientists" targeting "Shock"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Shock"
+}
+
+scenario "All Good Things...: three lands exiled share a type, 10 life" {
+  battlefield A: 3 "Forest", 2 "Island"
+  hand A: "All Good Things...", "Shock"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "All Good Things..."
+  turn 1 A: choose "Island"
+  turn 3 A: choose "Island"
+  turn 5 A: choose "Island"
+  run_to turn 7 postcombat_main
+  assert exile A contains 3 "Island"
+  assert life A 30
+  assert graveyard A contains "All Good Things..."
+}
+
+scenario "All Good Things...: a land and an instant share no type, no life" {
+  battlefield A: 3 "Forest", 2 "Island"
+  hand A: "All Good Things...", "Shock"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "All Good Things..."
+  turn 1 A: choose "Shock"
+  turn 3 A: choose "Island"
+  turn 5 A: choose "Island"
+  run_to turn 7 postcombat_main
+  assert exile A contains "Shock"
+  assert life A 20
+}
+
+scenario "Gray and Adira: after a noncreature spell, a hasty nonlegendary copy, sacrificed at the end step" {
+  battlefield A: "Gray and Adira, Forever Joined", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Gray and Adira, Forever Joined" targeting "Gray and Adira, Forever Joined"
+  turn 1 A: attack "Gray and Adira, Forever Joined"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Gray and Adira, Forever Joined"
+  assert has newest A "Gray and Adira, Forever Joined" haste
+  assert life B 16
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Gray and Adira, Forever Joined"
+}
+
+scenario "Gray and Adira: without a noncreature spell, no token" {
+  battlefield A: "Gray and Adira, Forever Joined", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "Mirror Universe Intrusion: a copy of one creature with menace" {
+  battlefield A: 2 "Swamp", "Island"
+  hand A: "Mirror Universe Intrusion"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mirror Universe Intrusion" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert has A "Hill Giant" menace
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Mirror Universe Intrusion: kicked, a copy of each creature target opponent controls" {
+  battlefield A: 5 "Swamp", 4 "Island"
+  hand A: "Mirror Universe Intrusion"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mirror Universe Intrusion" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert has A "Grizzly Bears" menace
+}
+
+scenario "Gwyndala: enters with Neuroflux Heirloom attached; {2} makes it a copy of another Equipment" {
+  battlefield A: 4 "Island", "Bonesplitter"
+  hand A: "Gwyndala, the Progeny"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gwyndala, the Progeny"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert attached "Neuroflux Heirloom" to "Gwyndala, the Progeny"
+  assert power "Gwyndala, the Progeny" 2
+  assert toughness "Gwyndala, the Progeny" 2
+  turn 1 begin_combat A: activate "Gwyndala, the Progeny" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Bonesplitter"
+  assert power "Gwyndala, the Progeny" 3
+  assert toughness "Gwyndala, the Progeny" 1
+  run_to turn 2 upkeep
+  assert power "Gwyndala, the Progeny" 2
+}
+
+scenario "De-evolve: -4/-0, can't block, a Salamander only" {
+  battlefield A: 2 "Swamp", "Hill Giant"
+  hand A: "De-evolve"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "De-evolve" targeting "Grizzly Bears"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert power "Grizzly Bears" -2
+  assert toughness "Grizzly Bears" 2
+  assert is "Grizzly Bears" Salamander
+  assert is not "Grizzly Bears" Bear
+}
+
+scenario "De-evolve: threshold exiles the enchanted creature at an upkeep" {
+  battlefield B: "Grizzly Bears"
+  battlefield A: "De-evolve" on "Grizzly Bears"
+  graveyard A: 7 "Island"
+  start turn 2 B untap
+  run_to turn 2 precombat_main
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "De-evolve: without threshold nothing is exiled" {
+  battlefield B: "Grizzly Bears"
+  battlefield A: "De-evolve" on "Grizzly Bears"
+  graveyard A: 6 "Island"
+  start turn 2 B untap
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "The City on the Edge of Forever: artifacts and creatures phase out and stay out while the Human remains" {
+  battlefield A: 3 "Plains", 2 "Swamp", "Grizzly Bears"
+  hand A: "The City on the Edge of Forever"
+  battlefield B: "Hill Giant", "Darksteel Relic", "Forest"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The City on the Edge of Forever"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield B lacks "Darksteel Relic"
+  assert battlefield B contains "Forest"
+  assert battlefield A contains "Human"
+  run_to turn 2 precombat_main
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life A 18
+  assert life B 18
+  assert hand A count 3
+  run_to turn 5 postcombat_main
+  assert battlefield A lacks "Human"
+  assert life A 23
+  run_to turn 6 precombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Darksteel Relic"
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Quark: a Treasure each upkeep, and Treasures can't be sacrificed" {
+  battlefield A: "Quark, Humble Proprietor"
+  hand A: "Shock"
+  start turn 1 A upkeep
+  illegal turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Treasure"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Treasure"
+}
+
+scenario "Quark: another player's Treasures aren't his" {
+  battlefield A: "Quark, Humble Proprietor"
+  battlefield B: "Treasure"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Dominion Infiltration: X copies with changeling and haste, exiled at the next end step" {
+  battlefield A: 5 "Mountain"
+  hand A: "Dominion Infiltration"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dominion Infiltration" x 2 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Llanowar Elves"
+  assert has A "Hill Giant" haste
+  assert has A "Grizzly Bears" changeling
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Combadge: casting it copies it, the copy a token Combadge" {
+  battlefield A: 3 "Mountain"
+  hand A: "Combadge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Combadge"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Combadge"
+}
+
+scenario "Combadge: attacking while another creature has a Communicator, it can't be blocked" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Combadge" on "Grizzly Bears", "Combadge" on "Hill Giant"
+  battlefield B: "Colossal Dreadmaw"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Combadge: with no other Communicator, it can be blocked" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Combadge" on "Hill Giant"
+  battlefield B: "Colossal Dreadmaw"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}

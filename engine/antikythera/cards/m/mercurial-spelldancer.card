@@ -1,0 +1,9 @@
+card "Mercurial Spelldancer" {
+  oracle_id 5b90f8ed-84b2-4306-9dfa-b5654ea0e4cd
+  cost {1}{U}
+  type Creature — Phyrexian Rogue
+  pt 2/1
+  keywords can't be blocked
+  triggered whenever you cast noncreature spell: put 1 oil counter on this
+  triggered whenever this deals combat damage to a player: you may remove 2 oil counters from this; if you do, delayed this: when next you cast an instant or sorcery spell this turn, copy that spell new targets
+}

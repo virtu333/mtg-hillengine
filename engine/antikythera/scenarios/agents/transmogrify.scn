@@ -1,0 +1,14 @@
+scenario "Transmogrify replaces the creature from its controller's library" {
+  hand A: "Transmogrify"
+  battlefield A: "Mountain", "Mountain", "Mountain", "Mountain"
+  battlefield B: "Grizzly Bears"
+  library B: "Shock", "Forest", "Hill Giant", "Island", "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "Transmogrify" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+  assert library B count 4
+  assert graveyard B count 0
+}

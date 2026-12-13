@@ -1,0 +1,84 @@
+# Exiling a card with time counters so that it is suspended, with suspend
+# of its own or not (CR 702.62: "If it doesn't have suspend, it gains
+# suspend."): a target permanent, a dying creature's card, a countered spell.
+
+scenario "Suspend: the creature is exiled with two time counters and is suspended" {
+  battlefield A: "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Suspend"
+  turn 1 A: cast "Suspend" targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert counters "Hill Giant" time 2
+}
+
+scenario "Suspend: its owner casts it as the last counter comes off, with haste" {
+  battlefield A: "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Suspend"
+  turn 1 A: cast "Suspend" targeting "Hill Giant"
+  battlefield B: "Hill Giant"
+  run_to turn 4 precombat_main
+  assert battlefield B contains "Hill Giant"
+  assert has "Hill Giant" haste
+}
+
+scenario "Suspend: a token ceases to exist" {
+  battlefield A: "Island"
+  battlefield B: "Soldier"
+  hand A: "Suspend"
+  turn 1 A: cast "Suspend" targeting "Soldier"
+  run_to turn 1 end
+  assert battlefield B lacks "Soldier"
+  assert exile B lacks "Soldier"
+}
+
+scenario "Epochrasite: dies, is exiled with three time counters, and comes back with counters" {
+  battlefield A: "Epochrasite"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Epochrasite"
+  run_to turn 1 end
+  assert exile A contains "Epochrasite"
+  assert counters "Epochrasite" time 3
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Epochrasite"
+  # cast from exile, not from the hand
+  assert counters "Epochrasite" +1/+1 3
+  assert has "Epochrasite" haste
+}
+
+scenario "Epochrasite: cast from hand, it enters without counters" {
+  battlefield A: 2 "Plains"
+  hand A: "Epochrasite"
+  turn 1 A: cast "Epochrasite"
+  run_to turn 1 end
+  assert counters "Epochrasite" +1/+1 0
+}
+
+scenario "Epochrasite: put onto the battlefield, not cast from hand, it enters with counters" {
+  battlefield A: "Swamp"
+  graveyard A: "Epochrasite"
+  hand A: "Unearth"
+  turn 1 A: cast "Unearth" targeting "Epochrasite"
+  run_to turn 1 end
+  assert counters "Epochrasite" +1/+1 3
+}
+
+scenario "Delay: the countered spell is exiled suspended and cast later" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Delay"
+  hand B: "Lava Spike"
+  start turn 2 B
+  turn 2 B: cast "Lava Spike" targeting player A
+  turn 2 A: cast "Delay" targeting "Lava Spike"
+  run_to turn 2 end
+  assert exile B contains "Lava Spike"
+  assert counters "Lava Spike" time 3
+  assert life A 20
+  turn 8 upkeep B: cast "Lava Spike" targeting player A
+  run_to turn 8 precombat_main
+  assert life A 17
+  assert graveyard B contains "Lava Spike"
+}

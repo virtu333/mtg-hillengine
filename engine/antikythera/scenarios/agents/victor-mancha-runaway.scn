@@ -1,0 +1,12 @@
+scenario "victor exiles a card and lets its controller play it" {
+  battlefield A: 6 "Mountain"
+  hand A: "Victor Mancha, Runaway"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: cast "Victor Mancha, Runaway"
+  turn 1 A: trigger "Victor Mancha, Runaway" targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A lacks "Lightning Bolt"
+  assert power "Victor Mancha, Runaway" 4
+}

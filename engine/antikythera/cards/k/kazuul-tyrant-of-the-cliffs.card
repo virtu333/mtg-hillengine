@@ -1,0 +1,7 @@
+card "Kazuul, Tyrant of the Cliffs" {
+  oracle_id f8bf3d91-cb50-48ce-88c6-cdcb37b64b57
+  cost {3}{R}{R}
+  type Legendary Creature — Ogre Warrior
+  pt 5/4
+  triggered whenever creature an opponent controls attacks if you're defending player: create 1 "3/3 red Ogre creature" unless controller of that creature pays {3}
+}

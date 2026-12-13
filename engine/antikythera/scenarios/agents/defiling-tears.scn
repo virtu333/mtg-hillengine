@@ -1,0 +1,35 @@
+scenario "Defiling Tears makes a creature black with +1/-1" {
+  battlefield A: "Grizzly Bears", 3 "Swamp"
+  hand A: "Defiling Tears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Defiling Tears" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 1
+  assert is "Grizzly Bears" black
+}
+
+scenario "Defiling Tears lets the creature regenerate for {B}" {
+  battlefield A: "Grizzly Bears", 4 "Swamp", "Mountain"
+  hand A: "Defiling Tears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Defiling Tears" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Defiling Tears without regeneration shield lets the creature die" {
+  battlefield A: "Grizzly Bears", 3 "Swamp", "Mountain"
+  hand A: "Defiling Tears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Defiling Tears" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

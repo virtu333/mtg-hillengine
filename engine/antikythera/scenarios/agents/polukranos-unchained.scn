@@ -1,0 +1,28 @@
+scenario "Polukranos, Unchained enters with six +1/+1 counters when cast" {
+  hand A: "Polukranos, Unchained"
+  battlefield A: 2 "Swamp", 2 "Forest"
+  start turn 1 A
+  turn 1 A: cast "Polukranos, Unchained"
+  run_to turn 1 postcombat_main
+  assert counters "Polukranos, Unchained" +1/+1 6
+}
+
+scenario "Polukranos, Unchained escapes with twelve +1/+1 counters instead" {
+  graveyard A: "Polukranos, Unchained", "Forest", "Forest", "Forest", "Island", "Island", "Island"
+  battlefield A: 3 "Swamp", 3 "Forest"
+  start turn 1 A
+  turn 1 A: cast "Polukranos, Unchained" from graveyard
+  run_to turn 1 postcombat_main
+  assert counters "Polukranos, Unchained" +1/+1 12
+}
+
+scenario "Damage to Polukranos, Unchained removes counters instead" {
+  battlefield A: "Polukranos, Unchained" with 6 +1/+1
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Polukranos, Unchained"
+  run_to turn 2 postcombat_main
+  assert counters "Polukranos, Unchained" +1/+1 3
+  assert damage "Polukranos, Unchained" 0
+}

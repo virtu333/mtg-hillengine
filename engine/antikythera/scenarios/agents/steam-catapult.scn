@@ -1,0 +1,23 @@
+scenario "Destroys a tapped creature before attackers on its controller's turn" {
+  battlefield A: "Steam Catapult"
+  battlefield B: "Hill Giant" tapped
+  turn 1 A: activate "Steam Catapult" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert tapped "Steam Catapult"
+}
+scenario "Cannot target an untapped creature" {
+  battlefield A: "Steam Catapult"
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: activate "Steam Catapult" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+scenario "Cannot be activated on the opponent's turn" {
+  battlefield A: "Steam Catapult"
+  battlefield B: "Hill Giant" tapped
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Steam Catapult" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}

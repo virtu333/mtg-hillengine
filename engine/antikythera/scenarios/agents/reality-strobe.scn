@@ -1,0 +1,24 @@
+scenario "Reality Strobe bounces a permanent and exiles itself with three time counters" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Reality Strobe"
+  turn 1 A: cast "Reality Strobe" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+  assert exile A contains "Reality Strobe"
+  assert counters "Reality Strobe" time 3
+  assert graveyard A lacks "Reality Strobe"
+}
+
+scenario "Reality Strobe suspended is cast free and exiled again" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Reality Strobe"
+  turn 1 A: suspend "Reality Strobe"
+  turn 7 upkeep A: cast "Reality Strobe" targeting "Grizzly Bears"
+  run_to turn 7 precombat_main
+  assert hand B contains "Grizzly Bears"
+  assert exile A contains "Reality Strobe"
+  assert counters "Reality Strobe" time 3
+}

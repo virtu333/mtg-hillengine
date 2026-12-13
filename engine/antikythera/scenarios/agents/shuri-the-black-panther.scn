@@ -1,0 +1,26 @@
+scenario "Shuri draws with three artifacts" {
+  battlefield A: "Shuri, the Black Panther", 3 "Sol Ring"
+  library A: "Forest", "Forest"
+  start turn 1 A
+  turn 1 A: attack "Shuri, the Black Panther"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert power "Shuri, the Black Panther" 2
+}
+scenario "Shuri pumps the team with six artifacts" {
+  battlefield A: "Shuri, the Black Panther", 6 "Sol Ring", "Grizzly Bears"
+  library A: "Forest", "Forest"
+  start turn 1 A
+  turn 1 A: attack "Shuri, the Black Panther"
+  run_to turn 1 declare_blockers
+  assert hand A count 1
+  assert power "Shuri, the Black Panther" 4
+  assert power "Grizzly Bears" 4
+}
+scenario "Shuri does nothing with two artifacts" {
+  battlefield A: "Shuri, the Black Panther", 2 "Sol Ring"
+  start turn 1 A
+  turn 1 A: attack "Shuri, the Black Panther"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}

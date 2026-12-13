@@ -1,0 +1,7 @@
+card "Omnibian" {
+  oracle_id 590a4c09-2d19-40db-8d0d-7765f3b63e38
+  cost {1}{G}{G}{U}
+  type Creature — Frog
+  pt 3/3
+  activated {T}: target creature becomes Frog base 3/3 until end of turn
+}

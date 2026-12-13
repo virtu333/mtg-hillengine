@@ -1,0 +1,8 @@
+card "Llanowar Greenwidow" {
+  oracle_id 23391456-5dfd-4402-88fa-3b08f5e23864
+  cost {2}{G}
+  type Creature — Spider
+  pt 4/3
+  keywords reach, trample
+  label "Domain" activated {7}{G}, from graveyard, reduced {1} each domain: return this to battlefield tapped; leaving exiles this granted
+}

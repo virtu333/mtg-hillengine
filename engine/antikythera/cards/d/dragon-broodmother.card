@@ -1,0 +1,8 @@
+card "Dragon Broodmother" {
+  oracle_id a9a6c2ba-30ba-4e45-9ea0-ea9833342069
+  cost {2}{R}{R}{R}{G}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying
+  triggered at beginning of every upkeep: create 1 "1/1 red and green Dragon creature with flying and devour 2"
+}

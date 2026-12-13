@@ -1,0 +1,6 @@
+card "Ooze Flux" {
+  oracle_id 631d0de7-4810-4bc3-b86b-8e2505ed91f4
+  cost {3}{G}
+  type Enchantment
+  activated {1}{G}, remove one or more +1/+1 counters from among creature you control: create 1 "0/0 green Ooze creature" sized count where +1/+1 counters removed this way
+}

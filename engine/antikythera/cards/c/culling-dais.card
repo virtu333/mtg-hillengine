@@ -1,0 +1,7 @@
+card "Culling Dais" {
+  oracle_id 42b03dd7-e796-47c3-b596-87960d72818b
+  cost {2}
+  type Artifact
+  activated {T}, sacrifice creature: put 1 charge counter on this
+  activated {1}, sacrifice this: draw count each charge counters on this cards
+}

@@ -1,0 +1,22 @@
+scenario "field of the dead makes a zombie with seven differently named lands" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"
+  hand A: "Field of the Dead"
+  turn 1 A: play "Field of the Dead"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Zombie"
+}
+scenario "field of the dead needs seven different names" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", 3 "Forest"
+  hand A: "Field of the Dead"
+  turn 1 A: play "Field of the Dead"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Zombie"
+  assert battlefield A contains "Field of the Dead"
+}
+scenario "field of the dead counts a later land too" {
+  battlefield A: "Field of the Dead", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Wastes"
+  turn 1 A: play "Wastes"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Zombie"
+}

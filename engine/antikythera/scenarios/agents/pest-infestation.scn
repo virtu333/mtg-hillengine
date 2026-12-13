@@ -1,0 +1,35 @@
+scenario "Pest Infestation destroys up to X targets and makes twice X Pests" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Sol Ring", "Blessed Sanctuary"
+  hand A: "Pest Infestation"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Pest Infestation" x 2 targeting "Sol Ring", "Blessed Sanctuary"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Sol Ring"
+  assert graveyard B contains "Blessed Sanctuary"
+  assert battlefield A contains 4 "Pest"
+}
+
+scenario "Pest Infestation with X one destroys one target" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Sol Ring"
+  hand A: "Pest Infestation"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Pest Infestation" x 1 targeting "Sol Ring"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Sol Ring"
+  assert battlefield A contains 2 "Pest"
+}
+
+scenario "Pest from Pest Infestation gains life when it dies" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Pest Infestation"
+  hand B: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Pest Infestation" x 1
+  turn 4 precombat_main B: cast "Shock" targeting oldest "Pest"
+  run_to turn 4 postcombat_main
+  assert life A 21
+  assert battlefield A contains 1 "Pest"
+}

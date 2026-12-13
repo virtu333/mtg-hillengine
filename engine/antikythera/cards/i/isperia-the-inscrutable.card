@@ -1,0 +1,9 @@
+card "Isperia the Inscrutable" {
+  oracle_id 7aa39b85-6646-4365-99c3-9de31ab0594f
+  cost {1}{W}{W}{U}{U}
+  type Legendary Creature — Sphinx
+  pt 3/6
+  short_name "Isperia"
+  keywords flying
+  triggered whenever this deals combat damage to a player: choose card name; that player reveals hand; if with chosen name card is revealed this way, search creature with flying card reveal to hand
+}

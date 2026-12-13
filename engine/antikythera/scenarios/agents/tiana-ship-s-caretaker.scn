@@ -1,0 +1,23 @@
+scenario "Tiana returns an Aura to hand at the next end step" {
+  battlefield A: "Tiana, Ship's Caretaker", "Grizzly Bears", "Flight" on "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Flight"
+  run_to turn 3 upkeep
+  assert hand A contains "Flight"
+  assert graveyard A lacks "Flight"
+}
+
+scenario "Tiana does not return a creature that dies" {
+  battlefield A: "Tiana, Ship's Caretaker", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}

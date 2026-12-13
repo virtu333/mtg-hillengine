@@ -1,0 +1,7 @@
+card "Manaplasm" {
+  oracle_id 9061e2ae-7385-494a-a511-0b6531d1fe0e
+  cost {2}{G}
+  type Creature — Ooze
+  pt 1/1
+  triggered whenever you cast a spell: this gets +1/+1 count where mana value of that spell
+}

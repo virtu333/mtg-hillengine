@@ -1,0 +1,6 @@
+card "Duelist's Heritage" {
+  oracle_id 5cdc4654-b8c5-4599-a1d2-9e9d5f6509cb
+  cost {2}{W}
+  type Enchantment
+  triggered whenever one or more creatures attack: you may target attacking creature gains double strike
+}

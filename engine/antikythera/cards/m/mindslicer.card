@@ -1,0 +1,7 @@
+card "Mindslicer" {
+  oracle_id 76c229d2-4bdd-4520-97dd-afb40f8c65ec
+  cost {2}{B}{B}
+  type Creature — Horror
+  pt 4/3
+  triggered whenever this dies: each player discards hand
+}

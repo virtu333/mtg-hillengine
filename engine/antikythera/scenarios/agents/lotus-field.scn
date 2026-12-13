@@ -1,0 +1,22 @@
+scenario "entering sacrifices two lands" {
+  battlefield A: 3 "Forest", "Plains"
+  hand A: "Lotus Field"
+  turn 1 A: play "Lotus Field"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Forest"
+  assert battlefield A contains "Plains"
+  assert battlefield A contains "Lotus Field"
+  assert graveyard A contains 2 "Forest"
+  assert tapped "Lotus Field"
+}
+
+scenario "taps for three mana of one color" {
+  battlefield A: "Lotus Field"
+  hand A: "Divination"
+  turn 1 A: cast "Divination"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert tapped "Lotus Field"
+}

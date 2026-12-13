@@ -1,0 +1,6 @@
+card "Fathom Trawl" {
+  oracle_id 7b002cae-ee7d-400d-af9c-445eb10f1f0c
+  cost {3}{U}{U}
+  type Sorcery
+  spell: dig 3 until take all nonland card rest bottom reword revealed
+}

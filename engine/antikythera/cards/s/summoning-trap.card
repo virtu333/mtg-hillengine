@@ -1,0 +1,7 @@
+card "Summoning Trap" {
+  oracle_id 2faa8dc1-0370-458c-9aef-44f81a9b5cd5
+  cost {4}{G}{G}
+  type Instant — Trap
+  alternative cost {0}, if 1 creature spells countered by opponent this turn
+  spell: dig 7 take creature card may onto battlefield rest bottom
+}

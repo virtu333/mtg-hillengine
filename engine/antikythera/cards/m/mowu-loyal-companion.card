@@ -1,0 +1,8 @@
+card "Mowu, Loyal Companion" {
+  oracle_id 34ceb733-0329-4c1b-8d75-25c34fd4400f
+  cost {3}{G}
+  type Legendary Creature — Dog
+  pt 3/3
+  keywords vigilance, trample
+  replace +1/+1 counters put on this: plus one
+}

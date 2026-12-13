@@ -1,0 +1,24 @@
+scenario "entering steals a creature, untaps it, and lets it attack" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Grizzly Bears" tapped
+  hand A: "Coercive Recruiter"
+  turn 1 A: cast "Coercive Recruiter"
+  turn 1 A: trigger "Coercive Recruiter" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 18
+  assert has "Grizzly Bears" haste
+  assert is "Grizzly Bears" "Pirate"
+}
+scenario "the creature goes back at end of turn" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Coercive Recruiter"
+  turn 1 A: cast "Coercive Recruiter"
+  turn 1 A: trigger "Coercive Recruiter" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  assert is not "Grizzly Bears" "Pirate"
+}

@@ -1,0 +1,102 @@
+# The Enigma Jewel // Locus of Enlightenment: "Craft with four or more
+# nonlands with activated abilities {8}{U}" (CR 702.167a, 602.1, 605.1a)
+# and "Locus of Enlightenment has each activated ability of the exiled
+# cards used to craft it. You may activate each of those abilities only
+# once each turn. / Whenever you activate an ability that isn't a mana
+# ability, copy it. You may choose new targets for the copy." (CR
+# 702.167c, 613.1f, 707.10).
+
+scenario "Enigma Jewel: it enters tapped" {
+  battlefield A: "Island"
+  hand A: "The Enigma Jewel // Locus of Enlightenment"
+  turn 1 A: cast "The Enigma Jewel"
+  run_to turn 1 postcombat_main
+  assert tapped "The Enigma Jewel"
+}
+
+scenario "Enigma Jewel: its {C}{C} pays for an ability, not a spell" {
+  battlefield A: "The Enigma Jewel // Locus of Enlightenment", "Icy Manipulator"
+  battlefield B: "Hill Giant"
+  hand A: "Mind Stone"
+  start turn 2 A precombat_main
+  turn 2 A: activate "The Enigma Jewel"
+  illegal turn 2 A: cast "Mind Stone"
+  turn 2 A: activate "Icy Manipulator" targeting "Hill Giant"
+  run_to turn 2 end
+  assert hand A contains "Mind Stone"
+  assert tapped "Hill Giant"
+  assert tapped "The Enigma Jewel"
+}
+
+scenario "Enigma Jewel: craft with four nonland cards with activated abilities" {
+  battlefield A: "The Enigma Jewel // Locus of Enlightenment", 9 "Island"
+  graveyard A: "Pestilence", "Prodigal Sorcerer", "Llanowar Elves", "Icy Manipulator", "Grizzly Bears", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: activate "The Enigma Jewel" ability 2
+  run_to turn 2 end
+  assert battlefield A contains "Locus of Enlightenment"
+  assert exile A contains "Pestilence"
+  assert exile A contains "Prodigal Sorcerer"
+  assert exile A contains "Llanowar Elves"
+  assert exile A contains "Icy Manipulator"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+}
+
+scenario "Enigma Jewel: three with activated abilities aren't enough" {
+  battlefield A: "The Enigma Jewel // Locus of Enlightenment", 9 "Island"
+  graveyard A: "Pestilence", "Prodigal Sorcerer", "Llanowar Elves", "Grizzly Bears", "Forest"
+  start turn 2 A precombat_main
+  illegal turn 2 A: activate "The Enigma Jewel" ability 2
+  run_to turn 2 end
+  assert battlefield A contains "The Enigma Jewel"
+}
+
+scenario "Enigma Jewel: a permanent with an activated ability is a material too" {
+  battlefield A: "The Enigma Jewel // Locus of Enlightenment", 9 "Island", "Royal Assassin", "Hill Giant"
+  graveyard A: "Pestilence", "Prodigal Sorcerer", "Llanowar Elves"
+  start turn 2 A precombat_main
+  turn 2 A: activate "The Enigma Jewel"
+  run_to turn 2 end
+  assert battlefield A contains "Locus of Enlightenment"
+  assert exile A contains "Royal Assassin"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Locus of Enlightenment: a crafted ability, copied, and only once each turn" {
+  battlefield A: "The Enigma Jewel // Locus of Enlightenment", 9 "Island", "Swamp" tapped, "Swamp" tapped
+  graveyard A: "Pestilence", "Prodigal Sorcerer", "Llanowar Elves", "Icy Manipulator"
+  start turn 2 A precombat_main
+  turn 2 A: activate "The Enigma Jewel"
+  run_to turn 2 end
+  assert battlefield A contains "Locus of Enlightenment"
+  turn 4 A: activate "Locus of Enlightenment" ability 1
+  turn 4 A: wait
+  illegal turn 4 A: activate "Locus of Enlightenment" ability 1
+  run_to turn 4 postcombat_main
+  assert life A 18
+  assert life B 18
+}
+
+scenario "Locus of Enlightenment: the ability again next turn" {
+  battlefield A: "The Enigma Jewel // Locus of Enlightenment", 9 "Island", "Swamp" tapped, "Swamp" tapped
+  graveyard A: "Pestilence", "Prodigal Sorcerer", "Llanowar Elves", "Icy Manipulator"
+  start turn 2 A precombat_main
+  turn 2 A: activate "The Enigma Jewel"
+  turn 4 A: activate "Locus of Enlightenment" ability 1
+  turn 6 A: activate "Locus of Enlightenment" ability 1
+  run_to turn 6 postcombat_main
+  assert life A 16
+  assert life B 16
+}
+
+scenario "Locus of Enlightenment: a tap ability, its copy with the same target" {
+  battlefield A: "The Enigma Jewel // Locus of Enlightenment", 9 "Island"
+  graveyard A: "Pestilence", "Prodigal Sorcerer", "Llanowar Elves", "Icy Manipulator"
+  start turn 2 A precombat_main
+  turn 2 A: activate "The Enigma Jewel"
+  turn 4 A: activate "Locus of Enlightenment" ability 2 targeting player B
+  run_to turn 4 postcombat_main
+  assert life B 18
+  assert tapped "Locus of Enlightenment"
+}

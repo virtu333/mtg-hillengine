@@ -1,0 +1,8 @@
+card "Godo, Bandit Warlord" {
+  oracle_id f890d51a-dc90-4179-8423-4738a72a527c
+  cost {5}{R}
+  type Legendary Creature — Human Barbarian
+  pt 3/3
+  triggered whenever this enters: you may search Equipment card to battlefield
+  triggered whenever this attacks for the first time each turn: untap this and all Samurai you control; after this phase, additional combat phase
+}

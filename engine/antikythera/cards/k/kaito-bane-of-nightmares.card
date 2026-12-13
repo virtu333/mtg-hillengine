@@ -1,0 +1,12 @@
+card "Kaito, Bane of Nightmares" {
+  oracle_id fa43077b-5d8b-4fb1-8dda-2a9185e6715e
+  cost {2}{U}{B}
+  type Legendary Planeswalker — Kaito
+  loyalty 4
+  pronoun he
+  ninjutsu {1}{U}{B}
+  static during your turn, as long as this has one or more loyalty counters, this: base 3/4, add subtype Ninja, add type creature, has hexproof
+  loyalty +1: emblem "Kaito, Bane of Nightmares emblem"
+  loyalty 0: surveil 2; then draw count each opponents lost life this turn cards
+  loyalty -2: tap target creature; put 2 stun counters on target 1
+}

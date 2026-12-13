@@ -1,0 +1,7 @@
+card "Anthem of Rakdos" {
+  oracle_id aba0f637-2d8d-43df-9002-08541ab42944
+  cost {2}{B}{R}{R}
+  type Enchantment
+  triggered whenever creature you control attacks: it gets +2/+0 until end of turn and this deals 1 damage to you
+  label "Hellbent" replace damage from permanent you control to any aslongas hand 0 or less: double
+}

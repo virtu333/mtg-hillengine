@@ -1,0 +1,16 @@
+scenario "rolling a die makes a Faerie Dragon" {
+  battlefield A: "Feywild Trickster", 4 "Island"
+  hand A: "Contact Other Plane"
+  turn 1 precombat_main A: cast "Contact Other Plane"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Faerie Dragon"
+  assert has "Faerie Dragon" flying
+  assert power "Faerie Dragon" 1
+}
+scenario "no roll, no token" {
+  battlefield A: "Feywild Trickster", 4 "Island"
+  hand A: "Divination"
+  turn 1 precombat_main A: cast "Divination"
+  run_to turn 1 combat_damage
+  assert battlefield A lacks "Faerie Dragon"
+}

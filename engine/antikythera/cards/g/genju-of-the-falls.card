@@ -1,0 +1,8 @@
+card "Genju of the Falls" {
+  oracle_id c546747a-1935-4c59-a45f-cad7da41fe38
+  cost {U}
+  type Enchantment — Aura
+  enchant Island
+  activated {2}: attached becomes 3/2 blue Spirit creature with flying until end of turn
+  triggered when enchanted Island is put into a graveyard: you may return this to hand
+}

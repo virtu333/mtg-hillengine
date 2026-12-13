@@ -1,0 +1,8 @@
+card "Tenacious Underdog" {
+  oracle_id 598e3ed2-659f-4400-b41d-3aee8068fba6
+  cost {1}{B}
+  type Creature — Human Warrior
+  pt 3/2
+  blitz {2}{B}{B}, pay 2 life
+  blitz from graveyard
+}

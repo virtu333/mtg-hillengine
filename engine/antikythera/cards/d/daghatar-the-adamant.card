@@ -1,0 +1,10 @@
+card "Daghatar the Adamant" {
+  oracle_id 7b303881-ac8d-4459-b04e-768a6804763c
+  cost {3}{W}
+  type Legendary Creature — Human Warrior
+  pt 0/0
+  short_name "Daghatar"
+  keywords vigilance
+  enters with 4 +1/+1 counters
+  activated {1}{B/G}{B/G}: move 1 +1/+1 counter from target creature onto target creature
+}

@@ -1,0 +1,22 @@
+scenario "one creature blocks two attackers" {
+  battlefield A: "High Ground", "Serra Angel"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 A: block "Grizzly Bears" with "Serra Angel"
+  turn 2 A: block "Hill Giant" with "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "without High Ground it cannot" {
+  battlefield A: "Serra Angel"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 A: block "Grizzly Bears" with "Serra Angel"
+  illegal turn 2 A: block "Hill Giant" with "Serra Angel"
+  run_to turn 2 postcombat_main
+}

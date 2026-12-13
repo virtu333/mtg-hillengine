@@ -1,0 +1,8 @@
+card "Whirlpool Warrior" {
+  oracle_id b7a1c54b-bb2f-4423-865a-ad114cd18c76
+  cost {2}{U}
+  type Creature — Merfolk Warrior
+  pt 2/2
+  triggered when this enters: shuffle cards from hand into library then draw count that many shuffled this way cards
+  activated {R}, sacrifice this: each player shuffles cards from hand into library then draws count that many shuffled this way cards
+}

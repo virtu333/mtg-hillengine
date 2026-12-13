@@ -1,0 +1,17 @@
+# Lightning Reaver: "the number of charge counters on it" in its end-step
+# trigger is its own.
+scenario "Lightning Reaver: its charge counters deal damage at end of turn" {
+  battlefield A: "Lightning Reaver"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Lightning Reaver"
+  run_to turn 4 untap
+  assert counters "Lightning Reaver" charge 1
+  assert life B 16
+}
+
+scenario "Lightning Reaver: no counters, no damage" {
+  battlefield A: "Lightning Reaver"
+  start turn 3 A precombat_main
+  run_to turn 4 untap
+  assert life B 20
+}

@@ -1,0 +1,6 @@
+card "Dire Tactics" {
+  oracle_id 0c8cb2ec-5b58-497c-a6e7-2d25512d5a44
+  cost {W}{B}
+  type Instant
+  spell: exile target creature; if you don't control a Human, you lose count equal toughness of that target 1 life
+}

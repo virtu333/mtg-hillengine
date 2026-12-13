@@ -1,0 +1,6 @@
+token "colorless artifact named Banana with sacrifice for mana and life" {
+  name "Banana"
+  type Artifact
+  color
+  activated {T}, sacrifice this: add {R} or {G}; you gain 2 life
+}

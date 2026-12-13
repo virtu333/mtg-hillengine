@@ -1,0 +1,30 @@
+scenario "transform and the top land enters the battlefield" {
+  battlefield A: 4 "Island", "Skyclave Aerialist"
+  library A: "Mountain", "Plains"
+  turn 1 A: activate "Skyclave Aerialist" paying_life 1
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert battlefield A contains "Skyclave Invader"
+  assert power "Skyclave Invader" 2
+  assert toughness "Skyclave Invader" 4
+  assert has "Skyclave Invader" flying
+  assert battlefield A contains "Mountain"
+}
+
+scenario "transform and a nonland top card goes to hand" {
+  battlefield A: 4 "Island", "Skyclave Aerialist"
+  library A: "Grizzly Bears", "Plains"
+  turn 1 A: activate "Skyclave Aerialist" paying_life 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Skyclave Invader"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "declining to put the land onto the battlefield puts it into hand" {
+  battlefield A: 4 "Island", "Skyclave Aerialist"
+  library A: "Mountain", "Plains"
+  turn 1 A: activate "Skyclave Aerialist" paying_life 1
+  turn 1 A: decline "Skyclave Invader"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mountain"
+}

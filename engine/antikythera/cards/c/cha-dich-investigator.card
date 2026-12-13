@@ -1,0 +1,7 @@
+card "Cha'DIch Investigator" {
+  oracle_id cfdef803-6f7a-4055-8d51-8e8c60953928
+  cost {4}{B}
+  type Creature — Klingon Warrior
+  pt 4/4
+  triggered when this enters: create 1 "2/1 red Klingon Warrior creature with haste"
+}

@@ -1,0 +1,7 @@
+card "Base Camp" {
+  oracle_id 41fbf835-baee-4530-9155-e2c1b9045567
+  type Land
+  enters tapped
+  activated {T}: add {C}
+  mana any only to cast Cleric or Rogue or Warrior or Wizard spell or to activate of Cleric or Rogue or Warrior or Wizard bare
+}

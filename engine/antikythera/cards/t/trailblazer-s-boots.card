@@ -1,0 +1,7 @@
+card "Trailblazer's Boots" {
+  oracle_id 634d5009-cbf3-44cb-8c15-7057f501a210
+  cost {2}
+  type Artifact — Equipment
+  static equipped: has ability { landwalk nonbasic land }
+  equip {2}
+}

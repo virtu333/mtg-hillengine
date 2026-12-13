@@ -1,0 +1,7 @@
+card "Lava Tubes" {
+  oracle_id 2ffb2647-60bb-4916-b919-cbcf18e5e424
+  type Land
+  static this: has doesn't untap if this has 1 or more depletion counters
+  triggered at beginning of your upkeep step: remove 1 depletion counter from this
+  activated {T}: add {B} or {R}; put 1 depletion counter on this
+}

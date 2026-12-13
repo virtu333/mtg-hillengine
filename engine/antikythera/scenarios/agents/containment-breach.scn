@@ -1,0 +1,21 @@
+scenario "cheap permanent also gives a Pest" {
+  hand A: "Containment Breach"
+  battlefield A: "Forest", "Forest", "Forest"
+  battlefield B: "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Containment Breach" targeting "Sol Ring"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Sol Ring"
+  assert battlefield A contains 1 "Pest"
+}
+
+scenario "expensive permanent gives no Pest" {
+  hand A: "Containment Breach"
+  battlefield A: "Forest", "Forest", "Forest"
+  battlefield B: "Juggernaut"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Containment Breach" targeting "Juggernaut"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Juggernaut"
+  assert battlefield A lacks "Pest"
+}

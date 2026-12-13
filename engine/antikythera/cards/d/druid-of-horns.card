@@ -1,0 +1,7 @@
+card "Druid of Horns" {
+  oracle_id 06c12fcc-1c08-40a0-a0da-e139c42f083f
+  cost {3}{G}
+  type Creature — Human Druid
+  pt 2/3
+  triggered whenever you cast Aura spell that targets this: create 1 "3/3 green Beast creature"
+}

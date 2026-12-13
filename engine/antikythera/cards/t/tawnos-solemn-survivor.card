@@ -1,0 +1,12 @@
+card "Tawnos, Solemn Survivor" {
+  oracle_id 871fbbd6-76a0-4f79-b89f-afee6ebe5a59
+  cost {1}{U}
+  type Legendary Creature — Human Artificer
+  pt 1/3
+  activated {2}, {T}: create token copy of up to 1 target artifact token you control; mill 2 cards
+  activated {1}{W}{U}{B}, {T}, sacrifice 2 artifact token, exile artifact or creature card from graveyard, sorcery: create token copy of that exiled card with exceptions
+  except {
+    types Artifact
+    and is
+  }
+}

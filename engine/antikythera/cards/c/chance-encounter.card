@@ -1,0 +1,7 @@
+card "Chance Encounter" {
+  oracle_id 8bd33b5c-0777-41ef-9e17-fb30ce69ec25
+  cost {2}{R}{R}
+  type Enchantment
+  triggered whenever you win a coin flip: put 1 luck counter on this
+  triggered at beginning of your upkeep if this has 10 or more luck counters: you win game
+}

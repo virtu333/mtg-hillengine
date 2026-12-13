@@ -1,0 +1,9 @@
+card "Eccentric Apprentice" {
+  oracle_id 27dbe95e-6274-416a-a45b-a2a0a64d5403
+  cost {2}{U}
+  type Creature — Tiefling Wizard
+  pt 2/2
+  keywords flying
+  triggered whenever this enters: venture
+  triggered at beginning of your combat step if completed dungeon: up to 1 target creature becomes Bird base 1/1 with flying until end of turn
+}

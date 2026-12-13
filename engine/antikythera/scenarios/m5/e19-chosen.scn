@@ -1,0 +1,59 @@
+# "Choose exactly two creatures you control. ... the difference between the
+# chosen creatures' powers" (Spry and Mighty), and an Equipment attached by
+# a resolving spell and unattached at the next end step (Unexpected
+# Request).
+
+scenario "Spry and Mighty: draws and pumps by the difference in power" {
+  battlefield A: "Hill Giant", "Grizzly Bears", "Craw Wurm", 5 "Forest"
+  hand A: "Spry and Mighty"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Spry and Mighty"
+  turn 2 A: choose "Craw Wurm"
+  turn 2 A: choose "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A count 4
+  assert power "Craw Wurm" 10
+  assert power "Grizzly Bears" 6
+  assert has "Grizzly Bears" trample
+  assert power "Hill Giant" 3
+  assert has not "Hill Giant" trample
+}
+
+scenario "Spry and Mighty: with one creature nothing happens" {
+  battlefield A: "Grizzly Bears", 5 "Forest"
+  hand A: "Spry and Mighty"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Spry and Mighty"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Unexpected Request: steals, untaps, hastes, and lends an Equipment until the end step" {
+  battlefield A: "Bonesplitter", 3 "Mountain"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Unexpected Request"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Unexpected Request" targeting "Hill Giant"
+  turn 2 A: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life B 15
+  assert attached "Bonesplitter" to "Hill Giant"
+  run_to turn 2 cleanup
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Bonesplitter"
+  run_to turn 3 upkeep
+  assert power "Hill Giant" 3
+}
+
+scenario "Unexpected Request: declining the attachment" {
+  battlefield A: "Bonesplitter", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Unexpected Request"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Unexpected Request" targeting "Hill Giant"
+  turn 2 A: decline "Unexpected Request"
+  run_to turn 2 postcombat_main
+  assert power "Hill Giant" 3
+  assert has "Hill Giant" haste
+}

@@ -1,0 +1,22 @@
+# Killer Instinct: "That creature gains haste until end of turn" is the
+# creature put onto the battlefield.
+scenario "Killer Instinct: the revealed creature has haste and attacks, then is sacrificed" {
+  battlefield A: "Killer Instinct"
+  library A: "Hill Giant", "Forest", "Island"
+  start turn 3 A untap
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert has "Hill Giant" haste
+  run_to turn 4 untap
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Killer Instinct: a land stays on top and is drawn" {
+  battlefield A: "Killer Instinct"
+  library A: "Forest", "Hill Giant"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert hand A contains "Forest"
+  assert battlefield A lacks "Hill Giant"
+}

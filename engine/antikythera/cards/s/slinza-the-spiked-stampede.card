@@ -1,0 +1,9 @@
+card "Slinza, the Spiked Stampede" {
+  oracle_id 8bed095d-1538-4c80-b147-3ec308a8acb1
+  cost {4}{G}
+  type Legendary Creature — Beast
+  pt 5/5
+  spells Beast you cast cost {2} less
+  replace each other Beast creature you control enters: with 1 +1/+1 counter
+  triggered whenever this or creature with power 4 or greater enters: you may pay {1}{R/G}; when you do, this fights target creature you don't control
+}

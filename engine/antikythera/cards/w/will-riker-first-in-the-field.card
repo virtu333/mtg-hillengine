@@ -1,0 +1,7 @@
+card "Will Riker, First in the Field" {
+  oracle_id 7c1fd7c6-2f3d-496f-9f09-660a13ef923f
+  cost {3}{R}
+  type Legendary Creature — Human Officer
+  pt 4/3
+  triggered at beginning of your combat: dig 2 until take all land card onto battlefield rest bottom random; delayed those lands: sacrifice those lands at beginning of your next end step
+}

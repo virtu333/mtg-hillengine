@@ -1,0 +1,6 @@
+card "Jace's Triumph" {
+  oracle_id bfcffe67-7db6-41bb-bfcc-400cbb8c8a9c
+  cost {2}{U}
+  type Sorcery
+  spell: draw 2 cards; if you control Jace planeswalker, draw 3 cards instead
+}

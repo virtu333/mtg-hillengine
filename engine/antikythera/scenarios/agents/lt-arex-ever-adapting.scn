@@ -1,0 +1,17 @@
+scenario "enters: draw three, put lands from hand tapped; size counts differently named lands" {
+  battlefield A: 7 "Island", "Forest"
+  hand A: "Lt. Arex, Ever-Adapting", "Swamp", "Mountain", "Plains"
+  library A: "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: cast "Lt. Arex, Ever-Adapting"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Swamp"
+  assert battlefield A contains "Mountain"
+  assert hand A count 3
+  assert power "Lt. Arex, Ever-Adapting" 5
+}
+scenario "size counts only differently named lands" {
+  battlefield A: "Lt. Arex, Ever-Adapting", 3 "Island", "Forest"
+  run_to turn 1 precombat_main
+  assert power "Lt. Arex, Ever-Adapting" 2
+  assert toughness "Lt. Arex, Ever-Adapting" 2
+}

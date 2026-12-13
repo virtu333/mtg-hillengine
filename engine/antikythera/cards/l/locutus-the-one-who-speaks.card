@@ -1,0 +1,8 @@
+card "Locutus, the One Who Speaks" {
+  oracle_id 46ba09a7-42e4-42cd-911c-71d0ade01180
+  cost {W}{B}
+  type Legendary Artifact Creature — Borg
+  pt 1/1
+  static artifact creature you control: +1/+1
+  activated {W}{B}, discard this: it deals 2 damage to target creature; you gains 2 life
+}

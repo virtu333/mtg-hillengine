@@ -1,0 +1,21 @@
+card "Ajani, Nacatl Pariah // Ajani, Nacatl Avenger" {
+  oracle_id 2588f348-d7a3-46c8-9ace-dca53ed5ef99
+  layout transform
+  cost {1}{W}
+  type Legendary Creature — Cat Warrior
+  pt 1/2
+  short_name "Ajani"
+  pronoun he
+  triggered when this enters: create 1 "2/1 white Cat Warrior creature"
+  triggered whenever one or more other Cat you control die: you may exile this then return this to battlefield transformed under its owner's control
+  face "Ajani, Nacatl Avenger" {
+    type Legendary Planeswalker — Ajani
+    loyalty 3
+    color red white
+    short_name "Ajani"
+    pronoun he
+    loyalty +2: put 1 +1/+1 counter on each Cat you control
+    loyalty 0: create 1 "2/1 white Cat Warrior creature"; when you do, if you control red permanent other than this, this deals damage equal creature you control to any target
+    loyalty -4: each opponent chooses each of artifact, creature, enchantment, planeswalker from among nonland permanent they control then sacrifices the rest
+  }
+}

@@ -1,0 +1,507 @@
+# Wave 27, wording-01: cards whose back-references ("that land's
+# controller", "That creature can't be regenerated", "a permanent dealt
+# damage this way", "destroy both creatures", ...) print a new way; each
+# scenario checks the form means what it prints.
+
+scenario "Dingus Egg: a land put into a graveyard damages that land's controller" {
+  battlefield A: "Dingus Egg", 4 "Mountain"
+  battlefield B: "Forest"
+  hand A: "Stone Rain"
+  turn 1 A: cast "Stone Rain" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+  assert life B 18
+  assert life A 20
+}
+
+scenario "Zo-Zu the Punisher: a land entering damages that land's controller" {
+  battlefield A: "Zo-Zu the Punisher"
+  hand A: "Mountain"
+  hand B: "Forest"
+  start turn 1 A
+  turn 1 A: play "Mountain"
+  turn 2 B: play "Forest"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert life B 18
+}
+
+scenario "Cryoclasm destroys a Plains or Island and damages that land's controller" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Island", "Forest"
+  hand A: "Cryoclasm"
+  illegal turn 1 A: cast "Cryoclasm" targeting "Forest"
+  turn 1 A: cast "Cryoclasm" targeting "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Island"
+  assert life B 17
+}
+
+scenario "Nekrataal destroys target nonartifact, nonblack creature; that creature can't be regenerated" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears", "Drudge Skeletons", "Swamp"
+  hand A: "Nekrataal"
+  turn 1 A: cast "Nekrataal"
+  illegal turn 1 A: trigger "Nekrataal" targeting "Drudge Skeletons"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Drudge Skeletons"
+}
+
+scenario "Mephitic Ooze destroys a creature it deals combat damage to" {
+  battlefield A: "Mephitic Ooze", "Ornithopter"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Mephitic Ooze"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Mephitic Ooze"
+}
+
+scenario "Momentous Fall draws cards equal to the sacrificed creature's power, then gains its toughness" {
+  battlefield A: "Craw Wurm", 4 "Forest"
+  hand A: "Momentous Fall"
+  turn 1 A: cast "Momentous Fall" sacrificing "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A count 6
+  assert life A 24
+}
+
+scenario "Consume: the creature with the greatest power is sacrificed and you gain its power" {
+  battlefield A: 2 "Plains", 2 "Swamp"
+  battlefield B: "Grizzly Bears", "Craw Wurm"
+  hand A: "Consecrate // Consume"
+  turn 1 A: cast "Consume" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield B contains "Grizzly Bears"
+  assert life A 26
+}
+
+scenario "Consecrate exiles a card from a graveyard and draws a card" {
+  battlefield A: 2 "Plains"
+  graveyard B: "Grizzly Bears"
+  hand A: "Consecrate // Consume"
+  turn 1 A: cast "Consecrate" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "Twisted Justice draws cards equal to that creature's power" {
+  battlefield A: 3 "Island", 3 "Swamp"
+  battlefield B: "Craw Wurm"
+  hand A: "Twisted Justice"
+  turn 1 A: cast "Twisted Justice" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert hand A count 6
+}
+
+scenario "Legions to Ashes exiles the target and that player's tokens with the same name" {
+  battlefield A: "Plains", "Swamp", "Swamp", "Soldier"
+  battlefield B: 3 "Soldier", "Goblin"
+  hand A: "Legions to Ashes"
+  turn 1 A: cast "Legions to Ashes" targeting oldest B "Soldier"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Soldier"
+  assert battlefield B contains "Goblin"
+  assert battlefield A contains "Soldier"
+}
+
+scenario "Kalitas exiles an opponent's dying creature and makes a Zombie" {
+  battlefield A: "Kalitas, Traitor of Ghet", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert battlefield A contains "Zombie"
+}
+
+scenario "Mesmeric Orb: a permanent untapping makes its controller mill" {
+  battlefield A: "Mesmeric Orb"
+  battlefield B: "Forest" tapped, "Grizzly Bears" tapped
+  library B: "Hill Giant", "Craw Wurm", "Plains"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard A count 0
+}
+
+scenario "Homicidal Seclusion: the one creature gets +3/+1 and lifelink" {
+  battlefield A: "Homicidal Seclusion", "Grizzly Bears"
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 3
+  assert has "Grizzly Bears" lifelink
+}
+
+scenario "Homicidal Seclusion: with two creatures neither is pumped" {
+  battlefield A: "Homicidal Seclusion", "Grizzly Bears", "Hill Giant"
+  assert power "Grizzly Bears" 2
+  assert has not "Hill Giant" lifelink
+}
+
+scenario "Vorinclex: an opponent's land tapped for mana doesn't untap" {
+  battlefield A: "Vorinclex, Voice of Hunger"
+  battlefield B: "Mountain", "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 4 precombat_main
+  assert life A 18
+  assert tapped B "Mountain"
+}
+
+scenario "Hooded Blightfang destroys a planeswalker it deals damage to" {
+  battlefield A: "Hooded Blightfang"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Hooded Blightfang" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 19
+  assert life A 21
+}
+
+scenario "Nissa's Revelation draws cards equal to the revealed creature's power and gains its toughness" {
+  battlefield A: 7 "Forest"
+  hand A: "Nissa's Revelation"
+  library A: "Craw Wurm", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Nissa's Revelation"
+  run_to turn 1 postcombat_main
+  assert hand A count 6
+  assert hand A contains "Craw Wurm"
+  assert life A 24
+}
+
+scenario "Sapling of Colfenor: a revealed creature card gains its toughness, loses its power, goes to hand" {
+  battlefield A: "Sapling of Colfenor"
+  library A: "Craw Wurm", "Plains"
+  turn 1 A: attack "Sapling of Colfenor"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Craw Wurm"
+  assert life A 18
+}
+
+scenario "Lammastide Weave gains life equal to the milled card's mana value when the name matches" {
+  battlefield A: 2 "Forest"
+  hand A: "Lammastide Weave"
+  library B: "Craw Wurm", "Plains"
+  turn 1 A: cast "Lammastide Weave" targeting player B
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert life A 26
+  assert hand A count 1
+}
+
+scenario "Ondu Rising: each creature attacking this turn gains lifelink" {
+  battlefield A: "Grizzly Bears", "Plains", "Plains"
+  hand A: "Ondu Rising"
+  turn 1 A: cast "Ondu Rising"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "Spiked Ripsaw: sacrificing a Forest gives the equipped creature trample" {
+  battlefield A: "Grizzly Bears", "Spiked Ripsaw" on "Grizzly Bears", "Forest"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert has "Grizzly Bears" trample
+  assert graveyard A contains "Forest"
+}
+
+scenario "Skeletonize: a creature dealt damage this way dying makes a Skeleton" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Skeletonize"
+  turn 1 A: cast "Skeletonize" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Skeleton"
+}
+
+scenario "Devouring Tendrils: when the permanent you don't control dies, you gain 2 life" {
+  battlefield A: "Hill Giant", 2 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Devouring Tendrils"
+  turn 1 A: cast "Devouring Tendrils" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 22
+}
+
+scenario "Devouring Tendrils: no life when the permanent survives" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Devouring Tendrils"
+  turn 1 A: cast "Devouring Tendrils" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert life A 20
+}
+
+scenario "Underworld Fires exiles a permanent dealt damage this way that would die" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Llanowar Elves", "Grizzly Bears"
+  hand A: "Underworld Fires"
+  turn 1 A: cast "Underworld Fires"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Llanowar Elves"
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 1
+}
+
+scenario "Spikefield Hazard exiles a creature it kills" {
+  battlefield A: "Mountain"
+  battlefield B: "Llanowar Elves"
+  hand A: "Spikefield Hazard // Spikefield Cave"
+  turn 1 A: cast "Spikefield Hazard" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Llanowar Elves"
+}
+
+scenario "Dead-Iron Sledge destroys both creatures when equipped creature becomes blocked" {
+  battlefield A: "Grizzly Bears", "Dead-Iron Sledge" on "Grizzly Bears"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Captivating Glance: win the clash and gain control of enchanted creature" {
+  battlefield A: "Captivating Glance" on "Hill Giant"
+  battlefield B: "Hill Giant"
+  library A: "Craw Wurm", "Plains"
+  library B: "Plains", "Plains"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Captivating Glance: lose the clash and that player gains control of enchanted creature" {
+  battlefield A: "Grizzly Bears", "Captivating Glance" on "Grizzly Bears"
+  library A: "Plains", "Plains"
+  library B: "Craw Wurm", "Plains"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "When We Were Young: with an artifact and an enchantment those creatures also gain lifelink" {
+  battlefield A: "Grizzly Bears", "Llanowar Elves", "Ornithopter", "Homicidal Seclusion", 4 "Plains"
+  hand A: "When We Were Young"
+  turn 1 A: cast "When We Were Young" targeting "Grizzly Bears", "Llanowar Elves"
+  run_to turn 1 combat_damage
+  assert power "Grizzly Bears" 4
+  assert has "Grizzly Bears" lifelink
+  assert has "Llanowar Elves" lifelink
+  assert has not "Ornithopter" lifelink
+}
+
+scenario "When We Were Young: without an enchantment no lifelink" {
+  battlefield A: "Grizzly Bears", "Ornithopter", 4 "Plains"
+  hand A: "When We Were Young"
+  turn 1 A: cast "When We Were Young" targeting "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert power "Grizzly Bears" 4
+  assert has not "Grizzly Bears" lifelink
+}
+
+scenario "Celestial Regulator: with a creature with a counter, the chosen creature doesn't untap" {
+  battlefield A: "Plains", "Island", "Island", "Grizzly Bears" with 1 +1/+1
+  battlefield B: "Hill Giant"
+  hand A: "Celestial Regulator"
+  turn 1 A: cast "Celestial Regulator"
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+}
+
+scenario "Celestial Regulator: without a counter the chosen creature untaps as usual" {
+  battlefield A: "Plains", "Island", "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Celestial Regulator"
+  turn 1 A: cast "Celestial Regulator"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  run_to turn 2 precombat_main
+  assert untapped "Hill Giant"
+}
+
+scenario "Shipbreaker Kraken: those creatures don't untap while you control it" {
+  battlefield A: "Shipbreaker Kraken", 6 "Island", 2 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  turn 1 A: activate "Shipbreaker Kraken"
+  turn 1 A: trigger "Shipbreaker Kraken" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  assert tapped "Grizzly Bears"
+  assert counters "Shipbreaker Kraken" +1/+1 4
+}
+
+scenario "Riders of the Mark: returns to hand after attacking and makes tokens equal to its toughness" {
+  battlefield A: "Riders of the Mark"
+  turn 1 A: attack "Riders of the Mark"
+  run_to turn 2 untap
+  assert hand A contains "Riders of the Mark"
+  assert battlefield A contains 4 "Human Soldier"
+}
+
+scenario "Riders of the Mark: no return without attacking" {
+  battlefield A: "Riders of the Mark"
+  run_to turn 2 untap
+  assert battlefield A contains "Riders of the Mark"
+}
+
+scenario "Incongruity: that creature's controller creates the Frog Lizard" {
+  battlefield A: "Forest", "Island", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Incubation // Incongruity"
+  turn 1 A: cast "Incongruity" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert battlefield B contains "Frog Lizard"
+  assert battlefield A lacks "Frog Lizard"
+}
+
+scenario "Dovescape counters a noncreature spell and its caster gets Birds equal to the spell's mana value" {
+  battlefield A: "Dovescape"
+  battlefield B: "Mountain", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield B contains "Bird"
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Sentinel's Mark cast during your main phase gives lifelink" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  hand A: "Sentinel's Mark"
+  turn 1 A: cast "Sentinel's Mark" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert has "Grizzly Bears" lifelink
+  assert toughness "Grizzly Bears" 4
+}
+
+scenario "Sentinel's Mark cast outside your main phase gives no lifelink" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  hand A: "Sentinel's Mark"
+  turn 1 begin_combat A: cast "Sentinel's Mark" targeting "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert has not "Grizzly Bears" lifelink
+  assert has "Grizzly Bears" vigilance
+}
+
+scenario "Tuktuk Scrapper destroys an artifact and deals damage to that artifact's controller" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Ornithopter"
+  hand A: "Tuktuk Scrapper"
+  turn 1 A: cast "Tuktuk Scrapper"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert life B 19
+}
+
+scenario "Tuktuk Scrapper: an indestructible artifact isn't put into a graveyard, so no damage" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Darksteel Relic"
+  hand A: "Tuktuk Scrapper"
+  turn 1 A: cast "Tuktuk Scrapper"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Relic"
+  assert life B 20
+}
+
+scenario "Werewolf Ransacker destroys an artifact as it transforms and damages that artifact's controller" {
+  battlefield A: "Afflicted Deserter // Werewolf Ransacker"
+  battlefield B: "Ornithopter"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Werewolf Ransacker"
+  assert graveyard B contains "Ornithopter"
+  assert life B 17
+}
+
+scenario "Frost Titan counters an opponent's spell targeting it unless they pay {2}" {
+  battlefield A: "Frost Titan"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Frost Titan"
+  run_to turn 2 postcombat_main
+  assert damage "Frost Titan" 0
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Frost Titan taps a permanent that doesn't untap during its controller's next untap step" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Frost Titan"
+  turn 1 A: cast "Frost Titan"
+  turn 1 A: trigger "Frost Titan" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+}
+
+scenario "Cyclops Gladiator and the target deal damage to each other" {
+  battlefield A: "Cyclops Gladiator"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Cyclops Gladiator"
+  turn 1 A: trigger "Cyclops Gladiator" targeting "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert graveyard B contains "Hill Giant"
+  assert damage "Cyclops Gladiator" 3
+}
+
+scenario "Psychic Rebuttal with spell mastery copies the spell countered this way" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mountain"
+  graveyard A: "Shock", "Opt"
+  hand A: "Psychic Rebuttal"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Psychic Rebuttal" targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+  assert life A 17
+}
+
+scenario "Psychic Rebuttal without spell mastery only counters" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Psychic Rebuttal"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Psychic Rebuttal" targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Acquisitions Expert: the opponent reveals cards equal to your party and discards the chosen one" {
+  battlefield A: "Swamp", "Swamp", "Thraben Inspector"
+  hand A: "Acquisitions Expert"
+  hand B: "Hill Giant", "Craw Wurm", "Grizzly Bears"
+  turn 1 A: cast "Acquisitions Expert"
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert graveyard B count 1
+}
+
+scenario "Order of the Alabaster Host: the blocking creature gets -1/-1" {
+  battlefield A: "Order of the Mirror", 4 "Plains"
+  battlefield B: "Craw Wurm"
+  turn 1 A: activate "Order of the Mirror"
+  turn 1 A: attack "Order of the Alabaster Host"
+  turn 1 B: block "Order of the Alabaster Host" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+}

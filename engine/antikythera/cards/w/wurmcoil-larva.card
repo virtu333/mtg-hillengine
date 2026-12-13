@@ -1,0 +1,8 @@
+card "Wurmcoil Larva" {
+  oracle_id 72a39730-acc3-470c-960e-3a91c5eae4be
+  cost {3}{B}{B}
+  type Artifact Creature — Phyrexian Wurm
+  pt 3/3
+  keywords deathtouch, lifelink
+  triggered when this dies: create 1 "1/2 black Phyrexian Wurm artifact creature with deathtouch" and create 1 "2/1 black Phyrexian Wurm artifact creature with lifelink"
+}

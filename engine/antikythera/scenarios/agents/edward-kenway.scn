@@ -1,0 +1,11 @@
+scenario "Edward Kenway exiles the top card of the damaged player's library and makes Treasures" {
+  battlefield A: "Edward Kenway" tapped, "Smuggler's Copter", "Grizzly Bears", "Mountain"
+  library B: "Lightning Bolt", "Forest"
+  turn 1 begin_combat A: activate "Smuggler's Copter"
+  turn 1 A: attack "Smuggler's Copter"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 cleanup
+  assert life B 14
+  assert graveyard B contains "Lightning Bolt"
+  assert battlefield A contains 2 "Treasure"
+}

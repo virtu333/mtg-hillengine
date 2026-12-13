@@ -1,0 +1,8 @@
+card "Gwafa Hazid, Profiteer" {
+  oracle_id 7ba31f45-c178-4bac-ab7b-5ba4d050133c
+  cost {1}{W}{U}
+  type Legendary Creature — Human Rogue
+  pt 2/2
+  activated {W}{U}, {T}: put 1 bribery counter on target creature you don't control; its controller draws 1 card
+  static creature with bribery counter: has can't attack, can't block
+}

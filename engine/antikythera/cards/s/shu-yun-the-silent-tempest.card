@@ -1,0 +1,8 @@
+card "Shu Yun, the Silent Tempest" {
+  oracle_id 7b22f31c-9caa-4afd-8c44-f88346bfa79c
+  cost {2}{U}
+  type Legendary Creature — Human Monk
+  pt 3/2
+  keywords prowess
+  triggered whenever you cast noncreature spell: you may pay {R/W}{R/W}; if you do, target creature gains double strike until end of turn
+}

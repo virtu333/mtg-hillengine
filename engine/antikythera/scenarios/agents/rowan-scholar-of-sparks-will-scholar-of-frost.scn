@@ -1,0 +1,27 @@
+scenario "rowan plus one pings" {
+  battlefield A: 3 "Mountain"
+  hand A: "Rowan, Scholar of Sparks"
+  turn 1 precombat_main A: cast "Rowan, Scholar of Sparks"
+  turn 1 precombat_main A: activate "Rowan, Scholar of Sparks" ability 1
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert counters "Rowan, Scholar of Sparks" loyalty 3
+}
+scenario "rowan makes spells cheaper" {
+  battlefield A: "Rowan, Scholar of Sparks", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+scenario "will minus three draws" {
+  battlefield A: 5 "Island"
+  hand A: "Will, Scholar of Frost"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 precombat_main A: cast "Will, Scholar of Frost"
+  turn 1 precombat_main A: activate "Will, Scholar of Frost" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert counters "Will, Scholar of Frost" loyalty 1
+}

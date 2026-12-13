@@ -1,0 +1,11 @@
+card "Emrakul, the Aeons Torn" {
+  oracle_id 900ca697-ad38-4b2b-bc74-2ff7eb6ea951
+  cost {15}
+  type Legendary Creature — Eldrazi
+  pt 15/15
+  this spell can't be countered
+  triggered when you cast this: you take extra turn
+  keywords flying, protection from spells that are one or more colors
+  annihilator 6
+  triggered when this is put into a graveyard from anywhere: owner of this shuffles graveyard into library
+}

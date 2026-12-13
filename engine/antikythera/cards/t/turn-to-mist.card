@@ -1,0 +1,6 @@
+card "Turn to Mist" {
+  oracle_id 631f04d6-5693-4414-a378-fd839c3b6f6d
+  cost {1}{W/U}
+  type Instant
+  spell: exile target creature; delayed target 1: return that card to battlefield at beginning of the next end step
+}

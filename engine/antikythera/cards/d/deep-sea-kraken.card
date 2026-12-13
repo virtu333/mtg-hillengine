@@ -1,0 +1,9 @@
+card "Deep-Sea Kraken" {
+  oracle_id 54de4a7f-86f4-4029-80f7-bc25d6509cc8
+  cost {7}{U}{U}{U}
+  type Creature — Kraken
+  pt 6/6
+  keywords can't be blocked
+  suspend 9 {2}{U}
+  triggered from exile whenever an opponent casts spell if suspended it: remove 1 time counter from this
+}

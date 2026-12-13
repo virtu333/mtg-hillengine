@@ -1,0 +1,8 @@
+card "Sela, Tal Shiar Paradox" {
+  oracle_id 0cbf0f7a-7f5e-4819-9a9f-f655f92fd5f1
+  cost {3}{B}
+  type Legendary Creature — Romulan Human Rogue
+  pt 3/3
+  triggered whenever this attacks: exile up to 1 target card from a graveyard
+  triggered whenever one or more cards leave your graveyard: create 1 tapped "2/2 black Romulan creature"
+}

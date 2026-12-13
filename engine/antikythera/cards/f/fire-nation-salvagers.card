@@ -1,0 +1,9 @@
+card "Fire Nation Salvagers" {
+  oracle_id 9e76d56a-67b6-4bd9-8f2d-3328d18a2880
+  cost {3}{B}{B}
+  type Creature — Human Soldier
+  pt 3/3
+  keywords menace
+  triggered whenever this enters: put 1 +1/+1 counter on target creature or Vehicle you control
+  triggered whenever one or more creature with counter you control deal combat damage to a player: put target creature or Vehicle card from that player's graveyard onto battlefield under your control
+}

@@ -1,0 +1,8 @@
+card "Ringwraiths" {
+  oracle_id f09278dc-1e67-4cd8-977d-4b3b94430aac
+  cost {4}{B}{B}
+  type Creature — Wraith Knight
+  pt 5/5
+  triggered when this enters: target creature an opponent controls gets -3/-3 until end of turn; if that target 1 is legendary, its controller loses 3 life
+  triggered from graveyard when the ring tempts you: return this to hand
+}

@@ -1,0 +1,6 @@
+card "Specter's Shriek" {
+  oracle_id 8c9164b5-10ed-4cad-af33-7d4b5d3d6bf2
+  cost {B}
+  type Sorcery
+  spell: target opponent reveals hand exiling may nonland card split they exile; if exiled nonblack card, exile 1 card from your hand chosen
+}

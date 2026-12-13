@@ -1,0 +1,7 @@
+card "Massacre" {
+  oracle_id ce1866e9-28de-4bcc-9999-11958e6c13a6
+  cost {2}{B}{B}
+  type Sorcery
+  alternative cost if opponent controls Plains and you control Swamp
+  spell: each creature gets -2/-2
+}

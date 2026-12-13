@@ -1,0 +1,328 @@
+# The eighteenth wave's trigger forms: trigger doubling scoped by power or
+# by a condition (CR 603.2d), "explores a land card" (CR 701.44), "your
+# first Human creature spell each turn", "that creature enters with X
+# additional +1/+1 counters" on a cast trigger (CR 614.1c), the triggering
+# spell's X (CR 107.3m), and "Do this only once each turn".
+
+scenario "Delney doubles the enters trigger of a creature with power 2 or less" {
+  battlefield A: "Delney, Streetwise Lookout", 2 "Forest"
+  hand A: "Elvish Visionary"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Elvish Visionary"
+  run_to turn 2 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Delney leaves a power 5 creature's trigger alone" {
+  battlefield A: "Delney, Streetwise Lookout", 5 "Forest"
+  hand A: "Thragtusk"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Thragtusk"
+  run_to turn 2 postcombat_main
+  assert life A 25
+}
+
+scenario "Delney: a power 2 creature can't be blocked by a power 3 creature" {
+  battlefield A: "Delney, Streetwise Lookout", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 A
+  turn 2 A: attack "Grizzly Bears"
+  illegal turn 2 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life B 18
+}
+
+scenario "Bifur with an enduring story doubles its own attack trigger" {
+  battlefield A: "Bifur, Melodic Rider", 2 "Ornithopter"
+  start turn 2 A
+  turn 2 A: attack "Bifur, Melodic Rider"
+  turn 2 A: trigger "Bifur, Melodic Rider" targeting "Bifur, Melodic Rider"
+  turn 2 A: trigger "Bifur, Melodic Rider" targeting "Bifur, Melodic Rider"
+  run_to turn 2 postcombat_main
+  assert counters "Bifur, Melodic Rider" +1/+1 2
+  assert life B 14
+}
+
+scenario "Bifur without an enduring story triggers once" {
+  battlefield A: "Bifur, Melodic Rider", "Ornithopter"
+  start turn 2 A
+  turn 2 A: attack "Bifur, Melodic Rider"
+  turn 2 A: trigger "Bifur, Melodic Rider" targeting "Bifur, Melodic Rider"
+  run_to turn 2 postcombat_main
+  assert counters "Bifur, Melodic Rider" +1/+1 1
+  assert life B 15
+}
+
+scenario "Cloud, equipped, doubles the Equipment's trigger" {
+  battlefield A: "Cloud, Midgar Mercenary", "Sword of Fire and Ice" on "Cloud, Midgar Mercenary"
+  start turn 2 A
+  turn 2 A: attack "Cloud, Midgar Mercenary"
+  turn 2 A: trigger "Sword of Fire and Ice" targeting player B
+  turn 2 A: trigger "Sword of Fire and Ice" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 12
+  # the draw step's card and two from the Sword
+  assert hand A count 3
+}
+
+scenario "Cloud doesn't double an Equipment attached to another creature" {
+  battlefield A: "Cloud, Midgar Mercenary", "Grizzly Bears", "Sword of Fire and Ice" on "Grizzly Bears"
+  start turn 2 A
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 A: trigger "Sword of Fire and Ice" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 14
+  assert hand A count 2
+}
+
+scenario "Fractured Realm doubles a permanent's trigger" {
+  battlefield A: "Fractured Realm", 2 "Forest"
+  hand A: "Elvish Visionary"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Elvish Visionary"
+  run_to turn 2 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Mirror Room's unlock trigger, doubled by Fractured Realm, makes two Reflection copies" {
+  battlefield A: "Fractured Realm", "Grizzly Bears", 3 "Island"
+  start turn 2 A precombat_main
+  turn 2 A: unlock "Mirror Room"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 3 "Grizzly Bears"
+}
+
+scenario "Baron Strucker: an entering Villain connives, and Villain spells cost less" {
+  battlefield A: "Baron Strucker, HYDRA Overlord", "Swamp"
+  hand A: "Agents of HYDRA"
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Agents of HYDRA"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Agents of HYDRA" +1/+1 1
+  assert hand A count 0
+}
+
+scenario "Baron Strucker: declining the connive doesn't use up the turn's one" {
+  battlefield A: "Baron Strucker, HYDRA Overlord", 3 "Swamp"
+  hand A: "Agents of HYDRA", "Armed Assailant"
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Agents of HYDRA"
+  turn 2 A: decline "Baron Strucker, HYDRA Overlord"
+  turn 2 A: wait
+  turn 2 A: cast "Armed Assailant"
+  run_to turn 2 postcombat_main
+  assert counters "Agents of HYDRA" +1/+1 0
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Armed Assailant" +1/+1 1
+}
+
+scenario "Toph: a Lesson puts an additional counter on the earthbent land" {
+  battlefield A: "Toph, Hardheaded Teacher", "Forest", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Boomerang Basics"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Boomerang Basics" targeting B "Grizzly Bears"
+  turn 2 A: trigger "Toph, Hardheaded Teacher" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert counters "Forest" +1/+1 2
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Toph: a spell that isn't a Lesson earthbends 1" {
+  battlefield A: "Toph, Hardheaded Teacher", "Forest", "Mountain"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting player B
+  turn 2 A: trigger "Toph, Hardheaded Teacher" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert counters "Forest" +1/+1 1
+  assert life B 18
+}
+
+scenario "Summon: Leviathan returns each creature that isn't a sea creature" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Merfolk Branchwalker"
+  hand A: "Summon: Leviathan"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Summon: Leviathan"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+  assert battlefield B contains "Merfolk Branchwalker"
+  assert battlefield A contains "Summon: Leviathan"
+}
+
+scenario "Summon: Leviathan II: until end of turn, a Leviathan attacking draws a card" {
+  battlefield A: "Summon: Leviathan" with 1 lore, "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Summon: Leviathan", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Rat King returns a creature card and all cards with its name, tapped" {
+  battlefield A: "Rat King, Verminister", 3 "Typhoid Rats"
+  graveyard A: "Grizzly Bears", "Grizzly Bears", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Rat King, Verminister" targeting oldest A "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert tapped oldest A "Grizzly Bears"
+  assert tapped newest A "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Rat King: Disappear makes a Rat and grows" {
+  battlefield A: "Rat King, Verminister", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert counters "Rat King, Verminister" +1/+1 1
+  assert battlefield A contains "Rat"
+}
+
+scenario "Saw: sacrifice another permanent as equipped creature attacks, and draw" {
+  battlefield A: "Grizzly Bears", "Saw" on "Grizzly Bears", "Ornithopter"
+  start turn 2 A
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert battlefield A contains "Saw"
+  assert battlefield A contains "Grizzly Bears"
+  # the draw step's card and Saw's
+  assert hand A count 2
+  assert life B 16
+}
+
+scenario "Nicanzil: an explore that reveals a land lets a land in from hand" {
+  battlefield A: "Nicanzil, Current Conductor", 2 "Forest"
+  hand A: "Merfolk Branchwalker", "Island"
+  library A: "Mountain", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Merfolk Branchwalker"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Island"
+  assert tapped "Island"
+  assert hand A contains "Mountain"
+  assert counters "Nicanzil, Current Conductor" +1/+1 0
+}
+
+scenario "Nicanzil: an explore that reveals a nonland card grows Nicanzil" {
+  battlefield A: "Nicanzil, Current Conductor", 2 "Forest"
+  hand A: "Merfolk Branchwalker", "Island"
+  library A: "Grizzly Bears", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Merfolk Branchwalker"
+  run_to turn 2 postcombat_main
+  assert counters "Nicanzil, Current Conductor" +1/+1 1
+  assert counters "Merfolk Branchwalker" +1/+1 1
+  assert hand A contains "Island"
+}
+
+scenario "Torgal: the first Human creature spell enters with a counter per Dog and Wolf" {
+  battlefield A: "Torgal, A Fine Hound", 2 "Plains"
+  hand A: "Akrasan Squire", "Anointed Chorister"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Akrasan Squire"
+  turn 2 A: wait
+  turn 2 A: cast "Anointed Chorister"
+  run_to turn 2 postcombat_main
+  assert counters "Akrasan Squire" +1/+1 1
+  assert counters "Anointed Chorister" +1/+1 0
+}
+
+scenario "Torgal: a non-Human first spell doesn't use it up" {
+  battlefield A: "Torgal, A Fine Hound", 3 "Plains"
+  hand A: "Ornithopter", "Akrasan Squire"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Ornithopter"
+  turn 2 A: wait
+  turn 2 A: cast "Akrasan Squire"
+  run_to turn 2 postcombat_main
+  assert counters "Akrasan Squire" +1/+1 1
+  assert counters "Ornithopter" +1/+1 0
+}
+
+scenario "Wildgrowth Archaic: a creature spell enters with a counter per color spent" {
+  battlefield A: "Wildgrowth Archaic" with 2 +1/+1, "Forest", "Mountain"
+  hand A: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert power "Grizzly Bears" 4
+}
+
+scenario "Wildgrowth Archaic enters with counters for its own colors" {
+  battlefield A: "Forest", 2 "Plains"
+  hand A: "Wildgrowth Archaic"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Wildgrowth Archaic"
+  run_to turn 2 postcombat_main
+  assert counters "Wildgrowth Archaic" +1/+1 2
+}
+
+scenario "Geometer's Arthropod: a spell with X looks at the top X cards" {
+  battlefield A: "Geometer's Arthropod", 3 "Mountain"
+  hand A: "Blaze"
+  library A: "Island", "Forest", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Blaze" x 2 targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert hand A count 1
+  assert library A count 2
+}
+
+scenario "Geometer's Arthropod ignores a spell without X" {
+  battlefield A: "Geometer's Arthropod", "Mountain"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting player B
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Satoru: a creature put onto the battlefield without being cast draws a card" {
+  battlefield A: "Satoru, the Infiltrator", 2 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Exhume"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Exhume"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "Satoru: a creature cast with mana doesn't draw" {
+  battlefield A: "Satoru, the Infiltrator", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Satoru cast with mana doesn't draw for itself" {
+  battlefield A: "Island", "Swamp"
+  hand A: "Satoru, the Infiltrator"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Satoru, the Infiltrator"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Paradox Surveyor takes a card with X in its mana cost" {
+  battlefield A: 2 "Forest", "Island"
+  hand A: "Paradox Surveyor"
+  library A: "Grizzly Bears", "Blaze", "Hill Giant", "Shock", "Thragtusk"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Paradox Surveyor"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Blaze"
+  assert hand A count 1
+}

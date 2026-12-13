@@ -1,0 +1,8 @@
+card "Aven Gagglemaster" {
+  oracle_id 8c601628-b1ed-467b-ba92-8572343147f8
+  cost {3}{W}{W}
+  type Creature — Bird Warrior
+  pt 4/3
+  keywords flying
+  triggered when this enters: you gain count each 2 creature with flying you control life
+}

@@ -1,0 +1,7 @@
+card "Shagrat, Loot Bearer" {
+  oracle_id 23db92aa-d4db-49e3-a5bc-7b120e02822f
+  cost {2}{B}{R}
+  type Legendary Creature — Orc Soldier
+  pt 4/4
+  triggered whenever this attacks: attach up to one target Equipment to this; then amass Orcs count where Equipment attached to this
+}

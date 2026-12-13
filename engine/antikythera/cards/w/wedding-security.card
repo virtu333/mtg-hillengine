@@ -1,0 +1,7 @@
+card "Wedding Security" {
+  oracle_id 86360908-6b8b-4c1c-9e10-4f3d389aaa3e
+  cost {3}{B}{B}
+  type Creature — Vampire Soldier
+  pt 4/4
+  triggered whenever this attacks: you may sacrifice 1 Blood token chosen; if you do, put 1 +1/+1 counter on this and draw 1 card
+}

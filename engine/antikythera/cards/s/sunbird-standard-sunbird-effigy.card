@@ -1,0 +1,14 @@
+card "Sunbird Standard // Sunbird Effigy" {
+  oracle_id c69742bf-f0f5-4216-a602-c21f9c5a6501
+  layout transform
+  cost {3}
+  type Artifact
+  activated {T}: add any
+  craft with 1 or more {5}
+  face "Sunbird Effigy" {
+    type Artifact Creature — Bird Construct
+    keywords flying, vigilance, haste
+    static this: cda pt colors among exiled cards used to craft
+    activated {T}: add each color among exiled cards used to craft
+  }
+}

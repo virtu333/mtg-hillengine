@@ -1,0 +1,6 @@
+card "Gather Specimens" {
+  oracle_id e3b8d70b-17aa-4a31-a4f9-319907d088c2
+  cost {3}{U}{U}{U}
+  type Instant
+  spell: this turn, replace creature an opponent controls enter: under your control
+}

@@ -1,0 +1,16 @@
+scenario "damage equal to the nonbasic lands the creature's controller controls" {
+  battlefield A: "Mountain", "Breeding Pool", "Overgrown Tomb", "Breeding Pool"
+  battlefield B: "Hill Giant", "Breeding Pool", "Overgrown Tomb", "Forest"
+  hand A: "Weight of Spires"
+  turn 1 A: cast "Weight of Spires" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert battlefield B contains "Hill Giant"
+}
+scenario "your own nonbasic lands count when it's your creature" {
+  battlefield A: "Mountain", "Breeding Pool", "Overgrown Tomb", "Breeding Pool", "Hill Giant"
+  hand A: "Weight of Spires"
+  turn 1 A: cast "Weight of Spires" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}

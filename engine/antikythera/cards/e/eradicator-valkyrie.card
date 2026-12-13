@@ -1,0 +1,9 @@
+card "Eradicator Valkyrie" {
+  oracle_id 06b7987d-c876-4369-9c2d-ce1d35a01097
+  cost {2}{B}{B}
+  type Creature — Angel Berserker
+  pt 4/3
+  keywords flying, lifelink
+  hexproof from planeswalker
+  boast {1}{B}, sacrifice creature: each opponent sacrifices 1 creature or planeswalker bare
+}

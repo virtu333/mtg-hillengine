@@ -1,0 +1,18 @@
+scenario "paid upkeep gives a counter and draws at end step" {
+  battlefield A: "Phyrexian Etchings", 3 "Swamp"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 end
+  assert counters "Phyrexian Etchings" age 1
+  assert battlefield A contains "Phyrexian Etchings"
+  run_to turn 3 cleanup
+  assert hand A count 2
+}
+
+scenario "unpaid upkeep sacrifices and loses life per counter" {
+  battlefield A: "Phyrexian Etchings" with 2 age
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert graveyard A contains "Phyrexian Etchings"
+  assert life A 14
+}

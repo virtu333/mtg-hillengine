@@ -1,0 +1,8 @@
+card "Mindreaver" {
+  oracle_id f606ab91-1f20-4351-acd3-6366b1895f72
+  cost {U}{U}
+  type Creature — Human Wizard
+  pt 2/1
+  label "Heroic" triggered whenever you cast a spell that targets this: exile top 3 cards of target player
+  activated {U}{U}, sacrifice this: counter target with same name as card exiled with this spell
+}

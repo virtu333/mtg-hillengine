@@ -1,0 +1,8 @@
+card "Generous Patron" {
+  oracle_id fb084141-cb80-479e-b5d4-114c1f31eb6c
+  cost {2}{G}
+  type Creature — Elf Advisor
+  pt 1/4
+  triggered when this enters: support 2
+  triggered whenever you put one or more counters on creature you don't control: draw 1 card
+}

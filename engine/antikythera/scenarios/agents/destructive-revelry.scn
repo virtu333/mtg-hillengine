@@ -1,0 +1,18 @@
+scenario "Destructive Revelry destroys an artifact and hurts its controller" {
+  battlefield A: "Mountain", "Forest"
+  battlefield B: "Sol Ring"
+  hand A: "Destructive Revelry"
+  turn 1 A: cast "Destructive Revelry" targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sol Ring"
+  assert life B 18
+  assert life A 20
+}
+scenario "Destructive Revelry cannot target a creature" {
+  battlefield A: "Mountain", "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Destructive Revelry"
+  illegal turn 1 A: cast "Destructive Revelry" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}

@@ -1,0 +1,15 @@
+# "This spell costs {1} less to cast for each 1 life your opponents have
+# lost this turn." (Bloodsoaked Insight; CR 601.2f): the life every
+# opponent lost this turn, together.
+
+scenario "Bloodsoaked Insight: {3} less after an opponent lost 3 life" {
+  battlefield A: 5 "Swamp"
+  hand A: "Bloodsoaked Insight", "Lightning Bolt"
+  battlefield A: "Mountain"
+  illegal turn 1 A: cast "Bloodsoaked Insight" targeting player B
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  turn 1 postcombat_main A: cast "Bloodsoaked Insight" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert exile B contains 3 "Plains"
+}

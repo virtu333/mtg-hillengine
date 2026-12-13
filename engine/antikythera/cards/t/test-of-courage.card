@@ -1,0 +1,9 @@
+card "Test of Courage" {
+  oracle_id 101b2387-58a1-4ef9-8395-0024713e217b
+  cost {G}
+  type Instant
+  choose one {
+    mode "Alter the Past": exile target card from a graveyard; you gains 2 life
+    mode "Obliterate the Transwarp Network": destroy target artifact or enchantment with mana value 3 or less
+  }
+}

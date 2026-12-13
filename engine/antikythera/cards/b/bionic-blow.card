@@ -1,0 +1,6 @@
+card "Bionic Blow" {
+  oracle_id 27683e43-7c3f-45b3-8ca4-968428000315
+  cost {X}{R}{R}
+  type Sorcery
+  spell: target creature you control gets +1/+0 X; then target 1 bites up to 1 target other creature
+}

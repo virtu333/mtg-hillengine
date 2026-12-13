@@ -1,0 +1,8 @@
+card "Daxos, Blessed by the Sun" {
+  oracle_id 9d3c7c96-056f-408e-a834-fa45a430d3d4
+  cost {W}{W}
+  type Legendary Enchantment Creature — Demigod
+  pt 2/*
+  static this: cda toughness devotion white
+  triggered whenever another creature you control enters or dies: you gain 1 life
+}

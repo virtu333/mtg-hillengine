@@ -1,0 +1,8 @@
+card "Iron Man, Futurist Paragon" {
+  oracle_id eabe9a02-ea47-4548-8933-e5d1269fab25
+  cost {4}{U}{U}
+  type Legendary Artifact Creature — Human Hero
+  pt 5/5
+  keywords flying
+  triggered at beginning of your combat step: target artifact or creature becomes artifact creature base 5/5 indefinitely and target 1 gains flying indefinitely
+}

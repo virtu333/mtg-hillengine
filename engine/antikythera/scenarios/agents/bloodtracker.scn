@@ -1,0 +1,22 @@
+scenario "pay life for counters, draw on leaving" {
+  battlefield A: "Bloodtracker", 5 "Swamp"
+  hand A: "Murder"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Bloodtracker"
+  turn 1 A: wait
+  turn 1 A: activate "Bloodtracker"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Bloodtracker"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert graveyard A contains "Bloodtracker"
+  assert hand A count 2
+}
+scenario "counter makes it bigger" {
+  battlefield A: "Bloodtracker", 2 "Swamp"
+  turn 1 A: activate "Bloodtracker"
+  run_to turn 1 postcombat_main
+  assert counters "Bloodtracker" +1/+1 1
+  assert power "Bloodtracker" 3
+  assert life A 18
+}

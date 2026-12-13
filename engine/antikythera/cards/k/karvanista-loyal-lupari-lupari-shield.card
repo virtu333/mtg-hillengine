@@ -1,0 +1,14 @@
+card "Karvanista, Loyal Lupari // Lupari Shield" {
+  oracle_id 6c370299-9803-4cb5-97ba-c17831797b54
+  layout adventure
+  cost {4}{G}
+  type Legendary Creature — Alien Dog Soldier
+  pt 5/5
+  keywords vigilance, trample, haste
+  triggered whenever this attacks: put 1 +1/+1 counter on each Human you control
+  face "Lupari Shield" {
+    cost {1}{G}
+    type Sorcery — Adventure
+    spell: each Human you control gains indestructible until your next turn
+  }
+}

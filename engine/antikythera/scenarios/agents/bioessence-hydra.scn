@@ -1,0 +1,12 @@
+scenario "enters with a counter for each loyalty counter, and grows as loyalty is added" {
+  battlefield A: "Chandra, Torch of Defiance", 4 "Forest", "Island"
+  hand A: "Bioessence Hydra"
+  library A: "Island", "Island"
+  turn 1 precombat_main A: cast "Bioessence Hydra"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Chandra, Torch of Defiance" ability 2
+  run_to turn 1 postcombat_main
+  assert counters "Chandra, Torch of Defiance" loyalty 5
+  assert counters "Bioessence Hydra" +1/+1 5
+  assert power "Bioessence Hydra" 9
+}

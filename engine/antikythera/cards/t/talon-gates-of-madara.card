@@ -1,0 +1,8 @@
+card "Talon Gates of Madara" {
+  oracle_id 8c45bf9d-a017-43bf-9e32-67810a8a217b
+  type Land — Gate
+  triggered whenever this enters: up to 1 target creature phases out
+  mana {C}
+  activated {1}, {T}: add any
+  activated {4}: put this card from hand onto battlefield
+}

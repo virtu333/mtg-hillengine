@@ -1,0 +1,8 @@
+card "Vendilion Clique" {
+  oracle_id 244d4807-0802-41bc-9460-55ac38a28a72
+  cost {1}{U}{U}
+  type Legendary Creature — Faerie Wizard
+  pt 3/1
+  keywords flash, flying
+  triggered when this enters: look at hand of target player bottoming may nonland card; if you do, that player draws 1 card
+}

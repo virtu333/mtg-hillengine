@@ -1,0 +1,13 @@
+scenario "creature deals damage equal to its power to each other creature and each opponent" {
+  battlefield A: "Hill Giant", "Grizzly Bears", 5 "Mountain"
+  battlefield B: "Wind Drake", "Serra Angel"
+  hand A: "Chandra's Ignition"
+  turn 1 precombat_main A: cast "Chandra's Ignition" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 20
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Wind Drake"
+  assert damage "Serra Angel" 3
+  assert damage "Hill Giant" 0
+}

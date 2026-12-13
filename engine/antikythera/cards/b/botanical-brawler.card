@@ -1,0 +1,9 @@
+card "Botanical Brawler" {
+  oracle_id d8d5d0a4-9a56-404c-b459-a37dc5ae6bc1
+  cost {G}{W}
+  type Creature — Elemental Warrior
+  pt 0/0
+  keywords trample
+  enters with 2 +1/+1 counters
+  triggered whenever one or more +1/+1 counters put on another permanent you control if first time +1/+1 counters this turn: put 1 +1/+1 counter on this
+}

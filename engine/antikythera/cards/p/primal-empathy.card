@@ -1,0 +1,6 @@
+card "Primal Empathy" {
+  oracle_id 24645d9e-5e6d-411d-be41-c2bd1659937f
+  cost {1}{G}{U}
+  type Enchantment
+  triggered at beginning of your upkeep step: draw 1 card if you control creature with greatest power of all on battlefield; otherwise, put 1 +1/+1 counter on 1 chosen creature you control
+}

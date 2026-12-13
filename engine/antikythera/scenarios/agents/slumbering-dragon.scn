@@ -1,0 +1,31 @@
+scenario "gains a counter whenever a creature attacks and can't block until five" {
+  battlefield A: "Slumbering Dragon"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  illegal turn 2 A: block "Grizzly Bears" with "Slumbering Dragon"
+  run_to turn 2 postcombat_main
+  assert counters "Slumbering Dragon" +1/+1 2
+  assert life A 15
+}
+
+scenario "five counters wake it up" {
+  battlefield A: "Slumbering Dragon" with 5 +1/+1
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Slumbering Dragon"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 20
+}
+
+scenario "four counters and one more attacker wakes it in time to block" {
+  battlefield A: "Slumbering Dragon" with 4 +1/+1
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Slumbering Dragon"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}

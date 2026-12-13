@@ -1,0 +1,8 @@
+card "Cloistered Telepath" {
+  oracle_id 8656291d-8de7-4341-b1ee-0fcd65d629a4
+  cost {1}{U}
+  type Creature — Talosian Advisor
+  pt 2/1
+  keywords flash
+  triggered when this enters: draw 1 cards then discard 1 cards
+}

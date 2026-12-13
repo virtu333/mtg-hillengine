@@ -1,0 +1,7 @@
+card "Leaf-Crowned Elder" {
+  oracle_id 9416fd24-15a2-46d0-8b5f-55f5e7b65465
+  cost {2}{G}{G}
+  type Creature — Treefolk Shaman
+  pt 3/5
+  label "Kinship" triggered at beginning of your upkeep: you may look at top card; if it shares creature type with this, you may reveal it; if you do, play free that card
+}

@@ -1,0 +1,7 @@
+card "Sacellum Godspeaker" {
+  oracle_id 891e9a08-35ec-422f-87a8-1f3f5c705699
+  cost {2}{G}
+  type Creature — Elf Druid
+  pt 2/2
+  activated {T}: reveal any number creature with power 5 or greater card from hand chosen; add {G} count each revealed this way
+}

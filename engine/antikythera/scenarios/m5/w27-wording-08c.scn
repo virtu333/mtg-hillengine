@@ -1,0 +1,24 @@
+scenario "Conjured Currency exchanges with a permanent you neither own nor control" {
+  battlefield A: "Conjured Currency"
+  battlefield B: "Hill Giant"
+  turn 1 upkeep A: trigger "Conjured Currency" targeting "Hill Giant"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Conjured Currency"
+}
+scenario "Conjured Currency can't target a permanent you control" {
+  battlefield A: "Conjured Currency", "Grizzly Bears"
+  illegal turn 1 upkeep A: trigger "Conjured Currency" targeting "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Lavinia detains each nonland permanent your opponents control with mana value 4 or less" {
+  battlefield A: 5 "Plains", "Island"
+  battlefield B: "Grizzly Bears", "Craw Wurm", "Forest"
+  hand A: "Lavinia of the Tenth"
+  turn 1 A: cast "Lavinia of the Tenth"
+  illegal turn 2 B: attack "Grizzly Bears"
+  turn 2 B: attack "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert life A 14
+}

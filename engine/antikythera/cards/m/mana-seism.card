@@ -1,0 +1,6 @@
+card "Mana Seism" {
+  oracle_id 6faa6b62-d516-415c-8029-223c3f18f8af
+  cost {1}{R}
+  type Sorcery
+  spell: sacrifice any number land chosen then add {C} that much
+}

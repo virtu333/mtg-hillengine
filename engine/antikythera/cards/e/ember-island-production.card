@@ -1,0 +1,19 @@
+card "Ember Island Production" {
+  oracle_id 0b786547-67ed-49fa-9981-35c4c2175f62
+  cost {3}{U}{U}
+  type Sorcery
+  spell: choose one {
+    mode: create token copy of target creature you control with exceptions
+    mode: create token copy of target creature an opponent controls with exceptions alt
+  }
+  except {
+    its not legendary
+    pt 4/4
+    subtypes Hero
+  }
+  except alt {
+    its not legendary
+    pt 2/2
+    subtypes Coward
+  }
+}

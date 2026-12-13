@@ -1,0 +1,8 @@
+card "Najal, the Storm Runner" {
+  oracle_id 2a7504b9-220d-412e-9381-b6a8a3750241
+  cost {2}{U}{U}{R}
+  type Legendary Creature — Efreet Wizard
+  pt 5/4
+  spells sorcery you cast have flash
+  triggered whenever this attacks: you may pay {2}; if you do, delayed this: when next you cast instant or sorcery spell this turn, copy it new targets
+}

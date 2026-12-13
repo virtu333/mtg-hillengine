@@ -1,0 +1,21 @@
+scenario "Sequestered Stash mills five and may put an artifact card on top of the library" {
+  battlefield A: "Sequestered Stash", 4 "Plains"
+  graveyard A: "Abzan Banner"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Island", "Swamp"
+  turn 1 A: activate "Sequestered Stash"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 5 "Forest"
+  assert graveyard A contains 1 "Sequestered Stash"
+  assert graveyard A lacks "Abzan Banner"
+  assert library A count 3
+}
+scenario "Sequestered Stash leaves the artifact if declined" {
+  battlefield A: "Sequestered Stash", 4 "Plains"
+  graveyard A: "Abzan Banner"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Island", "Swamp"
+  turn 1 A: activate "Sequestered Stash"
+  turn 1 A: decline "Sequestered Stash"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Abzan Banner"
+  assert library A count 2
+}

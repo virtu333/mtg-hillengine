@@ -1,0 +1,8 @@
+card "Vohar, Vodalian Desecrator" {
+  oracle_id 4380df08-7be4-48ca-9783-d644fd2ea27d
+  cost {U}{B}
+  type Legendary Creature — Phyrexian Merfolk Wizard
+  pt 1/2
+  activated {T}: draw 1 card, then discard 1 card; if you discarded instant or sorcery card this way, each opponent loses 1 life and you gain 1 life
+  activated {2}, sacrifice this, sorcery: may cast target instant or sorcery card from your graveyard this turn exile instead your
+}

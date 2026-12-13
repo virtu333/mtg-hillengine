@@ -1,0 +1,6 @@
+card "Light from Within" {
+  oracle_id 4d6ad734-b8b5-4d91-9b7b-1fa0c55bfa4f
+  cost {2}{W}{W}
+  type Enchantment
+  label "Chroma" static each creature you control: +1/+1 count each its white mana symbols
+}

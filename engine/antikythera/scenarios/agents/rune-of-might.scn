@@ -1,0 +1,10 @@
+scenario "Rune of Might draws and pumps a creature" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  hand A: "Rune of Might"
+  turn 1 A: cast "Rune of Might" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert has "Grizzly Bears" trample
+}

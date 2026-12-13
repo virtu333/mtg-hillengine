@@ -1,0 +1,14 @@
+card "Skin Invasion // Skin Shedder" {
+  oracle_id b5a146e6-053f-43ce-8b01-24505a398976
+  layout transform
+  cost {R}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has attacks each combat if able
+  triggered when enchanted creature dies: return this card to battlefield transformed under your control
+  face "Skin Shedder" {
+    type Creature — Insect Horror
+    pt 3/4
+    color red
+  }
+}

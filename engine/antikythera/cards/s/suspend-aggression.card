@@ -1,0 +1,6 @@
+card "Suspend Aggression" {
+  oracle_id 883267f0-be7e-43c3-b7f8-82981f6d8c23
+  cost {1}{R}{W}
+  type Instant
+  spell: exile target nonland permanent and exile top 1 card; owner may play cards exiled this way next turn
+}

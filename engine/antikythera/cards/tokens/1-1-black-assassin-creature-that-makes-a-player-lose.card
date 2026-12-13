@@ -1,0 +1,7 @@
+token "1/1 black Assassin creature that makes a player lose" {
+  name "Assassin"
+  type Creature — Assassin
+  pt 1/1
+  color black
+  triggered whenever this deals combat damage to a player: that player loses game
+}

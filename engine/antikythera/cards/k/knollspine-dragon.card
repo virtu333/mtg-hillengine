@@ -1,0 +1,8 @@
+card "Knollspine Dragon" {
+  oracle_id 9d834f1b-a4b5-4676-bb6d-2ffc6b3bccd2
+  cost {5}{R}{R}
+  type Creature — Dragon
+  pt 7/5
+  keywords flying
+  triggered when this enters: you may discard hand and draw count equal damage to target opponent this turn cards
+}

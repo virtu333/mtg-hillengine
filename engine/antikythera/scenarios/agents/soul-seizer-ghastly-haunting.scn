@@ -1,0 +1,21 @@
+scenario "Soul Seizer transforms and attaches to steal a creature" {
+  battlefield A: "Soul Seizer"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Soul Seizer"
+  turn 1 A: trigger "Soul Seizer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Ghastly Haunting"
+  assert attached "Ghastly Haunting" to "Hill Giant"
+}
+scenario "Soul Seizer stays a creature if the transform is declined" {
+  battlefield A: "Soul Seizer"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Soul Seizer"
+  turn 1 A: trigger "Soul Seizer" targeting "Hill Giant"
+  turn 1 A: decline "Soul Seizer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Soul Seizer"
+  assert battlefield B contains "Hill Giant"
+}

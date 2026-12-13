@@ -1,0 +1,20 @@
+scenario "Ezio gets a counter on attacking and no abilities below two counters" {
+  battlefield A: "Ezio, Brash Novice"
+  turn 1 declare_attackers A: attack "Ezio, Brash Novice"
+  run_to turn 1 postcombat_main
+  assert counters "Ezio, Brash Novice" +1/+1 1
+  assert power "Ezio, Brash Novice" 2
+  assert has not "Ezio, Brash Novice" first_strike
+  assert is not "Ezio, Brash Novice" Assassin
+  assert life B 18
+}
+
+scenario "Ezio with two counters has first strike and is an Assassin" {
+  battlefield A: "Ezio, Brash Novice" with 1 +1/+1
+  turn 1 declare_attackers A: attack "Ezio, Brash Novice"
+  run_to turn 1 postcombat_main
+  assert counters "Ezio, Brash Novice" +1/+1 2
+  assert has "Ezio, Brash Novice" first_strike
+  assert is "Ezio, Brash Novice" Assassin
+  assert is "Ezio, Brash Novice" Human
+}

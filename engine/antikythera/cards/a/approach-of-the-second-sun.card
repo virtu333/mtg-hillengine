@@ -1,0 +1,6 @@
+card "Approach of the Second Sun" {
+  oracle_id e4125377-34c0-4b54-bdf8-4e88f5d24565
+  cost {6}{W}
+  type Sorcery
+  spell: if cast from hand and cast another spell named this this game, you win game; otherwise, put this into library 7 from top and you gain 7 life
+}

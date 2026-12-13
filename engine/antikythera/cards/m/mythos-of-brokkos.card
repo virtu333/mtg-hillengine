@@ -1,0 +1,9 @@
+card "Mythos of Brokkos" {
+  oracle_id 14596108-a8ed-4e68-b787-d655b28bdab4
+  cost {2}{G}{G}
+  type Sorcery
+  spell {
+    if spent {U}{B}, search card to graveyard that card
+    return up to 2 permanent card from your graveyard to hand chosen
+  }
+}

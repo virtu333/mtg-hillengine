@@ -1,0 +1,9 @@
+card "Timeline Culler" {
+  oracle_id 3c307122-bc18-41f1-87d5-ae6b3ca9b8b9
+  cost {B}{B}
+  type Creature — Drix Warlock
+  pt 2/2
+  keywords haste
+  warp from graveyard
+  warp {B}, pay 2 life
+}

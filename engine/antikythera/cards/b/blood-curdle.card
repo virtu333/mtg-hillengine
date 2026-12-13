@@ -1,0 +1,6 @@
+card "Blood Curdle" {
+  oracle_id 8b50de69-121a-48c4-bd7c-c8858f35f6ed
+  cost {3}{B}
+  type Instant
+  spell: destroy target creature; put 1 menace counter on 1 chosen creature you control
+}

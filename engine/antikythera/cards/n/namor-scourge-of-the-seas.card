@@ -1,0 +1,9 @@
+card "Namor, Scourge of the Seas" {
+  oracle_id 5278728e-9203-4d18-97a5-1c4f751a5acf
+  cost {3}{U}{U}
+  type Legendary Creature — Mutant Merfolk Villain
+  pt 4/4
+  keywords flying
+  static each other Merfolk you control with +1/+1 counter: has flying
+  triggered at beginning of your combat step: target creature you control connives
+}

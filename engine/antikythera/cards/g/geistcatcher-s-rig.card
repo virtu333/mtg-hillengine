@@ -1,0 +1,7 @@
+card "Geistcatcher's Rig" {
+  oracle_id 1bfdbb96-cc18-4609-ba17-d169967df8d0
+  cost {6}
+  type Artifact Creature — Construct
+  pt 4/5
+  triggered whenever this enters: you may deal 4 damage to target creature with flying
+}

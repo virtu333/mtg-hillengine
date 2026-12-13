@@ -1,0 +1,6 @@
+card "Mana Sculpt" {
+  oracle_id 35e2f82e-7ca3-4a92-9134-b7999eef5337
+  cost {1}{U}{U}
+  type Instant
+  spell: counter target spell; if you control Wizard, delayed this: add {C} count equal mana spent target 1 at beginning of your next main phase
+}

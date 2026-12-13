@@ -1,0 +1,18 @@
+scenario "entered creature attacks, a defender can't block" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Whirlwind, Killer Cyclone"
+  turn 1 A: cast "Whirlwind, Killer Cyclone"
+  turn 1 A: attack "Whirlwind, Killer Cyclone"
+  illegal turn 1 declare_blockers B: block "Whirlwind, Killer Cyclone" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "a creature that did not enter this turn does not trigger it" {
+  battlefield A: "Whirlwind, Killer Cyclone"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Whirlwind, Killer Cyclone"
+  turn 1 B: block "Whirlwind, Killer Cyclone" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

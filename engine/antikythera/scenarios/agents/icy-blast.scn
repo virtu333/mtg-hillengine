@@ -1,0 +1,20 @@
+scenario "ferocious keeps them tapped" {
+  battlefield A: "Serra Angel", 3 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Icy Blast"
+  turn 1 A: cast "Icy Blast" x 2 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 2 precombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+}
+scenario "without ferocious they untap" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: "Hill Giant", "Wind Drake"
+  hand A: "Icy Blast"
+  turn 1 A: cast "Icy Blast" x 2 targeting "Hill Giant", "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  run_to turn 2 precombat_main
+  assert untapped "Hill Giant"
+  assert untapped "Wind Drake"
+}

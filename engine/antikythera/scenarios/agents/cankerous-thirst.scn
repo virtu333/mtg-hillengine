@@ -1,0 +1,21 @@
+scenario "Cankerous Thirst with black mana shrinks the first target only" {
+  hand A: "Cankerous Thirst"
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cankerous Thirst" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert power "Grizzly Bears" 2
+}
+scenario "Cankerous Thirst with green mana pumps the second target only" {
+  hand A: "Cankerous Thirst"
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cankerous Thirst" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert power "Hill Giant" 3
+  assert power "Grizzly Bears" 5
+}

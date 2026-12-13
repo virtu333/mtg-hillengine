@@ -1,0 +1,9 @@
+card "Mikey & Don, Party Planners" {
+  oracle_id 529178e8-425e-4d59-948c-ca7d0663f6ff
+  cost {2}{G/U}{G/U}
+  type Legendary Creature — Mutant Ninja Turtle
+  pt 3/3
+  ward {2}
+  may look top
+  play from top lands and spells Mutant or Ninja or Turtle counter
+}

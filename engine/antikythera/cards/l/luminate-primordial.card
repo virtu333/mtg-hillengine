@@ -1,0 +1,8 @@
+card "Luminate Primordial" {
+  oracle_id c1bc819a-f291-4b55-94f7-269f160ce76b
+  cost {5}{W}{W}
+  type Creature — Avatar
+  pt 4/7
+  keywords vigilance
+  triggered when this enters: for each opponent, exile up to 1 target creature that opponent controls and that player gains count equal power of target 1 life
+}

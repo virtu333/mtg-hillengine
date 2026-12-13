@@ -1,0 +1,6 @@
+card "Pearl Shard" {
+  oracle_id d08cb402-2138-4e8e-99f4-4a62855dc285
+  cost {3}
+  type Artifact
+  activated {3}, {T} or {W}, {T}: prevent next 2 damage to any target this turn
+}

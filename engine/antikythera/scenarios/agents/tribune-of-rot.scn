@@ -1,0 +1,19 @@
+scenario "Tribune of Rot makes a Saproling per creature card milled" {
+  battlefield A: "Tribune of Rot"
+  library A: "Grizzly Bears", "Hill Giant", "Forest", "Plains"
+  turn 1 A: attack "Tribune of Rot"
+  run_to turn 1 end_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains 2 "Saproling"
+}
+
+scenario "Tribune of Rot makes none when only lands are milled" {
+  battlefield A: "Tribune of Rot"
+  library A: "Forest", "Plains", "Island"
+  turn 1 A: attack "Tribune of Rot"
+  run_to turn 1 end_combat
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Plains"
+  assert battlefield A lacks "Saproling"
+}

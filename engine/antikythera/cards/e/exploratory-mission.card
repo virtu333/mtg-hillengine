@@ -1,0 +1,6 @@
+card "Exploratory Mission" {
+  oracle_id 3fdba8ee-6dfe-480d-b84a-43922229d9b4
+  cost {2}{R}{R}
+  type Enchantment
+  label "Landfall" triggered whenever land you control enters: put 1 quest counter on this; then exile until nonland card; may play that card this turn; if this has 5 or more quest counters, add {R}{R}
+}

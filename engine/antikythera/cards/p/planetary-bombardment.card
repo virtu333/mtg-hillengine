@@ -1,0 +1,6 @@
+card "Planetary Bombardment" {
+  oracle_id 2c2fdeff-a0c6-44cb-9603-4a9865f62985
+  cost {R}
+  type Sorcery
+  spell: this deals 2 damage to target creature; this deals 4 damage to that creature instead if creature died this turn
+}

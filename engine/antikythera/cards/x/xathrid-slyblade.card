@@ -1,0 +1,8 @@
+card "Xathrid Slyblade" {
+  oracle_id 931c0cd3-06fb-42da-86f2-476d08a238f9
+  cost {2}{B}
+  type Creature — Human Assassin
+  pt 2/1
+  keywords hexproof
+  activated {3}{B}: until end of turn, this loses hexproof and gains first strike and deathtouch
+}

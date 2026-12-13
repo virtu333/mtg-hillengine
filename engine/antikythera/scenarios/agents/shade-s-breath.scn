@@ -1,0 +1,20 @@
+scenario "creatures become black Shades and can pump with B" {
+  battlefield A: "Grizzly Bears", "Swamp", "Swamp", "Swamp"
+  hand A: "Shade's Breath"
+  turn 1 A: cast "Shade's Breath"
+  turn 1 A: wait
+  turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert is "Grizzly Bears" "Shade"
+  assert is "Grizzly Bears" black
+  assert power "Grizzly Bears" 3
+}
+
+scenario "the effect ends at end of turn" {
+  battlefield A: "Grizzly Bears", "Swamp", "Swamp"
+  hand A: "Shade's Breath"
+  turn 1 A: cast "Shade's Breath"
+  run_to turn 2 upkeep
+  assert is not "Grizzly Bears" black
+  assert is not "Grizzly Bears" "Shade"
+}

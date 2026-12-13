@@ -1,0 +1,6 @@
+card "Phosphorescent Feast" {
+  oracle_id e728a67f-764c-4d4a-81a2-7580ef9d6244
+  cost {2}{G}{G}{G}
+  type Sorcery
+  label "Chroma" spell: reveal any number card in hand chosen; you gain count each 2 green symbols revealed this way life
+}

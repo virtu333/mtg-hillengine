@@ -1,0 +1,9 @@
+card "Yarus, Roar of the Old Gods" {
+  oracle_id 30fd6171-3e57-4c05-a86b-e1c0479ba236
+  cost {2}{R}{G}
+  type Legendary Creature — Centaur Druid
+  pt 4/4
+  static other creature you control: has haste
+  triggered whenever one or more face-down creature you control deal combat damage to a player: draw 1 card
+  triggered whenever face-down creature you control dies: return it face down then turn face up
+}

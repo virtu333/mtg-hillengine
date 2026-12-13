@@ -1,0 +1,19 @@
+scenario "Mirri's Guile lets you look at the top three cards at upkeep" {
+  battlefield A: "Mirri's Guile"
+  library A: "Island", "Mountain", "Forest", "Swamp"
+  turn 3 upkeep A: accept "Mirri's Guile"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert known A "Mountain"
+  assert known A "Forest"
+  assert unknown A "Swamp"
+}
+
+scenario "Declining leaves the library unknown" {
+  battlefield A: "Mirri's Guile"
+  library A: "Island", "Mountain", "Forest", "Swamp"
+  start turn 3 A upkeep
+  turn 3 upkeep A: decline "Mirri's Guile"
+  run_to turn 3 draw
+  assert unknown A "Mountain"
+}

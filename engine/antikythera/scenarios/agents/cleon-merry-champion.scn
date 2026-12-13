@@ -1,0 +1,20 @@
+scenario "targeting Cleon exiles the top card, playable next turn" {
+  battlefield A: "Cleon, Merry Champion", "Forest"
+  hand A: "Giant Growth"
+  library A: "Mountain", "Island", "Island", "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Giant Growth" targeting "Cleon, Merry Champion"
+  run_to turn 1 begin_combat
+  assert exile A contains "Mountain"
+  assert power "Cleon, Merry Champion" 5
+  turn 3 A: play "Mountain"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Mountain"
+}
+scenario "a spell not targeting Cleon does not trigger it" {
+  battlefield A: "Cleon, Merry Champion", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  library A: "Mountain", "Island", "Island"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert exile A lacks "Mountain"
+}

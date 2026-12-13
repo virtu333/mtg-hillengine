@@ -1,0 +1,25 @@
+scenario "selfless samurai: attacking alone gives lifelink" {
+  battlefield A: "Selfless Samurai"
+  start turn 3 A
+  turn 3 A: attack "Selfless Samurai"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "selfless samurai: attacking with another creature gives no lifelink" {
+  battlefield A: "Selfless Samurai", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Selfless Samurai", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert life A 20
+}
+
+scenario "selfless samurai: sacrifice gives another creature indestructible" {
+  battlefield A: "Selfless Samurai", "Grizzly Bears"
+  turn 1 A: activate "Selfless Samurai" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Selfless Samurai"
+  assert has "Grizzly Bears" indestructible
+}

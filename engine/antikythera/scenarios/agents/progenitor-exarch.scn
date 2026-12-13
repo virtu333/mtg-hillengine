@@ -1,0 +1,20 @@
+scenario "Progenitor Exarch incubates 3 X times: X Incubators with three counters each" {
+  hand A: "Progenitor Exarch"
+  battlefield A: 5 "Plains"
+  start turn 1 A
+  turn 1 A: cast "Progenitor Exarch" x 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Incubator"
+  assert counters oldest A "Incubator" +1/+1 3
+  assert counters newest A "Incubator" +1/+1 3
+}
+
+scenario "Progenitor Exarch with X 0 makes no Incubator" {
+  hand A: "Progenitor Exarch"
+  battlefield A: "Plains"
+  start turn 1 A
+  turn 1 A: cast "Progenitor Exarch"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Progenitor Exarch"
+  assert battlefield A lacks "Incubator"
+}

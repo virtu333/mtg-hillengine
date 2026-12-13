@@ -1,0 +1,7 @@
+card "Transgress the Mind" {
+  oracle_id 9a9bc316-9652-46d9-9448-57b8902f5d6f
+  cost {1}{B}
+  type Sorcery
+  keywords devoid
+  spell: target player reveals hand exiling with mana value 3 or greater card
+}

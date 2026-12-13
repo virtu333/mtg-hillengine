@@ -1,0 +1,8 @@
+card "Phelia, Exuberant Shepherd" {
+  oracle_id 5d86a59a-ba1f-45f7-b829-dca6f9f3e624
+  cost {1}{W}
+  type Legendary Creature — Dog
+  pt 2/2
+  keywords flash
+  triggered whenever this attacks: exile up to 1 target other nonland permanent; delayed target 1: at beginning of the next end step, return that card to battlefield; if it entered under your control, put 1 +1/+1 counter on this creature
+}

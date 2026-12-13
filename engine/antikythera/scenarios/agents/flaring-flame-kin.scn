@@ -1,0 +1,18 @@
+scenario "Flaring Flame-Kin is bigger, tramples and pumps only while enchanted" {
+  battlefield A: "Flaring Flame-Kin", "Holy Strength" on "Flaring Flame-Kin", "Mountain"
+  start turn 1 A
+  turn 1 A: activate "Flaring Flame-Kin"
+  run_to turn 1 postcombat_main
+  assert power "Flaring Flame-Kin" 6
+  assert toughness "Flaring Flame-Kin" 6
+  assert has "Flaring Flame-Kin" trample
+}
+
+scenario "Flaring Flame-Kin without an Aura is a plain 2/2" {
+  battlefield A: "Flaring Flame-Kin", "Mountain"
+  start turn 1 A
+  illegal turn 1 A: activate "Flaring Flame-Kin"
+  run_to turn 1 postcombat_main
+  assert power "Flaring Flame-Kin" 2
+  assert toughness "Flaring Flame-Kin" 2
+}

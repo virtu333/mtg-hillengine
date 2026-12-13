@@ -1,0 +1,17 @@
+card "Nezumi Freewheeler // Hideous Fleshwheeler" {
+  oracle_id e6fd0c7c-b164-4cf1-8910-0f8e680b2213
+  layout transform
+  cost {3}{B}
+  type Creature — Rat Samurai
+  pt 3/3
+  keywords menace
+  triggered when this enters: each player mills 3 cards
+  activated {5}{W/P}, sorcery: transform this
+  face "Hideous Fleshwheeler" {
+    type Creature — Phyrexian Rat
+    pt 4/5
+    color black white
+    keywords menace
+    triggered when this transforms: put target permanent card with mana value 2 or less from a graveyard onto battlefield under your control
+  }
+}

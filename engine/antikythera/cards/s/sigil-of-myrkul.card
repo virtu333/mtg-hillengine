@@ -1,0 +1,6 @@
+card "Sigil of Myrkul" {
+  oracle_id ae7e14cf-a275-4260-8d78-324429a042b7
+  cost {2}{B}
+  type Enchantment
+  triggered at beginning of your combat: mill 1 card; when you do, if 4 creature cards in your graveyard, put 1 +1/+1 counter on target creature you control and it gains deathtouch until end of turn
+}

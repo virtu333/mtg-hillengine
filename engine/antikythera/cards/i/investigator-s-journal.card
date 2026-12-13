@@ -1,0 +1,8 @@
+card "Investigator's Journal" {
+  oracle_id 22e0e822-c4aa-4ec1-b7e4-0c1c869ef71b
+  cost {2}
+  type Artifact — Book Clue
+  enters with count equal most controlled creature suspect counters
+  activated {2}, {T}, remove 1 suspect counter from this: draw 1 card
+  activated {2}, sacrifice this: draw 1 card
+}

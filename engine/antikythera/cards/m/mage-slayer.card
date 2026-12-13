@@ -1,0 +1,7 @@
+card "Mage Slayer" {
+  oracle_id db444262-c40f-4c80-9d14-265c32f77cf1
+  cost {1}{R}{G}
+  type Artifact — Equipment
+  triggered whenever equipped creature attacks: it deals damage equal power of it to defending player
+  equip {3}
+}

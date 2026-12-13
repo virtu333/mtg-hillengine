@@ -1,0 +1,16 @@
+scenario "animates another artifact while tapped" {
+  battlefield A: "The Blackstaff of Waterdeep", "Sol Ring", 2 "Island"
+  turn 1 A: activate "The Blackstaff of Waterdeep" targeting "Sol Ring"
+  run_to turn 1 begin_combat
+  assert is "Sol Ring" creature
+  assert power "Sol Ring" 4
+  assert toughness "Sol Ring" 4
+  assert tapped "The Blackstaff of Waterdeep"
+}
+
+scenario "cannot target itself" {
+  battlefield A: "The Blackstaff of Waterdeep", 2 "Island"
+  illegal turn 1 A: activate "The Blackstaff of Waterdeep" targeting "The Blackstaff of Waterdeep"
+  run_to turn 1 begin_combat
+  assert untapped "The Blackstaff of Waterdeep"
+}

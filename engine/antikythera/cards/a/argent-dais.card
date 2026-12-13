@@ -1,0 +1,8 @@
+card "Argent Dais" {
+  oracle_id 3269f589-00fc-4f0b-8693-656f2ab0670d
+  cost {1}{W}
+  type Artifact
+  enters with 2 oil counters
+  triggered whenever 2 or more creatures attack: put 1 oil counter on this
+  activated {2}, {T}, remove 2 oil counters from this: exile another target nonland permanent; its controller draws 2 cards
+}

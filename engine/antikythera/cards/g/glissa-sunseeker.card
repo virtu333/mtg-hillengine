@@ -1,0 +1,8 @@
+card "Glissa Sunseeker" {
+  oracle_id bf4b9330-72df-426f-820c-77e37f7e9130
+  cost {2}{G}{G}
+  type Legendary Creature — Elf Warrior
+  pt 3/2
+  keywords first strike
+  activated {T}: destroy target artifact if target 1 is with mana value equal to count equal unspent mana
+}

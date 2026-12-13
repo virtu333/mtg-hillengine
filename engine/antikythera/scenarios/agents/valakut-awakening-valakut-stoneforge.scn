@@ -1,0 +1,36 @@
+scenario "Valakut Awakening puts two cards on the bottom and draws three" {
+  battlefield A: 3 "Mountain"
+  hand A: "Valakut Awakening // Valakut Stoneforge", "Lightning Bolt", "Shock"
+  library A: "Forest", "Plains", "Island", "Swamp"
+  turn 1 A: cast "Valakut Awakening"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert hand A contains "Forest"
+  assert hand A contains "Plains"
+  assert hand A contains "Island"
+  assert library A contains "Lightning Bolt"
+  assert library A contains "Shock"
+  assert library A contains "Swamp"
+}
+
+scenario "Valakut Awakening with nothing put back draws one" {
+  battlefield A: 3 "Mountain"
+  hand A: "Valakut Awakening // Valakut Stoneforge", "Lightning Bolt"
+  library A: "Forest", "Plains"
+  turn 1 A: cast "Valakut Awakening"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A contains "Lightning Bolt"
+  assert hand A contains "Forest"
+}
+
+scenario "Valakut Stoneforge enters tapped and taps for red" {
+  hand A: "Valakut Awakening // Valakut Stoneforge"
+  turn 1 A: play "Valakut Stoneforge"
+  run_to turn 1 postcombat_main
+  assert tapped "Valakut Stoneforge"
+  assert is "Valakut Stoneforge" land
+}

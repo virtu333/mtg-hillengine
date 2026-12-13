@@ -1,0 +1,18 @@
+scenario "enters with a counter" {
+  battlefield A: 1 "Plains"
+  hand A: "The Duke, Rebel Sentry"
+  turn 1 A: cast "The Duke, Rebel Sentry"
+  run_to turn 1 begin_combat
+  assert counters "The Duke, Rebel Sentry" +1/+1 1
+  assert power "The Duke, Rebel Sentry" 1
+}
+scenario "moves its counter and grants hexproof" {
+  battlefield A: "The Duke, Rebel Sentry" with 1 +1/+1, "Grizzly Bears"
+  turn 1 A: activate "The Duke, Rebel Sentry" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "The Duke, Rebel Sentry" +1/+1 0
+  assert counters "Grizzly Bears" +1/+1 1
+  assert power "Grizzly Bears" 3
+  assert has "Grizzly Bears" hexproof
+  assert tapped "The Duke, Rebel Sentry"
+}

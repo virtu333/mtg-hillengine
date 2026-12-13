@@ -1,0 +1,29 @@
+scenario "garruk 0: two Wolves; one dying adds loyalty" {
+  battlefield A: "Garruk, Cursed Huntsman", "Mountain"
+  hand A: "Shock"
+  turn 1 A: activate "Garruk, Cursed Huntsman" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting oldest "Wolf"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Wolf"
+  assert counters "Garruk, Cursed Huntsman" loyalty 6
+}
+
+scenario "garruk -3: destroy target creature and draw" {
+  battlefield A: "Garruk, Cursed Huntsman"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Garruk, Cursed Huntsman" ability 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand A count 1
+  assert counters "Garruk, Cursed Huntsman" loyalty 2
+}
+
+scenario "garruk -6: emblem gives creatures +3/+3 and trample" {
+  battlefield A: "Garruk, Cursed Huntsman" with 6 loyalty, "Grizzly Bears"
+  turn 1 A: activate "Garruk, Cursed Huntsman" ability 3
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 5
+  assert has "Grizzly Bears" trample
+}

@@ -1,0 +1,8 @@
+card "Chorale of the Void" {
+  oracle_id cd50bff0-c461-4023-b62a-6746eaaeab0e
+  cost {3}{B}
+  type Enchantment — Aura
+  enchant creature you control
+  triggered whenever enchanted creature attacks: put target creature card from defending player's graveyard onto battlefield under your control tapped and attacking
+  label "Void" triggered at beginning of your end step: sacrifice this unless void
+}

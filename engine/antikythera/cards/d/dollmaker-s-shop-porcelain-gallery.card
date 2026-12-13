@@ -1,0 +1,14 @@
+card "Dollmaker's Shop // Porcelain Gallery" {
+  oracle_id e633412b-e36b-4ec5-b0d0-7cb24c7503f4
+  layout split
+  face "Dollmaker's Shop" {
+    cost {1}{W}
+    type Enchantment — Room
+    triggered whenever one or more non-Toy creature you control attack a player: create 1 "1/1 white Toy artifact creature"
+  }
+  face "Porcelain Gallery" {
+    cost {4}{W}{W}
+    type Enchantment — Room
+    static plural creature you control: base each count creature you control
+  }
+}

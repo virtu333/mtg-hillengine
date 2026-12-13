@@ -1,0 +1,9 @@
+card "Koth, Fire of Resistance" {
+  oracle_id 2c75b870-263b-41ab-9ece-6e3845bc3d8d
+  cost {2}{R}{R}
+  type Legendary Planeswalker — Koth
+  loyalty 4
+  loyalty +2: search basic Mountain card reveal to hand
+  loyalty -3: deal count equal Mountain you control damage to target creature
+  loyalty -7: emblem "Koth, Fire of Resistance emblem"
+}

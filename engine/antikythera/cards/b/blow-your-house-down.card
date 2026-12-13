@@ -1,0 +1,6 @@
+card "Blow Your House Down" {
+  oracle_id a44e8d98-3bc8-42ce-b09f-a3b947d9ce53
+  cost {2}{R}
+  type Sorcery
+  spell: up to 3 target creature can't block this turn; destroy those targets that are Wall
+}

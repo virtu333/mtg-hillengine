@@ -1,0 +1,22 @@
+scenario "Roshan: other creatures are Assassins, and turning a permanent face up draws a card and loses 1 life" {
+  battlefield A: "Roshan, Hidden Magister", "Grizzly Bears", 6 "Swamp"
+  hand A: "Silumgar Assassin"
+  library A: "Island", "Island"
+  start turn 1 A
+  turn 1 A: cast "Silumgar Assassin" face_down
+  turn 1 A: unmorph "Silumgar Assassin"
+  run_to turn 1 postcombat_main
+  assert is "Grizzly Bears" Assassin
+  assert is not "Roshan, Hidden Magister" Bear
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "Roshan: face-down creatures you control have menace" {
+  battlefield A: "Roshan, Hidden Magister", 3 "Swamp"
+  hand A: "Silumgar Assassin"
+  start turn 1 A
+  turn 1 A: cast "Silumgar Assassin" face_down
+  run_to turn 1 postcombat_main
+  assert has "face-down creature" menace
+}

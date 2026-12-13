@@ -1,0 +1,8 @@
+scenario "Tendershoot Dryad makes a Saproling each upkeep, pumped with ascend" {
+  battlefield A: "Tendershoot Dryad", 9 "Forest"
+  start turn 2 B upkeep
+  run_to turn 2 draw
+  assert battlefield A contains 1 "Saproling"
+  assert power "Saproling" 3
+  assert toughness "Saproling" 3
+}

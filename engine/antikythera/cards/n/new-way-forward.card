@@ -1,0 +1,6 @@
+card "New Way Forward" {
+  oracle_id 429368e6-3de1-4a44-a062-86cbbb73e243
+  cost {2}{U}{R}{W}
+  type Instant
+  spell: this turn, replace damage from chosen source to you: prevent next time when { deal that much damage to controller of that source and you draw that much cards }
+}

@@ -1,0 +1,9 @@
+card "Adrestia" {
+  oracle_id 94779ca4-c202-4163-9c77-1036921a34bc
+  cost {3}
+  type Legendary Artifact — Vehicle
+  pt 4/3
+  keywords islandwalk
+  triggered whenever this attacks if count 1 Assassin crewed it: draw 1 card; this becomes Assassin in addition until end of turn
+  crew 1
+}

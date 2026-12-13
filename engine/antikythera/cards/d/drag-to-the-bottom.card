@@ -1,0 +1,6 @@
+card "Drag to the Bottom" {
+  oracle_id c4d7a200-7401-4c9a-a7cf-6c98fa8eb61a
+  cost {2}{B}{B}
+  type Sorcery
+  label "Domain" spell: each single creature gets -1/-1 count where plus 1 domain until end of turn
+}

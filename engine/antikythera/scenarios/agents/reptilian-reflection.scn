@@ -1,0 +1,18 @@
+scenario "cycling makes it a 5/4 until end of turn" {
+  battlefield A: "Reptilian Reflection", 3 "Island"
+  hand A: "Slipstream Eel"
+  turn 1 A: activate "Slipstream Eel"
+  run_to turn 1 postcombat_main
+  assert is "Reptilian Reflection" creature
+  assert power "Reptilian Reflection" 5
+  assert toughness "Reptilian Reflection" 4
+  assert has "Reptilian Reflection" trample
+  assert has "Reptilian Reflection" haste
+  assert is "Reptilian Reflection" enchantment
+  assert is "Reptilian Reflection" Dinosaur
+}
+scenario "not a creature without cycling" {
+  battlefield A: "Reptilian Reflection"
+  run_to turn 1 postcombat_main
+  assert is not "Reptilian Reflection" creature
+}

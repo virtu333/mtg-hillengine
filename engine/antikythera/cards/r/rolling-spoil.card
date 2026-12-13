@@ -1,0 +1,6 @@
+card "Rolling Spoil" {
+  oracle_id 9abe09fb-17ab-41e8-9d89-1467ed62f87b
+  cost {2}{G}{G}
+  type Sorcery
+  spell: destroy target land; if spent {B}, each creature gets -1/-1 until end of turn
+}

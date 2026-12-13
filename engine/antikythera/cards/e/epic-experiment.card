@@ -1,0 +1,6 @@
+card "Epic Experiment" {
+  oracle_id 08bc10fd-8901-4836-ad4d-a867e1bcba77
+  cost {X}{U}{R}
+  type Sorcery
+  spell: exile top x cards; cast free all instant or sorcery spell from among them with mana value up to x; put exiled cards not cast this way into graveyard
+}

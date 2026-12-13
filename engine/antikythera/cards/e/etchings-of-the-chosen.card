@@ -1,0 +1,8 @@
+card "Etchings of the Chosen" {
+  oracle_id 0114f97f-b196-4af1-90aa-eba164cb8f22
+  cost {1}{W}{B}
+  type Enchantment
+  as this enters choose creature type
+  static creature you control of chosen type: +1/+1
+  activated {1}, sacrifice creature of chosen type: target creature you control gains indestructible until end of turn
+}

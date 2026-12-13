@@ -1,0 +1,7 @@
+card "Harsh Mentor" {
+  oracle_id 168336e2-d795-4b75-bf21-ce128b0dd7b0
+  cost {1}{R}
+  type Creature — Human Cleric
+  pt 2/2
+  triggered whenever an opponent activates an ability of an artifact, creature, or land on the battlefield, if it isn't a mana ability: deal 2 damage to that player
+}

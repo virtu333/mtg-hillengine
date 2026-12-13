@@ -1,0 +1,11 @@
+card "Kalitas, Traitor of Ghet" {
+  oracle_id e1cfd1cb-44a5-429f-a5c1-e6d29bad1c71
+  cost {2}{B}{B}
+  type Legendary Creature — Vampire Warrior
+  pt 3/4
+  keywords lifelink
+  replace nontoken creature an opponent controls dies: exile that card and {
+    create 1 "2/2 black Zombie creature"
+  }
+  activated {2}{B}, sacrifice another Vampire or Zombie: put 2 +1/+1 counters on this
+}

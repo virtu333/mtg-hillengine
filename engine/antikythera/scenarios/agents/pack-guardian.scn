@@ -1,0 +1,31 @@
+scenario "discarding a land makes a 2/2 Wolf" {
+  battlefield A: 4 "Forest"
+  hand A: "Pack Guardian", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pack Guardian"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert battlefield A contains "Wolf"
+  assert power "Wolf" 2
+}
+
+scenario "declining makes no Wolf" {
+  battlefield A: 4 "Forest"
+  hand A: "Pack Guardian", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pack Guardian"
+  turn 1 A: decline "Pack Guardian"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert battlefield A lacks "Wolf"
+}
+
+scenario "can't pay with a nonland card" {
+  battlefield A: 4 "Forest"
+  hand A: "Pack Guardian", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pack Guardian"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A lacks "Wolf"
+}

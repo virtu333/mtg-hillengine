@@ -1,0 +1,8 @@
+card "Darksteel Garrison" {
+  oracle_id 48bf020e-45b9-4c27-82e0-80d942656a67
+  cost {2}
+  type Artifact — Fortification
+  static enchanted land: has indestructible
+  triggered whenever enchanted land becomes tapped: target creature gets +1/+1 until end of turn
+  fortify {3}
+}

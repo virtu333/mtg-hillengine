@@ -1,0 +1,168 @@
+# Hands and graveyards acted on by or for another player (wave 28,
+# feature-12b): exiling a whole hand and graveyard (Identity Crisis,
+# Thought Distortion), a chosen card to the bottom then a draw
+# (Vendilion Clique), a creature put from a revealed hand onto the
+# battlefield under your control (Treacherous Urge), and a card of an
+# opponent's choice returned from your graveyard (Tasigur).
+
+scenario "Identity Crisis exiles every card in the target player's hand and graveyard" {
+  battlefield A: 3 "Plains", 3 "Swamp"
+  hand A: "Identity Crisis"
+  hand B: "Shock", "Forest"
+  graveyard B: "Hill Giant", "Island"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Identity Crisis" targeting player B
+  run_to turn 1 end
+  assert hand B count 0
+  assert graveyard B count 0
+  assert exile B count 4
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Thought Distortion exiles only noncreature, nonland cards from hand and graveyard" {
+  battlefield A: 6 "Swamp"
+  hand A: "Thought Distortion"
+  hand B: "Shock", "Forest", "Grizzly Bears"
+  graveyard B: "Lightning Bolt", "Hill Giant", "Island"
+  turn 1 A: cast "Thought Distortion" targeting player B
+  run_to turn 1 end
+  assert exile B contains "Shock"
+  assert exile B contains "Lightning Bolt"
+  assert exile B count 2
+  assert hand B contains "Forest"
+  assert hand B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Island"
+}
+
+scenario "Vendilion Clique: the chosen card goes to the bottom and its owner draws" {
+  battlefield A: 3 "Island"
+  hand A: "Vendilion Clique"
+  hand B: "Shock", "Forest"
+  library B: "Hill Giant", "Island"
+  turn 1 A: cast "Vendilion Clique"
+  turn 1 A: trigger "Vendilion Clique" targeting player B
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert hand B lacks "Shock"
+  assert library B contains "Shock"
+  assert hand B contains "Hill Giant"
+  assert hand B count 2
+  assert graveyard B count 0
+}
+
+scenario "Vendilion Clique: choosing nothing, no card is drawn" {
+  battlefield A: 3 "Island"
+  hand A: "Vendilion Clique"
+  hand B: "Shock", "Forest"
+  library B: "Hill Giant", "Island"
+  turn 1 A: cast "Vendilion Clique"
+  turn 1 A: trigger "Vendilion Clique" targeting player B
+  turn 1 precombat_main A: choose done
+  run_to turn 1 postcombat_main
+  assert hand B contains "Shock"
+  assert hand B count 2
+  assert library B count 2
+}
+
+scenario "Vendilion Clique can't choose a land card" {
+  battlefield A: 3 "Island"
+  hand A: "Vendilion Clique"
+  hand B: "Forest"
+  library B: "Hill Giant"
+  turn 1 A: cast "Vendilion Clique"
+  turn 1 A: trigger "Vendilion Clique" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Forest"
+  assert hand B count 1
+  assert library B count 1
+}
+
+scenario "Treacherous Urge steals a creature from the revealed hand, with haste, until the end step" {
+  battlefield A: 5 "Swamp"
+  hand A: "Treacherous Urge"
+  hand B: "Hill Giant", "Shock"
+  library A: 3 "Swamp"
+  library B: 3 "Island"
+  turn 1 A: cast "Treacherous Urge" targeting player B
+  turn 1 precombat_main A: discard "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains "Hill Giant"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+  assert hand B contains "Shock"
+}
+
+scenario "Treacherous Urge with no creature card puts nothing onto the battlefield" {
+  battlefield A: 5 "Swamp"
+  hand A: "Treacherous Urge"
+  hand B: "Shock"
+  turn 1 A: cast "Treacherous Urge" targeting player B
+  run_to turn 1 end
+  assert hand B contains "Shock"
+  assert battlefield A count 5
+}
+
+scenario "Tasigur: the opponent chooses the nonland card returned" {
+  battlefield A: "Tasigur, the Golden Fang", 4 "Island"
+  library A: "Forest", "Hill Giant", 3 "Island"
+  graveyard A: "Shock", "Lightning Bolt"
+  turn 1 A: activate "Tasigur, the Golden Fang"
+  turn 1 B: choose "Shock"
+  run_to turn 1 end
+  assert hand A contains "Shock"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Forest"
+}
+
+scenario "Risk Factor: the opponent takes 4 damage and no cards are drawn" {
+  battlefield A: 3 "Mountain"
+  hand A: "Risk Factor"
+  library A: 3 "Mountain"
+  turn 1 A: cast "Risk Factor" targeting player B
+  turn 1 B: accept "Risk Factor"
+  run_to turn 1 end
+  assert life B 16
+  assert hand A count 0
+}
+
+scenario "Risk Factor: the opponent declines and its caster draws three" {
+  battlefield A: 3 "Mountain"
+  hand A: "Risk Factor"
+  library A: 3 "Mountain"
+  turn 1 A: cast "Risk Factor" targeting player B
+  turn 1 B: decline "Risk Factor"
+  run_to turn 1 end
+  assert life B 20
+  assert hand A count 3
+}
+
+scenario "Soul Ransom: its controller steals the creature, and can't activate the ability" {
+  battlefield A: "Soul Ransom" on "Hill Giant"
+  battlefield B: "Hill Giant"
+  hand A: "Shock", "Forest"
+  start turn 3 A
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+  illegal turn 3 A: activate "Soul Ransom"
+  run_to turn 3 end
+}
+
+scenario "Soul Ransom: an opponent discards two, its controller sacrifices it and draws two" {
+  battlefield A: "Soul Ransom" on "Hill Giant"
+  battlefield B: "Hill Giant"
+  hand B: "Shock", "Forest"
+  library A: 3 "Island"
+  start turn 2 B
+  turn 2 B: activate A "Soul Ransom"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Soul Ransom"
+  assert hand A count 2
+  assert graveyard B contains "Shock"
+  assert graveyard B contains "Forest"
+  assert battlefield B contains "Hill Giant"
+}

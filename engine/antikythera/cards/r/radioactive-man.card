@@ -1,0 +1,9 @@
+card "Radioactive Man" {
+  oracle_id 6e901cab-fba9-4581-9f09-90473bbd8e30
+  cost {4}{B}
+  type Legendary Creature — Human Scientist Villain
+  pt 3/5
+  short_name "Radioactive Man"
+  keywords deathtouch
+  triggered whenever this deals combat damage to a player: that player loses half life
+}

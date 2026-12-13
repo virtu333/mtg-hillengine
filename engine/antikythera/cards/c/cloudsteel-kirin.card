@@ -1,0 +1,9 @@
+card "Cloudsteel Kirin" {
+  oracle_id a34a71eb-26a4-4e37-8d3c-a0352bea491b
+  cost {2}{W}
+  type Artifact Creature — Equipment Kirin
+  pt 3/2
+  keywords flying
+  static equipped: has flying, has ability { you can't lose the game }
+  reconfigure {5}
+}

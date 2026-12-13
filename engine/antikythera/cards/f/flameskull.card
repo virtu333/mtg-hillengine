@@ -1,0 +1,8 @@
+card "Flameskull" {
+  oracle_id f3d935cd-d582-464a-a13b-bb84a53da4a1
+  cost {1}{R}{R}
+  type Creature — Skeleton
+  pt 3/1
+  keywords flying, can't block
+  label "Rejuvenation" triggered when this dies: exile this; if you do, exile top 1 card; may play one of those cards next turn
+}

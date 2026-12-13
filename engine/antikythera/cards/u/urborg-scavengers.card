@@ -1,0 +1,8 @@
+card "Urborg Scavengers" {
+  oracle_id d27f3338-4900-49eb-9d8b-994afd524abe
+  cost {2}{B}
+  type Creature — Spirit
+  pt 2/2
+  triggered whenever this enters or attacks: exile target card from a graveyard; put 1 +1/+1 counter on this creature
+  static this: has flying, has first strike, has double strike, has deathtouch, has haste, has hexproof, has indestructible, has lifelink, has menace, has reach, has trample, has vigilance as long as exiled with this has same
+}

@@ -1,0 +1,8 @@
+card "Cloudhoof Kirin" {
+  oracle_id 82d8732b-8246-4fbf-96aa-e192daf527f1
+  cost {3}{U}{U}
+  type Legendary Creature — Kirin Spirit
+  pt 4/4
+  keywords flying
+  triggered whenever you cast Spirit or Arcane spell: you may target player mills count where mana value of that spell cards
+}

@@ -1,0 +1,7 @@
+card "Skeletal Swarming" {
+  oracle_id 93ab7462-ceef-4bc7-a9fe-8af8ceb78e1c
+  cost {3}{B}{G}
+  type Enchantment
+  static each Skeleton you control: has trample, has attacks each combat if able, +1/+0 count where other Skeleton you control
+  triggered at beginning of your end step: create 1 tapped "1/1 black Skeleton creature"; if creature died this turn, create 2 tapped "1/1 black Skeleton creature" instead
+}

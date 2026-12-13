@@ -1,0 +1,6 @@
+card "Malicious Malfunction" {
+  oracle_id c7ecaa1a-fbf7-436b-a1c9-d7810b0dc5dc
+  cost {1}{B}{B}
+  type Sorcery
+  spell: each creature gets -2/-2; this turn, replace creature dies: exile
+}

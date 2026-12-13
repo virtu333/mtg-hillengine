@@ -1,0 +1,9 @@
+card "Bane Alley Broker" {
+  oracle_id 4993e373-4b76-4582-a789-6a3123e7ca89
+  cost {1}{U}{B}
+  type Creature — Human Rogue
+  pt 0/3
+  activated {T}: draw 1 card, then exile 1 card from hand face down
+  may look exiled
+  activated {U}{B}, {T}: return 1 card exiled with this to its owner's hand
+}

@@ -1,0 +1,8 @@
+card "Okk" {
+  oracle_id f835a8d3-e117-4669-9952-6e9ce13b35fa
+  cost {1}{R}
+  type Creature — Goblin
+  pt 4/4
+  can't attack unless creature with greater power also attacks
+  can't block unless creature with greater power also blocks
+}

@@ -1,0 +1,7 @@
+card "Mesmeric Sliver" {
+  oracle_id 21c82044-6e16-4e41-a6d0-e4d7cb42f37c
+  cost {3}{U}
+  type Creature — Sliver
+  pt 2/2
+  static all Sliver: has ability { triggered when this enters: you may fateseal 1 }
+}

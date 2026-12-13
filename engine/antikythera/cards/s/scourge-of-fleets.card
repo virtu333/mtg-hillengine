@@ -1,0 +1,7 @@
+card "Scourge of Fleets" {
+  oracle_id 57308fc8-8915-4211-a5fd-9363caea9ab9
+  cost {5}{U}{U}
+  type Creature — Kraken
+  pt 6/6
+  triggered when this enters: return each creature your opponents control with toughness at most count where Island you control to hand
+}

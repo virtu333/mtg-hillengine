@@ -1,0 +1,9 @@
+card "Domri Rade" {
+  oracle_id 0c4a2c42-0874-40b4-8d12-47eeadc3e976
+  cost {1}{R}{G}
+  type Legendary Planeswalker — Domri
+  loyalty 3
+  loyalty +1: look at top card; if it is creature card, you may reveal it and put it into hand
+  loyalty -2: target creature you control fights another target creature
+  loyalty -7: emblem "Domri Rade emblem"
+}

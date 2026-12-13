@@ -1,0 +1,7 @@
+card "Fertile Thicket" {
+  oracle_id 7ba580c9-f933-43d9-b03d-a349faa6c641
+  type Land
+  enters tapped
+  triggered when this enters: you may dig 5 take basic land card may revealing top rest bottom
+  mana {G}
+}

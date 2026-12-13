@@ -1,0 +1,9 @@
+card "Patron of the Moon" {
+  oracle_id e514546a-ca03-48ba-90e1-7a0e145137f2
+  cost {5}{U}{U}
+  type Legendary Creature — Spirit
+  pt 5/4
+  offering Moonfolk
+  keywords flying
+  activated {1}: put up to 2 land card from hand onto battlefield tapped chosen
+}

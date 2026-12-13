@@ -1,0 +1,13 @@
+scenario "big creatures stay tapped" {
+  battlefield A: "Marble Titan"
+  battlefield B: "Hill Giant" tapped, "Grizzly Bears" tapped
+  start turn 2 B untap
+  run_to turn 2 upkeep
+  assert tapped "Hill Giant"
+  assert untapped "Grizzly Bears"
+}
+scenario "Titan does not untap itself" {
+  battlefield A: "Marble Titan" tapped
+  run_to turn 1 upkeep
+  assert tapped "Marble Titan"
+}

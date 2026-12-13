@@ -1,0 +1,7 @@
+card "Eidolon of the Great Revel" {
+  oracle_id 2fd7018e-1c36-4d7f-8f72-22f2f7f60c60
+  cost {R}{R}
+  type Enchantment Creature — Spirit
+  pt 2/2
+  triggered whenever a player casts with mana value 3 or less spell: deal 2 damage to that player
+}

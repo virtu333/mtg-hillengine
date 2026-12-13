@@ -1,0 +1,20 @@
+scenario "Saprazzan Legate is free when an opponent controls a Mountain and you control an Island" {
+  battlefield A: "Island"
+  battlefield B: "Mountain"
+  hand A: "Saprazzan Legate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Saprazzan Legate" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Saprazzan Legate"
+  assert untapped "Island"
+}
+
+scenario "Saprazzan Legate is not free without the opposing Mountain" {
+  battlefield A: "Island"
+  battlefield B: "Forest"
+  hand A: "Saprazzan Legate"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Saprazzan Legate" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Saprazzan Legate"
+}

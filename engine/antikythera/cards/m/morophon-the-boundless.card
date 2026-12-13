@@ -1,0 +1,10 @@
+card "Morophon, the Boundless" {
+  oracle_id bf418a2f-e639-4e52-9cad-5a0713a1829b
+  cost {7}
+  type Legendary Creature — Shapeshifter
+  pt 6/6
+  keywords changeling
+  as this enters choose creature type
+  spells of chosen type you cast cost {W}{U}{B}{R}{G} less only colored
+  static other creature you control of chosen type: +1/+1
+}

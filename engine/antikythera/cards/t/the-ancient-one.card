@@ -1,0 +1,8 @@
+card "The Ancient One" {
+  oracle_id 6615f881-960c-4216-a32a-63856bc3afd0
+  cost {U}{B}
+  type Legendary Creature — Spirit God
+  pt 8/8
+  label "Descend 8" can't attack or block unless 8 permanent cards in your graveyard
+  activated {2}{U}{B}: draw 1 card then discard 1 card; when you do, target player mills count equal mana value of its discarded card cards
+}

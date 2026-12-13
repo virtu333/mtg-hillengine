@@ -1,0 +1,270 @@
+# Card filters on keyword abilities (cycling, awaken, kicker, disturb),
+# "can't have or gain" a keyword (the Archetypes), and splice onto instant
+# or sorcery (CR 702.47a).
+
+scenario "Sacred Excavation returns cards with cycling, typecycling included" {
+  battlefield A: 4 "Island"
+  graveyard A: "Wander in Death", "Twisted Abomination", "Grizzly Bears"
+  hand A: "Sacred Excavation"
+  turn 1 A: cast "Sacred Excavation" targeting "Wander in Death", "Twisted Abomination"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Wander in Death"
+  assert hand A contains "Twisted Abomination"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Sacred Excavation can't target a card without cycling" {
+  battlefield A: 4 "Island"
+  graveyard A: "Grizzly Bears"
+  hand A: "Sacred Excavation"
+  illegal turn 1 A: cast "Sacred Excavation" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Vile Manifestation gets +1/+0 for each card with cycling in your graveyard" {
+  battlefield A: "Vile Manifestation"
+  graveyard A: "Wander in Death", "Twisted Abomination", "Grizzly Bears"
+  assert power "Vile Manifestation" 2
+  assert toughness "Vile Manifestation" 4
+}
+
+scenario "Zenith Flare counts the cards with a cycling ability in your graveyard" {
+  battlefield A: 2 "Mountain", 2 "Plains"
+  graveyard A: "Wander in Death", "Twisted Abomination", "Grizzly Bears"
+  hand A: "Zenith Flare"
+  turn 1 A: cast "Zenith Flare" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "Halimar Tidecaller returns a card with awaken, not another card" {
+  battlefield A: 3 "Island"
+  graveyard A: "Coastal Discovery", "Grizzly Bears"
+  hand A: "Halimar Tidecaller"
+  turn 1 A: cast "Halimar Tidecaller"
+  turn 1 A: trigger "Halimar Tidecaller" targeting "Coastal Discovery"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Coastal Discovery"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Halimar Tidecaller gives land creatures you control flying" {
+  battlefield A: "Halimar Tidecaller", "Dryad Arbor", "Grizzly Bears"
+  assert has "Dryad Arbor" flying
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "Murasa Sproutling kicked returns a card with a kicker ability" {
+  battlefield A: 5 "Forest"
+  graveyard A: "Into the Roil", "Grizzly Bears"
+  hand A: "Murasa Sproutling"
+  turn 1 A: cast "Murasa Sproutling" kicked
+  turn 1 A: trigger "Murasa Sproutling" targeting "Into the Roil"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Into the Roil"
+}
+
+scenario "Murasa Sproutling unkicked does nothing" {
+  battlefield A: 3 "Forest"
+  graveyard A: "Into the Roil"
+  hand A: "Murasa Sproutling"
+  turn 1 A: cast "Murasa Sproutling"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Into the Roil"
+}
+
+scenario "Shipwreck Sifters grows when you discard a card with disturb" {
+  battlefield A: "Shipwreck Sifters", 2 "Mountain"
+  hand A: "Tormenting Voice", "Lunarch Veteran"
+  turn 1 A: cast "Tormenting Voice" discarding "Lunarch Veteran"
+  run_to turn 1 postcombat_main
+  assert counters "Shipwreck Sifters" +1/+1 1
+}
+
+scenario "Shipwreck Sifters grows when you discard a Spirit card, not another card" {
+  battlefield A: "Shipwreck Sifters", 4 "Mountain"
+  hand A: "Tormenting Voice", "Tormenting Voice", "Ghostly Keybearer", "Grizzly Bears"
+  turn 1 A: cast "Tormenting Voice" discarding "Ghostly Keybearer"
+  turn 1 A: wait
+  turn 1 A: cast "Tormenting Voice" discarding "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Shipwreck Sifters" +1/+1 1
+}
+
+scenario "Archetype of Imagination: opponents' creatures lose flying and can't gain it" {
+  battlefield A: "Archetype of Imagination", "Grizzly Bears"
+  battlefield B: "Serra Angel", "Island", "Hill Giant"
+  hand B: "Jump"
+  start turn 2 B
+  turn 2 B: cast "Jump" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert has "Grizzly Bears" flying
+  assert has not "Serra Angel" flying
+  assert has not "Hill Giant" flying
+}
+
+scenario "Archetype of Courage: first strike comes back once the Archetype leaves" {
+  battlefield A: "Archetype of Courage", "Mountain"
+  battlefield B: "White Knight"
+  hand A: "Lightning Bolt"
+  assert has not "White Knight" first_strike
+  assert has "Archetype of Courage" first_strike
+  turn 1 A: cast "Lightning Bolt" targeting "Archetype of Courage"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Archetype of Courage"
+  assert has "White Knight" first_strike
+}
+
+scenario "Everdream splices onto an instant that isn't Arcane" {
+  battlefield A: 4 "Island", "Mountain"
+  hand A: "Lightning Bolt", "Everdream"
+  turn 1 A: cast "Lightning Bolt" splicing "Everdream" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand A contains "Everdream"
+  assert hand A count 2
+}
+
+scenario "Splicer's Skill can't be spliced onto a creature spell" {
+  battlefield A: 6 "Plains"
+  hand A: "Savannah Lions", "Splicer's Skill"
+  illegal turn 1 A: cast "Savannah Lions" splicing "Splicer's Skill"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Phyrexian Golem"
+}
+
+scenario "Splicer's Skill spliced onto an instant makes a Golem" {
+  battlefield A: 6 "Plains"
+  hand A: "Raise the Alarm", "Splicer's Skill"
+  turn 1 A: cast "Raise the Alarm" splicing "Splicer's Skill"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Phyrexian Golem"
+  assert battlefield A contains 2 "Soldier"
+  assert hand A contains "Splicer's Skill"
+}
+
+scenario "Manor Gargoyle has indestructible while it has defender" {
+  battlefield A: "Manor Gargoyle"
+  battlefield B: 4 "Plains"
+  hand B: "Wrath of God"
+  start turn 2 B
+  turn 2 B: cast "Wrath of God"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Manor Gargoyle"
+  assert has "Manor Gargoyle" indestructible
+}
+
+scenario "Manor Gargoyle loses defender, and with it indestructible" {
+  battlefield A: "Manor Gargoyle", 4 "Swamp"
+  hand A: "Murder"
+  turn 1 A: activate "Manor Gargoyle"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Manor Gargoyle"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Manor Gargoyle"
+}
+
+scenario "Manor Gargoyle's ability gives it flying until end of turn" {
+  battlefield A: "Manor Gargoyle", "Swamp"
+  turn 1 A: activate "Manor Gargoyle"
+  run_to turn 1 begin_combat
+  assert has "Manor Gargoyle" flying
+  assert has not "Manor Gargoyle" indestructible
+  assert has not "Manor Gargoyle" defender
+  run_to turn 2 upkeep
+  assert has "Manor Gargoyle" defender
+  assert has not "Manor Gargoyle" flying
+}
+
+scenario "Slitherwisp triggers on another spell that has flash, not on one without" {
+  battlefield A: "Slitherwisp", 4 "Forest"
+  hand A: "Ambush Viper", "Grizzly Bears"
+  library A: "Island", "Island"
+  turn 1 A: cast "Ambush Viper"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand A count 1
+}
+
+scenario "Cast Through Time gives an instant cast from hand rebound" {
+  battlefield A: "Cast Through Time", "Island"
+  hand A: "Opt"
+  library A: "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Opt"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Opt"
+}
+
+scenario "Sojourner's Companion's artifact landcycling finds an artifact land, not a basic" {
+  battlefield A: 2 "Island"
+  hand A: "Sojourner's Companion"
+  library A: "Island", "Seat of the Synod", "Island"
+  turn 1 A: activate "Sojourner's Companion"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Seat of the Synod"
+  assert hand A count 1
+  assert graveyard A contains "Sojourner's Companion"
+}
+
+scenario "Rooting Moloch exiles a card with cycling, playable until the end of your next turn" {
+  battlefield A: 5 "Mountain"
+  graveyard A: "Twisted Abomination", "Grizzly Bears"
+  hand A: "Rooting Moloch"
+  turn 1 A: cast "Rooting Moloch"
+  turn 1 A: trigger "Rooting Moloch" targeting "Twisted Abomination"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Twisted Abomination"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Rooting Moloch can't exile a card without cycling" {
+  battlefield A: 5 "Mountain"
+  graveyard A: "Grizzly Bears"
+  hand A: "Rooting Moloch"
+  turn 1 A: cast "Rooting Moloch"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Thunderous Orator gains each listed keyword a creature you control has" {
+  battlefield A: "Thunderous Orator", "Serra Angel", "White Knight"
+  turn 1 A: attack "Thunderous Orator"
+  run_to turn 1 declare_blockers
+  assert has "Thunderous Orator" flying
+  assert has "Thunderous Orator" first_strike
+  assert has not "Thunderous Orator" trample
+  assert has not "Thunderous Orator" lifelink
+}
+
+scenario "Thunderous Orator gains nothing alone" {
+  battlefield A: "Thunderous Orator"
+  turn 1 A: attack "Thunderous Orator"
+  run_to turn 1 declare_blockers
+  assert has not "Thunderous Orator" flying
+  assert has not "Thunderous Orator" first_strike
+}
+
+scenario "Odric shares the keywords of creatures you control at the beginning of combat" {
+  battlefield A: "Odric, Lunarch Marshal", "Serra Angel", "Grizzly Bears"
+  battlefield B: "White Knight"
+  run_to turn 1 declare_attackers
+  assert has "Grizzly Bears" flying
+  assert has "Grizzly Bears" vigilance
+  assert has "Odric, Lunarch Marshal" flying
+  assert has not "Grizzly Bears" first_strike
+  assert has not "White Knight" flying
+}
+
+scenario "Cast Through Time: no rebound for a creature spell" {
+  battlefield A: "Cast Through Time", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}

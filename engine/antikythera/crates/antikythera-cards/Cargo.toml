@@ -1,0 +1,30 @@
+[package]
+name = "antikythera-cards"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Card database: Scryfall/MTGJSON ingest, DSL corpus, loader"
+
+[[bin]]
+name = "aky-cards"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+flate2.workspace = true
+hex.workspace = true
+antikythera-core = { path = "../antikythera-core" }
+antikythera-dsl = { path = "../antikythera-dsl" }
+antikythera-formats = { path = "../antikythera-formats" }
+antikythera-scenario = { path = "../antikythera-scenario" }
+regex.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

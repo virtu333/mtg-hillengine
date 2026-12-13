@@ -1,0 +1,23 @@
+scenario "grows and gains horsemanship lasting past the turn" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  hand A: "Riding the Dilu Horse"
+  turn 1 A: cast "Riding the Dilu Horse" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+  assert has "Grizzly Bears" horsemanship
+  run_to turn 2 upkeep
+  assert power "Grizzly Bears" 4
+  assert has "Grizzly Bears" horsemanship
+}
+
+scenario "horsemanship makes it unblockable by ordinary creatures" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Riding the Dilu Horse"
+  turn 1 A: cast "Riding the Dilu Horse" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}

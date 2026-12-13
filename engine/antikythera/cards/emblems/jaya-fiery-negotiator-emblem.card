@@ -1,0 +1,3 @@
+emblem "Jaya, Fiery Negotiator emblem" {
+  triggered whenever you cast red instant or sorcery spell: copy it times 2 new targets
+}

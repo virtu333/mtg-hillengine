@@ -1,0 +1,7 @@
+card "Fall of the Thran" {
+  oracle_id 341803d9-fd29-4721-81bf-ae9b7f1c01d2
+  cost {5}{W}
+  type Enchantment — Saga
+  triggered chapter 1: destroy all land
+  triggered chapter 2, 3: each player returns 2 land card from their graveyard to battlefield
+}

@@ -1,0 +1,13 @@
+card "Dollhouse of Horrors" {
+  oracle_id 73970475-f899-4e93-8498-286240181295
+  cost {5}
+  type Artifact
+  activated {1}, {T}, exile creature card from graveyard, sorcery: create token copy of that exiled card with exceptions; it gains haste until end of turn
+  except {
+    noun token
+    pt 0/0
+    types Artifact
+    subtypes Construct
+    static this: +1/+1 count each Construct you control
+  }
+}

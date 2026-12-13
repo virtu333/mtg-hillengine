@@ -1,0 +1,14 @@
+card "Eccentric Pestfinder // Turn Stones" {
+  oracle_id dfaa02d4-4f3c-4e5d-b9e5-283a45395a53
+  layout prepare
+  cost {2}{B}{G}
+  type Creature — Troll Druid
+  pt 5/5
+  keywords trample
+  triggered at beginning of every end step if gained life this turn: this becomes prepared
+  face "Turn Stones" {
+    cost {B}{G}
+    type Sorcery
+    spell: for each opponent, you create 1 "1/1 black and green Pest creature that gains life"
+  }
+}

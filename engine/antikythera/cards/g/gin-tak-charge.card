@@ -1,0 +1,6 @@
+card "Gin'tak Charge" {
+  oracle_id 286213a8-ae53-4f97-9f81-e13bed462d0a
+  cost {R}
+  type Sorcery
+  spell: deal 2 damage to any target
+}

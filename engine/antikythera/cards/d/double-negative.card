@@ -1,0 +1,6 @@
+card "Double Negative" {
+  oracle_id 9fe57d74-0394-4263-a1b1-da9773b485a6
+  cost {U}{U}{R}
+  type Instant
+  spell: counter up to 2 target spell
+}

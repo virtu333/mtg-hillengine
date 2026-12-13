@@ -1,0 +1,6 @@
+card "Pore Over the Pages" {
+  oracle_id 55fe5ec3-1c81-4e9d-9e4c-f68ce6d7c2de
+  cost {3}{U}{U}
+  type Sorcery
+  spell: draw 3 cards, untap up to 2 land chosen, then discard 1 card
+}

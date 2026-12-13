@@ -1,0 +1,6 @@
+card "Mutavault" {
+  oracle_id 6b3cc59a-7ea5-4eb5-9bf9-5a9c07f80e2b
+  type Land
+  activated {T}: add {C}
+  activated {1}: this becomes 2/2 creature with all creature types until end of turn
+}

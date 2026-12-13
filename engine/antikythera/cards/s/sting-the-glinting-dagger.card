@@ -1,0 +1,9 @@
+card "Sting, the Glinting Dagger" {
+  oracle_id 973c49a1-8425-40b9-8bdc-2c2434222314
+  cost {2}
+  type Legendary Artifact — Equipment
+  static equipped: +1/+1, has haste
+  triggered at beginning of each combat: untap equipped creature
+  static equipped: has first strike as long as attached blocking or blocked by Goblin or Orc
+  equip {2}
+}

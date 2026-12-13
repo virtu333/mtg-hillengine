@@ -1,0 +1,8 @@
+card "Charix, the Raging Isle" {
+  oracle_id c38cc5fe-936a-4d61-a816-9be773ae1d02
+  cost {2}{U}{U}
+  type Legendary Creature — Leviathan Crab
+  pt 0/17
+  spells your opponents cast that target this cost {2} more
+  activated {3}: this gets +1/-1 count where Island you control until end of turn
+}

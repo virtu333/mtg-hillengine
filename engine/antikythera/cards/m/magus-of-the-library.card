@@ -1,0 +1,8 @@
+card "Magus of the Library" {
+  oracle_id 69266cb7-50eb-43d2-96d6-fc3c85be49f7
+  cost {G}{G}
+  type Creature — Human Wizard
+  pt 1/1
+  mana {C}
+  activated {T}, if hand exactly 7 your: draw 1 card
+}

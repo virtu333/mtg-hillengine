@@ -1,0 +1,136 @@
+# Second-pass wording cards (wave 27, wording-15): counters and exile.
+
+# Power Conduit: "{T}, Remove a counter from a permanent you control".
+scenario "Power Conduit: moves a counter of any kind" {
+  battlefield A: "Power Conduit", "Grizzly Bears" with 1 +1/+1, "Ornithopter"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Power Conduit" mode 2 targeting "Ornithopter"
+  run_to turn 3 postcombat_main
+  assert counters "Ornithopter" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Power Conduit: needs a counter to remove" {
+  battlefield A: "Power Conduit", "Grizzly Bears", "Ornithopter"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Power Conduit" mode 2 targeting "Ornithopter"
+  run_to turn 3 postcombat_main
+}
+
+# The Filigree Sylex: "{T}, Remove ten oil counters from among permanents
+# you control and sacrifice The Filigree Sylex: It deals 10 damage to any
+# target."
+scenario "The Filigree Sylex: ten oil counters and a sacrifice deal 10" {
+  battlefield A: "The Filigree Sylex" with 10 oil
+  start turn 3 A precombat_main
+  turn 3 A: activate "The Filigree Sylex" ability 3 targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 10
+  assert graveyard A contains "The Filigree Sylex"
+}
+
+scenario "The Filigree Sylex: nine oil counters are not enough" {
+  battlefield A: "The Filigree Sylex" with 9 oil
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "The Filigree Sylex" ability 3 targeting player B
+  run_to turn 3 postcombat_main
+}
+
+scenario "The Filigree Sylex: destroys nonland permanents with mana value equal to its oil counters" {
+  battlefield A: "The Filigree Sylex" with 2 oil
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "The Filigree Sylex" ability 2
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+# Hedonist's Trove: "You may cast spells from among cards exiled with this
+# enchantment. You can't cast more than one spell this way each turn."
+scenario "Hedonist's Trove: one spell a turn from the exiled graveyard" {
+  battlefield A: 7 "Swamp", 2 "Mountain"
+  graveyard B: "Lightning Bolt", "Shock", "Forest"
+  hand A: "Hedonist's Trove"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Hedonist's Trove"
+  turn 3 A: wait
+  turn 3 A: play "Forest"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: wait
+  illegal turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert battlefield A contains "Forest"
+  assert exile B contains "Shock"
+}
+
+# Rekindling Phoenix: the Elemental returns "target card named Rekindling
+# Phoenix" from the graveyard.
+scenario "Rekindling Phoenix: returns at the next upkeep with haste" {
+  battlefield A: "Rekindling Phoenix", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting "Rekindling Phoenix"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Rekindling Phoenix"
+  assert has "Rekindling Phoenix" haste
+  assert battlefield A lacks "Elemental"
+  assert graveyard A lacks "Rekindling Phoenix"
+}
+
+# Pyromancer's Gauntlet: red instant or sorcery spells and red planeswalkers
+# deal 2 more.
+scenario "Pyromancer's Gauntlet: a red instant and a red planeswalker deal 2 more" {
+  battlefield A: "Pyromancer's Gauntlet", "Mountain", "Chandra Nalaar"
+  hand A: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: wait
+  turn 3 A: activate "Chandra Nalaar" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 12
+}
+
+scenario "Pyromancer's Gauntlet: a red creature deals its usual damage" {
+  battlefield A: "Pyromancer's Gauntlet", "Prodigal Pyromancer"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Prodigal Pyromancer" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 19
+}
+
+# Wort, the Raidmother: "Each red or green instant or sorcery spell you cast
+# has conspire."
+scenario "Wort: a red instant cast with conspire is copied" {
+  battlefield A: "Wort, the Raidmother", "Mountain", 2 "Hill Giant"
+  hand A: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Bolt" conspired targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 14
+}
+
+scenario "Wort: enters with two Goblin Warriors" {
+  battlefield A: 6 "Mountain"
+  hand A: "Wort, the Raidmother"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Wort, the Raidmother"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Goblin Warrior"
+}
+
+# Shadow of the Enemy: "You may cast spells from among those cards for as
+# long as they remain exiled, and mana of any type can be spent to cast them."
+scenario "Shadow of the Enemy: cast an exiled creature with any type of mana" {
+  battlefield A: 8 "Swamp"
+  graveyard B: "Grizzly Bears", "Lightning Bolt"
+  hand A: "Shadow of the Enemy"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shadow of the Enemy" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Lightning Bolt"
+}

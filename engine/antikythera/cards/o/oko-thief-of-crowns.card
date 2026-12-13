@@ -1,0 +1,9 @@
+card "Oko, Thief of Crowns" {
+  oracle_id 60c60923-ff1b-43f7-8768-731499fcffc9
+  cost {1}{G}{U}
+  type Legendary Planeswalker — Oko
+  loyalty 4
+  loyalty +2: create 1 "Food"
+  loyalty +1: target artifact or creature loses all abilities and becomes green Elk creature base 3/3 indefinitely
+  loyalty -5: exchange control of target artifact or creature you control and target creature an opponent controls with power 3 or less
+}

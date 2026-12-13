@@ -1,0 +1,6 @@
+card "Back for More" {
+  oracle_id 670df8be-21cd-49d8-92e3-d7cc38b256d6
+  cost {4}{B}{G}
+  type Instant
+  spell: return target creature card from your graveyard to battlefield; when you do, it fights up to one target creature you don't control
+}

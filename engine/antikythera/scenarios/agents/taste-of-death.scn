@@ -1,0 +1,28 @@
+scenario "Taste of Death: each player sacrifices three creatures and you make three Food" {
+  hand A: "Taste of Death"
+  battlefield A: 6 "Swamp", 4 "Grizzly Bears"
+  battlefield B: 2 "Hill Giant", "Serra Angel", "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Taste of Death"
+  turn 1 B: choose "Hill Giant"
+  turn 1 B: choose "Hill Giant"
+  turn 1 B: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield B contains 1 "Wind Drake"
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield B lacks "Serra Angel"
+  assert battlefield A contains 3 "Food"
+  assert battlefield B lacks "Food"
+}
+scenario "Taste of Death with fewer than three creatures still makes three Food" {
+  hand A: "Taste of Death"
+  battlefield A: 6 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Taste of Death"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield A contains 3 "Food"
+}

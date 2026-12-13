@@ -1,0 +1,8 @@
+card "Gran-Gran" {
+  oracle_id 0259a9ed-0558-4183-b737-871ed5573c32
+  cost {U}
+  type Legendary Creature — Human Peasant Ally
+  pt 1/2
+  triggered whenever this becomes tapped: draw 1 card then discard 1 card
+  static as long as 3 Lesson cards in your graveyard, spells noncreature you cast cost {1} less
+}

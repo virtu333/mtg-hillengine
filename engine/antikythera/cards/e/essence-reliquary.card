@@ -1,0 +1,6 @@
+card "Essence Reliquary" {
+  oracle_id 528039f3-e8e6-499d-add4-43cf2d731b65
+  cost {2}{W}
+  type Artifact
+  activated {T}, during your turn: return another target permanent you control and all Aura you control attached to it to owner's hand
+}

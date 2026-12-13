@@ -1,0 +1,8 @@
+card "Lore Drakkis" {
+  oracle_id 3ec271d8-8264-4574-8c4c-e57b35872b1e
+  cost {1}{U}{R}
+  type Creature — Lizard Beast
+  pt 2/3
+  mutate {U/R}{U/R}
+  triggered whenever this mutates: return target instant or sorcery card from your graveyard to hand
+}

@@ -1,0 +1,7 @@
+card "Spiteful Sliver" {
+  oracle_id c4d2c804-1448-4639-b41b-0a86bac083b9
+  cost {2}{R}
+  type Creature — Sliver
+  pt 2/2
+  static Sliver creature you control: has ability { triggered whenever this is dealt damage: deal that much damage to target player or planeswalker }
+}

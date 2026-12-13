@@ -1,0 +1,6 @@
+card "Congregation at Dawn" {
+  oracle_id b63dad39-4dd5-4340-953e-b05df1a3c776
+  cost {G}{G}{W}
+  type Instant
+  spell: search up to 3 creature card reveal to top that card
+}

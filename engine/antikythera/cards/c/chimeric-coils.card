@@ -1,0 +1,6 @@
+card "Chimeric Coils" {
+  oracle_id dd42b9eb-c341-4712-88ee-fce38aace663
+  cost {1}
+  type Artifact
+  activated {X}{1}: this becomes Construct artifact creature indefinitely size x; delayed this: sacrifice this at beginning of the next end step
+}

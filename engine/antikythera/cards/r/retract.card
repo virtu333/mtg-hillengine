@@ -1,0 +1,6 @@
+card "Retract" {
+  oracle_id 31cefc9d-cc13-4b32-a1f8-edbcaf35aa3b
+  cost {U}
+  type Instant
+  spell: return all artifact you control to owner's hand
+}

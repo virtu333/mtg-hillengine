@@ -1,0 +1,30 @@
+scenario "Keldon Flamesage exiles a cheap enough instant from the top cards and casts it" {
+  battlefield A: "Keldon Flamesage"
+  library A: "Forest", "Opt", "Island", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Keldon Flamesage"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Opt"
+  assert hand A count 1
+}
+
+scenario "Keldon Flamesage won't take an instant with mana value over its power" {
+  battlefield A: "Keldon Flamesage"
+  library A: "Forest", "Divination", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Keldon Flamesage"
+  run_to turn 3 postcombat_main
+  assert graveyard A lacks "Divination"
+  assert exile A lacks "Divination"
+  assert hand A count 0
+}
+
+scenario "Keldon Flamesage looks only at as many cards as its power" {
+  battlefield A: "Keldon Flamesage"
+  library A: "Forest", "Island", "Opt"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Keldon Flamesage"
+  run_to turn 3 postcombat_main
+  assert graveyard A lacks "Opt"
+  assert library A count 3
+}

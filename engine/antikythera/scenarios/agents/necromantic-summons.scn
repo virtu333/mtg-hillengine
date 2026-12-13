@@ -1,0 +1,21 @@
+scenario "Necromantic Summons steals a creature card from a graveyard" {
+  battlefield A: 5 "Swamp"
+  graveyard B: "Hill Giant"
+  hand A: "Necromantic Summons"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Necromantic Summons" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Hill Giant"
+  assert counters "Hill Giant" +1/+1 0
+}
+scenario "Necromantic Summons with spell mastery adds two counters" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Shock", "Divination"
+  graveyard B: "Hill Giant"
+  hand A: "Necromantic Summons"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Necromantic Summons" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Hill Giant"
+  assert counters "Hill Giant" +1/+1 2
+}

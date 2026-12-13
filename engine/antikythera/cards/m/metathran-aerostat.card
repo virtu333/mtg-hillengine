@@ -1,0 +1,8 @@
+card "Metathran Aerostat" {
+  oracle_id 093daf01-d83b-4d49-a6b3-ec9a799b9582
+  cost {2}{U}{U}
+  type Creature — Metathran
+  pt 2/2
+  keywords flying
+  activated {X}{U}: you may put creature card with mana value X from hand onto battlefield; if you do, return this to hand
+}

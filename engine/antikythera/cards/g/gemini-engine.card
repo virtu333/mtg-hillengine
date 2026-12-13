@@ -1,0 +1,7 @@
+card "Gemini Engine" {
+  oracle_id eab4241d-a0d8-4914-85a4-56bc4ff718f2
+  cost {6}
+  type Artifact Creature — Construct
+  pt 3/4
+  triggered whenever this attacks: create 1 attacking "colorless Construct artifact creature named Twin"; created pt count equal power and count equal toughness; delayed that token: sacrifice the token at end of combat
+}

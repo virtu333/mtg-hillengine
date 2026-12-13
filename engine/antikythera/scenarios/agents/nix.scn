@@ -1,0 +1,23 @@
+scenario "Nix counters a spell no mana was spent to cast" {
+  battlefield A: "Island"
+  hand A: "Nix"
+  hand B: "Ornithopter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ornithopter"
+  turn 2 A: cast "Nix" targeting "Ornithopter" in response to "Ornithopter"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B lacks "Ornithopter"
+}
+
+scenario "Nix doesn't counter a spell mana was spent on" {
+  battlefield A: "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Nix"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Nix" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}

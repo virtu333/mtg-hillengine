@@ -1,0 +1,18 @@
+scenario "no teamwork: draw three, discard one" {
+  battlefield A: 4 "Island"
+  hand A: "Timeline Inquiry"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Timeline Inquiry"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert graveyard A count 2
+}
+scenario "teamwork: no discard" {
+  battlefield A: 4 "Island", "Hill Giant"
+  hand A: "Timeline Inquiry"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Timeline Inquiry" conspired
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert tapped "Hill Giant"
+}

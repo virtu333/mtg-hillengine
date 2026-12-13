@@ -1,0 +1,24 @@
+scenario "equipped creature takes no combat damage" {
+  battlefield A: "General's Kabuto", "Grizzly Bears", 2 "Plains"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "General's Kabuto" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "General's Kabuto" to "Grizzly Bears"
+  assert has "Grizzly Bears" shroud
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert damage "Hill Giant" 2
+}
+
+scenario "shroud stops targeting" {
+  battlefield A: "General's Kabuto" on "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}

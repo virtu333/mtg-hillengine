@@ -1,0 +1,9 @@
+card "Apocalypse Hydra" {
+  oracle_id 1a840210-204d-41cd-afc0-46abf7ea5f87
+  cost {X}{R}{G}
+  type Creature — Hydra
+  pt 0/0
+  enters with X +1/+1 counters
+  enters with count equal x +1/+1 counters if x 5 or more
+  activated {1}{R}, remove 1 +1/+1 counter from this: it deals 1 damage to any target
+}

@@ -1,0 +1,8 @@
+card "Shadewing Laureate" {
+  oracle_id 53a17d4f-cdbc-4669-a30e-5d5a334cc3c0
+  cost {W}{W/B}{B}
+  type Creature — Human Warlock
+  pt 2/2
+  keywords flying
+  triggered whenever other creature with flying you control dies: put 1 +1/+1 counter on target creature you control
+}

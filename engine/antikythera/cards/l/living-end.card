@@ -1,0 +1,7 @@
+card "Living End" {
+  oracle_id 3939fbe0-3be4-41ef-828d-c93f2cb33b4f
+  type Sorcery
+  color black
+  suspend 3 {2}{B}{B}
+  spell: each player does exile all creature card from graveyard of you then sacrifice all creature they control then put all exiled this way onto battlefield
+}

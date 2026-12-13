@@ -1,0 +1,14 @@
+scenario "Kalonian Twingrove and its token count Forests" {
+  battlefield A: 6 "Forest"
+  hand A: "Kalonian Twingrove"
+  turn 1 A: cast "Kalonian Twingrove"
+  run_to turn 1 postcombat_main
+  assert power "Kalonian Twingrove" 6
+  assert toughness "Kalonian Twingrove" 6
+  assert power "Treefolk Warrior" 6
+  assert toughness "Treefolk Warrior" 6
+}
+scenario "Kalonian Twingrove shrinks when Forests leave" {
+  battlefield A: "Kalonian Twingrove", 3 "Forest", 2 "Island"
+  assert power "Kalonian Twingrove" 3
+}

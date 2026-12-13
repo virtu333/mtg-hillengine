@@ -1,0 +1,7 @@
+card "Qo'noS" {
+  oracle_id cab718af-8e6f-4766-856e-3a61ba98f94d
+  type Land — Planet
+  enters tapped
+  triggered when this enters: you gains 1 life
+  mana {B} or {R}
+}

@@ -1,0 +1,21 @@
+scenario "non-zombie discard only draws" {
+  battlefield A: "Necromancer's Stockpile", 2 "Swamp"
+  hand A: "Grizzly Bears"
+  library A: "Forest", "Island"
+  turn 1 A: activate "Necromancer's Stockpile"
+  run_to turn 1 end
+  assert hand A count 1
+  assert hand A contains "Forest"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "zombie discard also makes a tapped Zombie" {
+  battlefield A: "Necromancer's Stockpile", 2 "Swamp"
+  hand A: "Cryptbreaker"
+  library A: "Forest"
+  turn 1 A: activate "Necromancer's Stockpile"
+  run_to turn 1 end
+  assert hand A contains "Forest"
+  assert battlefield A contains "Zombie"
+  assert tapped "Zombie"
+}

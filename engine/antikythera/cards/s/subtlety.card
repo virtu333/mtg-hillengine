@@ -1,0 +1,9 @@
+card "Subtlety" {
+  oracle_id 377179d5-ac83-4d34-b5b1-f3d8caa60f79
+  cost {2}{U}{U}
+  type Creature — Elemental Incarnation
+  pt 3/3
+  keywords flash, flying
+  triggered when this enters: choose up to 1 target creature spell or planeswalker spell; owner puts target 1 on top or bottom of library
+  evoke exile blue card from hand
+}

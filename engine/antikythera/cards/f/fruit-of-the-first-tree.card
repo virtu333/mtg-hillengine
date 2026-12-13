@@ -1,0 +1,7 @@
+card "Fruit of the First Tree" {
+  oracle_id 8d579f04-b494-41a1-ba7c-b9779f75b818
+  cost {3}{G}
+  type Enchantment — Aura
+  enchant creature
+  triggered when enchanted creature dies: you gain count where toughness of it life and you draw count where toughness of it cards
+}

@@ -1,0 +1,22 @@
+scenario "troll king makes food when cast" {
+  hand A: "Feasting Troll King"
+  battlefield A: 6 "Forest"
+  turn 1 precombat_main A: cast "Feasting Troll King"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Food"
+}
+scenario "troll king returns from graveyard" {
+  graveyard A: "Feasting Troll King"
+  battlefield A: 3 "Food"
+  turn 1 precombat_main A: activate "Feasting Troll King" sacrificing "Food"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Feasting Troll King"
+  assert battlefield A lacks "Food"
+}
+scenario "troll king no food when reanimated" {
+  graveyard A: "Feasting Troll King"
+  battlefield A: 3 "Food"
+  turn 1 precombat_main A: activate "Feasting Troll King" sacrificing "Food"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Food"
+}

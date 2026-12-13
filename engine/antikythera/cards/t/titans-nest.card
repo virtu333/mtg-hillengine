@@ -1,0 +1,7 @@
+card "Titans' Nest" {
+  oracle_id 04505544-8341-4bd9-afa7-b31d6b415c47
+  cost {1}{B}{G}{U}
+  type Enchantment
+  triggered at beginning of your upkeep: surveil 1
+  activated exile card from graveyard: add {C} only to cast colored without x cost spell
+}

@@ -1,0 +1,8 @@
+card "Dawnhart Mentor" {
+  oracle_id e12fb44a-524e-4603-a89c-fad8204fdb2b
+  cost {2}{G}
+  type Creature — Human Warlock
+  pt 0/4
+  triggered when this enters: create 1 "1/1 white Human creature"
+  label "Coven" activated {5}{G}, if 3 different powers: target creature you control gets +3/+3 and gains trample until end of turn
+}

@@ -1,0 +1,17 @@
+card "The Rise of Sozin // Fire Lord Sozin" {
+  oracle_id 9b0b217d-cc9d-4187-89cb-f13160ed2983
+  layout transform
+  cost {4}{B}{B}
+  type Enchantment — Saga
+  triggered chapter 1: destroy all creature
+  triggered chapter 2: choose card name; exile up to 4 with chosen name from zones of target opponent
+  triggered chapter 3: exile this then return this to battlefield transformed under your control
+  face "Fire Lord Sozin" {
+    type Legendary Creature — Human Noble
+    pt 5/5
+    color black
+    keywords menace
+    firebending 3
+    triggered whenever this deals combat damage to a player: you may pay {X}; when you do, return any number of target creature card from that player's graveyard with total mana value X or less to battlefield under your control
+  }
+}

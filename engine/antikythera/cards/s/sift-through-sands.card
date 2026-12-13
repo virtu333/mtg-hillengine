@@ -1,0 +1,9 @@
+card "Sift Through Sands" {
+  oracle_id 4f5978a6-40c2-49df-8277-48a6d4f6f23e
+  cost {1}{U}{U}
+  type Instant — Arcane
+  spell {
+    draw 2 cards then discard 1 card
+    if cast spell named "Peer Through Depths" this turn and cast spell named "Reach Through Mists" this turn, you may search card named "The Unspeakable" to battlefield
+  }
+}

@@ -1,0 +1,10 @@
+card "The Unicomplex" {
+  oracle_id b38fcf9a-464a-432a-b13c-9a206d52dcd9
+  type Land
+  enters tapped unless you control 2 other land
+  triggered when this enters while this is untapped: choose one {
+    mode: put target creature card from your graveyard on top of library
+    mode: surveil 1
+  }
+  activated {T}: add {B}
+}

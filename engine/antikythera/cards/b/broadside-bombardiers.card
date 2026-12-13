@@ -1,0 +1,8 @@
+card "Broadside Bombardiers" {
+  oracle_id e0c00a74-bdf8-4fee-8042-42c5878e9e3c
+  cost {2}{R}
+  type Creature — Goblin Pirate
+  pt 2/2
+  keywords menace, haste
+  boast sacrifice other creature or artifact: deal damage equal plus 2 mana value of the sacrificed permanent to any target
+}

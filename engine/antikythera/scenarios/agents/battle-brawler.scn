@@ -1,0 +1,22 @@
+scenario "with a red permanent: +1/+0 and first strike" {
+  battlefield A: "Battle Brawler", "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power "Battle Brawler" 3
+  assert has "Battle Brawler" first_strike
+}
+
+scenario "with a white permanent" {
+  battlefield A: "Battle Brawler", "Serra Angel"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power "Battle Brawler" 3
+}
+
+scenario "no red or white permanent: plain 2/2" {
+  battlefield A: "Battle Brawler", "Swamp"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power "Battle Brawler" 2
+  assert has not "Battle Brawler" first_strike
+}

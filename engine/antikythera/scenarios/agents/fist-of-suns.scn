@@ -1,0 +1,14 @@
+scenario "cast with WUBRG instead of mana cost" {
+  battlefield A: "Fist of Suns", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Serra Angel"
+  turn 1 A: cast "Serra Angel" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+}
+scenario "not enough colors" {
+  battlefield A: "Fist of Suns", 5 "Plains"
+  hand A: "Serra Angel"
+  illegal turn 1 A: cast "Serra Angel" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+}

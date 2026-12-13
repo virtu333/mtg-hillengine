@@ -1,0 +1,7 @@
+card "Tactical Officer" {
+  oracle_id 1397e7d5-4aa4-4c8d-8957-845579b775f7
+  cost {1}{W}
+  type Creature — Human Officer
+  pt 2/1
+  triggered whenever you attack while total power 8 or more: put 1 +1/+1 counters on this creature; untap this
+}

@@ -1,0 +1,29 @@
+scenario "Vesuvan Drifter becomes a copy of a revealed creature card until end of turn, with flying" {
+  battlefield A: "Vesuvan Drifter"
+  library A: "Hill Giant", "Island"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert power "Hill Giant" 3
+  assert has "Hill Giant" flying
+  assert known A "Hill Giant"
+  run_to turn 2 untap
+  assert power "Vesuvan Drifter" 2
+}
+
+scenario "Vesuvan Drifter: a revealed land does nothing" {
+  battlefield A: "Vesuvan Drifter"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert power "Vesuvan Drifter" 2
+  assert toughness "Vesuvan Drifter" 4
+}
+
+scenario "Vesuvan Drifter: not revealing does nothing" {
+  battlefield A: "Vesuvan Drifter"
+  library A: "Hill Giant", "Island"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: decline "Vesuvan Drifter"
+  run_to turn 1 declare_attackers
+  assert power "Vesuvan Drifter" 2
+}

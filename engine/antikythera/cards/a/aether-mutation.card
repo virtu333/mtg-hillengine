@@ -1,0 +1,6 @@
+card "Aether Mutation" {
+  oracle_id 6697fe5b-90ac-4321-aa2f-cdc6ec283cb4
+  cost {3}{G}{U}
+  type Sorcery
+  spell: return target creature to hand; create count where mana value of that target 1 "1/1 green Saproling creature"
+}

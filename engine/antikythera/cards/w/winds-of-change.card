@@ -1,0 +1,6 @@
+card "Winds of Change" {
+  oracle_id f525cf10-e24c-4c46-9a13-6f8579d09d50
+  cost {R}
+  type Sorcery
+  spell: each player shuffles cards from hand into library then draws count that many shuffled this way cards
+}

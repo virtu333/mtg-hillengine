@@ -1,0 +1,17 @@
+scenario "Dovin's Acuity gains life and draws" {
+  battlefield A: "Plains", "Island", "Mountain"
+  hand A: "Dovin's Acuity"
+  turn 1 A: cast "Dovin's Acuity"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert hand A count 1
+  assert battlefield A contains "Dovin's Acuity"
+}
+scenario "Dovin's Acuity returns on an instant in a main phase" {
+  battlefield A: "Dovin's Acuity", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dovin's Acuity"
+}

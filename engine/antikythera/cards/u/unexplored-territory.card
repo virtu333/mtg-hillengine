@@ -1,0 +1,6 @@
+card "Unexplored Territory" {
+  oracle_id 6e5d4bbd-4999-4acd-8775-25e02d901035
+  type Land
+  mana {C}
+  activated {1}, {T}, sacrifice this: search basic land card to battlefield tapped
+}

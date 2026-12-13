@@ -1,0 +1,9 @@
+card "Resistance Is Futile" {
+  oracle_id 49975689-85f8-4221-bb11-3d3f68a1a7ac
+  cost {1}{B}
+  type Sorcery
+  choose one {
+    mode: destroy target nonartifact creature
+    mode: return target artifact creature card with mana value 3 or less from your graveyard to battlefield
+  }
+}

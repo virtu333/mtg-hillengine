@@ -1,0 +1,6 @@
+card "Chaos Wand" {
+  oracle_id 0b95c115-6745-4ce1-896b-9021e93c161e
+  cost {3}
+  type Artifact
+  activated {4}, {T}: target opponent exiles until instant or sorcery card; cast free that card; then put exiled cards not cast this way on bottom of that library random
+}

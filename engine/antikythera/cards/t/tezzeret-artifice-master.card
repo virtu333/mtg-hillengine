@@ -1,0 +1,9 @@
+card "Tezzeret, Artifice Master" {
+  oracle_id e22824cf-07a1-4c83-b6c4-9d8fcff3892f
+  cost {3}{U}{U}
+  type Legendary Planeswalker — Tezzeret
+  loyalty 5
+  loyalty +1: create 1 "1/1 colorless Thopter artifact creature with flying"
+  loyalty 0: draw 1 card; if you control 3 artifact, draw 2 cards instead
+  loyalty -9: emblem "Tezzeret, Artifice Master emblem"
+}

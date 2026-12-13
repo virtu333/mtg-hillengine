@@ -1,0 +1,6 @@
+card "Corrupted Resolve" {
+  oracle_id 87837a94-05db-48fe-b810-26d8f92cfc58
+  cost {1}{U}
+  type Instant
+  spell: counter target spell if controller of target 1 poisoned
+}

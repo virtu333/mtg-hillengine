@@ -1,0 +1,6 @@
+card "Dismiss into Dream" {
+  oracle_id b76566a9-f998-4a20-b073-4b60862843c9
+  cost {6}{U}
+  type Enchantment
+  static each creature your opponents control: add subtype Illusion, has ability { triggered when this becomes targeted: sacrifice this }
+}

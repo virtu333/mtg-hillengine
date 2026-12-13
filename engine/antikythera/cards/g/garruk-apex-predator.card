@@ -1,0 +1,10 @@
+card "Garruk, Apex Predator" {
+  oracle_id ef9a8bdc-3361-440d-89f6-0bf5ff7a09e8
+  cost {5}{B}{G}
+  type Legendary Planeswalker — Garruk
+  loyalty 5
+  loyalty +1: destroy another target planeswalker
+  loyalty +1: create 1 "3/3 black Beast creature with deathtouch"
+  loyalty -3: destroy target creature; you gain count equal toughness of target 1 life
+  loyalty -8: emblem "Garruk, Apex Predator emblem" for target opponent
+}

@@ -1,0 +1,7 @@
+card "Arcane Adaptation" {
+  oracle_id 2188c03f-11b6-4651-914a-b4fdd59127e3
+  cost {2}{U}
+  type Enchantment
+  as this enters choose creature type
+  static plural creature you control: add chosen type, same off battlefield
+}

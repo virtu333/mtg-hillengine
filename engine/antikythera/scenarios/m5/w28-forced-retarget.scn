@@ -1,0 +1,100 @@
+# Forced retargeting (CR 115.7): a spell's single target changed to a
+# named object, and a copy whose target is the source.
+
+scenario "hydroelectric specimen: as it enters it may take a Shock's target" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Hydroelectric Specimen // Hydroelectric Laboratory"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting A "Grizzly Bears"
+  turn 1 A: cast "Hydroelectric Specimen" in response to "Shock"
+  turn 1 A: trigger "Hydroelectric Specimen" targeting "Shock"
+  run_to turn 1 end
+  assert damage "Hydroelectric Specimen" 2
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "hydroelectric specimen: declined, the Shock keeps its target" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Hydroelectric Specimen // Hydroelectric Laboratory"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting A "Grizzly Bears"
+  turn 1 A: cast "Hydroelectric Specimen" in response to "Shock"
+  turn 1 A: trigger "Hydroelectric Specimen" targeting "Shock"
+  turn 1 A: decline "Hydroelectric Specimen"
+  run_to turn 1 end
+  assert damage "Hydroelectric Specimen" 0
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "captured by the consulate: an opponent's single-target spell turns to the enchanted creature" {
+  start turn 2 B
+  battlefield B: "Hill Giant", "Mountain"
+  battlefield A: "Captured by the Consulate" on "Hill Giant", "Grizzly Bears"
+  hand B: "Shock"
+  turn 2 B: cast "Shock" targeting A "Grizzly Bears"
+  run_to turn 2 end
+  assert damage "Hill Giant" 2
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "captured by the consulate: a spell that can't target the enchanted creature is unchanged" {
+  start turn 2 B
+  battlefield B: "Hill Giant", "Mountain"
+  battlefield A: "Captured by the Consulate" on "Hill Giant"
+  hand B: "Lava Spike"
+  turn 2 B: cast "Lava Spike" targeting player A
+  run_to turn 2 end
+  assert life A 17
+  assert damage "Hill Giant" 0
+}
+
+scenario "captured by the consulate: the enchanted creature can't attack" {
+  start turn 2 B
+  battlefield B: "Hill Giant"
+  battlefield A: "Captured by the Consulate" on "Hill Giant"
+  illegal turn 2 B: attack "Hill Giant"
+  run_to turn 2 end
+  assert life A 20
+}
+
+scenario "ivy, gleeful spellthief: a pump on another creature is copied onto Ivy" {
+  battlefield A: "Ivy, Gleeful Spellthief", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert power "Grizzly Bears" 5
+  assert power "Ivy, Gleeful Spellthief" 5
+}
+
+scenario "ivy, gleeful spellthief: a spell targeting Ivy itself doesn't trigger" {
+  battlefield A: "Ivy, Gleeful Spellthief", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Ivy, Gleeful Spellthief"
+  run_to turn 1 end
+  assert power "Ivy, Gleeful Spellthief" 5
+  assert power "Grizzly Bears" 2
+}
+
+scenario "pia's revolution: the opponent takes 3 or the artifact returns" {
+  battlefield A: "Pia's Revolution", "Ornithopter", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Ornithopter"
+  turn 1 A: trigger "Pia's Revolution" targeting player B
+  turn 1 B: decline "Pia's Revolution"
+  run_to turn 1 end
+  assert hand A contains "Ornithopter"
+  assert life B 20
+}
+
+scenario "pia's revolution: the opponent chooses the damage" {
+  battlefield A: "Pia's Revolution", "Ornithopter", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Ornithopter"
+  turn 1 A: trigger "Pia's Revolution" targeting player B
+  turn 1 B: accept "Pia's Revolution"
+  run_to turn 1 end
+  assert graveyard A contains "Ornithopter"
+  assert life B 17
+}

@@ -1,0 +1,20 @@
+scenario "counters put on your creatures deal that much damage to the opponent" {
+  battlefield A: "Shalai and Hallar", "Grizzly Bears", 2 "Plains"
+  hand A: "Together Forever"
+  turn 1 A: cast "Together Forever"
+  turn 1 A: trigger "Together Forever" targeting "Grizzly Bears", "Shalai and Hallar"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert life B 18
+}
+scenario "counters on an opponent's creature do nothing" {
+  battlefield A: "Shalai and Hallar", 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Together Forever"
+  turn 1 A: cast "Together Forever"
+  turn 1 A: trigger "Together Forever" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+  assert life B 20
+}

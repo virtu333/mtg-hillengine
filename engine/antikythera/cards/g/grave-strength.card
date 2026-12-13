@@ -1,0 +1,6 @@
+card "Grave Strength" {
+  oracle_id feb2f08e-79c7-4d51-bf55-e649f5ff5e07
+  cost {1}{B}
+  type Sorcery
+  spell: choose target creature; mill 3 cards then put count each graveyard creature +1/+1 counters on that target 1
+}

@@ -1,0 +1,8 @@
+card "Specimen Collector" {
+  oracle_id fdb51cc1-ce0e-4920-b123-1cdd570fc38b
+  cost {4}{U}
+  type Creature — Vedalken Wizard
+  pt 2/1
+  triggered when this enters: create 1 "1/1 green Squirrel creature" and create 1 "0/3 blue Crab creature"
+  triggered when this dies: create token copy of target token you control
+}

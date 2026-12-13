@@ -1,0 +1,23 @@
+scenario "power equals devotion to blue" {
+  battlefield A: "Callaphe, Beloved of the Sea"
+  run_to turn 1 precombat_main
+  assert power "Callaphe, Beloved of the Sea" 2
+}
+scenario "an opponent's spell targeting your creature costs {1} more" {
+  battlefield A: "Callaphe, Beloved of the Sea", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "with the extra mana it resolves" {
+  battlefield A: "Callaphe, Beloved of the Sea", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

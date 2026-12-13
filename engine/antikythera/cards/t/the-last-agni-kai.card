@@ -1,0 +1,9 @@
+card "The Last Agni Kai" {
+  oracle_id fd1998c0-c18e-4310-82de-b6320be5fe10
+  cost {1}{R}
+  type Instant
+  spell {
+    target creature you control fights target creature an opponent controls; if creature an opponent controls is excess damaged this way, add {R} that much
+    keep red mana this turn
+  }
+}

@@ -1,0 +1,8 @@
+card "Neheb, the Eternal" {
+  oracle_id b0d3fd57-1420-4dd1-8410-9d659655287f
+  cost {3}{R}{R}
+  type Legendary Creature — Zombie Minotaur Warrior
+  pt 4/6
+  afflict 3
+  triggered at beginning of each of your postcombat main: add {R} count each life opponents lost this turn
+}

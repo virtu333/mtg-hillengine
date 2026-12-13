@@ -1,0 +1,32 @@
+scenario "Torchling changes the target of a spell that targets only it" {
+  battlefield A: "Torchling", "Mountain"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Torchling"
+  turn 2 A: activate "Torchling" ability 3 targeting "Lightning Bolt"
+  turn 2 A: choose "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Torchling"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Torchling can't redirect a spell aimed at another creature" {
+  battlefield A: "Torchling", "Grizzly Bears", "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  illegal turn 2 A: activate "Torchling" ability 3 targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Torchling pumps and shrinks itself" {
+  battlefield A: "Torchling", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Torchling" ability 4
+  run_to turn 1 declare_attackers
+  assert power "Torchling" 4
+  assert toughness "Torchling" 2
+}

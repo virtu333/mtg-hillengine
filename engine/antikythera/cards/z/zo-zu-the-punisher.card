@@ -1,0 +1,8 @@
+card "Zo-Zu the Punisher" {
+  oracle_id 0e412b68-9179-4094-960a-95692428855b
+  cost {1}{R}{R}
+  type Legendary Creature — Goblin Warrior
+  pt 2/2
+  short_name "Zo-Zu"
+  triggered whenever land enters: deal 2 damage to controller of that creature
+}

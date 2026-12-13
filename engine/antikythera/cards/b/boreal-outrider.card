@@ -1,0 +1,7 @@
+card "Boreal Outrider" {
+  oracle_id 19ef24b7-25f5-4ae2-b892-3e15ed62d299
+  cost {2}{G}
+  type Snow Creature — Elf Warrior
+  pt 3/2
+  triggered whenever you cast creature spell if that spell spent 1 snow of its colors: that spell enters with 1 additional +1/+1 counter
+}

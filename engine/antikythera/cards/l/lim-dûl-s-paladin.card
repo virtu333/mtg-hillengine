@@ -1,0 +1,10 @@
+card "Lim-Dûl's Paladin" {
+  oracle_id c4161335-1150-4f0d-bd2b-9211efb3bea6
+  cost {2}{B}{R}
+  type Creature — Human Knight
+  pt 0/3
+  keywords trample
+  triggered at beginning of your upkeep step: you may discard 1 card; if you don't, sacrifice this and draw 1 card
+  triggered whenever this becomes blocked: this gets +6/+3
+  triggered whenever this attacks and isn't blocked: this assigns no combat damage this turn and defending player loses 4 life
+}

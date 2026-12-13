@@ -1,0 +1,9 @@
+card "Raffine, Scheming Seer" {
+  oracle_id 9307f7e9-bcd9-41f9-88f8-0fb9700a6b12
+  cost {W}{U}{B}
+  type Legendary Creature — Sphinx Demon
+  pt 1/4
+  keywords flying
+  ward {1}
+  triggered whenever you attack: target attacking creature connives count where attacking creature
+}

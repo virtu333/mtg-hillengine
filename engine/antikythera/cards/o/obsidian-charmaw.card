@@ -1,0 +1,9 @@
+card "Obsidian Charmaw" {
+  oracle_id c995bc01-f278-4088-9ae2-1b50f87b2a61
+  cost {3}{R}{R}
+  type Creature — Dragon
+  pt 4/4
+  this spell costs {1} less count each land your opponents control could produce colorless
+  keyword flying
+  triggered when this enters: destroy target nonbasic land an opponent controls
+}

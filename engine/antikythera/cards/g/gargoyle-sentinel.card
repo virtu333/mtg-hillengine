@@ -1,0 +1,8 @@
+card "Gargoyle Sentinel" {
+  oracle_id 893f319f-6e3d-4230-bb65-4f9179b18fad
+  cost {3}
+  type Artifact Creature — Gargoyle
+  pt 3/3
+  keywords defender
+  activated {3}: until end of turn, this loses defender and gains flying
+}

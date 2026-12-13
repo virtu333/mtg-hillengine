@@ -1,0 +1,32 @@
+# "If a source would deal damage to a player, you may prevent X of that
+# damage, where X is the number of Clerics you control." (an optional
+# prevention: its controller chooses each time, CR 615)
+
+scenario "Battletide Alchemist: prevents X of the damage to you" {
+  battlefield A: "Battletide Alchemist", "Cleric of the Forward Order"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: accept "Battletide Alchemist"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+scenario "Battletide Alchemist: declined, the damage is dealt" {
+  battlefield A: "Battletide Alchemist"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: decline "Battletide Alchemist"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Battletide Alchemist: damage to an opponent can be prevented too" {
+  battlefield A: "Battletide Alchemist", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 A: accept "Battletide Alchemist"
+  run_to turn 3 postcombat_main
+  assert life B 19
+}

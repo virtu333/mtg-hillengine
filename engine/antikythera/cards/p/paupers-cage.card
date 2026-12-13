@@ -1,0 +1,6 @@
+card "Paupers' Cage" {
+  oracle_id 38ec5b13-b143-4818-9243-b1715dab3bef
+  cost {3}
+  type Artifact
+  triggered at beginning of each opponent's upkeep step if that player hand 2 or less: deal 2 damage to that player
+}

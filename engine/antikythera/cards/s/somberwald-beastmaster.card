@@ -1,0 +1,8 @@
+card "Somberwald Beastmaster" {
+  oracle_id df35bf19-4cbf-4624-925d-ceca6bff596e
+  cost {6}{G}
+  type Creature — Human Ranger
+  pt 1/1
+  triggered whenever this enters: create 1 "2/2 green Wolf creature", create 1 "3/3 green Beast creature", and create 1 "4/4 green Beast creature"
+  static creature token you control: has deathtouch
+}

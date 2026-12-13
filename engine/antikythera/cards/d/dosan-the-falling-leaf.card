@@ -1,0 +1,7 @@
+card "Dosan the Falling Leaf" {
+  oracle_id 70e4025f-41de-4b47-a590-3c922dc1e209
+  cost {1}{G}{G}
+  type Legendary Creature — Human Monk
+  pt 2/2
+  players can cast spells only during their own turns
+}

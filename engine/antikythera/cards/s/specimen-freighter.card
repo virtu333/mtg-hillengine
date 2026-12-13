@@ -1,0 +1,10 @@
+card "Specimen Freighter" {
+  oracle_id fb84b94c-dc8c-4182-9b96-abd092b20981
+  cost {5}{U}
+  type Artifact — Spacecraft
+  pt 4/7
+  triggered when this enters: return up to 2 target non-Spacecraft creature to hand
+  station
+  station 9: flying
+  station 9: triggered whenever this attacks: defending player mills 4 cards
+}

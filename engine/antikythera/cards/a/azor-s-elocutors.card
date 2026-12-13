@@ -1,0 +1,8 @@
+card "Azor's Elocutors" {
+  oracle_id 45aeac84-4705-4179-be3f-b31bde844ea0
+  cost {3}{W/U}{W/U}
+  type Creature — Human Advisor
+  pt 3/5
+  triggered at beginning of your upkeep: put 1 filibuster counter on this; then if this has 5 or more filibuster counters named, you win game
+  triggered whenever a source deals damage to you: remove 1 filibuster counter from this
+}

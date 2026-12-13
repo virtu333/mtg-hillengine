@@ -1,0 +1,7 @@
+card "Zada, Hedron Grinder" {
+  oracle_id 9f7d5e1c-bf5b-4ab9-bd6e-2627b4d22b36
+  cost {3}{R}
+  type Legendary Creature — Goblin Ally
+  pt 3/3
+  triggered whenever you cast instant or sorcery spell that targets only this: copy that spell for each other creature you control the spell could target
+}

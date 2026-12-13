@@ -1,0 +1,6 @@
+card "Branching Timeline" {
+  oracle_id 6e13c619-706d-4c77-bc7d-187df0fd054a
+  cost {6}{G}{G}
+  type Sorcery
+  label "Strange new worlds" spell: dig count where differently named land you control reveal take all permanent card onto battlefield tapped rest bottom random
+}

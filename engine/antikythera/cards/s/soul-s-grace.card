@@ -1,0 +1,6 @@
+card "Soul's Grace" {
+  oracle_id 42946216-59e2-46dc-b770-5e604512f949
+  cost {1}{W}
+  type Instant
+  spell: choose target creature; you gain count equal power of that target 1 life
+}

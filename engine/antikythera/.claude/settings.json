@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cargo run -p antikythera-cards -- model-author *)",
+      "Bash(cargo run -p antikythera-cards --release -- model-author *)",
+      "Bash(./target/debug/aky-cards model-author *)",
+      "Bash(./target/release/aky-cards model-author *)",
+      "Bash(target/debug/aky-cards model-author *)",
+      "Bash(target/release/aky-cards model-author *)"
+    ]
+  }
+}

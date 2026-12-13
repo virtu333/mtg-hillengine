@@ -1,0 +1,8 @@
+card "Hixus, Prison Warden" {
+  oracle_id 02bff648-fbad-4d61-ab09-93993a5fda58
+  cost {3}{W}{W}
+  type Legendary Creature — Human Soldier
+  pt 4/4
+  keywords flash
+  triggered whenever creature deals combat damage to you if this is that entered this turn: exile that creature until this leaves
+}

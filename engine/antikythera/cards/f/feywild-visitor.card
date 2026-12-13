@@ -1,0 +1,6 @@
+card "Feywild Visitor" {
+  oracle_id cbc93912-2c36-4554-9b42-1dcca059fbb5
+  cost {2}{U}
+  type Legendary Enchantment — Background
+  static commander creature you own: has ability { triggered whenever one or more nontoken creature you control deal combat damage to a player: you create 1 "1/1 blue Faerie Dragon creature with flying" }
+}

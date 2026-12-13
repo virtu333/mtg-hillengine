@@ -1,0 +1,8 @@
+card "Dominion Supervisor" {
+  oracle_id d151c8ed-58bf-4b82-a993-1d81f789aa0e
+  cost {2}{G}
+  type Creature — Vorta Doctor
+  pt 3/1
+  triggered when this enters: put 1 +1/+1 counter on target creature
+  static creature you control with counter: has trample
+}

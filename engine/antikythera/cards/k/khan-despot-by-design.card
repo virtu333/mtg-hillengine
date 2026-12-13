@@ -1,0 +1,9 @@
+card "Khan, Despot by Design" {
+  oracle_id b7ea2089-abcd-4e60-8201-93801eae5084
+  cost {4}{R}
+  type Legendary Creature — Human Rogue
+  pt 5/4
+  pronoun he
+  keywords trample
+  triggered when this enters: deal 1 damage to each opponent and each creature your opponents control
+}

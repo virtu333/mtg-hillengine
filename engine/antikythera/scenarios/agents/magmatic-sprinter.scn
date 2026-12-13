@@ -1,0 +1,20 @@
+scenario "Magmatic Sprinter stays when oil counters are removed" {
+  battlefield A: 3 "Mountain"
+  hand A: "Magmatic Sprinter"
+  turn 1 A: cast "Magmatic Sprinter"
+  turn 1 A: trigger "Magmatic Sprinter" targeting "Magmatic Sprinter"
+  run_to turn 1 postcombat_main
+  assert counters "Magmatic Sprinter" oil 2
+  run_to turn 1 cleanup
+  assert battlefield A contains "Magmatic Sprinter"
+  assert counters "Magmatic Sprinter" oil 0
+}
+scenario "Magmatic Sprinter returns to hand when counters are elsewhere" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  hand A: "Magmatic Sprinter"
+  turn 1 A: cast "Magmatic Sprinter"
+  turn 1 A: trigger "Magmatic Sprinter" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert hand A contains "Magmatic Sprinter"
+  assert counters "Grizzly Bears" oil 2
+}

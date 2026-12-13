@@ -1,0 +1,9 @@
+card "Jedit Ojanen of Efrava" {
+  oracle_id c065a7c0-272b-4b7e-a41c-7164352cd189
+  cost {3}{G}{G}{G}
+  type Legendary Creature — Cat Warrior
+  pt 5/5
+  short_name "Jedit Ojanen"
+  keywords forestwalk
+  triggered whenever this attacks or blocks: create 1 "2/2 green Cat Warrior creature with forestwalk"
+}

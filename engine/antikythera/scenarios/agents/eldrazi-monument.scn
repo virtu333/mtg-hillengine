@@ -1,0 +1,22 @@
+scenario "Eldrazi Monument buffs creatures" {
+  battlefield A: "Eldrazi Monument", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert has "Grizzly Bears" flying
+  assert has "Grizzly Bears" indestructible
+}
+
+scenario "Eldrazi Monument upkeep sacrifices a creature" {
+  battlefield A: "Eldrazi Monument", "Grizzly Bears"
+  run_to turn 1 draw
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Eldrazi Monument"
+}
+
+scenario "Eldrazi Monument sacrifices itself with no creature" {
+  battlefield A: "Eldrazi Monument"
+  run_to turn 1 draw
+  assert graveyard A contains "Eldrazi Monument"
+}

@@ -1,0 +1,9 @@
+card "Arachne, Psionic Weaver" {
+  oracle_id 28d500ea-720f-4332-891e-404fb03acb5c
+  cost {2}{W}
+  type Legendary Creature — Spider Human Hero
+  pt 3/3
+  web slinging {W}
+  as this enters look at opponent's hand then choose card type except creature
+  spells of chosen type cost {1} more
+}

@@ -1,0 +1,8 @@
+card "Puresteel Paladin" {
+  oracle_id 74a62c7b-4753-4af2-b7a1-9a4ae8988801
+  cost {W}{W}
+  type Creature — Human Knight
+  pt 2/2
+  triggered whenever Equipment you control enters: you may draw 1 card
+  label "Metalcraft" static Equipment you control: has ability { equip {0} } as long as you control 3 artifact
+}

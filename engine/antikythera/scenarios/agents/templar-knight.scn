@@ -1,0 +1,18 @@
+scenario "Templar Knight fetches a legendary artifact with five attacking Knights" {
+  battlefield A: 5 "Templar Knight", "Plains"
+  library A: "Grizzly Bears", "Jackdaw", "Hill Giant"
+  turn 1 A: attack "Templar Knight", "Templar Knight", "Templar Knight", "Templar Knight", "Templar Knight"
+  turn 1 declare_attackers A: activate "Templar Knight" ability 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Jackdaw"
+  assert has newest A "Templar Knight" vigilance
+}
+
+scenario "Templar Knight cannot fetch with only four attacking Knights" {
+  battlefield A: 4 "Templar Knight", "Plains"
+  library A: "Jackdaw"
+  turn 1 A: attack "Templar Knight", "Templar Knight", "Templar Knight", "Templar Knight"
+  illegal turn 1 declare_attackers A: activate "Templar Knight" ability 1
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Jackdaw"
+}

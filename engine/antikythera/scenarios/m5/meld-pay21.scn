@@ -1,0 +1,75 @@
+# Meld for a payment (twenty-first wave): Vanille, Cheerful l'Cie and
+# Fang, Fearless l'Cie meld into Ragnarok, Divine Deliverance at the
+# beginning of Vanille's controller's first main phase if they pay
+# {3}{B}{G} (CR 701.42a, 603.4); Vanille's enters trigger mills two and
+# returns a permanent card.
+
+scenario "Vanille: paying {3}{B}{G} melds Vanille and Fang into Ragnarok" {
+  battlefield A: "Vanille, Cheerful l'Cie", "Fang, Fearless l'Cie", 2 "Swamp", 3 "Forest"
+  library A: "Plains", "Plains", "Plains"
+  start turn 1 A upkeep
+  turn 1 precombat_main A: accept "Vanille, Cheerful l'Cie"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ragnarok, Divine Deliverance"
+  assert battlefield A lacks "Vanille, Cheerful l'Cie"
+  assert battlefield A lacks "Fang, Fearless l'Cie"
+  assert power "Ragnarok, Divine Deliverance" 7
+  assert toughness "Ragnarok, Divine Deliverance" 6
+  assert has "Ragnarok, Divine Deliverance" trample
+  assert has "Ragnarok, Divine Deliverance" haste
+}
+
+scenario "Vanille: declining the payment leaves both" {
+  battlefield A: "Vanille, Cheerful l'Cie", "Fang, Fearless l'Cie", 2 "Swamp", 3 "Forest"
+  library A: "Plains", "Plains", "Plains"
+  start turn 1 A upkeep
+  turn 1 precombat_main A: decline "Vanille, Cheerful l'Cie"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Vanille, Cheerful l'Cie"
+  assert battlefield A contains "Fang, Fearless l'Cie"
+  assert battlefield A lacks "Ragnarok, Divine Deliverance"
+  assert exile A count 0
+}
+
+scenario "Vanille: without the mana, no meld" {
+  battlefield A: "Vanille, Cheerful l'Cie", "Fang, Fearless l'Cie", 2 "Swamp", 2 "Forest"
+  library A: "Plains", "Plains", "Plains"
+  start turn 1 A upkeep
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Vanille, Cheerful l'Cie"
+  assert battlefield A contains "Fang, Fearless l'Cie"
+  assert exile A count 0
+}
+
+scenario "Vanille: without Fang, no trigger and nothing paid" {
+  battlefield A: "Vanille, Cheerful l'Cie", 2 "Swamp", 3 "Forest"
+  library A: "Plains", "Plains", "Plains"
+  start turn 1 A upkeep
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Vanille, Cheerful l'Cie"
+  assert stack count 0
+  assert exile A count 0
+}
+
+scenario "Vanille: not with a Fang an opponent controls" {
+  battlefield A: "Vanille, Cheerful l'Cie", 2 "Swamp", 3 "Forest"
+  battlefield B: "Fang, Fearless l'Cie"
+  library A: "Plains", "Plains", "Plains"
+  start turn 1 A upkeep
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Vanille, Cheerful l'Cie"
+  assert battlefield B contains "Fang, Fearless l'Cie"
+}
+
+scenario "Vanille: enters, mills two, returns a permanent card" {
+  battlefield A: 4 "Forest"
+  hand A: "Vanille, Cheerful l'Cie"
+  library A: "Grizzly Bears", "Lightning Bolt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vanille, Cheerful l'Cie"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 1
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A count 1
+}

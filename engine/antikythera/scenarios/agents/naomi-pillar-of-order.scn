@@ -1,0 +1,26 @@
+scenario "Naomi makes a Samurai when she enters with an artifact and an enchantment" {
+  battlefield A: 4 "Plains", "Swamp", "Mind Stone", "Glorious Anthem"
+  hand A: "Naomi, Pillar of Order"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Naomi, Pillar of Order"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Samurai"
+}
+
+scenario "Naomi makes no Samurai without an enchantment" {
+  battlefield A: 4 "Plains", "Swamp", "Mind Stone"
+  hand A: "Naomi, Pillar of Order"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Naomi, Pillar of Order"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Samurai"
+  assert battlefield A contains "Naomi, Pillar of Order"
+}
+
+scenario "Naomi makes a Samurai when she attacks with an artifact and an enchantment" {
+  battlefield A: "Naomi, Pillar of Order", "Mind Stone", "Glorious Anthem"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Naomi, Pillar of Order"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Samurai"
+}

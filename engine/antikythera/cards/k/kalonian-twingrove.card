@@ -1,0 +1,7 @@
+card "Kalonian Twingrove" {
+  oracle_id cbaf8e87-da5b-4120-afec-8fe2db55b835
+  cost {5}{G}
+  type Creature — Treefolk Warrior
+  static this: cda pt count Forest you control
+  triggered whenever this enters: create 1 "green Treefolk Warrior creature with forests cda"
+}

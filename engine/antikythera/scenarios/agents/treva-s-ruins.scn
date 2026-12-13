@@ -1,0 +1,25 @@
+scenario "Treva's Ruins returns a non-Lair land" {
+  battlefield A: "Forest"
+  hand A: "Treva's Ruins"
+  start turn 3 A precombat_main
+  turn 3 A: play "Treva's Ruins"
+  run_to turn 3 end
+  assert battlefield A contains "Treva's Ruins"
+  assert hand A contains "Forest"
+}
+scenario "Treva's Ruins is sacrificed without a land to return" {
+  hand A: "Treva's Ruins"
+  start turn 3 A precombat_main
+  turn 3 A: play "Treva's Ruins"
+  run_to turn 3 end
+  assert graveyard A contains "Treva's Ruins"
+}
+scenario "Treva's Ruins cannot return another Lair" {
+  battlefield A: "Treva's Ruins"
+  hand A: "Treva's Ruins"
+  start turn 3 A precombat_main
+  turn 3 A: play "Treva's Ruins"
+  run_to turn 3 end
+  assert battlefield A contains 1 "Treva's Ruins"
+  assert graveyard A contains "Treva's Ruins"
+}

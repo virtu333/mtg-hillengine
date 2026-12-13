@@ -1,0 +1,7 @@
+card "Obscuring Haze" {
+  oracle_id d0a31db0-69db-405c-99a3-945617900c54
+  cost {2}{G}
+  type Instant
+  alternative cost if you control commander
+  spell: prevent all damage this turn from creature your opponents control
+}

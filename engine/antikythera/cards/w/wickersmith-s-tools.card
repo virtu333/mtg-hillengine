@@ -1,0 +1,8 @@
+card "Wickersmith's Tools" {
+  oracle_id c89cd328-b4cc-4760-8b6c-59e82eed8dac
+  cost {3}
+  type Artifact
+  triggered whenever one or more -1/-1 counters put on creature: put 1 charge counter on this
+  activated {T}: add any
+  activated {5}, {T}, sacrifice this: create count where charge counters on this tapped "2/2 colorless Scarecrow artifact creature"
+}

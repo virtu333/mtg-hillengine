@@ -1,0 +1,9 @@
+card "Gwaihir the Windlord" {
+  oracle_id b967fbb8-ddc8-485b-bd18-cbf3ef6b1bf8
+  cost {4}{W}{U}
+  type Legendary Creature — Bird Noble
+  pt 4/4
+  this spell costs {2} less as long as drew 2 this turn
+  keywords flying, vigilance
+  static other Bird you control: has vigilance
+}

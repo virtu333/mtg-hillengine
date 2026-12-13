@@ -1,0 +1,8 @@
+card "Lwaxana Troi, Charming Guest" {
+  oracle_id e56472ec-6ae8-48b2-a4ce-0ed154161c06
+  cost {1}{R}
+  type Legendary Creature — Betazoid Advisor
+  pt 2/2
+  keywords may choose not to untap
+  activated {2}, {T}: trigger again while tapped another target creature you control
+}

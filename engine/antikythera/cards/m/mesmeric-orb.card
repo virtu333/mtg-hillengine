@@ -1,0 +1,6 @@
+card "Mesmeric Orb" {
+  oracle_id 03efb4f3-b8e2-4441-824f-886dc40712c4
+  cost {2}
+  type Artifact
+  triggered whenever permanent becomes untapped: controller of that creature mills 1 card
+}

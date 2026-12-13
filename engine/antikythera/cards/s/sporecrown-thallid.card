@@ -1,0 +1,7 @@
+card "Sporecrown Thallid" {
+  oracle_id d0c2ca8a-c5d4-4684-bacb-46c04f47c276
+  cost {1}{G}
+  type Creature — Fungus
+  pt 2/2
+  static each thatare orlist other Fungus or Saproling creature you control: +1/+1
+}

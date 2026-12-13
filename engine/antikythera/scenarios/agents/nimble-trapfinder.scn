@@ -1,0 +1,31 @@
+scenario "Nimble Trapfinder can be blocked when no party creature entered" {
+  battlefield A: "Nimble Trapfinder"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Nimble Trapfinder"
+  turn 1 B: block "Nimble Trapfinder" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Nimble Trapfinder"
+}
+
+scenario "Nimble Trapfinder can't be blocked after a Wizard entered this turn" {
+  battlefield A: "Nimble Trapfinder", 3 "Island"
+  hand A: "Prodigal Sorcerer"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prodigal Sorcerer"
+  turn 1 A: attack "Nimble Trapfinder"
+  illegal turn 1 B: block "Nimble Trapfinder" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "full party: creatures gain the card-draw trigger" {
+  battlefield A: "Nimble Trapfinder", "Goblin Piker", "Prodigal Sorcerer", "Acolyte of Xathrid"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 1
+}

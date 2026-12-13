@@ -1,0 +1,8 @@
+card "Syr Carah, the Bold" {
+  oracle_id c3da0550-b816-4aed-8174-ddde199b6589
+  cost {3}{R}{R}
+  type Legendary Creature — Human Knight
+  pt 3/3
+  triggered whenever this or instant or sorcery you control deals damage to player: exile top 1 card; may play that card this turn
+  activated {T}: deal 1 damage to any target
+}

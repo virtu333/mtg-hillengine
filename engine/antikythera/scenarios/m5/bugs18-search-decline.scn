@@ -1,0 +1,13 @@
+# "Its controller may search their library for a basic land card": the
+# player may decline (`choose decline`).
+scenario "Path to Exile: the creature's controller may decline the search" {
+  battlefield A: "Plains"
+  battlefield B: "Grizzly Bears"
+  library B: "Forest", "Island"
+  hand A: "Path to Exile"
+  turn 1 A: cast "Path to Exile" targeting "Grizzly Bears"
+  turn 1 B: choose decline
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Forest"
+  assert exile B contains "Grizzly Bears"
+}

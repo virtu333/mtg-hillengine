@@ -1,0 +1,6 @@
+card "High Seas" {
+  oracle_id 9100f213-f4c1-4b15-94f2-e280579894c0
+  cost {2}{U}
+  type Enchantment
+  spells red creature or green creature cost {1} more
+}

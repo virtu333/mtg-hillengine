@@ -1,0 +1,23 @@
+scenario "casts an instant from the graveyard free, then it is exiled" {
+  battlefield A: 7 "Island"
+  graveyard A: "Lightning Bolt"
+  hand A: "Scholar of the Lost Trove"
+  turn 1 precombat_main A: cast "Scholar of the Lost Trove"
+  turn 1 precombat_main A: trigger "Scholar of the Lost Trove" targeting "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A lacks "Lightning Bolt"
+}
+
+scenario "casts an artifact from the graveyard free" {
+  battlefield A: 7 "Island"
+  graveyard A: "Ornithopter"
+  hand A: "Scholar of the Lost Trove"
+  turn 1 precombat_main A: cast "Scholar of the Lost Trove"
+  turn 1 precombat_main A: trigger "Scholar of the Lost Trove" targeting "Ornithopter"
+  turn 1 precombat_main A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+}

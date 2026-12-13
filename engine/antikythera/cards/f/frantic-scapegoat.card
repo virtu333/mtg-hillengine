@@ -1,0 +1,9 @@
+card "Frantic Scapegoat" {
+  oracle_id d181310f-404b-4f26-8024-b7b537d1fd90
+  cost {R}
+  type Creature — Goat
+  pt 1/1
+  keywords haste
+  triggered when this enters: suspect this
+  triggered whenever one or more other creature you control enter if suspected: you may suspect one of the other creatures; if you do, this no longer suspected
+}

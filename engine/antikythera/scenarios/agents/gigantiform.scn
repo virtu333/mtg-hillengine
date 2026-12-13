@@ -1,0 +1,28 @@
+scenario "makes an 8/8 trampler" {
+  battlefield A: "Grizzly Bears", 5 "Forest"
+  hand A: "Gigantiform"
+  turn 1 precombat_main A: cast "Gigantiform" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 8
+  assert toughness "Grizzly Bears" 8
+  assert has "Grizzly Bears" trample
+}
+scenario "kicked searches for another copy" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 9 "Forest"
+  hand A: "Gigantiform"
+  library A: "Gigantiform"
+  turn 1 precombat_main A: cast "Gigantiform" kicked targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library A lacks "Gigantiform"
+  assert power "Grizzly Bears" 8
+}
+scenario "kicked: the fetched Gigantiform enters attached to a creature" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 9 "Forest"
+  hand A: "Gigantiform"
+  library A: "Gigantiform"
+  turn 1 precombat_main A: cast "Gigantiform" kicked targeting "Grizzly Bears"
+  turn 1 precombat_main A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 8
+  assert power "Hill Giant" 8
+}

@@ -1,0 +1,6 @@
+card "Bontu's Last Reckoning" {
+  oracle_id c010d833-1873-4132-b4ff-8d78b3d7c2d7
+  cost {1}{B}{B}
+  type Sorcery
+  spell: destroy all creature; all land you control doesn't untap next untap step
+}

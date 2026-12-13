@@ -1,0 +1,7 @@
+card "Runic Armasaur" {
+  oracle_id 48e8ae59-a234-498e-9dae-bac8d1424ea5
+  cost {1}{G}{G}
+  type Creature — Dinosaur
+  pt 2/5
+  triggered whenever an opponent activates an ability of a creature or land that isn't a mana ability: you may draw 1 card
+}

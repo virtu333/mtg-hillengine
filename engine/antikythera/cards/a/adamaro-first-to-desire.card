@@ -1,0 +1,6 @@
+card "Adamaro, First to Desire" {
+  oracle_id 18f34bfd-7675-49df-91ea-695c510cd3c3
+  cost {1}{R}{R}
+  type Legendary Creature — Spirit
+  static this: cda pt opponent most cards
+}

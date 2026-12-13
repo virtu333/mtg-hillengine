@@ -1,0 +1,6 @@
+card "Coat of Arms" {
+  oracle_id 5f7f133e-58ea-41ab-b1be-be4b400fac4c
+  cost {5}
+  type Artifact
+  static each creature: +1/+1 count each sharing at least one type with it other creature
+}

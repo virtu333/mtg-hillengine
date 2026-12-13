@@ -1,0 +1,13 @@
+scenario "Faceless Haven animates with snow mana and attacks" {
+  battlefield A: "Faceless Haven", "Snow-Covered Forest", "Snow-Covered Forest", "Snow-Covered Forest"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: activate "Faceless Haven"
+  turn 3 declare_attackers A: attack "Faceless Haven"
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert is "Faceless Haven" creature
+  assert is "Faceless Haven" land
+  assert power "Faceless Haven" 4
+  assert toughness "Faceless Haven" 3
+  assert has "Faceless Haven" vigilance
+}

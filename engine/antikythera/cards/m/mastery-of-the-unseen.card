@@ -1,0 +1,7 @@
+card "Mastery of the Unseen" {
+  oracle_id ae0701c1-7a99-46fe-bcb1-ea33ad2a0fc9
+  cost {1}{W}
+  type Enchantment
+  triggered whenever permanent you control is turned face up: you gain count each creature you control life
+  activated {3}{W}: manifest
+}

@@ -1,0 +1,8 @@
+card "Corpse Cobble" {
+  oracle_id 5b0b6c8f-472a-4ee2-8368-3b17a2df498d
+  cost {U}{B}
+  type Instant
+  additional cost sacrifice any number creature
+  spell: create 1 "0/0 blue and black Zombie creature with menace" sized count where total power sacrificed this way
+  flashback {3}{U}{B}
+}

@@ -1,0 +1,8 @@
+card "Omnath, Locus of Mana" {
+  oracle_id 9da896e1-2256-425b-b801-1ae6f0470559
+  cost {2}{G}
+  type Legendary Creature — Elemental
+  pt 1/1
+  you don't lose unspent green mana
+  static this: +1/+1 count each unspent green mana
+}

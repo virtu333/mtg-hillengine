@@ -1,0 +1,24 @@
+scenario "Empty-Shrine Kannushi has protection from the colors you control" {
+  battlefield A: "Empty-Shrine Kannushi", "Ash Zealot"
+  run_to turn 1 precombat_main
+  assert has "Empty-Shrine Kannushi" protection_from_white
+  assert has "Empty-Shrine Kannushi" protection_from_red
+  assert has not "Empty-Shrine Kannushi" protection_from_blue
+}
+scenario "Empty-Shrine Kannushi can't be targeted by a red spell while you control a red permanent" {
+  battlefield A: "Empty-Shrine Kannushi", "Ash Zealot"
+  battlefield B: "Mountain"
+  hand B: "Shock", "Mountain"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Shock" targeting "Empty-Shrine Kannushi"
+  run_to turn 2 postcombat_main
+}
+scenario "Empty-Shrine Kannushi: without a red permanent, Shock kills it" {
+  battlefield A: "Empty-Shrine Kannushi"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Empty-Shrine Kannushi"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Empty-Shrine Kannushi"
+}

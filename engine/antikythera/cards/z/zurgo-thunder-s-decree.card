@@ -1,0 +1,8 @@
+card "Zurgo, Thunder's Decree" {
+  oracle_id 393d0bf8-5f2e-4eaa-91a1-9132429a7371
+  cost {R}{W}{B}
+  type Legendary Creature — Orc Warrior
+  pt 2/4
+  mobilize 2
+  static during your end step, plural Warrior token you control: has ability { cant be sacrificed token }
+}

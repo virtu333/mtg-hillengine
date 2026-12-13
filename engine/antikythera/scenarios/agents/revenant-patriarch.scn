@@ -1,0 +1,26 @@
+scenario "no white mana spent, no skipped combat" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Revenant Patriarch"
+  turn 1 A: cast "Revenant Patriarch"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+scenario "cannot block" {
+  battlefield A: "Revenant Patriarch"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 A: block "Hill Giant" with "Revenant Patriarch"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+scenario "white mana spent: the enters trigger is put on the stack and resolves" {
+  battlefield A: 4 "Plains", "Swamp"
+  hand A: "Revenant Patriarch"
+  turn 1 A: cast "Revenant Patriarch"
+  turn 1 A: trigger "Revenant Patriarch" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Revenant Patriarch"
+}

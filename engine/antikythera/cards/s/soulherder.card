@@ -1,0 +1,8 @@
+card "Soulherder" {
+  oracle_id 92019547-f6db-4ea6-8356-d0a90ace5662
+  cost {1}{W}{U}
+  type Creature — Spirit
+  pt 1/1
+  triggered whenever a creature is exiled from the battlefield: put 1 +1/+1 counter on this
+  triggered at beginning of your end step: you may exile another target creature you control, then return that card to the battlefield under its owner's control
+}

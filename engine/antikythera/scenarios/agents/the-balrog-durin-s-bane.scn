@@ -1,0 +1,39 @@
+scenario "The Balrog costs {1} less for each permanent any player sacrificed this turn" {
+  battlefield A: 4 "Swamp", 3 "Mountain", "Grizzly Bears", "Mogg Fanatic"
+  battlefield B: "Llanowar Elves"
+  hand A: "The Balrog, Durin's Bane", "Diabolic Edict"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Diabolic Edict" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "The Balrog, Durin's Bane"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield A contains "The Balrog, Durin's Bane"
+}
+
+scenario "The Balrog without sacrifices costs its full cost" {
+  battlefield A: 3 "Swamp", 2 "Mountain"
+  hand A: "The Balrog, Durin's Bane"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "The Balrog, Durin's Bane"
+  run_to turn 1 postcombat_main
+  assert hand A contains "The Balrog, Durin's Bane"
+}
+
+scenario "The Balrog can't be blocked except by legendary creatures, and its death destroys" {
+  battlefield A: "The Balrog, Durin's Bane"
+  battlefield B: "Hill Giant", "Isamaru, Hound of Konda", "Mind Stone"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "The Balrog, Durin's Bane"
+  illegal turn 1 B: block "The Balrog, Durin's Bane" with "Hill Giant"
+  turn 1 postcombat_main B: cast "Murder" targeting "The Balrog, Durin's Bane"
+  turn 1 postcombat_main A: trigger "The Balrog, Durin's Bane" targeting "Mind Stone"
+  run_to turn 1 end
+  assert life B 13
+  assert graveyard A contains "The Balrog, Durin's Bane"
+  assert graveyard B contains "Mind Stone"
+}

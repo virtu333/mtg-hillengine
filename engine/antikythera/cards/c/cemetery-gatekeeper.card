@@ -1,0 +1,9 @@
+card "Cemetery Gatekeeper" {
+  oracle_id fa450433-85b0-4f95-bd4e-f141ba036bee
+  cost {1}{R}
+  type Creature — Vampire
+  pt 2/1
+  keywords first strike
+  triggered when this enters: exile 1 card from a graveyard chosen
+  triggered whenever a player plays a land or casts a spell if it shares card type with exiled card: this deals 2 damage to that player
+}

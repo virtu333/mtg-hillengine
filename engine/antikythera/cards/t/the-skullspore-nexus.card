@@ -1,0 +1,8 @@
+card "The Skullspore Nexus" {
+  oracle_id ba26ff0a-e714-44f2-95cf-1a5a6088edf9
+  cost {6}{G}{G}
+  type Legendary Artifact
+  this spell costs {1} less count where greatest power creature you control
+  triggered whenever one or more nontoken creature you control die: create 1 "0/0 green Fungus Dinosaur creature" sized count equal total power those creatures
+  activated {2}, {T}: double target creature power
+}

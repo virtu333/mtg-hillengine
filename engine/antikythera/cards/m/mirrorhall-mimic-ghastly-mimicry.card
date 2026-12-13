@@ -1,0 +1,22 @@
+card "Mirrorhall Mimic // Ghastly Mimicry" {
+  oracle_id 5768fe50-a134-492c-a725-5ed02610c39f
+  layout transform
+  cost {3}{U}
+  type Creature — Spirit
+  pt 0/0
+  enters as copy of creature
+  except {
+    subtypes Spirit
+  }
+  disturb {3}{U}{U}
+  face "Ghastly Mimicry" {
+    type Enchantment — Aura
+    color blue
+    enchant creature
+    triggered at beginning of your upkeep: create token copy of enchanted creature with exceptions
+    exiled instead of graveyard
+    except {
+      subtypes Spirit
+    }
+  }
+}

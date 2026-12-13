@@ -1,0 +1,8 @@
+card "Decorated Griffin" {
+  oracle_id 8356b1fe-02f8-4bb9-bcdb-bb7454eb18ed
+  cost {4}{W}
+  type Creature — Griffin
+  pt 2/3
+  keywords flying
+  activated {1}{W}: prevent next 1 combat damage to you this turn
+}

@@ -1,0 +1,16 @@
+scenario "sacrifices another artifact at upkeep" {
+  battlefield A: "Rust Elemental", "Darksteel Relic"
+  start turn 3 A untap
+  run_to turn 3 draw
+  assert graveyard A contains "Darksteel Relic"
+  assert untapped "Rust Elemental"
+  assert life A 20
+}
+
+scenario "no other artifact: tap it and lose 4 life" {
+  battlefield A: "Rust Elemental"
+  start turn 3 A untap
+  run_to turn 3 draw
+  assert tapped "Rust Elemental"
+  assert life A 16
+}

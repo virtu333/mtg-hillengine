@@ -1,0 +1,9 @@
+card "Sanctum Lurker" {
+  oracle_id 3ebd64d2-c178-45a2-a51f-9869754baa0f
+  cost {2}{B}
+  type Creature — Horror
+  pt 3/2
+  triggered when this enters: empower jace 1
+  planeswalkers you control stay at zero loyalty
+  static planeswalker you control: has ability { loyalty +2: deal 1 damage to each opponent and you gain 1 life }
+}

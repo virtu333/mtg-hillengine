@@ -1,0 +1,9 @@
+card "Captain Kathryn Janeway" {
+  oracle_id d77d1895-ce02-4302-87c9-649e852fd0ea
+  cost {3}{G}
+  type Legendary Creature — Human Officer
+  pt 2/3
+  short_name "Captain Janeway"
+  additional land
+  triggered whenever this or creature you control enters: that creature explores
+}

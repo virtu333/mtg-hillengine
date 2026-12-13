@@ -1,0 +1,21 @@
+scenario "discarding a creature card draws and amasses" {
+  battlefield A: "Moria Scavenger"
+  hand A: "Grizzly Bears"
+  library A: "Forest", "Island"
+  turn 1 A: activate "Moria Scavenger" discarding "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+  assert battlefield A contains "Orc Army"
+  assert counters "Orc Army" +1/+1 1
+}
+scenario "discarding a land draws but does not amass" {
+  battlefield A: "Moria Scavenger"
+  hand A: "Swamp"
+  library A: "Forest", "Island"
+  turn 1 A: activate "Moria Scavenger" discarding "Swamp"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Swamp"
+  assert hand A contains "Forest"
+  assert battlefield A lacks "Orc Army"
+}

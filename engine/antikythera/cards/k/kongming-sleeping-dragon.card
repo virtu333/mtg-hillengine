@@ -1,0 +1,7 @@
+card "Kongming, \"Sleeping Dragon\"" {
+  oracle_id 21e9e1a9-5d6d-473e-adab-6a1e8e2b0ebd
+  cost {2}{W}{W}
+  type Legendary Creature — Human Advisor
+  pt 2/2
+  static other creature you control: +1/+1
+}

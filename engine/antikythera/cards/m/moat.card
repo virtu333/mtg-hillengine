@@ -1,0 +1,6 @@
+card "Moat" {
+  oracle_id 42208fea-8c24-451f-861d-6d70c0a7a502
+  cost {2}{W}{W}
+  type Enchantment
+  static creature without flying: has can't attack
+}

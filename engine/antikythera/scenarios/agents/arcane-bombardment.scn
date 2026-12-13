@@ -1,0 +1,42 @@
+scenario "first instant: exile a graveyard instant and cast a copy free" {
+  battlefield A: "Arcane Bombardment", "Mountain"
+  hand A: "Shock"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A contains "Shock"
+  assert tapped "Mountain"
+}
+
+scenario "copies every card exiled with it so far" {
+  battlefield A: "Arcane Bombardment", "Mountain"
+  hand A: "Shock", "Shock"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 A: decline "Lightning Bolt"
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 11
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Shock"
+}
+
+scenario "second instant in a turn: no trigger" {
+  battlefield A: "Arcane Bombardment", 3 "Mountain"
+  hand A: "Shock", "Lightning Bolt"
+  graveyard A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard A contains "Lightning Bolt"
+}

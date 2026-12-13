@@ -1,0 +1,26 @@
+scenario "Abomination grows by the combat damage it deals" {
+  battlefield A: "Abomination, Irradiated Brute"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Abomination, Irradiated Brute"
+  run_to turn 3 end_combat
+  assert life B 16
+  assert counters "Abomination, Irradiated Brute" +1/+1 4
+  assert power "Abomination, Irradiated Brute" 8
+}
+
+scenario "Abomination ignores a non-Gamma non-Villain creature" {
+  battlefield A: "Abomination, Irradiated Brute", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 end_combat
+  assert life B 18
+  assert counters "Abomination, Irradiated Brute" +1/+1 0
+}
+
+scenario "Abomination counts damage dealt by another Villain" {
+  battlefield A: "Abomination, Irradiated Brute", "Aerial Doombot"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Aerial Doombot"
+  run_to turn 3 end_combat
+  assert counters "Abomination, Irradiated Brute" +1/+1 1
+}

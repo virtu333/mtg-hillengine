@@ -1,0 +1,6 @@
+card "Arm with Aether" {
+  oracle_id e6479195-cbdf-4d2b-9f45-5fd0a6ab4a77
+  cost {2}{U}
+  type Sorcery
+  spell: until end of turn, each creature you control gains ability { triggered whenever this deals damage to an opponent: you may return target creature that player controls to hand }
+}

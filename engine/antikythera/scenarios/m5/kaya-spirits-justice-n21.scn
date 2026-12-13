@@ -1,0 +1,147 @@
+# Kaya, Spirits' Justice: a batched exile trigger keeping its batch (CR
+# 603.2c) with a choice among it ("you may choose a creature card from
+# among them. Until end of turn, target token you control becomes a copy
+# of it, except it has flying."), "exile a card from a graveyard" after
+# surveil, and "For each other player, exile up to one target creature
+# that player controls."
+
+scenario "Kaya: creature cards exiled from your graveyard, the token becomes a copy of the chosen one with flying" {
+  battlefield A: "Kaya, Spirits' Justice", "Tormod's Crypt"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Spirits' Justice" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Tormod's Crypt" targeting player A
+  turn 1 A: trigger "Kaya, Spirits' Justice" targeting "Spirit"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert exile A contains "Hill Giant"
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Hill Giant"
+  assert power "Hill Giant" 3
+  assert toughness "Hill Giant" 3
+  assert has "Hill Giant" flying
+  assert counters "Kaya, Spirits' Justice" loyalty 4
+}
+
+scenario "Kaya: the copy lasts until end of turn" {
+  battlefield A: "Kaya, Spirits' Justice", "Tormod's Crypt"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Spirits' Justice" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Tormod's Crypt" targeting player A
+  turn 1 A: trigger "Kaya, Spirits' Justice" targeting "Spirit"
+  run_to turn 1 end
+  assert power "Hill Giant" 3
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A contains "Spirit"
+  assert power "Spirit" 1
+}
+
+scenario "Kaya: declining the choice leaves the token as it was" {
+  battlefield A: "Kaya, Spirits' Justice", "Tormod's Crypt"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Spirits' Justice" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Tormod's Crypt" targeting player A
+  turn 1 A: decline "Kaya, Spirits' Justice"
+  run_to turn 1 end
+  assert battlefield A lacks "Hill Giant"
+  assert power "Spirit" 1
+}
+
+scenario "Kaya: a creature you control exiled from the battlefield is among them" {
+  battlefield A: "Kaya, Spirits' Justice", "Grizzly Bears", "Plains"
+  hand A: "Path to Exile"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Spirits' Justice" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Path to Exile" targeting "Grizzly Bears"
+  run_to turn 1 end
+  # The only card of the batch: chosen without a choice.
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Grizzly Bears" 2
+  assert has "Grizzly Bears" flying
+}
+
+scenario "Kaya: an opponent's creature or graveyard exiled doesn't trigger it" {
+  battlefield A: "Kaya, Spirits' Justice", "Plains", "Tormod's Crypt"
+  battlefield B: "Grizzly Bears"
+  graveyard B: "Hill Giant"
+  hand A: "Path to Exile"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Spirits' Justice" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Path to Exile" targeting "Grizzly Bears"
+  turn 1 A: activate "Tormod's Crypt" targeting player B
+  run_to turn 1 end
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert power "Spirit" 1
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Kaya: a noncreature card of the batch can't be chosen" {
+  battlefield A: "Kaya, Spirits' Justice", "Tormod's Crypt"
+  graveyard A: "Shock", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Spirits' Justice" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 end
+  # Shock isn't a creature card: the one choice is Grizzly Bears.
+  assert battlefield A lacks "Shock"
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Kaya: -2 exiles your creature and up to one creature the other player controls" {
+  battlefield A: "Kaya, Spirits' Justice", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Spirits' Justice" ability 3 targeting "Grizzly Bears", "Serra Angel"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+  assert counters "Kaya, Spirits' Justice" loyalty 1
+}
+
+scenario "Kaya: -2 can't take two creatures of the same opponent" {
+  battlefield A: "Kaya, Spirits' Justice", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Kaya, Spirits' Justice" ability 3 targeting "Grizzly Bears", "Serra Angel", "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Kaya: -2 with your creature only" {
+  battlefield A: "Kaya, Spirits' Justice", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Spirits' Justice" ability 3 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Kaya: +2 surveils two, then exiles a card from a graveyard" {
+  battlefield A: "Kaya, Spirits' Justice"
+  graveyard B: "Hill Giant", "Shock"
+  library A: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Spirits' Justice" ability 1
+  turn 1 A: surveil "Forest"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Forest"
+  assert library A contains "Island"
+  assert exile B contains "Hill Giant"
+  assert graveyard B contains "Shock"
+  assert counters "Kaya, Spirits' Justice" loyalty 5
+}

@@ -1,0 +1,7 @@
+card "Phthisis" {
+  oracle_id 530f088d-bfa1-4410-b1aa-ade8abdb2b7a
+  cost {3}{B}{B}{B}{B}
+  type Sorcery
+  spell: destroy target creature; its controller loses count equal power of target 1 plus toughness of target 1 life
+  suspend 5 {1}{B}
+}

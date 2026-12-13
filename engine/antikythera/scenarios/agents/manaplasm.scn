@@ -1,0 +1,10 @@
+scenario "grows by spell mana value" {
+  battlefield A: "Manaplasm", 4 "Mountain"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Manaplasm" 5
+  assert toughness "Manaplasm" 5
+  run_to turn 2 upkeep
+  assert power "Manaplasm" 1
+}

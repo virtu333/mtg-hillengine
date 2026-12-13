@@ -1,0 +1,7 @@
+card "Malfunctioning Holodeck" {
+  oracle_id 3f04c38b-d6bd-405f-b69c-009df87801dd
+  cost {2}{W}
+  type Artifact
+  ward {2}
+  triggered when this enters: exile target nonland permanent an opponent controls until this leaves
+}

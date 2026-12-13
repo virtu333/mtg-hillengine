@@ -1,0 +1,7 @@
+card "Bala Ged Thief" {
+  oracle_id 3a020ae9-279b-4c6c-8d3d-90d7b335fa3c
+  cost {3}{B}
+  type Creature — Human Rogue Ally
+  pt 2/2
+  triggered whenever this or Ally you control enters: target player reveals count equal Ally you control, cards discarding card
+}

@@ -1,0 +1,20 @@
+scenario "Armory Automaton attaches Equipment when it enters, even an opponent's" {
+  battlefield A: 3 "Plains", "Bonesplitter"
+  battlefield B: "Leonin Scimitar", "Hill Giant"
+  hand A: "Armory Automaton"
+  turn 1 A: cast "Armory Automaton" 
+  turn 1 A: trigger "Armory Automaton" targeting "Bonesplitter", "Leonin Scimitar"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Armory Automaton"
+  assert attached "Leonin Scimitar" to "Armory Automaton"
+  assert power "Armory Automaton" 5
+  assert battlefield B contains "Leonin Scimitar"
+}
+scenario "Armory Automaton moves Equipment when it attacks" {
+  battlefield A: "Armory Automaton", "Bonesplitter", "Hill Giant"
+  turn 1 A: attack "Armory Automaton"
+  turn 1 A: trigger "Armory Automaton" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Armory Automaton"
+  assert life B 16
+}

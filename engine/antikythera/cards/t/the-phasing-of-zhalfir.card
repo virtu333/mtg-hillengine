@@ -1,0 +1,8 @@
+card "The Phasing of Zhalfir" {
+  oracle_id 6b92a5f4-a241-48c8-9aec-c8e9d5b01fa5
+  cost {2}{U}{U}
+  type Enchantment — Saga
+  read ahead
+  triggered chapter 1, 2: another target nonland permanent phases out; it can't phase in for as long as you control this
+  triggered chapter 3: destroy all creature; for each creature destroyed this way its controller: create 1 "2/2 black Phyrexian creature"
+}

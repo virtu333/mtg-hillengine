@@ -1,0 +1,6 @@
+card "Signal the Clans" {
+  oracle_id fd68ae3c-52cd-4b20-b015-bd31378d972e
+  cost {R}{G}
+  type Instant
+  spell: search 3 creature card reveal random of different names
+}

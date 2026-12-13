@@ -1,0 +1,6 @@
+card "Colossal Majesty" {
+  oracle_id cac95494-0db0-4bec-8665-998431a6f76b
+  cost {2}{G}
+  type Enchantment
+  triggered at beginning of your upkeep step if you control creature with power 4 or greater: draw 1 card
+}

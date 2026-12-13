@@ -1,0 +1,8 @@
+card "Chainer, Nightmare Adept" {
+  oracle_id 14f6fcb0-bed4-4a38-b7df-1e438d81bedb
+  cost {2}{B}{R}
+  type Legendary Creature — Human Minion
+  pt 3/2
+  activated discard 1 card, once per turn: graveyard cast this turn creature cards one
+  triggered whenever nontoken creature you control enters if not cast from hand: it gains haste until your next turn
+}

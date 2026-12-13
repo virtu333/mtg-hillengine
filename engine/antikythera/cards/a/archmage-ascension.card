@@ -1,0 +1,9 @@
+card "Archmage Ascension" {
+  oracle_id 5966c464-5f63-4c71-9317-e2ca79da5aba
+  cost {2}{U}
+  type Enchantment
+  triggered at beginning of every end step if drew 2 this turn: you may put 1 quest counter on this
+  replace you draw aslongas this has 6 or more quest counters: may effects {
+    search card to hand that card
+  }
+}

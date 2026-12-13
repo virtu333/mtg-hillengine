@@ -1,0 +1,6 @@
+card "Fevered Visions" {
+  oracle_id 70763549-4b4e-4cb8-8c02-0639ba18bb1a
+  cost {1}{U}{R}
+  type Enchantment
+  triggered at beginning of each player's end step: that player draws 1 card; if the player is your opponent and has 4 or more cards in hand, this deals 2 damage to that player
+}

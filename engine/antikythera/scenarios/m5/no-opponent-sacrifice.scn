@@ -1,0 +1,35 @@
+# "Spells and abilities your opponents control can't cause you to
+# sacrifice permanents." (Sigarda, Host of Herons; Tajuru Preserver; CR
+# 701.21): an opponent's edict does nothing to the controller, whose own
+# spells still make them sacrifice.
+
+scenario "Tajuru Preserver: an opponent's edict sacrifices nothing" {
+  battlefield A: "Tajuru Preserver"
+  battlefield B: 2 "Swamp"
+  hand B: "Diabolic Edict"
+  start turn 1 B
+  turn 1 B: cast "Diabolic Edict" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tajuru Preserver"
+  assert graveyard B contains "Diabolic Edict"
+}
+
+scenario "Sigarda, Host of Herons: your own edict still sacrifices" {
+  battlefield A: "Sigarda, Host of Herons", "Grizzly Bears", 2 "Swamp"
+  hand A: "Diabolic Edict"
+  start turn 1 A
+  turn 1 A: cast "Diabolic Edict" targeting player A
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Sigarda, Host of Herons: the other player isn't protected" {
+  battlefield A: "Sigarda, Host of Herons", 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Diabolic Edict"
+  start turn 1 A
+  turn 1 A: cast "Diabolic Edict" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}

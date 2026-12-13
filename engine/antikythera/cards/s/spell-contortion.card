@@ -1,0 +1,8 @@
+card "Spell Contortion" {
+  oracle_id 01003192-8927-4e55-8dd9-e9e088a3fbe4
+  cost {2}{U}
+  type Instant
+  short_name "Spell Contortion"
+  multikicker {1}{U}
+  spell: counter target spell unless its controller pays {2}; draw count each times kicked cards
+}

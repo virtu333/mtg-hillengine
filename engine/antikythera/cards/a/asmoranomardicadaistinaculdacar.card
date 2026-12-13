@@ -1,0 +1,9 @@
+card "Asmoranomardicadaistinaculdacar" {
+  oracle_id 1f74e26f-5cf3-4b0e-bcc6-f858599474fc
+  type Legendary Creature — Human Wizard
+  pt 3/3
+  color black red
+  alternative cost {B/R}, if discarded this turn
+  triggered when this enters: you may search card named "The Underworld Cookbook" reveal to hand
+  activated sacrifice 2 Food: target creature deals 6 damage to target 1
+}

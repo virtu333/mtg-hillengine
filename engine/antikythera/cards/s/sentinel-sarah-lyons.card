@@ -1,0 +1,9 @@
+card "Sentinel Sarah Lyons" {
+  oracle_id b368b1bd-3273-40a9-8102-27501f4d0e15
+  cost {3}{R}{W}
+  type Legendary Creature — Human Knight
+  pt 4/4
+  keywords haste
+  static as long as artifact entered this turn, creature you control: +2/+2
+  label "Battalion" triggered whenever this and at least 2 other creatures attack: this creature deals damage equal artifact you control to target player
+}

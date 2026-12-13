@@ -1,0 +1,7 @@
+token "1/1 white and black Cleric creature with \"{3}{W}{B}{B}, {T}, Sacrifice this token: Return a card named Deathpact Angel from your graveyard to the battlefield.\"" {
+  name "Cleric"
+  type Creature — Cleric
+  pt 1/1
+  color white black
+  activated {3}{W}{B}{B}, {T}, sacrifice this: return 1 named "Deathpact Angel" card from your graveyard to battlefield chosen
+}

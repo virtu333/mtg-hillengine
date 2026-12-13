@@ -1,0 +1,15 @@
+scenario "Kheru Spellsnatcher counters a spell as it turns face up and its controller may cast that card" {
+  battlefield A: 9 "Island"
+  battlefield B: "Mountain"
+  hand A: "Kheru Spellsnatcher"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kheru Spellsnatcher" face_down
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 precombat_main A: unmorph "Kheru Spellsnatcher"
+  turn 2 A: trigger "Kheru Spellsnatcher" targeting "Lightning Bolt"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert life A 20
+  assert life B 17
+}

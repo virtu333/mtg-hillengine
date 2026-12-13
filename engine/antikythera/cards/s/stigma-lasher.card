@@ -1,0 +1,8 @@
+card "Stigma Lasher" {
+  oracle_id 7e4a1286-cac6-491f-a32d-64fb98d35de2
+  cost {R}{R}
+  type Creature — Elemental Shaman
+  pt 2/2
+  keywords wither
+  triggered whenever this deals damage to a player: that player can't gain life for rest of game
+}

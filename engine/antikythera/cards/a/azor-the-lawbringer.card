@@ -1,0 +1,9 @@
+card "Azor, the Lawbringer" {
+  oracle_id 89812139-9fc1-4fc9-b1d0-d07067d62083
+  cost {2}{W}{W}{U}{U}
+  type Legendary Creature — Sphinx
+  pt 6/6
+  keywords flying
+  triggered when this enters: each opponent can't cast instant or sorcery spell during their next turn
+  triggered whenever this attacks: you may pay {X}{W}{U}{U}; if you do, you gain X life and draw X cards
+}

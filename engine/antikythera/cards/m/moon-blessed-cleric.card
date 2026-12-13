@@ -1,0 +1,7 @@
+card "Moon-Blessed Cleric" {
+  oracle_id 89ed0598-a3ee-4d14-9a35-25e0dd80d9fb
+  cost {2}{W}
+  type Creature — Human Elf Cleric
+  pt 3/2
+  label "Divine Intervention" triggered whenever this enters: you may search enchantment card reveal to top that card
+}

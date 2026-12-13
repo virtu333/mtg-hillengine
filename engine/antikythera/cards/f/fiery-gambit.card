@@ -1,0 +1,6 @@
+card "Fiery Gambit" {
+  oracle_id 78497c54-7179-41b7-9454-7b915fd96cd5
+  cost {2}{R}
+  type Sorcery
+  spell: flip coin until lose or stop; if won 1 flips, deal 3 damage to target creature; if won 2 flips, deal 6 damage to each opponent; if won 3 flips, draw 9 cards and untap all land you control
+}

@@ -1,0 +1,6 @@
+card "Primal Surge" {
+  oracle_id 44b12ccc-81cb-4ec1-891e-4bf706e53aa4
+  cost {8}{G}{G}
+  type Sorcery
+  spell: exile top 1 card; if it is permanent card, you may put it onto battlefield; if you do, repeat this process
+}

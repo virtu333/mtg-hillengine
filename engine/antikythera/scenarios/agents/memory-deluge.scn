@@ -1,0 +1,29 @@
+scenario "Memory Deluge looks at X cards where X is mana spent and takes two" {
+  battlefield A: 4 "Island"
+  hand A: "Memory Deluge"
+  library A: "Grizzly Bears", "Hill Giant", "Wind Drake", "Serra Angel", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memory Deluge"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Wind Drake"
+  assert hand A count 2
+  assert graveyard A contains "Memory Deluge"
+}
+
+scenario "Memory Deluge can be cast with flashback" {
+  battlefield A: 7 "Island"
+  graveyard A: "Memory Deluge"
+  library A: "Grizzly Bears", "Hill Giant", "Wind Drake", "Serra Angel", "Forest", "Plains", "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memory Deluge" from graveyard
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert hand A contains "Forest"
+  assert hand A count 2
+  assert exile A contains "Memory Deluge"
+}

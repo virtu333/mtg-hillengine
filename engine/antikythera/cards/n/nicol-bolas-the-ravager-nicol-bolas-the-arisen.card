@@ -1,0 +1,23 @@
+card "Nicol Bolas, the Ravager // Nicol Bolas, the Arisen" {
+  oracle_id 55e4b27e-5447-4fc2-8cae-a03e344600c6
+  layout transform
+  cost {1}{U}{B}{R}
+  type Legendary Creature — Elder Dragon
+  pt 4/4
+  short_name "Nicol Bolas"
+  pronoun he
+  keywords flying
+  triggered whenever this enters: each opponent discards 1 card
+  activated {4}{U}{B}{R}, sorcery: exile this then return this to battlefield transformed under its owner's control
+  face "Nicol Bolas, the Arisen" {
+    type Legendary Planeswalker — Bolas
+    loyalty 7
+    color black red blue
+    short_name "Nicol Bolas"
+    pronoun he
+    loyalty +2: draw 2 cards
+    loyalty -3: deal 10 damage to target creature or planeswalker
+    loyalty -4: put target creature or planeswalker card from a graveyard onto battlefield under your control
+    loyalty -12: exile library but bottom 1 of target player
+  }
+}

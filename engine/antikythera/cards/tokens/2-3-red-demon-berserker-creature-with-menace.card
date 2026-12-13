@@ -1,0 +1,7 @@
+token "2/3 red Demon Berserker creature with menace" {
+  name "Demon Berserker"
+  type Creature — Demon Berserker
+  pt 2/3
+  color red
+  keywords menace
+}

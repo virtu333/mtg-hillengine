@@ -1,0 +1,18 @@
+scenario "Sardian Cliffstomper pumps on your turn with four Mountains" {
+  battlefield A: "Sardian Cliffstomper", 5 "Mountain"
+  start turn 1 A precombat_main
+  assert power "Sardian Cliffstomper" 5
+  assert toughness "Sardian Cliffstomper" 4
+}
+
+scenario "Sardian Cliffstomper needs four Mountains" {
+  battlefield A: "Sardian Cliffstomper", 3 "Mountain"
+  start turn 1 A precombat_main
+  assert power "Sardian Cliffstomper" 0
+}
+
+scenario "Sardian Cliffstomper does not pump on the opponent's turn" {
+  battlefield A: "Sardian Cliffstomper", 5 "Mountain"
+  start turn 2 B precombat_main
+  assert power "Sardian Cliffstomper" 0
+}

@@ -1,0 +1,9 @@
+card "U.S.S. Cerritos, Following Up" {
+  oracle_id 472eac8f-2b82-4fa9-a40c-af11ec40f19e
+  cost {5}
+  type Legendary Artifact — Spacecraft
+  pt 4/4
+  triggered when this enters: create 2 "1/1 red Officer creature"
+  station
+  station 6: flying
+}

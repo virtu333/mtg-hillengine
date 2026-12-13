@@ -1,0 +1,32 @@
+scenario "multiform wonder enters with three energy" {
+  battlefield A: 5 "Plains"
+  hand A: "Multiform Wonder"
+  turn 1 A: cast "Multiform Wonder"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Multiform Wonder"
+  assert energy A 3
+}
+
+scenario "multiform wonder pays energy for -2/+2" {
+  battlefield A: "Multiform Wonder"
+  energy A: 2
+  turn 1 A: activate "Multiform Wonder" ability 2
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert power "Multiform Wonder" 1
+  assert toughness "Multiform Wonder" 5
+  assert energy A 1
+}
+
+scenario "multiform wonder gains chosen keyword" {
+  battlefield A: "Multiform Wonder"
+  energy A: 1
+  turn 1 A: activate "Multiform Wonder" ability 1
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert has "Multiform Wonder" lifelink
+  assert has not "Multiform Wonder" flying
+  assert energy A 0
+  illegal turn 1 postcombat_main A: activate "Multiform Wonder" ability 2
+  run_to turn 1 end
+}

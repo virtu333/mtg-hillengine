@@ -1,0 +1,10 @@
+card "Vincent's Limit Break" {
+  oracle_id 814679b4-51bd-4b07-a7b8-d3375d36ff45
+  cost {1}{B}
+  type Instant
+  tiered {
+    mode "Galian Beast" {0}: until end of turn, target creature you control gains ability { triggered when this dies: return this to battlefield tapped under its owner's control } and has base power and toughness 3/2
+    mode "Death Gigas" {1}: until end of turn, target creature you control gains ability { triggered when this dies: return this to battlefield tapped under its owner's control } and has base power and toughness 5/2
+    mode "Hellmasker" {3}: until end of turn, target creature you control gains ability { triggered when this dies: return this to battlefield tapped under its owner's control } and has base power and toughness 7/2
+  }
+}

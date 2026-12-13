@@ -1,0 +1,8 @@
+card "Grim Servant" {
+  oracle_id 1caa7fa2-a881-4a65-a87e-12a974520c83
+  cost {3}{B}
+  type Creature — Zombie Warlock
+  pt 3/2
+  keywords menace
+  triggered when this enters: search card with mana value at most count equal devotion black reveal to hand; you loses 3 life
+}

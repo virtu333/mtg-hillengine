@@ -1,0 +1,9 @@
+card "Hinata, Dawn-Crowned" {
+  oracle_id aee473c7-c659-421c-96b5-05f57ca2ed97
+  cost {1}{U}{R}{W}
+  type Legendary Creature — Kirin Spirit
+  pt 4/4
+  keywords flying, trample
+  spells you cast cost {1} less for each target
+  spells your opponents cast cost {1} more for each target
+}

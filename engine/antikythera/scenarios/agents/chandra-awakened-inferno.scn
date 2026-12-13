@@ -1,0 +1,35 @@
+scenario "+2 gives the opponent an emblem that deals 1 damage each of their upkeeps" {
+  battlefield A: "Chandra, Awakened Inferno"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Awakened Inferno" ability 1
+  run_to turn 2 precombat_main
+  assert life B 19
+  assert life A 20
+  assert counters "Chandra, Awakened Inferno" loyalty 8
+  run_to turn 4 precombat_main
+  assert life B 18
+  assert life A 20
+}
+
+scenario "-3 deals 3 damage to each non-Elemental creature" {
+  battlefield A: "Chandra, Awakened Inferno", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Awakened Inferno" ability 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert damage "Serra Angel" 3
+  assert counters "Chandra, Awakened Inferno" loyalty 3
+}
+
+scenario "-X exiles the creature it kills" {
+  battlefield A: "Chandra, Awakened Inferno"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Awakened Inferno" ability 3 x 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert graveyard B lacks "Hill Giant"
+  assert counters "Chandra, Awakened Inferno" loyalty 3
+}

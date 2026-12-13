@@ -1,0 +1,19 @@
+scenario "upkeep sacrifices a non-Zombie and makes a Zombie" {
+  battlefield A: "Archdemon of Unx", "Grizzly Bears"
+  start turn 3 A
+  turn 3 upkeep A: choose "Grizzly Bears"
+  run_to turn 3 draw
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Zombie"
+  assert battlefield A contains "Archdemon of Unx"
+  assert power "Zombie" 2
+}
+
+scenario "a Zombie creature is not a valid sacrifice" {
+  battlefield A: "Archdemon of Unx", "Walking Corpse"
+  start turn 3 A
+  run_to turn 3 draw
+  assert graveyard A contains "Archdemon of Unx"
+  assert battlefield A contains "Zombie"
+  assert battlefield A contains "Walking Corpse"
+}

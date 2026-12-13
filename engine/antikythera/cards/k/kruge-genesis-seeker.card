@@ -1,0 +1,7 @@
+card "Kruge, Genesis Seeker" {
+  oracle_id 61cef71a-d38b-4b6f-8401-aa4fc861bf52
+  cost {2}{R}
+  type Legendary Creature — Klingon Officer
+  pt 2/2
+  triggered whenever this attacks: each attacking Klingon you control gets +1/+1 until end of turn
+}

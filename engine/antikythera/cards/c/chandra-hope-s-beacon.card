@@ -1,0 +1,10 @@
+card "Chandra, Hope's Beacon" {
+  oracle_id 53231b31-fb3c-4b30-bfe9-0ee8e754247b
+  cost {4}{R}{R}
+  type Legendary Planeswalker — Chandra
+  loyalty 5
+  triggered once each turn whenever you cast instant or sorcery spell: copy it new targets
+  loyalty +2: add 2 mana any combination
+  loyalty +1: exile top 5 cards; may cast one instant or sorcery spell from among those exiled cards next turn
+  loyalty -X: deal X damage to up to 2 target any
+}

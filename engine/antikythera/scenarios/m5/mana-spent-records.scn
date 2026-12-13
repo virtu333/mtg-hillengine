@@ -1,0 +1,87 @@
+scenario "Inga and Esika: three mana from creatures draws a card" {
+  battlefield A: "Inga and Esika", 3 "Llanowar Elves"
+  hand A: "Centaur Courser"
+  library A: "Island", "Plains"
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Centaur Courser"
+  assert hand A count 1
+  assert hand A contains "Island"
+}
+scenario "Inga and Esika: mana from lands draws nothing" {
+  battlefield A: "Inga and Esika", 4 "Mountain"
+  hand A: "Hill Giant"
+  library A: "Island", "Plains"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert hand A count 0
+}
+scenario "Inga and Esika: creatures you control tap for creature-only mana" {
+  battlefield A: "Inga and Esika", 3 "Grizzly Bears", "Mountain"
+  hand A: "Hill Giant"
+  library A: "Island", "Plains"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert has oldest "Grizzly Bears" vigilance
+  assert hand A contains "Island"
+}
+scenario "Inga and Esika: the creature mana can't pay for a noncreature spell" {
+  battlefield A: "Inga and Esika", "Grizzly Bears"
+  hand A: "Shock", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+}
+scenario "Jetmir's Fixer: Treasure mana makes a counter" {
+  battlefield A: "Jetmir's Fixer", "Treasure", "Mountain"
+  turn 1 A: activate "Jetmir's Fixer"
+  run_to turn 1 postcombat_main
+  assert counters "Jetmir's Fixer" +1/+1 1
+  assert power "Jetmir's Fixer" 3
+}
+scenario "Jetmir's Fixer: land mana pumps until end of turn" {
+  battlefield A: "Jetmir's Fixer", "Forest", "Mountain"
+  turn 1 A: activate "Jetmir's Fixer"
+  run_to turn 1 postcombat_main
+  assert counters "Jetmir's Fixer" +1/+1 0
+  assert power "Jetmir's Fixer" 3
+  run_to turn 2 upkeep
+  assert power "Jetmir's Fixer" 2
+}
+scenario "Paragon of Modernity: three colors make a counter" {
+  battlefield A: "Paragon of Modernity", "Forest", "Mountain", "Island"
+  turn 1 A: activate "Paragon of Modernity"
+  run_to turn 2 upkeep
+  assert counters "Paragon of Modernity" +1/+1 1
+  assert power "Paragon of Modernity" 3
+}
+scenario "Paragon of Modernity: two colors only pump" {
+  battlefield A: "Paragon of Modernity", "Forest", 2 "Mountain"
+  turn 1 A: activate "Paragon of Modernity"
+  run_to turn 1 postcombat_main
+  assert counters "Paragon of Modernity" +1/+1 0
+  assert power "Paragon of Modernity" 3
+}
+scenario "Liberator: a spell costing more than its power grows it" {
+  battlefield A: "Liberator, Urza's Battlethopter", 4 "Mountain"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Liberator, Urza's Battlethopter" +1/+1 1
+}
+scenario "Liberator: a one-mana spell doesn't" {
+  battlefield A: "Liberator, Urza's Battlethopter", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Liberator, Urza's Battlethopter" +1/+1 0
+}
+scenario "Liberator: artifact spells have flash" {
+  battlefield A: "Liberator, Urza's Battlethopter", 4 "Mountain"
+  hand A: "Myr Superion", "Ornithopter"
+  turn 1 upkeep A: cast "Ornithopter"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Ornithopter"
+}

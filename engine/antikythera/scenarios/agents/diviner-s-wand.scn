@@ -1,0 +1,20 @@
+scenario "Equipped creature grows and flies when its controller draws" {
+  battlefield A: "Diviner's Wand", "Grizzly Bears", 6 "Island"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Diviner's Wand" targeting "Grizzly Bears"
+  turn 1 A: cast "Divination"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 4
+  assert has "Grizzly Bears" flying
+}
+
+scenario "Equipped creature can pay four to draw" {
+  battlefield A: "Diviner's Wand", "Grizzly Bears", 7 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Diviner's Wand" targeting "Grizzly Bears"
+  turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert power "Grizzly Bears" 3
+}

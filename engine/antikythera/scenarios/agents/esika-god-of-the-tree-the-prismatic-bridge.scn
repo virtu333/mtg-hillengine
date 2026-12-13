@@ -1,0 +1,34 @@
+scenario "Esika taps for any color and gives other legends vigilance" {
+  battlefield A: "Esika, God of the Tree", "Isamaru, Hound of Konda", "Swamp"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert has "Isamaru, Hound of Konda" vigilance
+  assert has "Esika, God of the Tree" vigilance
+  assert has not "Grizzly Bears" vigilance
+}
+scenario "Other legendary creatures tap for any color" {
+  battlefield A: "Esika, God of the Tree" tapped, "Isamaru, Hound of Konda", "Swamp"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Isamaru, Hound of Konda"
+}
+scenario "The Prismatic Bridge puts the first creature onto the battlefield" {
+  battlefield A: "The Prismatic Bridge"
+  library A: "Island", "Grizzly Bears", "Forest", "Swamp"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+}
+scenario "Cast The Prismatic Bridge from hand" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "The Prismatic Bridge"
+  turn 1 A: cast "The Prismatic Bridge"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Prismatic Bridge"
+}

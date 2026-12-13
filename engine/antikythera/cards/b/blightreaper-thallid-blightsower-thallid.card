@@ -1,0 +1,14 @@
+card "Blightreaper Thallid // Blightsower Thallid" {
+  oracle_id ea405cb4-a21b-4a26-98f3-251e65ea2aef
+  layout transform
+  cost {1}{B}
+  type Creature — Fungus
+  pt 2/2
+  activated {3}{G/P}, sorcery: transform this
+  face "Blightsower Thallid" {
+    type Creature — Phyrexian Fungus
+    pt 3/3
+    color black green
+    triggered when this transforms or when this dies: create 1 "1/1 green Phyrexian Saproling creature"
+  }
+}

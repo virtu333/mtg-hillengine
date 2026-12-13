@@ -1,0 +1,8 @@
+card "Sandsteppe War Riders" {
+  oracle_id 461c0c37-7213-4ece-91f7-934e6a1a8d64
+  cost {3}{G}
+  type Creature — Human Warrior
+  pt 4/4
+  keywords trample
+  triggered at beginning of your combat step: bolster count where differently named artifact token you control
+}

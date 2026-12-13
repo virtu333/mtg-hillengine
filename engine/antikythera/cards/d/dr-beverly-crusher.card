@@ -1,0 +1,9 @@
+card "Dr. Beverly Crusher" {
+  oracle_id 5fe6f4ae-3fb1-4df6-8760-88c8666068df
+  cost {2}{W}
+  type Legendary Creature — Human Doctor
+  pt 2/2
+  short_name "Dr. Crusher"
+  trigger again permanent you control when you gain life
+  triggered whenever you gain life: put 1 +1/+1 counter on this
+}

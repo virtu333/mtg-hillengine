@@ -1,0 +1,331 @@
+scenario "Debt to the Deathless: each opponent loses two times X life" {
+  battlefield A: 2 "Plains", 2 "Swamp", 3 "Wastes"
+  hand A: "Debt to the Deathless"
+  turn 1 A: cast "Debt to the Deathless" x 3
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert life A 26
+}
+scenario "Contagion Engine proliferates twice" {
+  battlefield A: "Contagion Engine", 4 "Wastes", "Grizzly Bears" with 1 +1/+1
+  turn 1 A: activate "Contagion Engine"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 3
+}
+scenario "Roalesk dies: proliferate, then proliferate again" {
+  battlefield A: "Roalesk, Apex Hybrid", "Grizzly Bears" with 1 +1/+1, 2 "Swamp"
+  hand A: "Doom Blade"
+  turn 1 A: cast "Doom Blade" targeting "Roalesk, Apex Hybrid"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Roalesk, Apex Hybrid"
+  assert counters "Grizzly Bears" +1/+1 3
+}
+scenario "Morbid Curiosity draws the sacrificed permanent's mana value" {
+  battlefield A: "Hill Giant", "Swamp", "Swamp", "Swamp"
+  hand A: "Morbid Curiosity"
+  turn 1 A: cast "Morbid Curiosity" sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+}
+scenario "Tormented Thoughts: discards the sacrificed creature's power" {
+  battlefield A: "Hill Giant", "Swamp", "Swamp", "Swamp"
+  hand A: "Tormented Thoughts"
+  hand B: "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Tormented Thoughts" sacrificing "Hill Giant" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+}
+scenario "Karma deals damage to the upkeep player for their own Swamps" {
+  battlefield A: "Karma", "Swamp"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert life B 17
+  assert life A 20
+}
+scenario "Karma: the active player's Swamps, not the opponent's" {
+  battlefield A: "Karma", "Swamp", "Swamp"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  run_to turn 1 precombat_main
+  assert life A 18
+  assert life B 20
+}
+scenario "Flesh puts counters equal to the power of the card you exiled" {
+  battlefield A: "Grizzly Bears", 3 "Swamp", 2 "Forest"
+  graveyard B: "Hill Giant"
+  hand A: "Flesh // Blood"
+  turn 1 A: cast "Flesh" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert counters "Grizzly Bears" +1/+1 3
+}
+scenario "Desmond Miles surveils the damage it dealt" {
+  battlefield A: "Desmond Miles"
+  library A: "Forest", "Island", "Swamp", "Plains"
+  start turn 2 A
+  turn 2 A: attack "Desmond Miles"
+  turn 2 combat_damage A: surveil "Island"
+  run_to turn 2 postcombat_main
+  assert life B 19
+  assert graveyard A contains "Island"
+}
+scenario "Quartzwood Crasher makes an X/X for the damage dealt" {
+  battlefield A: "Quartzwood Crasher"
+  start turn 2 A
+  turn 2 A: attack "Quartzwood Crasher"
+  run_to turn 2 postcombat_main
+  assert life B 14
+  assert power "Dinosaur Beast" 6
+  assert has "Dinosaur Beast" trample
+}
+scenario "Touch of the Eternal: life total becomes the number of permanents" {
+  battlefield A: "Touch of the Eternal", 3 "Plains"
+  start turn 2 A
+  run_to turn 2 precombat_main
+  assert life A 4
+}
+scenario "General Tazri: X is the colors among those Allies" {
+  battlefield A: "General Tazri", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  turn 1 A: activate "General Tazri"
+  run_to turn 1 postcombat_main
+  assert power "General Tazri" 4
+}
+scenario "Proft's Eidetic Memory with two cards drawn" {
+  battlefield A: "Proft's Eidetic Memory", "Grizzly Bears", "Island"
+  hand A: "Opt"
+  start turn 3 A
+  turn 3 A: cast "Opt"
+  run_to turn 3 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+}
+scenario "Proft's Eidetic Memory with one card drawn" {
+  battlefield A: "Proft's Eidetic Memory", "Grizzly Bears"
+  start turn 3 A
+  run_to turn 3 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+}
+scenario "Ulasht counts other red and other green creatures" {
+  battlefield A: "Raging Goblin", "Grizzly Bears", "Wastes", "Mountain", "Mountain", "Forest"
+  hand A: "Ulasht, the Hate Seed"
+  turn 1 A: cast "Ulasht, the Hate Seed"
+  run_to turn 1 postcombat_main
+  assert counters "Ulasht, the Hate Seed" +1/+1 2
+}
+scenario "Thassa's Intervention: the spell's controller must pay twice X" {
+  battlefield A: 4 "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Thassa's Intervention"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Thassa's Intervention" mode 2 x 2 targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Lightning Bolt"
+}
+scenario "Thassa's Intervention: paying twice X lets the spell resolve" {
+  battlefield A: 3 "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Thassa's Intervention"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Thassa's Intervention" mode 2 x 1 targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+scenario "Bishop of Binding: +X/+X where X is the power of the exiled card" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Bishop of Binding"
+  turn 1 A: cast "Bishop of Binding"
+  turn 1 A: trigger "Bishop of Binding" targeting "Hill Giant"
+  turn 3 A: attack "Bishop of Binding"
+  turn 3 declare_attackers A: trigger "Bishop of Binding" targeting "Bishop of Binding"
+  run_to turn 3 declare_blockers
+  assert exile B contains "Hill Giant"
+  assert power "Bishop of Binding" 4
+}
+scenario "Midnight Ritual: a Zombie for each creature card exiled this way" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Forest"
+  hand A: "Midnight Ritual"
+  turn 1 A: cast "Midnight Ritual" x 2 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert battlefield A contains 2 "Zombie"
+}
+scenario "Tymaret gains 1 life for each creature card exiled this way" {
+  battlefield A: "Tymaret, Chosen from Death", 2 "Swamp"
+  graveyard B: "Grizzly Bears", "Forest"
+  turn 1 A: activate "Tymaret, Chosen from Death" targeting "Grizzly Bears", "Forest"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Forest"
+  assert life A 21
+  assert toughness "Tymaret, Chosen from Death" 2
+}
+scenario "Guild Summit draws a card for each Gate tapped this way" {
+  battlefield A: 3 "Island", "Azorius Guildgate", "Dimir Guildgate"
+  hand A: "Guild Summit"
+  turn 1 A: cast "Guild Summit"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+scenario "Tamiyo Meets the Story Circle II: two Clues for each card discarded" {
+  battlefield A: "Tamiyo Meets the Story Circle" with 1 lore
+  hand A: "Forest", "Island"
+  start turn 3 A
+  turn 3 A: choose "Forest"
+  turn 3 A: choose done
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Forest"
+  assert battlefield A contains 2 "Clue"
+}
+scenario "Mjölnir deals damage equal to the tapped creatures that opponent controls" {
+  battlefield A: "Grizzly Bears", "Mjölnir, Storm Hammer" on "Grizzly Bears"
+  battlefield B: "Hill Giant", "Raging Goblin" tapped
+  start turn 2 A
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 declare_attackers A: trigger "Mjölnir, Storm Hammer" targeting "Hill Giant"
+  run_to turn 2 declare_blockers
+  assert life B 18
+  assert counters "Hill Giant" stun 1
+}
+scenario "Cradle of Vitality: a counter for each 1 life gained" {
+  battlefield A: "Cradle of Vitality", "Grizzly Bears", 3 "Plains"
+  hand A: "Healing Salve"
+  turn 1 A: cast "Healing Salve" targeting player A
+  turn 1 A: trigger "Cradle of Vitality" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert counters "Grizzly Bears" +1/+1 3
+}
+scenario "Goblin Traprunner: a Goblin for each flip won (two heads with seed 3)" {
+  battlefield A: "Goblin Traprunner"
+  seed 3
+  start turn 2 A
+  turn 2 A: attack "Goblin Traprunner"
+  run_to turn 2 declare_blockers
+  assert battlefield A contains 2 "Goblin"
+  assert tapped newest A "Goblin"
+}
+scenario "Myriad Construct kicked: a counter for each nonbasic land opponents control" {
+  battlefield A: 7 "Wastes"
+  battlefield B: "Azorius Guildgate", "Dimir Guildgate", "Island"
+  hand A: "Myriad Construct"
+  turn 1 A: cast "Myriad Construct" kicked
+  run_to turn 1 postcombat_main
+  assert counters "Myriad Construct" +1/+1 2
+}
+scenario "Myriad Construct unkicked: no counters" {
+  battlefield A: 4 "Wastes"
+  battlefield B: "Azorius Guildgate"
+  hand A: "Myriad Construct"
+  turn 1 A: cast "Myriad Construct"
+  run_to turn 1 postcombat_main
+  assert counters "Myriad Construct" +1/+1 0
+}
+scenario "Jolrael: creatures have base power and toughness equal to the hand size" {
+  battlefield A: "Jolrael, Mwonvuli Recluse", "Grizzly Bears", 4 "Forest", 2 "Wastes"
+  hand A: "Island", "Island", "Island"
+  turn 1 A: activate "Jolrael, Mwonvuli Recluse"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert toughness "Jolrael, Mwonvuli Recluse" 3
+}
+scenario "Rumbling Aftershocks: damage equal to the times that spell was kicked" {
+  battlefield A: "Rumbling Aftershocks", 7 "Wastes"
+  hand A: "Myriad Construct"
+  turn 1 A: cast "Myriad Construct" kicked
+  turn 1 A: trigger "Rumbling Aftershocks" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+scenario "Whirlwind Denial: the spell is countered unless its controller pays 4" {
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Whirlwind Denial"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Whirlwind Denial"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+scenario "Whirlwind Denial: paying 4 keeps the spell" {
+  battlefield A: 3 "Island"
+  battlefield B: 5 "Mountain"
+  hand A: "Whirlwind Denial"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Whirlwind Denial"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+scenario "The Binding of the Titans II: 1 life for each creature card exiled" {
+  battlefield A: "The Binding of the Titans" with 1 lore
+  graveyard B: "Grizzly Bears", "Hill Giant"
+  start turn 3 A
+  turn 3 precombat_main A: trigger "The Binding of the Titans" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life A 22
+}
+scenario "Graveyard Trespasser drains when it exiles a creature card" {
+  battlefield A: 3 "Swamp"
+  graveyard B: "Grizzly Bears"
+  hand A: "Graveyard Trespasser"
+  turn 1 A: cast "Graveyard Trespasser"
+  turn 1 A: trigger "Graveyard Trespasser" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert life B 19
+  assert life A 21
+}
+scenario "Graveyard Trespasser: no drain for a land card" {
+  battlefield A: 3 "Swamp"
+  graveyard B: "Forest"
+  hand A: "Graveyard Trespasser"
+  turn 1 A: cast "Graveyard Trespasser"
+  turn 1 A: trigger "Graveyard Trespasser" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Forest"
+  assert life B 20
+}
+scenario "Monstrous Onslaught: X is the greatest power among your creatures" {
+  battlefield A: "Hill Giant", "Grizzly Bears", 5 "Forest"
+  battlefield B: "Raging Goblin", "Llanowar Elves"
+  hand A: "Monstrous Onslaught"
+  turn 1 A: cast "Monstrous Onslaught" targeting "Raging Goblin", "Llanowar Elves" dividing 1, 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Raging Goblin"
+  assert graveyard B contains "Llanowar Elves"
+}
+scenario "Lukka -4: X is the greatest power among creatures you control" {
+  battlefield A: "Lukka, Bound to Ruin", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Raging Goblin"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Lukka, Bound to Ruin" ability 3 targeting B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Lukka, Bound to Ruin" loyalty 1
+}
+scenario "Storm Entity counts every player's spells cast this turn" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Storm Entity", "Lightning Bolt"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: cast "Lightning Bolt" targeting player A in response to "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Storm Entity"
+  run_to turn 1 postcombat_main
+  assert counters "Storm Entity" +1/+1 2
+}
+scenario "Inscription of Insight: an X/X Illusion for the cards in that player's hand" {
+  battlefield A: 4 "Island"
+  hand A: "Inscription of Insight", "Forest", "Forest"
+  turn 1 A: cast "Inscription of Insight" mode 4 targeting player A
+  run_to turn 1 postcombat_main
+  assert power "Illusion" 2
+}

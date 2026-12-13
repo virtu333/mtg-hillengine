@@ -1,0 +1,8 @@
+card "Sage-Eye Avengers" {
+  oracle_id 97a1b49e-d6bc-46ba-88c1-991057e64170
+  cost {4}{U}{U}
+  type Creature — Djinn Monk
+  pt 4/5
+  keywords prowess
+  triggered whenever this attacks: you may return target creature to hand if target 1 is with power less than count equal power
+}

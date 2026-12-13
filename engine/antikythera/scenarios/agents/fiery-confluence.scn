@@ -1,0 +1,18 @@
+scenario "three modes: damage creatures, damage opponent, destroy artifact" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Ornithopter", "Hill Giant"
+  hand A: "Fiery Confluence"
+  turn 1 A: cast "Fiery Confluence" mode 5 targeting "Ornithopter"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert damage "Grizzly Bears" 1
+  assert damage "Hill Giant" 1
+  assert graveyard B contains "Ornithopter"
+}
+scenario "same mode three times" {
+  battlefield A: 4 "Mountain"
+  hand A: "Fiery Confluence"
+  turn 1 A: cast "Fiery Confluence" mode 7
+  run_to turn 1 begin_combat
+  assert life B 14
+}

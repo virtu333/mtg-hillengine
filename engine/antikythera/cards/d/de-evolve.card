@@ -1,0 +1,8 @@
+card "De-evolve" {
+  oracle_id 663e120a-a74f-47fb-aa0a-9d1a75db626e
+  cost {1}{B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: -4/-0, has can't block, set subtype Salamander
+  label "Threshold" triggered at beginning of every upkeep if 7 cards in your graveyard: exile enchanted creature
+}

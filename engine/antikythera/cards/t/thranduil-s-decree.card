@@ -1,0 +1,6 @@
+card "Thranduil's Decree" {
+  oracle_id d7cba934-02ad-4677-bb4d-50808b01b4f9
+  cost {4}{U}{U}
+  type Instant
+  spell: counter target spell to exile if permanent; may cast that card remains free
+}

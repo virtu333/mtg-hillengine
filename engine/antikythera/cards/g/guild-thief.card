@@ -1,0 +1,8 @@
+card "Guild Thief" {
+  oracle_id bf061d7e-46eb-4037-968c-3cfc5ca94552
+  cost {1}{U}
+  type Creature — Orc Rogue
+  pt 1/1
+  triggered whenever this deals combat damage to a player: put 1 +1/+1 counter on this
+  label "Cunning Action" activated {3}{U}: this can't be blocked this turn
+}

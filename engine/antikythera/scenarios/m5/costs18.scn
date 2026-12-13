@@ -1,0 +1,309 @@
+# Additional and activation costs (the eighteenth wave's costs branch).
+
+scenario "Reverberating Summons: two spells this turn make it a 3/3 Monk with haste" {
+  battlefield A: "Reverberating Summons", 2 "Mountain"
+  hand A: "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 declare_attackers
+  assert is "Reverberating Summons" creature
+  assert is "Reverberating Summons" monk
+  assert power "Reverberating Summons" 3
+  assert has "Reverberating Summons" haste
+  run_to turn 2 upkeep
+  assert is not "Reverberating Summons" creature
+}
+
+scenario "Reverberating Summons: one spell isn't enough" {
+  battlefield A: "Reverberating Summons", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 declare_attackers
+  assert is not "Reverberating Summons" creature
+}
+
+scenario "Reverberating Summons: discard your hand and sacrifice it to draw two" {
+  battlefield A: "Reverberating Summons", 2 "Mountain"
+  hand A: "Hill Giant", "Forest", "Shock"
+  library A: "Island", "Plains", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Reverberating Summons"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Reverberating Summons"
+  assert hand A count 2
+  assert hand A contains "Island"
+}
+
+scenario "Chocobo Kick: unkicked, the creature deals damage equal to its power" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Chocobo Kick"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chocobo Kick" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage B "Hill Giant" 2
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains 2 "Forest"
+}
+
+scenario "Chocobo Kick: kicked by returning a land, twice that much damage" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Chocobo Kick"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chocobo Kick" kicked sacrificing "Forest" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand A contains "Forest"
+  assert battlefield A contains 2 "Forest"
+}
+
+scenario "Transmutation Font: create your choice of a Blood, Clue, or Food token" {
+  battlefield A: "Transmutation Font"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Transmutation Font"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Clue"
+  assert battlefield A lacks "Food"
+}
+
+scenario "Transmutation Font: three artifact tokens with different names fetch an artifact" {
+  battlefield A: "Transmutation Font", "Blood", "Clue", "Food", "Food", 3 "Plains"
+  library A: "Ornithopter", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Transmutation Font" ability 2 sacrificing "Food"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A lacks "Blood"
+  assert battlefield A lacks "Clue"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "Transmutation Font: two Foods and a Clue aren't three names" {
+  battlefield A: "Transmutation Font", "Clue", "Food", "Food", 3 "Plains"
+  library A: "Ornithopter", "Plains", "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Transmutation Font" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Food"
+}
+
+scenario "Key to the Side-Door: discard a legendary card named like a legendary permanent you control" {
+  battlefield A: "Key to the Side-Door", "Isamaru, Hound of Konda", "Plains"
+  hand A: "Isamaru, Hound of Konda"
+  library A: "Island", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Key to the Side-Door" ability 2 discarding "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Isamaru, Hound of Konda"
+  assert hand A count 2
+  assert hand A contains "Island"
+}
+
+scenario "Key to the Side-Door: no legendary permanent of that name, no draw" {
+  battlefield A: "Key to the Side-Door", "Grizzly Bears", "Plains"
+  hand A: "Isamaru, Hound of Konda"
+  library A: "Island", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Key to the Side-Door" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Sidisi, Regent of the Mire: sacrifice a two-drop, return a three-drop" {
+  battlefield A: "Sidisi, Regent of the Mire", "Grizzly Bears"
+  graveyard A: "Gray Ogre", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sidisi, Regent of the Mire" sacrificing "Grizzly Bears" targeting "Gray Ogre"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gray Ogre"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Sidisi, Regent of the Mire: the target must have mana value one more than the sacrificed creature" {
+  battlefield A: "Sidisi, Regent of the Mire", "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Sidisi, Regent of the Mire" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Madame Null, Power Broker: pay life equal to its power for that many counters" {
+  battlefield A: "Madame Null, Power Broker", 4 "Mountain"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: accept "Madame Null, Power Broker"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert counters "Hill Giant" +1/+1 3
+}
+
+scenario "Madame Null, Power Broker: declining pays nothing" {
+  battlefield A: "Madame Null, Power Broker", 4 "Mountain"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: decline "Madame Null, Power Broker"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Madame Null, Power Broker: not enough life, no counters" {
+  life A 2
+  battlefield A: "Madame Null, Power Broker", 4 "Mountain"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 2
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Urban Retreat: return a tapped creature to put it from your hand onto the battlefield" {
+  battlefield A: "Grizzly Bears" tapped, 2 "Plains"
+  hand A: "Urban Retreat"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urban Retreat" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urban Retreat"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Urban Retreat: an untapped creature can't be returned" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  hand A: "Urban Retreat"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Urban Retreat"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Urban Retreat"
+}
+
+scenario "Soul Immolation: blight X, X damage to each opponent and their creatures" {
+  battlefield A: "Hill Giant", 5 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Soul Immolation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Immolation" x 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert damage B "Hill Giant" 2
+  assert counters A "Hill Giant" -1/-1 2
+  assert life A 20
+}
+
+scenario "Soul Immolation: X as great as the greatest toughness, and the blighted creature dies" {
+  battlefield A: "Grizzly Bears", 5 "Mountain"
+  hand A: "Soul Immolation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Immolation" x 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "Monstrous Emergence: the chosen creature's power, the greater of a permanent and a card" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Monstrous Emergence", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Monstrous Emergence" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert known B "Craw Wurm"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Monstrous Emergence: a creature you control alone pays it" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Monstrous Emergence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Monstrous Emergence" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Monstrous Emergence: no creature anywhere, no casting" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Monstrous Emergence", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Monstrous Emergence" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Monstrous Emergence"
+}
+
+scenario "Reverberating Summons: an empty hand still pays" {
+  battlefield A: "Reverberating Summons", 2 "Mountain"
+  library A: "Island", "Plains", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Reverberating Summons"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Incinerator of the Guilty: collect evidence X, then X damage to each creature and planeswalker that player controls" {
+  battlefield A: "Incinerator of the Guilty"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Jace Beleren"
+  graveyard A: "Gray Ogre"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Incinerator of the Guilty" at player B
+  turn 1 A: accept "Incinerator of the Guilty"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert exile A contains "Gray Ogre"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Jace Beleren"
+  assert battlefield A contains "Incinerator of the Guilty"
+}
+
+scenario "Incinerator of the Guilty: declining exiles nothing and deals nothing" {
+  battlefield A: "Incinerator of the Guilty"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Gray Ogre"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Incinerator of the Guilty" at player B
+  turn 1 A: decline "Incinerator of the Guilty"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Gray Ogre"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Vincent's Limit Break: the second tier makes it a 5/2" {
+  battlefield A: "Grizzly Bears", 2 "Swamp", "Plains"
+  hand A: "Vincent's Limit Break"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vincent's Limit Break" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 2
+  assert tapped "Plains"
+}
+
+scenario "Vincent's Limit Break: the creature returns tapped when it dies this turn" {
+  battlefield A: "Grizzly Bears", 2 "Swamp"
+  battlefield B: 2 "Mountain"
+  hand A: "Vincent's Limit Break"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vincent's Limit Break" mode 1 targeting "Grizzly Bears"
+  turn 1 end B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+  assert power "Grizzly Bears" 2
+}

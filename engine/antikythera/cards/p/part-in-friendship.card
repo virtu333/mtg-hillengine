@@ -1,0 +1,6 @@
+card "Part in Friendship" {
+  oracle_id e1a9c467-2d64-4e11-adf3-7333c923b187
+  cost {4}{G}
+  type Enchantment
+  triggered once each turn whenever nontoken creature you control dies: reveal until creature card; if it is with mana value at most count equal land you control, put it onto battlefield; otherwise, put it into hand; put the rest on bottom of library random
+}

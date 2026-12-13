@@ -1,0 +1,7 @@
+card "Demonic Collusion" {
+  oracle_id 53cbc12d-e182-4cde-8967-9b2664daa817
+  cost {3}{B}{B}
+  type Sorcery
+  buyback discard 2 cards
+  spell: search card to hand that card
+}

@@ -1,0 +1,8 @@
+card "Scholar of the Lost Trove" {
+  oracle_id 5f1e9098-f554-4505-974b-cef4b4b7b23d
+  cost {5}{U}{U}
+  type Creature — Sphinx
+  pt 5/5
+  keywords flying
+  triggered whenever this enters: cast free target instant or sorcery or artifact card from your graveyard exile instant or sorcery instead
+}

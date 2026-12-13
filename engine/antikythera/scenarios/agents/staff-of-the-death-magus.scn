@@ -1,0 +1,17 @@
+scenario "Staff of the Death Magus: a black spell or a Swamp entering gains 1 life each" {
+  battlefield A: "Staff of the Death Magus", "Swamp"
+  hand A: "Swamp", "Typhoid Rats"
+  turn 1 A: play "Swamp"
+  turn 1 A: cast "Typhoid Rats"
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+scenario "Staff of the Death Magus: another player's black spell does nothing" {
+  battlefield A: "Staff of the Death Magus"
+  battlefield B: "Swamp"
+  hand B: "Typhoid Rats"
+  start turn 2 B
+  turn 2 B: cast "Typhoid Rats"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}

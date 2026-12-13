@@ -1,0 +1,7 @@
+card "Kukemssa Pirates" {
+  oracle_id 280148c5-3a2f-48f7-a147-4578f2068073
+  cost {3}{U}
+  type Creature — Human Pirate
+  pt 2/2
+  triggered whenever this attacks and isn't blocked: you may gain control of target artifact defending player controls indefinitely; if you do, this creature assigns no combat damage this turn
+}

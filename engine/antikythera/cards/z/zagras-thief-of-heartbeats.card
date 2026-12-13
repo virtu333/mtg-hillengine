@@ -1,0 +1,10 @@
+card "Zagras, Thief of Heartbeats" {
+  oracle_id a2375a23-a1f0-4514-87a0-e699f91acd7d
+  cost {4}{B}{R}
+  type Legendary Creature — Vampire Rogue
+  pt 4/4
+  this spell costs {1} less count each party
+  keywords flying, deathtouch, haste
+  static other creature you control: has deathtouch
+  triggered whenever creature you control deals combat damage to planeswalker: destroy that creature
+}

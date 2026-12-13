@@ -1,0 +1,22 @@
+# Impromptu Raid: "That creature gains haste. Sacrifice it at the beginning
+# of the next end step."
+scenario "Impromptu Raid: the revealed creature attacks with haste" {
+  battlefield A: "Impromptu Raid", 3 "Mountain"
+  library A: "Hill Giant", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Impromptu Raid"
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  run_to turn 4 untap
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Impromptu Raid: a land goes to the graveyard" {
+  battlefield A: "Impromptu Raid", 3 "Mountain"
+  library A: "Forest", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Impromptu Raid"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Forest"
+}

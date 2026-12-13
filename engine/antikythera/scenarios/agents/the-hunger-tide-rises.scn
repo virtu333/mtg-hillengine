@@ -1,0 +1,22 @@
+scenario "The Hunger Tide Rises makes an Insect on chapter I" {
+  battlefield A: 3 "Forest"
+  hand A: "The Hunger Tide Rises"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Hunger Tide Rises"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Insect"
+  assert counters "The Hunger Tide Rises" lore 1
+}
+
+scenario "The Hunger Tide Rises chapter IV sacrifices creatures for a creature from the library" {
+  battlefield A: "The Hunger Tide Rises" with 3 lore, 2 "Hill Giant"
+  library A: "Serra Angel", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: choose "Hill Giant"
+  turn 3 A: choose "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains 2 "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Serra Angel"
+  assert battlefield A lacks "The Hunger Tide Rises"
+}

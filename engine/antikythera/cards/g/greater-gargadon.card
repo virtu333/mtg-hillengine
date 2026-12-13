@@ -1,0 +1,8 @@
+card "Greater Gargadon" {
+  oracle_id 406b4b1d-756b-4062-897d-3693832086a0
+  cost {9}{R}
+  type Creature — Beast
+  pt 9/7
+  suspend 10 {R}
+  activated from exile, sacrifice artifact or creature or land, if suspended: remove 1 time counter from this
+}

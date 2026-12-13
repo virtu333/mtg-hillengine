@@ -1,0 +1,7 @@
+card "Coercive Recruiter" {
+  oracle_id ad33530c-a8df-4c1c-a863-501e583290b6
+  cost {4}{R}
+  type Creature — Orc Pirate
+  pt 4/3
+  triggered whenever this or Pirate you control enters: gain control of target creature until end of turn; untap that target 1; until end of turn, target 1 gains haste and becomes Pirate in addition
+}

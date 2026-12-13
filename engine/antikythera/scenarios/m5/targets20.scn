@@ -1,0 +1,52 @@
+# Targets in two zones: "target instant or sorcery card from your graveyard
+# or exiled card with flashback you own" (`TargetSpec::GraveyardOrExile`).
+
+# Sorceress's Schemes: "Return target instant or sorcery card from your
+# graveyard or exiled card with flashback you own to your hand. Add {R}."
+scenario "Sorceress's Schemes: an instant from the graveyard, and the red mana casts it" {
+  battlefield A: 4 "Mountain"
+  hand A: "Sorceress's Schemes"
+  graveyard A: "Lightning Bolt", "Grizzly Bears"
+  turn 1 A: cast "Sorceress's Schemes" targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Sorceress's Schemes"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Sorceress's Schemes: an exiled card with flashback you own" {
+  battlefield A: 4 "Mountain"
+  hand A: "Sorceress's Schemes"
+  exile A: "Think Twice"
+  turn 1 A: cast "Sorceress's Schemes" targeting "Think Twice"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Think Twice"
+  assert exile A count 0
+}
+
+# Neither a creature card in the graveyard, an exiled card without
+# flashback, nor an opponent's exiled card with flashback.
+scenario "Sorceress's Schemes: what it can't target" {
+  battlefield A: 4 "Mountain"
+  hand A: "Sorceress's Schemes"
+  graveyard A: "Grizzly Bears"
+  exile A: "Lightning Bolt"
+  exile B: "Think Twice"
+  illegal turn 1 A: cast "Sorceress's Schemes" targeting "Grizzly Bears"
+  illegal turn 1 A: cast "Sorceress's Schemes" targeting "Lightning Bolt"
+  illegal turn 1 A: cast "Sorceress's Schemes" targeting "Think Twice"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Sorceress's Schemes"
+}
+
+# Flashback from the graveyard; the spell itself is exiled after.
+scenario "Sorceress's Schemes: cast with flashback" {
+  battlefield A: 5 "Mountain"
+  graveyard A: "Sorceress's Schemes", "Shock"
+  turn 1 A: cast "Sorceress's Schemes" from graveyard targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert exile A contains "Sorceress's Schemes"
+}

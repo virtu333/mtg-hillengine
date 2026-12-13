@@ -1,0 +1,6 @@
+card "Urza's Ruinous Blast" {
+  oracle_id 978e0d87-3ff2-4a73-916c-ff0dc0ab2797
+  cost {4}{W}
+  type Legendary Sorcery
+  spell: exile all nonland permanent that isnt legendary
+}

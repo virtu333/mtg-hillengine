@@ -1,0 +1,7 @@
+card "Oversoul of Dusk" {
+  oracle_id da790c72-63e7-4955-9435-d073767f9bb5
+  cost {G/W}{G/W}{G/W}{G/W}{G/W}
+  type Creature — Spirit Avatar
+  pt 5/5
+  keywords protection from blue, protection from black, protection from red
+}

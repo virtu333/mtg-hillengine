@@ -1,0 +1,7 @@
+card "Capricious Efreet" {
+  oracle_id 9abd2286-23e9-49cd-be53-39423890f35c
+  cost {4}{R}{R}
+  type Creature — Efreet
+  pt 6/4
+  triggered at the beginning of your upkeep: choose target nonland permanent you control and up to 2 target nonland permanent you don't control; destroy one of them at random
+}

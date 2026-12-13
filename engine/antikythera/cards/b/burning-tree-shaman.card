@@ -1,0 +1,7 @@
+card "Burning-Tree Shaman" {
+  oracle_id 8593e899-8e6f-4d40-96ab-98788b3d9486
+  cost {1}{R}{G}
+  type Creature — Centaur Shaman
+  pt 3/4
+  triggered whenever a player activates an ability that isn't a mana ability: deal 1 damage to that player
+}

@@ -1,0 +1,7 @@
+card "Desecrator Hag" {
+  oracle_id 264e60a3-3191-497d-ab06-1411e668b4aa
+  cost {2}{B/G}{B/G}
+  type Creature — Hag
+  pt 2/2
+  triggered when this enters: return 1 creature with greatest power card from your graveyard to hand chosen
+}

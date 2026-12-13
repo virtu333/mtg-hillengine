@@ -1,0 +1,8 @@
+card "Curator's Ward" {
+  oracle_id a89ad91e-2bc2-45f4-b32c-fb2b67a2019e
+  cost {2}{U}
+  type Enchantment — Aura
+  enchant permanent
+  static enchanted: has hexproof
+  triggered when enchanted leaves the battlefield: if it was historic, draw 2 cards
+}

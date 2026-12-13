@@ -1,0 +1,16 @@
+scenario "thundercloud shaman damages non-Giants by the number of Giants" {
+  battlefield A: 5 "Mountain", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Hill Giant", "Serra Angel", "Wind Drake"
+  hand A: "Thundercloud Shaman"
+  start turn 1 A
+  turn 1 A: cast "Thundercloud Shaman"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Wind Drake"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Hill Giant"
+  assert damage B "Hill Giant" 0
+  assert damage "Serra Angel" 2
+  assert battlefield A contains "Thundercloud Shaman"
+}

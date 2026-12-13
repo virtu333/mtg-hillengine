@@ -1,0 +1,9 @@
+card "Sprite Noble" {
+  oracle_id bf3e3004-4133-4542-9ee3-2fb98e759ffa
+  cost {1}{U}{U}
+  type Creature — Faerie Noble
+  pt 2/2
+  keywords flying
+  static other creature with flying you control: +0/+1
+  activated {T}: each other creature with flying you control gets +1/+0
+}

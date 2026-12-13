@@ -1,0 +1,32 @@
+scenario "noncreature spell adds an oil counter" {
+  battlefield A: "Mercurial Spelldancer", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Mercurial Spelldancer" oil 1
+}
+scenario "removing two oil counters copies the next instant" {
+  battlefield A: "Mercurial Spelldancer" with 2 oil, "Mountain"
+  hand A: "Shock"
+  turn 1 A: attack "Mercurial Spelldancer"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 14
+}
+scenario "declining keeps the counters and no copy" {
+  battlefield A: "Mercurial Spelldancer" with 2 oil, "Mountain"
+  hand A: "Shock"
+  turn 1 A: attack "Mercurial Spelldancer"
+  turn 1 A: decline "Mercurial Spelldancer"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+scenario "can't be blocked" {
+  battlefield A: "Mercurial Spelldancer"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Mercurial Spelldancer"
+  illegal turn 1 B: block "Mercurial Spelldancer" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

@@ -1,0 +1,7 @@
+card "Soul Tithe" {
+  oracle_id 60ff5af4-eb95-4544-9f63-d42c22112486
+  cost {1}{W}
+  type Enchantment — Aura
+  enchant nonland permanent
+  triggered at beginning of enchanted controller's upkeep: that player sacrifices it unless they pay {X} count where mana value of it
+}

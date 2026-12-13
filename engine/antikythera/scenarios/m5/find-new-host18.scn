@@ -1,0 +1,36 @@
+// A graveyard ability granting the card's other abilities (Symbiote
+// Spider-Man's Find New Host).
+
+scenario "Symbiote Spider-Man: Find New Host puts a counter and gives its trigger" {
+  battlefield A: "Grizzly Bears", "Island", 2 "Swamp"
+  graveyard A: "Symbiote Spider-Man"
+  library A: "Forest", "Island", "Swamp"
+  turn 1 A: activate "Symbiote Spider-Man" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 A: choose "Island"
+  run_to turn 1 end
+  assert exile A contains "Symbiote Spider-Man"
+  assert power "Grizzly Bears" 3
+  assert life B 17
+  assert hand A count 1
+  assert graveyard A count 2
+}
+
+scenario "Symbiote Spider-Man: its own trigger digs that many" {
+  battlefield A: "Symbiote Spider-Man"
+  library A: "Forest", "Island", "Swamp"
+  turn 1 A: attack "Symbiote Spider-Man"
+  run_to turn 1 end
+  assert life B 18
+  assert hand A count 1
+  assert graveyard A count 1
+}
+
+scenario "Symbiote Spider-Man: Find New Host only as a sorcery" {
+  battlefield A: "Grizzly Bears", "Island", 2 "Swamp"
+  graveyard A: "Symbiote Spider-Man"
+  start turn 1 A begin_combat
+  illegal turn 1 begin_combat A: activate "Symbiote Spider-Man" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Symbiote Spider-Man"
+}

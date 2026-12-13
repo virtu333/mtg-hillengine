@@ -1,0 +1,8 @@
+card "Tori D'Avenant, Fury Rider" {
+  oracle_id 6d51ebd1-ceb9-42c0-8c1e-34dbbbc7bf8a
+  cost {1}{R}{R}{W}
+  type Legendary Creature — Human Knight
+  pt 3/3
+  keywords vigilance, trample
+  triggered whenever this attacks: every other attacking creature you control gets +1/+1 until end of turn; all other red attacking late creature you control gain trample until end of turn; untap each single other white attacking late creature you control
+}

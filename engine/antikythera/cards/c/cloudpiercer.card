@@ -1,0 +1,9 @@
+card "Cloudpiercer" {
+  oracle_id ed7885bf-c557-4328-b1a4-54780b2315f4
+  cost {4}{R}
+  type Creature — Dinosaur
+  pt 5/4
+  mutate {3}{R}
+  keywords reach
+  triggered whenever this mutates: you may discard 1 card; if you do, draw 1 card
+}

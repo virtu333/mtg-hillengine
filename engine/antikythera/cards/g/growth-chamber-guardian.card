@@ -1,0 +1,8 @@
+card "Growth-Chamber Guardian" {
+  oracle_id 1a49ec1c-6150-4b46-b671-b7d6f4e301ae
+  cost {1}{G}
+  type Creature — Elf Crab Warrior
+  pt 2/2
+  activated {2}{G}: adapt 2
+  triggered whenever one or more +1/+1 counters put on this: you may search card named this reveal to hand
+}

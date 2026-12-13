@@ -1,0 +1,7 @@
+card "Chimeric Egg" {
+  oracle_id 3fd23519-ef40-4c84-9407-2626d0c0d792
+  cost {3}
+  type Artifact
+  triggered whenever an opponent casts nonartifact spell: put 1 charge counter on this
+  activated remove 3 charge counters from this: this becomes 6/6 Construct artifact creature with trample until end of turn
+}

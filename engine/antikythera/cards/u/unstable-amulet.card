@@ -1,0 +1,8 @@
+card "Unstable Amulet" {
+  oracle_id f3d4f5ab-0ff4-48e1-8cf0-163b290804a5
+  cost {1}{R}
+  type Artifact
+  triggered when this enters: you get 2 energy
+  triggered whenever you cast a spell from anywhere other than your hand: this deals 1 damage to each opponent
+  activated {T}, pay 2 energy: exile top 1 card; may play it until another exiled
+}

@@ -1,0 +1,7 @@
+card "Temporal Conqueror" {
+  oracle_id 306002e6-d68d-47ad-879b-e6060efebeff
+  cost {2}{G}
+  type Creature — Na'kuhl Warrior
+  pt 2/3
+  triggered when this enters: mill 3 cards; then return 1 land card from your graveyard to hand chosen; if you can't, create 1 "Treasure"
+}

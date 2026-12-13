@@ -1,0 +1,6 @@
+card "Oath of the Ancient Wood" {
+  oracle_id 385d70ed-07ab-4e01-a473-4408f4bcf6d0
+  cost {2}{G}
+  type Enchantment
+  triggered whenever this or enchantment you control enters: you may put 1 +1/+1 counters on target creature
+}

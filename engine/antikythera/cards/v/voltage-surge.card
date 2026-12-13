@@ -1,0 +1,7 @@
+card "Voltage Surge" {
+  oracle_id 1779af8e-38fc-4043-b5fa-ee16a7ea840c
+  cost {R}
+  type Instant
+  additional cost may sacrifice artifact
+  spell: deal 2 damage to target creature or planeswalker; if additional cost paid, deal 4 damage instead
+}

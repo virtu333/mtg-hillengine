@@ -1,0 +1,135 @@
+# Kitesail Larcenist: "When this creature enters, for each player, choose
+# up to one other target artifact or creature that player controls. For as
+# long as this creature remains on the battlefield, the chosen permanents
+# become Treasure artifacts with "{T}, Sacrifice this artifact: Add one
+# mana of any color" and lose all other abilities." One target for each
+# player (two players: controlled by different players, CR 115.1); each
+# becomes a Treasure artifact and nothing else (CR 205.1a: its other card
+# types and creature types go, supertypes stay), loses its abilities, and
+# gains the mana ability (layer 6, later timestamp), until Kitesail leaves.
+
+scenario "Kitesail Larcenist: one of each player's creatures becomes a Treasure artifact" {
+  battlefield A: 3 "Island", "Isamaru, Hound of Konda"
+  battlefield B: "Serra Angel", "Hill Giant"
+  hand A: "Kitesail Larcenist"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Kitesail Larcenist"
+  turn 3 A: trigger "Kitesail Larcenist" targeting "Isamaru, Hound of Konda", "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert is "Serra Angel" artifact
+  assert is "Serra Angel" Treasure
+  assert is not "Serra Angel" creature
+  assert is not "Serra Angel" Angel
+  assert has not "Serra Angel" flying
+  assert has not "Serra Angel" vigilance
+  assert is "Isamaru, Hound of Konda" Treasure
+  assert is "Isamaru, Hound of Konda" legendary
+  assert is not "Isamaru, Hound of Konda" creature
+  assert is not "Isamaru, Hound of Konda" Dog
+  assert is "Hill Giant" creature
+  assert is not "Hill Giant" Treasure
+  assert is "Kitesail Larcenist" creature
+  assert has "Kitesail Larcenist" flying
+}
+
+scenario "Kitesail Larcenist: the Treasure's mana ability sacrifices it for mana of any color" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  hand A: "Kitesail Larcenist", "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Kitesail Larcenist"
+  turn 3 A: trigger "Kitesail Larcenist" targeting "Grizzly Bears", none
+  turn 3 A: wait
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Kitesail Larcenist: when it leaves the battlefield, the permanents are themselves again" {
+  battlefield A: 4 "Island", "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Kitesail Larcenist", "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Kitesail Larcenist"
+  turn 3 A: trigger "Kitesail Larcenist" targeting none, "Serra Angel"
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting "Kitesail Larcenist"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Kitesail Larcenist"
+  assert is "Serra Angel" creature
+  assert is not "Serra Angel" Treasure
+  assert is not "Serra Angel" artifact
+  assert has "Serra Angel" flying
+  assert power "Serra Angel" 4
+}
+
+scenario "Kitesail Larcenist: the effect lasts past the turn while it stays" {
+  battlefield A: 3 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Kitesail Larcenist"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Kitesail Larcenist"
+  turn 3 A: trigger "Kitesail Larcenist" targeting none, "Serra Angel"
+  run_to turn 5 precombat_main
+  assert is "Serra Angel" Treasure
+  assert is not "Serra Angel" creature
+}
+
+scenario "Kitesail Larcenist: not two targets one player controls" {
+  battlefield A: 3 "Island"
+  battlefield B: "Serra Angel", "Hill Giant"
+  hand A: "Kitesail Larcenist"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Kitesail Larcenist"
+  illegal turn 3 A: trigger "Kitesail Larcenist" targeting "Serra Angel", "Hill Giant"
+  run_to turn 3 postcombat_main
+}
+
+scenario "Kitesail Larcenist: not itself (other)" {
+  battlefield A: 3 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Kitesail Larcenist"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Kitesail Larcenist"
+  illegal turn 3 A: trigger "Kitesail Larcenist" targeting "Kitesail Larcenist"
+  run_to turn 3 postcombat_main
+}
+
+scenario "Kitesail Larcenist: not a land" {
+  battlefield A: 3 "Island"
+  battlefield B: "Forest", "Grizzly Bears"
+  hand A: "Kitesail Larcenist"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Kitesail Larcenist"
+  illegal turn 3 A: trigger "Kitesail Larcenist" targeting none, "Forest"
+  run_to turn 3 postcombat_main
+}
+
+# "two other target creatures controlled by different players" (Kitsune,
+# Dragon's Daughter): "other" is other than the source, with the targets'
+# relation to each other.
+
+scenario "Kitsune, Dragon's Daughter: not itself among the exchanged creatures" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Kitsune, Dragon's Daughter"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Kitsune, Dragon's Daughter"
+  illegal turn 3 A: trigger "Kitsune, Dragon's Daughter" targeting "Kitsune, Dragon's Daughter", "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Kitsune, Dragon's Daughter"
+}
+
+scenario "Kitsune, Dragon's Daughter: exchanges two other creatures" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Kitsune, Dragon's Daughter"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Kitsune, Dragon's Daughter"
+  turn 3 A: trigger "Kitsune, Dragon's Daughter" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A contains "Kitsune, Dragon's Daughter"
+}

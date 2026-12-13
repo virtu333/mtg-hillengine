@@ -1,0 +1,185 @@
+# Wave 27: transforming counter cards, "remove them" / "remove all of
+# them", Palliation Accord.
+
+scenario "Wedding Announcement makes a Human without an attack" {
+  battlefield A: "Wedding Announcement // Wedding Festivity"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert counters "Wedding Announcement" invitation 1
+  assert battlefield A contains "Human"
+}
+
+scenario "Wedding Announcement draws after attacking with two creatures" {
+  battlefield A: "Wedding Announcement // Wedding Festivity", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 cleanup
+  assert hand A count 1
+  assert battlefield A lacks "Human"
+}
+
+scenario "Wedding Announcement transforms with its third invitation counter" {
+  battlefield A: "Wedding Announcement // Wedding Festivity" with 2 invitation, "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert battlefield A contains "Wedding Festivity"
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Palliation Accord counts opponents' creatures tapping and prevents damage" {
+  battlefield A: "Palliation Accord"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 declare_attackers A: activate "Palliation Accord"
+  turn 2 declare_attackers A: activate "Palliation Accord"
+  run_to turn 2 postcombat_main
+  assert counters "Palliation Accord" palliation 0
+  assert life A 17
+}
+
+scenario "Ludevic's Test Subject transforms at five hatchling counters" {
+  battlefield A: "Ludevic's Test Subject // Ludevic's Abomination" with 4 hatchling, 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ludevic's Test Subject"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ludevic's Abomination"
+  assert counters "Ludevic's Abomination" hatchling 0
+  assert power "Ludevic's Abomination" 13
+}
+
+scenario "Ludevic's Test Subject below five stays" {
+  battlefield A: "Ludevic's Test Subject // Ludevic's Abomination" with 2 hatchling, 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ludevic's Test Subject"
+  run_to turn 1 postcombat_main
+  assert counters "Ludevic's Test Subject" hatchling 3
+}
+
+scenario "Heirloom Mirror transforms with its third ritual counter" {
+  battlefield A: "Heirloom Mirror // Inherited Fiend" with 2 ritual, "Swamp"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heirloom Mirror"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Inherited Fiend"
+  assert counters "Inherited Fiend" ritual 0
+  assert life A 19
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Edgar returns as the Coffin, which makes Vampires and transforms at three bloodline counters" {
+  battlefield A: "Edgar, Charmed Groom // Edgar Markov's Coffin"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Edgar, Charmed Groom"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Edgar Markov's Coffin"
+  assert counters "Edgar Markov's Coffin" bloodline 1
+  assert battlefield A contains "Vampire"
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Edgar, Charmed Groom"
+  assert counters "Edgar, Charmed Groom" bloodline 0
+  assert battlefield A contains 3 "Vampire"
+}
+
+scenario "Smoldering Egg gets ember counters for the mana spent" {
+  battlefield A: "Smoldering Egg // Ashmouth Dragon", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Smoldering Egg" ember 1
+}
+
+scenario "Smoldering Egg transforms at seven ember counters" {
+  battlefield A: "Smoldering Egg // Ashmouth Dragon" with 6 ember, "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ashmouth Dragon"
+  assert counters "Ashmouth Dragon" ember 0
+}
+
+scenario "Quarry Hauler adds or removes a counter of each kind" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Hill Giant" with 2 +1/+1 and 1 flying
+  hand A: "Quarry Hauler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quarry Hauler"
+  turn 1 A: trigger "Quarry Hauler" targeting "Hill Giant"
+  turn 1 A: choose "2"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Hill Giant" flying 2
+}
+
+scenario "Dramatist's Puppet adds a counter of each kind" {
+  battlefield A: 4 "Plains", "Hill Giant" with 1 +1/+1 and 2 charge
+  hand A: "Dramatist's Puppet"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dramatist's Puppet"
+  turn 1 A: trigger "Dramatist's Puppet" targeting "Hill Giant"
+  turn 1 A: choose "1"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 2
+  assert counters "Hill Giant" charge 3
+}
+
+scenario "Retribution of the Ancients removes X +1/+1 counters from among creatures for -X/-X" {
+  battlefield A: "Retribution of the Ancients", "Swamp", "Grizzly Bears" with 2 +1/+1, "Llanowar Elves" with 1 +1/+1
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Retribution of the Ancients" x 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Grizzly Bears" +1/+1 0
+  assert counters "Llanowar Elves" +1/+1 0
+}
+
+scenario "Retribution of the Ancients with two counters gives -2/-2" {
+  battlefield A: "Retribution of the Ancients", "Swamp", "Grizzly Bears" with 2 +1/+1
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Retribution of the Ancients" x 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert power "Hill Giant" 1
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Ooze Flux makes an X/X Ooze for the counters removed" {
+  battlefield A: "Ooze Flux", "Forest", "Forest", "Grizzly Bears" with 3 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ooze Flux" x 2
+  run_to turn 1 postcombat_main
+  assert power "Ooze" 2
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Ooze Flux needs a counter" {
+  battlefield A: "Ooze Flux", "Forest", "Forest", "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Ooze Flux"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Crystalline Giant gets the one kind it lacks" {
+  battlefield A: "Crystalline Giant" with 1 flying and 1 first_strike and 1 deathtouch and 1 hexproof and 1 lifelink and 1 menace and 1 reach and 1 trample and 1 vigilance
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert counters "Crystalline Giant" +1/+1 1
+  assert power "Crystalline Giant" 4
+}
+
+scenario "Crystalline Giant with every kind gets nothing" {
+  battlefield A: "Crystalline Giant" with 1 flying and 1 first_strike and 1 deathtouch and 1 hexproof and 1 lifelink and 1 menace and 1 reach and 1 trample and 1 vigilance and 1 +1/+1
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert counters "Crystalline Giant" +1/+1 1
+  assert counters "Crystalline Giant" flying 1
+}

@@ -1,0 +1,54 @@
+# "Flip a coin. When you win the flip, ... When you lose the flip, ..."
+# (CR 603.12, 705.2; Breeches, the Blastmaker): a reflexive ability on each
+# result, with targets of its own. With nothing else random first, seed 1
+# wins the first flip and seed 0 loses it.
+
+scenario "Breeches: a won flip copies the second spell" {
+  seed 1
+  battlefield A: "Breeches, the Blastmaker", 2 "Mountain", "Ornithopter"
+  hand A: 2 "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert life B 14
+}
+
+scenario "Breeches: a lost flip deals the spell's mana value to any target" {
+  seed 0
+  battlefield A: "Breeches, the Blastmaker", 2 "Mountain", 2 "Ornithopter"
+  battlefield B: "Hill Giant"
+  hand A: "Shock", "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: trigger "Breeches, the Blastmaker" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert damage "Hill Giant" 1
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "Breeches: declining the sacrifice flips nothing" {
+  seed 1
+  battlefield A: "Breeches, the Blastmaker", 2 "Mountain", "Ornithopter"
+  hand A: 2 "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: decline "Breeches, the Blastmaker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert life B 16
+}
+
+scenario "Breeches: the first spell of the turn does nothing" {
+  seed 1
+  battlefield A: "Breeches, the Blastmaker", "Mountain", "Ornithopter"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert life B 18
+}

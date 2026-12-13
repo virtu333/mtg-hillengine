@@ -1,0 +1,9 @@
+card "Oberth-Class Starship" {
+  oracle_id fb5e53cf-e12e-469b-b9ea-9debc967e77e
+  cost {1}{W}
+  type Artifact — Spacecraft
+  pt 2/2
+  triggered when this enters: search basic Plains card reveal to hand
+  station
+  station 6: flying
+}

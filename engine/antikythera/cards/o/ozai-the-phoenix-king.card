@@ -1,0 +1,11 @@
+card "Ozai, the Phoenix King" {
+  oracle_id 7472af8e-2e93-43b2-bc32-a3741f6d7502
+  cost {2}{B}{B}{R}{R}
+  type Legendary Creature — Human Noble
+  pt 7/7
+  keywords trample
+  firebending 4
+  keywords haste
+  lost mana becomes red
+  static this: has flying and indestructible as long as 6 unspent mana
+}

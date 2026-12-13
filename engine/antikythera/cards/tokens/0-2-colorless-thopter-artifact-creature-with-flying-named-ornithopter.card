@@ -1,0 +1,7 @@
+token "0/2 colorless Thopter artifact creature with flying named Ornithopter" {
+  name "Ornithopter"
+  type Artifact Creature — Thopter
+  pt 0/2
+  color
+  keywords flying
+}

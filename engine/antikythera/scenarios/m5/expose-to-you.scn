@@ -1,0 +1,75 @@
+scenario "Glaring Spotlight: your spells target an opponent's hexproof creature" {
+  battlefield A: "Glaring Spotlight", "Mountain"
+  battlefield B: "Gladecover Scout"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Gladecover Scout"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Gladecover Scout"
+}
+
+scenario "Glaring Spotlight: only its controller ignores hexproof" {
+  battlefield A: "Mountain"
+  battlefield B: "Glaring Spotlight", "Gladecover Scout"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Bolt" targeting "Gladecover Scout"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Glaring Spotlight: an opponent with hexproof stays untargetable" {
+  battlefield A: "Glaring Spotlight", "Mountain"
+  battlefield B: "Leyline of Sanctity"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+}
+
+scenario "Without Glaring Spotlight a hexproof creature can't be targeted" {
+  battlefield A: "Mountain"
+  battlefield B: "Gladecover Scout"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Bolt" targeting "Gladecover Scout"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Glaring Spotlight: sacrificed, your creatures gain hexproof and can't be blocked" {
+  battlefield A: "Glaring Spotlight", 3 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Glaring Spotlight"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" hexproof
+  assert life B 18
+}
+
+scenario "Kaya, Bane of the Dead: you target an opponent with hexproof" {
+  battlefield A: "Kaya, Bane of the Dead", "Mountain"
+  battlefield B: "Leyline of Sanctity"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Kaya, Bane of the Dead: you target an opponent's hexproof creature" {
+  battlefield A: "Kaya, Bane of the Dead"
+  battlefield B: "Gladecover Scout"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Bane of the Dead" targeting "Gladecover Scout"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Gladecover Scout"
+}
+
+scenario "Kaya, Bane of the Dead: an opponent's spells still can't target your hexproof" {
+  battlefield A: "Kaya, Bane of the Dead", "Leyline of Sanctity"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 B precombat_main
+  illegal turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+}

@@ -1,0 +1,1420 @@
+{
+  "tool": {
+    "name": "hillsim",
+    "version": "0.1.0"
+  },
+  "engine": {
+    "name": "antikythera",
+    "version": "ee7b1e9a091177b7e37a94568f712e4585ecdfc4"
+  },
+  "label": "exploratory simulation",
+  "studies": [
+    {
+      "id": "284d3a15a0d4ebe9",
+      "a": {
+        "name": "azorius-momo-a",
+        "hash": "80b034a14301",
+        "pilot": "pilot",
+        "list": "# Azorius Momo, version A. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype (7-day paper view). Not a real player's list.\nDeck\n4 Momo, Friendly Flier\n4 Sage of the Skies\n4 Steamcore Scholar\n4 Quantum Riddler\n4 Starfield Shepherd\n2 The Wondrous Wasp\n1 Guiding Hydra\n1 Nurturing Pixie\n4 Daydream\n4 Practiced Offense\n1 Erode\n1 Get Lost\n2 Seam Rip\n4 Springleaf Drum\n4 Floodfarm Verge\n3 Gleaming Bastion\n4 Hallowed Fountain\n2 Multiversal Passage\n1 Island\n6 Plains\nSideboard\n2 Seam Rip\n1 Spell Pierce\n2 No More Lies\n1 Rest in Peace\n2 Spider-Sense\n2 Clarion Conqueror\n1 Pyrrhic Strike\n2 Avatar's Wrath\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Daydream",
+            "status": "unchecked"
+          },
+          {
+            "name": "Erode",
+            "status": "unchecked"
+          },
+          {
+            "name": "Floodfarm Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Get Lost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Gleaming Bastion",
+            "status": "unchecked"
+          },
+          {
+            "name": "Guiding Hydra",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hallowed Fountain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Momo, Friendly Flier",
+            "status": "unchecked"
+          },
+          {
+            "name": "Multiversal Passage",
+            "status": "unchecked"
+          },
+          {
+            "name": "Nurturing Pixie",
+            "status": "unchecked"
+          },
+          {
+            "name": "Practiced Offense",
+            "status": "unchecked"
+          },
+          {
+            "name": "Quantum Riddler",
+            "status": "unchecked"
+          },
+          {
+            "name": "Sage of the Skies",
+            "status": "unchecked"
+          },
+          {
+            "name": "Seam Rip",
+            "status": "unchecked"
+          },
+          {
+            "name": "Springleaf Drum",
+            "status": "unchecked"
+          },
+          {
+            "name": "Starfield Shepherd",
+            "status": "unchecked"
+          },
+          {
+            "name": "Steamcore Scholar",
+            "status": "unchecked"
+          },
+          {
+            "name": "The Wondrous Wasp",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "azorius-momo-b",
+        "hash": "b20ae17185f3",
+        "pilot": "pilot",
+        "list": "# Azorius Momo, version B: -1 Practiced Offense, -1 The Wondrous Wasp, +1 Get Lost, +1 Erode. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype (7-day paper view). Not a real player's list.\nDeck\n4 Momo, Friendly Flier\n4 Sage of the Skies\n4 Steamcore Scholar\n4 Quantum Riddler\n4 Starfield Shepherd\n1 The Wondrous Wasp\n1 Guiding Hydra\n1 Nurturing Pixie\n4 Daydream\n3 Practiced Offense\n2 Erode\n2 Get Lost\n2 Seam Rip\n4 Springleaf Drum\n4 Floodfarm Verge\n3 Gleaming Bastion\n4 Hallowed Fountain\n2 Multiversal Passage\n1 Island\n6 Plains\nSideboard\n2 Seam Rip\n1 Spell Pierce\n2 No More Lies\n1 Rest in Peace\n2 Spider-Sense\n2 Clarion Conqueror\n1 Pyrrhic Strike\n2 Avatar's Wrath\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Daydream",
+            "status": "unchecked"
+          },
+          {
+            "name": "Erode",
+            "status": "unchecked"
+          },
+          {
+            "name": "Floodfarm Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Get Lost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Gleaming Bastion",
+            "status": "unchecked"
+          },
+          {
+            "name": "Guiding Hydra",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hallowed Fountain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Momo, Friendly Flier",
+            "status": "unchecked"
+          },
+          {
+            "name": "Multiversal Passage",
+            "status": "unchecked"
+          },
+          {
+            "name": "Nurturing Pixie",
+            "status": "unchecked"
+          },
+          {
+            "name": "Practiced Offense",
+            "status": "unchecked"
+          },
+          {
+            "name": "Quantum Riddler",
+            "status": "unchecked"
+          },
+          {
+            "name": "Sage of the Skies",
+            "status": "unchecked"
+          },
+          {
+            "name": "Seam Rip",
+            "status": "unchecked"
+          },
+          {
+            "name": "Springleaf Drum",
+            "status": "unchecked"
+          },
+          {
+            "name": "Starfield Shepherd",
+            "status": "unchecked"
+          },
+          {
+            "name": "Steamcore Scholar",
+            "status": "unchecked"
+          },
+          {
+            "name": "The Wondrous Wasp",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "pairs": 1200,
+      "unit": "game1",
+      "games": {
+        "w": 1252,
+        "l": 1148,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.5216666666666666,
+        "lo": 0.5059141697733891,
+        "hi": 0.5374191635599441
+      },
+      "unresolved_range": [
+        0.5216666666666666,
+        0.5216666666666666
+      ],
+      "on_play": {
+        "w": 634,
+        "l": 566,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 618,
+        "l": 582,
+        "d": 0
+      },
+      "game1": {
+        "w": 1252,
+        "l": 1148,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 14.3,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Game 1 only: no sideboards and no match points until best-of-three lands.",
+        "No card-correctness results loaded: every card counts as unverified."
+      ],
+      "digest": "74cca0e55a2d35ff662a2ca183440d08604a3e2febc2de3b737b9a4096fbea05",
+      "replay_check": "ok: first 50 pairs replayed identically",
+      "seconds": 1.757871673
+    },
+    {
+      "id": "8eaecb8162fe965b",
+      "a": {
+        "name": "azorius-momo-a",
+        "hash": "80b034a14301",
+        "pilot": "pilot",
+        "list": "# Azorius Momo, version A. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype (7-day paper view). Not a real player's list.\nDeck\n4 Momo, Friendly Flier\n4 Sage of the Skies\n4 Steamcore Scholar\n4 Quantum Riddler\n4 Starfield Shepherd\n2 The Wondrous Wasp\n1 Guiding Hydra\n1 Nurturing Pixie\n4 Daydream\n4 Practiced Offense\n1 Erode\n1 Get Lost\n2 Seam Rip\n4 Springleaf Drum\n4 Floodfarm Verge\n3 Gleaming Bastion\n4 Hallowed Fountain\n2 Multiversal Passage\n1 Island\n6 Plains\nSideboard\n2 Seam Rip\n1 Spell Pierce\n2 No More Lies\n1 Rest in Peace\n2 Spider-Sense\n2 Clarion Conqueror\n1 Pyrrhic Strike\n2 Avatar's Wrath\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Daydream",
+            "status": "unchecked"
+          },
+          {
+            "name": "Erode",
+            "status": "unchecked"
+          },
+          {
+            "name": "Floodfarm Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Get Lost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Gleaming Bastion",
+            "status": "unchecked"
+          },
+          {
+            "name": "Guiding Hydra",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hallowed Fountain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Momo, Friendly Flier",
+            "status": "unchecked"
+          },
+          {
+            "name": "Multiversal Passage",
+            "status": "unchecked"
+          },
+          {
+            "name": "Nurturing Pixie",
+            "status": "unchecked"
+          },
+          {
+            "name": "Practiced Offense",
+            "status": "unchecked"
+          },
+          {
+            "name": "Quantum Riddler",
+            "status": "unchecked"
+          },
+          {
+            "name": "Sage of the Skies",
+            "status": "unchecked"
+          },
+          {
+            "name": "Seam Rip",
+            "status": "unchecked"
+          },
+          {
+            "name": "Springleaf Drum",
+            "status": "unchecked"
+          },
+          {
+            "name": "Starfield Shepherd",
+            "status": "unchecked"
+          },
+          {
+            "name": "Steamcore Scholar",
+            "status": "unchecked"
+          },
+          {
+            "name": "The Wondrous Wasp",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "jund-sacrifice",
+        "hash": "8da2aedc11a3",
+        "pilot": "pilot",
+        "list": "# Jund Sacrifice. Built 2026-12-13 by rounding MTGGoldfish's average copies\n# per card for the archetype. Not a real player's list.\nDeck\n4 Gene Pollinator\n4 Greedy Freebooter\n4 Biotech Specialist\n4 The Sackville-Bagginses\n3 Umbral Collar Zealot\n2 Magda, the Hoardmaster\n1 The Ooze\n1 Wolverine, Fierce Fighter\n1 Smaug the Magnificent\n4 Lively Dirge\n4 Obsessive Pursuit\n4 Torch the Tower\n2 Witherbloom Charm\n1 Deadly Precision\n4 Blooming Marsh\n4 Starting Town\n3 Overgrown Tomb\n3 Blood Crypt\n3 Stomping Ground\n2 Blazemire Verge\n1 Wastewood Verge\n1 Thornspire Verge\nSideboard\n2 Duress\n1 Deathmark\n1 Bitter Triumph\n2 Engineered Explosives\n2 Chandra, Spark Hunter\n1 Fire Magic\n1 Test of Courage\n1 Strategic Betrayal\n1 Vicious Rivalry\n1 Guerrilla Gorilla\n1 Leatherhead, Swamp Stalker\n1 Q, Stacking the Deck\n",
+        "unverified": [
+          {
+            "name": "Biotech Specialist",
+            "status": "unchecked"
+          },
+          {
+            "name": "Blazemire Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Blood Crypt",
+            "status": "unchecked"
+          },
+          {
+            "name": "Blooming Marsh",
+            "status": "unchecked"
+          },
+          {
+            "name": "Deadly Precision",
+            "status": "unchecked"
+          },
+          {
+            "name": "Gene Pollinator",
+            "status": "unchecked"
+          },
+          {
+            "name": "Greedy Freebooter",
+            "status": "unchecked"
+          },
+          {
+            "name": "Lively Dirge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Magda, the Hoardmaster",
+            "status": "unchecked"
+          },
+          {
+            "name": "Obsessive Pursuit",
+            "status": "unchecked"
+          },
+          {
+            "name": "Overgrown Tomb",
+            "status": "unchecked"
+          },
+          {
+            "name": "Smaug the Magnificent",
+            "status": "unchecked"
+          },
+          {
+            "name": "Starting Town",
+            "status": "unchecked"
+          },
+          {
+            "name": "Stomping Ground",
+            "status": "unchecked"
+          },
+          {
+            "name": "The Ooze",
+            "status": "unchecked"
+          },
+          {
+            "name": "The Sackville-Bagginses",
+            "status": "unchecked"
+          },
+          {
+            "name": "Thornspire Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Torch the Tower",
+            "status": "unchecked"
+          },
+          {
+            "name": "Umbral Collar Zealot",
+            "status": "unchecked"
+          },
+          {
+            "name": "Wastewood Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Witherbloom Charm",
+            "status": "unchecked"
+          },
+          {
+            "name": "Wolverine, Fierce Fighter",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "pairs": 1200,
+      "unit": "game1",
+      "games": {
+        "w": 2085,
+        "l": 315,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.86875,
+        "lo": 0.8554673505107817,
+        "hi": 0.8820326494892183
+      },
+      "unresolved_range": [
+        0.86875,
+        0.86875
+      ],
+      "on_play": {
+        "w": 1042,
+        "l": 158,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 1043,
+        "l": 157,
+        "d": 0
+      },
+      "game1": {
+        "w": 2085,
+        "l": 315,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 11.949583333333333,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Game 1 only: no sideboards and no match points until best-of-three lands.",
+        "No card-correctness results loaded: every card counts as unverified."
+      ],
+      "digest": "e9357d74a51b4df97022b5a17e26ad8259966dae5b99c61a3d2256217a96e3c0",
+      "replay_check": "ok: first 50 pairs replayed identically",
+      "seconds": 1.033363293
+    },
+    {
+      "id": "665b629656d5b346",
+      "a": {
+        "name": "azorius-momo-a",
+        "hash": "80b034a14301",
+        "pilot": "pilot",
+        "list": "# Azorius Momo, version A. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype (7-day paper view). Not a real player's list.\nDeck\n4 Momo, Friendly Flier\n4 Sage of the Skies\n4 Steamcore Scholar\n4 Quantum Riddler\n4 Starfield Shepherd\n2 The Wondrous Wasp\n1 Guiding Hydra\n1 Nurturing Pixie\n4 Daydream\n4 Practiced Offense\n1 Erode\n1 Get Lost\n2 Seam Rip\n4 Springleaf Drum\n4 Floodfarm Verge\n3 Gleaming Bastion\n4 Hallowed Fountain\n2 Multiversal Passage\n1 Island\n6 Plains\nSideboard\n2 Seam Rip\n1 Spell Pierce\n2 No More Lies\n1 Rest in Peace\n2 Spider-Sense\n2 Clarion Conqueror\n1 Pyrrhic Strike\n2 Avatar's Wrath\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Daydream",
+            "status": "unchecked"
+          },
+          {
+            "name": "Erode",
+            "status": "unchecked"
+          },
+          {
+            "name": "Floodfarm Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Get Lost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Gleaming Bastion",
+            "status": "unchecked"
+          },
+          {
+            "name": "Guiding Hydra",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hallowed Fountain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Momo, Friendly Flier",
+            "status": "unchecked"
+          },
+          {
+            "name": "Multiversal Passage",
+            "status": "unchecked"
+          },
+          {
+            "name": "Nurturing Pixie",
+            "status": "unchecked"
+          },
+          {
+            "name": "Practiced Offense",
+            "status": "unchecked"
+          },
+          {
+            "name": "Quantum Riddler",
+            "status": "unchecked"
+          },
+          {
+            "name": "Sage of the Skies",
+            "status": "unchecked"
+          },
+          {
+            "name": "Seam Rip",
+            "status": "unchecked"
+          },
+          {
+            "name": "Springleaf Drum",
+            "status": "unchecked"
+          },
+          {
+            "name": "Starfield Shepherd",
+            "status": "unchecked"
+          },
+          {
+            "name": "Steamcore Scholar",
+            "status": "unchecked"
+          },
+          {
+            "name": "The Wondrous Wasp",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "6db8cd47aeae",
+        "pilot": "pilot",
+        "list": "# Mono-Green Landfall. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype. Not a real player's list.\nDeck\n4 Llanowar Elves\n4 Sazh's Chocobo\n4 Carnivorous Cultivator\n4 Mossborn Hydra\n4 Icetill Explorer\n3 Mightform Harmonizer\n3 Esper Origins\n4 Earthbender Ascension\n3 Sapling Nursery\n3 Ba Sing Se\n1 Demolition Field\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\nSideboard\n3 Hard-Hitting Question\n3 Meltstrider's Resolve\n2 Test of Courage\n2 Karn, Argent Defender\n2 Torpor Orb\n2 Warg Tactics\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Ba Sing Se",
+            "status": "unchecked"
+          },
+          {
+            "name": "Carnivorous Cultivator",
+            "status": "unchecked"
+          },
+          {
+            "name": "Demolition Field",
+            "status": "unchecked"
+          },
+          {
+            "name": "Earthbender Ascension",
+            "status": "unchecked"
+          },
+          {
+            "name": "Elven Passage",
+            "status": "unchecked"
+          },
+          {
+            "name": "Escape Tunnel",
+            "status": "unchecked"
+          },
+          {
+            "name": "Esper Origins",
+            "status": "unchecked"
+          },
+          {
+            "name": "Fabled Passage",
+            "status": "unchecked"
+          },
+          {
+            "name": "Icetill Explorer",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "unchecked"
+          },
+          {
+            "name": "Mightform Harmonizer",
+            "status": "unchecked"
+          },
+          {
+            "name": "Mossborn Hydra",
+            "status": "unchecked"
+          },
+          {
+            "name": "Sapling Nursery",
+            "status": "unchecked"
+          },
+          {
+            "name": "Sazh's Chocobo",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "pairs": 1200,
+      "unit": "game1",
+      "games": {
+        "w": 1667,
+        "l": 733,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.6945833333333333,
+        "lo": 0.6767722181502138,
+        "hi": 0.7123944485164528
+      },
+      "unresolved_range": [
+        0.6945833333333333,
+        0.6945833333333333
+      ],
+      "on_play": {
+        "w": 873,
+        "l": 327,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 794,
+        "l": 406,
+        "d": 0
+      },
+      "game1": {
+        "w": 1667,
+        "l": 733,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 12.6575,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Game 1 only: no sideboards and no match points until best-of-three lands.",
+        "No card-correctness results loaded: every card counts as unverified."
+      ],
+      "digest": "f8dd8af4ad5440b6819d54be24952970a650ce5700f0019536194a6832d26e87",
+      "replay_check": "ok: first 50 pairs replayed identically",
+      "seconds": 0.99790269
+    },
+    {
+      "id": "a356de328a9d589c",
+      "a": {
+        "name": "azorius-momo-b",
+        "hash": "b20ae17185f3",
+        "pilot": "pilot",
+        "list": "# Azorius Momo, version B: -1 Practiced Offense, -1 The Wondrous Wasp, +1 Get Lost, +1 Erode. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype (7-day paper view). Not a real player's list.\nDeck\n4 Momo, Friendly Flier\n4 Sage of the Skies\n4 Steamcore Scholar\n4 Quantum Riddler\n4 Starfield Shepherd\n1 The Wondrous Wasp\n1 Guiding Hydra\n1 Nurturing Pixie\n4 Daydream\n3 Practiced Offense\n2 Erode\n2 Get Lost\n2 Seam Rip\n4 Springleaf Drum\n4 Floodfarm Verge\n3 Gleaming Bastion\n4 Hallowed Fountain\n2 Multiversal Passage\n1 Island\n6 Plains\nSideboard\n2 Seam Rip\n1 Spell Pierce\n2 No More Lies\n1 Rest in Peace\n2 Spider-Sense\n2 Clarion Conqueror\n1 Pyrrhic Strike\n2 Avatar's Wrath\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Daydream",
+            "status": "unchecked"
+          },
+          {
+            "name": "Erode",
+            "status": "unchecked"
+          },
+          {
+            "name": "Floodfarm Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Get Lost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Gleaming Bastion",
+            "status": "unchecked"
+          },
+          {
+            "name": "Guiding Hydra",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hallowed Fountain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Momo, Friendly Flier",
+            "status": "unchecked"
+          },
+          {
+            "name": "Multiversal Passage",
+            "status": "unchecked"
+          },
+          {
+            "name": "Nurturing Pixie",
+            "status": "unchecked"
+          },
+          {
+            "name": "Practiced Offense",
+            "status": "unchecked"
+          },
+          {
+            "name": "Quantum Riddler",
+            "status": "unchecked"
+          },
+          {
+            "name": "Sage of the Skies",
+            "status": "unchecked"
+          },
+          {
+            "name": "Seam Rip",
+            "status": "unchecked"
+          },
+          {
+            "name": "Springleaf Drum",
+            "status": "unchecked"
+          },
+          {
+            "name": "Starfield Shepherd",
+            "status": "unchecked"
+          },
+          {
+            "name": "Steamcore Scholar",
+            "status": "unchecked"
+          },
+          {
+            "name": "The Wondrous Wasp",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "jund-sacrifice",
+        "hash": "8da2aedc11a3",
+        "pilot": "pilot",
+        "list": "# Jund Sacrifice. Built 2026-12-13 by rounding MTGGoldfish's average copies\n# per card for the archetype. Not a real player's list.\nDeck\n4 Gene Pollinator\n4 Greedy Freebooter\n4 Biotech Specialist\n4 The Sackville-Bagginses\n3 Umbral Collar Zealot\n2 Magda, the Hoardmaster\n1 The Ooze\n1 Wolverine, Fierce Fighter\n1 Smaug the Magnificent\n4 Lively Dirge\n4 Obsessive Pursuit\n4 Torch the Tower\n2 Witherbloom Charm\n1 Deadly Precision\n4 Blooming Marsh\n4 Starting Town\n3 Overgrown Tomb\n3 Blood Crypt\n3 Stomping Ground\n2 Blazemire Verge\n1 Wastewood Verge\n1 Thornspire Verge\nSideboard\n2 Duress\n1 Deathmark\n1 Bitter Triumph\n2 Engineered Explosives\n2 Chandra, Spark Hunter\n1 Fire Magic\n1 Test of Courage\n1 Strategic Betrayal\n1 Vicious Rivalry\n1 Guerrilla Gorilla\n1 Leatherhead, Swamp Stalker\n1 Q, Stacking the Deck\n",
+        "unverified": [
+          {
+            "name": "Biotech Specialist",
+            "status": "unchecked"
+          },
+          {
+            "name": "Blazemire Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Blood Crypt",
+            "status": "unchecked"
+          },
+          {
+            "name": "Blooming Marsh",
+            "status": "unchecked"
+          },
+          {
+            "name": "Deadly Precision",
+            "status": "unchecked"
+          },
+          {
+            "name": "Gene Pollinator",
+            "status": "unchecked"
+          },
+          {
+            "name": "Greedy Freebooter",
+            "status": "unchecked"
+          },
+          {
+            "name": "Lively Dirge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Magda, the Hoardmaster",
+            "status": "unchecked"
+          },
+          {
+            "name": "Obsessive Pursuit",
+            "status": "unchecked"
+          },
+          {
+            "name": "Overgrown Tomb",
+            "status": "unchecked"
+          },
+          {
+            "name": "Smaug the Magnificent",
+            "status": "unchecked"
+          },
+          {
+            "name": "Starting Town",
+            "status": "unchecked"
+          },
+          {
+            "name": "Stomping Ground",
+            "status": "unchecked"
+          },
+          {
+            "name": "The Ooze",
+            "status": "unchecked"
+          },
+          {
+            "name": "The Sackville-Bagginses",
+            "status": "unchecked"
+          },
+          {
+            "name": "Thornspire Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Torch the Tower",
+            "status": "unchecked"
+          },
+          {
+            "name": "Umbral Collar Zealot",
+            "status": "unchecked"
+          },
+          {
+            "name": "Wastewood Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Witherbloom Charm",
+            "status": "unchecked"
+          },
+          {
+            "name": "Wolverine, Fierce Fighter",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "pairs": 1200,
+      "unit": "game1",
+      "games": {
+        "w": 2073,
+        "l": 327,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.86375,
+        "lo": 0.8503776991530396,
+        "hi": 0.8771223008469604
+      },
+      "unresolved_range": [
+        0.86375,
+        0.86375
+      ],
+      "on_play": {
+        "w": 1020,
+        "l": 180,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 1053,
+        "l": 147,
+        "d": 0
+      },
+      "game1": {
+        "w": 2073,
+        "l": 327,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 12.495833333333334,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Game 1 only: no sideboards and no match points until best-of-three lands.",
+        "No card-correctness results loaded: every card counts as unverified."
+      ],
+      "digest": "8445f0eb67d26dfa80e49c4f3d07cb322fc02a0082ae39db250b8030d6212061",
+      "replay_check": "ok: first 50 pairs replayed identically",
+      "seconds": 1.081341364
+    },
+    {
+      "id": "08a7a112a2f155db",
+      "a": {
+        "name": "azorius-momo-b",
+        "hash": "b20ae17185f3",
+        "pilot": "pilot",
+        "list": "# Azorius Momo, version B: -1 Practiced Offense, -1 The Wondrous Wasp, +1 Get Lost, +1 Erode. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype (7-day paper view). Not a real player's list.\nDeck\n4 Momo, Friendly Flier\n4 Sage of the Skies\n4 Steamcore Scholar\n4 Quantum Riddler\n4 Starfield Shepherd\n1 The Wondrous Wasp\n1 Guiding Hydra\n1 Nurturing Pixie\n4 Daydream\n3 Practiced Offense\n2 Erode\n2 Get Lost\n2 Seam Rip\n4 Springleaf Drum\n4 Floodfarm Verge\n3 Gleaming Bastion\n4 Hallowed Fountain\n2 Multiversal Passage\n1 Island\n6 Plains\nSideboard\n2 Seam Rip\n1 Spell Pierce\n2 No More Lies\n1 Rest in Peace\n2 Spider-Sense\n2 Clarion Conqueror\n1 Pyrrhic Strike\n2 Avatar's Wrath\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Daydream",
+            "status": "unchecked"
+          },
+          {
+            "name": "Erode",
+            "status": "unchecked"
+          },
+          {
+            "name": "Floodfarm Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Get Lost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Gleaming Bastion",
+            "status": "unchecked"
+          },
+          {
+            "name": "Guiding Hydra",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hallowed Fountain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Momo, Friendly Flier",
+            "status": "unchecked"
+          },
+          {
+            "name": "Multiversal Passage",
+            "status": "unchecked"
+          },
+          {
+            "name": "Nurturing Pixie",
+            "status": "unchecked"
+          },
+          {
+            "name": "Practiced Offense",
+            "status": "unchecked"
+          },
+          {
+            "name": "Quantum Riddler",
+            "status": "unchecked"
+          },
+          {
+            "name": "Sage of the Skies",
+            "status": "unchecked"
+          },
+          {
+            "name": "Seam Rip",
+            "status": "unchecked"
+          },
+          {
+            "name": "Springleaf Drum",
+            "status": "unchecked"
+          },
+          {
+            "name": "Starfield Shepherd",
+            "status": "unchecked"
+          },
+          {
+            "name": "Steamcore Scholar",
+            "status": "unchecked"
+          },
+          {
+            "name": "The Wondrous Wasp",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "6db8cd47aeae",
+        "pilot": "pilot",
+        "list": "# Mono-Green Landfall. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype. Not a real player's list.\nDeck\n4 Llanowar Elves\n4 Sazh's Chocobo\n4 Carnivorous Cultivator\n4 Mossborn Hydra\n4 Icetill Explorer\n3 Mightform Harmonizer\n3 Esper Origins\n4 Earthbender Ascension\n3 Sapling Nursery\n3 Ba Sing Se\n1 Demolition Field\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\nSideboard\n3 Hard-Hitting Question\n3 Meltstrider's Resolve\n2 Test of Courage\n2 Karn, Argent Defender\n2 Torpor Orb\n2 Warg Tactics\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Ba Sing Se",
+            "status": "unchecked"
+          },
+          {
+            "name": "Carnivorous Cultivator",
+            "status": "unchecked"
+          },
+          {
+            "name": "Demolition Field",
+            "status": "unchecked"
+          },
+          {
+            "name": "Earthbender Ascension",
+            "status": "unchecked"
+          },
+          {
+            "name": "Elven Passage",
+            "status": "unchecked"
+          },
+          {
+            "name": "Escape Tunnel",
+            "status": "unchecked"
+          },
+          {
+            "name": "Esper Origins",
+            "status": "unchecked"
+          },
+          {
+            "name": "Fabled Passage",
+            "status": "unchecked"
+          },
+          {
+            "name": "Icetill Explorer",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "unchecked"
+          },
+          {
+            "name": "Mightform Harmonizer",
+            "status": "unchecked"
+          },
+          {
+            "name": "Mossborn Hydra",
+            "status": "unchecked"
+          },
+          {
+            "name": "Sapling Nursery",
+            "status": "unchecked"
+          },
+          {
+            "name": "Sazh's Chocobo",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "pairs": 1200,
+      "unit": "game1",
+      "games": {
+        "w": 1561,
+        "l": 839,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.6504166666666666,
+        "lo": 0.6322504401083219,
+        "hi": 0.6685828932250114
+      },
+      "unresolved_range": [
+        0.6504166666666666,
+        0.6504166666666666
+      ],
+      "on_play": {
+        "w": 796,
+        "l": 404,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 765,
+        "l": 435,
+        "d": 0
+      },
+      "game1": {
+        "w": 1561,
+        "l": 839,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 13.242916666666666,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Game 1 only: no sideboards and no match points until best-of-three lands.",
+        "No card-correctness results loaded: every card counts as unverified."
+      ],
+      "digest": "c3bb2021b5dbb153e5f5de9873eb55a1d770d3275012de9ddb43a3617ac87931",
+      "replay_check": "ok: first 50 pairs replayed identically",
+      "seconds": 1.087914663
+    },
+    {
+      "id": "59c84695498a614f",
+      "a": {
+        "name": "jund-sacrifice",
+        "hash": "8da2aedc11a3",
+        "pilot": "pilot",
+        "list": "# Jund Sacrifice. Built 2026-12-13 by rounding MTGGoldfish's average copies\n# per card for the archetype. Not a real player's list.\nDeck\n4 Gene Pollinator\n4 Greedy Freebooter\n4 Biotech Specialist\n4 The Sackville-Bagginses\n3 Umbral Collar Zealot\n2 Magda, the Hoardmaster\n1 The Ooze\n1 Wolverine, Fierce Fighter\n1 Smaug the Magnificent\n4 Lively Dirge\n4 Obsessive Pursuit\n4 Torch the Tower\n2 Witherbloom Charm\n1 Deadly Precision\n4 Blooming Marsh\n4 Starting Town\n3 Overgrown Tomb\n3 Blood Crypt\n3 Stomping Ground\n2 Blazemire Verge\n1 Wastewood Verge\n1 Thornspire Verge\nSideboard\n2 Duress\n1 Deathmark\n1 Bitter Triumph\n2 Engineered Explosives\n2 Chandra, Spark Hunter\n1 Fire Magic\n1 Test of Courage\n1 Strategic Betrayal\n1 Vicious Rivalry\n1 Guerrilla Gorilla\n1 Leatherhead, Swamp Stalker\n1 Q, Stacking the Deck\n",
+        "unverified": [
+          {
+            "name": "Biotech Specialist",
+            "status": "unchecked"
+          },
+          {
+            "name": "Blazemire Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Blood Crypt",
+            "status": "unchecked"
+          },
+          {
+            "name": "Blooming Marsh",
+            "status": "unchecked"
+          },
+          {
+            "name": "Deadly Precision",
+            "status": "unchecked"
+          },
+          {
+            "name": "Gene Pollinator",
+            "status": "unchecked"
+          },
+          {
+            "name": "Greedy Freebooter",
+            "status": "unchecked"
+          },
+          {
+            "name": "Lively Dirge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Magda, the Hoardmaster",
+            "status": "unchecked"
+          },
+          {
+            "name": "Obsessive Pursuit",
+            "status": "unchecked"
+          },
+          {
+            "name": "Overgrown Tomb",
+            "status": "unchecked"
+          },
+          {
+            "name": "Smaug the Magnificent",
+            "status": "unchecked"
+          },
+          {
+            "name": "Starting Town",
+            "status": "unchecked"
+          },
+          {
+            "name": "Stomping Ground",
+            "status": "unchecked"
+          },
+          {
+            "name": "The Ooze",
+            "status": "unchecked"
+          },
+          {
+            "name": "The Sackville-Bagginses",
+            "status": "unchecked"
+          },
+          {
+            "name": "Thornspire Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Torch the Tower",
+            "status": "unchecked"
+          },
+          {
+            "name": "Umbral Collar Zealot",
+            "status": "unchecked"
+          },
+          {
+            "name": "Wastewood Verge",
+            "status": "unchecked"
+          },
+          {
+            "name": "Witherbloom Charm",
+            "status": "unchecked"
+          },
+          {
+            "name": "Wolverine, Fierce Fighter",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "6db8cd47aeae",
+        "pilot": "pilot",
+        "list": "# Mono-Green Landfall. Built 2026-12-13 by rounding MTGGoldfish's average\n# copies per card for the archetype. Not a real player's list.\nDeck\n4 Llanowar Elves\n4 Sazh's Chocobo\n4 Carnivorous Cultivator\n4 Mossborn Hydra\n4 Icetill Explorer\n3 Mightform Harmonizer\n3 Esper Origins\n4 Earthbender Ascension\n3 Sapling Nursery\n3 Ba Sing Se\n1 Demolition Field\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\nSideboard\n3 Hard-Hitting Question\n3 Meltstrider's Resolve\n2 Test of Courage\n2 Karn, Argent Defender\n2 Torpor Orb\n2 Warg Tactics\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Ba Sing Se",
+            "status": "unchecked"
+          },
+          {
+            "name": "Carnivorous Cultivator",
+            "status": "unchecked"
+          },
+          {
+            "name": "Demolition Field",
+            "status": "unchecked"
+          },
+          {
+            "name": "Earthbender Ascension",
+            "status": "unchecked"
+          },
+          {
+            "name": "Elven Passage",
+            "status": "unchecked"
+          },
+          {
+            "name": "Escape Tunnel",
+            "status": "unchecked"
+          },
+          {
+            "name": "Esper Origins",
+            "status": "unchecked"
+          },
+          {
+            "name": "Fabled Passage",
+            "status": "unchecked"
+          },
+          {
+            "name": "Icetill Explorer",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "unchecked"
+          },
+          {
+            "name": "Mightform Harmonizer",
+            "status": "unchecked"
+          },
+          {
+            "name": "Mossborn Hydra",
+            "status": "unchecked"
+          },
+          {
+            "name": "Sapling Nursery",
+            "status": "unchecked"
+          },
+          {
+            "name": "Sazh's Chocobo",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "pairs": 1200,
+      "unit": "game1",
+      "games": {
+        "w": 493,
+        "l": 1907,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.20541666666666666,
+        "lo": 0.18931397236607517,
+        "hi": 0.22151936096725816
+      },
+      "unresolved_range": [
+        0.20541666666666666,
+        0.20541666666666666
+      ],
+      "on_play": {
+        "w": 255,
+        "l": 945,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 238,
+        "l": 962,
+        "d": 0
+      },
+      "game1": {
+        "w": 493,
+        "l": 1907,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 13.130833333333333,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Game 1 only: no sideboards and no match points until best-of-three lands.",
+        "No card-correctness results loaded: every card counts as unverified."
+      ],
+      "digest": "761b63d08faa579dcbc434b72ec50a1bb00fc3b10639bfe0aa72d7f076df860b",
+      "replay_check": "ok: first 50 pairs replayed identically",
+      "seconds": 0.967428318
+    }
+  ],
+  "controls": [
+    {
+      "deck": "azorius-momo-a",
+      "hash": "80b034a14301",
+      "pilot": "pilot",
+      "games": 2000,
+      "seat0": {
+        "w": 993,
+        "l": 1007,
+        "d": 0
+      },
+      "seat0_rate": {
+        "p": 0.4965,
+        "lo": 0.4746147944983598,
+        "hi": 0.5183986253248437
+      },
+      "on_play": {
+        "w": 1016,
+        "l": 984,
+        "d": 0
+      },
+      "on_play_rate": {
+        "p": 0.508,
+        "lo": 0.48609500934280386,
+        "hi": 0.5298743167755878
+      },
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "pass": true,
+      "digest": "4d14bb769ca11f5634406deac955c33965f7fe1a3a04adcd79b68e54db26c7a2"
+    },
+    {
+      "deck": "azorius-momo-b",
+      "hash": "b20ae17185f3",
+      "pilot": "pilot",
+      "games": 2000,
+      "seat0": {
+        "w": 1018,
+        "l": 982,
+        "d": 0
+      },
+      "seat0_rate": {
+        "p": 0.509,
+        "lo": 0.48709383524907524,
+        "hi": 0.5308716566341156
+      },
+      "on_play": {
+        "w": 1003,
+        "l": 997,
+        "d": 0
+      },
+      "on_play_rate": {
+        "p": 0.5015,
+        "lo": 0.47960477189442546,
+        "hi": 0.5233894767527728
+      },
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "pass": true,
+      "digest": "9c8b9f856e68a46f34d8211452f134cc56d929ca0a246285ecc1295ac3ae6160"
+    },
+    {
+      "deck": "jund-sacrifice",
+      "hash": "8da2aedc11a3",
+      "pilot": "pilot",
+      "games": 2000,
+      "seat0": {
+        "w": 1003,
+        "l": 997,
+        "d": 0
+      },
+      "seat0_rate": {
+        "p": 0.5015,
+        "lo": 0.47960477189442546,
+        "hi": 0.5233894767527728
+      },
+      "on_play": {
+        "w": 928,
+        "l": 1072,
+        "d": 0
+      },
+      "on_play_rate": {
+        "p": 0.464,
+        "lo": 0.44223327537239576,
+        "hi": 0.48590475709484127
+      },
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "pass": true,
+      "digest": "1758479e97e1eb7aaea60a85d1c0750ec505dd69784c15ca311d2bae59bfde00"
+    },
+    {
+      "deck": "mono-green-landfall",
+      "hash": "6db8cd47aeae",
+      "pilot": "pilot",
+      "games": 2000,
+      "seat0": {
+        "w": 1028,
+        "l": 972,
+        "d": 0
+      },
+      "seat0_rate": {
+        "p": 0.514,
+        "lo": 0.492089276661589,
+        "hi": 0.5358570440455968
+      },
+      "on_play": {
+        "w": 1075,
+        "l": 925,
+        "d": 0
+      },
+      "on_play_rate": {
+        "p": 0.5375,
+        "lo": 0.5155971983070781,
+        "hi": 0.5592590178728835
+      },
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "pass": true,
+      "digest": "cc81c8a9d898e23fb7a7d3465223e1d90bd5401a8141ec148182b1de6e4a37fb"
+    }
+  ],
+  "seconds": 13.874918991
+}

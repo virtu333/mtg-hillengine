@@ -1,0 +1,18 @@
+scenario "rhonas's last stand: 5/4 snake, lands stay tapped next untap" {
+  battlefield A: 2 "Forest", "Grizzly Bears" tapped
+  hand A: "Rhonas's Last Stand"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rhonas's Last Stand"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Snake"
+  assert power "Snake" 5
+  assert toughness "Snake" 4
+  assert tapped oldest "Forest"
+  run_to turn 3 upkeep
+  assert tapped oldest "Forest"
+  assert tapped newest "Forest"
+  assert untapped "Grizzly Bears"
+  run_to turn 5 upkeep
+  assert untapped oldest "Forest"
+  assert untapped newest "Forest"
+}

@@ -1,0 +1,8 @@
+card "Thunderous Orator" {
+  oracle_id 7716ad72-9e96-4915-bc1e-e12b4d0f6f9c
+  cost {1}{W}
+  type Creature — Kor Wizard
+  pt 2/2
+  keywords vigilance
+  triggered whenever this attacks: this gains flying until end of turn if you control creature with flying same for first strike, double strike, deathtouch, indestructible, lifelink, menace, trample
+}

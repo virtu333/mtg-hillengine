@@ -1,0 +1,8 @@
+card "Jedit Ojanen, Mercenary" {
+  oracle_id 3d80fa33-9032-4c16-8355-2f18a71af67c
+  cost {1}{W}{U}
+  type Legendary Creature — Cat Mercenary
+  pt 3/3
+  short_name "Jedit Ojanen"
+  triggered whenever this or legendary creature you control enters: you may pay {G}; if you do, create 1 "2/2 green Cat Warrior creature with forestwalk"
+}

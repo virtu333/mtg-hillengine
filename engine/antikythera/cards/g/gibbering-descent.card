@@ -1,0 +1,8 @@
+card "Gibbering Descent" {
+  oracle_id fbf6f677-d96b-406a-bc6f-4b244df72c7b
+  cost {4}{B}{B}
+  type Enchantment
+  triggered at beginning of each player's upkeep: that player loses 1 life and discards 1 card
+  label "Hellbent" skip your upkeep step if hand 0 or less
+  madness {2}{B}{B}
+}

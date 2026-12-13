@@ -1,0 +1,7 @@
+card "Fly" {
+  oracle_id da1b633f-82b5-4f3e-884c-58c2fe4fcb0f
+  cost {U}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has flying, has ability { triggered whenever this deals combat damage to a player: venture }
+}

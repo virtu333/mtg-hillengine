@@ -1,0 +1,9 @@
+card "Xenagos, the Reveler" {
+  oracle_id 942a318e-90eb-4f10-bb30-2e10f5cc922a
+  cost {2}{R}{G}
+  type Legendary Planeswalker — Xenagos
+  loyalty 3
+  loyalty +1: add X mana any combination of {R}{G} count where creature you control
+  loyalty 0: create 1 "2/2 red and green Satyr creature with haste"
+  loyalty -6: exile top 7 cards; you may put any number andor creature or land card from among them onto battlefield chosen
+}

@@ -1,0 +1,36 @@
+scenario "sacrificing a creature on enter creates Treasures equal to its power" {
+  battlefield A: "Hill Giant", 4 "Swamp"
+  hand A: "Ruthless Technomancer"
+  turn 1 precombat_main A: cast "Ruthless Technomancer"
+  turn 1 precombat_main A: accept "Ruthless Technomancer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains 3 "Treasure"
+}
+
+scenario "sacrificing X artifacts returns a creature card with power X or less" {
+  battlefield A: "Ruthless Technomancer", 2 "Ornithopter", 3 "Swamp"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  turn 1 precombat_main A: activate "Ruthless Technomancer" x 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains 2 "Ornithopter"
+}
+
+scenario "a creature card with power greater than X can't be targeted" {
+  battlefield A: "Ruthless Technomancer", 2 "Ornithopter", 3 "Swamp"
+  graveyard A: "Hill Giant", "Grizzly Bears"
+  illegal turn 1 precombat_main A: activate "Ruthless Technomancer" x 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "a creature card with power greater than X is not returned" {
+  battlefield A: "Ruthless Technomancer", 2 "Ornithopter", 3 "Swamp"
+  graveyard A: "Hill Giant"
+  turn 1 precombat_main A: activate "Ruthless Technomancer" x 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert graveyard A contains "Hill Giant"
+}

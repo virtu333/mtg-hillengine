@@ -1,0 +1,8 @@
+card "Eriette, the Beguiler" {
+  oracle_id 710a3499-64f8-4d2c-8c9c-d58950e47ea7
+  cost {1}{W}{U}{B}
+  type Legendary Creature — Human Warlock
+  pt 4/4
+  keywords lifelink
+  triggered whenever Aura you control becomes attached to nonland permanent an opponent controls at most its mana value: gain control of that permanent for as long as aura attached
+}

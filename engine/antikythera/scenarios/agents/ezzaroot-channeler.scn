@@ -1,0 +1,20 @@
+scenario "Ezzaroot Channeler makes creature spells cheaper after gaining life" {
+  battlefield A: "Ezzaroot Channeler", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Ezzaroot Channeler"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Without life gained the Bears are not cheaper" {
+  battlefield A: "Ezzaroot Channeler", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 precombat_main A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}

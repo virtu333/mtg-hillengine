@@ -1,0 +1,18 @@
+scenario "Sage-Eye Avengers bounces a smaller creature" {
+  battlefield A: "Sage-Eye Avengers"
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 declare_attackers A: attack "Sage-Eye Avengers"
+  turn 1 declare_attackers A: trigger "Sage-Eye Avengers" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+}
+scenario "Sage-Eye Avengers does not bounce a creature with equal power" {
+  battlefield A: "Sage-Eye Avengers"
+  battlefield B: "Serra Angel"
+  start turn 1 A
+  turn 1 declare_attackers A: attack "Sage-Eye Avengers"
+  turn 1 declare_attackers A: trigger "Sage-Eye Avengers" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+}

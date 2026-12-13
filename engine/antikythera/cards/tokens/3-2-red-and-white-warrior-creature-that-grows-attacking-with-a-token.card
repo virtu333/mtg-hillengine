@@ -1,0 +1,7 @@
+token "3/2 red and white Warrior creature that grows attacking with a token" {
+  name "Warrior"
+  type Creature — Warrior
+  pt 3/2
+  color red white
+  triggered whenever this and at least 1 other creature token attack: put 1 +1/+1 counter on this creature
+}

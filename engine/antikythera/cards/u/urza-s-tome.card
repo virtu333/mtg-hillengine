@@ -1,0 +1,6 @@
+card "Urza's Tome" {
+  oracle_id 4734b73e-104c-4b25-ab52-0145f361c9d1
+  cost {2}
+  type Artifact — Book
+  activated {3}, {T}: draw 1 card; then discard 1 card unless you exile 1 historic card from your graveyard chosen
+}

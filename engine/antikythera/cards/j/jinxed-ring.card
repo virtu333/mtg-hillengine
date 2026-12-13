@@ -1,0 +1,7 @@
+card "Jinxed Ring" {
+  oracle_id 29cb8f47-7bb5-4881-98ef-59fc858cf9d7
+  cost {2}
+  type Artifact
+  triggered whenever nontoken permanent is put into your graveyard from battlefield: this deals 1 damage to you
+  activated sacrifice creature: target opponent gains control of this
+}

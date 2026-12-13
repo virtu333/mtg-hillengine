@@ -1,0 +1,9 @@
+card "Reconstruct History" {
+  oracle_id 97fad58a-8ee4-4f01-a47a-5ddc9ed845af
+  cost {2}{R}{W}
+  type Sorcery
+  spell {
+    return up to 1 target artifact card from your graveyard and up to 1 target enchantment card from your graveyard and up to 1 target instant card from your graveyard and up to 1 target sorcery card from your graveyard and up to 1 target planeswalker card from your graveyard to hand
+    exile this
+  }
+}

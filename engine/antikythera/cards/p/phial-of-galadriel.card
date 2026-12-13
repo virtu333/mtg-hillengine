@@ -1,0 +1,8 @@
+card "Phial of Galadriel" {
+  oracle_id 08f17ebc-c0fd-493f-84b3-e9250694543e
+  cost {3}
+  type Legendary Artifact
+  replace you draw while hand 0 or less: draw two
+  replace you gain life while your life 5 or less: double
+  mana any
+}

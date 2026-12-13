@@ -1,0 +1,33 @@
+scenario "Mirran makes a Myr when an artifact spell is cast" {
+  battlefield A: 3 "Island", 2 "Plains"
+  hand A: "Mirrodin Besieged", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mirrodin Besieged"
+  turn 1 A: choose "1"
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Myr"
+  assert battlefield A contains "Ornithopter"
+}
+scenario "Phyrexian loots and kills with fifteen artifacts" {
+  battlefield A: 3 "Island"
+  hand A: "Mirrodin Besieged"
+  graveyard A: 15 "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mirrodin Besieged"
+  turn 1 A: choose "2"
+  run_to end
+  assert winner A
+}
+scenario "Phyrexian with too few artifacts does not win" {
+  battlefield A: 3 "Island"
+  hand A: "Mirrodin Besieged"
+  graveyard A: 3 "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mirrodin Besieged"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  run_to turn 2 upkeep
+  assert not game_over
+  assert graveyard A contains "Plains"
+}

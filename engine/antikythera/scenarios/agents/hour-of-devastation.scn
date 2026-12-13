@@ -1,0 +1,13 @@
+scenario "Hour of Devastation kills indestructible creatures and non-Bolas planeswalkers" {
+  battlefield A: 3 "Mountain", 2 "Forest", "Hill Giant"
+  battlefield B: "Barbed Servitor", "Jace Beleren", "Nicol Bolas, Planeswalker", "Serra Angel"
+  hand A: "Hour of Devastation"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Hour of Devastation"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Barbed Servitor"
+  assert graveyard B contains "Serra Angel"
+  assert graveyard B contains "Jace Beleren"
+  assert battlefield B contains "Nicol Bolas, Planeswalker"
+}

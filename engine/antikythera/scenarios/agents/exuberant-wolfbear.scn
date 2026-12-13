@@ -1,0 +1,12 @@
+scenario "Exuberant Wolfbear sets a Human's base power and toughness to its own" {
+  battlefield A: "Exuberant Wolfbear", "Elite Vanguard", "Grizzly Bears"
+  illegal turn 1 declare_attackers A: trigger "Exuberant Wolfbear" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: trigger "Exuberant Wolfbear" targeting "Elite Vanguard"
+  turn 1 A: attack "Exuberant Wolfbear"
+  run_to turn 1 postcombat_main
+  assert power "Elite Vanguard" 4
+  assert toughness "Elite Vanguard" 4
+  assert power "Grizzly Bears" 2
+  run_to turn 2 upkeep
+  assert power "Elite Vanguard" 2
+}

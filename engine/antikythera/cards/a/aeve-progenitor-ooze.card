@@ -1,0 +1,9 @@
+card "Aeve, Progenitor Ooze" {
+  oracle_id 44600a74-9584-488b-a342-2fccd8fa7599
+  cost {2}{G}{G}{G}
+  type Legendary Creature — Ooze
+  pt 2/2
+  storm
+  static this: isnt legendary if this is token
+  enters with count each other Ooze you control +1/+1 counters
+}

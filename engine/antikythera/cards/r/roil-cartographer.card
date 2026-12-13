@@ -1,0 +1,8 @@
+card "Roil Cartographer" {
+  oracle_id 3cd7ef87-4cb4-42ff-842f-e9a465dab165
+  cost {1}{U}
+  type Creature — Merfolk Rogue
+  pt 1/3
+  label "Landfall" triggered whenever land you control enters: you get 1 energy
+  activated {T}, pay 6 energy: draw 3 cards
+}

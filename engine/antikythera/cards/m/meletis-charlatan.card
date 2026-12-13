@@ -1,0 +1,7 @@
+card "Meletis Charlatan" {
+  oracle_id 11dfe74c-bc8e-4d58-b526-41ea5b409135
+  cost {2}{U}
+  type Creature — Human Wizard
+  pt 2/3
+  activated {2}{U}, {T}: controller of target instant or sorcery spell does copy it new targets
+}

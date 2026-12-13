@@ -1,0 +1,7 @@
+card "Valakut Exploration" {
+  oracle_id d6861319-ae16-4e6c-af87-a264f667d694
+  cost {2}{R}
+  type Enchantment
+  label "Landfall" triggered whenever a land you control enters: impulse 1 remains
+  triggered at beginning of your end step if cards exiled with this: put all card exiled with this into graveyard, then this deals count that many graveyarded this way damage to each opponent
+}

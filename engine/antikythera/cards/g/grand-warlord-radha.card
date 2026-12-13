@@ -1,0 +1,8 @@
+card "Grand Warlord Radha" {
+  oracle_id 0fb90df6-a62b-4a9f-ae79-db71d40466ce
+  cost {2}{R}{G}
+  type Legendary Creature — Elf Warrior
+  pt 3/4
+  keywords haste
+  triggered whenever one or more creature you control attack: keep mana add that much mana any combination of {R}{G}
+}

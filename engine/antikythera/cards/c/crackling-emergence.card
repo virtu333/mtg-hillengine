@@ -1,0 +1,10 @@
+card "Crackling Emergence" {
+  oracle_id c984787c-f883-42c9-ae5d-9277c84dba01
+  cost {1}{R}
+  type Enchantment — Aura
+  enchant land you control
+  static enchanted: base 3/3, set color red, add subtype Spirit, add type creature, has haste
+  replace destroy enchanted: instead of destroy {
+    sacrifice this; that creature gains indestructible until end of turn
+  }
+}

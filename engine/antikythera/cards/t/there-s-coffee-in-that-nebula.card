@@ -1,0 +1,7 @@
+card "There's Coffee in that Nebula" {
+  oracle_id 887614f9-f12f-47bc-ae56-1438cd7cad10
+  cost {1}{W}
+  type Sorcery
+  spell: dig 5 take Plains card or nonland permanent with mana value 3 or less card may revealing rest bottom random short
+  beam me up {2}{W}
+}

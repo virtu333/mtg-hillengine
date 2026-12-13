@@ -1,0 +1,10 @@
+card "Avatar's Wrath" {
+  oracle_id e3431dae-969c-4896-9f9e-a80e7bec4bdf
+  cost {2}{W}{W}
+  type Sorcery
+  spell {
+    choose up to 1 target creature then airbend all other creature except target 1
+    opponents cast only from hand until your next turn
+    exile this spell
+  }
+}

@@ -1,0 +1,19 @@
+scenario "vault 87 steals a creature, grows it into a Mutant, then draws" {
+  hand A: "Vault 87: Forced Evolution"
+  battlefield A: 3 "Forest", 2 "Island"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: cast "Vault 87: Forced Evolution"
+  turn 1 precombat_main A: trigger "Vault 87: Forced Evolution" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+  turn 3 precombat_main A: trigger "Vault 87: Forced Evolution" targeting "Hill Giant"
+  run_to turn 3 end
+  assert counters "Hill Giant" +1/+1 1
+  assert power "Hill Giant" 4
+  assert is "Hill Giant" "Mutant"
+  run_to turn 5 end
+  assert hand A count 6
+  assert battlefield A lacks "Vault 87: Forced Evolution"
+  assert battlefield B contains "Hill Giant"
+}

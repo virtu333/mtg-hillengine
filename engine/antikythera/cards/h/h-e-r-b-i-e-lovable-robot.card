@@ -1,0 +1,10 @@
+card "H.E.R.B.I.E., Lovable Robot" {
+  oracle_id 064a2f4a-ff3f-4622-8727-24b22965416d
+  cost {2}
+  type Legendary Artifact Creature — Robot Scout
+  pt 1/1
+  keywords flying
+  triggered at beginning of your combat if cast noncreature spell this turn: surveil 1
+  mana {C}
+  activated {1}, {T}: add any
+}

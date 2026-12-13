@@ -1,0 +1,21 @@
+scenario "Shroofus creates a Saproling per damage dealt by a Saproling" {
+  battlefield A: "Shroofus Sproutsire"
+  turn 1 A: attack "Shroofus Sproutsire"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A contains 1 "Saproling"
+}
+scenario "a non-Saproling dealing damage does not trigger" {
+  battlefield A: "Shroofus Sproutsire", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A lacks "Saproling"
+}
+scenario "tokens that are Saprolings trigger it too" {
+  battlefield A: "Shroofus Sproutsire", "Saproling"
+  turn 1 A: attack "Shroofus Sproutsire", "Saproling"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains 3 "Saproling"
+}

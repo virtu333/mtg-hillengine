@@ -1,0 +1,10 @@
+card "Rith, Liberated Primeval" {
+  oracle_id f89de40f-52d3-44b1-8faa-6ddaa32880d0
+  cost {2}{R}{G}{W}
+  type Legendary Creature — Dragon
+  pt 5/5
+  keywords flying
+  ward {2}
+  static other Dragon you control: has ward {2}
+  triggered at beginning of your end step if 1 opponent creatures or planeswalkers dealt excess damage this turn: create 1 "4/4 red Dragon creature with flying"
+}

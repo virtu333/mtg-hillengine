@@ -1,0 +1,8 @@
+card "Dathon, His Heart Open" {
+  oracle_id 8de259a9-99d0-4f07-8dbc-f065e3af352b
+  cost {G}{U}{R}
+  type Legendary Creature — Tamarian Officer
+  pt 3/3
+  triggered whenever you cast enchantment spell: draw 1 card; if it is Saga spell, this deals 2 damage to each opponent
+  activated {2}, sorcery: put another counter of chosen kind on target enchantment you control
+}

@@ -1,0 +1,17 @@
+scenario "gain 2 life for each flier including itself" {
+  battlefield A: "Wind Drake", "Serra Angel", "Grizzly Bears", 5 "Plains"
+  hand A: "Aven Gagglemaster"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aven Gagglemaster"
+  run_to turn 1 postcombat_main
+  assert life A 26
+  assert battlefield A contains "Aven Gagglemaster"
+}
+scenario "no other fliers gains 2" {
+  battlefield A: "Grizzly Bears", 5 "Plains"
+  hand A: "Aven Gagglemaster"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aven Gagglemaster"
+  run_to turn 1 postcombat_main
+  assert life A 22
+}

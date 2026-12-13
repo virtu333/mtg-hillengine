@@ -1,0 +1,8 @@
+card "Moon-Boy, Dino Rider" {
+  oracle_id bb7638ce-3802-4198-89d2-6f5b647bd8fb
+  cost {1}{G}
+  type Legendary Creature — Ape Human
+  pt 2/2
+  spells Dinosaur you cast cost {1} less
+  triggered whenever this attacks while you control Dinosaur: this creature gets +1/+1 until end of turn
+}

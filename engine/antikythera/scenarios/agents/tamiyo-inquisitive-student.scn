@@ -1,0 +1,46 @@
+scenario "Tamiyo transforms on the third card drawn this turn; +2 shrinks an attacker" {
+  battlefield A: "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar", 4 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Divination", "Opt"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  turn 1 postcombat_main A: activate "Tamiyo, Seasoned Scholar" ability 1
+  turn 2 B: attack "Grizzly Bears" at player A
+  run_to turn 2 end
+  assert battlefield A contains "Tamiyo, Seasoned Scholar"
+  assert counters "Tamiyo, Seasoned Scholar" loyalty 4
+  assert life A 19
+}
+
+scenario "Tamiyo stays a creature after only two draws" {
+  battlefield A: "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar", 4 "Island"
+  hand A: "Divination"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tamiyo, Inquisitive Student"
+  assert hand A count 2
+}
+
+scenario "Tamiyo -3 returns a green instant and adds mana to cast it" {
+  battlefield A: "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar", 4 "Island", "Grizzly Bears"
+  hand A: "Divination", "Opt"
+  graveyard A: "Giant Growth"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  turn 1 postcombat_main A: activate "Tamiyo, Seasoned Scholar" ability 1
+  turn 3 A: activate "Tamiyo, Seasoned Scholar" ability 2 targeting "Giant Growth"
+  turn 3 A: choose green
+  turn 3 A: wait
+  turn 3 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert power "Grizzly Bears" 5
+  assert counters "Tamiyo, Seasoned Scholar" loyalty 1
+}

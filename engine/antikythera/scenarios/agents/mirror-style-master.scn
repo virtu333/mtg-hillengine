@@ -1,0 +1,28 @@
+scenario "an attacking modified creature is copied, and the copy is exiled at end of combat" {
+  battlefield A: "Mirror-Style Master", "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  turn 1 declare_attackers A: attack "Mirror-Style Master", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A contains 1 "Mirror-Style Master"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+scenario "each attacking modified creature gets a copy" {
+  battlefield A: "Mirror-Style Master", "Grizzly Bears" with 1 +1/+1, "Hill Giant" with 1 +1/+1
+  turn 1 declare_attackers A: attack "Mirror-Style Master", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert battlefield A contains 2 "Hill Giant"
+  assert battlefield A contains 1 "Mirror-Style Master"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Hill Giant"
+}
+scenario "an unmodified attacker is not copied" {
+  battlefield A: "Mirror-Style Master", "Hill Giant"
+  turn 1 declare_attackers A: attack "Mirror-Style Master", "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A contains 1 "Mirror-Style Master"
+}

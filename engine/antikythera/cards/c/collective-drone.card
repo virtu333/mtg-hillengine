@@ -1,0 +1,7 @@
+card "Collective Drone" {
+  oracle_id d9806ba7-8af4-4e8e-9238-7bc40c6bee0b
+  cost {1}{B}
+  type Artifact Creature — Borg
+  pt */2
+  static this: cda power count artifact creature you control
+}

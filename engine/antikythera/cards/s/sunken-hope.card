@@ -1,0 +1,6 @@
+card "Sunken Hope" {
+  oracle_id 1820b6e9-83fd-40b9-953e-ba1a8ae69614
+  cost {3}{U}{U}
+  type Enchantment
+  triggered at beginning of each player's upkeep: that player returns 1 creature they control
+}

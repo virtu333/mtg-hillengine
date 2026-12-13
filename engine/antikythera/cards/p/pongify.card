@@ -1,0 +1,6 @@
+card "Pongify" {
+  oracle_id 05849bd6-8f38-4031-be2b-e2aa03beb8cc
+  cost {U}
+  type Instant
+  spell: destroy target creature without regeneration; its controller creates 1 "3/3 green Ape creature"
+}

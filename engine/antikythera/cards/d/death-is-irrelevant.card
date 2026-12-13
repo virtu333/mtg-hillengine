@@ -1,0 +1,7 @@
+card "Death Is Irrelevant" {
+  oracle_id aeec05f1-43ea-4012-82d8-cded5494535d
+  cost {6}{B}{B}
+  type Enchantment
+  static artifact creature you control: has indestructible
+  triggered at beginning of your end step: assimilate target creature card from a graveyard
+}

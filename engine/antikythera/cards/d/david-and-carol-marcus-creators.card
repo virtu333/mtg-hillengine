@@ -1,0 +1,8 @@
+card "David and Carol Marcus, Creators" {
+  oracle_id 15885e58-76a9-49fa-ae67-a0482aacd81c
+  cost {2}{G}
+  type Legendary Creature — Human Scientist
+  pt 1/3
+  pronoun they
+  triggered when this enters: create 1 tapped "Planet land named New Planet"
+}

@@ -1,0 +1,6 @@
+card "Enter the Infinite" {
+  oracle_id 2adbb56a-45e9-4fbe-b586-3488ef8014a3
+  cost {8}{U}{U}{U}{U}
+  type Sorcery
+  spell: draw count equal your library cards then put 1 card from hand on top of library; you have no maximum hand size until your next turn
+}

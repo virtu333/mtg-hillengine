@@ -1,0 +1,6 @@
+card "Industrial Advancement" {
+  oracle_id 7a0aa9ea-610e-4910-b66d-fdac69e88adf
+  cost {3}{R}
+  type Enchantment
+  triggered at beginning of your end step: you may sacrifice 1 creature chosen; if you do, dig count where mana value of that sacrificed creature take creature card may onto battlefield rest bottom random reword
+}

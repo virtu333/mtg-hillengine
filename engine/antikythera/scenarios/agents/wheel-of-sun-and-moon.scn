@@ -1,0 +1,32 @@
+# "If a card would be put into enchanted player's graveyard from anywhere,
+# instead that card is revealed and put on the bottom of that player's
+# library."
+
+scenario "Wheel of Sun and Moon: the enchanted player's spell goes to the bottom of their library" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Wheel of Sun and Moon"
+  hand B: "Shock"
+  library B: "Island", "Swamp"
+  turn 1 A: cast "Wheel of Sun and Moon" targeting player B
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert graveyard B lacks "Shock"
+  assert library B contains "Shock"
+  assert life A 18
+}
+
+scenario "Wheel of Sun and Moon: a dying creature of the enchanted player too; not the other player's" {
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant", 2 "Mountain"
+  hand A: "Wheel of Sun and Moon"
+  hand B: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Wheel of Sun and Moon" targeting player B
+  turn 2 B: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert library B contains "Hill Giant"
+  assert graveyard B lacks "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}

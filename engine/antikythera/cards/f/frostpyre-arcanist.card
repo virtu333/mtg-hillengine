@@ -1,0 +1,8 @@
+card "Frostpyre Arcanist" {
+  oracle_id 6bdb251b-51fe-46cc-8b40-540d081c9419
+  cost {4}{U}
+  type Creature — Giant Wizard
+  pt 2/5
+  this spell costs {1} less if you control Giant or a Wizard
+  triggered when this enters: search instant or sorcery card with same name as card in your graveyard reveal to hand
+}

@@ -1,0 +1,6 @@
+card "Body of Research" {
+  oracle_id e0c21b32-f672-4496-91ed-7b7f351eb539
+  cost {G}{G}{G}{U}{U}{U}
+  type Sorcery
+  spell: create 1 "0/0 green and blue Fractal creature"; put count where your library +1/+1 counters on it
+}

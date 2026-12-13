@@ -1,0 +1,9 @@
+card "Dirge Bat" {
+  oracle_id 4746828f-46ea-439f-88de-5e54cc536545
+  cost {2}{B}{B}
+  type Creature — Bat
+  pt 3/3
+  mutate {4}{B}{B}
+  keywords flash, flying
+  triggered whenever this mutates: destroy target creature or planeswalker an opponent controls
+}

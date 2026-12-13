@@ -1,0 +1,7 @@
+card "Overload" {
+  oracle_id 07159efc-c69f-4164-a8ca-9da641dbf702
+  cost {R}
+  type Instant
+  kicker {2}
+  spell: destroy target artifact if target 1 is with mana value 2 or less; if kicked, destroy that target 1 if target 1 is with mana value 5 or less instead
+}

@@ -1,0 +1,21 @@
+scenario "happy hogan tucks an opposing creature second from the top" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Happy Hogan, Bodyguard"
+  library B: "Swamp", "Forest", "Mountain"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Happy Hogan, Bodyguard"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield A contains "Happy Hogan, Bodyguard"
+  assert library B contains "Hill Giant"
+}
+
+scenario "happy hogan cannot target its own side's creature" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  hand A: "Happy Hogan, Bodyguard"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Happy Hogan, Bodyguard"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}

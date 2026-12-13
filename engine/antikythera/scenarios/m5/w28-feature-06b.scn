@@ -1,0 +1,289 @@
+# Trigger events, second pass of group 06 (wave 28).
+
+# "When a spell or ability an opponent controls causes you to discard this
+# card" (CR 701.9b): the discard is made by another player's resolving spell
+# or ability, not by a cost, the hand-size rule, or your own spell.
+
+scenario "Guerrilla Tactics: an opponent's Mind Rot makes you discard it" {
+  battlefield B: 3 "Swamp"
+  hand A: "Guerrilla Tactics", "Island"
+  hand B: "Mind Rot"
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 2 precombat_main A: trigger "Guerrilla Tactics" targeting player B
+  run_to turn 2 end
+  assert graveyard A contains "Guerrilla Tactics"
+  assert life B 16
+}
+
+scenario "Guerrilla Tactics: your own Mind Rot doesn't trigger it" {
+  battlefield A: 3 "Swamp"
+  hand A: "Guerrilla Tactics", "Mind Rot"
+  turn 1 A: cast "Mind Rot" targeting player A
+  run_to turn 1 end
+  assert graveyard A contains "Guerrilla Tactics"
+  assert life B 20
+  assert stack count 0
+}
+
+scenario "Guerrilla Tactics: deals 2 damage as a spell" {
+  battlefield A: 2 "Mountain"
+  hand A: "Guerrilla Tactics"
+  turn 1 A: cast "Guerrilla Tactics" targeting player B
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "Quagnoth: discarded by an opponent's spell, back to your hand" {
+  battlefield B: 3 "Swamp"
+  hand A: "Quagnoth", "Island"
+  hand B: "Mind Rot"
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 end
+  assert hand A contains "Quagnoth"
+  assert graveyard A lacks "Quagnoth"
+  assert graveyard A contains "Island"
+}
+
+scenario "Quagnoth: discarded as your own cost, it stays in the graveyard" {
+  battlefield A: 2 "Mountain"
+  hand A: "Quagnoth", "Tormenting Voice"
+  library A: "Island", "Island"
+  turn 1 A: cast "Tormenting Voice" discarding "Quagnoth"
+  run_to turn 1 end
+  assert graveyard A contains "Quagnoth"
+}
+
+scenario "Ajani's Last Stand: discarded by an opponent with a Plains, an Avatar" {
+  battlefield A: "Plains"
+  battlefield B: 3 "Swamp"
+  hand A: "Ajani's Last Stand", "Island"
+  hand B: "Mind Rot"
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 end
+  assert battlefield A contains "Avatar"
+  assert power "Avatar" 4
+  assert has "Avatar" flying
+}
+
+scenario "Ajani's Last Stand: discarded by an opponent without a Plains, nothing" {
+  battlefield A: "Island"
+  battlefield B: 3 "Swamp"
+  hand A: "Ajani's Last Stand", "Island"
+  hand B: "Mind Rot"
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 end
+  assert battlefield A lacks "Avatar"
+}
+
+scenario "Ajani's Last Stand: a creature you control dies, sacrifice it for an Avatar" {
+  battlefield A: "Ajani's Last Stand", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Ajani's Last Stand"
+  assert battlefield A contains "Avatar"
+}
+
+# "Whenever a creature is put into an opponent's graveyard from the
+# battlefield": owned by another player.
+
+scenario "Magus of the Bridge: an opponent's creature dies, the Magus is exiled" {
+  battlefield A: "Magus of the Bridge", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Magus of the Bridge"
+}
+
+scenario "Magus of the Bridge: your nontoken creature dies, a Zombie" {
+  battlefield A: "Magus of the Bridge", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Magus of the Bridge"
+  assert battlefield A contains "Zombie"
+}
+
+scenario "Viridian Revel: an opponent's artifact goes to their graveyard, draw" {
+  battlefield A: "Viridian Revel", 2 "Mountain"
+  battlefield B: "Ornithopter"
+  hand A: "Shatter"
+  library A: "Island", "Island"
+  turn 1 A: cast "Shatter" targeting "Ornithopter"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "Viridian Revel: your own artifact, no draw" {
+  battlefield A: "Viridian Revel", "Ornithopter", 2 "Mountain"
+  hand A: "Shatter"
+  library A: "Island", "Island"
+  turn 1 A: cast "Shatter" targeting "Ornithopter"
+  run_to turn 1 end
+  assert hand A count 0
+}
+
+# "Whenever a spell or ability you control counters a spell" (CR 701.5).
+
+scenario "Lullmage Mentor: your Counterspell counters a spell, a Merfolk" {
+  battlefield A: "Lullmage Mentor", 2 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Counterspell"
+  hand B: "Hill Giant"
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Counterspell" targeting "Hill Giant" in response to "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Merfolk"
+}
+
+scenario "Lullmage Mentor: an opponent's counter, no Merfolk" {
+  battlefield A: "Lullmage Mentor", 4 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Hill Giant"
+  hand B: "Counterspell"
+  turn 1 A: cast "Hill Giant"
+  turn 1 B: cast "Counterspell" targeting "Hill Giant" in response to "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A lacks "Merfolk"
+}
+
+scenario "Baral, Chief of Compliance: counter, then loot; Counterspell costs {U}" {
+  battlefield A: "Baral, Chief of Compliance", 2 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Counterspell", "Forest"
+  hand B: "Hill Giant"
+  library A: "Island", "Island"
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Counterspell" targeting "Hill Giant" in response to "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+  assert hand A count 1
+}
+
+# "Whenever a permanent you control transforms into ..." (CR 701.27).
+
+scenario "Norn's Inquisitor and Cult of the Waxing Moon: an Incubator transforms" {
+  battlefield A: "Cult of the Waxing Moon", 6 "Plains"
+  hand A: "Norn's Inquisitor"
+  turn 1 A: cast "Norn's Inquisitor"
+  turn 1 A: wait
+  turn 1 A: activate "Incubator"
+  run_to turn 1 end
+  assert battlefield A contains "Phyrexian Token"
+  assert counters "Phyrexian Token" +1/+1 3
+  assert battlefield A contains "Wolf"
+}
+
+scenario "Neglected Heirloom: equipped creature transforms, so does it" {
+  battlefield A: "Neglected Heirloom" on "Delver of Secrets", "Delver of Secrets"
+  library A: "Lightning Bolt", "Island"
+  start turn 2 A
+  run_to turn 2 precombat_main
+  assert has "Insectile Aberration" flying
+  assert power "Insectile Aberration" 6
+}
+
+# "Whenever you become the target of ..." (CR 115.10).
+
+scenario "Amulet of Safekeeping: an opponent's Shock at you is countered unless paid" {
+  battlefield A: "Amulet of Safekeeping"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert life A 20
+  assert graveyard B contains "Shock"
+}
+
+scenario "Amulet of Safekeeping: creature tokens get -1/-0" {
+  battlefield A: "Amulet of Safekeeping", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 end
+  assert power newest "Soldier" 0
+}
+
+scenario "Dormant Gomazoa: you become the target of a spell, untap it" {
+  battlefield A: "Dormant Gomazoa" tapped
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert untapped "Dormant Gomazoa"
+}
+
+scenario "Dormant Gomazoa: an ability targeting you doesn't untap it" {
+  battlefield A: "Dormant Gomazoa" tapped
+  battlefield B: "Prodigal Sorcerer"
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 end
+  assert tapped "Dormant Gomazoa"
+  assert life A 19
+}
+
+# "Whenever a permanent you control enters tapped, untap it." (Amulet of
+# Vigor): judged as it enters.
+
+scenario "Amulet of Vigor: your tapped land enters and untaps" {
+  battlefield A: "Amulet of Vigor"
+  hand A: "Azorius Guildgate"
+  turn 1 A: play "Azorius Guildgate"
+  run_to turn 1 end
+  assert untapped "Azorius Guildgate"
+}
+
+scenario "Amulet of Vigor: an opponent's tapped land stays tapped" {
+  battlefield A: "Amulet of Vigor"
+  hand B: "Azorius Guildgate"
+  turn 2 B: play "Azorius Guildgate"
+  run_to turn 2 end
+  assert tapped "Azorius Guildgate"
+}
+
+# "Whenever you create or sacrifice a token" (Mirkwood Bats).
+
+scenario "Mirkwood Bats: two tokens created, two triggers" {
+  battlefield A: "Mirkwood Bats", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "Mirkwood Bats: sacrificing a token" {
+  battlefield A: "Mirkwood Bats", "Food", 2 "Plains"
+  turn 1 A: activate "Food"
+  run_to turn 1 end
+  assert life A 23
+  assert life B 19
+}
+
+
+# "Whenever this artifact or another nontoken artifact you control is put
+# into a graveyard from the battlefield or is put into exile from the
+# battlefield" (Slagstone Refinery).
+
+scenario "Slagstone Refinery: your artifact destroyed, then one exiled" {
+  battlefield A: "Slagstone Refinery", "Ornithopter", "Memnite", 2 "Mountain", "Plains"
+  hand A: "Shatter", "Path to Exile"
+  turn 1 A: cast "Shatter" targeting "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Path to Exile" targeting "Memnite"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Powerstone"
+}
+
+scenario "Slagstone Refinery: an opponent's artifact doesn't count" {
+  battlefield A: "Slagstone Refinery", 2 "Mountain"
+  battlefield B: "Ornithopter"
+  hand A: "Shatter"
+  turn 1 A: cast "Shatter" targeting "Ornithopter"
+  run_to turn 1 end
+  assert battlefield A lacks "Powerstone"
+}
+
+

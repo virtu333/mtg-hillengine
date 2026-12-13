@@ -1,0 +1,9 @@
+card "Ral Zarek" {
+  oracle_id 75ed6946-e7b1-4bf8-a05c-62a2ba5a6c79
+  cost {2}{U}{R}
+  type Legendary Planeswalker — Ral
+  loyalty 4
+  loyalty +1: tap target permanent, then untap another target permanent
+  loyalty -2: deal 3 damage to any target
+  loyalty -7: flip 5 coins; you take count each coin heads extra turns
+}

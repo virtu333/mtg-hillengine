@@ -1,0 +1,14 @@
+scenario "nostalgic dreams returns X cards and exiles itself" {
+  hand A: "Nostalgic Dreams", "Forest", "Plains"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  battlefield A: 2 "Forest"
+  turn 1 A: cast "Nostalgic Dreams" x 2 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert graveyard A lacks "Grizzly Bears"
+  assert graveyard A contains "Serra Angel"
+  assert graveyard A contains "Forest"
+  assert exile A contains "Nostalgic Dreams"
+  assert graveyard A lacks "Nostalgic Dreams"
+}

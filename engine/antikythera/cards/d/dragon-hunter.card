@@ -1,0 +1,8 @@
+card "Dragon Hunter" {
+  oracle_id 11c8e218-0cd5-4356-89fd-f39f989e487b
+  cost {W}
+  type Creature — Human Warrior
+  pt 2/1
+  protection from Dragon
+  can block Dragon as though had reach
+}

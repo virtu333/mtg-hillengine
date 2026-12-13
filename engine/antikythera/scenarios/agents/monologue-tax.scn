@@ -1,0 +1,29 @@
+scenario "opponent's second spell each turn makes a Treasure" {
+  battlefield A: "Monologue Tax"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Treasure"
+}
+scenario "the first spell does not make a Treasure" {
+  battlefield A: "Monologue Tax"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 begin_combat
+  assert battlefield A contains 0 "Treasure"
+}
+scenario "my own second spell does not trigger it" {
+  battlefield A: "Monologue Tax", 2 "Mountain"
+  hand A: "Lightning Bolt", "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains 0 "Treasure"
+}

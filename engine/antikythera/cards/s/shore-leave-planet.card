@@ -1,0 +1,12 @@
+card "Shore Leave Planet" {
+  oracle_id b5f50ad0-a9b3-4bfc-aaf4-55199e489265
+  type Land — Planet
+  enters tapped
+  activated {T}: add {U}
+  activated {4}{U}: this becomes a copy of target creature you control with exceptions until end of turn
+  except {
+    not legendary
+    types Artifact
+    subtypes Robot
+  }
+}

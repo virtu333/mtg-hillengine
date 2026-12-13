@@ -1,0 +1,6 @@
+card "Masterwork of Ingenuity" {
+  oracle_id 35d458fb-dfdb-41e4-92e3-f0fd392e1c69
+  cost {1}
+  type Artifact — Equipment
+  enters as copy of Equipment
+}

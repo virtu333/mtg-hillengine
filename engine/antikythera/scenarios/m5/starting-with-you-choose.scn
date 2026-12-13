@@ -1,0 +1,168 @@
+# The Legend of Yangchen, chapter I: "Starting with you, each player
+# chooses up to one permanent with mana value 3 or greater from among
+# permanents your opponents control. Exile those permanents." Each player
+# in turn order from the Saga's controller chooses among the permanents of
+# the controller's opponents (not their own, CR 608.2d); what anyone chose
+# is exiled together.
+
+scenario "Yangchen I: you choose an opponent's permanent, and so may they" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Serra Angel", "Hill Giant", "Grizzly Bears"
+  hand A: "The Legend of Yangchen"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Legend of Yangchen"
+  turn 3 A: choose "Serra Angel"
+  turn 3 B: choose "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert counters "The Legend of Yangchen" lore 1
+}
+
+scenario "Yangchen I: the opponent may choose nothing" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Serra Angel", "Hill Giant"
+  hand A: "The Legend of Yangchen"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Legend of Yangchen"
+  turn 3 A: choose "Serra Angel"
+  turn 3 B: choose done
+  run_to turn 3 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Yangchen I: both may choose the same permanent; it is exiled once" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Serra Angel", "Hill Giant"
+  hand A: "The Legend of Yangchen"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Legend of Yangchen"
+  turn 3 A: choose "Serra Angel"
+  turn 3 B: choose "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Yangchen I: not mana value 2; the opponent can't choose yours" {
+  battlefield A: 5 "Plains", "Air Elemental"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "The Legend of Yangchen"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Legend of Yangchen"
+  illegal turn 3 A: choose "Grizzly Bears"
+  illegal turn 3 B: choose "Air Elemental"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Air Elemental"
+  assert battlefield B contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+}
+
+scenario "Yangchen I: you can't choose your own permanent" {
+  battlefield A: 5 "Plains", "Air Elemental"
+  battlefield B: "Hill Giant"
+  hand A: "The Legend of Yangchen"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Legend of Yangchen"
+  illegal turn 3 A: choose "Air Elemental"
+  turn 3 B: choose done
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Air Elemental"
+  assert exile B contains "Hill Giant"
+}
+
+# Chapter II: "You may have target opponent draw three cards. If you do,
+# draw three cards."
+
+scenario "Yangchen II: the opponent draws three, then you do" {
+  battlefield A: "The Legend of Yangchen" with 1 lore
+  start turn 3 A precombat_main
+  turn 3 A: trigger "The Legend of Yangchen" targeting player B
+  turn 3 A: accept "The Legend of Yangchen"
+  run_to turn 3 postcombat_main
+  assert hand B count 3
+  assert hand A count 3
+  assert counters "The Legend of Yangchen" lore 2
+}
+
+scenario "Yangchen II: declined, nobody draws" {
+  battlefield A: "The Legend of Yangchen" with 1 lore
+  start turn 3 A precombat_main
+  turn 3 A: trigger "The Legend of Yangchen" targeting player B
+  turn 3 A: decline "The Legend of Yangchen"
+  run_to turn 3 postcombat_main
+  assert hand B count 0
+  assert hand A count 0
+}
+
+# Chapter III and the back face: "Whenever you cast your second spell each
+# turn, airbend up to one other target nonland permanent."
+
+scenario "Yangchen III: becomes Avatar Yangchen, a 4/5 flier" {
+  battlefield A: "The Legend of Yangchen" with 2 lore
+  start turn 3 A precombat_main
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Avatar Yangchen"
+  assert battlefield A lacks "The Legend of Yangchen"
+  assert power "Avatar Yangchen" 4
+  assert toughness "Avatar Yangchen" 5
+  assert has "Avatar Yangchen" flying
+  assert is "Avatar Yangchen" legendary
+}
+
+scenario "Avatar Yangchen: the second spell airbends, the first doesn't" {
+  battlefield A: 2 "Plains", "The Legend of Yangchen" with 2 lore
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Savannah Lions", "Savannah Lions"
+  start turn 3 A precombat_main
+  run_to turn 3 postcombat_main
+  turn 3 postcombat_main A: cast "Savannah Lions"
+  turn 3 postcombat_main A: wait
+  turn 3 postcombat_main A: cast "Savannah Lions"
+  turn 3 postcombat_main A: trigger "Avatar Yangchen" targeting "Hill Giant"
+  run_to turn 3 end
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A contains 2 "Savannah Lions"
+}
+
+scenario "Avatar Yangchen: one spell, no airbend" {
+  battlefield A: 2 "Plains", "The Legend of Yangchen" with 2 lore
+  battlefield B: "Hill Giant"
+  hand A: "Savannah Lions"
+  start turn 3 A precombat_main
+  run_to turn 3 postcombat_main
+  turn 3 postcombat_main A: cast "Savannah Lions"
+  run_to turn 3 end
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Avatar Yangchen: not itself" {
+  battlefield A: 2 "Plains", "The Legend of Yangchen" with 2 lore
+  battlefield B: "Hill Giant"
+  hand A: "Savannah Lions", "Savannah Lions"
+  start turn 3 A precombat_main
+  run_to turn 3 postcombat_main
+  turn 3 postcombat_main A: cast "Savannah Lions"
+  turn 3 postcombat_main A: wait
+  turn 3 postcombat_main A: cast "Savannah Lions"
+  illegal turn 3 postcombat_main A: trigger "Avatar Yangchen" targeting "Avatar Yangchen"
+  run_to turn 3 end
+  assert battlefield A contains "Avatar Yangchen"
+}
+
+scenario "Avatar Yangchen: not a land" {
+  battlefield A: 2 "Plains", "The Legend of Yangchen" with 2 lore
+  battlefield B: "Forest", "Hill Giant"
+  hand A: "Savannah Lions", "Savannah Lions"
+  start turn 3 A precombat_main
+  run_to turn 3 postcombat_main
+  turn 3 postcombat_main A: cast "Savannah Lions"
+  turn 3 postcombat_main A: wait
+  turn 3 postcombat_main A: cast "Savannah Lions"
+  illegal turn 3 postcombat_main A: trigger "Avatar Yangchen" targeting "Forest"
+  run_to turn 3 end
+  assert battlefield B contains "Forest"
+}

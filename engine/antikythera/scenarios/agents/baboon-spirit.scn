@@ -1,0 +1,18 @@
+scenario "Baboon Spirit makes a Spirit when another nontoken Spirit enters" {
+  battlefield A: "Baboon Spirit", 5 "Swamp"
+  hand A: "Accursed Spirit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Accursed Spirit"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Accursed Spirit"
+  assert battlefield A contains 1 "Spirit"
+}
+scenario "Baboon Spirit blinks another creature at end step" {
+  battlefield A: "Baboon Spirit", "Grizzly Bears", 3 "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Baboon Spirit" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+}

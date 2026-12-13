@@ -1,0 +1,10 @@
+card "Romulan Bird-of-Prey" {
+  oracle_id e614f97b-da8e-4569-9bdd-f76371c66836
+  cost {1}{U}
+  type Artifact — Spacecraft
+  pt 4/4
+  label "Cloaking Device" static as long as this isnt creature, this: has hexproof
+  triggered whenever you cast noncreature spell if this isnt creature: put 2 charge counters on this
+  station
+  station 8: flying
+}

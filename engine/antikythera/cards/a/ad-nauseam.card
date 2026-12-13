@@ -1,0 +1,6 @@
+card "Ad Nauseam" {
+  oracle_id 981b0e21-e5e6-4a1e-bfde-679d56623f7f
+  cost {3}{B}{B}
+  type Instant
+  spell: reveal top card and put that card into hand; you lose count equal its mana value life; you may repeat this process any number of times
+}

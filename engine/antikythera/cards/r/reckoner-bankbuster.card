@@ -1,0 +1,9 @@
+card "Reckoner Bankbuster" {
+  oracle_id b6be94dc-7162-4887-b959-3bda709724eb
+  cost {2}
+  type Artifact — Vehicle
+  pt 4/4
+  enters with 3 charge counters
+  activated {2}, {T}, remove 1 charge counter from this: draw 1 card; then if this has no charge counters, create 1 "Treasure" and create 1 "1/1 colorless Pilot creature with crews plus 2"
+  crew 3
+}

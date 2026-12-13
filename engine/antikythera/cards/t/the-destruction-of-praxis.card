@@ -1,0 +1,6 @@
+card "The Destruction of Praxis" {
+  oracle_id 028d6812-55db-40df-9288-89c2e478c76c
+  cost {3}{B}{B}
+  type Sorcery
+  label "Strange new worlds" spell: all creatures get -1/-1 count where differently named land you control until end of turn; if x where differently named land you control 6 or more, create 2 "2/1 red Klingon Warrior creature with haste"
+}

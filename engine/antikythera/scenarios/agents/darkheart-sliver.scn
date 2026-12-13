@@ -1,0 +1,18 @@
+scenario "sacrifice a Sliver to gain 3 life" {
+  battlefield A: "Darkheart Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Darkheart Sliver"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert graveyard A contains "Darkheart Sliver"
+}
+
+scenario "all Slivers get the ability, including the opponent's" {
+  battlefield A: "Darkheart Sliver"
+  battlefield B: "Mnemonic Sliver"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Mnemonic Sliver"
+  run_to turn 2 postcombat_main
+  assert life B 23
+  assert graveyard B contains "Mnemonic Sliver"
+}

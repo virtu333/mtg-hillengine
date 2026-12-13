@@ -1,0 +1,28 @@
+scenario "casting a creature makes Thrulls equal to its mana value" {
+  battlefield A: "Endrek Sahr, Master Breeder", 4 "Mountain"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Thrull"
+  assert battlefield A contains "Endrek Sahr, Master Breeder"
+}
+
+scenario "seven or more Thrulls sacrifices Endrek Sahr" {
+  battlefield A: "Endrek Sahr, Master Breeder", 5 "Plains"
+  hand A: "Serra Angel"
+  battlefield A: 2 "Thrull"
+  turn 1 A: cast "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Endrek Sahr, Master Breeder"
+  assert graveyard A contains "Endrek Sahr, Master Breeder"
+  assert battlefield A contains 7 "Thrull"
+}
+
+scenario "noncreature spells make no Thrulls" {
+  battlefield A: "Endrek Sahr, Master Breeder", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert battlefield A lacks "Thrull"
+}

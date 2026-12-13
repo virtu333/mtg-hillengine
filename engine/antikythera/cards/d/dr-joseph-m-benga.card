@@ -1,0 +1,8 @@
+card "Dr. Joseph M'Benga" {
+  oracle_id 046c4052-4c3c-4207-b44e-e9a98a8c017f
+  cost {2}{G}{G}
+  type Legendary Creature — Human Doctor
+  pt 3/3
+  static other creature you control with counter: has hexproof
+  replace counters you put on creature you control: double
+}

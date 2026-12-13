@@ -1,0 +1,8 @@
+card "Geistlight Snare" {
+  oracle_id 45f159dc-a5f9-4335-896b-ad544c303801
+  cost {2}{U}
+  type Instant
+  this spell costs {1} less if you control Spirit
+  this spell costs {1} less also if you control enchantment
+  spell: counter target spell unless its controller pays {3}
+}

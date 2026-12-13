@@ -1,0 +1,76 @@
+# Blocking allowances, tokens put onto the battlefield blocking, and
+# attack triggers counting the creatures that attack one player.
+
+scenario "Dragon Hunter: can block a flying Dragon as though it had reach" {
+  battlefield A: "Shivan Dragon"
+  battlefield B: "Dragon Hunter"
+  turn 1 A: attack "Shivan Dragon"
+  turn 1 B: block "Shivan Dragon" with "Dragon Hunter"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield B contains "Dragon Hunter"
+}
+
+scenario "Dragon Hunter: can't block a flier that isn't a Dragon" {
+  battlefield A: "Serra Angel"
+  battlefield B: "Dragon Hunter"
+  turn 1 A: attack "Serra Angel"
+  illegal turn 1 B: block "Serra Angel" with "Dragon Hunter"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Brimaz: attacking, it creates an attacking Cat Soldier" {
+  battlefield A: "Brimaz, King of Oreskos"
+  turn 1 A: attack "Brimaz, King of Oreskos"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Brimaz: blocking, the Cat Soldier blocks the same creature" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Brimaz, King of Oreskos"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Brimaz, King of Oreskos"
+  turn 1 A: assign "Hill Giant" to "Cat Soldier" 3
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Hill Giant"
+  assert damage "Brimaz, King of Oreskos" 0
+}
+
+scenario "Sigiled Sword of Valeron: the equipped creature is a Knight and makes an attacking Knight" {
+  battlefield A: "Grizzly Bears", "Sigiled Sword of Valeron" on "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert is "Grizzly Bears" Knight
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Horn of the Mark: two creatures attacking a player trigger it" {
+  battlefield A: "Horn of the Mark", "Grizzly Bears", "Savannah Lions"
+  library A: "Forest", "Hill Giant", "Forest", "Forest", "Forest", "Island"
+  turn 1 A: attack "Grizzly Bears", "Savannah Lions"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Horn of the Mark: one attacker doesn't" {
+  battlefield A: "Horn of the Mark", "Grizzly Bears"
+  library A: "Forest", "Hill Giant", "Forest", "Forest", "Forest", "Island"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Hill Giant"
+}
+
+scenario "Horn of the Mark: two attackers split between a player and a planeswalker don't" {
+  battlefield A: "Horn of the Mark", "Grizzly Bears", "Savannah Lions"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  library A: "Forest", "Hill Giant", "Forest", "Forest", "Forest", "Island"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 A: attack "Savannah Lions" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Hill Giant"
+}

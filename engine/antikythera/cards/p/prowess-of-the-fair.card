@@ -1,0 +1,6 @@
+card "Prowess of the Fair" {
+  oracle_id 31324235-8a2b-4ce4-b0d4-6d947489b930
+  cost {1}{B}
+  type Kindred Enchantment — Elf
+  triggered whenever other nontoken Elf is put into your graveyard from battlefield: you may create 1 "1/1 green Elf Warrior creature"
+}

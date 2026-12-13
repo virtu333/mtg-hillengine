@@ -1,0 +1,10 @@
+card "Second Sight" {
+  oracle_id 1a4e948a-5a5e-4811-a6af-7ea93a051746
+  cost {2}{U}
+  type Instant
+  choose one {
+    mode: look at top 5 of target opponent
+    mode: look at top 5
+  }
+  entwine {U}
+}

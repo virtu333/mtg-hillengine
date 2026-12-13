@@ -1,0 +1,8 @@
+card "Phlox, Unorthodox Doctor" {
+  oracle_id b04cb333-ca7a-464f-a084-03cf8f468baf
+  cost {2}{G}{W}
+  type Legendary Creature — Denobulan Doctor
+  pt 3/4
+  keywords trample
+  triggered whenever creature with counter you control deals combat damage to a player: draw 1 card
+}

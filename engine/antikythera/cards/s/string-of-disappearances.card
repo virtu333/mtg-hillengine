@@ -1,0 +1,6 @@
+card "String of Disappearances" {
+  oracle_id 23985249-c54e-4bfa-b69a-512422a46a77
+  cost {U}
+  type Instant
+  spell: return target creature to hand; then controller of that target 1 may pay {U}{U}; if they do, controller of that target 1 may copy this new targets
+}

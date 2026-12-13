@@ -1,0 +1,30 @@
+scenario "minus eight: seven passes of discard or lose 3" {
+  battlefield A: "Professor Onyx" with 8 loyalty
+  life B 40
+  hand B: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Professor Onyx" ability 3
+  run_to turn 1 end
+  assert life B 25
+  assert hand B count 0
+}
+scenario "minus three: opponent sacrifices their strongest creature" {
+  battlefield A: "Professor Onyx" with 5 loyalty
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Professor Onyx" ability 2
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "plus one: lose 1 life, one of the top three to hand" {
+  battlefield A: "Professor Onyx" with 5 loyalty
+  library A: "Island", "Swamp", "Forest", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Professor Onyx" ability 1
+  turn 1 A: choose "Island"
+  run_to turn 1 end
+  assert life A 19
+  assert hand A contains "Island"
+  assert graveyard A count 2
+}

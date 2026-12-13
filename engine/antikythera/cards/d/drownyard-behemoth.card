@@ -1,0 +1,9 @@
+card "Drownyard Behemoth" {
+  oracle_id bfe1a52a-f2f8-4c62-8502-037f2d1395b2
+  cost {9}
+  type Creature — Eldrazi Crab
+  pt 5/7
+  keywords flash
+  emerge {7}{U}
+  static this: has hexproof as long as this is permanent that entered this turn
+}

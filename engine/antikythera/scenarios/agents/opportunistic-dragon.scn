@@ -1,0 +1,24 @@
+scenario "Opportunistic Dragon steals a Human and neuters it" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Soldier of the Pantheon"
+  hand A: "Opportunistic Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opportunistic Dragon"
+  turn 1 A: trigger "Opportunistic Dragon" targeting "Soldier of the Pantheon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Soldier of the Pantheon"
+}
+
+scenario "Opportunistic Dragon returns the permanent when it leaves" {
+  battlefield A: 4 "Mountain"
+  hand A: "Opportunistic Dragon"
+  battlefield B: "Ornithopter", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opportunistic Dragon"
+  turn 1 A: trigger "Opportunistic Dragon" targeting "Ornithopter"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Opportunistic Dragon"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Opportunistic Dragon"
+  assert battlefield B contains "Ornithopter"
+}

@@ -1,0 +1,10 @@
+card "Lukka, Bound to Ruin" {
+  oracle_id 8e68eba1-65ac-4c03-956f-45e7b5695e2a
+  cost {2}{R}{R/G/P}{G}
+  type Legendary Planeswalker — Lukka
+  loyalty 5
+  compleated
+  loyalty +1: add {R}{G} only to cast creature spells or activate of creature bare
+  loyalty -1: create 1 "3/3 green Phyrexian Beast creature with toxic 1"
+  loyalty -4: deal count where greatest power creature you control damage divided among any number of target andor creature or planeswalker
+}

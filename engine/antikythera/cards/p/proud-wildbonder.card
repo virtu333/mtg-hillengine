@@ -1,0 +1,8 @@
+card "Proud Wildbonder" {
+  oracle_id e72f995e-288f-4d32-b067-ae73eea87e67
+  cost {2}{R/G}{R/G}
+  type Creature — Human Warrior
+  pt 4/3
+  keywords trample
+  static creature you control with trample: has may assign combat damage as though it weren't blocked
+}

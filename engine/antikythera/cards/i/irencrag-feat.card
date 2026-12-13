@@ -1,0 +1,6 @@
+card "Irencrag Feat" {
+  oracle_id 2d550e17-7340-4b11-8b25-1d4f1a58f82f
+  cost {1}{R}{R}{R}
+  type Sorcery
+  spell: add {R} 7; you can cast only one more spell this turn
+}

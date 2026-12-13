@@ -1,0 +1,7 @@
+card "Roaring Earth" {
+  oracle_id 43abfce5-b1dd-4784-bb91-d57b2c28f6a6
+  cost {1}{G}
+  type Enchantment
+  label "Landfall" triggered whenever land you control enters: put 1 +1/+1 counter on target creature or Vehicle you control
+  label "Channel" activated {X}{G}{G}, discard this: put X +1/+1 counters on target land you control; target 1 becomes 0/0 green Spirit creature with haste indefinitely
+}

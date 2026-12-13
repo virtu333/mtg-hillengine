@@ -1,0 +1,9 @@
+card "Sorin, Imperious Bloodlord" {
+  oracle_id fee680c6-afe2-4321-9d8a-8f81a612a53b
+  cost {2}{B}
+  type Legendary Planeswalker — Sorin
+  loyalty 4
+  loyalty +1: target creature you control gains deathtouch, lifelink until end of turn; if target 1 is Vampire, put 1 +1/+1 counter on target 1
+  loyalty +1: you may sacrifice 1 Vampire chosen; when you do, this deals 3 damage to any target and you gain 3 life
+  loyalty -3: you may put Vampire creature card from hand onto battlefield
+}

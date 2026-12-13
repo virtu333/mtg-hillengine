@@ -1,0 +1,7 @@
+card "Norwood Priestess" {
+  oracle_id 902a7588-602c-456f-8250-c94f35e56d3a
+  cost {2}{G}{G}
+  type Creature — Elf Druid
+  pt 1/1
+  activated {T}, during your turn before attackers: you may put green creature card from hand onto battlefield
+}

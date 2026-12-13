@@ -1,0 +1,6 @@
+card "Shadows' Verdict" {
+  oracle_id 83e99691-bc25-4b3e-b828-670ef2027592
+  cost {3}{B}{B}
+  type Sorcery
+  spell: exile all andlist creature or planeswalker with mana value 3 or less from battlefield and graveyards
+}

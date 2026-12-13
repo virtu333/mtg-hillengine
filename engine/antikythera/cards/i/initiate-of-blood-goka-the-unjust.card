@@ -1,0 +1,14 @@
+card "Initiate of Blood // Goka the Unjust" {
+  oracle_id 5b18d2fd-bc65-49a2-b812-c217f125571d
+  layout flip
+  cost {3}{R}
+  type Creature — Ogre Shaman
+  pt 2/2
+  activated {T}: deal 1 damage to target damaged creature; delayed target 1: { when that creature dies this turn, flip this creature }
+  face "Goka the Unjust" {
+    short_name "Goka"
+    type Legendary Creature — Ogre Shaman
+    pt 4/4
+    activated {T}: deal 4 damage to target damaged creature
+  }
+}

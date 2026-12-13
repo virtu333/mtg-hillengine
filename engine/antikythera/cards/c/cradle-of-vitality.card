@@ -1,0 +1,6 @@
+card "Cradle of Vitality" {
+  oracle_id 956250da-532a-4457-8696-73915be56943
+  cost {3}{W}
+  type Enchantment
+  triggered whenever you gain life: you may pay {1}{W}; if you do, put count each life you gained +1/+1 counters on target creature
+}

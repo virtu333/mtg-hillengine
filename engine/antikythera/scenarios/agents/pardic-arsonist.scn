@@ -1,0 +1,19 @@
+scenario "threshold deals 3 on entering" {
+  battlefield A: 4 "Mountain"
+  graveyard A: 7 "Grizzly Bears"
+  hand A: "Pardic Arsonist"
+  turn 1 precombat_main A: cast "Pardic Arsonist"
+  turn 1 precombat_main A: trigger "Pardic Arsonist" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains "Pardic Arsonist"
+}
+scenario "no threshold, no damage" {
+  battlefield A: 4 "Mountain"
+  graveyard A: 6 "Grizzly Bears"
+  hand A: "Pardic Arsonist"
+  turn 1 precombat_main A: cast "Pardic Arsonist"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Pardic Arsonist"
+}

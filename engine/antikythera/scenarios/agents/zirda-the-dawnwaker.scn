@@ -1,0 +1,27 @@
+scenario "Zirda reduces Rod of Ruin to {1}" {
+  battlefield A: "Zirda, the Dawnwaker", "Rod of Ruin", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rod of Ruin" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped "Mountain"
+}
+
+scenario "without Zirda Rod of Ruin needs {3}" {
+  battlefield A: "Rod of Ruin", "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Rod of Ruin" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Zirda stops a creature blocking" {
+  battlefield A: "Zirda, the Dawnwaker", "Grizzly Bears", "Mountain"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Zirda, the Dawnwaker" targeting "Hill Giant"
+  turn 2 A: attack "Grizzly Bears"
+  illegal turn 2 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life B 18
+}

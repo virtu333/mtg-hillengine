@@ -1,0 +1,21 @@
+scenario "Sludge Monster slimes a creature on enter" {
+  battlefield A: 5 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Sludge Monster"
+  turn 1 A: cast "Sludge Monster"
+  turn 1 A: trigger "Sludge Monster" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert counters "Serra Angel" slime 1
+  assert power "Serra Angel" 2
+  assert toughness "Serra Angel" 2
+  assert has not "Serra Angel" flying
+  assert power "Sludge Monster" 5
+}
+
+scenario "Horror with a slime counter keeps its abilities" {
+  battlefield A: "Sludge Monster"
+  battlefield B: "Sludge Monster" with 1 slime
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert power B "Sludge Monster" 5
+}

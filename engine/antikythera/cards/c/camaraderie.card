@@ -1,0 +1,6 @@
+card "Camaraderie" {
+  oracle_id 9aab386c-d48c-4611-b757-aa69b26cc1b1
+  cost {4}{G}{W}
+  type Sorcery
+  spell: you gain count where creature you control life and draw count where creature you control cards; each creature you control gets +1/+1
+}

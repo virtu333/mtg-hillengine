@@ -1,0 +1,6 @@
+card "Frantic Search" {
+  oracle_id 16e015b2-f8a3-4b1a-80be-58a8f5fb5e8c
+  cost {2}{U}
+  type Instant
+  spell: draw 2 cards then discard 2 cards; untap up to 3 land chosen
+}

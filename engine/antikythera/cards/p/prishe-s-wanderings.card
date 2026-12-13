@@ -1,0 +1,6 @@
+card "Prishe's Wanderings" {
+  oracle_id bc92988c-d628-45ea-8606-516a1211cef3
+  cost {2}{G}
+  type Instant
+  spell: search basic land card or Town card to battlefield tapped; when you search library this way, put 1 +1/+1 counter on target creature you control
+}

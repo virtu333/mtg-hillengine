@@ -1,0 +1,8 @@
+card "Roiling Horror" {
+  oracle_id 52be9dd0-72f4-408b-ae3b-17a0362c2681
+  cost {3}{B}{B}
+  type Creature — Horror
+  static this: cda pt life minus life of opponent with most life
+  suspend X {X}{B}{B}{B}
+  triggered from exile whenever time counter removed from this while exiled: target player loses 1 life and you gain 1 life
+}

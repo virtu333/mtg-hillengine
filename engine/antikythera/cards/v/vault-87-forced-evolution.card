@@ -1,0 +1,8 @@
+card "Vault 87: Forced Evolution" {
+  oracle_id 1eb22223-edd4-42bf-a127-e16191cbd1c1
+  cost {3}{G}{U}
+  type Enchantment — Saga
+  triggered chapter 1: gain control of target non-Mutant creature for as long as you control this
+  triggered chapter 2: put 1 +1/+1 counter on target creature you control; it becomes Mutant in addition indefinitely
+  triggered chapter 3: draw count equal greatest power Mutant you control cards
+}

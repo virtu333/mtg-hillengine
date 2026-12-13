@@ -1,0 +1,36 @@
+scenario "sacrifice for any number of Gods" {
+  battlefield A: "The World Tree", 2 "Plains", 2 "Island", 2 "Swamp", 2 "Mountain", 2 "Forest"
+  library A: "Heliod, Sun-Crowned", "Erebos, God of the Dead", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The World Tree"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Heliod, Sun-Crowned"
+  assert battlefield A contains "Erebos, God of the Dead"
+  assert graveyard A contains "The World Tree"
+}
+
+scenario "six lands let each land tap for any color" {
+  battlefield A: "The World Tree", 5 "Forest"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+scenario "five lands do not" {
+  battlefield A: "The World Tree", 4 "Forest"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 20
+}
+
+scenario "enters tapped" {
+  hand A: "The World Tree"
+  start turn 1 A precombat_main
+  turn 1 A: play "The World Tree"
+  run_to turn 1 begin_combat
+  assert tapped "The World Tree"
+}

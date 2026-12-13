@@ -1,0 +1,7 @@
+card "Llanowar Mentor" {
+  oracle_id bc7b6508-6522-4772-93b0-3985e7e75048
+  cost {G}
+  type Creature — Elf Spellshaper
+  pt 1/1
+  activated {G}, {T}, discard 1 card: create 1 "1/1 green Elf Druid creature named Llanowar Elves with {T}: add {G}" it has
+}

@@ -1,0 +1,84 @@
+# X in a disguise cost (CR 107.3, 702.168): "Disguise {X}{3}{W}" chosen as
+# the permanent turns face up (`unmorph "X" x N`), read by its "turned face
+# up" trigger: "exile up to X other target creatures from the battlefield
+# and/or creature cards from graveyards", returned to their owners' hands
+# as it leaves (Aurelia's Vindicator).
+
+scenario "Aurelia's Vindicator: X 2 exiles a creature and a graveyard creature card" {
+  battlefield A: 9 "Plains"
+  battlefield B: "Grizzly Bears"
+  graveyard B: "Hill Giant", "Shock"
+  hand A: "Aurelia's Vindicator", "Savannah Lions"
+  turn 1 A: cast "Aurelia's Vindicator" face_down
+  turn 1 postcombat_main A: unmorph "Aurelia's Vindicator" x 2
+  turn 1 postcombat_main A: trigger "Aurelia's Vindicator" targeting "Grizzly Bears", "Hill Giant"
+  illegal turn 1 postcombat_main A: cast "Savannah Lions"
+  run_to turn 1 end
+  assert battlefield A contains "Aurelia's Vindicator"
+  assert battlefield B lacks "Grizzly Bears"
+  assert graveyard B lacks "Hill Giant"
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert graveyard B contains "Shock"
+  assert hand A contains "Savannah Lions"
+}
+
+scenario "Aurelia's Vindicator: the exiled cards return to their owners' hands as it leaves" {
+  battlefield A: 9 "Plains"
+  battlefield B: "Grizzly Bears", 3 "Mountain"
+  graveyard A: "Hill Giant"
+  hand A: "Aurelia's Vindicator"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Aurelia's Vindicator" face_down
+  turn 1 postcombat_main A: unmorph "Aurelia's Vindicator" x 2
+  turn 1 postcombat_main A: trigger "Aurelia's Vindicator" targeting "Grizzly Bears", "Hill Giant"
+  turn 2 B: cast "Lightning Bolt" targeting "Aurelia's Vindicator"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Aurelia's Vindicator"
+  assert hand B contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert exile B lacks "Grizzly Bears"
+}
+
+scenario "Aurelia's Vindicator: X 1 takes one target, not two" {
+  battlefield A: 9 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Aurelia's Vindicator"
+  turn 1 A: cast "Aurelia's Vindicator" face_down
+  turn 1 postcombat_main A: unmorph "Aurelia's Vindicator" x 1
+  illegal turn 1 postcombat_main A: trigger "Aurelia's Vindicator" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B lacks "Grizzly Bears"
+}
+
+scenario "Aurelia's Vindicator: other target creatures, not itself" {
+  battlefield A: 9 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Aurelia's Vindicator"
+  turn 1 A: cast "Aurelia's Vindicator" face_down
+  turn 1 postcombat_main A: unmorph "Aurelia's Vindicator" x 1
+  illegal turn 1 postcombat_main A: trigger "Aurelia's Vindicator" targeting "Aurelia's Vindicator"
+  run_to turn 1 end
+  assert battlefield A contains "Aurelia's Vindicator"
+}
+
+scenario "Aurelia's Vindicator: X 0 exiles nothing" {
+  battlefield A: 9 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Aurelia's Vindicator"
+  turn 1 A: cast "Aurelia's Vindicator" face_down
+  turn 1 postcombat_main A: unmorph "Aurelia's Vindicator" x 0
+  run_to turn 1 end
+  assert battlefield A contains "Aurelia's Vindicator"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Aurelia's Vindicator: unmorph without the mana for X 0 is refused" {
+  battlefield A: 6 "Plains"
+  hand A: "Aurelia's Vindicator"
+  turn 1 A: cast "Aurelia's Vindicator" face_down
+  illegal turn 1 postcombat_main A: unmorph "Aurelia's Vindicator"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}

@@ -1,0 +1,6 @@
+card "Feral Encounter" {
+  oracle_id 5a8196ef-24ee-40b6-97d1-8a2257180f86
+  cost {G}{G}
+  type Sorcery
+  spell: dig 5 take creature card may exile rest bottom random; may cast exiled card this turn; delayed this: at beginning of the next combat phase this turn, target creature you control bites up to 1 target creature you don't control
+}

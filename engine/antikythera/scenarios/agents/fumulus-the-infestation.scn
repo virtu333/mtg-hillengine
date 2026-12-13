@@ -1,0 +1,17 @@
+scenario "Fumulus drains when an Insect attacks" {
+  battlefield A: "Fumulus, the Infestation"
+  turn 1 A: attack "Fumulus, the Infestation"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 21
+}
+scenario "Fumulus makes an Insect when a nontoken creature is sacrificed" {
+  battlefield A: "Fumulus, the Infestation", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Diabolic Edict"
+  battlefield A: 4 "Swamp"
+  turn 1 A: cast "Diabolic Edict" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Insect"
+}

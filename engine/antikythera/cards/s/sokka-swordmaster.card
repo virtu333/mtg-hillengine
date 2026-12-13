@@ -1,0 +1,9 @@
+card "Sokka, Swordmaster" {
+  oracle_id 90b4d288-e950-4182-af62-516549a8712c
+  cost {2}{W}
+  type Legendary Creature — Human Warrior Ally
+  pt 3/3
+  keywords vigilance
+  spells Equipment you cast cost {1} less count each Ally you control
+  triggered at beginning of your combat step: attach up to 1 target Equipment you control to this
+}

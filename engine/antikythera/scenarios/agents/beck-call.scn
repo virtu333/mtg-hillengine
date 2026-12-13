@@ -1,0 +1,22 @@
+scenario "Beck: draw when a creature enters this turn" {
+  battlefield A: 3 "Forest", "Island"
+  hand A: "Beck // Call", "Grizzly Bears"
+  library A: "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Beck"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 1
+  assert hand A contains "Island"
+}
+
+scenario "Call: four 1/1 flying Birds" {
+  battlefield A: 3 "Plains", 3 "Island"
+  hand A: "Beck // Call"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Call"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Bird"
+  assert has newest A "Bird" flying
+}

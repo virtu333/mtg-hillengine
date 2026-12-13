@@ -1,0 +1,3 @@
+emblem "Garruk, Unleashed emblem" {
+  triggered at beginning of your end step: you may search creature card to battlefield
+}

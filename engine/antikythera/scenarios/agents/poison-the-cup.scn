@@ -1,0 +1,27 @@
+scenario "Poison the Cup destroys a creature without scrying" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Poison the Cup"
+  library A: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Poison the Cup" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Poison the Cup"
+  run_to turn 3 precombat_main
+  assert hand A contains "Forest"
+}
+scenario "Foretold Poison the Cup destroys and scries 2" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Poison the Cup"
+  library A: "Forest", "Island", "Plains", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Poison the Cup"
+  turn 2 upkeep A: cast "Poison the Cup" targeting "Hill Giant"
+  turn 2 upkeep A: scry "Forest", "Island"
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand A contains "Plains"
+  assert hand A lacks "Forest"
+}

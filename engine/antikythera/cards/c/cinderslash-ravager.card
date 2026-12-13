@@ -1,0 +1,9 @@
+card "Cinderslash Ravager" {
+  oracle_id a1c6bd47-19ef-44f9-921a-e4ffa80b25e1
+  cost {4}{R}{G}
+  type Creature — Phyrexian Warrior
+  pt 5/5
+  this spell costs {1} less count each permanent you control with oil counters
+  keywords vigilance
+  triggered when this enters: deal 1 damage to each creature your opponents control
+}

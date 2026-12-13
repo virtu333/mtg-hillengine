@@ -1,0 +1,6 @@
+card "Amulet of Vigor" {
+  oracle_id dba16032-66c1-4ccb-9d65-d41ac550d182
+  cost {1}
+  type Artifact
+  triggered whenever permanent you control enters tapped: untap it
+}

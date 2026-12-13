@@ -1,0 +1,8 @@
+card "Undead Sprinter" {
+  oracle_id 3416ac84-c5ef-44be-894f-ab3b89e592ce
+  cost {B}{R}
+  type Creature — Zombie
+  pt 2/2
+  keywords trample, haste
+  cast from graveyard if count 1 non-Zombie creature died this turn enters with counter
+}

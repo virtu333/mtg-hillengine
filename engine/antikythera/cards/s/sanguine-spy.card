@@ -1,0 +1,9 @@
+card "Sanguine Spy" {
+  oracle_id 03af4b10-900e-4013-bd5d-dd8d132d50fb
+  cost {2}{B}
+  type Creature — Vampire Rogue
+  pt 2/3
+  keywords menace, lifelink
+  activated {1}, sacrifice another creature: surveil 1
+  triggered at beginning of your end step if 5 mana values in your graveyard: you may pay 2 life; if you do, draw 1 card
+}

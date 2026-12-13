@@ -1,0 +1,10 @@
+card "Kimoyo Beads" {
+  oracle_id c7bdbf7a-8054-4e91-bb32-84f47e98553c
+  cost {4}
+  type Artifact
+  triggered at beginning of your end step: choose one unchosen {
+    mode "AV Bead": draw 1 card
+    mode "Communication Bead": create 2 "1/1 white Soldier creature"
+    mode "Prime Bead": you gain 3 life; exile this then return this to battlefield under its owner's control
+  }
+}

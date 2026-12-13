@@ -1,0 +1,11 @@
+card "Tranquil Frillback" {
+  oracle_id e87a4461-f3d1-443f-ad4c-dba91a993809
+  cost {2}{G}
+  type Creature — Dinosaur
+  pt 3/3
+  triggered when this enters: you may pay {G} up to 3 times; when many you do, choose up to that much {
+    mode: destroy target artifact or enchantment
+    mode: exile graveyard of target player
+    mode: you gain 4 life
+  }
+}

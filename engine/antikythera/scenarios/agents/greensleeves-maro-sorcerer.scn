@@ -1,0 +1,19 @@
+scenario "Greensleeves is as big as your lands and makes a Badger on landfall" {
+  battlefield A: "Greensleeves, Maro-Sorcerer", 3 "Forest"
+  hand A: "Forest"
+  turn 1 precombat_main A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Badger"
+  assert power "Greensleeves, Maro-Sorcerer" 4
+  assert toughness "Greensleeves, Maro-Sorcerer" 4
+  assert power "Badger" 3
+}
+scenario "Greensleeves has protection from Wizards" {
+  battlefield A: "Greensleeves, Maro-Sorcerer", "Forest"
+  battlefield B: "Prodigal Sorcerer", "Grizzly Bears"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Prodigal Sorcerer" targeting "Greensleeves, Maro-Sorcerer"
+  turn 2 B: activate "Prodigal Sorcerer" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert damage "Grizzly Bears" 1
+}

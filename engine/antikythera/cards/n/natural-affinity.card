@@ -1,0 +1,6 @@
+card "Natural Affinity" {
+  oracle_id 09a1ab1b-d9f0-4a2a-a448-3190f85006e4
+  cost {2}{G}
+  type Instant
+  spell: every land becomes 2/2 creature until end of turn
+}

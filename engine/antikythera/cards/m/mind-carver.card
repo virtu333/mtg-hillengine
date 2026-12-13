@@ -1,0 +1,8 @@
+card "Mind Carver" {
+  oracle_id 65d6eae4-4318-4dbe-af7a-9f57bb587605
+  cost {B}
+  type Artifact — Equipment
+  triggered when this enters: attach to target creature you control
+  static equipped: +1/+0 instead +3/+1 as long as opponent graveyard 8 or more
+  equip {2}{B}
+}

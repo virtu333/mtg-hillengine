@@ -1,0 +1,9 @@
+card "Rootcoil Creeper" {
+  oracle_id 101f06f8-7980-41d1-98fa-3cb959380737
+  cost {G}{U}
+  type Creature — Plant Horror
+  pt 2/2
+  activated {T}: add any
+  activated {T}: add any 2 only to cast spells from graveyard
+  activated {G}{U}, {T}, exile this: return target exiled card with flashback you own from exile to hand
+}

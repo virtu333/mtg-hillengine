@@ -1,0 +1,9 @@
+card "Council of the Absolute" {
+  oracle_id 464d5db8-5da1-4ced-aebf-33b3b6cb5bb2
+  cost {2}{W}{U}
+  type Creature — Human Advisor
+  pt 2/4
+  as this enters choose noncreature nonland card name
+  your opponents can't cast spells with chosen name
+  spells with chosen name you cast cost {2} less
+}

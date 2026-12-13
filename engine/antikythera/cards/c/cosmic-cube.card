@@ -1,0 +1,7 @@
+card "Cosmic Cube" {
+  oracle_id 0866a630-d962-4aa9-a15f-08b2947540ef
+  cost {5}
+  type Artifact
+  ward {2}
+  triggered whenever you attack: dig 6 take nonland with mana value at most count equal greatest power attacking creature you control card may cast free rest bottom random
+}

@@ -1,0 +1,7 @@
+card "Vectis Gloves" {
+  oracle_id 41074ef0-8686-41b5-9b99-7103192da915
+  cost {2}
+  type Artifact — Equipment
+  static equipped creature: +2/+0, has ability { landwalk artifact land }
+  equip {2}
+}

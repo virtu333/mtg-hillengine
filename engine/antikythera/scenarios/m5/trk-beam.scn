@@ -1,0 +1,177 @@
+# Beam me up (Star Trek): "You may cast this card from your graveyard for
+# [cost] if you also return a creature you control to its owner's hand.
+# Then exile this spell." Rulings: an alternative cost, the creature
+# returned as it is paid, the spell exiled however it leaves the stack;
+# sorcery timing still applies. "can't be beamed up" keeps a permanent
+# from being returned for the cost (Marooned, Scotty).
+
+scenario "Boarding Action: beamed up, a creature returned and the spell exiled" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  graveyard A: "Boarding Action"
+  turn 1 A: cast "Boarding Action" from graveyard sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains "Klingon Warrior"
+  assert has "Klingon Warrior" haste
+  assert exile A contains "Boarding Action"
+  assert graveyard A lacks "Boarding Action"
+}
+
+scenario "Boarding Action: no creature to return, no beam me up" {
+  battlefield A: 3 "Mountain"
+  graveyard A: "Boarding Action"
+  illegal turn 1 A: cast "Boarding Action" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Boarding Action"
+}
+
+scenario "Open Communications: a sorcery beamed up only at sorcery speed" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  graveyard A: "Open Communications"
+  start turn 2 B
+  illegal turn 2 A: cast "Open Communications" from graveyard sacrificing "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Open Communications"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Transporter Malfunction: beamed up for {3}{R}{R}{R}, countered, still exiled" {
+  battlefield A: 6 "Mountain", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  graveyard A: "Transporter Malfunction"
+  turn 1 A: cast "Transporter Malfunction" from graveyard sacrificing "Grizzly Bears" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Transporter Malfunction" in response to "Transporter Malfunction"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert exile A contains "Transporter Malfunction"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Marooned: the enchanted creature can't be beamed up" {
+  battlefield A: 3 "Mountain", "Grizzly Bears", "Marooned" on "Grizzly Bears"
+  graveyard A: "Boarding Action"
+  illegal turn 1 A: cast "Boarding Action" from graveyard sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Boarding Action"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Marooned: another creature can still be beamed up" {
+  battlefield A: 3 "Mountain", "Grizzly Bears", "Hill Giant", "Marooned" on "Grizzly Bears"
+  graveyard A: "Boarding Action"
+  turn 1 A: cast "Boarding Action" from graveyard sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Boarding Action"
+}
+
+scenario "Marooned: paying {3} taps the enchanted creature, which doesn't untap" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Marooned"
+  turn 1 A: cast "Marooned" targeting "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert tapped "Grizzly Bears"
+}
+
+# Scotty: "During your main phase, each card in your graveyard has beam me
+# up. The beam me up cost is equal to that spell's mana cost. Scotty
+# can't be beamed up to cast a spell this way." Only instants and
+# sorceries can be cast this way.
+scenario "Scotty: Shock beamed up for its mana cost, another creature returned" {
+  battlefield A: "Mountain", "Scotty, Miracle Worker", "Grizzly Bears"
+  graveyard A: "Shock"
+  turn 1 A: cast "Shock" from graveyard sacrificing "Grizzly Bears" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Grizzly Bears"
+  assert exile A contains "Shock"
+  assert battlefield A contains "Scotty, Miracle Worker"
+}
+
+scenario "Scotty: Scotty can't be returned for the beam me up he gives" {
+  battlefield A: "Mountain", "Scotty, Miracle Worker"
+  graveyard A: "Shock"
+  illegal turn 1 A: cast "Shock" from graveyard sacrificing "Scotty, Miracle Worker" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert life B 20
+}
+
+scenario "Scotty: Scotty can be returned for a card's own beam me up" {
+  battlefield A: 3 "Mountain", "Scotty, Miracle Worker"
+  graveyard A: "Boarding Action"
+  turn 1 A: cast "Boarding Action" from graveyard sacrificing "Scotty, Miracle Worker"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Scotty, Miracle Worker"
+  assert battlefield A contains "Klingon Warrior"
+}
+
+scenario "Scotty: only during your main phase" {
+  battlefield A: "Mountain", "Scotty, Miracle Worker", "Grizzly Bears"
+  graveyard A: "Shock"
+  illegal turn 1 begin_combat A: cast "Shock" from graveyard sacrificing "Grizzly Bears" targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+}
+
+scenario "Scotty: a creature card can't be cast this way" {
+  battlefield A: 2 "Forest", "Scotty, Miracle Worker", "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears" from graveyard sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# Miles O'Brien: "At the beginning of each end step, if a permanent was
+# returned to your hand from the battlefield this turn, draw a card."
+scenario "Miles O'Brien: a creature returned by beam me up draws at the end step" {
+  battlefield A: 3 "Mountain", "Miles O'Brien, Transporter Ops", "Grizzly Bears"
+  graveyard A: "Boarding Action"
+  library A: 5 "Island"
+  turn 1 A: cast "Boarding Action" from graveyard sacrificing "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert hand A count 2
+}
+
+scenario "Miles O'Brien: nothing returned, no card" {
+  battlefield A: "Miles O'Brien, Transporter Ops", "Grizzly Bears"
+  library A: 5 "Island"
+  run_to turn 1 cleanup
+  assert hand A count 0
+}
+
+scenario "Miles O'Brien: an opponent's permanent returned to their hand doesn't count" {
+  battlefield A: 2 "Island", "Miles O'Brien, Transporter Ops"
+  battlefield B: "Grizzly Bears"
+  hand A: "Unsummon"
+  library A: 5 "Island"
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert hand B contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+# Live Long and Prosper: "Double your life total. Draw cards equal to the
+# number of cards in your hand. You have no maximum hand size until your
+# next turn."
+scenario "Live Long and Prosper: double life, draw, keep the hand past seven" {
+  battlefield A: 6 "Island", "Plains"
+  hand A: "Live Long and Prosper", 5 "Forest"
+  library A: 10 "Island"
+  turn 1 A: cast "Live Long and Prosper"
+  run_to turn 2 upkeep
+  assert life A 40
+  assert hand A count 10
+}
+
+scenario "Live Long and Prosper: the maximum is back on the next turn" {
+  battlefield A: 6 "Island", "Plains"
+  hand A: "Live Long and Prosper", 5 "Forest"
+  library A: 10 "Island"
+  turn 1 A: cast "Live Long and Prosper"
+  run_to turn 4 upkeep
+  assert hand A count 7
+}

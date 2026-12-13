@@ -1,0 +1,9 @@
+card "Temmet, Naktamun's Will" {
+  oracle_id 3dc43ffe-f6b0-4cdc-86b3-01c0f41df0ae
+  cost {2}{W}{U}{B}
+  type Legendary Creature — Zombie Wizard
+  pt 4/4
+  keywords vigilance, menace
+  triggered whenever you attack: draw 1 card then discard 1 card
+  triggered whenever you draw a card: each Zombie you control gets +1/+1 until end of turn
+}

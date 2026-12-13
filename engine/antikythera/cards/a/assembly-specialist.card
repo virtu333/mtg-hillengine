@@ -1,0 +1,7 @@
+card "Assembly Specialist" {
+  oracle_id deb26a1b-2b83-4da2-a2e5-31c17a57eb1e
+  cost {1}{W}
+  type Artifact Creature — Borg
+  pt 1/1
+  triggered when this enters: create 1 "1/1 colorless Borg artifact creature"
+}

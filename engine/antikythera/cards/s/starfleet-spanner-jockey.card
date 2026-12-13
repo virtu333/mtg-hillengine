@@ -1,0 +1,8 @@
+card "Starfleet Spanner Jockey" {
+  oracle_id d41ff489-7d74-4b06-b3a1-638f3e3303d1
+  cost {1}{U}
+  type Creature — Human Artificer
+  pt 3/3
+  keywords defender
+  static as long as cast noncreature spell this turn, this: has can attack as though it didn't have defender
+}

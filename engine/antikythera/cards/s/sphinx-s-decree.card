@@ -1,0 +1,6 @@
+card "Sphinx's Decree" {
+  oracle_id 7d615b37-8dc6-4142-bf9a-9815dd99025a
+  cost {1}{W}
+  type Sorcery
+  spell: each opponent can't cast instant or sorcery spell during their next turn
+}

@@ -1,0 +1,18 @@
+scenario "combat damage reflected to the opponent" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Wall of Souls"
+  turn 1 declare_attackers A: attack "Hill Giant"
+  turn 1 declare_blockers B: block "Hill Giant" with "Wall of Souls"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 20
+  assert battlefield B contains "Wall of Souls"
+}
+scenario "noncombat damage does not trigger" {
+  battlefield A: "Mountain"
+  battlefield B: "Wall of Souls"
+  hand A: "Shock"
+  turn 1 precombat_main A: cast "Shock" targeting "Wall of Souls"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}

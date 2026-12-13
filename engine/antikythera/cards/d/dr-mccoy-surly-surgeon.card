@@ -1,0 +1,9 @@
+card "Dr. McCoy, Surly Surgeon" {
+  oracle_id df8a0737-5841-4c17-b567-e9296541c3c9
+  cost {2}{W}{W}
+  type Legendary Creature — Human Doctor
+  pt 2/2
+  short_name "Dr. McCoy"
+  triggered when this enters: put 1 +1/+1 counter on another target creature you control
+  replace destroy other creature you control with +1/+1 counter: remove +1/+1 counters and heal
+}

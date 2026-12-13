@@ -1,0 +1,12 @@
+scenario "Worst Fears: you control target player's next turn, then it is exiled" {
+  battlefield A: 8 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Worst Fears"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Worst Fears" targeting player B
+  # B's turn: A makes B's decisions and attacks with B's creature.
+  turn 4 A: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert exile A contains "Worst Fears"
+  assert life A 18
+}

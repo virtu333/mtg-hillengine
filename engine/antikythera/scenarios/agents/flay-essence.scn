@@ -1,0 +1,26 @@
+scenario "Flay Essence gains life for every counter on the exiled creature" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears" with 2 +1/+1 and 1 oil
+  hand A: "Flay Essence"
+  turn 1 A: cast "Flay Essence" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert life A 23
+}
+scenario "a planeswalker's loyalty counters count" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  hand A: "Flay Essence"
+  turn 1 A: cast "Flay Essence" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Jace Beleren"
+  assert life A 25
+}
+scenario "no counters, no life" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Flay Essence"
+  turn 1 A: cast "Flay Essence" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}

@@ -1,0 +1,6 @@
+card "Nahiri's Warcrafting" {
+  oracle_id 48838239-bec4-4a57-9858-425f0a937dc9
+  cost {1}{R}{R}
+  type Sorcery
+  spell: deal 5 damage to target creature, planeswalker, or battle; dig count where excess damage dealt this way take card may exile rest bottom random; may play exiled card this turn
+}

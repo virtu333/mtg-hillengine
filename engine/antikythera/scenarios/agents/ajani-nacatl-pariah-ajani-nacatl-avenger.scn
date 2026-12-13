@@ -1,0 +1,26 @@
+scenario "a Cat dying transforms Ajani; his 0 deals damage with a red permanent" {
+  battlefield A: "Plains", "Plains", "Mountain", "Raging Goblin"
+  hand A: "Ajani, Nacatl Pariah", "Lightning Bolt"
+  turn 1 precombat_main A: cast "Ajani, Nacatl Pariah"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting "Cat Warrior"
+  turn 1 precombat_main A: accept "Ajani, Nacatl Pariah"
+  turn 1 postcombat_main A: activate "Ajani, Nacatl Avenger" ability 2
+  turn 1 postcombat_main A: trigger "Ajani, Nacatl Avenger" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Ajani, Nacatl Avenger"
+  assert battlefield A contains "Cat Warrior"
+  assert life B 18
+}
+scenario "without a red permanent the 0 only makes a token" {
+  battlefield A: "Plains", "Plains", "Mountain"
+  hand A: "Ajani, Nacatl Pariah", "Lightning Bolt"
+  turn 1 precombat_main A: cast "Ajani, Nacatl Pariah"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting "Cat Warrior"
+  turn 1 precombat_main A: accept "Ajani, Nacatl Pariah"
+  turn 1 postcombat_main A: activate "Ajani, Nacatl Avenger" ability 2
+  run_to turn 1 end
+  assert battlefield A contains "Cat Warrior"
+  assert life B 20
+}

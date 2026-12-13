@@ -1,0 +1,6 @@
+token "0/0 colorless Phyrexian Horror artifact creature" {
+  name "Phyrexian Horror"
+  type Artifact Creature — Phyrexian Horror
+  pt 0/0
+  color
+}

@@ -1,0 +1,8 @@
+card "Doomed Artisan" {
+  oracle_id 70c92f25-32d6-4cda-b961-cf2680bd59ab
+  cost {2}{W}
+  type Creature — Human Artificer
+  pt 1/1
+  static Sculpture you control: has can't attack, can't block
+  triggered at beginning of your end step: create 1 "colorless Sculpture artifact creature with sculptures cda"
+}

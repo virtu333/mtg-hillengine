@@ -1,0 +1,12 @@
+card "Treasure Chest" {
+  oracle_id 3df26058-c58d-4869-ae32-922d28c3aca2
+  cost {3}
+  type Artifact
+  activated {4}, sacrifice this {
+    roll d20
+    result 1: label "Trapped!" you lose 3 life
+    result 2 to 9: create 5 "Treasure"
+    result 10 to 19: you gain 3 life and draw 3 cards
+    result 20: search card to hand or battlefield if artifact else hand
+  }
+}

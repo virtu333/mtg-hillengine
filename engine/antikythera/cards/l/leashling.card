@@ -1,0 +1,7 @@
+card "Leashling" {
+  oracle_id 8460abd9-ab5d-4a7e-8132-185b4a310190
+  cost {6}
+  type Artifact Creature — Dog
+  pt 3/3
+  activated put 1 card from hand on top of library: return this to hand
+}

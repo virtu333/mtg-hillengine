@@ -1,0 +1,6 @@
+card "Tail Swipe" {
+  oracle_id 525d98d6-b117-44f4-b19c-3dd26e7c9fd4
+  cost {G}
+  type Instant
+  spell: choose target creature you control and target creature you don't control; if cast during main phase, the full target 1 gets +1/+1; then those targets fight each other
+}

@@ -1,0 +1,18 @@
+scenario "Boggart Shenanigans pings when another Goblin dies" {
+  battlefield A: "Boggart Shenanigans", "Mons's Goblin Raiders", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Mons's Goblin Raiders"
+  turn 1 A: trigger "Boggart Shenanigans" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mons's Goblin Raiders"
+  assert life B 19
+}
+
+scenario "Boggart Shenanigans ignores non-Goblins" {
+  battlefield A: "Boggart Shenanigans", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 20
+}

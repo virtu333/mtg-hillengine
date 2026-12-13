@@ -1,0 +1,7 @@
+card "Stratagem Emulator" {
+  oracle_id 726cd303-f034-4dbe-8139-550feb59f8f3
+  cost {2}{W}
+  type Artifact Creature — Borg
+  pt 2/1
+  triggered whenever this dies: create count where power of it "1/1 colorless Borg artifact creature"
+}

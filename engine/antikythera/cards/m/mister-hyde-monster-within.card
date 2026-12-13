@@ -1,0 +1,10 @@
+card "Mister Hyde, Monster Within" {
+  oracle_id 4a7c7ecc-df72-4da0-af35-dd0af58ec02c
+  cost {2}{G}
+  type Legendary Creature — Human Villain
+  pt 2/2
+  triggered at beginning of your upkeep: choose one {
+    mode: put 1 +1/+1 counter on this
+    mode: remove 1 counter from 1 creature you control chosen; if you do, draw 1 card
+  }
+}

@@ -1,0 +1,9 @@
+card "Tezzeret, Agent of Bolas" {
+  oracle_id 8ab7358e-a0f5-4220-8769-25177237bcdf
+  cost {2}{U}{B}
+  type Legendary Planeswalker — Tezzeret
+  loyalty 3
+  loyalty +1: dig 5 take artifact card may revealing rest bottom
+  loyalty -1: target artifact becomes artifact creature base 5/5 indefinitely
+  loyalty -4: target player loses count where 2 artifact you control life and you gain count where 2 artifact you control life
+}

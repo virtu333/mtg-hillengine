@@ -1,0 +1,8 @@
+card "Jeweled Spirit" {
+  oracle_id cddf2e46-79dc-4d6f-bb67-db55d966e8e2
+  cost {3}{W}{W}
+  type Creature — Spirit
+  pt 3/3
+  keywords flying
+  activated sacrifice 2 land: this gains protection from artifact or from color of choice
+}

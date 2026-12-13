@@ -1,0 +1,360 @@
+# Replacement outcomes (CR 614.1a): where a spell countered "this way"
+# goes (its owner's hand, the top or bottom of its owner's library), and
+# damage replaced by other effects ("put that many +1/+1 counters on it
+# instead"), which is not a prevention.
+
+# ---- where a countered spell goes ------------------------------------------------------
+
+scenario "remand: the countered spell returns to its owner's hand and Remand draws" {
+  battlefield A: 2 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Remand"
+  library B: "Swamp"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Remand" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  assert hand B contains "Swamp"
+  assert graveyard B contains "Remand"
+}
+
+scenario "remand: a flashback spell countered this way is still exiled" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Island"
+  graveyard A: "Firebolt"
+  hand B: "Remand"
+  library B: "Swamp"
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  turn 1 B: cast "Remand" targeting "Firebolt" in response to "Firebolt"
+  run_to turn 1 begin_combat
+  assert exile A contains "Firebolt"
+  assert hand A lacks "Firebolt"
+  assert life B 20
+}
+
+scenario "hinder: the counterer puts the card on top" {
+  battlefield A: 2 "Forest"
+  battlefield B: 3 "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Hinder"
+  library A: "Mountain", "Swamp"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Hinder" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 1 B: accept "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A lacks "Grizzly Bears"
+  assert library A contains "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "hinder: the counterer puts the card on the bottom" {
+  battlefield A: 2 "Forest"
+  battlefield B: 3 "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Hinder"
+  library A: "Mountain", "Swamp"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Hinder" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 1 B: decline "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A lacks "Grizzly Bears"
+  assert library A contains "Grizzly Bears"
+  assert library A count 3
+  run_to turn 3 precombat_main
+  assert hand A lacks "Grizzly Bears"
+  assert library A contains "Grizzly Bears"
+}
+
+# ---- damage replaced by counters and other effects ------------------------------------
+
+scenario "phytohydra: damage to it becomes +1/+1 counters" {
+  battlefield A: "Phytohydra"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Phytohydra"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Phytohydra"
+  assert counters "Phytohydra" +1/+1 2
+  assert damage "Phytohydra" 0
+  assert power "Phytohydra" 3
+}
+
+scenario "phytohydra: damage that can't be prevented is still replaced" {
+  battlefield A: "Phytohydra"
+  battlefield B: "Mountain", "Leyline of Punishment"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Phytohydra"
+  run_to turn 1 begin_combat
+  assert counters "Phytohydra" +1/+1 2
+  assert damage "Phytohydra" 0
+}
+
+scenario "soul-scar mage: noncombat damage from its controller's source becomes -1/-1 counters" {
+  battlefield A: "Soul-Scar Mage", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" -1/-1 2
+  assert damage "Hill Giant" 0
+  assert toughness "Hill Giant" 1
+}
+
+scenario "soul-scar mage: damage to a player and to its controller's creatures is dealt" {
+  battlefield A: "Soul-Scar Mage", 2 "Mountain", "Grizzly Bears"
+  hand A: "Shock", "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "soul-scar mage: an opponent's source deals its damage" {
+  battlefield A: "Soul-Scar Mage", "Hill Giant"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting B "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert counters "Hill Giant" -1/-1 0
+}
+
+scenario "szadek: combat damage to a player becomes counters and a mill" {
+  battlefield A: "Szadek, Lord of Secrets"
+  library B: 8 "Island"
+  turn 1 A: attack "Szadek, Lord of Secrets"
+  run_to turn 1 end
+  assert life B 20
+  assert counters "Szadek, Lord of Secrets" +1/+1 5
+  assert graveyard B count 5
+  assert library B count 3
+}
+
+scenario "szadek: combat damage to a creature is dealt" {
+  battlefield A: "Szadek, Lord of Secrets"
+  battlefield B: "Serra Angel"
+  turn 2 B: attack "Serra Angel"
+  turn 2 A: block "Serra Angel" with "Szadek, Lord of Secrets"
+  run_to turn 2 end
+  assert graveyard B contains "Serra Angel"
+  assert counters "Szadek, Lord of Secrets" +1/+1 0
+  assert damage "Szadek, Lord of Secrets" 4
+}
+
+# ---- counters on the source only ------------------------------------------------------
+
+scenario "mowu: +1/+1 counters put on Mowu become that many plus one" {
+  battlefield A: "Mowu, Loyal Companion", "Grizzly Bears", 2 "Forest"
+  hand A: "Battlegrowth", "Battlegrowth"
+  turn 1 A: cast "Battlegrowth" targeting "Mowu, Loyal Companion"
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Mowu, Loyal Companion" +1/+1 2
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+# ---- prevention: half rounded up, a doubled source -------------------------------------
+
+scenario "gisela: damage to its controller is halved rounded up, damage to an opponent doubled" {
+  battlefield A: "Gisela, Blade of Goldnight", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 end
+  assert life B 16
+  assert life A 19
+}
+
+scenario "gisela: 1 damage to a permanent its controller controls is all prevented" {
+  battlefield A: "Gisela, Blade of Goldnight", "Grizzly Bears"
+  battlefield B: "Prodigal Sorcerer"
+  turn 1 B: activate "Prodigal Sorcerer" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert damage "Grizzly Bears" 0
+}
+
+# ---- a prevention's follow-up with a target chosen as the spell was cast ---------------
+
+scenario "divine deflection: the next X damage is prevented and dealt to its target" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Divine Deflection"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Divine Deflection" x 2 targeting player B
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 end
+  assert life A 19
+  assert life B 18
+}
+
+scenario "divine deflection: a creature target is dealt the prevented damage" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Divine Deflection"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Divine Deflection" x 2 targeting "Grizzly Bears"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 end
+  assert life A 19
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "vengeful archon: damage prevented by its shield is dealt to the target player" {
+  battlefield A: "Vengeful Archon", 3 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Vengeful Archon" x 3 targeting player B
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 end
+  assert life A 20
+  assert life B 17
+}
+
+scenario "phyrexian vindicator: damage to it is prevented and dealt to another target" {
+  battlefield A: "Phyrexian Vindicator"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 B: cast "Lightning Bolt" targeting "Phyrexian Vindicator"
+  turn 1 A: trigger "Phyrexian Vindicator" targeting player B
+  run_to turn 1 end
+  assert damage "Phyrexian Vindicator" 0
+  assert life B 17
+}
+
+scenario "phyrexian vindicator: it can't deal the damage to itself" {
+  battlefield A: "Phyrexian Vindicator"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 B: cast "Lightning Bolt" targeting "Phyrexian Vindicator"
+  illegal turn 1 A: trigger "Phyrexian Vindicator" targeting "Phyrexian Vindicator"
+  run_to turn 1 end
+  assert damage "Phyrexian Vindicator" 0
+}
+
+# ---- a draw replacement locked to a target player ---------------------------------------
+
+scenario "plagiarize: the target player's draws this turn are the caster's" {
+  battlefield A: 4 "Island"
+  hand A: "Plagiarize"
+  library A: "Forest", "Forest"
+  library B: "Mountain", "Mountain"
+  turn 2 upkeep A: cast "Plagiarize" targeting player B
+  run_to turn 2 precombat_main
+  assert hand B count 0
+  assert hand A count 1
+  assert library B count 2
+}
+
+scenario "plagiarize: another player's draws are their own" {
+  battlefield A: 4 "Island", 2 "Swamp"
+  hand A: "Plagiarize", "Sign in Blood"
+  library A: "Forest", "Forest", "Forest"
+  library B: "Mountain", "Mountain"
+  turn 1 A: cast "Plagiarize" targeting player B
+  turn 1 A: cast "Sign in Blood" targeting player A
+  run_to turn 1 end
+  assert hand A count 2
+  assert hand B count 0
+  assert library B count 2
+}
+
+# ---- counters put by an opponent, halved ----------------------------------------------
+
+scenario "vorinclex: its controller's counters are doubled, an opponent's halved" {
+  battlefield A: "Vorinclex, Monstrous Raider", "Grizzly Bears", "Forest"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Battlegrowth"
+  hand B: "Battlegrowth"
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  turn 1 begin_combat B: cast "Battlegrowth" targeting "Hill Giant"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "vorinclex: an opponent's energy is halved, rounded down" {
+  start turn 2 B
+  battlefield A: "Vorinclex, Monstrous Raider"
+  battlefield B: 2 "Mountain", "Hill Giant"
+  hand B: "Harnessed Lightning"
+  turn 2 B: cast "Harnessed Lightning" targeting B "Hill Giant"
+  turn 2 B: choose "0"
+  run_to turn 2 end
+  assert energy B 1
+}
+
+scenario "vorinclex: an opponent's planeswalker enters with half its loyalty" {
+  start turn 2 B
+  battlefield A: "Vorinclex, Monstrous Raider"
+  battlefield B: 4 "Plains"
+  hand B: "Ajani Goldmane"
+  turn 2 B: cast "Ajani Goldmane"
+  run_to turn 2 begin_combat
+  assert counters "Ajani Goldmane" loyalty 2
+}
+
+# ---- a spell as the damage source ------------------------------------------------------
+
+scenario "rem karolus: a spell's damage to its controller is prevented, to an opponent increased" {
+  battlefield A: "Rem Karolus, Stalwart Slayer", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 end
+  assert life A 20
+  assert life B 17
+}
+
+scenario "rem karolus: an ability's damage is dealt as usual" {
+  battlefield A: "Rem Karolus, Stalwart Slayer"
+  battlefield B: "Prodigal Sorcerer"
+  turn 1 B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 1 end
+  assert life A 19
+}
+
+scenario "channel harm: prevented damage may be dealt to the target creature" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Channel Harm"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Channel Harm" targeting B "Hill Giant"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
+  turn 1 begin_combat A: accept "Channel Harm"
+  run_to turn 1 end
+  assert life A 20
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "channel harm: declined, the damage is still prevented" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Channel Harm"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Channel Harm" targeting B "Hill Giant"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
+  turn 1 begin_combat A: decline "Channel Harm"
+  run_to turn 1 end
+  assert life A 20
+  assert damage "Hill Giant" 0
+}
+
+scenario "channel harm: damage from its controller's own sources is dealt" {
+  battlefield A: 6 "Plains", "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Channel Harm", "Shock"
+  turn 1 A: cast "Channel Harm" targeting B "Hill Giant"
+  turn 1 begin_combat A: cast "Shock" targeting A "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Hill Giant" 0
+}

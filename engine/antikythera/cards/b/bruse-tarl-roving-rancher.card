@@ -1,0 +1,8 @@
+card "Bruse Tarl, Roving Rancher" {
+  oracle_id c22589e1-1721-43a3-897e-990af6ebcffa
+  cost {2}{R}{W}
+  type Legendary Creature — Human Warrior
+  pt 4/3
+  static Ox you control: has double strike
+  triggered whenever this enters or attacks: exile top 1 card; if it is land card, create 1 "2/2 white Ox creature"; otherwise, may cast it next turn
+}

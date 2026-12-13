@@ -1,0 +1,7 @@
+card "Fire Servant" {
+  oracle_id dbf64afa-ace6-44b9-b47f-750c7e52cc29
+  cost {3}{R}{R}
+  type Creature — Elemental
+  pt 4/3
+  replace damage from red instant or sorcery you control: double
+}

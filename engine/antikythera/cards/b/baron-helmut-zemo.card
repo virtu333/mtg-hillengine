@@ -1,0 +1,8 @@
+card "Baron Helmut Zemo" {
+  oracle_id 0fe6c042-1182-4392-8938-fee36149d74f
+  cost {B}{B}{B}
+  type Legendary Creature — Human Noble Villain
+  pt 3/3
+  triggered whenever you cast black spell from your hand: this connives
+  boast exile any number black cards from graveyard with 15 symbols: copy those exiled cards may cast up to 3 free
+}

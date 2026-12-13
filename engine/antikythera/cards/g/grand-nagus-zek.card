@@ -1,0 +1,8 @@
+card "Grand Nagus Zek" {
+  oracle_id 654ce8c5-b329-4046-9728-7fa276bc8695
+  cost {2}{B}
+  type Legendary Creature — Ferengi Noble
+  pt 1/1
+  static this: +1/+1 count each Treasure you control
+  triggered once each turn whenever other creature dies: create 1 "Treasure"
+}

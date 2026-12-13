@@ -1,0 +1,30 @@
+scenario "Chain of Acid destroys a noncreature permanent; the controller declines to copy" {
+  battlefield A: "Forest", "Swamp", "Island", "Plains"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Chain of Acid"
+  turn 1 A: cast "Chain of Acid" targeting "Mountain"
+  turn 1 B: decline "Chain of Acid"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mountain"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Chain of Acid: the controller copies it at one of the caster's lands" {
+  battlefield A: "Forest", "Swamp", "Island", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Chain of Acid"
+  turn 1 A: cast "Chain of Acid" targeting "Mountain"
+  turn 1 B: accept "Chain of Acid"
+  turn 1 B: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mountain"
+  assert graveyard A contains "Swamp"
+}
+
+scenario "Chain of Acid cannot target a creature" {
+  battlefield A: "Forest", "Swamp", "Island", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Chain of Acid"
+  illegal turn 1 A: cast "Chain of Acid" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}

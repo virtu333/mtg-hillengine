@@ -1,0 +1,8 @@
+card "Cult Conscript" {
+  oracle_id e5762815-5fc3-4ae7-abee-69f27c5e4e90
+  cost {B}
+  type Creature — Skeleton Warrior
+  pt 2/1
+  enters tapped
+  activated {1}{B}, from graveyard, if count 1 non-Skeleton creature you control died this turn: return this to battlefield
+}

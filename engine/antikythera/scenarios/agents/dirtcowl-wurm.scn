@@ -1,0 +1,17 @@
+scenario "Opponent playing a land grows it" {
+  battlefield A: "Dirtcowl Wurm"
+  hand B: "Forest", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: play "Forest"
+  run_to turn 2 postcombat_main
+  assert counters "Dirtcowl Wurm" +1/+1 1
+  assert power "Dirtcowl Wurm" 4
+}
+scenario "Its controller playing a land does not" {
+  battlefield A: "Dirtcowl Wurm"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert counters "Dirtcowl Wurm" +1/+1 0
+  assert power "Dirtcowl Wurm" 3
+}

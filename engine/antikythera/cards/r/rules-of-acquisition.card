@@ -1,0 +1,9 @@
+card "Rules of Acquisition" {
+  oracle_id 5068eba6-ccf0-45f2-b0db-40f787ee3308
+  cost {3}{U}{U}
+  type Sorcery
+  choose one {
+    mode "Follow the 3rd Rule": gain control of target nonland permanent an opponent controls indefinitely; that opponent draws 3 cards
+    mode "Follow the 98th Rule": target opponent gains control of target nonland permanent you control; if they do, you draw 3 cards
+  }
+}

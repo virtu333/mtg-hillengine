@@ -1,0 +1,439 @@
+# Dig, search and reveal-until forms (w28 group 12): `rest hand`,
+# `rest exile`, a counted reveal-until, a search put onto the battlefield
+# attached to something, the whole hand to the bottom of the library.
+
+scenario "Nissa, Nature's Artisan -4: lands onto the battlefield, the rest into the hand" {
+  battlefield A: "Nissa, Nature's Artisan"
+  library A: "Forest", "Grizzly Bears", "Island"
+  turn 1 A: activate "Nissa, Nature's Artisan" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  assert library A contains "Island"
+  assert counters "Nissa, Nature's Artisan" loyalty 1
+}
+
+scenario "Genesis Ultimatum: any number of permanents onto the battlefield, the rest into the hand" {
+  battlefield A: 2 "Forest", 3 "Island", 2 "Mountain"
+  hand A: "Genesis Ultimatum"
+  library A: "Grizzly Bears", "Lightning Bolt", "Hill Giant", "Swamp", "Shock", "Plains"
+  turn 1 A: cast "Genesis Ultimatum"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Swamp"
+  turn 1 A: choose decline
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Swamp"
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Lightning Bolt"
+  assert hand A contains "Shock"
+  assert library A contains "Plains"
+  assert exile A contains "Genesis Ultimatum"
+}
+
+scenario "Devourer of Destiny revealed: one card back on top, the rest exiled" {
+  opening hand
+  hand A: "Devourer of Destiny"
+  library A: "Island", "Forest", "Grizzly Bears", "Hill Giant", "Mountain"
+  turn 1 upkeep A: choose "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert library A contains "Grizzly Bears"
+  assert library A contains "Mountain"
+  assert exile A contains "Island"
+  assert exile A contains "Forest"
+  assert exile A contains "Hill Giant"
+  assert library A count 2
+}
+
+scenario "Mind Funeral: until four land cards are revealed, all of them milled" {
+  battlefield A: "Island", "Swamp", "Swamp"
+  hand A: "Mind Funeral"
+  library B: "Grizzly Bears", "Forest", "Island", "Hill Giant", "Plains", "Swamp", "Lightning Bolt", "Mountain"
+  turn 1 A: cast "Mind Funeral" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 6
+  assert graveyard B contains "Swamp"
+  assert graveyard B contains "Hill Giant"
+  assert library B count 2
+  assert library B contains "Lightning Bolt"
+  assert library B contains "Mountain"
+}
+
+scenario "Mind Funeral with fewer than four lands mills the whole library" {
+  battlefield A: "Island", "Swamp", "Swamp"
+  hand A: "Mind Funeral"
+  library B: "Grizzly Bears", "Forest", "Island", "Hill Giant"
+  turn 1 A: cast "Mind Funeral" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 4
+  assert library B count 0
+}
+
+scenario "Mirko Vosk mills until four lands on combat damage" {
+  battlefield A: "Mirko Vosk, Mind Drinker"
+  library B: "Forest", "Grizzly Bears", "Island", "Plains", "Swamp", "Hill Giant", "Mountain"
+  start turn 3 A
+  turn 3 A: attack "Mirko Vosk, Mind Drinker"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert graveyard B count 5
+  assert library B contains "Hill Giant"
+  assert library B contains "Mountain"
+}
+
+scenario "Boonweaver Giant finds an Aura and enters it attached to itself" {
+  battlefield A: 7 "Plains"
+  hand A: "Boonweaver Giant"
+  graveyard A: "Holy Strength"
+  turn 1 A: cast "Boonweaver Giant"
+  turn 1 A: choose "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert attached "Holy Strength" to "Boonweaver Giant"
+  assert power "Boonweaver Giant" 5
+}
+
+scenario "Boonweaver Giant: an Aura that can't enchant it stays where it is" {
+  battlefield A: 7 "Plains"
+  hand A: "Boonweaver Giant"
+  graveyard A: "Spreading Algae"
+  turn 1 A: cast "Boonweaver Giant"
+  turn 1 A: choose "Spreading Algae"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Spreading Algae"
+  assert battlefield A lacks "Spreading Algae"
+}
+
+scenario "Bitterheart Witch puts a Curse onto the battlefield attached to target player" {
+  battlefield A: "Bitterheart Witch", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Curse of Thirst", "Plains", "Plains"
+  turn 1 A: cast "Lightning Bolt" targeting "Bitterheart Witch"
+  turn 1 A: trigger "Bitterheart Witch" targeting player B
+  turn 1 A: choose "Curse of Thirst"
+  run_to turn 2 draw
+  assert battlefield A contains "Curse of Thirst"
+  assert life B 19
+}
+
+scenario "Mindmoil: the hand to the bottom of the library, then that many drawn" {
+  battlefield A: "Mindmoil", "Mountain"
+  hand A: "Lightning Bolt", "Forest", "Island"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A contains 2 "Plains"
+  assert library A contains "Forest"
+  assert library A contains "Island"
+  assert life B 17
+}
+
+scenario "Teferi's Puzzle Box: the drawing player's hand goes to the bottom, that many drawn" {
+  battlefield A: "Teferi's Puzzle Box"
+  hand B: "Forest", "Island"
+  run_to turn 2 precombat_main
+  assert hand B count 3
+  assert hand B contains 3 "Plains"
+  assert library B contains "Forest"
+  assert library B contains "Island"
+}
+
+scenario "Elixir of Immortality: life, and itself and the graveyard shuffled into the library" {
+  battlefield A: "Elixir of Immortality", 2 "Plains"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  library A: "Island"
+  turn 1 A: activate "Elixir of Immortality"
+  run_to turn 1 postcombat_main
+  assert life A 25
+  assert graveyard A count 0
+  assert library A count 4
+  assert library A contains "Elixir of Immortality"
+  assert library A contains "Grizzly Bears"
+  assert battlefield A lacks "Elixir of Immortality"
+}
+
+scenario "Search for Blex: any number into the hand, 3 life for each" {
+  battlefield A: 2 "Swamp", 2 "Plains"
+  hand A: "Search for Blex"
+  library A: "Grizzly Bears", "Hill Giant", "Shock", "Forest", "Island", "Plains"
+  turn 1 A: cast "Search for Blex"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose decline
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Forest"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Island"
+  assert library A count 1
+  assert life A 14
+}
+
+scenario "Search for Blex taking nothing costs no life" {
+  battlefield A: 2 "Swamp", 2 "Plains"
+  hand A: "Search for Blex"
+  library A: "Grizzly Bears", "Hill Giant", "Shock", "Forest", "Island", "Plains"
+  turn 1 A: cast "Search for Blex"
+  turn 1 A: choose decline
+  run_to turn 1 postcombat_main
+  assert graveyard A count 6
+  assert life A 20
+}
+
+scenario "Arachnus Spinner finds Arachnus Web in the graveyard and attaches it to target creature" {
+  battlefield A: "Arachnus Spinner"
+  battlefield B: "Hill Giant"
+  graveyard A: "Arachnus Web"
+  turn 1 A: activate "Arachnus Spinner" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Arachnus Web" to "Hill Giant"
+  assert tapped "Arachnus Spinner"
+}
+
+scenario "Runed Crown finds nothing without a Rune; its equipped creature gets +1/+1" {
+  battlefield A: "Grizzly Bears", 5 "Plains"
+  hand A: "Runed Crown"
+  turn 1 A: cast "Runed Crown"
+  turn 1 A: activate "Runed Crown" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Runed Crown" to "Grizzly Bears"
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Turntimber Symbiosis: a creature with mana value 3 or less enters with three +1/+1 counters" {
+  battlefield A: 7 "Forest"
+  hand A: "Turntimber Symbiosis"
+  library A: "Hill Giant", "Grizzly Bears", "Island", "Swamp", "Plains", "Mountain", "Forest", "Shock"
+  turn 1 A: cast "Turntimber Symbiosis"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 3
+  assert power "Grizzly Bears" 5
+  assert library A count 7
+  assert library A contains "Hill Giant"
+}
+
+scenario "Turntimber Symbiosis: a bigger creature enters without counters" {
+  battlefield A: 7 "Forest"
+  hand A: "Turntimber Symbiosis"
+  library A: "Hill Giant", "Grizzly Bears", "Island", "Swamp", "Plains", "Mountain", "Forest", "Shock"
+  turn 1 A: cast "Turntimber Symbiosis"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert power "Hill Giant" 3
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Treasure Chest rolls 20: an artifact found may go onto the battlefield" {
+  seed 4
+  battlefield A: "Treasure Chest", 4 "Plains"
+  library A: "Grizzly Bears", "Sol Ring", "Forest"
+  turn 1 A: activate "Treasure Chest"
+  turn 1 A: choose "Sol Ring"
+  turn 1 A: choose "mode 2"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sol Ring"
+  assert graveyard A contains "Treasure Chest"
+}
+
+scenario "Treasure Chest rolls 20: a nonartifact card found goes into the hand" {
+  seed 4
+  battlefield A: "Treasure Chest", 4 "Plains"
+  library A: "Grizzly Bears", "Sol Ring", "Forest"
+  turn 1 A: activate "Treasure Chest"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Treasure Chest rolls 2 to 9: five Treasures" {
+  seed 3
+  battlefield A: "Treasure Chest", 4 "Plains"
+  turn 1 A: activate "Treasure Chest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 5 "Treasure"
+}
+
+scenario "Loyal Inventor with an Assassin: the artifact into the hand" {
+  battlefield A: "Agate-Blade Assassin", 3 "Island"
+  hand A: "Loyal Inventor"
+  library A: "Grizzly Bears", "Sol Ring", "Forest", "Island"
+  turn 1 A: cast "Loyal Inventor"
+  turn 1 A: choose "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Sol Ring"
+  assert library A count 3
+}
+
+scenario "Loyal Inventor without an Assassin: the artifact on top, drawn next turn" {
+  battlefield A: 3 "Island"
+  hand A: "Loyal Inventor"
+  library A: "Grizzly Bears", "Sol Ring", "Forest", "Island"
+  turn 1 A: cast "Loyal Inventor"
+  turn 1 A: choose "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Sol Ring"
+  assert library A count 4
+  run_to turn 3 precombat_main
+  assert hand A contains "Sol Ring"
+}
+
+scenario "Ruin in Their Wake with Wastes: the land may enter tapped" {
+  battlefield A: "Wastes", "Forest"
+  hand A: "Ruin in Their Wake"
+  library A: "Grizzly Bears", "Swamp", "Island"
+  turn 1 A: cast "Ruin in Their Wake"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Swamp"
+  assert tapped "Swamp"
+}
+
+scenario "Ruin in Their Wake with Wastes, declined: the land into the hand" {
+  battlefield A: "Wastes", "Forest"
+  hand A: "Ruin in Their Wake"
+  library A: "Grizzly Bears", "Swamp", "Island"
+  turn 1 A: cast "Ruin in Their Wake"
+  turn 1 A: choose "Swamp"
+  turn 1 A: decline "Swamp"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Swamp"
+  assert battlefield A lacks "Swamp"
+}
+
+scenario "Ruin in Their Wake without Wastes: the land into the hand" {
+  battlefield A: 2 "Forest"
+  hand A: "Ruin in Their Wake"
+  library A: "Grizzly Bears", "Swamp", "Island"
+  turn 1 A: cast "Ruin in Their Wake"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Swamp"
+  assert battlefield A lacks "Swamp"
+}
+
+scenario "Kaalia, Zenith Seeker: an Angel, a Demon, and a Dragon into the hand" {
+  battlefield A: "Mountain", "Plains", "Swamp"
+  hand A: "Kaalia, Zenith Seeker"
+  library A: "Segovian Angel", "Seraph of the Sword", "Abyssal Persecutor", "Grizzly Bears", "Sarkhan's Whelp", "Forest", "Island"
+  turn 1 A: cast "Kaalia, Zenith Seeker"
+  turn 1 A: choose "Seraph of the Sword"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert hand A contains "Seraph of the Sword"
+  assert hand A contains "Abyssal Persecutor"
+  assert hand A contains "Sarkhan's Whelp"
+  assert library A contains "Segovian Angel"
+  assert library A count 4
+}
+
+scenario "Kaalia, Zenith Seeker: each kind may be left" {
+  battlefield A: "Mountain", "Plains", "Swamp"
+  hand A: "Kaalia, Zenith Seeker"
+  library A: "Segovian Angel", "Abyssal Persecutor", "Grizzly Bears", "Sarkhan's Whelp", "Forest", "Island"
+  turn 1 A: cast "Kaalia, Zenith Seeker"
+  turn 1 A: choose decline
+  turn 1 A: choose "Abyssal Persecutor"
+  turn 1 A: choose decline
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Abyssal Persecutor"
+  assert library A count 5
+}
+
+scenario "Planar Genesis: a land onto the battlefield tapped" {
+  battlefield A: "Forest", "Island"
+  hand A: "Planar Genesis"
+  library A: "Grizzly Bears", "Swamp", "Shock", "Hill Giant", "Plains"
+  turn 1 A: cast "Planar Genesis"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Swamp"
+  assert tapped "Swamp"
+  assert hand A count 0
+  assert library A count 4
+}
+
+scenario "Planar Genesis: no land put, a card into the hand instead" {
+  battlefield A: "Forest", "Island"
+  hand A: "Planar Genesis"
+  library A: "Grizzly Bears", "Swamp", "Shock", "Hill Giant", "Plains"
+  turn 1 A: cast "Planar Genesis"
+  turn 1 A: choose decline
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Swamp"
+  assert hand A count 1
+  assert hand A contains "Shock"
+  assert library A count 4
+}
+
+scenario "Quarry Colossus: the creature goes just beneath the top X cards (X Plains)" {
+  battlefield A: "Plains", "Adarkar Wastes", 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Quarry Colossus"
+  library B: "Forest", "Island", "Swamp", "Mountain"
+  turn 1 A: cast "Quarry Colossus"
+  turn 1 A: trigger "Quarry Colossus" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert hand B contains "Forest"
+  assert hand B lacks "Hill Giant"
+  run_to turn 4 precombat_main
+  assert hand B contains "Hill Giant"
+  assert library B count 3
+}
+
+scenario "Quarry Colossus with no Plains: the creature goes on top" {
+  battlefield A: "Adarkar Wastes", "Caves of Koilos", 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Quarry Colossus"
+  library B: "Forest", "Island", "Swamp", "Mountain"
+  turn 1 A: cast "Quarry Colossus"
+  turn 1 A: trigger "Quarry Colossus" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Cellar Door: the bottom card into the graveyard, a Zombie for a creature" {
+  battlefield A: "Cellar Door", 3 "Plains"
+  library B: "Forest", "Island", "Grizzly Bears"
+  turn 1 A: activate "Cellar Door" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert library B count 2
+  assert battlefield A contains "Zombie"
+}
+
+scenario "Cellar Door: a noncreature bottom card makes no Zombie" {
+  battlefield A: "Cellar Door", 3 "Plains"
+  library B: "Grizzly Bears", "Island", "Forest"
+  turn 1 A: activate "Cellar Door" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+  assert library B contains "Grizzly Bears"
+  assert battlefield A lacks "Zombie"
+}
+
+scenario "Viewpoint Synchronization: two basic lands onto the battlefield tapped, the other into the hand" {
+  battlefield A: 5 "Forest"
+  hand A: "Viewpoint Synchronization"
+  library A: "Island", "Swamp", "Grizzly Bears", "Mountain", "Plains"
+  turn 1 A: cast "Viewpoint Synchronization"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Swamp"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert battlefield A contains "Mountain"
+  assert tapped "Island"
+  assert tapped "Mountain"
+  assert hand A contains "Swamp"
+  assert library A count 2
+}

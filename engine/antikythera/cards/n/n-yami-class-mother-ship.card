@@ -1,0 +1,9 @@
+card "N'Yami-Class Mother Ship" {
+  oracle_id 5dec1b09-4df0-4e9b-9dca-b80134be3343
+  cost {6}
+  type Artifact — Vehicle
+  pt 5/7
+  keywords flying, vigilance, haste
+  triggered whenever this deals combat damage to a player: look at top card; if it is permanent card, you may put it onto battlefield; if you dont put it itself onto battlefield, put it into hand
+  crew 3
+}

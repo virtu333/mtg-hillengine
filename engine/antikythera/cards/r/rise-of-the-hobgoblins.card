@@ -1,0 +1,7 @@
+card "Rise of the Hobgoblins" {
+  oracle_id dfd3adec-033b-47ed-a227-ea1f48b4057c
+  cost {R/W}{R/W}
+  type Enchantment
+  triggered when this enters: you may pay {X}; if you do, create X "1/1 red and white Goblin Soldier creature"
+  activated {R/W}: all red creature or a white creature you control gain first strike until end of turn
+}

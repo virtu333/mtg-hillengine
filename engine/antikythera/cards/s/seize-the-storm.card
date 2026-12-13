@@ -1,0 +1,7 @@
+card "Seize the Storm" {
+  oracle_id d3455e93-3a05-42db-945d-c4c85f4ac827
+  cost {4}{R}
+  type Sorcery
+  spell: create 1 "red Elemental creature with trample and spells and flashback cda"
+  flashback {6}{R}
+}

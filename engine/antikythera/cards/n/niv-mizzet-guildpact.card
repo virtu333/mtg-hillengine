@@ -1,0 +1,9 @@
+card "Niv-Mizzet, Guildpact" {
+  oracle_id 46570366-5e58-40b7-b725-833321a3b7b1
+  cost {W}{U}{B}{R}{G}
+  type Legendary Creature — Dragon Avatar
+  pt 6/6
+  keywords flying
+  hexproof from multicolored
+  triggered whenever this deals combat damage to player: this deals count where color pairs among permanent you control damage to any target, target player draws count where color pairs among permanent you control cards and you gain count where color pairs among permanent you control life
+}

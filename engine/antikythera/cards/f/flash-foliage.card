@@ -1,0 +1,10 @@
+card "Flash Foliage" {
+  oracle_id ee79b00d-9b2a-454d-a20c-edb073ef69cf
+  cost {2}{G}
+  type Instant
+  cast only during combat after blockers
+  spell {
+    create 1 "1/1 green Saproling creature" blocking target creature that's attacking you
+    draw 1 card
+  }
+}

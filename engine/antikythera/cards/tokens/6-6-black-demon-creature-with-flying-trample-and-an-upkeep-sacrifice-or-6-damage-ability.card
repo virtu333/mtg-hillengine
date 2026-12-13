@@ -1,0 +1,8 @@
+token "6/6 black Demon creature with flying, trample, and an upkeep sacrifice-or-6-damage ability" {
+  name "Demon"
+  type Creature — Demon
+  pt 6/6
+  color black
+  keywords flying, trample
+  triggered at beginning of your upkeep step: you sacrifice 1 another creature; if you can't, this deals 6 damage to you
+}

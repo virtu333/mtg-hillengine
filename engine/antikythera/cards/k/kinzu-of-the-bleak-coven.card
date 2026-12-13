@@ -1,0 +1,13 @@
+card "Kinzu of the Bleak Coven" {
+  oracle_id e4f4c41b-2533-497f-96bb-7083ef597268
+  cost {4}{B}
+  type Legendary Creature — Phyrexian Vampire
+  pt 5/4
+  keywords flying
+  triggered whenever another nontoken creature you control dies: you may pay 2 life and exile triggering it; if you do, create token copy of that creature with exceptions
+  except {
+    pt 1/1
+    toxic 1
+    and is
+  }
+}

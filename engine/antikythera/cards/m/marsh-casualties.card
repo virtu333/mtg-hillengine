@@ -1,0 +1,7 @@
+card "Marsh Casualties" {
+  oracle_id d2bd182c-532f-4c77-adb8-754f2c2fcd82
+  cost {B}{B}
+  type Sorcery
+  kicker {3}
+  spell: each creature target player controls gets -1/-1 until end of turn; if kicked, those creatures gets -2/-2 until end of turn instead
+}

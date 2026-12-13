@@ -1,0 +1,8 @@
+card "Combustible Gearhulk" {
+  oracle_id 3494a575-f68e-4e78-9f6b-142cd8a0edea
+  cost {4}{R}{R}
+  type Artifact Creature — Construct
+  pt 6/6
+  keywords first strike
+  triggered when this enters: target opponent may have you draw 3 cards; if the player doesnt, you mill 3 cards then deal count equal total mana value milled this way damage to that target 1
+}

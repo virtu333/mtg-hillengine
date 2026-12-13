@@ -1,0 +1,7 @@
+token "1/1 black Wolf creature with deathtouch" {
+  name "Wolf"
+  type Creature — Wolf
+  pt 1/1
+  color black
+  keywords deathtouch
+}

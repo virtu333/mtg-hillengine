@@ -1,0 +1,8 @@
+card "Conqueror's Flail" {
+  oracle_id 9aace0d3-89e6-4254-b96f-ee3a878f2f91
+  cost {2}
+  type Artifact — Equipment
+  static enchanted: +1/+1 count each colors among permanents
+  opponents can't cast spells during your turn as long as attached is creature
+  equip {2}
+}

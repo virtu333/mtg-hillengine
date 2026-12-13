@@ -1,0 +1,8 @@
+card "Rust Elemental" {
+  oracle_id 21af6b08-1dd1-4e7f-be7b-cc8e70c578c7
+  cost {4}
+  type Artifact Creature — Elemental
+  pt 4/4
+  keywords flying
+  triggered at beginning of your upkeep step: you sacrifices 1 other artifact; if you cant, tap this and you lose 4 life
+}

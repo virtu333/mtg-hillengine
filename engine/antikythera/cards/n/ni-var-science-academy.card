@@ -1,0 +1,10 @@
+card "Ni'Var Science Academy" {
+  oracle_id 45bf09bb-4141-4166-bdae-6dac39e7f316
+  type Land
+  enters tapped unless you control 2 other land
+  triggered when this enters while this is untapped: choose one {
+    mode: target creature gains flying until end of turn
+    mode: surveil 1
+  }
+  activated {T}: add {U}
+}

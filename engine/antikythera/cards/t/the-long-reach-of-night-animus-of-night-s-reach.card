@@ -1,0 +1,15 @@
+card "The Long Reach of Night // Animus of Night's Reach" {
+  oracle_id 8b1e453a-35a6-4dff-bd37-498f34d0470e
+  layout transform
+  cost {3}{B}
+  type Enchantment — Saga
+  triggered chapter 1, 2: each opponent sacrifices 1 creature of their choice unless they discard 1 card
+  triggered chapter 3: exile this then return this to battlefield transformed under your control
+  face "Animus of Night's Reach" {
+    type Enchantment Creature — Spirit
+    pt 0/4
+    color black
+    keywords menace
+    triggered whenever this attacks: this gets +1/+0 count where defending graveyard creature until end of turn
+  }
+}

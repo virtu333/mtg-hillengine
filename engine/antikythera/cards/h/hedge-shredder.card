@@ -1,0 +1,9 @@
+card "Hedge Shredder" {
+  oracle_id f22665cd-4710-48df-83c1-3c9081097cb5
+  cost {2}{G}{G}
+  type Artifact — Vehicle
+  pt 5/5
+  triggered whenever this attacks: you may mill 2 cards
+  triggered whenever one or more land cards are put into your graveyard from your library: put the batch onto battlefield tapped
+  crew 1
+}

@@ -1,0 +1,26 @@
+scenario "Aether Charge: a Beast entering deals 4 damage to the opponent" {
+  battlefield A: "Aether Charge", 3 "Forest"
+  hand A: "Sylvan Brushstrider"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Sylvan Brushstrider"
+  turn 3 A: trigger "Aether Charge" targeting player B
+  run_to turn 3 end
+  assert life B 16
+}
+scenario "Aether Charge ignores non-Beasts" {
+  battlefield A: "Aether Charge", 3 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 end
+  assert life B 20
+}
+scenario "Aether Charge: the controller may decline" {
+  battlefield A: "Aether Charge", 3 "Forest"
+  hand A: "Sylvan Brushstrider"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Sylvan Brushstrider"
+  turn 3 A: decline "Aether Charge"
+  run_to turn 3 end
+  assert life B 20
+}

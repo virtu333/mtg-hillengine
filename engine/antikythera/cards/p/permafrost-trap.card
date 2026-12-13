@@ -1,0 +1,7 @@
+card "Permafrost Trap" {
+  oracle_id f037b319-e559-42ad-bcfe-d43d07ce05e7
+  cost {2}{U}{U}
+  type Instant — Trap
+  alternative cost {U}, if opponent had green creature enter this turn
+  spell: tap up to two target creatures; targets 1 to 2 doesn't untap next untap step
+}

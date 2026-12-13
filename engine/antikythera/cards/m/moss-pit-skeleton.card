@@ -1,0 +1,9 @@
+card "Moss-Pit Skeleton" {
+  oracle_id edf0e7c0-d9a1-4d29-9cee-5267d3a3978f
+  cost {B}{G}
+  type Creature — Plant Skeleton
+  pt 2/2
+  kicker {3}
+  kicked with 3 +1/+1 counters
+  triggered from graveyard whenever one or more +1/+1 counters put on creature you control if in graveyard: you may put this on top of library
+}

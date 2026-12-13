@@ -1,0 +1,7 @@
+card "Domineer" {
+  oracle_id ca283839-864f-4252-8452-480e3ba29b20
+  cost {1}{U}{U}
+  type Enchantment — Aura
+  enchant artifact creature
+  static enchanted: control
+}

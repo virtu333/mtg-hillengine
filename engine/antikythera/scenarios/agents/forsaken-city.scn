@@ -1,0 +1,27 @@
+scenario "exiling a card from hand untaps Forsaken City" {
+  battlefield A: "Forsaken City" tapped
+  hand A: "Grizzly Bears"
+  start turn 3 A upkeep
+  turn 3 A: accept "Forsaken City"
+  run_to turn 3 draw
+  assert untapped "Forsaken City"
+  assert exile A contains "Grizzly Bears"
+}
+scenario "declining leaves Forsaken City tapped" {
+  battlefield A: "Forsaken City" tapped
+  hand A: "Grizzly Bears"
+  start turn 3 A upkeep
+  turn 3 A: decline "Forsaken City"
+  run_to turn 3 draw
+  assert tapped "Forsaken City"
+  assert hand A contains "Grizzly Bears"
+}
+scenario "the land taps for mana of any color" {
+  battlefield A: "Forsaken City"
+  hand A: "Lightning Bolt"
+  turn 1 upkeep A: decline "Forsaken City"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped "Forsaken City"
+}

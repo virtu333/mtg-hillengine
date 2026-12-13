@@ -1,0 +1,9 @@
+card "Changing Loyalty" {
+  oracle_id cdfa9de4-7d7d-4638-8ac4-793ece6372dd
+  cost {1}{B}
+  type Enchantment — Aura
+  keywords flash
+  replicate {2}
+  enchant creature
+  triggered when enchanted creature dies: return triggering it to battlefield under your control
+}

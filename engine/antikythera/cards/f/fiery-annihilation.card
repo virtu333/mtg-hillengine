@@ -1,0 +1,6 @@
+card "Fiery Annihilation" {
+  oracle_id d44f3724-17b7-48f0-885d-75292669f971
+  cost {2}{R}
+  type Instant
+  spell: deal 5 damage to target creature; exile up to 1 target Equipment attached to that target 1; this turn, replace target 1 dies: exile
+}

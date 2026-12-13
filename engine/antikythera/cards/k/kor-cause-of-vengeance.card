@@ -1,0 +1,7 @@
+card "Kor, Cause of Vengeance" {
+  oracle_id fc8d8c51-428c-4b2f-965d-c43ec94997c3
+  cost {1}{R}{W}{B}
+  type Legendary Creature — Klingon Warrior Officer
+  pt 4/4
+  triggered whenever you attack: you may sacrifice 1 another creature chosen; if you do, draw 1 card then each andlist Klingon or Warrior you control gets +2/+2 until end of turn
+}

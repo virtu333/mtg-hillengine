@@ -1,0 +1,7 @@
+card "Lorehold Excavation" {
+  oracle_id 0ed2a07c-a7a5-4910-a63c-e72803947afb
+  cost {R}{W}
+  type Enchantment
+  triggered at beginning of your end step: mill 1 card; if land card was milled this way, you gain 1 life; otherwise, deal 1 damage to each opponent
+  activated {5}, exile creature card from graveyard: create 1 tapped "3/2 red and white Spirit creature"
+}

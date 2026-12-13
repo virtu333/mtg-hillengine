@@ -1,0 +1,7 @@
+card "Dragonscale General" {
+  oracle_id 9fc6e1db-cf09-4b8c-be4f-bb02ffe7a188
+  cost {3}{W}
+  type Creature — Human Warrior
+  pt 2/3
+  triggered at beginning of your end step: bolster count where tapped creature you control
+}

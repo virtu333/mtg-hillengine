@@ -1,0 +1,31 @@
+scenario "two lands found: no proliferate" {
+  battlefield A: 4 "Forest", "Grizzly Bears" with 1 +1/+1
+  hand A: "Expand the Sphere"
+  library A: "Island", "Plains", "Hill Giant", "Serra Angel", "Craw Wurm", "Shock"
+  turn 1 A: cast "Expand the Sphere"
+  turn 1 precombat_main A: choose "Island"
+  turn 1 precombat_main A: choose "Plains"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Island"
+  assert battlefield A contains "Plains"
+  assert tapped "Island"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+scenario "no land found: proliferate twice" {
+  battlefield A: 4 "Forest", "Grizzly Bears" with 1 +1/+1
+  hand A: "Expand the Sphere"
+  library A: "Hill Giant", "Serra Angel", "Craw Wurm", "Shock", "Opt", "Preordain"
+  turn 1 A: cast "Expand the Sphere"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 3
+}
+scenario "one land found: proliferate once" {
+  battlefield A: 4 "Forest", "Grizzly Bears" with 1 +1/+1
+  hand A: "Expand the Sphere"
+  library A: "Island", "Serra Angel", "Craw Wurm", "Shock", "Opt", "Preordain"
+  turn 1 A: cast "Expand the Sphere"
+  turn 1 precombat_main A: choose "Island"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Island"
+  assert counters "Grizzly Bears" +1/+1 2
+}

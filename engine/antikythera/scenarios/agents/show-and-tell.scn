@@ -1,0 +1,20 @@
+scenario "Show and Tell puts a card from each hand onto the battlefield" {
+  battlefield A: 3 "Island"
+  hand A: "Show and Tell", "Serra Angel"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Show and Tell"
+  turn 1 A: choose "Serra Angel"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+}
+scenario "Show and Tell may be declined and ignores spells" {
+  battlefield A: 3 "Island"
+  hand A: "Show and Tell", "Lightning Bolt"
+  hand B: "Shock"
+  turn 1 A: cast "Show and Tell"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert hand B contains "Shock"
+}

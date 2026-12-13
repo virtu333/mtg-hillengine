@@ -1,0 +1,7 @@
+card "Chocobo Kick" {
+  oracle_id aa00c18b-8719-4095-940a-8e35a57b46c2
+  cost {1}{G}
+  type Sorcery
+  kicker return land you control
+  spell: target creature you control bites target creature an opponent controls; if kicked, that target 1 bites twice that target 2 instead
+}

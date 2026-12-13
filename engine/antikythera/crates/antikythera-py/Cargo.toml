@@ -1,0 +1,28 @@
+[package]
+name = "antikythera-py"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Python bindings for Antikythera: a thin Engine class and the PettingZoo environment's encoders"
+
+[lib]
+name = "_antikythera"
+crate-type = ["cdylib"]
+# A cdylib built as an extension module links against no libpython; its
+# tests live in python/tests and run under pytest.
+test = false
+doctest = false
+
+[dependencies]
+antikythera-agents = { path = "../antikythera-agents" }
+antikythera-core = { path = "../antikythera-core" }
+antikythera-dsl = { path = "../antikythera-dsl" }
+antikythera-sim = { path = "../antikythera-sim" }
+numpy.workspace = true
+pyo3 = { workspace = true, features = ["extension-module"] }
+serde_json.workspace = true
+
+[lints]
+workspace = true

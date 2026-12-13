@@ -1,0 +1,37 @@
+scenario "Nezumi Freewheeler mills each player on entering" {
+  battlefield A: 4 "Swamp"
+  hand A: "Nezumi Freewheeler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nezumi Freewheeler"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Nezumi Freewheeler"
+  assert power "Nezumi Freewheeler" 3
+  assert has "Nezumi Freewheeler" menace
+  assert graveyard A count 3
+  assert graveyard B count 3
+}
+
+scenario "Nezumi Freewheeler transforms and reanimates a cheap permanent" {
+  battlefield A: "Nezumi Freewheeler", 5 "Swamp"
+  graveyard B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nezumi Freewheeler" paying_life 1
+  turn 1 A: trigger "Hideous Fleshwheeler" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert power "Hideous Fleshwheeler" 4
+  assert toughness "Hideous Fleshwheeler" 5
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert power "Hideous Fleshwheeler" 4
+}
+
+scenario "Hideous Fleshwheeler leaves a card with mana value above 2 in the graveyard" {
+  battlefield A: "Nezumi Freewheeler", 5 "Swamp"
+  graveyard B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nezumi Freewheeler" paying_life 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert power "Hideous Fleshwheeler" 4
+}

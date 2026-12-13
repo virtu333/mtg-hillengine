@@ -1,0 +1,9 @@
+card "Tomik, Orzhov Lawmage" {
+  oracle_id 7a501f7e-eec8-45f7-9ac3-483fd8f5ca5e
+  cost {1}{W}
+  type Legendary Creature — Human Advisor
+  pt 2/1
+  keywords flying
+  planeswalkers you control one attacker each combat
+  activated {T}: target creature with +1/+1 counter gains flying until end of turn
+}

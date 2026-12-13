@@ -1,0 +1,7 @@
+card "Earth, Sector 001" {
+  oracle_id c75d87b0-7de9-4c50-b781-9749d67c1e07
+  type Land — Planet
+  enters tapped
+  triggered when this enters: you gains 1 life
+  mana {G} or {U}
+}

@@ -1,0 +1,7 @@
+card "Hama, the Bloodbender" {
+  oracle_id ef80e174-78e8-412d-a6fe-89c7af746669
+  cost {2}{U/B}{U/B}{U/B}
+  type Legendary Creature — Human Warlock
+  pt 3/3
+  triggered when this enters: target opponent mills 3 cards; exile up to 1 noncreature, nonland card from that player's graveyard chosen; may cast exiled card while you control this first during your turn waterbend
+}

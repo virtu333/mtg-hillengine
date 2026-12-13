@@ -1,0 +1,7 @@
+card "Spellskite" {
+  oracle_id e0aa6ce0-ca31-433b-ac6c-32b8675cdb71
+  cost {2}
+  type Artifact Creature — Phyrexian Horror
+  pt 0/4
+  activated {U/P}: change a target of target spell or ability to this
+}

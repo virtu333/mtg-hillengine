@@ -1,0 +1,7 @@
+card "Essence Sliver" {
+  oracle_id 1f35f5e3-ddd1-4293-96f8-1181bbda77eb
+  cost {3}{W}
+  type Creature — Sliver
+  pt 3/3
+  triggered whenever Sliver deals damage: its controller gains that much life
+}

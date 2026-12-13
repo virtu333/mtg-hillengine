@@ -1,0 +1,7 @@
+card "Blessed Sanctuary" {
+  oracle_id 1b70d7fa-ba2c-4945-b8fd-23623b88c036
+  cost {3}{W}{W}
+  type Enchantment
+  replace noncombat damage to you and creature you control: prevent
+  triggered whenever nontoken creature you control enters: create 1 "2/2 white Unicorn creature"
+}

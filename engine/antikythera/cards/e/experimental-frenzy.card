@@ -1,0 +1,9 @@
+card "Experimental Frenzy" {
+  oracle_id 3715e8b8-31df-499b-8a91-1bcd1199d6eb
+  cost {3}{R}
+  type Enchantment
+  may look top
+  play from top lands and spells
+  you can't play from hand
+  activated {3}{R}: destroy this
+}

@@ -1,0 +1,7 @@
+card "Disciple of Bolas" {
+  oracle_id 8f2c8498-5b10-4ec7-8678-598c90987556
+  cost {3}{B}
+  type Creature — Human Wizard
+  pt 2/1
+  triggered when this enters: sacrifice 1 other creature chosen; you gain count where power of that sacrificed creature life and draw count where power of that sacrificed creature cards
+}

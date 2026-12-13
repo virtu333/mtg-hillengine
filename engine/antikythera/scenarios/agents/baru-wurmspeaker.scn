@@ -1,0 +1,24 @@
+scenario "Baru makes a Wurm that gets +2/+2 and trample" {
+  battlefield A: "Baru, Wurmspeaker", 8 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Baru, Wurmspeaker"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Wurm"
+  assert power "Wurm" 6
+  assert toughness "Wurm" 6
+  assert has "Wurm" trample
+  assert power "Baru, Wurmspeaker" 3
+}
+scenario "Baru's ability gets cheaper with a big Wurm" {
+  battlefield A: "Baru, Wurmspeaker", 8 "Forest"
+  hand A: 3 "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Baru, Wurmspeaker"
+  turn 5 A: activate "Baru, Wurmspeaker"
+  turn 5 A: cast "Grizzly Bears"
+  turn 5 A: cast "Grizzly Bears"
+  turn 5 A: cast "Grizzly Bears"
+  run_to turn 5 begin_combat
+  assert battlefield A contains 2 "Wurm"
+  assert battlefield A contains 3 "Grizzly Bears"
+}

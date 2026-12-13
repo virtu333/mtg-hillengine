@@ -1,0 +1,8 @@
+card "Relic Axe" {
+  oracle_id d851312f-8b4e-4d8e-bfee-c470853be930
+  cost {2}
+  type Artifact — Equipment
+  triggered when this enters: attach this to target creature you control
+  static equipped creature: +1/+1 instead +2/+1 as long as attached is Warrior
+  equip {2}
+}

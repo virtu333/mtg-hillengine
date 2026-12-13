@@ -1,0 +1,7 @@
+card "Marauding Maulhorn" {
+  oracle_id 8f4f0cd2-9777-4ea1-944d-306347dc48a2
+  cost {2}{R}{R}
+  type Creature — Beast
+  pt 5/3
+  static this: has attacks each combat if able if you control no creature named "Advocate of the Beast"
+}

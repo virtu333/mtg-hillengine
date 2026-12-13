@@ -1,0 +1,8 @@
+card "Genju of the Spires" {
+  oracle_id c040882e-48ba-469e-9fc6-02e8b68dd58c
+  cost {R}
+  type Enchantment — Aura
+  enchant Mountain
+  activated {2}: enchanted land becomes 6/1 red Spirit creature until end of turn
+  triggered when enchanted Mountain is put into a graveyard: you may return this to hand
+}

@@ -1,0 +1,6 @@
+card "Ritual of the Returned" {
+  oracle_id c74e7441-7563-4954-a1d3-3c0463294455
+  cost {3}{B}
+  type Instant
+  spell: exile target creature card from your graveyard; create 1 "black Zombie creature"; created pt count equal power of that target 1 and count equal toughness of that target 1
+}

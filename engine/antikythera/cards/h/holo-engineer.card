@@ -1,0 +1,8 @@
+card "Holo-Engineer" {
+  oracle_id 0d830d0c-3339-49cc-8527-4f4edf787925
+  cost {2}{G}{G}
+  type Creature — Human Artificer
+  pt 3/3
+  triggered when this enters: create 1 "3/3 colorless Illusion artifact creature"
+  replace tokens created under your control: that many "3/3 colorless Illusion artifact creature"
+}

@@ -1,0 +1,22 @@
+scenario "equipped creature gets +2/+4, loses flying, prevents noncombat damage" {
+  battlefield A: "Wind Drake", "Magebane Armor", 2 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 precombat_main A: activate "Magebane Armor" targeting "Wind Drake"
+  turn 1 postcombat_main B: cast "Shock" targeting "Wind Drake"
+  run_to turn 1 end
+  assert power "Wind Drake" 4
+  assert toughness "Wind Drake" 6
+  assert has not "Wind Drake" flying
+  assert damage "Wind Drake" 0
+}
+scenario "combat damage is not prevented" {
+  battlefield A: "Grizzly Bears", "Magebane Armor", 2 "Plains"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: activate "Magebane Armor" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  turn 1 declare_blockers B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Grizzly Bears" 3
+  assert graveyard B contains "Hill Giant"
+}

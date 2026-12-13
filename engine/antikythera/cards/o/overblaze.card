@@ -1,0 +1,7 @@
+card "Overblaze" {
+  oracle_id 543599e2-8312-43a6-ab26-0be17e690d4f
+  cost {3}{R}
+  type Instant — Arcane
+  spell: this turn, replace damage from target permanent to any: double
+  splice {2}{R}{R}
+}

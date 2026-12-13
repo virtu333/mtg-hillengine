@@ -1,0 +1,31 @@
+# Apocalypse Demon: "tap this creature unless you sacrifice another
+# creature": the sacrifice is the player's choice.
+scenario "Apocalypse Demon: declining the sacrifice taps it" {
+  battlefield A: "Apocalypse Demon", "Grizzly Bears"
+  graveyard A: "Forest", "Island", "Swamp"
+  start turn 3 A untap
+  turn 3 upkeep A: decline "Apocalypse Demon"
+  run_to turn 3 precombat_main
+  assert tapped "Apocalypse Demon"
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Apocalypse Demon" 3
+}
+
+scenario "Apocalypse Demon: sacrificing another creature keeps it untapped" {
+  battlefield A: "Apocalypse Demon", "Grizzly Bears"
+  graveyard A: "Forest", "Island", "Swamp"
+  start turn 3 A untap
+  turn 3 upkeep A: accept "Apocalypse Demon"
+  run_to turn 3 precombat_main
+  assert untapped "Apocalypse Demon"
+  assert graveyard A contains "Grizzly Bears"
+  assert power "Apocalypse Demon" 4
+}
+
+scenario "Apocalypse Demon: with no other creature it is tapped" {
+  battlefield A: "Apocalypse Demon"
+  graveyard A: "Forest"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert tapped "Apocalypse Demon"
+}

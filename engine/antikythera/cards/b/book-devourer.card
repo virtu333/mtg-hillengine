@@ -1,0 +1,8 @@
+card "Book Devourer" {
+  oracle_id fb6d24cb-4e79-4d0c-b32f-47d5f709de1b
+  cost {5}{R}
+  type Creature — Beast
+  pt 4/5
+  keywords trample
+  triggered whenever this deals combat damage to a player: you may discard all cards in hand; if you do, draw count that many discarded this way cards
+}

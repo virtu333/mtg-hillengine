@@ -1,0 +1,12 @@
+scenario "Dominus of Fealty steals a permanent until end of turn" {
+  battlefield A: "Dominus of Fealty"
+  battlefield B: "Hill Giant" tapped
+  start turn 3 A upkeep
+  turn 3 upkeep A: trigger "Dominus of Fealty" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert untapped "Hill Giant"
+  assert has "Hill Giant" haste
+  run_to turn 4 untap
+  assert battlefield B contains "Hill Giant"
+}

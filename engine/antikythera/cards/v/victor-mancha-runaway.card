@@ -1,0 +1,7 @@
+card "Victor Mancha, Runaway" {
+  oracle_id 606a83ae-c774-4abc-ba30-c113cbd1c05b
+  cost {5}
+  type Legendary Artifact Creature — Human Hero
+  pt 4/4
+  triggered when this enters: exile target card from your graveyard; may play it while you control this
+}

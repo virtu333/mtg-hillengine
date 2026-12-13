@@ -1,0 +1,16 @@
+card "Sage of Ancient Lore // Werewolf of Ancient Hunger" {
+  oracle_id a46454ad-d912-42f7-b228-492796161d82
+  layout transform
+  cost {4}{G}
+  type Creature — Human Shaman Werewolf
+  static this: cda pt hand
+  triggered when this enters: draw 1 card
+  triggered at beginning of every upkeep if no spells were cast last turn: transform this
+  face "Werewolf of Ancient Hunger" {
+    type Creature — Werewolf
+    color green
+    keywords vigilance, trample
+    static this: cda pt all hands
+    triggered at beginning of every upkeep if a player cast two or more spells last turn: transform this
+  }
+}

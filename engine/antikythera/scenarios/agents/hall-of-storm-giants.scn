@@ -1,0 +1,36 @@
+scenario "Hall of Storm Giants enters tapped with two other lands" {
+  battlefield A: 2 "Island"
+  hand A: "Hall of Storm Giants"
+  start turn 1 A precombat_main
+  turn 1 A: play "Hall of Storm Giants"
+  run_to turn 1 end
+  assert tapped "Hall of Storm Giants"
+}
+scenario "Hall of Storm Giants enters untapped with one other land" {
+  battlefield A: "Island"
+  hand A: "Hall of Storm Giants"
+  start turn 1 A precombat_main
+  turn 1 A: play "Hall of Storm Giants"
+  run_to turn 1 end
+  assert untapped "Hall of Storm Giants"
+}
+scenario "the animated Hall of Storm Giants is a 7/7 Giant with ward {3}" {
+  battlefield A: "Hall of Storm Giants", 6 "Island"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Hall of Storm Giants"
+  turn 2 B: cast "Unsummon" targeting "Hall of Storm Giants"
+  run_to turn 2 end
+  assert battlefield A contains "Hall of Storm Giants"
+  assert graveyard B contains "Unsummon"
+}
+scenario "the animated Hall of Storm Giants is a land creature" {
+  battlefield A: "Hall of Storm Giants", 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hall of Storm Giants"
+  run_to turn 1 begin_combat
+  assert power "Hall of Storm Giants" 7
+  assert is "Hall of Storm Giants" Giant
+  assert is "Hall of Storm Giants" land
+}

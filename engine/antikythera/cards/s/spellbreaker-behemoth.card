@@ -1,0 +1,8 @@
+card "Spellbreaker Behemoth" {
+  oracle_id cba07472-7212-4411-a9f9-38a48870ad69
+  cost {1}{R}{G}{G}
+  type Creature — Beast
+  pt 5/5
+  this spell can't be countered
+  spells creature with power 5 or greater you control can't be countered
+}

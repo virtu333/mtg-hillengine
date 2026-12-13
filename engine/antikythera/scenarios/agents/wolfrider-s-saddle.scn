@@ -1,0 +1,22 @@
+scenario "Wolfrider's Saddle makes and equips a Wolf" {
+  battlefield A: 4 "Forest"
+  hand A: "Wolfrider's Saddle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wolfrider's Saddle"
+  run_to turn 1 postcombat_main
+  assert attached "Wolfrider's Saddle" to "Wolf"
+  assert power "Wolf" 3
+  assert toughness "Wolf" 3
+}
+
+scenario "Wolfrider's Saddle equipped creature can't be double-blocked" {
+  battlefield A: "Grizzly Bears", "Wolfrider's Saddle", 3 "Forest"
+  battlefield B: 2 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wolfrider's Saddle" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 1 "Hill Giant"
+}

@@ -1,0 +1,9 @@
+card "Hundred-Handed One" {
+  oracle_id 954aaaa7-c3c1-4696-9ace-bcb5359b1709
+  cost {2}{W}{W}
+  type Creature — Giant
+  pt 3/5
+  keywords vigilance
+  activated {3}{W}{W}{W}: monstrosity 3
+  static as long as monstrous, this: has reach, has ability { can block an additional 99 creatures each combat }
+}

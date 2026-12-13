@@ -1,0 +1,28 @@
+scenario "Crack in Time exiles on entering and again at the first main phase" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Crack in Time"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Crack in Time"
+  turn 1 A: trigger "Crack in Time" targeting "Hill Giant"
+  turn 3 precombat_main A: trigger "Crack in Time" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert counters "Crack in Time" time 3
+  run_to turn 3 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert counters "Crack in Time" time 2
+}
+scenario "Crack in Time returns what it exiled when it goes away" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Crack in Time"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Crack in Time"
+  turn 1 A: trigger "Crack in Time" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  run_to turn 7 precombat_main
+  assert battlefield B contains "Hill Giant"
+}

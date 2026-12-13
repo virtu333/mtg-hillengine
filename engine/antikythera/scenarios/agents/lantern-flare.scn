@@ -1,0 +1,21 @@
+scenario "Lantern Flare deals damage and gains life equal to the number of creatures you control" {
+  hand A: "Lantern Flare"
+  battlefield A: "Plains", "Plains", "Grizzly Bears", "Ornithopter", "Memnite"
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 A: cast "Lantern Flare" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 23
+}
+
+scenario "Lantern Flare cleaved deals X damage and gains X life" {
+  hand A: "Lantern Flare"
+  battlefield A: "Plains", "Mountain", "Mountain", "Mountain"
+  battlefield B: "Serra Angel"
+  start turn 1 A
+  turn 1 A: cast "Lantern Flare" alternative x 2 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 2
+  assert life A 22
+}

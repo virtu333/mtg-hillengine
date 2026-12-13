@@ -1,0 +1,22 @@
+scenario "Skilled Animator animates an artifact as a 5/5 while it remains" {
+  battlefield A: "Sol Ring", 3 "Island"
+  hand A: "Skilled Animator"
+  turn 1 A: cast "Skilled Animator"
+  run_to turn 1 postcombat_main
+  assert is "Sol Ring" creature
+  assert is "Sol Ring" artifact
+  assert power "Sol Ring" 5
+  assert toughness "Sol Ring" 5
+}
+
+scenario "Skilled Animator's effect ends when it leaves the battlefield" {
+  battlefield A: "Sol Ring", 3 "Island", 1 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Skilled Animator"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Skilled Animator"
+  turn 1 end B: cast "Lightning Bolt" targeting "Skilled Animator"
+  run_to turn 2 precombat_main
+  assert graveyard A contains "Skilled Animator"
+  assert is not "Sol Ring" creature
+}

@@ -1,0 +1,6 @@
+card "Renewing Dawn" {
+  oracle_id 54ea46ea-7c83-44a9-85b0-eff9745c6ffa
+  cost {1}{W}
+  type Sorcery
+  spell: you gain count each 2 Mountain target opponent controls life
+}

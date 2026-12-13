@@ -1,0 +1,31 @@
+scenario "Siege Dragon's attack damages the defending player's creatures without flying" {
+  battlefield A: "Siege Dragon", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Wind Drake", "Llanowar Elves"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Siege Dragon"
+  run_to turn 3 declare_blockers
+  assert damage "Hill Giant" 2
+  assert graveyard B contains "Llanowar Elves"
+  assert damage "Wind Drake" 0
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Siege Dragon's attack does nothing while the defending player controls a Wall" {
+  battlefield A: "Siege Dragon"
+  battlefield B: "Hill Giant", "Wall of Stone"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Siege Dragon"
+  run_to turn 3 declare_blockers
+  assert damage "Hill Giant" 0
+}
+
+scenario "Siege Dragon destroys the Walls opponents control as it enters" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Wall of Stone"
+  hand A: "Siege Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Siege Dragon"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wall of Stone"
+}

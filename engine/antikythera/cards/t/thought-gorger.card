@@ -1,0 +1,9 @@
+card "Thought Gorger" {
+  oracle_id ec5dc165-c760-4060-99fb-ec50f87374cb
+  cost {2}{B}{B}
+  type Creature — Horror
+  pt 2/2
+  keywords trample
+  triggered whenever this enters: put count each hand +1/+1 counters on this; if you do, discard hand
+  triggered whenever this leaves the battlefield: draw count each +1/+1 counters on it cards
+}

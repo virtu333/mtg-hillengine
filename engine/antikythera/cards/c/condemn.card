@@ -1,0 +1,6 @@
+card "Condemn" {
+  oracle_id 377d31b5-0a48-4d5b-91bd-b5a62d4f7899
+  cost {W}
+  type Instant
+  spell: put target attacking creature on bottom of library; its controller gains count equal toughness of target 1 life
+}

@@ -1,0 +1,29 @@
+scenario "destroys and drains power plus toughness" {
+  battlefield A: 4 "Swamp", 3 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Phthisis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phthisis" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 14
+}
+scenario "pumped creature drains more" {
+  battlefield A: 4 "Swamp", 3 "Forest"
+  battlefield B: "Grizzly Bears" with 2 +1/+1
+  hand A: "Phthisis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phthisis" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+scenario "suspend then cast from exile" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Phthisis"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Phthisis"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Phthisis"
+  assert counters "Phthisis" time 5
+}

@@ -1,0 +1,8 @@
+card "Nimble Trapfinder" {
+  oracle_id e95a9488-3f86-4598-9c6e-6b1b959f8570
+  cost {1}{U}
+  type Creature — Human Rogue
+  pt 2/1
+  static this: has can't be blocked if had another Cleric or Rogue or Warrior or Wizard enter this turn
+  triggered at beginning of your combat if full party: all creature you control gain ability { triggered whenever this deals combat damage to a player: draw 1 card } until end of turn
+}

@@ -1,0 +1,7 @@
+card "Beamsplitter Mage" {
+  oracle_id fa09e18c-e7cf-4f08-9cc4-324e36594063
+  cost {U}{R}
+  type Creature — Vedalken Wizard
+  pt 2/2
+  triggered whenever you cast instant or sorcery spell that targets only this: copy that spell for one other creature you control that spell could target
+}

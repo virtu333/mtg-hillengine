@@ -1,0 +1,17 @@
+scenario "bounced creature grows it" {
+  battlefield A: "Imperial Cosmographer", "Grizzly Bears", "Island"
+  hand A: "Unsummon"
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Imperial Cosmographer" +1/+1 2
+  assert power "Imperial Cosmographer" 4
+  assert has "Imperial Cosmographer" vigilance
+}
+
+scenario "dying creature does not grow it" {
+  battlefield A: "Imperial Cosmographer", "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Imperial Cosmographer" 2
+}

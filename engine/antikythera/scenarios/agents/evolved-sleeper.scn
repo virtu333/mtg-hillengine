@@ -1,0 +1,25 @@
+scenario "evolves through all three stages" {
+  battlefield A: "Evolved Sleeper", 6 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evolved Sleeper" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Evolved Sleeper" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Evolved Sleeper" ability 3
+  run_to turn 1 postcombat_main
+  assert power "Evolved Sleeper" 4
+  assert toughness "Evolved Sleeper" 4
+  assert counters "Evolved Sleeper" deathtouch 1
+  assert counters "Evolved Sleeper" +1/+1 1
+  assert hand A count 1
+  assert life A 19
+  assert is "Evolved Sleeper" "Phyrexian"
+}
+scenario "second ability does nothing unless a Cleric" {
+  battlefield A: "Evolved Sleeper", 2 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evolved Sleeper" ability 2
+  run_to turn 1 postcombat_main
+  assert counters "Evolved Sleeper" deathtouch 0
+  assert power "Evolved Sleeper" 1
+}

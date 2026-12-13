@@ -1,0 +1,9 @@
+card "Waterspout Elemental" {
+  oracle_id f86b8c03-9f1e-4d42-ac45-907c46e9e1c0
+  cost {3}{U}{U}
+  type Creature — Elemental
+  pt 3/4
+  kicker {U}
+  keywords flying
+  triggered when this enters if kicked: return all other creature to hand and you skip next turn
+}

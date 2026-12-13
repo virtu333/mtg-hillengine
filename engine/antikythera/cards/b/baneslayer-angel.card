@@ -1,0 +1,9 @@
+card "Baneslayer Angel" {
+  oracle_id 0e11792b-7fe5-4208-aa0b-e5d09b2b65fe
+  cost {3}{W}{W}
+  type Creature — Angel
+  pt 5/5
+  keywords flying, first strike, lifelink
+  protection from Demon
+  protection from Dragon
+}

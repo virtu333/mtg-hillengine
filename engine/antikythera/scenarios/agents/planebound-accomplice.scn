@@ -1,0 +1,12 @@
+scenario "planebound accomplice puts a planeswalker in and sacrifices it" {
+  battlefield A: "Planebound Accomplice", "Mountain"
+  hand A: "Jace Beleren", "Grizzly Bears"
+  turn 1 A: activate "Planebound Accomplice"
+  turn 1 A: choose "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Jace Beleren"
+  assert hand A count 1
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Jace Beleren"
+  assert graveyard A contains "Jace Beleren"
+}

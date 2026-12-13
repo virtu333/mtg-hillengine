@@ -1,0 +1,26 @@
+scenario "Falkenrath Forebear makes Blood on combat damage" {
+  battlefield A: "Falkenrath Forebear"
+  start turn 1 A
+  turn 1 declare_attackers A: attack "Falkenrath Forebear"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains "Blood"
+}
+scenario "Falkenrath Forebear can't block" {
+  battlefield B: "Falkenrath Forebear"
+  battlefield A: "Grizzly Bears"
+  start turn 1 A
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  illegal turn 1 declare_blockers B: block "Grizzly Bears" with "Falkenrath Forebear"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "Falkenrath Forebear returns by sacrificing two Blood" {
+  battlefield A: 2 "Blood", "Swamp"
+  graveyard A: "Falkenrath Forebear"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Falkenrath Forebear"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Falkenrath Forebear"
+  assert battlefield A lacks "Blood"
+}

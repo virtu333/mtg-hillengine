@@ -1,0 +1,8 @@
+card "Savvy Profiteer" {
+  oracle_id e96a9f9a-9326-4f0b-98ad-23210c97299f
+  cost {1}{R}
+  type Creature — Ferengi Rogue
+  pt 2/1
+  mana {R}
+  activated {3}, {T}: create 1 "Treasure"
+}

@@ -1,0 +1,7 @@
+card "Hoshi Sato, Exolinguist" {
+  oracle_id 39426cd1-8c0d-4ec6-8747-f0693080f8f2
+  cost {4}{U}
+  type Legendary Creature — Human Scientist
+  pt 3/3
+  label "Federation" triggered when this enters: dig count where creature types among non-Borg creature you control take 1 card rest bottom random
+}

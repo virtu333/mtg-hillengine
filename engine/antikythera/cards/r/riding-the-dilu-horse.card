@@ -1,0 +1,6 @@
+card "Riding the Dilu Horse" {
+  oracle_id b7162f90-8430-4c1d-9f9a-a912bf1e9f50
+  cost {2}{G}
+  type Sorcery
+  spell: target creature gets +2/+2 and gains horsemanship indefinitely
+}

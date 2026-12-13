@@ -1,0 +1,9 @@
+card "Underworld Cerberus" {
+  oracle_id a36c2b76-d595-42ba-b8c2-bb8f02639981
+  cost {3}{B}{R}
+  type Creature — Dog
+  pt 6/6
+  can't be blocked except by 3 or more creatures
+  graveyard cards can't be targeted
+  triggered when this dies: exile this and each player returns all creature card from their graveyard to hand
+}

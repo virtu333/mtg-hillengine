@@ -1,0 +1,8 @@
+card "Spider-Man, New Champion" {
+  oracle_id 4604c8fb-d38f-42aa-935a-eada20f6aafa
+  cost {2}{R}
+  type Legendary Creature — Spider Human Hero
+  pt 3/3
+  keywords reach
+  triggered whenever you discard one or more cards: deal that much damage to any target
+}

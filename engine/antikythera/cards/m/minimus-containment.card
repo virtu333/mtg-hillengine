@@ -1,0 +1,7 @@
+card "Minimus Containment" {
+  oracle_id 0a5e6223-ca31-4605-9c33-9ce492aaf556
+  cost {2}{W}
+  type Enchantment — Aura
+  enchant nonland permanent
+  static enchanted: set subtype Treasure, set type artifact, has ability { activated {T}, sacrifice this: add any }, loses all abilities
+}

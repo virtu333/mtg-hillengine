@@ -1,0 +1,10 @@
+card "Aveline de Grandpré" {
+  oracle_id 5c8c4d53-f364-40da-989b-cfe1e3f79b7d
+  cost {2}{G}{G}
+  type Legendary Creature — Human Assassin
+  pt 3/3
+  short_name "Aveline"
+  keywords deathtouch
+  triggered whenever creature with deathtouch you control deals combat damage to a player: put that much +1/+1 counters on that creature
+  disguise {B}{G}
+}

@@ -1,0 +1,9 @@
+# No commanders in a scenario game: a non-commander creature gets nothing.
+scenario "only commander creatures gain the ability" {
+  battlefield A: "Shameless Charlatan", "Grizzly Bears", "Hill Giant", 3 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+  assert power "Hill Giant" 3
+}

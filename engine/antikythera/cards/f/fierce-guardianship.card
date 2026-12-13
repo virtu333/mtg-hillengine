@@ -1,0 +1,7 @@
+card "Fierce Guardianship" {
+  oracle_id d09c9cba-fdd2-479b-ad5d-d05181c3e3f9
+  cost {2}{U}
+  type Instant
+  alternative cost if you control commander
+  spell: counter target noncreature spell
+}

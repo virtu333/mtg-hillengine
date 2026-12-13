@@ -1,0 +1,9 @@
+card "Titans' Vanguard" {
+  oracle_id 3da6d24b-ecbd-4a41-a37e-84a19b243414
+  cost {3}{R}{G}
+  type Creature — Eldrazi
+  pt 5/5
+  keywords devoid
+  triggered when you cast this and whenever this attacks: put 1 +1/+1 counter on each colorless creature you control
+  keyword trample
+}

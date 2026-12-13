@@ -1,0 +1,17 @@
+[package]
+name = "antikythera-scenario"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+antikythera-core = { path = "../antikythera-core" }
+thiserror.workspace = true
+
+[dev-dependencies]
+antikythera-dsl = { path = "../antikythera-dsl" }
+
+[lints]
+workspace = true

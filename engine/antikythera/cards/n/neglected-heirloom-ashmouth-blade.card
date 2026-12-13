@@ -1,0 +1,14 @@
+card "Neglected Heirloom // Ashmouth Blade" {
+  oracle_id 1374498c-58fd-40b9-b63b-f87fedc42e58
+  layout transform
+  cost {1}
+  type Artifact — Equipment
+  static equipped creature: +1/+1
+  triggered when equipped creature transforms: transform this
+  equip {1}
+  face "Ashmouth Blade" {
+    type Artifact — Equipment
+    static equipped creature: +3/+3, has first strike
+    equip {3}
+  }
+}

@@ -1,0 +1,11 @@
+card "Ojutai Exemplars" {
+  oracle_id 4405db13-7b36-4dc2-9a5d-1d31d568abf5
+  cost {2}{W}{W}
+  type Creature — Human Monk
+  pt 4/4
+  triggered whenever you cast a noncreature spell: choose one {
+    mode: tap target creature
+    mode: this gains first strike and lifelink
+    mode: exile this then return this to battlefield tapped under its owner's control
+  }
+}

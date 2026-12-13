@@ -1,0 +1,6 @@
+card "Jade Idol" {
+  oracle_id 36b4daf5-6568-402b-a4f9-fe3ffddc847c
+  cost {4}
+  type Artifact
+  triggered whenever you cast Spirit or Arcane spell: this becomes 4/4 Spirit artifact creature until end of turn
+}

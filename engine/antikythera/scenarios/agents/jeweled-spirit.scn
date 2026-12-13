@@ -1,0 +1,32 @@
+scenario "Jeweled Spirit gains protection from a chosen color" {
+  battlefield A: "Jeweled Spirit", 2 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Jeweled Spirit"
+  turn 1 A: choose "2"
+  turn 1 A: choose red
+  illegal turn 1 end B: cast "Shock" targeting "Jeweled Spirit"
+  run_to turn 1 cleanup
+  assert battlefield A contains 0 "Plains"
+  assert battlefield A contains "Jeweled Spirit"
+  assert hand B contains "Shock"
+}
+
+scenario "Jeweled Spirit protection from another color does not stop Shock" {
+  battlefield A: "Jeweled Spirit", 2 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Jeweled Spirit"
+  turn 1 A: choose "2"
+  turn 1 A: choose black
+  turn 1 end B: cast "Shock" targeting "Jeweled Spirit"
+  run_to turn 1 cleanup
+  assert graveyard B contains "Shock"
+}
+
+scenario "Jeweled Spirit costs two lands" {
+  battlefield A: "Jeweled Spirit", "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Jeweled Spirit"
+  run_to turn 1 postcombat_main
+}

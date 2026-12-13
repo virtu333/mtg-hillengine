@@ -1,0 +1,21 @@
+scenario "noxious assault pumps and poisons blockers" {
+  hand A: "Noxious Assault"
+  battlefield A: "Grizzly Bears", 5 "Forest"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: cast "Noxious Assault"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  turn 1 declare_blockers B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert poison B 1
+  assert power "Grizzly Bears" 4
+  assert graveyard B contains "Hill Giant"
+}
+scenario "noxious assault no block no poison" {
+  hand A: "Noxious Assault"
+  battlefield A: "Grizzly Bears", 5 "Forest"
+  turn 1 precombat_main A: cast "Noxious Assault"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert poison B 0
+  assert life B 16
+}

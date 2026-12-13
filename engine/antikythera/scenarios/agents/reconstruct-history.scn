@@ -1,0 +1,26 @@
+scenario "Reconstruct History returns one of each kind and exiles itself" {
+  battlefield A: 2 "Mountain", 2 "Plains"
+  graveyard A: "Sol Ring", "Shock", "Divination", "Jace Beleren", "Hill Giant", "Lightning Bolt"
+  hand A: "Reconstruct History"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Reconstruct History" targeting "Sol Ring", none, "Shock", "Divination", "Jace Beleren"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Sol Ring"
+  assert hand A contains "Shock"
+  assert hand A contains "Divination"
+  assert hand A contains "Jace Beleren"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A lacks "Reconstruct History"
+  assert exile A contains "Reconstruct History"
+}
+scenario "Reconstruct History with no targets still exiles itself" {
+  battlefield A: 2 "Mountain", 2 "Plains"
+  graveyard A: "Hill Giant"
+  hand A: "Reconstruct History"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: cast "Reconstruct History" targeting none, none, none, none, none
+  run_to turn 3 postcombat_main
+  assert exile A contains "Reconstruct History"
+  assert graveyard A contains "Hill Giant"
+}

@@ -1,0 +1,7 @@
+card "Encircling Fissure" {
+  oracle_id 39d7569e-62b0-4f37-813a-0985632c66c9
+  cost {2}{W}
+  type Instant
+  spell: prevent all combat damage this turn from creature target opponent controls
+  awaken 2 {4}{W}
+}

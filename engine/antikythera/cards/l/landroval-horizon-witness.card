@@ -1,0 +1,8 @@
+card "Landroval, Horizon Witness" {
+  oracle_id 467c9fe6-d1d3-4242-bc0c-e522b4f21d56
+  cost {4}{W}
+  type Legendary Creature — Bird Noble
+  pt 3/4
+  keywords flying
+  triggered whenever 2 or more creature you control attack a player: target attacking creature without flying gains flying
+}

@@ -1,0 +1,7 @@
+card "Mystic Reflection" {
+  oracle_id 491dc110-b459-412e-8a0b-45e5744ee8d1
+  cost {1}{U}
+  type Instant
+  spell: choose target nonlegendary creature; this turn, replace next time each creature or planeswalker enters: copy of target
+  foretell {U}
+}

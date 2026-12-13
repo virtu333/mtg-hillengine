@@ -1,0 +1,19 @@
+scenario "a -1/-1 counter grows the Tools, which become tapped Scarecrows" {
+  battlefield A: "Wickersmith's Tools", "Grizzly Bears", 6 "Swamp"
+  hand A: "Scar"
+  turn 1 A: cast "Scar" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Wickersmith's Tools"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Scarecrow"
+  assert tapped "Scarecrow"
+  assert battlefield A lacks "Wickersmith's Tools"
+}
+scenario "the Tools tap for mana of any color" {
+  battlefield A: "Wickersmith's Tools"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped "Wickersmith's Tools"
+}

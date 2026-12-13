@@ -1,0 +1,9 @@
+card "Reservoir Kraken" {
+  oracle_id 42e4d4d8-e4e0-4cf8-a6d0-887a17513280
+  cost {2}{U}{U}
+  type Creature — Kraken
+  pt 6/6
+  keywords trample
+  ward {2}
+  triggered at beginning of each combat if this is untapped: any opponent worded they may tap 1 untapped creature you control chosen; if you do, tap this and create 1 "1/1 blue Fish creature that can't be blocked"
+}

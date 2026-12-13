@@ -1,0 +1,8 @@
+card "Despoiler of Souls" {
+  oracle_id cabb0cf3-124a-4f5f-9ca7-2d45a72159ca
+  cost {B}{B}
+  type Creature — Horror
+  pt 3/1
+  keywords can't block
+  activated {B}{B}, exile 2 other creature card from graveyard, from graveyard: return this to battlefield
+}

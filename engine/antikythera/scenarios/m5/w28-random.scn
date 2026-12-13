@@ -1,0 +1,250 @@
+# Randomness of the twenty-eighth wave (group 05): one of the targets at
+# random, random returns to the battlefield, coins flipped until one is
+# lost, a count of extra turns, coin flips with no call, Krark's Thumb, and
+# a natural 20. With nothing else random first, seed 0 loses the first
+# random flip (see first-flips-won.scn).
+
+scenario "Wild Swing: one of the three targets is destroyed at random" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Wild Swing"
+  turn 1 A: cast "Wild Swing" targeting "Grizzly Bears", "Hill Giant", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 1
+  assert battlefield B count 2
+}
+
+scenario "Wild Swing: another seed, still exactly one" {
+  seed 7
+  battlefield A: 4 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Wild Swing"
+  turn 1 A: cast "Wild Swing" targeting "Grizzly Bears", "Hill Giant", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 1
+  assert battlefield B count 2
+}
+
+# CR 608.2b: a target that became illegal isn't among those picked from.
+scenario "Wild Swing: an illegal target can't be the one destroyed" {
+  battlefield A: 4 "Mountain", 2 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Wild Swing", 2 "Unsummon"
+  battlefield A: "Memnite"
+  turn 1 A: cast "Wild Swing" targeting "Grizzly Bears", "Hill Giant", "Memnite"
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears" in response to "Wild Swing"
+  turn 1 A: cast "Unsummon" targeting "Hill Giant" in response to "Wild Swing"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Memnite"
+}
+
+scenario "Capricious Efreet: one of its targets is destroyed at random each upkeep" {
+  battlefield A: "Capricious Efreet", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  start turn 2 B
+  turn 3 upkeep A: trigger "Capricious Efreet" targeting "Grizzly Bears", "Hill Giant", "Serra Angel"
+  run_to turn 3 draw
+  assert battlefield A contains "Capricious Efreet"
+  assert graveyard A count 0
+}
+
+scenario "Moldgraf Monstrosity: two creature cards return to the battlefield" {
+  battlefield A: "Moldgraf Monstrosity"
+  graveyard A: "Grizzly Bears", "Lightning Bolt", "Hill Giant"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "Moldgraf Monstrosity"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Moldgraf Monstrosity"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A count 1
+}
+
+scenario "Moldgraf Monstrosity: with more creature cards, two of them at random" {
+  battlefield A: "Moldgraf Monstrosity"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Memnite"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "Moldgraf Monstrosity"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 2
+  assert graveyard A count 2
+}
+
+# Edgar wins the first flip; seed 0 loses the next one.
+scenario "Mirror March: a copy for each flip won, hasty, exiled at end step" {
+  seed 0
+  battlefield A: "Mirror March", "Edgar, King of Figaro", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert has newest A "Grizzly Bears" haste
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "Mirror March: the first flip lost, no copies" {
+  seed 0
+  battlefield A: "Mirror March", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+# Edgar makes all five coins heads: five extra turns after this one.
+scenario "Ral Zarek: an extra turn for each coin that comes up heads" {
+  battlefield A: "Ral Zarek" with 7 loyalty, "Edgar, King of Figaro", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Ral Zarek" ability 3
+  turn 6 A: attack "Grizzly Bears"
+  turn 7 B: attack "Hill Giant"
+  run_to turn 7 postcombat_main
+  assert life B 18
+  assert life A 17
+}
+
+scenario "Krark's Thumb: two coins, a heads one kept" {
+  seed 0
+  battlefield A: "Krark's Thumb", 3 "Mountain"
+  hand A: "Molten Birth"
+  turn 1 A: cast "Molten Birth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Elemental"
+  assert hand A contains "Molten Birth"
+}
+
+scenario "Krark's Thumb: only its controller's flips" {
+  seed 0
+  battlefield A: 3 "Mountain"
+  battlefield B: "Krark's Thumb"
+  hand A: "Molten Birth"
+  turn 1 A: cast "Molten Birth"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Molten Birth"
+}
+
+scenario "Odds: heads counters the spell" {
+  seed 1
+  battlefield A: "Island", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Odds // Ends"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Odds" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Odds: tails copies the spell" {
+  seed 0
+  battlefield A: "Island", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Odds // Ends"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Odds" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 14
+}
+
+scenario "Odds: a flip with no call is not won" {
+  seed 1
+  battlefield A: "Island", "Mountain", "Chance Encounter"
+  battlefield B: "Mountain"
+  hand A: "Odds // Ends"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Odds" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert counters "Chance Encounter" luck 0
+}
+
+scenario "Ends: target player sacrifices two attacking creatures" {
+  battlefield A: 3 "Mountain", 2 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Odds // Ends"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 declare_attackers A: cast "Ends" targeting player B
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+  assert life A 20
+}
+
+scenario "Critical Hit: a natural 20 returns it from the graveyard" {
+  seed 4
+  battlefield A: 4 "Island"
+  graveyard A: "Critical Hit"
+  hand A: "Contact Other Plane"
+  turn 1 A: cast "Contact Other Plane"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Critical Hit"
+  assert hand A count 4
+}
+
+scenario "Critical Hit: another result leaves it in the graveyard" {
+  seed 0
+  battlefield A: 4 "Island"
+  graveyard A: "Critical Hit"
+  hand A: "Contact Other Plane"
+  turn 1 A: cast "Contact Other Plane"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Critical Hit"
+}
+
+scenario "Critical Hit: double strike" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  hand A: "Critical Hit"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Critical Hit" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# The target is chosen at random as the ability goes on the stack: no
+# player picks it (CR 603.3d).
+scenario "Goblin Test Pilot: any target chosen at random (here, B)" {
+  seed 4
+  battlefield A: "Goblin Test Pilot"
+  turn 1 A: activate "Goblin Test Pilot"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 20
+}
+
+scenario "Goblin Test Pilot: any target chosen at random (here, A)" {
+  seed 0
+  battlefield A: "Goblin Test Pilot"
+  turn 1 A: activate "Goblin Test Pilot"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 20
+}
+
+scenario "Scab-Clan Giant: fights a creature an opponent controls chosen at random" {
+  battlefield A: 5 "Mountain", "Forest"
+  battlefield B: "Grizzly Bears", "Llanowar Elves", "Serra Angel"
+  hand A: "Scab-Clan Giant"
+  turn 1 A: cast "Scab-Clan Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 1
+  assert battlefield A contains "Scab-Clan Giant"
+}
+
+scenario "Scab-Clan Giant: no creature of an opponent's, no fight" {
+  battlefield A: 5 "Mountain", "Forest", "Grizzly Bears"
+  hand A: "Scab-Clan Giant"
+  turn 1 A: cast "Scab-Clan Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Scab-Clan Giant" 0
+}

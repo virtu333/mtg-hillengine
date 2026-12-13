@@ -1,0 +1,20 @@
+scenario "Welcome to the Fold gains control of a creature with toughness 2 or less" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Welcome to the Fold"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Welcome to the Fold" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Welcome to the Fold does nothing to a creature with toughness 3" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Welcome to the Fold"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Welcome to the Fold" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Welcome to the Fold"
+}

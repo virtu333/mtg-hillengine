@@ -1,0 +1,8 @@
+card "Carnage Interpreter" {
+  oracle_id 4bc79fb3-81bb-42ed-9bbb-93f8cede3094
+  cost {1}{B/R}{B/R}
+  type Creature — Devil Detective
+  pt 3/3
+  triggered whenever this enters: discard hand then investigate 4 times
+  static as long as hand 1 or less, this: +2/+2, has menace
+}

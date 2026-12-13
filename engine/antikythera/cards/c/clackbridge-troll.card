@@ -1,0 +1,9 @@
+card "Clackbridge Troll" {
+  oracle_id 9c2f25af-0b16-488d-9249-026a84bdb27f
+  cost {3}{B}{B}
+  type Creature — Troll
+  pt 8/8
+  keywords trample, haste
+  triggered when this enters: target opponent creates 3 "0/1 white Goat creature"
+  triggered at beginning of your combat: any opponent may sacrifice 1 creature chosen; if a player does, tap this, you gain 3 life, and you draw 1 card
+}

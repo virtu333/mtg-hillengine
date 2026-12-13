@@ -1,0 +1,14 @@
+card "Golden Guardian // Gold-Forge Garrison" {
+  oracle_id 58afb897-4d57-4b53-a5c3-b532cb3d5180
+  layout transform
+  cost {4}
+  type Artifact Creature — Golem
+  pt 4/4
+  keywords defender
+  activated {2}: this fights another target creature you control; delayed this: when this dies this turn, return this to battlefield transformed under your control
+  face "Gold-Forge Garrison" {
+    type Land
+    activated {T}: add any 2
+    activated {4}, {T}: create 1 "4/4 colorless Golem artifact creature"
+  }
+}

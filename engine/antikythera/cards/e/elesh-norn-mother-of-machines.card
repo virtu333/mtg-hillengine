@@ -1,0 +1,9 @@
+card "Elesh Norn, Mother of Machines" {
+  oracle_id 5ade11c0-41dd-4b6a-9f5b-c5903a3a0d7f
+  cost {4}{W}
+  type Legendary Creature — Phyrexian Praetor
+  pt 4/7
+  keywords vigilance
+  trigger again permanent you control when permanent enters
+  trigger never permanent your opponents control when permanent enters
+}

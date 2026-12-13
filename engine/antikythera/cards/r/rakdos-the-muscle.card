@@ -1,0 +1,9 @@
+card "Rakdos, the Muscle" {
+  oracle_id e2c141af-925e-42bd-8d83-e1a71f4c9794
+  cost {2}{B}{B}{R}
+  type Legendary Creature — Demon Mercenary
+  pt 6/5
+  keywords flying, trample
+  triggered whenever you sacrifice another creature: impulse equal count equal mana value of it next end step first from target player any type those spells
+  activated sacrifice another creature, once: this gains indestructible until end of turn; tap this
+}

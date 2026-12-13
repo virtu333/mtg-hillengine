@@ -1,0 +1,9 @@
+card "Graaz, Unstoppable Juggernaut" {
+  oracle_id aebfdcc0-c5b9-4737-8498-764a5021b087
+  cost {8}
+  type Legendary Artifact Creature — Juggernaut
+  pt 7/5
+  static Juggernaut you control: has attacks each combat if able
+  static Juggernaut you control: has ability { can't be blocked by Wall }
+  static plural other creature you control: base 5/3, add subtype Juggernaut
+}

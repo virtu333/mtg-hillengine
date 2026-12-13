@@ -1,0 +1,8 @@
+card "Magebane Armor" {
+  oracle_id fc24af7b-f3d0-41d0-aaac-d83424455717
+  cost {3}
+  type Artifact — Equipment
+  static enchanted: +2/+4, loses flying
+  replace noncombat damage to enchanted: prevent
+  equip {2}
+}

@@ -1,0 +1,21 @@
+scenario "attack doubles counters and grants evasion" {
+  battlefield A: "Bright-Palm, Soul Awakener", "Grizzly Bears" with 2 +1/+1
+  battlefield B: "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bright-Palm, Soul Awakener", "Grizzly Bears"
+  turn 1 A: trigger "Bright-Palm, Soul Awakener" targeting "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Wind Drake"
+  turn 1 B: block "Bright-Palm, Soul Awakener" with "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 4
+  assert life B 14
+}
+scenario "backup puts a counter on another creature" {
+  battlefield A: "Grizzly Bears", 2 "Forest", "Plains", "Mountain", "Island"
+  hand A: "Bright-Palm, Soul Awakener"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bright-Palm, Soul Awakener"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 1
+  assert power "Grizzly Bears" 3
+}

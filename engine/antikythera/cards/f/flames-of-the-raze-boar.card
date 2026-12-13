@@ -1,0 +1,6 @@
+card "Flames of the Raze-Boar" {
+  oracle_id da8dd2ee-0ce3-4ce6-abb9-7444cefcbe83
+  cost {5}{R}
+  type Instant
+  spell: deal 4 damage to target creature an opponent controls; then deal 2 damage to each other creature controller of target 1 controls if you control creature with power 4 or greater
+}

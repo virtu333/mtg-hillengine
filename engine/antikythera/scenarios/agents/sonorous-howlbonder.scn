@@ -1,0 +1,20 @@
+scenario "two blockers cannot block a menace creature" {
+  battlefield A: "Sonorous Howlbonder"
+  battlefield B: 2 "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Sonorous Howlbonder"
+  illegal turn 1 declare_blockers B: block "Sonorous Howlbonder" with "Grizzly Bears"
+  illegal turn 1 declare_blockers B: block "Sonorous Howlbonder" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "three blockers can block it" {
+  battlefield A: "Sonorous Howlbonder"
+  battlefield B: 3 "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Sonorous Howlbonder"
+  turn 1 declare_blockers B: block "Sonorous Howlbonder" with "Grizzly Bears"
+  turn 1 declare_blockers B: block "Sonorous Howlbonder" with "Grizzly Bears"
+  turn 1 declare_blockers B: block "Sonorous Howlbonder" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Sonorous Howlbonder"
+}

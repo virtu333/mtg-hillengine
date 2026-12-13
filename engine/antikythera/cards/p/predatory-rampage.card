@@ -1,0 +1,6 @@
+card "Predatory Rampage" {
+  oracle_id ee6d271c-0728-4080-85bb-a6af05f8b213
+  cost {3}{G}{G}
+  type Sorcery
+  spell: creatures you control get +3/+3 until end of turn; each single creature your opponents control blocks this turn if able
+}

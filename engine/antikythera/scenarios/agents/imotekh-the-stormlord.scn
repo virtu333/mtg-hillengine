@@ -1,0 +1,33 @@
+scenario "Imotekh makes two Necron Warriors when an artifact card leaves your graveyard" {
+  battlefield A: "Imotekh the Stormlord", 2 "Swamp"
+  graveyard A: "Ornithopter"
+  hand A: "Raise Dead"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise Dead" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ornithopter"
+  assert battlefield A contains 2 "Necron Warrior"
+  assert power newest A "Necron Warrior" 2
+  assert is oldest A "Necron Warrior" artifact
+}
+
+scenario "Imotekh does not trigger for a nonartifact card leaving the graveyard" {
+  battlefield A: "Imotekh the Stormlord", 2 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Raise Dead"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise Dead" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A lacks "Necron Warrior"
+}
+
+scenario "Imotekh pumps another artifact creature at the beginning of combat" {
+  battlefield A: "Imotekh the Stormlord", "Ornithopter"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert power "Ornithopter" 2
+  assert toughness "Ornithopter" 4
+  assert has "Ornithopter" menace
+  assert power "Imotekh the Stormlord" 3
+}

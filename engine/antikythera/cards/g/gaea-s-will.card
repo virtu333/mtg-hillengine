@@ -1,0 +1,10 @@
+card "Gaea's Will" {
+  oracle_id 87efff06-b6cb-4a8f-937b-e50e367fd896
+  type Sorcery
+  color green
+  suspend 4 {G}
+  spell {
+    graveyard play this turn cards
+    this turn, replace card put into your graveyard: exile that card
+  }
+}

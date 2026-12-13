@@ -1,0 +1,9 @@
+card "Squee, Dubious Monarch" {
+  oracle_id 124a5dd7-c4f8-479c-9eb0-669aca01d045
+  cost {2}{R}
+  type Legendary Creature — Goblin Noble
+  pt 2/2
+  keywords haste
+  triggered whenever this attacks: create 1 tapped and attacking "1/1 red Goblin creature"
+  escape {3}{R} exile 4 worded
+}

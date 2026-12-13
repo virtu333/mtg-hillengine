@@ -1,0 +1,8 @@
+card "Parcelbeast" {
+  oracle_id de83b309-ac31-4a57-95e6-ccd3659e6c1f
+  cost {2}{G}{U}
+  type Creature — Elemental Beast
+  pt 2/4
+  mutate {G}{U}
+  activated {1}, {T}: look at top card; if it is land card, you may put it onto battlefield; if you dont put it onto battlefield, put it into hand
+}

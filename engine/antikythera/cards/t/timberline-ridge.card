@@ -1,0 +1,7 @@
+card "Timberline Ridge" {
+  oracle_id a597d2b7-484b-4cfd-89a6-d166cb1a3420
+  type Land
+  static this: has doesn't untap during its controller's untap step if this has 1 or more depletion counters
+  triggered at beginning of your upkeep step: remove 1 depletion counter from this
+  activated {T}: add {R} or {G}; put 1 depletion counter on this
+}

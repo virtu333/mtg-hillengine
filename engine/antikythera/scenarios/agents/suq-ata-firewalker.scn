@@ -1,0 +1,23 @@
+scenario "pings any target" {
+  battlefield A: "Suq'Ata Firewalker"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Suq'Ata Firewalker" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 19
+  assert tapped "Suq'Ata Firewalker"
+}
+scenario "red spells cannot target it" {
+  battlefield A: "Suq'Ata Firewalker"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  illegal turn 1 precombat_main B: cast "Lightning Bolt" targeting "Suq'Ata Firewalker"
+  run_to turn 1 end
+}
+scenario "nonred sources can target it" {
+  battlefield A: "Suq'Ata Firewalker"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "Suq'Ata Firewalker"
+  run_to turn 1 end
+  assert graveyard A contains "Suq'Ata Firewalker"
+}

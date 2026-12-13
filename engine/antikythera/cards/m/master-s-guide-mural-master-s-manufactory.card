@@ -1,0 +1,13 @@
+card "Master's Guide-Mural // Master's Manufactory" {
+  oracle_id 2dfdd358-e3cd-4bf5-871b-37689b7951e9
+  layout transform
+  cost {3}{W}{U}
+  type Artifact
+  triggered when this enters: create 1 "4/4 white and blue Golem artifact creature"
+  craft with artifact {4}{W}{W}{U}
+  face "Master's Manufactory" {
+    type Artifact
+    color blue white
+    activated {T}, if this or another artifact entered this turn: create 1 "4/4 white and blue Golem artifact creature"
+  }
+}

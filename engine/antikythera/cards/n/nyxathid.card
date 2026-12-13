@@ -1,0 +1,8 @@
+card "Nyxathid" {
+  oracle_id 3c889b2e-380a-4bc4-8d56-5fb12bc7c78b
+  cost {1}{B}{B}
+  type Creature — Elemental
+  pt 7/7
+  as this enters choose opponent
+  static this: -1/-1 count each hand of chosen player
+}

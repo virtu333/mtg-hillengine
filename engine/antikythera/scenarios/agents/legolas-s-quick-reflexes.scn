@@ -1,0 +1,19 @@
+scenario "Legolas's Quick Reflexes untaps and grants reach and hexproof" {
+  battlefield A: "Hill Giant" tapped, "Forest"
+  hand A: "Legolas's Quick Reflexes"
+  turn 1 A: cast "Legolas's Quick Reflexes" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert untapped "Hill Giant"
+  assert has "Hill Giant" reach
+  assert has "Hill Giant" hexproof
+}
+scenario "The creature deals damage equal to its power when it becomes tapped" {
+  battlefield A: "Hill Giant", "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Legolas's Quick Reflexes"
+  turn 1 A: cast "Legolas's Quick Reflexes" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 A: trigger "Hill Giant" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}

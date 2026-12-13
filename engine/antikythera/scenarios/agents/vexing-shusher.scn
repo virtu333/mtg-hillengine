@@ -1,0 +1,18 @@
+scenario "Vexing Shusher makes a spell uncounterable" {
+  battlefield A: "Vexing Shusher", 2 "Mountain"
+  battlefield B: "Chalice of the Void" with 1 charge
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: activate "Vexing Shusher" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Shock"
+}
+scenario "without the ability the spell is countered" {
+  battlefield A: "Vexing Shusher", 2 "Mountain"
+  battlefield B: "Chalice of the Void" with 1 charge
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

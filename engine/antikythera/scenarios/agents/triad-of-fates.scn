@@ -1,0 +1,21 @@
+scenario "fate counter then flicker removes the counter" {
+  battlefield A: "Triad of Fates", "Plains", "Plains", "Swamp"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Triad of Fates" ability 1 targeting "Hill Giant"
+  turn 3 A: activate "Triad of Fates" ability 2 targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert counters "Hill Giant" fate 0
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "fate counter then exile draws two" {
+  battlefield A: "Triad of Fates", "Plains", "Plains", "Swamp"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Triad of Fates" ability 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" fate 1
+  turn 3 A: activate "Triad of Fates" ability 3 targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert hand B count 3
+}

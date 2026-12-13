@@ -1,0 +1,8 @@
+card "Aven Mimeomancer" {
+  oracle_id 176c0ca2-0ca1-45e2-8412-86de5dbead48
+  cost {1}{W}{U}
+  type Creature — Bird Wizard
+  pt 3/1
+  keywords flying
+  triggered at beginning of your upkeep: you may put 1 feather counter on target creature; if you do, that target 1 has base power and toughness 3/1 and gains flying for as long as it has feather counter
+}

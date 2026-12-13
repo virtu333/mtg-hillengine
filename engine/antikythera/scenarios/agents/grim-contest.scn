@@ -1,0 +1,21 @@
+scenario "each creature deals damage equal to its toughness to the other" {
+  battlefield A: "Swamp", "Forest", "Swamp", "Wall of Stone"
+  battlefield B: "Hill Giant"
+  hand A: "Grim Contest"
+  turn 1 A: cast "Grim Contest" targeting "Wall of Stone", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert damage "Wall of Stone" 3
+  assert battlefield A contains "Wall of Stone"
+}
+scenario "an illegal target means neither deals damage" {
+  battlefield A: "Swamp", "Forest", "Swamp", "Wall of Stone"
+  battlefield B: "Hill Giant", "Mountain"
+  hand A: "Grim Contest"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Grim Contest" targeting "Wall of Stone", "Hill Giant"
+  turn 1 B: cast "Lightning Bolt" targeting "Hill Giant" in response to "Grim Contest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert damage "Wall of Stone" 0
+}

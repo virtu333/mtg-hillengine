@@ -1,0 +1,8 @@
+card "Souls of the Faultless" {
+  oracle_id 5a12e989-d6bc-441e-88dd-779e68a9fee3
+  cost {W}{B}{B}
+  type Creature — Spirit
+  pt 0/4
+  keywords defender
+  triggered whenever this is dealt combat damage: you gain that much life and attacking player loses that much life
+}

@@ -1,0 +1,29 @@
+scenario "morbid discount, untap, and enchanted bonus" {
+  battlefield A: 3 "Mountain", "Hill Giant" tapped
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock", "Grim Reaper's Sprint"
+  turn 1 precombat_main A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Grim Reaper's Sprint" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert attached "Grim Reaper's Sprint" to "Hill Giant"
+  assert power "Hill Giant" 5
+  assert toughness "Hill Giant" 5
+  assert has "Hill Giant" haste
+}
+scenario "no discount without a death" {
+  battlefield A: 3 "Mountain", "Hill Giant"
+  hand A: "Grim Reaper's Sprint"
+  illegal turn 1 precombat_main A: cast "Grim Reaper's Sprint" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 3
+}
+scenario "untaps creatures when it enters" {
+  battlefield A: 5 "Mountain", "Hill Giant" tapped, "Grizzly Bears" tapped
+  hand A: "Grim Reaper's Sprint"
+  turn 1 precombat_main A: cast "Grim Reaper's Sprint" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert untapped "Hill Giant"
+  assert untapped "Grizzly Bears"
+}

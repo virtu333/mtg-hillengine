@@ -1,0 +1,85 @@
+scenario "Chittering Witch makes a Rat for each opponent" {
+  battlefield A: 4 "Swamp"
+  hand A: "Chittering Witch"
+  turn 1 A: cast "Chittering Witch"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Rat"
+}
+scenario "Gluttonous Troll makes a Food for each opponent" {
+  battlefield A: 2 "Swamp", 2 "Forest"
+  hand A: "Gluttonous Troll"
+  turn 1 A: cast "Gluttonous Troll"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Food"
+}
+scenario "Silverwing Squadron makes a Knight for each opponent as it attacks" {
+  battlefield A: "Silverwing Squadron", "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  turn 1 A: attack "Silverwing Squadron"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 1 "Knight"
+  assert power "Silverwing Squadron" 3
+  assert life B 17
+}
+scenario "Embereth Skyblazer pays to pump by the number of opponents" {
+  battlefield A: "Embereth Skyblazer", "Grizzly Bears", 3 "Mountain"
+  run_to turn 1 declare_attackers
+  turn 1 A: attack "Embereth Skyblazer"
+  run_to turn 1 combat_damage
+  assert power "Grizzly Bears" 3
+  assert has "Embereth Skyblazer" flying
+}
+scenario "Benediction of Moons gains 1 life for each player" {
+  battlefield A: 1 "Plains"
+  hand A: "Benediction of Moons"
+  turn 1 A: cast "Benediction of Moons"
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+scenario "Body of Research counts the cards in your library" {
+  battlefield A: 3 "Forest", 3 "Island"
+  library A: 5 "Island"
+  hand A: "Body of Research"
+  turn 1 A: cast "Body of Research"
+  run_to turn 1 postcombat_main
+  assert counters "Fractal" +1/+1 5
+  assert power "Fractal" 5
+}
+scenario "Enter the Infinite draws the library and puts a card back" {
+  battlefield A: 12 "Island"
+  library A: 5 "Plains"
+  hand A: "Enter the Infinite"
+  turn 1 A: cast "Enter the Infinite"
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+  assert library A count 1
+}
+scenario "Dire Fleet Ravager takes a third of each life total, rounded up" {
+  life B 10
+  battlefield A: 5 "Swamp"
+  hand A: "Dire Fleet Ravager"
+  turn 1 A: cast "Dire Fleet Ravager"
+  run_to turn 1 postcombat_main
+  assert life A 13
+  assert life B 6
+}
+scenario "Mycosynth Fiend grows with the opponents' poison counters" {
+  poison B: 3
+  battlefield A: "Mycosynth Fiend"
+  run_to turn 1 precombat_main
+  assert power "Mycosynth Fiend" 5
+  assert toughness "Mycosynth Fiend" 5
+}
+scenario "Mycosynth Fiend without poison counters" {
+  poison A: 4
+  battlefield A: "Mycosynth Fiend"
+  run_to turn 1 precombat_main
+  assert power "Mycosynth Fiend" 2
+}
+scenario "Phyrexian Swarmlord makes an Insect for each poison counter" {
+  poison B: 2
+  battlefield A: "Phyrexian Swarmlord"
+  start turn 3 A
+  run_to turn 3 draw
+  assert battlefield A contains 2 "Phyrexian Insect"
+}

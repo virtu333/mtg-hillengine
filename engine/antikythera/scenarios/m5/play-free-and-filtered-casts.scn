@@ -1,0 +1,108 @@
+# "You may play that card without paying its mana cost" (a land is played,
+# CR 305.1), and "you may cast <filter> spells from among them" (CR 601.3).
+
+scenario "Djinn of Wishes: the revealed spell is cast free" {
+  battlefield A: "Djinn of Wishes" with 3 wish, 4 "Island"
+  library A: "Hill Giant"
+  turn 1 A: activate "Djinn of Wishes"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert counters "Djinn of Wishes" wish 2
+}
+
+scenario "Djinn of Wishes: declined, the card is exiled" {
+  battlefield A: "Djinn of Wishes" with 3 wish, 4 "Island"
+  library A: "Hill Giant"
+  turn 1 A: activate "Djinn of Wishes"
+  turn 1 A: decline "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+}
+
+scenario "Djinn of Wishes: a land is played, using the land play" {
+  battlefield A: "Djinn of Wishes" with 3 wish, 4 "Island"
+  library A: "Forest"
+  hand A: "Mountain"
+  turn 1 A: activate "Djinn of Wishes"
+  illegal turn 1 A: play "Mountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert hand A contains "Mountain"
+}
+
+scenario "Djinn of Wishes: a land with no land play left is exiled" {
+  battlefield A: "Djinn of Wishes" with 3 wish, 4 "Island"
+  library A: "Forest"
+  hand A: "Mountain"
+  turn 1 A: play "Mountain"
+  turn 1 A: activate "Djinn of Wishes"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Forest"
+}
+
+scenario "Leaf-Crowned Elder: a Treefolk on top is cast free" {
+  battlefield A: "Leaf-Crowned Elder"
+  library A: "Treefolk Harbinger", "Grizzly Bears"
+  start turn 2 A
+  turn 2 A: accept "Leaf-Crowned Elder"
+  turn 2 A: accept "Leaf-Crowned Elder"
+  turn 2 A: accept "Treefolk Harbinger"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Treefolk Harbinger"
+}
+
+scenario "Narset, Enlightened Master: noncreature spells among them cast free, not creatures" {
+  battlefield A: "Narset, Enlightened Master"
+  library A: "Grizzly Bears", "Lightning Bolt", "Island", "Hill Giant"
+  start turn 2 A
+  turn 2 A: attack "Narset, Enlightened Master"
+  turn 2 postcombat_main A: cast "Lightning Bolt" targeting player B
+  illegal turn 2 postcombat_main A: cast "Hill Giant"
+  run_to turn 2 end
+  assert life B 14
+  assert exile A contains "Hill Giant"
+}
+
+scenario "Chandra, Dressed to Kill: red spells from among them, not others" {
+  battlefield A: "Chandra, Dressed to Kill" with 7 loyalty, 2 "Mountain", 2 "Forest"
+  library A: "Grizzly Bears", "Shock", "Island", "Forest", "Mountain"
+  turn 1 A: activate "Chandra, Dressed to Kill" ability 3
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "Meeting of the Five: a three-colored spell from among them, paid with its mana" {
+  battlefield A: 2 "Plains", 2 "Island", 2 "Swamp", "Mountain", "Forest"
+  hand A: "Meeting of the Five"
+  library A: "Esper Charm", "Blightning", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Meeting of the Five"
+  turn 1 A: wait
+  turn 1 A: cast "Esper Charm" mode 2
+  illegal turn 1 A: cast "Blightning" targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Esper Charm"
+  assert exile A contains "Blightning"
+  assert hand A count 2
+}
+
+scenario "Karn, the Great Creator: +1 makes an artifact a creature as big as its mana value" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Mind Stone"
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert is "Mind Stone" creature
+  assert power "Mind Stone" 2
+  assert toughness "Mind Stone" 2
+}
+
+scenario "Karn, the Great Creator: an opponent's artifact can't be activated" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Mind Stone"
+  start turn 2 B
+  illegal turn 2 B: activate "Mind Stone"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Mind Stone"
+}

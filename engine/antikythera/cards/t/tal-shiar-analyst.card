@@ -1,0 +1,8 @@
+card "Tal Shiar Analyst" {
+  oracle_id bca4d45d-cae4-46f3-b5ac-22fbac59fe56
+  cost {2}{R}
+  type Creature — Romulan Scientist
+  pt 3/2
+  activated {T}: deal 1 damage to each opponent
+  triggered whenever you cast a noncreature spell: untap this
+}

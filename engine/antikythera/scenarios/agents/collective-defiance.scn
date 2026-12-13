@@ -1,0 +1,50 @@
+scenario "mode 2 deals 4 damage to a creature" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Collective Defiance"
+  turn 1 A: cast "Collective Defiance" mode 2 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert life B 20
+}
+
+scenario "escalate: two modes for one extra mana" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Collective Defiance"
+  turn 1 A: cast "Collective Defiance" mode 6 targeting "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 17
+}
+
+scenario "escalate: cannot pay for two modes with three lands" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Collective Defiance"
+  illegal turn 1 A: cast "Collective Defiance" mode 6 targeting "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "mode 1 discards the hand and draws that many" {
+  battlefield A: 3 "Mountain"
+  hand A: "Collective Defiance", "Forest", "Island"
+  library A: "Swamp", "Plains", "Hill Giant"
+  turn 1 A: cast "Collective Defiance" mode 1 targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Island"
+  assert hand A count 2
+  assert hand A contains "Swamp"
+  assert hand A contains "Plains"
+}
+
+scenario "mode 3 deals 3 damage to an opponent" {
+  battlefield A: 3 "Mountain"
+  hand A: "Collective Defiance"
+  turn 1 A: cast "Collective Defiance" mode 4 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 20
+}

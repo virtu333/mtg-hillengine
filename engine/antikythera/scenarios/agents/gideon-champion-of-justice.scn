@@ -1,0 +1,32 @@
+scenario "+1: a loyalty counter for each creature the target opponent controls" {
+  battlefield A: "Gideon, Champion of Justice"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Forest"
+  turn 1 A: activate "Gideon, Champion of Justice" ability 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Gideon, Champion of Justice" loyalty 7
+}
+scenario "0: a creature with power and toughness equal to his loyalty, indestructible, damage prevented" {
+  battlefield A: "Gideon, Champion of Justice" with 6 loyalty
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Gideon, Champion of Justice" ability 2
+  turn 1 A: attack "Gideon, Champion of Justice"
+  turn 1 declare_blockers B: block "Gideon, Champion of Justice" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert is "Gideon, Champion of Justice" creature
+  assert is "Gideon, Champion of Justice" planeswalker
+  assert power "Gideon, Champion of Justice" 6
+  assert toughness "Gideon, Champion of Justice" 6
+  assert has "Gideon, Champion of Justice" indestructible
+  assert counters "Gideon, Champion of Justice" loyalty 6
+  assert graveyard B contains "Hill Giant"
+  run_to turn 2 upkeep
+  assert is not "Gideon, Champion of Justice" creature
+}
+scenario "-15 exiles all other permanents" {
+  battlefield A: "Gideon, Champion of Justice" with 15 loyalty, "Plains"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Gideon, Champion of Justice" ability 3
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Plains"
+}

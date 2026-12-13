@@ -1,0 +1,11 @@
+scenario "Wreath of Geists counts creature cards in your graveyard" {
+  battlefield A: "Grizzly Bears", "Forest"
+  graveyard A: "Hill Giant", "Serra Angel", "Shock"
+  hand A: "Wreath of Geists"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wreath of Geists" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert attached "Wreath of Geists" to "Grizzly Bears"
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+}

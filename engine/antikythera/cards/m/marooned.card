@@ -1,0 +1,8 @@
+card "Marooned" {
+  oracle_id 74e02bdf-a074-4356-9d06-0df01dd2df66
+  cost {U}
+  type Enchantment — Aura
+  enchant artifact or creature
+  triggered when this enters: you may pay {3}; if you do, tap enchanted permanent
+  static enchanted: has doesn't untap during its controller's untap step, can't be beamed up
+}

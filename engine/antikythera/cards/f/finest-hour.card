@@ -1,0 +1,7 @@
+card "Finest Hour" {
+  oracle_id 05678253-a40f-4c11-8ac4-335b3a02532e
+  cost {2}{G}{W}{U}
+  type Enchantment
+  keywords exalted
+  triggered whenever creature you control attacks alone if first combat phase: untap that creature; after this phase, additional combat phase
+}

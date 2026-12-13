@@ -1,0 +1,20 @@
+scenario "enters with four energy" {
+  battlefield A: 4 "Plains"
+  hand A: "Consulate Surveillance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consulate Surveillance"
+  run_to turn 1 postcombat_main
+  assert energy A 4
+}
+scenario "prevents damage from the chosen source only" {
+  battlefield A: "Consulate Surveillance"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  energy A: 2
+  start turn 2 B
+  turn 2 declare_attackers B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 declare_blockers A: activate "Consulate Surveillance"
+  turn 2 declare_blockers A: choose "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert energy A 0
+  assert life A 18
+}

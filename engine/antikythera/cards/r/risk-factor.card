@@ -1,0 +1,7 @@
+card "Risk Factor" {
+  oracle_id 7f61a2a6-2fe2-48ec-8e2e-74d147be0a0a
+  cost {2}{R}
+  type Instant
+  spell: target opponent may have this deal 4 damage to target 1; if that player doesnt, you draw 3 cards
+  jump start
+}

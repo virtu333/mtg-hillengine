@@ -1,0 +1,23 @@
+scenario "Anathemancer deals damage equal to target player's nonbasic lands" {
+  hand A: "Anathemancer"
+  battlefield A: "Swamp", "Mountain", "Mountain", "Mishra's Factory", "Mishra's Factory", "Mishra's Factory"
+  battlefield B: 2 "Mishra's Factory", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Anathemancer"
+  turn 1 A: trigger "Anathemancer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 20
+}
+scenario "Anathemancer unearth" {
+  graveyard A: "Anathemancer"
+  battlefield A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Mountain", "Mountain"
+  battlefield B: "Mishra's Factory"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Anathemancer"
+  turn 1 A: trigger "Anathemancer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A contains "Anathemancer"
+  assert has "Anathemancer" haste
+}

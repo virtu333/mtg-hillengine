@@ -1,0 +1,8 @@
+card "Rampart Architect" {
+  oracle_id b0edba6f-8f54-4dc4-b952-20b57a797d60
+  cost {3}{G}
+  type Creature — Elephant Advisor
+  pt 3/4
+  triggered whenever this enters or attacks: create 1 "1/3 white Wall creature with defender"
+  triggered whenever a creature you control with defender dies: you may search basic land card to battlefield tapped that card
+}

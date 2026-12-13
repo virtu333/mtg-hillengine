@@ -1,0 +1,23 @@
+scenario "redirect a Lightning Bolt to another creature" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 3 "Mountain"
+  hand A: "Deflecting Swat"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: cast "Deflecting Swat" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  turn 2 A: choose "Hill Giant"
+  run_to turn 2 end
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "without a commander the mana cost must be paid" {
+  battlefield A: "Grizzly Bears"
+  hand A: "Deflecting Swat"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  illegal turn 2 A: cast "Deflecting Swat" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 end
+}

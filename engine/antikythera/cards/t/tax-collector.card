@@ -1,0 +1,10 @@
+card "Tax Collector" {
+  oracle_id 66837faa-fbde-456d-b00f-eb17fbdd04aa
+  cost {1}{W}
+  type Creature — Human Advisor
+  pt 2/2
+  triggered when this enters: choose one {
+    mode "Tax": until your next turn, spells your opponents cast cost {1} more
+    mode "Arrest": detain target creature an opponent controls
+  }
+}

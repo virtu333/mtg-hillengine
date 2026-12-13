@@ -1,0 +1,6 @@
+card "Storm Herd" {
+  oracle_id 30aa362b-7ab1-486e-9802-1171e0dc2416
+  cost {8}{W}{W}
+  type Sorcery
+  spell: create count where life "1/1 white Pegasus creature with flying"
+}

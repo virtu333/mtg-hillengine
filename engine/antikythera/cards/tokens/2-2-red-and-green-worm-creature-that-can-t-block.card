@@ -1,0 +1,7 @@
+token "2/2 red and green Worm creature that can't block" {
+  name "Worm"
+  type Creature — Worm
+  pt 2/2
+  color red green
+  keywords can't block
+}

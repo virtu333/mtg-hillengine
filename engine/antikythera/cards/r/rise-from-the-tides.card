@@ -1,0 +1,6 @@
+card "Rise from the Tides" {
+  oracle_id 390b862a-2a85-44bd-832c-f5bbd3eb4ea0
+  cost {5}{U}
+  type Sorcery
+  spell: create count each graveyard instant or sorcery tapped "2/2 black Zombie creature"
+}

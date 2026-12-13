@@ -1,0 +1,15 @@
+card "Radiant Grace // Radiant Restraints" {
+  oracle_id 93cddbad-92ef-4b30-a0e7-981aee714bce
+  layout transform
+  cost {W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +1/+0, has vigilance
+  triggered when enchanted creature dies: return this card to battlefield transformed under your control attached to target opponent
+  face "Radiant Restraints" {
+    type Enchantment — Aura Curse
+    color white
+    enchant player
+    replace creature enchanted player controls enter: tapped
+  }
+}

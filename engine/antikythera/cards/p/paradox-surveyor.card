@@ -1,0 +1,8 @@
+card "Paradox Surveyor" {
+  oracle_id 247cc471-fed5-41e3-8b6a-a10bbc129b36
+  cost {G}{G/U}{U}
+  type Creature — Elf Druid
+  pt 3/3
+  keywords reach
+  triggered when this enters: dig 5 take land or a with X cost card may revealing rest bottom random
+}

@@ -1,0 +1,21 @@
+card "Henrika Domnathi // Henrika, Infernal Seer" {
+  oracle_id 0c0845c3-f4b5-444e-8f42-da0c7dbf2841
+  layout transform
+  cost {2}{B}{B}
+  type Legendary Creature — Vampire
+  pt 1/3
+  short_name "Henrika"
+  keywords flying
+  triggered at beginning of your combat: choose one unchosen {
+    mode: each player sacrifices 1 creature
+    mode: you draw 1 card, and you lose 1 life
+    mode: transform this
+  }
+  face "Henrika, Infernal Seer" {
+    type Legendary Creature — Vampire
+    pt 3/4
+    color black
+    keywords flying, deathtouch, lifelink
+    activated {1}{B}{B}: each single andor creature you control with flying or deathtouch or lifelink gets +1/+0 until end of turn
+  }
+}

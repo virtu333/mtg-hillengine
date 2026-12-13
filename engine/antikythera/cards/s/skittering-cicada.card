@@ -1,0 +1,9 @@
+card "Skittering Cicada" {
+  oracle_id ac141679-6ada-49a8-b225-d1a20c3838db
+  cost {3}
+  type Creature — Insect
+  pt 2/2
+  keywords flash
+  spells colorless you cast have flash
+  triggered whenever you cast colorless spell: until end of turn, this gains trample until end of turn and this gets +1/+1 count where mana value of that spell until end of turn
+}

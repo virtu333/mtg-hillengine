@@ -1,0 +1,9 @@
+card "Falkenrath Forebear" {
+  oracle_id 940080ce-c504-48c8-a763-326fef907217
+  cost {2}{B}
+  type Creature — Vampire
+  pt 3/1
+  keywords flying, can't block
+  triggered whenever this deals combat damage to a player: create 1 "Blood"
+  activated {B}, sacrifice 2 Blood token, from graveyard: return this to battlefield
+}

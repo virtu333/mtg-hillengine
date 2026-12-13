@@ -1,0 +1,9 @@
+card "Mite Overseer" {
+  oracle_id d92411b3-cb25-4123-a78e-4f785dfdae0c
+  cost {3}{W}
+  type Creature — Phyrexian Soldier
+  pt 4/2
+  keywords first strike
+  static during your turn, creature token you control: +1/+0, has first strike
+  activated {3}{W/P}: create 1 "Phyrexian Mite"
+}

@@ -1,0 +1,92 @@
+scenario "Haven of the Spirit Dragon returns a Dragon creature card" {
+  battlefield A: "Haven of the Spirit Dragon", "Plains", "Plains"
+  graveyard A: "Shivan Dragon"
+  turn 1 A: activate "Haven of the Spirit Dragon" ability 3 targeting "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shivan Dragon"
+}
+scenario "Haven of the Spirit Dragon returns an Ugin planeswalker card" {
+  battlefield A: "Haven of the Spirit Dragon", "Plains", "Plains"
+  graveyard A: "Ugin, the Spirit Dragon"
+  turn 1 A: activate "Haven of the Spirit Dragon" ability 3 targeting "Ugin, the Spirit Dragon"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ugin, the Spirit Dragon"
+}
+scenario "Haven of the Spirit Dragon can't return another creature card" {
+  battlefield A: "Haven of the Spirit Dragon", "Plains", "Plains"
+  graveyard A: "Grizzly Bears"
+  illegal turn 1 A: activate "Haven of the Spirit Dragon" ability 3 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "Staff of Eden puts a legendary permanent card from a graveyard onto the battlefield" {
+  battlefield A: 6 "Plains"
+  graveyard B: "Isamaru, Hound of Konda"
+  hand A: "Staff of Eden, Vault's Key"
+  turn 1 A: cast "Staff of Eden, Vault's Key"
+  turn 1 A: trigger "Staff of Eden, Vault's Key" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Isamaru, Hound of Konda"
+}
+scenario "Graven Dominator: each other creature has base power and toughness 1/1" {
+  battlefield A: 6 "Plains", "Craw Wurm"
+  battlefield B: "Serra Angel"
+  hand A: "Graven Dominator"
+  turn 1 A: cast "Graven Dominator"
+  run_to turn 1 postcombat_main
+  assert power "Craw Wurm" 1
+  assert toughness "Serra Angel" 1
+  assert power "Graven Dominator" 4
+}
+scenario "Tori D'Avenant pumps, gives red attackers trample, and untaps white attackers" {
+  battlefield A: "Tori D'Avenant, Fury Rider", "Raging Goblin", "Savannah Lions"
+  turn 1 A: attack "Tori D'Avenant, Fury Rider", "Raging Goblin", "Savannah Lions"
+  run_to turn 1 declare_blockers
+  assert power "Raging Goblin" 2
+  assert power "Tori D'Avenant, Fury Rider" 3
+  assert has "Raging Goblin" trample
+  assert has not "Savannah Lions" trample
+  assert untapped "Savannah Lions"
+  assert tapped "Raging Goblin"
+}
+scenario "Rise of the Hobgoblins: red creatures and white creatures you control gain first strike" {
+  battlefield A: "Rise of the Hobgoblins", "Raging Goblin", "Savannah Lions", "Grizzly Bears", "Mountain"
+  turn 1 A: activate "Rise of the Hobgoblins"
+  run_to turn 1 postcombat_main
+  assert has "Raging Goblin" first_strike
+  assert has "Savannah Lions" first_strike
+  assert has not "Grizzly Bears" first_strike
+}
+scenario "Archangel Elspeth -6 returns nonland permanent cards with mana value 3 or less" {
+  battlefield A: "Archangel Elspeth" with 6 loyalty
+  graveyard A: "Grizzly Bears", "Craw Wurm", "Forest", "Lightning Bolt"
+  turn 1 A: activate "Archangel Elspeth" ability 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Craw Wurm"
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Lightning Bolt"
+}
+scenario "Archangel Elspeth -2 makes the creature an Angel with flying" {
+  battlefield A: "Archangel Elspeth", "Grizzly Bears"
+  turn 1 A: activate "Archangel Elspeth" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert is "Grizzly Bears" Angel
+  assert has "Grizzly Bears" flying
+}
+scenario "Katilda counts permanents you control that are Spirits and/or enchantments" {
+  battlefield A: "Katilda, Dawnhart Martyr // Katilda's Rising Dawn", "Pacifism" on "Grizzly Bears", "Grizzly Bears", "Plains"
+  run_to turn 1 precombat_main
+  assert power "Katilda, Dawnhart Martyr" 2
+}
+scenario "Curator's Ward draws two when an enchanted historic permanent leaves" {
+  battlefield A: "Ornithopter", "Curator's Ward" on "Ornithopter"
+  battlefield B: "Mountain"
+  hand B: "Shatterstorm"
+  library A: "Island", "Island", "Island"
+  battlefield B: "Mountain", "Mountain", "Mountain"
+  turn 2 B: cast "Shatterstorm"
+  run_to turn 2 postcombat_main
+  assert hand A count 2
+}

@@ -1,0 +1,26 @@
+scenario "sacrificing a nontoken permanent creates an Eldrazi Spawn" {
+  battlefield A: "Skittering Precursor", "Grizzly Bears", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Bone Splinters"
+  turn 1 A: cast "Bone Splinters" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Eldrazi Spawn"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "sacrificing a token creates nothing" {
+  battlefield A: "Skittering Precursor", "Eldrazi Spawn", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Bone Splinters"
+  turn 1 A: cast "Bone Splinters" sacrificing "Eldrazi Spawn" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Eldrazi Spawn"
+  assert battlefield B lacks "Hill Giant"
+}
+
+scenario "has menace and no color" {
+  battlefield A: "Skittering Precursor"
+  run_to turn 1 begin_combat
+  assert has "Skittering Precursor" menace
+  assert is not "Skittering Precursor" red
+}

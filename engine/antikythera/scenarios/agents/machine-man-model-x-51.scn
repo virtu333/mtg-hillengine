@@ -1,0 +1,18 @@
+scenario "noncreature spell adds counter and flying" {
+  battlefield A: "Machine Man, Model X-51", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Machine Man, Model X-51" +1/+1 1
+  assert power "Machine Man, Model X-51" 3
+  assert has "Machine Man, Model X-51" flying
+}
+
+scenario "creature spell does nothing" {
+  battlefield A: "Machine Man, Model X-51", 4 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Machine Man, Model X-51" 2
+  assert has not "Machine Man, Model X-51" flying
+}

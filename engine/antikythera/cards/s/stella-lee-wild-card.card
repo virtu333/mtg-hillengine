@@ -1,0 +1,8 @@
+card "Stella Lee, Wild Card" {
+  oracle_id 8d0da2f9-0e05-4a94-8d42-fd57d06b09ba
+  cost {1}{U}{R}
+  type Legendary Creature — Human Rogue
+  pt 2/4
+  triggered whenever you cast your second spell each turn: impulse 1 next turn first
+  activated {T}, if cast 3 spell this turn: copy target instant or sorcery spell you control new targets
+}

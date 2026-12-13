@@ -1,0 +1,6 @@
+card "Sanctum of Calm Waters" {
+  oracle_id 1cd1e3a8-e09d-4b61-8244-92b317132d6a
+  cost {3}{U}
+  type Legendary Enchantment — Shrine
+  triggered at beginning of your first main: you may draw count where Shrine you control cards; if you do, discard 1 card
+}

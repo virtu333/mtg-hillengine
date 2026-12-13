@@ -1,0 +1,10 @@
+card "Varis, Silverymoon Ranger" {
+  oracle_id bd751b25-9ea7-4ce4-b532-48be281c6da9
+  cost {1}{G}{G}
+  type Legendary Creature — Human Elf Ranger
+  pt 3/3
+  keywords reach
+  ward {1}
+  triggered once each turn whenever you cast a creature or planeswalker spell: venture
+  triggered whenever you complete a dungeon: create 1 "2/2 green Wolf creature"
+}

@@ -1,0 +1,96 @@
+# Returning a card to the battlefield face down (CR 708.2), manifesting
+# several cards (CR 701.34c), and the "face-up" filter quality.
+
+scenario "Ashcloud Phoenix: dies and returns face down, then turns face up for its morph cost" {
+  battlefield A: "Ashcloud Phoenix", 6 "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Ashcloud Phoenix"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert graveyard A lacks "Ashcloud Phoenix"
+  turn 1 postcombat_main A: unmorph "Ashcloud Phoenix"
+  run_to turn 1 end
+  assert battlefield A contains "Ashcloud Phoenix"
+  assert life A 18
+  assert life B 18
+}
+
+scenario "Shorecrasher Elemental: exiled and returned face down under its owner's control" {
+  battlefield A: "Shorecrasher Elemental", "Island"
+  turn 1 A: activate "Shorecrasher Elemental"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert battlefield A lacks "Shorecrasher Elemental"
+  assert power "face-down creature" 2
+}
+
+scenario "Shorecrasher Elemental: +1/-1 or -1/+1" {
+  battlefield A: "Shorecrasher Elemental", "Island"
+  turn 1 A: activate "Shorecrasher Elemental" ability 2
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert power "Shorecrasher Elemental" 2
+  assert toughness "Shorecrasher Elemental" 4
+}
+
+scenario "Ethereal Ambush: manifests the top two cards" {
+  battlefield A: 3 "Forest", 2 "Island"
+  hand A: "Ethereal Ambush"
+  library A: "Hill Giant", "Grizzly Bears", "Plains"
+  turn 1 A: cast "Ethereal Ambush"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "face-down creature"
+  assert library A count 1
+}
+
+scenario "Whisperwood Elemental: manifests at the end step" {
+  battlefield A: "Whisperwood Elemental"
+  library A: "Hill Giant", "Grizzly Bears", "Plains"
+  run_to turn 1 cleanup
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "Whisperwood Elemental: only face-up creatures gain the dies trigger" {
+  battlefield A: "Whisperwood Elemental", "Grizzly Bears", 3 "Forest", 2 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Ethereal Ambush"
+  hand B: "Shock", "Shock"
+  library A: "Hill Giant", "Hill Giant", "Hill Giant", "Plains", "Plains"
+  turn 1 A: cast "Ethereal Ambush"
+  turn 1 A: wait
+  turn 1 A: activate "Whisperwood Elemental"
+  turn 1 postcombat_main B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main B: cast "Shock" targeting oldest "face-down creature"
+  run_to turn 1 end
+  # Two manifested, one of them died (no trigger), the Bears died (one more).
+  assert battlefield A contains 2 "face-down creature"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Deathmist Raptor: returns face down from the graveyard when a permanent turns face up" {
+  battlefield A: 8 "Island"
+  graveyard A: "Deathmist Raptor"
+  hand A: "Shorecrasher Elemental"
+  turn 1 A: cast "Shorecrasher Elemental" face_down
+  turn 1 postcombat_main A: unmorph "Shorecrasher Elemental"
+  turn 1 postcombat_main A: choose "2"
+  run_to turn 1 end
+  assert battlefield A contains "Shorecrasher Elemental"
+  assert counters "Shorecrasher Elemental" +1/+1 1
+  assert battlefield A contains "face-down creature"
+  assert graveyard A lacks "Deathmist Raptor"
+}
+
+scenario "Deathmist Raptor: or face up" {
+  battlefield A: 8 "Island"
+  graveyard A: "Deathmist Raptor"
+  hand A: "Shorecrasher Elemental"
+  turn 1 A: cast "Shorecrasher Elemental" face_down
+  turn 1 postcombat_main A: unmorph "Shorecrasher Elemental"
+  turn 1 postcombat_main A: choose "1"
+  run_to turn 1 end
+  assert battlefield A contains "Deathmist Raptor"
+  assert has "Deathmist Raptor" deathtouch
+}

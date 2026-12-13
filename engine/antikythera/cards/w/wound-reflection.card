@@ -1,0 +1,6 @@
+card "Wound Reflection" {
+  oracle_id b09206a4-8b73-4125-8b79-53f6fd511b16
+  cost {5}{B}
+  type Enchantment
+  triggered at beginning of every end step: each opponent loses count equal life they lost this turn life
+}

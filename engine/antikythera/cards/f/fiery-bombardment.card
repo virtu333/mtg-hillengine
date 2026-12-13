@@ -1,0 +1,6 @@
+card "Fiery Bombardment" {
+  oracle_id 85842fa9-e7e8-4380-9034-c93a5497d3d8
+  cost {1}{R}
+  type Enchantment
+  label "Chroma" activated {2}, sacrifice creature: deal count equal red symbols of the sacrificed creature damage to any target
+}

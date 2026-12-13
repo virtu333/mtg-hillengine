@@ -1,0 +1,7 @@
+card "Qal Sisma Behemoth" {
+  oracle_id 636e9863-29ac-476a-86db-d8f73b4adbf4
+  cost {2}{R}
+  type Creature — Ogre Warrior
+  pt 5/5
+  tax this attack or block {2}
+}

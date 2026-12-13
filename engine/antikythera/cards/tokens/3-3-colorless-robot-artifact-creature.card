@@ -1,0 +1,6 @@
+token "3/3 colorless Robot artifact creature" {
+  name "Robot"
+  type Artifact Creature — Robot
+  pt 3/3
+  color
+}

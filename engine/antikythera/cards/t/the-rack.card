@@ -1,0 +1,7 @@
+card "The Rack" {
+  oracle_id 3d873e1d-4fac-42c4-bb31-77e76099e1ef
+  cost {1}
+  type Artifact
+  as this enters choose opponent
+  triggered at beginning of chosen player's upkeep: this deals count where 3 minus their hand of chosen player damage to that player
+}

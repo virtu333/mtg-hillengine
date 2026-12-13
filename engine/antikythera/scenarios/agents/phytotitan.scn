@@ -1,0 +1,32 @@
+scenario "Phytotitan returns tapped at its owner's next upkeep, not the opponent's" {
+  battlefield A: "Phytotitan", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Phytotitan"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Phytotitan"
+  run_to turn 3 draw
+  assert battlefield A contains "Phytotitan"
+  assert tapped "Phytotitan"
+}
+scenario "Phytotitan dying on the opponent's turn returns at its owner's next upkeep" {
+  battlefield A: "Phytotitan"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Phytotitan"
+  run_to turn 3 draw
+  assert battlefield A contains "Phytotitan"
+  assert tapped "Phytotitan"
+}
+scenario "Phytotitan doesn't return if it left the graveyard" {
+  battlefield A: "Phytotitan", "Mountain", "Swamp"
+  hand A: "Lightning Bolt"
+  battlefield B: "Swamp"
+  hand B: "Bojuka Bog"
+  turn 1 A: cast "Lightning Bolt" targeting "Phytotitan"
+  turn 2 B: play "Bojuka Bog"
+  turn 2 B: trigger "Bojuka Bog" targeting player A
+  run_to turn 3 draw
+  assert battlefield A lacks "Phytotitan"
+  assert exile A contains "Phytotitan"
+}

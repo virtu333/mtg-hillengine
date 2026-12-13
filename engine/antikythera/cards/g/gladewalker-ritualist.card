@@ -1,0 +1,8 @@
+card "Gladewalker Ritualist" {
+  oracle_id 37420ccd-c6c6-4f15-a696-d8986934afb5
+  cost {2}{G}
+  type Creature — Shapeshifter
+  pt 3/3
+  keywords changeling
+  triggered whenever other creature you control named "Gladewalker Ritualist" enters: draw 1 card
+}

@@ -1,0 +1,10 @@
+card "Tyvar Kell" {
+  oracle_id 14c8a590-88ec-4982-ad7b-36a219ff6de7
+  cost {2}{G}{G}
+  type Legendary Planeswalker — Tyvar
+  loyalty 3
+  static Elf you control: has ability { activated {T}: add {B} }
+  loyalty +1: put 1 +1/+1 counter on up to 1 target Elf; untap it; it gains deathtouch until end of turn
+  loyalty 0: create 1 "1/1 green Elf Warrior creature"
+  loyalty -6: emblem "Tyvar Kell emblem"
+}

@@ -1,0 +1,16 @@
+scenario "Treasures for opponent's artifacts and enchantments" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Ornithopter", "Sol Ring", "Pacifism" on "Grizzly Bears", "Grizzly Bears"
+  hand A: "Dockside Extortionist"
+  turn 1 A: cast "Dockside Extortionist"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Treasure"
+}
+scenario "nothing to count" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Dockside Extortionist"
+  turn 1 A: cast "Dockside Extortionist"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Treasure"
+}

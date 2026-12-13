@@ -1,0 +1,12 @@
+scenario "makes snake, wolf and elephant" {
+  hand A: "Bestial Menace"
+  battlefield A: 5 "Forest"
+  turn 1 A: cast "Bestial Menace"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Snake"
+  assert battlefield A contains "Wolf"
+  assert battlefield A contains "Elephant"
+  assert power "Snake" 1
+  assert power "Wolf" 2
+  assert power "Elephant" 3
+}

@@ -1,0 +1,7 @@
+card "Noggle Ransacker" {
+  oracle_id 162aed84-f87f-4bd4-9cac-5008766bdfb7
+  cost {2}{U/R}
+  type Creature — Noggle Rogue
+  pt 2/1
+  triggered whenever this enters: each player draws 2 cards then discards 1 cards at random
+}

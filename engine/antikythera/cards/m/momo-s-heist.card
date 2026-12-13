@@ -1,0 +1,6 @@
+card "Momo's Heist" {
+  oracle_id b8f05217-1f61-4d6d-be17-7fb15f1d1e32
+  cost {2}{R}
+  type Sorcery
+  spell: gain control of target artifact indefinitely; untap target 1; target 1 gains haste indefinitely; delayed target 1: at beginning of the next end step, sacrifice it
+}

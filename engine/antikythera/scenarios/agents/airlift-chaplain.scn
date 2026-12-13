@@ -1,0 +1,35 @@
+# Airlift Chaplain: mill three, may take a Plains or a creature card with mana value 3 or less; otherwise a +1/+1 counter.
+
+scenario "Airlift Chaplain takes a small creature card from the milled cards" {
+  battlefield A: 3 "Plains"
+  hand A: "Airlift Chaplain"
+  library A: "Hill Giant", "Grizzly Bears", "Forest", "Island"
+  turn 1 A: cast "Airlift Chaplain"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Forest"
+  assert power "Airlift Chaplain" 1
+}
+
+scenario "Airlift Chaplain may take a Plains card" {
+  battlefield A: 3 "Plains"
+  hand A: "Airlift Chaplain"
+  library A: "Hill Giant", "Plains", "Forest", "Island"
+  turn 1 A: cast "Airlift Chaplain"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Plains"
+  assert power "Airlift Chaplain" 1
+}
+
+scenario "Airlift Chaplain: nothing eligible, it gets a counter" {
+  battlefield A: 3 "Plains"
+  hand A: "Airlift Chaplain"
+  library A: "Hill Giant", "Serra Angel", "Forest", "Island"
+  turn 1 A: cast "Airlift Chaplain"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A contains "Hill Giant"
+  assert counters "Airlift Chaplain" +1/+1 1
+  assert power "Airlift Chaplain" 2
+}

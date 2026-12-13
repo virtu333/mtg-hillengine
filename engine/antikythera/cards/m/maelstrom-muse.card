@@ -1,0 +1,8 @@
+card "Maelstrom Muse" {
+  oracle_id 30b03dda-409f-4615-b392-477d66eb49f4
+  cost {1}{U}{U/R}{R}
+  type Creature — Djinn Wizard
+  pt 2/4
+  keywords flying
+  triggered whenever this attacks: next instant or sorcery spell costs {X} less count where power
+}

@@ -1,0 +1,6 @@
+card "Sundering Stroke" {
+  oracle_id 9c348bc7-e6e1-40a2-9798-6d2c4a2d8e72
+  cost {6}{R}
+  type Sorcery
+  spell: deal 7 damage divided among 1 to 3 targets; if spent 7 red, instead deal 7 damage to those targets
+}

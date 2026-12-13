@@ -1,0 +1,100 @@
+# Match layer measurements, 2026-12-13 (engine/antikythera on branch claude/project-thread-lhipl2)
+
+## Plain sims before and after the engine changes (aky sim, random agents, 1 thread)
+Before = upstream ee7b1e9a0 built on this machine; after = this branch before the greedy fix.
+Win counts, mean turns and mean decisions are identical on all three pairs (diff of the two outputs without throughput lines is empty).
+Instruction count, 100 games jund-sacrifice vs mono-green-landfall seed 7 (callgrind): before 13,380,420,710, after 13,380,602,064 (+0.001%).
+Wall-clock throughput varied 5-10% run to run on this shared 4-core box in both directions.
+
+### before
+## azorius-momo-a vs jund-sacrifice
+wins: P1 1606  P2 394  draws 0  unfinished 0  panics 0
+mean turns 21.6, mean decisions 573
+throughput: 254 games/s wall (4 threads), 255 games/s per core
+wins: P1 256  P2 44  draws 0  unfinished 0  panics 0
+mean turns 12.1, mean decisions 295
+throughput: 516 games/s wall (4 threads), 522 games/s per core
+## azorius-momo-a vs mono-green-landfall
+wins: P1 248  P2 1752  draws 0  unfinished 0  panics 0
+mean turns 19.1, mean decisions 569
+throughput: 301 games/s wall (4 threads), 302 games/s per core
+wins: P1 202  P2 98  draws 0  unfinished 0  panics 0
+mean turns 12.8, mean decisions 326
+throughput: 559 games/s wall (4 threads), 566 games/s per core
+## jund-sacrifice vs mono-green-landfall
+wins: P1 100  P2 1900  draws 0  unfinished 0  panics 0
+mean turns 17.4, mean decisions 472
+throughput: 499 games/s wall (4 threads), 502 games/s per core
+wins: P1 81  P2 219  draws 0  unfinished 0  panics 0
+mean turns 13.0, mean decisions 334
+throughput: 562 games/s wall (4 threads), 568 games/s per core
+
+### after
+## azorius-momo-a vs jund-sacrifice
+wins: P1 1606  P2 394  draws 0  unfinished 0  panics 0
+mean turns 21.6, mean decisions 573
+throughput: 237 games/s wall (4 threads), 237 games/s per core
+wins: P1 256  P2 44  draws 0  unfinished 0  panics 0
+mean turns 12.1, mean decisions 295
+throughput: 504 games/s wall (4 threads), 510 games/s per core
+## azorius-momo-a vs mono-green-landfall
+wins: P1 248  P2 1752  draws 0  unfinished 0  panics 0
+mean turns 19.1, mean decisions 569
+throughput: 279 games/s wall (4 threads), 280 games/s per core
+wins: P1 202  P2 98  draws 0  unfinished 0  panics 0
+mean turns 12.8, mean decisions 326
+throughput: 541 games/s wall (4 threads), 548 games/s per core
+## jund-sacrifice vs mono-green-landfall
+wins: P1 100  P2 1900  draws 0  unfinished 0  panics 0
+mean turns 17.4, mean decisions 472
+throughput: 466 games/s wall (4 threads), 469 games/s per core
+wins: P1 81  P2 219  draws 0  unfinished 0  panics 0
+mean turns 13.0, mean decisions 334
+throughput: 513 games/s wall (4 threads), 524 games/s per core
+
+## Checkpoint cost (callgrind, 100 best-of-3 matches, random agents, 206 games)
+with checkpoints 15,302,750,303 instructions, without 15,251,531,868; game play alone is about 2.76e9 of that (the rest is loading the card pool), so per-turn checkpoints cost about 1.9%.
+
+## Matches (after the greedy fix)
+# machine: 4 cores,  Intel(R) Xeon(R) Processor @ 2.10GHz
+## azorius-momo-a vs jund-sacrifice
+### aky sim greedy, 1 thread, 300 games (after greedy fix)
+wins: P1 256  P2 44  draws 0  unfinished 0  panics 0
+mean turns 12.2, mean decisions 299
+throughput: 489 games/s wall (4 threads), 494 games/s per core
+### aky match greedy, best of 3, 1 thread, 200 matches, alternating play
+azorius-momo-a (greedy) vs jund-sacrifice (greedy): 200 best-of-3 matches, seeds 1..
+matches: P1 187  P2 13  draws 0  aborted 0
+games: 453 (0 hit the decision limit); P1 game wins on the play 85.8%, on the draw 84.6%
+throughput: 455 games/s wall (1 threads)
+### same, --no-checkpoints
+throughput: 476 games/s wall (1 threads)
+## azorius-momo-a vs mono-green-landfall
+### aky sim greedy, 1 thread, 300 games (after greedy fix)
+wins: P1 198  P2 102  draws 0  unfinished 0  panics 0
+mean turns 12.9, mean decisions 329
+throughput: 516 games/s wall (4 threads), 522 games/s per core
+### aky match greedy, best of 3, 1 thread, 200 matches, alternating play
+azorius-momo-a (greedy) vs mono-green-landfall (greedy): 200 best-of-3 matches, seeds 1..
+matches: P1 140  P2 60  draws 0  aborted 0
+games: 506 (0 hit the decision limit); P1 game wins on the play 64.8%, on the draw 61.6%
+throughput: 503 games/s wall (1 threads)
+### same, --no-checkpoints
+throughput: 509 games/s wall (1 threads)
+## jund-sacrifice vs mono-green-landfall
+### aky sim greedy, 1 thread, 300 games (after greedy fix)
+wins: P1 81  P2 219  draws 0  unfinished 0  panics 0
+mean turns 13.0, mean decisions 334
+throughput: 537 games/s wall (4 threads), 543 games/s per core
+### aky match greedy, best of 3, 1 thread, 200 matches, alternating play
+jund-sacrifice (greedy) vs mono-green-landfall (greedy): 200 best-of-3 matches, seeds 1..
+matches: P1 24  P2 176  draws 0  aborted 0
+games: 469 (0 hit the decision limit); P1 game wins on the play 23.6%, on the draw 18.1%
+throughput: 478 games/s wall (1 threads)
+### same, --no-checkpoints
+throughput: 496 games/s wall (1 threads)
+## mirror control: azorius-momo-a vs itself, greedy, 600 best-of-1, alternating play
+azorius-momo-a (greedy) vs momo-b (greedy): 600 best-of-1 matches, seeds 1..
+matches: P1 295  P2 305  draws 0  aborted 0
+games: 600 (0 hit the decision limit); P1 game wins on the play 51.0%, on the draw 47.3%
+throughput: 1048 games/s wall (4 threads)

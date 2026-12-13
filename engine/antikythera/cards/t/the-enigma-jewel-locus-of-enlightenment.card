@@ -1,0 +1,15 @@
+card "The Enigma Jewel // Locus of Enlightenment" {
+  oracle_id c0d2bdd9-1e68-4d3a-83f8-ec2ba440a494
+  layout transform
+  cost {U}
+  type Legendary Artifact
+  enters tapped
+  activated {T}: add {C}{C} only to activate abilities
+  craft with 4 or more nonland with activated abilities {8}{U}
+  face "Locus of Enlightenment" {
+    type Legendary Artifact
+    color blue
+    static this: has each activated ability of exiled cards used to craft once each turn
+    triggered whenever you activate an ability that isn't a mana ability: copy it new targets
+  }
+}

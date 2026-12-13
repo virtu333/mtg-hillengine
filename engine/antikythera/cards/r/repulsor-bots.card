@@ -1,0 +1,8 @@
+card "Repulsor Bots" {
+  oracle_id facc26d5-bb53-4f91-9b8c-73bf4dd44fcd
+  cost {4}{U}{U}
+  type Artifact Creature — Robot Hero
+  pt 4/4
+  keywords flying
+  triggered whenever this enters: return up to 2 another target andor artifact or creature to hand
+}

@@ -1,0 +1,8 @@
+card "Invisible Woman" {
+  oracle_id 085016ee-4429-453f-b7f3-d61065f1214e
+  cost {2}{W}
+  type Legendary Creature — Human Hero
+  pt 3/3
+  triggered at beginning of your combat step if cast noncreature spell this turn: create 1 "0/3 colorless Wall creature with defender and reach"
+  triggered whenever you attack: you may pay {R}{G}{W}{U}; when you do, target creature gets +1/+0 count each creature you control until end of turn and target 1 gains can't be blocked until end of turn
+}

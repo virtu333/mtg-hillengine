@@ -1,0 +1,12 @@
+card "Disciple of the Ring" {
+  oracle_id f06209e6-475e-47e0-b84c-3ec1215633a9
+  cost {3}{U}{U}
+  type Creature — Human Wizard
+  pt 3/4
+  activated {1}, exile instant or sorcery card from graveyard: choose one {
+    mode: counter target noncreature spell unless its controller pays {2}
+    mode: this gets +1/+1
+    mode: tap target creature
+    mode: untap target creature
+  }
+}

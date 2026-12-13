@@ -1,0 +1,9 @@
+card "Donald Blake, Guise of Thor" {
+  oracle_id f966ae40-4717-4f41-9437-0e38b01a8be9
+  cost {1}{W}
+  type Legendary Creature — Human Doctor
+  pt 1/3
+  keywords lifelink
+  pronoun he
+  power-up {4}{W}{W}: put 2 +1/+1 counters and 1 flying counter on this; this becomes God Warrior Hero indefinitely
+}

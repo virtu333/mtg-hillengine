@@ -1,0 +1,37 @@
+scenario "Pestilent Cauldron discards a card to make a Pest" {
+  battlefield A: "Pestilent Cauldron"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pestilent Cauldron" ability 1 discarding "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert battlefield A contains "Pest"
+  assert tapped "Pestilent Cauldron"
+}
+
+scenario "Pestilent Cauldron exiles four cards from a graveyard and draws" {
+  battlefield A: "Pestilent Cauldron", 4 "Swamp"
+  graveyard B: "Grizzly Bears", "Hill Giant", "Shock", "Murder", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pestilent Cauldron" ability 3 targeting "Grizzly Bears", "Hill Giant", "Shock", "Murder"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Murder"
+  assert graveyard B contains "Forest"
+  assert hand A count 1
+}
+
+scenario "Restorative Burst returns two cards, gains 4 life each and exiles itself" {
+  battlefield A: 5 "Forest"
+  graveyard A: "Grizzly Bears", "Swamp", "Shock"
+  hand A: "Pestilent Cauldron // Restorative Burst"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Restorative Burst" targeting "Grizzly Bears", "Swamp"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Swamp"
+  assert graveyard A contains "Shock"
+  assert life A 24
+  assert life B 24
+  assert exile A contains "Pestilent Cauldron"
+}

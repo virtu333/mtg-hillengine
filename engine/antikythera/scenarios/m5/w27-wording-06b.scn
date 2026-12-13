@@ -1,0 +1,254 @@
+# Wave 27, wording-06 (second group): durations, tenses and first-time
+# triggers.
+
+scenario "Alchemist's Refuge: spells this turn as though they had flash" {
+  battlefield A: "Alchemist's Refuge", "Island", 3 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Alchemist's Refuge" ability 2
+  turn 1 end A: cast "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Alchemist's Refuge: without it, no creature in the end step" {
+  battlefield A: "Alchemist's Refuge", "Island", 3 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 end A: cast "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Due Respect: permanents enter tapped this turn, and draw a card" {
+  battlefield A: "Plains", "Plains"
+  hand A: "Due Respect", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Due Respect"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert tapped "Forest"
+  assert hand A count 1
+}
+
+scenario "Due Respect: only this turn" {
+  battlefield A: "Plains", "Plains"
+  hand A: "Due Respect", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Due Respect"
+  turn 3 A: play "Forest"
+  run_to turn 3 end
+  assert untapped "Forest"
+}
+
+scenario "Combine Guildmage: creatures entering this turn get an additional +1/+1 counter" {
+  battlefield A: "Combine Guildmage", 4 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Combine Guildmage" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Park Heights Pegasus: draws if you had two creatures enter this turn" {
+  battlefield A: "Park Heights Pegasus", 4 "Forest"
+  hand A: 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: attack "Park Heights Pegasus"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 1
+}
+
+scenario "Park Heights Pegasus: one creature isn't enough" {
+  battlefield A: "Park Heights Pegasus", 4 "Forest"
+  hand A: 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: attack "Park Heights Pegasus"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 1
+}
+
+scenario "Zhalfirin Decoy: activate only if you had a creature enter this turn" {
+  battlefield A: "Zhalfirin Decoy", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Zhalfirin Decoy" targeting "Hill Giant"
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: activate "Zhalfirin Decoy" targeting "Hill Giant"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+}
+
+scenario "Vance's Blasting Cannons: transforms on your third spell in a turn" {
+  battlefield A: "Vance's Blasting Cannons", 3 "Mountain"
+  hand A: 3 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 11
+  assert battlefield A contains "Spitfire Bastion"
+}
+
+scenario "Sleep with the Fishes: tap enchanted creature and you create a Fish" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Sleep with the Fishes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sleep with the Fishes" targeting "Hill Giant"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+  assert battlefield A contains "Fish"
+  assert attached "Sleep with the Fishes" to "Hill Giant"
+}
+
+scenario "Axgard Artisan: a Treasure for the first +1/+1 counters each turn" {
+  battlefield A: "Axgard Artisan", 4 "Forest"
+  hand A: 2 "Gaea's Gift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gaea's Gift" targeting "Axgard Artisan"
+  turn 1 A: wait
+  turn 1 A: cast "Gaea's Gift" targeting "Axgard Artisan"
+  run_to turn 1 end
+  assert counters "Axgard Artisan" +1/+1 2
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "Botanical Brawler: first +1/+1 counters on another permanent, after a -1/-1 counter" {
+  battlefield A: "Botanical Brawler" with 2 +1/+1, "Grizzly Bears", 4 "Forest", "Swamp"
+  hand A: 2 "Gaea's Gift", "Virulent Wound"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Virulent Wound" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Gaea's Gift" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Gaea's Gift" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Botanical Brawler" +1/+1 3
+}
+
+scenario "Zariel's emblem: at the end of the first combat phase, untap and attack again" {
+  battlefield A: "Zariel, Archduke of Avernus" with 7 loyalty, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Zariel, Archduke of Avernus" ability 3
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 end_combat A: trigger "Zariel, Archduke of Avernus emblem" targeting "Grizzly Bears"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "The Watcher in the Water: a Tentacle for a draw during an opponent's turn only" {
+  battlefield A: "The Watcher in the Water", "Island"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 2 upkeep A: cast "Opt"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Tentacle"
+}
+
+scenario "Twinferno: copy your next instant or sorcery spell this turn" {
+  battlefield A: 3 "Mountain"
+  hand A: "Twinferno", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twinferno" mode 1
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 14
+}
+
+scenario "Vengeful Rebirth: a nonland card returned deals its mana value" {
+  battlefield A: 3 "Mountain", 3 "Forest"
+  graveyard A: "Hill Giant"
+  hand A: "Vengeful Rebirth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vengeful Rebirth" targeting "Hill Giant", player B
+  run_to turn 1 end
+  assert hand A contains "Hill Giant"
+  assert life B 16
+  assert exile A contains "Vengeful Rebirth"
+}
+
+scenario "Vengeful Rebirth: a land card deals no damage" {
+  battlefield A: 3 "Mountain", 3 "Forest"
+  graveyard A: "Island"
+  hand A: "Vengeful Rebirth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vengeful Rebirth" targeting "Island", player B
+  run_to turn 1 end
+  assert hand A contains "Island"
+  assert life B 20
+}
+
+scenario "Rulik Mons: a land on top goes onto the battlefield, no Goblin" {
+  battlefield A: "Rulik Mons, Warren Chief"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rulik Mons, Warren Chief"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert battlefield A lacks "Goblin"
+}
+
+scenario "Rulik Mons: no card put onto the battlefield, a Goblin" {
+  battlefield A: "Rulik Mons, Warren Chief"
+  library A: "Grizzly Bears", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rulik Mons, Warren Chief"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Goblin"
+}
+
+scenario "Rulik Mons: declining the land, a Goblin" {
+  battlefield A: "Rulik Mons, Warren Chief"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rulik Mons, Warren Chief"
+  turn 1 declare_attackers A: decline "Rulik Mons, Warren Chief"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Forest"
+  assert battlefield A contains "Goblin"
+}
+
+scenario "Nissa, Genesis Mage +2: untap up to two creatures and up to two lands" {
+  battlefield A: "Nissa, Genesis Mage", "Grizzly Bears" tapped, "Hill Giant" tapped, "Forest" tapped, "Island" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nissa, Genesis Mage" ability 1 targeting "Grizzly Bears", "Hill Giant", "Forest", "Island"
+  run_to turn 1 end
+  assert untapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+  assert untapped "Forest"
+  assert untapped "Island"
+}
+
+scenario "Cruel Ultimatum: the opponent sacrifices, discards three, loses 5; you return, draw three, gain 5" {
+  battlefield A: 2 "Island", 3 "Swamp", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Cruel Ultimatum"
+  hand B: "Forest", "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cruel Ultimatum" targeting player B
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert hand B count 0
+  assert life B 15
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 4
+  assert life A 25
+}

@@ -1,0 +1,8 @@
+card "Shao Jun" {
+  oracle_id 126aab4d-df6e-4840-8cdc-49e890b1557f
+  cost {1}{U}{R}
+  type Legendary Creature — Human Assassin
+  pt 3/3
+  label "Leap Strike" static during your turn, this: has flying, first strike
+  label "Rope Dart" activated tap 2 untapped artifact you control: deal 1 damage to each opponent
+}

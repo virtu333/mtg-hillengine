@@ -1,0 +1,8 @@
+card "Cetacean Ops" {
+  oracle_id 64e39ec9-358a-4aa0-a7e9-164e8aa0b236
+  cost {3}{U}
+  type Creature — Whale Officer
+  pt 3/3
+  ward {1}
+  triggered whenever you cast a noncreature spell: put 1 +1/+1 counters on this
+}

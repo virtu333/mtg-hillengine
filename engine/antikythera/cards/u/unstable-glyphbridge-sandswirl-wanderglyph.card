@@ -1,0 +1,16 @@
+card "Unstable Glyphbridge // Sandswirl Wanderglyph" {
+  oracle_id fcd54631-ea47-49a7-ad5f-9a9a51a815ba
+  layout transform
+  cost {3}{W}{W}
+  type Artifact
+  triggered when this enters if you cast it: for each player, choose creature with power 2 or less that player controls; then destroy all creature except chosen this way
+  craft with artifact {3}{W}{W}
+  face "Sandswirl Wanderglyph" {
+    type Artifact Creature — Golem
+    pt 5/3
+    color white
+    keywords flying
+    triggered whenever an opponent casts a spell during their turn: they can't attack you or planeswalkers this turn
+    opponents who attacked you can't cast spells
+  }
+}

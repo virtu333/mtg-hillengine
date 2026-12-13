@@ -1,0 +1,70 @@
+# Wave 28, feature group 04b: untapping permanents as a cost ("Untap a
+# tapped creature you control", "Untap two tapped blue creatures you
+# control", CR 602.2b). `sacrificing` names the first one.
+
+scenario "Halo Fountain: untap a tapped creature for a Citizen" {
+  battlefield A: "Halo Fountain", "Plains", "Grizzly Bears" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Halo Fountain" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert untapped "Grizzly Bears"
+  assert tapped "Halo Fountain"
+  assert battlefield A contains "Citizen"
+}
+
+scenario "Halo Fountain: no tapped creature, no Citizen" {
+  battlefield A: "Halo Fountain", "Plains", "Grizzly Bears"
+  illegal turn 1 A: activate "Halo Fountain"
+  run_to turn 1 end
+  assert battlefield A lacks "Citizen"
+}
+
+scenario "Halo Fountain: untap two tapped creatures to draw" {
+  battlefield A: "Halo Fountain", 2 "Plains", "Grizzly Bears" tapped, "Hill Giant" tapped
+  start turn 1 A precombat_main
+  library A: 3 "Plains"
+  turn 1 A: activate "Halo Fountain" ability 2 sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert untapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+  assert hand A count 1
+}
+
+scenario "Halo Fountain: one tapped creature can't pay for two" {
+  battlefield A: "Halo Fountain", 2 "Plains", "Grizzly Bears" tapped, "Hill Giant"
+  start turn 1 A precombat_main
+  library A: 3 "Plains"
+  illegal turn 1 A: activate "Halo Fountain" ability 2 sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A count 0
+}
+
+scenario "Crackleburr: untap two tapped blue creatures to bounce" {
+  battlefield A: "Crackleburr" tapped, 2 "Island", "Wind Drake" tapped, "Merfolk of the Pearl Trident" tapped
+  start turn 1 A precombat_main
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Crackleburr" ability 2 sacrificing "Wind Drake" targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+  assert untapped "Wind Drake"
+  assert untapped "Merfolk of the Pearl Trident"
+  assert untapped "Crackleburr"
+}
+
+scenario "Crackleburr: it isn't one of the two it untaps" {
+  battlefield A: "Crackleburr" tapped, 2 "Island", "Wind Drake" tapped
+  start turn 1 A precombat_main
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: activate "Crackleburr" ability 2 sacrificing "Wind Drake" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Crackleburr: tap two untapped red creatures to deal 3 damage" {
+  battlefield A: "Crackleburr", 2 "Mountain", "Goblin Piker", "Raging Goblin"
+  turn 1 A: activate "Crackleburr" sacrificing "Goblin Piker" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert tapped "Goblin Piker"
+  assert tapped "Raging Goblin"
+}

@@ -1,0 +1,9 @@
+card "Hawkeye, Bowslinger" {
+  oracle_id b218f1f8-984c-488e-8222-37f05c674a6b
+  cost {2}{W}
+  type Legendary Creature — Human Archer Hero
+  pt 3/3
+  short_name "Hawkeye"
+  keywords reach, vigilance
+  triggered whenever you cast spell that targets creature: put 1 +1/+1 counters on this; scry 1
+}

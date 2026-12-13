@@ -1,0 +1,7 @@
+card "Ricochet Trap" {
+  oracle_id 15df3467-c67e-4ae2-9e6f-ffb6ad288a5a
+  cost {3}{R}
+  type Instant — Trap
+  alternative cost {R}, if opponent cast blue spell this turn
+  spell: change target of target spell with a single target
+}

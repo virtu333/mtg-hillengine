@@ -1,0 +1,8 @@
+card "Lich Lord of Unx" {
+  oracle_id 6643fc8e-548e-48db-9f67-ffbca9e57016
+  cost {1}{U}{B}
+  type Creature — Zombie Wizard
+  pt 2/2
+  activated {U}{B}, {T}: create 1 "1/1 blue and black Zombie Wizard creature"
+  activated {U}{U}{B}{B}: target player loses count where Zombie you control life and mills count where Zombie you control cards
+}

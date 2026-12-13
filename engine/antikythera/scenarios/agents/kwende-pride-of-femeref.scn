@@ -1,0 +1,15 @@
+scenario "Kwende gives first strikers double strike" {
+  battlefield A: "Kwende, Pride of Femeref", "White Knight"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "White Knight"
+  run_to turn 1 postcombat_main
+  assert has "White Knight" double_strike
+  assert life B 16
+}
+scenario "Kwende does not affect other creatures" {
+  battlefield A: "Kwende, Pride of Femeref", "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has not "Hill Giant" double_strike
+  assert life B 17
+}

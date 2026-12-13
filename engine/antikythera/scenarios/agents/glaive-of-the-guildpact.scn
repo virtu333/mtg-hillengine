@@ -1,0 +1,20 @@
+scenario "Glaive of the Guildpact pumps per Gate and grants vigilance and menace" {
+  battlefield A: "Grizzly Bears", "Glaive of the Guildpact", 2 "Azorius Guildgate", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Glaive of the Guildpact" targeting "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 2
+  assert has "Grizzly Bears" vigilance
+  assert has "Grizzly Bears" menace
+}
+
+scenario "Glaive with no Gates still grants keywords" {
+  battlefield A: "Grizzly Bears", "Glaive of the Guildpact", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Glaive of the Guildpact" targeting "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert power "Grizzly Bears" 2
+  assert has "Grizzly Bears" vigilance
+  assert has "Grizzly Bears" menace
+}

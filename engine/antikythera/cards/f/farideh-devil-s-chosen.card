@@ -1,0 +1,7 @@
+card "Farideh, Devil's Chosen" {
+  oracle_id faf5c18c-2642-4df3-a21f-3b237527e6a6
+  cost {2}{U}{R}
+  type Legendary Creature — Tiefling Warlock
+  pt 3/3
+  label "Dark One's Own Luck" triggered whenever you roll dice: this gains flying and menace until end of turn; if any result 10 or higher, draw 1 card
+}

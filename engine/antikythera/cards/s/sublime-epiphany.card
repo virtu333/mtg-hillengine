@@ -1,0 +1,12 @@
+card "Sublime Epiphany" {
+  oracle_id 56148ae7-a9df-4771-8d53-d9ffb815c884
+  cost {4}{U}{U}
+  type Instant
+  choose one or more {
+    mode: counter target spell
+    mode: counter target activated or triggered ability
+    mode: return target nonland permanent to hand
+    mode: create token copy of target creature you control
+    mode: target player draws 1 card
+  }
+}

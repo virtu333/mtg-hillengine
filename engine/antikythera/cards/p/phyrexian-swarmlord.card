@@ -1,0 +1,8 @@
+card "Phyrexian Swarmlord" {
+  oracle_id 4fc2755c-ae7b-4147-a573-b33679a461e8
+  cost {4}{G}{G}
+  type Creature — Phyrexian Insect Horror
+  pt 4/4
+  keywords infect
+  triggered at beginning of your upkeep: create count each poison counters opponents have "1/1 green Phyrexian Insect creature with infect"
+}

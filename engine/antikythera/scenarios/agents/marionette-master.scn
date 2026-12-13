@@ -1,0 +1,18 @@
+scenario "artifact dying drains equal to power" {
+  battlefield A: "Marionette Master" with 2 +1/+1, "Ornithopter"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Lightning Bolt" targeting "Ornithopter"
+  turn 2 precombat_main A: trigger "Marionette Master" targeting player B
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert life B 17
+}
+scenario "fabricate 3 counters" {
+  battlefield A: 6 "Swamp"
+  hand A: "Marionette Master"
+  turn 1 precombat_main A: cast "Marionette Master"
+  run_to turn 1 combat_damage
+  assert power "Marionette Master" 4
+}

@@ -1,0 +1,307 @@
+# The nineteenth wave's "this way" records, conditions and counts:
+# a group as a damage source, a filter on a variable target group, the
+# discovered card's mana value, a surveilled card's mana value bound by
+# the life gained this turn, and an attack trigger counting the attackers
+# at you.
+
+scenario "Case of the Gateway Express: each creature you control deals 1 damage to the chosen creature" {
+  battlefield A: 2 "Plains", "Grizzly Bears", "Llanowar Elves", "Savannah Lions"
+  battlefield B: "Hill Giant", "Centaur Courser"
+  hand A: "Case of the Gateway Express"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Case of the Gateway Express"
+  turn 2 A: wait
+  run_to turn 2 postcombat_main
+  # Three sources, 1 damage each: the 3/3 Hill Giant dies.
+  assert graveyard B contains "Hill Giant"
+  assert damage "Centaur Courser" 0
+}
+
+scenario "Case of the Gateway Express: two creatures deal 2 damage in all" {
+  battlefield A: 2 "Plains", "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Hill Giant"
+  hand A: "Case of the Gateway Express"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Case of the Gateway Express"
+  turn 2 A: wait
+  run_to turn 2 postcombat_main
+  assert damage "Hill Giant" 2
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Case of the Gateway Express: solved after three attackers, creatures get +1/+0" {
+  battlefield A: "Case of the Gateway Express", "Grizzly Bears", "Llanowar Elves", "Savannah Lions"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears", "Llanowar Elves", "Savannah Lions"
+  run_to turn 3 upkeep
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Tomik: an opponent attacking with two creatures loses 3 life and you draw" {
+  battlefield A: "Tomik, Wielder of Law"
+  battlefield B: "Grizzly Bears", "Savannah Lions"
+  library A: "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Savannah Lions"
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert hand A count 1
+}
+
+scenario "Tomik: one attacker doesn't trigger it" {
+  battlefield A: "Tomik, Wielder of Law"
+  battlefield B: "Grizzly Bears", "Savannah Lions"
+  library A: "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert hand A count 0
+}
+
+scenario "Hit the Mother Lode: a discovered 2-drop leaves eight tapped Treasures" {
+  battlefield A: 7 "Mountain"
+  hand A: "Hit the Mother Lode"
+  library A: "Island", "Grizzly Bears", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Hit the Mother Lode"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 8 "Treasure"
+  assert tapped newest A "Treasure"
+  assert tapped oldest A "Treasure"
+}
+
+scenario "Hit the Mother Lode: nothing discovered, no Treasures" {
+  battlefield A: 7 "Mountain"
+  hand A: "Hit the Mother Lode"
+  library A: "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Hit the Mother Lode"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 0 "Treasure"
+}
+
+scenario "Lost in the Maze: the targets you don't control get stun counters" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Savannah Lions"
+  hand A: "Lost in the Maze"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lost in the Maze" x 2
+  turn 2 A: trigger "Lost in the Maze" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert untapped "Savannah Lions"
+  assert counters "Grizzly Bears" stun 0
+  assert counters "Hill Giant" stun 1
+  # Tapped creatures you control have hexproof.
+  assert has "Grizzly Bears" hexproof
+}
+
+scenario "Enlightened Confidant: a surveilled card with mana value at most the life gained goes to hand" {
+  battlefield A: "Enlightened Confidant"
+  library A: "Grizzly Bears", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Enlightened Confidant"
+  turn 2 A: surveil "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert life A 22
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+}
+
+scenario "Enlightened Confidant: a costlier card stays in the graveyard" {
+  battlefield A: "Enlightened Confidant"
+  library A: "Hill Giant", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Enlightened Confidant"
+  turn 2 A: surveil "Hill Giant"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Enlightened Confidant: no life gained, no surveil" {
+  battlefield A: "Enlightened Confidant"
+  library A: "Grizzly Bears", "Island"
+  start turn 2 A precombat_main
+  run_to turn 3 upkeep
+  assert library A count 2
+}
+
+scenario "Glen Elendra's Answer counters an opponent's spell and makes a Faerie for it" {
+  battlefield A: 4 "Island"
+  battlefield B: "Mountain"
+  hand A: "Glen Elendra's Answer"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Glen Elendra's Answer" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Lightning Bolt"
+  assert battlefield A contains 1 "Faerie"
+}
+
+scenario "Avatar Destiny: +1/+1 for each creature card in your graveyard, and an Avatar" {
+  battlefield A: "Hill Giant", "Avatar Destiny" on "Hill Giant"
+  graveyard A: "Grizzly Bears", "Savannah Lions", "Island"
+  start turn 2 A precombat_main
+  run_to turn 2 postcombat_main
+  assert power "Hill Giant" 5
+  assert is "Hill Giant" "Avatar"
+}
+
+scenario "Avatar Destiny: mills by the creature's last power, returns itself and a milled creature" {
+  battlefield A: 3 "Swamp", "Hill Giant", "Avatar Destiny" on "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Murder"
+  library A: "Island", "Savannah Lions", "Island", "Island", "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Murder" targeting "Hill Giant"
+  turn 2 A: choose "Savannah Lions"
+  run_to turn 2 postcombat_main
+  # Hill Giant was 4/4 as it died: four cards milled.
+  assert library A count 2
+  assert hand A contains "Avatar Destiny"
+  assert battlefield A contains "Savannah Lions"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Back for Seconds bargained: one returned card with mana value 4 or less goes onto the battlefield" {
+  battlefield A: 3 "Swamp", "Ornithopter"
+  graveyard A: "Hill Giant", "Craw Wurm"
+  hand A: "Back for Seconds"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Back for Seconds" sacrificing "Ornithopter" targeting "Hill Giant", "Craw Wurm"
+  turn 2 A: choose "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert hand A contains "Craw Wurm"
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "Back for Seconds bargained: a 6-drop can't go onto the battlefield" {
+  battlefield A: 3 "Swamp", "Ornithopter"
+  graveyard A: "Craw Wurm"
+  hand A: "Back for Seconds"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Back for Seconds" sacrificing "Ornithopter" targeting "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Craw Wurm"
+  assert battlefield A contains 0 "Craw Wurm"
+}
+
+scenario "Back for Seconds not bargained: both cards to hand" {
+  battlefield A: 3 "Swamp", "Ornithopter"
+  graveyard A: "Hill Giant", "Grizzly Bears"
+  hand A: "Back for Seconds"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Back for Seconds" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "Gilgamesh attacks: Equipment from the top six onto the battlefield, one attached to a Samurai" {
+  battlefield A: "Gilgamesh, Master-at-Arms", "Grizzly Bears"
+  library A: "Bonesplitter", "Island", "Short Sword", "Island", "Island", "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Gilgamesh, Master-at-Arms"
+  turn 2 A: choose "Bonesplitter"
+  run_to turn 2 postcombat_main
+  assert attached "Bonesplitter" to "Gilgamesh, Master-at-Arms"
+  assert battlefield A contains "Short Sword"
+  assert life B 12
+  assert library A count 5
+}
+
+scenario "Gilgamesh: the other Equipment chosen, or none" {
+  battlefield A: "Gilgamesh, Master-at-Arms"
+  library A: "Bonesplitter", "Island", "Short Sword", "Island", "Island", "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Gilgamesh, Master-at-Arms"
+  turn 2 A: choose "Short Sword"
+  run_to turn 2 postcombat_main
+  assert attached "Short Sword" to "Gilgamesh, Master-at-Arms"
+  # Short Sword's +1/+1 only.
+  assert power "Gilgamesh, Master-at-Arms" 7
+}
+
+scenario "Gilgamesh: declining the attachment" {
+  battlefield A: "Gilgamesh, Master-at-Arms"
+  library A: "Bonesplitter", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Gilgamesh, Master-at-Arms"
+  turn 2 A: choose done
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Bonesplitter"
+  assert power "Gilgamesh, Master-at-Arms" 6
+}
+
+scenario "Gilgamesh: no Equipment put, no attachment" {
+  battlefield A: "Gilgamesh, Master-at-Arms"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Bonesplitter"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Gilgamesh, Master-at-Arms"
+  run_to turn 2 postcombat_main
+  assert life B 14
+  assert battlefield A contains 0 "Bonesplitter"
+}
+
+scenario "Glen Elendra's Answer leaves your own spells alone" {
+  battlefield A: 4 "Island", "Mountain"
+  hand A: "Glen Elendra's Answer", "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lightning Bolt" targeting player B
+  turn 2 A: cast "Glen Elendra's Answer" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert battlefield A contains 0 "Faerie"
+}
+
+scenario "Glen Elendra's Answer counters an opponent's activated ability" {
+  battlefield A: 4 "Island"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Glen Elendra's Answer"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  turn 2 A: cast "Glen Elendra's Answer" in response to trigger "Prodigal Sorcerer"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A contains 1 "Faerie"
+}
+
+scenario "Callous Sell-Sword enters with a counter for each creature that died under your control this turn" {
+  battlefield A: 4 "Swamp", "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Savannah Lions"
+  hand A: "Callous Sell-Sword // Burn Together", "Cast Down"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Cast Down" targeting "Grizzly Bears"
+  turn 2 A: cast "Callous Sell-Sword"
+  run_to turn 2 postcombat_main
+  assert counters "Callous Sell-Sword" +1/+1 1
+}
+
+scenario "Callous Sell-Sword: an opponent's creature dying doesn't count" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Savannah Lions"
+  hand A: "Callous Sell-Sword // Burn Together", "Cast Down"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Cast Down" targeting "Savannah Lions"
+  turn 2 A: cast "Callous Sell-Sword"
+  run_to turn 2 postcombat_main
+  assert counters "Callous Sell-Sword" +1/+1 0
+}
+
+scenario "Burn Together: the creature deals damage equal to its power to any other target, then is sacrificed" {
+  battlefield A: "Mountain", "Hill Giant"
+  hand A: "Callous Sell-Sword // Burn Together"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Burn Together" targeting "Hill Giant", player B
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Hill Giant"
+  assert exile A contains "Callous Sell-Sword"
+}

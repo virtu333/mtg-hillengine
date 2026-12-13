@@ -1,0 +1,8 @@
+card "Raksha Golden Cub" {
+  oracle_id a3c672b8-9c7d-47cc-877b-580904c6d72b
+  cost {5}{W}{W}
+  type Legendary Creature — Cat Soldier
+  pt 3/4
+  keywords vigilance
+  static as long as equipped, Cat creature you control: +2/+2, has double strike
+}

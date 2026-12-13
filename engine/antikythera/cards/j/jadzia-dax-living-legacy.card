@@ -1,0 +1,9 @@
+card "Jadzia Dax, Living Legacy" {
+  oracle_id 67601646-f906-4824-9269-3cf89766d25f
+  cost {1}{G}
+  type Legendary Creature — Trill Scientist
+  pt 0/1
+  pronoun she
+  triggered at beginning of your first main phase: put 1 +1/+1 counter on this then add {G} count equal counters on it
+  label "Transfer Symbiont" activated {2}{G}, discard this: put 2 +1/+1 counters on target creature
+}

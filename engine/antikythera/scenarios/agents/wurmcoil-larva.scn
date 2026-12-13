@@ -1,0 +1,14 @@
+scenario "Wurmcoil Larva leaves a 1/2 deathtouch and a 2/1 lifelink" {
+  battlefield A: "Wurmcoil Larva"
+  hand A: "Murder"
+  battlefield A: 3 "Swamp"
+  turn 1 A: cast "Murder" targeting "Wurmcoil Larva"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wurmcoil Larva"
+  assert battlefield A contains 2 "Phyrexian Wurm"
+  assert power oldest A "Phyrexian Wurm" 1
+  assert toughness oldest A "Phyrexian Wurm" 2
+  assert has oldest A "Phyrexian Wurm" deathtouch
+  assert power newest A "Phyrexian Wurm" 2
+  assert has newest A "Phyrexian Wurm" lifelink
+}

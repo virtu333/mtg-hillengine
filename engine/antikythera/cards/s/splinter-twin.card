@@ -1,0 +1,10 @@
+card "Splinter Twin" {
+  oracle_id 2df3187b-4b91-4de9-9b26-d48a30700cec
+  cost {2}{R}{R}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { activated {T}: create token copy of this creature with exceptions; delayed that token: exile that token at beginning of the next end step }
+  except {
+    keywords haste
+  }
+}

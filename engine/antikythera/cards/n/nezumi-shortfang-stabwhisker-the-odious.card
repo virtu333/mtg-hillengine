@@ -1,0 +1,13 @@
+card "Nezumi Shortfang // Stabwhisker the Odious" {
+  oracle_id 45c8e860-5ce5-4a1c-aebe-97ddffcb2f74
+  layout flip
+  cost {1}{B}
+  type Creature — Rat Rogue
+  pt 1/1
+  activated {1}{B}, {T}: target opponent discards 1 card; then if that player hand 0 or less, flip this
+  face "Stabwhisker the Odious" {
+    type Legendary Creature — Rat Shaman
+    pt 3/3
+    triggered at beginning of each opponent's upkeep: that player loses count each card fewer than 3 in their hand life
+  }
+}

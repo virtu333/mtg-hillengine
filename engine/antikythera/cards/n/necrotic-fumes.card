@@ -1,0 +1,7 @@
+card "Necrotic Fumes" {
+  oracle_id 784108b9-dc85-4344-8c71-d527c4f850c0
+  cost {1}{B}{B}
+  type Sorcery — Lesson
+  additional cost exile creature you control
+  spell: exile target creature or planeswalker
+}

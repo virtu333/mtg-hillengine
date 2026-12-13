@@ -1,0 +1,6 @@
+token "colorless snow artifact named Icy Manalith" {
+  name "Icy Manalith"
+  type Snow Artifact
+  color
+  mana any
+}

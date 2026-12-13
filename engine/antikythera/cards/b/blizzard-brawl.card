@@ -1,0 +1,6 @@
+card "Blizzard Brawl" {
+  oracle_id 25a0fe3b-59c8-496a-a8d6-fca966ca6602
+  cost {G}
+  type Snow Sorcery
+  spell: choose target creature you control and target creature you don't control; if you control 3 snow permanent, the full target 1 gets +1/+0 and gains indestructible; then those targets fight each other
+}

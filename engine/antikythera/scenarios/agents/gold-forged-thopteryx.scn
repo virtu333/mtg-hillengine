@@ -1,0 +1,16 @@
+scenario "Gold-Forged Thopteryx gives legendary permanents ward 2" {
+  battlefield A: "Gold-Forged Thopteryx", "Isamaru, Hound of Konda", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Isamaru, Hound of Konda"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Isamaru, Hound of Konda"
+}
+scenario "Gold-Forged Thopteryx lifelink flier" {
+  battlefield A: "Gold-Forged Thopteryx"
+  turn 1 A: attack "Gold-Forged Thopteryx"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert life B 19
+}

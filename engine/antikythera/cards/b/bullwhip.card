@@ -1,0 +1,6 @@
+card "Bullwhip" {
+  oracle_id d4e7a9f5-5228-4e41-8f58-6e7453fe68dc
+  cost {4}
+  type Artifact
+  activated {2}, {T}: this deals 1 damage to target creature; that target 1 attacks this turn if able
+}

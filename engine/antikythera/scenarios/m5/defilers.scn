@@ -1,0 +1,95 @@
+# "As an additional cost to cast white permanent spells, you may pay 2
+# life. Those spells cost {W} less to cast if you paid life this way.
+# This effect reduces only the amount of white mana you pay." (the
+# Defilers): one {W} of such a spell may be paid with 2 life, as a
+# Phyrexian symbol is (CR 107.4f, 601.2b). "For each {B} in a cost, you
+# may pay 2 life rather than pay that mana." (K'rrik, Son of Yawgmoth):
+# every {B} of its controller's spells and activated abilities.
+
+scenario "Defiler of Faith: a white permanent spell pays 2 life for a {W}" {
+  battlefield A: "Defiler of Faith", 4 "Plains"
+  hand A: "Serra Angel"
+  turn 1 A: cast "Serra Angel" paying_life 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Soldier"
+  assert life A 18
+}
+
+scenario "Defiler of Faith: only one {W} of the spell" {
+  battlefield A: "Defiler of Faith", 3 "Plains"
+  hand A: "Serra Angel"
+  illegal turn 1 A: cast "Serra Angel" paying_life 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert life A 20
+}
+
+scenario "Defiler of Faith: not an instant" {
+  battlefield A: "Defiler of Faith"
+  hand A: "Holy Day"
+  illegal turn 1 A: cast "Holy Day" paying_life 1
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert hand A contains "Holy Day"
+}
+
+scenario "Defiler of Dreams: a blue permanent spell draws a card" {
+  battlefield A: "Defiler of Dreams", 4 "Island"
+  hand A: "Air Elemental"
+  turn 1 A: cast "Air Elemental" paying_life 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Air Elemental"
+  assert hand A count 1
+  assert life A 18
+}
+
+scenario "Defiler of Flesh: a black permanent spell pumps a creature" {
+  battlefield A: "Defiler of Flesh", 2 "Swamp"
+  hand A: "Frozen Shade"
+  turn 1 A: cast "Frozen Shade" paying_life 1
+  turn 1 A: trigger "Defiler of Flesh" targeting "Defiler of Flesh"
+  run_to turn 1 begin_combat
+  assert power "Defiler of Flesh" 5
+  assert life A 18
+}
+
+scenario "Defiler of Instinct: a red permanent spell deals 1 damage" {
+  battlefield A: "Defiler of Instinct", "Mountain"
+  hand A: "Raging Goblin"
+  turn 1 A: cast "Raging Goblin" paying_life 1
+  turn 1 A: trigger "Defiler of Instinct" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Raging Goblin"
+  assert life B 19
+  assert life A 18
+}
+
+scenario "Defiler of Vigor: a green permanent spell puts counters" {
+  battlefield A: "Defiler of Vigor", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears" paying_life 1
+  run_to turn 1 begin_combat
+  assert counters "Defiler of Vigor" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+  assert life A 18
+}
+
+scenario "K'rrik: each {B} of a spell may be paid with life" {
+  battlefield A: "K'rrik, Son of Yawgmoth", "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Doom Blade"
+  turn 1 A: cast "Doom Blade" paying_life 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert counters "K'rrik, Son of Yawgmoth" +1/+1 1
+  assert life A 18
+}
+
+scenario "K'rrik: and of an activated ability" {
+  battlefield A: "K'rrik, Son of Yawgmoth", "Frozen Shade"
+  turn 1 A: activate "Frozen Shade" paying_life 1
+  run_to turn 1 postcombat_main
+  assert power "Frozen Shade" 1
+  assert life A 18
+}

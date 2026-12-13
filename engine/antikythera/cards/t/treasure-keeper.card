@@ -1,0 +1,7 @@
+card "Treasure Keeper" {
+  oracle_id 3ef7e4c3-f87b-442d-8680-39673ede07e3
+  cost {4}
+  type Artifact Creature — Construct
+  pt 3/3
+  triggered when this dies: reveal until nonland card with mana value 3 or less; cast free that card; put all revealed not cast this way on bottom of library random
+}

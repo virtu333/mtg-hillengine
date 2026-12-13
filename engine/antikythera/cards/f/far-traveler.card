@@ -1,0 +1,6 @@
+card "Far Traveler" {
+  oracle_id b9432430-df01-497d-b025-7576dce830e4
+  cost {2}{W}
+  type Legendary Enchantment — Background
+  static commander creature you own: has ability { triggered at beginning of your end step: exile up to 1 target tapped creature you control then return it to battlefield }
+}

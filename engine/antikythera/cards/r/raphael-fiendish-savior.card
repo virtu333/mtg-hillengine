@@ -1,0 +1,9 @@
+card "Raphael, Fiendish Savior" {
+  oracle_id 23bd166b-d766-4d03-8016-6708481d2195
+  cost {3}{B}{R}
+  type Legendary Creature — Devil Noble
+  pt 4/4
+  keywords flying
+  static other Demon or Devil or Imp or Tiefling you control: +1/+1, has lifelink
+  triggered at beginning of every end step if creature card to your graveyard this turn: create 1 "1/1 red Devil creature that pings"
+}

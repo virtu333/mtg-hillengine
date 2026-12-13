@@ -1,0 +1,7 @@
+card "Chainer's Torment" {
+  oracle_id 3c18113f-8d1e-4c63-a759-8cfc94e90876
+  cost {3}{B}
+  type Enchantment — Saga
+  triggered chapter 1, 2: deal 2 damage to each opponent and you gain 2 life
+  triggered chapter 3: create 1 "0/0 black Nightmare Horror creature" sized count where half up life; it deals count where half up life damage to you
+}

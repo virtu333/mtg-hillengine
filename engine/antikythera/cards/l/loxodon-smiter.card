@@ -1,0 +1,8 @@
+card "Loxodon Smiter" {
+  oracle_id 18ac2282-83af-4acc-b20b-6a95771da688
+  cost {1}{G}{W}
+  type Creature — Elephant Soldier
+  pt 4/4
+  this spell can't be countered
+  discarded by opponent enters
+}

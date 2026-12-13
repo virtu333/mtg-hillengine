@@ -1,0 +1,9 @@
+card "Silumgar Assassin" {
+  oracle_id f496e8cb-1d79-4a78-be15-fdb7e3d0de71
+  cost {1}{B}
+  type Creature — Human Assassin
+  pt 2/1
+  can't be blocked by creature with greater power worded
+  megamorph {2}{B}
+  triggered when this is turned face up: destroy target creature with power 3 or less an opponent controls late
+}

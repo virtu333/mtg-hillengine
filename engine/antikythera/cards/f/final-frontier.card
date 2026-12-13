@@ -1,0 +1,7 @@
+card "Final Frontier" {
+  oracle_id 26f7e903-2a00-4878-b8b7-d5abe35c9526
+  cost {2}{G}
+  type Sorcery
+  spell: search basic land card or Planet card to battlefield tapped
+  beam me up {1}{G}
+}

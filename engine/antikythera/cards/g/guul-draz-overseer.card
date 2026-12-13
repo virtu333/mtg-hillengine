@@ -1,0 +1,8 @@
+card "Guul Draz Overseer" {
+  oracle_id 9eff1ce5-41e4-4ae6-9480-2b549c8546bd
+  cost {4}{B}{B}
+  type Creature — Vampire
+  pt 3/4
+  keywords flying
+  label "Landfall" triggered whenever land you control enters: each other creature you control gets +1/+0 until end of turn; if that land is Swamp, those creatures get +2/+0 until end of turn instead
+}

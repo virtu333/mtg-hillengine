@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { MIN_MATCHES, type CellStats, type Matrix } from '../../shared/analytics.ts';
 import { played } from '../../shared/stats.ts';
 import { pct, rec, useApi } from '../ui.tsx';
+import { SimGrid } from './SimMatchups.tsx';
 
-const SOURCES: [string, string][] = [['controlled', 'Controlled tests'], ['rehearsal', 'Rehearsals'], ['controlled,rehearsal', 'Both']];
+const SOURCES: [string, string][] = [['controlled', 'Controlled tests'], ['rehearsal', 'Rehearsals'], ['controlled,rehearsal', 'Both'], ['sim', 'Simulated']];
 
 export function MatchupsPage() {
   const [modes, setModes] = useState('controlled');
   const [allVersions, setAllVersions] = useState(false);
-  const { data } = useApi<Matrix>(`/analytics/matrix?modes=${modes}&current=${allVersions ? 0 : 1}`);
+  const sim = modes === 'sim';
+  const { data } = useApi<Matrix>(sim ? null : `/analytics/matrix?modes=${modes}&current=${allVersions ? 0 : 1}`, [modes, allVersions]);
   const [sel, setSel] = useState<{ row: string; col: string } | null>(null);
   const cell = sel && data?.rows.find((r) => r.deck.id === sel.row)?.cells[sel.col];
 
@@ -17,12 +19,13 @@ export function MatchupsPage() {
       <div className="bar">
         <h1>Matchups</h1>
         <div className="grow" />
-        <label className="small bar" style={{ gap: 6 }}><input type="checkbox" checked={allVersions} onChange={(e) => setAllVersions(e.target.checked)} />All versions</label>
+        {!sim && <label className="small bar" style={{ gap: 6 }}><input type="checkbox" checked={allVersions} onChange={(e) => setAllVersions(e.target.checked)} />All versions</label>}
         <select className="select" aria-label="Results from" value={modes} onChange={(e) => setModes(e.target.value)}>{SOURCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
       </div>
-      {data && (!data.rows.length || !data.columns.length) ? (
+      {sim && <SimGrid />}
+      {!sim && data && (!data.rows.length || !data.columns.length) ? (
         <div className="card empty">No counted matches yet.</div>
-      ) : data && (
+      ) : !sim && data && (
         <div className="card scroll" style={{ padding: '8px 16px' }}>
           <table className="t" style={{ minWidth: 160 * (data.columns.length + 2) }}>
             <thead><tr><th style={{ width: 200 }} />{data.columns.map((c) => <th key={c.id}>{c.name}</th>)}<th>Field</th></tr></thead>
@@ -38,7 +41,7 @@ export function MatchupsPage() {
           </table>
         </div>
       )}
-      {cell && sel && data && <Detail c={cell} title={`${data.rows.find((r) => r.deck.id === sel.row)!.deck.name} vs ${data.columns.find((c) => c.id === sel.col)!.name}`} />}
+      {!sim && cell && sel && data && <Detail c={cell} title={`${data.rows.find((r) => r.deck.id === sel.row)!.deck.name} vs ${data.columns.find((c) => c.id === sel.col)!.name}`} />}
     </>
   );
 }

@@ -1,0 +1,9 @@
+card "Benefactor's Draught" {
+  oracle_id 85113e73-26f7-4938-b7a7-607e704af0ca
+  cost {1}{G}
+  type Instant
+  spell {
+    untap all creature; until end of turn, delayed this: whenever creature an opponent controls blocks, draw 1 card
+    draw 1 card
+  }
+}

@@ -1,0 +1,9 @@
+card "Klothys, God of Destiny" {
+  oracle_id e8473969-195f-41ee-a84d-463cc8c0ef02
+  cost {1}{R}{G}
+  type Legendary Enchantment Creature — God
+  pt 4/5
+  keywords indestructible
+  static as long as count below 7 devotion red and green, this: isnt creature
+  triggered at beginning of your first main: exile target card from a graveyard; if target 1 was land, add {R} or {G}; otherwise, you gain 2 life and this deals 2 damage to each opponent
+}

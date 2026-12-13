@@ -1,0 +1,8 @@
+card "Bloodhall Ooze" {
+  oracle_id 79591c18-0065-49bb-a77a-734d4af87a3c
+  cost {R}
+  type Creature — Ooze
+  pt 1/1
+  triggered at beginning of your upkeep step if you control black permanent: you may put 1 +1/+1 counter on this
+  triggered at beginning of your upkeep step if you control green permanent: you may put 1 +1/+1 counter on this
+}

@@ -1,0 +1,8 @@
+card "Kavu Predator" {
+  oracle_id 728464a2-9cb6-409a-a6c4-94e796a27995
+  cost {1}{G}
+  type Creature — Kavu
+  pt 2/2
+  keywords trample
+  triggered whenever an opponent gains life: put that much +1/+1 counters on this
+}

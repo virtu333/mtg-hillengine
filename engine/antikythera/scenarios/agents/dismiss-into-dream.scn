@@ -1,0 +1,15 @@
+scenario "Dismiss into Dream: an opposing creature is sacrificed when targeted" {
+  battlefield A: "Dismiss into Dream", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 precombat_main A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert is "Dismiss into Dream" enchantment
+}
+scenario "Dismiss into Dream: opposing creatures are Illusions, mine are not" {
+  battlefield A: "Dismiss into Dream", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  assert is "Hill Giant" Illusion
+  assert is not "Grizzly Bears" Illusion
+}

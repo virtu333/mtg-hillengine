@@ -1,0 +1,6 @@
+card "Soul Search" {
+  oracle_id 58f12f0d-e2c1-48f9-9e27-d1de8db743cb
+  cost {W}{B}
+  type Sorcery
+  spell: target opponent reveals hand exiling nonland card split; if the exiled card is mana value 1 or less, create 1 "1/1 white and black Spirit creature with flying"
+}

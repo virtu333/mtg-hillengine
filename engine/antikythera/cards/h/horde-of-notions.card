@@ -1,0 +1,8 @@
+card "Horde of Notions" {
+  oracle_id a7656948-4d7d-47f7-b8a1-fc9716155e37
+  cost {W}{U}{B}{R}{G}
+  type Legendary Creature — Elemental
+  pt 5/5
+  keywords vigilance, trample, haste
+  activated {W}{U}{B}{R}{G}: play free target Elemental card from your graveyard
+}

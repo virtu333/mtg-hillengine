@@ -1,0 +1,6 @@
+card "Reckoner Shakedown" {
+  oracle_id 15159091-84ec-4b8c-8d84-8a8bb8baf27d
+  cost {2}{B}
+  type Sorcery
+  spell: target opponent reveals hand discarding may nonland card; if you dont, put 2 +1/+1 counters on 1 chosen creature or Vehicle you control
+}

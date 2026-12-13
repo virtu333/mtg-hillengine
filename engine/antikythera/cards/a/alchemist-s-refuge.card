@@ -1,0 +1,6 @@
+card "Alchemist's Refuge" {
+  oracle_id 357ed28b-899f-404b-94ff-6fb2ef81d87b
+  type Land
+  activated {T}: add {C}
+  activated {G}{U}, {T}: you gain ability { spells you cast have flash } until end of turn
+}

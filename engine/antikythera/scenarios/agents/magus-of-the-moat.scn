@@ -1,0 +1,16 @@
+scenario "ground creatures can't attack, fliers can" {
+  battlefield A: "Magus of the Moat", "Grizzly Bears", "Serra Angel"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Grizzly Bears"
+  turn 1 A: attack "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+scenario "opponent's ground creatures can't attack either" {
+  battlefield A: "Magus of the Moat"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  illegal turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}

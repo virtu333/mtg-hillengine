@@ -1,0 +1,6 @@
+card "Planar Genesis" {
+  oracle_id b368121b-9984-4a01-8d35-d1e4a8a87539
+  cost {G}{U}
+  type Instant
+  spell: dig 4 take land card may onto battlefield tapped else hand rest bottom random
+}

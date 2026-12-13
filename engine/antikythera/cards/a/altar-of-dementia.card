@@ -1,0 +1,6 @@
+card "Altar of Dementia" {
+  oracle_id d64e9152-ef24-4394-aeb0-9c3befc56549
+  cost {2}
+  type Artifact
+  activated sacrifice creature: target player mills count equal power of the sacrificed creature cards
+}

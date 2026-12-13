@@ -1,0 +1,18 @@
+scenario "sacrificed at end step with no Goblin" {
+  battlefield A: "Stenchskipper"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Stenchskipper"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Stenchskipper"
+}
+scenario "stays with a Goblin" {
+  battlefield A: "Stenchskipper", "Goblin Piker"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Stenchskipper"
+}
+scenario "opponent's end step also sacrifices it" {
+  battlefield A: "Stenchskipper"
+  start turn 2 B precombat_main
+  run_to turn 3 upkeep
+  assert graveyard A contains "Stenchskipper"
+}

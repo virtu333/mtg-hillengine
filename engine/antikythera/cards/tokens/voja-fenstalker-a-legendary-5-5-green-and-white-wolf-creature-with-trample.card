@@ -1,0 +1,7 @@
+token "Voja Fenstalker, a legendary 5/5 green and white Wolf creature with trample" {
+  name "Voja Fenstalker"
+  type Legendary Creature — Wolf
+  pt 5/5
+  color green white
+  keywords trample
+}

@@ -1,0 +1,21 @@
+scenario "lifelink only below 30 life" {
+  battlefield A: "Grizzly Bears", "Caduceus, Staff of Hermes", 2 "Plains", "Mountain"
+  turn 1 A: activate "Caduceus, Staff of Hermes" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" lifelink
+  assert power "Grizzly Bears" 2
+}
+
+scenario "at 30 life: +5/+5, indestructible, damage prevented" {
+  life A 30
+  hand A: "Lightning Bolt"
+  battlefield A: "Grizzly Bears", "Caduceus, Staff of Hermes", 2 "Plains", "Mountain"
+  turn 1 A: activate "Caduceus, Staff of Hermes" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 7
+  assert toughness "Grizzly Bears" 7
+  assert has "Grizzly Bears" indestructible
+  assert damage "Grizzly Bears" 0
+}

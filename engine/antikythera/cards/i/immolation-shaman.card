@@ -1,0 +1,8 @@
+card "Immolation Shaman" {
+  oracle_id cf681c9e-a644-44c7-b744-34faafc67d50
+  cost {1}{R}
+  type Creature — Lizard Shaman
+  pt 1/3
+  triggered whenever an opponent activates an ability of an artifact, creature, or land that isn't a mana ability: deal 1 damage to that player
+  activated {3}{R}{R}: this gets +3/+3 and gains menace until end of turn
+}

@@ -1,0 +1,237 @@
+# Digs keeping one card per card type or per color (twenty-first wave):
+# Portent of Calamity (one exile for each card type, a free cast from
+# among them if four or more were exiled, the rest of the exiled cards to
+# the hand) and Sanar, Innovative First-Year (a reveal-until counted by the
+# colors among permanents you control, one exile for each of those colors,
+# then the exiled cards castable this turn); Triple Triad (each player's
+# top card exiled, the controller's own card and the others with lesser
+# mana value playable free this turn).
+
+scenario "Portent of Calamity: four types exiled, one spell cast free, the rest to hand" {
+  battlefield A: 5 "Island"
+  hand A: "Portent of Calamity"
+  library A: "Divination", "Grizzly Bears", "Ornithopter", "Forest", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Portent of Calamity" x 4
+  turn 1 A: choose "Divination"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Portent of Calamity"
+  assert graveyard A contains "Divination"
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Ornithopter"
+  assert hand A contains "Forest"
+  assert hand A contains 2 "Island"
+  assert hand A count 5
+  assert exile A count 0
+  assert library A count 1
+}
+
+scenario "Portent of Calamity: the first offer declined, the next spell cast, only one" {
+  battlefield A: 5 "Island"
+  hand A: "Portent of Calamity"
+  library A: "Divination", "Grizzly Bears", "Ornithopter", "Forest", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Portent of Calamity" x 4
+  turn 1 A: choose "Divination"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "Forest"
+  turn 1 A: decline "Divination"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A contains "Divination"
+  assert hand A contains "Ornithopter"
+  assert hand A contains "Forest"
+  assert hand A count 3
+  assert graveyard A count 1
+  assert exile A count 0
+  assert library A count 3
+}
+
+scenario "Portent of Calamity: three exiled, no free cast; one card per type, the second creature to the graveyard" {
+  battlefield A: 5 "Island"
+  hand A: "Portent of Calamity"
+  library A: "Divination", "Grizzly Bears", "Hill Giant", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Portent of Calamity" x 4
+  turn 1 A: choose "Divination"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Divination"
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+  assert hand A count 3
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A count 2
+  assert library A count 1
+}
+
+scenario "Portent of Calamity: an artifact creature stands for the type chosen, leaving the other open" {
+  battlefield A: 4 "Island"
+  hand A: "Portent of Calamity"
+  library A: "Ornithopter", "Grizzly Bears", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Portent of Calamity" x 3
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "1"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ornithopter"
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 2
+  assert graveyard A contains "Island"
+}
+
+scenario "Portent of Calamity: the artifact creature taken as the creature, no other creature" {
+  battlefield A: 4 "Island"
+  hand A: "Portent of Calamity"
+  library A: "Ornithopter", "Grizzly Bears", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Portent of Calamity" x 3
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ornithopter"
+  assert hand A contains "Island"
+  assert hand A count 2
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Sanar: reveal until two nonland cards, one exile per color, cast them this turn" {
+  battlefield A: "Sanar, Innovative First-Year", 3 "Island", "Mountain"
+  library A: "Forest", "Lightning Bolt", "Island", "Divination", "Grizzly Bears", "Plains", "Plains"
+  start turn 1 A upkeep
+  turn 1 precombat_main A: choose "Lightning Bolt"
+  turn 1 precombat_main A: choose "Divination"
+  turn 1 A: wait
+  turn 1 A: cast "Divination"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Divination"
+  assert graveyard A contains "Lightning Bolt"
+  assert exile A count 0
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "Sanar: no card of a color you have no permanent of" {
+  battlefield A: "Sanar, Innovative First-Year"
+  library A: "Grizzly Bears", "Divination", "Plains", "Plains"
+  start turn 1 A upkeep
+  illegal turn 1 precombat_main A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Divination"
+  assert exile A count 1
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "Sanar: X counts the colors among your permanents, one exile per color" {
+  battlefield A: "Sanar, Innovative First-Year", "Grizzly Bears"
+  library A: "Lightning Bolt", "Llanowar Elves", "Divination", "Shock", "Plains", "Plains"
+  start turn 1 A upkeep
+  turn 1 precombat_main A: choose "Lightning Bolt"
+  turn 1 precombat_main A: choose "Divination"
+  turn 1 precombat_main A: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Divination"
+  assert exile A contains "Llanowar Elves"
+  assert exile A count 3
+  assert library A contains "Shock"
+}
+
+scenario "Sanar: a two-colored card stands for one color, leaving the other open" {
+  battlefield A: "Sanar, Innovative First-Year"
+  library A: "Electrolyze", "Lightning Bolt", "Plains", "Plains"
+  start turn 1 A upkeep
+  turn 1 precombat_main A: choose "Electrolyze"
+  turn 1 precombat_main A: choose blue
+  turn 1 precombat_main A: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Electrolyze"
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Sanar: the two-colored card taken as red, no other red card" {
+  battlefield A: "Sanar, Innovative First-Year"
+  library A: "Electrolyze", "Lightning Bolt", "Plains", "Plains"
+  start turn 1 A upkeep
+  turn 1 precombat_main A: choose "Electrolyze"
+  turn 1 precombat_main A: choose red
+  run_to turn 1 postcombat_main
+  assert exile A count 1
+  assert exile A contains "Electrolyze"
+  assert library A contains "Lightning Bolt"
+}
+
+scenario "Sanar: the exiled cards can't be cast on a later turn" {
+  battlefield A: "Sanar, Innovative First-Year", 3 "Island"
+  library A: "Divination", "Plains", "Plains", "Plains", "Plains", "Plains"
+  library B: "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A upkeep
+  turn 1 precombat_main A: choose "Divination"
+  illegal turn 3 A: cast "Divination"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Divination"
+}
+
+scenario "Triple Triad: your card and a cheaper opposing card played free" {
+  battlefield A: "Triple Triad"
+  library A: "Hill Giant", "Plains", "Plains"
+  library B: "Grizzly Bears", "Plains", "Plains"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert exile A contains "Hill Giant"
+  assert exile B contains "Grizzly Bears"
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Triple Triad: not an opposing card of equal or greater mana value" {
+  battlefield A: "Triple Triad", 6 "Mountain"
+  library A: "Grizzly Bears", "Plains", "Plains"
+  library B: "Hill Giant", "Plains", "Plains"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  illegal turn 1 A: cast "Hill Giant"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert battlefield A count 8
+}
+
+scenario "Triple Triad: the opponent's cards are not theirs to play, and the permission ends with the turn" {
+  battlefield A: "Triple Triad"
+  battlefield B: 6 "Mountain"
+  library A: "Hill Giant", "Plains", "Plains", "Plains"
+  library B: "Grizzly Bears", "Plains", "Plains", "Plains"
+  start turn 1 A upkeep
+  run_to turn 2 precombat_main
+  illegal turn 2 B: cast "Grizzly Bears"
+  illegal turn 3 A: cast "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "Triple Triad: your land played as your card, nothing cheaper" {
+  battlefield A: "Triple Triad"
+  library A: "Forest", "Plains", "Plains"
+  library B: "Ornithopter", "Plains", "Plains"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  illegal turn 1 A: cast "Ornithopter"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert exile B contains "Ornithopter"
+}

@@ -1,0 +1,271 @@
+# Looking at and revealing library cards (wave 27): "You may exile that
+# card", "Exile the top card of target player's library. If it's a land
+# card, ...", "put that card onto the battlefield under your control",
+# "You may reveal a creature or land card from among them and put it on
+# top of your library", "You may exile one of those cards", "You may put
+# one of those cards onto the battlefield if it has the same name as a
+# permanent", and "You look at the top four cards ..., then put one of
+# those cards into your hand".
+
+scenario "Puresight Merrow: untapped to exile the top card" {
+  battlefield A: "Puresight Merrow" tapped, "Plains"
+  library A: "Hill Giant", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Puresight Merrow"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert untapped "Puresight Merrow"
+}
+
+scenario "Puresight Merrow: declining keeps the card on top" {
+  battlefield A: "Puresight Merrow" tapped, "Plains"
+  library A: "Hill Giant", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Puresight Merrow"
+  turn 2 precombat_main A: decline "Puresight Merrow"
+  run_to turn 2 postcombat_main
+  assert exile A count 0
+  assert library A count 2
+}
+
+scenario "Scrib Nibblers: a land exiled from the target player's library gains 1 life" {
+  battlefield A: "Scrib Nibblers"
+  library B: "Forest", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Scrib Nibblers" targeting player B
+  run_to turn 2 postcombat_main
+  assert exile B contains "Forest"
+  assert life A 21
+}
+
+scenario "Scrib Nibblers: a nonland card exiled, no life" {
+  battlefield A: "Scrib Nibblers"
+  library B: "Hill Giant", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Scrib Nibblers" targeting player B
+  run_to turn 2 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert life A 20
+}
+
+scenario "Druidic Satchel: a land revealed is put onto the battlefield" {
+  battlefield A: "Druidic Satchel", 2 "Plains"
+  library A: "Forest", "Island"
+  turn 1 A: activate "Druidic Satchel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert life A 20
+}
+
+scenario "Druidic Satchel: a creature revealed makes a Saproling" {
+  battlefield A: "Druidic Satchel", 2 "Plains"
+  library A: "Grizzly Bears", "Island"
+  turn 1 A: activate "Druidic Satchel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Saproling"
+  assert library A contains "Grizzly Bears"
+  assert life A 20
+}
+
+scenario "Druidic Satchel: a noncreature nonland card gains 2 life" {
+  battlefield A: "Druidic Satchel", 2 "Plains"
+  library A: "Shock", "Island"
+  turn 1 A: activate "Druidic Satchel"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert battlefield A lacks "Saproling"
+}
+
+scenario "Silhana Wayfinder: a creature card put back on top" {
+  battlefield A: 2 "Forest"
+  hand A: "Silhana Wayfinder"
+  library A: "Shock", "Hill Giant", "Opt", "Island", "Plains"
+  turn 1 A: cast "Silhana Wayfinder"
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+  assert hand A count 1
+}
+
+scenario "Nahiri's Warcrafting: excess damage digs, one card exiled and playable" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Nahiri's Warcrafting"
+  library A: "Forest", "Island", "Plains", "Swamp"
+  turn 1 A: cast "Nahiri's Warcrafting" targeting "Grizzly Bears"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Forest"
+  assert library A count 3
+}
+
+scenario "Mitotic Manipulation: a card named like a permanent onto the battlefield" {
+  battlefield A: 3 "Island", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Mitotic Manipulation"
+  library A: "Hill Giant", "Grizzly Bears", "Opt"
+  turn 1 A: cast "Mitotic Manipulation"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "Mitotic Manipulation: nothing matches, nothing enters" {
+  battlefield A: 3 "Island", 2 "Mountain"
+  hand A: "Mitotic Manipulation"
+  library A: "Hill Giant", "Serra Angel", "Opt"
+  turn 1 A: cast "Mitotic Manipulation"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert library A count 3
+}
+
+scenario "Witness the Future: cards shuffled back, then you take one of the top four" {
+  battlefield A: 3 "Island"
+  hand A: "Witness the Future"
+  graveyard B: "Hill Giant", "Shock"
+  library A: "Opt", "Forest", "Island", "Plains", "Swamp"
+  turn 1 A: cast "Witness the Future" targeting player B, "Hill Giant", "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 0
+  assert library B contains "Hill Giant"
+  assert hand A count 1
+  assert library A count 4
+}
+
+scenario "Explosive Revelation: damage equal to the nonland card's mana value, the card to hand" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Explosive Revelation"
+  library A: "Forest", "Serra Angel", "Island"
+  turn 1 A: cast "Explosive Revelation" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand A contains "Serra Angel"
+  assert library A count 2
+}
+
+scenario "Nael, Avizoa Aeronaut: with five basic land types, a card is drawn" {
+  battlefield A: "Nael, Avizoa Aeronaut", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  library A: "Opt", "Shock", "Hill Giant", "Grizzly Bears", "Serra Angel", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Nael, Avizoa Aeronaut"
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert hand A count 1
+  assert library A count 5
+}
+
+scenario "Nael, Avizoa Aeronaut: fewer than five types, no draw" {
+  battlefield A: "Nael, Avizoa Aeronaut", "Plains", "Island"
+  library A: "Opt", "Shock", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Nael, Avizoa Aeronaut"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+  assert library A count 3
+}
+
+scenario "Slimefoot's Survey: only lands with a basic land type are found" {
+  battlefield A: 5 "Forest"
+  hand A: "Slimefoot's Survey"
+  library A: "Mutavault", "Plains", "Island", "Hill Giant"
+  turn 1 A: cast "Slimefoot's Survey"
+  turn 1 precombat_main A: choose "Plains"
+  turn 1 precombat_main A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+  assert battlefield A contains "Island"
+  assert tapped "Plains"
+  assert library A contains "Mutavault"
+}
+
+scenario "Slimefoot's Survey: the land without a basic land type can't be found" {
+  battlefield A: 5 "Forest"
+  hand A: "Slimefoot's Survey"
+  library A: "Mutavault", "Hill Giant"
+  turn 1 A: cast "Slimefoot's Survey"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Mutavault"
+  assert library A count 2
+}
+
+scenario "Gather the Pack: one creature card without spell mastery" {
+  battlefield A: 2 "Forest"
+  hand A: "Gather the Pack"
+  library A: "Grizzly Bears", "Hill Giant", "Forest", "Island", "Plains", "Swamp"
+  turn 1 A: cast "Gather the Pack"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert graveyard A count 5
+}
+
+scenario "Gather the Pack: spell mastery, two creature cards" {
+  battlefield A: 2 "Forest"
+  hand A: "Gather the Pack"
+  graveyard A: "Shock", "Opt"
+  library A: "Grizzly Bears", "Hill Giant", "Forest", "Island", "Plains", "Swamp"
+  turn 1 A: cast "Gather the Pack"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "See the Unwritten: ferocious, two creatures onto the battlefield" {
+  battlefield A: 6 "Forest", "Craw Wurm"
+  hand A: "See the Unwritten"
+  library A: "Grizzly Bears", "Hill Giant", "Forest", "Island", "Plains", "Swamp", "Opt", "Shock"
+  turn 1 A: cast "See the Unwritten"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "See the Unwritten: without ferocious, one creature" {
+  battlefield A: 6 "Forest"
+  hand A: "See the Unwritten"
+  library A: "Grizzly Bears", "Hill Giant", "Forest", "Island", "Plains", "Swamp", "Opt", "Shock"
+  turn 1 A: cast "See the Unwritten"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Fertile Thicket: a basic land put back on top" {
+  hand A: "Fertile Thicket"
+  library A: "Hill Giant", "Opt", "Island", "Shock", "Forest", "Plains"
+  turn 1 A: play "Fertile Thicket"
+  run_to turn 1 postcombat_main
+  assert tapped "Fertile Thicket"
+  run_to turn 3 precombat_main
+  assert hand A contains "Island"
+}
+
+scenario "Fertile Thicket: declining the look leaves the library alone" {
+  hand A: "Fertile Thicket"
+  library A: "Hill Giant", "Opt", "Island", "Shock", "Forest", "Plains"
+  turn 1 A: play "Fertile Thicket"
+  turn 1 precombat_main A: decline "Fertile Thicket"
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Munda, Ambush Leader: Allies put back on top" {
+  battlefield A: 2 "Plains", 2 "Mountain"
+  hand A: "Munda, Ambush Leader"
+  library A: "Opt", "Zulaport Cutthroat", "Shock", "Forest", "Plains"
+  turn 1 A: cast "Munda, Ambush Leader"
+  run_to turn 3 precombat_main
+  assert hand A contains "Zulaport Cutthroat"
+}
+
+scenario "Cream of the Crop: a creature's power many cards looked at, one kept on top" {
+  battlefield A: "Cream of the Crop", 2 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Opt", "Shock", "Forest"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert hand A contains "Opt"
+  assert library A count 2
+}

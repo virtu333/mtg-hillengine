@@ -1,0 +1,7 @@
+card "Pardic Arsonist" {
+  oracle_id 9ece4b78-9554-4e4e-8491-68a6091f9c6a
+  cost {2}{R}{R}
+  type Creature — Human Barbarian
+  pt 3/3
+  label "Threshold" static as long as 7 cards in your graveyard, this: has ability { triggered when this enters: deal 3 damage to any target }
+}

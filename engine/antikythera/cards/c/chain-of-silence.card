@@ -1,0 +1,6 @@
+card "Chain of Silence" {
+  oracle_id d7b476ed-fc50-4804-8375-488a9e2ab184
+  cost {1}{W}
+  type Instant
+  spell: prevent all damage target creature would deal this turn; controller of that target 1 may sacrifice 1 land chosen; if you do, controller of that target 1 may copy this new targets
+}

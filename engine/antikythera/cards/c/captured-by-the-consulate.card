@@ -1,0 +1,8 @@
+card "Captured by the Consulate" {
+  oracle_id da164485-c985-42fa-819e-42f0d33237c5
+  cost {3}{W}
+  type Enchantment — Aura
+  enchant creature you don't control
+  static enchanted: has can't attack
+  triggered whenever an opponent casts spell if it has a single target: change target of that spell to enchanted creature
+}

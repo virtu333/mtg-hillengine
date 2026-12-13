@@ -1,0 +1,6 @@
+card "Warped Devotion" {
+  oracle_id 22c49415-e8d2-4b4c-b021-57ee54670f86
+  cost {2}{B}
+  type Enchantment
+  triggered whenever permanent is returned to hand: that player discards 1 card
+}

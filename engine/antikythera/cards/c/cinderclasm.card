@@ -1,0 +1,7 @@
+card "Cinderclasm" {
+  oracle_id d7b49bee-2cb0-48e1-91c1-1e150a0da6ed
+  cost {1}{R}
+  type Instant
+  kicker {R}
+  spell: deal 1 damage to each creature; if it was kicked, it deals 2 damage to each creature instead
+}

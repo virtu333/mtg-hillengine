@@ -1,0 +1,18 @@
+card "Fable of the Mirror-Breaker // Reflection of Kiki-Jiki" {
+  oracle_id c0957e5e-c71b-439c-931c-9f55d2f76ace
+  layout transform
+  cost {2}{R}
+  type Enchantment — Saga
+  triggered chapter 1: create 1 "2/2 red Goblin Shaman creature with \"Whenever this token attacks, create a Treasure token.\""
+  triggered chapter 2: you may discard up to 2 cards chosen; if you do, draw count that many discarded this way cards
+  triggered chapter 3: exile this then return this to battlefield transformed under your control
+  face "Reflection of Kiki-Jiki" {
+    type Enchantment Creature — Goblin Shaman
+    pt 2/2
+    color red
+    activated {1}, {T}: create token copy of target another nonlegendary creature you control with exceptions; delayed that token: sacrifice it at beginning of the next end step
+    except {
+      keywords haste
+    }
+  }
+}

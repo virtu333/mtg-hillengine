@@ -1,0 +1,6 @@
+card "Criminal Past" {
+  oracle_id 54ad73d1-a17d-468c-a0ba-05c532a02cb2
+  cost {2}{B}
+  type Legendary Enchantment — Background
+  static commander creature you own: has menace, has ability { static this: +1/+0 count where graveyard creature }
+}

@@ -1,0 +1,8 @@
+card "Jeskai Infiltrator" {
+  oracle_id 39b359c1-48b8-43a7-b972-54764eadd2c7
+  cost {2}{U}
+  type Creature — Human Monk
+  pt 2/3
+  static this: has can't be blocked as long as you control no other creature
+  triggered when this deals combat damage to a player: exile pile this and top 1 then manifest
+}

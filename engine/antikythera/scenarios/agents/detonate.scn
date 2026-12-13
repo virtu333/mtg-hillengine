@@ -1,0 +1,17 @@
+scenario "detonate kills artifact and burns controller" {
+  hand A: "Detonate"
+  battlefield A: 4 "Mountain"
+  battlefield B: "Ornithopter"
+  turn 1 precombat_main A: cast "Detonate" x 0 targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+}
+scenario "detonate x wrong" {
+  hand A: "Detonate"
+  battlefield A: 4 "Mountain"
+  battlefield B: "Sol Ring"
+  turn 1 precombat_main A: cast "Detonate" x 1 targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sol Ring"
+  assert life B 19
+}

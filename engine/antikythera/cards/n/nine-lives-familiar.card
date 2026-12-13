@@ -1,0 +1,8 @@
+card "Nine-Lives Familiar" {
+  oracle_id 5049da27-f38b-4fe6-a387-51510bd1f44e
+  cost {1}{B}{B}
+  type Creature — Cat
+  pt 1/1
+  enters with 8 revival counters if you cast it
+  triggered when this dies if it had revival counter: delayed this: return it to battlefield with one fewer revival counter at beginning of the next end step
+}

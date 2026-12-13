@@ -1,0 +1,6 @@
+card "Mercadia's Downfall" {
+  oracle_id 2c1201b2-5036-4e68-b36d-cdaf54b4993d
+  cost {2}{R}
+  type Instant
+  spell: each single attacking creature gets +1/+0 count each nonbasic land defending player controls until end of turn
+}

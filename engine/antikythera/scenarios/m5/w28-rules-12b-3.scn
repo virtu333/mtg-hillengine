@@ -1,0 +1,30 @@
+scenario "The Long Reach of Night: chapter I, an opponent with no card to discard sacrifices" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "The Long Reach of Night"
+  turn 1 A: cast "The Long Reach of Night"
+  run_to turn 1 combat_damage
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Animus of Night's Reach gets +X/+0 for creature cards in defending player's graveyard" {
+  battlefield A: "The Long Reach of Night" with 2 lore
+  graveyard B: "Grizzly Bears", "Hill Giant", "Forest"
+  start turn 3 A
+  turn 5 A: attack "Animus of Night's Reach"
+  run_to turn 5 postcombat_main
+  assert life B 18
+}
+
+scenario "Treasure Keeper casts the first cheap nonland card and bottoms the rest" {
+  battlefield A: "Treasure Keeper", 2 "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Forest", "Hill Giant", "Divination", "Island", "Island", "Plains"
+  turn 1 A: cast "Lightning Bolt" targeting "Treasure Keeper"
+  run_to turn 1 combat_damage
+  assert hand A count 2
+  assert graveyard A contains "Divination"
+  assert library A count 3
+  assert graveyard A lacks "Hill Giant"
+  assert graveyard A lacks "Forest"
+}

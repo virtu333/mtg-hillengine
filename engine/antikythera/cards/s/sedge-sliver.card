@@ -1,0 +1,8 @@
+card "Sedge Sliver" {
+  oracle_id 027b0223-173f-4f8b-a38c-59bab391f472
+  cost {2}{R}
+  type Creature — Sliver
+  pt 2/2
+  static all Sliver creature: has ability { static this: +1/+1 as long as you control Swamp }
+  static all Sliver: has ability { activated {B}: regenerate this }
+}

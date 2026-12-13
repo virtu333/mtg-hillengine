@@ -1,0 +1,10 @@
+card "Chandra, Awakened Inferno" {
+  oracle_id 7b2a600b-d6c8-45ff-a7fc-06105d27111f
+  cost {4}{R}{R}
+  type Legendary Planeswalker — Chandra
+  loyalty 6
+  this spell can't be countered
+  loyalty +2: emblem "Chandra, Awakened Inferno emblem" for each opponent
+  loyalty -3: deal 3 damage to each non-Elemental creature
+  loyalty -X: deal X damage to target creature or planeswalker; this turn, replace permanent dealt damage this way dies: exile
+}

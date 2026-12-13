@@ -1,0 +1,19 @@
+scenario "enchanting a creature draws a card and grants deathtouch" {
+  battlefield A: "Grizzly Bears", 2 "Swamp"
+  hand A: "Rune of Mortality"
+  turn 1 A: cast "Rune of Mortality" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Rune of Mortality" to "Grizzly Bears"
+  assert has "Grizzly Bears" deathtouch
+  assert hand A count 1
+}
+scenario "enchanting an Equipment gives the equipped creature deathtouch" {
+  battlefield A: "Grizzly Bears", "Leonin Scimitar", 2 "Swamp", 1 "Plains"
+  hand A: "Rune of Mortality"
+  turn 1 A: cast "Rune of Mortality" targeting "Leonin Scimitar"
+  turn 1 A: wait
+  turn 1 A: activate "Leonin Scimitar" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" deathtouch
+  assert hand A count 1
+}

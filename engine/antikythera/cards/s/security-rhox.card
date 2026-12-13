@@ -1,0 +1,8 @@
+card "Security Rhox" {
+  oracle_id dffc6785-31b0-487c-b9a0-980bca39753d
+  cost {2}{R}{G}
+  type Creature — Rhino Warrior
+  pt 5/4
+  alternative cost {R}{G}
+  spend only mana from Treasure this way
+}

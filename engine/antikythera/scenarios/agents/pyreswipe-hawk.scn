@@ -1,0 +1,21 @@
+scenario "Pyreswipe Hawk gets +X/+0 from the greatest artifact mana value" {
+  battlefield A: "Pyreswipe Hawk", "Sol Ring"
+  battlefield B: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Pyreswipe Hawk"
+  run_to turn 1 combat_damage
+  assert power "Pyreswipe Hawk" 5
+}
+
+scenario "Pyreswipe Hawk steals an artifact when its controller expends 6" {
+  battlefield A: "Pyreswipe Hawk", 3 "Mountain", 3 "Plains", 1 "Island"
+  battlefield B: "Sol Ring"
+  hand A: "Hill Giant", "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Wind Drake"
+  turn 1 A: trigger "Pyreswipe Hawk" targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sol Ring"
+}

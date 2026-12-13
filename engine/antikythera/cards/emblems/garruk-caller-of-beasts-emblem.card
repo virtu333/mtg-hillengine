@@ -1,0 +1,3 @@
+emblem "Garruk, Caller of Beasts emblem" {
+  triggered whenever you cast creature spell: you may search creature card to battlefield
+}

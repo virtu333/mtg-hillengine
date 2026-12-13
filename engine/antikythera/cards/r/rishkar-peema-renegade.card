@@ -1,0 +1,8 @@
+card "Rishkar, Peema Renegade" {
+  oracle_id 761021ce-4559-464e-aa03-85c2fe78e267
+  cost {2}{G}
+  type Legendary Creature — Elf Druid
+  pt 2/2
+  triggered whenever this enters: put 1 +1/+1 counter on up to 2 target creature
+  static each creature with counter you control: has ability { mana {G} }
+}

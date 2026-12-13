@@ -1,0 +1,32 @@
+scenario "until end of turn, a creature dealt damage is destroyed" {
+  battlefield A: 4 "Swamp", "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Shriveling Rot", "Lightning Bolt"
+  turn 1 A: cast "Shriveling Rot" mode 1
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting B "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+}
+scenario "until end of turn, a dying creature's controller loses life equal to its toughness" {
+  battlefield A: 4 "Swamp", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shriveling Rot", "Lightning Bolt"
+  turn 1 A: cast "Shriveling Rot" mode 2
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 17
+  assert life A 20
+}
+scenario "the life loss ends with the turn" {
+  battlefield A: 4 "Swamp", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shriveling Rot", "Lightning Bolt"
+  turn 1 A: cast "Shriveling Rot" mode 2
+  turn 3 A: cast "Lightning Bolt" targeting B "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 20
+}

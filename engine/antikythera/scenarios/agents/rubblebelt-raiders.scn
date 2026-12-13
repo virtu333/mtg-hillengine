@@ -1,0 +1,14 @@
+scenario "rubblebelt raiders counts attackers" {
+  battlefield A: "Rubblebelt Raiders", 2 "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Rubblebelt Raiders", "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert counters "Rubblebelt Raiders" +1/+1 3
+  assert power "Rubblebelt Raiders" 6
+}
+scenario "rubblebelt raiders attacking alone" {
+  battlefield A: "Rubblebelt Raiders", "Grizzly Bears"
+  turn 1 A: attack "Rubblebelt Raiders"
+  run_to turn 1 declare_blockers
+  assert counters "Rubblebelt Raiders" +1/+1 1
+}

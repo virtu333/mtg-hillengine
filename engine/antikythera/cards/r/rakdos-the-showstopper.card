@@ -1,0 +1,8 @@
+card "Rakdos, the Showstopper" {
+  oracle_id 03a4b997-4738-41a9-933f-e1f765e3a75a
+  cost {4}{B}{R}
+  type Legendary Creature — Demon
+  pt 6/6
+  keywords flying, trample
+  triggered when this enters: destroy on tails each creature that isnt Demon or Devil or Imp
+}

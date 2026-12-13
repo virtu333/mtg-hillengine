@@ -1,0 +1,23 @@
+scenario "losing the clash stops after one pass" {
+  battlefield A: 4 "Swamp"
+  hand A: "Hoarder's Greed"
+  library A: "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  library B: "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hoarder's Greed"
+  run_to turn 1 end
+  assert life A 18
+  assert hand A count 2
+}
+scenario "winning the clash repeats the process" {
+  battlefield A: 4 "Swamp"
+  hand A: "Hoarder's Greed"
+  library A: "Plains", "Plains", "Serra Angel", "Plains", "Plains", "Plains", "Plains", "Plains"
+  library B: "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hoarder's Greed"
+  turn 1 A: decline "Serra Angel"
+  run_to turn 1 end
+  assert life A 16
+  assert hand A count 4
+}

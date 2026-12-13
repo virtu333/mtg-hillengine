@@ -1,0 +1,17 @@
+scenario "Sacrificing a land adds a counter and the end step trigger deals that much" {
+  battlefield A: "Goblin Razerunners", 2 "Mountain", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Razerunners" sacrificing "Forest"
+  turn 1 end A: trigger "Goblin Razerunners" targeting player B
+  run_to turn 2 upkeep
+  assert counters "Goblin Razerunners" +1/+1 1
+  assert life B 19
+}
+
+scenario "Existing counters are dealt as damage" {
+  battlefield A: "Goblin Razerunners" with 3 +1/+1
+  start turn 1 A precombat_main
+  turn 1 end A: trigger "Goblin Razerunners" targeting player B
+  run_to turn 2 upkeep
+  assert life B 17
+}

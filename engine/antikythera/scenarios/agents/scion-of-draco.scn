@@ -1,0 +1,18 @@
+scenario "Scion of Draco grants keywords by color" {
+  battlefield A: "Scion of Draco", "Savannah Lions", "Merfolk Looter", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 precombat_main
+  assert has "Savannah Lions" vigilance
+  assert has not "Savannah Lions" trample
+  assert has "Merfolk Looter" hexproof
+  assert has "Grizzly Bears" trample
+  assert has "Hill Giant" first_strike
+  assert has not "Scion of Draco" vigilance
+}
+scenario "Scion of Draco costs {2} less for each basic land type" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain"
+  hand A: "Scion of Draco"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scion of Draco"
+  run_to turn 1 end
+  assert battlefield A contains "Scion of Draco"
+}

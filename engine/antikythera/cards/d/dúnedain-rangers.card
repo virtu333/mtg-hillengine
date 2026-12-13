@@ -1,0 +1,7 @@
+card "Dúnedain Rangers" {
+  oracle_id 7de2a364-4383-437a-b6d6-55e4721a0141
+  cost {3}{G}
+  type Creature — Human Ranger
+  pt 4/4
+  label "Landfall" triggered whenever land you control enters if you don't control ring-bearer: the Ring tempts you
+}

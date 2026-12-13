@@ -1,0 +1,22 @@
+scenario "Death Pulse kills a 4-toughness creature" {
+  hand A: "Death Pulse"
+  battlefield A: 4 "Swamp"
+  battlefield B: "Serra Angel"
+  turn 1 precombat_main A: cast "Death Pulse" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A contains "Death Pulse"
+}
+
+scenario "Death Pulse cycled shrinks a creature" {
+  hand A: "Death Pulse"
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: activate "Death Pulse"
+  turn 1 precombat_main A: trigger "Death Pulse" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Death Pulse"
+  assert power B "Grizzly Bears" 1
+  assert toughness B "Grizzly Bears" 1
+  assert hand A count 1
+}

@@ -1,0 +1,10 @@
+card "Narset of the Ancient Way" {
+  oracle_id b7ac6e89-941f-4ad9-a437-38ec38ec5263
+  cost {1}{U}{R}{W}
+  type Legendary Planeswalker — Narset
+  loyalty 4
+  short_name "Narset"
+  loyalty +1: you gain 2 life; add {U} or {R} or {W} only to cast noncreature spell
+  loyalty -2: draw 1 card, then you may discard 1 card; when you discard nonland card this way, deal damage equal mana value of that card to target creature or planeswalker
+  loyalty -6: emblem "Narset of the Ancient Way emblem"
+}

@@ -1,0 +1,7 @@
+card "Genesis Device" {
+  oracle_id bb86849c-fdec-4ca5-a8c0-ed682d921759
+  cost {2}{G}
+  type Legendary Artifact
+  triggered when this enters: search basic land card or Planet card to battlefield tapped
+  activated {3}{G}{G}, {T}, sacrifice this, sorcery: sacrifice any number land you control chosen then search up to count that many land sacrificed this way, land card to battlefield tapped
+}

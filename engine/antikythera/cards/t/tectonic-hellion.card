@@ -1,0 +1,8 @@
+card "Tectonic Hellion" {
+  oracle_id e67b8eb2-7b39-4fdb-9ee2-686d1d781cfa
+  cost {5}{R}{R}
+  type Creature — Hellion
+  pt 8/5
+  keywords haste
+  triggered whenever this attacks: each player who controls most land sacrifices 2 land
+}

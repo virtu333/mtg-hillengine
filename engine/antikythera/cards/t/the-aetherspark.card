@@ -1,0 +1,10 @@
+card "The Aetherspark" {
+  oracle_id 483c747a-b602-4747-95bc-72c2c17ed509
+  cost {4}
+  type Legendary Artifact Planeswalker — Equipment
+  loyalty 4
+  static as long as attached is creature, this: has can't be attacked, has ability { triggered whenever equipped creature deals combat damage during your turn: put that much loyalty counters on this }
+  loyalty +1: attach to up to 1 target creature you control; put 1 +1/+1 counters on that creature
+  loyalty -5: draw 2 cards
+  loyalty -10: add any 10
+}

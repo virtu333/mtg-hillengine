@@ -1,0 +1,7 @@
+card "Deepwood Elder" {
+  oracle_id ffb62e4a-802d-4f1e-b92e-ec0919baafd5
+  cost {G}{G}
+  type Creature — Dryad Spellshaper
+  pt 2/2
+  activated {X}{G}{G}, {T}, discard 1 card: X target land becomes Forest until end of turn
+}

@@ -1,0 +1,27 @@
+scenario "sets another creature to 0/2" {
+  battlefield A: "Serendib Sorcerer"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Serendib Sorcerer" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert power "Hill Giant" 0
+  assert toughness "Hill Giant" 2
+  assert tapped "Serendib Sorcerer"
+}
+
+scenario "cannot target itself" {
+  battlefield A: "Serendib Sorcerer"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Serendib Sorcerer" targeting "Serendib Sorcerer"
+  run_to turn 1 begin_combat
+  assert power "Serendib Sorcerer" 1
+}
+
+scenario "effect ends at end of turn" {
+  battlefield A: "Serendib Sorcerer"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Serendib Sorcerer" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert power "Hill Giant" 3
+}

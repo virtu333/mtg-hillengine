@@ -1,0 +1,8 @@
+card "White Dragon" {
+  oracle_id bb03e682-4525-40d2-8c49-6328f84bd36a
+  cost {4}{W}{W}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying
+  label "Cold Breath" triggered whenever this enters: tap target creature an opponent controls; that target 1 doesn't untap next untap step
+}

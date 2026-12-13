@@ -1,0 +1,15 @@
+scenario "black top card gives the bonus" {
+  battlefield A: "Vampire Nocturnus"
+  library A: "Murder", "Plains"
+  run_to turn 1 precombat_main
+  assert power "Vampire Nocturnus" 5
+  assert toughness "Vampire Nocturnus" 4
+  assert has "Vampire Nocturnus" flying
+}
+scenario "nonblack top card gives nothing" {
+  battlefield A: "Vampire Nocturnus"
+  library A: "Plains", "Murder"
+  run_to turn 1 precombat_main
+  assert power "Vampire Nocturnus" 3
+  assert has not "Vampire Nocturnus" flying
+}

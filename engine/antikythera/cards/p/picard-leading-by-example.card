@@ -1,0 +1,7 @@
+card "Picard, Leading by Example" {
+  oracle_id 4b36f8e2-ba7d-4bc7-890f-dd6ab73eef17
+  cost {1}{W}
+  type Legendary Creature — Human Officer
+  pt 2/2
+  activated {1}, {T}, sorcery: another target creature gets +1/+1 count where power
+}

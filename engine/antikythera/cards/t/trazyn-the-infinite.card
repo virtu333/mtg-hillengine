@@ -1,0 +1,9 @@
+card "Trazyn the Infinite" {
+  oracle_id 1ef3b48a-55ef-422e-ac7f-e1c1057eec2c
+  cost {4}{B}{B}
+  type Legendary Artifact Creature — Necron
+  pt 4/6
+  short_name "Trazyn"
+  keywords deathtouch
+  label "Prismatic Gallery" static this: has all activated abilities as long as on battlefield of all graveyard artifact
+}

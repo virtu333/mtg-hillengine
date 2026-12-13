@@ -1,0 +1,6 @@
+card "Triumph of Cruelty" {
+  oracle_id 87e88311-dbd2-42f7-a166-138f1d271686
+  cost {2}{B}
+  type Enchantment
+  triggered at beginning of your upkeep step: target opponent discards 1 card if you control creature with greatest power of all
+}

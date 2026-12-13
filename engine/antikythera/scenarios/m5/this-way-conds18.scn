@@ -1,0 +1,433 @@
+# Conditions and reflexive triggers on what an effect just did (CR
+# 608.2c, 603.12): a card put onto the battlefield this way, a library
+# searched this way, a card put into a graveyard this way, the moved
+# card's mana value, excess damage dealt to a permanent this way.
+
+# "When this enchantment enters, draw a card, then you may put a land card
+# from your hand onto the battlefield. If you put a Cave onto the
+# battlefield this way, you gain 4 life."
+scenario "Spelunking: a Cave put onto the battlefield gains 4 life" {
+  battlefield A: 3 "Forest"
+  hand A: "Spelunking", "Secret Tunnel"
+  library A: 5 "Island"
+  turn 1 A: cast "Spelunking"
+  turn 1 A: choose "Secret Tunnel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Secret Tunnel"
+  assert life A 24
+  assert hand A count 1
+}
+
+scenario "Spelunking: a land that isn't a Cave gains nothing" {
+  battlefield A: 3 "Forest"
+  hand A: "Spelunking", "Forest"
+  library A: 5 "Island"
+  turn 1 A: cast "Spelunking"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Forest"
+  assert life A 20
+}
+
+scenario "Spelunking: nothing put, nothing gained" {
+  battlefield A: 3 "Forest"
+  hand A: "Spelunking", "Secret Tunnel"
+  library A: 5 "Island"
+  turn 1 A: cast "Spelunking"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert hand A contains "Secret Tunnel"
+  assert life A 20
+}
+
+# "Lands you control enter untapped."
+scenario "Spelunking: a land that would enter tapped enters untapped" {
+  battlefield A: "Spelunking"
+  hand A: "Starting Town"
+  start turn 9 A precombat_main
+  turn 9 A: play "Starting Town"
+  run_to turn 9 postcombat_main
+  assert untapped "Starting Town"
+}
+
+# "Search your library for a basic land card or Town card, put it onto
+# the battlefield tapped, then shuffle. When you search your library this
+# way, put a +1/+1 counter on target creature you control."
+scenario "Prishe's Wanderings: a Town found, then a counter" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  hand A: "Prishe's Wanderings"
+  library A: "Starting Town", 3 "Island"
+  turn 1 A: cast "Prishe's Wanderings"
+  turn 1 A: choose "Starting Town"
+  turn 1 A: trigger "Prishe's Wanderings" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Starting Town"
+  assert tapped "Starting Town"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Prishe's Wanderings: searching and finding nothing still triggers" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  hand A: "Prishe's Wanderings"
+  library A: 3 "Hill Giant"
+  turn 1 A: cast "Prishe's Wanderings"
+  turn 1 A: trigger "Prishe's Wanderings" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert library A count 3
+}
+
+# "Whenever you sacrifice a Food, you may search your library for a basic
+# land card and put it onto the battlefield tapped. If you search your
+# library this way, put this creature on the bottom of its owner's
+# library, then shuffle."
+scenario "Unlucky Cabbage Merchant: a land, then the merchant into the library" {
+  battlefield A: "Unlucky Cabbage Merchant", "Food", 2 "Forest"
+  library A: "Forest", 3 "Island"
+  turn 1 A: activate "Food"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert battlefield A contains 3 "Forest"
+  assert battlefield A lacks "Unlucky Cabbage Merchant"
+  assert library A contains "Unlucky Cabbage Merchant"
+  assert library A count 4
+}
+
+scenario "Unlucky Cabbage Merchant: declining the search keeps the merchant" {
+  battlefield A: "Unlucky Cabbage Merchant", "Food", 2 "Forest"
+  library A: "Forest", 3 "Island"
+  turn 1 A: activate "Food"
+  turn 1 A: decline "Unlucky Cabbage Merchant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Unlucky Cabbage Merchant"
+  assert battlefield A contains 2 "Forest"
+  assert library A count 4
+}
+
+scenario "Unlucky Cabbage Merchant: enters with a Food" {
+  battlefield A: 2 "Forest"
+  hand A: "Unlucky Cabbage Merchant"
+  turn 1 A: cast "Unlucky Cabbage Merchant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Food"
+}
+
+# "Whenever a Mountain you control enters, put a quest counter on this
+# enchantment. If it has six or more quest counters on it, sacrifice it.
+# If you do, search your hand and/or library for a Dragon card and put it
+# onto the battlefield. If you search your library this way, shuffle."
+scenario "Last Light of Durin's Day: the sixth counter puts a Dragon from the hand" {
+  battlefield A: "Last Light of Durin's Day" with 5 quest
+  hand A: "Mountain", "Shivan Branch-Burner"
+  library A: 5 "Island"
+  turn 1 A: play "Mountain"
+  turn 1 A: choose "Shivan Branch-Burner"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shivan Branch-Burner"
+  assert graveyard A contains "Last Light of Durin's Day"
+  assert hand A count 0
+}
+
+scenario "Last Light of Durin's Day: a Dragon from the library" {
+  battlefield A: "Last Light of Durin's Day" with 5 quest
+  hand A: "Mountain"
+  library A: "Island", "Shivan Branch-Burner", 3 "Island"
+  turn 1 A: play "Mountain"
+  turn 1 A: choose "Shivan Branch-Burner"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shivan Branch-Burner"
+  assert library A count 4
+}
+
+scenario "Last Light of Durin's Day: fewer than six counters, nothing more" {
+  battlefield A: "Last Light of Durin's Day" with 4 quest
+  hand A: "Mountain", "Shivan Branch-Burner"
+  turn 1 A: play "Mountain"
+  run_to turn 1 postcombat_main
+  assert counters "Last Light of Durin's Day" quest 5
+  assert hand A contains "Shivan Branch-Burner"
+}
+
+# "Search your library and/or graveyard for an artifact creature card with
+# mana value X or less and put it onto the battlefield with X additional
+# +1/+1 counters on it. If X is 4 or greater, it gains haste until end of
+# turn. If you search your library this way, shuffle."
+scenario "Vision Quest: X 4, from the graveyard with four counters and haste" {
+  battlefield A: 3 "Island", 3 "Mountain"
+  hand A: "Vision Quest"
+  graveyard A: "Stonework Puma"
+  library A: 5 "Island"
+  turn 1 A: cast "Vision Quest" x 4
+  turn 1 A: choose "Stonework Puma"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Stonework Puma"
+  assert counters "Stonework Puma" +1/+1 4
+  assert has "Stonework Puma" haste
+}
+
+scenario "Vision Quest: X 3, from the library, no haste" {
+  battlefield A: 2 "Island", 3 "Mountain"
+  hand A: "Vision Quest"
+  library A: "Island", "Stonework Puma", 3 "Island"
+  turn 1 A: cast "Vision Quest" x 3
+  turn 1 A: choose "Stonework Puma"
+  run_to turn 1 postcombat_main
+  assert counters "Stonework Puma" +1/+1 3
+  assert has not "Stonework Puma" haste
+}
+
+scenario "Vision Quest: mana value above X is not found" {
+  battlefield A: 2 "Island", 2 "Mountain"
+  hand A: "Vision Quest"
+  graveyard A: "Stonework Puma"
+  library A: 5 "Island"
+  turn 1 A: cast "Vision Quest" x 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Stonework Puma"
+}
+
+# "Target opponent reveals their hand. You choose a nonland card from it.
+# Exile that card. If the card's mana value is 1 or less, create a 1/1
+# white and black Spirit creature token with flying."
+scenario "Soul Search: a one-mana card exiled makes a Spirit" {
+  battlefield A: "Plains", "Swamp"
+  hand A: "Soul Search"
+  hand B: "Shock", "Hill Giant"
+  turn 1 A: cast "Soul Search" targeting player B
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Shock"
+  assert battlefield A contains "Spirit"
+}
+
+scenario "Soul Search: a costlier card exiled makes nothing" {
+  battlefield A: "Plains", "Swamp"
+  hand A: "Soul Search"
+  hand B: "Shock", "Hill Giant"
+  turn 1 A: cast "Soul Search" targeting player B
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield A lacks "Spirit"
+}
+
+# "Each player sacrifices a creature or planeswalker of their choice. If
+# you sacrificed a permanent this way, you may return another permanent
+# card from your graveyard to your hand."
+scenario "Deadly Brew: another permanent card returns, not the sacrificed one" {
+  battlefield A: "Swamp", "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Deadly Brew"
+  graveyard A: "Serra Angel", "Wind Drake", "Shock"
+  turn 1 A: cast "Deadly Brew"
+  illegal turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Serra Angel"
+  assert graveyard A contains "Wind Drake"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Deadly Brew: nothing sacrificed, nothing returned" {
+  battlefield A: "Swamp", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Deadly Brew"
+  graveyard A: "Serra Angel"
+  turn 1 A: cast "Deadly Brew"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Serra Angel"
+  assert hand A count 0
+}
+
+# "{T}: Mill a card. You may put a land card milled this way into your
+# hand. You gain 2 life if a Lesson card is milled this way."
+scenario "Sparring Dummy: a land milled goes to the hand" {
+  battlefield A: "Sparring Dummy"
+  library A: "Forest", 3 "Island"
+  turn 1 A: activate "Sparring Dummy"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert life A 20
+}
+
+scenario "Sparring Dummy: a Lesson milled gains 2 life" {
+  battlefield A: "Sparring Dummy"
+  library A: "Start from Scratch", 3 "Island"
+  turn 1 A: activate "Sparring Dummy"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Start from Scratch"
+  assert life A 22
+}
+
+# "Destroy target creature. If a creature card is put into a graveyard
+# this way, return it to the battlefield under your control. Sacrifice it
+# at the beginning of your next end step."
+scenario "Come Back Wrong: steal the destroyed creature until the end step" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Come Back Wrong"
+  turn 1 A: cast "Come Back Wrong" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Hill Giant"
+  assert graveyard B contains "Hill Giant"
+}
+
+# "Target creature you control gets +1/+0 until end of turn. It fights
+# target creature an opponent controls. When excess damage is dealt to the
+# creature an opponent controls this way, destroy up to one target
+# noncreature artifact with mana value 3 or less."
+scenario "Rhino's Rampage: excess damage, then an artifact destroyed" {
+  battlefield A: "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Food"
+  hand A: "Rhino's Rampage"
+  turn 1 A: cast "Rhino's Rampage" targeting "Hill Giant", "Grizzly Bears"
+  turn 1 A: trigger "Rhino's Rampage" targeting "Food"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B lacks "Food"
+  assert damage "Hill Giant" 2
+}
+
+scenario "Rhino's Rampage: exactly lethal is no excess" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Food"
+  hand A: "Rhino's Rampage"
+  turn 1 A: cast "Rhino's Rampage" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Food"
+}
+
+scenario "Rhino's Rampage: excess dealt to your own creature doesn't count" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  battlefield B: "Serra Angel", "Food"
+  hand A: "Rhino's Rampage"
+  turn 1 A: cast "Rhino's Rampage" targeting "Grizzly Bears", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Food"
+}
+
+# "Whenever Wick or another Rat you control enters, create a 1/1 black
+# Snail creature token if you don't control a Snail. Otherwise, put a
+# +1/+1 counter on a Snail you control." (the Snail is chosen as it
+# resolves, not targeted)
+scenario "Wick: no Snail, so a Snail token; then a Rat puts a counter on it" {
+  battlefield A: 5 "Swamp"
+  hand A: "Wick, the Whorled Mind", "Zodiac Rat"
+  turn 1 A: cast "Wick, the Whorled Mind"
+  turn 1 A: wait
+  turn 1 A: cast "Zodiac Rat"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Snail"
+  assert counters "Snail" +1/+1 1
+  assert power "Snail" 2
+}
+
+scenario "Wick: another player's Rat doesn't trigger it" {
+  battlefield A: "Wick, the Whorled Mind"
+  battlefield B: "Swamp"
+  hand B: "Zodiac Rat"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Zodiac Rat"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Snail"
+}
+
+# "{U}{B}{R}, Sacrifice a Snail: Wick deals damage equal to the sacrificed
+# creature's power to each opponent. Then draw cards equal to the
+# sacrificed creature's power."
+scenario "Wick: sacrificing a 2-power Snail deals 2 and draws 2" {
+  battlefield A: 6 "Swamp", "Island", "Mountain"
+  hand A: "Wick, the Whorled Mind", "Zodiac Rat"
+  library A: 5 "Island"
+  turn 1 A: cast "Wick, the Whorled Mind"
+  turn 1 A: wait
+  turn 1 A: cast "Zodiac Rat"
+  turn 1 A: wait
+  turn 1 A: activate "Wick, the Whorled Mind" sacrificing "Snail"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 2
+  assert battlefield A lacks "Snail"
+}
+
+# Summoner's Grimoire: 'Equipped creature is a Shaman in addition to its
+# other types and has "Whenever this creature attacks, you may put a
+# creature card from your hand onto the battlefield. If that card is an
+# enchantment card, it enters tapped and attacking."'
+scenario "Summoner's Grimoire: an enchantment creature enters tapped and attacking" {
+  battlefield A: "Summoner's Grimoire" on "Grizzly Bears", "Grizzly Bears"
+  hand A: "Spirited Companion"
+  library A: 5 "Island"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 A: choose "Spirited Companion"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Spirited Companion"
+  assert tapped "Spirited Companion"
+  assert life B 17
+  assert is "Grizzly Bears" Shaman
+}
+
+scenario "Summoner's Grimoire: another creature enters untapped, not attacking" {
+  battlefield A: "Summoner's Grimoire" on "Grizzly Bears", "Grizzly Bears"
+  hand A: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 A: choose "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert untapped "Hill Giant"
+  assert life B 18
+}
+
+# Oviya, Automech Artisan: "Each creature that's attacking one of your
+# opponents has trample. / {G}, {T}: You may put a creature or Vehicle
+# card from your hand onto the battlefield. If you put an artifact onto
+# the battlefield this way, put two +1/+1 counters on it."
+scenario "Oviya: an attacker of an opponent has trample" {
+  battlefield A: "Oviya, Automech Artisan", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Hill Giant"
+  turn 3 B: block "Hill Giant" with "Grizzly Bears"
+  turn 3 A: assign "Hill Giant" to "Grizzly Bears" 2, player B 1
+  run_to turn 3 postcombat_main
+  assert life B 19
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Oviya: a creature that isn't attacking has no trample" {
+  battlefield A: "Oviya, Automech Artisan", "Hill Giant"
+  start turn 3 A precombat_main
+  run_to turn 3 postcombat_main
+  assert has not "Hill Giant" trample
+}
+
+scenario "Oviya: an artifact creature put gets two counters" {
+  battlefield A: "Oviya, Automech Artisan", "Forest"
+  hand A: "Stonework Puma", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Oviya, Automech Artisan"
+  turn 3 A: choose "Stonework Puma"
+  run_to turn 3 postcombat_main
+  assert counters "Stonework Puma" +1/+1 2
+}
+
+scenario "Oviya: a nonartifact creature put gets none" {
+  battlefield A: "Oviya, Automech Artisan", "Forest"
+  hand A: "Stonework Puma", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Oviya, Automech Artisan"
+  turn 3 A: choose "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert counters "Hill Giant" +1/+1 0
+}

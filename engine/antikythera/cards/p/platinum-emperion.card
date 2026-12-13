@@ -1,0 +1,7 @@
+card "Platinum Emperion" {
+  oracle_id bcd2f70c-36c2-44b2-9d4b-1000e9bb62b6
+  cost {8}
+  type Artifact Creature — Golem
+  pt 8/8
+  your life total can't change
+}

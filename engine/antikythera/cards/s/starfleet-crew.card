@@ -1,0 +1,6 @@
+card "Starfleet Crew" {
+  oracle_id 83b31215-ea9b-4ad9-a39e-3fe6cdb9b7de
+  cost {1}{W}
+  type Creature — Officer
+  pt 2/3
+}

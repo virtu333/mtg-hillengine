@@ -1,0 +1,18 @@
+scenario "beasts can't block, other creatures can" {
+  battlefield A: "Frenetic Raptor"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 A: block "Hill Giant" with "Frenetic Raptor"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+scenario "a non-beast still blocks" {
+  battlefield A: "Frenetic Raptor", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}

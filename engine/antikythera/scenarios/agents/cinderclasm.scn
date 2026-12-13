@@ -1,0 +1,24 @@
+scenario "Cinderclasm unkicked deals 1 to each creature" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Cinderclasm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cinderclasm"
+  run_to turn 1 postcombat_main
+  assert damage "Grizzly Bears" 1
+  assert damage "Hill Giant" 1
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Cinderclasm kicked deals 2 to each creature" {
+  battlefield A: 3 "Mountain", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Hill Giant"
+  hand A: "Cinderclasm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cinderclasm" kicked
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert damage B "Hill Giant" 2
+  assert damage A "Hill Giant" 2
+}

@@ -1,0 +1,9 @@
+card "Haunted Plate Mail" {
+  oracle_id 84594f86-724b-4f6b-b374-2265a00db566
+  cost {4}
+  type Artifact — Equipment
+  noun permanent
+  static equipped: +4/+4
+  activated {0}, if you control no creature: until end of turn, this becomes 4/4 Spirit artifact creature no longer Equipment
+  equip {4}
+}

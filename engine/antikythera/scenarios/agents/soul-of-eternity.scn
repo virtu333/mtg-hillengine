@@ -1,0 +1,29 @@
+scenario "Soul of Eternity's size is its controller's life" {
+  life A 13
+  battlefield A: "Soul of Eternity"
+  assert power "Soul of Eternity" 13
+  assert toughness "Soul of Eternity" 13
+}
+
+scenario "Soul of Eternity shrinks when life is lost" {
+  life A 20
+  battlefield A: "Soul of Eternity", 1 "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert power "Soul of Eternity" 17
+}
+
+scenario "Soul of Eternity encore from the graveyard" {
+  battlefield A: 9 "Plains"
+  graveyard A: "Soul of Eternity"
+  life A 20
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soul of Eternity"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Soul of Eternity"
+  assert battlefield A contains "Soul of Eternity"
+}

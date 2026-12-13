@@ -1,0 +1,15 @@
+scenario "total power 8 exiles top card, may play it" {
+  battlefield A: "Kirk, Enterprising Captain", 2 "Hill Giant"
+  library A: "Forest", "Island"
+  turn 1 A: attack "Kirk, Enterprising Captain"
+  turn 1 postcombat_main A: play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+}
+scenario "below 8 power no trigger" {
+  battlefield A: "Kirk, Enterprising Captain"
+  library A: "Forest", "Island"
+  turn 1 A: attack "Kirk, Enterprising Captain"
+  run_to turn 1 postcombat_main
+  assert exile A lacks "Forest"
+}

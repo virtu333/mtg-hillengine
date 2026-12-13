@@ -1,0 +1,6 @@
+card "Second Chance" {
+  oracle_id aa19bbf0-7de3-4ec3-a98b-2ac7533c6b0b
+  cost {2}{U}
+  type Enchantment
+  triggered at beginning of your upkeep step if your life 5 or less: sacrifice this and you take extra turn
+}

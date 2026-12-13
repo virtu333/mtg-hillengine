@@ -1,0 +1,7 @@
+card "Hive of the Eye Tyrant" {
+  oracle_id d17163d4-dd43-4de6-b7cf-576448160b7f
+  type Land
+  enters tapped if you control 2 other land
+  activated {T}: add {B}
+  activated {3}{B}: until end of turn, this becomes 3/3 black Beholder creature with menace and ability { triggered whenever this attacks: exile target card from defending player's graveyard }
+}

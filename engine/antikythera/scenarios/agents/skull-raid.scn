@@ -1,0 +1,30 @@
+scenario "a full discard draws nothing" {
+  battlefield A: 4 "Swamp"
+  hand A: "Skull Raid"
+  hand B: "Grizzly Bears", "Hill Giant", "Forest"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Skull Raid" targeting player B
+  turn 1 precombat_main B: discard "Grizzly Bears"
+  turn 1 precombat_main B: discard "Hill Giant"
+  run_to turn 1 begin_combat
+  assert hand B count 1
+  assert hand A count 0
+}
+scenario "one card discarded draws one" {
+  battlefield A: 4 "Swamp"
+  hand A: "Skull Raid"
+  hand B: "Grizzly Bears"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Skull Raid" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A count 1
+}
+scenario "an empty hand draws two" {
+  battlefield A: 4 "Swamp"
+  hand A: "Skull Raid"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Skull Raid" targeting player B
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}

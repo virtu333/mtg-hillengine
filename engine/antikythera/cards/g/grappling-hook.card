@@ -1,0 +1,8 @@
+card "Grappling Hook" {
+  oracle_id 24c193cc-3f83-4414-8cac-8b9f48d5bb6d
+  cost {4}
+  type Artifact — Equipment
+  static enchanted: has double strike
+  triggered whenever enchanted creature attacks: you may target creature blocks it this turn if able
+  equip {4}
+}

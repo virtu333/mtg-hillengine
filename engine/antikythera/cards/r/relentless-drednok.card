@@ -1,0 +1,8 @@
+card "Relentless Drednok" {
+  oracle_id 98cbac1d-7896-4c63-a265-03bc5d670fa6
+  cost {B}
+  type Artifact Creature — Robot
+  pt 1/1
+  keywords lifelink
+  activated {2}{B}, exile this from graveyard: you draw 1 card and you lose 1 life
+}

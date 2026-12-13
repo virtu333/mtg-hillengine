@@ -1,0 +1,37 @@
+scenario "enters: draw a card" {
+  battlefield A: 2 "Island"
+  hand A: "Confounding Conundrum"
+  library A: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Confounding Conundrum"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Confounding Conundrum"
+  assert hand A contains "Forest"
+}
+
+scenario "second land of the turn: opponent returns a land" {
+  battlefield A: "Confounding Conundrum"
+  battlefield B: 2 "Forest"
+  hand B: "Forest", "Rampant Growth"
+  library B: "Mountain", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: play "Forest"
+  turn 2 B: cast "Rampant Growth"
+  turn 2 B: choose "Mountain"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Mountain"
+  assert battlefield B contains 2 "Forest"
+  assert hand B contains "Forest"
+  assert hand B count 1
+}
+
+scenario "first land of the turn: nothing" {
+  battlefield A: "Confounding Conundrum"
+  battlefield B: 2 "Forest"
+  hand B: "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: play "Forest"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains 3 "Forest"
+  assert hand B count 0
+}

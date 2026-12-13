@@ -1,0 +1,7 @@
+card "Silence the Believers" {
+  oracle_id 3c2de008-5747-49c0-89c1-83331cb55896
+  cost {2}{B}{B}
+  type Instant
+  strive {2}{B}
+  spell: exile any number of target creature and all Aura attached to target 1
+}

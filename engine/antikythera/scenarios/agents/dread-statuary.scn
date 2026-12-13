@@ -1,0 +1,14 @@
+scenario "Dread Statuary becomes a 4/2 Golem and attacks" {
+  battlefield A: "Dread Statuary", 4 "Forest"
+  turn 1 A: activate "Dread Statuary"
+  turn 1 A: attack "Dread Statuary"
+  run_to turn 1 postcombat_main
+  assert is "Dread Statuary" creature
+  assert is "Dread Statuary" land
+  assert life B 16
+}
+scenario "Dread Statuary is only a land otherwise" {
+  battlefield A: "Dread Statuary"
+  run_to turn 1 postcombat_main
+  assert is not "Dread Statuary" creature
+}

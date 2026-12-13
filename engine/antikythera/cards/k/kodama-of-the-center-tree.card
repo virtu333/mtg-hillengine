@@ -1,0 +1,7 @@
+card "Kodama of the Center Tree" {
+  oracle_id 88188cc1-3211-4bf8-a591-613b66192695
+  cost {4}{G}
+  type Legendary Creature — Spirit
+  static this: cda pt count Spirit you control
+  soulshift count where Spirit you control
+}

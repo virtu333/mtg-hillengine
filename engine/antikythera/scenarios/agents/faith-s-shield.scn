@@ -1,0 +1,28 @@
+scenario "Faith's Shield with fateful hour protects you and each permanent you control" {
+  life A 5
+  start turn 2 B
+  battlefield A: "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Mountain"
+  hand A: "Faith's Shield"
+  hand B: "Lightning Bolt"
+  turn 2 upkeep A: cast "Faith's Shield" targeting "Grizzly Bears"
+  turn 2 upkeep A: choose red
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 5
+  assert hand B contains "Lightning Bolt"
+}
+scenario "Faith's Shield above 5 life protects only the target" {
+  start turn 2 B
+  battlefield A: "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Mountain"
+  hand A: "Faith's Shield"
+  hand B: "Lightning Bolt"
+  turn 2 upkeep A: cast "Faith's Shield" targeting "Grizzly Bears"
+  turn 2 upkeep A: choose red
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+}

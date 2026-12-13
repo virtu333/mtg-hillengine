@@ -1,0 +1,10 @@
+card "Anointed Peacekeeper" {
+  oracle_id a67f78be-8fbe-414a-9574-bb11ac50e1a5
+  cost {2}{W}
+  type Creature — Human Cleric
+  pt 3/3
+  keywords vigilance
+  as this enters look at opponent's hand then choose card name
+  spells with chosen name your opponents cast cost {2} more
+  activated abilities of sources with chosen name cost {2} more unless mana
+}

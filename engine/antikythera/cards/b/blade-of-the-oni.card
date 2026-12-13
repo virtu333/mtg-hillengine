@@ -1,0 +1,9 @@
+card "Blade of the Oni" {
+  oracle_id 6d9ac636-3c6c-40ca-90f3-1a3387836bb4
+  cost {1}{B}
+  type Artifact Creature — Equipment Demon
+  pt 3/1
+  keywords menace
+  static equipped creature: base 5/5, has menace, add color black, add subtype Demon
+  reconfigure {2}{B}{B}
+}

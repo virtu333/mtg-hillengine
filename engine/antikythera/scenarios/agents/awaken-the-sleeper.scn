@@ -1,0 +1,32 @@
+scenario "Awaken the Sleeper steals an equipped creature and destroys its Equipment" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant", "Bonesplitter" on "Hill Giant"
+  hand A: "Awaken the Sleeper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Awaken the Sleeper" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert has "Hill Giant" haste
+  assert graveyard B contains "Bonesplitter"
+}
+scenario "Awaken the Sleeper may leave the Equipment" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant", "Bonesplitter" on "Hill Giant"
+  hand A: "Awaken the Sleeper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Awaken the Sleeper" targeting "Hill Giant"
+  turn 1 A: decline "Awaken the Sleeper"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Bonesplitter"
+}
+scenario "Awaken the Sleeper on an unequipped creature destroys nothing" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  hand A: "Awaken the Sleeper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Awaken the Sleeper" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Bonesplitter"
+}

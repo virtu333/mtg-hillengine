@@ -1,0 +1,7 @@
+card "Mirror Mockery" {
+  oracle_id 6a802318-9123-4058-8554-5023eace33f4
+  cost {1}{U}
+  type Enchantment — Aura
+  enchant creature
+  triggered whenever enchanted creature attacks: you may create token copy of that creature; delayed that token: exile that token at end of combat
+}

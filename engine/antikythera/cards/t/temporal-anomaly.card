@@ -1,0 +1,6 @@
+card "Temporal Anomaly" {
+  oracle_id cf0d1859-699e-47d4-bc91-7c5ff61fabe9
+  type Land
+  mana {C}
+  activated {3}{G}, {T}, sacrifice this: mill 4 cards; you may put 1 permanent card from among them into hand chosen; create 1 tapped "Planet land named New Planet"
+}

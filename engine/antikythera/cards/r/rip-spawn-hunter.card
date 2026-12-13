@@ -1,0 +1,7 @@
+card "Rip, Spawn Hunter" {
+  oracle_id c027f369-e445-46a8-94ad-93396321295a
+  cost {2}{G}{W}
+  type Legendary Creature — Human Survivor
+  pt 4/4
+  label "Survival" triggered at beginning of your second main if this is tapped: dig count where power reveal take any andor creature or Vehicle with different powers card rest bottom random
+}

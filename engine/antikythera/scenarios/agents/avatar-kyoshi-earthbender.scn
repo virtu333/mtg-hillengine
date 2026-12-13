@@ -1,0 +1,16 @@
+scenario "earthbend 8 at combat then untap the land" {
+  battlefield A: "Avatar Kyoshi, Earthbender", "Forest" tapped
+  run_to turn 1 declare_attackers
+  assert is "Forest" creature
+  assert power "Forest" 8
+  assert counters "Forest" +1/+1 8
+  assert untapped "Forest"
+  assert has "Forest" haste
+}
+scenario "hexproof only during your turn" {
+  battlefield A: "Avatar Kyoshi, Earthbender"
+  run_to turn 1 precombat_main
+  assert has "Avatar Kyoshi, Earthbender" hexproof
+  run_to turn 2 precombat_main
+  assert has not "Avatar Kyoshi, Earthbender" hexproof
+}

@@ -1,0 +1,6 @@
+card "Arms Race" {
+  oracle_id e801c5bd-68e6-4a74-bed3-addd18db3b2b
+  cost {3}{R}
+  type Enchantment
+  activated {3}{R}: you may put artifact card from hand onto battlefield; that artifact gains haste indefinitely; delayed that card: sacrifice it at beginning of the next end step
+}

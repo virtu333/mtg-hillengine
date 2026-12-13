@@ -1,0 +1,8 @@
+card "Dal R'El, Augment Orphan" {
+  oracle_id 7cecf129-3df9-4ebf-b194-28d1b34faaab
+  cost {1}{R}{G}
+  type Legendary Creature — Human Mutant Rogue
+  pt 3/3
+  label "Landfall" triggered whenever land you control enters: add {R} or {G}
+  activated {3}, sacrifice land: draw 1 cards
+}

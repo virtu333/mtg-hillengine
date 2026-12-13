@@ -1,0 +1,7 @@
+card "Goblin Archaeologist" {
+  oracle_id 7d61dd63-7c39-4d43-ba8e-a4e1b98c2192
+  cost {1}{R}
+  type Creature — Goblin Artificer
+  pt 1/2
+  activated {R}, {T}: flip coin; if you win the flip, destroy target artifact and untap this; if you lose the flip, sacrifice this creature
+}

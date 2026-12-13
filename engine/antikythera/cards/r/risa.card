@@ -1,0 +1,7 @@
+card "Risa" {
+  oracle_id 365a4644-74f4-4af9-81ab-0d328ca5edce
+  type Land — Planet
+  enters tapped
+  triggered when this enters: you gains 1 life
+  mana {G} or {W}
+}

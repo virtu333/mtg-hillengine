@@ -1,0 +1,6 @@
+card "Timely Reinforcements" {
+  oracle_id 64f4f0ed-e924-459e-86a4-8202fae6ef3e
+  cost {2}{W}
+  type Sorcery
+  spell: if you have less life than opponent, you gain 6 life; if you control fewer creatures than opponent, create 3 "1/1 white Soldier creature"
+}

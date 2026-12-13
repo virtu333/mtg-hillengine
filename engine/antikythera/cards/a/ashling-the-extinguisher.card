@@ -1,0 +1,7 @@
+card "Ashling, the Extinguisher" {
+  oracle_id e89e102f-e3bc-4c16-bb27-09db83cec5ec
+  cost {2}{B}{B}
+  type Legendary Creature — Elemental Shaman
+  pt 4/4
+  triggered whenever this deals combat damage to a player: choose target creature that player controls; that player sacrifices that target 1
+}

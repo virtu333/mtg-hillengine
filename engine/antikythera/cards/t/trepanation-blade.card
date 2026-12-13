@@ -1,0 +1,7 @@
+card "Trepanation Blade" {
+  oracle_id f0031ef3-d5f5-4114-97aa-4beabd11ff8d
+  cost {3}
+  type Artifact — Equipment
+  triggered whenever equipped creature attacks: defending player reveals until land card; the creature gets +1/+0 count each revealed this way; that player puts the revealed into graveyard
+  equip {2}
+}

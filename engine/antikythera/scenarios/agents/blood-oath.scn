@@ -1,0 +1,18 @@
+scenario "3 damage per creature card in their hand" {
+  battlefield A: "Mountain", "Mountain", "Mountain", "Mountain"
+  hand A: "Blood Oath"
+  hand B: "Grizzly Bears", "Hill Giant", "Forest"
+  turn 1 precombat_main A: cast "Blood Oath" targeting player B
+  turn 1 precombat_main A: choose "3"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+scenario "land type counts lands only" {
+  battlefield A: "Mountain", "Mountain", "Mountain", "Mountain"
+  hand A: "Blood Oath"
+  hand B: "Grizzly Bears", "Forest", "Forest"
+  turn 1 precombat_main A: cast "Blood Oath" targeting player B
+  turn 1 precombat_main A: choose "7"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}

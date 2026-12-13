@@ -1,0 +1,82 @@
+# Wave 28, feature group 04b: "unless [player] pays {X}" with X fixed
+# as the effect resolves (CR 107.3, 608.2h): "{1} for each other
+# creature you control" (Fettergeist), "{X}, where X is this creature's
+# power" (Esper Sentinel), "{X}, where X is its mana value" (Soul Tithe).
+
+scenario "Fettergeist: pays {1} for each other creature" {
+  battlefield A: "Fettergeist", "Grizzly Bears", "Hill Giant", 2 "Island"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Fettergeist"
+  assert tapped oldest A "Island"
+  assert tapped newest A "Island"
+}
+
+scenario "Fettergeist: can't pay for three others, sacrificed" {
+  battlefield A: "Fettergeist", "Grizzly Bears", "Hill Giant", "Savannah Lions", 2 "Island"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Fettergeist"
+}
+
+scenario "Fettergeist: alone, it costs nothing" {
+  battlefield A: "Fettergeist"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Fettergeist"
+}
+
+scenario "Esper Sentinel: the opponent doesn't pay {1}, its controller draws" {
+  battlefield A: "Esper Sentinel"
+  library A: 3 "Plains"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: decline "Esper Sentinel"
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Esper Sentinel: paying its power stops the draw" {
+  battlefield A: "Esper Sentinel"
+  library A: 3 "Plains"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: accept "Esper Sentinel"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+  assert tapped oldest B "Mountain"
+  assert tapped newest B "Mountain"
+}
+
+scenario "Esper Sentinel: a pumped Sentinel asks for more" {
+  battlefield A: "Esper Sentinel" with 2 +1/+1
+  library A: 3 "Plains"
+  battlefield B: 3 "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Soul Tithe: pays the permanent's mana value or sacrifices it" {
+  battlefield A: "Soul Tithe" on "Hill Giant"
+  battlefield B: "Hill Giant", 4 "Mountain"
+  start turn 2 B untap
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Hill Giant"
+  assert tapped oldest B "Mountain"
+  assert tapped newest B "Mountain"
+}
+
+scenario "Soul Tithe: three lands can't pay for Hill Giant" {
+  battlefield A: "Soul Tithe" on "Hill Giant"
+  battlefield B: "Hill Giant", 3 "Mountain"
+  start turn 2 B untap
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Hill Giant"
+}

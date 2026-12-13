@@ -1,0 +1,7 @@
+card "Clockwork Droid" {
+  oracle_id 0aa875dc-89ae-4e7a-b10d-aadde8e2b95c
+  cost {2}
+  type Artifact Creature — Robot
+  pt 3/1
+  exert: this can't be blocked this turn and you scry 1
+}

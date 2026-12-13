@@ -1,0 +1,22 @@
+scenario "an opponent's Shock at Mirrorwing is copied onto their own creatures" {
+  battlefield A: "Mirrorwing Dragon", "Grizzly Bears"
+  battlefield B: "Grizzly Bears", "Typhoid Rats", "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Mirrorwing Dragon"
+  run_to turn 2 postcombat_main
+  assert damage "Mirrorwing Dragon" 2
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Typhoid Rats"
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "your own spell at it is copied onto your creatures" {
+  battlefield A: "Mirrorwing Dragon", "Grizzly Bears", "Forest"
+  battlefield B: "Typhoid Rats"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Mirrorwing Dragon"
+  run_to turn 1 begin_combat
+  assert power "Mirrorwing Dragon" 7
+  assert power "Grizzly Bears" 5
+  assert power "Typhoid Rats" 1
+}

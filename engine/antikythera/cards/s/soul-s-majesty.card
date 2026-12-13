@@ -1,0 +1,6 @@
+card "Soul's Majesty" {
+  oracle_id 50fd4cf3-c347-4eb9-ab15-a9b0c5ea8b0f
+  cost {4}{G}
+  type Sorcery
+  spell: draw count equal power of target creature you control cards
+}

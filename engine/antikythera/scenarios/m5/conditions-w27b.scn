@@ -1,0 +1,137 @@
+# Conditions added in the twenty-seventh wave (feature-08), second set:
+# margins over an opponent's counts, the only card of a kind in a
+# graveyard, enchanted-or-equipped, permanents you don't own.
+
+scenario "Teachings of the Archaics: four more cards in an opponent's hand, draw three" {
+  battlefield A: 3 "Island"
+  hand A: "Teachings of the Archaics"
+  hand B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Teachings of the Archaics"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Teachings of the Archaics: fewer than four more, draw two" {
+  battlefield A: 3 "Island"
+  hand A: "Teachings of the Archaics", "Forest"
+  hand B: 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Teachings of the Archaics"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Teachings of the Archaics: no more cards, nothing" {
+  battlefield A: 3 "Island"
+  hand A: "Teachings of the Archaics", "Forest"
+  hand B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Teachings of the Archaics"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Avatar of Might: {6} less against four more creatures" {
+  battlefield A: 2 "Forest"
+  battlefield B: 4 "Grizzly Bears"
+  hand A: "Avatar of Might"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avatar of Might"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Avatar of Might"
+}
+
+scenario "Avatar of Might: three more creatures, full cost" {
+  battlefield A: 2 "Forest"
+  battlefield B: 3 "Grizzly Bears"
+  hand A: "Avatar of Might"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Avatar of Might"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Nether Spirit: the only creature card in your graveyard returns" {
+  graveyard A: "Nether Spirit", "Forest"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Nether Spirit"
+}
+
+scenario "Nether Spirit: another creature card keeps it there" {
+  graveyard A: "Nether Spirit", "Grizzly Bears"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Nether Spirit"
+}
+
+scenario "Warchanter Skald: equipped and tapped, a Dwarf Berserker" {
+  battlefield A: "Warchanter Skald", "Bonesplitter" on "Warchanter Skald"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Warchanter Skald"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Dwarf Berserker"
+}
+
+scenario "Warchanter Skald: enchanted and tapped, a Dwarf Berserker" {
+  battlefield A: "Warchanter Skald", "Holy Strength" on "Warchanter Skald"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Warchanter Skald"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Dwarf Berserker"
+}
+
+scenario "Warchanter Skald: neither enchanted nor equipped, nothing" {
+  battlefield A: "Warchanter Skald"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Warchanter Skald"
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Dwarf Berserker"
+}
+
+scenario "Cleaving Reaper: back to hand after an Angel entered" {
+  battlefield A: 5 "Plains"
+  hand A: "Serra Angel"
+  graveyard A: "Cleaving Reaper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra Angel"
+  turn 1 postcombat_main A: activate "Cleaving Reaper"
+  run_to turn 1 end
+  assert hand A contains "Cleaving Reaper"
+  assert life A 17
+}
+
+scenario "Cleaving Reaper: no Angel or Berserker, it stays" {
+  graveyard A: "Cleaving Reaper"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Cleaving Reaper"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Agent of Treachery: three permanents you don't own draw three each" {
+  battlefield A: 21 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Wind Drake"
+  hand A: 3 "Agent of Treachery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Agent of Treachery"
+  turn 1 A: trigger "Agent of Treachery" targeting "Grizzly Bears"
+  turn 1 A: cast "Agent of Treachery"
+  turn 1 A: trigger "Agent of Treachery" targeting "Hill Giant"
+  turn 1 A: cast "Agent of Treachery"
+  turn 1 A: trigger "Agent of Treachery" targeting "Wind Drake"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Wind Drake"
+  assert hand A count 7
+}
+
+scenario "Agent of Treachery: one permanent you don't own, no draw" {
+  battlefield A: 7 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Agent of Treachery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Agent of Treachery"
+  turn 1 A: trigger "Agent of Treachery" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 0
+}

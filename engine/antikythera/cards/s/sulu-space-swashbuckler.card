@@ -1,0 +1,8 @@
+card "Sulu, Space Swashbuckler" {
+  oracle_id d090131d-428c-4a98-afc5-595b9bc7adce
+  cost {1}{W}
+  type Legendary Creature — Human Pilot
+  pt 2/2
+  keywords first strike
+  triggered whenever this becomes tapped if entered Equipment or Spacecraft this turn: draw 1 card
+}

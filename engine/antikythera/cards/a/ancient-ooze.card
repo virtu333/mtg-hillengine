@@ -1,0 +1,6 @@
+card "Ancient Ooze" {
+  oracle_id 2076b2a7-6e07-4b6d-ae17-c1cfd0961022
+  cost {5}{G}{G}
+  type Creature — Ooze
+  static this: cda pt total mana value other creature you control
+}

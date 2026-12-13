@@ -1,0 +1,9 @@
+card "U.S.S. Reliant, From Hell's Heart" {
+  oracle_id edaa05ba-8b15-4156-b725-1e0c418a9ae5
+  cost {2}{B}{B}
+  type Legendary Artifact — Spacecraft
+  pt 4/3
+  triggered whenever this enters or deals combat damage to a player: return target creature card with mana value 4 or less from your graveyard to battlefield with 1 finality counter
+  station
+  station 10: flying
+}

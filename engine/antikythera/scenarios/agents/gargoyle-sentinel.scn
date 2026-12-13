@@ -1,0 +1,27 @@
+scenario "Gargoyle Sentinel can't attack until it loses defender" {
+  battlefield A: "Gargoyle Sentinel", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gargoyle Sentinel"
+  turn 1 declare_attackers A: attack "Gargoyle Sentinel"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert has "Gargoyle Sentinel" flying
+  assert has not "Gargoyle Sentinel" defender
+}
+
+scenario "Gargoyle Sentinel can't attack without activating" {
+  battlefield A: "Gargoyle Sentinel", 3 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 declare_attackers A: attack "Gargoyle Sentinel"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Gargoyle Sentinel's effect ends at end of turn" {
+  battlefield A: "Gargoyle Sentinel", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gargoyle Sentinel"
+  run_to turn 2 upkeep
+  assert has "Gargoyle Sentinel" defender
+  assert has not "Gargoyle Sentinel" flying
+}

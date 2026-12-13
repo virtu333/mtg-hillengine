@@ -1,0 +1,13 @@
+scenario "copies of each creature of the chosen type attack, then are exiled" {
+  battlefield A: "Grizzly Bears", "Grizzly Bears", "Hill Giant", 6 "Mountain"
+  hand A: "Kindred Charge"
+  turn 1 A: cast "Kindred Charge"
+  turn 1 A: choose Bear
+  turn 1 A: attack "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Grizzly Bears"
+  assert battlefield A contains 1 "Hill Giant"
+  assert life B 12
+  run_to turn 1 cleanup
+  assert battlefield A contains 2 "Grizzly Bears"
+}

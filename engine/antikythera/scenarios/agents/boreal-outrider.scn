@@ -1,0 +1,15 @@
+scenario "Boreal Outrider: green snow mana spent on a green creature adds a counter" {
+  battlefield A: "Boreal Outrider", 3 "Snow-Covered Forest"
+  hand A: "Centaur Courser"
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert counters "Centaur Courser" +1/+1 1
+}
+scenario "Boreal Outrider: snow mana of other colors adds nothing" {
+  battlefield A: "Boreal Outrider", "Forest", "Snow-Covered Island", "Snow-Covered Mountain"
+  hand A: "Centaur Courser"
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Centaur Courser"
+  assert counters "Centaur Courser" +1/+1 0
+}

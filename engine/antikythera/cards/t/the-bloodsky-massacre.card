@@ -1,0 +1,8 @@
+card "The Bloodsky Massacre" {
+  oracle_id fd9cd2b0-3f43-41a6-b963-c781d0f285e8
+  cost {1}{B}{R}
+  type Enchantment — Saga
+  triggered chapter 1: create 1 "2/3 red Demon Berserker creature with menace"
+  triggered chapter 2: delayed this: whenever Berserker attacks this turn, you draw 1 card, and you lose 1 life
+  triggered chapter 3: keep mana add {R} count each Berserker you control
+}

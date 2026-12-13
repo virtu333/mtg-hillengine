@@ -1,0 +1,8 @@
+card "Keldon Flamesage" {
+  oracle_id 0efedec3-b57c-4395-ad72-19d79560c99f
+  cost {2}{R}
+  type Creature — Human Shaman
+  pt 2/3
+  enlist
+  triggered whenever this attacks: dig count where power take instant or sorcery with mana value at most X card may exile rest bottom random; cast free just exiled card
+}

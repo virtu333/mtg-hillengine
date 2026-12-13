@@ -1,0 +1,34 @@
+scenario "Avacyn returns another nontoken creature at end step" {
+  battlefield A: "Avacyn, Angel of Horror", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  run_to turn 2 end
+  run_to turn 2 cleanup
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+}
+
+scenario "Avacyn returns herself when she dies" {
+  battlefield A: "Avacyn, Angel of Horror"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Avacyn, Angel of Horror"
+  run_to turn 2 cleanup
+  assert battlefield A contains "Avacyn, Angel of Horror"
+}
+
+scenario "Avacyn does not return a token" {
+  battlefield A: "Avacyn, Angel of Horror", "Soldier"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Soldier"
+  run_to turn 2 cleanup
+  assert battlefield A lacks "Soldier"
+}

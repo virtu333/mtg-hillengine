@@ -1,0 +1,10 @@
+card "Triton Wavebreaker" {
+  oracle_id d2309fba-4273-4084-b206-642a43975c34
+  cost {U}
+  type Enchantment Creature — Merfolk Wizard
+  pt 1/1
+  noun permanent
+  bestow {1}{U}
+  static as long as this is creature, this: has prowess
+  static enchanted: +1/+1, has prowess
+}

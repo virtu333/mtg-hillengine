@@ -1,0 +1,12 @@
+scenario "loses defender when it blocks" {
+  battlefield A: "Elder Land Wurm"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  assert has "Elder Land Wurm" defender
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Elder Land Wurm"
+  run_to turn 2 postcombat_main
+  assert has not "Elder Land Wurm" defender
+  assert has "Elder Land Wurm" trample
+  assert graveyard B contains "Grizzly Bears"
+}

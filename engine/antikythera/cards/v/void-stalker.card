@@ -1,0 +1,7 @@
+card "Void Stalker" {
+  oracle_id 2313eef6-5414-462c-bf2f-f3283786735f
+  cost {1}{U}
+  type Creature — Elemental
+  pt 2/1
+  activated {2}{U}, {T}: shuffle this and target creature into library topped
+}

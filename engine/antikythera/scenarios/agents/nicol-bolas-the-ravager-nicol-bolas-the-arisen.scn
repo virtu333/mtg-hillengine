@@ -1,0 +1,41 @@
+scenario "Nicol Bolas enters: each opponent discards a card" {
+  battlefield A: 2 "Island", 1 "Swamp", 1 "Mountain"
+  hand A: "Nicol Bolas, the Ravager // Nicol Bolas, the Arisen"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Nicol Bolas, the Ravager"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Nicol Bolas, the Ravager"
+  assert graveyard B contains "Hill Giant"
+  assert hand B count 0
+}
+
+scenario "transforms and kills a creature with -3" {
+  battlefield A: "Nicol Bolas, the Ravager // Nicol Bolas, the Arisen", 3 "Island", 2 "Swamp", 2 "Mountain"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Nicol Bolas, the Ravager"
+  turn 1 A: wait
+  turn 1 A: activate "Nicol Bolas, the Arisen" ability 2 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Nicol Bolas, the Arisen"
+  assert counters "Nicol Bolas, the Arisen" loyalty 4
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "-12 exiles all but the bottom card" {
+  battlefield A: "Nicol Bolas, the Ravager // Nicol Bolas, the Arisen", 3 "Island", 2 "Swamp", 2 "Mountain"
+  library B: "Forest", "Forest", "Forest", "Shock", "Serra Angel", "Grizzly Bears"
+  turn 1 A: activate "Nicol Bolas, the Ravager"
+  turn 1 A: wait
+  turn 1 A: activate "Nicol Bolas, the Arisen" ability 1
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Nicol Bolas, the Arisen" ability 1
+  run_to turn 5 precombat_main
+  turn 5 A: activate "Nicol Bolas, the Arisen" ability 1
+  run_to turn 7 precombat_main
+  turn 7 A: activate "Nicol Bolas, the Arisen" ability 4 targeting player B
+  run_to turn 7 postcombat_main
+  assert counters "Nicol Bolas, the Arisen" loyalty 1
+  assert exile B contains "Serra Angel"
+  assert library B contains "Grizzly Bears"
+  assert library B lacks "Shock"
+}

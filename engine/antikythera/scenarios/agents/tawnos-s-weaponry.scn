@@ -1,0 +1,18 @@
+scenario "Tawnos's Weaponry pumps while it stays tapped" {
+  battlefield A: "Tawnos's Weaponry", "Plains", "Plains", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tawnos's Weaponry" targeting "Grizzly Bears"
+  run_to turn 1 end_combat
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert tapped "Tawnos's Weaponry"
+}
+
+scenario "Tawnos's Weaponry's bonus ends when it untaps" {
+  battlefield A: "Tawnos's Weaponry", "Plains", "Plains", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tawnos's Weaponry" targeting "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert untapped "Tawnos's Weaponry"
+  assert power "Grizzly Bears" 2
+}

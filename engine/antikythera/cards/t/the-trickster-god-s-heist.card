@@ -1,0 +1,8 @@
+card "The Trickster-God's Heist" {
+  oracle_id 78f99c66-cb50-49e3-ab2d-e7755818ffd7
+  cost {2}{U}{B}
+  type Enchantment — Saga
+  triggered chapter 1: you may exchange control of 2 target creature
+  triggered chapter 2: you may exchange control of 2 target nonbasic noncreature permanent that share card type
+  triggered chapter 3: target player loses 3 life and you gain 3 life
+}

@@ -1,0 +1,155 @@
+# Player recipients filtered by what each player controls, their poison,
+# or their life (`Recipient::PlayersWhere`), judged as the effect happens.
+
+scenario "Depopulate: only a player with a multicolored creature draws" {
+  battlefield A: 4 "Plains", "Watchwolf"
+  battlefield B: "Grizzly Bears"
+  hand A: "Depopulate"
+  library A: "Island", "Island"
+  library B: "Island", "Island"
+  turn 1 A: cast "Depopulate"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand B count 0
+  assert battlefield A lacks "Watchwolf"
+  assert battlefield B lacks "Grizzly Bears"
+}
+
+scenario "Shatter the Sky: power 4 or greater draws, then every creature dies" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  battlefield B: "Craw Wurm"
+  hand A: "Shatter the Sky"
+  library A: "Island", "Island"
+  library B: "Island", "Island"
+  turn 1 A: cast "Shatter the Sky"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert hand B count 1
+  assert battlefield B lacks "Craw Wurm"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Fade from History: a Bear for each player with an artifact or enchantment" {
+  battlefield A: 4 "Forest", "Ornithopter"
+  battlefield B: "Glorious Anthem", "Grizzly Bears"
+  hand A: "Fade from History"
+  turn 1 A: cast "Fade from History"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bear"
+  assert battlefield B contains "Bear"
+  assert battlefield A lacks "Ornithopter"
+  assert battlefield B lacks "Glorious Anthem"
+}
+
+scenario "Fade from History: no Bear without an artifact or enchantment" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Glorious Anthem"
+  hand A: "Fade from History"
+  turn 1 A: cast "Fade from History"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Bear"
+  assert battlefield B contains "Bear"
+}
+
+scenario "Feed the Infection: corrupted opponents lose 3 life" {
+  battlefield A: 4 "Swamp"
+  poison B: 3
+  hand A: "Feed the Infection"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Feed the Infection"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert life A 17
+  assert life B 17
+}
+
+scenario "Feed the Infection: two poison counters aren't enough" {
+  battlefield A: 4 "Swamp"
+  poison B: 2
+  hand A: "Feed the Infection"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Feed the Infection"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Phyrexian Atlas: tapping it drains a corrupted opponent" {
+  battlefield A: "Phyrexian Atlas"
+  poison B: 4
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Phyrexian Atlas: an opponent without poison loses nothing" {
+  battlefield A: "Phyrexian Atlas"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Triskaidekaphobia: a player at exactly 13 life loses" {
+  battlefield A: "Triskaidekaphobia"
+  life B 13
+  turn 1 upkeep A: trigger "Triskaidekaphobia" mode 1
+  run_to turn 1 precombat_main
+  assert winner A
+}
+
+scenario "Triskaidekaphobia: at 12 life a player stays, and gains 1" {
+  battlefield A: "Triskaidekaphobia"
+  life B 12
+  turn 1 upkeep A: trigger "Triskaidekaphobia" mode 1
+  run_to turn 1 precombat_main
+  assert life B 13
+  assert life A 21
+}
+
+# "Your opponents play with their hands revealed." (Telepathy): only the
+# opponents hands.
+scenario "Telepathy: the opponent hand is known, yours is not" {
+  battlefield A: "Telepathy"
+  hand A: "Grizzly Bears"
+  hand B: "Hill Giant"
+  run_to turn 1 precombat_main
+  assert known A "Hill Giant"
+  assert unknown B "Grizzly Bears"
+}
+
+# "each opponent who didn't discard a nonland card this way" (Kroxa).
+scenario "Kroxa: an opponent who discards a land loses 3 life" {
+  battlefield A: "Kroxa, Titan of Death's Hunger"
+  hand B: "Forest"
+  turn 1 A: attack "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 end
+  assert graveyard B contains "Forest"
+  assert life B 11
+}
+
+scenario "Kroxa: an opponent who discards a nonland card loses no life" {
+  battlefield A: "Kroxa, Titan of Death's Hunger"
+  hand B: "Grizzly Bears"
+  turn 1 A: attack "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 14
+}
+
+scenario "Kroxa: an opponent with an empty hand loses 3 life" {
+  battlefield A: "Kroxa, Titan of Death's Hunger"
+  turn 1 A: attack "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 end
+  assert life B 11
+}
+
+scenario "Kroxa: cast from hand, it is sacrificed after its trigger" {
+  battlefield A: "Badlands", "Badlands"
+  hand A: "Kroxa, Titan of Death's Hunger"
+  hand B: "Forest"
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 end
+  assert graveyard A contains "Kroxa, Titan of Death's Hunger"
+  assert life B 17
+}

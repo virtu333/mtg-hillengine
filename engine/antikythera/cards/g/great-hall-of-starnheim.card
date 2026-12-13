@@ -1,0 +1,7 @@
+card "Great Hall of Starnheim" {
+  oracle_id 75d8ef26-b745-448b-94b9-3c64668ce171
+  type Land
+  enters tapped
+  activated {T}: add {B}
+  activated {W}{W}{B}, {T}, sacrifice this plus creature you control, sorcery: create 1 "4/4 white Angel Warrior creature with flying and vigilance"
+}

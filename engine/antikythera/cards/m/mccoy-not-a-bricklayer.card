@@ -1,0 +1,9 @@
+card "McCoy, Not a Bricklayer" {
+  oracle_id c71c7e0c-64d8-486a-9e66-1b343868eb0a
+  cost {3}{G}{W}
+  type Legendary Creature — Human Doctor
+  pt 0/4
+  short_name "McCoy"
+  triggered whenever this or Doctor you control enters: put 1 +1/+1 counter on each creature you control
+  static creature with counter you control: has lifelink
+}

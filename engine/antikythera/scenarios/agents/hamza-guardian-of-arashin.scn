@@ -1,0 +1,20 @@
+scenario "this spell costs less per creature with a counter" {
+  battlefield A: "Grizzly Bears" with 1 +1/+1, "Hill Giant" with 1 +1/+1, 2 "Forest", 2 "Plains"
+  hand A: "Hamza, Guardian of Arashin"
+  turn 1 A: cast "Hamza, Guardian of Arashin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hamza, Guardian of Arashin"
+}
+scenario "too expensive without counters" {
+  battlefield A: "Grizzly Bears", 2 "Forest", 2 "Plains"
+  hand A: "Hamza, Guardian of Arashin"
+  illegal turn 1 A: cast "Hamza, Guardian of Arashin"
+  run_to turn 1 postcombat_main
+}
+scenario "creature spells cost less while Hamza is out" {
+  battlefield A: "Hamza, Guardian of Arashin", "Hill Giant" with 1 +1/+1, "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}

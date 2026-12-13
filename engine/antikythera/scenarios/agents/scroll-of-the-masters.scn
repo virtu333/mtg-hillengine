@@ -1,0 +1,17 @@
+scenario "Scroll of the Masters counts noncreature spells" {
+  battlefield A: "Scroll of the Masters", "Grizzly Bears", 4 "Mountain", 3 "Island"
+  hand A: "Shock", "Divination"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  turn 1 precombat_main A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert counters "Scroll of the Masters" lore 2
+}
+scenario "Scroll of the Masters pumps by lore counters" {
+  battlefield A: "Scroll of the Masters" with 3 lore, "Grizzly Bears", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Scroll of the Masters" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 5
+}

@@ -1,0 +1,9 @@
+card "Teferi, Time Raveler" {
+  oracle_id ae7604bb-4818-45a3-960c-cf3d83f15964
+  cost {1}{W}{U}
+  type Legendary Planeswalker — Teferi
+  loyalty 4
+  opponents can cast spells only as sorcery
+  loyalty +1: until your next turn, you gain ability { spells sorcery you cast have flash }
+  loyalty -3: return up to 1 target artifact or creature or enchantment to owner's hand; draw 1 card
+}

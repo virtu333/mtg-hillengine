@@ -1,0 +1,8 @@
+card "Boneyard Lurker" {
+  oracle_id 88aa5cd0-811a-4682-b2b0-2decbd13b332
+  cost {2}{B}{G}
+  type Creature — Nightmare Beast
+  pt 4/4
+  mutate {2}{B/G}{B/G}
+  triggered whenever this mutates: return target permanent card from your graveyard to hand
+}

@@ -1,0 +1,14 @@
+scenario "orochi hatchery makes snakes per counter" {
+  battlefield A: "Orochi Hatchery" with 3 charge, 5 "Forest"
+  turn 1 precombat_main A: activate "Orochi Hatchery"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Snake"
+  assert tapped "Orochi Hatchery"
+}
+scenario "orochi hatchery enters with X" {
+  hand A: "Orochi Hatchery"
+  battlefield A: 4 "Forest"
+  turn 1 precombat_main A: cast "Orochi Hatchery" x 2
+  run_to turn 1 postcombat_main
+  assert counters "Orochi Hatchery" charge 2
+}

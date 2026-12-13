@@ -1,0 +1,8 @@
+card "Elite Scaleguard" {
+  oracle_id b90af42d-edb6-4654-b7dc-10f0f272c883
+  cost {4}{W}
+  type Creature — Human Soldier
+  pt 2/3
+  triggered when this enters: bolster 2
+  triggered whenever creature with +1/+1 counter you control attacks: tap target creature defending player controls
+}

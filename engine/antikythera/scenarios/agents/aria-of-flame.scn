@@ -1,0 +1,21 @@
+scenario "aria of flame gives opponents 10 life on entering" {
+  battlefield A: 3 "Mountain"
+  hand A: "Aria of Flame"
+  turn 1 A: cast "Aria of Flame"
+  run_to turn 1 postcombat_main
+  assert life B 30
+  assert life A 20
+  assert counters "Aria of Flame" verse 0
+}
+scenario "aria of flame counts verse counters" {
+  battlefield A: "Aria of Flame", 2 "Mountain"
+  hand A: "Shock", "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Aria of Flame" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: trigger "Aria of Flame" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Aria of Flame" verse 2
+  assert life B 12
+}

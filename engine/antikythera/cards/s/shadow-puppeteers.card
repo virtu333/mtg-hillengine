@@ -1,0 +1,10 @@
+card "Shadow Puppeteers" {
+  oracle_id 0a570fdb-2104-4592-b158-5b5d88f1d087
+  cost {6}{U}
+  type Creature — Faerie Wizard
+  pt 4/4
+  keywords flying
+  ward {2}
+  triggered whenever this enters: create 2 "1/1 black Faerie Rogue creature with flying"
+  triggered whenever creature with flying you control attacks: you may it becomes red Dragon base 4/4 in addition until end of turn
+}

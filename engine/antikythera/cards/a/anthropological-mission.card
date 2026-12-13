@@ -1,0 +1,6 @@
+card "Anthropological Mission" {
+  oracle_id 535c0280-fdb5-4ff8-8608-c2f98b8a7ffc
+  cost {2}{U}
+  type Enchantment
+  triggered whenever you cast noncreature spell: put 1 quest counter on this; draw 1 card; then discard 1 card unless this has 3 or more quest counters
+}

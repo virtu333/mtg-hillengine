@@ -1,0 +1,23 @@
+scenario "unearth: enters from graveyard exiles a permanent, then is exiled at end" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Serra Angel"
+  graveyard A: "Canoptek Tomb Sentinel"
+  turn 1 A: activate "Canoptek Tomb Sentinel"
+  turn 1 A: trigger "Canoptek Tomb Sentinel" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Canoptek Tomb Sentinel"
+  assert has "Canoptek Tomb Sentinel" haste
+  assert has "Canoptek Tomb Sentinel" vigilance
+  assert exile B contains "Serra Angel"
+  run_to turn 1 cleanup
+  assert exile A contains "Canoptek Tomb Sentinel"
+}
+scenario "cast from hand: does not enter from a graveyard, no trigger" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Canoptek Tomb Sentinel"
+  turn 1 A: cast "Canoptek Tomb Sentinel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Canoptek Tomb Sentinel"
+  assert battlefield B contains "Serra Angel"
+}

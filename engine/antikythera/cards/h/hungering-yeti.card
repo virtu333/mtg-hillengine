@@ -1,0 +1,7 @@
+card "Hungering Yeti" {
+  oracle_id 5c179fae-f767-4246-88d3-aa38da5bf6f4
+  cost {4}{R}
+  type Creature — Yeti
+  pt 4/4
+  flash first as long as you control green or blue permanent
+}

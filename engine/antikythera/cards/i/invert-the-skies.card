@@ -1,0 +1,6 @@
+card "Invert the Skies" {
+  oracle_id ea5ef11d-635f-4f62-908d-6d14465eb921
+  cost {3}{G/U}
+  type Instant
+  spell: all creature your opponents control loses flying until end of turn if spent {G}, and all creature you control gains flying until end of turn if spent {U}
+}

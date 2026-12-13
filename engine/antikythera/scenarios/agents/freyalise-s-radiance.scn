@@ -1,0 +1,15 @@
+scenario "snow permanents stay tapped, others untap" {
+  battlefield A: "Freyalise's Radiance", "Snow-Covered Forest" tapped, "Forest" tapped
+  start turn 3 A
+  run_to turn 3 draw
+  assert tapped "Snow-Covered Forest"
+  assert untapped "Forest"
+}
+
+scenario "cumulative upkeep is paid with two lands" {
+  battlefield A: "Freyalise's Radiance", "Forest", "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert counters "Freyalise's Radiance" age 1
+  assert battlefield A contains "Freyalise's Radiance"
+}

@@ -1,0 +1,6 @@
+card "Bring to Light" {
+  oracle_id 67183256-23cc-4af5-991e-d7148e942c63
+  cost {3}{G}{U}
+  type Sorcery
+  label "Converge" spell: search creature or instant or sorcery card with mana value at most count equal colors spent to exile that card; cast free that card
+}

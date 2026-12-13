@@ -1,0 +1,7 @@
+card "Noxious Ghoul" {
+  oracle_id 602e421e-afab-4488-8a52-af66b4fdce4b
+  cost {3}{B}{B}
+  type Creature — Zombie
+  pt 3/3
+  triggered whenever this or Zombie enters: every non-Zombie creature gets -1/-1
+}

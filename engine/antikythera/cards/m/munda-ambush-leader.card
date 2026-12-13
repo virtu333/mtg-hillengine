@@ -1,0 +1,8 @@
+card "Munda, Ambush Leader" {
+  oracle_id 4d5da73a-f22a-4446-b5f9-504dfabf1d52
+  cost {2}{R}{W}
+  type Legendary Creature — Kor Ally
+  pt 3/4
+  keywords haste
+  label "Rally" triggered whenever this or Ally you control enters: you may dig 4 take any Ally card revealing top rest bottom
+}

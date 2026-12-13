@@ -1,0 +1,7 @@
+card "Aettir and Priwen" {
+  oracle_id 19d8937e-23fb-4758-a306-0e7af9bb44c4
+  cost {6}
+  type Legendary Artifact — Equipment
+  static equipped: base X your life
+  equip {5}
+}

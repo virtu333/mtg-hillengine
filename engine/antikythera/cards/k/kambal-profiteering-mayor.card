@@ -1,0 +1,8 @@
+card "Kambal, Profiteering Mayor" {
+  oracle_id 619e0686-e88c-4238-8364-75395e733533
+  cost {1}{W}{B}
+  type Legendary Creature — Human Advisor
+  pt 2/4
+  triggered once each turn whenever one or more token your opponents control enter: create tapped token copy of each entering token your opponents control
+  triggered whenever one or more token you control enter: each opponent loses 1 life, and you gain 1 life
+}

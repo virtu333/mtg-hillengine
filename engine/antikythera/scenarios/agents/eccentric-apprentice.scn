@@ -1,0 +1,37 @@
+scenario "Eccentric Apprentice turns a creature into a 1/1 flying Bird once a dungeon is completed" {
+  battlefield A: 20 "Island", "Secret Door", "Eccentric Apprentice"
+  battlefield B: "Hill Giant"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 begin_combat A: trigger "Eccentric Apprentice" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert completed A 1
+  assert power "Hill Giant" 1
+  assert toughness "Hill Giant" 1
+  assert has "Hill Giant" flying
+  assert is "Hill Giant" Bird
+}
+
+scenario "Eccentric Apprentice does nothing without a completed dungeon" {
+  battlefield A: "Eccentric Apprentice"
+  battlefield B: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 3
+  assert has not "Hill Giant" flying
+}
+
+scenario "Eccentric Apprentice ventures when it enters" {
+  battlefield A: 3 "Island"
+  hand A: "Eccentric Apprentice"
+  turn 1 A: cast "Eccentric Apprentice"
+  run_to turn 1 postcombat_main
+  assert dungeon A "Lost Mine of Phandelver" "Cave Entrance"
+  assert has "Eccentric Apprentice" flying
+}

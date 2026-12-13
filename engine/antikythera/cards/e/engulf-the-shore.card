@@ -1,0 +1,6 @@
+card "Engulf the Shore" {
+  oracle_id a3d4ed7c-c586-4581-96dc-977636d27583
+  cost {3}{U}
+  type Instant
+  spell: return all creature with toughness at most count equal Island you control to hand
+}

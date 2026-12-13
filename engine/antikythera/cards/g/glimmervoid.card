@@ -1,0 +1,6 @@
+card "Glimmervoid" {
+  oracle_id b92e9854-4527-4133-8615-e282a213e7e3
+  type Land
+  triggered at beginning of each end step if you control no artifact: sacrifice this
+  mana any
+}

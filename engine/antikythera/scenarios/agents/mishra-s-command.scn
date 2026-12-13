@@ -1,0 +1,31 @@
+scenario "Mishra's Command: the target player discards up to X and draws that many, and X damage to a creature" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Mishra's Command", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mishra's Command" mode 1 x 2 targeting player A, "Hill Giant"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Island"
+  assert hand A count 2
+  assert hand A contains 2 "Plains"
+  assert damage "Hill Giant" 2
+}
+
+scenario "Mishra's Command: the opponent targeted discards and draws" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand B: "Forest", "Island"
+  library B: "Swamp", "Swamp"
+  start turn 1 A precombat_main
+  hand A: "Mishra's Command"
+  turn 1 A: cast "Mishra's Command" mode 1 x 1 targeting player B, "Grizzly Bears"
+  turn 1 B: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+  assert hand B contains "Island"
+  assert hand B contains "Swamp"
+  assert hand B count 2
+}

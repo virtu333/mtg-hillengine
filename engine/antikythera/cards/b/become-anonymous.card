@@ -1,0 +1,6 @@
+card "Become Anonymous" {
+  oracle_id bac0fcee-9c1a-46b7-86c8-ffbfcc1e96de
+  cost {2}{U}{U}
+  type Instant
+  spell: exile pile target nontoken creature you own and top 2 then cloak tapped
+}

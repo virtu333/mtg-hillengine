@@ -1,0 +1,145 @@
+# The Last Agni Kai: "Target creature you control fights target creature an
+# opponent controls. If the creature the opponent controls is dealt excess
+# damage this way, add that much {R}." (CR 120.4a), and "Until end of turn,
+# you don't lose unspent red mana as steps and phases end." (CR 500.4).
+
+scenario "The Last Agni Kai: the excess as red mana, kept into the end step" {
+  battlefield A: "Craw Wurm", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "The Last Agni Kai", 2 "Lightning Bolt"
+  turn 1 A: cast "The Last Agni Kai" targeting "Craw Wurm", "Grizzly Bears"
+  turn 1 end A: cast "Lightning Bolt" targeting player B
+  turn 1 end A: wait
+  turn 1 end A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 cleanup
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 14
+}
+
+scenario "The Last Agni Kai: excess dealt to your own creature adds nothing" {
+  battlefield A: "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "The Last Agni Kai", "Lightning Bolt"
+  turn 1 A: cast "The Last Agni Kai" targeting "Grizzly Bears", "Craw Wurm"
+  illegal turn 1 end A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 cleanup
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "The Last Agni Kai: only the excess, not all the damage" {
+  battlefield A: "Craw Wurm", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "The Last Agni Kai", 4 "Lightning Bolt"
+  turn 1 A: cast "The Last Agni Kai" targeting "Craw Wurm", "Hill Giant"
+  turn 1 end A: cast "Lightning Bolt" targeting player B
+  turn 1 end A: wait
+  turn 1 end A: cast "Lightning Bolt" targeting player B
+  turn 1 end A: wait
+  turn 1 end A: cast "Lightning Bolt" targeting player B
+  turn 1 end A: wait
+  illegal turn 1 end A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 cleanup
+  assert life B 11
+}
+
+# Wilt-Leaf Liege: "If a spell or ability an opponent controls causes you to
+# discard this card, put it onto the battlefield instead of putting it into
+# your graveyard." (CR 701.9b, 614.1).
+
+scenario "Wilt-Leaf Liege: an opponent's spell makes you discard it" {
+  battlefield B: 3 "Swamp"
+  hand A: "Wilt-Leaf Liege"
+  hand B: "Mind Rot"
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 end
+  assert battlefield A contains "Wilt-Leaf Liege"
+  assert graveyard A lacks "Wilt-Leaf Liege"
+}
+
+scenario "Wilt-Leaf Liege: your own spell's discard puts it into the graveyard" {
+  battlefield A: 3 "Swamp"
+  hand A: "Wilt-Leaf Liege", "Mind Rot"
+  turn 1 A: cast "Mind Rot" targeting player A
+  run_to turn 1 end
+  assert graveyard A contains "Wilt-Leaf Liege"
+  assert battlefield A lacks "Wilt-Leaf Liege"
+}
+
+scenario "Wilt-Leaf Liege: discarded as your own cost, into the graveyard" {
+  battlefield A: 2 "Mountain"
+  hand A: "Wilt-Leaf Liege", "Tormenting Voice"
+  library A: "Island", "Island"
+  turn 1 A: cast "Tormenting Voice" discarding "Wilt-Leaf Liege"
+  run_to turn 1 end
+  assert graveyard A contains "Wilt-Leaf Liege"
+}
+
+scenario "Wilt-Leaf Liege: discarded to hand size, into the graveyard" {
+  hand A: "Wilt-Leaf Liege", 7 "Island"
+  turn 1 cleanup A: discard "Wilt-Leaf Liege"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Wilt-Leaf Liege"
+}
+
+scenario "Wilt-Leaf Liege: other green and other white creatures" {
+  battlefield A: "Wilt-Leaf Liege", "Grizzly Bears", "Savannah Lions", "Qasali Pridemage"
+  battlefield B: "Llanowar Elves"
+  run_to turn 1 end
+  assert power "Grizzly Bears" 3
+  assert power "Savannah Lions" 3
+  assert power "Qasali Pridemage" 4
+  assert power "Wilt-Leaf Liege" 4
+  assert power "Llanowar Elves" 1
+}
+
+# Mana Sculpt: "Counter target spell. If you control a Wizard, add an amount
+# of {C} equal to the amount of mana spent to cast that spell at the
+# beginning of your next main phase." (CR 603.7, 601.2h): the amount is
+# fixed as it resolves; the mana comes at the next of either main phase.
+
+scenario "Mana Sculpt: the countered spell's mana, at your next first main phase" {
+  battlefield A: "Prodigal Sorcerer", 3 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Mana Sculpt", "Platinum Angel"
+  hand B: "Hill Giant"
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Mana Sculpt" targeting "Hill Giant" in response to "Hill Giant"
+  turn 3 A: cast "Platinum Angel"
+  run_to turn 3 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Platinum Angel"
+}
+
+scenario "Mana Sculpt: no Wizard, no mana" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Mana Sculpt", "Platinum Angel"
+  hand B: "Hill Giant"
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Mana Sculpt" targeting "Hill Giant" in response to "Hill Giant"
+  illegal turn 3 A: cast "Platinum Angel"
+  run_to turn 3 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Mana Sculpt: countered in your first main phase, the mana comes in the second" {
+  battlefield A: "Prodigal Sorcerer", 3 "Island", 2 "Forest"
+  hand A: "Mana Sculpt", "Grizzly Bears", "Prophetic Prism"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Mana Sculpt" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Prophetic Prism"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Prophetic Prism"
+}
+
+scenario "Mana Sculpt: the mana is gone after that main phase" {
+  battlefield A: "Prodigal Sorcerer", 3 "Island", 2 "Forest"
+  hand A: "Mana Sculpt", "Grizzly Bears", "Prophetic Prism"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Mana Sculpt" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  illegal turn 1 end A: cast "Prophetic Prism"
+  run_to turn 1 cleanup
+  assert hand A contains "Prophetic Prism"
+}

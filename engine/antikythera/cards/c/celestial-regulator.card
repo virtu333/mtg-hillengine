@@ -1,0 +1,8 @@
+card "Celestial Regulator" {
+  oracle_id 3ee68758-9431-4446-8539-f42f545f3bd0
+  cost {1}{W}{U}
+  type Creature — Angel Advisor
+  pt 2/3
+  keywords flying
+  triggered when this enters: choose target creature you don't control and tap it; if you control creature with counter, the chosen target 1 doesn't untap next untap step
+}

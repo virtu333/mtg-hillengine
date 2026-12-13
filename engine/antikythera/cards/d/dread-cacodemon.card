@@ -1,0 +1,7 @@
+card "Dread Cacodemon" {
+  oracle_id 1d34e78e-4fe9-44e1-88d3-a98fd64555a9
+  cost {7}{B}{B}{B}
+  type Creature — Demon
+  pt 8/8
+  triggered whenever this enters if cast from hand: destroy all creature your opponents control then tap all other creature you control
+}

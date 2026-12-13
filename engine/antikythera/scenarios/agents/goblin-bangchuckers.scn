@@ -1,0 +1,16 @@
+scenario "Goblin Bangchuckers wins the flip and deals 2 damage to any target" {
+  seed 1
+  battlefield A: "Goblin Bangchuckers"
+  turn 1 A: activate "Goblin Bangchuckers" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Goblin Bangchuckers"
+}
+scenario "Goblin Bangchuckers loses the flip and deals 2 damage to itself" {
+  seed 2
+  battlefield A: "Goblin Bangchuckers"
+  turn 1 A: activate "Goblin Bangchuckers" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Goblin Bangchuckers"
+}

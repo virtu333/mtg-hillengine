@@ -1,0 +1,100 @@
+# Controlling another player (CR 723): "You control target opponent during
+# their next turn" (Construct a Cosmic Cube) and "... during their next
+# combat phase" (Secret of Bloodbending). The controlling player's lines
+# make the controlled player's decisions.
+
+scenario "Construct a Cosmic Cube: the seventh plan counter sacrifices it; you control the opponent's next turn" {
+  battlefield A: "Construct a Cosmic Cube" with 6 plan, 3 "Island"
+  battlefield B: "Grizzly Bears", "Cheering Crowd"
+  hand A: "Divination"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Divination"
+  turn 3 A: trigger "Construct a Cosmic Cube" targeting player B
+  # B's turn: A makes B's decisions.
+  turn 4 A: decline "Cheering Crowd"
+  turn 4 A: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert graveyard A contains "Construct a Cosmic Cube"
+  assert battlefield A contains "Villain"
+  assert counters "Cheering Crowd" +1/+1 1
+  assert life A 18
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Construct a Cosmic Cube: the control ends with that turn" {
+  battlefield A: "Construct a Cosmic Cube" with 6 plan, 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Divination"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Divination"
+  turn 3 A: trigger "Construct a Cosmic Cube" targeting player B
+  turn 4 A: attack "Grizzly Bears"
+  # B's next turn is B's own again.
+  turn 6 B: attack "Grizzly Bears"
+  run_to turn 6 end
+  assert life A 16
+}
+
+scenario "Construct a Cosmic Cube: a first card drawn only makes a Villain and a plan counter" {
+  battlefield A: "Construct a Cosmic Cube" with 1 plan, "Island"
+  hand A: "Opt"
+  library A: "Island", "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Opt"
+  run_to turn 3 postcombat_main
+  assert counters "Construct a Cosmic Cube" plan 1
+  assert battlefield A lacks "Villain"
+}
+
+scenario "Secret of Bloodbending: you control the opponent during their next combat phase only" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears", "Cheering Crowd"
+  hand A: "Secret of Bloodbending"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Secret of Bloodbending" targeting player B
+  # (A accepts at A's own first main phase, unscripted.) B decides at
+  # B's first main phase (unscripted: accept) ...
+  # ... and A decides B's attacks.
+  turn 4 A: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert exile A contains "Secret of Bloodbending"
+  assert counters "Cheering Crowd" +1/+1 2
+  assert life A 18
+}
+
+scenario "Secret of Bloodbending: waterbent, you control the opponent for their whole next turn" {
+  battlefield A: 14 "Island"
+  battlefield B: "Grizzly Bears", "Cheering Crowd"
+  hand A: "Secret of Bloodbending"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Secret of Bloodbending" kicked targeting player B
+  turn 4 A: decline "Cheering Crowd"
+  turn 4 A: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert exile A contains "Secret of Bloodbending"
+  assert counters "Cheering Crowd" +1/+1 1
+  assert life A 18
+}
+
+scenario "The Dominion Bracelet: exile it to control the opponent's next turn, {X} less for the creature's power" {
+  battlefield A: 11 "Island", "Hill Giant", "The Dominion Bracelet" on "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Hill Giant" targeting player B
+  turn 4 A: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert exile A contains "The Dominion Bracelet"
+  assert power "Hill Giant" 3
+  assert life A 18
+}
+
+scenario "The Dominion Bracelet: with too little mana for 15 minus the power, it can't be activated" {
+  battlefield A: 10 "Island", "Hill Giant", "The Dominion Bracelet" on "Hill Giant"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Hill Giant" targeting player B
+  run_to turn 3 postcombat_main
+  assert power "Hill Giant" 4
+  assert battlefield A contains "The Dominion Bracelet"
+}

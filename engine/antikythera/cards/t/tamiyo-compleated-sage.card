@@ -1,0 +1,10 @@
+card "Tamiyo, Compleated Sage" {
+  oracle_id 021b4745-4a15-462c-a6b0-2dee1dc9d196
+  cost {2}{G}{G/U/P}{U}
+  type Legendary Planeswalker — Tamiyo
+  loyalty 5
+  compleated
+  loyalty +1: tap up to 1 target artifact or creature; target 1 doesn't untap next untap step
+  loyalty -X: exile target nonland permanent card with mana value X from your graveyard; create token copy of that target 1
+  loyalty -7: create 1 "Tamiyo's Notebook"
+}

@@ -1,0 +1,7 @@
+card "Nested Shambler" {
+  oracle_id bfa882ee-de18-4ef8-8957-3e04ed6e3c1e
+  cost {B}
+  type Creature — Zombie
+  pt 1/1
+  triggered when this dies: create count where power tapped "1/1 green Squirrel creature"
+}

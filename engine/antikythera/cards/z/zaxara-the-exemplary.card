@@ -1,0 +1,9 @@
+card "Zaxara, the Exemplary" {
+  oracle_id a9946ea0-bf0e-4c9c-a3c6-21337a5029ab
+  cost {1}{B}{G}{U}
+  type Legendary Creature — Nightmare Hydra
+  pt 2/3
+  keywords deathtouch
+  activated {T}: add any 2
+  triggered whenever you cast a spell with X cost: create 1 "0/0 green Hydra creature" then put count where x of that spell +1/+1 counters on that token
+}

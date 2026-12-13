@@ -1,0 +1,8 @@
+card "Elsha, Threefold Master" {
+  oracle_id d8ccbd72-6429-43cb-a0a9-ab56e97a2d53
+  cost {U}{R}{W}
+  type Legendary Creature — Djinn Monk
+  pt 1/1
+  keywords trample, prowess
+  triggered whenever this deals combat damage to a player: create that much "1/1 white Monk creature with prowess"
+}

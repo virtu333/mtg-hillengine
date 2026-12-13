@@ -1,0 +1,34 @@
+# Faults the wave-27 debug sweep found (random:467 and random:570).
+
+# CR 303.4f: a token copy of an Aura (here a Role) enters attached to an
+# object its controller chooses. The choice is asked as the ability
+# resolves, so the action that resolves it needs a snapshot.
+scenario "Replicator copying a Cursed Role: the copy enchants the creature its controller chooses" {
+  battlefield A: "Replicator", 2 "Island", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  battlefield A: "Cursed" on "Grizzly Bears"
+  turn 1 A: activate "Replicator" targeting "Cursed"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 1
+  assert power "Grizzly Bears" 1
+}
+
+# CR 602.2b, 118.3: a granted mana ability (Lotus Ring's) is gone once
+# its creature is tapped for "Tap an untapped creature you control", so
+# the ability is offered only when another creature can be tapped.
+scenario "The Shire: the creature tapped for its cost is not the one whose granted mana pays it" {
+  battlefield A: "The Shire", 2 "Island", "Ornithopter", "Lotus Ring" on "Ornithopter"
+  illegal turn 1 A: activate "The Shire"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Food"
+}
+
+scenario "The Shire: another creature is tapped, and the equipped one's granted mana pays" {
+  battlefield A: "The Shire", 2 "Island", "Ornithopter", "Lotus Ring" on "Ornithopter", "Hill Giant"
+  turn 1 A: activate "The Shire"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Food"
+  assert tapped "Hill Giant"
+  assert battlefield A lacks "Ornithopter"
+}

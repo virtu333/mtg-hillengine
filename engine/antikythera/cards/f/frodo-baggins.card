@@ -1,0 +1,8 @@
+card "Frodo Baggins" {
+  oracle_id d4dd6edf-1e9e-46fa-92b5-5df9aa0e4338
+  cost {G}{W}
+  type Legendary Creature — Halfling Scout
+  pt 1/3
+  triggered whenever this or legendary creature you control enters: the Ring tempts you
+  static as long as this is your ring-bearer, this: has must be blocked if able
+}

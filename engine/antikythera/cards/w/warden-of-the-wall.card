@@ -1,0 +1,8 @@
+card "Warden of the Wall" {
+  oracle_id 5d66c2b9-6011-4168-b468-0bde50bac37e
+  cost {3}
+  type Artifact
+  enters tapped
+  mana {C}
+  static during turns other than yours, this: set subtype Gargoyle, set type artifact creature, base 2/3, has flying
+}

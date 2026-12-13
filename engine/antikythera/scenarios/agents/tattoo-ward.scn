@@ -1,0 +1,16 @@
+scenario "bonus and protection from enchantments without losing the Aura" {
+  battlefield A: "Grizzly Bears", "Tattoo Ward" on "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert attached "Tattoo Ward" to "Grizzly Bears"
+}
+scenario "sacrifice to destroy an enchantment" {
+  battlefield A: "Grizzly Bears", "Tattoo Ward" on "Grizzly Bears"
+  battlefield B: "Angelic Voices"
+  turn 1 A: activate "Tattoo Ward" targeting "Angelic Voices"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Angelic Voices"
+  assert graveyard A contains "Tattoo Ward"
+  assert power "Grizzly Bears" 2
+}

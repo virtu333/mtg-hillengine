@@ -1,0 +1,19 @@
+scenario "Bionic Blow pumps then bites with the new power" {
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Bionic Blow"
+  turn 1 precombat_main A: cast "Bionic Blow" x 2 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert power "Grizzly Bears" 4
+}
+scenario "Bionic Blow with no second target only pumps" {
+  battlefield A: "Grizzly Bears", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Bionic Blow"
+  turn 1 precombat_main A: cast "Bionic Blow" x 1 targeting "Grizzly Bears", none
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 0
+}

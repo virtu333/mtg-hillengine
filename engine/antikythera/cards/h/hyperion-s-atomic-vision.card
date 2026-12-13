@@ -1,0 +1,7 @@
+card "Hyperion's Atomic Vision" {
+  oracle_id e1e82283-01ec-447f-b0d4-5bd4619ab3d8
+  cost {1}{W}
+  type Instant
+  additional cost may behold Hero
+  spell: destroy target tapped creature; if beheld, scry 2
+}

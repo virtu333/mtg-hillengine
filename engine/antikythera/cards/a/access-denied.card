@@ -1,0 +1,6 @@
+card "Access Denied" {
+  oracle_id 353dd446-2ea6-41c9-a10f-5a03e4de19b4
+  cost {3}{U}{U}
+  type Instant
+  spell: counter target spell; create count where mana value of that target 1 "1/1 colorless Thopter artifact creature with flying"
+}

@@ -1,0 +1,9 @@
+card "Triad of Fates" {
+  oracle_id fd09875f-71a1-41c2-b404-ff58f4d4cb6c
+  cost {2}{W}{B}
+  type Legendary Creature — Human Wizard
+  pt 3/3
+  activated {1}, {T}: put 1 fate counter on another target creature
+  activated {W}, {T}: exile target thatare creature with fate counter then return target 1 to battlefield
+  activated {B}, {T}: exile target thatare creature with fate counter; its controller draws 2 cards
+}

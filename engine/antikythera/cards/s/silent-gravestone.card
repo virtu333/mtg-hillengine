@@ -1,0 +1,7 @@
+card "Silent Gravestone" {
+  oracle_id 803815c5-12be-48b3-a101-f416c1ef9b7b
+  cost {1}
+  type Artifact
+  graveyard cards can't be targeted
+  activated {4}, {T}: exile this and exile all cards from all graveyards; draw 1 card
+}

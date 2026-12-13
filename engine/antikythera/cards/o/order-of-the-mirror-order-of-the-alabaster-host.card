@@ -1,0 +1,14 @@
+card "Order of the Mirror // Order of the Alabaster Host" {
+  oracle_id d849be9d-0447-4f0b-a382-3f4ceb98f9a5
+  layout transform
+  cost {1}{U}
+  type Creature — Human Knight
+  pt 2/1
+  activated {3}{W/P}, sorcery: transform this
+  face "Order of the Alabaster Host" {
+    type Creature — Phyrexian Knight
+    pt 3/3
+    color blue white
+    triggered whenever this becomes blocked by a creature: the creature gets -1/-1 until end of turn
+  }
+}

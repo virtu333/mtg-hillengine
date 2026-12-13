@@ -1,0 +1,23 @@
+scenario "Bone Offering makes a tapped Skeleton and the Altar can be cast later" {
+  battlefield A: 3 "Swamp"
+  hand A: "Altar of Bhaal // Bone Offering"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bone Offering"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Skeleton"
+  assert tapped "Skeleton"
+  assert power "Skeleton" 4
+  assert toughness "Skeleton" 1
+  assert has "Skeleton" menace
+  assert exile A contains "Altar of Bhaal"
+}
+scenario "Altar of Bhaal exiles a creature to reanimate" {
+  battlefield A: "Altar of Bhaal", 3 "Swamp", "Hill Giant"
+  graveyard A: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Altar of Bhaal" sacrificing "Hill Giant" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert exile A contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}

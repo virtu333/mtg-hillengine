@@ -1,0 +1,11 @@
+card "Verdant Command" {
+  oracle_id 5a5d426b-e5eb-44f0-b5fe-c258bec6d59e
+  cost {1}{G}
+  type Instant
+  choose two {
+    mode: target player creates 2 tapped "1/1 green Squirrel creature"
+    mode: counter target loyalty ability of a planeswalker
+    mode: exile target card from a graveyard
+    mode: target player gains 3 life
+  }
+}

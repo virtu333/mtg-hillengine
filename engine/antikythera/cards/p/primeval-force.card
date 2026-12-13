@@ -1,0 +1,7 @@
+card "Primeval Force" {
+  oracle_id f4170db0-3adf-4744-b0ec-e889c713bb93
+  cost {2}{G}{G}{G}
+  type Creature — Elemental
+  pt 8/8
+  triggered whenever this enters: sacrifice this unless you sacrifice 3 Forest chosen
+}

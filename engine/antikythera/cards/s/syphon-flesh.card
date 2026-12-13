@@ -1,0 +1,6 @@
+card "Syphon Flesh" {
+  oracle_id bc7c3151-ad07-429a-8af8-e4f24b7d9f6b
+  cost {4}{B}
+  type Sorcery
+  spell: each other player sacrifices 1 creature; you create count each creature sacrificed this way "2/2 black Zombie creature"
+}

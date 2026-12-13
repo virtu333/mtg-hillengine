@@ -1,0 +1,9 @@
+card "Hallowed Moonlight" {
+  oracle_id e9541db2-2874-4307-b896-c403f6d82e68
+  cost {1}{W}
+  type Instant
+  spell {
+    this turn, replace creature enter not cast: exile
+    draw 1 card
+  }
+}

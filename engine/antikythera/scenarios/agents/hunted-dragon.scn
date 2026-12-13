@@ -1,0 +1,13 @@
+scenario "Hunted Dragon gives the opponent three first strike Knights" {
+  battlefield A: 5 "Mountain"
+  hand A: "Hunted Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hunted Dragon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hunted Dragon"
+  assert battlefield B contains 3 "Knight"
+  assert has oldest B "Knight" first_strike
+  assert power oldest B "Knight" 2
+  assert has "Hunted Dragon" flying
+  assert has "Hunted Dragon" haste
+}

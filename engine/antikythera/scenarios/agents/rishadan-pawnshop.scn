@@ -1,0 +1,15 @@
+scenario "shuffles a nontoken permanent into its owner's library" {
+  battlefield A: "Rishadan Pawnshop", "Grizzly Bears", 2 "Mountain"
+  library A: "Forest", "Forest"
+  turn 1 A: activate "Rishadan Pawnshop" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert library A count 3
+  assert tapped "Rishadan Pawnshop"
+}
+scenario "a token is not a legal target" {
+  battlefield A: "Rishadan Pawnshop", "Food", 2 "Mountain"
+  illegal turn 1 A: activate "Rishadan Pawnshop" targeting "Food"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Food"
+}

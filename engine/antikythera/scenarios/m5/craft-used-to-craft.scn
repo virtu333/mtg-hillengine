@@ -1,0 +1,145 @@
+# "Craft with one or more ..." and "a Dinosaur, a Merfolk, a Pirate, and a
+# Vampire" (CR 702.167a), with the back faces that read "the exiled cards
+# used to craft it" (CR 702.167c).
+
+scenario "craft with one or more Dinosaurs: every Dinosaur card in the graveyard" {
+  battlefield A: 5 "Mountain", "Saheeli's Lattice // Mastercraft Raptor"
+  graveyard A: "Scytheclaw Raptor", "Sun-Crested Pterodon", "Grizzly Bears"
+  turn 1 A: activate "Saheeli's Lattice"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mastercraft Raptor"
+  assert exile A contains "Scytheclaw Raptor"
+  assert exile A contains "Sun-Crested Pterodon"
+  assert graveyard A contains "Grizzly Bears"
+  assert power "Mastercraft Raptor" 6
+  assert toughness "Mastercraft Raptor" 4
+}
+
+scenario "craft with one or more Dinosaurs: a Dinosaur you control" {
+  battlefield A: 5 "Mountain", "Saheeli's Lattice // Mastercraft Raptor", "Scytheclaw Raptor"
+  turn 1 A: activate "Saheeli's Lattice"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mastercraft Raptor"
+  assert exile A contains "Scytheclaw Raptor"
+  assert power "Mastercraft Raptor" 4
+}
+
+scenario "craft with one or more Dinosaurs: none" {
+  battlefield A: 5 "Mountain", "Saheeli's Lattice // Mastercraft Raptor", "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  illegal turn 1 A: activate "Saheeli's Lattice"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Saheeli's Lattice"
+}
+
+scenario "Mastercraft Raptor: other cards in exile don't count" {
+  battlefield A: 5 "Mountain", "Saheeli's Lattice // Mastercraft Raptor"
+  graveyard A: "Scytheclaw Raptor"
+  exile A: "Sun-Crested Pterodon"
+  turn 1 A: activate "Saheeli's Lattice"
+  run_to turn 1 postcombat_main
+  assert power "Mastercraft Raptor" 4
+}
+
+scenario "Saheeli's Lattice: discard a card to draw two" {
+  battlefield A: 2 "Mountain"
+  hand A: "Saheeli's Lattice // Mastercraft Raptor", "Grizzly Bears"
+  library A: "Forest", "Island", "Plains"
+  turn 1 A: cast "Saheeli's Lattice"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+  assert hand A contains "Island"
+}
+
+scenario "Sunbird Effigy: power and toughness from the colors of its materials" {
+  battlefield A: 5 "Plains", "Sunbird Standard // Sunbird Effigy"
+  graveyard A: "Grizzly Bears", "Lightning Bolt", "Island"
+  hand A: "Shock"
+  turn 1 A: activate "Sunbird Standard"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Sunbird Effigy"
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Island"
+  assert power "Sunbird Effigy" 2
+  assert toughness "Sunbird Effigy" 2
+  assert has "Sunbird Effigy" flying
+  assert life B 18
+}
+
+scenario "Sunbird Effigy: no red among its materials, no red mana" {
+  battlefield A: 5 "Plains", "Sunbird Standard // Sunbird Effigy"
+  graveyard A: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: activate "Sunbird Standard"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert power "Sunbird Effigy" 1
+  assert life B 20
+}
+
+scenario "Sunbird Effigy: a permanent you control as the material" {
+  battlefield A: 5 "Plains", "Sunbird Standard // Sunbird Effigy", "Grizzly Bears"
+  turn 1 A: activate "Sunbird Standard"
+  turn 1 A: wait
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert power "Sunbird Effigy" 1
+}
+
+scenario "Sunbird Standard: mana of any color" {
+  battlefield A: "Sunbird Standard // Sunbird Effigy"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "craft with a Dinosaur, a Merfolk, a Pirate, and a Vampire" {
+  battlefield A: 4 "Swamp", "Throne of the Grim Captain // The Grim Captain", "Storm Fleet Spy"
+  graveyard A: "Scytheclaw Raptor", "Saprazzan Raider", "Shadowcloak Vampire"
+  turn 1 A: activate "Throne of the Grim Captain" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Grim Captain"
+  assert exile A contains "Scytheclaw Raptor"
+  assert exile A contains "Saprazzan Raider"
+  assert exile A contains "Storm Fleet Spy"
+  assert exile A contains "Shadowcloak Vampire"
+}
+
+scenario "craft with a Dinosaur, a Merfolk, a Pirate, and a Vampire: one missing" {
+  battlefield A: 4 "Swamp", "Throne of the Grim Captain // The Grim Captain", "Storm Fleet Spy"
+  graveyard A: "Scytheclaw Raptor", "Saprazzan Raider", "Grizzly Bears"
+  illegal turn 1 A: activate "Throne of the Grim Captain" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Throne of the Grim Captain"
+}
+
+scenario "The Grim Captain: a sacrifice, then a crafted creature card attacking" {
+  battlefield A: 4 "Swamp", "Throne of the Grim Captain // The Grim Captain"
+  graveyard A: "Scytheclaw Raptor", "Saprazzan Raider", "Storm Fleet Spy", "Shadowcloak Vampire"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Throne of the Grim Captain" ability 2
+  turn 3 A: attack "The Grim Captain"
+  turn 3 A: choose "Scytheclaw Raptor"
+  run_to turn 3 end
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Scytheclaw Raptor"
+  assert exile A contains "Shadowcloak Vampire"
+  assert life B 9
+  assert life A 27
+}
+
+scenario "Throne of the Grim Captain: mill two" {
+  battlefield A: "Throne of the Grim Captain // The Grim Captain"
+  library A: "Forest", "Island", "Plains"
+  turn 1 A: activate "Throne of the Grim Captain" ability 1
+  run_to turn 1 end
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Island"
+}

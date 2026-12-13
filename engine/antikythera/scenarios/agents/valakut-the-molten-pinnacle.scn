@@ -1,0 +1,18 @@
+scenario "six mountains trigger" {
+  battlefield A: "Valakut, the Molten Pinnacle", 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Mountain"
+  turn 1 precombat_main A: play "Mountain"
+  turn 1 precombat_main A: trigger "Valakut, the Molten Pinnacle" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+scenario "five mountains total is too few" {
+  battlefield A: "Valakut, the Molten Pinnacle", 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Mountain"
+  turn 1 precombat_main A: play "Mountain"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert life B 20
+}

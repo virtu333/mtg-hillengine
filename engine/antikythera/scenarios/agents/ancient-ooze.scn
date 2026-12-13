@@ -1,0 +1,21 @@
+scenario "power and toughness equal total mana value of other creatures you control" {
+  battlefield A: "Ancient Ooze", "Serra Angel", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  assert power "Ancient Ooze" 7
+  assert toughness "Ancient Ooze" 7
+}
+scenario "changes as creatures leave" {
+  battlefield A: 2 "Mountain", "Ancient Ooze", "Serra Angel", "Grizzly Bears"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert power "Ancient Ooze" 2
+  assert toughness "Ancient Ooze" 2
+}
+scenario "alone it is 0/0 and dies" {
+  battlefield A: "Ancient Ooze"
+  run_to turn 1 upkeep
+  assert graveyard A contains "Ancient Ooze"
+}

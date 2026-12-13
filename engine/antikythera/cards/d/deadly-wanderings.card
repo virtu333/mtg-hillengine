@@ -1,0 +1,6 @@
+card "Deadly Wanderings" {
+  oracle_id 06d63395-6d05-44d8-bae6-0155f8026e57
+  cost {3}{B}{B}
+  type Enchantment
+  static as long as you control exactly 1 creature, each creature you control: +2/+0, has deathtouch and lifelink
+}

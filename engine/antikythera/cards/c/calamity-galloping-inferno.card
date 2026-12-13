@@ -1,0 +1,9 @@
+card "Calamity, Galloping Inferno" {
+  oracle_id eb37496e-374f-41b9-bd52-f52f37bdac31
+  cost {4}{R}{R}
+  type Legendary Creature — Horse Mount
+  pt 4/6
+  keywords haste
+  triggered whenever this attacks while saddled: choose 1 nonlegendary creature saddled it chosen and create tapped and attacking token copy of it; delayed that token: sacrifice that token at beginning of the next end step; repeat 1 more times
+  saddle 1
+}

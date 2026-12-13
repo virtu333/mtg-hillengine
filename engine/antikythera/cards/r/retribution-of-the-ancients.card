@@ -1,0 +1,6 @@
+card "Retribution of the Ancients" {
+  oracle_id 550b8bee-1773-427b-b300-aaceff243e11
+  cost {B}
+  type Enchantment
+  activated {B}, remove X +1/+1 counters from among creature you control: target creature gets -1/-1 X until end of turn
+}

@@ -1,0 +1,8 @@
+card "Speedway Fanatic" {
+  oracle_id 5e7e1b23-ac4b-4f95-9388-feb099d6779f
+  cost {1}{R}
+  type Creature — Human Pilot
+  pt 2/1
+  keywords haste
+  triggered whenever this crews a Vehicle: that creature gains haste until end of turn
+}

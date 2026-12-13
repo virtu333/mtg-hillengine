@@ -1,0 +1,6 @@
+card "Graveyard Shovel" {
+  oracle_id 868b5315-da38-4918-b8e4-70762811605b
+  cost {2}
+  type Artifact
+  activated {2}, {T}: target player exiles 1 card from graveyard; if it exiled is creature card, you gain 2 life
+}

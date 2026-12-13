@@ -1,0 +1,7 @@
+card "Bloodshot Trainee" {
+  oracle_id 87ab1c79-79f5-48a9-af1a-7c876684c8d9
+  cost {3}{R}
+  type Creature — Goblin Warrior
+  pt 2/3
+  activated {T}, if this is with power 4 or greater: deal 4 damage to target creature
+}

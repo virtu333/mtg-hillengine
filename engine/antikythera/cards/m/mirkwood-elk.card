@@ -1,0 +1,8 @@
+card "Mirkwood Elk" {
+  oracle_id 5b29c26f-c0f0-4703-83db-3a249ebc5792
+  cost {5}{G}
+  type Creature — Elk
+  pt 6/6
+  keywords trample
+  triggered whenever this enters or attacks: return target Elf card from your graveyard to hand; you gain count equal power of that target 1 life
+}

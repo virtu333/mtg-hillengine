@@ -1,0 +1,6 @@
+card "Seed Spark" {
+  oracle_id fc2e441c-bc0b-439f-af71-daba3b033381
+  cost {3}{W}
+  type Instant
+  spell: destroy target artifact or enchantment; if spent {G}, create 2 "1/1 green Saproling creature"
+}

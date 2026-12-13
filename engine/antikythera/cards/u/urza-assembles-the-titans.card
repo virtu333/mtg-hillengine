@@ -1,0 +1,9 @@
+card "Urza Assembles the Titans" {
+  oracle_id 0d406496-e1c3-4e1c-976c-618d5ad67d0b
+  cost {3}{W}{W}
+  type Enchantment — Saga
+  read ahead
+  triggered chapter 1: scry 4, then you may reveal top card; if revealed planeswalker card, put it into hand
+  triggered chapter 2: you may put planeswalker card with mana value 6 or less from hand onto battlefield
+  triggered chapter 3: loyalty abilities twice this turn of planeswalker you control
+}

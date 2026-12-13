@@ -1,0 +1,7 @@
+card "Mindbreak Trap" {
+  oracle_id 48712d36-5c13-4ded-87a4-68106da4a5cd
+  cost {2}{U}{U}
+  type Instant — Trap
+  alternative cost {0}, if 3 spells opponent cast this turn
+  spell: exile any number of target spell
+}

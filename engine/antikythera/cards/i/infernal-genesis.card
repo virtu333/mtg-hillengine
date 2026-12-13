@@ -1,0 +1,6 @@
+card "Infernal Genesis" {
+  oracle_id c3ce3473-e3bc-4b7c-ae57-957e6c40dc7a
+  cost {4}{B}{B}
+  type Enchantment
+  triggered at beginning of each player's upkeep: that player mills 1 card; then they create count where mana value of the milled card "1/1 black Minion creature"
+}

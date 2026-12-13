@@ -1,0 +1,16 @@
+card "Eddie Brock // Venom, Lethal Protector" {
+  oracle_id fe01c96b-eb78-4477-bec2-944b2a28c778
+  layout modal_dfc
+  cost {2}{B}
+  type Legendary Creature — Human Hero Villain
+  pt 3/3
+  triggered when this enters: return target creature card with mana value 1 or less from your graveyard to battlefield
+  activated {3}{B}{R}{G}, sorcery: transform this
+  face "Venom, Lethal Protector" {
+    cost {3}{B}{R}{G}
+    type Legendary Creature — Symbiote Hero Villain
+    pt 5/5
+    keywords menace, trample, haste
+    triggered whenever this attacks: you may sacrifice 1 another creature chosen; if you do, draw count where mana value of the sacrificed creature cards, then you may put permanent card with mana value at most count where mana value of the sacrificed creature from hand onto battlefield
+  }
+}

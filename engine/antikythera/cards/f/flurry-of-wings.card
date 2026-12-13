@@ -1,0 +1,6 @@
+card "Flurry of Wings" {
+  oracle_id 259b3d11-02e2-43c6-9eed-4ffabb6f9fcf
+  cost {G}{W}{U}
+  type Instant
+  spell: create count where attacking creature "1/1 white Bird Soldier creature with flying"
+}

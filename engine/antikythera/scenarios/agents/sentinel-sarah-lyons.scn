@@ -1,0 +1,18 @@
+scenario "battalion deals damage equal to artifacts" {
+  battlefield A: "Sentinel Sarah Lyons", 2 "Grizzly Bears", "Diamond Kaleidoscope"
+  start turn 1 A
+  turn 1 A: attack "Sentinel Sarah Lyons", "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: trigger "Sentinel Sarah Lyons" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 11
+}
+scenario "bonus after an artifact enters" {
+  battlefield A: "Sentinel Sarah Lyons", "Grizzly Bears", "Mountain"
+  hand A: "Aether Vial"
+  start turn 1 A precombat_main
+  assert power "Grizzly Bears" 2
+  turn 1 A: cast "Aether Vial"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert power "Sentinel Sarah Lyons" 6
+}

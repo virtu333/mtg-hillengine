@@ -1,0 +1,7 @@
+card "Diamond Kaleidoscope" {
+  oracle_id bffa9256-aff4-476f-86f4-4f4c9e57fa69
+  cost {4}
+  type Artifact
+  activated {3}, {T}: create 1 "0/1 colorless Prism artifact creature"
+  activated sacrifice Prism token: add any
+}

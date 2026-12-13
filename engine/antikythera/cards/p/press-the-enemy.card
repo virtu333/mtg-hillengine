@@ -1,0 +1,6 @@
+card "Press the Enemy" {
+  oracle_id 347a3622-4425-4ba4-821d-ef3d00beb058
+  cost {2}{U}{U}
+  type Instant
+  spell: return target spell or nonland permanent an opponent controls to owner's hand; cast free instant or sorcery spell from hand with mana value up to count where mana value of target 1
+}

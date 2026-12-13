@@ -1,0 +1,6 @@
+card "Morgue Burst" {
+  oracle_id ee3b72ac-35b6-45d0-bb50-5a5899b291b1
+  cost {4}{B}{R}
+  type Sorcery
+  spell: return target creature card from your graveyard to hand; deal count equal power of target 1 damage to any target
+}

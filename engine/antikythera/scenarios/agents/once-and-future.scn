@@ -1,0 +1,24 @@
+scenario "Once and Future with adamant returns both cards to hand" {
+  battlefield A: 4 "Forest"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  hand A: "Once and Future"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Once and Future" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert exile A contains "Once and Future"
+}
+
+scenario "Once and Future without adamant puts the second card on top" {
+  battlefield A: 3 "Island", "Forest"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  hand A: "Once and Future"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Once and Future" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A lacks "Hill Giant"
+  assert library A contains "Hill Giant"
+  assert exile A contains "Once and Future"
+}

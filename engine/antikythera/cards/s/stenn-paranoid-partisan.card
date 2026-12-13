@@ -1,0 +1,9 @@
+card "Stenn, Paranoid Partisan" {
+  oracle_id 03d2d7dd-54b6-469e-8b1c-c48db8cc0925
+  cost {W}{U}
+  type Legendary Creature — Human Wizard
+  pt 2/2
+  as this enters choose card type except creature or land
+  spells of chosen type you cast cost {1} less
+  activated {1}{W}{U}: exile this; delayed this: return it to battlefield under its owner's control at beginning of the next end step
+}

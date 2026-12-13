@@ -1,0 +1,21 @@
+scenario "Frondland Felidar gives itself and other vigilance creatures a tap ability" {
+  battlefield A: "Frondland Felidar", "Serra Angel", "Plains", "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Serra Angel" targeting "Hill Giant"
+  turn 1 A: activate "Frondland Felidar" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert tapped "Grizzly Bears"
+  assert tapped "Serra Angel"
+  assert tapped "Frondland Felidar"
+}
+
+scenario "Frondland Felidar gives nothing to a creature without vigilance" {
+  battlefield A: "Frondland Felidar", "Grizzly Bears", "Plains"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert untapped "Hill Giant"
+}

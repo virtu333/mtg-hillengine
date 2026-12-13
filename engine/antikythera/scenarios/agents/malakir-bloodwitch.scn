@@ -1,0 +1,9 @@
+scenario "Malakir Bloodwitch drains per Vampire" {
+  battlefield A: "Malakir Bloodwitch", 5 "Swamp"
+  hand A: "Malakir Bloodwitch"
+  turn 1 A: cast "Malakir Bloodwitch"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+  assert has oldest A "Malakir Bloodwitch" flying
+}

@@ -1,0 +1,7 @@
+card "Key to the City" {
+  oracle_id a242c9bf-dab6-4996-bb3a-b4356f9ed0c9
+  cost {2}
+  type Artifact
+  activated {T}, discard 1 card: up to 1 target creature gains can't be blocked
+  triggered whenever this becomes untapped: you may pay {2}; if you do, draw 1 card
+}

@@ -1,0 +1,9 @@
+card "Ice-Fang Coatl" {
+  oracle_id f4b1bbd1-f1b2-4c7d-bafd-9d2857f92a89
+  cost {G}{U}
+  type Snow Creature — Snake
+  pt 1/1
+  keywords flash, flying
+  triggered whenever this enters: draw 1 card
+  static this: has deathtouch as long as you control at least 3 other snow permanent
+}

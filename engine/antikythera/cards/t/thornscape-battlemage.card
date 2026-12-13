@@ -1,0 +1,9 @@
+card "Thornscape Battlemage" {
+  oracle_id 8d4d6806-cb01-49e3-91cc-fb0e7f7a8684
+  cost {2}{G}
+  type Creature — Elf Wizard
+  pt 2/2
+  kicker {R} and {W}
+  triggered when this enters if kicked first: this deals 2 damage to any target
+  triggered when this enters if kicked second: destroy target artifact
+}

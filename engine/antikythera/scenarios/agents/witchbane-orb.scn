@@ -1,0 +1,23 @@
+scenario "Witchbane Orb destroys the Curses attached to you, not others" {
+  battlefield A: 4 "Wastes"
+  battlefield B: 6 "Island"
+  hand A: "Witchbane Orb"
+  hand B: "Curse of the Bloody Tome", "Curse of the Bloody Tome"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Curse of the Bloody Tome" targeting player A
+  turn 1 B: wait
+  turn 1 B: cast "Curse of the Bloody Tome" targeting player B
+  turn 2 A: cast "Witchbane Orb"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains 1 "Curse of the Bloody Tome"
+  assert battlefield B contains 1 "Curse of the Bloody Tome"
+}
+
+scenario "Witchbane Orb gives you hexproof" {
+  battlefield A: "Witchbane Orb"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 B precombat_main
+  illegal turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+}

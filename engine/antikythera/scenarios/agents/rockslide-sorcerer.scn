@@ -1,0 +1,19 @@
+scenario "Rockslide Sorcerer pings on instant" {
+  battlefield A: "Rockslide Sorcerer", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Rockslide Sorcerer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert damage "Hill Giant" 1
+}
+scenario "Rockslide Sorcerer ignores a plain creature spell" {
+  battlefield A: "Rockslide Sorcerer", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert life B 20
+}

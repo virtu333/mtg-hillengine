@@ -1,0 +1,9 @@
+card "Rune of Mortality" {
+  oracle_id b827f8d2-07da-4358-9496-a68f8ccdbfe5
+  cost {1}{B}
+  type Enchantment — Aura Rune
+  enchant permanent
+  triggered whenever this enters: draw 1 card
+  static as long as attached is creature, enchanted: has deathtouch
+  static as long as attached is Equipment, enchanted: has ability { static enchanted creature: has deathtouch }
+}

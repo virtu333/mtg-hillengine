@@ -1,0 +1,15 @@
+card "Ludevic's Test Subject // Ludevic's Abomination" {
+  oracle_id 53175678-1f5c-4889-9086-66381b3ddc3a
+  layout transform
+  cost {1}{U}
+  type Creature — Lizard Egg
+  pt 0/3
+  keywords defender
+  activated {1}{U}: put 1 hatchling counter on this; then if there are 5 or more hatchling counters on this, remove all hatchling counters from this worded all of them and transform this
+  face "Ludevic's Abomination" {
+    type Creature — Lizard Horror
+    pt 13/13
+    color blue
+    keywords trample
+  }
+}

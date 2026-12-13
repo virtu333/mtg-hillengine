@@ -1,0 +1,10 @@
+card "Soul-Scar Mage" {
+  oracle_id 009240f3-b7f8-4cbe-a3e9-974da66fb62c
+  cost {R}
+  type Creature — Human Wizard
+  pt 1/2
+  keywords prowess
+  replace noncombat damage from permanent you control to creature an opponent controls: instead of damage {
+    put that much -1/-1 counters on that creature
+  }
+}

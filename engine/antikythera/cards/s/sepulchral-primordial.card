@@ -1,0 +1,8 @@
+card "Sepulchral Primordial" {
+  oracle_id 480454a0-fb10-432b-a963-8b0c0ffc6680
+  cost {5}{B}{B}
+  type Creature — Avatar
+  pt 5/4
+  keywords intimidate
+  triggered when this enters: for each opponent, you may put up to 1 target creature card from that player's graveyard onto battlefield under your control
+}

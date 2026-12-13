@@ -1,0 +1,17 @@
+scenario "Grim Hireling makes two Treasures on combat damage" {
+  battlefield A: "Grim Hireling"
+  start turn 1 A
+  turn 1 A: attack "Grim Hireling"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains 2 "Treasure"
+}
+scenario "Grim Hireling sacrifices X Treasures for -X/-X" {
+  battlefield A: "Grim Hireling", 3 "Treasure", "Swamp"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grim Hireling" x 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A lacks "Treasure"
+}

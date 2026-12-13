@@ -1,0 +1,7 @@
+card "Flash of Insight" {
+  oracle_id 9196c8dc-bca6-4c35-949e-8c14a699a41d
+  cost {X}{1}{U}
+  type Instant
+  spell: dig x take card rest bottom
+  flashback {1}{U}, exile x blue card from graveyard
+}

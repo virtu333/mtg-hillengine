@@ -1,0 +1,6 @@
+card "Mystifying Maze" {
+  oracle_id 58bd67a8-1833-4827-aa33-1c141568f481
+  type Land
+  activated {T}: add {C}
+  activated {4}, {T}: exile target attacking creature an opponent controls; delayed target 1: at beginning of the next end step, return it to battlefield tapped
+}

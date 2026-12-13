@@ -1,0 +1,8 @@
+card "Sand Silos" {
+  oracle_id 48a830f1-8965-4f97-b3d8-ca98eab1ba33
+  type Land
+  enters tapped
+  keywords may choose not to untap
+  triggered at beginning of your upkeep if this is tapped: put 1 storage counter on this
+  activated {T}, remove any number storage counters from this: add {U} count each storage counters removed this way
+}

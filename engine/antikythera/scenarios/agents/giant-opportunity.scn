@@ -1,0 +1,28 @@
+scenario "Giant Opportunity sacrificing two Foods makes a Giant" {
+  battlefield A: 3 "Forest", 2 "Food"
+  hand A: "Giant Opportunity"
+  turn 1 A: cast "Giant Opportunity"
+  turn 1 A: accept "Giant Opportunity"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Giant"
+  assert power "Giant" 7
+  assert toughness "Giant" 7
+  assert battlefield A lacks "Food"
+}
+scenario "Giant Opportunity with no Foods makes three Foods" {
+  battlefield A: 3 "Forest"
+  hand A: "Giant Opportunity"
+  turn 1 A: cast "Giant Opportunity"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Food"
+  assert battlefield A lacks "Giant"
+}
+scenario "Giant Opportunity declined makes three more Foods" {
+  battlefield A: 3 "Forest", 2 "Food"
+  hand A: "Giant Opportunity"
+  turn 1 A: cast "Giant Opportunity"
+  turn 1 A: decline "Giant Opportunity"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 5 "Food"
+  assert battlefield A lacks "Giant"
+}

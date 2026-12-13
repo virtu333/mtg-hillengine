@@ -1,0 +1,8 @@
+card "Agatha's Soul Cauldron" {
+  oracle_id c259e16f-2a44-4552-8678-815f757a02e8
+  cost {2}
+  type Legendary Artifact
+  spells creature you cast have spend any color abilities only
+  static creature you control with +1/+1 counter: has all activated abilities of all exiled with this creature card
+  activated {T}: exile target card from a graveyard; when creature card is exiled this way, put 1 +1/+1 counter on target creature you control
+}

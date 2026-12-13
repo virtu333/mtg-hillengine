@@ -1,0 +1,8 @@
+card "Archetype of Imagination" {
+  oracle_id a5458de0-0f61-49a3-a013-d90f92559809
+  cost {4}{U}{U}
+  type Enchantment Creature — Human Wizard
+  pt 3/2
+  static creature you control: has flying
+  static creature your opponents control: loses flying, cant have flying
+}

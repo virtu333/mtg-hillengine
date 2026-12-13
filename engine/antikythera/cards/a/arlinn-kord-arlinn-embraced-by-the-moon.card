@@ -1,0 +1,17 @@
+card "Arlinn Kord // Arlinn, Embraced by the Moon" {
+  oracle_id 6bb7d0df-7a9f-4e17-8c31-7628c4b12356
+  layout transform
+  cost {2}{R}{G}
+  type Legendary Planeswalker — Arlinn
+  loyalty 3
+  loyalty +1: until end of turn, up to 1 target creature gets +2/+2 and gains vigilance and haste
+  loyalty 0: create 1 "2/2 green Wolf creature"; transform this creature
+  face "Arlinn, Embraced by the Moon" {
+    type Legendary Planeswalker — Arlinn
+    color green red
+    short_name "Arlinn"
+    loyalty +1: all creature you control gets +1/+1 and gains trample until end of turn
+    loyalty -1: this deals 3 damage to any target; transform this creature
+    loyalty -6: emblem "Arlinn, Embraced by the Moon emblem"
+  }
+}

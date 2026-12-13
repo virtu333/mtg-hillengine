@@ -1,0 +1,38 @@
+# Wave 27, feature 04: "As an additional cost to cast this spell, you may
+# sacrifice an artifact." (CR 601.2b): an optional additional cost, the
+# artifact chosen as the costs are paid; "If this spell's additional cost
+# was paid" reads it.
+
+scenario "Voltage Surge: sacrificing an artifact deals 4" {
+  battlefield A: "Mountain", "Ornithopter"
+  battlefield B: "Hill Giant"
+  hand A: "Voltage Surge"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Voltage Surge" kicked targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Voltage Surge: declined, it deals 2" {
+  battlefield A: "Mountain", "Ornithopter"
+  battlefield B: "Hill Giant"
+  hand A: "Voltage Surge"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Voltage Surge" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 2
+}
+
+scenario "Voltage Surge: with no artifact, 2 damage" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Voltage Surge"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Voltage Surge" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 2
+}

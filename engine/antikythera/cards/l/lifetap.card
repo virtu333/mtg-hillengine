@@ -1,0 +1,6 @@
+card "Lifetap" {
+  oracle_id 52ac09af-2aa7-4d80-be26-3e6a6efd5c23
+  cost {U}{U}
+  type Enchantment
+  triggered whenever Forest an opponent controls becomes tapped: you gains 1 life
+}

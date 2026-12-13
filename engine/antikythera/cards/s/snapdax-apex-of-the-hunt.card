@@ -1,0 +1,9 @@
+card "Snapdax, Apex of the Hunt" {
+  oracle_id b2b78623-5a10-4ef7-b983-3d82478269c3
+  cost {1}{R}{W}{B}
+  type Legendary Creature — Dinosaur Cat Nightmare
+  pt 3/5
+  mutate {2}{B/R}{W}{W}
+  keywords double strike
+  triggered whenever this mutates: this deals 4 damage to target creature or planeswalker an opponent controls and you gain 4 life
+}

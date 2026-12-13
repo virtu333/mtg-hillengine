@@ -1,0 +1,15 @@
+scenario "returns a land to keep it" {
+  battlefield A: "Forest"
+  hand A: "Darigaaz's Caldera"
+  turn 1 precombat_main A: play "Darigaaz's Caldera"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Darigaaz's Caldera"
+  assert hand A contains "Forest"
+}
+scenario "sacrificed with no other land to return" {
+  battlefield A: "Darigaaz's Caldera"
+  hand A: "Darigaaz's Caldera"
+  turn 1 precombat_main A: play "Darigaaz's Caldera"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Darigaaz's Caldera"
+}

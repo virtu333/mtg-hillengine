@@ -1,0 +1,7 @@
+card "Civic Saber" {
+  oracle_id 79441673-6e43-41bc-936c-958dbb9d92da
+  cost {1}
+  type Artifact — Equipment
+  static equipped creature: +1/+0 count each its colors
+  equip {1}
+}

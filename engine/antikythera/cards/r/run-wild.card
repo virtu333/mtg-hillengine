@@ -1,0 +1,6 @@
+card "Run Wild" {
+  oracle_id 91d69d6a-3832-4d20-a02b-1e83c08ac723
+  cost {G}
+  type Instant
+  spell: until end of turn, target creature gains trample and gains ability { activated {G}: regenerate this }
+}

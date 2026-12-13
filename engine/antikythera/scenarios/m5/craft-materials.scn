@@ -1,0 +1,119 @@
+# Craft with several or typed materials (CR 702.167a) and "the exiled
+# cards used to craft it" (CR 702.167c): the materials the cost exiled,
+# linked to the permanent the craft ability returned.
+
+scenario "craft with two creatures: two graveyard creature cards" {
+  battlefield A: 6 "Swamp", "Visage of Dread // Dread Osseosaur"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Visage of Dread"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dread Osseosaur"
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+}
+
+scenario "craft with two creatures: a graveyard card and a creature you control" {
+  battlefield A: 6 "Swamp", "Visage of Dread // Dread Osseosaur", "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  turn 1 A: activate "Visage of Dread"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dread Osseosaur"
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+}
+
+scenario "craft with two creatures: one isn't enough" {
+  battlefield A: 6 "Swamp", "Visage of Dread // Dread Osseosaur"
+  graveyard A: "Grizzly Bears", "Lightning Bolt"
+  illegal turn 1 A: activate "Visage of Dread"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Visage of Dread"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Visage of Dread: the opponent discards the artifact or creature card you choose" {
+  battlefield A: 2 "Swamp"
+  hand A: "Visage of Dread // Dread Osseosaur"
+  hand B: "Grizzly Bears", "Lightning Bolt"
+  turn 1 A: cast "Visage of Dread"
+  turn 1 A: trigger "Visage of Dread" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Dread Osseosaur: it may mill two when it attacks" {
+  battlefield A: "Dread Osseosaur"
+  library A: "Swamp", "Forest", "Island", "Plains"
+  start turn 3 A
+  turn 3 A: attack "Dread Osseosaur"
+  run_to turn 3 end
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Island"
+  assert life B 15
+}
+
+scenario "Jadeheart Attendant: life equal to the mana value of the crafted card" {
+  battlefield A: 7 "Forest", "Jade Seedstones // Jadeheart Attendant"
+  graveyard A: "Hill Giant"
+  turn 1 A: activate "Jade Seedstones"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Jadeheart Attendant"
+  assert exile A contains "Hill Giant"
+  assert life A 24
+}
+
+scenario "Jadeheart Attendant: a creature you control as the material" {
+  battlefield A: 7 "Forest", "Jade Seedstones // Jadeheart Attendant", "Grizzly Bears"
+  turn 1 A: activate "Jade Seedstones"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Jadeheart Attendant"
+  assert exile A contains "Grizzly Bears"
+  assert life A 22
+}
+
+scenario "Jade Seedstones: three +1/+1 counters divided" {
+  battlefield A: 4 "Forest", "Grizzly Bears", "Hill Giant"
+  hand A: "Jade Seedstones // Jadeheart Attendant"
+  turn 1 A: cast "Jade Seedstones"
+  turn 1 A: trigger "Jade Seedstones" targeting "Grizzly Bears", "Hill Giant" dividing 2, 1
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert power "Hill Giant" 4
+}
+
+scenario "Master's Manufactory: a Golem the turn it was crafted" {
+  battlefield A: 5 "Plains", 2 "Island", "Master's Guide-Mural // Master's Manufactory"
+  graveyard A: "Ornithopter"
+  turn 1 A: activate "Master's Guide-Mural"
+  turn 1 A: activate "Master's Manufactory"
+  run_to turn 1 end
+  assert battlefield A contains "Golem"
+  assert exile A contains "Ornithopter"
+}
+
+scenario "Master's Manufactory: no artifact entered this turn" {
+  battlefield A: "Master's Manufactory"
+  start turn 3 A
+  illegal turn 3 A: activate "Master's Manufactory"
+  run_to turn 3 end
+  assert battlefield A lacks "Golem"
+}
+
+scenario "Master's Manufactory: another artifact entered this turn" {
+  battlefield A: "Master's Manufactory"
+  hand A: "Ornithopter"
+  start turn 3 A
+  turn 3 A: cast "Ornithopter"
+  turn 3 A: activate "Master's Manufactory"
+  run_to turn 3 end
+  assert battlefield A contains "Golem"
+}
+
+scenario "Master's Guide-Mural: a Golem when it enters" {
+  battlefield A: 4 "Plains", "Island"
+  hand A: "Master's Guide-Mural // Master's Manufactory"
+  turn 1 A: cast "Master's Guide-Mural"
+  run_to turn 1 end
+  assert battlefield A contains "Golem"
+}

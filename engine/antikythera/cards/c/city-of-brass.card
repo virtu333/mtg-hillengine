@@ -1,0 +1,6 @@
+card "City of Brass" {
+  oracle_id f25351e3-539b-4bbc-b92d-6480acf4d722
+  type Land
+  triggered whenever this becomes tapped: deal 1 damage to you
+  mana any
+}

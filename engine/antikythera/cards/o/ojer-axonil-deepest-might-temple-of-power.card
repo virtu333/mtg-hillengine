@@ -1,0 +1,15 @@
+card "Ojer Axonil, Deepest Might // Temple of Power" {
+  oracle_id d3b7b541-6f05-46c1-8031-c848c4bd4635
+  layout transform
+  cost {2}{R}{R}
+  type Legendary Creature — God
+  pt 4/4
+  keywords trample
+  replace noncombat damage from red permanent you control to each opponent: raise to count where power
+  triggered when this dies: return this to battlefield tapped and transformed under its owner's control
+  face "Temple of Power" {
+    type Land
+    mana {R}
+    activated {2}{R}, {T}, if 4 noncombat damage by red sources this turn, sorcery: transform this
+  }
+}

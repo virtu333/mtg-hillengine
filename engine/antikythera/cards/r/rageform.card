@@ -1,0 +1,7 @@
+card "Rageform" {
+  oracle_id 2a108899-76b4-4f85-8a59-91838fc26f4a
+  cost {2}{R}{R}
+  type Enchantment
+  triggered when this enters: become aura; manifest and attach this
+  static enchanted: has double strike
+}

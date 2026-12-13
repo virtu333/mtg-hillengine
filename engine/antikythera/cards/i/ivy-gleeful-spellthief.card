@@ -1,0 +1,8 @@
+card "Ivy, Gleeful Spellthief" {
+  oracle_id 55ad6a6b-1c44-4397-86ae-dd9221892b22
+  cost {G}{U}
+  type Legendary Creature — Faerie Rogue
+  pt 2/1
+  keywords flying
+  triggered whenever a player casts spell that targets only a single creature other than this: you may copy that spell targets this
+}

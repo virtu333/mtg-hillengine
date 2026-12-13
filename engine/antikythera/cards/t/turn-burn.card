@@ -1,0 +1,16 @@
+card "Turn // Burn" {
+  oracle_id 41841bbf-1c51-494b-b299-c997cce88e44
+  layout split
+  face "Turn" {
+    cost {2}{U}
+    type Instant
+    keywords fuse
+    spell: until end of turn, target creature loses all abilities and becomes red Weird base 0/1
+  }
+  face "Burn" {
+    cost {1}{R}
+    type Instant
+    keywords fuse
+    spell: deal 2 damage to any target
+  }
+}

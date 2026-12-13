@@ -1,0 +1,40 @@
+# "Equipped creature has flying and \"You can't lose the game and your
+# opponents can't win the game.\"" (a player-level static ability granted
+# to a permanent: its controller's, CR 613.1f).
+
+scenario "Cloudsteel Kirin: the equipped creature's controller can't lose" {
+  battlefield A: "Grizzly Bears", "Cloudsteel Kirin" on "Grizzly Bears"
+  battlefield B: 5 "Mountain"
+  life A 3
+  hand B: "Lava Axe"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Axe" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A -2
+  assert not game_over
+  assert has "Grizzly Bears" flying
+}
+
+scenario "Cloudsteel Kirin: unattached, it protects nobody" {
+  battlefield A: "Cloudsteel Kirin"
+  battlefield B: 5 "Mountain"
+  life A 3
+  hand B: "Lava Axe"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Axe" targeting player A
+  run_to turn 2 postcombat_main
+  assert winner B
+}
+
+scenario "Cloudsteel Kirin: once the creature is gone, the player loses" {
+  battlefield A: "Grizzly Bears", "Cloudsteel Kirin" on "Grizzly Bears"
+  battlefield B: 6 "Mountain"
+  life A 3
+  hand B: "Lava Axe", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert winner B
+}

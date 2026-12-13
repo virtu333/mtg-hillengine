@@ -1,0 +1,65 @@
+scenario "chapter I creates Ornithopter" {
+  battlefield A: 2 "Mountain"
+  hand A: "Yotia Declares War"
+  turn 1 A: cast "Yotia Declares War"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert counters "Yotia Declares War" lore 1
+  assert battlefield A contains "Ornithopter"
+  assert power "Ornithopter" 0
+  assert toughness "Ornithopter" 2
+  assert has "Ornithopter" flying
+}
+
+scenario "chapter II taps the chosen artifacts" {
+  battlefield A: 2 "Mountain", 2 "Ornithopter"
+  battlefield B: "Grizzly Bears"
+  hand A: "Yotia Declares War"
+  turn 1 A: cast "Yotia Declares War"
+  turn 1 A: choose "2"
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: trigger "Yotia Declares War" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped newest A "Ornithopter"
+  assert tapped oldest A "Ornithopter"
+}
+
+scenario "chapter II deals damage equal to the number of artifacts tapped" {
+  battlefield A: 2 "Mountain", 3 "Ornithopter"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Yotia Declares War"
+  turn 1 A: cast "Yotia Declares War"
+  turn 1 A: choose "2"
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: trigger "Yotia Declares War" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "chapter II tapping one artifact deals 1" {
+  battlefield A: 2 "Mountain", 3 "Ornithopter"
+  battlefield B: "Hill Giant"
+  hand A: "Yotia Declares War"
+  turn 1 A: cast "Yotia Declares War"
+  turn 1 A: choose "2"
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose done
+  turn 1 A: trigger "Yotia Declares War" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 1
+}
+
+scenario "chapter III makes an artifact a 4/4 creature" {
+  battlefield A: 2 "Mountain", "Ornithopter"
+  hand A: "Yotia Declares War"
+  turn 1 A: cast "Yotia Declares War"
+  turn 1 A: choose "3"
+  turn 1 A: trigger "Yotia Declares War" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert power "Ornithopter" 4
+  assert toughness "Ornithopter" 4
+  assert graveyard A contains "Yotia Declares War"
+}

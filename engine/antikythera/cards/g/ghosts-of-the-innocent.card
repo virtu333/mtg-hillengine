@@ -1,0 +1,7 @@
+card "Ghosts of the Innocent" {
+  oracle_id 9243bd95-5467-490d-9bd2-4d5ce1ebc589
+  cost {5}{W}{W}
+  type Creature — Spirit
+  pt 4/5
+  replace damage to any: half rounded down
+}

@@ -1,0 +1,8 @@
+card "Resilient Khenra" {
+  oracle_id eb23f999-e7f9-4082-b322-5b00ba64b458
+  cost {1}{G}
+  type Creature — Jackal Wizard
+  pt 2/2
+  triggered whenever this enters: you may target creature gets +1/+1 count where power until end of turn
+  eternalize {4}{G}{G}
+}

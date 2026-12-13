@@ -1,0 +1,28 @@
+scenario "Fervent Mastery for its alternative cost: an opponent rummages" {
+  battlefield A: 4 "Mountain"
+  hand A: "Fervent Mastery"
+  library A: "Hill Giant", "Grizzly Bears", "Serra Angel", "Plains"
+  hand B: "Shock", "Opt"
+  library B: "Forest", "Plains"
+  turn 1 A: cast "Fervent Mastery" alternative
+  turn 1 B: choose "Shock"
+  turn 1 B: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Shock"
+  assert hand B count 2
+  assert hand B contains "Forest"
+  assert hand B contains "Opt"
+  assert hand A count 0
+}
+scenario "Fervent Mastery for its mana cost: the opponent keeps their hand" {
+  battlefield A: 6 "Mountain"
+  hand A: "Fervent Mastery"
+  library A: "Hill Giant", "Grizzly Bears", "Serra Angel", "Plains"
+  hand B: "Shock", "Opt"
+  library B: "Forest", "Plains"
+  turn 1 A: cast "Fervent Mastery"
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert hand B contains "Shock"
+  assert graveyard B count 0
+}

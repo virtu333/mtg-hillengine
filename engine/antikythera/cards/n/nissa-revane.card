@@ -1,0 +1,9 @@
+card "Nissa Revane" {
+  oracle_id 113fc13a-6df9-4eed-b9d4-002a85a036a1
+  cost {2}{G}{G}
+  type Legendary Planeswalker — Nissa
+  loyalty 2
+  loyalty +1: search card named "Nissa's Chosen" to battlefield
+  loyalty +1: you gain count each 2 Elf you control life
+  loyalty -7: search any number Elf creature card to battlefield
+}

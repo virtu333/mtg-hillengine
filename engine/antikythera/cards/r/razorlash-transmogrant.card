@@ -1,0 +1,8 @@
+card "Razorlash Transmogrant" {
+  oracle_id 580996d4-db9a-4b57-a0e1-a2dbb524121a
+  cost {2}
+  type Artifact Creature — Zombie
+  pt 3/1
+  keywords can't block
+  activated {4}{B}{B}, from graveyard, reduced {4} if opponent controls 4 nonbasic land: return this to battlefield with 1 +1/+1 counter
+}

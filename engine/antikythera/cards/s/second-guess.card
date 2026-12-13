@@ -1,0 +1,6 @@
+card "Second Guess" {
+  oracle_id b036eac6-60db-48ca-b6e1-b42afac959bd
+  cost {1}{U}
+  type Instant
+  spell: counter target spell that's the second spell cast this turn
+}

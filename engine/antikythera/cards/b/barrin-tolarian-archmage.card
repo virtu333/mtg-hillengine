@@ -1,0 +1,8 @@
+card "Barrin, Tolarian Archmage" {
+  oracle_id f98f7cb7-90ca-41e7-9f1d-8054931ecf0e
+  cost {1}{U}{U}
+  type Legendary Creature — Human Wizard
+  pt 2/2
+  triggered when this enters: return up to 1 another target creature or planeswalker to hand
+  triggered at beginning of your end step if 1 permanents put into your hand this turn: draw 1 card
+}

@@ -1,0 +1,9 @@
+card "Rienne, Angel of Rebirth" {
+  oracle_id 1ef2415f-f88f-41fb-b084-ea52631a60c1
+  cost {2}{R}{G}{W}
+  type Legendary Creature — Angel
+  pt 5/4
+  keywords flying
+  static other multicolored creature you control: +1/+0
+  triggered whenever another multicolored creature you control dies: delayed triggering it: return it to owner's hand at beginning of the next end step
+}

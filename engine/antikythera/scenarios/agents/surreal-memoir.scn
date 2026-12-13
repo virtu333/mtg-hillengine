@@ -1,0 +1,27 @@
+scenario "Surreal Memoir returns an instant from the graveyard to hand and rebounds" {
+  hand A: "Surreal Memoir"
+  battlefield A: 4 "Mountain"
+  graveyard A: "Shock", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surreal Memoir"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert graveyard A contains "Hill Giant"
+  assert exile A contains "Surreal Memoir"
+  assert graveyard A lacks "Surreal Memoir"
+}
+scenario "Surreal Memoir rebound at next upkeep" {
+  hand A: "Surreal Memoir"
+  battlefield A: 5 "Mountain"
+  graveyard A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surreal Memoir"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 3 upkeep A: cast "Surreal Memoir"
+  run_to turn 3 draw
+  assert hand A contains "Shock"
+  assert graveyard A lacks "Shock"
+  assert graveyard A contains "Surreal Memoir"
+  assert exile A lacks "Surreal Memoir"
+}

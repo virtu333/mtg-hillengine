@@ -1,0 +1,19 @@
+scenario "attacking adds {R} at the postcombat main phase" {
+  battlefield A: "Conduit of Storms"
+  hand A: "Shock"
+  turn 1 declare_attackers A: attack "Conduit of Storms"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert graveyard A contains "Shock"
+}
+scenario "the back face adds {C}{C}" {
+  battlefield A: "Conduit of Storms", 5 "Mountain"
+  hand A: "Bonesplitter"
+  turn 1 precombat_main A: activate "Conduit of Storms"
+  turn 1 declare_attackers A: attack "Conduit of Emrakul"
+  turn 1 postcombat_main A: cast "Bonesplitter"
+  run_to turn 1 end
+  assert battlefield A contains "Bonesplitter"
+}

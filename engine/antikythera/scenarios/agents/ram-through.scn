@@ -1,0 +1,21 @@
+scenario "Ram Through: a trampler's excess damage goes to the controller" {
+  hand A: "Ram Through"
+  battlefield A: "Forest", "Forest", "Colossal Dreadmaw"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: cast "Ram Through" targeting "Colossal Dreadmaw", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 16
+}
+
+scenario "Ram Through: without trample there is no excess damage" {
+  hand A: "Ram Through"
+  battlefield A: "Forest", "Forest", "Hill Giant"
+  battlefield B: "Llanowar Elves"
+  start turn 1 A
+  turn 1 A: cast "Ram Through" targeting "Hill Giant", "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert life B 20
+}

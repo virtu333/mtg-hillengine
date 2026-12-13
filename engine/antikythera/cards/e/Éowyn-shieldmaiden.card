@@ -1,0 +1,8 @@
+card "Éowyn, Shieldmaiden" {
+  oracle_id 98a2a642-a30a-43e7-b47f-4776c22d1cb0
+  cost {2}{U}{R}{W}
+  type Legendary Creature — Human Knight
+  pt 5/4
+  keywords first strike
+  triggered at beginning of your combat step if entered other Human this turn: create 2 "2/2 red Human Knight creature with trample and haste"; then if you control 6 Human, draw 1 card
+}

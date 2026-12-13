@@ -1,0 +1,10 @@
+scenario "fruit of the first tree pays out its toughness" {
+  battlefield A: "Hill Giant", "Fruit of the First Tree" on "Hill Giant", 3 "Swamp"
+  hand A: "Murder"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert hand A count 3
+  assert graveyard A contains "Fruit of the First Tree"
+}

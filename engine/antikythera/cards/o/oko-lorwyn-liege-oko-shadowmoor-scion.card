@@ -1,0 +1,19 @@
+card "Oko, Lorwyn Liege // Oko, Shadowmoor Scion" {
+  oracle_id a0c956dc-d7de-4f11-b76f-7537fbee1731
+  layout transform
+  cost {2}{U}
+  type Legendary Planeswalker — Oko
+  loyalty 3
+  triggered at beginning of your first main: you may pay {G}; if you do, transform this
+  loyalty +2: up to one target creature gains all creature types indefinitely
+  loyalty +1: target creature gets -2/-0 until your next turn
+  face "Oko, Shadowmoor Scion" {
+    type Legendary Planeswalker — Oko
+    color green
+    loyalty 3
+    triggered at beginning of your first main: you may pay {U}; if you do, transform this
+    loyalty -1: mill 3 cards; you may put 1 permanent card from among them into hand chosen
+    loyalty -3: create 2 "3/3 green Elk creature"
+    loyalty -6: choose creature type; emblem "Oko, Shadowmoor Scion emblem"
+  }
+}

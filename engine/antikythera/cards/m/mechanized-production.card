@@ -1,0 +1,7 @@
+card "Mechanized Production" {
+  oracle_id 39d8406a-90c3-460c-b4e8-0f590573db51
+  cost {2}{U}{U}
+  type Enchantment — Aura
+  enchant artifact you control
+  triggered at beginning of your upkeep: create token copy of attached; then if count 8 most same named artifact you control, you win game
+}

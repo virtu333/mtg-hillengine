@@ -1,0 +1,10 @@
+scenario "Allied Teamwork makes a 2/2 Ally" {
+  battlefield A: "Plains", "Plains", "Plains"
+  hand A: "Allied Teamwork"
+  start turn 3 A
+  turn 3 A: cast "Allied Teamwork"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Ally"
+  assert power "Ally" 2
+  assert toughness "Ally" 2
+}

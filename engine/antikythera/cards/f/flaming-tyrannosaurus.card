@@ -1,0 +1,9 @@
+card "Flaming Tyrannosaurus" {
+  oracle_id 89505f24-6c96-4062-8171-1851f7e7395b
+  cost {5}{R}{R}
+  type Creature — Dinosaur
+  pt 5/5
+  keywords menace
+  label "Paradox" triggered whenever you cast a spell from anywhere other than your hand: deal 3 damage to any target; then put 1 +1/+1 counter on this creature
+  triggered when this dies: deal damage equal power to each opponent
+}

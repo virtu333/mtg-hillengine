@@ -1,0 +1,6 @@
+card "Graven Lore" {
+  oracle_id 0d9df234-520c-40aa-a37d-070181cf695c
+  cost {3}{U}{U}
+  type Snow Instant
+  spell: scry count where snow spent, then draw 3 cards
+}

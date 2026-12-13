@@ -1,0 +1,14 @@
+card "Bloodsworn Squire // Bloodsworn Knight" {
+  oracle_id a6375c5b-ec78-4ee8-b681-8d92797a5b43
+  layout transform
+  cost {3}{B}
+  type Creature — Vampire Soldier
+  pt 3/3
+  activated {1}{B}, discard 1 card: this gains indestructible until end of turn; tap this; then if 4 creature cards in your graveyard, transform this creature
+  face "Bloodsworn Knight" {
+    type Creature — Vampire Knight
+    color black
+    static this: cda pt graveyard creature
+    activated {1}{B}, discard 1 card: this gains indestructible until end of turn; tap this
+  }
+}

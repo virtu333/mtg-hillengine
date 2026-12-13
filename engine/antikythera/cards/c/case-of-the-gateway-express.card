@@ -1,0 +1,8 @@
+card "Case of the Gateway Express" {
+  oracle_id 42a9aeac-5b9c-4675-8c96-7c8ce7e9098c
+  cost {1}{W}
+  type Enchantment — Case
+  triggered when this enters: choose target creature you don't control; each creature you control deals 1 damage to that target 1
+  to solve 3 creatures attacked this turn
+  solved static creatures you control: get +1/+0
+}

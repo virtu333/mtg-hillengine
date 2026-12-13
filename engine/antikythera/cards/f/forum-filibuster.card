@@ -1,0 +1,6 @@
+card "Forum Filibuster" {
+  oracle_id 6a9cc11b-a223-46f0-bf58-c1e08ad1253d
+  cost {3}{W}{W}
+  type Enchantment
+  triggered at beginning of your upkeep: create 1 "2/1 white and black Inkling creature with flying"; when you do, return up to 1 target Aura or Equipment card from your graveyard to battlefield attached to that created token
+}

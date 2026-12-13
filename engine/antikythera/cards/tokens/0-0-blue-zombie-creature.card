@@ -1,0 +1,6 @@
+token "0/0 blue Zombie creature" {
+  name "Zombie"
+  type Creature — Zombie
+  pt 0/0
+  color blue
+}

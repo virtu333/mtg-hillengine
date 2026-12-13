@@ -1,0 +1,53 @@
+# Tarrian's Journal // The Tomb of Aclazotz: one creature spell from the
+# graveyard this turn, entering with a finality counter as a Vampire too.
+
+scenario "Tarrian's Journal: sacrifice another artifact or creature to draw, as a sorcery" {
+  battlefield A: "Tarrian's Journal // The Tomb of Aclazotz", "Grizzly Bears"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tarrian's Journal" ability 1
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "The Tomb of Aclazotz: a creature spell from the graveyard enters with a finality counter and is a Vampire" {
+  battlefield A: "Tarrian's Journal // The Tomb of Aclazotz", 2 "Swamp", 2 "Forest"
+  hand A: "Island"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tarrian's Journal" ability 2
+  turn 3 A: activate "The Tomb of Aclazotz"
+  turn 3 A: wait
+  turn 3 A: cast "Grizzly Bears" from graveyard
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Island"
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" finality 1
+  assert is "Grizzly Bears" Vampire
+  assert is "Grizzly Bears" Bear
+}
+
+scenario "The Tomb of Aclazotz: only one creature spell" {
+  battlefield A: "Tarrian's Journal // The Tomb of Aclazotz", 2 "Swamp", 6 "Forest"
+  graveyard A: "Grizzly Bears", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tarrian's Journal" ability 2
+  turn 3 A: activate "The Tomb of Aclazotz"
+  turn 3 A: wait
+  turn 3 A: cast "Grizzly Bears" from graveyard
+  turn 3 A: wait
+  illegal turn 3 postcombat_main A: cast "Grizzly Bears" from graveyard
+  run_to turn 3 end
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "The Tomb of Aclazotz: no graveyard casting without the ability" {
+  battlefield A: "Tarrian's Journal // The Tomb of Aclazotz", 2 "Swamp", 2 "Forest"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tarrian's Journal" ability 2
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+}

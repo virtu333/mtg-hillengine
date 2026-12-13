@@ -1,0 +1,6 @@
+card "Fold into Aether" {
+  oracle_id bc2f807b-555d-4a62-ab14-75fe62c64b97
+  cost {2}{U}{U}
+  type Instant
+  spell: counter target spell; if that spell is countered this way, its controller does you may put creature card from hand onto battlefield
+}

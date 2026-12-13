@@ -1,0 +1,9 @@
+card "Vizier of the Menagerie" {
+  oracle_id 4f890d42-e4f1-4eed-aa6c-718865de8927
+  cost {3}{G}
+  type Creature — Snake Cleric
+  pt 3/4
+  may look top
+  play from top spells creature
+  spells creature you cast have spend any type can
+}

@@ -1,0 +1,11 @@
+scenario "Fertile Imagination creates two Saprolings for each revealed card of the chosen type" {
+  hand A: "Fertile Imagination"
+  battlefield A: "Forest", "Forest", "Forest", "Forest"
+  hand B: "Grizzly Bears", "Hill Giant", "Shock"
+  start turn 1 A
+  turn 1 A: cast "Fertile Imagination" targeting player B
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Saproling"
+  assert hand B count 3
+}

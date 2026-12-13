@@ -1,0 +1,7 @@
+card "Feral Appetite" {
+  oracle_id adf731a1-fc4d-4260-bb85-535edb1d82e9
+  cost {2}{G}
+  type Enchantment
+  static attacking Pest you control: +1/+0, has deathtouch
+  activated {1}{G}: exile target card from a graveyard; if creature card is exiled this way, create 1 "1/1 black and green Pest creature that gains life"
+}

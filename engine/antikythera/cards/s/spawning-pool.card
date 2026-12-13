@@ -1,0 +1,7 @@
+card "Spawning Pool" {
+  oracle_id f3bf22cf-0a6f-4fb6-ba82-63ce290308d6
+  type Land
+  enters tapped
+  mana {B}
+  activated {1}{B}: this becomes 1/1 black Skeleton creature with ability { activated {B}: regenerate this } until end of turn
+}

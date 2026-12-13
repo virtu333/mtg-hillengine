@@ -1,0 +1,8 @@
+card "Balefire Dragon" {
+  oracle_id 3d783beb-9ca6-4681-9276-fc3ad13b993f
+  cost {5}{R}{R}
+  type Creature — Dragon
+  pt 6/6
+  keywords flying
+  triggered whenever this deals combat damage to a player: deal that much damage to each creature that player controls
+}

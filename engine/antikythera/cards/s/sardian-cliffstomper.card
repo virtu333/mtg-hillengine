@@ -1,0 +1,7 @@
+card "Sardian Cliffstomper" {
+  oracle_id 20f3bc44-c7fa-4d5a-adb9-2dd1d2d66ffe
+  cost {1}{R}
+  type Creature — Minotaur Barbarian
+  pt 0/4
+  static as long as your turn and you control 4 Mountain, this: +1/+0 count where Mountain you control
+}

@@ -1,0 +1,7 @@
+card "Mark of Sakiko" {
+  oracle_id 18a98d44-54ee-4d6d-ab32-27e294ac8995
+  cost {1}{G}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { triggered whenever this deals combat damage to a player: keep mana add {G} that much }
+}

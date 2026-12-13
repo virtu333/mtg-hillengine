@@ -1,0 +1,122 @@
+// Copy effects that last while their source is on the battlefield or
+// attached, or until the next end step, and an ability that can't be
+// copied (CR 611.2b, 707.10, 707.2).
+
+scenario "Secret Invasion: enchanted creature becomes a copy of the exiled creature, with ward {2}" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Secret Invasion"
+  turn 1 A: cast "Secret Invasion" targeting "Grizzly Bears"
+  turn 1 A: trigger "Secret Invasion" targeting B "Serra Angel"
+  run_to turn 1 end
+  assert exile B contains "Serra Angel"
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A lacks "Grizzly Bears"
+  assert has A "Serra Angel" flying
+  assert power A "Serra Angel" 4
+  assert attached "Secret Invasion" to "Serra Angel"
+}
+
+scenario "Secret Invasion: when the Aura leaves, the copy ends and the creature returns" {
+  battlefield A: 3 "Island", 2 "Forest", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Secret Invasion", "Naturalize"
+  turn 1 A: cast "Secret Invasion" targeting "Grizzly Bears"
+  turn 1 A: trigger "Secret Invasion" targeting B "Serra Angel"
+  turn 3 A: cast "Naturalize" targeting "Secret Invasion"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Grizzly Bears" 2
+  assert battlefield B contains "Serra Angel"
+  assert graveyard A contains "Secret Invasion"
+}
+
+scenario "Secret Invasion: the copy lasts past the turn" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Secret Invasion"
+  turn 1 A: cast "Secret Invasion" targeting "Grizzly Bears"
+  turn 1 A: trigger "Secret Invasion" targeting B "Serra Angel"
+  run_to turn 3
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Niko, Light of Hope: two Shards, which become copies until the next end step" {
+  battlefield A: "Niko, Light of Hope", "Serra Angel", 2 "Plains", 2 "Shard"
+  turn 1 A: activate "Niko, Light of Hope" ability 1 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Serra Angel"
+  assert battlefield A contains 2 "Serra Angel"
+  assert battlefield A lacks "Shard"
+  run_to turn 2
+  assert battlefield A contains 2 "Shard"
+  assert battlefield A contains 1 "Serra Angel"
+  assert is "Serra Angel" creature
+}
+
+scenario "Niko, Light of Hope: entering makes two Shards; a Shard scries and draws" {
+  battlefield A: 4 "Plains", 2 "Island"
+  hand A: "Niko, Light of Hope"
+  library A: "Forest", "Island", "Swamp"
+  turn 1 A: cast "Niko, Light of Hope"
+  turn 1 A: activate "Shard"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Shard"
+  assert hand A count 1
+}
+
+scenario "Assimilation Aegis: equipped, the creature is a copy of the exiled card" {
+  battlefield A: "Plains", "Island", 3 "Swamp", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Assimilation Aegis"
+  turn 1 A: cast "Assimilation Aegis"
+  turn 1 A: trigger "Assimilation Aegis" targeting B "Serra Angel"
+  turn 1 A: activate "Assimilation Aegis" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile B contains "Serra Angel"
+  assert battlefield A contains "Serra Angel"
+  assert power A "Serra Angel" 4
+  assert has A "Serra Angel" flying
+}
+
+scenario "Assimilation Aegis: moved to another creature, the first gets back its own values" {
+  battlefield A: "Plains", "Island", 5 "Swamp", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Assimilation Aegis"
+  turn 1 A: cast "Assimilation Aegis"
+  turn 1 A: trigger "Assimilation Aegis" targeting B "Serra Angel"
+  turn 1 A: activate "Assimilation Aegis" targeting "Grizzly Bears"
+  turn 3 A: activate "Assimilation Aegis" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+  assert attached "Assimilation Aegis" to "Serra Angel"
+}
+
+scenario "Gogo, Master of Mimicry: copies an ability X times" {
+  battlefield A: "Gogo, Master of Mimicry", "Prodigal Sorcerer", 4 "Island"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 A: activate "Gogo, Master of Mimicry" x 2 targeting "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "Gogo, Master of Mimicry: X can't be 0, so one land can't pay" {
+  battlefield A: "Gogo, Master of Mimicry", "Prodigal Sorcerer", "Island"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  illegal turn 1 A: activate "Gogo, Master of Mimicry" targeting "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "Gogo, Master of Mimicry: its ability can't be copied" {
+  battlefield A: "Gogo, Master of Mimicry", "Prodigal Sorcerer", "Lithoform Engine", 4 "Island"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 A: activate "Gogo, Master of Mimicry" x 1 targeting "Prodigal Sorcerer"
+  turn 1 A: activate "Lithoform Engine" targeting "Gogo, Master of Mimicry"
+  run_to turn 1 end
+  assert life B 18
+  assert tapped "Lithoform Engine"
+}

@@ -1,0 +1,8 @@
+card "The Bears of Littjara" {
+  oracle_id 697f3fd9-1577-4f69-bdf8-db1f673d3505
+  cost {1}{G}{U}
+  type Enchantment — Saga
+  triggered chapter 1: create 1 "2/2 blue Shapeshifter creature with changeling"
+  triggered chapter 2: any number of target Shapeshifter creature you control have base power and toughness 4/4 indefinitely
+  triggered chapter 3: choose up to 1 target creature or planeswalker; each single creature with power 4 or greater you control late bites that target 1
+}

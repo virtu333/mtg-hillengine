@@ -1,0 +1,8 @@
+card "Gremlin Infestation" {
+  oracle_id 94fa21f1-826a-4d51-9ccd-d72e5cf13f3d
+  cost {3}{R}
+  type Enchantment — Aura
+  enchant artifact
+  triggered at beginning of your end step: deal 2 damage to controller of enchanted
+  triggered when enchanted artifact is put into a graveyard: create 1 "2/2 red Gremlin creature"
+}

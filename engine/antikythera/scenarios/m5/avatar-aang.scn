@@ -1,0 +1,137 @@
+# Avatar Aang // Aang, Master of Elements: a trigger on each of the four
+# bending actions (CR 701.65b, 701.66b, 701.67c, 702.189b), "if you've
+# done all four this turn", and "Spells you cast cost {W}{U}{B}{R}{G}
+# less to cast. (This can reduce generic costs.)" (CR 601.2f, 118.7b).
+
+scenario "avatar aang: waterbending draws a card" {
+  battlefield A: "Avatar Aang", "Geyser Leaper", 4 "Island"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: activate "Geyser Leaper"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert graveyard A count 1
+  assert library A count 1
+}
+
+scenario "avatar aang: without Aang, waterbending draws nothing more" {
+  battlefield A: "Geyser Leaper", 4 "Island"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: activate "Geyser Leaper"
+  run_to turn 1 postcombat_main
+  assert library A count 2
+}
+
+scenario "avatar aang: airbending draws a card" {
+  battlefield A: "Avatar Aang", 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Airbending Lesson"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: cast "Airbending Lesson" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert library A count 1
+}
+
+scenario "avatar aang: earthbending draws a card" {
+  battlefield A: "Avatar Aang", 3 "Forest"
+  hand A: "Toph, the Blind Bandit"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: cast "Toph, the Blind Bandit"
+  run_to turn 1 postcombat_main
+  assert library A count 2
+}
+
+scenario "avatar aang: firebending draws a card" {
+  battlefield A: "Avatar Aang"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: attack "Avatar Aang"
+  run_to turn 1 postcombat_main
+  assert library A count 2
+  assert life B 16
+  assert battlefield A contains "Avatar Aang"
+}
+
+scenario "avatar aang: all four this turn, it transforms" {
+  battlefield A: "Avatar Aang", "Geyser Leaper", 3 "Forest", 3 "Plains", 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Toph, the Blind Bandit", "Airbending Lesson"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Toph, the Blind Bandit"
+  turn 1 A: wait
+  turn 1 A: cast "Airbending Lesson" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Geyser Leaper"
+  turn 1 A: attack "Avatar Aang"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Aang, Master of Elements"
+  assert battlefield A lacks "Avatar Aang"
+}
+
+scenario "avatar aang: three of the four, it doesn't transform" {
+  battlefield A: "Avatar Aang", "Geyser Leaper", 3 "Plains", 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Airbending Lesson"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Airbending Lesson" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Geyser Leaper"
+  turn 1 A: attack "Avatar Aang"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Avatar Aang"
+}
+
+scenario "aang, master of elements: {W}{U}{B}{R}{G} less, generic mana too" {
+  battlefield A: "Aang, Master of Elements", "Plains"
+  hand A: "Serra Angel", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Hill Giant"
+  turn 2 A: wait
+  turn 2 A: cast "Serra Angel"
+  run_to turn 2 end
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "aang, master of elements: a second white symbol is still paid" {
+  battlefield A: "Aang, Master of Elements"
+  hand A: "Serra Angel"
+  start turn 2 A precombat_main
+  illegal turn 2 A: cast "Serra Angel"
+  run_to turn 2 end
+  assert hand A contains "Serra Angel"
+}
+
+scenario "aang, master of elements: an opponent's spells cost as much" {
+  battlefield A: "Aang, Master of Elements"
+  battlefield B: "Mountain"
+  hand B: "Hill Giant"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Hill Giant"
+  run_to turn 2 end
+  assert hand B contains "Hill Giant"
+}
+
+scenario "aang, master of elements: the upkeep transform" {
+  battlefield A: "Aang, Master of Elements"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 2 A upkeep
+  turn 2 upkeep A: accept "Aang, Master of Elements"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Avatar Aang"
+  assert counters "Avatar Aang" +1/+1 4
+  assert life A 24
+  assert life B 16
+  assert hand A count 5
+}
+
+scenario "aang, master of elements: the transform declined" {
+  battlefield A: "Aang, Master of Elements"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 2 A upkeep
+  turn 2 upkeep A: decline "Aang, Master of Elements"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Aang, Master of Elements"
+  assert life A 20
+  assert life B 20
+  assert hand A count 1
+}

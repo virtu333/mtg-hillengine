@@ -1,0 +1,8 @@
+card "Ensign Pavel Chekov" {
+  oracle_id 7d7e232f-e4f9-41db-a2d9-cfe88721b7a9
+  cost {3}{U}
+  type Legendary Creature — Human Pilot
+  pt 1/5
+  short_name "Ensign Chekov"
+  label "Strange new worlds" triggered when this enters: each opponent exiles top count where differently named land you control cards; choose per opponent land card to play remains
+}

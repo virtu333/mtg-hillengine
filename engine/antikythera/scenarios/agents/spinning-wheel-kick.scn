@@ -1,0 +1,22 @@
+scenario "Spinning Wheel Kick deals damage equal to its power to each target" {
+  battlefield A: "Hill Giant", 6 "Forest"
+  battlefield B: "Grizzly Bears", "Wind Drake", "Serra Angel"
+  hand A: "Spinning Wheel Kick"
+  turn 1 A: cast "Spinning Wheel Kick" x 2 targeting "Hill Giant", "Grizzly Bears", "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Wind Drake"
+  assert battlefield B contains "Serra Angel"
+  assert damage "Serra Angel" 0
+  assert damage "Hill Giant" 0
+}
+
+scenario "Spinning Wheel Kick needs a creature you control" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Spinning Wheel Kick"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Spinning Wheel Kick" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Spinning Wheel Kick"
+}

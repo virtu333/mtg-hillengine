@@ -1,0 +1,53 @@
+# Archmage's Newt: "Whenever this creature deals combat damage to a
+# player, target instant or sorcery card in your graveyard gains flashback
+# until end of turn. The flashback cost is equal to its mana cost. That
+# card gains flashback {0} until end of turn instead if this creature is
+# saddled." (`gains flashback {0}`: cast with flashback without paying its
+# mana cost.)
+
+scenario "Archmage's Newt: unsaddled, flashback for the mana cost" {
+  battlefield A: "Archmage's Newt", "Mountain"
+  graveyard A: "Lava Spike"
+  turn 1 A: attack "Archmage's Newt"
+  turn 1 combat_damage A: trigger "Archmage's Newt" targeting "Lava Spike"
+  turn 1 postcombat_main A: cast "Lava Spike" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert exile A contains "Lava Spike"
+  assert tapped "Mountain"
+}
+
+scenario "Archmage's Newt: unsaddled, the mana cost must be paid" {
+  battlefield A: "Archmage's Newt"
+  graveyard A: "Lava Spike"
+  turn 1 A: attack "Archmage's Newt"
+  turn 1 combat_damage A: trigger "Archmage's Newt" targeting "Lava Spike"
+  illegal turn 1 postcombat_main A: cast "Lava Spike" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard A contains "Lava Spike"
+}
+
+scenario "Archmage's Newt: saddled, flashback {0}" {
+  battlefield A: "Archmage's Newt", "Hill Giant"
+  graveyard A: "Lava Spike"
+  turn 1 A: activate "Archmage's Newt"
+  turn 1 A: attack "Archmage's Newt"
+  turn 1 combat_damage A: trigger "Archmage's Newt" targeting "Lava Spike"
+  turn 1 postcombat_main A: cast "Lava Spike" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert exile A contains "Lava Spike"
+}
+
+scenario "Archmage's Newt: the grant ends with the turn" {
+  battlefield A: "Archmage's Newt", "Hill Giant"
+  graveyard A: "Lava Spike"
+  turn 1 A: activate "Archmage's Newt"
+  turn 1 A: attack "Archmage's Newt"
+  turn 1 combat_damage A: trigger "Archmage's Newt" targeting "Lava Spike"
+  illegal turn 3 precombat_main A: cast "Lava Spike" from graveyard targeting player B
+  run_to turn 3 end
+  assert life B 18
+  assert graveyard A contains "Lava Spike"
+}

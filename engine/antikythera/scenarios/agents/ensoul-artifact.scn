@@ -1,0 +1,10 @@
+scenario "Ensoul Artifact makes an artifact a 5/5 creature" {
+  battlefield A: "Sol Ring", 2 "Island"
+  hand A: "Ensoul Artifact"
+  turn 1 A: cast "Ensoul Artifact" targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert is "Sol Ring" creature
+  assert is "Sol Ring" artifact
+  assert power "Sol Ring" 5
+  assert toughness "Sol Ring" 5
+}

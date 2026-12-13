@@ -1,0 +1,21 @@
+scenario "prevents 3 of a Lightning Bolt and gains that much life" {
+  battlefield A: "Hill Giant", 2 "Plains", "Mountain"
+  hand A: "Candles' Glow", "Lightning Bolt"
+  turn 1 A: cast "Candles' Glow" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert life A 23
+}
+scenario "a smaller source prevents only the damage dealt" {
+  battlefield A: 2 "Plains", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Candles' Glow", "Shock"
+  turn 1 A: cast "Candles' Glow" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert life A 22
+}

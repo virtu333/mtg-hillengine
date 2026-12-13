@@ -1,0 +1,7 @@
+card "Greenhilt Trainee" {
+  oracle_id 1d7d340d-fe6f-4314-97ba-e0bf36a4ef6c
+  cost {3}{G}
+  type Creature — Elf Warrior
+  pt 2/3
+  activated {T}, if this is with power 4 or greater: target creature gets +4/+4 until end of turn
+}

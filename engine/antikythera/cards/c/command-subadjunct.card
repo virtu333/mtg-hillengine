@@ -1,0 +1,7 @@
+card "Command Subadjunct" {
+  oracle_id 85b67121-340f-4cff-a26d-2160aa923ec3
+  cost {W}
+  type Artifact Creature — Borg
+  pt 2/1
+  static artifact creature you control: has vigilance
+}

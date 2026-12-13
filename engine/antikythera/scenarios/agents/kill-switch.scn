@@ -1,0 +1,12 @@
+scenario "Kill Switch taps other artifacts and keeps them tapped" {
+  battlefield A: "Kill Switch", "Power Matrix", 2 "Mountain"
+  battlefield B: "Power Matrix"
+  turn 1 precombat_main A: activate "Kill Switch"
+  run_to turn 1 end
+  assert tapped A "Power Matrix"
+  assert tapped B "Power Matrix"
+  assert tapped "Kill Switch"
+  run_to turn 3 precombat_main
+  assert tapped B "Power Matrix"
+  assert tapped A "Power Matrix"
+}

@@ -1,0 +1,7 @@
+card "Hit It!" {
+  oracle_id 62361438-3da4-4ce9-95b8-fc361b824f58
+  cost {1}{R}{G}
+  type Enchantment
+  static creature you control: has haste
+  triggered when this enters: dig 5 reveal take land card onto battlefield tapped rest graveyard
+}

@@ -1,0 +1,8 @@
+card "Summoner's Grimoire" {
+  oracle_id d4453b3e-733e-4038-81da-135a6a03079c
+  cost {3}{G}
+  type Artifact — Book Equipment
+  job select
+  static equipped creature: add subtype Shaman, has ability { triggered whenever this attacks: you may put creature card from hand onto battlefield; if that card put is enchantment card, it enters tapped and attacking }
+  label "Abraxas" equip {3}
+}

@@ -1,0 +1,23 @@
+scenario "Drumhunter draws at end step with a power 5 creature" {
+  battlefield A: "Drumhunter", "Craw Wurm"
+  start turn 1 A end
+  run_to turn 2 untap
+  assert hand A count 1
+}
+
+scenario "Drumhunter does not draw without a big creature" {
+  battlefield A: "Drumhunter", "Grizzly Bears"
+  start turn 1 A end
+  run_to turn 2 untap
+  assert hand A count 0
+}
+
+scenario "Drumhunter taps for colorless mana" {
+  battlefield A: "Drumhunter", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Drumhunter"
+}

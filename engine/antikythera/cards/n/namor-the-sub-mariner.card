@@ -1,0 +1,10 @@
+card "Namor the Sub-Mariner" {
+  oracle_id dff11626-ad4d-443a-b7db-f508790b5fd2
+  cost {1}{U}{U}
+  type Legendary Creature — Mutant Merfolk Villain
+  pt */4
+  short_name "Namor"
+  keywords flying
+  static this: cda power count Merfolk you control
+  triggered whenever you cast noncreature spell with blue symbols: create count that many blue symbols of that spell "1/1 blue Merfolk creature"
+}

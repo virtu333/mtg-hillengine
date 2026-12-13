@@ -1,0 +1,21 @@
+scenario "Titan of Industry: gain life and make a Rhino" {
+  battlefield A: 7 "Forest"
+  hand A: "Titan of Industry"
+  turn 1 A: cast "Titan of Industry"
+  turn 1 A: trigger "Titan of Industry" mode 4 targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 25
+  assert battlefield A contains "Rhino Warrior"
+  assert has "Titan of Industry" reach
+  assert has "Titan of Industry" trample
+}
+scenario "Titan of Industry: destroy an artifact and shield a creature" {
+  battlefield A: 7 "Forest", "Grizzly Bears"
+  battlefield B: "Sol Ring"
+  hand A: "Titan of Industry"
+  turn 1 A: cast "Titan of Industry"
+  turn 1 A: trigger "Titan of Industry" mode 3 targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" shield 1
+  assert graveyard B contains "Sol Ring"
+}

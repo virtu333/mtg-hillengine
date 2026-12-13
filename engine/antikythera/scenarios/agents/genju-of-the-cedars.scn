@@ -1,0 +1,21 @@
+scenario "Genju animates its Forest" {
+  battlefield A: "Forest", 2 "Swamp", "Mountain", "Genju of the Cedars" on "Forest"
+  turn 1 A: activate "Genju of the Cedars"
+  run_to turn 1 postcombat_main
+  assert power "Forest" 4
+  assert toughness "Forest" 4
+  assert is "Forest" creature
+  assert is "Forest" land
+  assert is "Forest" green
+}
+scenario "Genju returns to hand when the Forest dies" {
+  battlefield A: "Forest", 3 "Swamp", 2 "Mountain", "Genju of the Cedars" on "Forest"
+  
+  hand A: "Murder"
+  turn 1 A: activate "Genju of the Cedars"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Genju of the Cedars"
+  assert graveyard A contains "Forest"
+}

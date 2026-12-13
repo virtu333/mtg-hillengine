@@ -1,0 +1,7 @@
+card "Dahar Master" {
+  oracle_id c9bc1a28-8d3c-4d9f-a67d-b044cfe9d6c1
+  cost {3}{R}
+  type Creature — Klingon Warrior
+  pt 4/3
+  triggered when this enters: you may sacrifice 1 another nonland permanent chosen; when you do, this deals 2 damage to any target
+}

@@ -1,0 +1,22 @@
+scenario "equipped creature is unblockable against an artifact land controller" {
+  battlefield A: "Grizzly Bears", "Vectis Gloves", 2 "Mountain"
+  battlefield B: "Hill Giant", "Great Furnace"
+  turn 1 A: activate "Vectis Gloves" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert life B 16
+}
+
+scenario "blockable without an artifact land" {
+  battlefield A: "Grizzly Bears", "Vectis Gloves", 2 "Mountain"
+  battlefield B: "Hill Giant", "Mountain"
+  turn 1 A: activate "Vectis Gloves" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

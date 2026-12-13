@@ -1,0 +1,20 @@
+scenario "attack, pay, reanimate a creature as a Phyrexian too" {
+  battlefield A: "Terror of Towashi", 4 "Swamp"
+  graveyard A: "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Terror of Towashi"
+  turn 1 declare_attackers A: accept "Terror of Towashi"
+  turn 1 declare_attackers A: trigger "Terror of Towashi" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert is "Grizzly Bears" "Phyrexian"
+  assert is "Grizzly Bears" creature
+  assert untapped "Grizzly Bears"
+}
+scenario "not paying does nothing" {
+  battlefield A: "Terror of Towashi", 4 "Swamp"
+  graveyard A: "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Terror of Towashi"
+  turn 1 declare_attackers A: decline "Terror of Towashi"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

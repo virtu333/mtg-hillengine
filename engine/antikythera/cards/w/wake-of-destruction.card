@@ -1,0 +1,6 @@
+card "Wake of Destruction" {
+  oracle_id 562f7f99-ee67-4a14-b5e2-1a4ae710726d
+  cost {3}{R}{R}{R}
+  type Sorcery
+  spell: destroy target land and all other land with same name as target 1
+}

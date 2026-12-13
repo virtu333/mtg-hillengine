@@ -1,0 +1,10 @@
+card "Betrayal of Flesh" {
+  oracle_id 43cee9b6-9853-4337-869a-45540c9db10f
+  cost {5}{B}
+  type Instant
+  choose one {
+    mode: destroy target creature
+    mode: return target creature card from your graveyard to battlefield
+  }
+  entwine sacrifice 3 land
+}

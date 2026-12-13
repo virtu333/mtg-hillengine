@@ -1,0 +1,18 @@
+scenario "Black creatures can't attack" {
+  battlefield A: "Light of Day"
+  battlefield B: "Typhoid Rats", "Hill Giant"
+  start turn 2 B
+  illegal turn 2 B: attack "Typhoid Rats"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+scenario "Black creatures can't block" {
+  battlefield A: "Light of Day", "Typhoid Rats"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 A: block "Hill Giant" with "Typhoid Rats"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}

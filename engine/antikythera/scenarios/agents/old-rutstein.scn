@@ -1,0 +1,31 @@
+scenario "Old Rutstein milling a land makes a Treasure" {
+  battlefield A: "Old Rutstein"
+  library A: "Forest", "Swamp"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Treasure"
+  assert graveyard A contains "Forest"
+}
+scenario "Old Rutstein milling a creature makes an Insect" {
+  battlefield A: "Old Rutstein"
+  library A: "Grizzly Bears", "Swamp"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Insect"
+  assert battlefield A lacks "Treasure"
+}
+scenario "Old Rutstein milling a noncreature nonland makes Blood" {
+  battlefield A: "Old Rutstein"
+  library A: "Shock", "Swamp"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Blood"
+}
+scenario "Old Rutstein triggers when it enters" {
+  battlefield A: "Swamp", "Forest", "Forest"
+  hand A: "Old Rutstein"
+  library A: "Forest", "Swamp"
+  turn 1 A: cast "Old Rutstein"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Treasure"
+}

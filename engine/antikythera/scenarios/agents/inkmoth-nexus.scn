@@ -1,0 +1,20 @@
+scenario "Inkmoth Nexus attacks and poisons" {
+  battlefield A: "Inkmoth Nexus", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus" ability 2
+  turn 1 A: attack "Inkmoth Nexus"
+  run_to turn 1 postcombat_main
+  assert poison B 1
+  assert life B 20
+  assert is "Inkmoth Nexus" land
+  assert is "Inkmoth Nexus" creature
+  assert has "Inkmoth Nexus" flying
+}
+
+scenario "Inkmoth Nexus is not a creature until animated" {
+  battlefield A: "Inkmoth Nexus"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert is not "Inkmoth Nexus" creature
+}

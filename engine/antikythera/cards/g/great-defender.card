@@ -1,0 +1,6 @@
+card "Great Defender" {
+  oracle_id c84496bc-6421-4930-a118-b0f9ee7e13f6
+  cost {W}
+  type Instant
+  spell: target creature gets +0/+1 count where mana value of target 1
+}

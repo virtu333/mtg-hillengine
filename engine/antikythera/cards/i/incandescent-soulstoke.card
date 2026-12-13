@@ -1,0 +1,8 @@
+card "Incandescent Soulstoke" {
+  oracle_id 934bd9f9-937b-4c6b-a849-012ae6bd3321
+  cost {2}{R}
+  type Creature — Elemental Shaman
+  pt 2/2
+  static other Elemental creature you control: +1/+1
+  activated {1}{R}, {T}: you may put Elemental creature card from hand onto battlefield; that creature gains haste until end of turn; delayed that card: sacrifice it at beginning of the next end step
+}

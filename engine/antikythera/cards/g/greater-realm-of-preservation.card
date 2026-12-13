@@ -1,0 +1,6 @@
+card "Greater Realm of Preservation" {
+  oracle_id b03eb0c4-89a4-420d-8a23-1a868a07d9cf
+  cost {1}{W}
+  type Enchantment
+  activated {1}{W}: this turn, replace damage from chosen black or red source to you: prevent next time
+}

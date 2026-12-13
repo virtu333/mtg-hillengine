@@ -1,0 +1,10 @@
+card "Niko Aris" {
+  oracle_id 781162c4-9c0f-436c-b9a5-214e60e009e4
+  cost {X}{W}{U}{U}
+  type Legendary Planeswalker — Niko
+  loyalty 3
+  triggered when this enters: create x "Shard"
+  loyalty +1: up to 1 target creature you control can't be blocked this turn; delayed target 1: whenever that creature deals damage this turn, return it to its owner's hand
+  loyalty -1: deal count each 2 drawn this turn damage to target tapped creature
+  loyalty -1: create 1 "Shard"
+}

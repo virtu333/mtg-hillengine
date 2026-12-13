@@ -1,0 +1,9 @@
+card "Astor, Bearer of Blades" {
+  oracle_id 196962f0-6aff-4198-9e0c-eaf42aeaf147
+  cost {2}{R}{W}
+  type Legendary Creature — Human Warrior
+  pt 4/4
+  triggered when this enters: dig 7 take Equipment or Vehicle card may revealing rest bottom random
+  static Equipment you control: has ability { equip {1} }
+  static Vehicle you control: has ability { crew 1 }
+}

@@ -1,0 +1,6 @@
+card "Winter Moon" {
+  oracle_id b922f057-1c91-43eb-b74a-8a933b1be2d2
+  cost {2}
+  type Artifact
+  players can't untap more than 1 nonbasic land
+}

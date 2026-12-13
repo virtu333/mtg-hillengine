@@ -1,0 +1,6 @@
+card "Taste of Death" {
+  oracle_id f92673fe-cd73-48ae-bfbd-aa750582b80b
+  cost {4}{B}{B}
+  type Sorcery
+  spell: each player sacrifices 3 creature; you create 3 "Food"
+}

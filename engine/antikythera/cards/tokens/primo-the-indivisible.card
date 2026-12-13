@@ -1,0 +1,6 @@
+token "Primo, the Indivisible" {
+  name "Primo, the Indivisible"
+  type Legendary Creature — Fractal
+  pt 0/0
+  color green blue
+}

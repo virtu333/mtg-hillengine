@@ -1,0 +1,9 @@
+card "Casey Jones, Back Alley Brute" {
+  oracle_id ab9ff8e9-0ffa-4ccf-a4bf-8505079616f6
+  cost {3}{R}
+  type Legendary Creature — Human Berserker
+  pt 4/2
+  keywords menace
+  triggered whenever this attacks: put 1 +1/+1 counter on target attacking creature
+  triggered whenever you put one or more +1/+1 counters on creature you control: deal that much damage to target opponent
+}

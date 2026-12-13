@@ -1,0 +1,7 @@
+card "Sanctum Guardian" {
+  oracle_id eb7fe094-2237-40c8-b831-93498c93b768
+  cost {1}{W}{W}
+  type Creature — Human Cleric
+  pt 1/4
+  activated sacrifice this: this turn, replace damage from chosen source to any target: prevent next time
+}

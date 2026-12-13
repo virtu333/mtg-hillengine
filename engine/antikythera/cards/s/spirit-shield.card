@@ -1,0 +1,7 @@
+card "Spirit Shield" {
+  oracle_id db53fad4-03b8-47bb-9459-b1eb6cca961c
+  cost {3}
+  type Artifact
+  keywords may choose not to untap
+  activated {2}, {T}: target creature gets +0/+2 for as long as this remains tapped
+}

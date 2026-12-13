@@ -1,0 +1,7 @@
+card "Detention Sphere" {
+  oracle_id 0a0b376d-7824-4ba5-8bc9-bc0be12800c5
+  cost {1}{W}{U}
+  type Enchantment
+  triggered when this enters: you may exile target nonland permanent not named this and all other permanents with same name as target 1
+  triggered when this leaves the battlefield: return exiled cards to battlefield
+}

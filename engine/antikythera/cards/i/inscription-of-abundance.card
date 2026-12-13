@@ -1,0 +1,11 @@
+card "Inscription of Abundance" {
+  oracle_id a5e28749-18ea-4a2b-b7d9-905cf2913d4e
+  cost {1}{G}
+  type Instant
+  kicker {2}{G}
+  choose one or any number if kicked {
+    mode: put 2 +1/+1 counters on target creature
+    mode: target player gains count where greatest power creature they 1 control life
+    mode: target creature you control fights target creature you don't control
+  }
+}

@@ -1,0 +1,8 @@
+card "Case of the Gorgon's Kiss" {
+  oracle_id a89f9072-cf06-429f-a9b8-c11b5731ddd3
+  cost {B}
+  type Enchantment — Case
+  triggered when this enters: destroy up to 1 target creature that was dealt damage this turn
+  to solve 3 creature cards to graveyards this turn
+  solved static this: base 4/4, add subtype Gorgon, add type creature, has deathtouch, lifelink
+}

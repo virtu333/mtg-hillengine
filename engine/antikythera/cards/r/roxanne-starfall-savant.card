@@ -1,0 +1,8 @@
+card "Roxanne, Starfall Savant" {
+  oracle_id 11765eaf-87a1-48bd-90c1-7a5f21be5918
+  cost {3}{R}{G}
+  type Legendary Creature — Cat Druid
+  pt 4/3
+  triggered whenever this enters or attacks: create 1 tapped "colorless artifact named Meteorite"
+  triggered whenever artifact token you control is tapped for mana: add produced
+}

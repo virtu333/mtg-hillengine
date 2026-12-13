@@ -1,0 +1,9 @@
+card "Watchful Blisterzoa" {
+  oracle_id ca130ba1-a4a8-4225-9799-75d56bac6fb3
+  cost {4}{U}{U}
+  type Creature — Phyrexian Jellyfish
+  pt 4/4
+  keywords flying
+  enters with 1 oil counter
+  triggered whenever this dies: draw count equal oil counters on it cards
+}

@@ -1,0 +1,8 @@
+card "Archmage's Newt" {
+  oracle_id 75ffebc4-8db9-4de6-a330-e3f41cdccecc
+  cost {1}{U}
+  type Creature — Salamander Mount
+  pt 2/2
+  triggered whenever this deals combat damage to a player: target instant or sorcery card from your graveyard gains flashback; that target 1 gains flashback {0} instead if saddled
+  saddle 3
+}

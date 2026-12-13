@@ -1,0 +1,18 @@
+scenario "Mutavault animates and attacks" {
+  battlefield A: "Mutavault", "Forest"
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: activate "Mutavault"
+  turn 3 declare_attackers A: attack "Mutavault"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert is "Mutavault" creature
+  assert is "Mutavault" land
+  assert power "Mutavault" 2
+}
+scenario "Mutavault is not a creature before activation" {
+  battlefield A: "Mutavault"
+  start turn 3 A precombat_main
+  run_to turn 3 end
+  assert is not "Mutavault" creature
+  assert is "Mutavault" land
+}

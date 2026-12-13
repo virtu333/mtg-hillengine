@@ -1,0 +1,19 @@
+scenario "Thelonite Hermit unmorphs into four 2/2 Saprolings" {
+  battlefield A: 8 "Forest"
+  hand A: "Thelonite Hermit"
+  turn 1 A: cast "Thelonite Hermit" face_down
+  turn 1 A: unmorph "Thelonite Hermit"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Saproling"
+  assert power oldest A "Saproling" 2
+  assert toughness oldest A "Saproling" 2
+  assert power "Thelonite Hermit" 1
+}
+
+scenario "Thelonite Hermit cast face up pumps existing Saprolings" {
+  battlefield A: 4 "Forest", 2 "Saproling"
+  hand A: "Thelonite Hermit"
+  turn 1 A: cast "Thelonite Hermit"
+  run_to turn 1 postcombat_main
+  assert power oldest A "Saproling" 2
+}

@@ -1,0 +1,52 @@
+# Wave 27, feature 04: cards whose cost forms already existed.
+# "Cumulative upkeep {G} or {W}" (a two-color hybrid symbol, CR 702.24a);
+# "Reveal X red cards from your hand" (an activated ability's X).
+
+scenario "Arctic Nishoba: pays {G} or {W} per age counter, gains life on death" {
+  battlefield A: "Arctic Nishoba" with 1 age, "Plains", "Forest"
+  start turn 3 A upkeep
+  turn 3 A: accept "Arctic Nishoba"
+  run_to turn 3 precombat_main
+  assert counters "Arctic Nishoba" age 2
+  assert tapped "Plains"
+  assert tapped "Forest"
+}
+
+scenario "Arctic Nishoba: unpaid, it dies and gains 2 life per age counter" {
+  battlefield A: "Arctic Nishoba" with 1 age, "Plains"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Arctic Nishoba"
+  assert life A 24
+}
+
+scenario "Jötun Owl Keeper: unpaid, a Bird for each age counter" {
+  battlefield A: "Jötun Owl Keeper" with 2 age, "Island"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Jötun Owl Keeper"
+  assert battlefield A contains 3 "Bird"
+}
+
+scenario "Martyr of Ashes: reveal two red cards for 2 damage to each creature without flying" {
+  battlefield A: "Martyr of Ashes", 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  hand A: "Lightning Bolt", "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Martyr of Ashes" x 2
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert hand A count 2
+}
+
+scenario "Martyr of Bones: reveal one black card to exile a card from a graveyard" {
+  battlefield A: "Martyr of Bones", "Swamp"
+  graveyard B: "Grizzly Bears", "Hill Giant"
+  hand A: "Dark Ritual"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Martyr of Bones" x 1 targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}

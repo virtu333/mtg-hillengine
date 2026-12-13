@@ -1,0 +1,6 @@
+card "Armed and Armored" {
+  oracle_id 3d5b6151-d985-423b-8ade-f00958bbd3f6
+  cost {1}{W}
+  type Instant
+  spell: each Vehicle you control becomes artifact creature until end of turn; choose 1 Dwarf you control chosen; attach any number Equipment you control to it chosen
+}

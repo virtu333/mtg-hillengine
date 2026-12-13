@@ -1,0 +1,7 @@
+card "Shifty Doppelganger" {
+  oracle_id b9be00a5-448f-4c90-b9ca-b30bcdfe95f2
+  cost {2}{U}
+  type Creature — Shapeshifter
+  pt 1/1
+  activated {3}{U}, exile this: you may put creature card from hand onto battlefield; if you do, that creature gains haste until end of turn; delayed that creature: at beginning of the next end step, sacrifice it; if you do, return this card to battlefield
+}

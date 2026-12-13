@@ -1,0 +1,28 @@
+scenario "Skittering Cicada lets colorless spells be cast with flash and pumps" {
+  battlefield A: "Skittering Cicada", 2 "Mountain"
+  hand A: "Mind Stone"
+  start turn 2 B
+  turn 2 upkeep A: cast "Mind Stone"
+  run_to turn 2 draw
+  assert power "Skittering Cicada" 4
+  assert toughness "Skittering Cicada" 4
+  assert has "Skittering Cicada" trample
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "Skittering Cicada does not pump for colored spells" {
+  battlefield A: "Skittering Cicada", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert power "Skittering Cicada" 2
+  assert has not "Skittering Cicada" trample
+}
+
+scenario "Without Cicada a colorless sorcery-speed spell cannot be cast on the opponent's turn" {
+  battlefield A: 2 "Mountain"
+  hand A: "Mind Stone"
+  start turn 2 B
+  illegal turn 2 upkeep A: cast "Mind Stone"
+  run_to turn 2 draw
+}

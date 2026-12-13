@@ -1,0 +1,19 @@
+scenario "pay for double strike" {
+  battlefield A: "Shu Yun, the Silent Tempest", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting player B
+  turn 1 precombat_main A: trigger "Shu Yun, the Silent Tempest" targeting "Shu Yun, the Silent Tempest"
+  run_to turn 1 postcombat_main
+  assert has "Shu Yun, the Silent Tempest" double_strike
+  assert power "Shu Yun, the Silent Tempest" 4
+  assert life B 17
+}
+scenario "unpaid no double strike" {
+  battlefield A: "Shu Yun, the Silent Tempest", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert has not "Shu Yun, the Silent Tempest" double_strike
+  assert power "Shu Yun, the Silent Tempest" 4
+}

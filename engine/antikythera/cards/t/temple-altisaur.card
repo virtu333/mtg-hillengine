@@ -1,0 +1,7 @@
+card "Temple Altisaur" {
+  oracle_id 1f499d39-b963-45c0-9604-d3cab98c9e05
+  cost {4}{W}
+  type Creature — Dinosaur
+  pt 3/4
+  replace damage to another Dinosaur you control: prevent all but 1
+}

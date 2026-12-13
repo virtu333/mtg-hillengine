@@ -1,0 +1,39 @@
+scenario "chapter III: an opponent who doesn't sacrifice loses 2 life" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Braids's Frightful Return"
+  turn 1 A: cast "Braids's Frightful Return"
+  turn 1 A: choose "3"
+  turn 1 A: trigger "Braids's Frightful Return" targeting player B
+  turn 1 B: decline "Braids's Frightful Return"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 20
+  assert hand A count 1
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "chapter III: an opponent who sacrifices loses nothing" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Braids's Frightful Return"
+  turn 1 A: cast "Braids's Frightful Return"
+  turn 1 A: choose "3"
+  turn 1 A: trigger "Braids's Frightful Return" targeting player B
+  turn 1 B: accept "Braids's Frightful Return"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A count 0
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "chapter I: sacrificing a creature makes each opponent discard" {
+  battlefield A: 3 "Swamp", "Grizzly Bears"
+  hand A: "Braids's Frightful Return"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Braids's Frightful Return"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}

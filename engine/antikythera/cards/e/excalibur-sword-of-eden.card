@@ -1,0 +1,8 @@
+card "Excalibur, Sword of Eden" {
+  oracle_id 9fb6bd72-031b-40a1-83c5-8a1c82f84e12
+  cost {12}
+  type Legendary Artifact — Equipment
+  this spell costs {1} less count where total mana value historic you control
+  static enchanted: gets +10/+0, has vigilance
+  equip legendary creature {2}
+}

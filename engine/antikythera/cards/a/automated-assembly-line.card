@@ -1,0 +1,7 @@
+card "Automated Assembly Line" {
+  oracle_id 6e24a5bd-0ce3-4dc1-98c6-60d527bfdcfd
+  cost {1}{W}
+  type Artifact
+  triggered whenever one or more artifact creature you control deal combat damage to a player: you get 1 energy
+  activated pay 3 energy: create 1 tapped "3/3 colorless Robot artifact creature"
+}

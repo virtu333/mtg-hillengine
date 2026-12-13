@@ -1,0 +1,10 @@
+card "Yenna, Redtooth Regent" {
+  oracle_id 0adede77-5181-4190-8066-4797cefe0189
+  cost {2}{G}{W}
+  type Legendary Creature — Elf Noble
+  pt 4/4
+  activated {2}, {T}, sorcery: choose target enchantment you control that doesn't have same name as another permanent you control; create token copy of target 1 with exceptions; if the token is Aura, untap this, then scry 2
+  except {
+    not legendary
+  }
+}

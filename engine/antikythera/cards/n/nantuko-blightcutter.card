@@ -1,0 +1,8 @@
+card "Nantuko Blightcutter" {
+  oracle_id c40bd057-d1be-45e2-9ebf-4ab176195f17
+  cost {2}{G}
+  type Creature — Insect Druid
+  pt 2/2
+  keywords protection from black
+  label "Threshold" static this: +1/+1 count each black permanent your opponents control as long as 7 cards in your graveyard
+}

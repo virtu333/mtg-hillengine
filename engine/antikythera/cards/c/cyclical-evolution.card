@@ -1,0 +1,7 @@
+card "Cyclical Evolution" {
+  oracle_id bc8213f9-bef7-4077-a919-4347ec373de7
+  cost {3}{G}{G}
+  type Sorcery
+  spell: target creature gets +3/+3 until end of turn; exile this suspended 3
+  suspend 3 {2}{G}
+}

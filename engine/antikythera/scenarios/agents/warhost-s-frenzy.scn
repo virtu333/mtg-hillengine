@@ -1,0 +1,36 @@
+scenario "Warhost's Frenzy pumps your creatures" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Mountain", 2 "Plains"
+  battlefield B: "Serra Angel"
+  hand A: "Warhost's Frenzy"
+  turn 1 A: cast "Warhost's Frenzy"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert power "Hill Giant" 5
+  assert power "Serra Angel" 4
+  assert hand A count 0
+}
+
+scenario "Warhost's Frenzy kicked draws when a creature dies" {
+  battlefield A: "Grizzly Bears", "Mountain", "Swamp", 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Warhost's Frenzy"
+  turn 1 A: cast "Warhost's Frenzy" kicked
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert hand A count 1
+}
+
+scenario "Warhost's Frenzy unkicked does not draw" {
+  battlefield A: "Grizzly Bears", "Mountain", 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Warhost's Frenzy"
+  turn 1 A: cast "Warhost's Frenzy"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}

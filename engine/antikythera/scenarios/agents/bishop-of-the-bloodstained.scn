@@ -1,0 +1,16 @@
+scenario "Bishop of the Bloodstained drains per Vampire" {
+  battlefield A: 5 "Swamp", "Arrogant Vampire"
+  hand A: "Bishop of the Bloodstained"
+  turn 1 A: cast "Bishop of the Bloodstained"
+  turn 1 A: trigger "Bishop of the Bloodstained" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "Bishop of the Bloodstained counts only itself with no other Vampires" {
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  hand A: "Bishop of the Bloodstained"
+  turn 1 A: cast "Bishop of the Bloodstained"
+  turn 1 A: trigger "Bishop of the Bloodstained" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}

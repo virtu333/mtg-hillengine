@@ -1,0 +1,7 @@
+card "Saprazzan Breaker" {
+  oracle_id f3413f57-229e-49dd-a776-6905b80b2b12
+  cost {4}{U}
+  type Creature — Beast
+  pt 3/3
+  activated {U}: mill 1 cards; if land card was milled this way, this gains can't be blocked
+}

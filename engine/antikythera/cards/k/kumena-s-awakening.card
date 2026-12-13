@@ -1,0 +1,7 @@
+card "Kumena's Awakening" {
+  oracle_id f7a8066e-f8a4-4202-8825-0327d11e58c3
+  cost {2}{U}{U}
+  type Enchantment
+  ascend
+  triggered at beginning of your upkeep: each player draws 1 card; if city's blessing, instead only you draw 1 card
+}

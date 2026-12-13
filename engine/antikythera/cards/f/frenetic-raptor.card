@@ -1,0 +1,7 @@
+card "Frenetic Raptor" {
+  oracle_id 4b875669-f5c4-4f52-95be-ac52b0e33ce1
+  cost {5}{R}
+  type Creature — Dinosaur Beast
+  pt 6/6
+  static Beast: has can't block
+}

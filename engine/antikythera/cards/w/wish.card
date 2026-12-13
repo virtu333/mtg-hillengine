@@ -1,0 +1,6 @@
+card "Wish" {
+  oracle_id 2ccbf0ee-c856-4f67-8579-811fe8571a2e
+  cost {2}{R}
+  type Sorcery
+  spell: may play outside this turn
+}

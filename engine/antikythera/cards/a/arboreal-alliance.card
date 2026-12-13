@@ -1,0 +1,7 @@
+card "Arboreal Alliance" {
+  oracle_id 2f497352-c812-48c4-a922-cc311bcdcdc6
+  cost {X}{G}{G}
+  type Enchantment
+  triggered when this enters: create 1 "0/0 green Treefolk creature" sized x
+  triggered whenever you attack with one or more Elf: populate
+}

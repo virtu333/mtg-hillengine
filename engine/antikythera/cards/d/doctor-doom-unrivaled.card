@@ -1,0 +1,8 @@
+card "Doctor Doom, Unrivaled" {
+  oracle_id cb3dd50b-ce78-4727-b174-06f99fc5ec74
+  cost {2}{B}{B}
+  type Legendary Creature — Human Sorcerer Villain
+  pt 4/4
+  keywords lifelink
+  activated {T}: you draw 1 card and lose 1 life; then if library empty, you win game
+}

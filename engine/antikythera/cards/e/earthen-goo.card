@@ -1,0 +1,9 @@
+card "Earthen Goo" {
+  oracle_id f52c0ef9-ca35-47bd-9359-01e7b97ee770
+  cost {2}{R}
+  type Creature — Ooze
+  pt 2/2
+  keywords trample
+  cumulative upkeep {R/G}
+  static this: +1/+1 count each age counter on this
+}

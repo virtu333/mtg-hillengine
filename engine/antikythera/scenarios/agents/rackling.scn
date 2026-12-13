@@ -1,0 +1,22 @@
+scenario "rackling deals 3 minus cards in hand at opponent upkeep" {
+  battlefield A: "Rackling"
+  hand B: "Forest"
+  start turn 2 B upkeep
+  run_to turn 2 draw
+  assert life B 18
+  assert life A 20
+}
+scenario "rackling does nothing against a full hand" {
+  battlefield A: "Rackling"
+  hand B: "Forest", "Forest", "Forest", "Island"
+  start turn 2 B upkeep
+  run_to turn 2 draw
+  assert life B 20
+}
+scenario "rackling does not trigger on its controller's upkeep" {
+  battlefield A: "Rackling"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert life A 20
+  assert life B 20
+}

@@ -1,0 +1,8 @@
+card "Caduceus, Staff of Hermes" {
+  oracle_id 7cea5b12-9483-4142-9efa-735305581e73
+  cost {2}{W}
+  type Legendary Artifact — Equipment
+  static enchanted: has lifelink
+  static as long as your life 30 or more, enchanted: +5/+5, has indestructible, has ability { replace damage to this: prevent }
+  equip {W}{W}
+}

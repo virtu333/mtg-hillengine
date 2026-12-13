@@ -1,0 +1,6 @@
+card "Scour the Desert" {
+  oracle_id 86c9e08a-397a-4c24-8f4c-48a648889399
+  cost {3}{W}{W}
+  type Sorcery
+  spell: exile target creature card from your graveyard; create count where toughness of the exiled card "1/1 white Bird creature with flying"
+}

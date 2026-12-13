@@ -1,0 +1,7 @@
+card "Fugitive Listener" {
+  oracle_id e6939d1e-6ff8-4559-8526-0e4d0e749e20
+  cost {2}{B}
+  type Creature — El-Aurian Scout
+  pt 3/1
+  triggered when this enters: each opponent discards 1 cards
+}

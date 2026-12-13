@@ -1,0 +1,22 @@
+scenario "Pearl Lake Ancient flashes in at end of opponent's turn" {
+  battlefield A: 7 "Island"
+  hand A: "Pearl Lake Ancient"
+  start turn 2 B
+  turn 2 end A: cast "Pearl Lake Ancient"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Pearl Lake Ancient"
+}
+scenario "Pearl Lake Ancient returns itself by returning three lands" {
+  battlefield A: "Pearl Lake Ancient", 3 "Island"
+  turn 1 A: activate "Pearl Lake Ancient"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Pearl Lake Ancient"
+  assert hand A contains 3 "Island"
+}
+scenario "Pearl Lake Ancient prowess" {
+  battlefield A: "Pearl Lake Ancient", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert power "Pearl Lake Ancient" 7
+}

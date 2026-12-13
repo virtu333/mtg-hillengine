@@ -1,0 +1,7 @@
+card "Muse Vessel" {
+  oracle_id f7dcb605-c48e-4e21-86e2-0d0bd4bd2ec7
+  cost {4}
+  type Artifact
+  activated {3}, {T}, sorcery: target player exiles 1 card from hand
+  activated {1}: choose card exiled with this; may play that card this turn
+}

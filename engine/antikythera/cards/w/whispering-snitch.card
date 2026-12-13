@@ -1,0 +1,7 @@
+card "Whispering Snitch" {
+  oracle_id b6836023-4475-415e-9671-980d9eb6e762
+  cost {1}{B}
+  type Creature — Vampire Rogue
+  pt 1/3
+  triggered whenever you surveil first time each turn: this deals 1 damage to each opponent and you gain 1 life
+}

@@ -1,0 +1,8 @@
+card "Elder Owyn Lyons" {
+  oracle_id 19788405-7141-475e-94ee-d0c89488f50f
+  cost {2}{W}{U}
+  type Legendary Creature — Human Knight
+  pt 3/3
+  static artifact you control: has ward {1}
+  triggered when this enters or dies: return target artifact card from your graveyard to hand
+}

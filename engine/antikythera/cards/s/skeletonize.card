@@ -1,0 +1,6 @@
+card "Skeletonize" {
+  oracle_id 2a4cde8f-38e0-439b-9928-95ab23317f70
+  cost {4}{R}
+  type Instant
+  spell: deal 3 damage to target creature; delayed target 1: when creature dealt damage this way dies this turn, create 1 "1/1 black Skeleton creature that regenerates"
+}

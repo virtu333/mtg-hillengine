@@ -1,0 +1,22 @@
+scenario "unkicked chant stops spells only" {
+  battlefield A: "Plains"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Orim's Chant"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: cast "Orim's Chant" targeting player B
+  illegal turn 2 begin_combat B: cast "Lightning Bolt" targeting player A
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+scenario "kicked chant stops attacks" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Orim's Chant"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: cast "Orim's Chant" kicked targeting player B
+  illegal turn 2 declare_attackers B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}

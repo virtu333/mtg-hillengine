@@ -1,0 +1,9 @@
+card "Deathmist Raptor" {
+  oracle_id a7d4f5aa-26d4-4363-aa5a-a26d6f791b82
+  cost {1}{G}{G}
+  type Creature — Dinosaur Beast
+  pt 3/3
+  keywords deathtouch
+  triggered from graveyard whenever permanent you control is turned face up: you may return this face up or face down
+  megamorph {4}{G}
+}

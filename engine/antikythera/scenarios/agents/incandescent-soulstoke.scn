@@ -1,0 +1,15 @@
+scenario "Incandescent Soulstoke puts an Elemental in with haste and sacrifices it at end step" {
+  battlefield A: "Incandescent Soulstoke", 2 "Mountain"
+  hand A: "Zephyr Winder"
+  battlefield B: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Incandescent Soulstoke"
+  turn 1 declare_attackers A: attack "Zephyr Winder"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Zephyr Winder"
+  assert has "Zephyr Winder" haste
+  assert power "Zephyr Winder" 3
+  assert life B 17
+  run_to turn 2 upkeep
+  assert graveyard A contains "Zephyr Winder"
+}

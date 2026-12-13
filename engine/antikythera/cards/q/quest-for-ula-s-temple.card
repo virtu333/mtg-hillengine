@@ -1,0 +1,7 @@
+card "Quest for Ula's Temple" {
+  oracle_id 434807c5-5948-4181-a46c-2c834d0a2f0b
+  cost {U}
+  type Enchantment
+  triggered at beginning of your upkeep step: you may look at top card; if it is creature card, you may reveal it and put 1 quest counter on this
+  triggered at beginning of every end step if there are 3 or more quest counters on this: you may put Kraken or Leviathan or Octopus or Serpent creature card from hand onto battlefield
+}

@@ -1,0 +1,21 @@
+scenario "Sardian Avenger gets +X/+0 for artifacts opponents control" {
+  battlefield A: "Sardian Avenger"
+  battlefield B: "Bonesplitter", "Ornithopter"
+  start turn 1 A
+  turn 1 declare_attackers A: attack "Sardian Avenger"
+  run_to turn 1 declare_blockers
+  assert power "Sardian Avenger" 3
+  assert has "Sardian Avenger" first_strike
+  assert has "Sardian Avenger" trample
+}
+
+scenario "Sardian Avenger pings when an opposing artifact goes to the graveyard" {
+  battlefield A: "Sardian Avenger", "Mountain", "Mountain"
+  battlefield B: "Bonesplitter"
+  hand A: "Shatter"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Shatter" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert graveyard B contains "Bonesplitter"
+}

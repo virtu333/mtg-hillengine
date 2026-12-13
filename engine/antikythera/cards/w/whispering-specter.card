@@ -1,0 +1,8 @@
+card "Whispering Specter" {
+  oracle_id 18d270bf-d0d3-4fac-a8d2-5f920e789bb5
+  cost {1}{B}{B}
+  type Creature — Phyrexian Specter
+  pt 1/1
+  keywords flying, infect
+  triggered whenever this deals combat damage to a player: you may sacrifice this; if you do, that player discards count each their poison cards
+}

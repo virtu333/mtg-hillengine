@@ -1,0 +1,33 @@
+scenario "Tezzeret plus one makes a Thopter" {
+  battlefield A: "Tezzeret, Artifice Master"
+  turn 1 A: activate "Tezzeret, Artifice Master" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Tezzeret, Artifice Master" loyalty 6
+  assert battlefield A contains "Thopter"
+  assert has "Thopter" flying
+}
+
+scenario "Tezzeret zero draws one with fewer than three artifacts" {
+  battlefield A: "Tezzeret, Artifice Master", 2 "Urza's Tome"
+  library A: "Forest", "Island", "Plains"
+  turn 1 A: activate "Tezzeret, Artifice Master" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Tezzeret zero draws two with three artifacts" {
+  battlefield A: "Tezzeret, Artifice Master", 3 "Urza's Tome"
+  library A: "Forest", "Island", "Plains"
+  turn 1 A: activate "Tezzeret, Artifice Master" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Tezzeret emblem fetches a permanent each end step" {
+  battlefield A: "Tezzeret, Artifice Master" with 9 loyalty
+  library A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Tezzeret, Artifice Master" ability 3
+  run_to turn 1 cleanup
+  assert counters "Tezzeret, Artifice Master" loyalty 0
+  assert battlefield A contains "Grizzly Bears"
+}

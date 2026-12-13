@@ -1,0 +1,7 @@
+card "Chakra Meditation" {
+  oracle_id 12c57ebe-35a7-4cb3-936b-99c148a3cfed
+  cost {2}{U}
+  type Enchantment
+  triggered when this enters: return up to 1 target instant or sorcery card from your graveyard to hand
+  triggered whenever you cast an instant or sorcery spell: draw 1 card; then discard 1 card unless 3 Lesson card in your graveyard
+}

@@ -1,0 +1,12 @@
+card "Hawkeye, Master Marksman" {
+  oracle_id 6b59bb1f-f2d4-4d47-bd57-23927d588381
+  cost {1}{R}
+  type Legendary Creature — Human Archer Hero
+  pt 2/2
+  keywords reach, first strike
+  label "Trick Arrows" triggered whenever this becomes tapped: you may pay {1} up to 3 times; when you do, choose up to that much {
+    mode "Net": target creature can't block this turn
+    mode "Explosive": deal 2 damage to target player
+    mode "Boomerang": discard 1 card, then draw 1 card
+  }
+}

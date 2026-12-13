@@ -1,0 +1,9 @@
+card "Gonti, Lord of Luxury" {
+  oracle_id d5be0ff6-39d9-4f9f-a028-e62dc38463f2
+  cost {2}{B}{B}
+  type Legendary Creature — Aetherborn Rogue
+  pt 2/3
+  short_name "Gonti"
+  keywords deathtouch
+  triggered when this enters: impulse 1 remains spells dig 4 from target opponent any type
+}

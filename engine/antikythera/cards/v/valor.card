@@ -1,0 +1,8 @@
+card "Valor" {
+  oracle_id b2ac84e3-cc3c-49c6-918b-a407ef1ee06c
+  cost {3}{W}
+  type Creature — Incarnation
+  pt 2/2
+  keywords first strike
+  static as long as this in graveyard and you control Plains, creature you control: has first strike
+}

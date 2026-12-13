@@ -1,0 +1,7 @@
+card "Door to Nothingness" {
+  oracle_id b919cca5-88c0-4104-b54e-49644fbf78a5
+  cost {5}
+  type Artifact
+  enters tapped
+  activated {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}, {T}, sacrifice this: target player lose game
+}

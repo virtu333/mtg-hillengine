@@ -1,0 +1,8 @@
+card "Emeria Shepherd" {
+  oracle_id 473da1b6-232b-4428-a66d-30262246b47a
+  cost {5}{W}{W}
+  type Creature — Angel
+  pt 4/4
+  keywords flying
+  label "Landfall" triggered whenever land you control enters: you may return target nonland permanent card from your graveyard to hand; if that land is Plains, you may return that target 1 to battlefield instead
+}

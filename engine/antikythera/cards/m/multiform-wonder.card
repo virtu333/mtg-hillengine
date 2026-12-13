@@ -1,0 +1,9 @@
+card "Multiform Wonder" {
+  oracle_id 9849c743-9492-4a1b-83bf-1be54614b85f
+  cost {5}
+  type Artifact Creature — Construct
+  pt 3/3
+  triggered when this enters: you get 3 energy
+  activated pay 1 energy: this gains choice of flying or vigilance or lifelink until end of turn
+  activated pay 1 energy: this gets +2/-2 until end of turn or this gets -2/+2 until end of turn
+}

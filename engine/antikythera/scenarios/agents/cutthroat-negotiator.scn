@@ -1,0 +1,22 @@
+scenario "Cutthroat Negotiator makes Treasures for nonland cards revealed" {
+  battlefield A: "Cutthroat Negotiator"
+  library A: "Mountain", "Lightning Bolt", "Forest", "Forest"
+  library B: "Shock", "Plains", "Plains"
+  start turn 3 A
+  turn 3 A: attack "Cutthroat Negotiator"
+  run_to turn 3 combat_damage
+  assert battlefield A contains 2 "Treasure"
+  assert hand A contains "Lightning Bolt"
+  assert hand B contains "Shock"
+}
+scenario "Cutthroat Negotiator makes no Treasure for lands" {
+  battlefield A: "Cutthroat Negotiator"
+  library A: "Mountain", "Forest", "Island", "Forest"
+  library B: "Plains", "Plains", "Plains"
+  start turn 3 A
+  turn 3 A: attack "Cutthroat Negotiator"
+  run_to turn 3 combat_damage
+  assert battlefield A lacks "Treasure"
+  assert hand A contains "Forest"
+  assert hand A count 2
+}

@@ -1,0 +1,6 @@
+card "Rending Flame" {
+  oracle_id 24ac7e7e-b60d-4965-91c1-7ea7e6387737
+  cost {2}{R}
+  type Instant
+  spell: deal 5 damage to target creature or planeswalker; if that target 1 is Spirit, also deal 2 damage to controller of that target 1
+}

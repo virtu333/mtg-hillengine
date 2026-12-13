@@ -1,0 +1,8 @@
+card "Lunar Avenger" {
+  oracle_id ab42fb8b-c463-45db-b71d-ed847c9abf1f
+  cost {7}
+  type Artifact Creature — Golem
+  pt 2/2
+  sunburst
+  activated remove 1 +1/+1 counter from this: this creature gains choice of flying or first strike or haste until end of turn
+}

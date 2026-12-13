@@ -1,0 +1,23 @@
+scenario "Tandem Takedown: both creatures pump and each deals damage" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Forest", "Forest", "Forest"
+  battlefield B: "Hill Giant" with 3 +1/+1
+  hand A: "Tandem Takedown"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tandem Takedown" targeting "Grizzly Bears", A "Hill Giant", B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert power A "Hill Giant" 4
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A lacks "Grizzly Bears"
+}
+
+scenario "Tandem Takedown with one creature" {
+  battlefield A: "Grizzly Bears", "Forest", "Forest", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Tandem Takedown"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tandem Takedown" targeting "Grizzly Bears", none, "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert power "Grizzly Bears" 3
+}

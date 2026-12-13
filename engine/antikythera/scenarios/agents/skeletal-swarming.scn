@@ -1,0 +1,35 @@
+scenario "Skeletal Swarming: a lone Skeleton gets nothing from other Skeletons" {
+  battlefield A: "Skeletal Swarming", "Skeleton"
+  run_to turn 1 precombat_main
+  assert power "Skeleton" 1
+  assert has "Skeleton" trample
+}
+
+scenario "Skeletal Swarming: each of two Skeletons gets +1/+0" {
+  battlefield A: "Skeletal Swarming", 2 "Skeleton"
+  run_to turn 1 precombat_main
+  assert power oldest A "Skeleton" 2
+  assert power newest A "Skeleton" 2
+}
+
+scenario "Skeletal Swarming: end step creates a tapped Skeleton" {
+  battlefield A: "Skeletal Swarming"
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Skeleton"
+  assert tapped "Skeleton"
+}
+
+scenario "Skeletal Swarming: two Skeletons if a creature died this turn" {
+  battlefield A: "Skeletal Swarming", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains 2 "Skeleton"
+}
+
+scenario "Skeletal Swarming: Skeletons attack each combat if able" {
+  battlefield A: "Skeletal Swarming", "Skeleton"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}

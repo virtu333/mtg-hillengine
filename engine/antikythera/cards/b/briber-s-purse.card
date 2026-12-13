@@ -1,0 +1,7 @@
+card "Briber's Purse" {
+  oracle_id bb2cc0f4-6abd-48d6-b442-76eafbfd2309
+  cost {X}
+  type Artifact
+  enters with X gem counters
+  activated {1}, {T}, remove 1 gem counters from this: target creature can't attack or block
+}

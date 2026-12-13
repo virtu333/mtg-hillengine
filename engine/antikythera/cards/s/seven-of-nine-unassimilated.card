@@ -1,0 +1,8 @@
+card "Seven of Nine, Unassimilated" {
+  oracle_id af9c9b8a-0713-4904-8e86-2b3331ec5495
+  cost {1}{U}
+  type Legendary Artifact Creature — Human Officer
+  pt 0/4
+  triggered at beginning of your first main phase: draw 1 card; then discard 1 cards unless you control 5 differently named land
+  activated {6}{U}, if you control 7 differently named land: this has base power and toughness 7/9 indefinitely
+}

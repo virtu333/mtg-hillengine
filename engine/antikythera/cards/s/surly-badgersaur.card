@@ -1,0 +1,9 @@
+card "Surly Badgersaur" {
+  oracle_id 0209dc74-ac49-4deb-907a-e9fa49d27a0f
+  cost {3}{R}
+  type Creature — Badger Dinosaur
+  pt 3/3
+  triggered whenever you discard creature card: put 1 +1/+1 counter on this
+  triggered whenever you discard land card: create 1 "Treasure"
+  triggered whenever you discard noncreature, nonland card: this fights up to 1 target creature you don't control
+}

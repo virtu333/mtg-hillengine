@@ -1,0 +1,6 @@
+card "Ent-Draught Basin" {
+  oracle_id 02acf8b2-6108-4496-9803-7199ca7e199a
+  cost {2}
+  type Artifact
+  activated {X}, {T}, sorcery: put 1 +1/+1 counter on target creature with power equal to X
+}

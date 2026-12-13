@@ -1,0 +1,6 @@
+card "Reprocess" {
+  oracle_id 27177cb0-1670-488e-82be-4610da5a7de3
+  cost {2}{B}{B}
+  type Sorcery
+  spell: sacrifice any number andor artifact or creature or land chosen; draw count each permanent sacrificed this way cards
+}

@@ -1,0 +1,8 @@
+card "Astrid Peth" {
+  oracle_id fa55177c-ba65-4113-9c05-2d63318cf7c5
+  cost {1}{W}
+  type Legendary Creature — Human
+  pt 2/2
+  triggered whenever this enters or attacks: create 1 "Food"
+  label "Brand-new Sky" triggered whenever you sacrifice Clue or Food: this explores
+}

@@ -1,0 +1,26 @@
+scenario "Primal Surge repeats until a nonpermanent" {
+  battlefield A: 10 "Forest"
+  hand A: "Primal Surge"
+  library A: "Grizzly Bears", "Island", "Hill Giant", "Lightning Bolt", "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Primal Surge"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Island"
+  assert battlefield A contains "Hill Giant"
+  assert exile A contains "Lightning Bolt"
+  assert library A count 1
+  assert battlefield A lacks "Serra Angel"
+}
+scenario "Primal Surge stops when declined" {
+  battlefield A: 10 "Forest"
+  hand A: "Primal Surge"
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Primal Surge"
+  turn 3 A: decline "Primal Surge"
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert exile A contains "Grizzly Bears"
+  assert library A count 1
+}

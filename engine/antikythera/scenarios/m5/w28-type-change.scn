@@ -1,0 +1,54 @@
+# Card types and supertypes added or removed until end of turn (layer 4,
+# CR 205.4, 205.1a): Thermal Flux and Neurok Transmuter.
+
+scenario "thermal flux: a nonsnow permanent becomes snow until end of turn, and a card next upkeep" {
+  battlefield A: "Island", "Grizzly Bears"
+  hand A: "Thermal Flux"
+  library A: "Forest", "Plains"
+  turn 1 A: cast "Thermal Flux" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert is "Grizzly Bears" snow
+  run_to turn 2 precombat_main
+  assert is not "Grizzly Bears" snow
+  assert hand A count 1
+}
+
+scenario "thermal flux: a snow permanent isn't snow until end of turn" {
+  battlefield A: "Island", "Snow-Covered Forest"
+  hand A: "Thermal Flux"
+  turn 1 A: cast "Thermal Flux" mode 2 targeting "Snow-Covered Forest"
+  run_to turn 1 end
+  assert is not "Snow-Covered Forest" snow
+  assert is "Snow-Covered Forest" forest
+  run_to turn 2 upkeep
+  assert is "Snow-Covered Forest" snow
+}
+
+scenario "neurok transmuter: a creature becomes an artifact until end of turn" {
+  battlefield A: "Neurok Transmuter", "Island", "Grizzly Bears"
+  turn 1 A: activate "Neurok Transmuter" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert is "Grizzly Bears" artifact
+  assert is "Grizzly Bears" creature
+  run_to turn 2 upkeep
+  assert is not "Grizzly Bears" artifact
+}
+
+scenario "neurok transmuter: an artifact creature becomes blue and isn't an artifact" {
+  battlefield A: "Neurok Transmuter", "Island", "Ornithopter"
+  turn 1 A: activate "Neurok Transmuter" ability 2 targeting "Ornithopter"
+  run_to turn 1 end
+  assert is not "Ornithopter" artifact
+  assert is "Ornithopter" creature
+  assert is "Ornithopter" blue
+  assert is "Ornithopter" thopter
+  run_to turn 2 upkeep
+  assert is "Ornithopter" artifact
+  assert is not "Ornithopter" blue
+}
+
+scenario "neurok transmuter: a creature that isn't an artifact can't be the second ability's target" {
+  battlefield A: "Neurok Transmuter", "Island", "Grizzly Bears"
+  illegal turn 1 A: activate "Neurok Transmuter" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+}

@@ -1,0 +1,20 @@
+scenario "first enchantment spell each turn makes a Nymph" {
+  battlefield A: "Psemilla, Meletian Poet", 4 "Plains"
+  hand A: "Holy Strength", "Holy Strength"
+  turn 1 A: cast "Holy Strength" targeting "Psemilla, Meletian Poet"
+  turn 1 A: cast "Holy Strength" targeting "Psemilla, Meletian Poet"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Nymph"
+}
+scenario "five enchantments pump and give lifelink at combat" {
+  battlefield A: "Psemilla, Meletian Poet", 5 "Nymph"
+  run_to turn 1 declare_attackers
+  assert power "Psemilla, Meletian Poet" 5
+  assert toughness "Psemilla, Meletian Poet" 5
+  assert has "Psemilla, Meletian Poet" lifelink
+}
+scenario "four enchantments are not enough" {
+  battlefield A: "Psemilla, Meletian Poet", 4 "Nymph"
+  run_to turn 1 declare_attackers
+  assert power "Psemilla, Meletian Poet" 1
+}

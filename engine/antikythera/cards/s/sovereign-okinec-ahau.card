@@ -1,0 +1,8 @@
+card "Sovereign Okinec Ahau" {
+  oracle_id 087b2490-e415-44e2-a674-3b5619a0fad5
+  cost {2}{G}{W}
+  type Legendary Creature — Cat Noble
+  pt 3/4
+  ward {2}
+  triggered whenever this attacks: put count equal power over base +1/+1 counters on each creature you control with power over base
+}

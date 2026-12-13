@@ -1,0 +1,8 @@
+card "Hunter's Mark" {
+  oracle_id 7def9bfe-6a59-4300-8134-fce7508dca38
+  cost {3}{G}
+  type Instant
+  this spell costs {3} less if it targets blue permanent you don't control
+  this spell can't be countered
+  spell: target creature you control gets +1/+1; then target 1 bites target creature or planeswalker you don't control
+}

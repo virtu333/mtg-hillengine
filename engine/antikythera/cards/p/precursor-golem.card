@@ -1,0 +1,8 @@
+card "Precursor Golem" {
+  oracle_id 668fc293-1b8f-4870-9784-4ac660925e30
+  cost {5}
+  type Artifact Creature — Golem
+  pt 3/3
+  triggered when this enters: create 2 "3/3 colorless Golem artifact creature"
+  triggered whenever a player casts instant or sorcery spell that targets only a single Golem: that player does copy that spell for each other Golem that spell could target
+}

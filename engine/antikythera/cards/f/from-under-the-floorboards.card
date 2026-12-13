@@ -1,0 +1,7 @@
+card "From Under the Floorboards" {
+  oracle_id a1fc4269-f3e4-4a59-849d-aa1727eef23a
+  cost {3}{B}{B}
+  type Sorcery
+  madness {X}{B}{B}
+  spell: create 3 tapped "2/2 black Zombie creature" and you gain 3 life; if madness paid, instead create X tapped "2/2 black Zombie creature" and you gain X life
+}

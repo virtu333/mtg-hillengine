@@ -1,0 +1,22 @@
+scenario "Right of Vengeance destroys a creature that hits you and makes a Warrior" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Right of Vengeance"
+  turn 2 begin_combat A: cast "Right of Vengeance"
+  turn 2 declare_attackers B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains 1 "Klingon Warrior"
+}
+scenario "Right of Vengeance wears off at end of turn" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Right of Vengeance"
+  turn 1 precombat_main A: cast "Right of Vengeance"
+  turn 2 declare_attackers B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains 0 "Klingon Warrior"
+}

@@ -1,0 +1,11 @@
+scenario "Disciple of Bolas sacrifices another creature, gaining and drawing its power" {
+  battlefield A: 4 "Swamp", "Hill Giant"
+  hand A: "Disciple of Bolas"
+  library A: "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Disciple of Bolas"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Disciple of Bolas"
+  assert life A 23
+  assert hand A count 3
+}

@@ -1,0 +1,8 @@
+card "Dina, Soul Steeper" {
+  oracle_id 2121bcb4-f5fe-447f-9112-c7e5b5c45baf
+  cost {B}{G}
+  type Legendary Creature — Dryad Druid
+  pt 1/3
+  triggered whenever you gain life: each opponent loses 1 life
+  activated {1}, sacrifice other creature: this gets +1/+0 count where power of the sacrificed creature until end of turn
+}

@@ -1,0 +1,35 @@
+scenario "Sigil of the New Dawn returns a dying creature for {1}{W}" {
+  battlefield A: "Sigil of the New Dawn", "Grizzly Bears", "Plains", "Island"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 2 A: accept "Sigil of the New Dawn"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+  assert tapped "Island"
+}
+
+scenario "Sigil of the New Dawn: declining leaves the creature in the graveyard" {
+  battlefield A: "Sigil of the New Dawn", "Grizzly Bears", "Plains", "Island"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 2 A: decline "Sigil of the New Dawn"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert untapped "Island"
+}
+
+scenario "Sigil of the New Dawn ignores the opponent's creatures" {
+  battlefield A: "Sigil of the New Dawn", "Plains", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert untapped "Island"
+}

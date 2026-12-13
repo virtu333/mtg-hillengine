@@ -1,0 +1,9 @@
+card "Oathkeeper, Takeno's Daisho" {
+  oracle_id 7d58b478-a64b-46e9-b62a-08c6c1ca7c13
+  cost {3}
+  type Legendary Artifact — Equipment
+  static equipped: +3/+1
+  triggered whenever equipped creature dies: return triggering card to battlefield under your control if it is Samurai card
+  triggered when this is put into a graveyard from the battlefield: exile equipped creature
+  equip {2}
+}

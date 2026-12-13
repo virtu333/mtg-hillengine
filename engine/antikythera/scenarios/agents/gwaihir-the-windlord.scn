@@ -1,0 +1,21 @@
+scenario "Gwaihir costs two less after drawing two cards" {
+  battlefield A: 4 "Island", 3 "Plains"
+  hand A: "Divination", "Gwaihir the Windlord"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  turn 1 A: wait
+  turn 1 A: cast "Gwaihir the Windlord"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gwaihir the Windlord"
+  assert has "Gwaihir the Windlord" flying
+  assert has "Gwaihir the Windlord" vigilance
+}
+
+scenario "Gwaihir is not cheaper without drawing" {
+  battlefield A: 4 "Island", "Plains"
+  hand A: "Gwaihir the Windlord"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Gwaihir the Windlord"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Gwaihir the Windlord"
+}

@@ -1,0 +1,15 @@
+scenario "Kruge pumps attacking Klingons only" {
+  battlefield A: "Kruge, Genesis Seeker", "Battle-Scarred Survivalist", "Grizzly Bears"
+  turn 1 A: attack "Kruge, Genesis Seeker", "Battle-Scarred Survivalist", "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert power "Kruge, Genesis Seeker" 3
+  assert power "Battle-Scarred Survivalist" 2
+  assert power "Grizzly Bears" 2
+  assert toughness "Kruge, Genesis Seeker" 3
+}
+scenario "A Klingon that is not attacking gets no bonus" {
+  battlefield A: "Kruge, Genesis Seeker", "Battle-Scarred Survivalist"
+  turn 1 A: attack "Kruge, Genesis Seeker"
+  run_to turn 1 declare_blockers
+  assert power "Battle-Scarred Survivalist" 1
+}

@@ -1,0 +1,8 @@
+card "Robaran Mercenaries" {
+  oracle_id 1d8c8c71-d569-450d-adc1-1a1b9aea0123
+  cost {3}{W}
+  type Creature — Human Mercenary
+  pt 3/4
+  keywords vigilance
+  static this: has all activated abilities of all legendary creature you control
+}

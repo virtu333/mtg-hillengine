@@ -1,0 +1,8 @@
+card "Detritivore" {
+  oracle_id ba5fa5ca-f72d-49dd-9f86-e6e1292f5bf0
+  cost {2}{R}{R}
+  type Creature — Lhurgoyf
+  static this: cda pt opponents graveyards nonbasic land
+  suspend X {X}{3}{R}
+  triggered from exile whenever time counter removed from this while exiled: destroy target nonbasic land
+}

@@ -1,0 +1,7 @@
+card "Dragon Throne of Tarkir" {
+  oracle_id 93e40d56-18fd-42e1-a598-636aab79b836
+  cost {4}
+  type Legendary Artifact — Equipment
+  static equipped: has defender, has ability { activated {2}, {T}: each other creature you control gains trample and gets +1/+1 count where power until end of turn }
+  equip {3}
+}

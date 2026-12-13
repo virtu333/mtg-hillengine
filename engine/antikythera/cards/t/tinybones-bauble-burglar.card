@@ -1,0 +1,9 @@
+card "Tinybones, Bauble Burglar" {
+  oracle_id fd335b2f-e6a2-45ac-949e-a67278b21cb6
+  cost {1}{B}
+  type Legendary Creature — Skeleton Rogue
+  pt 1/3
+  triggered whenever an opponent discards a card: exile it from graveyard with stash counter
+  play exiled your turn not owned with stash counter any type lands and spells
+  activated {3}{B}, {T}, sorcery: each opponent discards 1 card
+}

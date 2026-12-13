@@ -1,0 +1,6 @@
+card "March from the Black Gate" {
+  oracle_id 9259e918-ace5-4f13-9035-d8bc8c820d25
+  cost {1}{B}
+  type Enchantment
+  triggered whenever this enters and whenever Army you control attacks: amass Orcs 1
+}

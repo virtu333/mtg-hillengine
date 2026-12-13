@@ -1,0 +1,7 @@
+card "Dragon's Herald" {
+  oracle_id 85a38b39-5806-4df9-95cc-8d608e2b5e47
+  cost {R}
+  type Creature — Goblin Shaman
+  pt 1/1
+  activated {2}{R}, {T}, sacrifice black creature plus red creature plus green creature: search card named "Hellkite Overlord" to battlefield
+}

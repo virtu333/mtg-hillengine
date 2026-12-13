@@ -1,0 +1,8 @@
+card "Baru, Wurmspeaker" {
+  oracle_id 1cf27d78-d6ae-4fa2-9c8d-c277913f821c
+  cost {2}{G}{G}
+  type Legendary Creature — Human Druid
+  pt 3/3
+  static Wurm you control: +2/+2, has trample
+  activated {7}{G}, {T}, reduced {1} where greatest power Wurm you control: create 1 "4/4 green Wurm creature"
+}

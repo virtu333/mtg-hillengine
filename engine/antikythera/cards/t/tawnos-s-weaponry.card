@@ -1,0 +1,7 @@
+card "Tawnos's Weaponry" {
+  oracle_id f07f98bb-4190-4643-aeb9-c5eaf358c97c
+  cost {2}
+  type Artifact
+  keywords may choose not to untap
+  activated {2}, {T}: target creature gets +1/+1 for as long as this remains tapped
+}

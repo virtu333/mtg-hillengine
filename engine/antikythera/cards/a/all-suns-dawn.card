@@ -1,0 +1,6 @@
+card "All Suns' Dawn" {
+  oracle_id a97d9a72-2e47-491b-b1db-9829a9abbbd7
+  cost {4}{G}
+  type Sorcery
+  spell: return up to 1 target card from your graveyard per color to hand; exile this
+}

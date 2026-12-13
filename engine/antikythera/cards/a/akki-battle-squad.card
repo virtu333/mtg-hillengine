@@ -1,0 +1,7 @@
+card "Akki Battle Squad" {
+  oracle_id 5bd81d2f-46a1-4536-92e7-28c7e1892735
+  cost {5}{R}
+  type Creature — Goblin Samurai
+  pt 6/6
+  triggered once each turn whenever one or more modified creature you control attack: untap all modified creature you control; after this phase, additional combat phase
+}

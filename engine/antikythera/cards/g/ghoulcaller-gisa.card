@@ -1,0 +1,7 @@
+card "Ghoulcaller Gisa" {
+  oracle_id 0dd894cb-1968-471c-af08-ea7ec5ce8428
+  cost {3}{B}{B}
+  type Legendary Creature — Human Wizard
+  pt 3/4
+  activated {B}, {T}, sacrifice other creature: create count where power of the sacrificed creature "2/2 black Zombie creature"
+}

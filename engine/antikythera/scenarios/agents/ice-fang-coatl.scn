@@ -1,0 +1,23 @@
+scenario "Ice-Fang Coatl has deathtouch with three other snow permanents" {
+  battlefield A: "Ice-Fang Coatl", 3 "Snow-Covered Forest"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert has "Ice-Fang Coatl" deathtouch
+  assert has "Ice-Fang Coatl" flying
+}
+scenario "Ice-Fang Coatl lacks deathtouch with only two other snow permanents" {
+  battlefield A: "Ice-Fang Coatl", 2 "Snow-Covered Forest", "Forest"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert has not "Ice-Fang Coatl" deathtouch
+}
+scenario "Ice-Fang Coatl draws a card on entering" {
+  hand A: "Ice-Fang Coatl"
+  battlefield A: "Forest", "Island"
+  library A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ice-Fang Coatl"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mountain"
+  assert battlefield A contains "Ice-Fang Coatl"
+}

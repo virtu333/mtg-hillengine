@@ -1,0 +1,172 @@
+# Conditions on cards of the second pass over group 08.
+
+scenario "Cryptolith Fragment: transforms when each player has 10 or less life" {
+  life A 10
+  life B 9
+  battlefield A: "Cryptolith Fragment"
+  start turn 3 A untap
+  run_to turn 3 draw
+  assert battlefield A contains "Aurora of Emrakul"
+}
+
+scenario "Cryptolith Fragment: stays while a player has more than 10 life" {
+  life A 10
+  life B 11
+  battlefield A: "Cryptolith Fragment"
+  start turn 3 A untap
+  run_to turn 3 draw
+  assert battlefield A contains "Cryptolith Fragment"
+}
+
+scenario "Civilized Scholar: a creature card discarded transforms it; Homicidal Brute that didn't attack transforms back" {
+  battlefield A: "Civilized Scholar"
+  hand A: "Grizzly Bears"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Civilized Scholar"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Homicidal Brute"
+  assert untapped "Homicidal Brute"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Civilized Scholar"
+  assert tapped "Civilized Scholar"
+}
+
+scenario "Homicidal Brute: after attacking it stays" {
+  battlefield A: "Civilized Scholar"
+  hand A: "Grizzly Bears"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Civilized Scholar"
+  turn 1 A: attack "Homicidal Brute"
+  run_to turn 2 upkeep
+  assert life B 15
+  assert battlefield A contains "Homicidal Brute"
+}
+
+scenario "Civilized Scholar: a land discarded leaves it tapped" {
+  battlefield A: "Civilized Scholar"
+  hand A: "Forest"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Civilized Scholar"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Civilized Scholar"
+  assert tapped "Civilized Scholar"
+}
+
+scenario "Anoint with Affliction: exiles a creature with mana value 3 or less" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Anoint with Affliction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Anoint with Affliction" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "Anoint with Affliction: a bigger creature stays" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Anoint with Affliction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Anoint with Affliction" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "Anoint with Affliction: corrupted exiles a bigger creature" {
+  poison B: 3
+  battlefield A: 2 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Anoint with Affliction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Anoint with Affliction" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Serra Angel"
+}
+
+scenario "Advice from the Fae: more creatures than each other player puts two cards into hand" {
+  battlefield A: 3 "Island", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Advice from the Fae"
+  library A: "Forest", "Plains", "Swamp", "Mountain", "Wastes", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Advice from the Fae"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Advice from the Fae: otherwise one card" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  hand A: "Advice from the Fae"
+  library A: "Forest", "Plains", "Swamp", "Mountain", "Wastes", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Advice from the Fae"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert library A count 5
+}
+
+scenario "Tribute to the World Tree: a creature with power 3 or greater draws a card" {
+  battlefield A: "Tribute to the World Tree", 4 "Mountain"
+  hand A: "Hill Giant"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Tribute to the World Tree: a smaller creature gets two counters" {
+  battlefield A: "Tribute to the World Tree", 2 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "Havi: indestructible with four historic cards in the graveyard" {
+  battlefield A: "Havi, the All-Father"
+  battlefield B: "Swamp", "Swamp"
+  graveyard A: "Ornithopter", "Darksteel Relic", "Isamaru, Hound of Konda", "Memnite"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Doom Blade" targeting "Havi, the All-Father"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Havi, the All-Father"
+}
+
+scenario "Havi: three historic cards are not enough" {
+  battlefield A: "Havi, the All-Father"
+  battlefield B: "Swamp", "Swamp"
+  graveyard A: "Ornithopter", "Darksteel Relic", "Grizzly Bears", "Isamaru, Hound of Konda"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Doom Blade" targeting "Havi, the All-Father"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Havi, the All-Father"
+}
+
+scenario "Littjara Kinseekers: two Elves and itself share a creature type" {
+  battlefield A: "Llanowar Elves", "Elvish Mystic", 4 "Island"
+  hand A: "Littjara Kinseekers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Littjara Kinseekers"
+  run_to turn 1 postcombat_main
+  assert counters "Littjara Kinseekers" +1/+1 1
+}
+
+scenario "Littjara Kinseekers: an Elf and a Bear don't make three" {
+  battlefield A: "Llanowar Elves", "Grizzly Bears", 4 "Island"
+  hand A: "Littjara Kinseekers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Littjara Kinseekers"
+  run_to turn 1 postcombat_main
+  assert counters "Littjara Kinseekers" +1/+1 0
+}

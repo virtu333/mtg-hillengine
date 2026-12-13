@@ -1,0 +1,8 @@
+card "The Frightful Four" {
+  oracle_id 6d3469dd-d39e-463b-9b41-2f6215a41feb
+  cost {3}{B}
+  type Legendary Creature — Villain
+  pt 4/4
+  keywords menace
+  triggered whenever an opponent casts their first noncreature spell each turn: that player loses count equal mana value of that spell life
+}

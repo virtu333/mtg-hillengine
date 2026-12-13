@@ -1,0 +1,7 @@
+card "Mirrex" {
+  oracle_id 5502741a-e3b9-454e-8121-4360a6db6750
+  type Land — Sphere
+  mana {C}
+  activated {T}, if this is that entered this turn: add any
+  activated {3}, {T}: create 1 "Phyrexian Mite"
+}

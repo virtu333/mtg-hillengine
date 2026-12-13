@@ -1,0 +1,8 @@
+card "Quagnoth" {
+  oracle_id 9250eb9e-690f-4563-8132-d737f6d22883
+  cost {5}{G}
+  type Creature — Beast
+  pt 4/5
+  keywords split second, shroud
+  triggered when a spell or ability an opponent controls causes you to discard this: return it to your hand
+}

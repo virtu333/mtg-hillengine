@@ -1,0 +1,10 @@
+card "Sauron, the Dark Lord" {
+  oracle_id 9f8f29ba-7e64-455d-be05-ec7973f2bd0a
+  cost {3}{U}{B}{R}
+  type Legendary Creature — Avatar Horror
+  pt 7/6
+  ward sacrifice legendary artifact or legendary creature
+  triggered whenever an opponent casts a spell: amass Orcs 1
+  triggered whenever Army you control deals combat damage to a player: the ring tempts you
+  triggered whenever the ring tempts you: you may discard hand; if you do, draw 4 cards
+}

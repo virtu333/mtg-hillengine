@@ -1,0 +1,7 @@
+card "Arbaaz Mir" {
+  oracle_id a383ef16-1af8-4b3a-956c-c10a93768617
+  cost {R}{W}
+  type Legendary Creature — Human Assassin
+  pt 2/2
+  triggered whenever this or nontoken historic you control enters: deal 1 damage to each opponent and you gain 1 life
+}

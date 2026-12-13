@@ -1,0 +1,6 @@
+card "Identity Crisis" {
+  oracle_id 0abe0584-d876-4827-972b-589da53dbe96
+  cost {2}{W}{W}{B}{B}
+  type Sorcery
+  spell: exile all card from hand and graveyard of target player
+}

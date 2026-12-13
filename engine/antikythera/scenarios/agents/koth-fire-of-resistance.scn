@@ -1,0 +1,31 @@
+scenario "Koth plus two fetches a Mountain" {
+  battlefield A: "Koth, Fire of Resistance"
+  library A: "Forest", "Mountain", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Koth, Fire of Resistance" ability 1
+  turn 3 A: choose "Mountain"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Mountain"
+  assert counters "Koth, Fire of Resistance" loyalty 6
+}
+scenario "Koth minus three burns for the number of Mountains" {
+  battlefield A: "Koth, Fire of Resistance", 2 "Mountain", "Forest"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Koth, Fire of Resistance" ability 2 targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert counters "Koth, Fire of Resistance" loyalty 1
+}
+scenario "Koth emblem shoots when a Mountain enters" {
+  battlefield A: "Koth, Fire of Resistance" with 7 loyalty
+  hand A: "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Koth, Fire of Resistance" ability 3
+  turn 3 A: wait
+  turn 3 A: play "Mountain"
+  turn 3 A: trigger "Koth, Fire of Resistance emblem" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 16
+}

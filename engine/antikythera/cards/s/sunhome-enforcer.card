@@ -1,0 +1,8 @@
+card "Sunhome Enforcer" {
+  oracle_id a4c6f546-ad58-41ba-aadd-724958cd4611
+  cost {2}{R}{W}
+  type Creature — Giant Soldier
+  pt 2/4
+  triggered whenever this deals combat damage: you gain that much life
+  activated {1}{R}: this gets +1/+0
+}

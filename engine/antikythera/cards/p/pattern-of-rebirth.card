@@ -1,0 +1,7 @@
+card "Pattern of Rebirth" {
+  oracle_id 4b8856f8-3cd1-450c-a71b-eb0026e8e179
+  cost {3}{G}
+  type Enchantment — Aura
+  enchant creature
+  triggered when enchanted creature dies: controller of that creature may search creature card to battlefield that card
+}

@@ -1,0 +1,8 @@
+card "Krasis Incubation" {
+  oracle_id 66e2e816-5197-4151-a6c0-352c34c2eec7
+  cost {2}{G}{U}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has can't attack, can't block, can't activate
+  activated {1}{G}{U}, return this: put 2 +1/+1 counters on enchanted creature
+}

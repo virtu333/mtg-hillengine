@@ -1,0 +1,11 @@
+card "Sarkhan the Mad" {
+  oracle_id e70a93e4-2fe7-46d3-8958-153ab2fcfd99
+  cost {3}{B}{R}
+  type Legendary Planeswalker — Sarkhan
+  loyalty 7
+  short_name "Sarkhan"
+  pronoun he
+  loyalty 0: reveal top card and put it into hand; this deals count equal mana value of that card damage to this
+  loyalty -2: choose target creature; controller of that target 1 sacrifices that target 1; that player creates 1 "5/5 red Dragon creature with flying"
+  loyalty -4: each single Dragon creature you control bites target player or planeswalker
+}

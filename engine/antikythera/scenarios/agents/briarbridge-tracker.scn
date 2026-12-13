@@ -1,0 +1,20 @@
+scenario "briarbridge tracker investigates and gets the bonus" {
+  battlefield A: 3 "Forest"
+  hand A: "Briarbridge Tracker"
+  turn 1 A: cast "Briarbridge Tracker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Clue"
+  assert power "Briarbridge Tracker" 4
+  assert toughness "Briarbridge Tracker" 3
+}
+scenario "briarbridge tracker without a token" {
+  battlefield A: "Briarbridge Tracker"
+  run_to turn 1 postcombat_main
+  assert power "Briarbridge Tracker" 2
+}
+scenario "briarbridge tracker loses the bonus when the token is gone" {
+  battlefield A: "Briarbridge Tracker", "Clue", "Forest", "Forest"
+  turn 1 A: activate "Clue"
+  run_to turn 1 postcombat_main
+  assert power "Briarbridge Tracker" 2
+}

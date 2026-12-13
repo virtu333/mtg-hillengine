@@ -1,0 +1,7 @@
+card "Astral Drift" {
+  oracle_id 7aa5db50-5057-45fd-bce9-fb4a5e874263
+  cost {2}{W}
+  type Enchantment
+  triggered when you cycle this or whenever you cycle another card: you may exile target creature; if you do, delayed target 1: return that card to battlefield at beginning of the next end step
+  cycling {2}{W}
+}

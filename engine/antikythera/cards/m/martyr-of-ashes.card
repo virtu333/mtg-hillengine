@@ -1,0 +1,7 @@
+card "Martyr of Ashes" {
+  oracle_id 7f00bc45-7c65-4455-9db0-58bd79bcdb4b
+  cost {R}
+  type Creature — Human Shaman
+  pt 1/1
+  activated {2}, reveal x red cards, sacrifice this: this creature deals X damage to each creature without flying
+}

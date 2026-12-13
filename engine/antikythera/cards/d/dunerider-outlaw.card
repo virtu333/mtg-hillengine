@@ -1,0 +1,8 @@
+card "Dunerider Outlaw" {
+  oracle_id 934808a1-31d9-4b82-9626-5f1286a52f1d
+  cost {B}{B}
+  type Creature — Human Rebel Rogue
+  pt 1/1
+  keywords protection from green
+  triggered at beginning of every end step if this dealt damage to opponent this turn: put 1 +1/+1 counter on this
+}

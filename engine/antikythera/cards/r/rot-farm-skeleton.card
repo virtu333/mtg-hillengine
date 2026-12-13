@@ -1,0 +1,8 @@
+card "Rot Farm Skeleton" {
+  oracle_id f7b2c135-1b99-4b69-89d9-3fef25b509d4
+  cost {2}{B}{G}
+  type Creature — Plant Skeleton
+  pt 4/1
+  static this: has can't block
+  activated {2}{B}{G}, mill 4 cards, from graveyard, sorcery: return this to battlefield
+}

@@ -1,0 +1,7 @@
+card "Psionic Entity" {
+  oracle_id 37aae6d1-1de0-47d1-85dd-d4a6d9635c05
+  cost {4}{U}
+  type Creature — Illusion
+  pt 2/2
+  activated {T}: deal 2 damage to any target and deal 3 damage to this
+}

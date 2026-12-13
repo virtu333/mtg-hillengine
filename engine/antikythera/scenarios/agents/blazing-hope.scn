@@ -1,0 +1,22 @@
+scenario "exiles a creature with power at least your life total" {
+  life A 4
+  battlefield A: "Plains"
+  battlefield B: "Serra Angel"
+  hand A: "Blazing Hope"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blazing Hope" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Serra Angel"
+}
+
+scenario "power below life total is not a legal target" {
+  life A 20
+  life B 3
+  battlefield A: "Plains"
+  battlefield B: "Serra Angel"
+  hand A: "Blazing Hope"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Blazing Hope" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+}

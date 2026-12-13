@@ -1,0 +1,8 @@
+card "Karador, Ghost Chieftain" {
+  oracle_id 304c194f-fa0b-42e5-93ca-8c587181d33c
+  cost {5}{W}{B}{G}
+  type Legendary Creature — Centaur Spirit
+  pt 3/4
+  this spell costs {1} less count each graveyard creature
+  static creature card in your graveyard: has cast once
+}

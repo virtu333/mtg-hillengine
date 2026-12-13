@@ -1,0 +1,20 @@
+card "Rowan, Scholar of Sparks // Will, Scholar of Frost" {
+  oracle_id dd06c11c-c4fd-414e-ac63-5556f31491f5
+  layout modal_dfc
+  cost {2}{R}
+  type Legendary Planeswalker — Rowan
+  loyalty 2
+  pronoun she
+  spells instant or sorcery you cast cost {1} less
+  loyalty +1: deal 1 damage to each opponent; if drew 3 this turn, deal 3 damage to each opponent instead
+  loyalty -4: emblem "Rowan, Scholar of Sparks emblem"
+  face "Will, Scholar of Frost" {
+    cost {4}{U}
+    type Legendary Planeswalker — Will
+    loyalty 4
+    spells instant or sorcery you cast cost {1} less
+    loyalty +1: up to 1 target creature has base power and toughness 0/2 until your next turn
+    loyalty -3: draw 2 cards
+    loyalty -7: exile up to 5 target permanent; for each permanent exiled this way its controller: create 1 "4/4 blue and red Elemental creature"
+  }
+}

@@ -1,0 +1,9 @@
+card "Vorinclex, Voice of Hunger" {
+  oracle_id dbf0ad03-ab31-49d2-89b1-05b45948a61f
+  cost {6}{G}{G}
+  type Legendary Creature — Phyrexian Praetor
+  pt 7/6
+  keywords trample
+  triggered whenever land you control is tapped for mana: add produced
+  triggered whenever an opponent taps land for mana: that creature doesn't untap next untap step
+}

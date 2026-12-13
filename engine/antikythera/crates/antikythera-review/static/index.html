@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>antikythera-review</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f6f4; --panel: #fff; --ink: #1c1c1c; --dim: #6b6b6b; --line: #d6d6d2;
+    --accent: #2f6fd0; --sel: #2f6fd022; --new: #d98a00; --rel: #c2338a;
+    --p1: #2f6fd0; --p2: #c2552f;
+    --W: #e9e3c4; --U: #b9d6ee; --B: #b9b4b9; --R: #efb9a6; --G: #b7dcb9; --M: #e6cf7c; --C: #cfcfcf;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181a; --panel: #202225; --ink: #e6e6e6; --dim: #9a9a9a; --line: #3a3d42;
+      --accent: #6aa3ff; --sel: #6aa3ff26; --new: #f0b03c; --rel: #ff7cc8;
+      --p1: #6aa3ff; --p2: #ff9068;
+      --W: #8c8560; --U: #3f6f96; --B: #5d565f; --R: #a2523a; --G: #3f7a45; --M: #9a7f24; --C: #6c6c6c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--ink);
+    display: grid; grid-template-columns: 300px minmax(420px, 1fr) 340px; grid-template-rows: auto 1fr; height: 100vh; }
+  header { grid-column: 1 / 4; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel);
+    display: flex; gap: 14px; align-items: baseline; }
+  header strong { font-size: 14px; }
+  #title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #store { color: var(--dim); font-size: 12px; }
+  .p1 { color: var(--p1); } .p2 { color: var(--p2); }
+  button, input, select { font: inherit; color: inherit; }
+  button { padding: 2px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+
+  nav { display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--panel); min-height: 0; }
+  .tabs { display: flex; border-bottom: 1px solid var(--line); }
+  .tabs button { flex: 1; border: 0; border-radius: 0; padding: 6px; border-bottom: 2px solid transparent; background: none; }
+  .tabs button.on { border-bottom-color: var(--accent); font-weight: 600; }
+  .pane { display: none; flex-direction: column; min-height: 0; flex: 1; }
+  .pane.on { display: flex; }
+  .pane > .bar { padding: 6px 8px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  .pane > .bar input[type=search] { flex: 1; min-width: 0; padding: 3px 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
+  .list { overflow: auto; flex: 1; }
+  .game { padding: 6px 10px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .game:hover { background: var(--sel); }
+  .game.sel { background: var(--sel); box-shadow: inset 3px 0 var(--accent); }
+  .game small { color: var(--dim); display: block; }
+  .turnhead { padding: 3px 10px; background: var(--bg); color: var(--dim); font-size: 11px; text-transform: uppercase;
+    letter-spacing: .04em; position: sticky; top: 0; border-bottom: 1px solid var(--line); }
+  .row { padding: 2px 10px 2px 8px; cursor: pointer; display: flex; gap: 6px; border-left: 3px solid transparent; }
+  .row:hover { background: var(--sel); }
+  .row.cur { background: var(--sel); border-left-color: var(--accent); }
+  .row .n { color: var(--dim); min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+  .row.quiet { color: var(--dim); }
+  #timeline.hideQuiet .row.quiet:not(.cur) { display: none; }
+
+  main { overflow: auto; padding: 0 12px 12px; min-width: 0; }
+  .controls { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 8px 0 6px; border-bottom: 1px solid var(--line);
+    margin-bottom: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .controls input[type=range] { flex: 1; min-width: 160px; }
+  .controls .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 2px; }
+  .controls .wide { flex-basis: 100%; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  #pos { flex: 1; display: flex; gap: 10px; align-items: baseline; }
+  .steps { display: flex; gap: 2px; flex-wrap: wrap; }
+  .steps span { padding: 0 5px; border-radius: 3px; color: var(--dim); font-size: 11px; }
+  .steps span.on { background: var(--accent); color: #fff; }
+  .seat { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); margin-bottom: 8px; }
+  .seat.active { border-color: var(--accent); }
+  .seat > .head { padding: 5px 10px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .seat.s1 > .head { border-bottom: 0; border-top: 1px solid var(--line); }
+  .seat .who { font-weight: 700; }
+  .seat .life { font-size: 16px; font-weight: 700; }
+  .delta { color: var(--new); font-weight: 600; }
+  .tag { font-size: 11px; padding: 0 5px; border-radius: 8px; border: 1px solid var(--line); color: var(--dim); }
+  .tag.hot { border-color: var(--accent); color: var(--accent); }
+  .seat.rel { box-shadow: 0 0 0 2px var(--rel); }
+  .zone { padding: 5px 10px; display: flex; gap: 8px; align-items: flex-start; }
+  .zone + .zone { border-top: 1px dashed var(--line); }
+  .zone > label { width: 80px; flex: none; color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; padding-top: 3px; }
+  .cards { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; min-height: 22px; }
+  .none { color: var(--dim); padding-top: 2px; }
+
+  .card { width: 176px; border: 1px solid var(--line); border-left: 5px solid var(--C); border-radius: 4px; padding: 2px 5px 3px;
+    background: var(--bg); cursor: default; }
+  .showText .card { width: 230px; }
+  .card.c-W { border-left-color: var(--W); } .card.c-U { border-left-color: var(--U); } .card.c-B { border-left-color: var(--B); }
+  .card.c-R { border-left-color: var(--R); } .card.c-G { border-left-color: var(--G); } .card.c-M { border-left-color: var(--M); }
+  .card .top { display: flex; gap: 4px; justify-content: space-between; align-items: baseline; }
+  .card .nm { font-weight: 600; overflow-wrap: anywhere; }
+  .card .ty { color: var(--dim); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .st { display: flex; gap: 3px; flex-wrap: wrap; align-items: baseline; min-height: 4px; }
+  .card .id { color: var(--dim); font-size: 11px; }
+  .card .pt { font-weight: 700; margin-right: 2px; }
+  .card .tx { display: none; font-size: 11px; white-space: pre-wrap; border-top: 1px dotted var(--line); margin-top: 2px; padding-top: 2px; }
+  .showText .card .tx { display: block; }
+  .card.tapped { opacity: .62; }
+  .card.tapped .nm { font-style: italic; }
+  .card.new { box-shadow: 0 0 0 2px var(--new); }
+  .card.rel { box-shadow: 0 0 0 2px var(--rel); }
+  .card.pin, .card:hover { border-color: var(--accent); border-left-color: var(--accent); }
+  .card.mini { width: auto; max-width: 200px; padding: 0 5px; display: flex; gap: 4px; align-items: baseline; }
+  .b { font-size: 10.5px; padding: 0 4px; border-radius: 3px; background: var(--line); max-width: 100%; }
+  .b.atk { background: #d53a3a; color: #fff; } .b.blk { background: #2e8b57; color: #fff; }
+  .b.dmg { background: #b3261e; color: #fff; } .b.ctr { background: var(--accent); color: #fff; }
+  .pip { display: inline-block; min-width: 14px; height: 14px; line-height: 14px; padding: 0 2px; border-radius: 7px; text-align: center;
+    font-size: 10px; font-weight: 700; font-style: normal; background: var(--C); color: #111; vertical-align: 1px; }
+  .pip.m-W { background: var(--W); } .pip.m-U { background: var(--U); } .pip.m-B { background: var(--B); }
+  .pip.m-R { background: var(--R); } .pip.m-G { background: var(--G); }
+  @media (prefers-color-scheme: dark) { .pip { color: #fff; } }
+  .cost { white-space: nowrap; flex: none; }
+  #stack { border: 1px dashed var(--accent); border-radius: 6px; margin-bottom: 8px; background: var(--panel); }
+  #stack.empty { border-color: var(--line); color: var(--dim); }
+  pre.text { white-space: pre-wrap; font-size: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+
+  aside { overflow: auto; border-left: 1px solid var(--line); background: var(--panel); padding: 4px 10px 12px; min-width: 0; }
+  h3 { margin: 10px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); }
+  .opt { padding: 1px 6px; border-radius: 4px; }
+  .opt.chosen { background: var(--sel); font-weight: 600; box-shadow: inset 3px 0 var(--accent); }
+  .note { white-space: pre-wrap; border-left: 3px solid var(--line); padding-left: 8px; margin: 4px 0; }
+  .meta { color: var(--dim); font-size: 11px; }
+  .ev { font-size: 12px; padding: 0 6px; cursor: pointer; border-left: 3px solid transparent; }
+  .ev.cur { border-left-color: var(--accent); background: var(--sel); }
+  .ev.later { opacity: .4; }
+  #detail .nm { font-size: 15px; font-weight: 700; }
+  #detail .tx { white-space: pre-wrap; margin: 6px 0; }
+  #detail .face { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 6px; }
+  #detail ul { margin: 4px 0; padding-left: 18px; }
+  a { color: var(--accent); }
+  kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 3px; padding: 0 3px; }
+  .hint { color: var(--dim); font-size: 11px; margin-top: 10px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<header>
+  <strong>antikythera-review</strong>
+  <span id="title">Pick a game.</span>
+  <span id="store"></span>
+</header>
+
+<nav>
+  <div class="tabs">
+    <button id="tabGames" class="on">Games</button>
+    <button id="tabTimeline">Timeline</button>
+  </div>
+  <div class="pane on" id="paneGames">
+    <div class="bar">
+      <input type="search" id="q" placeholder="filter: deck, agent, result, id">
+      <span id="count" class="meta"></span>
+    </div>
+    <div class="list" id="games"></div>
+  </div>
+  <div class="pane" id="paneTimeline">
+    <div class="bar">
+      <label title="Hide passes and decisions with a single option"><input type="checkbox" id="hideQuiet" checked> actions only</label>
+    </div>
+    <div class="list hideQuiet" id="timeline"></div>
+  </div>
+</nav>
+
+<main>
+  <div class="controls">
+    <button id="first" title="First step (Home)">⏮</button>
+    <button id="prevTurn" title="Previous turn (PageUp)">« turn</button>
+    <button id="prevAct" title="Previous action (↑)">‹ action</button>
+    <button id="prev" title="Previous step (←)">◀</button>
+    <input type="range" id="scrub" min="0" max="0" value="0">
+    <button id="next" title="Next step (→)">▶</button>
+    <button id="nextAct" title="Next action (↓)">action ›</button>
+    <button id="nextTurn" title="Next turn (PageDown)">turn »</button>
+    <button id="last" title="Last step (End)">⏭</button>
+    <div class="wide">
+    <div id="pos"></div>
+    <label><input type="checkbox" id="showText"> card text</label>
+    <label title="The board as text, as the model in seat 1 is given it"><input type="checkbox" id="showModel"> model's view</label>
+    </div>
+  </div>
+  <div id="board"></div>
+</main>
+
+<aside>
+  <h3>Decision</h3>
+  <div id="decision" class="meta">—</div>
+  <h3>This turn <span title="Event text is written from seat 1: “you” is P1">(you = P1)</span></h3>
+  <div id="events"></div>
+  <h3>Card</h3>
+  <div id="detail" class="meta">Point at a card; click to keep it here.</div>
+  <div class="hint">
+    <kbd>←</kbd> <kbd>→</kbd> step · <kbd>↑</kbd> <kbd>↓</kbd> action · <kbd>PgUp</kbd> <kbd>PgDn</kbd> turn · <kbd>Home</kbd> <kbd>End</kbd><br>
+    Orange outline: new in that zone since the step before. Pink: what the card under the pointer targets, blocks or is attached to.
+  </div>
+</aside>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const STEPS = ["Untap", "Upkeep", "Draw", "PrecombatMain", "BeginningOfCombat", "DeclareAttackers", "DeclareBlockers",
+  "FirstStrikeDamage", "CombatDamage", "EndOfCombat", "PostcombatMain", "End", "Cleanup"];
+const STEP_NAMES = { PrecombatMain: "Main 1", BeginningOfCombat: "Combat", DeclareAttackers: "Attackers", DeclareBlockers: "Blockers",
+  FirstStrikeDamage: "First strike", CombatDamage: "Damage", EndOfCombat: "End combat", PostcombatMain: "Main 2" };
+
+let games = [], gameId = null, meta = null, replay = null, steps = [], i = 0, pinned = null;
+
+// ----- games ---------------------------------------------------------------
+
+function seatName(m, n) {
+  const deck = n ? m.deck_b : m.deck_a, agent = n ? m.agent_b : m.agent_a;
+  return `${deck || "?"}${agent ? ` (${agent})` : ""}`;
+}
+
+function resultText(m) {
+  if (m.result === "P1" || m.result === "P2") return `${m.result} won`;
+  return m.result;
+}
+
+async function loadGames() {
+  const r = await fetch(`/api/games?q=${encodeURIComponent($("q").value)}`);
+  const body = await r.json();
+  games = body.games;
+  $("store").textContent = body.store;
+  $("count").textContent = `${games.length}`;
+  $("games").innerHTML = games.map(g => {
+    const when = g.imported ? new Date(g.imported * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
+    return `<div class="game${g.id === gameId ? " sel" : ""}" data-id="${esc(g.id)}">
+      <div><span class="p1">${esc(seatName(g, 0))}</span> vs <span class="p2">${esc(seatName(g, 1))}</span></div>
+      <small>${esc(resultText(g))} · ${g.turns} turns · ${g.actions} steps${g.source ? " · " + esc(g.source) : ""}</small>
+      <small>${esc(g.id)} · ${esc(when)}</small></div>`;
+  }).join("") || `<div class="game"><small>No games here. Record some with <code>aky sim --record-dir</code>.</small></div>`;
+}
+
+async function openGame(id, step) {
+  gameId = id;
+  for (const e of $("games").querySelectorAll(".game")) e.classList.toggle("sel", e.dataset.id === id);
+  $("board").textContent = "Replaying…";
+  const r = await fetch(`/api/games/${encodeURIComponent(id)}/replay`);
+  if (!r.ok) {
+    replay = null; steps = [];
+    $("title").textContent = id;
+    $("board").textContent = `This record does not replay: ${await r.text()}`;
+    return;
+  }
+  ({ meta, replay } = await r.json());
+  steps = replay.steps;
+  pinned = null;
+  $("title").innerHTML = `<span class="p1">P1 ${esc(seatName(meta, 0))}</span> vs <span class="p2">P2 ${esc(seatName(meta, 1))}</span>
+    · ${esc(resultText(meta))} · ${meta.turns} turns · seed ${meta.seed} · <span class="meta">${esc(meta.id)}</span>`;
+  document.title = `${meta.deck_a || "?"} vs ${meta.deck_b || "?"} · antikythera-review`;
+  $("scrub").max = steps.length - 1;
+  const view = VIEWS[replay.kind];
+  if (!view) { $("board").textContent = `No view for a "${replay.kind}" record yet.`; return; }
+  view.timeline();
+  showTab("timeline");
+  go(step || 0);
+}
+
+// ----- cards ---------------------------------------------------------------
+
+const card = (o) => replay.cards[o.card] || { name: o.name, cost: "", type_line: "", text: "", faces: [] };
+
+function pips(s) {
+  return esc(s).replace(/\{([^}]+)\}/g, (_, x) => {
+    const colors = x.split("/").filter(c => "WUBRG".includes(c));
+    return `<i class="pip${colors.length === 1 ? " m-" + colors[0] : ""}">${x}</i>`;
+  });
+}
+
+function colorClass(c) {
+  const found = new Set((c.cost.match(/[WUBRG]/g) || []));
+  if (found.size > 1) return "c-M";
+  if (found.size === 1) return "c-" + [...found][0];
+  const basic = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G" };
+  for (const [name, letter] of Object.entries(basic)) if (c.type_line.includes(name)) return "c-" + letter;
+  return "";
+}
+
+function related(o) {
+  return [...o.targets, o.attacking, o.blocking, o.attached_to].filter(Boolean);
+}
+
+function badges(o) {
+  const b = [];
+  if (o.kind === "token") b.push(`<span class="b">token</span>`);
+  if (o.tapped) b.push(`<span class="b">tapped</span>`);
+  if (o.sick) b.push(`<span class="b" title="Came under its controller's control this turn">sick</span>`);
+  if (o.damage) b.push(`<span class="b dmg">${o.damage} dmg</span>`);
+  for (const [kind, n] of o.counters) b.push(`<span class="b ctr">${n} ${esc(kind)}</span>`);
+  if (o.attacking) b.push(`<span class="b atk">attacks ${esc(o.attacking)}</span>`);
+  if (o.blocking) b.push(`<span class="b blk">blocks ${esc(o.blocking)}</span>`);
+  if (o.attached_to) b.push(`<span class="b">on ${esc(o.attached_to)}</span>`);
+  if (o.targets.length) b.push(`<span class="b">→ ${esc(o.targets.join(", "))}</span>`);
+  if (o.face_down != null) b.push(`<span class="b">is ${esc(replay.cards[o.face_down]?.name || "?")}</span>`);
+  for (const k of o.keywords) b.push(`<span class="b">${esc(k)}</span>`);
+  return b.join("");
+}
+
+// A card in full: name and cost, type line, power/toughness and state.
+function cardHtml(o, fresh) {
+  const c = card(o);
+  const pt = o.pt ? `${o.pt[0]}/${o.pt[1]}` : (o.kind === "ability" ? "" : c.pt || (c.loyalty ? `◆${c.loyalty}` : ""));
+  const cls = ["card", colorClass(c), o.tapped ? "tapped" : "", fresh ? "new" : "", pinned === o.id ? "pin" : ""].join(" ");
+  return `<div class="${cls}" data-id="${esc(o.id)}" data-rel="${esc(related(o).join(" "))}">
+    <div class="top"><span class="nm">${esc(o.name)}</span><span class="cost">${o.kind === "ability" ? "" : pips(c.cost)}</span></div>
+    <div class="ty">${esc(o.type_line || c.type_line)}</div>
+    <div class="st">${pt ? `<span class="pt">${esc(pt)}</span>` : ""}<span class="id">${esc(o.id)}</span>${badges(o)}</div>
+    <div class="tx">${pips(c.text)}</div></div>`;
+}
+
+// A card as a name and its state, for lands, graveyards and exile.
+function miniHtml(o, fresh) {
+  const cls = ["card mini", colorClass(card(o)), o.tapped ? "tapped" : "", fresh ? "new" : "", pinned === o.id ? "pin" : ""].join(" ");
+  return `<div class="${cls}" data-id="${esc(o.id)}" data-rel="${esc(related(o).join(" "))}"><span class="nm">${esc(o.name)}</span><span class="id">${esc(o.id)}</span>${badges(o)}</div>`;
+}
+
+function zone(label, objs, before, html, empty) {
+  const old = before && new Set(before.map(o => o.id));
+  const inner = objs.length ? objs.map(o => html(o, old && !old.has(o.id))).join("") : `<span class="none">${empty || "—"}</span>`;
+  return `<div class="zone"><label>${label}</label><div class="cards">${inner}</div></div>`;
+}
+
+function findObj(id) {
+  const b = steps[i].board;
+  const all = [...b.battlefield, ...b.stack, ...b.command, ...b.players.flatMap(p => [...p.hand, ...p.graveyard, ...p.exile])];
+  return all.find(o => o.id === id);
+}
+
+function faceHtml(c) {
+  const link = c.token ? "" : ` · <a href="https://scryfall.com/search?q=${encodeURIComponent('!"' + c.name + '"')}" target="_blank" rel="noopener">Scryfall</a>`;
+  return `<div class="top"><span class="nm">${esc(c.name)}</span> <span class="cost">${pips(c.cost)}</span></div>
+    <div>${esc(c.type_line)}${c.pt ? ` · <b>${esc(c.pt)}</b>` : ""}${c.loyalty ? ` · loyalty ${c.loyalty}` : ""}${link}</div>
+    <div class="tx">${pips(c.text) || "<span class='meta'>(no rules text)</span>"}</div>`;
+}
+
+function showDetail(id) {
+  const o = id && replay && findObj(id);
+  if (!o) { $("detail").className = "meta"; $("detail").textContent = "Point at a card; click to keep it here."; return; }
+  const c = card(o);
+  const now = [`${o.id} · ${o.kind} · controlled by P${o.controller + 1}${o.owner !== o.controller ? `, owned by P${o.owner + 1}` : ""}`];
+  if (o.type_line) now.push(`now: ${o.type_line}`);
+  if (o.pt) now.push(`now ${o.pt[0]}/${o.pt[1]}${o.damage ? `, ${o.damage} damage` : ""}`);
+  for (const [kind, n] of o.counters) now.push(`${n} ${kind} counter${n === 1 ? "" : "s"}`);
+  if (o.keywords.length) now.push(o.keywords.join(", "));
+  if (o.attached_to) now.push(`attached to ${o.attached_to}`);
+  if (o.targets.length) now.push(`targets ${o.targets.join(", ")}`);
+  const faces = c.faces.map(f => replay.cards[f]).filter(f => f && f.name !== c.name);
+  $("detail").className = "";
+  $("detail").innerHTML = faceHtml(c) + faces.map(f => `<div class="face">${faceHtml(f)}</div>`).join("")
+    + `<ul>${now.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+}
+
+// ----- a game's steps ------------------------------------------------------
+
+const quiet = (s) => !s.decision || s.decision.options.length < 2 || s.decision.options[s.decision.chosen] === "pass";
+
+function seatHtml(n, s, prev) {
+  const p = s.board.players[n], was = prev && prev.board.players[n];
+  const mine = s.board.battlefield.filter(o => o.controller === n);
+  const before = was && prev.board.battlefield.filter(o => o.controller === n);
+  const isLand = (o) => (o.type_line || card(o).type_line).includes("Land") && !o.pt;
+  const delta = was && was.life !== p.life ? ` <span class="delta">${p.life > was.life ? "+" : ""}${p.life - was.life}</span>` : "";
+  const head = `<div class="head">
+    <span class="who p${n + 1}">P${n + 1} ${esc(seatName(meta, n))}</span>
+    <span><span class="life">${p.life}</span> life${delta}</span>
+    <span>library ${p.library}</span><span>hand ${p.hand_count}</span>
+    ${p.mana ? `<span>pool ${pips(p.mana)}</span>` : ""}
+    ${s.active_player === n ? `<span class="tag hot">turn</span>` : ""}
+    ${s.priority === n && !s.over ? `<span class="tag hot">priority</span>` : ""}
+    ${s.decision && s.decision.player === n ? `<span class="tag hot">deciding</span>` : ""}
+    ${p.lost ? `<span class="tag hot">lost</span>` : ""}</div>`;
+  const zones = [
+    zone("hand", p.hand, was && was.hand, cardHtml, "empty"),
+    zone("lands", mine.filter(isLand), before, miniHtml),
+    zone("permanents", mine.filter(o => !isLand(o)), before, cardHtml),
+  ];
+  const piles = [];
+  if (p.graveyard.length) piles.push(zone("graveyard", p.graveyard, was && was.graveyard, miniHtml));
+  if (p.exile.length) piles.push(zone("exile", p.exile, was && was.exile, miniHtml));
+  const emblems = s.board.command.filter(o => o.controller === n);
+  if (emblems.length) piles.push(zone("emblems", emblems, null, miniHtml));
+  // Each seat's permanents face the middle of the table.
+  const body = n === 1 ? [...piles, ...zones] : [...zones.reverse(), ...piles];
+  return `<div class="seat s${n}${s.active_player === n ? " active" : ""}" data-id="P${n + 1}">
+    ${n === 1 ? head : ""}${body.join("")}${n === 0 ? head : ""}</div>`;
+}
+
+function renderGame() {
+  const s = steps[i], prev = steps[i - 1];
+  const stack = s.board.stack;
+  let html = seatHtml(1, s, prev);
+  html += `<div id="stack" class="${stack.length ? "" : "empty"}">${zone("stack", stack, prev && prev.board.stack, cardHtml, "empty")}</div>`;
+  html += seatHtml(0, s, prev);
+  if ($("showModel").checked) html += `<pre class="text">${esc(s.text)}</pre>`;
+  $("board").innerHTML = html;
+  $("board").classList.toggle("showText", $("showText").checked);
+
+  $("pos").innerHTML = `<b>Turn ${s.turn}</b> <span class="p${s.active_player + 1}">P${s.active_player + 1}</span>
+    <span class="steps">${STEPS.map(x => `<span class="${x === s.step ? "on" : ""}">${STEP_NAMES[x] || x}</span>`).join("")}</span>
+    <span class="meta">step ${i} of ${steps.length - 1}</span>${s.over ? ` <b>Game over: ${esc(s.over)}</b>` : ""}`;
+
+  const d = s.decision;
+  if (d) {
+    const n = d.note;
+    $("decision").className = "";
+    $("decision").innerHTML = `<div><b class="p${d.player + 1}">P${d.player + 1}</b> · ${esc(d.kind)} · ${d.options.length} option${d.options.length === 1 ? "" : "s"}</div>`
+      + d.options.map((o, k) => `<div class="opt${d.chosen === k ? " chosen" : ""}">${k + 1}. ${esc(o)}</div>`).join("")
+      + (n ? `<h3>Model</h3>${n.reasoning ? `<div class="note">${esc(n.reasoning)}</div>` : ""}
+          <div class="meta">${n.input_tokens} in · ${n.output_tokens} out · ${n.latency_ms} ms${n.invalid ? ` · ${n.invalid} invalid repl${n.invalid === 1 ? "y" : "ies"}` : ""}${n.fallback ? " · fell back to the greedy agent" : ""}</div>` : "");
+  } else {
+    $("decision").className = "";
+    $("decision").innerHTML = `<b>Game over: ${esc(s.over)}</b>`;
+  }
+
+  // The events of the whole turn, so a jump of several steps loses nothing.
+  let ev = "";
+  for (let k = 0; k < steps.length; k++) {
+    if (steps[k].turn !== s.turn) continue;
+    for (const line of steps[k].events) ev += `<div class="ev${k === i ? " cur" : k > i ? " later" : ""}" data-k="${k}">${esc(line)}</div>`;
+  }
+  $("events").innerHTML = ev || `<span class="meta">nothing yet</span>`;
+  const cur = $("events").querySelector(".ev.cur");
+  if (cur) cur.scrollIntoView({ block: "nearest" });
+  showDetail(pinned);
+}
+
+function timelineGame() {
+  let html = "", turn = -1;
+  steps.forEach((s, k) => {
+    if (s.turn !== turn) {
+      turn = s.turn;
+      html += `<div class="turnhead">Turn ${turn} · <span class="p${s.active_player + 1}">P${s.active_player + 1}</span></div>`;
+    }
+    const d = s.decision;
+    const what = d ? `<span class="p${d.player + 1}">P${d.player + 1}</span> ${esc(d.options[d.chosen] ?? "?")}` : `<b>game over: ${esc(s.over)}</b>`;
+    html += `<div class="row${quiet(s) && d ? " quiet" : ""}" data-k="${k}"><span class="n">${k}</span><span>${what}</span></div>`;
+  });
+  $("timeline").innerHTML = html;
+}
+
+// What each kind of record needs from the page: its timeline and its board.
+const VIEWS = { game: { timeline: timelineGame, render: renderGame } };
+
+// ----- moving --------------------------------------------------------------
+
+function go(n) {
+  if (!steps.length) return;
+  i = Math.max(0, Math.min(steps.length - 1, n));
+  $("scrub").value = i;
+  VIEWS[replay.kind].render();
+  for (const e of $("timeline").querySelectorAll(".row.cur")) e.classList.remove("cur");
+  const row = $("timeline").querySelector(`.row[data-k="${i}"]`);
+  if (row) { row.classList.add("cur"); row.scrollIntoView({ block: "nearest" }); }
+  history.replaceState(null, "", `#g=${encodeURIComponent(gameId)}&s=${i}`);
+}
+
+function seek(dir, pred) {
+  for (let k = i + dir; k >= 0 && k < steps.length; k += dir) if (pred(steps[k], k)) return go(k);
+  go(dir > 0 ? steps.length - 1 : 0);
+}
+const nextAction = (dir) => seek(dir, s => !quiet(s));
+function turnStep(dir) {
+  if (!steps.length) return;
+  const t = steps[i].turn;
+  if (dir > 0) return seek(1, s => s.turn > t);
+  // Back to the start of this turn, or of the one before if already there.
+  const start = steps.findIndex(s => s.turn === t);
+  if (start < i) return go(start);
+  go(steps.findIndex(s => s.turn === steps[Math.max(0, start - 1)].turn));
+}
+
+function showTab(name) {
+  for (const t of ["games", "timeline"]) {
+    const on = t === name, cap = t[0].toUpperCase() + t.slice(1);
+    $("tab" + cap).classList.toggle("on", on);
+    $("pane" + cap).classList.toggle("on", on);
+  }
+  if (name === "games") loadGames();
+}
+
+$("first").onclick = () => go(0);
+$("last").onclick = () => go(steps.length - 1);
+$("prev").onclick = () => go(i - 1);
+$("next").onclick = () => go(i + 1);
+$("prevAct").onclick = () => nextAction(-1);
+$("nextAct").onclick = () => nextAction(1);
+$("prevTurn").onclick = () => turnStep(-1);
+$("nextTurn").onclick = () => turnStep(1);
+$("scrub").oninput = (e) => go(+e.target.value);
+$("showText").onchange = () => go(i);
+$("showModel").onchange = () => go(i);
+$("hideQuiet").onchange = (e) => $("timeline").classList.toggle("hideQuiet", e.target.checked);
+$("tabGames").onclick = () => showTab("games");
+$("tabTimeline").onclick = () => showTab("timeline");
+$("q").oninput = () => loadGames();
+$("games").onclick = (e) => { const g = e.target.closest(".game[data-id]"); if (g) openGame(g.dataset.id, 0); };
+$("timeline").onclick = (e) => { const r = e.target.closest(".row"); if (r) go(+r.dataset.k); };
+$("events").onclick = (e) => { const r = e.target.closest(".ev"); if (r) go(+r.dataset.k); };
+
+$("board").addEventListener("mouseover", (e) => {
+  const c = e.target.closest(".card");
+  for (const x of $("board").querySelectorAll(".rel")) x.classList.remove("rel");
+  if (!c) return;
+  for (const id of c.dataset.rel.split(" ").filter(Boolean))
+    for (const x of $("board").querySelectorAll(`[data-id="${CSS.escape(id)}"]`)) x.classList.add("rel");
+  if (!pinned) showDetail(c.dataset.id);
+});
+$("board").addEventListener("click", (e) => {
+  const c = e.target.closest(".card");
+  pinned = c && pinned !== c.dataset.id ? c.dataset.id : null;
+  for (const x of $("board").querySelectorAll(".pin")) x.classList.remove("pin");
+  if (c && pinned) c.classList.add("pin");
+  showDetail(pinned || (c && c.dataset.id));
+});
+
+document.addEventListener("keydown", (e) => {
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName) && e.target.type !== "range" && e.target.type !== "checkbox") return;
+  const keys = {
+    ArrowRight: () => go(i + 1), ArrowLeft: () => go(i - 1),
+    ArrowDown: () => nextAction(1), ArrowUp: () => nextAction(-1),
+    PageDown: () => turnStep(1), PageUp: () => turnStep(-1),
+    Home: () => go(0), End: () => go(steps.length - 1),
+  };
+  if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
+});
+
+// The address names the game and step, so a reload or a shared link lands there.
+function fromHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  const id = h.get("g"), step = +h.get("s") || 0;
+  if (id && id !== gameId) openGame(id, step);
+  else if (id && step !== i) go(step);
+}
+window.addEventListener("hashchange", fromHash);
+loadGames().then(fromHash);
+</script>
+</body>
+</html>

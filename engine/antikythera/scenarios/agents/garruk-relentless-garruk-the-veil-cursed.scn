@@ -1,0 +1,26 @@
+scenario "Garruk Relentless fights a creature and transforms at two or fewer loyalty" {
+  battlefield A: "Garruk Relentless"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Garruk Relentless" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Garruk, the Veil-Cursed"
+  assert counters "Garruk, the Veil-Cursed" loyalty 1
+}
+scenario "Garruk Relentless makes a Wolf and stays untransformed" {
+  battlefield A: "Garruk Relentless"
+  turn 1 A: activate "Garruk Relentless" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wolf"
+  assert battlefield A contains "Garruk Relentless"
+}
+scenario "Garruk, the Veil-Cursed makes a deathtouch Wolf" {
+  battlefield A: "Garruk Relentless"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Garruk Relentless" ability 1 targeting "Grizzly Bears"
+  turn 3 A: activate "Garruk, the Veil-Cursed" ability 1
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Wolf"
+  assert has "Wolf" deathtouch
+  assert counters "Garruk, the Veil-Cursed" loyalty 2
+}

@@ -1,0 +1,23 @@
+# Back for More: "When you do, it fights ...": the returned creature.
+scenario "Back for More: the returned creature fights" {
+  battlefield A: 5 "Forest", "Swamp"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  hand A: "Back for More"
+  turn 1 A: cast "Back for More" targeting "Hill Giant"
+  turn 1 A: trigger "Back for More" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+}
+
+scenario "Back for More: no creature to fight, it is only returned" {
+  battlefield A: 5 "Forest", "Swamp"
+  graveyard A: "Hill Giant"
+  hand A: "Back for More"
+  turn 1 A: cast "Back for More" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert damage "Hill Giant" 0
+}

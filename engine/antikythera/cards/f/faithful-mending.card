@@ -1,0 +1,7 @@
+card "Faithful Mending" {
+  oracle_id b997a982-09e1-4ae1-a972-3c2e5f101e8c
+  cost {W}{U}
+  type Instant
+  spell: you gain 2 life, draw 2 cards then discard 2 cards
+  flashback {1}{W}{U}
+}

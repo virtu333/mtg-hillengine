@@ -1,0 +1,12 @@
+card "Spark Double" {
+  oracle_id 8dcb35e5-ae44-455f-86e3-4a77d496ff34
+  cost {3}{U}
+  type Creature — Illusion
+  pt 0/0
+  enters as copy of creature or planeswalker you control
+  except {
+    enters with 1 +1/+1 counter if this is creature
+    enters with 1 loyalty counter if this is planeswalker
+    not legendary
+  }
+}

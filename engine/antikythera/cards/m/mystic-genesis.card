@@ -1,0 +1,6 @@
+card "Mystic Genesis" {
+  oracle_id 58940a7e-3827-43fa-8bf5-cc88dc295df0
+  cost {2}{G}{U}{U}
+  type Instant
+  spell: counter target spell; create 1 "0/0 green Ooze creature" sized count where mana value of that target 1
+}

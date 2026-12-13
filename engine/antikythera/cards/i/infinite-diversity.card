@@ -1,0 +1,6 @@
+card "Infinite Diversity" {
+  oracle_id c7d8ed66-d66e-42fd-9c3e-8c2d8194e009
+  cost {7}{R}{R}
+  type Sorcery
+  label "Federation" spell: exile target instant or sorcery card from your graveyard; copy that card times count where creature types among non-Borg creature you control may cast free; exile this
+}

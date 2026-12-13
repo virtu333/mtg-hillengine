@@ -1,0 +1,8 @@
+card "Temur War Shaman" {
+  oracle_id fb683e18-50b8-4821-9a1a-86c6dea63ac9
+  cost {4}{G}{G}
+  type Creature — Human Shaman
+  pt 4/5
+  triggered whenever this enters: manifest
+  triggered whenever permanent you control is turned face up: if it is creature, you may it fights target creature you don't control
+}

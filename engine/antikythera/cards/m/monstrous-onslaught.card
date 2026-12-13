@@ -1,0 +1,6 @@
+card "Monstrous Onslaught" {
+  oracle_id 52be3da7-1e55-44c4-88bc-fb578a635ec0
+  cost {3}{G}{G}
+  type Sorcery
+  spell: deal count where greatest power creature you control damage divided among any number of target creatures
+}

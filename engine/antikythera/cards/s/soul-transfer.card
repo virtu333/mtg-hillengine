@@ -1,0 +1,9 @@
+card "Soul Transfer" {
+  oracle_id 1e46c709-5278-44f3-9f0e-f71bd9558339
+  cost {1}{B}{B}
+  type Sorcery
+  choose one or both if may you control artifact and you control enchantment {
+    mode: exile target creature or planeswalker
+    mode: return target creature or planeswalker card from your graveyard to hand
+  }
+}

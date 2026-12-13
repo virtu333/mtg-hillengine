@@ -1,0 +1,8 @@
+card "Skizzik Surger" {
+  oracle_id ded349de-0599-4744-ad3e-aec95caf9f99
+  cost {4}{R}{R}
+  type Creature — Elemental
+  pt 6/4
+  keywords haste
+  echo sacrifice 2 land
+}

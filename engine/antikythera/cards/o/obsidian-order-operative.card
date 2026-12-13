@@ -1,0 +1,7 @@
+card "Obsidian Order Operative" {
+  oracle_id 7145e1b7-b991-4651-b21d-0620cb017090
+  cost {3}{B}
+  type Creature — Cardassian Officer Spy
+  pt 2/5
+  triggered whenever you face a dilemma: each opponent loses 1 life and you gain 1 life
+}

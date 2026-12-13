@@ -1,0 +1,6 @@
+card "Elemental Augury" {
+  oracle_id 42cffe5d-6e6b-4ac4-b539-36a7b3bc9a65
+  cost {U}{B}{R}
+  type Enchantment
+  activated {3}: look at top 3 of target player
+}

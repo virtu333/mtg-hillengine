@@ -1,0 +1,8 @@
+card "Reaver Drone" {
+  oracle_id 6dd887be-484b-4ecc-8c02-8cce7e43ec89
+  cost {B}
+  type Creature — Eldrazi Drone
+  pt 2/1
+  keywords devoid
+  triggered at beginning of your upkeep step: you lose 1 life unless you control another colorless creature
+}

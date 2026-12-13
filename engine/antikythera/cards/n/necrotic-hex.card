@@ -1,0 +1,6 @@
+card "Necrotic Hex" {
+  oracle_id a6e720a2-9819-40ec-a811-7812898b531a
+  cost {6}{B}
+  type Sorcery
+  spell: each player sacrifices 6 creature; you create 6 tapped "2/2 black Zombie creature"
+}

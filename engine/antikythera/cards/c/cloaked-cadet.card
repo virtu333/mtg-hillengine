@@ -1,0 +1,8 @@
+card "Cloaked Cadet" {
+  oracle_id 08a40717-c272-42e6-adb1-0148614b1202
+  cost {4}{G}
+  type Creature — Human Ranger
+  pt 2/4
+  training
+  triggered once each turn whenever one or more +1/+1 counters put on one or more Human you control: draw 1 card
+}

@@ -1,0 +1,9 @@
+card "Éomer of the Riddermark" {
+  oracle_id c07340bb-04b6-4a80-9999-727b8ab3534d
+  cost {4}{R}
+  type Legendary Creature — Human Knight
+  pt 5/4
+  short_name "Éomer"
+  keywords haste
+  triggered whenever this attacks if you control creature with greatest power of all on battlefield: create 1 "1/1 white Human Soldier creature"
+}

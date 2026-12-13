@@ -1,0 +1,7 @@
+card "Caterwauling Boggart" {
+  oracle_id ab3f4455-7329-4145-b9c4-93eef38bf327
+  cost {3}{R}
+  type Creature — Goblin Shaman
+  pt 2/2
+  static Goblin you control or an Elemental you control: has menace
+}

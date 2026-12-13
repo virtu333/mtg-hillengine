@@ -1,0 +1,11 @@
+scenario "artifact gains tap: draw a card" {
+  hand A: "Quicksmith Spy"
+  battlefield A: 4 "Island", "Hero's Heirloom"
+  library A: "Forest", "Plains"
+  turn 1 A: cast "Quicksmith Spy"
+  turn 1 A: wait
+  turn 1 A: activate "Hero's Heirloom" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert tapped "Hero's Heirloom"
+}

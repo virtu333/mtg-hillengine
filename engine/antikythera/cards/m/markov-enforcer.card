@@ -1,0 +1,8 @@
+card "Markov Enforcer" {
+  oracle_id e262ea6f-c8c7-45c7-a9a6-29dcbe6300a4
+  cost {4}{R}{R}
+  type Creature — Vampire Soldier
+  pt 6/6
+  triggered whenever this or Vampire you control enters: this fights up to 1 target creature an opponent controls
+  triggered whenever creature dealt damage by this this turn dies: create 1 "Blood"
+}

@@ -1,0 +1,7 @@
+card "Xindi Surveyors" {
+  oracle_id 5fdff691-686d-4ce0-bd12-eea676a648b4
+  cost {2}{G}
+  type Creature — Xindi Scientist
+  pt 3/2
+  label "Landfall" triggered whenever land you control enters: put 1 +1/+1 counters on this
+}

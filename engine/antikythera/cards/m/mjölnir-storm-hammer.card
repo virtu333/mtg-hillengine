@@ -1,0 +1,8 @@
+card "Mjölnir, Storm Hammer" {
+  oracle_id f497e9a5-0ad3-4aec-8422-14be8e0dba4c
+  cost {4}
+  type Legendary Artifact — Equipment
+  triggered when this enters: attach this to target legendary creature you control
+  triggered whenever equipped creature attacks: tap target creature defending player controls and put 1 stun counter on it; then this deals count equal theirs opponent tapped creature damage to each opponent
+  equip {4}
+}

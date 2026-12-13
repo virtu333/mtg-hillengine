@@ -1,0 +1,8 @@
+card "Surrakar Spellblade" {
+  oracle_id e87813a3-893d-4416-9263-2ea2e3140490
+  cost {1}{U}{U}
+  type Creature — Surrakar
+  pt 2/1
+  triggered whenever you cast instant or sorcery spell: you may put 1 charge counter on this
+  triggered whenever this deals combat damage to a player: you may draw count where charge counters on it cards
+}

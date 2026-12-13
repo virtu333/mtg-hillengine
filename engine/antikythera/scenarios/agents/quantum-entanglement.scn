@@ -1,0 +1,20 @@
+scenario "Quantum Entanglement blinks a creature when paid" {
+  battlefield A: "Plains", "Plains", "Plains", "Plains", "Grizzly Bears" with 2 +1/+1
+  hand A: "Quantum Entanglement"
+  start turn 3 A
+  turn 3 A: cast "Quantum Entanglement"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 0
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Quantum Entanglement does nothing if the cost is declined" {
+  battlefield A: "Plains", "Plains", "Plains", "Plains", "Grizzly Bears" with 2 +1/+1
+  hand A: "Quantum Entanglement"
+  start turn 3 A
+  turn 3 A: cast "Quantum Entanglement"
+  turn 3 A: decline "Quantum Entanglement"
+  run_to turn 3 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+}

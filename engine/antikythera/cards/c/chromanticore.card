@@ -1,0 +1,9 @@
+card "Chromanticore" {
+  oracle_id 695ee4fe-356d-47fb-9442-d171b618151c
+  cost {W}{U}{B}{R}{G}
+  type Enchantment Creature — Manticore
+  pt 4/4
+  bestow {2}{W}{U}{B}{R}{G}
+  keywords flying, first strike, vigilance, trample, lifelink
+  static enchanted: +4/+4, has flying, first strike, vigilance, trample, lifelink
+}

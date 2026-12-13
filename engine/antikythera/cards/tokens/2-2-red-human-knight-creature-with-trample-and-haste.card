@@ -1,0 +1,7 @@
+token "2/2 red Human Knight creature with trample and haste" {
+  name "Human Knight"
+  type Creature — Human Knight
+  pt 2/2
+  color red
+  keywords trample, haste
+}

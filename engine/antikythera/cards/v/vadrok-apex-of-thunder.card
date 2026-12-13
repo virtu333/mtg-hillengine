@@ -1,0 +1,9 @@
+card "Vadrok, Apex of Thunder" {
+  oracle_id 775c41fa-2316-43c9-af34-ac9c9b0db7e2
+  cost {U}{R}{W}
+  type Legendary Creature — Elemental Dinosaur Cat
+  pt 3/3
+  mutate {1}{W/U}{R}{R}
+  keywords flying, first strike
+  triggered whenever this mutates: cast free target noncreature card with mana value 3 or less from your graveyard
+}

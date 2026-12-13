@@ -1,0 +1,21 @@
+scenario "barrow-blade strips a blocker's abilities until end of turn" {
+  battlefield A: "Grizzly Bears", "Barrow-Blade" on "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  turn 1 declare_blockers B: block "Grizzly Bears" with "Serra Angel"
+  run_to turn 1 combat_damage
+  assert has not "Serra Angel" flying
+  assert damage "Serra Angel" 3
+  run_to turn 2 untap
+  assert has "Serra Angel" flying
+}
+scenario "barrow-blade strips an attacker when equipped creature blocks" {
+  battlefield A: "Serra Angel"
+  battlefield B: "Grizzly Bears", "Barrow-Blade" on "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Serra Angel"
+  run_to turn 2 combat_damage
+  assert has not "Serra Angel" vigilance
+  assert has not "Serra Angel" flying
+}

@@ -1,0 +1,8 @@
+card "The Earth King" {
+  oracle_id d5770b0f-4493-42e9-a2d7-0e74a28da4ba
+  cost {3}{G}
+  type Legendary Creature — Human Noble Ally
+  pt 2/2
+  triggered when this enters: create 1 "4/4 green Bear creature"
+  triggered whenever one or more creature you control with power 4 or greater attack: search up to that much basic land card to battlefield tapped
+}

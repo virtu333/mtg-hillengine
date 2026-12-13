@@ -1,0 +1,25 @@
+scenario "landfall gives energy" {
+  battlefield A: "Roil Cartographer"
+  hand A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert energy A 1
+}
+scenario "pay six energy to draw three" {
+  battlefield A: "Roil Cartographer"
+  energy A: 6
+  start turn 1 A precombat_main
+  turn 1 A: activate "Roil Cartographer"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert energy A 0
+}
+scenario "can't pay with five" {
+  battlefield A: "Roil Cartographer"
+  energy A: 5
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Roil Cartographer"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}

@@ -1,0 +1,21 @@
+scenario "copies a creature you control" {
+  battlefield A: "Serra Angel", 5 "Island"
+  hand A: "Mercurial Pretender"
+  turn 1 precombat_main A: cast "Mercurial Pretender"
+  turn 1 precombat_main A: copy "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Serra Angel"
+  assert power newest A "Serra Angel" 4
+  assert has newest A "Serra Angel" flying
+}
+scenario "copy can return itself to hand" {
+  battlefield A: "Serra Angel", 9 "Island"
+  hand A: "Mercurial Pretender"
+  turn 1 precombat_main A: cast "Mercurial Pretender"
+  turn 1 precombat_main A: copy "Serra Angel"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mercurial Pretender"
+  assert battlefield A contains 1 "Serra Angel"
+}

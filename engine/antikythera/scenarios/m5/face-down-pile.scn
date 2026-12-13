@@ -1,0 +1,70 @@
+# Exiling cards in a face-down pile, then manifesting or cloaking them
+# (CR 701.34a, 701.58a): each card that reached exile enters face down as a
+# 2/2 creature under the controller's control.
+
+scenario "Ghastly Conscription: the creature cards of a graveyard are manifested under your control" {
+  battlefield A: 7 "Swamp"
+  hand A: "Ghastly Conscription"
+  graveyard B: "Hill Giant", "Grizzly Bears", "Shock"
+  turn 1 A: cast "Ghastly Conscription" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains 2 "face-down creature"
+  assert power oldest "face-down creature" 2
+  assert graveyard B contains "Shock"
+  assert graveyard B count 1
+  assert unknown B "Hill Giant"
+}
+
+scenario "Ghastly Conscription: a manifested creature card turns face up for its mana cost" {
+  battlefield A: 7 "Swamp", 4 "Mountain"
+  hand A: "Ghastly Conscription"
+  graveyard B: "Hill Giant"
+  turn 1 A: cast "Ghastly Conscription" targeting player B
+  turn 1 postcombat_main A: unmorph "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert power "Hill Giant" 3
+}
+
+scenario "Jeskai Infiltrator: combat damage manifests it and the top card of the library" {
+  battlefield A: "Jeskai Infiltrator"
+  library A: "Island", "Forest"
+  turn 1 A: attack "Jeskai Infiltrator"
+  run_to turn 1 end
+  assert life B 18
+  assert battlefield A contains 2 "face-down creature"
+  assert library A count 1
+  assert exile A count 0
+}
+
+scenario "Jeskai Infiltrator: blockable while you control another creature" {
+  battlefield A: "Jeskai Infiltrator", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Jeskai Infiltrator"
+  turn 1 B: block "Jeskai Infiltrator" with "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Jeskai Infiltrator"
+}
+
+scenario "Jeskai Infiltrator: can't be blocked with no other creature" {
+  battlefield A: "Jeskai Infiltrator"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Jeskai Infiltrator"
+  illegal turn 1 B: block "Jeskai Infiltrator" with "Hill Giant"
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "Become Anonymous: the creature and the top two cards are cloaked, tapped" {
+  battlefield A: "Grizzly Bears", 5 "Island"
+  hand A: "Become Anonymous"
+  library A: "Island", "Forest", "Plains"
+  turn 1 A: cast "Become Anonymous" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A contains 3 "face-down creature"
+  assert tapped oldest "face-down creature"
+  assert tapped newest "face-down creature"
+  assert library A count 1
+  assert unknown B "Grizzly Bears"
+}

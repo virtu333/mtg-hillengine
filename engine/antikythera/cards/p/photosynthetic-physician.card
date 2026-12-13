@@ -1,0 +1,8 @@
+card "Photosynthetic Physician" {
+  oracle_id 08787942-456f-4c71-a821-1c90b5639ca1
+  cost {4}{G}
+  type Creature — Plant Doctor
+  pt 5/5
+  keywords reach
+  activated {G}, exile this from graveyard, sorcery: create 1 "1/1 red Officer creature"
+}

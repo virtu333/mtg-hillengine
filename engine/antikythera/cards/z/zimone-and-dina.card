@@ -1,0 +1,8 @@
+card "Zimone and Dina" {
+  oracle_id 5bc66b18-22ac-4138-b527-fa711116e298
+  cost {B}{G}{U}
+  type Legendary Creature — Human Dryad
+  pt 3/4
+  triggered whenever you draw your second card each turn: target opponent loses 2 life and you gain 2 life
+  activated {T}, sacrifice another creature: draw 1 card; you may put land card from hand onto battlefield tapped; if you control 8 land, repeat this process once
+}

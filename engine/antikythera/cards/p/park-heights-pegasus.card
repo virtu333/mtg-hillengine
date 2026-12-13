@@ -1,0 +1,8 @@
+card "Park Heights Pegasus" {
+  oracle_id fd92b588-f273-4206-9887-34e6877fc14f
+  cost {G}{W}
+  type Creature — Pegasus
+  pt 2/1
+  keywords flying, trample
+  triggered whenever this deals combat damage to a player: draw 1 card if had 2 creature enter this turn
+}

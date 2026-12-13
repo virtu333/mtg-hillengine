@@ -1,0 +1,20 @@
+scenario "attack makes defender discard and Haunt grows" {
+  battlefield A: "The Haunt of Hightower"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "The Haunt of Hightower"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Shock"
+  assert counters "The Haunt of Hightower" +1/+1 1
+  assert life B 16
+  assert life A 24
+}
+
+scenario "an opponent's creature dying grows it" {
+  battlefield A: "The Haunt of Hightower", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "The Haunt of Hightower" +1/+1 1
+}

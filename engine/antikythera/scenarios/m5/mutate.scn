@@ -1,0 +1,162 @@
+# Mutate (CR 702.140) and merged permanents (CR 730). `mutated targeting
+# "X"` casts the card for its mutate cost onto X; as it resolves `accept`
+# puts it over X (the default), `decline` under.
+
+scenario "mutate over: the top card's characteristics, the abilities of both" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  hand A: "Dreamtail Heron"
+  library A: "Island", "Island"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: accept "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert battlefield A lacks "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+  assert power "Dreamtail Heron" 3
+  assert toughness "Dreamtail Heron" 4
+  assert has "Dreamtail Heron" flying
+  assert hand A count 1
+}
+
+scenario "mutate under: the creature keeps its characteristics and gains the abilities" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  hand A: "Dreamtail Heron"
+  library A: "Island", "Island"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: decline "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Dreamtail Heron"
+  assert power "Grizzly Bears" 2
+  assert has "Grizzly Bears" flying
+  assert hand A count 1
+}
+
+scenario "mutate: the merged creature is the same object, not entering (no summoning sickness anew)" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  hand A: "Dreamtail Heron"
+  library A: "Island", "Island"
+  turn 1 precombat_main A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: attack "Dreamtail Heron"
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "mutate: not onto a Human" {
+  battlefield A: 4 "Island", "Elite Vanguard"
+  hand A: "Dreamtail Heron"
+  illegal turn 1 A: cast "Dreamtail Heron" mutated targeting "Elite Vanguard"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dreamtail Heron"
+}
+
+scenario "mutate: not onto a creature another player owns" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Dreamtail Heron"
+  illegal turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dreamtail Heron"
+}
+
+scenario "mutate: with its target gone, it resolves as a creature spell (no mutate trigger)" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand A: "Dreamtail Heron"
+  hand B: "Murder"
+  library A: "Island", "Island"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "mutate: the merged creature dies, every card in it goes to the graveyard" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand A: "Dreamtail Heron"
+  hand B: "Murder"
+  library A: "Island", "Island"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Murder" targeting "Dreamtail Heron"
+  run_to turn 1 end
+  assert graveyard A contains "Dreamtail Heron"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A lacks "Dreamtail Heron"
+}
+
+scenario "mutate: the merged creature returned to hand, both cards go" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Dreamtail Heron"
+  hand B: "Unsummon"
+  library A: "Island", "Island"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 postcombat_main B: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Dreamtail Heron"
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "mutate: every card's mutate trigger triggers, and the count of mutations grows" {
+  battlefield A: 8 "Swamp", "Grizzly Bears"
+  hand A: "Insatiable Hemophage", "Insatiable Hemophage"
+  turn 1 A: cast "Insatiable Hemophage" mutated targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Insatiable Hemophage" mutated targeting "Insatiable Hemophage"
+  run_to turn 1 end
+  # 1, then 2 from each of the two cards' triggers.
+  assert life B 15
+  assert life A 25
+  assert has "Insatiable Hemophage" deathtouch
+  assert battlefield A contains 1 "Insatiable Hemophage"
+}
+
+scenario "mutate: an activated ability from under the top card" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  hand A: "Porcuparrot"
+  turn 1 A: cast "Porcuparrot" mutated targeting "Grizzly Bears"
+  turn 1 A: decline "Porcuparrot"
+  turn 1 A: activate "Grizzly Bears" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "mutate: a creature spell cast for its mana cost isn't mutating" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  hand A: "Dreamtail Heron"
+  library A: "Island", "Island"
+  turn 1 A: cast "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "mutate: a token copy of a merged creature has the abilities from under it" {
+  battlefield A: 7 "Island", "Grizzly Bears"
+  hand A: "Dreamtail Heron", "Cackling Counterpart"
+  library A: "Island", "Island"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 postcombat_main A: cast "Cackling Counterpart" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert has newest A "Grizzly Bears" flying
+}
+
+scenario "mutate: a Clone copying a merged creature has the abilities from under it" {
+  battlefield A: 8 "Island", "Grizzly Bears"
+  hand A: "Dreamtail Heron", "Clone"
+  library A: "Island", "Island"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert has newest A "Grizzly Bears" flying
+}

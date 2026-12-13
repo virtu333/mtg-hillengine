@@ -1,0 +1,28 @@
+scenario "Ugin's Labyrinth with an imprinted card taps for {C}{C}" {
+  hand A: "Ugin's Labyrinth", "Ulamog's Crusher", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Ulamog's Crusher"
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "Ugin's Labyrinth with nothing exiled taps for {C} only" {
+  battlefield A: "Ugin's Labyrinth"
+  hand A: "Mind Stone"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mind Stone"
+}
+
+scenario "Ugin's Labyrinth returns the exiled card to its owner's hand" {
+  hand A: "Ugin's Labyrinth", "Ulamog's Crusher"
+  start turn 1 A precombat_main
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 postcombat_main A: activate "Ugin's Labyrinth"
+  run_to turn 1 end
+  assert hand A contains "Ulamog's Crusher"
+  assert tapped "Ugin's Labyrinth"
+}

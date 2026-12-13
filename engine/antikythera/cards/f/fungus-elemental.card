@@ -1,0 +1,7 @@
+card "Fungus Elemental" {
+  oracle_id 3d3c5dd5-ad4e-48ca-92b1-91e1f4ad5c3b
+  cost {3}{G}
+  type Creature — Fungus Elemental
+  pt 3/3
+  activated {G}, sacrifice Forest, if this is that entered this turn: put 1 +2/+2 counters on this
+}

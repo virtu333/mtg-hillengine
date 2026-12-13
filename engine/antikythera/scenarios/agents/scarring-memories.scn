@@ -1,0 +1,33 @@
+scenario "Scarring Memories makes the opponent sacrifice, discard and lose 3 life" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Scarring Memories"
+  hand B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scarring Memories" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Forest"
+  assert life B 17
+}
+scenario "Scarring Memories has flash with an attacking legendary creature" {
+  battlefield A: "Aphelia, Viper Whisperer", 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Scarring Memories"
+  start turn 1 A
+  turn 1 A: attack "Aphelia, Viper Whisperer"
+  turn 1 declare_attackers A: decline "Aphelia, Viper Whisperer"
+  turn 1 declare_blockers A: cast "Scarring Memories" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 16
+}
+scenario "Scarring Memories has no flash without an attacking legendary creature" {
+  battlefield A: "Grizzly Bears", 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Scarring Memories"
+  start turn 1 A
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 declare_blockers A: cast "Scarring Memories" targeting player B
+  run_to turn 1 postcombat_main
+}

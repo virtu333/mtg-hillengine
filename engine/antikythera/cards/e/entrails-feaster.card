@@ -1,0 +1,7 @@
+card "Entrails Feaster" {
+  oracle_id a1ef35fe-46a7-4456-b194-24779b8fde68
+  cost {B}
+  type Creature — Zombie Cat
+  pt 1/1
+  triggered at beginning of your upkeep step: you may exile 1 creature card from a graveyard chosen; if you do, put 1 +1/+1 counter on this; if you don't, tap this creature
+}

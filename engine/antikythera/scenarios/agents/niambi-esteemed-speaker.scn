@@ -1,0 +1,28 @@
+scenario "Niambi bounces a creature and gains life equal to its mana value" {
+  battlefield A: "Serra Angel", "Plains", "Island"
+  hand A: "Niambi, Esteemed Speaker"
+  turn 1 A: cast "Niambi, Esteemed Speaker"
+  turn 1 A: trigger "Niambi, Esteemed Speaker" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert life A 25
+}
+scenario "Niambi may decline to return a creature" {
+  battlefield A: "Serra Angel", "Plains", "Island"
+  hand A: "Niambi, Esteemed Speaker"
+  turn 1 A: cast "Niambi, Esteemed Speaker"
+  turn 1 A: trigger "Niambi, Esteemed Speaker" targeting "Serra Angel"
+  turn 1 A: decline "Niambi, Esteemed Speaker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert life A 20
+}
+scenario "Niambi discards a legendary card to draw two" {
+  battlefield A: "Niambi, Esteemed Speaker", 2 "Plains", "Island"
+  hand A: "Niambi, Esteemed Speaker"
+  library A: "Forest", "Mountain", "Island"
+  turn 1 A: activate "Niambi, Esteemed Speaker" discarding "Niambi, Esteemed Speaker"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert graveyard A contains "Niambi, Esteemed Speaker"
+}

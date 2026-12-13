@@ -1,0 +1,9 @@
+card "Daxos of Meletis" {
+  oracle_id 4cf10cb6-b082-4c0d-89e9-43cd39716201
+  cost {1}{W}{U}
+  type Legendary Creature — Human Soldier
+  pt 2/2
+  short_name "Daxos"
+  can't be blocked by creature with power 3 or greater
+  triggered whenever this deals combat damage to a player: exile top 1 card of that player; you gain count equal mana value of that card life; may cast that card this turn first spend any color bare
+}

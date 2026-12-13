@@ -1,0 +1,6 @@
+card "Structural Assault" {
+  oracle_id 23cf22fe-483f-4841-882e-e1513bb1d495
+  cost {3}{R}{R}
+  type Sorcery
+  spell: destroy all artifact, then deal count equal artifacts to graveyards from battlefield this turn damage to each creature
+}

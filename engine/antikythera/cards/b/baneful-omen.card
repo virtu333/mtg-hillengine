@@ -1,0 +1,6 @@
+card "Baneful Omen" {
+  oracle_id dc1711cf-c62b-436b-ba35-56bef8ef14d0
+  cost {4}{B}{B}{B}
+  type Enchantment
+  triggered at beginning of your end step: you may reveal top card; if you do, each opponent loses count equal mana value of that card life
+}

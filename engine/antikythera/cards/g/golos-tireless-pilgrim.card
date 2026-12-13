@@ -1,0 +1,8 @@
+card "Golos, Tireless Pilgrim" {
+  oracle_id efe9c3e0-7315-408e-9903-9d25a681039b
+  cost {5}
+  type Legendary Artifact Creature — Scout
+  pt 3/5
+  triggered when this enters: you may search land card to battlefield tapped that card
+  activated {2}{W}{U}{B}{R}{G}: exile top 3 cards; may play them this turn free
+}

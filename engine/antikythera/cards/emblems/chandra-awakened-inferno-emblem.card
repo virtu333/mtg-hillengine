@@ -1,0 +1,3 @@
+emblem "Chandra, Awakened Inferno emblem" {
+  triggered at beginning of your upkeep step: deal 1 damage to you
+}

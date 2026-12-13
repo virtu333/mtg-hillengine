@@ -1,0 +1,7 @@
+card "A Killer Among Us" {
+  oracle_id 79d577a8-53c0-4220-bc0e-70764d72d5fd
+  cost {4}{G}
+  type Enchantment
+  triggered when this enters: create 1 "1/1 white Human creature", create 1 "1/1 blue Merfolk creature", and create 1 "1/1 red Goblin creature"; then secretly choose creature type among Human, Merfolk, Goblin
+  activated sacrifice this, reveal chosen type: if target attacking creature token is of chosen type, put 3 +1/+1 counters on target 1 and target 1 gains deathtouch until end of turn
+}

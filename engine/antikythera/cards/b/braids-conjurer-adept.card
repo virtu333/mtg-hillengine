@@ -1,0 +1,7 @@
+card "Braids, Conjurer Adept" {
+  oracle_id 359b8f2c-831e-47d0-9267-dae79cecb63a
+  cost {2}{U}{U}
+  type Legendary Creature — Human Wizard
+  pt 2/2
+  triggered at beginning of each player's upkeep: that player does you may put artifact or creature or land card from hand onto battlefield
+}

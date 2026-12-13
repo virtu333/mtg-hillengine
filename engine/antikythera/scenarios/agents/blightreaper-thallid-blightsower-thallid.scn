@@ -1,0 +1,25 @@
+scenario "Blightreaper Thallid transforms and makes a Phyrexian Saproling, and another when it dies" {
+  battlefield A: "Blightreaper Thallid // Blightsower Thallid", 4 "Forest"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Blightreaper Thallid"
+  turn 3 end B: cast "Lightning Bolt" targeting "Blightsower Thallid"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Blightsower Thallid"
+  assert battlefield A contains 1 "Phyrexian Saproling"
+  assert life A 20
+  run_to turn 3 cleanup
+  assert graveyard A contains "Blightreaper Thallid"
+  assert battlefield A contains 2 "Phyrexian Saproling"
+}
+scenario "Blightreaper Thallid's front face dying makes no token" {
+  battlefield A: "Blightreaper Thallid // Blightsower Thallid"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 B: cast "Lightning Bolt" targeting "Blightreaper Thallid"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Blightreaper Thallid"
+  assert battlefield A lacks "Phyrexian Saproling"
+}

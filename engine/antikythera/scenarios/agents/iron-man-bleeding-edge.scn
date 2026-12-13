@@ -1,0 +1,22 @@
+scenario "iron man copies the first artifact spell only each turn" {
+  battlefield A: "Iron Man, Bleeding Edge", 2 "Island"
+  hand A: 2 "Sol Ring"
+  turn 1 A: cast "Sol Ring"
+  turn 1 A: wait
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Sol Ring"
+}
+scenario "iron man does not copy noncreature nonartifact spells" {
+  battlefield A: "Iron Man, Bleeding Edge", 3 "Island"
+  hand A: "Divination"
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert graveyard A contains "Divination"
+  assert hand A count 2
+}
+scenario "iron man flies" {
+  battlefield A: "Iron Man, Bleeding Edge"
+  assert has "Iron Man, Bleeding Edge" flying
+}

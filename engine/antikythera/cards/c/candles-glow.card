@@ -1,0 +1,7 @@
+card "Candles' Glow" {
+  oracle_id 7509b934-6fbc-42fd-9040-cdf16bbfff42
+  cost {1}{W}
+  type Instant — Arcane
+  spell: prevent next 3 damage to any target this turn { you gain that much life }
+  splice {1}{W}
+}

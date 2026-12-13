@@ -1,0 +1,6 @@
+card "Bribery" {
+  oracle_id 6d194882-ca37-49bb-ac9f-a751c53850a8
+  cost {3}{U}{U}
+  type Sorcery
+  spell: search library of target opponent, creature card to battlefield that card then
+}

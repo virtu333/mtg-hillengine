@@ -1,0 +1,8 @@
+card "Robber Fly" {
+  oracle_id 0d44d4f3-9713-4d18-a985-9e7ff0df85d3
+  cost {2}{R}
+  type Creature — Insect
+  pt 1/1
+  keywords flying
+  triggered whenever this becomes blocked: defending player discards all cards in hand then draws count that many discarded this way cards
+}

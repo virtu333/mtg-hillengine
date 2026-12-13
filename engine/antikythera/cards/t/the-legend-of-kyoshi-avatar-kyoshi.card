@@ -1,0 +1,15 @@
+card "The Legend of Kyoshi // Avatar Kyoshi" {
+  oracle_id e41e8754-028c-4399-b530-de9e134d04b0
+  layout transform
+  cost {4}{G}{G}
+  type Enchantment — Saga
+  triggered chapter 1: draw count equal greatest power creature you control cards
+  triggered chapter 2: earthbend count where hand; that target 1 becomes Island in addition indefinitely
+  triggered chapter 3: exile this then return this to battlefield transformed under your control
+  face "Avatar Kyoshi" {
+    type Legendary Creature — Avatar
+    pt 5/4
+    static land you control: has trample, hexproof
+    activated {T}: add any count where greatest power creature you control
+  }
+}

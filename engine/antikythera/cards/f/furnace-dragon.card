@@ -1,0 +1,9 @@
+card "Furnace Dragon" {
+  oracle_id 13d92af9-a6e2-4847-b2e9-179fe0cc840e
+  cost {6}{R}{R}{R}
+  type Creature — Dragon
+  pt 5/5
+  affinity for artifact
+  keywords flying
+  triggered when this enters if cast from hand: exile all artifact
+}

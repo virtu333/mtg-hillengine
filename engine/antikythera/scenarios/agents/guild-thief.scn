@@ -1,0 +1,12 @@
+scenario "guild thief grows and can become unblockable" {
+  battlefield A: "Guild Thief", 4 "Island"
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 A: activate "Guild Thief"
+  turn 1 A: attack "Guild Thief"
+  illegal turn 1 B: block "Guild Thief" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert counters "Guild Thief" +1/+1 1
+  assert power "Guild Thief" 2
+}

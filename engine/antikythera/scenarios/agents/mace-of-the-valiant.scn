@@ -1,0 +1,23 @@
+scenario "equipped creature grows with charge counters and has vigilance" {
+  battlefield A: "Mace of the Valiant", "Grizzly Bears", 4 "Plains", 4 "Mountain"
+  hand A: "Hill Giant"
+  turn 1 precombat_main A: cast "Hill Giant"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Mace of the Valiant" targeting "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  run_to turn 1 postcombat_main
+  assert counters "Mace of the Valiant" charge 1
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert has "Grizzly Bears" vigilance
+  assert power "Hill Giant" 3
+}
+
+scenario "unequipped creature gets nothing" {
+  battlefield A: "Mace of the Valiant", "Grizzly Bears", 3 "Plains"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+  assert has not "Grizzly Bears" vigilance
+}

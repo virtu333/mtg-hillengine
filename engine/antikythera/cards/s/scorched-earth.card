@@ -1,0 +1,7 @@
+card "Scorched Earth" {
+  oracle_id fd1ce3e0-9c2d-48b6-9a14-4e71921cdfa4
+  cost {X}{R}
+  type Sorcery
+  additional cost discard X land card
+  spell: destroy X target land
+}

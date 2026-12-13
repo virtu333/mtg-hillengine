@@ -1,0 +1,7 @@
+card "Baffling End" {
+  oracle_id 03c35670-84ac-4825-b395-cefb76ceb89a
+  cost {1}{W}
+  type Enchantment
+  triggered whenever this enters: exile target creature an opponent controls with mana value 3 or less
+  triggered when this leaves the battlefield: target opponent creates 1 "3/3 green Dinosaur creature with trample"
+}

@@ -1,0 +1,7 @@
+card "Cyclone Summoner" {
+  oracle_id 2088e791-9ce5-4e97-a4ce-f51adaa3f42b
+  cost {5}{U}{U}
+  type Creature — Giant Wizard
+  pt 7/7
+  triggered when this enters if cast from hand: return all permanent except for Giant or Wizard or land to hand
+}

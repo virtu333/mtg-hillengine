@@ -1,0 +1,11 @@
+scenario "Awaken the Woods makes X Forest Dryads" {
+  battlefield A: 5 "Forest"
+  hand A: "Awaken the Woods"
+  turn 1 A: cast "Awaken the Woods" x 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Forest Dryad"
+  assert power oldest A "Forest Dryad" 1
+  assert is oldest A "Forest Dryad" land
+  assert is oldest A "Forest Dryad" creature
+  assert is oldest A "Forest Dryad" green
+}

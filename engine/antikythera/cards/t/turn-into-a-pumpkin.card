@@ -1,0 +1,9 @@
+card "Turn into a Pumpkin" {
+  oracle_id cfda6f65-3755-40e5-8061-a21941c4b1bd
+  cost {3}{U}
+  type Instant
+  spell {
+    return target nonland to hand; draw 1 card
+    label "Adamant" if spent 3 blue, create 1 "Food"
+  }
+}

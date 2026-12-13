@@ -1,0 +1,8 @@
+card "Dragon's Disciple" {
+  oracle_id 3e5d3574-cc92-434a-a210-fcda906391c8
+  cost {1}{W}
+  type Creature — Human Monk
+  pt 1/3
+  as this enters: you may reveal 1 Dragon card from hand chosen; if you do or you control Dragon, enters with 1 +1/+1 counter
+  static Dragon you control: has ward {1}
+}

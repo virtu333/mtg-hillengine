@@ -1,0 +1,9 @@
+card "Icy Blast" {
+  oracle_id f49302c5-8510-4360-841c-a59f53f87e0b
+  cost {X}{U}
+  type Instant
+  spell {
+    tap X target creatures
+    label "Ferocious" if you control creature with power 4 or greater, those targets doesn't untap next untap steps
+  }
+}

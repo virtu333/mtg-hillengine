@@ -1,0 +1,6 @@
+card "Voyager Staff" {
+  oracle_id 4573f044-7011-412e-81bd-ae8d0c21283b
+  cost {1}
+  type Artifact
+  activated {2}, sacrifice this: exile target creature; delayed target 1: return the exiled card to battlefield at beginning of the next end step
+}

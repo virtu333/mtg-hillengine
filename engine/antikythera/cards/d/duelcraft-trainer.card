@@ -1,0 +1,8 @@
+card "Duelcraft Trainer" {
+  oracle_id 81713b4d-85df-4b2c-9673-4f5162590149
+  cost {3}{W}
+  type Creature — Human Soldier
+  pt 3/3
+  keywords first strike
+  label "Coven" triggered at beginning of your combat step if 3 different powers: target creature you control gains double strike until end of turn
+}

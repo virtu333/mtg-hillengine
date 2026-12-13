@@ -1,0 +1,10 @@
+card "Warlock Class" {
+  oracle_id 766c2c67-d1ee-44ff-b9bb-355361646ef1
+  cost {B}
+  type Enchantment — Class
+  triggered at beginning of your end step if creature died this turn: each opponent loses 1 life
+  level 2 {1}{B}
+  triggered when this becomes level 2: dig 3 take card rest graveyard
+  level 3 {6}{B}
+  triggered at beginning of your end step: each opponent loses count equal life they lost this turn life
+}

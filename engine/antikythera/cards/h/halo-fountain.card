@@ -1,0 +1,8 @@
+card "Halo Fountain" {
+  oracle_id 36a9de4c-8073-475d-8679-e50844eef09e
+  cost {2}{W}
+  type Artifact
+  activated {W}, {T}, untap tapped creature you control: create 1 "1/1 green and white Citizen creature"
+  activated {W}{W}, {T}, untap 2 tapped creature you control: draw 1 card
+  activated {W}{W}{W}{W}{W}, {T}, untap 15 tapped creature you control: you win game
+}

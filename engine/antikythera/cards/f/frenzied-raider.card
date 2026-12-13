@@ -1,0 +1,7 @@
+card "Frenzied Raider" {
+  oracle_id 1207881c-4c03-48e1-9ca7-a2330e8053d1
+  cost {1}{R}
+  type Creature — Demon Berserker
+  pt 2/2
+  triggered whenever you activate a boast ability: put 1 +1/+1 counter on this
+}

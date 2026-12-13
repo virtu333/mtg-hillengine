@@ -1,0 +1,8 @@
+card "Plaza of Heroes" {
+  oracle_id 9c58d241-4d9f-4b46-b8ee-f4587f9acfd6
+  type Land
+  mana {C}
+  mana any only to cast legendary spell
+  activated {T}: add any color among legendary permanent you control
+  activated {3}, {T}, exile this: target legendary creature gains hexproof and indestructible until end of turn
+}

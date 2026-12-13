@@ -1,0 +1,6 @@
+card "Necra Sanctuary" {
+  oracle_id 2586a59d-8501-4c22-9d69-f4bf91de7024
+  cost {2}{B}
+  type Enchantment
+  triggered at beginning of your upkeep step if you control green or white permanent: target player loses 1 life; if you control green permanent and you control white permanent, that target 1 loses 3 life instead
+}

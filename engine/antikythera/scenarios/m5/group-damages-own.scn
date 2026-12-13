@@ -1,0 +1,46 @@
+scenario "Rakdos Charm: each creature deals 1 damage to its controller" {
+  battlefield A: "Badlands", "Badlands", "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Hill Giant", "Savannah Lions", "Llanowar Elves"
+  hand A: "Rakdos Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rakdos Charm" mode 3
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 17
+  assert damage "Hill Giant" 0
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield B contains "Savannah Lions"
+}
+
+scenario "Rakdos Charm: each creature deals damage as its own source (lifelink)" {
+  battlefield A: "Badlands", "Badlands", "Ajani's Sunstriker", "Grizzly Bears"
+  hand A: "Rakdos Charm"
+  life A 10
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rakdos Charm" mode 3
+  run_to turn 1 postcombat_main
+  assert life A 9
+}
+
+scenario "Rakdos Charm: destroy target artifact mode" {
+  battlefield A: "Badlands", "Badlands"
+  battlefield B: "Sol Ring"
+  hand A: "Rakdos Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rakdos Charm" mode 2 targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sol Ring"
+}
+
+scenario "Aura Barbs: enchantments hit their controllers, Auras their creatures" {
+  battlefield A: 3 "Mountain", "Hill Giant", "Rancor" on "Hill Giant", "Glorious Anthem"
+  battlefield B: "Grizzly Bears", "Pacifism" on "Grizzly Bears", "Glorious Anthem"
+  hand A: "Aura Barbs"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aura Barbs"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert life B 16
+  assert damage "Hill Giant" 2
+  assert damage "Grizzly Bears" 2
+}

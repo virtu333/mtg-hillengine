@@ -1,0 +1,11 @@
+scenario "enters making Blood, sacrifice drains" {
+  hand A: "Anje, Maid of Dishonor"
+  battlefield A: 4 "Swamp", 2 "Mountain", "Grizzly Bears"
+  turn 1 A: cast "Anje, Maid of Dishonor"
+  turn 1 A: wait
+  turn 1 A: activate "Anje, Maid of Dishonor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Blood"
+  assert life B 18
+  assert life A 22
+}

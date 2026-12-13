@@ -1,0 +1,19 @@
+scenario "Ian hits you and the target when modified" {
+  battlefield A: "Ian the Reckless" with 1 +1/+1
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 A: attack "Ian the Reckless"
+  turn 1 A: trigger "Ian the Reckless" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Ian unmodified does nothing" {
+  battlefield A: "Ian the Reckless"
+  start turn 1 A
+  turn 1 A: attack "Ian the Reckless"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 18
+}

@@ -1,0 +1,21 @@
+scenario "eunuchs intrigues leaves one blocker" {
+  battlefield A: "Grizzly Bears", 3 "Mountain"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Eunuchs' Intrigues"
+  turn 1 A: cast "Eunuchs' Intrigues" targeting player B
+  turn 1 B: choose "Hill Giant"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  turn 1 declare_blockers B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "eunuchs intrigues other creatures can't block" {
+  battlefield A: "Grizzly Bears", 3 "Mountain"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Eunuchs' Intrigues"
+  turn 1 A: cast "Eunuchs' Intrigues" targeting player B
+  turn 1 B: choose "Hill Giant"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  illegal turn 1 declare_blockers B: block "Grizzly Bears" with "Serra Angel"
+  run_to turn 1 postcombat_main
+}

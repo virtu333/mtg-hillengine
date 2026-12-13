@@ -1,0 +1,6 @@
+card "Mightstone" {
+  oracle_id 2f578020-9b39-4c61-8b0b-6d29187e022a
+  cost {4}
+  type Artifact
+  static attacking creature: +1/+0
+}

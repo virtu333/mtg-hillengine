@@ -1,0 +1,9 @@
+card "Mary Read and Anne Bonny" {
+  oracle_id 5182de2d-aceb-450e-bd20-8bc7db124334
+  cost {1}{U}{R}
+  type Legendary Creature — Human Assassin Pirate
+  pt 3/3
+  keywords haste
+  activated {T}: draw 1 card then discard 1 card
+  triggered whenever you discard Island or Pirate or Vehicle card: create 1 tapped "Treasure"
+}

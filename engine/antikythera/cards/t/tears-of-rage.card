@@ -1,0 +1,7 @@
+card "Tears of Rage" {
+  oracle_id 564ffd21-bffb-488d-a496-cca29f344cdc
+  cost {2}{R}{R}
+  type Instant
+  cast only during declare attackers
+  spell: each attacking creature you control gets +1/+0 count where attacking creature until end of turn; delayed each attacking creature you control: sacrifice those creatures at beginning of the next end step
+}

@@ -1,0 +1,7 @@
+card "Tyrant of Discord" {
+  oracle_id ce1bf2c4-93d5-41e3-a450-6b95fad7dd21
+  cost {4}{R}{R}{R}
+  type Creature — Elemental
+  pt 7/7
+  triggered when this enters: target opponent sacrifices at random until land
+}

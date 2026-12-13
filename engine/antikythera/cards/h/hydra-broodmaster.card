@@ -1,0 +1,8 @@
+card "Hydra Broodmaster" {
+  oracle_id 9e4fb4b1-9b28-4a49-b4ac-d5549c08594d
+  cost {4}{G}{G}
+  type Creature — Hydra
+  pt 7/7
+  activated {X}{X}{G}: monstrosity X
+  triggered when this becomes monstrous: create x "0/0 green Hydra creature" sized x
+}

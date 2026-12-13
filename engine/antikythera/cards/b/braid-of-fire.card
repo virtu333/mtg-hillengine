@@ -1,0 +1,6 @@
+card "Braid of Fire" {
+  oracle_id 796009b3-73b5-42c0-a490-66f12be5a42e
+  cost {1}{R}
+  type Enchantment
+  cumulative upkeep: add {R}
+}

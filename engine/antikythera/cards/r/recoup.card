@@ -1,0 +1,7 @@
+card "Recoup" {
+  oracle_id f80d151c-7489-4189-8c5b-6d2a730d238e
+  cost {1}{R}
+  type Sorcery
+  flashback {3}{R}
+  spell: target sorcery card from your graveyard gains flashback
+}

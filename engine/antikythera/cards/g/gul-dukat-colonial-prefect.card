@@ -1,0 +1,8 @@
+card "Gul Dukat, Colonial Prefect" {
+  oracle_id f41f0290-0f9d-4c51-935e-f69d2120e4a7
+  cost {4}{B}{B}{B}
+  type Legendary Creature — Cardassian Rogue
+  pt 6/6
+  keywords menace
+  triggered at beginning of every end step: each opponent loses count equal life that player lost this turn life; you gain count equal life lost this way life
+}

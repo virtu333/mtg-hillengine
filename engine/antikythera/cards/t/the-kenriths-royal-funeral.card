@@ -1,0 +1,7 @@
+card "The Kenriths' Royal Funeral" {
+  oracle_id b4b0a4b7-b36f-4c96-b07b-a86c1efd333e
+  cost {2}{W}{B}
+  type Legendary Enchantment
+  triggered when this enters: exile up to 2 target legendary creature card from your graveyard; you draw count where greatest mana value exiled this way cards, and you lose count where greatest mana value exiled this way life
+  spells legendary you cast cost {1} less count each exiled with this
+}

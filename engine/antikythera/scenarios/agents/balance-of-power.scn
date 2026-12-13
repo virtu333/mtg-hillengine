@@ -1,0 +1,19 @@
+scenario "Balance of Power draws the difference when the opponent has more cards" {
+  battlefield A: 5 "Island"
+  hand A: "Balance of Power", "Forest"
+  hand B: "Forest", "Forest", "Forest", "Forest", "Forest"
+  library A: 10 "Island"
+  turn 1 A: cast "Balance of Power" targeting player B
+  run_to turn 1 postcombat_main
+  # one card left in hand against five: draws four
+  assert hand A count 5
+}
+scenario "Balance of Power draws nothing when the opponent has fewer cards" {
+  battlefield A: 5 "Island"
+  hand A: "Balance of Power", "Forest", "Forest", "Forest"
+  hand B: "Forest"
+  library A: 10 "Island"
+  turn 1 A: cast "Balance of Power" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}

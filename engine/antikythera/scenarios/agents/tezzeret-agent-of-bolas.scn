@@ -1,0 +1,26 @@
+scenario "minus one makes an artifact a 5/5 creature" {
+  battlefield A: "Tezzeret, Agent of Bolas" with 3 loyalty, "Sol Ring"
+  turn 1 A: activate "Tezzeret, Agent of Bolas" ability 2 targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert is "Sol Ring" creature
+  assert power "Sol Ring" 5
+  assert toughness "Sol Ring" 5
+  assert counters "Tezzeret, Agent of Bolas" loyalty 2
+}
+
+scenario "minus four drains twice the artifacts" {
+  battlefield A: "Tezzeret, Agent of Bolas" with 4 loyalty, "Sol Ring", "Sol Ring", "Ornithopter"
+  turn 1 A: activate "Tezzeret, Agent of Bolas" ability 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert life A 26
+}
+
+scenario "plus one takes an artifact from the top five" {
+  battlefield A: "Tezzeret, Agent of Bolas"
+  library A: "Forest", "Forest", "Sol Ring", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Tezzeret, Agent of Bolas" ability 1
+  run_to turn 1 postcombat_main
+  assert hand A contains "Sol Ring"
+  assert counters "Tezzeret, Agent of Bolas" loyalty 4
+}

@@ -1,0 +1,7 @@
+card "Battletide Alchemist" {
+  oracle_id 4867cc47-de84-4958-b1de-4a0a5050210e
+  cost {3}{W}{W}
+  type Creature — Kithkin Cleric
+  pt 3/4
+  replace damage to each player: may prevent next count where Cleric you control
+}

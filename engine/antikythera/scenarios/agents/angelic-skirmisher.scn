@@ -1,0 +1,20 @@
+scenario "angelic skirmisher: one choice at the beginning of combat, all creatures gain it" {
+  battlefield A: "Angelic Skirmisher", "Grizzly Bears"
+  turn 1 begin_combat A: choose "3"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+  assert tapped "Grizzly Bears"
+}
+
+scenario "angelic skirmisher: vigilance chosen" {
+  battlefield A: "Angelic Skirmisher", "Grizzly Bears"
+  turn 1 begin_combat A: choose "2"
+  turn 1 A: attack "Grizzly Bears", "Angelic Skirmisher"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert life A 20
+  assert untapped "Grizzly Bears"
+  assert untapped "Angelic Skirmisher"
+}

@@ -1,0 +1,9 @@
+card "Bladecoil Serpent" {
+  oracle_id e469bb22-57f1-4555-b3c0-9ea108e6cc12
+  cost {X}{6}
+  type Artifact Creature — Serpent
+  pt 5/4
+  triggered when this enters: draw count foreach blue pairs spent cards
+  triggered when this enters: each opponent discards count foreach black pairs spent cards
+  triggered when this enters: it gets +1/+0 count foreach red pairs spent and gains trample and haste until end of turn
+}

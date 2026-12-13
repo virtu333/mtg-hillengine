@@ -1,0 +1,20 @@
+scenario "bonus with a Swamp" {
+  battlefield A: "Sedge Sliver", "Swamp"
+  run_to turn 1 precombat_main
+  assert power "Sedge Sliver" 3
+  assert toughness "Sedge Sliver" 3
+}
+scenario "no bonus without a Swamp" {
+  battlefield A: "Sedge Sliver", "Mountain"
+  run_to turn 1 precombat_main
+  assert power "Sedge Sliver" 2
+}
+scenario "regenerate for B" {
+  battlefield A: "Sedge Sliver", 2 "Swamp"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  turn 1 A: activate "Sedge Sliver"
+  turn 1 begin_combat B: cast "Murder" targeting "Sedge Sliver"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sedge Sliver"
+}

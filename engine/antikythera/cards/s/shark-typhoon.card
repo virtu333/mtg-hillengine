@@ -1,0 +1,8 @@
+card "Shark Typhoon" {
+  oracle_id 8c0520fa-276b-4d21-b4a9-dce1fce59f6b
+  cost {5}{U}
+  type Enchantment
+  triggered whenever you cast noncreature spell: create 1 "0/0 blue Shark creature with flying" sized count where mana value of that spell
+  cycling {X}{1}{U}
+  triggered when you cycle this: create 1 "0/0 blue Shark creature with flying" sized x
+}

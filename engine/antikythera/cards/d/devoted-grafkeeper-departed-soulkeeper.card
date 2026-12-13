@@ -1,0 +1,18 @@
+card "Devoted Grafkeeper // Departed Soulkeeper" {
+  oracle_id 0a154fb2-9f23-4c22-baee-728492385d6d
+  layout transform
+  cost {W}{U}
+  type Creature — Human Peasant
+  pt 2/1
+  triggered when this enters: mill 2 cards
+  triggered whenever you cast a spell from your graveyard: tap target creature you don't control
+  disturb {1}{W}{U}
+  face "Departed Soulkeeper" {
+    type Creature — Spirit
+    pt 3/1
+    color blue white
+    keywords flying
+    can block only creature with flying
+    exiled instead of graveyard
+  }
+}

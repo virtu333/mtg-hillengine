@@ -1,0 +1,8 @@
+card "Spell Satchel" {
+  oracle_id 912c5e71-554c-4e31-8831-018760752eb1
+  cost {2}
+  type Artifact
+  label "Magecraft" triggered whenever you cast or copy instant or sorcery spell: put 1 book counters on this
+  activated {T}, remove 1 book counters from this: add {C}
+  activated {3}, {T}, remove 3 book counters from this: draw 1 cards
+}

@@ -1,0 +1,9 @@
+card "Borne Upon a Wind" {
+  oracle_id ce19962d-94f9-4b2b-b668-963c0acce308
+  cost {1}{U}
+  type Instant
+  spell {
+    you gain ability { spells you cast have flash } until end of turn
+    draw 1 card
+  }
+}

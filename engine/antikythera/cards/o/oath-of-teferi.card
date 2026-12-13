@@ -1,0 +1,7 @@
+card "Oath of Teferi" {
+  oracle_id ee00a42d-6ee4-4e46-92d6-62e8e5910880
+  cost {3}{W}{U}
+  type Legendary Enchantment
+  triggered when this enters: exile another target permanent you control; delayed target 1: return it to battlefield under its owner's control at beginning of the next end step
+  you may activate the loyalty abilities of planeswalker you control twice each turn
+}

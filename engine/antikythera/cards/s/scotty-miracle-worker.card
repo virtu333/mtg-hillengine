@@ -1,0 +1,7 @@
+card "Scotty, Miracle Worker" {
+  oracle_id 8e5057ae-165c-4fe4-b712-a638b7eea038
+  cost {1}{U}{U}
+  type Legendary Creature — Human Artificer
+  pt 2/3
+  static during your main phase, each card in your graveyard: has beam me up
+}

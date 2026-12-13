@@ -1,0 +1,17 @@
+scenario "enters with two Food" {
+  hand A: "Bill the Pony"
+  battlefield A: 4 "Plains"
+  turn 1 A: cast "Bill the Pony"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Food"
+}
+scenario "sacrificing Food makes damage use toughness" {
+  battlefield A: "Bill the Pony", "Food"
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 A: activate "Bill the Pony" targeting "Bill the Pony"
+  turn 1 A: attack "Bill the Pony"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A lacks "Food"
+}

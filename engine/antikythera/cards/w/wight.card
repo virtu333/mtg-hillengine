@@ -1,0 +1,8 @@
+card "Wight" {
+  oracle_id 0a07a676-890f-49a2-9a2d-17d7b1dc6868
+  cost {1}{B}
+  type Creature — Zombie Soldier
+  pt 3/2
+  enters tapped
+  label "Life Drain" triggered whenever creature dealt damage by this this turn dies: create 1 tapped "2/2 black Zombie creature" and exile triggering card
+}

@@ -1,0 +1,9 @@
+card "The Duke, Rebel Sentry" {
+  oracle_id 1c55047d-badc-49bb-b791-e9759577e4eb
+  cost {W}
+  type Legendary Creature — Human Rebel Ally
+  pt 0/1
+  pronoun he
+  enters with 1 +1/+1 counter
+  activated {T}, remove 1 counter from this: put 1 +1/+1 counter on another target creature you control; target 1 gains hexproof until end of turn
+}

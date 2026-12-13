@@ -1,0 +1,8 @@
+card "Pact Weapon" {
+  oracle_id bc2c02f6-2b6b-4016-b006-12ce0a1a2450
+  cost {3}{B}
+  type Artifact — Equipment
+  you don't lose for zero life as long as attached is creature
+  triggered whenever enchanted creature attacks: draw 1 card and reveal it; the creature gets +1/+1 count where mana value of that card and you lose count where mana value of that card life
+  equip discard 1 card
+}

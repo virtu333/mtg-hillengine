@@ -1,0 +1,9 @@
+card "Once and Future" {
+  oracle_id f666c38d-e601-4aa9-b140-4b6607bb12dd
+  cost {3}{G}
+  type Instant
+  spell {
+    return target card from your graveyard to hand; put up to 1 target other card from your graveyard on top of library; exile this
+    label "Adamant" if spent 3 green, instead return those cards to your hand and exile this
+  }
+}

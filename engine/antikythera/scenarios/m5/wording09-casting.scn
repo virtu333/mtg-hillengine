@@ -1,0 +1,222 @@
+# Wave 27 wording-09: casting from graveyards and exile, free casts.
+
+scenario "Liliana, Untouched by Death +1 drains if a Zombie is milled" {
+  battlefield A: "Liliana, Untouched by Death"
+  library A: "Plains", "Diregraf Ghoul", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana, Untouched by Death" ability 1
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "Liliana, Untouched by Death -3 lets Zombie spells be cast from the graveyard" {
+  battlefield A: "Liliana, Untouched by Death", "Swamp"
+  graveyard A: "Diregraf Ghoul"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana, Untouched by Death" ability 3
+  turn 1 A: cast "Diregraf Ghoul" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Diregraf Ghoul"
+}
+
+scenario "Liliana, Untouched by Death -3 doesn't cover other creatures" {
+  battlefield A: "Liliana, Untouched by Death", 2 "Forest"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana, Untouched by Death" ability 3
+  illegal turn 1 A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# "You may cast instant and sorcery spells from your graveyard. If a spell
+# cast this way would be put into your graveyard, exile it instead."
+scenario "Jaya Ballard's emblem casts a Shock from the graveyard and exiles it" {
+  battlefield A: "Jaya Ballard" with 8 loyalty, "Mountain"
+  graveyard A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jaya Ballard" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Shock"
+}
+
+scenario "Vohar casts a Shock from the graveyard and exiles it" {
+  battlefield A: "Vohar, Vodalian Desecrator", "Island", "Swamp", "Mountain"
+  graveyard A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vohar, Vodalian Desecrator" ability 2 targeting "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Shock"
+  assert graveyard A contains "Vohar, Vodalian Desecrator"
+}
+
+scenario "Radiant Scrollwielder recasts an instant from exile with lifelink" {
+  battlefield A: "Radiant Scrollwielder", "Mountain"
+  graveyard A: "Shock"
+  start turn 1 A
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+  assert exile A contains "Shock"
+}
+
+scenario "Jace, Vryn's Prodigy transforms with five cards in the graveyard" {
+  battlefield A: "Jace, Vryn's Prodigy // Jace, Telepath Unbound"
+  hand A: "Plains"
+  graveyard A: 5 "Island"
+  library A: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, Vryn's Prodigy"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Jace, Telepath Unbound"
+}
+
+scenario "Jace, Telepath Unbound -3 casts an instant from the graveyard and exiles it" {
+  battlefield A: "Jace, Vryn's Prodigy // Jace, Telepath Unbound", "Mountain"
+  hand A: "Plains"
+  graveyard A: 5 "Island", "Shock"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, Vryn's Prodigy"
+  turn 3 A: activate "Jace, Telepath Unbound" ability 2 targeting "Shock"
+  turn 3 A: wait
+  turn 3 A: cast "Shock" from graveyard targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert exile A contains "Shock"
+}
+
+scenario "Glimpse the Cosmos from the graveyard with a Giant, then exiled" {
+  battlefield A: "Hill Giant", "Island"
+  graveyard A: "Glimpse the Cosmos"
+  library A: "Forest", "Plains", "Swamp", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse the Cosmos" from graveyard
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert exile A contains "Glimpse the Cosmos"
+}
+
+scenario "Glimpse the Cosmos can't be cast from the graveyard without a Giant" {
+  battlefield A: "Grizzly Bears", "Island"
+  graveyard A: "Glimpse the Cosmos"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Glimpse the Cosmos" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Glimpse the Cosmos"
+}
+
+scenario "Magmatic Channeler exiles two, chooses one, and plays it" {
+  battlefield A: "Magmatic Channeler", "Mountain"
+  hand A: "Plains"
+  graveyard A: "Lightning Bolt", "Opt", "Divination", "Giant Growth"
+  library A: "Island", "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magmatic Channeler" discarding "Plains"
+  turn 1 A: choose "Shock"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert power "Magmatic Channeler" 4
+  assert exile A contains "Island"
+}
+
+scenario "Party Thrasher discards to exile two and play one" {
+  battlefield A: "Party Thrasher", "Mountain"
+  hand A: "Plains"
+  library A: "Island", "Shock", "Forest"
+  start turn 1 A
+  turn 1 precombat_main A: choose "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Plains"
+}
+
+scenario "Apex of Power: cast an exiled card with the ten mana" {
+  battlefield A: 10 "Mountain"
+  hand A: "Apex of Power"
+  library A: "Hill Giant", 6 "Plains", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Apex of Power"
+  turn 1 A: choose red
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Fallen Shinobi plays the exiled cards for free" {
+  battlefield A: "Fallen Shinobi"
+  library B: "Hill Giant", "Mountain", "Plains"
+  start turn 2 A
+  turn 2 A: attack "Fallen Shinobi"
+  turn 2 postcombat_main A: cast "Hill Giant"
+  turn 2 postcombat_main A: play "Mountain"
+  run_to turn 2 end
+  assert life B 15
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Mountain"
+}
+
+scenario "Galvanoth casts a sorcery from the top of the library" {
+  battlefield A: "Galvanoth"
+  library A: "Divination", "Plains", "Plains", "Plains"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Divination"
+  assert hand A count 2
+}
+
+scenario "Galvanoth doesn't cast a creature" {
+  battlefield A: "Galvanoth"
+  library A: "Hill Giant", "Plains", "Plains"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert library A contains "Hill Giant"
+}
+
+scenario "Hazoret's Undying Fury casts the cheap spells and lands stay tapped" {
+  battlefield A: 6 "Mountain"
+  hand A: "Hazoret's Undying Fury"
+  library A: 3 "Ornithopter", "Hill Giant", "Plains", "Plains"
+  seed 3
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hazoret's Undying Fury"
+  run_to turn 3 upkeep
+  assert tapped oldest A "Mountain"
+  assert tapped newest A "Mountain"
+  assert battlefield A contains 3 "Ornithopter"
+}
+
+scenario "Villainous Wealth casts the opponent's cards with mana value X or less" {
+  battlefield A: "Swamp", "Forest", "Island", 2 "Plains"
+  hand A: "Villainous Wealth"
+  library B: "Ornithopter", "Hill Giant", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Villainous Wealth" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert exile B contains "Hill Giant"
+}
+
+scenario "Collected Conjuring casts two sorceries and bottoms the rest" {
+  battlefield A: "Island", "Mountain", 2 "Plains"
+  hand A: "Collected Conjuring"
+  library A: "Divination", "Divination", "Hill Giant", "Plains", "Plains", "Plains", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Conjuring"
+  run_to turn 1 postcombat_main
+  assert hand A contains 4 "Island"
+  assert library A contains "Hill Giant"
+  assert exile A lacks "Hill Giant"
+}

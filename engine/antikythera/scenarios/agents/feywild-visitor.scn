@@ -1,0 +1,13 @@
+# No commanders in a scenario game (CR 903): "Commander creatures you own"
+# matches nothing, so an ordinary creature gets no Faerie Dragon trigger.
+scenario "the Background resolves, but a non-commander creature gets nothing" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  hand A: "Feywild Visitor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feywild Visitor"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Feywild Visitor"
+  assert life B 18
+  assert battlefield A contains 0 "Faerie Dragon"
+}

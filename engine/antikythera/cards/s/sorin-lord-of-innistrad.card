@@ -1,0 +1,9 @@
+card "Sorin, Lord of Innistrad" {
+  oracle_id 5c780dda-ee76-482a-a610-53c321c4fdec
+  cost {2}{W}{B}
+  type Legendary Planeswalker — Sorin
+  loyalty 3
+  loyalty +1: create 1 "1/1 black Vampire creature with lifelink"
+  loyalty -2: emblem "Sorin, Lord of Innistrad emblem"
+  loyalty -6: destroy up to 3 target andor creature or other planeswalker; return all card put into a graveyard this way to battlefield under your control chosen
+}

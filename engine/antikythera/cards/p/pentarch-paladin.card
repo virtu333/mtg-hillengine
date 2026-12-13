@@ -1,0 +1,9 @@
+card "Pentarch Paladin" {
+  oracle_id f27f91fb-009a-4cbd-858e-15db88b65b9f
+  cost {2}{W}{W}{W}
+  type Creature — Human Knight
+  pt 3/3
+  keywords flanking
+  as this enters choose color
+  activated {W}{W}, {T}: destroy target of chosen color permanent
+}

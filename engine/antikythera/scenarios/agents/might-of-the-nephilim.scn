@@ -1,0 +1,26 @@
+scenario "gets +2/+2 for each of its colors" {
+  battlefield A: 2 "Forest", "Grizzly Bears", "Ancient Spider"
+  hand A: "Might of the Nephilim"
+  turn 1 A: cast "Might of the Nephilim" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+}
+
+scenario "a two-color creature gets +4/+4" {
+  battlefield A: 2 "Forest", "Ancient Spider"
+  hand A: "Might of the Nephilim"
+  turn 1 A: cast "Might of the Nephilim" targeting "Ancient Spider"
+  run_to turn 1 postcombat_main
+  assert power "Ancient Spider" 6
+  assert toughness "Ancient Spider" 9
+}
+
+scenario "a colorless creature gets nothing" {
+  battlefield A: 2 "Forest", "Ornithopter"
+  hand A: "Might of the Nephilim"
+  turn 1 A: cast "Might of the Nephilim" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert power "Ornithopter" 0
+  assert toughness "Ornithopter" 2
+}

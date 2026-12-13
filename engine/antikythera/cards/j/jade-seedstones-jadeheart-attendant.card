@@ -1,0 +1,14 @@
+card "Jade Seedstones // Jadeheart Attendant" {
+  oracle_id fa2c984a-6bc1-4ec8-93d7-87f9f06b841e
+  layout transform
+  cost {3}{G}
+  type Artifact
+  triggered when this enters: distribute 3 +1/+1 counters among 1 to 3 target creatures you control
+  craft with creature {5}{G}{G}
+  face "Jadeheart Attendant" {
+    type Artifact Creature — Golem
+    pt 7/7
+    color green
+    triggered when this enters: you gain count equal mana value of exiled card used to craft life
+  }
+}

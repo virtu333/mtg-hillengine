@@ -1,0 +1,7 @@
+card "Poison the Cup" {
+  oracle_id 58020778-554c-4af6-8484-0b90f64bc5d9
+  cost {1}{B}{B}
+  type Instant
+  spell: destroy target creature; if foretold, scry 2
+  foretell {1}{B}
+}

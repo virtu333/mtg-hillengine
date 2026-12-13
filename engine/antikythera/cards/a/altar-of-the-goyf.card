@@ -1,0 +1,7 @@
+card "Altar of the Goyf" {
+  oracle_id 51d7bd70-0874-41d4-94bc-c3e14c968668
+  cost {5}
+  type Kindred Artifact — Lhurgoyf
+  triggered whenever creature you control attacks alone: triggering it gets +1/+1 count where card types in graveyards until end of turn
+  static Lhurgoyf creature you control: has trample
+}

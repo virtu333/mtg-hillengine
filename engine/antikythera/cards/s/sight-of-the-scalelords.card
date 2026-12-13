@@ -1,0 +1,6 @@
+card "Sight of the Scalelords" {
+  oracle_id 4f868b9b-42f4-4f74-bce2-3f9c063a572c
+  cost {4}{G}
+  type Enchantment
+  triggered at beginning of your combat step: each creature you control with toughness 4 or greater gets +2/+2 and gains vigilance until end of turn
+}

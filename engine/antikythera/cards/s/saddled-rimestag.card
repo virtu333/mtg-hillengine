@@ -1,0 +1,7 @@
+card "Saddled Rimestag" {
+  oracle_id 731898d3-465b-4ecb-a346-b91881714ebc
+  cost {1}{G}
+  type Snow Creature — Elk
+  pt 2/2
+  static this: +2/+2 as long as had other creature enter this turn
+}

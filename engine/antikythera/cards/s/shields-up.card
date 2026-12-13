@@ -1,0 +1,6 @@
+card "Shields Up!" {
+  oracle_id 0e14940b-87e1-4139-8f30-3629b3ad3a59
+  cost {1}{W}
+  type Instant
+  spell: target artifact or creature you control gains hexproof and indestructible until end of turn; if target 1 is creature, put 1 +1/+1 counter on it
+}

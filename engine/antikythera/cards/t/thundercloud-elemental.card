@@ -1,0 +1,9 @@
+card "Thundercloud Elemental" {
+  oracle_id 24b44a35-496a-48e9-91ee-98b327d867e4
+  cost {5}{U}{U}
+  type Creature — Elemental
+  pt 3/4
+  keywords flying
+  activated {3}{U}: tap all creature with toughness 2 or less
+  activated {3}{U}: every other creature loses flying until end of turn
+}

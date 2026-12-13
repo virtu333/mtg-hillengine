@@ -1,0 +1,8 @@
+card "Battlefield Thaumaturge" {
+  oracle_id 70d2f5f7-f727-48e1-9532-8d365b1c1ae5
+  cost {1}{U}
+  type Creature — Human Wizard
+  pt 2/1
+  spells instant or sorcery you cast cost {1} less for each target creature
+  label "Heroic" triggered whenever you cast a spell that targets this: this gains hexproof until end of turn
+}

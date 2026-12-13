@@ -1,0 +1,7 @@
+card "Esper Sentinel" {
+  oracle_id 5def9f38-0a0b-4e8d-9f9d-29dcb46520b4
+  cost {W}
+  type Artifact Creature — Human Soldier
+  pt 1/1
+  triggered whenever an opponent casts their first noncreature spell each turn: draw 1 card unless that player pays {X} count where power
+}

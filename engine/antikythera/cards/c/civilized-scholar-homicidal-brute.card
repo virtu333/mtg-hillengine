@@ -1,0 +1,14 @@
+card "Civilized Scholar // Homicidal Brute" {
+  oracle_id 8662c9be-2244-4ea3-bf80-31a117f40a59
+  layout transform
+  cost {2}{U}
+  type Creature — Human Advisor
+  pt 0/1
+  activated {T}: draw 1 card, then discard 1 card; if creature card is discarded this way, untap this, then transform this
+  face "Homicidal Brute" {
+    type Creature — Human Mutant
+    pt 5/1
+    color red
+    triggered at beginning of your end step if this not attacked this turn: tap this, then transform this
+  }
+}

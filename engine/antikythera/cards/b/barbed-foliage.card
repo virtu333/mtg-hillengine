@@ -1,0 +1,7 @@
+card "Barbed Foliage" {
+  oracle_id f9275c99-0616-44b3-a19e-98c683e87ad3
+  cost {2}{G}{G}
+  type Enchantment
+  triggered whenever creature attacks you: it loses flanking until end of turn
+  triggered whenever creature without flying attacks you: deal 1 damage to it
+}

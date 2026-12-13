@@ -1,0 +1,8 @@
+card "Chisei, Heart of Oceans" {
+  oracle_id f91407fe-3c3b-4ffc-81de-cb8c5b0fe526
+  cost {2}{U}{U}
+  type Legendary Creature — Spirit
+  pt 4/4
+  keywords flying
+  triggered at beginning of your upkeep: sacrifice this unless you remove 1 counter from 1 permanent you control chosen
+}

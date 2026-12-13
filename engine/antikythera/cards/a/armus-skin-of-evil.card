@@ -1,0 +1,9 @@
+card "Armus, Skin of Evil" {
+  oracle_id 42c77c4d-90bb-45d6-a9e0-36704b5a2b11
+  cost {5}{B}{B}
+  type Legendary Creature — Ooze Horror
+  pt 6/6
+  keywords menace
+  triggered at beginning of your end step: target opponent discards 2 cards
+  activated {2}{B}, discard this: target creature gets -4/-4
+}

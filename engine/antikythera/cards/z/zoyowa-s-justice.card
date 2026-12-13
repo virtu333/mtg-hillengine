@@ -1,0 +1,6 @@
+card "Zoyowa's Justice" {
+  oracle_id 17e11f0c-4ac7-4060-9e0b-27cd5c151e50
+  cost {1}{R}
+  type Instant
+  spell: owner of target artifact or creature with mana value 1 or greater shuffles it into library; then that player does discover count where mana value of target 1
+}

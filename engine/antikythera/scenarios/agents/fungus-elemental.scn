@@ -1,0 +1,21 @@
+scenario "Fungus Elemental grows the turn it enters" {
+  battlefield A: 5 "Forest"
+  hand A: "Fungus Elemental"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fungus Elemental"
+  turn 1 A: wait
+  turn 1 A: activate "Fungus Elemental" sacrificing "Forest"
+  run_to turn 1 postcombat_main
+  assert counters "Fungus Elemental" +2/+2 1
+  assert power "Fungus Elemental" 5
+  assert toughness "Fungus Elemental" 5
+  assert battlefield A contains 4 "Forest"
+}
+
+scenario "Fungus Elemental cannot grow on a later turn" {
+  battlefield A: "Fungus Elemental", 2 "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Fungus Elemental" sacrificing "Forest"
+  run_to turn 1 postcombat_main
+  assert power "Fungus Elemental" 3
+}

@@ -1,0 +1,9 @@
+card "Hand of the Praetors" {
+  oracle_id f595c7f6-783f-4825-9c1a-e7f8edd380fd
+  cost {3}{B}
+  type Creature — Phyrexian Zombie
+  pt 3/2
+  keywords infect
+  static other creature with infect you control: +1/+1
+  triggered whenever you cast creature with infect spell: target player gets 1 poison counters
+}

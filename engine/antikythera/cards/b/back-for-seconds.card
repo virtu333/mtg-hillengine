@@ -1,0 +1,7 @@
+card "Back for Seconds" {
+  oracle_id ee3d21b9-58b4-480c-bae3-26de50f1a5c6
+  cost {2}{B}
+  type Sorcery
+  bargain
+  spell: return up to 2 target creature card from your graveyard to hand; if bargained, put up to 1 card with mana value 4 or less returned this way onto battlefield instead of hand chosen
+}

@@ -1,0 +1,37 @@
+scenario "Lambholt Pacifist cannot attack without a power 4 creature" {
+  battlefield A: "Lambholt Pacifist", "Grizzly Bears"
+  start turn 3 A precombat_main
+  illegal turn 3 A: attack "Lambholt Pacifist"
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+scenario "Lambholt Pacifist attacks with a power 4 creature" {
+  battlefield A: "Lambholt Pacifist", "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Lambholt Pacifist"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+scenario "Lambholt Pacifist transforms after a turn with no spells" {
+  battlefield A: "Lambholt Pacifist"
+  run_to turn 2 draw
+  assert power "Lambholt Butcher" 4
+}
+scenario "Lambholt Pacifist stays after a turn with a spell" {
+  battlefield A: "Lambholt Pacifist", "Mountain"
+  hand A: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 4 draw
+  assert power "Lambholt Pacifist" 3
+}
+scenario "Lambholt Butcher transforms back after two spells in a turn" {
+  battlefield A: "Lambholt Butcher", 2 "Mountain"
+  hand A: 2 "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 4 draw
+  assert power "Lambholt Pacifist" 3
+}

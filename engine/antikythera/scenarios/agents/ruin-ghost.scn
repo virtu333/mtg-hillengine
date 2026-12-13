@@ -1,0 +1,16 @@
+scenario "Ruin Ghost blinks a tapped land, which returns untapped" {
+  battlefield A: "Ruin Ghost", "Plains", "Forest" tapped
+  start turn 3 A precombat_main
+  turn 3 precombat_main A: activate "Ruin Ghost" targeting "Forest"
+  run_to turn 3 postcombat_main
+  assert untapped "Forest"
+  assert battlefield A contains "Forest"
+  assert tapped "Ruin Ghost"
+}
+scenario "Ruin Ghost can't target an opponent's land" {
+  battlefield A: "Ruin Ghost", "Plains"
+  battlefield B: "Forest"
+  start turn 3 A precombat_main
+  illegal turn 3 precombat_main A: activate "Ruin Ghost" targeting B "Forest"
+  run_to turn 3 postcombat_main
+}

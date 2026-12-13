@@ -1,0 +1,27 @@
+scenario "attack trigger deals damage equal to power to the target creature" {
+  battlefield A: "Ravenous Tyrannosaurus"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Ravenous Tyrannosaurus"
+  turn 1 A: trigger "Ravenous Tyrannosaurus" targeting "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert graveyard B contains "Grizzly Bears"
+}
+scenario "the excess damage is dealt to the creature's controller" {
+  battlefield A: "Ravenous Tyrannosaurus"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Ravenous Tyrannosaurus"
+  turn 1 A: trigger "Ravenous Tyrannosaurus" targeting "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 16
+}
+scenario "devour sacrifices creatures for three counters each" {
+  battlefield A: "Hill Giant", 3 "Mountain", 3 "Forest"
+  hand A: "Ravenous Tyrannosaurus"
+  turn 1 A: cast "Ravenous Tyrannosaurus"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert counters "Ravenous Tyrannosaurus" +1/+1 3
+  assert power "Ravenous Tyrannosaurus" 9
+}

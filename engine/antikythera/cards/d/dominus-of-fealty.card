@@ -1,0 +1,8 @@
+card "Dominus of Fealty" {
+  oracle_id f5e18b27-c5cc-4f5e-b767-4b1b43e00fd0
+  cost {U/R}{U/R}{U/R}{U/R}{U/R}
+  type Creature — Spirit Avatar
+  pt 4/4
+  keywords flying
+  triggered at beginning of your upkeep: you may gain control of target permanent until end of turn; if you do, untap it and it gains haste until end of turn
+}

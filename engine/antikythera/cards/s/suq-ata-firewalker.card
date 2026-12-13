@@ -1,0 +1,8 @@
+card "Suq'Ata Firewalker" {
+  oracle_id c9c0bb7e-8dfc-481c-80f7-b6652b63df39
+  cost {1}{U}{U}
+  type Creature — Human Wizard
+  pt 0/1
+  untargetable by red spells or abilities from red sources
+  activated {T}: deal 1 damage to any target
+}

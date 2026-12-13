@@ -1,0 +1,6 @@
+card "Settle the Wreckage" {
+  oracle_id 2a2ea189-b663-4f4a-bb23-ff7a4af25f71
+  cost {2}{W}{W}
+  type Instant
+  spell: exile all attacking creature target player controls; that player may search count that many exiled this way, basic land card to battlefield tapped that card
+}

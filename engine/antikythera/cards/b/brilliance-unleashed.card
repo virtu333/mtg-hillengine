@@ -1,0 +1,9 @@
+card "Brilliance Unleashed" {
+  oracle_id b047cd3f-9129-41cc-8b91-b0dc970f5068
+  cost {4}{U}{R}
+  type Sorcery
+  choose one or both {
+    mode: deal 5 damage to target creature
+    mode: choose target artifact card from your graveyard; return target 1 to battlefield if target 1 is artifact creature card; otherwise, return target 1 to battlefield and target 1 is 3/3 Robot artifact creature with flying
+  }
+}

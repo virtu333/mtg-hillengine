@@ -1,0 +1,9 @@
+card "Perils of the Past" {
+  oracle_id f1f77fb4-2c83-4cbf-894e-624abe6cd95f
+  cost {1}{R}
+  type Instant
+  choose one {
+    mode "Use the Relic": target creature gets +3/+2
+    mode "Destroy the Relic": destroy target artifact
+  }
+}

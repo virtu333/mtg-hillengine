@@ -1,0 +1,34 @@
+scenario "Fiery Bombardment counts the sacrificed creature's red symbols" {
+  battlefield A: "Fiery Bombardment", "Ash Zealot", 2 "Mountain"
+  turn 1 A: activate "Fiery Bombardment" sacrificing "Ash Zealot" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ash Zealot"
+  assert life B 18
+}
+scenario "Fiery Bombardment: a creature without red symbols deals nothing" {
+  battlefield A: "Fiery Bombardment", "Grizzly Bears", 2 "Mountain"
+  turn 1 A: activate "Fiery Bombardment" sacrificing "Grizzly Bears" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 20
+}
+scenario "Phosphorescent Feast gains 2 life for each green symbol revealed" {
+  battlefield A: 5 "Forest"
+  hand A: "Phosphorescent Feast", "Centaur Courser", "Llanowar Elves", "Shock"
+  turn 1 A: cast "Phosphorescent Feast"
+  turn 1 A: choose "Centaur Courser"
+  turn 1 A: choose "Llanowar Elves"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert hand A contains "Centaur Courser"
+}
+scenario "Phosphorescent Feast counts only the cards revealed" {
+  battlefield A: 5 "Forest"
+  hand A: "Phosphorescent Feast", "Centaur Courser", "Llanowar Elves"
+  turn 1 A: cast "Phosphorescent Feast"
+  turn 1 A: choose "Centaur Courser"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert life A 22
+}

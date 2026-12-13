@@ -1,0 +1,150 @@
+# Renderer near-misses, twenty-fifth wave (wording-b), second batch: each
+# card's amounts and targets.
+
+scenario "Admonition Angel: leaving returns every exiled card under its owner's control" {
+  battlefield A: "Admonition Angel", 3 "Swamp"
+  battlefield B: "Hill Giant", "Darksteel Relic"
+  hand A: "Forest", "Murder"
+  start turn 2 A precombat_main
+  turn 2 A: play "Forest"
+  turn 2 A: trigger "Admonition Angel" targeting "Hill Giant"
+  turn 2 A: wait
+  turn 2 A: cast "Murder" targeting "Admonition Angel"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Admonition Angel"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "Admonition Angel: not itself; the exiled card stays while it does" {
+  battlefield A: "Admonition Angel"
+  battlefield B: "Hill Giant"
+  hand A: "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: play "Forest"
+  illegal turn 2 A: trigger "Admonition Angel" targeting "Admonition Angel"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Hill Giant"
+}
+
+scenario "Ajani's Aid: a creature of your choice deals no combat damage this turn" {
+  battlefield A: "Ajani's Aid"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Ajani's Aid"
+  turn 2 declare_attackers A: choose "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Ajani's Aid"
+  assert life A 18
+}
+
+scenario "Ever After: each returned creature is a black Zombie; Ever After goes to the bottom of the library" {
+  battlefield A: 6 "Swamp"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  hand A: "Ever After"
+  library A: "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Ever After" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert is "Grizzly Bears" Zombie
+  assert is "Grizzly Bears" black
+  assert is "Grizzly Bears" green
+  assert is "Hill Giant" Zombie
+  assert is "Hill Giant" Giant
+  assert library A count 2
+  assert graveyard A lacks "Ever After"
+}
+
+scenario "Sporecrown Thallid: each other Fungus or Saproling you control gets +1/+1" {
+  battlefield A: "Sporecrown Thallid", "Saproling", "Grizzly Bears"
+  battlefield B: "Saproling"
+  start turn 2 A precombat_main
+  run_to turn 2 begin_combat
+  assert power A "Saproling" 2
+  assert power B "Saproling" 1
+  assert power "Grizzly Bears" 2
+  assert power "Sporecrown Thallid" 2
+}
+
+scenario "Patient Rebuilding: draw a card for each land card milled from the opponent's library" {
+  battlefield A: "Patient Rebuilding"
+  library B: "Forest", "Hill Giant", "Island", "Swamp"
+  start turn 2 A untap
+  turn 2 upkeep A: trigger "Patient Rebuilding" targeting player B
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Hill Giant"
+  assert library B count 1
+  assert hand A count 3
+}
+
+scenario "Phage the Untouchable: cast from the hand, no loss" {
+  battlefield A: 7 "Swamp"
+  hand A: "Phage the Untouchable"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Phage the Untouchable"
+  run_to turn 3 precombat_main
+  assert not game_over
+  assert battlefield A contains "Phage the Untouchable"
+}
+
+scenario "Phage the Untouchable: put onto the battlefield without being cast, you lose" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Phage the Untouchable"
+  hand A: "Zombify"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Zombify" targeting "Phage the Untouchable"
+  run_to end
+  assert winner B
+}
+
+scenario "Phage the Untouchable: combat damage to a player, that player loses" {
+  battlefield A: "Phage the Untouchable"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Phage the Untouchable"
+  run_to end
+  assert winner A
+}
+
+scenario "Phage the Untouchable: combat damage to a creature destroys it" {
+  battlefield A: "Phage the Untouchable"
+  battlefield B: "Serra Angel"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Phage the Untouchable"
+  turn 2 B: block "Phage the Untouchable" with "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert not game_over
+}
+
+scenario "Saheeli, Filigree Master: the emblem pumps artifact creatures and makes artifact spells cheaper" {
+  battlefield A: "Saheeli, Filigree Master" with 4 loyalty, "Frogmite", "Island"
+  hand A: "Mind Stone"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Saheeli, Filigree Master" ability 3
+  turn 2 A: cast "Mind Stone"
+  run_to turn 2 postcombat_main
+  assert power "Frogmite" 3
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "Saheeli, Filigree Master: +1 taps an artifact to draw" {
+  battlefield A: "Saheeli, Filigree Master", "Darksteel Relic"
+  library A: "Forest", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Saheeli, Filigree Master" ability 1
+  run_to turn 2 postcombat_main
+  assert tapped "Darksteel Relic"
+  assert hand A count 1
+  assert counters "Saheeli, Filigree Master" loyalty 4
+}
+
+scenario "Saheeli, Filigree Master: -2 makes two hasty Thopters" {
+  battlefield A: "Saheeli, Filigree Master"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Saheeli, Filigree Master" ability 2
+  turn 2 A: attack "Thopter", "Thopter"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Thopter"
+  assert life B 18
+}

@@ -1,0 +1,26 @@
+scenario "without morbid the player discards two of their choice" {
+  battlefield A: 4 "Swamp"
+  hand A: "Gruesome Discovery"
+  hand B: "Lightning Bolt", "Shock", "Forest"
+  turn 1 A: cast "Gruesome Discovery" targeting player B
+  turn 1 precombat_main B: discard "Forest"
+  turn 1 precombat_main B: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Lightning Bolt"
+  assert hand B count 1
+}
+scenario "with morbid you choose the two cards" {
+  battlefield A: 4 "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Gruesome Discovery", "Shock"
+  hand B: "Lightning Bolt", "Counterspell", "Forest"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Gruesome Discovery" targeting player B
+  turn 1 precombat_main A: discard "Lightning Bolt"
+  turn 1 precombat_main A: discard "Counterspell"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Forest"
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard B contains "Counterspell"
+}

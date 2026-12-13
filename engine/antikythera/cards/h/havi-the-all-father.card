@@ -1,0 +1,9 @@
+card "Havi, the All-Father" {
+  oracle_id 3f58e0f2-7cb5-4a82-b794-071f433fe583
+  cost {3}{R}{G}{W}
+  type Legendary Creature — God Warrior
+  pt 6/6
+  short_name "Havi"
+  static this: has indestructible as long as 4 historic cards in your graveyard
+  label "Sage Project" triggered whenever this or legendary creature you control dies: return target legendary creature card with lesser mana value from your graveyard to battlefield tapped
+}

@@ -1,0 +1,7 @@
+card "Iridescent Hornbeetle" {
+  oracle_id 3270265f-fa9f-4ef0-a1a3-a68fc2349bf1
+  cost {4}{G}
+  type Creature — Insect
+  pt 3/4
+  triggered at beginning of your end step: create count each plus counters put on your creatures this turn "1/1 green Insect creature"
+}

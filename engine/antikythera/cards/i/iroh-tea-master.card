@@ -1,0 +1,8 @@
+card "Iroh, Tea Master" {
+  oracle_id 87adda41-113b-4126-8978-25a258b31bdd
+  cost {1}{R}{W}
+  type Legendary Creature — Human Citizen Ally
+  pt 2/2
+  triggered when this enters: create 1 "Food"
+  triggered at beginning of your combat: you may target opponent gains control of target permanent you control; when you do, create 1 "1/1 white Ally creature"; put count each permanent you own your opponents control +1/+1 counters on that created token
+}

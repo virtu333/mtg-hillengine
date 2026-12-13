@@ -1,0 +1,13 @@
+scenario "other Villains are Heroes, Valentina connives one" {
+  battlefield A: "Valentina Allegra de Fontaine", "Shriek, Treblemaker"
+  hand A: "Forest"
+  library A: "Mountain", "Mountain"
+  assert is "Shriek, Treblemaker" "Hero"
+  assert is not "Valentina Allegra de Fontaine" "Hero"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Valentina Allegra de Fontaine" targeting "Shriek, Treblemaker"
+  turn 1 precombat_main A: discard "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert tapped "Valentina Allegra de Fontaine"
+}

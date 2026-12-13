@@ -1,0 +1,20 @@
+scenario "chapter I gains life, chapter III transforms into a 2/3 creature" {
+  hand A: "Life of Toshiro Umezawa"
+  battlefield A: "Swamp", "Swamp"
+  turn 1 A: cast "Life of Toshiro Umezawa"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  run_to turn 5 postcombat_main
+  assert is "Memory of Toshiro" creature
+  assert power "Memory of Toshiro" 2
+  assert toughness "Memory of Toshiro" 3
+  assert life A 24
+}
+
+scenario "chapter I pumps a creature" {
+  hand A: "Life of Toshiro Umezawa"
+  battlefield A: "Swamp", "Swamp", "Grizzly Bears"
+  turn 1 A: cast "Life of Toshiro Umezawa"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+}

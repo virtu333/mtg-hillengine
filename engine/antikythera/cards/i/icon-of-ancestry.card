@@ -1,0 +1,8 @@
+card "Icon of Ancestry" {
+  oracle_id 2b4973cc-83b0-4986-a19e-b4252706527e
+  cost {3}
+  type Artifact
+  as this enters choose creature type
+  static creature you control of chosen type: +1/+1
+  activated {3}, {T}: dig 3 take creature of chosen type card may revealing rest bottom random
+}

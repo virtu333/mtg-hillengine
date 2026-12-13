@@ -1,0 +1,35 @@
+scenario "Kiora Bests the Sea God chapter I makes a Kraken" {
+  battlefield A: 5 "Island", 2 "Forest"
+  hand A: "Kiora Bests the Sea God"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kiora Bests the Sea God"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Kraken"
+  assert power "Kraken" 8
+  assert toughness "Kraken" 8
+  assert has "Kraken" hexproof
+  assert is "Kraken" blue
+}
+
+scenario "Kiora Bests the Sea God chapter II taps opponent's nonland permanents" {
+  battlefield A: "Kiora Bests the Sea God" with 1 lore
+  battlefield B: "Grizzly Bears", "Hill Giant", "Forest"
+  start turn 3 A precombat_main
+  run_to turn 3 declare_attackers
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert untapped "Forest"
+  run_to turn 4 precombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+}
+
+scenario "Kiora Bests the Sea God chapter III steals a permanent" {
+  battlefield A: "Kiora Bests the Sea God" with 2 lore
+  battlefield B: "Serra Angel" tapped, "Forest"
+  start turn 5 A precombat_main
+  run_to turn 5 declare_attackers
+  assert battlefield A contains "Serra Angel"
+  assert untapped "Serra Angel"
+  assert battlefield B lacks "Serra Angel"
+}

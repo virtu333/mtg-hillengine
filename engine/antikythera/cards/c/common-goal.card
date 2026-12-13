@@ -1,0 +1,6 @@
+card "Common Goal" {
+  oracle_id d4030d30-4c24-458c-87a9-c2f80bb68d27
+  cost {1}{G}
+  type Sorcery
+  spell: 1 to 2 target creature you control each bites target creature an opponent controls
+}

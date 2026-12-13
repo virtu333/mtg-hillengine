@@ -1,0 +1,24 @@
+scenario "iroh gives creatures with counters firebending, paying for a spell in combat" {
+  battlefield A: "Iroh, Dragon of the West" with 1 +1/+1
+  hand A: "Lightning Bolt"
+  turn 1 A: attack "Iroh, Dragon of the West"
+  turn 1 declare_blockers A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "iroh gives nothing to a creature with no counter" {
+  battlefield A: "Iroh, Dragon of the West"
+  hand A: "Lightning Bolt"
+  turn 1 A: attack "Iroh, Dragon of the West"
+  illegal turn 1 declare_blockers A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "iroh's mentor puts a counter on a weaker attacker" {
+  battlefield A: "Iroh, Dragon of the West", "Grizzly Bears"
+  turn 1 A: attack "Iroh, Dragon of the West", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+}

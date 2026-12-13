@@ -1,0 +1,8 @@
+card "Forsaken Monument" {
+  oracle_id 7777fab1-df3f-467f-b9e2-46dd2bd2166e
+  cost {5}
+  type Legendary Artifact
+  static colorless creature you control: +2/+2
+  triggered whenever permanent you control is tapped for {C} additional: add {C}
+  triggered whenever you cast colorless spell: you gains 2 life
+}

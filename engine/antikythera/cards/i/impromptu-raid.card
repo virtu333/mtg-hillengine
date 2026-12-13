@@ -1,0 +1,6 @@
+card "Impromptu Raid" {
+  oracle_id f46fe37f-c552-44e6-9657-ff63dbbd0ccf
+  cost {3}{R/G}
+  type Enchantment
+  activated {2}{R/G}: reveal top card; if it isnt creature card, put it into graveyard; otherwise, put that card onto battlefield; that creature gains haste indefinitely; delayed that card: sacrifice it at beginning of the next end step
+}

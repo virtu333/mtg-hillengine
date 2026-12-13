@@ -1,0 +1,26 @@
+scenario "Obscuring Aether makes face-down creature spells cost {1} less" {
+  battlefield A: "Obscuring Aether", 2 "Mountain"
+  hand A: "Atarka Efreet"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Atarka Efreet" face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "Obscuring Aether doesn't reduce face-up creature spells" {
+  battlefield A: "Obscuring Aether", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Obscuring Aether turns itself face down" {
+  battlefield A: "Obscuring Aether", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Obscuring Aether"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert power "face-down creature" 2
+}

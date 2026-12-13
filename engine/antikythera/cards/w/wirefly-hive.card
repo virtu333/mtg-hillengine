@@ -1,0 +1,6 @@
+card "Wirefly Hive" {
+  oracle_id 846bedc3-a1e0-4f11-a095-85b60ad482da
+  cost {3}
+  type Artifact
+  activated {3}, {T}: flip coin; if you win the flip, create 1 "2/2 colorless Insect artifact creature with flying named Wirefly"; if you lose the flip, destroy all permanent named "Wirefly"
+}

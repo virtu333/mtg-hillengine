@@ -1,0 +1,7 @@
+card "Relic Amulet" {
+  oracle_id b3998d9c-56b1-486c-818c-a6882e999d54
+  cost {2}
+  type Artifact
+  triggered whenever you cast instant or sorcery or Wizard spell: put 1 charge counter on this
+  activated {2}, {T}, remove all charge counters from this: this deals X damage to target creature
+}

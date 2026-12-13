@@ -1,0 +1,39 @@
+scenario "nyla exiles a creature card, loses life and makes that many clues" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Nyla, Shirshu Sleuth"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Nyla, Shirshu Sleuth"
+  turn 2 A: trigger "Nyla, Shirshu Sleuth" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert battlefield A count 8
+  assert graveyard A lacks "Grizzly Bears"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "nyla returns the exiled card at the end step once no clues remain" {
+  battlefield A: 9 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Nyla, Shirshu Sleuth"
+  library A: "Swamp", "Swamp", "Swamp"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Nyla, Shirshu Sleuth"
+  turn 2 A: trigger "Nyla, Shirshu Sleuth" targeting "Grizzly Bears"
+  turn 2 A: activate "Clue"
+  turn 2 A: activate "Clue"
+  run_to turn 2 cleanup
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "nyla keeps the card exiled while a clue remains" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Nyla, Shirshu Sleuth"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Nyla, Shirshu Sleuth"
+  turn 2 A: trigger "Nyla, Shirshu Sleuth" targeting "Grizzly Bears"
+  run_to turn 2 cleanup
+  assert exile A contains "Grizzly Bears"
+  assert hand A lacks "Grizzly Bears"
+}

@@ -1,0 +1,10 @@
+card "Vantress Gargoyle" {
+  oracle_id fc7c0197-bfa1-43b8-87c8-f134192b14c0
+  cost {1}{U}
+  type Artifact Creature — Gargoyle
+  pt 5/4
+  keywords flying
+  can't attack unless defending player graveyard 7 or more
+  can't block unless hand 4 or more
+  activated {T}: each player mills 1 card
+}

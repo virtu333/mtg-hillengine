@@ -1,0 +1,27 @@
+scenario "Ojutai Exemplars taps a creature on noncreature spell" {
+  battlefield A: "Ojutai Exemplars", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Ojutai Exemplars" mode 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert life B 18
+}
+scenario "Ojutai Exemplars gains first strike and lifelink" {
+  battlefield A: "Ojutai Exemplars", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Ojutai Exemplars" mode 2
+  run_to turn 1 postcombat_main
+  assert has "Ojutai Exemplars" first_strike
+  assert has "Ojutai Exemplars" lifelink
+}
+scenario "Ojutai Exemplars blinks itself tapped" {
+  battlefield A: "Ojutai Exemplars", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Ojutai Exemplars" mode 3
+  run_to turn 1 postcombat_main
+  assert tapped "Ojutai Exemplars"
+}

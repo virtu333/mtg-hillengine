@@ -1,0 +1,8 @@
+card "Geist of the Lonely Vigil" {
+  oracle_id 3e80481e-06ed-425a-8991-0557e49aba6a
+  cost {1}{W}
+  type Creature — Spirit Cleric
+  pt 2/3
+  keywords defender, flying
+  label "Delirium" static this: has can attack as though it didn't have defender as long as 4 card types in your graveyard
+}

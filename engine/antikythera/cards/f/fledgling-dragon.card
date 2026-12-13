@@ -1,0 +1,8 @@
+card "Fledgling Dragon" {
+  oracle_id be007706-3da7-4dd3-84db-dbb5d8831bba
+  cost {2}{R}{R}
+  type Creature — Dragon
+  pt 2/2
+  keywords flying
+  label "Threshold" static as long as 7 cards in your graveyard, this: +3/+3, has ability { activated {R}: this gets +1/+0 }
+}

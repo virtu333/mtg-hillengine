@@ -1,0 +1,8 @@
+card "Rulik Mons, Warren Chief" {
+  oracle_id 741dc9c3-1998-4f4c-9c07-6f34fea2bae4
+  cost {1}{R}{G}{G}
+  type Legendary Creature — Goblin
+  pt 3/3
+  keywords menace
+  triggered whenever this attacks: look at top card; if it is land card, you may put it onto battlefield tapped; if you dont put it onto battlefield this way, create 1 "1/1 red Goblin creature"
+}

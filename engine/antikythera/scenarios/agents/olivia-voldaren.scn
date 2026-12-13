@@ -1,0 +1,18 @@
+scenario "ping makes a vampire and grows" {
+  battlefield A: "Olivia Voldaren", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Olivia Voldaren" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 1
+  assert is "Hill Giant" Vampire
+  assert counters "Olivia Voldaren" +1/+1 1
+  assert power "Olivia Voldaren" 4
+}
+scenario "steal a vampire" {
+  battlefield A: "Olivia Voldaren", 2 "Swamp", 3 "Mountain"
+  battlefield B: "Stromkirk Condemned", "Hill Giant"
+  turn 1 A: activate "Olivia Voldaren" ability 2 targeting "Stromkirk Condemned"
+  illegal turn 1 A: activate "Olivia Voldaren" ability 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Stromkirk Condemned"
+}

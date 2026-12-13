@@ -1,0 +1,8 @@
+card "Brass Knuckles" {
+  oracle_id 5a8630a8-804e-4789-b9a3-96d9ede5e188
+  cost {4}
+  type Artifact — Equipment
+  triggered when you cast this: copy it
+  static equipped creature: has double strike as long as count 2 Equipment attached to attached
+  equip {1}
+}

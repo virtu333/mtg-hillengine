@@ -1,0 +1,7 @@
+card "Ajani's Last Stand" {
+  oracle_id 17c4807c-158e-4a86-90f1-d8fb2ebe892a
+  cost {2}{W}{W}
+  type Enchantment
+  triggered whenever a creature or planeswalker you control dies: you may sacrifice this; if you do, create 1 "4/4 white Avatar creature with flying"
+  triggered when a spell or ability an opponent controls causes you to discard this if you control a Plains: create 1 "4/4 white Avatar creature with flying"
+}

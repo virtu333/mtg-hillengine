@@ -1,0 +1,8 @@
+card "Samut, Vizier of Naktamun" {
+  oracle_id 178b3fdf-dbee-4245-a811-b21ff8a24f66
+  cost {1}{R}{G}
+  type Legendary Creature — Human Warrior Cleric
+  pt 2/3
+  keywords first strike, vigilance, haste
+  triggered whenever creature you control deals combat damage to a player if that creature entered this turn: draw 1 card
+}

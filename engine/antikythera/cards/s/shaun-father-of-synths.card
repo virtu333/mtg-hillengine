@@ -1,0 +1,13 @@
+card "Shaun, Father of Synths" {
+  oracle_id 0bd11d6c-b707-4b37-b49c-a3274b2a5a81
+  cost {3}{U}{R}
+  type Legendary Creature — Human Scientist
+  pt 3/4
+  triggered whenever you attack: you may create tapped and attacking token copy of target attacking legendary creature you control other than this with exceptions
+  triggered when this leaves the battlefield: exile each Synth token you control
+  except {
+    its not legendary
+    subtypes Synth
+    types Artifact Creature
+  }
+}

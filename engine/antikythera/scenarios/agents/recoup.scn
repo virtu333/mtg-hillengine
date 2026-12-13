@@ -1,0 +1,18 @@
+scenario "Recoup gives a graveyard sorcery flashback for its mana cost" {
+  battlefield A: 2 "Mountain", 3 "Island"
+  hand A: "Recoup"
+  graveyard A: "Divination"
+  turn 1 A: cast "Recoup" targeting "Divination"
+  turn 1 A: cast "Divination" from graveyard
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert exile A contains "Divination"
+  assert graveyard A contains "Recoup"
+}
+scenario "Recoup cannot target an instant" {
+  battlefield A: 2 "Mountain"
+  hand A: "Recoup"
+  graveyard A: "Lightning Bolt"
+  illegal turn 1 A: cast "Recoup" targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+}

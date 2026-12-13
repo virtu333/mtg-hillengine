@@ -1,0 +1,6 @@
+card "Gideon's Triumph" {
+  oracle_id daec03b6-e3f8-4e44-9766-c64dc23fa3dc
+  cost {1}{W}
+  type Instant
+  spell: target opponent sacrifices 1 creature that attacked or blocked this turn; if you control Gideon planeswalker, that target 1 sacrifices 2 creature that attacked or blocked this turn instead
+}

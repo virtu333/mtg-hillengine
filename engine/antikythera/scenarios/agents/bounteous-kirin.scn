@@ -1,0 +1,26 @@
+scenario "Bounteous Kirin gains life equal to a Spirit spell's mana value" {
+  battlefield A: "Bounteous Kirin", 4 "Plains"
+  hand A: "Apothecary Geist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Apothecary Geist"
+  run_to turn 1 postcombat_main
+  assert life A 27
+}
+
+scenario "Bounteous Kirin gains life for an Arcane spell" {
+  battlefield A: "Bounteous Kirin", "Plains", "Grizzly Bears"
+  hand A: "Blessed Breath"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blessed Breath" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 21
+}
+
+scenario "Bounteous Kirin ignores other spells" {
+  battlefield A: "Bounteous Kirin", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}

@@ -1,0 +1,8 @@
+card "Fifty Feet of Rope" {
+  oracle_id 66aa6905-86f9-4800-988d-ffebafd4a9dc
+  cost {1}
+  type Artifact
+  label "Climb Over" activated {T}: target Wall gains can't block until end of turn
+  label "Tie Up" activated {3}, {T}: target creature doesn't untap next untap step
+  label "Rappel Down" activated {4}, {T}, sorcery: venture
+}

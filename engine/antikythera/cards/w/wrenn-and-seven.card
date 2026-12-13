@@ -1,0 +1,10 @@
+card "Wrenn and Seven" {
+  oracle_id 63a509ea-cedc-40e9-b4e8-0ff4fc356485
+  cost {3}{G}{G}
+  type Legendary Planeswalker — Wrenn
+  loyalty 5
+  loyalty +1: dig 4 reveal take all land card rest graveyard
+  loyalty 0: put any number land card from hand onto battlefield tapped chosen
+  loyalty -3: create 1 "green Treefolk creature with reach and lands cda"
+  loyalty -8: return all permanent card from your graveyard to hand; emblem "Wrenn and Seven emblem"
+}

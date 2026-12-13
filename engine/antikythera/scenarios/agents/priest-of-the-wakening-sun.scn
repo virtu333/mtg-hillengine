@@ -1,0 +1,25 @@
+scenario "reveal a Dinosaur at upkeep to gain life" {
+  battlefield A: "Priest of the Wakening Sun"
+  hand A: "Ancient Brontodon"
+  start turn 1 A upkeep
+  turn 1 upkeep A: accept "Priest of the Wakening Sun"
+  run_to turn 1 precombat_main
+  assert life A 22
+}
+scenario "no Dinosaur in hand no life" {
+  battlefield A: "Priest of the Wakening Sun"
+  hand A: "Grizzly Bears"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert life A 20
+}
+scenario "sacrifice to tutor a Dinosaur" {
+  battlefield A: "Priest of the Wakening Sun", 5 "Plains"
+  library A: "Ancient Brontodon", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Priest of the Wakening Sun"
+  turn 1 A: choose "Ancient Brontodon"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ancient Brontodon"
+  assert graveyard A contains "Priest of the Wakening Sun"
+}

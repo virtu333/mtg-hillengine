@@ -1,0 +1,9 @@
+card "Dovin Baan" {
+  oracle_id 5b33bfbf-e4e1-43de-9c96-ccdc2916510a
+  cost {2}{W}{U}
+  type Legendary Planeswalker — Dovin
+  loyalty 3
+  loyalty +1: until your next turn, up to 1 target creature gets -3/-0 and gains can't activate
+  loyalty -1: you gain 2 life and draw 1 card
+  loyalty -7: emblem "Dovin Baan emblem"
+}

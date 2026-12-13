@@ -1,0 +1,9 @@
+card "Howl of the Horde" {
+  oracle_id 76d9c310-9d06-43e8-87a9-fb03318a6cb8
+  cost {2}{R}
+  type Sorcery
+  spell {
+    delayed this: when next you cast instant or sorcery spell this turn, copy that spell new targets
+    label "Raid" if attacked this turn, delayed this: when next you cast instant or sorcery spell this turn, copy that spell additional new targets
+  }
+}

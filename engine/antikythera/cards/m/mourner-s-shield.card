@@ -1,0 +1,7 @@
+card "Mourner's Shield" {
+  oracle_id 34cadd9d-b8e6-422c-b0ec-a2420cd983ad
+  cost {4}
+  type Artifact
+  label "Imprint" triggered when this enters: you may exile target card from a graveyard
+  activated {2}, {T}: prevent all damage this turn from chosen that shares color with exiled card source
+}

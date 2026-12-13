@@ -1,0 +1,8 @@
+card "Legion Angel" {
+  oracle_id 843c9962-dee1-449d-8106-6383df32bcf6
+  cost {2}{W}{W}
+  type Creature — Angel Warrior
+  pt 4/3
+  keywords flying
+  triggered when this enters: you may wish reveal card named this
+}

@@ -1,0 +1,48 @@
+# Dawnhand Dissident: "During your turn, you may cast creature spells from
+# among cards you own exiled with this creature by removing three counters
+# from among creatures you control in addition to paying their other
+# costs." (CR 601.2b, 607.2a).
+
+scenario "Dawnhand Dissident: exile a creature card, cast it by removing three counters" {
+  battlefield A: "Dawnhand Dissident", "Hill Giant" with 5 +1/+1, "Grizzly Bears" with 1 +1/+1, 2 "Forest"
+  graveyard A: "Llanowar Elves"
+  start turn 3 A
+  turn 3 A: activate "Dawnhand Dissident" ability 2 targeting "Llanowar Elves"
+  turn 3 A: wait
+  turn 3 A: cast "Llanowar Elves"
+  run_to turn 3 end
+  assert battlefield A contains "Llanowar Elves"
+  assert counters "Hill Giant" +1/+1 0
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Dawnhand Dissident: not enough counters, no cast" {
+  battlefield A: "Dawnhand Dissident", "Hill Giant" with 3 +1/+1, 2 "Forest"
+  graveyard A: "Llanowar Elves"
+  start turn 3 A
+  turn 3 A: activate "Dawnhand Dissident" ability 2 targeting "Llanowar Elves"
+  turn 3 A: wait
+  illegal turn 3 A: cast "Llanowar Elves"
+  run_to turn 3 end
+  assert exile A contains "Llanowar Elves"
+}
+
+scenario "Dawnhand Dissident: blight 1 to surveil 1" {
+  battlefield A: "Dawnhand Dissident", "Hill Giant"
+  library A: "Forest", "Island", "Plains"
+  start turn 3 A
+  turn 3 A: activate "Dawnhand Dissident" ability 1
+  run_to turn 3 end
+  assert counters "Hill Giant" -1/-1 1
+}
+
+scenario "Dawnhand Dissident: an opponent's card exiled with it can't be cast" {
+  battlefield A: "Dawnhand Dissident", "Hill Giant" with 5 +1/+1, 2 "Forest"
+  graveyard B: "Llanowar Elves"
+  start turn 3 A
+  turn 3 A: activate "Dawnhand Dissident" ability 2 targeting "Llanowar Elves"
+  turn 3 A: wait
+  illegal turn 3 A: cast "Llanowar Elves"
+  run_to turn 3 end
+  assert exile B contains "Llanowar Elves"
+}

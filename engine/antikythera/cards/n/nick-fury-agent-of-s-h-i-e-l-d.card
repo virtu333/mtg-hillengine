@@ -1,0 +1,7 @@
+card "Nick Fury, Agent of S.H.I.E.L.D." {
+  oracle_id 62916107-14c0-4516-9fed-a032b1a80e5d
+  cost {W}
+  type Legendary Creature — Human Spy Hero
+  pt 2/1
+  power-up {W}{U}{B}{R}{G}: put 2 +1/+1 counters on this, then dig 7 take Hero or Equipment or Vehicle card may onto battlefield transform rest bottom random
+}

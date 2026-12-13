@@ -1,0 +1,6 @@
+card "Awakened Amalgam" {
+  oracle_id 909d7e77-ad7c-4af2-88db-f22442cfa531
+  cost {4}
+  type Artifact Creature — Golem
+  static this: cda pt differently named land you control
+}

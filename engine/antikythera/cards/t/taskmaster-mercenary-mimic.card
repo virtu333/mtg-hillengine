@@ -1,0 +1,15 @@
+card "Taskmaster, Mercenary Mimic" {
+  oracle_id dcd97730-b793-4c0c-b158-625ac3656b4a
+  cost {2}{U}{B}
+  type Legendary Creature — Human Mercenary Villain
+  pt 3/5
+  pronoun he
+  label "Photographic Reflexes" triggered at beginning of your first main: until your next turn, this becomes a copy of up to 1 target battlefield or graveyard creature with exceptions until your next turn
+  except {
+    named this
+    legendary
+    exactly
+    types Creature
+    subtypes Human Mercenary Villain
+  }
+}

@@ -1,0 +1,9 @@
+card "Molten Firebird" {
+  oracle_id e91ed165-b86f-45e8-95b4-bce79da4ab5a
+  cost {4}{R}
+  type Creature — Phoenix
+  pt 2/2
+  keywords flying
+  triggered whenever this dies: delayed this: return this to battlefield at beginning of the next end step and you skip next draw step
+  activated {4}{R}: exile this
+}

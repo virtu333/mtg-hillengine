@@ -1,0 +1,8 @@
+card "Riku of Two Reflections" {
+  oracle_id f697c78d-7e4f-4320-bfc6-2a25e6d7dc94
+  cost {2}{G}{U}{R}
+  type Legendary Creature — Human Wizard
+  pt 2/2
+  triggered whenever you cast instant or sorcery spell: you may pay {U}{R}; if you do, copy that spell new targets
+  triggered whenever another nontoken creature you control enters: you may pay {G}{U}; if you do, create token copy of that creature
+}

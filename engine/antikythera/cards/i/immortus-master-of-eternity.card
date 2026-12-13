@@ -1,0 +1,8 @@
+card "Immortus, Master of Eternity" {
+  oracle_id 8952a7e6-4ede-42bb-b90c-00ea4f24f8f8
+  cost {2}{U}{U}
+  type Legendary Creature — Human Hero Villain
+  pt 2/2
+  activated {T}: add {U} count each drawn this turn only to cast noncreature spells
+  power-up {5}{U}{U}: each player shuffles hand and graveyard into library then each player draws 7 cards; put 1 +1/+1 counter on this
+}

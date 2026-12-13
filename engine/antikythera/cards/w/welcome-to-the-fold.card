@@ -1,0 +1,7 @@
+card "Welcome to the Fold" {
+  oracle_id b8647f54-f50b-4bc6-bd44-fda25ef189fa
+  cost {2}{U}{U}
+  type Sorcery
+  madness {X}{U}{U}
+  spell: gain control of target creature indefinitely if target 1 is thatare with toughness 2 or less; if madness paid, instead gain control of that target 1 indefinitely if target 1 is with toughness at most x
+}

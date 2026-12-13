@@ -1,0 +1,9 @@
+card "Ashcoat of the Shadow Swarm" {
+  oracle_id 9cc69ea5-42a2-4306-ac6d-cff5adb20bcb
+  cost {3}{B}
+  type Legendary Creature — Rat Warlock
+  pt 3/4
+  short_name "Ashcoat"
+  triggered whenever this attacks or blocks: all other Rat you control gets +1/+1 count where Rat you control until end of turn
+  triggered at beginning of your end step: you may mill 4 cards; if you do, return up to 2 Rat creature card from your graveyard to hand chosen
+}

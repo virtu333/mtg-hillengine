@@ -1,0 +1,7 @@
+card "The Irencrag" {
+  oracle_id 8c89ba89-9bb3-4609-873c-6f5a961733ce
+  cost {2}
+  type Legendary Artifact
+  mana {C}
+  triggered whenever legendary creature you control enters: you may this becomes legendary Equipment artifact named "Everflame, Heroes' Legacy" indefinitely; if you do, this gains ability { equip {3} } and ability { static equipped: +3/+3 } and loses all other abilities indefinitely
+}

@@ -1,0 +1,10 @@
+card "Tyrannical Pitlord" {
+  oracle_id 776ea0c7-fc5b-44b4-9302-5a3514ff843b
+  cost {4}{B}{B}
+  type Creature — Demon
+  pt 6/6
+  keywords flying, trample
+  as this enters choose other creature you control
+  static the chosen creature: +3/+3, has flying
+  triggered when this leaves the battlefield: sacrifice the chosen creature
+}

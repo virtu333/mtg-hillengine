@@ -1,0 +1,31 @@
+scenario "Garruk plus one pumps and tramples" {
+  battlefield A: "Garruk, Unleashed", "Grizzly Bears"
+  turn 1 A: activate "Garruk, Unleashed" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 5
+  assert has "Grizzly Bears" trample
+  assert counters "Garruk, Unleashed" loyalty 5
+}
+scenario "Garruk minus two gives a Beast and no loyalty when not behind" {
+  battlefield A: "Garruk, Unleashed"
+  turn 1 A: activate "Garruk, Unleashed" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Beast"
+  assert counters "Garruk, Unleashed" loyalty 2
+}
+scenario "Garruk minus two regains a loyalty counter when behind" {
+  battlefield A: "Garruk, Unleashed"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel", "Wind Drake"
+  turn 1 A: activate "Garruk, Unleashed" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Beast"
+  assert counters "Garruk, Unleashed" loyalty 3
+}
+scenario "Garruk ultimate emblem fetches a creature at end step" {
+  battlefield A: "Garruk, Unleashed" with 7 loyalty
+  library A: "Serra Angel", "Forest"
+  turn 1 A: activate "Garruk, Unleashed" ability 3
+  run_to turn 1 cleanup
+  assert battlefield A contains "Serra Angel"
+}

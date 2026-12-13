@@ -1,0 +1,7 @@
+card "Teferi's Moat" {
+  oracle_id dafd319e-1d4a-4e08-9167-a82ad8670f6f
+  cost {3}{W}{U}
+  type Enchantment
+  as this enters choose color
+  ban attacking you creature without flying of chosen color early
+}

@@ -1,0 +1,9 @@
+card "Earthquake Dragon" {
+  oracle_id 1903200d-0350-48a9-ac7c-b851f7df647f
+  cost {14}{G}
+  type Creature — Elemental Dragon
+  pt 10/10
+  this spell costs {1} less count where total mana value Dragon you control
+  keywords flying, trample
+  activated {2}{G}, sacrifice land, from graveyard: return this to hand
+}

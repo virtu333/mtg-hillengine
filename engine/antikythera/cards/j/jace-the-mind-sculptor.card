@@ -1,0 +1,10 @@
+card "Jace, the Mind Sculptor" {
+  oracle_id 7f77a84e-5a4b-4834-aefa-3cecc175ae8e
+  cost {2}{U}{U}
+  type Legendary Planeswalker — Jace
+  loyalty 3
+  loyalty +2: look at top card of target player; you may put that card on bottom of library of that player
+  loyalty 0: draw 3 cards then put 2 cards from hand on top of library
+  loyalty -1: return target creature to owner's hand
+  loyalty -12: exile library of target player, then that player shuffles hand into library
+}

@@ -1,0 +1,38 @@
+# Tovolar, Dire Overlord: "At the beginning of your upkeep, if you control
+# three or more Wolves and/or Werewolves, it becomes night. Then transform
+# any number of Human Werewolves you control." (CR 731.1, 702.145).
+
+scenario "Tovolar: with three Wolves and Werewolves it becomes night at upkeep and Tovolar transforms" {
+  battlefield A: "Tovolar, Dire Overlord // Tovolar, the Midnight Scourge", "Arlinn's Wolf", "Bounding Wolf"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Tovolar, the Midnight Scourge"
+  assert power "Tovolar, the Midnight Scourge" 4
+}
+
+scenario "Tovolar: with two, it stays day" {
+  battlefield A: "Tovolar, Dire Overlord // Tovolar, the Midnight Scourge", "Arlinn's Wolf"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Tovolar, Dire Overlord"
+}
+
+scenario "Tovolar: a Wolf dealing combat damage to a player draws a card" {
+  battlefield A: "Tovolar, Dire Overlord // Tovolar, the Midnight Scourge", "Arlinn's Wolf"
+  library A: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Arlinn's Wolf"
+  run_to turn 1 end
+  assert life B 17
+  assert hand A count 1
+}
+
+scenario "Tovolar, the Midnight Scourge: pump a Wolf with X" {
+  battlefield A: "Tovolar, Dire Overlord // Tovolar, the Midnight Scourge", "Arlinn's Wolf", "Bounding Wolf", 2 "Mountain", 3 "Forest"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  turn 1 precombat_main A: activate "Tovolar, the Midnight Scourge" x 3 targeting "Arlinn's Wolf"
+  run_to turn 1 begin_combat
+  assert power "Arlinn's Wolf" 6
+  assert has "Arlinn's Wolf" trample
+}

@@ -1,0 +1,17 @@
+card "Soulcipher Board // Cipherbound Spirit" {
+  oracle_id 6469c7fd-6c0f-4233-8c38-4742ddcf3c3f
+  layout transform
+  cost {1}{U}
+  type Artifact
+  enters with 3 omen counters
+  activated {1}{U}, {T}: split top 2 into graveyard
+  triggered whenever creature card is put into your graveyard from anywhere: remove 1 omen counter from this; then if this has no omen counters, transform this
+  face "Cipherbound Spirit" {
+    type Creature — Spirit
+    pt 3/2
+    color blue
+    keywords flying
+    can block only creature with flying
+    activated {3}{U}: draw 2 cards then discard 1 card
+  }
+}

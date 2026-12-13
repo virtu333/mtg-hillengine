@@ -1,0 +1,9 @@
+card "Angrath, the Flame-Chained" {
+  oracle_id 092ceffb-1ee4-452c-b15e-5b79267d42a6
+  cost {3}{B}{R}
+  type Legendary Planeswalker — Angrath
+  loyalty 4
+  loyalty +1: each opponent discards 1 card and loses 2 life
+  loyalty -3: gain control of target creature until end of turn; untap target 1; target 1 gains haste; delayed target 1: sacrifice it at beginning of the next end step if target 1 is thatare with mana value 3 or less
+  loyalty -8: each opponent loses count equal their graveyard life
+}

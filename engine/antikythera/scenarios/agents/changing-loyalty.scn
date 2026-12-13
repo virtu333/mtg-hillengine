@@ -1,0 +1,18 @@
+scenario "dies and returns under the Aura controller's control" {
+  battlefield A: "Swamp", "Swamp", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Changing Loyalty", "Lightning Bolt"
+  turn 1 A: cast "Changing Loyalty" targeting "Hill Giant"
+  turn 1 begin_combat A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+}
+scenario "flash and replicate" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Changing Loyalty"
+  turn 1 A: cast "Changing Loyalty" replicated 1 targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Changing Loyalty"
+}

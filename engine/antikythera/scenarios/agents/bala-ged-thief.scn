@@ -1,0 +1,23 @@
+scenario "entering with itself as the only Ally makes one reveal" {
+  hand A: "Bala Ged Thief"
+  hand B: "Lightning Bolt", "Shock"
+  battlefield A: "Swamp", "Swamp", "Swamp", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bala Ged Thief"
+  turn 1 A: trigger "Bala Ged Thief" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert graveyard B count 1
+}
+
+scenario "a second Ally entering counts both Allies" {
+  hand A: "Bala Ged Thief"
+  battlefield A: "Bala Ged Thief", "Swamp", "Swamp", "Swamp", "Swamp"
+  hand B: "Lightning Bolt", "Shock", "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bala Ged Thief"
+  turn 1 A: trigger "Bala Ged Thief" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert graveyard B count 1
+}

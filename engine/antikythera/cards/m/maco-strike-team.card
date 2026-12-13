@@ -1,0 +1,7 @@
+card "MACO Strike Team" {
+  oracle_id 0d60cfb1-dd77-4013-b862-41e95fdb53ae
+  cost {G}
+  type Creature — Human Soldier
+  pt 2/1
+  triggered whenever creature you control becomes targeted by opponent: create 1 tapped "1/1 red Officer creature"
+}

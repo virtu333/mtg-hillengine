@@ -1,0 +1,24 @@
+scenario "Thraximundar attacks: defender sacrifices, counter added" {
+  battlefield A: "Thraximundar"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Thraximundar"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert counters "Thraximundar" +1/+1 1
+  assert power "Thraximundar" 7
+  assert life B 13
+}
+scenario "Thraximundar gets one counter for the defender sacrifice only" {
+  battlefield A: "Thraximundar", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Wind Drake"
+  turn 1 A: attack "Thraximundar"
+  run_to turn 1 postcombat_main
+  assert counters "Thraximundar" +1/+1 1
+}
+scenario "Thraximundar with no creatures on defense" {
+  battlefield A: "Thraximundar"
+  turn 1 A: attack "Thraximundar"
+  run_to turn 1 postcombat_main
+  assert counters "Thraximundar" +1/+1 0
+  assert life B 14
+}

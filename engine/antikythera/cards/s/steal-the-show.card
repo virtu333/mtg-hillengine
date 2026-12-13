@@ -1,0 +1,9 @@
+card "Steal the Show" {
+  oracle_id de403543-e61a-44fc-85e1-1e621d90ca8b
+  cost {2}{R}
+  type Sorcery
+  choose one or both {
+    mode: target player does discard any number cards chosen then draw count that many discarded this way cards
+    mode: deal damage equal graveyard instant or sorcery to target creature or planeswalker
+  }
+}

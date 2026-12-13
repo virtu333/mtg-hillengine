@@ -1,0 +1,23 @@
+scenario "Landslide sacrifices Mountains for damage" {
+  battlefield A: 3 "Mountain", "Forest"
+  hand A: "Landslide"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Landslide" targeting player B
+  turn 3 A: choose "Mountain"
+  turn 3 A: choose "Mountain"
+  turn 3 A: choose "Mountain"
+  run_to turn 3 end
+  assert life B 17
+  assert battlefield A contains "Forest"
+  assert battlefield A lacks "Mountain"
+}
+scenario "Landslide sacrificing none deals no damage" {
+  battlefield A: 2 "Mountain"
+  hand A: "Landslide"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Landslide" targeting player B
+  turn 3 A: choose done
+  run_to turn 3 end
+  assert life B 20
+  assert battlefield A contains 2 "Mountain"
+}

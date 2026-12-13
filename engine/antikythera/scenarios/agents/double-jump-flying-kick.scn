@@ -1,0 +1,23 @@
+scenario "Double Jump gives a flying counter and base 5/5" {
+  battlefield A: "Grizzly Bears", "Island", "Island"
+  hand A: "Double Jump // Flying Kick"
+  turn 1 A: cast "Double Jump" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 5
+  assert counters "Grizzly Bears" flying 1
+  assert has "Grizzly Bears" flying
+  run_to turn 2 upkeep
+  assert power "Grizzly Bears" 2
+  assert has "Grizzly Bears" flying
+}
+
+scenario "Flying Kick has your creature deal damage to theirs" {
+  battlefield A: "Hill Giant", "Mountain", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Double Jump // Flying Kick"
+  turn 1 A: cast "Flying Kick" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Hill Giant" 0
+}

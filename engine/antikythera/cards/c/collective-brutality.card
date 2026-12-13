@@ -1,0 +1,11 @@
+card "Collective Brutality" {
+  oracle_id 22a78443-db21-4656-b38a-e3e3186fd94b
+  cost {1}{B}
+  type Sorcery
+  escalate discard 1 card
+  choose one or more {
+    mode: target opponent reveals hand discarding instant or sorcery card
+    mode: target creature gets -2/-2
+    mode: target opponent loses 2 life and you gain 2 life
+  }
+}

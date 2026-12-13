@@ -1,0 +1,7 @@
+card "Deflecting Swat" {
+  oracle_id ae120613-97d6-4393-b39d-c3e6c076f5d6
+  cost {2}{R}
+  type Instant
+  alternative cost if you control commander
+  spell: choose new targets for target spell or ability
+}

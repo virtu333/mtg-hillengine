@@ -1,0 +1,21 @@
+scenario "Bolting a Golem token kills all three Golems" {
+  battlefield A: "Precursor Golem", 2 "3/3 colorless Golem artifact creature"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting oldest A "Golem"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Precursor Golem"
+  assert battlefield A lacks "Golem"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "a spell that targets a non-Golem is not copied" {
+  battlefield A: "Precursor Golem", 2 "3/3 colorless Golem artifact creature", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Precursor Golem"
+  assert battlefield A contains 2 "Golem"
+}

@@ -1,0 +1,8 @@
+token "4/4 Dragon creature named Reliquary Dragon that's all colors" {
+  name "Reliquary Dragon"
+  type Creature — Dragon
+  pt 4/4
+  color white blue black red green
+  keywords flying, lifelink
+  triggered when this enters: deal 3 damage to any target
+}

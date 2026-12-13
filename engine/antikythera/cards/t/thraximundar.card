@@ -1,0 +1,9 @@
+card "Thraximundar" {
+  oracle_id 9e0e4217-fefe-48dd-9153-032460192b19
+  cost {4}{U}{B}{R}
+  type Legendary Creature — Zombie Assassin
+  pt 6/6
+  keywords haste
+  triggered whenever this attacks: defending player sacrifices 1 creature
+  triggered whenever a player sacrifices creature: you may put 1 +1/+1 counter on this
+}

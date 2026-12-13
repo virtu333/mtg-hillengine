@@ -1,0 +1,7 @@
+card "Basalt Ravager" {
+  oracle_id 980c32ff-c154-4ac9-adc2-ed3a85c8d71c
+  cost {3}{R}
+  type Creature — Giant Wizard
+  pt 4/2
+  triggered when this enters: this deals count where most sharing type creature you control damage to any target
+}

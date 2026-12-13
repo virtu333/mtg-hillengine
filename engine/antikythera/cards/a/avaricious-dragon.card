@@ -1,0 +1,9 @@
+card "Avaricious Dragon" {
+  oracle_id 9be9d534-470d-463a-ba2f-9817a6723692
+  cost {2}{R}{R}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying
+  triggered at beginning of your draw step: draw 1 card
+  triggered at beginning of your end step: discard hand
+}

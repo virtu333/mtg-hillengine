@@ -1,0 +1,9 @@
+scenario "Abomination counts Elves you control plus Elf cards in your graveyard" {
+  battlefield A: "Abomination of Llanowar", "Llanowar Elves"
+  graveyard A: "Llanowar Elves", "Grizzly Bears"
+  battlefield B: "Llanowar Elves"
+  assert power "Abomination of Llanowar" 3
+  assert toughness "Abomination of Llanowar" 3
+  assert has "Abomination of Llanowar" vigilance
+  assert has "Abomination of Llanowar" menace
+}

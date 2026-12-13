@@ -1,0 +1,7 @@
+card "Call of the Ring" {
+  oracle_id 9fcb920c-b8d7-4a79-a335-f63050182cca
+  cost {1}{B}
+  type Enchantment
+  triggered at beginning of your upkeep: the ring tempts you
+  triggered whenever you choose a creature as your ringbearer: you may pay 2 life; if you do, draw 1 card
+}

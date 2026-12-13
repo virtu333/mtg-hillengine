@@ -1,0 +1,20 @@
+scenario "Tap all creatures with toughness 2 or less" {
+  battlefield A: "Thundercloud Elemental", 4 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Wind Drake"
+  turn 1 precombat_main A: activate "Thundercloud Elemental" ability 1
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Wind Drake"
+  assert untapped "Hill Giant"
+  assert untapped "Thundercloud Elemental"
+}
+
+scenario "All other creatures lose flying" {
+  battlefield A: "Thundercloud Elemental", 4 "Island", "Serra Angel"
+  battlefield B: "Wind Drake"
+  turn 1 precombat_main A: activate "Thundercloud Elemental" ability 2
+  run_to turn 1 postcombat_main
+  assert has not "Serra Angel" flying
+  assert has not "Wind Drake" flying
+  assert has "Thundercloud Elemental" flying
+}

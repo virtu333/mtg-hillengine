@@ -1,0 +1,32 @@
+scenario "All Suns' Dawn returns up to one card of each color" {
+  battlefield A: 5 "Forest"
+  graveyard A: "Grizzly Bears", "Llanowar Elves", "Shock", "Wind Drake", "Ornithopter"
+  hand A: "All Suns' Dawn"
+  turn 1 A: cast "All Suns' Dawn" targeting "Grizzly Bears", "Shock", "Wind Drake"
+  run_to turn 1 combat_damage
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Shock"
+  assert hand A contains "Wind Drake"
+  assert graveyard A contains "Llanowar Elves"
+  assert exile A contains "All Suns' Dawn"
+}
+
+scenario "All Suns' Dawn can't take two cards of one color, or a colorless card" {
+  battlefield A: 5 "Forest"
+  graveyard A: "Grizzly Bears", "Llanowar Elves", "Ornithopter"
+  hand A: "All Suns' Dawn"
+  illegal turn 1 A: cast "All Suns' Dawn" targeting "Grizzly Bears", "Llanowar Elves"
+  illegal turn 1 A: cast "All Suns' Dawn" targeting "Ornithopter"
+  run_to turn 1 combat_damage
+}
+
+scenario "Rogues' Gallery returns a creature card of each color" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Shock", "Llanowar Elves"
+  hand A: "Rogues' Gallery"
+  turn 1 A: cast "Rogues' Gallery" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 combat_damage
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Llanowar Elves"
+}

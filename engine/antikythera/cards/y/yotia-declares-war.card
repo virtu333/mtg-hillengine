@@ -1,0 +1,9 @@
+card "Yotia Declares War" {
+  oracle_id 4ce785b9-aee0-4ac6-ab20-ee20d0551be4
+  cost {1}{R}
+  type Enchantment — Saga
+  read ahead
+  triggered chapter 1: create 1 "0/2 colorless Thopter artifact creature with flying named Ornithopter"
+  triggered chapter 2: tap any number untapped artifact you control chosen; when you do, this deals that much damage to target creature or planeswalker
+  triggered chapter 3: up to 1 target artifact you control becomes artifact creature base 4/4 until end of turn
+}

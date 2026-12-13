@@ -1,0 +1,11 @@
+card "Commander Raffi Musiker" {
+  oracle_id 4f8a70cb-2487-4e6d-9a3f-c6c5313b8e82
+  cost {2}{B}
+  type Legendary Creature — Human Officer
+  pt 3/2
+  short_name "Commander Musiker"
+  triggered when this enters: choose one {
+    mode: exile up to 1 target card from a graveyard; you gain 2 life
+    mode: investigate; you lose 2 life
+  }
+}

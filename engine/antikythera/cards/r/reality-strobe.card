@@ -1,0 +1,7 @@
+card "Reality Strobe" {
+  oracle_id 2097ac9e-0f9b-4cd0-8537-2518195e4549
+  cost {4}{U}{U}
+  type Sorcery
+  spell: return target permanent to hand; exile this suspended 3
+  suspend 3 {2}{U}
+}

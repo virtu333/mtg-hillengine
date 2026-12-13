@@ -1,0 +1,7 @@
+card "Awaken the Ancient" {
+  oracle_id 0fd27f59-36ec-4235-8e1f-4a4a14972f4a
+  cost {1}{R}{R}{R}
+  type Enchantment — Aura
+  enchant Mountain
+  static enchanted: base 7/7, set color red, add subtype Giant, add type creature, has haste
+}

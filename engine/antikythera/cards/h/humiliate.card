@@ -1,0 +1,6 @@
+card "Humiliate" {
+  oracle_id cf18a1ca-1fb5-4c90-b20a-6ae2fb54a9bb
+  cost {W}{B}
+  type Sorcery
+  spell: target opponent reveals hand discarding nonland card; put 1 +1/+1 counter on 1 chosen creature you control
+}

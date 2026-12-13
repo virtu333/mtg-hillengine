@@ -1,0 +1,7 @@
+card "Goblin Flectomancer" {
+  oracle_id 7c3171da-7a95-4f8e-ba30-c31af21c1828
+  cost {U}{R}{R}
+  type Creature — Goblin Wizard
+  pt 2/2
+  activated sacrifice this: change the targets of target instant or sorcery spell
+}

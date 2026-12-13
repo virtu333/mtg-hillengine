@@ -1,0 +1,27 @@
+scenario "Haunting Voyage returns up to two creature cards of the chosen type" {
+  battlefield A: 6 "Swamp"
+  graveyard A: 3 "Llanowar Elves", "Grizzly Bears"
+  hand A: "Haunting Voyage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Haunting Voyage"
+  turn 1 A: choose Elf
+  turn 1 A: choose "Llanowar Elves"
+  turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Llanowar Elves"
+  assert graveyard A contains 1 "Llanowar Elves"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Haunting Voyage foretold returns all of the chosen type" {
+  battlefield A: 7 "Swamp"
+  graveyard A: 3 "Llanowar Elves", "Grizzly Bears"
+  hand A: "Haunting Voyage"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Haunting Voyage"
+  turn 3 A: cast "Haunting Voyage"
+  turn 3 A: choose Elf
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 3 "Llanowar Elves"
+  assert graveyard A contains "Grizzly Bears"
+}

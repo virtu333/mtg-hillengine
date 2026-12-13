@@ -1,0 +1,7 @@
+card "Toolcraft Exemplar" {
+  oracle_id c51b0667-a24e-44c0-bc95-bf61b393f3cf
+  cost {W}
+  type Creature — Dwarf Artificer
+  pt 1/1
+  triggered at beginning of your combat if you control artifact: this gets +2/+1; if you control 3 artifact, also this gains first strike
+}

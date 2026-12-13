@@ -1,0 +1,8 @@
+card "Tasigur, the Golden Fang" {
+  oracle_id 837e3fde-241f-4826-ad04-f146fdcf2278
+  cost {5}{B}
+  type Legendary Creature — Human Shaman
+  pt 4/5
+  keywords delve
+  activated {2}{G/U}{G/U}: mill 2 cards then return 1 nonland card from your graveyard to hand chosen by opponent
+}

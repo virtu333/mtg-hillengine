@@ -1,0 +1,9 @@
+card "Liliana, Untouched by Death" {
+  oracle_id 4f66489c-5a19-40ad-9126-461fa8231f1b
+  cost {2}{B}{B}
+  type Legendary Planeswalker — Liliana
+  loyalty 4
+  loyalty +1: mill 3 cards; if at least one Zombie card is milled this way, each opponent loses 2 life and you gain 2 life
+  loyalty -2: target creature gets -1/-1 count where Zombie you control until end of turn
+  loyalty -3: graveyard cast this turn Zombie cards after
+}

@@ -1,0 +1,8 @@
+card "Banner of Kinship" {
+  oracle_id 8c220dbd-6572-4715-aae6-dd09a4252d68
+  cost {5}
+  type Artifact
+  as this enters choose creature type
+  enters with count each creature you control of chosen type fellowship counters
+  static creature you control of chosen type: +1/+1 count each fellowship counters on this
+}

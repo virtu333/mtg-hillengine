@@ -1,0 +1,7 @@
+card "Vulcan" {
+  oracle_id c7b6bc1f-9161-415e-a097-d9c8cd81d4ae
+  type Land — Planet
+  enters tapped
+  triggered when this enters: you gains 1 life
+  mana {W} or {U}
+}

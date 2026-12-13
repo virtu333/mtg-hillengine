@@ -1,0 +1,19 @@
+scenario "Archon of Redemption gains life for itself entering" {
+  hand A: "Archon of Redemption"
+  battlefield A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archon of Redemption"
+  run_to turn 1 postcombat_main
+  assert life A 23
+}
+scenario "Archon of Redemption: another flyer gains life, a non-flyer does not" {
+  hand A: "Serra Angel", "Grizzly Bears"
+  battlefield A: "Archon of Redemption", 6 "Plains", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 24
+}

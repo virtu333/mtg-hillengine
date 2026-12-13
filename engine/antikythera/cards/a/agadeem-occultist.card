@@ -1,0 +1,7 @@
+card "Agadeem Occultist" {
+  oracle_id 9c462cd8-36f9-4e39-adf3-310ad4d76051
+  cost {2}{B}
+  type Creature — Human Shaman Ally
+  pt 0/2
+  activated {T}: put target creature card from an opponent's graveyard onto battlefield under your control if target 1 is with mana value at most count equal Ally you control
+}

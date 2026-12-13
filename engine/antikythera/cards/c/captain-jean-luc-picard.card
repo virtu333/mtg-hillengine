@@ -1,0 +1,9 @@
+card "Captain Jean-Luc Picard" {
+  oracle_id 04624f75-5981-4607-aa8f-706554f826e1
+  cost {2}{W}
+  type Legendary Creature — Human Officer
+  pt 2/3
+  static other creature you control: +1/+1
+  triggered whenever you cast creature or Spacecraft spell: create 1 "1/1 red Officer creature"
+  activated tap 7 untapped Officer you control: search Spacecraft card to battlefield with 7 charge counters
+}

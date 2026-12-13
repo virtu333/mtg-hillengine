@@ -1,0 +1,17 @@
+scenario "monstrous vortex discovers for a big creature" {
+  battlefield A: "Monstrous Vortex", 6 "Forest"
+  hand A: "Craw Wurm"
+  library A: "Forest", "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+}
+scenario "monstrous vortex ignores a small creature" {
+  battlefield A: "Monstrous Vortex", 3 "Forest", 2 "Plains"
+  hand A: "Serra Angel"
+  library A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+}

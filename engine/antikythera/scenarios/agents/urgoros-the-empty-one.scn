@@ -1,0 +1,10 @@
+scenario "urgoros makes the player discard at random" {
+  battlefield A: "Urgoros, the Empty One"
+  hand B: "Shock"
+  hand A: "Forest"
+  turn 1 A: attack "Urgoros, the Empty One"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Shock"
+  assert hand A count 1
+}

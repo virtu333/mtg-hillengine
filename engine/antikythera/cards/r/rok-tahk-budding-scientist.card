@@ -1,0 +1,8 @@
+card "Rok-Tahk, Budding Scientist" {
+  oracle_id ef919269-043f-45ab-a5da-403cdaa4da23
+  cost {4}{G}{G}
+  type Legendary Creature — Brikar Scientist
+  pt 5/5
+  static creature you control: has ability { activated {T}: add {G}{G} }
+  triggered when this enters: create 1 "Murf, a legendary 0/1 green Ooze Slug creature with indestructible"
+}

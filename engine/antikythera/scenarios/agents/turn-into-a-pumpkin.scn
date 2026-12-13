@@ -1,0 +1,20 @@
+scenario "Turn into a Pumpkin with three blue mana makes Food" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Turn into a Pumpkin"
+  library A: "Forest", "Island"
+  turn 1 A: cast "Turn into a Pumpkin" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert hand A count 1
+  assert battlefield A contains "Food"
+}
+scenario "Turn into a Pumpkin without adamant makes no Food" {
+  battlefield A: "Island", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Turn into a Pumpkin"
+  turn 1 A: cast "Turn into a Pumpkin" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert battlefield A lacks "Food"
+}

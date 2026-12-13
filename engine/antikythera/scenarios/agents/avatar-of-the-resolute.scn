@@ -1,0 +1,21 @@
+scenario "Avatar of the Resolute counts other creatures with +1/+1 counters" {
+  battlefield A: 2 "Forest", "Grizzly Bears" with 1 +1/+1, "Hill Giant" with 2 +1/+1, "Serra Angel"
+  battlefield B: "Phantom Tiger" with 1 +1/+1
+  hand A: "Avatar of the Resolute"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Avatar of the Resolute"
+  run_to turn 1 begin_combat
+  assert counters "Avatar of the Resolute" +1/+1 2
+  assert power "Avatar of the Resolute" 5
+  assert has "Avatar of the Resolute" reach
+  assert has "Avatar of the Resolute" trample
+}
+scenario "Avatar of the Resolute alone has no counters" {
+  battlefield A: 2 "Forest", "Serra Angel"
+  hand A: "Avatar of the Resolute"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Avatar of the Resolute"
+  run_to turn 1 begin_combat
+  assert power "Avatar of the Resolute" 3
+  assert toughness "Avatar of the Resolute" 2
+}

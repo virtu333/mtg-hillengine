@@ -1,0 +1,7 @@
+card "Dragon Appeasement" {
+  oracle_id d3cb9b08-16d2-4574-afb5-068239dbd152
+  cost {3}{B}{R}{G}
+  type Enchantment
+  skip your draw step
+  triggered whenever you sacrifice creature: you may draw 1 card
+}

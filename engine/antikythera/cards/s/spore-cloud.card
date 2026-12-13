@@ -1,0 +1,6 @@
+card "Spore Cloud" {
+  oracle_id 36d55084-4696-4d16-ab3a-b00f1456603f
+  cost {1}{G}{G}
+  type Instant
+  spell: tap each blocking creature; prevent all combat damage this turn; each attacking or blocking creature doesn't untap next untap step
+}

@@ -1,0 +1,20 @@
+scenario "pantlaza discovers by its own toughness" {
+  battlefield A: "Mountain", "Mountain", "Forest", "Forest", "Plains"
+  hand A: "Pantlaza, Sun-Favored"
+  library A: "Forest", "Hill Giant", "Island"
+  turn 1 A: cast "Pantlaza, Sun-Favored"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Pantlaza, Sun-Favored"
+  assert battlefield A contains "Hill Giant"
+  assert library A count 2
+}
+scenario "pantlaza declines to discover" {
+  battlefield A: "Mountain", "Mountain", "Forest", "Forest", "Plains"
+  hand A: "Pantlaza, Sun-Favored"
+  library A: "Forest", "Lightning Bolt", "Island"
+  turn 1 A: cast "Pantlaza, Sun-Favored"
+  turn 1 A: decline "Pantlaza, Sun-Favored"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert library A count 3
+}

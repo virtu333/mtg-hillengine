@@ -1,0 +1,22 @@
+scenario "Munitions Expert deals damage equal to Goblins controlled" {
+  battlefield A: "Swamp", "Mountain", 2 "Goblin"
+  battlefield B: "Serra Angel"
+  hand A: "Munitions Expert"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Munitions Expert"
+  turn 1 A: trigger "Munitions Expert" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 3
+}
+
+scenario "Munitions Expert alone deals 1 damage and may be declined" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Munitions Expert"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Munitions Expert"
+  turn 1 A: trigger "Munitions Expert" targeting "Grizzly Bears"
+  turn 1 A: decline "Munitions Expert"
+  run_to turn 1 postcombat_main
+  assert damage "Grizzly Bears" 0
+}

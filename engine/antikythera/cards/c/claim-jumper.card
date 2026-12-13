@@ -1,0 +1,8 @@
+card "Claim Jumper" {
+  oracle_id 18f0cd0b-3e4f-4637-a62e-75dd1b2f3fce
+  cost {2}{W}
+  type Creature — Rabbit Mercenary
+  pt 3/3
+  keywords vigilance
+  triggered when this enters if opponent controls more lands: you may search Plains card to battlefield tapped unshuffled; then if opponent controls more lands, repeat this process once; if you search library this way, shuffle
+}

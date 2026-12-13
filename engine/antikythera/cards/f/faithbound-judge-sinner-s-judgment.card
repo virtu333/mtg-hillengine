@@ -1,0 +1,18 @@
+card "Faithbound Judge // Sinner's Judgment" {
+  oracle_id 830e3e37-a80c-4b0e-b9af-393ad4ca01d7
+  layout transform
+  cost {1}{W}{W}
+  type Creature — Spirit Soldier
+  pt 4/4
+  keywords defender, flying, vigilance
+  triggered at beginning of your upkeep step if this has 2 or fewer judgment counters: put 1 judgment counter on this
+  static as long as this has 3 or more judgment counters, this: has can attack as though it didn't have defender
+  disturb {5}{W}{W}
+  face "Sinner's Judgment" {
+    type Enchantment — Aura Curse
+    color white
+    enchant player
+    triggered at beginning of your upkeep step: put 1 judgment counter on this; then if there are 3 or more judgment counters on this, attached loses game
+    exiled instead of graveyard
+  }
+}

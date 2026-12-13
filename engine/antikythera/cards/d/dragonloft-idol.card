@@ -1,0 +1,7 @@
+card "Dragonloft Idol" {
+  oracle_id 736ce43b-28cd-4b8b-9936-3e3975a56b6a
+  cost {4}
+  type Artifact Creature — Gargoyle
+  pt 3/3
+  static as long as you control Dragon, this: +1/+1, has flying and trample
+}

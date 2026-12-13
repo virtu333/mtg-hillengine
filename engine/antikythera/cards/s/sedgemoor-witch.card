@@ -1,0 +1,9 @@
+card "Sedgemoor Witch" {
+  oracle_id 25dce517-ac0a-4577-89ed-04296c7c4069
+  cost {2}{B}
+  type Creature — Human Warlock
+  pt 3/2
+  keywords menace
+  ward pay 3 life
+  label "Magecraft" triggered whenever you cast or copy instant or sorcery spell: create 1 "1/1 black and green Pest creature that gains life"
+}

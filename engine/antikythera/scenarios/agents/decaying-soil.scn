@@ -1,0 +1,29 @@
+scenario "Decaying Soil exiles a card from your graveyard each upkeep" {
+  battlefield A: "Decaying Soil"
+  graveyard A: "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert graveyard A lacks "Forest"
+  assert exile A contains "Forest"
+}
+
+scenario "Decaying Soil with threshold returns a nontoken creature for {1}" {
+  battlefield A: "Decaying Soil", "Mountain", "Swamp", "Grizzly Bears"
+  graveyard A: 7 "Plains"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+}
+
+scenario "Decaying Soil without threshold does not return it" {
+  battlefield A: "Decaying Soil", "Mountain", "Swamp", "Grizzly Bears"
+  graveyard A: 3 "Plains"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

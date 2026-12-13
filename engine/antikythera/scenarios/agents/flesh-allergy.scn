@@ -1,0 +1,20 @@
+scenario "flesh allergy: sacrifice one, destroy one, lose life for both" {
+  battlefield A: "Grizzly Bears", 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Flesh Allergy"
+  turn 1 A: cast "Flesh Allergy" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert life B 18
+  assert life A 20
+}
+
+scenario "flesh allergy: needs a creature to sacrifice"  {
+  battlefield A: "Swamp", "Swamp", "Swamp", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Flesh Allergy"
+  illegal turn 1 A: cast "Flesh Allergy" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}

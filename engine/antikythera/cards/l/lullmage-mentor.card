@@ -1,0 +1,8 @@
+card "Lullmage Mentor" {
+  oracle_id 752566b4-d3f5-4f10-b6f5-7185809f7a9d
+  cost {1}{U}{U}
+  type Creature — Merfolk Wizard
+  pt 2/2
+  triggered whenever a spell or ability you control counters a spell: you may create 1 "1/1 blue Merfolk creature"
+  activated tap 7 untapped Merfolk you control: counter target spell
+}

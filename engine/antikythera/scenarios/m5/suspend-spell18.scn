@@ -1,0 +1,30 @@
+// A spell exiled from the stack with time counters, suspended (CR
+// 702.62).
+
+scenario "Taigam: the second spell is copied, then exiled with four time counters and cast later" {
+  battlefield A: "Taigam, Master Opportunist", 2 "Mountain"
+  hand A: "Lightning Bolt", "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 9 upkeep A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 14
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A contains 1 "Lightning Bolt"
+  run_to turn 8
+  assert exile A contains "Lightning Bolt"
+  assert life B 14
+  run_to turn 9 end
+  assert life B 11
+  assert graveyard A contains 2 "Lightning Bolt"
+}
+
+scenario "Taigam: the first spell isn't touched" {
+  battlefield A: "Taigam, Master Opportunist", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard A contains "Lightning Bolt"
+}

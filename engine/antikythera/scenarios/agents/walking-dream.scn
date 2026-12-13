@@ -1,0 +1,33 @@
+scenario "stays tapped while an opponent controls two creatures" {
+  battlefield A: "Walking Dream" tapped
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert tapped "Walking Dream"
+}
+
+scenario "untaps with only one opposing creature" {
+  battlefield A: "Walking Dream" tapped
+  battlefield B: "Grizzly Bears"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert untapped "Walking Dream"
+}
+
+scenario "can't be blocked" {
+  battlefield A: "Walking Dream"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A
+  turn 1 A: attack "Walking Dream"
+  illegal turn 1 B: block "Walking Dream" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "three opposing creatures also keep it tapped" {
+  battlefield A: "Walking Dream" tapped
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert tapped "Walking Dream"
+}

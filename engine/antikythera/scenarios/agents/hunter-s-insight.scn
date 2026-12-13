@@ -1,0 +1,20 @@
+scenario "Hunter's Insight draws cards equal to the damage dealt to a player" {
+  battlefield A: "Hill Giant", "Grizzly Bears", 3 "Forest"
+  hand A: "Hunter's Insight"
+  turn 1 A: cast "Hunter's Insight" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert hand A count 3
+}
+scenario "Hunter's Insight draws nothing when the creature only damages a blocker" {
+  battlefield A: "Hill Giant", 3 "Forest"
+  battlefield B: "Wall of Stone"
+  hand A: "Hunter's Insight"
+  turn 1 A: cast "Hunter's Insight" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A count 0
+}

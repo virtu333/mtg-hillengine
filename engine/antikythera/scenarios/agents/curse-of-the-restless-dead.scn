@@ -1,0 +1,19 @@
+scenario "a land entering under the enchanted player gives you a decayed Zombie" {
+  battlefield A: 2 "Swamp", "Swamp"
+  hand A: "Curse of the Restless Dead"
+  hand B: "Forest"
+  turn 1 A: cast "Curse of the Restless Dead" targeting player B
+  turn 2 B: play "Forest"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Zombie"
+  assert has "Zombie" decayed
+  assert power "Zombie" 2
+}
+scenario "your own lands entering do nothing" {
+  battlefield A: 3 "Swamp"
+  hand A: "Curse of the Restless Dead", "Swamp"
+  turn 1 A: cast "Curse of the Restless Dead" targeting player B
+  turn 1 A: play "Swamp"
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Zombie"
+}

@@ -1,0 +1,29 @@
+scenario "pinging a damaged creature to death flips Initiate" {
+  battlefield A: "Initiate of Blood", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Initiate of Blood" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert power "Goka the Unjust" 4
+  assert is "Goka the Unjust" legendary
+}
+scenario "cannot target an undamaged creature" {
+  battlefield A: "Initiate of Blood"
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: activate "Initiate of Blood" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert untapped "Initiate of Blood"
+}
+scenario "Goka deals 4 to a damaged creature" {
+  battlefield A: "Goka the Unjust", "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: activate "Goka the Unjust" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}

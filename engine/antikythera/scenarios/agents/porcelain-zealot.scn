@@ -1,0 +1,15 @@
+scenario "porcelain zealot: +1/+1 at the beginning of combat" {
+  battlefield A: "Porcelain Zealot", "Grizzly Bears"
+  turn 1 A: trigger "Porcelain Zealot" targeting "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+}
+
+scenario "porcelain zealot: +2/+2 when the creature has toxic" {
+  battlefield A: "Porcelain Zealot", "Ichorspit Basilisk"
+  turn 1 A: trigger "Porcelain Zealot" targeting "Ichorspit Basilisk"
+  run_to turn 1 declare_attackers
+  assert power "Ichorspit Basilisk" 3
+  assert toughness "Ichorspit Basilisk" 5
+}

@@ -1,0 +1,7 @@
+card "Songbirds' Blessing" {
+  oracle_id 2598294c-a9a7-4bef-a562-23f297a80536
+  cost {3}{W}
+  type Enchantment — Aura
+  enchant creature
+  triggered whenever enchanted creature attacks: reveal until Aura card; you may put that card onto battlefield; if you don't, put it into hand; put the rest on bottom of library random
+}

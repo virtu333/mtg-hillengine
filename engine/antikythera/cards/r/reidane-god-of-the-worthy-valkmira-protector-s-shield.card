@@ -1,0 +1,16 @@
+card "Reidane, God of the Worthy // Valkmira, Protector's Shield" {
+  oracle_id 35ae7b25-6d0f-49f8-a40d-dd2cf88e6f44
+  layout modal_dfc
+  cost {2}{W}
+  type Legendary Creature — God
+  pt 2/3
+  keywords flying, vigilance
+  replace snow land your opponents control enter: tapped
+  spells noncreature with mana value 4 or greater your opponents cast cost {2} more
+  face "Valkmira, Protector's Shield" {
+    cost {3}{W}
+    type Legendary Artifact
+    replace damage from permanent an opponent controls to you or permanent you control: prevent next 1
+    triggered whenever you or another permanent you control becomes targeted by opponent: counter that spell unless its controller pays {1}
+  }
+}

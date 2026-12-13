@@ -1,0 +1,6 @@
+card "Gideon's Defeat" {
+  oracle_id d9d76570-d951-4c09-aa0e-c204c3407aaf
+  cost {W}
+  type Instant
+  spell: exile target attacking or blocking late white creature; if it was Gideon planeswalker, you gain 5 life
+}

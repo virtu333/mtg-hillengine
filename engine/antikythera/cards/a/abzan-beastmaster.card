@@ -1,0 +1,7 @@
+card "Abzan Beastmaster" {
+  oracle_id aab463bb-e790-403b-a88d-06ef81c7302b
+  cost {2}{G}
+  type Creature — Dog Shaman
+  pt 2/1
+  triggered at beginning of your upkeep step: draw 1 card if you control creature with greatest toughness of all
+}

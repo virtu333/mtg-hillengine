@@ -1,0 +1,14 @@
+card "Incubation // Incongruity" {
+  oracle_id 363edb16-009f-4cc2-99e3-2b15db84e7af
+  layout split
+  face "Incubation" {
+    cost {G/U}
+    type Sorcery
+    spell: dig 5 take creature card may revealing rest bottom random
+  }
+  face "Incongruity" {
+    cost {1}{G}{U}
+    type Instant
+    spell: exile target creature; controller of that target 1 creates 1 "3/3 green Frog Lizard creature"
+  }
+}

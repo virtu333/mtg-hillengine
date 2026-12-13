@@ -1,0 +1,6 @@
+card "Opal Guardian" {
+  oracle_id b7c2c174-668d-4094-9aef-8b60c504b9b4
+  cost {W}{W}{W}
+  type Enchantment
+  triggered when an opponent casts creature spell if this is enchantment: this enchantment becomes 3/4 Gargoyle creature with flying, protection from red indefinitely
+}

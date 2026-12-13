@@ -1,0 +1,29 @@
+scenario "Demilich costs {U} less for each instant and sorcery spell you've cast this turn" {
+  battlefield A: 4 "Island"
+  hand A: "Opt", "Opt", "Demilich"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Demilich"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Demilich"
+}
+scenario "Demilich without enough instants and sorceries cast stays in hand" {
+  battlefield A: 3 "Island"
+  hand A: "Opt", "Demilich"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Demilich"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Demilich"
+}
+scenario "Demilich is cast from the graveyard by exiling four instant and sorcery cards" {
+  battlefield A: 4 "Island"
+  graveyard A: "Demilich", "Opt", "Shock", "Divination", "Lightning Bolt"
+  turn 1 A: cast "Demilich" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Demilich"
+  assert exile A contains "Opt"
+  assert exile A contains "Lightning Bolt"
+}

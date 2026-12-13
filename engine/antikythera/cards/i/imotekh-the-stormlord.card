@@ -1,0 +1,9 @@
+card "Imotekh the Stormlord" {
+  oracle_id 425fea06-76ec-4cd9-bd3b-750504fd7fd2
+  cost {2}{B}{B}
+  type Legendary Artifact Creature — Necron
+  pt 3/3
+  short_name "Imotekh"
+  label "Phaeron" triggered whenever one or more artifact cards leave your graveyard: create 2 "2/2 black Necron Warrior artifact creature"
+  label "Grand Strategist" triggered at beginning of your combat step: another target artifact creature you control gets +2/+2 and gains menace until end of turn
+}

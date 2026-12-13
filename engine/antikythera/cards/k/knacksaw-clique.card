@@ -1,0 +1,8 @@
+card "Knacksaw Clique" {
+  oracle_id 06af8e20-6f60-400d-9120-c99311232dde
+  cost {3}{U}
+  type Creature — Faerie Rogue
+  pt 1/4
+  keywords flying
+  activated {1}{U}, {Q}: impulse 1 this turn first of target opponent
+}

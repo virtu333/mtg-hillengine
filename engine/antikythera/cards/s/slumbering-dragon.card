@@ -1,0 +1,9 @@
+card "Slumbering Dragon" {
+  oracle_id d424cab6-84be-4e55-8f4e-af11b1c50ede
+  cost {R}
+  type Creature — Dragon
+  pt 3/3
+  keywords flying
+  can't attack or block unless this has 5 or more +1/+1 counters
+  triggered whenever creature attacks you or a planeswalker you control: put 1 +1/+1 counter on this
+}

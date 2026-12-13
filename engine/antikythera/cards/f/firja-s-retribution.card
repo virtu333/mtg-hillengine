@@ -1,0 +1,8 @@
+card "Firja's Retribution" {
+  oracle_id fea32d4e-ceef-4954-a84d-e7e2509e4a13
+  cost {1}{W}{W}{B}
+  type Enchantment — Saga
+  triggered chapter 1: create 1 "4/4 white Angel Warrior creature with flying and vigilance"
+  triggered chapter 2: until end of turn, each Angel you control gains ability { activated {T}: destroy target creature with power less than count equal power }
+  triggered chapter 3: each Angel you control gains double strike until end of turn
+}

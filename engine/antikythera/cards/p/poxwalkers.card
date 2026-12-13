@@ -1,0 +1,8 @@
+card "Poxwalkers" {
+  oracle_id e4275202-4960-4cde-b941-27be8163ad6e
+  cost {2}{B}
+  type Creature — Zombie
+  pt 3/1
+  keywords deathtouch
+  label "Curse of the Walking Pox" triggered from graveyard whenever you cast a spell from anywhere other than your hand: return this to battlefield tapped
+}

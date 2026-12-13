@@ -1,0 +1,12 @@
+scenario "enforcer gains double strike when ahead" {
+  battlefield A: "Glorious Enforcer"
+  life A 25
+  run_to turn 1 declare_attackers
+  assert has "Glorious Enforcer" double_strike
+}
+scenario "enforcer no double strike when behind" {
+  battlefield A: "Glorious Enforcer"
+  life A 10
+  run_to turn 1 declare_attackers
+  assert has not "Glorious Enforcer" double_strike
+}

@@ -1,0 +1,8 @@
+card "Norin the Wary" {
+  oracle_id b8b51a29-a2be-4b97-a73c-ea512d3d5622
+  cost {R}
+  type Legendary Creature — Human Warrior
+  pt 2/1
+  short_name "Norin"
+  triggered when a player casts spell or when creature attacks: exile this; delayed this: return it to battlefield at beginning of the next end step
+}

@@ -1,0 +1,7 @@
+card "Orion" {
+  oracle_id 47e3aa22-8806-408f-b93e-0d0b800866f6
+  type Land — Planet
+  enters tapped
+  triggered when this enters: you gains 1 life
+  mana {R} or {G}
+}

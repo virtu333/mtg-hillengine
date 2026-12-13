@@ -1,0 +1,16 @@
+card "Akki Lavarunner // Tok-Tok, Volcano Born" {
+  oracle_id 47795817-73e5-4af6-bd1e-d69b193e8e9e
+  layout flip
+  cost {3}{R}
+  type Creature — Goblin Warrior
+  pt 1/1
+  keywords haste
+  triggered whenever this deals damage to opponent: flip it
+  face "Tok-Tok, Volcano Born" {
+    type Legendary Creature — Goblin Shaman
+    pt 2/2
+
+    keywords protection from red
+    replace damage from red permanent to each player: plus 1 to that
+  }
+}

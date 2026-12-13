@@ -1,0 +1,6 @@
+card "Jaws of Stone" {
+  oracle_id af6a8149-a849-4e6a-bf9d-e6b4bb9b1a04
+  cost {5}{R}
+  type Sorcery
+  spell: deal count where Mountain you control damage divided among any number of targets
+}

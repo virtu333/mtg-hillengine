@@ -1,0 +1,15 @@
+scenario "Celestial Kirin destroys every permanent with the Spirit spell's mana value" {
+  battlefield A: "Celestial Kirin", 3 "Plains", "Grizzly Bears", "Abzan Banner"
+  battlefield B: "Hill Giant", "Aesthir Glider", "Plains"
+  hand A: "Benevolent Ancestor"
+  turn 1 A: cast "Benevolent Ancestor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Celestial Kirin"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A lacks "Abzan Banner"
+  assert battlefield A contains "Benevolent Ancestor"
+  assert battlefield B lacks "Aesthir Glider"
+  assert battlefield B contains "Plains"
+  assert battlefield A contains 3 "Plains"
+}

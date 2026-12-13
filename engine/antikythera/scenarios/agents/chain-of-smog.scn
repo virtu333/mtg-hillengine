@@ -1,0 +1,22 @@
+scenario "target discards two, may decline the copy" {
+  battlefield A: 2 "Swamp"
+  hand A: "Chain of Smog"
+  hand B: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chain of Smog" targeting player B
+  turn 1 B: decline "Chain of Smog"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert graveyard B count 2
+}
+scenario "target may copy it, and the copy discards again" {
+  battlefield A: 2 "Swamp"
+  hand A: "Chain of Smog"
+  hand B: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chain of Smog" targeting player B
+  turn 1 B: accept "Chain of Smog"
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+  assert graveyard B count 3
+}

@@ -1,0 +1,15 @@
+# "As long as defending player controls ..." on a creature attacking a
+# planeswalker: the defending player is the planeswalker's controller
+# (CR 506.2), found without asking for finished characteristics inside
+# the layer pass (a debug build asserted there).
+
+scenario "Hazy Homunculus attacking a planeswalker: unblockable while its controller has an untapped land" {
+  battlefield A: "Jace Beleren", "Island", "Grizzly Bears"
+  battlefield B: "Hazy Homunculus"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hazy Homunculus" at "Jace Beleren"
+  illegal turn 2 A: block "Hazy Homunculus" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert counters "Jace Beleren" loyalty 2
+}

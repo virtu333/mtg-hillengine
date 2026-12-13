@@ -1,0 +1,113 @@
+# Transforming of the nineteenth wave: "If it's a double-faced card, you
+# may transform it." after a dig, "If this is the fourth time this ability
+# has resolved this turn", and "As this creature transforms into ...".
+
+scenario "Nick Fury: power-up puts a double-faced Hero onto the battlefield and may transform it" {
+  battlefield A: "Nick Fury, Agent of S.H.I.E.L.D.", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  library A: "Island", "Tony Stark", "Plains", "Forest", "Swamp", "Mountain", "Plains", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nick Fury, Agent of S.H.I.E.L.D."
+  turn 1 A: choose "Tony Stark"
+  turn 1 A: accept "Nick Fury, Agent of S.H.I.E.L.D."
+  run_to turn 1 postcombat_main
+  assert counters "Nick Fury, Agent of S.H.I.E.L.D." +1/+1 2
+  assert battlefield A contains "The Invincible Iron Man"
+  assert library A count 7
+}
+
+scenario "Nick Fury: declining, the double-faced card stays front face up" {
+  battlefield A: "Nick Fury, Agent of S.H.I.E.L.D.", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  library A: "Island", "Tony Stark", "Plains", "Forest", "Swamp", "Mountain", "Plains", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nick Fury, Agent of S.H.I.E.L.D."
+  turn 1 A: choose "Tony Stark"
+  turn 1 A: decline "Nick Fury, Agent of S.H.I.E.L.D."
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tony Stark"
+}
+
+scenario "Nick Fury: a single-faced Hero isn't asked about, and the rest go to the bottom" {
+  battlefield A: "Nick Fury, Agent of S.H.I.E.L.D.", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  library A: "Island", "Agents of S.H.I.E.L.D.", "Plains", "Forest", "Swamp", "Mountain", "Plains", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nick Fury, Agent of S.H.I.E.L.D."
+  turn 1 A: choose "Agents of S.H.I.E.L.D."
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Agents of S.H.I.E.L.D."
+  assert hand A count 0
+  assert library A count 7
+}
+
+scenario "Sephiroth: entering, he may sacrifice another creature to draw a card" {
+  battlefield A: 3 "Swamp", "Grizzly Bears"
+  hand A: "Sephiroth, Fabled SOLDIER"
+  library A: "Island", "Plains"
+  turn 1 A: cast "Sephiroth, Fabled SOLDIER"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Island"
+}
+
+scenario "Sephiroth: each other creature dying drains, and the fourth resolution transforms him" {
+  battlefield A: "Sephiroth, Fabled SOLDIER", 4 "Mountain"
+  battlefield B: 4 "Grizzly Bears"
+  hand A: 4 "Shock"
+  turn 1 A: cast "Shock" targeting oldest B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting oldest B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting oldest B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 24
+  assert battlefield A contains "Sephiroth, One-Winged Angel"
+}
+
+scenario "Sephiroth: three resolutions aren't enough" {
+  battlefield A: "Sephiroth, Fabled SOLDIER", 3 "Mountain"
+  battlefield B: 3 "Grizzly Bears"
+  hand A: 3 "Shock"
+  turn 1 A: cast "Shock" targeting oldest B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting oldest B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains "Sephiroth, Fabled SOLDIER"
+}
+
+scenario "Sephiroth, One-Winged Angel: as he transforms, an emblem that drains whenever a creature dies" {
+  battlefield A: "Sephiroth, Fabled SOLDIER", 7 "Mountain", "Grizzly Bears"
+  battlefield B: 4 "Grizzly Bears"
+  hand A: 5 "Shock"
+  turn 1 A: cast "Shock" targeting oldest B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting oldest B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting oldest B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting A "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert life A 25
+}
+
+scenario "Sephiroth, One-Winged Angel: attacking, he sacrifices any number of others and draws that many" {
+  battlefield A: "Sephiroth, One-Winged Angel", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  library A: "Island", "Plains", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sephiroth, One-Winged Angel"
+  turn 1 declare_attackers A: choose "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_attackers A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+  assert hand A count 2
+}

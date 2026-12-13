@@ -1,0 +1,10 @@
+card "Riveteers Confluence" {
+  oracle_id 9f0bd777-f79d-47cd-83e3-85b80d5e7942
+  cost {2}{B}{R}{G}
+  type Sorcery
+  spell: choose 3 repeat {
+    mode: you draw 1 card, and you lose 1 life
+    mode: this deals 1 damage to each creature or planeswalker you don't control
+    mode: you may put 1 land card from hand or graveyard onto battlefield tapped chosen
+  }
+}

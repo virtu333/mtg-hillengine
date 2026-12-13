@@ -1,0 +1,9 @@
+card "Sword of the Paruns" {
+  oracle_id cc33444e-da8c-4af5-b3ed-552e91b0e656
+  cost {4}
+  type Artifact — Equipment
+  static as long as attached is tapped, tapped creature you control: +2/+0
+  static as long as attached is untapped, untapped creature you control: +0/+2
+  activated {3}: you may tap or untap attached
+  equip {3}
+}

@@ -1,0 +1,7 @@
+card "Officious Interrogation" {
+  oracle_id e57e448b-1186-4662-a6b0-01a9ce33b961
+  cost {W}{U}
+  type Instant
+  strive {W}{U} unlabeled
+  spell: choose any number of target player; investigate count where creature those players control
+}

@@ -1,0 +1,20 @@
+scenario "a pump on Zada is copied onto each other creature you control" {
+  battlefield A: "Zada, Hedron Grinder", "Grizzly Bears", "Hill Giant", "Forest"
+  battlefield B: "Wind Drake"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Zada, Hedron Grinder"
+  run_to turn 1 begin_combat
+  assert power "Zada, Hedron Grinder" 6
+  assert power "Grizzly Bears" 5
+  assert power "Hill Giant" 6
+  assert power "Wind Drake" 2
+}
+scenario "a spell targeting another creature is not copied" {
+  battlefield A: "Zada, Hedron Grinder", "Grizzly Bears", "Hill Giant", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 5
+  assert power "Hill Giant" 3
+  assert power "Zada, Hedron Grinder" 3
+}

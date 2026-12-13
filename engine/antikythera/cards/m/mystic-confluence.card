@@ -1,0 +1,10 @@
+card "Mystic Confluence" {
+  oracle_id cd11c27b-9368-4622-bc5a-2e0b993cc42b
+  cost {3}{U}{U}
+  type Instant
+  choose 3 repeat {
+    mode: counter target spell unless its controller pays {3}
+    mode: return target creature to hand
+    mode: draw 1 card
+  }
+}

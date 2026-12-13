@@ -1,0 +1,18 @@
+scenario "enters: mill four" {
+  battlefield A: 2 "Island", "Swamp", "Mountain", "Plains"
+  hand A: "Admiral Brass, Unsinkable"
+  library A: "Plains", "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Admiral Brass, Unsinkable"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 4 "Plains"
+}
+scenario "combat: returns a Pirate as a 4/4 with haste" {
+  battlefield A: "Admiral Brass, Unsinkable"
+  graveyard A: "Cloud Pirates"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Cloud Pirates"
+  assert power "Cloud Pirates" 4
+  assert toughness "Cloud Pirates" 4
+  assert has "Cloud Pirates" haste
+  assert counters "Cloud Pirates" finality 1
+}

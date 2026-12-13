@@ -1,0 +1,7 @@
+card "Kessig Cagebreakers" {
+  oracle_id d7407920-7596-497a-a135-b9343909a0cb
+  cost {4}{G}
+  type Creature — Human Rogue
+  pt 3/4
+  triggered whenever this attacks: create count each graveyard creature tapped and attacking "2/2 green Wolf creature"
+}

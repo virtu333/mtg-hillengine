@@ -1,0 +1,8 @@
+card "Genesis Hydra" {
+  oracle_id 4345c359-b9d6-43c8-997f-e00746e6e318
+  cost {X}{G}{G}
+  type Creature — Plant Hydra
+  pt 0/0
+  triggered when you cast this: dig X reveal take nonland permanent with mana value X or less card may onto battlefield rest shuffle reword revealed
+  enters with X +1/+1 counters
+}

@@ -1,0 +1,8 @@
+card "Tatterkite" {
+  oracle_id 9505f124-f152-48ce-b0d3-097abdda8e3e
+  cost {3}
+  type Artifact Creature — Scarecrow
+  pt 2/1
+  keywords flying
+  static this: has can't have counters put on it
+}

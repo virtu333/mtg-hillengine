@@ -1,0 +1,6 @@
+card "Ill-Timed Explosion" {
+  oracle_id 6e3b3a3f-e32f-4c72-a9fb-dd1e877876b6
+  cost {2}{U}{R}
+  type Sorcery
+  spell: draw 2 cards; then you may discard 2 cards; when you do, this deals count where greatest mana value discarded this way damage to each creature
+}

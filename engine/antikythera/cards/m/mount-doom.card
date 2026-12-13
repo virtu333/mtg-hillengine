@@ -1,0 +1,7 @@
+card "Mount Doom" {
+  oracle_id 995c8dac-fd27-468a-abd4-02372cf0c850
+  type Legendary Land
+  activated {T}, pay 1 life: add {B} or {R}
+  activated {1}{B}{R}, {T}: deal 1 damage to each opponent
+  activated {5}{B}{R}, {T}, sacrifice this plus legendary artifact, sorcery: choose up to 2 creature chosen then destroy the rest
+}

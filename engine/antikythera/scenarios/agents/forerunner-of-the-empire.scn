@@ -1,0 +1,33 @@
+scenario "Forerunner of the Empire finds a Dinosaur and puts it on top" {
+  battlefield A: 4 "Mountain"
+  hand A: "Forerunner of the Empire"
+  library A: "Forest", "Sun-Crested Pterodon", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Forerunner of the Empire"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Forerunner of the Empire"
+  assert hand A contains "Sun-Crested Pterodon"
+}
+
+scenario "Forerunner of the Empire pings each creature when a Dinosaur enters" {
+  battlefield A: "Forerunner of the Empire", "Grizzly Bears", 5 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Sun-Crested Pterodon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sun-Crested Pterodon"
+  run_to turn 1 postcombat_main
+  assert damage "Grizzly Bears" 1
+  assert damage "Hill Giant" 1
+  assert damage "Forerunner of the Empire" 1
+  assert damage "Sun-Crested Pterodon" 1
+}
+
+scenario "Forerunner of the Empire may decline" {
+  battlefield A: "Forerunner of the Empire", "Grizzly Bears", 5 "Plains"
+  hand A: "Sun-Crested Pterodon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sun-Crested Pterodon"
+  turn 1 A: decline "Forerunner of the Empire"
+  run_to turn 1 postcombat_main
+  assert damage "Grizzly Bears" 0
+}

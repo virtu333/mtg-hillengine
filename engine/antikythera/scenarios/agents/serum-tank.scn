@@ -1,0 +1,20 @@
+scenario "Serum Tank counts itself and other artifacts entering, then draws" {
+  battlefield A: 6 "Plains"
+  hand A: "Serum Tank", "Mind Stone"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serum Tank"
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert counters "Serum Tank" charge 2
+}
+
+scenario "Serum Tank removes a counter to draw a card" {
+  battlefield A: 3 "Plains", "Serum Tank" with 1 charge
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Serum Tank"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert counters "Serum Tank" charge 0
+}

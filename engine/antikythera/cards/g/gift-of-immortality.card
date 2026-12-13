@@ -1,0 +1,7 @@
+card "Gift of Immortality" {
+  oracle_id 2c11c72f-5b04-47d8-bdf8-8d9d197ebc1b
+  cost {2}{W}
+  type Enchantment — Aura
+  enchant creature
+  triggered when enchanted creature dies: return triggering card to battlefield under its owner's control; delayed that creature: return this card to battlefield attached to that creature at beginning of the next end step
+}

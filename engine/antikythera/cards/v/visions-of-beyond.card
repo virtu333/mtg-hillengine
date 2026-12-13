@@ -1,0 +1,6 @@
+card "Visions of Beyond" {
+  oracle_id c68964df-51ae-43b0-abea-74735016c13f
+  cost {U}
+  type Instant
+  spell: draw 1 card; if graveyard has 20 cards, draw 3 cards instead
+}

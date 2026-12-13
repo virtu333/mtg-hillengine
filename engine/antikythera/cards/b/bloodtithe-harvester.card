@@ -1,0 +1,8 @@
+card "Bloodtithe Harvester" {
+  oracle_id 419a8ab2-cff6-4811-a559-8791c9bb3d8e
+  cost {B}{R}
+  type Creature — Vampire
+  pt 3/2
+  triggered when this enters: create 1 "Blood"
+  activated {T}, sacrifice this, sorcery: target creature gets -1/-1 count equal 2 Blood token you control until end of turn
+}

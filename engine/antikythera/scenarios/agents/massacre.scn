@@ -1,0 +1,33 @@
+scenario "Massacre kills small creatures for free with Plains opposed and a Swamp" {
+  battlefield A: "Swamp", "Grizzly Bears", "Serra Angel"
+  battlefield B: "Plains", "Hill Giant"
+  hand A: "Massacre"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Massacre" alternative
+  run_to turn 1 end_combat
+  assert graveyard A contains "Massacre"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Serra Angel"
+  assert power "Serra Angel" 2
+  assert battlefield B contains "Hill Giant"
+  assert power B "Hill Giant" 1
+}
+
+scenario "Massacre can't be cast free without an opposing Plains" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  battlefield B: "Forest"
+  hand A: "Massacre"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Massacre" alternative
+  run_to turn 1 end_combat
+  assert hand A contains "Massacre"
+}
+
+scenario "Massacre for its mana cost" {
+  battlefield A: "Swamp", "Swamp", "Swamp", "Swamp", "Grizzly Bears"
+  hand A: "Massacre"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Massacre"
+  run_to turn 1 end_combat
+  assert graveyard A contains "Grizzly Bears"
+}

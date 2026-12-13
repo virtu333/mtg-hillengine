@@ -1,0 +1,9 @@
+card "Faith's Shield" {
+  oracle_id dd3cc9e5-b99a-429c-baeb-663a7af70081
+  cost {W}
+  type Instant
+  spell {
+    target permanent you control gains protection from color of choice
+    label "Fateful hour" if your life 5 or less, instead you and each single permanent you control gain protection from color of choice
+  }
+}

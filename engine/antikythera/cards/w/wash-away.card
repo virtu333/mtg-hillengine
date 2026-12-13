@@ -1,0 +1,7 @@
+card "Wash Away" {
+  oracle_id a4630da0-fe9b-4ead-9621-eac4b7825c35
+  cost {U}
+  type Instant
+  cleave {1}{U}{U}: counter target spell
+  spell: counter target spell that wasnt cast from hand
+}

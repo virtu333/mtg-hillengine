@@ -1,0 +1,50 @@
+# Nine-Lives Familiar: eight revival counters if cast, and a return with
+# one fewer at the next end step (`RETURN_ONE_FEWER`).
+
+scenario "Nine-Lives Familiar cast enters with eight revival counters" {
+  battlefield A: 3 "Swamp"
+  hand A: "Nine-Lives Familiar"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Nine-Lives Familiar"
+  run_to turn 2 postcombat_main
+  assert counters "Nine-Lives Familiar" revival 8
+}
+
+scenario "Nine-Lives Familiar put onto the battlefield without being cast has no revival counters" {
+  battlefield A: "Nine-Lives Familiar"
+  start turn 2 A precombat_main
+  run_to turn 2 postcombat_main
+  assert counters "Nine-Lives Familiar" revival 0
+}
+
+scenario "Nine-Lives Familiar dies and returns at the next end step with one fewer revival counter" {
+  battlefield A: "Nine-Lives Familiar" with 3 revival
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 A precombat_main
+  turn 2 B: cast "Shock" targeting "Nine-Lives Familiar"
+  run_to turn 2 cleanup
+  assert battlefield A contains "Nine-Lives Familiar"
+  assert counters "Nine-Lives Familiar" revival 2
+}
+
+scenario "Nine-Lives Familiar with its last revival counter returns with none" {
+  battlefield A: "Nine-Lives Familiar" with 1 revival
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 A precombat_main
+  turn 2 B: cast "Shock" targeting "Nine-Lives Familiar"
+  run_to turn 2 cleanup
+  assert battlefield A contains "Nine-Lives Familiar"
+  assert counters "Nine-Lives Familiar" revival 0
+}
+
+scenario "Nine-Lives Familiar without a revival counter stays dead" {
+  battlefield A: "Nine-Lives Familiar"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 A precombat_main
+  turn 2 B: cast "Shock" targeting "Nine-Lives Familiar"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Nine-Lives Familiar"
+}

@@ -1,0 +1,7 @@
+card "Monstrous Emergence" {
+  oracle_id 5542ea4d-34ab-4f89-8894-793a7038f501
+  cost {1}{G}
+  type Sorcery
+  additional cost choose or reveal creature
+  spell: deal damage equal power of the revealed choice to target creature
+}

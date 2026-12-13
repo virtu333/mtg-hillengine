@@ -1,0 +1,7 @@
+card "Molten Echoes" {
+  oracle_id 26486a42-4dc6-472b-9a9b-3c3ca78cc3b5
+  cost {2}{R}{R}
+  type Enchantment
+  as this enters choose creature type
+  triggered whenever nontoken creature you control of chosen type enters: create token copy of that creature; that created token gains haste indefinitely; delayed that token: exile it at beginning of the next end step
+}

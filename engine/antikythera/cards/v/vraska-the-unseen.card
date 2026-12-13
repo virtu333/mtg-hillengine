@@ -1,0 +1,10 @@
+card "Vraska the Unseen" {
+  oracle_id 0d2bbce0-8c27-4b82-ab62-51a0c3cfc9b0
+  cost {3}{B}{G}
+  type Legendary Planeswalker — Vraska
+  loyalty 5
+  short_name "Vraska"
+  loyalty +1: until your next turn, delayed this: whenever creature deals combat damage to this, destroy that creature
+  loyalty -3: destroy target nonland permanent
+  loyalty -7: create 3 "1/1 black Assassin creature that makes a player lose"
+}

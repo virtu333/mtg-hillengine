@@ -1,0 +1,8 @@
+card "Akoum Hellkite" {
+  oracle_id 05b6f9e3-9acd-43a6-acff-caa811aaf0a1
+  cost {4}{R}{R}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying
+  label "Landfall" triggered whenever land you control enters: deal 1 damage to any target; if that land is Mountain, deal 2 damage instead
+}

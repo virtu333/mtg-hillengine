@@ -1,0 +1,13 @@
+card "Invasion of Kylem // Valor's Reach Tag Team" {
+  oracle_id fee0aa18-5103-4814-94e3-87ad3eaf5a6f
+  layout transform
+  cost {2}{R}{W}
+  type Battle — Siege
+  defense 5
+  triggered when this enters: up to 2 target creature each get +2/+0 and gain vigilance and haste
+  face "Valor's Reach Tag Team" {
+    type Sorcery
+    color red white
+    spell: create 2 "3/2 red and white Warrior creature that grows attacking with a token"
+  }
+}

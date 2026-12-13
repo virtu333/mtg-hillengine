@@ -1,0 +1,18 @@
+scenario "Karoo returns an untapped Plains and taps for two mana" {
+  hand A: "Karoo"
+  battlefield A: "Plains"
+  turn 1 A: play "Karoo"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Karoo"
+  assert battlefield A lacks "Plains"
+  assert hand A count 1
+  assert tapped "Karoo"
+}
+scenario "Karoo is sacrificed with no Plains to return" {
+  hand A: "Karoo"
+  battlefield A: "Forest"
+  turn 1 A: play "Karoo"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Karoo"
+  assert graveyard A contains "Karoo"
+}

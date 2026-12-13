@@ -1,0 +1,9 @@
+card "Chandra, Flame's Catalyst" {
+  oracle_id 7721e800-fba6-4ae7-855e-631b2ecc8d6b
+  cost {4}{R}{R}
+  type Legendary Planeswalker — Chandra
+  loyalty 5
+  loyalty +1: deal 3 damage to each opponent
+  loyalty -2: cast now target red instant or sorcery card from your graveyard exile instead
+  loyalty -8: discard hand then draw 7 cards; may cast spells from hand free this turn
+}

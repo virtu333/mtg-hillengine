@@ -1,0 +1,7 @@
+card "Valakut, the Molten Pinnacle" {
+  oracle_id 1bc44216-4e06-4f66-89b7-5c327004604e
+  type Land
+  enters tapped
+  triggered whenever Mountain you control enters if you control at least 5 other Mountain: you may deal 3 damage to any target
+  mana {R}
+}

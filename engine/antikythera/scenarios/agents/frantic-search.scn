@@ -1,0 +1,14 @@
+scenario "frantic search loots twice and untaps lands" {
+  battlefield A: 3 "Island"
+  hand A: "Frantic Search", "Grizzly Bears"
+  library A: "Forest", "Hill Giant", "Serra Angel"
+  turn 1 A: cast "Frantic Search"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Frantic Search"
+  assert hand A count 1
+  assert untapped oldest A "Island"
+  assert untapped newest A "Island"
+}

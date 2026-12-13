@@ -1,0 +1,8 @@
+card "Tamiyo Meets the Story Circle" {
+  oracle_id d53d5d03-b180-4bdb-8801-260f8a75644d
+  cost {1}{U}
+  type Enchantment — Saga
+  triggered chapter 1: until your next turn, delayed this: whenever creature attacks you or a planeswalker you control, it gets -2/-0 until end of turn
+  triggered chapter 2: discard any number cards chosen then investigate count each 2 discarded this way
+  triggered chapter 3: shuffle up to 3 target card from your graveyard into library
+}

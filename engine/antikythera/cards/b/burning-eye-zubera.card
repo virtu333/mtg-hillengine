@@ -1,0 +1,7 @@
+card "Burning-Eye Zubera" {
+  oracle_id 24bf8773-c8bb-494c-a0af-aef80f5b3d47
+  cost {2}{R}{R}
+  type Creature — Zubera Spirit
+  pt 3/3
+  triggered when this dies if 4 damage dealt to it this turn: this deals 3 damage to any target
+}

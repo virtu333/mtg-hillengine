@@ -1,0 +1,19 @@
+scenario "bounces and makes tokens equal to mana value" {
+  battlefield A: 3 "Forest", 2 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Aether Mutation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aether Mutation" targeting "Serra Angel"
+  run_to turn 1 begin_combat
+  assert hand B contains "Serra Angel"
+  assert battlefield A contains 5 "Saproling"
+}
+scenario "bouncing own Bears makes two" {
+  battlefield A: 3 "Forest", 2 "Island", "Grizzly Bears"
+  hand A: "Aether Mutation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aether Mutation" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains 2 "Saproling"
+}

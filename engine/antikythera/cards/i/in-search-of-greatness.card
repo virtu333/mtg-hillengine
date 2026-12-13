@@ -1,0 +1,6 @@
+card "In Search of Greatness" {
+  oracle_id a7b45840-505d-4b7d-a084-549be08b0c20
+  cost {G}{G}
+  type Enchantment
+  triggered at beginning of your upkeep: cast free noninstant nonsorcery spell from hand with mana value equal to count equal plus 1 greatest mana value among other permanent you control; if you dont, scry 1
+}

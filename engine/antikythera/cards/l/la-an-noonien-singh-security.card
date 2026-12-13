@@ -1,0 +1,7 @@
+card "La'An Noonien-Singh, Security" {
+  oracle_id ed3b80eb-8915-4428-89b8-90f4278f2733
+  cost {2}{R}{R}
+  type Legendary Creature — Human Soldier
+  pt 4/3
+  triggered whenever you attack while total power 8 or more: target creature can't block this turn
+}

@@ -1,0 +1,8 @@
+card "Plagon, Lord of the Beach" {
+  oracle_id 1c95b7cf-be4d-4961-9073-3e39487492c8
+  cost {2}{U}
+  type Legendary Creature — Starfish Wizard
+  pt 0/3
+  triggered whenever this enters: draw count each creature you control with toughness greater than power cards
+  activated {W/U}: target creature you control gains assigns combat damage equal to its toughness rather than its power until end of turn
+}

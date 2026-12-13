@@ -1,0 +1,8 @@
+card "Guardian of Faith" {
+  oracle_id 8e04a5e0-e22c-430b-a39a-c9f38e16ea86
+  cost {1}{W}{W}
+  type Creature — Spirit Knight
+  pt 3/2
+  keywords flash, vigilance
+  triggered when this enters: any number of target other creature you control phases out
+}

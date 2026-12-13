@@ -1,0 +1,7 @@
+card "Lorehold Apprentice" {
+  oracle_id 3858a2ff-cdc9-4e40-bc2c-42ed691aae08
+  cost {R}{W}
+  type Creature — Human Cleric
+  pt 2/2
+  label "Magecraft" triggered whenever you cast or copy instant or sorcery spell: until end of turn, each Spirit creature you control gains ability { activated {T}: deal 1 damage to each opponent }
+}

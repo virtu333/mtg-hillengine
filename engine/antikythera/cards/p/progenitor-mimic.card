@@ -1,0 +1,10 @@
+card "Progenitor Mimic" {
+  oracle_id 88929ea9-900f-4dbb-b16c-cf3bad4e410c
+  cost {4}{G}{U}
+  type Creature — Shapeshifter
+  pt 0/0
+  enters as copy of creature
+  except {
+    triggered at beginning of your upkeep if this isnt token: create token copy of this creature
+  }
+}

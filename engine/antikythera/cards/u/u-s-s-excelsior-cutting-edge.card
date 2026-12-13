@@ -1,0 +1,9 @@
+card "U.S.S. Excelsior, Cutting Edge" {
+  oracle_id 9f4ae54b-f77d-43df-87d5-792ac0905058
+  cost {3}{W}
+  type Legendary Artifact — Spacecraft
+  pt 4/4
+  triggered when this enters: destroy target tapped creature an opponent controls
+  station
+  station 8: flying
+}

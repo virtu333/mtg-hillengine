@@ -1,0 +1,9 @@
+# No commanders in a scenario game: a non-commander creature gets nothing.
+scenario "only commander creatures gain the ability" {
+  battlefield A: "Clan Crafter", "Grizzly Bears", "Ornithopter", 2 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Grizzly Bears" sacrificing "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert counters "Grizzly Bears" +1/+1 0
+}

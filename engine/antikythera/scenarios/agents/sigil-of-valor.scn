@@ -1,0 +1,14 @@
+scenario "no trigger when attacking with others" {
+  battlefield A: "Sigil of Valor" , "Grizzly Bears", "Hill Giant", "Plains"
+  turn 1 A: activate "Sigil of Valor" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+scenario "equipped creature attacking alone gets +1/+1 for each other creature" {
+  battlefield A: "Grizzly Bears", "Sigil of Valor" on "Grizzly Bears", "Hill Giant", "Llanowar Elves"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 16
+}

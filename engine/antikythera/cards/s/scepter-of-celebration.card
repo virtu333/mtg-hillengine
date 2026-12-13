@@ -1,0 +1,8 @@
+card "Scepter of Celebration" {
+  oracle_id c930b1f3-9bc3-4708-8d05-02295483c9d8
+  cost {2}{G}
+  type Artifact — Equipment
+  static equipped: +2/+0, has trample
+  triggered whenever equipped creature deals combat damage to a player: create that much "1/1 green and white Citizen creature"
+  equip {3}
+}

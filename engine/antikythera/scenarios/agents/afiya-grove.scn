@@ -1,0 +1,15 @@
+scenario "moves one counter at upkeep" {
+  battlefield A: "Afiya Grove" with 3 +1/+1, "Grizzly Bears"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert counters "Afiya Grove" +1/+1 2
+  assert counters "Grizzly Bears" +1/+1 1
+  assert battlefield A contains "Afiya Grove"
+}
+scenario "sacrificed when the last counter moves" {
+  battlefield A: "Afiya Grove" with 1 +1/+1, "Grizzly Bears"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert counters "Grizzly Bears" +1/+1 1
+  assert graveyard A contains "Afiya Grove"
+}

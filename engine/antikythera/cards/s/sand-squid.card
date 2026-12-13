@@ -1,0 +1,8 @@
+card "Sand Squid" {
+  oracle_id 40578245-2cb8-4a6a-aeff-2252719c2d1c
+  cost {3}{U}
+  type Creature — Squid Beast
+  pt 2/2
+  keywords islandwalk, may choose not to untap
+  activated {T}: tap target creature; that target 1 gains doesn't untap during its controller's untap step for as long as this remains tapped
+}

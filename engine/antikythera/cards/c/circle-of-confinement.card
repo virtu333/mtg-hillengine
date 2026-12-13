@@ -1,0 +1,7 @@
+card "Circle of Confinement" {
+  oracle_id d1cd7a93-4b83-4755-90bc-17cb64bfb131
+  cost {1}{W}
+  type Enchantment
+  triggered when this enters: exile target creature an opponent controls with mana value 3 or less until this leaves
+  triggered whenever an opponent casts Vampire with same name as card exiled with this spell: you gain 2 life
+}

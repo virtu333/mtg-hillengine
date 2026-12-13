@@ -1,0 +1,8 @@
+card "Bounteous Kirin" {
+  oracle_id 31d572b8-2c5e-4819-b2a6-e7ef90872d9e
+  cost {5}{G}{G}
+  type Legendary Creature — Kirin Spirit
+  pt 4/4
+  keywords flying
+  triggered whenever you cast Spirit or Arcane spell: you may you gain count equal mana value of that spell life
+}

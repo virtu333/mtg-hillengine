@@ -1,0 +1,13 @@
+scenario "Scattering Stroke counters a spell and, winning the clash, adds {C} equal to its mana value next main phase" {
+  hand A: "Grizzly Bears", "Scattering Stroke", "Bonesplitter"
+  battlefield A: 4 "Island", 2 "Forest"
+  library A: "Hill Giant", "Island"
+  library B: "Forest", "Forest"
+  start turn 1 A
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Scattering Stroke" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Bonesplitter"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Bonesplitter"
+}

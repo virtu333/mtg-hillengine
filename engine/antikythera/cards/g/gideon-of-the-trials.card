@@ -1,0 +1,11 @@
+card "Gideon of the Trials" {
+  oracle_id a9bbaad7-c016-4908-a6a7-2c26112a6bf6
+  cost {1}{W}{W}
+  type Legendary Planeswalker — Gideon
+  loyalty 3
+  short_name "Gideon"
+  pronoun he
+  loyalty +1: until your next turn, prevent all damage target permanent would deal this turn
+  loyalty +0: until end of turn, this becomes 4/4 Human Soldier creature with indestructible; prevent all damage to this this turn
+  loyalty +0: emblem "Gideon of the Trials emblem"
+}

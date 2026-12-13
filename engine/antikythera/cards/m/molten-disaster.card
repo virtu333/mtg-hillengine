@@ -1,0 +1,8 @@
+card "Molten Disaster" {
+  oracle_id 21390513-1ed0-48f2-a7fa-020da8f803c0
+  cost {X}{R}{R}
+  type Sorcery
+  kicker {R}
+  spell has split second if kicked
+  spell: deal X damage to each creature without flying and each player
+}

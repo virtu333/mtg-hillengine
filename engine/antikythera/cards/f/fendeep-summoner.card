@@ -1,0 +1,7 @@
+card "Fendeep Summoner" {
+  oracle_id 7f207f0d-0834-45fc-aec3-534ec73cdc58
+  cost {4}{B}
+  type Creature — Treefolk Shaman
+  pt 3/5
+  activated {T}: up to 2 target Swamp each become 3/5 Treefolk Warrior creature in addition until end of turn
+}

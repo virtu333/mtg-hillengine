@@ -1,0 +1,6 @@
+card "Surge of Salvation" {
+  oracle_id b9a62c6b-5848-44b1-932b-8d5de2560976
+  cost {W}
+  type Instant
+  spell: you and all permanent you control gain hexproof until end of turn; prevent all damage andor black or red permanent would deal to creature you control this turn
+}

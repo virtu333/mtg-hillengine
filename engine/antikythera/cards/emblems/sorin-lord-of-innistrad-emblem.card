@@ -1,0 +1,3 @@
+emblem "Sorin, Lord of Innistrad emblem" {
+  static creature you control: +1/+0
+}

@@ -1,0 +1,6 @@
+card "Pull from Eternity" {
+  oracle_id 2903bd66-6948-445b-a18a-12e2ce1a86c3
+  cost {W}
+  type Instant
+  spell: put target face-up exiled card into graveyard
+}

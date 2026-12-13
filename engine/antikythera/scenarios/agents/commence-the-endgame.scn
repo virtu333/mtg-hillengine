@@ -1,0 +1,14 @@
+scenario "Commence the Endgame draws two then amasses by hand size" {
+  hand A: "Commence the Endgame", "Forest"
+  battlefield A: 6 "Island"
+  library A: "Mountain", "Mountain", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Commence the Endgame"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert battlefield A contains "Zombie Army"
+  assert counters "Zombie Army" +1/+1 3
+  assert power "Zombie Army" 3
+  assert is "Zombie Army" Zombie
+  assert is "Zombie Army" Army
+}

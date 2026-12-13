@@ -1,0 +1,8 @@
+card "Taii Wakeen, Perfect Shot" {
+  oracle_id 17327d50-be12-423d-9d37-d6bae519f50c
+  cost {R}{W}
+  type Legendary Creature — Human Mercenary
+  pt 2/3
+  triggered whenever a source you control deals noncombat damage to a creature equal to toughness: draw 1 card
+  activated {X}, {T}: this turn, replace noncombat damage from permanent you control to any: plus X
+}

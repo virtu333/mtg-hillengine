@@ -1,0 +1,24 @@
+scenario "Wirefly Hive: winning the flip creates a Wirefly" {
+  seed 1
+  battlefield A: "Wirefly Hive", 3 "Plains", "Wirefly"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wirefly Hive"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Wirefly"
+  assert has newest A "Wirefly" flying
+  assert power newest A "Wirefly" 2
+  assert tapped "Wirefly Hive"
+}
+
+scenario "Wirefly Hive: losing the flip destroys every Wirefly" {
+  seed 2
+  battlefield A: "Wirefly Hive", 3 "Plains", "Wirefly", "Grizzly Bears"
+  battlefield B: "Wirefly"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wirefly Hive"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Wirefly"
+  assert battlefield B lacks "Wirefly"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Wirefly Hive"
+}

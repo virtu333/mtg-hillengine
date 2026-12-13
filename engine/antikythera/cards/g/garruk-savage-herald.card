@@ -1,0 +1,9 @@
+card "Garruk, Savage Herald" {
+  oracle_id fc762e40-84c1-4762-82f7-a0fc4f6fd522
+  cost {4}{G}{G}
+  type Legendary Planeswalker — Garruk
+  loyalty 5
+  loyalty +1: reveal top card; if it is creature card, put it into hand; otherwise, put it on bottom of library
+  loyalty -2: target creature you control bites another target creature
+  loyalty -7: until end of turn, all creature you control gain may assign combat damage as though it weren't blocked
+}

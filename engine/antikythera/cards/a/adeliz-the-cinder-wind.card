@@ -1,0 +1,9 @@
+card "Adeliz, the Cinder Wind" {
+  oracle_id 850eb3c3-029b-49b0-91a9-6daeb1b3a9e8
+  cost {1}{U}{R}
+  type Legendary Creature — Human Wizard
+  pt 2/2
+  short_name "Adeliz"
+  keywords flying, haste
+  triggered whenever you cast instant or sorcery spell: each Wizard you control gets +1/+1 until end of turn
+}

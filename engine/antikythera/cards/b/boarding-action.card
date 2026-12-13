@@ -1,0 +1,7 @@
+card "Boarding Action" {
+  oracle_id f9f70fb6-953e-40e8-a15d-ea3ee62d09e3
+  cost {1}{R}
+  type Sorcery
+  spell: create 1 "2/1 red Klingon Warrior creature with haste"
+  beam me up {2}{R}
+}

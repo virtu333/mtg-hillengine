@@ -1,0 +1,7 @@
+card "Close Encounter" {
+  oracle_id 032fdd08-2ea7-442e-8162-0a8e5a585253
+  cost {1}{G}
+  type Instant
+  additional cost choose or warped exiled creature
+  spell: deal damage equal power of the revealed chosen to target creature
+}

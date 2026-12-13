@@ -1,0 +1,7 @@
+card "Hour of Revelation" {
+  oracle_id 920c1dd4-c3f6-4020-a6f0-2e8acad2c212
+  cost {3}{W}{W}{W}
+  type Sorcery
+  this spell costs {3} less if on battlefield 10 nonland permanent
+  spell: destroy each nonland permanent
+}

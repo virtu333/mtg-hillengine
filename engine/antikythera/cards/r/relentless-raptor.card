@@ -1,0 +1,7 @@
+card "Relentless Raptor" {
+  oracle_id 4727db28-98e9-453d-90c3-2d51365d32fc
+  cost {R}{W}
+  type Creature — Dinosaur
+  pt 3/3
+  keywords vigilance, attacks each combat if able, blocks each combat if able
+}

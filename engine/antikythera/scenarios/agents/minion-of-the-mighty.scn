@@ -1,0 +1,20 @@
+scenario "Minion of the Mighty puts a Dragon in attacking with total power 6" {
+  battlefield A: "Minion of the Mighty", 2 "Hill Giant"
+  hand A: "Shivan Dragon"
+  start turn 1 A
+  turn 1 A: attack "Minion of the Mighty", "Hill Giant", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shivan Dragon"
+  assert tapped "Shivan Dragon"
+  assert life B 9
+}
+
+scenario "Minion of the Mighty needs total power 6" {
+  battlefield A: "Minion of the Mighty", "Hill Giant"
+  hand A: "Shivan Dragon"
+  start turn 1 A
+  turn 1 A: attack "Minion of the Mighty", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shivan Dragon"
+  assert life B 17
+}

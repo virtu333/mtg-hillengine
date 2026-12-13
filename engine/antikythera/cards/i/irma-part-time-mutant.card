@@ -1,0 +1,12 @@
+card "Irma, Part-Time Mutant" {
+  oracle_id deda54da-4fcc-4da3-9337-7768a2db3283
+  cost {2}{U}
+  type Legendary Creature — Human Mutant Shapeshifter
+  pt 1/1
+  pronoun she
+  triggered at beginning of your combat step: this becomes a copy of up to 1 another target creature you control with exceptions; then put 1 +1/+1 counter on this
+  except {
+    named this
+    triggered at beginning of your combat step: this becomes a copy of up to 1 another target creature you control with exceptions; then put 1 +1/+1 counter on this
+  }
+}

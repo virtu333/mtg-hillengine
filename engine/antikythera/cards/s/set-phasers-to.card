@@ -1,0 +1,10 @@
+card "Set Phasers to . . ." {
+  oracle_id 4da9b548-898d-431b-8aa5-9cb7bf579219
+  cost {W}
+  type Instant
+  short_name "this spell"
+  choose one {
+    mode "Stun": tap target creature and put 1 stun counter on target 1
+    mode "Kill": deal 3 damage to target attacking creature
+  }
+}

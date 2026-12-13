@@ -1,0 +1,17 @@
+scenario "destroys a basic land, stays tapped" {
+  battlefield A: "Helldozer", 3 "Swamp"
+  battlefield B: "Forest"
+  turn 1 A: activate "Helldozer" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+  assert tapped "Helldozer"
+}
+
+scenario "nonbasic land untaps it" {
+  battlefield A: "Helldozer", 3 "Swamp"
+  battlefield B: "Volcanic Island"
+  turn 1 A: activate "Helldozer" targeting "Volcanic Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Volcanic Island"
+  assert untapped "Helldozer"
+}

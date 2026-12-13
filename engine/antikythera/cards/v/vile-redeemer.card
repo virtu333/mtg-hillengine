@@ -1,0 +1,8 @@
+card "Vile Redeemer" {
+  oracle_id a7a88bcc-eac2-4f74-804f-b49d16560184
+  cost {2}{G}
+  type Creature — Eldrazi
+  pt 3/3
+  keywords devoid, flash
+  triggered when you cast this: you may pay {C}; if you do, create count each nontoken creature you control died this turn "Eldrazi Scion" it has
+}

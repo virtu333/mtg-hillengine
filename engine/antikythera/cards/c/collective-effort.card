@@ -1,0 +1,11 @@
+card "Collective Effort" {
+  oracle_id a97e760a-99c8-47ea-a875-451aca913ee7
+  cost {1}{W}{W}
+  type Sorcery
+  escalate tap untapped creature you control
+  choose one or more {
+    mode: destroy target creature with power 4 or greater
+    mode: destroy target enchantment
+    mode: put 1 +1/+1 counter on each creature target player controls
+  }
+}

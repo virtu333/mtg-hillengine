@@ -1,0 +1,9 @@
+card "Elspeth, Undaunted Hero" {
+  oracle_id 3f9a797b-85e7-474e-aefe-7e2ec08fc5b7
+  cost {2}{W}{W}{W}
+  type Legendary Planeswalker — Elspeth
+  loyalty 5
+  loyalty +2: put 1 +1/+1 counter on up to 2 target creature
+  loyalty -2: search library or graveyard card named "Sunlit Hoplite" to battlefield
+  loyalty -8: until end of turn, all creature you control gains flying and gets +1/+1 count where devotion white
+}

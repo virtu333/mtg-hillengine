@@ -1,0 +1,13 @@
+scenario "attack deals damage for each Equipment" {
+  battlefield A: "Eivor, Battle-Ready", 2 "Leather Armor"
+  turn 1 A: attack "Eivor, Battle-Ready"
+  run_to turn 1 combat_damage
+  assert life B 13
+}
+
+scenario "no Equipment, no trigger damage" {
+  battlefield A: "Eivor, Battle-Ready"
+  turn 1 A: attack "Eivor, Battle-Ready"
+  run_to turn 1 combat_damage
+  assert life B 15
+}

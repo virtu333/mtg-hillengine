@@ -1,0 +1,16 @@
+scenario "each permanent that untaps pumps it" {
+  battlefield A: "Wake Thrasher", 2 "Island" tapped, "Forest" tapped
+  start turn 3 A
+  run_to turn 3 draw
+  assert power "Wake Thrasher" 4
+  assert toughness "Wake Thrasher" 4
+  run_to turn 3 end_combat
+  assert power "Wake Thrasher" 4
+}
+
+scenario "pump ends at end of turn" {
+  battlefield A: "Wake Thrasher", "Island" tapped
+  start turn 3 A
+  run_to turn 4 upkeep
+  assert power "Wake Thrasher" 1
+}

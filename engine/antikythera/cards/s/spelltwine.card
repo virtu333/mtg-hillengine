@@ -1,0 +1,6 @@
+card "Spelltwine" {
+  oracle_id 307e68e0-5095-474c-af02-bfcb2e463763
+  cost {5}{U}
+  type Sorcery
+  spell: exile target instant or sorcery card from your graveyard and target instant or sorcery card from an opponent's graveyard; copy those cards cast if able free; exile this
+}

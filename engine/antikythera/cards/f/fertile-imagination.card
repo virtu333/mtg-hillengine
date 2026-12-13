@@ -1,0 +1,6 @@
+card "Fertile Imagination" {
+  oracle_id 8808595b-5d77-4382-ae1e-9609e1da65ef
+  cost {2}{G}{G}
+  type Sorcery
+  spell: choose card type; target opponent reveals hand; create count each 2 of chosen type revealed this way "1/1 green Saproling creature"
+}

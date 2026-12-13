@@ -1,0 +1,364 @@
+# Other players acting as their own (`<who> does <sentence>`), choices for
+# each player with a total power limit or a destroy, another player's "may"
+# with "if they don't", and giving control to another player.
+
+scenario "Azog: the destroyed creature's controller amasses Goblins equal to its power; no card for you" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Azog, Moria's Ruin"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Azog, Moria's Ruin"
+  turn 3 A: trigger "Azog, Moria's Ruin" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Goblin Army"
+  assert counters "Goblin Army" +1/+1 3
+  assert battlefield A lacks "Goblin Army"
+  assert hand A count 0
+}
+
+scenario "Azog: destroying your own creature, you amass and draw a card" {
+  battlefield A: 3 "Swamp", "Grizzly Bears"
+  hand A: "Azog, Moria's Ruin"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Azog, Moria's Ruin"
+  turn 3 A: trigger "Azog, Moria's Ruin" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Goblin Army"
+  assert counters "Goblin Army" +1/+1 2
+  assert hand A count 1
+}
+
+scenario "Zoyowa's Justice: the owner shuffles it away, then that player discovers its mana value" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  library B: "Forest", "Forest", "Forest"
+  hand A: "Zoyowa's Justice"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Zoyowa's Justice" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  # B's library is three Forests and the Hill Giant: B discovers 4, finds
+  # the Hill Giant and casts it, under B's control.
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+  assert library B count 3
+}
+
+scenario "Steal the Show: the target player discards any number of cards, then draws that many" {
+  battlefield A: 3 "Mountain"
+  hand A: "Steal the Show"
+  hand B: "Forest", "Island"
+  library B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Steal the Show" mode 1 targeting player B
+  turn 3 B: choose "Forest"
+  turn 3 B: choose "Island"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Forest"
+  assert graveyard B contains "Island"
+  assert hand B contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+  assert hand B count 2
+  assert library B count 1
+  assert hand A count 0
+}
+
+scenario "Steal the Show: discarding no cards draws none" {
+  battlefield A: 3 "Mountain"
+  hand A: "Steal the Show"
+  hand B: "Forest", "Island"
+  library B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Steal the Show" mode 1 targeting player B
+  turn 3 B: choose done
+  run_to turn 3 postcombat_main
+  assert hand B contains "Forest"
+  assert hand B contains "Island"
+  assert hand B count 2
+  assert library B count 3
+}
+
+scenario "Steal the Show: damage equal to the instants and sorceries in your graveyard" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Serra Angel"
+  graveyard A: "Shock", "Divination", "Grizzly Bears", "Lightning Bolt"
+  hand A: "Steal the Show"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Steal the Show" mode 2 targeting "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert damage "Serra Angel" 3
+}
+
+scenario "Destined Confrontation: each player keeps creatures with total power 4 or less" {
+  battlefield A: 4 "Plains", "Grizzly Bears", "Hill Giant", "Ornithopter"
+  battlefield B: "Serra Angel", "Wind Drake", "Runeclaw Bear"
+  hand A: "Destined Confrontation"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Destined Confrontation"
+  turn 3 A: choose "Hill Giant"
+  illegal turn 3 A: choose "Grizzly Bears"
+  turn 3 B: choose "Wind Drake"
+  turn 3 B: choose "Runeclaw Bear"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Ornithopter"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Wind Drake"
+  assert battlefield B contains "Runeclaw Bear"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Destined Confrontation: a creature that would go past the total can't be kept" {
+  battlefield A: 4 "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel", "Wind Drake"
+  hand A: "Destined Confrontation"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Destined Confrontation"
+  turn 3 A: choose "Hill Giant"
+  turn 3 B: choose "Serra Angel"
+  run_to turn 3 postcombat_main
+  # After the Hill Giant (3), the Grizzly Bears (2) would make 5: only
+  # stopping is offered. After the Serra Angel (4), the Wind Drake can't
+  # be kept either.
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert graveyard B contains "Wind Drake"
+}
+
+scenario "Krenko's Buzzcrusher: up to one nonbasic land of each player is destroyed; its controller may search" {
+  battlefield A: 4 "Mountain", "Mutavault"
+  battlefield B: "Mutavault", "Forest"
+  library B: "Grizzly Bears", "Forest"
+  hand A: "Krenko's Buzzcrusher"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Krenko's Buzzcrusher"
+  turn 3 A: choose done
+  turn 3 A: choose "Mutavault"
+  turn 3 B: accept "Krenko's Buzzcrusher"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Mutavault"
+  assert graveyard B contains "Mutavault"
+  assert battlefield B contains 2 "Forest"
+  assert library B contains "Grizzly Bears"
+  assert library B count 1
+}
+
+scenario "Cheering Crowd: the active player may put a counter on it and adds {C} for each counter" {
+  battlefield A: "Cheering Crowd" with 1 +1/+1
+  hand B: "Mind Stone"
+  start turn 2 B upkeep
+  turn 2 B: accept "Cheering Crowd"
+  turn 2 B: wait
+  turn 2 B: cast "Mind Stone"
+  run_to turn 2 postcombat_main
+  assert counters "Cheering Crowd" +1/+1 2
+  assert battlefield B contains "Mind Stone"
+  assert battlefield A contains "Cheering Crowd"
+}
+
+scenario "Cheering Crowd: declined, no counter and no mana" {
+  battlefield A: "Cheering Crowd" with 1 +1/+1
+  hand B: "Mind Stone"
+  start turn 2 B upkeep
+  turn 2 B: decline "Cheering Crowd"
+  run_to turn 2 postcombat_main
+  assert counters "Cheering Crowd" +1/+1 1
+  assert hand B contains "Mind Stone"
+}
+
+scenario "Meathook Massacre II: each player sacrifices X creatures" {
+  battlefield A: 6 "Swamp", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel", "Wind Drake", "Runeclaw Bear"
+  hand A: "Meathook Massacre II"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Meathook Massacre II" x 1
+  turn 3 A: decline "Meathook Massacre II"
+  turn 3 B: accept "Meathook Massacre II"
+  run_to turn 3 postcombat_main
+  assert battlefield A count 8
+  assert battlefield B count 2
+  assert life A 20
+  assert life B 17
+}
+
+scenario "Meathook Massacre II: an opponent who doesn't pay 3 life loses the creature card to you" {
+  battlefield A: "Meathook Massacre II", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shock" targeting "Grizzly Bears"
+  turn 3 B: decline "Meathook Massacre II"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" finality 1
+  assert graveyard B lacks "Grizzly Bears"
+}
+
+scenario "Meathook Massacre II: an opponent who pays 3 life keeps the card in their graveyard" {
+  battlefield A: "Meathook Massacre II", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shock" targeting "Grizzly Bears"
+  turn 3 B: accept "Meathook Massacre II"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Meathook Massacre II: you may pay 3 life to return your own creature" {
+  battlefield A: "Meathook Massacre II", 2 "Mountain", "Grizzly Bears"
+  hand A: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shock" targeting "Grizzly Bears"
+  turn 3 A: accept "Meathook Massacre II"
+  run_to turn 3 postcombat_main
+  assert life A 17
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" finality 1
+}
+
+scenario "Iroh, Tea Master: give a permanent away, then the Ally gets a counter for each permanent you own that opponents control" {
+  battlefield A: "Iroh, Tea Master", "Grizzly Bears", "Ornithopter"
+  battlefield B: "Forest", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: trigger "Iroh, Tea Master" targeting player B, "Grizzly Bears"
+  turn 3 A: accept "Iroh, Tea Master"
+  run_to turn 3 declare_attackers
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A contains "Ally"
+  assert counters "Ally" +1/+1 1
+}
+
+scenario "Iroh, Tea Master: declined, nothing changes hands and no token" {
+  battlefield A: "Iroh, Tea Master", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: trigger "Iroh, Tea Master" targeting player B, "Grizzly Bears"
+  turn 3 A: decline "Iroh, Tea Master"
+  run_to turn 3 declare_attackers
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Ally"
+}
+
+scenario "Discerning Financier: another player gains control of your Treasure and you draw" {
+  battlefield A: "Discerning Financier", 3 "Plains", "Treasure"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Discerning Financier" targeting "Treasure"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Treasure"
+  assert battlefield A lacks "Treasure"
+  assert hand A count 1
+}
+
+scenario "Discerning Financier: a Treasure at upkeep only while an opponent has more lands" {
+  battlefield A: "Discerning Financier", "Plains"
+  battlefield B: 2 "Forest"
+  start turn 3 A untap
+  run_to turn 3 draw
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Discerning Financier: no Treasure with as many lands as the opponent" {
+  battlefield A: "Discerning Financier", 2 "Plains"
+  battlefield B: 2 "Forest"
+  start turn 3 A untap
+  run_to turn 3 draw
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Omega, Heartless Evolution: tap an opponent's nonland permanent, X stun counters and X life" {
+  battlefield A: 5 "Forest", "Island", "Mutavault", "Rogue's Passage"
+  battlefield B: "Serra Angel"
+  hand A: "Omega, Heartless Evolution"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Omega, Heartless Evolution"
+  turn 3 A: trigger "Omega, Heartless Evolution" targeting "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert tapped "Serra Angel"
+  assert counters "Serra Angel" stun 2
+  assert life A 22
+}
+
+scenario "Parker Luck: each target player loses life equal to the other's revealed card, then takes their own" {
+  battlefield A: "Parker Luck"
+  library A: "Hill Giant", "Forest"
+  library B: "Grizzly Bears", "Island"
+  start turn 3 A postcombat_main
+  turn 3 end A: trigger "Parker Luck" targeting player A, player B
+  run_to turn 3 cleanup
+  assert life A 18
+  assert life B 16
+  assert hand A contains "Hill Giant"
+  assert hand B contains "Grizzly Bears"
+  assert library A count 1
+  assert library B count 1
+}
+
+scenario "Parker Luck: an empty library reveals nothing, worth 0" {
+  battlefield A: "Parker Luck"
+  library A: "Serra Angel"
+  library B:
+  start turn 3 A postcombat_main
+  turn 3 end A: trigger "Parker Luck" targeting player A, player B
+  run_to turn 3 cleanup
+  assert life A 20
+  assert life B 15
+  assert hand A contains "Serra Angel"
+}
+
+scenario "Avatar's Wrath: all creatures but the chosen one are airbent; opponents can't cast them until your next turn" {
+  battlefield A: 4 "Plains", "Serra Angel"
+  battlefield B: "Grizzly Bears", "Hill Giant", 2 "Forest"
+  hand A: "Avatar's Wrath"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Avatar's Wrath" targeting "Serra Angel"
+  illegal turn 4 B: cast "Grizzly Bears"
+  turn 6 B: cast "Grizzly Bears"
+  run_to turn 6 end
+  assert battlefield A contains "Serra Angel"
+  assert exile A contains "Avatar's Wrath"
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Avatar's Wrath: with no creature chosen, every creature is airbent" {
+  battlefield A: 4 "Plains", "Serra Angel"
+  battlefield B: "Grizzly Bears"
+  hand A: "Avatar's Wrath"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Avatar's Wrath"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Serra Angel"
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "Clash of Elements: the owner puts it on top and is dealt 2 damage" {
+  battlefield A: "Island", "Mountain", "Volcanic Island"
+  battlefield B: "Hill Giant"
+  library B: "Forest", "Island"
+  hand A: "Clash of Elements"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Clash of Elements" targeting "Hill Giant"
+  turn 3 B: accept "Clash of Elements"
+  run_to turn 4 precombat_main
+  assert life B 18
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Clash of Elements: declined, the owner puts it on the bottom and takes no damage" {
+  battlefield A: "Island", "Mountain", "Volcanic Island"
+  battlefield B: "Hill Giant"
+  library B: "Forest", "Island"
+  hand A: "Clash of Elements"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Clash of Elements" targeting "Hill Giant"
+  turn 3 B: decline "Clash of Elements"
+  run_to turn 4 precombat_main
+  assert life B 20
+  assert hand B lacks "Hill Giant"
+  assert library B count 2
+}

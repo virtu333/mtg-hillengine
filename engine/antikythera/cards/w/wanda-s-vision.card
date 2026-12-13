@@ -1,0 +1,6 @@
+card "Wanda's Vision" {
+  oracle_id 1448eadb-e8b1-4e8f-9697-3bb919085dab
+  cost {3}{R}{R}
+  type Enchantment
+  triggered whenever you cast your second spell each turn: exile until nonland card; cast free that card
+}

@@ -1,0 +1,7 @@
+card "Rotlung Reanimator" {
+  oracle_id de7f1725-833c-4784-94b1-7a33e36aec94
+  cost {2}{B}
+  type Creature — Zombie Cleric
+  pt 2/2
+  triggered whenever this or Cleric dies: create 1 "2/2 black Zombie creature"
+}

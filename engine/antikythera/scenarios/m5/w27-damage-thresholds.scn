@@ -1,0 +1,51 @@
+# One damage event of at least N to an opponent (CR 120.3): damage from
+# different sources or events doesn't add up.
+
+scenario "Deus of Calamity: 6 damage to the opponent destroys a land they control" {
+  battlefield A: "Deus of Calamity"
+  battlefield B: "Forest"
+  turn 1 A: attack "Deus of Calamity"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard B contains "Forest"
+}
+
+scenario "Deus of Calamity: trampling over a blocker for less than 6 doesn't" {
+  battlefield A: "Deus of Calamity"
+  battlefield B: "Forest", "Grizzly Bears"
+  turn 1 A: attack "Deus of Calamity"
+  turn 1 B: block "Deus of Calamity" with "Grizzly Bears"
+  turn 1 A: assign "Deus of Calamity" to "Grizzly Bears" 2, player B 4
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield B contains "Forest"
+}
+
+scenario "Pain Magnification: 3 damage from one source makes the opponent discard" {
+  battlefield A: "Pain Magnification", "Hill Giant"
+  hand B: "Island"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Island"
+}
+
+scenario "Pain Magnification: two 2-damage sources don't add up" {
+  battlefield A: "Pain Magnification", "Grizzly Bears", "Savannah Lions", "Mountain"
+  hand A: "Shock"
+  hand B: "Island"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: attack "Grizzly Bears", "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert hand B contains "Island"
+}
+
+scenario "Pain Magnification: damage to its controller doesn't count" {
+  battlefield A: "Pain Magnification"
+  battlefield B: "Hill Giant"
+  hand A: "Island"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Island"
+}

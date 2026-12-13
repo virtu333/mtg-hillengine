@@ -1,0 +1,23 @@
+scenario "Pathway Arrows equips" {
+  battlefield A: "Pathway Arrows", "Grizzly Bears", 2 "Plains"
+  turn 1 A: activate "Pathway Arrows" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Pathway Arrows" to "Grizzly Bears"
+}
+scenario "Pathway Arrows damages a creature and taps it if colorless" {
+  battlefield A: "Grizzly Bears", "Pathway Arrows" on "Grizzly Bears", 2 "Plains"
+  battlefield B: "Stone Golem"
+  turn 1 A: activate "Grizzly Bears" targeting "Stone Golem"
+  run_to turn 1 postcombat_main
+  assert damage "Stone Golem" 1
+  assert tapped "Stone Golem"
+  assert tapped "Grizzly Bears"
+}
+scenario "Pathway Arrows leaves a colored creature untapped" {
+  battlefield A: "Grizzly Bears", "Pathway Arrows" on "Grizzly Bears", 2 "Plains"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 1
+  assert untapped "Hill Giant"
+}

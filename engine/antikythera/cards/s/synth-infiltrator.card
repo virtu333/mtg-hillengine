@@ -1,0 +1,12 @@
+card "Synth Infiltrator" {
+  oracle_id 3d3553df-0036-47d9-b0e3-4a3261a0f73c
+  cost {3}{U}{U}
+  type Artifact Creature — Synth
+  pt 0/0
+  keywords improvise
+  enters as copy of creature
+  except {
+    types Artifact Creature
+    subtypes Synth
+  }
+}

@@ -1,0 +1,6 @@
+card "Spell Swindle" {
+  oracle_id 81fa8e6a-5fb8-43de-802f-df5b985c6a7d
+  cost {3}{U}{U}
+  type Instant
+  spell: counter target spell; create count where mana value of that target 1 "Treasure"
+}

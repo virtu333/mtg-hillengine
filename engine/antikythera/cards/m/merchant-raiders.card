@@ -1,0 +1,7 @@
+card "Merchant Raiders" {
+  oracle_id 8b388331-eaa7-41aa-99de-4451e51cb221
+  cost {3}{U}
+  type Creature — Human Pirate
+  pt 2/4
+  triggered whenever this or Pirate you control enters: tap up to 1 target creature; that target 1 gains doesn't untap during its controller's untap step for as long as you control this
+}

@@ -1,0 +1,7 @@
+card "Boarded Window" {
+  oracle_id 3e159175-78e5-40df-8fe9-e694938e7222
+  cost {3}
+  type Artifact
+  static creature that's attacking you: -1/-0
+  triggered at beginning of every end step if you were dealt 4 damage this turn: exile this
+}

@@ -1,0 +1,8 @@
+card "Butcher of the Horde" {
+  oracle_id 1ff93e62-6ae0-4438-a88e-ae6fd7d91e41
+  cost {1}{R}{W}{B}
+  type Creature — Demon
+  pt 5/4
+  keywords flying
+  activated sacrifice another creature: this gains choice of vigilance or lifelink or haste until end of turn
+}

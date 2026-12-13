@@ -1,0 +1,8 @@
+card "Afiya Grove" {
+  oracle_id 056a98aa-f3f7-4ac9-9755-3e8a60a59abb
+  cost {1}{G}
+  type Enchantment
+  enters with 3 +1/+1 counters
+  triggered at beginning of your upkeep: move 1 +1/+1 counter from this onto target creature
+  triggered when this has no +1/+1 counters on it: sacrifice it
+}

@@ -1,0 +1,7 @@
+card "Rysorian Badger" {
+  oracle_id cf9fc317-3184-4999-84ef-945a8842096e
+  cost {2}{G}
+  type Creature — Badger
+  pt 2/2
+  triggered whenever this attacks and isn't blocked: you may exile up to 2 target creature card from defending player's graveyard; if you do, you gain count each exiled this way life and this creature assigns no combat damage this turn
+}

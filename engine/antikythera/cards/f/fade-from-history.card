@@ -1,0 +1,6 @@
+card "Fade from History" {
+  oracle_id 533767ca-7208-4c88-b160-375479b68285
+  cost {2}{G}{G}
+  type Sorcery
+  spell: each player who controls artifact or enchantment creates 1 "2/2 green Bear creature"; then destroy all andlist artifact or enchantment
+}

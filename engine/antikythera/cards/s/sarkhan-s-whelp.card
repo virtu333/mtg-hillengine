@@ -1,0 +1,8 @@
+card "Sarkhan's Whelp" {
+  oracle_id 482f5fc8-ca3b-4280-8cf7-a1c55f8b9f12
+  cost {2}{R}
+  type Creature — Dragon
+  pt 2/2
+  keywords flying
+  triggered whenever you activate an ability of a Sarkhan planeswalker: deal 1 damage to any target
+}

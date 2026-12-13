@@ -1,0 +1,10 @@
+card "Coveted Falcon" {
+  oracle_id 4c495e94-3194-47c7-8129-dd0a0f915daa
+  cost {1}{U}{U}
+  type Artifact Creature — Bird
+  pt 1/4
+  keywords flying
+  triggered whenever this attacks: gain control of target permanent you own you don't control indefinitely
+  disguise {1}{U}
+  triggered when this is turned face up: target opponent gains control of any number of target permanent you control; draw count each controlled this way cards
+}

@@ -1,0 +1,27 @@
+scenario "Inquisitor's Flail: the equipped creature deals double combat damage" {
+  battlefield A: "Grizzly Bears", "Inquisitor's Flail" on "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 16
+}
+
+scenario "Inquisitor's Flail: a creature fighting the equipped one in combat deals it double damage" {
+  battlefield A: "Hill Giant", "Inquisitor's Flail" on "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant"
+  turn 2 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Inquisitor's Flail: noncombat damage isn't doubled" {
+  battlefield A: "Grizzly Bears", "Inquisitor's Flail" on "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

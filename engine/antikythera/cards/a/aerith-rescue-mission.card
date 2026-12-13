@@ -1,0 +1,9 @@
+card "Aerith Rescue Mission" {
+  oracle_id 14c3e48b-4c4e-4787-8c50-0e3aee19aa23
+  cost {3}{W}
+  type Sorcery
+  choose one {
+    mode "Take the Elevator": create 3 "1/1 colorless Hero creature"
+    mode "Take 59 Flights of Stairs": tap up to 3 target creature; put 1 stun counter on one of them
+  }
+}

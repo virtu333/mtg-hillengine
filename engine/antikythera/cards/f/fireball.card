@@ -1,0 +1,7 @@
+card "Fireball" {
+  oracle_id aa7714b0-2bfb-458a-8ebf-37ec2c53383e
+  cost {X}{R}
+  type Sorcery
+  strive {1} unlabeled
+  spell: deal x damage divided evenly among any number of targets
+}

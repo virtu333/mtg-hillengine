@@ -1,0 +1,7 @@
+card "The Needs of the Many" {
+  oracle_id 984e0426-10ba-4c17-b26e-ce21100ec398
+  cost {1}{W}
+  type Instant
+  additional cost sacrifice creature
+  spell: each creature you control gains hexproof, indestructible; you gains hexproof; prevent all damage to you this turn; exile this
+}

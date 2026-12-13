@@ -1,0 +1,9 @@
+card "Vilis, Broker of Blood" {
+  oracle_id 7c209753-121b-4859-944b-4e33f885e777
+  cost {5}{B}{B}{B}
+  type Legendary Creature — Demon
+  pt 8/8
+  keywords flying
+  activated {B}, pay 2 life: target creature gets -1/-1 until end of turn
+  triggered whenever you lose life: draw that much cards
+}

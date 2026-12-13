@@ -1,0 +1,9 @@
+card "Cunning Nightbonder" {
+  oracle_id 7351317d-62a1-4894-9811-aa950c49eece
+  cost {U/B}{U/B}
+  type Creature — Human Rogue
+  pt 2/2
+  keywords flash
+  spells with flash you cast cost {1} less
+  spells with flash you control can't be countered joined
+}

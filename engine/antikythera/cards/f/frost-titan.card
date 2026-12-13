@@ -1,0 +1,8 @@
+card "Frost Titan" {
+  oracle_id 4c5a2443-a038-44d3-83a4-5e9a6db7b1a7
+  cost {4}{U}{U}
+  type Creature — Giant
+  pt 6/6
+  triggered whenever this becomes targeted by opponent: counter that spell unless its controller pays {2}
+  triggered whenever this enters or attacks: tap target permanent; target 1 doesn't untap next untap step
+}

@@ -1,0 +1,10 @@
+card "Tea, Earl Grey, Hot" {
+  oracle_id 6f2e8083-29af-4cdb-a2cb-216b2f3f5616
+  cost {2}
+  type Artifact — Food
+  triggered when this enters: draw 1 card
+  activated {2}, {T}, sacrifice this: choose one {
+    mode: deal 2 damage to target opponent
+    mode: you gain 3 life
+  }
+}

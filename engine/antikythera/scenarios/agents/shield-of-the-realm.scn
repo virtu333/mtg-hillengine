@@ -1,0 +1,25 @@
+scenario "Shield of the Realm prevents 2 of each source's damage" {
+  battlefield A: "Shield of the Realm", "Grizzly Bears", "Plains"
+  battlefield B: "Hill Giant"
+  start turn 1 A main1
+  turn 1 precombat_main A: activate "Shield of the Realm" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "Shield of the Realm" to "Grizzly Bears"
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 1
+  assert life A 20
+}
+
+scenario "Shield of the Realm prevents damage to the equipped creature from a spell, every time" {
+  battlefield A: "Grizzly Bears", "Shield of the Realm" on "Grizzly Bears"
+  hand B: "Lightning Bolt", "Mountain"
+  battlefield B: 2 "Mountain"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 1
+}

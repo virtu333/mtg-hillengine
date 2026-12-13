@@ -1,0 +1,47 @@
+scenario "narset plus one gains life and adds mana" {
+  battlefield A: "Narset of the Ancient Way"
+  hand A: "Lightning Bolt"
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 A: activate "Narset of the Ancient Way"
+  turn 1 A: wait
+  turn 1 A: choose red
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert counters "Narset of the Ancient Way" loyalty 5
+  assert graveyard B contains "Hill Giant"
+}
+scenario "narset minus two draws and may discard" {
+  battlefield A: "Narset of the Ancient Way"
+  library A: "Serra Angel", "Plains"
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 A: activate "Narset of the Ancient Way" ability 2
+  turn 1 A: trigger "Narset of the Ancient Way" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert counters "Narset of the Ancient Way" loyalty 2
+}
+scenario "narset ultimate emblem deals 2 damage on a noncreature spell" {
+  battlefield A: "Narset of the Ancient Way" with 6 loyalty, "Mountain", "Island"
+  hand A: "Lightning Bolt", "Shock"
+  start turn 1 A
+  turn 1 A: activate "Narset of the Ancient Way" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Narset of the Ancient Way emblem" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+scenario "narset minus two: the discarded card's mana value in damage" {
+  battlefield A: "Narset of the Ancient Way"
+  library A: "Serra Angel", "Plains"
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 A: activate "Narset of the Ancient Way" ability 2
+  turn 1 A: trigger "Narset of the Ancient Way" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert graveyard B contains "Hill Giant"
+}

@@ -1,0 +1,6 @@
+card "Archaic's Agony" {
+  oracle_id 55d1a788-fe9a-4e19-a524-6709f728ea28
+  cost {4}{R}
+  type Sorcery
+  label "Converge" spell: deal count where colors spent damage to target creature; impulse count equal excess damage dealt to that creature this way next turn
+}

@@ -1,0 +1,8 @@
+card "Cultivator Colossus" {
+  oracle_id 4d8505d3-c8a1-4850-95d4-5ddb8ad49770
+  cost {4}{G}{G}{G}
+  type Creature — Plant Beast
+  keywords trample
+  static this: cda pt count land you control
+  triggered whenever this enters: you may put land card from hand onto battlefield tapped; if you do, draw 1 card and repeat this process
+}

@@ -1,0 +1,7 @@
+card "The Key to the Vault" {
+  oracle_id 7a75d565-b0a7-46bf-94a0-c9255c8abd6d
+  cost {1}{U}
+  type Legendary Artifact — Equipment
+  triggered whenever equipped creature deals combat damage to a player: dig that much take nonland card may exile rest bottom random; cast free exiled card
+  equip {2}{U}
+}

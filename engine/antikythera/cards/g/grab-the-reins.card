@@ -1,0 +1,10 @@
+card "Grab the Reins" {
+  oracle_id 3ceda405-8175-416a-beda-9a95f5acc60c
+  cost {3}{R}
+  type Instant
+  choose one {
+    mode: until end of turn, you gain control of target creature and target 1 gains haste
+    mode: sacrifice 1 creature chosen; this deals damage equal power of that sacrificed creature to any target
+  }
+  entwine {2}{R}
+}

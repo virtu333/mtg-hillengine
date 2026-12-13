@@ -1,0 +1,6 @@
+card "Worst Fears" {
+  oracle_id face0a43-6604-4508-b511-81ab0bef7b18
+  cost {7}{B}
+  type Sorcery
+  spell: you control target player during their next turn; exile this
+}

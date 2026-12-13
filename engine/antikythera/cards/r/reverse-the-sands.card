@@ -1,0 +1,6 @@
+card "Reverse the Sands" {
+  oracle_id b353f0ab-266c-4448-b93b-fafb68b03765
+  cost {6}{W}{W}
+  type Sorcery
+  spell: redistribute life totals
+}

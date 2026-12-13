@@ -1,0 +1,8 @@
+card "Gempalm Incinerator" {
+  oracle_id 467ea3e3-7767-405a-9d1a-8fa5de696376
+  cost {2}{R}
+  type Creature — Goblin
+  pt 2/1
+  cycling {1}{R}
+  triggered when you cycle this card: you may deal count where Goblin on battlefield damage to target creature
+}

@@ -1,0 +1,9 @@
+card "Chandra, Novice Pyromancer" {
+  oracle_id 882619f7-69b4-4ce0-be4e-1e34e608f925
+  cost {3}{R}
+  type Legendary Planeswalker — Chandra
+  loyalty 5
+  loyalty +1: each Elemental you control gets +2/+0
+  loyalty -1: add {R}{R}
+  loyalty -2: deal 2 damage to any target
+}

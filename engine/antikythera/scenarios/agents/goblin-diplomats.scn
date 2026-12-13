@@ -1,0 +1,17 @@
+scenario "goblin diplomats forces opponent's creatures to attack" {
+  battlefield A: "Goblin Diplomats"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Goblin Diplomats"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert tapped "Goblin Diplomats"
+}
+
+scenario "goblin diplomats also forces its controller's creatures" {
+  battlefield A: "Goblin Diplomats", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Goblin Diplomats"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}

@@ -1,0 +1,17 @@
+scenario "boast: sacrifice a creature, opponent sacrifices" {
+  battlefield A: "Eradicator Valkyrie", "Grizzly Bears", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Eradicator Valkyrie"
+  turn 1 postcombat_main A: activate "Eradicator Valkyrie" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert life A 24
+}
+scenario "boast needs an attack" {
+  battlefield A: "Eradicator Valkyrie", "Grizzly Bears", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  illegal turn 1 postcombat_main A: activate "Eradicator Valkyrie" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+}

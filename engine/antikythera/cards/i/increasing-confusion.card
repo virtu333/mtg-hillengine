@@ -1,0 +1,7 @@
+card "Increasing Confusion" {
+  oracle_id 11293f96-3263-45e5-89fc-850df6b25a63
+  cost {X}{U}
+  type Sorcery
+  spell: target player mills X cards; if cast from graveyard, that player mills 2 times X cards instead
+  flashback {X}{U}
+}

@@ -1,0 +1,9 @@
+card "Make It So" {
+  oracle_id a9368972-4697-4a10-97e3-324149a26fba
+  cost {3}{U}
+  type Sorcery
+  choose one {
+    mode: untap target permanent you control; target player draws 2 cards
+    mode: create 1 "1/1 red Officer creature" and draw 2 cards
+  }
+}

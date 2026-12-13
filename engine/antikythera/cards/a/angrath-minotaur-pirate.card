@@ -1,0 +1,9 @@
+card "Angrath, Minotaur Pirate" {
+  oracle_id 2737a78c-77ed-4bd0-ac0d-39ca2d816e83
+  cost {4}{B}{R}
+  type Legendary Planeswalker — Angrath
+  loyalty 5
+  loyalty +2: deal 1 damage to target opponent or planeswalker and each creature that player or planeswalker 1 controls
+  loyalty -3: return target Pirate card from your graveyard to battlefield
+  loyalty -11: destroy all creature target opponent controls; deal count equal total power destroyed this way damage to that target 1
+}

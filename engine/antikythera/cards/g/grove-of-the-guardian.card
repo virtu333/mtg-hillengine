@@ -1,0 +1,6 @@
+card "Grove of the Guardian" {
+  oracle_id f746612a-fbed-44ca-b2cc-5928e10cf4bb
+  type Land
+  activated {T}: add {C}
+  activated {3}{G}{W}, {T}, tap 2 untapped creature you control, sacrifice this: create 1 "8/8 green and white Elemental creature with vigilance"
+}

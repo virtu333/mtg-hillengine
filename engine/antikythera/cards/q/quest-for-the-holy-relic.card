@@ -1,0 +1,7 @@
+card "Quest for the Holy Relic" {
+  oracle_id 0fa5803b-3604-46c7-9774-bf70e4a2b925
+  cost {W}
+  type Enchantment
+  triggered whenever you cast creature spell: you may put 1 quest counter on this
+  activated remove 5 quest counters from this, sacrifice this: search Equipment card to battlefield unshuffled, then attach that card to chosen creature you control, then shuffle
+}

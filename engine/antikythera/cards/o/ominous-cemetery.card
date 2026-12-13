@@ -1,0 +1,6 @@
+card "Ominous Cemetery" {
+  oracle_id d002391f-1dad-4966-ac36-56cc3ec015b2
+  type Land
+  mana {C}
+  activated {5}, {T}, exile this: owner shuffles target creature into library
+}

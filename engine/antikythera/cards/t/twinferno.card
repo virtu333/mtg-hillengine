@@ -1,0 +1,9 @@
+card "Twinferno" {
+  oracle_id 93989dd7-2d3e-46e2-8e92-8d0479796087
+  cost {1}{R}
+  type Instant
+  choose one {
+    mode: delayed this: when you cast your next instant or sorcery spell this turn, copy that spell new targets
+    mode: target creature you control gains double strike until end of turn
+  }
+}

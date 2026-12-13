@@ -1,0 +1,25 @@
+scenario "other Zombies have swampwalk" {
+  battlefield A: "Zombie Master", "Walking Corpse"
+  battlefield B: "Swamp", "Hill Giant"
+  turn 1 A: attack "Walking Corpse"
+  illegal turn 1 B: block "Walking Corpse" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has "Walking Corpse" swampwalk
+  assert life B 18
+}
+scenario "Zombie Master itself has no swampwalk" {
+  battlefield A: "Zombie Master"
+  run_to turn 1 precombat_main
+  assert has not "Zombie Master" swampwalk
+}
+scenario "other Zombies regenerate for B" {
+  battlefield A: "Zombie Master", "Walking Corpse", "Swamp"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Walking Corpse"
+  turn 2 declare_blockers A: activate "Walking Corpse"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Walking Corpse"
+  assert tapped "Walking Corpse"
+}

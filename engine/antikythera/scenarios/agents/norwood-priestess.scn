@@ -1,0 +1,27 @@
+scenario "Norwood Priestess puts a green creature from hand onto the battlefield" {
+  battlefield A: "Norwood Priestess"
+  hand A: "Grizzly Bears", "Hill Giant"
+  turn 1 precombat_main A: activate "Norwood Priestess"
+  turn 1 precombat_main A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A lacks "Grizzly Bears"
+  assert tapped "Norwood Priestess"
+}
+
+scenario "Norwood Priestess cannot activate after attackers are declared" {
+  battlefield A: "Norwood Priestess"
+  hand A: "Grizzly Bears"
+  illegal turn 1 postcombat_main A: activate "Norwood Priestess"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Norwood Priestess cannot activate on the opponent's turn" {
+  battlefield A: "Norwood Priestess"
+  hand A: "Grizzly Bears"
+  start turn 2 B
+  illegal turn 2 precombat_main A: activate "Norwood Priestess"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}

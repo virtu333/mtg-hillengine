@@ -1,0 +1,26 @@
+scenario "Liesa returns your dying nontoken creature at end step" {
+  battlefield A: "Liesa, Forgotten Archangel", "Grizzly Bears", "Soldier", 3 "Swamp"
+  hand A: "Murder", "Murder"
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+}
+scenario "Liesa exiles opposing creatures that would die" {
+  battlefield A: "Liesa, Forgotten Archangel", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert graveyard B lacks "Hill Giant"
+}
+scenario "Liesa ignores tokens" {
+  battlefield A: "Liesa, Forgotten Archangel", "Soldier", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Soldier"
+  run_to turn 1 end
+  assert hand A count 0
+}

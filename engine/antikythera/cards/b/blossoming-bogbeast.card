@@ -1,0 +1,7 @@
+card "Blossoming Bogbeast" {
+  oracle_id 30f3c3be-0fe9-463d-a245-e44701aec7f2
+  cost {4}{G}
+  type Creature — Beast
+  pt 3/3
+  triggered whenever this attacks: you gain 2 life; then creatures you control gain trample and get +1/+1 count where life you gained this turn until end of turn
+}

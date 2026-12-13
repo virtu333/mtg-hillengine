@@ -1,0 +1,28 @@
+scenario "Fable makes a Goblin Shaman that finds Treasure, then rummages" {
+  battlefield A: 3 "Mountain"
+  hand A: "Fable of the Mirror-Breaker // Reflection of Kiki-Jiki", 2 "Forest"
+  library A: "Plains", "Island", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fable of the Mirror-Breaker"
+  run_to turn 1 end
+  assert battlefield A contains "Goblin Shaman"
+  turn 3 A: choose "Forest"
+  turn 3 A: choose "Forest"
+  turn 3 A: attack "Goblin Shaman"
+  run_to turn 3 end
+  assert graveyard A contains 2 "Forest"
+  assert hand A count 3
+  assert battlefield A contains "Treasure"
+  assert life B 18
+}
+scenario "Reflection of Kiki-Jiki copies another nonlegendary creature" {
+  battlefield A: "Fable of the Mirror-Breaker // Reflection of Kiki-Jiki" with 2 lore, "Grizzly Bears", 2 "Mountain"
+  start turn 3 A untap
+  run_to turn 3 end
+  assert battlefield A contains "Reflection of Kiki-Jiki"
+  turn 5 A: activate "Reflection of Kiki-Jiki" targeting "Grizzly Bears"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  run_to turn 6 upkeep
+  assert battlefield A contains 1 "Grizzly Bears"
+}

@@ -1,0 +1,7 @@
+card "Avatar of Slaughter" {
+  oracle_id 2fc6305e-e75e-478a-826b-49f655ed832c
+  cost {6}{R}{R}
+  type Creature — Avatar
+  pt 8/8
+  static all creature: has double strike, attacks each combat if able
+}

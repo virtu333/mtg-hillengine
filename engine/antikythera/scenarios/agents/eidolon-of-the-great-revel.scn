@@ -1,0 +1,30 @@
+scenario "cheap spells hurt their caster, expensive ones don't" {
+  battlefield A: "Eidolon of the Great Revel", "Mountain", "Mountain"
+  battlefield B: "Plains", "Plains", "Plains", "Plains", "Plains"
+  hand A: "Shock"
+  hand B: "Serra Angel"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 18
+}
+
+scenario "mana value 4 or more is safe" {
+  battlefield A: "Eidolon of the Great Revel"
+  battlefield B: 5 "Plains"
+  hand B: "Serra Angel"
+  start turn 2 B
+  turn 2 B: cast "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert life B 20
+}
+
+scenario "a mana value 3 spell hurts too" {
+  battlefield A: "Eidolon of the Great Revel"
+  battlefield B: "Plains", "Plains", "Island"
+  hand B: "Divination"
+  start turn 2 B
+  turn 2 B: cast "Divination"
+  run_to turn 2 postcombat_main
+  assert life B 18
+}

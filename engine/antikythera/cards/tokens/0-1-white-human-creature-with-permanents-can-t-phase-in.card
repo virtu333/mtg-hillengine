@@ -1,0 +1,7 @@
+token "0/1 white Human creature with permanents can't phase in" {
+  name "Human"
+  type Creature — Human
+  pt 0/1
+  color white
+  permanents can't phase in
+}

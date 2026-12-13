@@ -1,0 +1,29 @@
+scenario "Mardu Charm mode 1 deals 4 damage" {
+  battlefield A: "Plains", "Swamp", "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Mardu Charm"
+  turn 1 A: cast "Mardu Charm" mode 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "Mardu Charm mode 2 makes two first strike Warriors" {
+  battlefield A: "Plains", "Swamp", "Mountain"
+  hand A: "Mardu Charm"
+  turn 1 A: cast "Mardu Charm" mode 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Warrior"
+  assert has oldest A "Warrior" first_strike
+  assert has newest A "Warrior" first_strike
+  assert power oldest A "Warrior" 1
+}
+scenario "Mardu Charm mode 3 discards a noncreature nonland card" {
+  battlefield A: "Plains", "Swamp", "Mountain"
+  battlefield B: "Forest"
+  hand A: "Mardu Charm"
+  hand B: "Grizzly Bears", "Giant Growth", "Forest"
+  turn 1 A: cast "Mardu Charm" mode 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Giant Growth"
+  assert hand B count 2
+}

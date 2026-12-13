@@ -1,0 +1,28 @@
+scenario "Hisoka's Guard: the other creature has shroud while the Guard stays tapped" {
+  battlefield A: "Hisoka's Guard", "Grizzly Bears", 2 "Island"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hisoka's Guard" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Hisoka's Guard"
+  assert has "Grizzly Bears" shroud
+  illegal turn 1 end B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+}
+
+scenario "Hisoka's Guard: once the Guard untaps, the shroud ends" {
+  battlefield A: "Hisoka's Guard", "Grizzly Bears", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hisoka's Guard" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert untapped "Hisoka's Guard"
+  assert has not "Grizzly Bears" shroud
+}
+
+scenario "Hisoka's Guard: it can't target itself" {
+  battlefield A: "Hisoka's Guard", 2 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Hisoka's Guard" targeting "Hisoka's Guard"
+  run_to turn 1 postcombat_main
+}

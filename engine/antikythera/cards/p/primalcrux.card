@@ -1,0 +1,7 @@
+card "Primalcrux" {
+  oracle_id 8fa6e2fb-3b92-466a-a2cd-b1e5e9a4bf23
+  cost {G}{G}{G}{G}{G}{G}
+  type Creature — Elemental
+  keywords trample
+  label "Chroma" static this: cda noun pt green mana symbols
+}

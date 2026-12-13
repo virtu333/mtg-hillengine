@@ -1,0 +1,12 @@
+scenario "Curse of Conformity makes the enchanted player's nonlegendary creatures 3/3 non-types" {
+  battlefield A: 5 "Plains", "Hill Giant"
+  battlefield B: "Wind Drake", "Loran of the Third Path"
+  hand A: "Curse of Conformity"
+  turn 1 A: cast "Curse of Conformity" targeting player B
+  run_to turn 1 postcombat_main
+  assert power "Wind Drake" 3
+  assert toughness "Wind Drake" 3
+  assert is not "Wind Drake" "Drake"
+  assert power "Loran of the Third Path" 2
+  assert power "Hill Giant" 3
+}

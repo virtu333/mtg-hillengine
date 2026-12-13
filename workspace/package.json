@@ -14,7 +14,8 @@
     "start": "NODE_ENV=production tsx server/index.ts",
     "cards:sync": "tsx scripts/sync-cards.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "sim:push": "tsx scripts/push-sim.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

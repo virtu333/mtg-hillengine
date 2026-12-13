@@ -1,0 +1,9 @@
+card "Suurok-Class Science Vessel" {
+  oracle_id 5d2016ed-3ea0-4938-b95e-ee582307e475
+  cost {2}{U}
+  type Artifact — Spacecraft
+  pt 3/2
+  triggered when this enters: draw 1 cards
+  station
+  station 5: flying
+}

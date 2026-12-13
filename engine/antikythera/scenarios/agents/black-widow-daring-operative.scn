@@ -1,0 +1,19 @@
+scenario "black widow mills three on entering" {
+  battlefield A: 5 "Swamp"
+  hand A: "Black Widow, Daring Operative"
+  library A: "Grizzly Bears", "Hill Giant", "Forest", "Forest"
+  turn 1 A: cast "Black Widow, Daring Operative"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Forest"
+  assert library A count 1
+}
+scenario "black widow drains for creature cards in graveyard" {
+  battlefield A: "Black Widow, Daring Operative"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Forest"
+  start turn 1 A
+  turn 1 A: attack "Black Widow, Daring Operative"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}

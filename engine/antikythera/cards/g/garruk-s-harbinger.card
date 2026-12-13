@@ -1,0 +1,8 @@
+card "Garruk's Harbinger" {
+  oracle_id 2dbe384b-71c4-43f9-be35-ba2894021b85
+  cost {1}{G}{G}
+  type Creature — Beast
+  pt 4/3
+  hexproof from black
+  triggered whenever this deals combat damage to a player or planeswalker: dig that much take creature card or Garruk planeswalker card may revealing rest bottom random
+}

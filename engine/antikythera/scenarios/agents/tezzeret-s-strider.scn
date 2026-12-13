@@ -1,0 +1,11 @@
+scenario "Tezzeret's Strider has menace with a Tezzeret planeswalker" {
+  battlefield A: "Tezzeret's Strider", "Tezzeret, Agent of Bolas"
+  start turn 1 A precombat_main
+  assert has "Tezzeret's Strider" menace
+}
+
+scenario "Tezzeret's Strider has no menace without one" {
+  battlefield A: "Tezzeret's Strider"
+  start turn 1 A precombat_main
+  assert has not "Tezzeret's Strider" menace
+}

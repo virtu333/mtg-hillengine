@@ -1,0 +1,13 @@
+scenario "Bad Deal draws two, makes the opponent discard two, and both lose 2" {
+  battlefield A: 6 "Swamp"
+  hand A: "Bad Deal"
+  hand B: "Grizzly Bears", "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bad Deal"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand B count 1
+  assert life A 18
+  assert life B 18
+  assert graveyard A contains "Bad Deal"
+}

@@ -1,0 +1,7 @@
+card "Crystalline Giant" {
+  oracle_id 49a46cfa-f2e9-4718-a6cb-47dbb0792b56
+  cost {3}
+  type Artifact Creature — Giant
+  pt 3/3
+  triggered at beginning of your combat step: random counter kind on this from flying, first strike, deathtouch, hexproof, lifelink, menace, reach, trample, vigilance, +1/+1
+}

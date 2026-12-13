@@ -1,0 +1,8 @@
+card "Kaya, Bane of the Dead" {
+  oracle_id 29d58aa4-9a7e-4052-9b0d-fc282f1be40e
+  cost {3}{W/B}{W/B}{W/B}
+  type Legendary Planeswalker — Kaya
+  loyalty 7
+  your opponents and permanents your opponents control exposed to you
+  loyalty -3: exile target creature
+}

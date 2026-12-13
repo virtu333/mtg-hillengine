@@ -1,0 +1,10 @@
+scenario "the target becomes blue in addition to its other colors until end of turn" {
+  battlefield A: "Indigo Faerie", "Island", "Grizzly Bears"
+  turn 1 A: activate "Indigo Faerie" targeting "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert is "Grizzly Bears" blue
+  assert is "Grizzly Bears" green
+  run_to turn 2 upkeep
+  assert is not "Grizzly Bears" blue
+  assert is "Grizzly Bears" green
+}

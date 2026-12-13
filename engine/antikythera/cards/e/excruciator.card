@@ -1,0 +1,7 @@
+card "Excruciator" {
+  oracle_id 9911c2f8-fafb-4979-898e-e86b726e3538
+  cost {6}{R}{R}
+  type Creature — Avatar
+  pt 7/7
+  damage from this can't be prevented
+}

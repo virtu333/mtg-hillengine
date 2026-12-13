@@ -1,0 +1,105 @@
+# "If that land is a Mountain, ... instead": a check of the triggering
+# object choosing between two sentences (CR 608.2c, 608.2h).
+
+scenario "Akoum Hellkite: a Mountain deals 2 damage instead" {
+  battlefield A: "Akoum Hellkite"
+  hand A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: trigger "Akoum Hellkite" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Akoum Hellkite: another land deals 1 damage" {
+  battlefield A: "Akoum Hellkite"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: trigger "Akoum Hellkite" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "Oran-Rief Hydra: a Forest puts two counters instead" {
+  battlefield A: "Oran-Rief Hydra"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert counters "Oran-Rief Hydra" +1/+1 2
+}
+
+scenario "Oran-Rief Hydra: another land puts one counter" {
+  battlefield A: "Oran-Rief Hydra"
+  hand A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert counters "Oran-Rief Hydra" +1/+1 1
+}
+
+scenario "Ugluk: an Orc that dies puts two counters instead" {
+  battlefield A: "Uglúk of the White Hand", "Mogg Fanatic"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Mogg Fanatic"
+  run_to turn 1 postcombat_main
+  assert counters "Uglúk of the White Hand" +1/+1 2
+}
+
+scenario "Ugluk: another creature that dies puts one counter" {
+  battlefield A: "Uglúk of the White Hand", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Uglúk of the White Hand" +1/+1 1
+}
+
+scenario "Guardian of Tazeem: an Island keeps the creature tapped" {
+  battlefield A: "Guardian of Tazeem"
+  battlefield B: "Hill Giant"
+  hand A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  turn 1 A: trigger "Guardian of Tazeem" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+}
+
+scenario "Guardian of Tazeem: another land only taps" {
+  battlefield A: "Guardian of Tazeem"
+  battlefield B: "Hill Giant"
+  hand A: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Plains"
+  turn 1 A: trigger "Guardian of Tazeem" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert untapped "Hill Giant"
+}
+
+scenario "Anax: a creature that had power 4 or greater makes two Satyrs" {
+  battlefield A: "Anax, Hardened in the Forge", "Hill Giant" with 1 +1/+1
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 B: wait
+  turn 1 B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains 2 "Satyr"
+}
+
+scenario "Anax: a smaller creature makes one Satyr" {
+  battlefield A: "Anax, Hardened in the Forge", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Satyr"
+}

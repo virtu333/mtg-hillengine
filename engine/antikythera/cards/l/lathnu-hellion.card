@@ -1,0 +1,9 @@
+card "Lathnu Hellion" {
+  oracle_id 6dd71453-63ec-4f4c-87d2-34d207398b9a
+  cost {2}{R}
+  type Creature — Hellion
+  pt 4/4
+  keywords haste
+  triggered when this enters: you get 2 energy
+  triggered at beginning of your end step: sacrifice this unless you pay 2 energy
+}

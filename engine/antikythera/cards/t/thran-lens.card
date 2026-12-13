@@ -1,0 +1,6 @@
+card "Thran Lens" {
+  oracle_id 0ac723bf-ce86-4028-a693-0ef498e4c82d
+  cost {2}
+  type Artifact
+  static all permanent: set colorless
+}

@@ -1,0 +1,6 @@
+token "0/0 black and green Spirit Warrior creature" {
+  name "Spirit Warrior"
+  type Creature — Spirit Warrior
+  pt 0/0
+  color black green
+}

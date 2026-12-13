@@ -1,0 +1,21 @@
+scenario "dies, returns at end step, controller skips next draw" {
+  battlefield A: "Ivory Gargoyle"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Ivory Gargoyle"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Ivory Gargoyle"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Ivory Gargoyle"
+  run_to turn 3 precombat_main
+  assert hand A count 0
+}
+scenario "exile ability stops the return" {
+  battlefield A: "Ivory Gargoyle", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ivory Gargoyle"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Ivory Gargoyle"
+  assert not game_over
+}

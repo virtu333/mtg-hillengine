@@ -1,0 +1,8 @@
+card "Hero's Heirloom" {
+  oracle_id f707dfb5-dfa9-471b-ac29-5435c30069cc
+  cost {2}
+  type Artifact — Equipment
+  static enchanted: +2/+1
+  static as long as attached is legendary, enchanted: has trample, haste
+  equip {2}
+}

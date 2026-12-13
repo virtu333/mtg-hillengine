@@ -1,0 +1,22 @@
+scenario "Tatyova animates a land with the seventh land and lands fly" {
+  battlefield A: "Tatyova, Steward of Tides", 5 "Forest", "Island"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: play "Forest"
+  turn 1 precombat_main A: trigger "Tatyova, Steward of Tides" targeting "Island"
+  run_to turn 1 begin_combat
+  assert is "Island" creature
+  assert power "Island" 3
+  assert toughness "Island" 3
+  assert has "Island" flying
+  assert has "Island" haste
+  assert has not "Tatyova, Steward of Tides" haste
+}
+scenario "Tatyova does nothing with fewer than seven lands" {
+  battlefield A: "Tatyova, Steward of Tides", 4 "Forest", "Island"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: play "Forest"
+  run_to turn 1 begin_combat
+  assert is not "Island" creature
+}

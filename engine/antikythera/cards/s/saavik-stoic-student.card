@@ -1,0 +1,9 @@
+card "Saavik, Stoic Student" {
+  oracle_id 53aaa919-d08f-4b76-8583-bc2d4635f991
+  cost {4}{W}
+  type Legendary Creature — Vulcan Advisor
+  pt 2/2
+  pronoun she
+  keywords flash
+  label "Federation" triggered when this enters: this deals count where creature types among non-Borg creature you control damage to target attacking or blocking creature an opponent controls
+}

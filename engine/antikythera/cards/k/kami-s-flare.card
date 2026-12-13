@@ -1,0 +1,6 @@
+card "Kami's Flare" {
+  oracle_id d76fc3aa-3962-4d64-a082-765e09bcdf25
+  cost {1}{R}
+  type Instant
+  spell: deal 3 damage to target creature or planeswalker; deal 2 damage to controller of that target 1 also if you control modified creature
+}

@@ -1,0 +1,8 @@
+card "Tree of Redemption" {
+  oracle_id 1372dd15-cdb9-470c-b3e8-3423697e46e8
+  cost {3}{G}
+  type Creature — Plant
+  pt 0/13
+  keywords defender
+  activated {T}: exchange life total with this toughness
+}

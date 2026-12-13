@@ -1,0 +1,8 @@
+card "Cryptborn Horror" {
+  oracle_id f5d62baa-648d-4030-87f9-e795ed665084
+  cost {1}{B/R}{B/R}
+  type Creature — Horror
+  pt 0/0
+  keywords trample
+  enters with count where total life opponents lost this turn +1/+1 counters
+}

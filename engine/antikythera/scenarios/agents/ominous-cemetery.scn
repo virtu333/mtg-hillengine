@@ -1,0 +1,17 @@
+scenario "taps for colorless" {
+  battlefield A: "Ominous Cemetery"
+  hand A: "Bonesplitter"
+  turn 1 A: cast "Bonesplitter"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Bonesplitter"
+  assert tapped "Ominous Cemetery"
+}
+scenario "exile to shuffle a creature into its owner's library" {
+  battlefield A: "Ominous Cemetery", 5 "Plains"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Ominous Cemetery" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield B lacks "Hill Giant"
+  assert graveyard B lacks "Hill Giant"
+  assert exile A contains "Ominous Cemetery"
+}

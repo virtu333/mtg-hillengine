@@ -1,0 +1,8 @@
+card "Auriok Steelshaper" {
+  oracle_id e3ee8b0e-9bdc-4b9a-b4f9-59189dd6a80d
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 1/1
+  equip costs you pay cost {1} less
+  static as long as equipped, each thatare Soldier or Knight creature you control: +1/+1
+}

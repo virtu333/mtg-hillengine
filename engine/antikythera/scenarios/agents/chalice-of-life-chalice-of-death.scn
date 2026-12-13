@@ -1,0 +1,28 @@
+scenario "Chalice of Life gains 1 life and stays put below the threshold" {
+  battlefield A: "Chalice of Life"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chalice of Life"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert tapped "Chalice of Life"
+}
+
+scenario "Chalice of Life transforms at 10 life above starting and then drains 5" {
+  battlefield A: "Chalice of Life"
+  life A 29
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chalice of Life"
+  run_to turn 1 postcombat_main
+  assert life A 30
+  assert tapped "Chalice of Death"
+}
+
+scenario "Chalice of Death makes a player lose 5 life" {
+  battlefield A: "Chalice of Life"
+  life A 29
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chalice of Life"
+  turn 3 A: activate "Chalice of Death" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 15
+}

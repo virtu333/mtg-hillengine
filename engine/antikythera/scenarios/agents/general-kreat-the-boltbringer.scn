@@ -1,0 +1,21 @@
+scenario "goblin attack makes a tapped and attacking goblin" {
+  battlefield A: "General Kreat, the Boltbringer"
+  turn 1 A: attack "General Kreat, the Boltbringer"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Goblin"
+  assert tapped "Goblin"
+  assert life B 16
+}
+scenario "another creature entering pings each opponent" {
+  battlefield A: "General Kreat, the Boltbringer", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life B 19
+}
+scenario "non-Goblin attackers do not trigger" {
+  battlefield A: "General Kreat, the Boltbringer", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert battlefield A lacks "Goblin"
+}

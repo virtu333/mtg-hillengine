@@ -1,0 +1,9 @@
+card "Karn, the Great Creator" {
+  oracle_id a20dd48d-d344-4db1-b0e9-a2b71c3cc9d1
+  cost {4}
+  type Legendary Planeswalker — Karn
+  loyalty 5
+  static artifact your opponents control: has can't activate
+  loyalty +1: until your next turn, up to 1 target noncreature artifact becomes artifact creature base count equal mana value of target 1
+  loyalty -2: you may wish reveal artifact card or exile
+}

@@ -1,0 +1,6 @@
+card "Chance for Glory" {
+  oracle_id 324af60d-142b-4b6c-afe9-6aa36267d5ee
+  cost {1}{R}{W}
+  type Instant
+  spell: each creature you control gains indestructible indefinitely; you take extra turn; delayed this: at beginning of that turn's end step, you lose game
+}

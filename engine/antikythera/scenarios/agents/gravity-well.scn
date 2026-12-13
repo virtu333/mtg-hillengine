@@ -1,0 +1,20 @@
+scenario "Gravity Well makes an attacking flier blockable by a non-flier, until end of turn" {
+  battlefield A: "Gravity Well", "Hill Giant"
+  battlefield B: "Serra Angel"
+  start turn 2 B
+  turn 2 B: attack "Serra Angel"
+  turn 2 A: block "Serra Angel" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert has not "Serra Angel" flying
+  assert damage "Serra Angel" 3
+  assert life A 20
+  run_to turn 3 upkeep
+  assert has "Serra Angel" flying
+}
+scenario "Gravity Well does not touch a non-flier" {
+  battlefield A: "Gravity Well", "Hill Giant", "Serra Angel"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 end_combat
+  assert has "Serra Angel" flying
+  assert has not "Hill Giant" flying
+}

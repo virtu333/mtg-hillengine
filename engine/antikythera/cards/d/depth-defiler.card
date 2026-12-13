@@ -1,0 +1,12 @@
+card "Depth Defiler" {
+  oracle_id 8ca4ca66-30b1-4074-a2e3-545b7682381b
+  cost {3}{U}{U}
+  type Creature — Eldrazi
+  pt 3/5
+  keywords devoid
+  kicker {C}
+  triggered when you cast this: choose one or more if kicked {
+    mode: return target creature to hand
+    mode: target player draws 2 cards then discards 1 card
+  }
+}

@@ -1,0 +1,7 @@
+card "Straw Golem" {
+  oracle_id 6e48981b-8971-4b7c-ae05-29c7e4091a05
+  cost {1}
+  type Artifact Creature — Golem
+  pt 2/3
+  triggered when an opponent casts creature spell: sacrifice this
+}

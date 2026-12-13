@@ -1,0 +1,8 @@
+card "Jubilant Skybonder" {
+  oracle_id aab55af7-8084-47b6-910f-75a75a6313a4
+  cost {1}{W/U}{W/U}
+  type Creature — Human Wizard
+  pt 2/2
+  keywords flying
+  static creature you control with flying: has ability { spells your opponents cast that target this cost {2} more }
+}

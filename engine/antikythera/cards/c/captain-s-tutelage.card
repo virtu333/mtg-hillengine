@@ -1,0 +1,9 @@
+card "Captain's Tutelage" {
+  oracle_id 1d41aacf-e15d-4457-b12a-c71bcdb7b5de
+  cost {1}{R}
+  type Enchantment — Aura
+  keywords flash
+  enchant creature
+  triggered when this enters: enchanted creature gains first strike
+  static enchanted: +2/+0
+}

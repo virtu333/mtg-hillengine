@@ -1,0 +1,91 @@
+# "Change a target of target spell or ability to this creature" (CR
+# 115.7b): the source becomes one of the spell's targets if it could be a
+# legal one there; otherwise nothing changes.
+
+scenario "spellskite: a Shock aimed at another creature hits Spellskite instead" {
+  start turn 2 B
+  battlefield A: "Spellskite", "Grizzly Bears", "Island"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 2 B: cast "Shock" targeting A "Grizzly Bears"
+  turn 2 A: activate "Spellskite" targeting "Shock"
+  run_to turn 2 end
+  assert damage "Spellskite" 2
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "spellskite: Phyrexian mana paid with life redirects a Shock aimed at its controller" {
+  start turn 2 B
+  battlefield A: "Spellskite"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: activate "Spellskite" paying_life 1 targeting "Shock"
+  run_to turn 2 end
+  assert damage "Spellskite" 2
+  assert life A 18
+}
+
+scenario "spellskite: a spell that can't target it is unchanged" {
+  start turn 2 B
+  battlefield A: "Spellskite", "Island"
+  battlefield B: "Mountain"
+  hand B: "Lava Spike"
+  turn 2 B: cast "Lava Spike" targeting player A
+  turn 2 A: activate "Spellskite" targeting "Lava Spike"
+  run_to turn 2 end
+  assert life A 17
+  assert damage "Spellskite" 0
+}
+
+scenario "mizzium meddler: as it enters it may take a Shock's target" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Mizzium Meddler"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting A "Grizzly Bears"
+  turn 1 A: cast "Mizzium Meddler" in response to "Shock"
+  turn 1 A: trigger "Mizzium Meddler" targeting "Shock"
+  run_to turn 1 end
+  assert damage "Mizzium Meddler" 2
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "mizzium meddler: declined, the Shock keeps its target" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Mizzium Meddler"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting A "Grizzly Bears"
+  turn 1 A: cast "Mizzium Meddler" in response to "Shock"
+  turn 1 A: trigger "Mizzium Meddler" targeting "Shock"
+  turn 1 A: decline "Mizzium Meddler"
+  run_to turn 1 end
+  assert damage "Mizzium Meddler" 0
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "muck drubb: a spell targeting one creature turns to it" {
+  battlefield A: "Grizzly Bears", 5 "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Muck Drubb"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting A "Grizzly Bears"
+  turn 1 A: cast "Muck Drubb" in response to "Shock"
+  turn 1 A: trigger "Muck Drubb" targeting "Shock"
+  run_to turn 1 end
+  assert damage "Muck Drubb" 2
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "muck drubb: a spell targeting a player is not a legal target" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Muck Drubb"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 A: cast "Muck Drubb" in response to "Shock"
+  run_to turn 1 end
+  assert life A 18
+  assert damage "Muck Drubb" 0
+}

@@ -1,0 +1,7 @@
+card "Morbid Curiosity" {
+  oracle_id 59c620fb-a58d-4038-a7e2-0185324b5123
+  cost {1}{B}{B}
+  type Sorcery
+  additional cost sacrifice artifact or creature
+  spell: draw count equal mana value of the sacrificed permanent long cards
+}

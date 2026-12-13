@@ -1,0 +1,8 @@
+card "Brad Boimler, Eager Ensign" {
+  oracle_id 10af9cd9-1700-48f9-97e1-61e239536fef
+  cost {1}{W}
+  type Legendary Creature — Human Officer
+  pt 2/2
+  keywords lifelink
+  triggered whenever this becomes tapped: this turn, replace counters put on permanent you control: plus one
+}

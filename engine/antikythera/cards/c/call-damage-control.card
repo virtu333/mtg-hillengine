@@ -1,0 +1,11 @@
+card "Call Damage Control" {
+  oracle_id 49a32f34-01a9-4f25-bf38-b4d46ca67b2d
+  cost {1}{G}
+  type Sorcery
+  choose up to 2 return targets {
+    mode: return target artifact card from your graveyard to hand
+    mode: return target creature card from your graveyard to hand
+    mode: return target enchantment card from your graveyard to hand
+    mode: return target land card from your graveyard to hand
+  }
+}

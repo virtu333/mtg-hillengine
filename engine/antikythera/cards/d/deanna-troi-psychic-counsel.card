@@ -1,0 +1,7 @@
+card "Deanna Troi, Psychic Counsel" {
+  oracle_id cf612cbe-7af8-48fd-875e-a669e05cfb49
+  cost {1}{W}
+  type Legendary Creature — Betazoid Human Advisor
+  pt 2/2
+  replace other creature you control enter: with 1 +1/+1 counter
+}

@@ -1,0 +1,27 @@
+scenario "paying {1} pumps Moku and gives haste" {
+  battlefield A: "Moku, Meandering Drummer", "Grizzly Bears", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: accept "Moku, Meandering Drummer"
+  run_to turn 1 begin_combat
+  assert power "Moku, Meandering Drummer" 4
+  assert toughness "Moku, Meandering Drummer" 3
+  assert has "Grizzly Bears" haste
+  assert life B 18
+}
+scenario "declining the payment does nothing" {
+  battlefield A: "Moku, Meandering Drummer", "Grizzly Bears", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: decline "Moku, Meandering Drummer"
+  run_to turn 1 begin_combat
+  assert power "Moku, Meandering Drummer" 2
+  assert has not "Grizzly Bears" haste
+}
+scenario "a creature spell does not trigger" {
+  battlefield A: "Moku, Meandering Drummer", 2 "Forest", 2 "Mountain"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Moku, Meandering Drummer" 2
+}

@@ -1,0 +1,8 @@
+card "Moldgraf Monstrosity" {
+  oracle_id 3c4d5392-27cf-492e-9ae1-dee330b82223
+  cost {4}{G}{G}{G}
+  type Creature — Insect
+  pt 8/8
+  keywords trample
+  triggered when this dies: exile it, then return 2 creature card from your graveyard to battlefield at random
+}

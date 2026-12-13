@@ -1,0 +1,8 @@
+card "The Binding of the Titans" {
+  oracle_id f0435065-a8ca-4b4d-a7da-0ef41749118f
+  cost {1}{G}
+  type Enchantment — Saga
+  triggered chapter 1: each player mills 3 cards
+  triggered chapter 2: exile up to 2 target card from graveyards; you gain count foreach 1 creature card exiled this way life
+  triggered chapter 3: return target creature or land card from your graveyard to hand
+}

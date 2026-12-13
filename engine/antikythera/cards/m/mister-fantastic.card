@@ -1,0 +1,9 @@
+card "Mister Fantastic" {
+  oracle_id a8011dce-17fb-46e1-8297-81a4acccbd05
+  cost {2}{U}
+  type Legendary Creature — Human Scientist Hero
+  pt 2/4
+  keywords reach, vigilance
+  triggered at beginning of your combat step if cast noncreature spell this turn: draw 1 card
+  activated {R}{G}{W}{U}, {T}: copy target triggered ability you control times 2 new targets
+}

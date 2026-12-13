@@ -1,0 +1,35 @@
+scenario "hag hedge-mage with two Swamps makes a player discard" {
+  battlefield A: 3 "Swamp"
+  hand A: "Hag Hedge-Mage"
+  hand B: "Shock"
+  start turn 1 A
+  turn 1 A: cast "Hag Hedge-Mage"
+  turn 1 A: wait
+  turn 1 A: trigger "Hag Hedge-Mage" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Shock"
+  assert hand B count 0
+}
+scenario "hag hedge-mage with two Forests puts a graveyard card on top" {
+  battlefield A: 3 "Forest"
+  hand A: "Hag Hedge-Mage"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: cast "Hag Hedge-Mage"
+  turn 1 A: wait
+  turn 1 A: trigger "Hag Hedge-Mage" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Grizzly Bears"
+}
+scenario "hag hedge-mage with one Swamp and one Forest does nothing" {
+  battlefield A: "Swamp", "Forest", "Plains"
+  hand A: "Hag Hedge-Mage"
+  hand B: "Shock"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: cast "Hag Hedge-Mage"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert graveyard A contains "Grizzly Bears"
+}

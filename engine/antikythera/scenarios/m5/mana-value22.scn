@@ -1,0 +1,40 @@
+# An object's mana value (CR 202.3), read through one accessor
+# (`GameState::mana_value`): a melded permanent's is the sum of its two
+# front faces' (CR 712.8g), and a transforming double-faced permanent with
+# its back face up has its front face's (CR 712.8e).
+
+scenario "mana value: a melded Chittering Host has mana value 7 (Graf Rats 2 + Midnight Scavengers 5)" {
+  battlefield A: "Graf Rats", "Midnight Scavengers", 2 "Swamp"
+  hand A: "Reckoner's Bargain"
+  library A: 5 "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Chittering Host"
+  turn 1 postcombat_main A: cast "Reckoner's Bargain" sacrificing "Chittering Host"
+  run_to turn 1 end
+  assert life A 27
+  assert graveyard A contains "Graf Rats"
+  assert graveyard A contains "Midnight Scavengers"
+}
+
+scenario "mana value: Eliminate can't target a melded Chittering Host" {
+  battlefield A: "Graf Rats", "Midnight Scavengers"
+  battlefield B: 2 "Swamp"
+  hand B: "Eliminate"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Chittering Host"
+  illegal turn 1 postcombat_main B: cast "Eliminate" targeting "Chittering Host"
+  run_to turn 1 end
+  assert battlefield A contains "Chittering Host"
+}
+
+scenario "mana value: Ashling, Rimebound transformed has her front face's mana value 2" {
+  battlefield A: "Ashling, Rekindled", "Island", 2 "Swamp"
+  hand A: "Reckoner's Bargain"
+  library A: 5 "Swamp"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ashling, Rimebound"
+  turn 1 postcombat_main A: cast "Reckoner's Bargain" sacrificing "Ashling, Rimebound"
+  run_to turn 1 end
+  assert life A 22
+}

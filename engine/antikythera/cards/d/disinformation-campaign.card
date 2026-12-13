@@ -1,0 +1,7 @@
+card "Disinformation Campaign" {
+  oracle_id 1dd336b0-9b13-4180-b80a-e8ba5d63d04f
+  cost {1}{U}{B}
+  type Enchantment
+  triggered when this enters: you draw 1 card and each opponent discards 1 card
+  triggered whenever you surveil: return this to owner's hand
+}

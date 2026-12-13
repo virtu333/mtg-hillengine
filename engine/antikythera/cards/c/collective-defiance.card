@@ -1,0 +1,11 @@
+card "Collective Defiance" {
+  oracle_id 43ddc3e8-936b-4be0-9e64-484bbbd69016
+  cost {1}{R}{R}
+  type Sorcery
+  escalate {1}
+  choose one or more {
+    mode: target player discards all cards in hand then draws count that many discarded this way cards
+    mode: deal 4 damage to target creature
+    mode: deal 3 damage to target opponent or planeswalker
+  }
+}

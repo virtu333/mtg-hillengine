@@ -1,0 +1,9 @@
+card "D-7 Battle Cruiser" {
+  oracle_id 5e696f9a-425c-470a-870e-10d2ba3bb27d
+  cost {1}{R}
+  type Artifact — Spacecraft
+  pt 3/3
+  station
+  station 3: triggered at beginning of your combat: create 1 "2/1 red Klingon Warrior creature with haste"; delayed that token: sacrifice it at beginning of the next end step
+  station 8: flying
+}

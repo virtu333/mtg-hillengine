@@ -1,0 +1,8 @@
+card "Sage of Hours" {
+  oracle_id bdbf70da-af38-4827-9b8b-39f553ebd34a
+  cost {1}{U}
+  type Creature — Human Wizard
+  pt 1/1
+  label "Heroic" triggered whenever you cast a spell that targets this: put 1 +1/+1 counter on it
+  activated remove all +1/+1 counters from this: you take count each every 5 +1/+1 counters removed this way extra turns
+}

@@ -1,0 +1,7 @@
+card "City on Fire" {
+  oracle_id 41eec4e8-92d3-4f98-9346-3a3e3cc602ce
+  cost {5}{R}{R}{R}
+  type Enchantment
+  keywords convoke
+  replace damage from permanent you control to any: triple
+}

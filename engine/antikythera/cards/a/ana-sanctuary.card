@@ -1,0 +1,6 @@
+card "Ana Sanctuary" {
+  oracle_id 51f17fe1-1cf7-4362-b9a2-8ec225d41b03
+  cost {2}{G}
+  type Enchantment
+  triggered at beginning of your upkeep step if you control blue or black permanent: target creature gets +1/+1; if you control blue permanent and black permanent, that target 1 gets +5/+5 instead
+}

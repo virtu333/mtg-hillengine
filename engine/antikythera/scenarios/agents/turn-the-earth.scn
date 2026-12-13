@@ -1,0 +1,27 @@
+scenario "Turn the Earth shuffles cards from both graveyards into their owners' libraries" {
+  battlefield A: 2 "Forest"
+  hand A: "Turn the Earth"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Hill Giant", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn the Earth" targeting "Grizzly Bears", "Hill Giant", "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert library A contains "Grizzly Bears"
+  assert library B contains "Hill Giant"
+  assert library B contains "Lightning Bolt"
+  assert graveyard B lacks "Hill Giant"
+  assert graveyard A contains "Turn the Earth"
+}
+
+scenario "Turn the Earth has flashback" {
+  battlefield A: 2 "Forest"
+  graveyard A: "Turn the Earth"
+  graveyard B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn the Earth" from graveyard targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert library B contains "Hill Giant"
+  assert exile A contains "Turn the Earth"
+}

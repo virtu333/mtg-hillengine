@@ -1,0 +1,7 @@
+card "Disharmony" {
+  oracle_id fc4f1aa1-e252-4454-9ad9-d41682dff13b
+  cost {2}{R}
+  type Instant
+  cast only during combat before blockers
+  spell: untap target attacking creature and remove it from combat; gain control of that target 1 until end of turn
+}

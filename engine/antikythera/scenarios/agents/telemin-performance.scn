@@ -1,0 +1,13 @@
+scenario "Telemin Performance mills the opponent to a creature and steals it" {
+  hand A: "Telemin Performance"
+  battlefield A: "Island", "Island", "Island", "Island", "Island"
+  library B: "Shock", "Forest", "Hill Giant", "Island"
+  start turn 1 A
+  turn 1 A: cast "Telemin Performance" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard B contains "Shock"
+  assert graveyard B contains "Forest"
+  assert graveyard B lacks "Hill Giant"
+  assert library B count 1
+}

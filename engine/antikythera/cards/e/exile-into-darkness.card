@@ -1,0 +1,7 @@
+card "Exile into Darkness" {
+  oracle_id bfa21cbc-8a04-4456-bf02-bae6b514d50a
+  cost {4}{B}
+  type Sorcery
+  spell: target player sacrifices 1 creature of their choice with mana value 3 or less
+  triggered from graveyard at beginning of your upkeep if more cards in hand than each opponent: you may return this to hand
+}

@@ -1,0 +1,18 @@
+scenario "Veteran Warleader counts creatures" {
+  battlefield A: "Veteran Warleader", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert power "Veteran Warleader" 3
+  assert toughness "Veteran Warleader" 3
+}
+scenario "Veteran Warleader gains a chosen keyword by tapping another Ally" {
+  battlefield A: "Veteran Warleader", "Aang, Air Nomad"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Veteran Warleader"
+  turn 1 precombat_main A: choose "3"
+  run_to turn 1 postcombat_main
+  assert tapped "Aang, Air Nomad"
+  assert has "Veteran Warleader" trample
+  assert has not "Veteran Warleader" first_strike
+}

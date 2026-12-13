@@ -1,0 +1,8 @@
+card "Jinxed Choker" {
+  oracle_id 3241abc1-d739-4ac3-93d1-7fc2898b943b
+  cost {3}
+  type Artifact
+  triggered at beginning of your end step: target opponent gains control of this and put 1 charge counter on this
+  triggered at beginning of your upkeep: deal count equal charge counters on this damage to you
+  activated {3}: put 1 charge counter on this or remove 1 charge counter from this
+}

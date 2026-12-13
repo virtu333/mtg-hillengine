@@ -1,0 +1,10 @@
+card "Kruphix, God of Horizons" {
+  oracle_id b2cefcd6-4b81-479c-86ff-1695b836972c
+  cost {3}{G}{U}
+  type Legendary Enchantment Creature — God
+  pt 4/7
+  keywords indestructible
+  static as long as count below 7 devotion green and blue, this: isnt creature
+  hand size none
+  lost mana becomes colorless
+}

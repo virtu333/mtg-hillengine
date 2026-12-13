@@ -1,0 +1,7 @@
+card "Bitter Ordeal" {
+  oracle_id c02fdb2e-10bb-49fc-bce0-b31b6fad8e38
+  cost {2}{B}
+  type Sorcery
+  spell: search library of target player, card to exile then
+  gravestorm
+}

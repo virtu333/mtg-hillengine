@@ -1,0 +1,8 @@
+card "Dragon's Hoard" {
+  oracle_id 8cf77dc4-763b-41b7-a5da-0ef2734f08e6
+  cost {3}
+  type Artifact
+  triggered whenever Dragon you control enters: put 1 gold counters on this
+  activated {T}, remove 1 gold counters from this: draw 1 cards
+  mana any
+}

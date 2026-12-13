@@ -1,0 +1,6 @@
+card "The Biblioplex" {
+  oracle_id 86ed6073-c35c-4d29-9911-5fe191dd875f
+  type Land
+  mana {C}
+  activated {2}, {T}, if either hand exactly 0 your else hand exactly 7 your: look at top card; if it is instant or sorcery card, you may reveal it and put it into hand; if you dont put it into hand, you may put it into graveyard
+}

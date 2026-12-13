@@ -1,0 +1,7 @@
+card "Knucklebone Witch" {
+  oracle_id 4d165c0f-3e40-45ad-92a1-53b13c07b34d
+  cost {B}
+  type Creature — Goblin Shaman
+  pt 1/1
+  triggered whenever a Goblin you control is put into a graveyard from the battlefield: you may put 1 +1/+1 counter on this
+}

@@ -1,0 +1,9 @@
+card "Moment of Reckoning" {
+  oracle_id 8e9576c1-b0c2-4be5-9005-35b51164f78e
+  cost {3}{W}{W}{B}{B}
+  type Sorcery
+  choose up to 4 repeat {
+    mode: destroy target nonland permanent
+    mode: return target nonland permanent card from your graveyard to battlefield
+  }
+}

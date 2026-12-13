@@ -1,0 +1,11 @@
+scenario "Hoard Hauler makes a Treasure per artifact they control" {
+  battlefield A: "Hoard Hauler", "Hill Giant"
+  battlefield B: 2 "Ornithopter"
+  start turn 3 A
+  turn 3 A: activate "Hoard Hauler"
+  turn 3 A: wait
+  turn 3 A: attack "Hoard Hauler"
+  run_to turn 3 postcombat_main
+  assert life B 15
+  assert battlefield A contains 2 "Treasure"
+}

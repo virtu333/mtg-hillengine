@@ -1,0 +1,8 @@
+card "Delney, Streetwise Lookout" {
+  oracle_id 245d0ccf-87b6-460a-8b99-9e2079f2d375
+  cost {2}{W}
+  type Legendary Creature — Human Scout
+  pt 2/2
+  static creature you control with power 2 or less: has ability { can't be blocked by creature with power 3 or greater }
+  trigger again creature you control with power 2 or less
+}

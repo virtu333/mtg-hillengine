@@ -1,0 +1,9 @@
+card "Noble Quarry" {
+  oracle_id d549abd0-fea5-417f-93f9-255cb87ec989
+  cost {2}{G}
+  type Enchantment Creature — Unicorn
+  pt 1/1
+  bestow {5}{G}
+  static this and enchanted: has lure
+  static enchanted: +1/+1
+}

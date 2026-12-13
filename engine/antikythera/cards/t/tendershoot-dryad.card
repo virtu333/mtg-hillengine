@@ -1,0 +1,9 @@
+card "Tendershoot Dryad" {
+  oracle_id a336c10a-b5bd-47ff-ba2d-31e27af1e15a
+  cost {4}{G}
+  type Creature — Dryad
+  pt 2/2
+  ascend
+  triggered at beginning of every upkeep: create 1 "1/1 green Saproling creature"
+  static Saproling you control: +2/+2 as long as city's blessing
+}

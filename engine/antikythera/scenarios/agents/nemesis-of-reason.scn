@@ -1,0 +1,8 @@
+scenario "attack mills ten" {
+  battlefield A: "Nemesis of Reason"
+  start turn 1 A
+  turn 1 A: attack "Nemesis of Reason"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert library B count 30
+}

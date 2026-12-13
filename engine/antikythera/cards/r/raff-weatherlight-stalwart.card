@@ -1,0 +1,8 @@
+card "Raff, Weatherlight Stalwart" {
+  oracle_id 41f3acbf-6092-435f-a5af-4d80dd6e1aef
+  cost {W}{U}
+  type Legendary Creature — Human Wizard
+  pt 1/3
+  triggered whenever you cast instant or sorcery spell: you may tap 2 untapped creature you control chosen; if you do, draw 1 card
+  activated {3}{W}{W}: each creature you control gets +1/+1 and gains vigilance
+}

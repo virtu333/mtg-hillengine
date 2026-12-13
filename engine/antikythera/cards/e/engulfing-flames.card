@@ -1,0 +1,7 @@
+card "Engulfing Flames" {
+  oracle_id 88f935ee-7dbb-4c27-8485-f56b4193fa11
+  cost {R}
+  type Instant
+  flashback {3}{R}
+  spell: deal 1 damage to target creature; it can't be regenerated this turn
+}

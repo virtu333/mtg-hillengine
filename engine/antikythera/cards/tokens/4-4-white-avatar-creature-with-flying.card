@@ -1,0 +1,7 @@
+token "4/4 white Avatar creature with flying" {
+  name "Avatar"
+  type Creature — Avatar
+  pt 4/4
+  color white
+  keywords flying
+}

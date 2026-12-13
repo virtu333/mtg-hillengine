@@ -1,0 +1,17 @@
+scenario "own permanent becomes the chosen color indefinitely" {
+  battlefield A: "Alchor's Tomb", 2 "Plains", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Alchor's Tomb" targeting "Grizzly Bears"
+  turn 1 A: choose blue
+  run_to turn 3 upkeep
+  assert is "Grizzly Bears" blue
+  assert is not "Grizzly Bears" green
+}
+scenario "cannot target an opponent's permanent" {
+  battlefield A: "Alchor's Tomb", 2 "Plains"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Alchor's Tomb" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert is "Hill Giant" red
+}

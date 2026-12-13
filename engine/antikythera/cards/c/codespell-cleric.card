@@ -1,0 +1,8 @@
+card "Codespell Cleric" {
+  oracle_id 4388af80-118f-4bf4-8fd7-e68c58398ee8
+  cost {W}
+  type Creature — Human Cleric
+  pt 1/1
+  keywords vigilance
+  triggered when this enters if cast as spell number 2: put 1 +1/+1 counter on target creature
+}

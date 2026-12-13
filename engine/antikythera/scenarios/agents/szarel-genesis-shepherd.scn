@@ -1,0 +1,25 @@
+scenario "szarel pumps a creature when another permanent is sacrificed on your turn" {
+  battlefield A: "Szarel, Genesis Shepherd", "Viscera Seer", "Grizzly Bears"
+  turn 1 A: activate "Viscera Seer" sacrificing "Grizzly Bears"
+  turn 1 A: trigger "Szarel, Genesis Shepherd" targeting "Viscera Seer"
+  run_to turn 1 postcombat_main
+  assert counters "Viscera Seer" +1/+1 2
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "szarel lets you play lands from your graveyard" {
+  battlefield A: "Szarel, Genesis Shepherd"
+  graveyard A: "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert graveyard A lacks "Forest"
+}
+scenario "szarel does not trigger on the opponent's turn" {
+  battlefield A: "Szarel, Genesis Shepherd", "Grizzly Bears"
+  battlefield B: "Viscera Seer"
+  start turn 2 B
+  turn 2 B: activate "Viscera Seer" sacrificing "Viscera Seer"
+  run_to turn 2 postcombat_main
+  assert stack count 0
+  assert counters "Szarel, Genesis Shepherd" +1/+1 0
+}

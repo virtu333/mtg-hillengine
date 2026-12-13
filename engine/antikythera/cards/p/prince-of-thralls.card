@@ -1,0 +1,7 @@
+card "Prince of Thralls" {
+  oracle_id e7f3b4bb-ebf5-4e59-8f0b-aa26f78e9edc
+  cost {4}{U}{B}{B}{R}
+  type Creature — Demon
+  pt 7/7
+  triggered whenever permanent an opponent controls is put into a graveyard: put triggering card onto battlefield under your control unless that player pays 3 life
+}

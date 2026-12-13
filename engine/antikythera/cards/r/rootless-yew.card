@@ -1,0 +1,7 @@
+card "Rootless Yew" {
+  oracle_id 5b1dc298-403d-484d-90dd-e1c9b73e0188
+  cost {3}{G}{G}
+  type Creature — Treefolk
+  pt 5/4
+  triggered when this dies: search creature with power or toughness 6 or greater card reveal to hand
+}

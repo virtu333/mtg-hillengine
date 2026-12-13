@@ -1,0 +1,18 @@
+scenario "Karplusan Hound shoots when attacking with a Chandra" {
+  battlefield A: "Karplusan Hound", "Chandra Nalaar"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Karplusan Hound"
+  turn 1 declare_attackers A: trigger "Karplusan Hound" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Karplusan Hound does not shoot without a Chandra" {
+  battlefield A: "Karplusan Hound"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Karplusan Hound"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}

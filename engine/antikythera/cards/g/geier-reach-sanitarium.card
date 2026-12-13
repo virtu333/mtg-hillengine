@@ -1,0 +1,6 @@
+card "Geier Reach Sanitarium" {
+  oracle_id 7b9fafe7-d26a-4ed5-b4c4-ce13763770b5
+  type Legendary Land
+  mana {C}
+  activated {2}, {T}: each player draws 1 card then each player discards 1 card
+}

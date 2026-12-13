@@ -1,0 +1,17 @@
+scenario "enters with counters equal to other creatures' toughness" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 6 "Forest"
+  hand A: "Towering Titan"
+  turn 1 A: cast "Towering Titan"
+  run_to turn 1 begin_combat
+  assert counters "Towering Titan" +1/+1 5
+  assert power "Towering Titan" 5
+}
+scenario "sacrifice a defender to give all creatures trample" {
+  battlefield A: "Towering Titan" with 3 +1/+1, "Wall of Stone", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Towering Titan" sacrificing "Wall of Stone"
+  run_to turn 1 begin_combat
+  assert has "Grizzly Bears" trample
+  assert has B "Hill Giant" trample
+  assert graveyard A contains "Wall of Stone"
+}

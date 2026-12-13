@@ -1,0 +1,45 @@
+# Coveted Falcon: "Whenever this creature attacks, gain control of target
+# permanent you own but don't control." and "When this creature is turned
+# face up, target opponent gains control of any number of target
+# permanents you control. Draw a card for each one they gained control of
+# this way." (`count each controlled this way`.)
+
+scenario "Coveted Falcon: two permanents given, two cards drawn, one taken back" {
+  battlefield A: 5 "Island", "Hill Giant", "Grizzly Bears"
+  hand A: "Coveted Falcon"
+  library A: "Opt", "Forest", "Plains", "Swamp"
+  turn 1 A: cast "Coveted Falcon" face_down
+  turn 1 A: unmorph "Coveted Falcon"
+  turn 1 A: trigger "Coveted Falcon" targeting player B, "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert hand A contains "Opt"
+  assert hand A contains "Forest"
+  assert hand A count 2
+  turn 3 A: attack "Coveted Falcon"
+  turn 3 declare_attackers A: trigger "Coveted Falcon" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Coveted Falcon: nothing given, nothing drawn" {
+  battlefield A: 5 "Island"
+  hand A: "Coveted Falcon"
+  library A: "Opt", "Forest"
+  turn 1 A: cast "Coveted Falcon" face_down
+  turn 1 A: unmorph "Coveted Falcon"
+  turn 1 A: trigger "Coveted Falcon" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Coveted Falcon: a permanent the opponent owns can't be taken" {
+  battlefield A: "Coveted Falcon"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Coveted Falcon"
+  illegal turn 1 declare_attackers A: trigger "Coveted Falcon" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}

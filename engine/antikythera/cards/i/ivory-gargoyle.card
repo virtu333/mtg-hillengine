@@ -1,0 +1,9 @@
+card "Ivory Gargoyle" {
+  oracle_id e8cc9f83-4e4c-4820-9a7a-f82f728e9767
+  cost {4}{W}
+  type Creature — Gargoyle
+  pt 2/2
+  keywords flying
+  triggered when this dies: delayed this: return this to battlefield under its owner's control at beginning of the next end step and you skip next draw step
+  activated {4}{W}: exile this
+}

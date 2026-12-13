@@ -1,0 +1,22 @@
+scenario "blood on life gain, transform, drain" {
+  battlefield A: "Restless Bloodseeker", 2 "Plains", 5 "Swamp"
+  battlefield A: 2 "Blood"
+  hand A: "Reaping the Rewards"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reaping the Rewards"
+  turn 1 A: activate "Restless Bloodseeker"
+  run_to turn 1 cleanup
+  assert life A 22
+  assert power "Bloodsoaked Reveler" 3
+  assert battlefield A contains "Bloodsoaked Reveler"
+  assert battlefield A contains 1 "Blood"
+}
+
+scenario "reveler drains" {
+  battlefield A: "Bloodsoaked Reveler", 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bloodsoaked Reveler"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 18
+}

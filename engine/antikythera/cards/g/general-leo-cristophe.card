@@ -1,0 +1,7 @@
+card "General Leo Cristophe" {
+  oracle_id 088166b8-5b0b-4ba9-9b0d-358ae523f336
+  cost {4}{W}
+  type Legendary Creature — Human Soldier
+  pt 2/2
+  triggered whenever this enters: return up to 1 target creature card with mana value 3 or less from your graveyard to battlefield; then put count each creature you control +1/+1 counters on this creature
+}

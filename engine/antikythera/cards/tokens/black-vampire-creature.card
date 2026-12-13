@@ -1,0 +1,5 @@
+token "black Vampire creature" {
+  name "Vampire"
+  type Creature — Vampire
+  color black
+}

@@ -1,0 +1,8 @@
+token "3/6 black and red Avatar creature with haste that deals 3 damage when it attacks" {
+  name "Avatar"
+  type Creature — Avatar
+  pt 3/6
+  color black red
+  keywords haste
+  triggered whenever this attacks: deal 3 damage to each opponent
+}

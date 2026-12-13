@@ -1,0 +1,18 @@
+scenario "Plague Sliver damages each Sliver's controller on their upkeep" {
+  battlefield A: "Plague Sliver"
+  battlefield B: "Muscle Sliver"
+  start turn 1 A
+  run_to turn 1 draw
+  assert life A 19
+  assert life B 20
+  run_to turn 2 draw
+  assert life A 19
+  assert life B 19
+}
+scenario "Plague Sliver does nothing to non-Slivers" {
+  battlefield A: "Plague Sliver"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  run_to turn 2 draw
+  assert life B 20
+}

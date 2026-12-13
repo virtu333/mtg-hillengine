@@ -1,0 +1,9 @@
+card "Sarkhan, the Dragonspeaker" {
+  oracle_id 80c26f58-04b0-4db0-b84e-9b136609abe0
+  cost {3}{R}{R}
+  type Legendary Planeswalker — Sarkhan
+  loyalty 4
+  loyalty +1: until end of turn, this becomes legendary 4/4 red Dragon creature with flying, indestructible, haste
+  loyalty -3: this deals 4 damage to target creature
+  loyalty -6: emblem "Sarkhan, the Dragonspeaker emblem"
+}

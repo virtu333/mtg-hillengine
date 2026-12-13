@@ -1,0 +1,18 @@
+scenario "landfall under six lands makes an Insect" {
+  battlefield A: "Scute Swarm", 2 "Forest"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Insect"
+  assert battlefield A contains 1 "Scute Swarm"
+}
+scenario "landfall with six lands copies the Swarm instead" {
+  battlefield A: "Scute Swarm", 5 "Forest"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Scute Swarm"
+  assert battlefield A lacks "Insect"
+}

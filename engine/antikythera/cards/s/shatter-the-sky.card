@@ -1,0 +1,6 @@
+card "Shatter the Sky" {
+  oracle_id 2ffc7509-c7ce-44c4-a8cf-90ed161b5d10
+  cost {2}{W}{W}
+  type Sorcery
+  spell: each player who controls creature with power 4 or greater draws 1 card; then destroy each creature
+}

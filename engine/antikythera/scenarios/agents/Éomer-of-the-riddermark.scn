@@ -1,0 +1,21 @@
+scenario "Éomer makes a Soldier when no creature has greater power" {
+  battlefield A: "Éomer of the Riddermark"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Éomer of the Riddermark"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Human Soldier"
+}
+scenario "a tie for the greatest power still counts" {
+  battlefield A: "Éomer of the Riddermark"
+  battlefield B: "Hill Giant" with 2 +1/+1
+  turn 1 A: attack "Éomer of the Riddermark"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Human Soldier"
+}
+scenario "an opponent's bigger creature means no Soldier" {
+  battlefield A: "Éomer of the Riddermark"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Éomer of the Riddermark"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Human Soldier"
+}

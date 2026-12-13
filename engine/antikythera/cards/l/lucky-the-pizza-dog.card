@@ -1,0 +1,9 @@
+card "Lucky the Pizza Dog" {
+  oracle_id 3a429a1e-62c0-4f01-b09e-2bbf63e56a98
+  cost {1}{G}
+  type Legendary Creature — Dog
+  pt 2/2
+  short_name "Lucky"
+  triggered whenever you cast Cat or Dog or Hero spell: create 1 "Food"
+  triggered at beginning of every end if gained life this turn: put 1 +1/+1 counter on this
+}

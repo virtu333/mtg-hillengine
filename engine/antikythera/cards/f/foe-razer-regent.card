@@ -1,0 +1,9 @@
+card "Foe-Razer Regent" {
+  oracle_id e7dd3e2c-34a5-4097-b6d1-2ccd097fe57f
+  cost {5}{G}{G}
+  type Creature — Dragon
+  pt 4/5
+  keywords flying
+  triggered when this enters: you may this fights target creature you don't control
+  triggered whenever a creature you control fights: delayed that creature: put 2 +1/+1 counters on it at beginning of the next end step
+}

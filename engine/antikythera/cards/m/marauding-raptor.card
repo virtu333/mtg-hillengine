@@ -1,0 +1,8 @@
+card "Marauding Raptor" {
+  oracle_id b3fe2f61-c58e-4ebc-a5e3-99d6b6f62caf
+  cost {1}{R}
+  type Creature — Dinosaur
+  pt 2/3
+  spells creature you cast cost {1} less
+  triggered whenever other creature you control enters: deal 2 damage to it; if Dinosaur is damaged this way, this creature gets +2/+0 until end of turn
+}

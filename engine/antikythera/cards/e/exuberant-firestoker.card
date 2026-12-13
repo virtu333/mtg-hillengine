@@ -1,0 +1,8 @@
+card "Exuberant Firestoker" {
+  oracle_id f8c0c555-c750-4842-8924-d634206bbb81
+  cost {2}{R}
+  type Creature — Human Druid Shaman
+  pt 1/1
+  triggered at beginning of your end step if you control creature with power 5 or greater: you may deal 2 damage to target player or planeswalker
+  activated {T}: add {C}
+}

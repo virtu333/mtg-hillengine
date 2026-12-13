@@ -1,0 +1,8 @@
+card "Treva's Ruins" {
+  oracle_id 7b2c7758-2b89-49ff-8838-8dc9880c7209
+  type Land — Lair
+  triggered when this enters: sacrifice this unless you return 1 non-Lair land you control to hand chosen
+  mana {G}
+  mana {W}
+  mana {U}
+}

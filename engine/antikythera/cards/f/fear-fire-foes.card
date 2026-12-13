@@ -1,0 +1,6 @@
+card "Fear, Fire, Foes!" {
+  oracle_id 35a0e085-df04-454d-b4d3-42db387bbad0
+  cost {X}{R}
+  type Sorcery
+  spell: damage can't be prevented this turn; deal X damage to target creature and deal 1 damage to each other creature with same controller
+}

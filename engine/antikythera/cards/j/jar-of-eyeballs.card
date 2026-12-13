@@ -1,0 +1,7 @@
+card "Jar of Eyeballs" {
+  oracle_id 3075dadd-240f-4455-9286-9f1d48f53a3f
+  cost {3}
+  type Artifact
+  triggered whenever creature you control dies: put 2 eyeball counters on this
+  activated {3}, {T}, remove all eyeball counters from this: dig count where eyeball counters removed this way take card rest bottom
+}

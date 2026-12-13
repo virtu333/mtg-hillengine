@@ -1,0 +1,8 @@
+card "League Guildmage" {
+  oracle_id 08bb1f33-b232-4382-a268-4804d4e72d29
+  cost {U}{R}
+  type Creature — Human Wizard
+  pt 2/2
+  activated {3}{U}, {T}: draw 1 card
+  activated {X}{R}, {T}: copy target with mana value X instant or sorcery spell you control new targets
+}

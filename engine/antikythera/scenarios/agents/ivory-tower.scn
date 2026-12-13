@@ -1,0 +1,14 @@
+scenario "Ivory Tower gains life for cards in hand beyond four" {
+  battlefield A: "Ivory Tower"
+  hand A: 6 "Forest"
+  start turn 1 A upkeep
+  run_to turn 1 draw
+  assert life A 22
+}
+scenario "Ivory Tower does nothing with four or fewer cards" {
+  battlefield A: "Ivory Tower"
+  hand A: 4 "Forest"
+  start turn 1 A upkeep
+  run_to turn 1 draw
+  assert life A 20
+}

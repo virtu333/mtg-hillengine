@@ -1,0 +1,54 @@
+# Pit Automaton: mana only for abilities, and "When you next activate an
+# exhaust ability that isn't a mana ability this turn, copy it."
+
+scenario "Pit Automaton: the next exhaust ability this turn is copied" {
+  battlefield A: "Pit Automaton", "Skystreak Engineer", 7 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pit Automaton" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Skystreak Engineer"
+  run_to turn 1 postcombat_main
+  assert counters "Skystreak Engineer" +1/+1 4
+}
+
+scenario "Pit Automaton: the delayed trigger lasts only this turn" {
+  battlefield A: "Pit Automaton", "Skystreak Engineer", 7 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pit Automaton" ability 2
+  turn 3 A: activate "Skystreak Engineer"
+  run_to turn 3 postcombat_main
+  assert counters "Skystreak Engineer" +1/+1 2
+}
+
+scenario "Pit Automaton: a copied exhaust ability may have new targets" {
+  battlefield A: "Pit Automaton", "Loot, the Pathfinder", 3 "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pit Automaton" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Loot, the Pathfinder" ability 3 targeting "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Pit Automaton: its mana pays for an activated ability" {
+  battlefield A: "Pit Automaton", "Skystreak Engineer", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pit Automaton" ability 1
+  turn 1 A: activate "Skystreak Engineer"
+  run_to turn 1 postcombat_main
+  assert counters "Skystreak Engineer" +1/+1 2
+  assert tapped "Pit Automaton"
+}
+
+scenario "Pit Automaton: its mana can't cast a spell" {
+  battlefield A: "Pit Automaton"
+  hand A: "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pit Automaton" ability 1
+  illegal turn 1 A: cast "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Bonesplitter"
+}

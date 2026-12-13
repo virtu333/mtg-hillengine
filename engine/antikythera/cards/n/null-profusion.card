@@ -1,0 +1,8 @@
+card "Null Profusion" {
+  oracle_id 7077ee9a-59c6-4b8e-bf33-9b094412ad38
+  cost {4}{B}{B}
+  type Enchantment
+  skip your draw step
+  triggered whenever you play a card: draw 1 card
+  hand size 2
+}

@@ -1,0 +1,9 @@
+card "Stormbreath Dragon" {
+  oracle_id 7a770865-9383-45aa-883f-21ee649d1ea3
+  cost {3}{R}{R}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying, haste, protection from white
+  activated {5}{R}{R}: monstrosity 3
+  triggered when this becomes monstrous: this deals count equal that players hand damage to each opponent
+}

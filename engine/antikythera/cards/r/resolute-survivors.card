@@ -1,0 +1,8 @@
+card "Resolute Survivors" {
+  oracle_id 3d699db7-cc52-4ee3-947b-0ba291bf037a
+  cost {1}{R}{W}
+  type Creature — Human Warrior
+  pt 3/3
+  exert
+  triggered whenever you exert a creature: deal 1 damage to each opponent and you gain 1 life
+}

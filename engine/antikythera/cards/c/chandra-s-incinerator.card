@@ -1,0 +1,9 @@
+card "Chandra's Incinerator" {
+  oracle_id 515cee6a-a2e1-4eeb-8e1d-293724313b14
+  cost {5}{R}
+  type Creature — Elemental
+  pt 6/6
+  this spell costs {1} less count where noncombat damage to opponents this turn
+  keywords trample
+  triggered whenever a source you control deals noncombat damage to an opponent: this deals that much damage to target creature or planeswalker that player controls
+}

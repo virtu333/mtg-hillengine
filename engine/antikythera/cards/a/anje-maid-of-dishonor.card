@@ -1,0 +1,8 @@
+card "Anje, Maid of Dishonor" {
+  oracle_id 1829f1dc-1fa9-4361-b318-d4dee280e6fd
+  cost {2}{B}{R}
+  type Legendary Creature — Vampire
+  pt 4/5
+  triggered once each turn whenever this or one or more other Vampire you control enter: create 1 "Blood"
+  activated {2}, sacrifice other creature or a Blood token: each opponent loses 2 life and you gain 2 life
+}

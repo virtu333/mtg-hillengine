@@ -1,0 +1,8 @@
+card "Ixidor, Reality Sculptor" {
+  oracle_id 90b98aa7-c8d0-4853-887c-164f8160c3f3
+  cost {3}{U}{U}
+  type Legendary Creature — Human Wizard
+  pt 3/4
+  static plural face-down creature: +1/+1
+  activated {2}{U}: turn face up target face-down creature
+}

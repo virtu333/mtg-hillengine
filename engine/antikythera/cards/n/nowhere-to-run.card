@@ -1,0 +1,8 @@
+card "Nowhere to Run" {
+  oracle_id da82ca96-a613-4d00-9e6b-1fece4fc23d0
+  cost {1}{B}
+  type Enchantment
+  keywords flash
+  triggered when this enters: target creature an opponent controls gets -3/-3
+  creatures your opponents control exposed
+}

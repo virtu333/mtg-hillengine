@@ -1,0 +1,8 @@
+card "Reckless Pyrosurfer" {
+  oracle_id 65c35934-796c-4495-a6b5-eea654dfcd55
+  cost {1}{R}
+  type Creature — Human Scout
+  pt 2/2
+  keywords haste
+  label "Landfall" triggered whenever land you control enters: this gains ability { battle cry } until end of turn
+}

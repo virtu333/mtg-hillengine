@@ -1,0 +1,8 @@
+card "Chasm Skulker" {
+  oracle_id 69facbc7-3859-4716-b627-5199571fb3cf
+  cost {2}{U}
+  type Creature — Squid Horror
+  pt 1/1
+  triggered whenever you draw a card: put 1 +1/+1 counter on this
+  triggered when this dies: create count where +1/+1 counters on this "1/1 blue Squid creature with islandwalk"
+}

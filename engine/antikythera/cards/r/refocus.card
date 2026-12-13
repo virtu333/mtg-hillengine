@@ -1,0 +1,9 @@
+card "Refocus" {
+  oracle_id 0101f891-e54c-43e5-86f3-263d95060fcd
+  cost {1}{U}
+  type Instant
+  spell {
+    untap target creature
+    draw 1 cards
+  }
+}

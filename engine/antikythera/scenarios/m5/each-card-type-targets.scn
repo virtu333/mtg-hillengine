@@ -1,0 +1,96 @@
+# "exile up to one target nonland card of each card type from your
+# graveyard" (Uldaros Theorix): one variable group, each chosen card
+# standing for a different card type it has (CR 601.2c, 115.3); then the
+# copies cast free within a total mana value of 6.
+
+scenario "Uldaros Theorix: an instant, a sorcery and a creature, copies cast within 6" {
+  battlefield A: 3 "Island", 3 "Swamp"
+  graveyard A: "Lightning Bolt", "Divination", "Grizzly Bears"
+  library A: 5 "Plains"
+  hand A: "Uldaros Theorix"
+  turn 1 A: cast "Uldaros Theorix"
+  turn 1 A: trigger "Uldaros Theorix" targeting "Lightning Bolt", "Divination", "Grizzly Bears"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand A count 2
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Divination"
+  assert exile A contains "Grizzly Bears"
+  assert graveyard A lacks "Lightning Bolt"
+}
+
+scenario "Uldaros Theorix: two instants are one card type" {
+  battlefield A: 3 "Island", 3 "Swamp"
+  graveyard A: "Lightning Bolt", "Shock"
+  hand A: "Uldaros Theorix"
+  turn 1 A: cast "Uldaros Theorix"
+  illegal turn 1 A: trigger "Uldaros Theorix" targeting "Lightning Bolt", "Shock"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert exile A contains "Lightning Bolt"
+  assert life B 17
+}
+
+scenario "Uldaros Theorix: an artifact creature fills the artifact place beside a creature" {
+  battlefield A: 3 "Island", 3 "Swamp"
+  graveyard A: "Grizzly Bears", "Ornithopter"
+  hand A: "Uldaros Theorix"
+  turn 1 A: cast "Uldaros Theorix"
+  turn 1 A: trigger "Uldaros Theorix" targeting "Grizzly Bears", "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Ornithopter"
+  assert exile A contains "Ornithopter"
+}
+
+scenario "Uldaros Theorix: a third card with only those two types is refused" {
+  battlefield A: 3 "Island", 3 "Swamp"
+  graveyard A: "Grizzly Bears", "Ornithopter", "Memnite"
+  hand A: "Uldaros Theorix"
+  turn 1 A: cast "Uldaros Theorix"
+  illegal turn 1 A: trigger "Uldaros Theorix" targeting "Ornithopter", "Grizzly Bears", "Memnite"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Memnite"
+  assert exile A contains "Ornithopter"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "Uldaros Theorix: a land card is not a target" {
+  battlefield A: 3 "Island", 3 "Swamp"
+  graveyard A: "Forest", "Pacifism"
+  battlefield B: "Grizzly Bears"
+  hand A: "Uldaros Theorix"
+  turn 1 A: cast "Uldaros Theorix"
+  illegal turn 1 A: trigger "Uldaros Theorix" targeting "Forest"
+  turn 1 A: trigger "Uldaros Theorix" targeting "Pacifism"
+  turn 1 A: cast "Pacifism" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert attached "Pacifism" to "Grizzly Bears"
+}
+
+scenario "Uldaros Theorix: a copy past the total of 6 isn't cast" {
+  battlefield A: 3 "Island", 3 "Swamp"
+  graveyard A: "Hill Giant", "Divination"
+  library A: 5 "Plains"
+  hand A: "Uldaros Theorix"
+  turn 1 A: cast "Uldaros Theorix"
+  turn 1 A: trigger "Uldaros Theorix" targeting "Hill Giant", "Divination"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert hand A count 0
+  assert exile A contains "Divination"
+}
+
+scenario "Uldaros Theorix: not cast, no trigger" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Uldaros Theorix", "Lightning Bolt"
+  hand A: "Zombify"
+  turn 1 A: cast "Zombify" targeting "Uldaros Theorix"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Uldaros Theorix"
+  assert graveyard A contains "Lightning Bolt"
+}

@@ -1,0 +1,27 @@
+scenario "plagon draws for each creature with toughness greater than power" {
+  battlefield A: 3 "Island", "Wall of Wood", "Hill Giant"
+  hand A: "Plagon, Lord of the Beach"
+  library A: "Forest", "Forest", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Plagon, Lord of the Beach"
+  run_to turn 2 postcombat_main
+  assert hand A count 2
+  assert battlefield A contains "Plagon, Lord of the Beach"
+}
+
+scenario "plagon's ability makes a creature assign combat damage by toughness" {
+  battlefield A: "Plagon, Lord of the Beach", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Plagon, Lord of the Beach" targeting "Plagon, Lord of the Beach"
+  turn 2 A: attack "Plagon, Lord of the Beach"
+  run_to turn 2 postcombat_main
+  assert life B 17
+}
+
+scenario "plagon deals no damage without the ability" {
+  battlefield A: "Plagon, Lord of the Beach", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Plagon, Lord of the Beach"
+  run_to turn 2 postcombat_main
+  assert life B 20
+}

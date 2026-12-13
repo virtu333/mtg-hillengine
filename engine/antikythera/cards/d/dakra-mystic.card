@@ -1,0 +1,7 @@
+card "Dakra Mystic" {
+  oracle_id 63f05280-74de-4fe3-a507-07fb125685c0
+  cost {U}
+  type Creature — Merfolk Wizard
+  pt 1/1
+  activated {U}, {T}: each player reveals top card; you may put the revealed into graveyard of owners; if you dont, each player draws 1 card
+}

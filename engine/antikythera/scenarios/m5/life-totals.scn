@@ -1,0 +1,180 @@
+# Life totals set, exchanged with a creature's power or toughness, and
+# emblems given to an opponent (CR 119.5, 701.12, 114.2), and "you win
+# the game" on a condition (CR 104.2b).
+
+scenario "Worldfire: everything exiled, each life total becomes 1" {
+  battlefield A: 9 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Worldfire", "Shock"
+  hand B: "Lightning Bolt"
+  graveyard B: "Murder"
+  start turn 1 A
+  turn 1 A: cast "Worldfire"
+  run_to turn 1 postcombat_main
+  assert life A 1
+  assert life B 1
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Shock"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Lightning Bolt"
+  assert exile B contains "Murder"
+  assert hand A count 0
+}
+
+scenario "Invincible Hymn: life total becomes the number of cards in your library" {
+  life A 5
+  battlefield A: 8 "Plains"
+  hand A: "Invincible Hymn"
+  library A: 12 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invincible Hymn"
+  run_to turn 1 postcombat_main
+  assert life A 12
+}
+
+scenario "Resolute Archangel: below the starting total, back to 20" {
+  life A 7
+  battlefield A: 7 "Plains"
+  hand A: "Resolute Archangel"
+  start turn 1 A
+  turn 1 A: cast "Resolute Archangel"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "Resolute Archangel: above the starting total, unchanged" {
+  life A 25
+  battlefield A: 7 "Plains"
+  hand A: "Resolute Archangel"
+  start turn 1 A
+  turn 1 A: cast "Resolute Archangel"
+  run_to turn 1 postcombat_main
+  assert life A 25
+}
+
+scenario "Loxodon Lifechanter: life total becomes the total toughness" {
+  life A 3
+  battlefield A: 6 "Plains", "Hill Giant"
+  hand A: "Loxodon Lifechanter"
+  start turn 1 A
+  turn 1 A: cast "Loxodon Lifechanter"
+  run_to turn 1 postcombat_main
+  assert life A 9
+}
+
+scenario "Loxodon Lifechanter: declined, the total stays" {
+  life A 3
+  battlefield A: 6 "Plains", "Hill Giant"
+  hand A: "Loxodon Lifechanter"
+  start turn 1 A
+  turn 1 A: cast "Loxodon Lifechanter"
+  turn 1 A: decline "Loxodon Lifechanter"
+  run_to turn 1 postcombat_main
+  assert life A 3
+}
+
+scenario "Liliana's Contract: four differently named Demons win" {
+  battlefield A: "Liliana's Contract", "Feaster of Fools", "Bone-Cairn Butcher", "Demon of Death's Gate", "Bloodletter of Aclazotz"
+  start turn 1 A
+  run_to end
+  assert winner A
+}
+
+scenario "Liliana's Contract: Abyssal Persecutor's controller can't win" {
+  battlefield A: "Liliana's Contract", "Abyssal Persecutor", "Bone-Cairn Butcher", "Demon of Death's Gate", "Bloodletter of Aclazotz"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert not game_over
+}
+
+scenario "Liliana's Contract: two of the same name don't count twice" {
+  battlefield A: "Liliana's Contract", 2 "Bone-Cairn Butcher", "Demon of Death's Gate", "Bloodletter of Aclazotz"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert not game_over
+}
+
+scenario "Garruk, Apex Predator: target opponent gets the emblem" {
+  battlefield A: "Garruk, Apex Predator" with 8 loyalty, "Hill Giant"
+  start turn 1 A
+  turn 1 A: activate "Garruk, Apex Predator" ability 4 targeting player B
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert has "Hill Giant" trample
+}
+
+scenario "Garruk, Apex Predator: the emblem isn't its controller's" {
+  battlefield A: "Garruk, Apex Predator" with 8 loyalty, "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: activate "Garruk, Apex Predator" ability 4 targeting player B
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Ob Nixilis Reignited: the emblem's owner loses 2 for each draw" {
+  battlefield A: "Ob Nixilis Reignited" with 8 loyalty
+  start turn 1 A
+  turn 1 A: activate "Ob Nixilis Reignited" ability 3 targeting player B
+  run_to turn 2 precombat_main
+  assert life B 18
+  assert life A 20
+}
+
+scenario "Evra: exchange your life total with its power" {
+  life A 9
+  battlefield A: "Evra, Halcyon Witness", 4 "Plains"
+  start turn 1 A
+  turn 1 A: activate "Evra, Halcyon Witness"
+  run_to turn 1 postcombat_main
+  assert life A 4
+  assert power "Evra, Halcyon Witness" 9
+  assert toughness "Evra, Halcyon Witness" 4
+}
+
+scenario "Tree of Redemption: exchange your life total with its toughness" {
+  life A 5
+  battlefield A: "Tree of Redemption"
+  start turn 1 A
+  turn 1 A: activate "Tree of Redemption"
+  run_to turn 2 upkeep
+  assert life A 13
+  assert toughness "Tree of Redemption" 5
+}
+
+scenario "Tree of Perdition: exchange an opponent's life total with its toughness" {
+  battlefield A: "Tree of Perdition"
+  start turn 1 A
+  turn 1 A: activate "Tree of Perdition" targeting player B
+  run_to turn 2 upkeep
+  assert life B 13
+  assert life A 20
+  assert toughness "Tree of Perdition" 20
+}
+
+scenario "Tree of Redemption: no exchange while your life total can't change" {
+  life A 5
+  battlefield A: "Tree of Redemption", "Platinum Emperion"
+  start turn 1 A
+  turn 1 A: activate "Tree of Redemption"
+  run_to turn 1 postcombat_main
+  assert life A 5
+  assert toughness "Tree of Redemption" 13
+}
+
+scenario "Eternity Vessel: enters with your life total, landfall sets it back" {
+  life A 15
+  battlefield A: 6 "Plains"
+  hand A: "Eternity Vessel", "Plains"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "Eternity Vessel"
+  turn 1 end B: cast "Lightning Bolt" targeting player A
+  turn 3 A: play "Plains"
+  run_to turn 3 postcombat_main
+  assert counters "Eternity Vessel" charge 15
+  assert life A 15
+}

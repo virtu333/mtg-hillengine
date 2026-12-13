@@ -1,0 +1,9 @@
+scenario "Ego Erasure shrinks and strips types" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Ego Erasure"
+  turn 1 A: cast "Ego Erasure" targeting player B
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 1
+  assert is not "Hill Giant" "Giant"
+}

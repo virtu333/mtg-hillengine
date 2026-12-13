@@ -1,0 +1,9 @@
+card "Insatiable Hemophage" {
+  oracle_id 46bfdcec-7cdc-413e-aa77-ed98b64f147b
+  cost {3}{B}
+  type Creature — Nightmare
+  pt 3/3
+  mutate {2}{B}
+  keywords deathtouch
+  triggered whenever this mutates: each opponent loses count where times mutated life and you gain count where times mutated life
+}

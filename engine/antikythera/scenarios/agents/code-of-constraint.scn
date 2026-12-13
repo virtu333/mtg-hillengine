@@ -1,0 +1,22 @@
+scenario "Code of Constraint in main phase taps and freezes" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Code of Constraint"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Code of Constraint" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" -1
+  assert tapped "Hill Giant"
+  assert hand A count 1
+  run_to turn 3 upkeep
+  assert tapped "Hill Giant"
+}
+scenario "Code of Constraint outside main phase only shrinks" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Code of Constraint"
+  turn 1 upkeep A: cast "Code of Constraint" targeting "Hill Giant"
+  run_to turn 1 precombat_main
+  assert power "Hill Giant" -1
+  assert untapped "Hill Giant"
+}

@@ -1,0 +1,34 @@
+scenario "Tamiyo, Compleated Sage +1 taps a creature that stays tapped" {
+  battlefield A: "Tamiyo, Compleated Sage"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tamiyo, Compleated Sage" ability 1 targeting "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert tapped "Grizzly Bears"
+  assert counters "Tamiyo, Compleated Sage" loyalty 6
+}
+
+scenario "Tamiyo, Compleated Sage -X exiles a permanent card and makes a token copy" {
+  battlefield A: "Tamiyo, Compleated Sage"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tamiyo, Compleated Sage" ability 2 x 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Tamiyo, Compleated Sage" loyalty 3
+}
+
+scenario "Tamiyo, Compleated Sage -7 makes Tamiyo's Notebook" {
+  battlefield A: "Tamiyo, Compleated Sage" with 7 loyalty, "Island"
+  hand A: "Divination"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tamiyo, Compleated Sage" ability 3
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tamiyo's Notebook"
+  assert is "Tamiyo's Notebook" legendary
+  assert graveyard A contains "Divination"
+  assert hand A count 2
+}

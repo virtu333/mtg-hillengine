@@ -1,0 +1,6 @@
+card "The Elderspell" {
+  oracle_id eff0a1ad-ecc6-416f-a4ae-96b26cd8a905
+  cost {B}{B}
+  type Sorcery
+  spell: destroy any number of target planeswalker; choose 1 planeswalker you control chosen; put count each 2 planeswalker destroyed this way loyalty counters on it
+}

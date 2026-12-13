@@ -1,0 +1,6 @@
+card "Reduce to Memory" {
+  oracle_id 661736eb-97d7-4b3c-ab18-708479a5fb29
+  cost {1}{W}{W}
+  type Sorcery — Lesson
+  spell: exile target nonland permanent; its controller creates 1 "3/2 red and white Spirit creature"
+}

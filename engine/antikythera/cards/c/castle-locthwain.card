@@ -1,0 +1,7 @@
+card "Castle Locthwain" {
+  oracle_id be811e70-aaaa-41f3-bf9e-5d3f9f719b49
+  type Land
+  enters tapped unless you control Swamp
+  mana {B}
+  activated {1}{B}{B}, {T}: draw 1 card then you lose count equal hand life
+}

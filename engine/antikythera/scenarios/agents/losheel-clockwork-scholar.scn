@@ -1,0 +1,21 @@
+scenario "Losheel prevents combat damage to attacking artifact creatures" {
+  battlefield A: "Losheel, Clockwork Scholar", "Adarkar Sentinel"
+  battlefield B: "Hill Giant"
+  start turn 1 A
+  turn 1 A: attack "Adarkar Sentinel"
+  turn 1 B: block "Adarkar Sentinel" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Adarkar Sentinel" 0
+  assert graveyard B contains "Hill Giant"
+}
+scenario "Losheel draws once each turn" {
+  battlefield A: "Losheel, Clockwork Scholar"
+  hand A: 2 "Phyrexian Walker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Walker"
+  turn 1 A: wait
+  turn 1 A: cast "Phyrexian Walker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Phyrexian Walker"
+  assert hand A count 1
+}

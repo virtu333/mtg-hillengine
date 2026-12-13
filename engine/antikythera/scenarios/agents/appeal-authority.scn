@@ -1,0 +1,20 @@
+scenario "Appeal pumps by creature count and gives trample" {
+  battlefield A: "Forest", "Grizzly Bears", "Hill Giant"
+  hand A: "Appeal // Authority"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Appeal" targeting "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+  assert has "Grizzly Bears" trample
+}
+scenario "Authority from graveyard gives vigilance and is exiled" {
+  battlefield A: "Plains", "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel", "Wind Drake"
+  graveyard A: "Appeal // Authority"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Appeal // Authority" from graveyard
+  run_to turn 1 combat_damage
+  assert has "Grizzly Bears" vigilance
+  assert exile A contains "Appeal // Authority"
+}

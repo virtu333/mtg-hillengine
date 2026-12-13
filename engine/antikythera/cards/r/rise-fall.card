@@ -1,0 +1,14 @@
+card "Rise // Fall" {
+  oracle_id 814f06aa-b48e-4c7f-b4cd-595d89176d0e
+  layout split
+  face "Rise" {
+    cost {U}{B}
+    type Sorcery
+    spell: return target creature card from a graveyard and target creature to hand
+  }
+  face "Fall" {
+    cost {B}{R}
+    type Sorcery
+    spell: target player reveals 2 cards at random from hand then discards nonland
+  }
+}

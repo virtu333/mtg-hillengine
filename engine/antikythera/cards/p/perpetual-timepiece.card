@@ -1,0 +1,7 @@
+card "Perpetual Timepiece" {
+  oracle_id 17b4778b-82b1-4845-ad08-00f3ff66877b
+  cost {2}
+  type Artifact
+  activated {T}: mill 2 cards
+  activated {2}, exile this: shuffle any number of target card from your graveyard into library
+}

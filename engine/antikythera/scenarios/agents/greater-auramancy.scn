@@ -1,0 +1,22 @@
+scenario "Greater Auramancy gives shroud to enchanted creatures and other enchantments" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Greater Auramancy", "Flight" on "Grizzly Bears"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" shroud
+  assert has not "Hill Giant" shroud
+  assert has "Flight" shroud
+  assert has not "Greater Auramancy" shroud
+}
+
+scenario "Greater Auramancy leaves unenchanted creatures targetable" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Greater Auramancy", "Flight" on "Grizzly Bears"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}

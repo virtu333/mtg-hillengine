@@ -1,0 +1,9 @@
+card "Symbiote Spider-Man" {
+  oracle_id bc681ecf-2a52-4782-9a47-90f5a9f435d8
+  cost {2}{U/B}
+  type Legendary Creature — Symbiote Spider Hero
+  pt 2/4
+  short_name "this creature"
+  triggered whenever this deals combat damage to a player: dig that much take card rest graveyard
+  label "Find New Host" activated {2}{U/B}, exile this from graveyard, sorcery: put 1 +1/+1 counter on target creature you control; target 1 gains ability { triggered whenever this deals combat damage to a player: dig that much take card rest graveyard } indefinitely
+}

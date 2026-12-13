@@ -1,0 +1,8 @@
+card "Kingpin, Wilson Fisk" {
+  oracle_id 062ffa63-1985-4409-b3ad-d42407ee755a
+  cost {3}{B}
+  type Legendary Creature — Human Villain
+  pt 3/6
+  keywords menace
+  triggered once each turn whenever you sacrifice this or creature: create 2 "Treasure"
+}

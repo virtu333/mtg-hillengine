@@ -1,0 +1,68 @@
+scenario "Imperiosaur is cast with mana from basic lands" {
+  battlefield A: 4 "Forest"
+  hand A: "Imperiosaur"
+  turn 1 A: cast "Imperiosaur"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Imperiosaur"
+}
+scenario "Imperiosaur can't use a mana creature" {
+  battlefield A: 3 "Forest", "Llanowar Elves"
+  hand A: "Imperiosaur", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Imperiosaur"
+  run_to turn 1 postcombat_main
+}
+scenario "Imperiosaur can't use a nonbasic land" {
+  battlefield A: 3 "Forest", "Breeding Pool"
+  hand A: "Imperiosaur", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Imperiosaur"
+  run_to turn 1 postcombat_main
+}
+scenario "Imperiosaur leaves the other sources untapped" {
+  battlefield A: 4 "Forest", "Llanowar Elves"
+  hand A: "Imperiosaur"
+  turn 1 A: cast "Imperiosaur"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Imperiosaur"
+  assert untapped "Llanowar Elves"
+}
+scenario "Myr Superion is cast with mana from creatures" {
+  battlefield A: 2 "Llanowar Elves", 2 "Forest"
+  hand A: "Myr Superion"
+  turn 1 A: cast "Myr Superion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Myr Superion"
+  assert untapped oldest "Forest"
+  assert untapped newest "Forest"
+}
+scenario "Myr Superion can't be cast with lands alone" {
+  battlefield A: "Llanowar Elves", 4 "Forest"
+  hand A: "Myr Superion", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Myr Superion"
+  run_to turn 1 postcombat_main
+}
+scenario "Security Rhox for its alternative cost with Treasures" {
+  battlefield A: 2 "Treasure", 3 "Forest"
+  hand A: "Security Rhox"
+  turn 1 A: cast "Security Rhox" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Security Rhox"
+  assert battlefield A lacks "Treasure"
+  assert untapped oldest "Forest"
+}
+scenario "Security Rhox's alternative cost can't use lands" {
+  battlefield A: "Treasure", "Mountain", "Forest"
+  hand A: "Security Rhox", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Security Rhox" alternative
+  run_to turn 1 postcombat_main
+}
+scenario "Security Rhox for its mana cost with any mana" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  hand A: "Security Rhox"
+  turn 1 A: cast "Security Rhox"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Security Rhox"
+}

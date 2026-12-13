@@ -1,0 +1,9 @@
+card "Feed the Infection" {
+  oracle_id 405a2cf9-62a0-460c-bf2a-ce4c351b61ce
+  cost {3}{B}
+  type Sorcery
+  spell {
+    you draw 3 cards, and you lose 3 life
+    label "Corrupted" each opponent with poison 3 loses 3 life
+  }
+}

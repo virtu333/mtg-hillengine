@@ -1,0 +1,6 @@
+card "Ethereal Ambush" {
+  oracle_id c0604afb-eae2-41c8-b390-dbc0f7e025ed
+  cost {3}{G}{U}
+  type Instant
+  spell: manifest 2
+}

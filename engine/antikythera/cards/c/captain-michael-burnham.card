@@ -1,0 +1,9 @@
+card "Captain Michael Burnham" {
+  oracle_id 9a71aa6c-2d5f-468d-b588-252fae37ccbb
+  cost {2}{R}
+  type Legendary Creature — Human Officer
+  pt 3/3
+  short_name "Captain Burnham"
+  keywords trample
+  label "Landfall" triggered whenever land you control enters: this deals 1 damage to each opponent; if resolution 2, put 1 +1/+1 counter on this
+}

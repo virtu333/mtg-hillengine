@@ -1,0 +1,20 @@
+scenario "Myr Mindservant shuffles the library for {2} and tapping" {
+  battlefield A: "Myr Mindservant", "Forest", "Island"
+  library A: "Mountain", "Island", "Swamp", "Plains", "Forest", "Grizzly Bears"
+  seed 3
+  start turn 1 A precombat_main
+  turn 1 A: activate "Myr Mindservant"
+  run_to turn 1 postcombat_main
+  assert tapped "Myr Mindservant"
+  assert tapped "Forest"
+  assert tapped "Island"
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "Myr Mindservant needs {2}" {
+  battlefield A: "Myr Mindservant", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Myr Mindservant"
+  run_to turn 1 postcombat_main
+  assert untapped "Myr Mindservant"
+}

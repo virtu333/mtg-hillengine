@@ -1,0 +1,8 @@
+card "Cleaving Reaper" {
+  oracle_id 70c268af-3fb4-42b8-a87a-d06d33c1c641
+  cost {3}{B}{B}
+  type Creature — Angel Berserker
+  pt 5/3
+  keywords flying, trample
+  activated pay 3 life, from graveyard, if had Angel or Berserker enter this turn: return this to hand
+}

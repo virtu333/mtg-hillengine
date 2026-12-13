@@ -1,0 +1,8 @@
+card "Madame Null, Power Broker" {
+  oracle_id 73413bd5-8c40-4d45-8f05-c20c39ee4017
+  cost {2}{B}
+  type Legendary Creature — Demon Advisor
+  pt 1/3
+  keywords deathtouch
+  triggered whenever another creature you control enters: you may pay life count equal power of it; if you do, put that much +1/+1 counters on it
+}

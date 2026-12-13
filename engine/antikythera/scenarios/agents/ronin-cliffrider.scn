@@ -1,0 +1,29 @@
+scenario "attack deals 1 damage to each of the defender's creatures" {
+  battlefield A: "Ronin Cliffrider"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Wind Drake"
+  turn 1 A: attack "Ronin Cliffrider"
+  run_to turn 1 combat_damage
+  assert damage "Grizzly Bears" 1
+  assert damage "Hill Giant" 1
+  assert damage "Wind Drake" 1
+}
+
+scenario "may decline the damage" {
+  battlefield A: "Ronin Cliffrider"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Ronin Cliffrider"
+  turn 1 A: decline "Ronin Cliffrider"
+  run_to turn 1 combat_damage
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "bushido pumps when blocked" {
+  battlefield A: "Ronin Cliffrider"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Ronin Cliffrider"
+  turn 1 A: decline "Ronin Cliffrider"
+  turn 1 B: block "Ronin Cliffrider" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Ronin Cliffrider"
+}

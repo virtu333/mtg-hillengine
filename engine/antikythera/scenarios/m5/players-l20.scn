@@ -1,0 +1,53 @@
+# Jace, Reality Sculptor: "+1: Empower Jace X, where X is the number of
+# Islands you control.", "−3: Until your next turn, whenever a creature
+# attacks you or a planeswalker you control, it gets -5/-0 until end of
+# turn.", "0: Exile all but the bottom card of each opponent's library.
+# Activate only if there are twenty-five or more loyalty counters among
+# Jaces you control." (CR 602.5b, 606.3).
+
+scenario "Jace, Reality Sculptor: the 0 with twenty-five loyalty counters" {
+  battlefield A: "Jace, Reality Sculptor" with 25 loyalty
+  library B: "Island", "Island", "Island", "Island", "Forest"
+  library A: "Island", "Island"
+  turn 1 A: activate "Jace, Reality Sculptor" ability 3
+  run_to turn 1 end
+  assert library B count 1
+  assert exile B contains 4 "Island"
+  assert library A count 2
+}
+
+scenario "Jace, Reality Sculptor: the 0 needs twenty-five" {
+  battlefield A: "Jace, Reality Sculptor" with 24 loyalty
+  library B: "Island", "Island", "Forest"
+  illegal turn 1 A: activate "Jace, Reality Sculptor" ability 3
+  run_to turn 1 end
+  assert library B count 3
+}
+
+scenario "Jace, Reality Sculptor: the loyalty of the Jace token counts" {
+  battlefield A: "Jace, Reality Sculptor" with 20 loyalty, 5 "Island"
+  library B: "Island", "Island", "Forest"
+  turn 1 A: activate "Jace, Reality Sculptor" ability 1
+  turn 3 A: activate "Jace, Reality Sculptor" ability 3
+  run_to turn 3 end
+  assert counters "Jace, Reality Sculptor" loyalty 21
+  assert library B count 1
+}
+
+scenario "Jace, Reality Sculptor: +1 empowers Jace by the Islands" {
+  battlefield A: "Jace, Reality Sculptor", 3 "Island", "Forest"
+  turn 1 A: activate "Jace, Reality Sculptor" ability 1
+  run_to turn 1 end
+  assert counters "Jace, Reality Sculptor" loyalty 6
+  assert counters "Jace" loyalty 3
+}
+
+scenario "Jace, Reality Sculptor: -3 shrinks attackers until your next turn" {
+  battlefield A: "Jace, Reality Sculptor"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  turn 1 A: activate "Jace, Reality Sculptor" ability 2
+  turn 2 B: attack "Hill Giant", "Craw Wurm" at "Jace, Reality Sculptor"
+  run_to turn 2 end
+  assert life A 20
+  assert counters "Jace, Reality Sculptor" loyalty 1
+}

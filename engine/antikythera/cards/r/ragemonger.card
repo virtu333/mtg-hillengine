@@ -1,0 +1,7 @@
+card "Ragemonger" {
+  oracle_id 0fcfc145-9371-40a8-9194-84e5fd700a8d
+  cost {1}{B}{R}
+  type Creature — Minotaur Shaman
+  pt 2/3
+  spells Minotaur you cast cost {B}{R} less only colored
+}

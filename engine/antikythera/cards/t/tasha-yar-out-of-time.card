@@ -1,0 +1,9 @@
+card "Tasha Yar, Out of Time" {
+  oracle_id 1a9607a2-58cb-4bb8-b454-4813528221f8
+  cost {1}{R}
+  type Legendary Creature — Human Officer
+  pt 2/1
+  keywords haste
+  triggered when this dies: impulse 1 next turn first
+  activated {2}{R}, exile this from graveyard, sorcery: create token copy of this card; delayed that token: sacrifice it at beginning of the next end step
+}

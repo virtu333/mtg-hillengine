@@ -1,0 +1,27 @@
+scenario "two creatures sacrificed make Torgaar cost four less" {
+  battlefield A: 4 "Swamp", 2 "Grizzly Bears"
+  hand A: "Torgaar, Famine Incarnate"
+  turn 1 A: cast "Torgaar, Famine Incarnate" x 2 sacrificing "Grizzly Bears"
+  turn 1 A: trigger "Torgaar, Famine Incarnate" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Torgaar, Famine Incarnate"
+  assert graveyard A contains 2 "Grizzly Bears"
+  assert life B 10
+}
+scenario "a low life total rises to half the starting life" {
+  life A 3
+  battlefield A: 8 "Swamp"
+  hand A: "Torgaar, Famine Incarnate"
+  turn 1 A: cast "Torgaar, Famine Incarnate"
+  turn 1 A: trigger "Torgaar, Famine Incarnate" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 10
+  assert life B 20
+}
+scenario "without enough creatures Torgaar costs full" {
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  hand A: "Torgaar, Famine Incarnate"
+  illegal turn 1 A: cast "Torgaar, Famine Incarnate" x 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Torgaar, Famine Incarnate"
+}

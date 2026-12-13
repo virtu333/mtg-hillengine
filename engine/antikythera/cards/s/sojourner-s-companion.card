@@ -1,0 +1,8 @@
+card "Sojourner's Companion" {
+  oracle_id 1cbfe1f2-776b-429d-9a60-8da32058a927
+  cost {7}
+  type Artifact Creature — Salamander
+  pt 4/4
+  affinity for artifact
+  artifact landcycling {2}
+}

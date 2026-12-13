@@ -1,0 +1,6 @@
+card "Rise of the Witch-king" {
+  oracle_id 3c86541c-3601-4a38-8872-39705e41303a
+  cost {2}{B}{G}
+  type Sorcery
+  spell: each player sacrifices 1 creature; if you sacrificed creature this way, you may return 1 another permanent card from your graveyard to battlefield chosen
+}

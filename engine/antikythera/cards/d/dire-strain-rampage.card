@@ -1,0 +1,7 @@
+card "Dire-Strain Rampage" {
+  oracle_id 55281479-9d30-4f3e-afd0-66b0df5de68c
+  cost {1}{R}{G}
+  type Sorcery
+  spell: destroy target artifact or enchantment or land; if a land was destroyed this way, its controller may search up to 2 basic land card to battlefield tapped; otherwise, its controller may search basic land card to battlefield tapped
+  flashback {3}{R}{G}
+}

@@ -1,0 +1,21 @@
+scenario "Blast of Genius deals the discarded card's mana value to a player" {
+  battlefield A: 3 "Island", 3 "Mountain"
+  hand A: "Blast of Genius"
+  library A: "Hill Giant", "Forest", "Forest", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Blast of Genius" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert hand A count 2
+  assert graveyard A contains "Hill Giant"
+}
+scenario "Blast of Genius hits a creature" {
+  battlefield A: 3 "Island", 3 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Blast of Genius"
+  library A: "Serra Angel", "Forest", "Forest", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Blast of Genius" targeting "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}

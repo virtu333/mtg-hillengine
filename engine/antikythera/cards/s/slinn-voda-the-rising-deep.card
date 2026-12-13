@@ -1,0 +1,8 @@
+card "Slinn Voda, the Rising Deep" {
+  oracle_id 753d98d3-d534-42c1-b728-a4f14c7f29ec
+  cost {6}{U}{U}
+  type Legendary Creature — Leviathan
+  pt 8/8
+  kicker {1}{U}
+  triggered when this enters if kicked: return all creature except for Merfolk or Kraken or Leviathan or Octopus or Serpent to hand
+}

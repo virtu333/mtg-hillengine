@@ -1,0 +1,7 @@
+card "The Wretched" {
+  oracle_id 27af77e5-6680-43d3-9202-40be9b5d14a0
+  cost {3}{B}{B}
+  type Creature — Demon
+  pt 2/5
+  triggered at end of combat: gain control of all creatures blocking this for as long as you control this
+}

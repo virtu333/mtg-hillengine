@@ -1,0 +1,7 @@
+card "Chimeric Mass" {
+  oracle_id 98066238-28f8-41e3-903a-d367927f23ca
+  cost {X}
+  type Artifact
+  enters with X charge counters
+  activated {1}: until end of turn, this becomes Construct artifact creature with ability { static this: cda noun pt charge counters on this }
+}

@@ -1,0 +1,15 @@
+card "Herbology Instructor // Malady Invoker" {
+  oracle_id bf0ff4b9-3543-4cfa-bfcd-f9504d27f00f
+  layout transform
+  cost {1}{G}
+  type Creature — Treefolk Druid
+  pt 1/3
+  triggered whenever this enters: you gain 3 life
+  activated {6}{B/P}, sorcery: transform this
+  face "Malady Invoker" {
+    type Creature — Phyrexian Treefolk
+    pt 3/3
+    color black green
+    triggered when this transforms: target creature an opponent controls gets -0/-1 count equal power until end of turn
+  }
+}

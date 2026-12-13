@@ -1,0 +1,24 @@
+scenario "Angel's Tomb becomes a 3/3 flying Angel when a creature enters" {
+  battlefield A: "Angel's Tomb", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Angel's Tomb"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert is "Angel's Tomb" creature
+  assert has "Angel's Tomb" flying
+  assert power "Angel's Tomb" 3
+  run_to turn 2 upkeep
+  assert is not "Angel's Tomb" creature
+}
+
+scenario "Angel's Tomb may decline" {
+  battlefield A: "Angel's Tomb", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: decline "Angel's Tomb"
+  run_to turn 1 postcombat_main
+  assert is not "Angel's Tomb" creature
+}

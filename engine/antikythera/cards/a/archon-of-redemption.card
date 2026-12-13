@@ -1,0 +1,8 @@
+card "Archon of Redemption" {
+  oracle_id 434e58f4-4237-454f-a2d0-61885c9aafaa
+  cost {3}{W}{W}
+  type Creature — Archon
+  pt 3/4
+  keywords flying
+  triggered whenever this or creature with flying you control enters: you may you gain count equal power of that creature life
+}

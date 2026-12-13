@@ -1,0 +1,6 @@
+card "Vision Quest" {
+  oracle_id 240410a0-3288-4336-b1ad-34936e64ccf2
+  cost {X}{U}{R}
+  type Sorcery
+  spell: search library or graveyard artifact creature with mana value X or less card to battlefield with X additional +1/+1 counters unshuffled; if x 4 or greater, that card gains haste until end of turn; if you search library this way, shuffle
+}

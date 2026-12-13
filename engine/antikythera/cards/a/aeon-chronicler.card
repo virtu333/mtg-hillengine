@@ -1,0 +1,8 @@
+card "Aeon Chronicler" {
+  oracle_id a1399cb8-f22a-487e-b539-2db47b09a790
+  cost {3}{U}{U}
+  type Creature — Avatar
+  static this: cda pt hand
+  suspend X {X}{3}{U}
+  triggered from exile whenever time counter removed from this while exiled: draw 1 card
+}

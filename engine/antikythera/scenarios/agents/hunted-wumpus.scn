@@ -1,0 +1,19 @@
+scenario "Hunted Wumpus lets the opponent put a creature onto the battlefield" {
+  battlefield A: 4 "Forest"
+  hand A: "Hunted Wumpus"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Hunted Wumpus"
+  turn 1 B: accept "Hunted Wumpus"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert hand B count 0
+}
+scenario "Hunted Wumpus opponent may decline" {
+  battlefield A: 4 "Forest"
+  hand A: "Hunted Wumpus"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Hunted Wumpus"
+  turn 1 B: decline "Hunted Wumpus"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+}

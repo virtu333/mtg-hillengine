@@ -1,0 +1,11 @@
+scenario "Overwhelming Stampede gives +X/+X by greatest power and trample" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 5 "Forest"
+  hand A: "Overwhelming Stampede"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Overwhelming Stampede"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 5
+  assert power "Hill Giant" 6
+  assert has "Grizzly Bears" trample
+}

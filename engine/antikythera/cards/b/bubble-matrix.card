@@ -1,0 +1,6 @@
+card "Bubble Matrix" {
+  oracle_id 50261dca-bfeb-40b3-95b6-9057491ef3ad
+  cost {4}
+  type Artifact
+  replace damage to creature: prevent
+}

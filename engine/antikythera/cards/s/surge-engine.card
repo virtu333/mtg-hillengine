@@ -1,0 +1,10 @@
+card "Surge Engine" {
+  oracle_id 864d9db7-34ca-4440-8d6d-096f9eddedd4
+  cost {2}
+  type Artifact Creature — Construct
+  pt 3/2
+  keywords defender
+  activated {U}: this loses defender and gains ability { static this: has can't be blocked } indefinitely
+  activated {2}{U}, if this is without defender: this becomes blue and has base power and toughness 5/4 indefinitely
+  activated {4}{U}{U}, if this is blue, once ever: draw 3 cards
+}

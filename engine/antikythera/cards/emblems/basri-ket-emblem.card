@@ -1,0 +1,3 @@
+emblem "Basri Ket emblem" {
+  triggered at beginning of your combat: create 1 "1/1 white Soldier creature" then put 1 +1/+1 counter on each creature you control
+}

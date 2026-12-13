@@ -1,0 +1,7 @@
+card "Crush of Tentacles" {
+  oracle_id 4ede153c-89cb-4121-bf23-a1d213d6f238
+  cost {4}{U}{U}
+  type Sorcery
+  surge {3}{U}{U}
+  spell: return all nonland permanent to their owners' hands; if surge paid, create 1 "8/8 blue Octopus creature"
+}

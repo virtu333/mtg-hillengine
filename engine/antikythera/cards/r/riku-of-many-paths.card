@@ -1,0 +1,12 @@
+card "Riku of Many Paths" {
+  oracle_id 1cfe6e3a-f8c9-4105-ad03-0faf1fcc4626
+  cost {G}{U}{R}
+  type Legendary Creature — Human Wizard
+  pt 3/3
+  short_name "Riku"
+  triggered whenever you cast modal spell: choose up to count where modes of that spell {
+    mode: impulse 1 next turn first it
+    mode: put 1 +1/+1 counter on this; this gains trample until end of turn
+    mode: create 1 "1/1 blue Bird creature with flying"
+  }
+}

@@ -1,0 +1,7 @@
+card "Pantlaza, Sun-Favored" {
+  oracle_id b828ba28-e98d-498b-9ab4-d4aa7143e407
+  cost {2}{R}{G}{W}
+  type Legendary Creature — Dinosaur
+  pt 4/4
+  triggered do once each turn whenever this or Dinosaur you control enters: you may discover count where toughness of that creature
+}

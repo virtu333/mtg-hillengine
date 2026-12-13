@@ -1,0 +1,8 @@
+card "Shalai and Hallar" {
+  oracle_id e7604cd9-d00d-4957-82c9-46a7cdb88209
+  cost {1}{R}{G}{W}
+  type Legendary Creature — Angel Elf
+  pt 3/3
+  keywords flying, vigilance
+  triggered whenever one or more +1/+1 counters put on creature you control: deal that much damage to target opponent
+}

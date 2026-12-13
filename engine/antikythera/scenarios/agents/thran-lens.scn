@@ -1,0 +1,15 @@
+scenario "Thran Lens makes every permanent colorless" {
+  battlefield A: "Thran Lens", "Serra Angel"
+  battlefield B: "Hill Giant", "Mountain"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert is not "Serra Angel" white
+  assert is not "Hill Giant" red
+  assert is "Thran Lens" artifact
+}
+scenario "Without Thran Lens colors stay" {
+  battlefield A: "Serra Angel"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert is "Serra Angel" white
+}

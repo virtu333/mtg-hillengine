@@ -1,0 +1,7 @@
+card "Dreamborn Muse" {
+  oracle_id 68d7f338-c6e7-4372-b41c-901e39e08bde
+  cost {2}{U}{U}
+  type Creature — Spirit
+  pt 2/2
+  triggered at beginning of each upkeep step: that player mills count where their hand cards
+}

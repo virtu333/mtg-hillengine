@@ -1,0 +1,6 @@
+card "Hum of the Radix" {
+  oracle_id 95803a5a-9f98-4764-b6bd-6cf4cdcb740b
+  cost {2}{G}{G}
+  type Enchantment
+  spells artifact cost {1} more count each artifact you control by caster
+}

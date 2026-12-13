@@ -1,0 +1,18 @@
+card "Consecrate // Consume" {
+  oracle_id 20e7a93f-77ce-466b-8586-35d390689d0c
+  layout split
+  face "Consecrate" {
+    cost {1}{W/B}
+    type Instant
+    spell {
+    exile target card from a graveyard
+
+    draw 1 card
+    }
+  }
+  face "Consume" {
+    cost {2}{W}{B}
+    type Sorcery
+    spell: target player sacrifices 1 creature with greatest power; you gain count equal power of its sacrificed creature life
+  }
+}

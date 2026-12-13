@@ -1,0 +1,26 @@
+scenario "Sacrifices a creature at upkeep without an Ogre" {
+  battlefield A: "Painwracker Oni", "Grizzly Bears"
+  start turn 3 A upkeep
+  turn 3 upkeep A: choose "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Painwracker Oni"
+}
+
+scenario "Fear: black creature can block, nonblack nonartifact cannot" {
+  battlefield A: "Painwracker Oni", 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Painwracker Oni"
+  illegal turn 3 B: block "Painwracker Oni" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 15
+}
+
+scenario "Controlling an Ogre avoids the sacrifice" {
+  battlefield A: "Painwracker Oni", "Barrage Ogre"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Barrage Ogre"
+  assert battlefield A contains "Painwracker Oni"
+}

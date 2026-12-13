@@ -1,0 +1,9 @@
+card "Katilda, Dawnhart Prime" {
+  oracle_id 6c728edd-ab67-44ce-b19d-aa98dfce68bb
+  cost {G}{W}
+  type Legendary Creature — Human Warlock
+  pt 1/1
+  protection from Werewolf
+  static Human creature you control: has ability { activated {T}: add own color }
+  activated {4}{G}{W}, {T}: put 1 +1/+1 counter on each creature you control
+}

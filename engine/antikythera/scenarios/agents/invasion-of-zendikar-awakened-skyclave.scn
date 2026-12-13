@@ -1,0 +1,25 @@
+scenario "Awakened Skyclave: it's a land in addition to its other types" {
+  battlefield A: "Awakened Skyclave"
+  battlefield B: 3 "Mountain"
+  hand B: "Stone Rain"
+  start turn 1 A precombat_main
+  assert is "Awakened Skyclave" land
+  assert is "Awakened Skyclave" creature
+  turn 2 B: cast "Stone Rain" targeting "Awakened Skyclave"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Awakened Skyclave"
+}
+
+scenario "Invasion of Zendikar: entering finds up to two basic lands tapped" {
+  battlefield A: 4 "Forest"
+  hand A: "Invasion of Zendikar"
+  library A: "Plains", "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invasion of Zendikar"
+  turn 1 A: choose "Plains"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+  assert battlefield A contains "Island"
+  assert tapped "Plains"
+}

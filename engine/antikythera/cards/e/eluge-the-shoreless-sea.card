@@ -1,0 +1,8 @@
+card "Eluge, the Shoreless Sea" {
+  oracle_id 027989e7-20c4-4773-b6b4-20337cc5fe8c
+  cost {1}{U}{U}{U}
+  type Legendary Creature — Elemental Fish
+  static this: cda pt Island you control
+  triggered whenever this enters or attacks: put 1 flood counter on target land; target 1 is Island in addition for as long as it has flood counter
+  spells first instant or sorcery you cast cost {U} less count each land you control with flood counter
+}

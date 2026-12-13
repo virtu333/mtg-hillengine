@@ -1,0 +1,6 @@
+card "Suffocating Blast" {
+  oracle_id 2a9d9433-7b0f-45a3-88aa-9fd7e410c224
+  cost {1}{U}{U}{R}
+  type Instant
+  spell: counter target spell and deal 3 damage to target creature
+}

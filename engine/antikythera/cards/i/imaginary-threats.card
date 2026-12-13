@@ -1,0 +1,7 @@
+card "Imaginary Threats" {
+  oracle_id b1bc4498-43c0-461c-afba-ef81d743e5aa
+  cost {2}{U}{U}
+  type Instant
+  spell: all creature target opponent controls attacks this turn if able; that player skips next controlled creature untap
+  cycling {2}
+}

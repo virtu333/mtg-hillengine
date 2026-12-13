@@ -1,0 +1,16 @@
+scenario "starke of rath destroys a creature and its controller gains Starke" {
+  battlefield A: "Starke of Rath"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Starke of Rath" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Starke of Rath"
+  assert battlefield A lacks "Starke of Rath"
+}
+scenario "starke of rath can destroy its own controller's creature and keeps control" {
+  battlefield A: "Starke of Rath", "Grizzly Bears"
+  turn 1 A: activate "Starke of Rath" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Starke of Rath"
+}

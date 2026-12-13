@@ -1,0 +1,11 @@
+card "Venser, Fervent Forger" {
+  oracle_id 9b1ae6d8-0cf3-4a67-9241-37f4bc5ddbdd
+  cost {4}{R}{R}
+  type Legendary Creature — Human Sorcerer
+  pt 5/3
+  keywords flash
+  triggered whenever this enters: choose one {
+    mode: copy target instant or sorcery spell an opponent controls times 2 new targets
+    mode: create 2 token copies of target permanent an opponent controls; those tokens gain haste indefinitely; delayed those tokens: at beginning of the next end step, sacrifice them
+  }
+}

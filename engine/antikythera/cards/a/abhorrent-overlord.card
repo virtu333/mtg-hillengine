@@ -1,0 +1,9 @@
+card "Abhorrent Overlord" {
+  oracle_id 13f63240-a6bb-4333-a3dd-818725c6fb73
+  cost {5}{B}{B}
+  type Creature — Demon
+  pt 6/6
+  keywords flying
+  triggered when this enters: create count equal devotion black "1/1 black Harpy creature with flying"
+  triggered at beginning of your upkeep step: you sacrifice 1 creature
+}

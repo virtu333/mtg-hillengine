@@ -1,0 +1,7 @@
+card "Mentor's Guidance" {
+  oracle_id ba961e01-315a-4195-a6d5-694a97a70b5a
+  cost {2}{U}
+  type Sorcery
+  triggered when you cast this: copy it if you control planeswalker or Cleric or Druid or Shaman or Warlock or Wizard
+  spell: scry 1 then draw 1 card
+}

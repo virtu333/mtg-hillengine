@@ -1,0 +1,6 @@
+card "Polymorph" {
+  oracle_id 039115f2-6322-4674-bc64-f21883ed375a
+  cost {3}{U}
+  type Sorcery
+  spell: destroy target creature without regeneration; its controller reveals until creature card worded the player; that player puts that card onto battlefield then shuffles all other revealed
+}

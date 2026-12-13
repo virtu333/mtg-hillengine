@@ -1,0 +1,6 @@
+token "0/0 green Fungus Dinosaur creature" {
+  name "Fungus Dinosaur"
+  type Creature — Fungus Dinosaur
+  pt 0/0
+  color green
+}

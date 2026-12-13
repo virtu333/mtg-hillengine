@@ -1,0 +1,19 @@
+scenario "Stoneshaker Shaman makes each player sacrifice an untapped land at their end step" {
+  battlefield A: "Stoneshaker Shaman", 2 "Forest"
+  battlefield B: 2 "Island"
+  start turn 1 A
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Forest"
+  assert battlefield B contains 2 "Island"
+  run_to turn 2 cleanup
+  assert battlefield B contains 1 "Island"
+  assert battlefield A contains 1 "Forest"
+}
+
+scenario "Stoneshaker Shaman skips tapped lands" {
+  battlefield A: "Stoneshaker Shaman", "Forest", "Forest" tapped
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Forest"
+  assert tapped "Forest"
+}

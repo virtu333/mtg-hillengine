@@ -1,0 +1,9 @@
+card "Humpback Whales" {
+  oracle_id a7285536-6cc1-448e-839a-606d585fbd9d
+  cost {4}{U}{U}
+  type Creature — Whale
+  pt 5/6
+  keywords vigilance
+  ward {2}
+  basic landcycling {2}
+}

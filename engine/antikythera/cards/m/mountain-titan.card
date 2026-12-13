@@ -1,0 +1,7 @@
+card "Mountain Titan" {
+  oracle_id 160c8e94-ccf9-4058-b7fd-04529456f0fa
+  cost {2}{B}{R}
+  type Creature — Giant
+  pt 2/2
+  activated {1}{R}{R}: until end of turn, delayed this: whenever you cast black spell, put 1 +1/+1 counter on this
+}

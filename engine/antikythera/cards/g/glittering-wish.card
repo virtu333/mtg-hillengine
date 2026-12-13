@@ -1,0 +1,6 @@
+card "Glittering Wish" {
+  oracle_id 45c29ac0-f9ca-4ab9-b93e-8b678509bcd7
+  cost {G}{W}
+  type Sorcery
+  spell: you may wish reveal multicolored card; exile this
+}

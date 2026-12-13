@@ -1,0 +1,7 @@
+card "Luminarch Ascension" {
+  oracle_id 90076bf5-aa9a-4a6e-9035-9aa97fd5561e
+  cost {1}{W}
+  type Enchantment
+  triggered at beginning of each opponent's end step if didn't lose life this turn: you may put 1 quest counter on this
+  activated {1}{W}, if this has 4 or more quest counters: create 1 "4/4 white Angel creature with flying"
+}

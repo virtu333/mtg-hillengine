@@ -1,0 +1,8 @@
+card "Ajani Fells the Godsire" {
+  oracle_id 0daefecb-7189-44bb-9ca0-96a9572cd240
+  cost {3}{W}{W}
+  type Enchantment — Saga
+  triggered chapter 1: exile target creature an opponent controls with power 3 or greater
+  triggered chapter 2: create 1 "2/1 white Cat Warrior creature" then put 1 vigilance counter on 1 chosen creature you control
+  triggered chapter 3: target creature you control gains double strike
+}

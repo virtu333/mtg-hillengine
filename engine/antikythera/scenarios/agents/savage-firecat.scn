@@ -1,0 +1,17 @@
+scenario "enters with seven counters" {
+  battlefield A: 5 "Mountain"
+  hand A: "Savage Firecat"
+  turn 1 precombat_main A: cast "Savage Firecat"
+  run_to turn 1 postcombat_main
+  assert counters "Savage Firecat" +1/+1 7
+  assert power "Savage Firecat" 7
+  assert has "Savage Firecat" trample
+}
+scenario "tapping lands removes a counter each" {
+  battlefield A: "Savage Firecat" with 7 +1/+1, 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 precombat_main A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Savage Firecat" +1/+1 5
+  assert power "Savage Firecat" 5
+}

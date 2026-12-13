@@ -1,0 +1,7 @@
+card "Timeline Inquiry" {
+  oracle_id 74a478c8-7498-43a6-ae0b-3964c5815b3d
+  cost {3}{U}
+  type Instant
+  teamwork 2
+  spell: draw 3 cards; then discard 1 card unless teamwork
+}

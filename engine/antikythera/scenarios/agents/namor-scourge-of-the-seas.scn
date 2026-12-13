@@ -1,0 +1,15 @@
+scenario "a Merfolk with a +1/+1 counter has flying" {
+  battlefield A: "Namor, Scourge of the Seas", "Merfolk of the Pearl Trident" with 1 +1/+1, "Coral Merfolk"
+  run_to turn 1 precombat_main
+  assert has "Merfolk of the Pearl Trident" flying
+  assert has not "Coral Merfolk" flying
+  assert has "Namor, Scourge of the Seas" flying
+}
+scenario "combat: target creature connives" {
+  battlefield A: "Namor, Scourge of the Seas"
+  hand A: "Plains"
+  library A: "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert hand A count 1
+  assert library A count 0
+}

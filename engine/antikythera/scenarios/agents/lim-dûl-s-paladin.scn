@@ -1,0 +1,30 @@
+scenario "unblocked: no damage, defending player loses 4" {
+  battlefield A: "Lim-Dûl's Paladin"
+  hand A: "Forest"
+  turn 1 A: attack "Lim-Dûl's Paladin"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Forest"
+  assert battlefield A contains "Lim-Dûl's Paladin"
+}
+scenario "blocked: gets +6/+3" {
+  battlefield A: "Lim-Dûl's Paladin"
+  battlefield B: "Hill Giant"
+  hand A: "Forest"
+  turn 1 A: attack "Lim-Dûl's Paladin"
+  turn 1 B: block "Lim-Dûl's Paladin" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 20
+  assert battlefield A contains "Lim-Dûl's Paladin"
+}
+scenario "declining the discard sacrifices it and draws" {
+  battlefield A: "Lim-Dûl's Paladin"
+  hand A: "Forest"
+  library A: "Island"
+  turn 1 upkeep A: decline "Lim-Dûl's Paladin"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Lim-Dûl's Paladin"
+  assert hand A contains "Island"
+  assert hand A contains "Forest"
+}

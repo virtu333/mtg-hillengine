@@ -1,0 +1,8 @@
+card "Illusory Gains" {
+  oracle_id 1ba45691-417b-4e6a-be45-6027e4f04599
+  cost {3}{U}{U}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: control
+  triggered whenever creature an opponent controls enters: attach this to that creature
+}

@@ -1,0 +1,7 @@
+card "Lore Broker" {
+  oracle_id e60a9e8d-0be4-4d08-a03a-af9f9e2be65b
+  cost {1}{U}
+  type Creature — Human Rogue
+  pt 1/2
+  activated {T}: each player draws 1 card then each player discards 1 card
+}

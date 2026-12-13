@@ -1,0 +1,18 @@
+scenario "first landfall adds a counter, second doubles them" {
+  battlefield A: "Scythecat Cub" with 3 +1/+1, "Forest", "Forest"
+  hand A: "Forest", "Rampant Growth"
+  library A: "Forest", "Plains", "Plains"
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert counters "Scythecat Cub" +1/+1 8
+}
+scenario "a single landfall adds one counter" {
+  battlefield A: "Scythecat Cub" with 3 +1/+1
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert counters "Scythecat Cub" +1/+1 4
+  assert has "Scythecat Cub" trample
+}

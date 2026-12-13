@@ -1,0 +1,11 @@
+card "Firion, Wild Rose Warrior" {
+  oracle_id df42c768-34ca-4ebf-8f66-eaccf7261f70
+  cost {2}{R}
+  type Legendary Creature — Human Rebel Warrior
+  pt 3/3
+  static plural creature you control with Equipment: has haste
+  triggered whenever nontoken Equipment you control enters: create token copy of it with exceptions; delayed that token: sacrifice that token at beginning of next upkeep
+  except {
+    equip abilities of this cost {2} less
+  }
+}

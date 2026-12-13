@@ -1,0 +1,6 @@
+card "Veilstone Amulet" {
+  oracle_id 55e21534-ec3e-46e1-8faf-59f0c3d48128
+  cost {3}
+  type Artifact
+  triggered whenever you cast a spell: each creature you control can't be targeted by opponents this turn
+}

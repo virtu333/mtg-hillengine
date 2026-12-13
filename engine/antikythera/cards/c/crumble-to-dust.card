@@ -1,0 +1,7 @@
+card "Crumble to Dust" {
+  oracle_id c13da0f4-917f-4e07-b484-21cb4bec4da6
+  cost {3}{R}
+  type Sorcery
+  keywords devoid
+  spell: exile target nonbasic land; exile any number same name as target 1 from its controller zones
+}

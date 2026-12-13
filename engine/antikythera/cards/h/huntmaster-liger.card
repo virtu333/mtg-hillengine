@@ -1,0 +1,8 @@
+card "Huntmaster Liger" {
+  oracle_id 38f5e6bf-18a3-4ff3-9726-a25a9715a2d9
+  cost {3}{W}
+  type Creature — Cat
+  pt 3/4
+  mutate {2}{W}
+  triggered whenever this mutates: each other creature you control gets +1/+1 count where times mutated
+}

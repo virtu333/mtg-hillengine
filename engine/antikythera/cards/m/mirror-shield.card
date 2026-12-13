@@ -1,0 +1,7 @@
+card "Mirror Shield" {
+  oracle_id 57f2858e-5793-41fc-9bbb-1fdd3b99fe79
+  cost {2}
+  type Artifact — Equipment
+  static equipped: +0/+2, has hexproof, has ability { triggered whenever a creature with deathtouch blocks or becomes blocked by this: destroy that creature }
+  equip {2}
+}

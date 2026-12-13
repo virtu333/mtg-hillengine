@@ -1,0 +1,39 @@
+scenario "Era of Innovation gives energy when an artifact enters" {
+  battlefield A: "Era of Innovation", "Island"
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert energy A 2
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "Era of Innovation declining the payment gives no energy" {
+  battlefield A: "Era of Innovation", "Island"
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: decline "Era of Innovation"
+  run_to turn 1 postcombat_main
+  assert energy A 0
+}
+
+scenario "Era of Innovation sacrifices for three cards at six energy" {
+  battlefield A: "Era of Innovation"
+  energy A: 6
+  start turn 1 A precombat_main
+  turn 1 A: activate "Era of Innovation"
+  run_to turn 1 postcombat_main
+  assert energy A 0
+  assert hand A count 3
+  assert graveyard A contains "Era of Innovation"
+}
+
+scenario "Era of Innovation needs six energy" {
+  battlefield A: "Era of Innovation"
+  energy A: 5
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Era of Innovation"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Era of Innovation"
+}

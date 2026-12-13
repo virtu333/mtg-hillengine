@@ -1,0 +1,8 @@
+card "Inquisitor's Flail" {
+  oracle_id a89ae357-b5aa-4256-beb3-a2e5e7f43200
+  cost {2}
+  type Artifact — Equipment
+  replace combat damage from equipped: double
+  replace combat damage from other creature to equipped: double
+  equip {2}
+}

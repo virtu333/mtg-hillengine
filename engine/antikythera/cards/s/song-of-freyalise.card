@@ -1,0 +1,7 @@
+card "Song of Freyalise" {
+  oracle_id 9fe1f3ef-2c30-4ccc-9a67-5349e98e2502
+  cost {1}{G}
+  type Enchantment — Saga
+  triggered chapter 1, 2: until your next turn, each creature you control gains ability { activated {T}: add any }
+  triggered chapter 3: put 1 +1/+1 counters on each creature you control; those creatures gain vigilance, trample, indestructible
+}

@@ -1,0 +1,21 @@
+scenario "blizzard brawl with three snow permanents" {
+  battlefield A: "Grizzly Bears", 3 "Snow-Covered Forest", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Blizzard Brawl"
+  turn 1 A: cast "Blizzard Brawl" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Grizzly Bears" 3
+  assert has "Grizzly Bears" indestructible
+}
+scenario "blizzard brawl with fewer snow permanents" {
+  battlefield A: "Grizzly Bears", 2 "Snow-Covered Forest", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Blizzard Brawl"
+  turn 1 A: cast "Blizzard Brawl" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+  assert battlefield B contains "Hill Giant"
+}

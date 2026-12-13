@@ -1,0 +1,7 @@
+card "Shadow in the Warp" {
+  oracle_id 4d81db0d-2f56-42ac-92ce-249a34d262d4
+  cost {1}{R}{G}
+  type Enchantment
+  spells first creature you cast cost {2} less
+  triggered whenever an opponent casts their first noncreature spell each turn: deal 2 damage to that player
+}

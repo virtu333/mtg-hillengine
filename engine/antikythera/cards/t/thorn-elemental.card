@@ -1,0 +1,7 @@
+card "Thorn Elemental" {
+  oracle_id 9cdf840d-314e-46ef-9c04-74f145d9e65b
+  cost {5}{G}{G}
+  type Creature — Elemental
+  pt 7/7
+  keyword may assign combat damage as though it weren't blocked
+}

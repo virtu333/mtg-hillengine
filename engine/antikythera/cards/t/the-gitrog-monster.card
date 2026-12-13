@@ -1,0 +1,10 @@
+card "The Gitrog Monster" {
+  oracle_id a5e54d2b-aad8-4ddd-af4b-13668913762b
+  cost {3}{B}{G}
+  type Legendary Creature — Frog Horror
+  pt 6/6
+  keywords deathtouch
+  triggered at beginning of your upkeep: sacrifice this unless you sacrifice 1 land chosen
+  additional land
+  triggered whenever one or more land card put into your graveyard from anywhere: draw 1 card
+}

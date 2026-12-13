@@ -1,0 +1,7 @@
+card "Galion, Elvenking's Butler" {
+  oracle_id 9efb3aa4-0023-4e0e-8bd4-f4dff1b3be66
+  cost {2}{G}{G}
+  type Legendary Creature — Elf Advisor
+  pt 4/4
+  triggered whenever this attacks: choose up to 1 another target creature you control; target 1 base pt becomes count equal power and count equal toughness
+}

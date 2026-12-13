@@ -1,0 +1,7 @@
+card "Orphans of the Wheat" {
+  oracle_id f758bad0-8f36-4985-ad1d-66b695f3bbb6
+  cost {1}{W}
+  type Creature — Human
+  pt 2/1
+  triggered whenever this attacks: tap any number untapped creature you control chosen; this creature gets +1/+1 count each creature tapped this way
+}

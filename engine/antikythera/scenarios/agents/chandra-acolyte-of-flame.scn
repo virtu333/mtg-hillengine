@@ -1,0 +1,17 @@
+scenario "Chandra makes two hasty Elementals" {
+  battlefield A: "Chandra, Acolyte of Flame"
+  turn 1 A: activate "Chandra, Acolyte of Flame" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Elemental"
+  assert has oldest A "Elemental" haste
+}
+scenario "Chandra casts a cheap spell from the graveyard" {
+  battlefield A: "Chandra, Acolyte of Flame", "Mountain"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: activate "Chandra, Acolyte of Flame" ability 3 targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+  assert counters "Chandra, Acolyte of Flame" loyalty 2
+}

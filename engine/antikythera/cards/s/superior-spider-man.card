@@ -1,0 +1,13 @@
+card "Superior Spider-Man" {
+  oracle_id 636cc915-9d1b-4ffe-9e74-795b78663911
+  cost {2}{U}{B}
+  type Legendary Creature — Spider Human Hero
+  pt 4/4
+  pronoun he
+  label "Mind Swap" enters as copy of creature card in graveyard, when you do exile that card
+  except {
+    named this
+    pt 4/4
+    subtypes Spider Human Hero
+  }
+}

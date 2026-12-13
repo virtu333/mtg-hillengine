@@ -1,0 +1,24 @@
+scenario "the target takes 1 damage and must attack" {
+  battlefield A: "Bullwhip", "Plains", "Plains"
+  battlefield B: "Hill Giant"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Bullwhip" targeting "Hill Giant"
+  run_to turn 2 combat_damage
+  assert damage "Hill Giant" 1
+  assert life A 17
+}
+scenario "without the activation the creature does not attack" {
+  battlefield A: "Bullwhip", "Plains", "Plains"
+  battlefield B: "Hill Giant"
+  start turn 2 B upkeep
+  run_to turn 2 combat_damage
+  assert life A 20
+}
+scenario "damage can kill a small creature" {
+  battlefield A: "Bullwhip", "Plains", "Plains"
+  battlefield B: "Mons's Goblin Raiders"
+  run_to turn 1 precombat_main
+  turn 1 A: activate "Bullwhip" targeting "Mons's Goblin Raiders"
+  run_to turn 1 end
+  assert graveyard B contains "Mons's Goblin Raiders"
+}

@@ -1,0 +1,8 @@
+card "Skyfire Kirin" {
+  oracle_id 169c468e-0e17-450b-8954-df47d78ad8f8
+  cost {2}{R}{R}
+  type Legendary Creature — Kirin Spirit
+  pt 3/3
+  keywords flying
+  triggered whenever you cast Spirit or Arcane spell: you may gain control of target creature with mana value equal to count where mana value of that spell until end of turn
+}

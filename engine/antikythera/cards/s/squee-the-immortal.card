@@ -1,0 +1,8 @@
+card "Squee, the Immortal" {
+  oracle_id 481fb71a-11b9-462e-a4da-ca35ffd1bd22
+  cost {1}{R}{R}
+  type Legendary Creature — Goblin
+  pt 2/1
+  cast from graveyard
+  cast from exile
+}

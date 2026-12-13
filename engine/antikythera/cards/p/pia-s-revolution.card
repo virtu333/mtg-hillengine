@@ -1,0 +1,6 @@
+card "Pia's Revolution" {
+  oracle_id edce515d-828e-49ae-8651-6d14f7470a62
+  cost {2}{R}
+  type Enchantment
+  triggered whenever nontoken artifact is put into your graveyard from battlefield: return triggering card to your hand unless target opponent may this deals 3 damage to you
+}

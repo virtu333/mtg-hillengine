@@ -1,0 +1,18 @@
+scenario "Rootwater Matriarch takes an enchanted creature until the Aura leaves" {
+  battlefield A: "Rootwater Matriarch", 2 "Plains"
+  battlefield B: "Hill Giant", "Holy Strength" on "Hill Giant"
+  hand A: "Disenchant"
+  turn 1 A: activate "Rootwater Matriarch" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  turn 3 A: cast "Disenchant" targeting "Holy Strength"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+scenario "an unenchanted creature isn't kept" {
+  battlefield A: "Rootwater Matriarch"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Rootwater Matriarch" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}

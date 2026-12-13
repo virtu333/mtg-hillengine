@@ -1,0 +1,8 @@
+card "Obzedat, Ghost Council" {
+  oracle_id 6c3df703-e96a-4ee4-b449-b8e1e3460bd3
+  cost {1}{W}{W}{B}{B}
+  type Legendary Creature — Spirit Advisor
+  pt 5/5
+  triggered whenever this enters: target opponent loses 2 life and you gain 2 life
+  triggered at beginning of your end step: you may exile this; if you do, delayed this: return this to battlefield under its owner's control at beginning of your next upkeep; this gains haste indefinitely
+}

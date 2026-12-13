@@ -1,0 +1,28 @@
+scenario "Opponent's noncreature spell makes a Food" {
+  battlefield A: "The Cabbage Merchant"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Food"
+}
+scenario "Combat damage to you sacrifices a Food token" {
+  battlefield A: "The Cabbage Merchant", "Food"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Food"
+  assert life A 18
+}
+scenario "Tapping two Foods makes mana" {
+  battlefield A: "The Cabbage Merchant", 2 "Food"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "The Cabbage Merchant" sacrificing "Food"
+  turn 1 A: choose red
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains 2 "Food"
+}

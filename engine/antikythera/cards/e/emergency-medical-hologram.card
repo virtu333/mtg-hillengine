@@ -1,0 +1,7 @@
+card "Emergency Medical Hologram" {
+  oracle_id 8170dcbb-9879-414c-819d-ea2658ff770c
+  cost {W}
+  type Artifact Creature — Illusion Doctor
+  pt 0/1
+  triggered when this enters: put 1 +1/+1 counters on target creature; you gains 1 life
+}

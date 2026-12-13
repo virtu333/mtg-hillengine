@@ -1,0 +1,7 @@
+token "1/1 blue Ninja creature with \"This token can't be blocked.\"" {
+  name "Ninja"
+  type Creature — Ninja
+  pt 1/1
+  color blue
+  keywords can't be blocked
+}

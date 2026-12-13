@@ -1,0 +1,16 @@
+scenario "Drana and Linvala activates a gained ability with mana of any color" {
+  battlefield A: "Drana and Linvala", "Plains"
+  battlefield B: "Shivan Dragon"
+  turn 1 A: activate "Drana and Linvala"
+  run_to turn 1 postcombat_main
+  assert power "Drana and Linvala" 4
+  assert tapped "Plains"
+}
+scenario "Drana and Linvala: opponents' creatures can't activate" {
+  battlefield A: "Drana and Linvala"
+  battlefield B: "Shivan Dragon", "Mountain"
+  hand B: "Mountain"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Shivan Dragon"
+  run_to turn 2 postcombat_main
+}

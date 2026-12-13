@@ -1,0 +1,8 @@
+card "Dawnhart Wardens" {
+  oracle_id 0604ed6c-a85f-41da-a163-0c414e57d133
+  cost {1}{G}{W}
+  type Creature — Human Warlock
+  pt 3/3
+  keywords vigilance
+  label "Coven" triggered at beginning of your combat step if 3 different powers: creatures you control get +1/+0 until end of turn
+}

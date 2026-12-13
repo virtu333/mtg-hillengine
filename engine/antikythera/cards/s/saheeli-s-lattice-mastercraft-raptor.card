@@ -1,0 +1,14 @@
+card "Saheeli's Lattice // Mastercraft Raptor" {
+  oracle_id ef8df503-6160-4e40-a689-49e97fd56cd0
+  layout transform
+  cost {1}{R}
+  type Artifact
+  triggered when this enters: you may discard 1 cards; if you do, draw 2 cards
+  craft with 1 or more Dinosaur {4}{R}
+  face "Mastercraft Raptor" {
+    type Artifact Creature — Dinosaur
+    pt */4
+    color red
+    static this: cda power total power of exiled cards used to craft
+  }
+}

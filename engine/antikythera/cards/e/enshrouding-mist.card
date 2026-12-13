@@ -1,0 +1,6 @@
+card "Enshrouding Mist" {
+  oracle_id e513c05c-14c0-4d2e-a5b3-e4f29cb4c1a2
+  cost {W}
+  type Instant
+  spell: target creature gets +1/+1 until end of turn; prevent all damage to target 1 this turn; if renowned, untap target 1
+}

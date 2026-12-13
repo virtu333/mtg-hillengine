@@ -1,0 +1,3 @@
+emblem "Zariel, Archduke of Avernus emblem" {
+  triggered at end of combat on your turn if first combat phase: untap target creature you control; after this phase, additional combat phase
+}

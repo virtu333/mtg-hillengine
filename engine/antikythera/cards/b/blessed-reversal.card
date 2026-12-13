@@ -1,0 +1,6 @@
+card "Blessed Reversal" {
+  oracle_id 70e0b676-61a2-4dcf-8f61-d9281467ed43
+  cost {1}{W}
+  type Instant
+  spell: you gain count each 3 creature that's attacking you life
+}

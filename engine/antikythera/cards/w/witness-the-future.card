@@ -1,0 +1,6 @@
+card "Witness the Future" {
+  oracle_id fc7f00ad-7cc1-4be4-9924-16531e4fb829
+  cost {2}{U}
+  type Sorcery
+  spell: target player shuffles up to 4 target card from their graveyard into library; dig 4 then take card rest bottom random reword
+}

@@ -1,0 +1,6 @@
+card "Sudden Disappearance" {
+  oracle_id dbe28518-d795-4bc5-afa6-63c696c86fca
+  cost {5}{W}
+  type Sorcery
+  spell: exile all nonland permanent target player controls; delayed exiled them: return the exiled cards to battlefield at beginning of the next end step
+}

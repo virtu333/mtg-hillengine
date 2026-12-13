@@ -1,0 +1,19 @@
+scenario "Kher Keep makes a Kobold" {
+  battlefield A: "Kher Keep", "Mountain", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Kher Keep"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Kobolds of Kher Keep"
+  assert power "Kobolds of Kher Keep" 0
+  assert toughness "Kobolds of Kher Keep" 1
+  assert tapped "Kher Keep"
+}
+scenario "Kher Keep taps for colorless mana" {
+  battlefield A: "Kher Keep", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Kher Keep"
+}

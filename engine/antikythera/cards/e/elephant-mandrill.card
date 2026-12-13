@@ -1,0 +1,9 @@
+card "Elephant-Mandrill" {
+  oracle_id 8695c7e2-464e-464c-9d3f-a7cf025f3eb2
+  cost {2}{G}
+  type Creature — Elephant Monkey
+  pt 3/2
+  keywords reach
+  triggered whenever this enters: each player creates 1 "Food"
+  triggered at beginning of your combat step: this gets +1/+1 count each artifact your opponents control until end of turn
+}

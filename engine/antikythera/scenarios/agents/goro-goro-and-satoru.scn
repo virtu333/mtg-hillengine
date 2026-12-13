@@ -1,0 +1,27 @@
+scenario "goro-goro and satoru makes a dragon when a new creature connects" {
+  battlefield A: "Goro-Goro and Satoru", 2 "Forest", 2 "Mountain"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Goro-Goro and Satoru"
+  turn 1 A: wait
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Dragon Spirit"
+  assert power "Dragon Spirit" 5
+  assert has "Dragon Spirit" flying
+}
+scenario "goro-goro and satoru ignores creatures that were already there" {
+  battlefield A: "Goro-Goro and Satoru", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A lacks "Dragon Spirit"
+}
+scenario "goro-goro and satoru gives haste to every creature" {
+  battlefield A: "Goro-Goro and Satoru", 2 "Mountain"
+  turn 1 A: activate "Goro-Goro and Satoru"
+  run_to turn 1 declare_attackers
+  assert has "Goro-Goro and Satoru" haste
+}

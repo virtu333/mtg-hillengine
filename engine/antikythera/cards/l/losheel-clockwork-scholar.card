@@ -1,0 +1,8 @@
+card "Losheel, Clockwork Scholar" {
+  oracle_id f8c2a972-e38f-47e5-a355-6f30ad09b1ae
+  cost {2}{W}
+  type Legendary Creature — Elephant Artificer
+  pt 2/4
+  replace combat damage to attacking artifact creature you control: prevent
+  triggered once each turn whenever one or more artifact creature you control enter: draw 1 card
+}

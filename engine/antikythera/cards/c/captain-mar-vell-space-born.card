@@ -1,0 +1,8 @@
+card "Captain Mar-Vell, Space-Born" {
+  oracle_id b74c072d-77ac-460d-9d9c-75b25874f58b
+  cost {4}{W}
+  type Legendary Creature — Kree Soldier Hero
+  pt 4/4
+  keywords flying, vigilance
+  label "Cosmic Awareness" static as long as opponent cast spell this turn, spells you cast have flash
+}

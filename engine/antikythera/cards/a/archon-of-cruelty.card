@@ -1,0 +1,8 @@
+card "Archon of Cruelty" {
+  oracle_id aa1a6646-c1e6-4bff-9092-43ee3e137914
+  cost {6}{B}{B}
+  type Creature — Archon
+  pt 6/6
+  keywords flying
+  triggered whenever this enters or attacks: target opponent sacrifices 1 creature or planeswalker, discards 1 card and loses 3 life; you draw 1 card and gain 3 life
+}

@@ -1,0 +1,8 @@
+card "Gutwrencher Oni" {
+  oracle_id 73af8406-4447-41b2-9cec-1b471759f09c
+  cost {3}{B}{B}
+  type Creature — Demon Spirit
+  pt 5/4
+  keywords trample
+  triggered at beginning of your upkeep step: discard 1 card if you don't control Ogre
+}

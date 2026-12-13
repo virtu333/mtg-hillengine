@@ -1,0 +1,8 @@
+card "Sally Sparrow" {
+  oracle_id 5c924f9f-84e2-4051-ae18-0c2cc57cf464
+  cost {2}{W}{U}
+  type Legendary Creature — Human Detective
+  pt 2/3
+  spells creature you cast have flash
+  triggered once each turn whenever one or more other creature you control leave the battlefield: investigate
+}

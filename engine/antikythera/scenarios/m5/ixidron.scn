@@ -1,0 +1,36 @@
+# Ixidron: "As this creature enters, turn all other nontoken creatures face
+# down. (They're 2/2 creatures.)" (CR 708.2, 614.12: before it enters, so
+# its own count sees them); its power and toughness are the number of
+# face-down creatures on the battlefield.
+
+scenario "Ixidron: other nontoken creatures turn face down as it enters; it counts them" {
+  battlefield A: "Grizzly Bears", 5 "Island"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Ixidron"
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+  assert battlefield B contains 2 "face-down creature"
+  assert battlefield B lacks "Serra Angel"
+  assert power "Ixidron" 3
+  assert toughness "Ixidron" 3
+  assert power oldest "face-down creature" 2
+}
+
+scenario "Ixidron: a creature without morph turned face down can't be turned face up" {
+  battlefield A: "Grizzly Bears", 7 "Island", 2 "Forest"
+  hand A: "Ixidron"
+  turn 1 A: cast "Ixidron"
+  illegal turn 1 postcombat_main A: unmorph "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+  assert power "Ixidron" 1
+}
+
+scenario "Ixidron: alone, it is 0/0 and dies" {
+  battlefield A: 5 "Island"
+  hand A: "Ixidron"
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 end
+  assert graveyard A contains "Ixidron"
+}

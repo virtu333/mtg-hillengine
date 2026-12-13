@@ -1,0 +1,26 @@
+scenario "plus three destroys a noncreature permanent" {
+  battlefield A: "Nicol Bolas, Planeswalker"
+  battlefield B: "Mountain", "Hill Giant"
+  turn 1 precombat_main A: activate "Nicol Bolas, Planeswalker" ability 1 targeting "Mountain"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mountain"
+  assert counters "Nicol Bolas, Planeswalker" loyalty 8
+}
+scenario "minus two gains control of a creature" {
+  battlefield A: "Nicol Bolas, Planeswalker"
+  battlefield B: "Hill Giant"
+  turn 1 precombat_main A: activate "Nicol Bolas, Planeswalker" ability 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert counters "Nicol Bolas, Planeswalker" loyalty 3
+}
+scenario "minus nine ultimate" {
+  battlefield A: "Nicol Bolas, Planeswalker" with 9 loyalty
+  battlefield B: 8 "Plains"
+  hand B: 8 "Forest"
+  turn 1 precombat_main A: activate "Nicol Bolas, Planeswalker" ability 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert hand B count 1
+  assert battlefield B contains 1 "Plains"
+}

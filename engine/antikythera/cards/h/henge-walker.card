@@ -1,0 +1,7 @@
+card "Henge Walker" {
+  oracle_id d4c13349-2faa-46ec-bd8e-80a4e59ef407
+  cost {3}
+  type Artifact Creature — Golem
+  pt 2/2
+  label "Adamant" if spent 3 same, enters with 1 +1/+1 counter
+}

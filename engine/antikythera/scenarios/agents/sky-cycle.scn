@@ -1,0 +1,28 @@
+scenario "enters dealing twice the Vehicles" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Sky Cycle"
+  turn 1 A: cast "Sky Cycle"
+  turn 1 A: trigger "Sky Cycle" targeting "Serra Angel"
+  run_to turn 1 begin_combat
+  assert damage "Serra Angel" 2
+  assert battlefield A contains "Sky Cycle"
+}
+
+scenario "two Vehicles deal four" {
+  battlefield A: 5 "Mountain", "Aethersphere Harvester"
+  battlefield B: "Hill Giant"
+  hand A: "Sky Cycle"
+  turn 1 A: cast "Sky Cycle"
+  turn 1 A: trigger "Sky Cycle" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "crew makes it a creature" {
+  battlefield A: "Sky Cycle", "Hill Giant"
+  turn 1 A: activate "Sky Cycle"
+  run_to turn 1 begin_combat
+  assert is "Sky Cycle" creature
+  assert tapped "Hill Giant"
+}

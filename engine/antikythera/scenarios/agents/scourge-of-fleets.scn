@@ -1,0 +1,12 @@
+scenario "Scourge of Fleets bounces the opponent's creatures with toughness at most its controller's Islands" {
+  hand A: "Scourge of Fleets"
+  battlefield A: "Island", "Island", "Island", "Swamp", "Swamp", "Swamp", "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Ornithopter", "Serra Angel"
+  start turn 1 A
+  turn 1 A: cast "Scourge of Fleets"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert hand B contains "Ornithopter"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+}

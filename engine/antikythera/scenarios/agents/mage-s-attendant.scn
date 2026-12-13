@@ -1,0 +1,25 @@
+scenario "Mage's Attendant makes a Wizard that counters a noncreature spell" {
+  battlefield A: 3 "Plains", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Mage's Attendant"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mage's Attendant"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: activate "Wizard" targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Mage's Attendant"
+  assert graveyard B contains "Lightning Bolt"
+  assert life A 20
+}
+
+scenario "Mage's Attendant creates one 1/1 Wizard" {
+  battlefield A: 3 "Plains"
+  hand A: "Mage's Attendant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mage's Attendant"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert power "Wizard" 1
+  assert is "Wizard" blue
+}

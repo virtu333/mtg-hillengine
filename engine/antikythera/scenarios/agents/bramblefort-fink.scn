@@ -1,0 +1,16 @@
+scenario "Becomes 10/10 with an Oko planeswalker" {
+  battlefield A: "Bramblefort Fink", "Oko, the Trickster", 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bramblefort Fink"
+  run_to turn 1 begin_combat
+  assert power "Bramblefort Fink" 10
+  assert toughness "Bramblefort Fink" 10
+}
+
+scenario "Can't activate without an Oko" {
+  battlefield A: "Bramblefort Fink", 8 "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Bramblefort Fink"
+  run_to turn 1 begin_combat
+  assert power "Bramblefort Fink" 2
+}

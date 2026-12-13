@@ -1,0 +1,16 @@
+scenario "Grilka steals a tapped creature, which attacks and makes Treasure" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Grilka, Widowed Warrior"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grilka, Widowed Warrior"
+  turn 1 A: trigger "Grilka, Widowed Warrior" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains 3 "Treasure"
+  assert tapped A "Treasure"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Hill Giant"
+  assert has not "Hill Giant" haste
+}

@@ -1,0 +1,17 @@
+scenario "chapter I taps and freezes, II draws, III puts an artifact" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Origin of Iron Man", "Sol Ring", "Abzan Banner"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Origin of Iron Man"
+  turn 1 A: trigger "Origin of Iron Man" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert tapped "Hill Giant"
+  assert counters "Origin of Iron Man" lore 2
+  assert hand A count 5
+  turn 5 A: choose "Sol Ring"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains "Sol Ring"
+}

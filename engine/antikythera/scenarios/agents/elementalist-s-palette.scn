@@ -1,0 +1,26 @@
+scenario "casting an X spell adds two charge counters" {
+  battlefield A: "Elementalist's Palette", "Mountain"
+  hand A: "Blaze"
+  turn 1 A: cast "Blaze" x 0 targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Elementalist's Palette" charge 2
+  assert life B 20
+}
+
+scenario "charge mana pays for an X spell" {
+  battlefield A: "Elementalist's Palette" with 2 charge, "Mountain"
+  hand A: "Blaze"
+  turn 1 A: activate "Elementalist's Palette" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "charge mana can't pay for a spell without X" {
+  battlefield A: "Elementalist's Palette" with 2 charge, "Mountain"
+  hand A: "Hill Giant"
+  illegal turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+}

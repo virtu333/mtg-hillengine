@@ -1,0 +1,7 @@
+card "Phyrexian Atlas" {
+  oracle_id b85d54e9-4f21-4440-9fd4-7b73b560c99d
+  cost {3}
+  type Artifact
+  activated {T}: add any
+  label "Corrupted" triggered whenever this becomes tapped: each opponent with poison 3 loses 1 life
+}

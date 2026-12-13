@@ -1,0 +1,123 @@
+# The permanents a cost takes are the paying player's choice, every one
+# of them (CR 601.2h, 602.2b): the first comes with the action
+# (`sacrificing "X"`), each of the rest is asked as the cost is paid
+# (`choose "X"`). Unscripted, the first candidate. Nothing is asked when
+# every candidate is needed.
+
+scenario "eliminate the competition: the caster chooses each creature sacrificed" {
+  battlefield A: 5 "Swamp", "Grizzly Bears", "Hill Giant", "Llanowar Elves"
+  battlefield B: "Serra Angel", "Craw Wurm"
+  hand A: "Eliminate the Competition"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eliminate the Competition" x 2 sacrificing "Llanowar Elves" targeting "Serra Angel", "Craw Wurm"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "secluded starforge: the player chooses which artifacts to tap" {
+  battlefield A: "Secluded Starforge", 2 "Mountain", "Ornithopter", "Bonesplitter", "Darksteel Ingot", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secluded Starforge" ability 2 x 2 targeting "Grizzly Bears"
+  turn 1 A: choose "Darksteel Ingot"
+  turn 1 A: choose "Bonesplitter"
+  run_to turn 1 begin_combat
+  assert tapped "Darksteel Ingot"
+  assert tapped "Bonesplitter"
+  assert untapped "Ornithopter"
+  assert power "Grizzly Bears" 4
+}
+
+scenario "burn at the stake: the caster chooses each creature tapped" {
+  battlefield A: 5 "Mountain", "Grizzly Bears", "Hill Giant", "Llanowar Elves", "Craw Wurm"
+  hand A: "Burn at the Stake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burn at the Stake" x 2 sacrificing "Grizzly Bears" targeting player B
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert tapped "Craw Wurm"
+  assert tapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+}
+
+scenario "springjack pasture: the player chooses which Goat is sacrificed" {
+  battlefield A: "Springjack Pasture", "Woodland Changeling", "Changeling Outcast", "Universal Automaton"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Springjack Pasture" ability 3 x 1
+  turn 1 A: choose "Universal Automaton"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Universal Automaton"
+  assert battlefield A contains "Woodland Changeling"
+  assert battlefield A contains "Changeling Outcast"
+  assert life A 21
+}
+
+scenario "whisper, blood liturgist: the second creature sacrificed is chosen too" {
+  battlefield A: "Whisper, Blood Liturgist", "Grizzly Bears", "Hill Giant", "Llanowar Elves"
+  graveyard A: "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Whisper, Blood Liturgist" sacrificing "Grizzly Bears" targeting "Serra Angel"
+  turn 3 A: choose "Llanowar Elves"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "demon of death's gate: the caster chooses the black creatures" {
+  # The first comes with the cast (unscripted: the first Rats).
+  battlefield A: 2 "Typhoid Rats", "Walking Corpse", "Vampire Nighthawk"
+  hand A: "Demon of Death's Gate"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Demon of Death's Gate" alternative
+  turn 2 A: choose "Vampire Nighthawk"
+  turn 2 A: choose "Walking Corpse"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Demon of Death's Gate"
+  assert battlefield A contains 1 "Typhoid Rats"
+  assert graveyard A contains "Vampire Nighthawk"
+  assert graveyard A contains "Walking Corpse"
+  assert life A 14
+}
+
+scenario "with exactly as many as the cost needs, nothing is asked" {
+  # Whisper is a creature too: with one other, both are sacrificed.
+  battlefield A: "Whisper, Blood Liturgist", "Grizzly Bears"
+  graveyard A: "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Whisper, Blood Liturgist" sacrificing "Grizzly Bears" targeting "Serra Angel"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Serra Angel"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Whisper, Blood Liturgist"
+}
+
+scenario "zombie infestation: both discarded cards are chosen" {
+  battlefield A: "Zombie Infestation"
+  hand A: "Forest", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Zombie Infestation" discarding "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Serra Angel"
+  assert graveyard A contains "Hill Giant"
+  assert hand A contains "Forest"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "cathartic reunion: both discarded cards are chosen" {
+  battlefield A: 2 "Mountain"
+  hand A: "Cathartic Reunion", "Forest", "Grizzly Bears", "Hill Giant"
+  library A: "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cathartic Reunion" discarding "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+}

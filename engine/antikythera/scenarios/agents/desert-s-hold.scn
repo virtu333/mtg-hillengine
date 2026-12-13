@@ -1,0 +1,26 @@
+scenario "Desert's Hold with a Desert gains 3 and locks the creature" {
+  battlefield A: 3 "Plains", "Desert"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Desert's Hold"
+  turn 1 A: cast "Desert's Hold" targeting "Prodigal Sorcerer"
+  turn 1 A: wait
+  run_to turn 2 postcombat_main
+  assert life A 23
+  assert attached "Desert's Hold" to "Prodigal Sorcerer"
+}
+scenario "Desert's Hold without a Desert gains nothing" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Desert's Hold"
+  turn 1 A: cast "Desert's Hold" targeting "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+scenario "Desert's Hold stops activation" {
+  battlefield A: "Desert's Hold" on "Prodigal Sorcerer"
+  battlefield B: "Prodigal Sorcerer"
+  start turn 2 B
+  illegal turn 2 precombat_main B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+}

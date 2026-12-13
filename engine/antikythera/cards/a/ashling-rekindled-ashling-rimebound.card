@@ -1,0 +1,16 @@
+card "Ashling, Rekindled // Ashling, Rimebound" {
+  oracle_id 31fc5d8b-94bc-4688-8a84-f15800e717a8
+  layout transform
+  cost {1}{R}
+  type Legendary Creature — Elemental Sorcerer
+  pt 1/3
+  triggered whenever this enters or transforms: you may discard 1 cards; if you do, draw 1 cards
+  triggered at beginning of your first main: you may pay {U}; if you do, transform this
+  face "Ashling, Rimebound" {
+    type Legendary Creature — Elemental Wizard
+    pt 1/3
+    color blue
+    triggered whenever this transforms and at beginning of your first main: add any 2 only to cast with mana value 4 or greater spells
+    triggered at beginning of your first main: you may pay {R}; if you do, transform this
+  }
+}

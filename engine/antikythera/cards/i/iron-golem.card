@@ -1,0 +1,7 @@
+card "Iron Golem" {
+  oracle_id 43990801-ed4a-49ff-a96e-03faa302214f
+  cost {4}
+  type Artifact Creature — Golem
+  pt 5/3
+  keywords vigilance, attacks each combat if able, blocks each combat if able
+}

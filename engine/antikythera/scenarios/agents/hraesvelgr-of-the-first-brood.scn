@@ -1,0 +1,27 @@
+scenario "Hraesvelgr gives +1/+0 and can't be blocked when it enters" {
+  battlefield A: "Grizzly Bears", 4 "Island", "Island"
+  hand A: "Hraesvelgr of the First Brood"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hraesvelgr of the First Brood"
+  turn 1 A: trigger "Hraesvelgr of the First Brood" targeting "Grizzly Bears"
+  turn 1 A: wait
+  run_to turn 1 declare_attackers
+  assert power "Grizzly Bears" 3
+  assert has "Hraesvelgr of the First Brood" flying
+  assert has "Hraesvelgr of the First Brood" vigilance
+}
+
+scenario "Hraesvelgr triggers on noncreature spells, and the target can't be blocked" {
+  battlefield A: "Hraesvelgr of the First Brood", "Grizzly Bears", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Hraesvelgr of the First Brood" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert life B 15
+}

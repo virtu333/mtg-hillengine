@@ -1,0 +1,11 @@
+scenario "gain and draw per creature, then pump" {
+  battlefield A: 3 "Forest", 3 "Plains", "Grizzly Bears", "Hill Giant"
+  hand A: "Camaraderie"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Camaraderie"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert hand A count 2
+  assert power "Grizzly Bears" 3
+  assert power "Hill Giant" 4
+}

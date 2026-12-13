@@ -1,0 +1,22 @@
+scenario "other Soldiers have vigilance, trample, and haste" {
+  battlefield A: "Commander Mustard", "Elite Vanguard"
+  run_to turn 1 precombat_main
+  assert has "Elite Vanguard" vigilance
+  assert has "Elite Vanguard" trample
+  assert has "Elite Vanguard" haste
+  assert has "Commander Mustard" vigilance
+  assert has not "Commander Mustard" trample
+}
+scenario "activation gives Soldiers an attack trigger" {
+  battlefield A: "Commander Mustard", "Elite Vanguard", 2 "Mountain", 2 "Plains"
+  turn 1 A: activate "Commander Mustard"
+  turn 1 declare_attackers A: attack "Elite Vanguard"
+  run_to turn 1 end
+  assert life B 17
+}
+scenario "no damage without activation" {
+  battlefield A: "Commander Mustard", "Elite Vanguard"
+  turn 1 declare_attackers A: attack "Elite Vanguard"
+  run_to turn 1 end
+  assert life B 18
+}

@@ -1,0 +1,20 @@
+scenario "eidolon makes a creature 4/4 flying when it enters" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  hand A: "Eidolon of Astral Winds"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Eidolon of Astral Winds"
+  run_to turn 2 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+  assert has "Grizzly Bears" flying
+}
+
+scenario "eidolon's effect ends at end of turn" {
+  battlefield A: 3 "Plains", "Hill Giant"
+  hand A: "Eidolon of Astral Winds"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Eidolon of Astral Winds"
+  run_to turn 3 precombat_main
+  assert power "Hill Giant" 3
+  assert has not "Hill Giant" flying
+}

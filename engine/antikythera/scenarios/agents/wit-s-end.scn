@@ -1,0 +1,12 @@
+scenario "Wit's End empties target player's hand" {
+  battlefield A: 7 "Swamp"
+  hand A: "Wit's End"
+  hand B: "Grizzly Bears", "Forest", "Shock"
+  turn 1 A: cast "Wit's End" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+  assert graveyard B contains "Forest"
+  assert graveyard A contains "Wit's End"
+}

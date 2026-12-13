@@ -1,0 +1,3 @@
+emblem "Chandra, Dressed to Kill emblem" {
+  triggered whenever you cast red spell: deal count where mana spent that spell damage to any target
+}

@@ -1,0 +1,6 @@
+card "Scepter of Empires" {
+  oracle_id 377d9245-9a70-4e35-9ed1-308565fc1acc
+  cost {3}
+  type Artifact
+  activated {T}: deal 1 damage to target player or planeswalker; deal 3 damage instead if you control artifact named "Crown of Empires" and you control artifact named "Throne of Empires"
+}

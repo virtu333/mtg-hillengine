@@ -1,0 +1,9 @@
+card "Solitude" {
+  oracle_id dcb9c2a7-ae54-4ddc-a567-640bf4bf4366
+  cost {3}{W}{W}
+  type Creature — Elemental Incarnation
+  pt 3/2
+  keywords flash, lifelink
+  triggered when this enters: exile up to 1 target other creature; controller of that target 1 gains count equal power of target 1 life
+  evoke exile white card from hand
+}

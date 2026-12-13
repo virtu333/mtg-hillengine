@@ -1,0 +1,17 @@
+scenario "boast sets Arni's base power to 1 plus the greatest other power" {
+  battlefield A: "Arni Brokenbrow", "Hill Giant", "Grizzly Bears", "Mountain"
+  turn 1 declare_attackers A: attack "Arni Brokenbrow"
+  turn 1 declare_attackers A: activate "Arni Brokenbrow"
+  run_to turn 1 postcombat_main
+  assert power "Arni Brokenbrow" 4
+  assert life B 16
+}
+scenario "declining keeps its power" {
+  battlefield A: "Arni Brokenbrow", "Hill Giant", "Mountain"
+  turn 1 declare_attackers A: attack "Arni Brokenbrow"
+  turn 1 declare_attackers A: activate "Arni Brokenbrow"
+  turn 1 declare_attackers A: decline "Arni Brokenbrow"
+  run_to turn 1 postcombat_main
+  assert power "Arni Brokenbrow" 3
+  assert life B 17
+}

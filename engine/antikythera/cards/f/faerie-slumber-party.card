@@ -1,0 +1,6 @@
+card "Faerie Slumber Party" {
+  oracle_id 48ee9007-2d1c-446f-aee3-795d23028e06
+  cost {4}{U}{U}
+  type Sorcery
+  spell: return all creature to their owners' hands; you create count foreach 2 opponents controlled creature returned this way "1/1 blue Faerie creature with flying and can block only flying"
+}

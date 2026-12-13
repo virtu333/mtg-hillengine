@@ -1,0 +1,8 @@
+card "Saurian Explorer" {
+  oracle_id 00f4cab8-b135-4118-8e3a-92097178abb6
+  cost {3}{G}
+  type Creature — Dinosaur Scout
+  pt 4/3
+  label "Landfall" triggered whenever land you control enters: this gets +2/+2 until end of turn
+  activated {6}, sorcery: create 1 tapped "Planet land named New Planet"
+}

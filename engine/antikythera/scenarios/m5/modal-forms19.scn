@@ -1,0 +1,302 @@
+# Modal forms, one-off choices and trigger forms of the nineteenth wave.
+
+scenario "Cosmium Confluence: three counters on a chosen Cave, which becomes a 0/0 Elemental with haste" {
+  battlefield A: 5 "Forest", "Secret Tunnel"
+  battlefield B: "Glorious Anthem"
+  hand A: "Cosmium Confluence"
+  turn 1 A: cast "Cosmium Confluence" mode 5 targeting "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert counters "Secret Tunnel" +1/+1 3
+  assert is "Secret Tunnel" creature
+  assert is "Secret Tunnel" land
+  assert is "Secret Tunnel" "Elemental"
+  assert power "Secret Tunnel" 3
+  assert has "Secret Tunnel" haste
+  assert graveyard B contains "Glorious Anthem"
+}
+
+scenario "Cosmium Confluence: a Cave found, then the counters twice on one Cave" {
+  battlefield A: 5 "Forest", "Secret Tunnel"
+  hand A: "Cosmium Confluence"
+  library A: "Captivating Cave", 3 "Forest"
+  turn 1 A: cast "Cosmium Confluence" mode 4
+  turn 1 A: choose "Secret Tunnel"
+  turn 1 A: choose "Secret Tunnel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Captivating Cave"
+  assert tapped "Captivating Cave"
+  assert counters "Secret Tunnel" +1/+1 6
+  assert power "Secret Tunnel" 6
+}
+
+# Season of Gathering: "Choose artifact or enchantment. Destroy all
+# permanents of the chosen type." (`choose "1"` is artifact, `"2"`
+# enchantment).
+scenario "Season of Gathering: enchantments destroyed, then draw equal to the greatest power" {
+  battlefield A: 6 "Forest", "Hill Giant"
+  battlefield B: "Glorious Anthem", "Ornithopter"
+  hand A: "Season of Gathering"
+  turn 1 A: cast "Season of Gathering" mode 14
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Glorious Anthem"
+  assert battlefield B contains "Ornithopter"
+  assert hand A count 3
+}
+
+scenario "Season of Gathering: a +1/+1 counter, vigilance and trample, and artifacts destroyed" {
+  battlefield A: 6 "Forest", "Grizzly Bears"
+  battlefield B: "Glorious Anthem", "Ornithopter"
+  hand A: "Season of Gathering"
+  turn 1 A: cast "Season of Gathering" mode 9
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert has "Grizzly Bears" vigilance
+  assert has "Grizzly Bears" trample
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B contains "Glorious Anthem"
+}
+
+scenario "Season of Gathering: the same mode five times" {
+  battlefield A: 6 "Forest", "Grizzly Bears"
+  hand A: "Season of Gathering"
+  turn 1 A: cast "Season of Gathering" mode 5
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 5
+  assert power "Grizzly Bears" 7
+}
+
+# Spider-Verse: 'The "legend rule" doesn't apply to Spiders you control.'
+# and a copy, once each turn, of a spell cast from anywhere other than the
+# hand; a permanent spell's copy (a token) gains haste.
+scenario "Spider-Verse: two legendary Spiders of one name both stay" {
+  battlefield A: "Spider-Verse", "Spider-Man, Web-Slinger"
+  battlefield A: 3 "Plains"
+  hand A: "Spider-Man, Web-Slinger"
+  turn 1 A: cast "Spider-Man, Web-Slinger"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Spider-Man, Web-Slinger"
+}
+
+scenario "Spider-Verse: the legend rule still applies to other legends" {
+  battlefield A: "Spider-Verse", "Zurgo Helmsmasher"
+  battlefield A: 3 "Mountain", "Plains", "Swamp"
+  hand A: "Zurgo Helmsmasher"
+  turn 1 A: cast "Zurgo Helmsmasher"
+  turn 1 A: keep newest "Zurgo Helmsmasher"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Zurgo Helmsmasher"
+}
+
+scenario "Spider-Verse: a spell cast from the graveyard is copied, only once each turn" {
+  battlefield A: "Spider-Verse", 10 "Mountain"
+  graveyard A: 2 "Tome Blast"
+  turn 1 A: cast "Tome Blast" from graveyard targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Tome Blast" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "Spider-Verse: a spell cast from the hand isn't copied" {
+  battlefield A: "Spider-Verse", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Spider-Verse: declined, the copy is offered again later that turn" {
+  battlefield A: "Spider-Verse", 10 "Mountain"
+  graveyard A: 2 "Tome Blast"
+  turn 1 A: cast "Tome Blast" from graveyard targeting player B
+  turn 1 A: decline "Spider-Verse"
+  turn 1 A: wait
+  turn 1 A: cast "Tome Blast" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "Spider-Verse: a creature spell escaped from the graveyard is copied, the token with haste" {
+  battlefield A: "Spider-Verse", 5 "Forest"
+  graveyard A: "Loathsome Chimera", 3 "Island"
+  turn 1 A: cast "Loathsome Chimera" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Loathsome Chimera"
+  assert has oldest A "Loathsome Chimera" haste
+  assert has not newest A "Loathsome Chimera" haste
+}
+
+# Spinerock Tyrant: "Whenever you cast an instant or sorcery spell with a
+# single target, you may copy it. If you do, those spells gain wither."
+scenario "Spinerock Tyrant: the spell and its copy deal damage as -1/-1 counters" {
+  battlefield A: "Spinerock Tyrant", "Mountain"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 4
+  assert damage "Colossal Dreadmaw" 0
+  assert power "Colossal Dreadmaw" 2
+}
+
+scenario "Spinerock Tyrant: declined, no copy and no wither" {
+  battlefield A: "Spinerock Tyrant", "Mountain"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Colossal Dreadmaw"
+  turn 1 A: decline "Spinerock Tyrant"
+  run_to turn 1 combat_damage
+  assert counters "Colossal Dreadmaw" -1/-1 0
+  assert damage "Colossal Dreadmaw" 2
+}
+
+scenario "Spinerock Tyrant: the copy may target something else" {
+  battlefield A: "Spinerock Tyrant", "Mountain"
+  battlefield B: "Colossal Dreadmaw", "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Colossal Dreadmaw"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 2
+  assert counters "Hill Giant" -1/-1 2
+}
+
+scenario "Spinerock Tyrant: a creature spell doesn't trigger it" {
+  battlefield A: "Spinerock Tyrant", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+# Riku of Many Paths: "Whenever you cast a modal spell, choose up to X,
+# where X is the number of times you chose a mode for that spell".
+scenario "Riku of Many Paths: two modes chosen, two of Riku's modes" {
+  battlefield A: "Riku of Many Paths", 3 "Mountain", 2 "Plains"
+  hand A: "Lorehold Command"
+  turn 1 A: cast "Lorehold Command" mode 1
+  turn 1 A: trigger "Riku of Many Paths" mode 6
+  run_to turn 1 postcombat_main
+  assert counters "Riku of Many Paths" +1/+1 1
+  assert has "Riku of Many Paths" trample
+  assert battlefield A contains "Bird"
+  assert battlefield A contains "Spirit"
+}
+
+scenario "Riku of Many Paths: one mode chosen, one mode" {
+  battlefield A: "Riku of Many Paths", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Abrade"
+  library A: "Lightning Bolt", 3 "Mountain"
+  turn 1 A: cast "Abrade" mode 1 targeting "Hill Giant"
+  turn 1 A: trigger "Riku of Many Paths" mode 1
+  run_to turn 1 postcombat_main
+  assert exile A contains "Lightning Bolt"
+  assert counters "Riku of Many Paths" +1/+1 0
+}
+
+scenario "Riku of Many Paths: a spell without modes doesn't trigger it" {
+  battlefield A: "Riku of Many Paths", "Mountain"
+  hand A: "Shock"
+  library A: "Lightning Bolt", 3 "Mountain"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert library A count 4
+  assert battlefield A lacks "Bird"
+}
+
+# Namor the Sub-Mariner: power equal to the number of Merfolk you control;
+# "Whenever you cast a noncreature spell with one or more blue mana symbols
+# in its mana cost, create that many 1/1 blue Merfolk creature tokens."
+scenario "Namor the Sub-Mariner: two blue symbols, two Merfolk" {
+  battlefield A: "Namor the Sub-Mariner", 4 "Island"
+  hand A: "Concentrate"
+  turn 1 A: cast "Concentrate"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Merfolk"
+  assert power "Namor the Sub-Mariner" 3
+  assert toughness "Namor the Sub-Mariner" 4
+  assert hand A count 3
+}
+
+scenario "Namor the Sub-Mariner: one blue symbol, one Merfolk" {
+  battlefield A: "Namor the Sub-Mariner", "Island"
+  hand A: "Opt"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Merfolk"
+  assert power "Namor the Sub-Mariner" 2
+}
+
+scenario "Namor the Sub-Mariner: a spell with no blue symbols makes no Merfolk" {
+  battlefield A: "Namor the Sub-Mariner", "Mountain", 2 "Island"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Merfolk"
+  assert power "Namor the Sub-Mariner" 1
+}
+
+scenario "Namor the Sub-Mariner: a blue creature spell makes no Merfolk" {
+  battlefield A: "Namor the Sub-Mariner", 2 "Island"
+  hand A: "Arctic Merfolk"
+  turn 1 A: cast "Arctic Merfolk"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Merfolk"
+  assert power "Namor the Sub-Mariner" 2
+}
+
+# Another Round: "Exile any number of creatures you control, then return
+# them to the battlefield under their owner's control. Then repeat this
+# process X more times."
+scenario "Another Round: X is 0, one blink" {
+  battlefield A: 3 "Plains", "Elvish Visionary", "Grizzly Bears"
+  hand A: "Another Round"
+  library A: 5 "Forest"
+  turn 1 A: cast "Another Round" x 0
+  turn 1 A: choose "Elvish Visionary"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert battlefield A contains "Elvish Visionary"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# Unscripted, each pass takes the creature (the first option), then stops.
+scenario "Another Round: X is 2, three blinks" {
+  battlefield A: 7 "Plains", "Elvish Visionary"
+  hand A: "Another Round"
+  library A: 5 "Forest"
+  turn 1 A: cast "Another Round" x 2
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert battlefield A contains "Elvish Visionary"
+}
+
+# Zuko, Conflicted: "At the beginning of your first main phase, choose one
+# that hasn't been chosen and you lose 2 life —".
+scenario "Zuko, Conflicted: draw a card and lose 2 life, then another mode next turn" {
+  battlefield A: "Zuko, Conflicted"
+  library A: 5 "Swamp"
+  start turn 1 A upkeep
+  turn 1 A: trigger "Zuko, Conflicted" mode 1
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert hand A count 1
+  run_to turn 3 postcombat_main
+  assert life A 16
+  assert counters "Zuko, Conflicted" +1/+1 1
+}
+
+scenario "Zuko, Conflicted: exiled and returned under an opponent's control" {
+  battlefield A: "Zuko, Conflicted"
+  start turn 1 A upkeep
+  turn 1 A: trigger "Zuko, Conflicted" mode 4
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert battlefield B contains "Zuko, Conflicted"
+  assert battlefield A lacks "Zuko, Conflicted"
+}

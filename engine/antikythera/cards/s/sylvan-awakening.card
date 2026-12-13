@@ -1,0 +1,6 @@
+card "Sylvan Awakening" {
+  oracle_id 66b46257-b64c-4672-bf47-12bf0bcd6f8f
+  cost {2}{G}
+  type Sorcery
+  spell: until your next turn, every land you control becomes 2/2 Elemental creature with reach, indestructible, haste
+}

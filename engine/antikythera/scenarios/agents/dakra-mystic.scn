@@ -1,0 +1,24 @@
+scenario "Dakra Mystic puts the revealed cards into their owners' graveyards" {
+  battlefield A: "Dakra Mystic", "Island"
+  library A: "Shock", "Opt"
+  library B: "Forest", "Plains"
+  turn 1 A: activate "Dakra Mystic"
+  turn 1 A: accept "Dakra Mystic"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert graveyard B contains "Forest"
+  assert graveyard A lacks "Forest"
+  assert hand A count 0
+  assert hand B count 0
+}
+scenario "Dakra Mystic declined: each player draws a card" {
+  battlefield A: "Dakra Mystic", "Island"
+  library A: "Shock", "Opt"
+  library B: "Forest", "Plains"
+  turn 1 A: activate "Dakra Mystic"
+  turn 1 A: decline "Dakra Mystic"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert hand B contains "Forest"
+  assert graveyard A count 0
+}

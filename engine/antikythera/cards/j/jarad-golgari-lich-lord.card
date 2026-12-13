@@ -1,0 +1,9 @@
+card "Jarad, Golgari Lich Lord" {
+  oracle_id 87e65e36-9483-49fe-b644-2caca092107f
+  cost {B}{B}{G}{G}
+  type Legendary Creature — Zombie Elf
+  pt 2/2
+  static this: +1/+1 count each graveyard creature
+  activated {1}{B}{G}, sacrifice another creature: each opponent loses count equal power of the sacrificed creature life
+  activated sacrifice Swamp plus Forest, from graveyard: return this to hand
+}

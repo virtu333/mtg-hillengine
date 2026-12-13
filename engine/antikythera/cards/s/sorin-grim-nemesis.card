@@ -1,0 +1,9 @@
+card "Sorin, Grim Nemesis" {
+  oracle_id 0a01dd05-e289-489f-b3ad-88e15e157bd0
+  cost {4}{W}{B}
+  type Legendary Planeswalker — Sorin
+  loyalty 6
+  loyalty +1: reveal top card and put that card into hand; each opponent loses count equal its mana value life
+  loyalty -X: deal X damage to target creature or planeswalker and you gain X life
+  loyalty -9: create count equal highest life all "1/1 black Vampire Knight creature with lifelink"
+}

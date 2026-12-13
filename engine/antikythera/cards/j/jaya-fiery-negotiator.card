@@ -1,0 +1,10 @@
+card "Jaya, Fiery Negotiator" {
+  oracle_id 2458aa66-5b20-4811-a4a4-8375ad0a6498
+  cost {2}{R}{R}
+  type Legendary Planeswalker — Jaya
+  loyalty 4
+  loyalty +1: create 1 "1/1 red Monk creature with prowess"
+  loyalty -1: impulse 2 this turn choose
+  loyalty -2: choose target creature an opponent controls; delayed target 1: whenever you attack this turn, this deals damage equal attacking creature to that creature
+  loyalty -8: emblem "Jaya, Fiery Negotiator emblem"
+}

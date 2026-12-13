@@ -1,0 +1,7 @@
+card "Overflow Submatrix" {
+  oracle_id 523c244b-7292-40c7-8b12-27106fffe63f
+  cost {2}{B}
+  type Artifact Creature — Borg
+  pt 3/3
+  static artifact creature card in your graveyard: has cast finality once
+}

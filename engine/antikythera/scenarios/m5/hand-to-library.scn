@@ -1,0 +1,43 @@
+# A card chosen from a revealed hand goes into its owner's library:
+# shuffled in (Perish the Thought) or third from the top (Lost Hours).
+
+scenario "Perish the Thought shuffles the chosen card into its owner's library" {
+  battlefield A: 3 "Swamp"
+  hand A: "Perish the Thought"
+  hand B: "Shock", "Hill Giant"
+  library B: "Island", "Island"
+  turn 1 A: cast "Perish the Thought" targeting player B
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 end
+  assert library B contains "Hill Giant"
+  assert library B count 3
+  assert hand B lacks "Hill Giant"
+  assert hand B contains "Shock"
+  assert graveyard B count 0
+}
+
+scenario "Lost Hours puts the chosen nonland card third from the top" {
+  battlefield A: 2 "Swamp"
+  hand A: "Lost Hours"
+  hand B: "Forest", "Hill Giant"
+  library A: 5 "Swamp"
+  library B: 5 "Island"
+  turn 1 A: cast "Lost Hours" targeting player B
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 4 end
+  assert hand B lacks "Hill Giant"
+  assert library B contains "Hill Giant"
+  run_to turn 6 precombat_main
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Lost Hours can't choose a land card" {
+  battlefield A: 2 "Swamp"
+  hand A: "Lost Hours"
+  hand B: "Forest"
+  library B: 2 "Island"
+  turn 1 A: cast "Lost Hours" targeting player B
+  run_to turn 1 end
+  assert hand B contains "Forest"
+  assert library B count 2
+}

@@ -1,0 +1,49 @@
+scenario "Angrath +1: each opponent discards a card and loses 2 life" {
+  battlefield A: "Angrath, the Flame-Chained"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Angrath, the Flame-Chained" ability 1
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Shock"
+  assert hand B count 0
+  assert counters "Angrath, the Flame-Chained" loyalty 5
+}
+
+scenario "Angrath -3: steal a small creature, it is sacrificed at the next end step" {
+  battlefield A: "Angrath, the Flame-Chained"
+  battlefield B: "Grizzly Bears" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Angrath, the Flame-Chained" ability 2 targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+}
+
+scenario "Angrath -3: a creature with mana value 4 is not sacrificed and returns" {
+  battlefield A: "Angrath, the Flame-Chained"
+  battlefield B: "Hill Giant" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Angrath, the Flame-Chained" ability 2 targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  run_to turn 2 upkeep
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B lacks "Hill Giant"
+}
+
+scenario "Angrath -8: each opponent loses life equal to cards in their own graveyard" {
+  battlefield A: "Angrath, the Flame-Chained" with 8 loyalty
+  graveyard A: "Shock", "Shock", "Shock"
+  graveyard B: "Forest", "Island", "Murder", "Divination", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Angrath, the Flame-Chained" ability 3
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert life A 20
+}

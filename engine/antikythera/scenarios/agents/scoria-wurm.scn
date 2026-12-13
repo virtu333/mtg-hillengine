@@ -1,0 +1,24 @@
+scenario "Scoria Wurm returns to hand when the flip is lost" {
+  seed 2
+  battlefield A: "Scoria Wurm"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A contains "Scoria Wurm"
+  assert battlefield A lacks "Scoria Wurm"
+}
+
+scenario "Scoria Wurm stays when the flip is won" {
+  seed 1
+  battlefield A: "Scoria Wurm"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Scoria Wurm"
+}
+
+scenario "Scoria Wurm doesn't flip in the opponent's upkeep" {
+  seed 2
+  battlefield A: "Scoria Wurm"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Scoria Wurm"
+}

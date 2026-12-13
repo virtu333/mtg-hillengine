@@ -1,0 +1,8 @@
+card "Dokuchi Silencer" {
+  oracle_id d377b28f-c887-4937-9f14-74484b612551
+  cost {1}{B}
+  type Creature — Human Ninja
+  pt 2/1
+  ninjutsu {1}{B}
+  triggered whenever this deals combat damage to a player: you may discard 1 creature card chosen; when you do, destroy target creature or planeswalker that player controls
+}

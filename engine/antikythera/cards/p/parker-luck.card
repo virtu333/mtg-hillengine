@@ -1,0 +1,6 @@
+card "Parker Luck" {
+  oracle_id 03d1a4e9-3ebc-491f-8741-5d933b500abf
+  cost {2}{B}
+  type Enchantment
+  triggered at beginning of your end step: 2 target player cross reveal top card
+}

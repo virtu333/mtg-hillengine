@@ -1,0 +1,6 @@
+card "Dispossess" {
+  oracle_id 9c2bbab4-97a9-4aad-96ea-31d7ef9e28fe
+  cost {2}{B}
+  type Sorcery
+  spell: choose artifact card name; exile any number with chosen name from zones of target opponent
+}

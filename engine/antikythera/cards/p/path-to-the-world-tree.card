@@ -1,0 +1,7 @@
+card "Path to the World Tree" {
+  oracle_id a933f443-dd53-4805-8446-72693a27cb56
+  cost {1}{G}
+  type Enchantment
+  triggered when this enters: search basic land card reveal to hand
+  activated {2}{W}{U}{B}{R}{G}, sacrifice this: you gain 2 life and draw 2 cards; target opponent loses 2 life; this enchantment deals 2 damage to up to 1 target creature; you create 1 "2/2 green Bear creature"
+}

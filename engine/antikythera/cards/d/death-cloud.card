@@ -1,0 +1,6 @@
+card "Death Cloud" {
+  oracle_id 680f5eca-b98e-4f73-a852-ab629d94297e
+  cost {X}{B}{B}{B}
+  type Sorcery
+  spell: each player loses x life, discards x cards, sacrifices x creature then sacrifices x land
+}

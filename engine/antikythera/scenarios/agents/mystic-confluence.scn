@@ -1,0 +1,30 @@
+scenario "Mystic Confluence drawing three cards" {
+  battlefield A: 5 "Island"
+  hand A: "Mystic Confluence"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mystic Confluence" mode 10
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+scenario "Mystic Confluence returning three creatures" {
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Mystic Confluence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mystic Confluence" mode 7 targeting "Grizzly Bears", "Hill Giant", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand B count 3
+  assert hand B count 3
+}
+scenario "Mystic Confluence mixing bounce and draw" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Mystic Confluence"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mystic Confluence" mode 9 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert hand A count 2
+}

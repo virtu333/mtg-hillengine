@@ -1,0 +1,6 @@
+card "Unexpected Results" {
+  oracle_id 048bdc4a-4d26-420c-88ed-23a073c30fff
+  cost {2}{G}{U}
+  type Sorcery
+  spell: you shuffles library then reveal top card; if it is nonland card, cast free it; if it is land card, you may put it onto battlefield and return this to owner's hand
+}

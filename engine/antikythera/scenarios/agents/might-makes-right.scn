@@ -1,0 +1,22 @@
+scenario "with the greatest power alone you take a creature" {
+  battlefield A: "Might Makes Right", "Hill Giant"
+  battlefield B: "Grizzly Bears" tapped
+  turn 1 begin_combat A: trigger "Might Makes Right" targeting "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Grizzly Bears"
+  assert untapped "Grizzly Bears"
+  assert has "Grizzly Bears" haste
+}
+scenario "an opponent's creature with greater power: no trigger" {
+  battlefield A: "Might Makes Right", "Hill Giant"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+}
+scenario "a tie for the greatest power with an opponent's creature: no trigger" {
+  battlefield A: "Might Makes Right", "Hill Giant"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert battlefield B contains "Grizzly Bears"
+}

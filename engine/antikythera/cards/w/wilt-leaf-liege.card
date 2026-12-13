@@ -1,0 +1,9 @@
+card "Wilt-Leaf Liege" {
+  oracle_id 2441696b-a9ba-4813-ba2e-e71f85281d05
+  cost {1}{G/W}{G/W}{G/W}
+  type Creature — Elf Knight
+  pt 4/4
+  static other green creature you control: +1/+1
+  static other white creature you control: +1/+1
+  discarded by opponent enters
+}

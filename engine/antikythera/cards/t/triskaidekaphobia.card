@@ -1,0 +1,9 @@
+card "Triskaidekaphobia" {
+  oracle_id d5b131c7-29d4-4745-95e3-70bdf9bf54b3
+  cost {3}{B}
+  type Enchantment
+  triggered at beginning of your upkeep: choose one {
+    mode: each player with life exactly 13 loses game, then each player gains 1 life
+    mode: each player with life exactly 13 loses game, then each player loses 1 life
+  }
+}

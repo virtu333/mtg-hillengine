@@ -1,0 +1,8 @@
+card "Zero, Incorporeal Sensate" {
+  oracle_id 746e494e-fdc4-415e-8a82-d35e11ebeccb
+  cost {1}{W/B}{W/B}
+  type Legendary Artifact Creature — Medusan Scientist
+  pt 2/2
+  keywords lifelink
+  triggered whenever this enters: look at hand of target opponent exiling may nonland card; owner may play it remains first costs {2} more
+}

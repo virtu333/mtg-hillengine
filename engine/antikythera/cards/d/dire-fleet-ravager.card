@@ -1,0 +1,8 @@
+card "Dire Fleet Ravager" {
+  oracle_id b83080af-9616-4dc3-bc47-6ef84b9ccc1b
+  cost {3}{B}{B}
+  type Creature — Orc Pirate Wizard
+  pt 4/4
+  keywords menace, deathtouch
+  triggered whenever this enters: each player loses third up life
+}

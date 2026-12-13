@@ -1,0 +1,34 @@
+scenario "Jhoira puts a cheap artifact onto the battlefield" {
+  battlefield A: "Jhoira, Ageless Innovator"
+  hand A: "Sol Ring", "Skyscanner"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jhoira, Ageless Innovator"
+  turn 1 A: choose "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert counters "Jhoira, Ageless Innovator" ingenuity 2
+  assert battlefield A contains "Sol Ring"
+  assert hand A contains "Skyscanner"
+  assert tapped "Jhoira, Ageless Innovator"
+}
+
+scenario "Jhoira cannot put an artifact above the counter count" {
+  battlefield A: "Jhoira, Ageless Innovator"
+  hand A: "Skyscanner"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jhoira, Ageless Innovator"
+  run_to turn 1 postcombat_main
+  assert counters "Jhoira, Ageless Innovator" ingenuity 2
+  assert hand A contains "Skyscanner"
+  assert battlefield A lacks "Skyscanner"
+}
+
+scenario "Jhoira's second activation allows a three-mana-value artifact" {
+  battlefield A: "Jhoira, Ageless Innovator" with 2 ingenuity
+  hand A: "Skyscanner"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jhoira, Ageless Innovator"
+  turn 1 A: choose "Skyscanner"
+  run_to turn 1 postcombat_main
+  assert counters "Jhoira, Ageless Innovator" ingenuity 4
+  assert battlefield A contains "Skyscanner"
+}

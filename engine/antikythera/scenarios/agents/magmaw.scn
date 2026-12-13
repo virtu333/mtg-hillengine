@@ -1,0 +1,13 @@
+scenario "sacrifice a nonland permanent to deal 1 damage" {
+  battlefield A: "Magmaw", "Grizzly Bears", 2 "Mountain"
+  turn 1 A: activate "Magmaw" sacrificing "Grizzly Bears" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "cannot sacrifice a land" {
+  battlefield A: "Magmaw", 2 "Mountain"
+  illegal turn 1 A: activate "Magmaw" sacrificing "Mountain" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

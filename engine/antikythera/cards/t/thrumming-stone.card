@@ -1,0 +1,6 @@
+card "Thrumming Stone" {
+  oracle_id b2bd40a1-1857-4f4c-aed6-d4e224ac0ef7
+  cost {5}
+  type Legendary Artifact
+  spells you cast have ripple 4
+}

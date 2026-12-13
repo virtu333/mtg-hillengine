@@ -1,0 +1,8 @@
+card "Hunted Lammasu" {
+  oracle_id a76667b5-2144-4395-a5c1-57cb3c29a99e
+  cost {2}{W}{W}
+  type Creature — Lammasu
+  pt 5/5
+  keywords flying
+  triggered whenever this enters: target opponent creates 1 "4/4 black Horror creature"
+}

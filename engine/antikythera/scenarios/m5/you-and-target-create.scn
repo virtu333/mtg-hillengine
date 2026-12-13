@@ -1,0 +1,24 @@
+scenario "Thran Spider: you and target opponent each create a tapped Powerstone" {
+  battlefield A: 3 "Wastes"
+  hand A: "Thran Spider"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thran Spider"
+  turn 1 A: trigger "Thran Spider" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Powerstone"
+  assert battlefield B contains 1 "Powerstone"
+  assert tapped A "Powerstone"
+  assert tapped B "Powerstone"
+}
+
+scenario "Oath of the Grey Host chapter I: you and target opponent each create a Food" {
+  battlefield A: 4 "Swamp"
+  hand A: "Oath of the Grey Host"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oath of the Grey Host"
+  turn 1 A: trigger "Oath of the Grey Host" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Food"
+  assert battlefield B contains 1 "Food"
+  assert untapped A "Food"
+}

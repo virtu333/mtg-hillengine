@@ -1,0 +1,8 @@
+card "O-Naginata" {
+  oracle_id 5641c831-5254-4ef2-ba48-328d86007479
+  cost {1}
+  type Artifact — Equipment
+  attached only to creature with power 3 or greater
+  static equipped: +3/+0, has trample
+  equip {2}
+}

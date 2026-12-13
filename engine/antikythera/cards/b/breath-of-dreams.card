@@ -1,0 +1,7 @@
+card "Breath of Dreams" {
+  oracle_id 477f5011-aaeb-4a5f-8a65-5fb45cb06389
+  cost {2}{U}{U}
+  type Enchantment
+  cumulative upkeep {U}
+  static green creature: has ability { cumulative upkeep {1} }
+}

@@ -1,0 +1,88 @@
+scenario "a ninth granted ability is kept (Kira's, granted last)" {
+  battlefield A: "Grizzly Bears", "Cryptolith Rite", "Mephidross Vampire", "Rok-Tahk, Budding Scientist", "Nadu, Winged Wisdom", "Battery Bearer", "Sporoloth Ancient", "Tocasia, Dig Site Mentor", "Phenax, God of Deception", "Kira, Great Glass-Spinner"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+}
+scenario "Krark's Thumb: the player may keep the losing coin" {
+  seed 0
+  battlefield A: "Krark's Thumb", 3 "Mountain"
+  hand A: "Molten Birth"
+  turn 1 A: cast "Molten Birth"
+  turn 1 A: decline "Krark's Thumb"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Elemental"
+  assert graveyard A contains "Molten Birth"
+}
+scenario "Krark's Thumb: keeping the winning coin" {
+  seed 0
+  battlefield A: "Krark's Thumb", 3 "Mountain"
+  hand A: "Molten Birth"
+  turn 1 A: cast "Molten Birth"
+  turn 1 A: accept "Krark's Thumb"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Molten Birth"
+}
+scenario "Chatterfang: the player chooses which Squirrels to sacrifice" {
+  battlefield A: "Chatterfang, Squirrel General", "Squirrel", "Squirrel", "Swamp"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Chatterfang, Squirrel General" x 1 targeting "Hill Giant"
+  turn 1 A: choose "Squirrel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Chatterfang, Squirrel General"
+  assert battlefield A contains 1 "Squirrel"
+  assert power "Hill Giant" 4
+}
+scenario "Chatterfang: sacrificing itself is the player's choice too" {
+  battlefield A: "Chatterfang, Squirrel General", "Squirrel", "Swamp"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Chatterfang, Squirrel General" x 1 targeting "Hill Giant"
+  turn 1 A: choose "Chatterfang, Squirrel General"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Chatterfang, Squirrel General"
+  assert battlefield A contains 1 "Squirrel"
+}
+scenario "an activated 'return this to hand' finds nothing once the creature died in response" {
+  battlefield A: "Savage Knuckleblade", 2 "Island", "Forest"
+  battlefield B: 2 "Swamp"
+  hand B: "Go for the Throat"
+  turn 1 A: activate "Savage Knuckleblade" ability 2
+  turn 1 B: cast "Go for the Throat" targeting "Savage Knuckleblade" in response to trigger "Savage Knuckleblade"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Savage Knuckleblade"
+  assert hand A lacks "Savage Knuckleblade"
+}
+scenario "an activated 'return this to hand' still returns it when it stayed" {
+  battlefield A: "Savage Knuckleblade", 2 "Island", "Forest"
+  turn 1 A: activate "Savage Knuckleblade" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Savage Knuckleblade"
+}
+scenario "Samite Censer-Bearer: each creature gets its own shield" {
+  battlefield A: "Samite Censer-Bearer", "Grizzly Bears", "Runeclaw Bear", "Plains"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock", "Shock"
+  turn 1 A: activate "Samite Censer-Bearer"
+  turn 1 end B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 end B: wait
+  turn 1 end B: cast "Shock" targeting "Runeclaw Bear"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Runeclaw Bear"
+  assert graveyard B count 2
+}
+scenario "Samite Censer-Bearer: a creature that arrives later has no shield" {
+  battlefield A: "Samite Censer-Bearer", "Plains", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Samite Censer-Bearer"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 end B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Grizzly Bears"
+}

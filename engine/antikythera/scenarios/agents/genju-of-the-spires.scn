@@ -1,0 +1,23 @@
+scenario "Genju of the Spires animates the Mountain as a 6/1 land creature" {
+  battlefield A: "Mountain", 2 "Forest", "Genju of the Spires" on "Mountain"
+  battlefield B: "Hill Giant"
+  hand B: "Shock"
+  turn 1 A: activate "Genju of the Spires"
+  run_to turn 1 begin_combat
+  assert is "Mountain" creature
+  assert is "Mountain" Spirit
+  assert is "Mountain" red
+  assert is "Mountain" land
+  assert power "Mountain" 6
+  assert toughness "Mountain" 1
+}
+scenario "Genju of the Spires returns to hand when the Mountain dies" {
+  battlefield A: "Mountain", 2 "Forest", "Genju of the Spires" on "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Genju of the Spires"
+  turn 1 begin_combat B: cast "Shock" targeting A "Mountain"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mountain"
+  assert hand A contains "Genju of the Spires"
+}

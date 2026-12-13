@@ -1,0 +1,9 @@
+card "Twinstrike" {
+  oracle_id 6d890c2a-2ed7-429d-a2b2-d261397f838d
+  cost {3}{B}{R}
+  type Instant
+  spell {
+    deal 2 damage to 2 target creature
+    label "Hellbent" destroy those targets instead if hand 0 or less
+  }
+}

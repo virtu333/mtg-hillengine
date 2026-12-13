@@ -1,0 +1,10 @@
+card "Ishkanah, Grafwidow" {
+  oracle_id 6f4861f4-1b3b-4dbc-b55b-196075d0a693
+  cost {4}{G}
+  type Legendary Creature — Spider
+  pt 3/5
+  short_name "Ishkanah"
+  keywords reach
+  label "Delirium" triggered whenever this enters if 4 card types in your graveyard: create 3 "1/2 green Spider creature with reach"
+  activated {6}{B}: target opponent loses count each Spider you control life
+}

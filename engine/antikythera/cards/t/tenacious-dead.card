@@ -1,0 +1,7 @@
+card "Tenacious Dead" {
+  oracle_id 9ae376d5-c68f-4a4b-851c-ebfd385b86dd
+  cost {B}
+  type Creature — Skeleton Warrior
+  pt 1/1
+  triggered when this dies: you may pay {1}{B}; if you do, return this to battlefield tapped
+}

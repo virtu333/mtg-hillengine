@@ -1,0 +1,8 @@
+card "Deathless Knight" {
+  oracle_id f96f1a94-6226-4e1f-a7fb-a43a276b3c3a
+  cost {B/G}{B/G}{B/G}{B/G}
+  type Creature — Skeleton Knight
+  pt 4/2
+  keywords haste
+  triggered from graveyard when you gain life first time each turn: return this to hand
+}

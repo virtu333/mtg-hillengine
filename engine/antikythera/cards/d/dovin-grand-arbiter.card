@@ -1,0 +1,9 @@
+card "Dovin, Grand Arbiter" {
+  oracle_id 596237da-3d51-4052-a8ca-2218efc1afb3
+  cost {1}{W}{U}
+  type Legendary Planeswalker — Dovin
+  loyalty 3
+  loyalty +1: until end of turn, delayed this: whenever creature you control deals combat damage to a player, put 1 loyalty counter on this
+  loyalty -1: create 1 "1/1 colorless Thopter artifact creature with flying"; you gain 1 life
+  loyalty -7: dig 10 take 3 card rest bottom random reword
+}

@@ -1,0 +1,8 @@
+card "Nature's Embrace" {
+  oracle_id 9ab101c2-215b-4736-873a-4a1ef6666b6d
+  cost {2}{G}
+  type Enchantment — Aura
+  enchant creature or land
+  static as long as attached is creature, enchanted: +2/+2
+  static as long as attached is land, enchanted: has ability { activated {T}: add any 2 }
+}

@@ -1,0 +1,6 @@
+card "Smallpox" {
+  oracle_id 7bd22c98-0782-447f-a5fa-4281585a3eab
+  cost {B}{B}
+  type Sorcery
+  spell: each player loses 1 life, each player discards 1 card, each player sacrifices 1 creature then each player sacrifices 1 land
+}

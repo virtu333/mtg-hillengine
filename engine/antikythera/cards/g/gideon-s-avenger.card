@@ -1,0 +1,7 @@
+card "Gideon's Avenger" {
+  oracle_id 5ca79852-d90d-47b0-8427-4da90779e205
+  cost {1}{W}{W}
+  type Creature — Human Soldier
+  pt 2/2
+  triggered whenever creature an opponent controls becomes tapped: put 1 +1/+1 counter on this
+}

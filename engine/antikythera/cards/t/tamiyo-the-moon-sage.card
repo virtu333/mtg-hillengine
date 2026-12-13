@@ -1,0 +1,9 @@
+card "Tamiyo, the Moon Sage" {
+  oracle_id f88be051-36ae-407e-bd5a-2b029c26414e
+  cost {3}{U}{U}
+  type Legendary Planeswalker — Tamiyo
+  loyalty 4
+  loyalty +1: tap target permanent; it doesn't untap next untap step
+  loyalty -2: draw count each tapped creature target player controls cards
+  loyalty -8: emblem "Tamiyo, the Moon Sage emblem"
+}

@@ -1,0 +1,10 @@
+card "Gideon, Champion of Justice" {
+  oracle_id 5843bf12-27db-4e7d-81ee-98874bea72c7
+  cost {2}{W}{W}
+  type Legendary Planeswalker — Gideon
+  loyalty 4
+  pronoun he
+  loyalty +1: put count each creature target opponent controls loyalty counters on this
+  loyalty 0: until end of turn, this becomes Human Soldier creature base count equal loyalty counters on this and gains indestructible; prevent all damage to this this turn
+  loyalty -15: exile all other permanent
+}

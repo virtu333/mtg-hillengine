@@ -1,0 +1,6 @@
+card "Worship" {
+  oracle_id 99f9a4c8-b59f-4a41-8577-6c1e4684b240
+  cost {3}{W}
+  type Enchantment
+  life floor 1 if you control creature
+}

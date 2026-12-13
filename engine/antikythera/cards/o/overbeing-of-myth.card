@@ -1,0 +1,7 @@
+card "Overbeing of Myth" {
+  oracle_id 5391f601-b778-413f-a31f-9f8b23b40f5c
+  cost {G/U}{G/U}{G/U}{G/U}{G/U}
+  type Creature — Spirit Avatar
+  static this: cda pt hand
+  triggered at beginning of your draw step: draw 1 card
+}

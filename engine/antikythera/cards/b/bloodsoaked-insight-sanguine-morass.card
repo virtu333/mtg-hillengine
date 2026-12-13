@@ -1,0 +1,13 @@
+card "Bloodsoaked Insight // Sanguine Morass" {
+  oracle_id c52fc8a1-43c6-41f8-b010-03be7c89ef1d
+  layout modal_dfc
+  cost {5}{B/R}{B/R}
+  type Sorcery
+  this spell costs {1} less count each life opponents lost this turn
+  spell: impulse 3 next turn first of target opponent any type if this way
+  face "Sanguine Morass" {
+    type Land
+    enters tapped
+    mana {B} or {R}
+  }
+}

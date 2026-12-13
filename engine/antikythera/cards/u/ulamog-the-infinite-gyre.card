@@ -1,0 +1,10 @@
+card "Ulamog, the Infinite Gyre" {
+  oracle_id b817bc56-9b4d-4c50-bafa-3c652b99578f
+  cost {11}
+  type Legendary Creature — Eldrazi
+  pt 10/10
+  triggered when you cast this: destroy target permanent
+  keyword indestructible
+  annihilator 4
+  triggered when this is put into a graveyard from anywhere: owner of this shuffles graveyard into library
+}

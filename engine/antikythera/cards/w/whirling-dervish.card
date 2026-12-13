@@ -1,0 +1,8 @@
+card "Whirling Dervish" {
+  oracle_id 43f89524-4b22-4707-9aba-6eb4c01d75dc
+  cost {G}{G}
+  type Creature — Human Monk
+  pt 1/1
+  keywords protection from black
+  triggered at beginning of every end step if this dealt damage to opponent this turn: put 1 +1/+1 counter on this
+}

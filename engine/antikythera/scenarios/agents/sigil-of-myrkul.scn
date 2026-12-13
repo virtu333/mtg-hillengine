@@ -1,0 +1,18 @@
+scenario "Four creature cards in graveyard after milling: counter and deathtouch" {
+  battlefield A: "Sigil of Myrkul", "Hill Giant"
+  graveyard A: 3 "Grizzly Bears"
+  library A: "Grizzly Bears", "Forest", "Forest"
+  run_to turn 1 declare_attackers
+  assert graveyard A count 4
+  assert counters "Hill Giant" +1/+1 1
+  assert has "Hill Giant" deathtouch
+}
+scenario "Only three creature cards: nothing happens" {
+  battlefield A: "Sigil of Myrkul", "Hill Giant"
+  graveyard A: 2 "Grizzly Bears"
+  library A: "Grizzly Bears", "Forest", "Forest"
+  run_to turn 1 declare_attackers
+  assert graveyard A count 3
+  assert counters "Hill Giant" +1/+1 0
+  assert has not "Hill Giant" deathtouch
+}

@@ -1,0 +1,17 @@
+scenario "discarding a creature card keeps it" {
+  battlefield A: 2 "Swamp", "Swamp"
+  hand A: "Hidden Horror", "Grizzly Bears"
+  turn 1 A: cast "Hidden Horror"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hidden Horror"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "no creature card to discard: sacrificed" {
+  battlefield A: 3 "Swamp"
+  hand A: "Hidden Horror", "Lightning Bolt"
+  turn 1 A: cast "Hidden Horror"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hidden Horror"
+  assert hand A count 1
+}

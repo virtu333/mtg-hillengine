@@ -1,0 +1,20 @@
+scenario "Saruman amasses Orcs for a noncreature spell's mana value" {
+  battlefield A: "Saruman, the White Hand", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Divination", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Orc Army" +1/+1 1
+  assert is "Orc Army" "Orc"
+  assert life B 17
+}
+scenario "Saruman does not amass for a creature spell" {
+  battlefield A: "Saruman, the White Hand", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Orc Army"
+}

@@ -1,0 +1,11 @@
+card "Drana and Linvala" {
+  oracle_id 7abc2a1b-b758-480b-9415-f8f5369ab52f
+  cost {1}{W}{W}{B}
+  type Legendary Creature — Vampire Angel
+  pt 3/4
+  keyword flying
+  keyword vigilance
+  static creature your opponents control: has can't activate
+  static this: has all activated abilities of all creature your opponents control
+  spells this you cast have spend any color abilities only
+}

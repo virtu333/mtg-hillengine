@@ -1,0 +1,28 @@
+scenario "Phoenix returns when an opponent took 3 damage" {
+  battlefield A: "Mountain", "Mountain"
+  graveyard A: "Lightning Phoenix"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  turn 1 end A: accept "Lightning Phoenix"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Lightning Phoenix"
+  assert life B 17
+}
+scenario "Phoenix stays when damage is less than 3" {
+  battlefield A: "Mountain", "Mountain"
+  graveyard A: "Lightning Phoenix"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert graveyard A contains "Lightning Phoenix"
+}
+scenario "Phoenix can't block" {
+  battlefield A: "Lightning Phoenix"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: block "Grizzly Bears" with "Lightning Phoenix"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}

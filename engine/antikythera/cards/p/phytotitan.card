@@ -1,0 +1,7 @@
+card "Phytotitan" {
+  oracle_id 2541e0cd-2cc1-4e47-94e3-030c1cb1a6bd
+  cost {4}{G}{G}
+  type Creature — Plant Elemental
+  pt 7/2
+  triggered when this dies: delayed this: return it to battlefield tapped at beginning of their next upkeep
+}

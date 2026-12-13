@@ -1,0 +1,19 @@
+scenario "lost in the spirit world bounces and makes a spirit" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lost in the Spirit World"
+  turn 1 A: cast "Lost in the Spirit World" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Grizzly Bears"
+  assert hand B contains "Grizzly Bears"
+  assert battlefield A contains "Spirit"
+  assert power "Spirit" 1
+}
+scenario "lost in the spirit world with no target" {
+  battlefield A: 3 "Island"
+  hand A: "Lost in the Spirit World"
+  turn 1 A: cast "Lost in the Spirit World" targeting none
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Spirit"
+  assert graveyard A contains "Lost in the Spirit World"
+}

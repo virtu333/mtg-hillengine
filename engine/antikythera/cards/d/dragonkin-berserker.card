@@ -1,0 +1,9 @@
+card "Dragonkin Berserker" {
+  oracle_id 06b77a80-4968-4385-960a-fb66bb4faa94
+  cost {1}{R}
+  type Creature — Human Berserker
+  pt 2/2
+  keywords first strike
+  boast abilities you activate cost {1} less count each Dragon you control
+  boast {4}{R}: create 1 "5/5 red Dragon creature with flying"
+}

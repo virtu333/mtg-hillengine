@@ -1,0 +1,7 @@
+card "Satyr Firedancer" {
+  oracle_id b30edff0-3716-4dbb-b445-5329b08e36f4
+  cost {1}{R}
+  type Enchantment Creature — Satyr
+  pt 1/1
+  triggered whenever instant or sorcery you control deals damage to opponent: deal that much damage to target creature that player controls
+}

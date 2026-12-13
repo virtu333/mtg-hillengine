@@ -1,0 +1,9 @@
+card "Linvala, Shield of Sea Gate" {
+  oracle_id afd8ff3e-1d57-4fc5-91dc-1a8400c98787
+  cost {1}{W}{U}
+  type Legendary Creature — Angel Wizard
+  pt 3/3
+  keywords flying
+  triggered at beginning of your combat step if full party: detain spelled target nonland permanent an opponent controls
+  activated sacrifice this: each creature you control gains choice of hexproof or indestructible until end of turn
+}

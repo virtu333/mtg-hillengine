@@ -1,0 +1,8 @@
+card "Georgiou, Terran Emperor" {
+  oracle_id 31932df4-0be8-45c4-8b22-84119d9c20ba
+  cost {4}{B}{B}
+  type Legendary Creature — Human Rogue Noble
+  pt 4/6
+  you don't lose for zero life
+  triggered at beginning of your end step: you lose 3 life and draw 1 card; then if your life total 0 or less, create 10 "1/1 red Officer creature"
+}

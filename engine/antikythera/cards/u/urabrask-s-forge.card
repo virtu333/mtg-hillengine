@@ -1,0 +1,6 @@
+card "Urabrask's Forge" {
+  oracle_id 7c4b2203-a937-4d91-8e39-2283fe686b45
+  cost {2}{R}
+  type Artifact
+  triggered at beginning of your combat: put 1 oil counters on this then create 1 "0/1 red Phyrexian Horror creature with trample and haste" sized count where oil counters on this; delayed that token: sacrifice that token at beginning of the next end step
+}

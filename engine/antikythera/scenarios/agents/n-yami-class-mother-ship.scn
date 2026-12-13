@@ -1,0 +1,18 @@
+scenario "permanent on top goes onto the battlefield" {
+  battlefield A: "N'Yami-Class Mother Ship", "Hill Giant"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 precombat_main A: activate "N'Yami-Class Mother Ship"
+  turn 1 declare_attackers A: attack "N'Yami-Class Mother Ship"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "instant on top goes to hand" {
+  battlefield A: "N'Yami-Class Mother Ship", "Hill Giant"
+  library A: "Lightning Bolt", "Forest"
+  turn 1 precombat_main A: activate "N'Yami-Class Mother Ship"
+  turn 1 declare_attackers A: attack "N'Yami-Class Mother Ship"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert library A contains "Forest"
+}

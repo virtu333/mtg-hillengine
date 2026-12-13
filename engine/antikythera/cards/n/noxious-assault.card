@@ -1,0 +1,6 @@
+card "Noxious Assault" {
+  oracle_id 95c0611a-b6f1-4cb8-8b47-73aa9c2a7d2c
+  cost {3}{G}{G}
+  type Sorcery
+  spell: each creature you control gets +2/+2 until end of turn; delayed this: whenever creature blocks this turn, its controller gets 1 poison counters
+}

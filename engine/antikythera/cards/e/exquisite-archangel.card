@@ -1,0 +1,8 @@
+card "Exquisite Archangel" {
+  oracle_id 472efb69-47c8-4c93-b60a-f6dba4364b8c
+  cost {5}{W}{W}
+  type Creature — Angel
+  pt 5/5
+  keywords flying
+  lose game instead exile this and life starting
+}

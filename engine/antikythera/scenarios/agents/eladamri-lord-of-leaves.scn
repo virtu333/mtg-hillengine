@@ -1,0 +1,28 @@
+scenario "eladamri gives other elves forestwalk and shroud" {
+  battlefield A: "Eladamri, Lord of Leaves", "Llanowar Elves"
+  hand B: "Shock"
+  battlefield B: 1 "Mountain", "Forest"
+  assert has "Llanowar Elves" forestwalk
+  assert has "Llanowar Elves" shroud
+  assert has not "Eladamri, Lord of Leaves" forestwalk
+  assert has not "Eladamri, Lord of Leaves" shroud
+}
+scenario "other elves can't be targeted but Eladamri can" {
+  battlefield A: "Eladamri, Lord of Leaves", "Llanowar Elves"
+  hand B: "Shock"
+  battlefield B: "Mountain"
+  start turn 2 B precombat_main
+  illegal turn 2 precombat_main B: cast "Shock" targeting "Llanowar Elves"
+  turn 2 precombat_main B: cast "Shock" targeting "Eladamri, Lord of Leaves"
+  run_to turn 2 end
+  assert graveyard A contains "Eladamri, Lord of Leaves"
+  assert battlefield A contains "Llanowar Elves"
+}
+scenario "forestwalk makes an elf unblockable against a Forest player" {
+  battlefield A: "Eladamri, Lord of Leaves", "Llanowar Elves"
+  battlefield B: "Forest", "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Llanowar Elves"
+  illegal turn 1 declare_blockers B: block "Llanowar Elves" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}

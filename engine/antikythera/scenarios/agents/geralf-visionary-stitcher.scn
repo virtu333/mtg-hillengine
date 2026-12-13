@@ -1,0 +1,22 @@
+scenario "Geralf sacrifices a creature for a Zombie of its toughness" {
+  battlefield A: "Geralf, Visionary Stitcher", "Serra Angel", "Island"
+  turn 1 A: activate "Geralf, Visionary Stitcher" sacrificing "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert power "Zombie" 4
+  assert toughness "Zombie" 4
+  assert has "Zombie" flying
+  assert tapped "Geralf, Visionary Stitcher"
+}
+scenario "Geralf cannot sacrifice itself" {
+  battlefield A: "Geralf, Visionary Stitcher", "Island"
+  illegal turn 1 A: activate "Geralf, Visionary Stitcher" sacrificing "Geralf, Visionary Stitcher"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Geralf, Visionary Stitcher"
+}
+scenario "Geralf cannot sacrifice a token" {
+  battlefield A: "Geralf, Visionary Stitcher", "Island", "Soldier"
+  illegal turn 1 A: activate "Geralf, Visionary Stitcher" sacrificing "Soldier"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Soldier"
+}

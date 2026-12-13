@@ -1,0 +1,7 @@
+card "Revenge of the Hunted" {
+  oracle_id 6292edfc-d75b-465e-9e10-9d259551b1a5
+  cost {4}{G}{G}
+  type Sorcery
+  spell: until end of turn, target creature gets +6/+6 and gains trample and lure
+  miracle {G}
+}

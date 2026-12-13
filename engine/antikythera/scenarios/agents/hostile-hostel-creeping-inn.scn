@@ -1,0 +1,35 @@
+scenario "Hostile Hostel transforms on the third soul counter and untaps" {
+  battlefield A: "Hostile Hostel" with 2 soul, "Grizzly Bears", "Plains"
+  turn 1 A: activate "Hostile Hostel" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Creeping Inn"
+  assert untapped "Creeping Inn"
+  assert counters "Creeping Inn" soul 0
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Hostile Hostel with one counter only gains a counter" {
+  battlefield A: "Hostile Hostel" with 1 soul, "Grizzly Bears", "Plains"
+  turn 1 A: activate "Hostile Hostel" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hostile Hostel"
+  assert counters "Hostile Hostel" soul 2
+  assert tapped "Hostile Hostel"
+}
+
+scenario "Creeping Inn drains for each creature card exiled with it" {
+  battlefield A: "Hostile Hostel" with 2 soul, "Grizzly Bears", "Plains"
+  graveyard A: "Hill Giant", "Serra Angel"
+  turn 1 A: activate "Hostile Hostel" sacrificing "Grizzly Bears"
+  turn 3 A: attack "Creeping Inn"
+  turn 3 A: choose "Hill Giant"
+  turn 5 A: attack "Creeping Inn"
+  turn 5 A: choose "Serra Angel"
+  run_to turn 3 end
+  assert exile A contains "Hill Giant"
+  assert life B 16
+  assert life A 21
+  run_to turn 5 end
+  assert life B 11
+  assert life A 23
+}

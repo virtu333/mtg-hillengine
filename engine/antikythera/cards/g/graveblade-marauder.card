@@ -1,0 +1,8 @@
+card "Graveblade Marauder" {
+  oracle_id 33f29fcb-c9ea-4d81-afa2-5c9575b4d58e
+  cost {2}{B}
+  type Creature — Human Warrior
+  pt 1/4
+  keywords deathtouch
+  triggered whenever this deals combat damage to a player: that player loses count equal graveyard creature life
+}

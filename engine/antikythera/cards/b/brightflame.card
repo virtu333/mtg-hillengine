@@ -1,0 +1,6 @@
+card "Brightflame" {
+  oracle_id 6473eac1-6786-47dd-8124-9f1c4b790ddf
+  cost {X}{R}{R}{W}{W}
+  type Sorcery
+  label "Radiance" spell: deal x damage to target creature and each other creature that shares color with target 1; you gain count equal damage dealt this way life
+}

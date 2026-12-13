@@ -1,0 +1,6 @@
+card "Telemin Performance" {
+  oracle_id 4014f665-08a6-4ae0-b4d7-5a69d043af6a
+  cost {3}{U}{U}
+  type Sorcery
+  spell: target opponent reveals until creature card; that player puts all noncreature revealed into graveyard then you put the creature card onto battlefield under your control
+}

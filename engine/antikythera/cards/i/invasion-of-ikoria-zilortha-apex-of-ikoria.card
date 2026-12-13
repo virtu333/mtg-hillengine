@@ -1,0 +1,15 @@
+card "Invasion of Ikoria // Zilortha, Apex of Ikoria" {
+  oracle_id 21d90735-5e04-4a8c-a546-ff26d4d5998d
+  layout transform
+  cost {X}{G}{G}
+  type Battle — Siege
+  defense 6
+  triggered when this enters: search library or graveyard non-Human creature card with mana value x or less to battlefield
+  face "Zilortha, Apex of Ikoria" {
+    type Legendary Creature — Dinosaur
+    pt 8/8
+    color green
+    keywords reach
+    static each non-Human creature you control: has may assign combat damage as though it weren't blocked
+  }
+}

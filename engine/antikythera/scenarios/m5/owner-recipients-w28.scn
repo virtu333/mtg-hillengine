@@ -1,0 +1,32 @@
+scenario "Hurkyl's Recall returns the artifacts target player owns, whoever controls them" {
+  battlefield A: 2 "Island", "Sol Ring", "Mind Stone"
+  battlefield B: "Wurmcoil Engine", "Mox Opal"
+  hand A: "Hurkyl's Recall"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hurkyl's Recall" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Wurmcoil Engine"
+  assert hand B contains "Mox Opal"
+  assert battlefield A contains "Sol Ring"
+}
+
+scenario "Hurkyl's Recall returns an artifact you control that target player owns" {
+  battlefield A: 3 "Island", 3 "Mountain", "Sol Ring"
+  battlefield B: "Ornithopter"
+  hand A: "Hurkyl's Recall", "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Ornithopter"
+  turn 1 A: cast "Hurkyl's Recall" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Ornithopter"
+  assert battlefield A contains "Sol Ring"
+}
+
+scenario "Enslave: enchanted creature deals 1 damage to its owner at your upkeep" {
+  battlefield A: "Enslave" on "Hill Giant"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  run_to turn 3 draw
+  assert life B 19
+  assert life A 20
+}

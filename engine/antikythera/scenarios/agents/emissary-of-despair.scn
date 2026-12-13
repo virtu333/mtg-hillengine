@@ -1,0 +1,15 @@
+scenario "Emissary of Despair drains per artifact" {
+  battlefield A: "Emissary of Despair"
+  battlefield B: 2 "Ornithopter"
+  start turn 3 A
+  turn 3 A: attack "Emissary of Despair"
+  run_to turn 3 postcombat_main
+  assert life B 16
+}
+scenario "Emissary of Despair with no artifacts" {
+  battlefield A: "Emissary of Despair"
+  start turn 3 A
+  turn 3 A: attack "Emissary of Despair"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}

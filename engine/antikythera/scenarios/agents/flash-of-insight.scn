@@ -1,0 +1,26 @@
+scenario "Flash of Insight takes one of the top X" {
+  battlefield A: 4 "Island"
+  hand A: "Flash of Insight"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  turn 1 precombat_main A: cast "Flash of Insight" x 2
+  turn 1 precombat_main A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert hand A lacks "Grizzly Bears"
+  assert graveyard A contains "Flash of Insight"
+}
+
+scenario "flashback exiles X blue cards from the graveyard" {
+  battlefield A: 2 "Island"
+  graveyard A: "Flash of Insight", "Wind Drake", "Counterspell", "Grizzly Bears"
+  library A: "Forest", "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flash of Insight" from graveyard x 2
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert exile A contains "Wind Drake"
+  assert exile A contains "Counterspell"
+  assert exile A contains "Flash of Insight"
+  assert graveyard A contains "Grizzly Bears"
+}

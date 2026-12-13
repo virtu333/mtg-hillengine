@@ -1,0 +1,8 @@
+card "Crystalline Entity" {
+  oracle_id ca6f43d8-1498-4a13-b1cc-2d135b24a8b6
+  cost {8}
+  type Artifact Creature — Elemental
+  pt 7/7
+  keywords flying
+  triggered when this enters if you cast it: destroy each nonartifact creature
+}

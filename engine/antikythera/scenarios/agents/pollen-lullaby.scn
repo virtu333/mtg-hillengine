@@ -1,0 +1,25 @@
+scenario "Pollen Lullaby: winning the clash keeps the opponent's creatures tapped" {
+  hand A: "Pollen Lullaby"
+  battlefield A: "Plains", "Plains"
+  battlefield B: "Grizzly Bears" tapped, "Forest" tapped
+  library A: "Hill Giant", "Plains"
+  library B: "Forest", "Forest"
+  start turn 1 A
+  turn 1 A: cast "Pollen Lullaby"
+  run_to turn 2 precombat_main
+  assert tapped "Grizzly Bears"
+  assert untapped "Forest"
+}
+
+scenario "Pollen Lullaby prevents combat damage" {
+  hand A: "Pollen Lullaby"
+  battlefield A: "Plains", "Plains"
+  battlefield B: "Hill Giant"
+  library A: "Plains", "Plains"
+  library B: "Hill Giant", "Forest"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Pollen Lullaby"
+  run_to turn 3 precombat_main
+  assert life A 20
+}

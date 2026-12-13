@@ -1,0 +1,15 @@
+scenario "Slimefoot and Squee makes a Saproling when it attacks" {
+  battlefield A: "Slimefoot and Squee"
+  turn 1 A: attack "Slimefoot and Squee"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Saproling"
+}
+scenario "Returns itself and another creature from the graveyard" {
+  battlefield A: "Saproling", "Swamp", "Mountain", "Forest", "Plains"
+  graveyard A: "Slimefoot and Squee", "Grizzly Bears"
+  turn 1 A: activate "Slimefoot and Squee" sacrificing "Saproling" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Slimefoot and Squee"
+  assert battlefield A contains "Saproling"
+}

@@ -1,0 +1,8 @@
+card "Nyla, Shirshu Sleuth" {
+  oracle_id 3492cee8-b854-449a-ada4-a4e8a4333d87
+  cost {4}{B}
+  type Legendary Creature — Mole Beast
+  pt 4/5
+  triggered whenever this enters: exile up to 1 target creature card from your graveyard; if you do, you lose count where mana value of that target 1 life and create count where mana value of that target 1 "Clue"
+  triggered at beginning of your end step if you control no Clue: return target card exiled with this to hand
+}

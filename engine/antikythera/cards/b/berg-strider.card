@@ -1,0 +1,7 @@
+card "Berg Strider" {
+  oracle_id 9bdd68e7-7787-4579-a128-09e78fdbf0e2
+  cost {4}{U}
+  type Snow Creature — Giant Wizard
+  pt 4/4
+  triggered when this enters: tap target artifact or creature an opponent controls; if spent {S}, that target 1 doesn't untap next untap step
+}

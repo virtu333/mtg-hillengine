@@ -1,0 +1,6 @@
+card "Earth Surge" {
+  oracle_id fb8fae53-3b06-41d8-baa0-638820a4b550
+  cost {3}{G}
+  type Enchantment
+  static each land creature: +2/+2
+}

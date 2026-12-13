@@ -1,0 +1,12 @@
+card "Mockingbird" {
+  oracle_id b9df2cdf-397c-458d-89cf-911568737ffa
+  cost {X}{U}
+  type Creature — Bird Bard
+  pt 1/1
+  keywords flying
+  enters as copy of creature with mana value at most count equal mana spent this
+  except {
+    subtypes Bird
+    keywords flying
+  }
+}

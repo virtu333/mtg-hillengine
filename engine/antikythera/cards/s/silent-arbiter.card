@@ -1,0 +1,8 @@
+card "Silent Arbiter" {
+  oracle_id 1cdf30de-d88c-421a-80df-4917bbd2f09e
+  cost {4}
+  type Artifact Creature — Construct
+  pt 1/5
+  no more than one creature can attack each combat
+  no more than one creature can block each combat
+}

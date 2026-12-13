@@ -1,0 +1,14 @@
+scenario "Paupers' Cage hurts an opponent with two or fewer cards" {
+  battlefield A: "Paupers' Cage"
+  hand B: "Forest", "Forest"
+  start turn 2 B upkeep
+  run_to turn 2 draw
+  assert life B 18
+}
+scenario "Paupers' Cage does nothing against a full hand" {
+  battlefield A: "Paupers' Cage"
+  hand B: "Forest", "Forest", "Forest", "Forest"
+  start turn 2 B upkeep
+  run_to turn 2 draw
+  assert life B 20
+}

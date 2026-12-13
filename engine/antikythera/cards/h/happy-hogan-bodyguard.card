@@ -1,0 +1,8 @@
+card "Happy Hogan, Bodyguard" {
+  oracle_id daaf33d8-2ee2-41f8-9872-66b6493c6e13
+  cost {5}{U}
+  type Legendary Creature — Human Advisor
+  pt 3/3
+  keywords vigilance
+  triggered whenever this enters: owner of target creature an opponent controls puts it into library 2 from top or bottom
+}

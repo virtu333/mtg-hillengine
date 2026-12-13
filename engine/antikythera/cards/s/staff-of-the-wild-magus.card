@@ -1,0 +1,6 @@
+card "Staff of the Wild Magus" {
+  oracle_id 6bdff38d-0a52-42e5-86ea-edd7029b44f6
+  cost {3}
+  type Artifact
+  triggered whenever you cast green spell or whenever Forest you control enters: you gain 1 life
+}

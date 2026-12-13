@@ -1,0 +1,6 @@
+card "Emrakul's Influence" {
+  oracle_id 92eb07ca-ec57-48c3-98ce-9e878bd968c1
+  cost {2}{G}{G}
+  type Enchantment
+  triggered whenever you cast Eldrazi creature with mana value 7 or greater spell: draw 2 cards
+}

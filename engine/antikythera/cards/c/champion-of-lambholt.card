@@ -1,0 +1,8 @@
+card "Champion of Lambholt" {
+  oracle_id c549b0fd-1e08-4873-952e-a14dc45a0fd2
+  cost {1}{G}{G}
+  type Creature — Human Warrior
+  pt 1/1
+  ban blocking yours creature with power less than count equal power
+  triggered whenever another creature you control enters: put 1 +1/+1 counter on this
+}

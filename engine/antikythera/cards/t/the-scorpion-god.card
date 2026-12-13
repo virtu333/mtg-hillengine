@@ -1,0 +1,9 @@
+card "The Scorpion God" {
+  oracle_id aff223d4-6338-460d-a4d5-d45f522864dc
+  cost {3}{B}{R}
+  type Legendary Creature — God
+  pt 6/5
+  triggered whenever creature with -1/-1 counter dies: draw 1 card
+  activated {1}{B}{R}: put 1 -1/-1 counters on another target creature
+  triggered when this dies: delayed this: return it to hand at beginning of the next end step
+}

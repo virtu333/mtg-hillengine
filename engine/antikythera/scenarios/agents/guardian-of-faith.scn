@@ -1,0 +1,15 @@
+scenario "Guardian of Faith phases out two other creatures you control, not the opponent's" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 3 "Plains"
+  battlefield B: "Serra Angel"
+  hand A: "Guardian of Faith"
+  turn 1 A: cast "Guardian of Faith"
+  turn 1 A: trigger "Guardian of Faith" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A contains "Guardian of Faith"
+  assert battlefield B contains "Serra Angel"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}

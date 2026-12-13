@@ -1,0 +1,24 @@
+scenario "hungry lynx gives the opponent a deathtouch Rat at end step" {
+  battlefield A: "Hungry Lynx"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert battlefield B contains 1 "Rat"
+  assert has "Rat" deathtouch
+}
+scenario "hungry lynx grows when a Rat dies" {
+  battlefield A: "Hungry Lynx", "Mountain"
+  battlefield B: "Rat"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Rat"
+  run_to turn 1 postcombat_main
+  assert counters "Hungry Lynx" +1/+1 1
+  assert power "Hungry Lynx" 3
+}
+scenario "hungry lynx has protection from Rats" {
+  battlefield A: "Hungry Lynx"
+  battlefield B: "Rat"
+  turn 1 A: attack "Hungry Lynx"
+  illegal turn 1 declare_blockers B: block "Hungry Lynx" with "Rat"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

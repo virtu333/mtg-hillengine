@@ -1,0 +1,191 @@
+# Wave 27: counter cards on existing forms with new kinds, "named"
+# counter conditions, "remove all <kind> counters" costs and effects,
+# "without a <kind> counter" filters.
+
+scenario "Assemble the Legion makes a Soldier per muster counter" {
+  battlefield A: "Assemble the Legion" with 2 muster
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert counters "Assemble the Legion" muster 3
+  assert battlefield A contains 3 "Soldier"
+  assert has newest A "Soldier" haste
+}
+
+scenario "Call for Unity counts unity counters, and revolt adds one" {
+  battlefield A: "Call for Unity" with 1 unity, "Grizzly Bears", "Llanowar Elves", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Llanowar Elves"
+  run_to turn 1 cleanup
+  assert counters "Call for Unity" unity 2
+  assert power "Grizzly Bears" 4
+}
+
+scenario "Call for Unity: no revolt, no counter" {
+  battlefield A: "Call for Unity" with 1 unity, "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert counters "Call for Unity" unity 1
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Chitterspitter: sacrifice a token for an acorn counter" {
+  battlefield A: "Chitterspitter", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chitterspitter"
+  run_to turn 3 upkeep
+  turn 3 upkeep A: accept "Chitterspitter"
+  run_to turn 3 precombat_main
+  assert counters "Chitterspitter" acorn 1
+  assert battlefield A lacks "Squirrel"
+}
+
+scenario "Chitterspitter pumps Squirrels" {
+  battlefield A: "Chitterspitter" with 2 acorn, "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chitterspitter"
+  run_to turn 1 postcombat_main
+  assert power "Squirrel" 3
+}
+
+scenario "Dawn of a New Age draws, then sacrifices itself with its last hope counter" {
+  battlefield A: "Dawn of a New Age" with 1 hope
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert hand A count 1
+  assert graveyard A contains "Dawn of a New Age"
+  assert life A 24
+}
+
+scenario "Dawn of a New Age keeps going with hope counters left" {
+  battlefield A: "Dawn of a New Age" with 2 hope
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert hand A count 1
+  assert counters "Dawn of a New Age" hope 1
+  assert life A 20
+}
+
+scenario "Dawn of a New Age enters with a hope counter per creature" {
+  battlefield A: "Grizzly Bears", "Llanowar Elves", 2 "Plains"
+  hand A: "Dawn of a New Age"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dawn of a New Age"
+  run_to turn 1 postcombat_main
+  assert counters "Dawn of a New Age" hope 2
+}
+
+scenario "Azor's Elocutors wins with its fifth filibuster counter" {
+  battlefield A: "Azor's Elocutors" with 4 filibuster
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert winner A
+}
+
+scenario "Azor's Elocutors loses a filibuster counter to damage" {
+  battlefield A: "Azor's Elocutors" with 3 filibuster
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert counters "Azor's Elocutors" filibuster 2
+}
+
+scenario "Daredevil Dragster gets a velocity counter after attacking" {
+  battlefield A: "Daredevil Dragster", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Daredevil Dragster"
+  turn 1 A: attack "Daredevil Dragster"
+  run_to turn 1 postcombat_main
+  assert counters "Daredevil Dragster" velocity 1
+  assert life B 16
+}
+
+scenario "Daredevil Dragster sacrifices itself for two cards at two velocity counters" {
+  battlefield A: "Daredevil Dragster" with 1 velocity, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Daredevil Dragster"
+  turn 1 A: attack "Daredevil Dragster"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Daredevil Dragster"
+  assert hand A count 2
+}
+
+scenario "Gwafa Hazid's bribery counter stops attacks and draws its controller a card" {
+  battlefield A: "Gwafa Hazid, Profiteer", "Plains", "Island"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gwafa Hazid, Profiteer" targeting "Grizzly Bears"
+  illegal turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Grizzly Bears" bribery 1
+  assert life A 20
+  # one from Gwafa, one for B's draw step
+  assert hand B count 2
+}
+
+scenario "Hellion Crucible makes a Hellion for two pressure counters" {
+  battlefield A: "Hellion Crucible" with 2 pressure, "Mountain", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hellion Crucible" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hellion"
+  assert graveyard A contains "Hellion Crucible"
+}
+
+scenario "Relic Amulet deals damage equal to the charge counters removed" {
+  battlefield A: "Relic Amulet" with 3 charge, 2 "Mountain"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Relic Amulet" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Relic Amulet" charge 0
+}
+
+scenario "Relic Amulet with two charge counters doesn't kill a 3/3" {
+  battlefield A: "Relic Amulet" with 2 charge, 2 "Mountain"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Relic Amulet" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert counters "Relic Amulet" charge 0
+}
+
+scenario "Relic Amulet gets a charge counter for an instant" {
+  battlefield A: "Relic Amulet", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Relic Amulet" charge 1
+}
+
+scenario "Hindervines prevents combat damage from creatures without +1/+1 counters" {
+  battlefield A: "Grizzly Bears", "Hill Giant" with 1 +1/+1
+  battlefield B: 3 "Forest"
+  hand B: "Hindervines"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 declare_attackers B: cast "Hindervines"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Arcus Acolyte gives outlast to creatures without +1/+1 counters" {
+  battlefield A: "Arcus Acolyte", "Grizzly Bears", "Hill Giant" with 1 +1/+1, "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Arcus Acolyte: a creature with a +1/+1 counter has no outlast" {
+  battlefield A: "Arcus Acolyte", "Hill Giant" with 1 +1/+1, "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Hill Giant"
+  run_to turn 1 postcombat_main
+}

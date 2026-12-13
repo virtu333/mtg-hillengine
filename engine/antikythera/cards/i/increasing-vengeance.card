@@ -1,0 +1,7 @@
+card "Increasing Vengeance" {
+  oracle_id a5ca7bd9-0964-405f-adb9-7c27153595e6
+  cost {R}{R}
+  type Instant
+  spell: copy target instant or sorcery spell you control new targets; if cast from graveyard, copy that target 1 times 2 new targets instead
+  flashback {3}{R}{R}
+}

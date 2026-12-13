@@ -1,0 +1,6 @@
+card "Nissa's Encouragement" {
+  oracle_id 55e897e9-5c70-4e32-8f24-3e0fefa319cd
+  cost {4}{G}
+  type Sorcery
+  spell: search library and graveyard card named "Forest" and card named "Brambleweft Behemoth" and card named "Nissa, Genesis Mage" reveal to hand
+}

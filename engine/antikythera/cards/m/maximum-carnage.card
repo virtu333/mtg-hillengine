@@ -1,0 +1,8 @@
+card "Maximum Carnage" {
+  oracle_id 7351fca5-8672-4ba3-a015-bd4b6b289efc
+  cost {4}{R}
+  type Enchantment — Saga
+  triggered chapter 1: goad spelled each single creature
+  triggered chapter 2: add {R}{R}{R}
+  triggered chapter 3: deal 5 damage to each opponent
+}

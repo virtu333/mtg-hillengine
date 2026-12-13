@@ -1,0 +1,6 @@
+card "Crown of Empires" {
+  oracle_id b1298ce8-b318-4d5b-83f2-e274726dfca5
+  cost {2}
+  type Artifact
+  activated {3}, {T}: tap target creature; gain control of that target 1 indefinitely instead if you control artifact named "Scepter of Empires" and artifact named "Throne of Empires"
+}

@@ -1,0 +1,8 @@
+card "Curse of the Cabal" {
+  oracle_id cafede0d-aa14-4266-b619-321ac756262d
+  cost {9}{B}
+  type Sorcery
+  spell: target player sacrifices half down permanent
+  suspend 2 {2}{B}{B}
+  triggered from exile at beginning of each player's upkeep if suspended: that player may sacrifice 1 permanent chosen; if they do, put 2 time counter on this
+}

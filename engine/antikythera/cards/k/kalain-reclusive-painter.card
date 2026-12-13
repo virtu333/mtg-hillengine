@@ -1,0 +1,8 @@
+card "Kalain, Reclusive Painter" {
+  oracle_id 4fca09ac-8134-43d9-a84b-686db5e2bf69
+  cost {B}{R}
+  type Legendary Creature — Human Elf Bard
+  pt 1/2
+  triggered when this enters: create 1 "Treasure"
+  replace other creature you control enter: with count each treasure spent +1/+1 counter
+}

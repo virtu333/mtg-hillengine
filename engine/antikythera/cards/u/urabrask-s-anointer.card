@@ -1,0 +1,7 @@
+card "Urabrask's Anointer" {
+  oracle_id a09c134b-7802-4526-9250-ec5cc637d9c0
+  cost {3}{R}
+  type Artifact Creature — Phyrexian Wizard
+  pt 4/2
+  triggered when this enters: this deals count where permanent you control with oil counter damage to any target
+}

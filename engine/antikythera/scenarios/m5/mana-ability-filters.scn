@@ -1,0 +1,59 @@
+scenario "Moonsilver Key finds an artifact card with a mana ability" {
+  battlefield A: "Moonsilver Key", "Mountain"
+  library A: "Ornithopter", "Mind Stone", "Plains"
+  turn 1 A: activate "Moonsilver Key"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mind Stone"
+  assert graveyard A contains "Moonsilver Key"
+}
+scenario "Ravager Wurm destroys a land with a nonmana activated ability" {
+  battlefield A: 3 "Forest", 3 "Mountain", "Mountain"
+  battlefield B: "Mutavault", "Forest"
+  hand A: "Ravager Wurm"
+  turn 1 A: cast "Ravager Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Mutavault"
+  assert battlefield B contains "Forest"
+}
+scenario "Ravager Wurm can't target a land with only mana abilities" {
+  battlefield A: 3 "Forest", 3 "Mountain", "Mountain"
+  battlefield B: "Forest"
+  hand A: "Ravager Wurm"
+  turn 1 A: cast "Ravager Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Forest"
+}
+scenario "Rage Extractor: a spell with Phyrexian mana deals its mana value" {
+  battlefield A: "Rage Extractor", 2 "Mountain"
+  hand A: "Gut Shot"
+  turn 1 A: cast "Gut Shot" targeting player B
+  turn 1 A: trigger "Rage Extractor" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "Rage Extractor ignores spells without Phyrexian mana" {
+  battlefield A: "Rage Extractor", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 20
+}
+scenario "Obsidian Charmaw costs less for each opposing land that could produce {C}" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Wastes", "Mind Stone", "Eldrazi Temple"
+  hand A: "Obsidian Charmaw"
+  turn 1 A: cast "Obsidian Charmaw"
+  turn 1 A: trigger "Obsidian Charmaw" targeting "Eldrazi Temple"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Obsidian Charmaw"
+  assert battlefield B lacks "Eldrazi Temple"
+}
+scenario "Obsidian Charmaw: colored lands don't reduce it" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Forest", "Breeding Pool"
+  hand A: "Obsidian Charmaw", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Obsidian Charmaw"
+  run_to turn 1 postcombat_main
+}

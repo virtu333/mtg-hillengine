@@ -1,0 +1,7 @@
+card "Freelance Muscle" {
+  oracle_id 8a749efc-e333-448e-8652-2dc4e6633e6b
+  cost {4}{G}
+  type Creature — Rhino Warrior
+  pt 4/4
+  triggered whenever this attacks or blocks: it gets +1/+1 count where greatest power andor toughness other creature you control until end of turn
+}

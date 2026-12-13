@@ -1,0 +1,21 @@
+scenario "makes a Prism token" {
+  battlefield A: "Diamond Kaleidoscope", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Diamond Kaleidoscope"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Prism"
+  assert power "Prism" 0
+  assert toughness "Prism" 1
+  assert tapped "Diamond Kaleidoscope"
+}
+scenario "sacrificing a Prism pays for a spell" {
+  battlefield A: "Diamond Kaleidoscope", "Prism"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Diamond Kaleidoscope" sacrificing "Prism"
+  turn 1 A: choose red
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains 0 "Prism"
+}

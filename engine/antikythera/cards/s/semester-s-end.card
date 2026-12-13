@@ -1,0 +1,6 @@
+card "Semester's End" {
+  oracle_id 3aeba3c2-5517-4870-8802-29b0fa70ffae
+  cost {3}{W}
+  type Instant
+  spell: exile any number of target andor creature or planeswalker you control; delayed target 1: at beginning of the next end step, return those cards to battlefield with 1 additional +1/+1 counter and 1 loyalty counter if creature late
+}

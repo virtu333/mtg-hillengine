@@ -1,0 +1,7 @@
+card "March of Otherworldly Light" {
+  oracle_id ed06e421-480c-40c8-8c3e-1e466e5327b2
+  cost {X}{W}
+  type Instant
+  additional cost may exile any number white cards from hand less {2} each
+  spell: exile target artifact or creature or enchantment with mana value X or less
+}

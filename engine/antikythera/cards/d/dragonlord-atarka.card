@@ -1,0 +1,8 @@
+card "Dragonlord Atarka" {
+  oracle_id daff70a4-a990-47c9-b6ef-2c379272c8a3
+  cost {5}{R}{G}
+  type Legendary Creature — Elder Dragon
+  pt 8/8
+  keywords flying, trample
+  triggered when this enters: deal 5 damage divided among any number of target andor creature or planeswalker your opponents control
+}

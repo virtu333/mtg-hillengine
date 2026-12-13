@@ -1,0 +1,10 @@
+card "Gigantoplasm" {
+  oracle_id 52fdfe4b-10a7-421d-80ea-f6c39013062b
+  cost {3}{U}
+  type Creature — Shapeshifter
+  pt 0/0
+  enters as copy of creature
+  except {
+    activated {X}: this has base power and toughness X indefinitely
+  }
+}

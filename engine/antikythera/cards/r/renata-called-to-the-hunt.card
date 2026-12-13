@@ -1,0 +1,8 @@
+card "Renata, Called to the Hunt" {
+  oracle_id 6761b077-7a89-42c9-93ab-675fe4231564
+  cost {2}{G}{G}
+  type Legendary Enchantment Creature — Demigod
+  pt */3
+  static this: cda power devotion green
+  replace each other creature you control enters: with 1 +1/+1 counter
+}

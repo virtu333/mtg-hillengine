@@ -1,0 +1,8 @@
+card "Ranger-Captain of Eos" {
+  oracle_id cada3481-cc2b-4412-b9b5-0436af53aad2
+  cost {1}{W}{W}
+  type Creature — Human Soldier Ranger
+  pt 3/3
+  triggered when this enters: you may search creature card with mana value 1 or less reveal to hand
+  activated sacrifice this: each opponent can't cast noncreature spell this turn
+}
