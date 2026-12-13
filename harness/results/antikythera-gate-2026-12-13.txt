@@ -1,0 +1,5 @@
+# Antikythera Oracle round-trip gate, commit ee7b1e9a0, 2026-12-13
+# Scryfall oracle_cards.jsonl.gz and rulings.jsonl.gz matched sources.lock hashes.
+# MTGJSON CardTypes.json did NOT match the lock (lock 50bb9673..., live 76f081d1...),
+# so `aky-cards ingest --locked` fails until the lock is refreshed; the gate needs only Scryfall data.
+aky-cards gate: 26,194 card files; match 25,506; skipped 688 (tokens/emblems); mismatch 0; header/compile errors 0; 3.6 s

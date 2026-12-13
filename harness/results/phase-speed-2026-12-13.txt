@@ -1,0 +1,44 @@
+# Phase v0.145.0-3-gaa4c63b6ab headless, one thread per run, 4 cores, 2026-12-13
+# random = uniform pick from engine legal_actions; ai = phase_ai run_ai_actions_headless
+state clone after start_game: 8.3 us (4000)
+legal_actions at opening: 2108.4 us
+
+## azorius-momo-a vs jund-sacrifice
+mode random games 100 seed 1
+wins: P1 72  P2 28  draws 0  unfinished 0  stuck/errors 0
+mean turns 21.4, mean decisions 579
+100 games in 104.67s on one thread: 0.96 games/s, 553 decisions/s
+run hash bbad1961658adff0
+mode ai (VeryEasy) games 20 seed 1
+wins: P1 19  P2 1  draws 0  unfinished 0  stuck/errors 0
+mean turns 13.3, mean decisions 334
+20 games in 16.21s on one thread: 1.23 games/s, 412 decisions/s
+run hash 27ccd162556c51f8
+
+## azorius-momo-a vs mono-green-landfall
+mode random games 100 seed 1
+wins: P1 30  P2 70  draws 0  unfinished 0  stuck/errors 0
+mean turns 19.9, mean decisions 609
+100 games in 122.17s on one thread: 0.82 games/s, 498 decisions/s
+run hash 707ac92d50712d22
+mode ai (VeryEasy) games 20 seed 1
+wins: P1 13  P2 7  draws 0  unfinished 0  stuck/errors 0
+mean turns 13.3, mean decisions 343
+20 games in 17.45s on one thread: 1.15 games/s, 393 decisions/s
+run hash 6152d29905c1babf
+
+## jund-sacrifice vs mono-green-landfall
+mode random games 100 seed 1
+wins: P1 8  P2 92  draws 0  unfinished 0  stuck/errors 0
+mean turns 19.3, mean decisions 570
+100 games in 108.55s on one thread: 0.92 games/s, 525 decisions/s
+run hash 720bf8125202fd95
+mode ai (VeryEasy) games 20 seed 1
+wins: P1 2  P2 18  draws 0  unfinished 0  stuck/errors 0
+mean turns 15.2, mean decisions 406
+20 games in 24.60s on one thread: 0.81 games/s, 330 decisions/s
+run hash 0ab2a8b6e77f8ded
+
+## determinism: same seed twice (azorius-momo-a vs jund-sacrifice)
+random: run hash 4a07e1b1f42cc99a / run hash 4a07e1b1f42cc99a SAME
+ai --difficulty Medium: run hash 341fb549b636fa6e / run hash 341fb549b636fa6e SAME

@@ -17,6 +17,9 @@ against a separate checkout of the engine.
 | `sa-engine/bakeoff.rs` | Random-play driver for SA-engine on our decks, with an event-stream hash for determinism checks |
 | `gorge/bakeoff_cov_test.go` | gorge coverage check for a name list, using the same predicate as its `make report` |
 | `bench/run_speed.sh` | One-core throughput on the bake-off decks for Antikythera, SA-engine, gorge and Forge |
+| `phase/coverage.py` | Phase coverage for a name list, a set code and decks, from Phase's `coverage-data.json` |
+| `phase/bakeoff.rs` | Headless driver for Phase on our decks: random play or Phase's own AI, with per-game action hashes |
+| `phase/run_phase_speed.sh` | Phase one-core throughput and same-seed determinism on the bake-off decks |
 | `bench/deck_convert.py` | Converts a deck file to gorge JSON and Forge `.dck` |
 | `results/` | Raw output of the runs reported in the findings |
 
@@ -30,6 +33,7 @@ git clone https://github.com/smallchao/SA-engine
 git clone https://github.com/adams-shaun/gorge
 git clone --depth 1 https://github.com/Card-Forge/forge
 git clone --depth 1 https://github.com/magefree/mage
+git clone https://github.com/phase-rs/phase
 ```
 
 Build:
@@ -38,6 +42,7 @@ Build:
 - SA-engine: copy `sa-engine/bakeoff.rs` into `crates/mtg-engine/examples/`, then `cargo build --release --example bakeoff --example loadcheck`
 - gorge: `GOTOOLCHAIN=auto make build fetch-cards compile-cards` (needs Go 1.25.8; `GOTOOLCHAIN=auto` downloads it)
 - Forge: `mvn -B -pl forge-gui-desktop -am package -DskipTests`
+- Phase: `./scripts/gen-card-data.sh` (downloads MTGJSON and writes `client/public/card-data.json` and `coverage-data.json`; the harness needs nothing else, so skip `setup.sh`, whose debug WASM step needs more than 14 GB of memory and which skips card data when `tilt` is installed). Then copy `phase/bakeoff.rs` into `crates/phase-ai/examples/` and `cargo build --profile server-release -p phase-ai --example bakeoff`
 
 Then:
 
@@ -46,6 +51,8 @@ python3 -I harness/coverage/coverage.py harness/data/standard-names-2026-12-01.t
 python3 -I harness/provenance/compare_scripts.py ~/eng/SA-engine/cards/cardsfolder ~/eng/forge/forge-gui/res/cardsfolder
 ~/eng/Antikythera/target/release/aky scenario harness/scenarios/pilot.scn
 ENG=~/eng harness/bench/run_speed.sh
+python3 -I harness/phase/coverage.py ~/eng/phase harness/data/standard-names-2026-12-01.txt TRK harness/decks/*.txt
+harness/phase/run_phase_speed.sh ~/eng/phase harness/results/phase-speed-$(date +%F).txt
 cp harness/gorge/bakeoff_cov_test.go ~/eng/gorge/cmd/forgec/ && NAMES="$PWD/harness/data/standard-names-2026-12-01.txt" && (cd ~/eng/gorge && NAMES="$NAMES" go test ./cmd/forgec -run TestBakeoffCoverage -v)
 ```
 
@@ -54,8 +61,6 @@ check, which also covers Limited: `aky deck-check DECK --format standard --playa
 
 ## Not covered yet
 
-- Phase (phase-rs/phase): its card database is built from MTGJSON, which the
-  first bake-off session could not reach. Phase gets its own pass.
 - XMage as a server for team play: needs teammates at real clients.
 - Porting `pilot.scn` to the other engines' scenario formats.
 - Determinism across two different machines. Runs here repeat on one machine
