@@ -73,20 +73,20 @@ describe("runtime override reaches the server picker", () => {
   // rather than OFFICIAL: serverDetection reads DEFAULT !== OFFICIAL as
   // "self-hosted build", prepends that preset, and SERVER_PRESETS[0] becomes
   // the default pick.
-  it("makes the configured server the default pick and adds a self-hosted preset", async () => {
+  it("makes the configured server the only server the client knows", async () => {
     vi.resetModules();
     (window as { __PHASE_CONFIG__?: unknown }).__PHASE_CONFIG__ = {
       multiplayerServerUrl: SELF_HOSTED,
     };
     const detection = await import("../../services/serverDetection");
+    const config = await import("../multiplayerServer");
 
     expect(detection.DEFAULT_SERVER).toBe(SELF_HOSTED);
-    expect(detection.SERVER_PRESETS[0]).toEqual({
-      labelKey: "serverPicker.selfHosted",
-      url: SELF_HOSTED,
-    });
-    // The official entry survives, so a self-hoster's players can still reach it.
-    expect(detection.SERVER_PRESETS.some((p) => p.labelKey === "serverPicker.official")).toBe(true);
+    // A team's private build never lists or reaches the official lobby.
+    expect(detection.SERVER_PRESETS).toEqual([
+      { labelKey: "serverPicker.selfHosted", url: SELF_HOSTED },
+    ]);
+    expect(config.OFFICIAL_MULTIPLAYER_SERVER_URL).toBe(SELF_HOSTED);
   });
 
   it("leaves the official build with a single preset and no self-hosted row", async () => {

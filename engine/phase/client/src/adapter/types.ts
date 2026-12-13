@@ -643,6 +643,11 @@ export interface FormatConfig {
    */
   allow_debug_actions: boolean;
   /**
+   * Session capability for matches between people: stops depend only on each
+   * player's stop settings, never on whether they could act. Omitted when off.
+   */
+  fixed_stops?: boolean;
+  /**
    * Present exactly when `format` is a `Custom:<id>` string, and then
    * `custom_rules.id` must equal that id — the engine's
    * `validate_custom_rules_consistency` enforces the biconditional in both

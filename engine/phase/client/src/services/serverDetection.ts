@@ -4,6 +4,7 @@ import { useMultiplayerStore } from "../stores/multiplayerStore";
 import {
   DEFAULT_MULTIPLAYER_SERVER_URL,
   OFFICIAL_MULTIPLAYER_SERVER_URL,
+  PRIVATE_SERVER_ONLY,
   parseWebSocketUrl,
 } from "../config/multiplayerServer";
 
@@ -30,16 +31,18 @@ export interface ServerPreset {
  * clearly shows where this static bundle connects by default. Additional
  * one-off self-hosted servers are still entered through the custom URL field.
  */
-export const SERVER_PRESETS: ServerPreset[] = [
-  ...(DEFAULT_MULTIPLAYER_SERVER_URL === OFFICIAL_MULTIPLAYER_SERVER_URL
-    ? []
-    : [{ labelKey: "serverPicker.selfHosted", url: DEFAULT_MULTIPLAYER_SERVER_URL } satisfies ServerPreset]),
-  {
-    labelKey: "serverPicker.official",
-    url: OFFICIAL_MULTIPLAYER_SERVER_URL,
-    flag: "us",
-  },
-];
+export const SERVER_PRESETS: ServerPreset[] = PRIVATE_SERVER_ONLY
+  ? [{ labelKey: "serverPicker.selfHosted", url: DEFAULT_MULTIPLAYER_SERVER_URL }]
+  : [
+    ...(DEFAULT_MULTIPLAYER_SERVER_URL === OFFICIAL_MULTIPLAYER_SERVER_URL
+      ? []
+      : [{ labelKey: "serverPicker.selfHosted", url: DEFAULT_MULTIPLAYER_SERVER_URL } satisfies ServerPreset]),
+    {
+      labelKey: "serverPicker.official",
+      url: OFFICIAL_MULTIPLAYER_SERVER_URL,
+      flag: "us",
+    },
+  ];
 
 /** The default region's URL — first entry in {@link SERVER_PRESETS}. */
 export const DEFAULT_SERVER = SERVER_PRESETS[0].url;

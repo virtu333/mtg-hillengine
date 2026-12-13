@@ -19,7 +19,19 @@ import { runtimeConfigValue } from "./runtimeConfig";
  * Defaults to the production lobby, so release and self-hosted builds are
  * unchanged.
  */
-export const OFFICIAL_MULTIPLAYER_SERVER_URL = __OFFICIAL_MULTIPLAYER_SERVER_URL__;
+const RUNTIME_MULTIPLAYER_SERVER_URL = runtimeConfigValue(
+  "multiplayerServerUrl",
+  (value) => parseWebSocketUrl(value) !== null,
+);
+
+/** True when `/config.js` names this deployment's server (a team's private
+ *  build). That server then stands in for the official one everywhere (lobby
+ *  list, P2P broker, server directory), so the client never reaches
+ *  phase-rs.dev. */
+export const PRIVATE_SERVER_ONLY = RUNTIME_MULTIPLAYER_SERVER_URL !== null;
+
+export const OFFICIAL_MULTIPLAYER_SERVER_URL =
+  RUNTIME_MULTIPLAYER_SERVER_URL ?? __OFFICIAL_MULTIPLAYER_SERVER_URL__;
 
 /**
  * Parse a `ws://`/`wss://` URL, or `null` if it is not one.

@@ -1307,8 +1307,14 @@ struct Cli {
 
     /// Refuse to create sandbox games (debug tools on), so every game this
     /// server hosts is played under the rules. For a team's match server.
-    #[arg(long, env = "PHASE_NO_SANDBOX")]
+    #[arg(long, env = "PHASE_NO_SANDBOX", value_parser = clap::builder::BoolishValueParser::new())]
     no_sandbox: bool,
+
+    /// Stops depend only on each player's stop settings, never on whether they
+    /// could act, so a pause doesn't reveal an instant in hand (MTGO-style).
+    /// For a team's match server.
+    #[arg(long, env = "PHASE_FIXED_STOPS", value_parser = clap::builder::BoolishValueParser::new())]
+    fixed_stops: bool,
 
     /// Concurrent game-compute jobs. Defaults to max(1, available CPUs - 1),
     /// honoring affinity/cgroup limits. An override may consume I/O headroom.
@@ -3383,6 +3389,7 @@ async fn serve() {
     // (`SessionManager`/`GameSession` re-stamp it, same lifecycle as
     // `hosting`) — see `server_core::game_log`.
     session_manager.game_log = Arc::clone(&game_log);
+    session_manager.fixed_stops = cli.fixed_stops;
     let state: SharedState = Arc::new(Mutex::new(session_manager));
     let draft_sessions: SharedDraftState = Arc::new(Mutex::new(
         DraftSessionManager::new().with_card_db(db.clone()),

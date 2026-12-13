@@ -1684,6 +1684,14 @@ pub struct FormatConfig {
     /// Immutable for the life of the session.
     #[serde(default)]
     pub allow_debug_actions: bool,
+    /// Session capability: priority stops depend only on each player's stop
+    /// settings, never on whether that player could act. With an empty stack a
+    /// player is stopped only at a phase stop; with an opponent's spell or
+    /// ability on the stack they always get the window. A pause that appears
+    /// only when someone holds an instant would tell the table they hold one.
+    /// Off by default (Phase's usual "stop when you can act" ladder).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub fixed_stops: bool,
     /// Present only for `GameFormat::Horde`: the per-deck Horde rules (which
     /// challenge deck, wave sizing, setup turns, life scaling, forced attackers).
     /// `None` for every other format. Mirrors the optional `archenemy_player`
@@ -2250,6 +2258,8 @@ fn built_in_axes_no_looser_than_rules(config: &FormatConfig) -> Result<(), Strin
 
     // allow_debug_actions: HostChoice — session capability, orthogonal to
     // format. Free.
+
+    // fixed_stops: HostChoice — session capability, orthogonal to format. Free.
 
     // custom_rules: Locked (None) — the built-in arm is defined by
     // custom_rules == None; the biconditional is established upstream by
@@ -4762,6 +4772,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::Standard.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -4787,6 +4798,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::Commander.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -4829,6 +4841,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::CommanderDraft.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -4926,6 +4939,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::TinyLeaders.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -4955,6 +4969,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::Oathbreaker.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -5020,6 +5035,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::FreeformCommander.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -5048,6 +5064,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::Brawl.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -5084,6 +5101,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::FreeForAll.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -5111,6 +5129,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::Limited.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -5174,6 +5193,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::Momir.default_deck_copy_limit(),
             supplies_fixed_deck: true,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -5202,6 +5222,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::Dandan.default_deck_copy_limit(),
             supplies_fixed_deck: true,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -5227,6 +5248,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::TwoHeadedGiant.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -5264,6 +5286,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::TwoHeadedGiantCommander.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -5292,6 +5315,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::Planechase.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -5323,6 +5347,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::PlanechaseCommander.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -5362,6 +5387,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::ArchenemyCommander.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -5392,6 +5418,7 @@ impl FormatConfig {
             default_deck_copy_limit: GameFormat::Archenemy.default_deck_copy_limit(),
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -5458,6 +5485,7 @@ impl FormatConfig {
             default_deck_copy_limit,
             supplies_fixed_deck: false,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: Some(ruleset),
             custom_rules: None,
             deck_size_origin: Default::default(),
@@ -5648,6 +5676,7 @@ impl FormatConfig {
             sideboard_policy: structural.sideboard_policy,
             default_deck_copy_limit: structural.default_deck_copy_limit,
             allow_debug_actions: false,
+            fixed_stops: false,
             horde_ruleset: None,
             custom_rules: Some(Box::new(rules.clone())),
             deck_size_origin: Default::default(),
@@ -5805,6 +5834,7 @@ mod tests {
             sideboard_policy: _,
             default_deck_copy_limit: _,
             allow_debug_actions: _,
+            fixed_stops: _,
             horde_ruleset: _,
             custom_rules: _,
         } = config;

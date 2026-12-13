@@ -2526,6 +2526,9 @@ pub struct SessionManager {
     /// Disabled (no-op writes) unless the transport wires a real one in
     /// (`phase-server` does this once at startup, from `PHASE_LOG_DIR`).
     pub game_log: Arc<GameFileCache>,
+    /// Stamp `FormatConfig::fixed_stops` on every game this manager creates, so
+    /// a pause never depends on what a player holds (a team's match server).
+    pub fixed_stops: bool,
 }
 
 impl SessionManager {
@@ -2537,6 +2540,7 @@ impl SessionManager {
             hosting: HostingMode::Shared,
             token_to_game: HashMap::new(),
             game_log: Arc::default(),
+            fixed_stops: false,
         }
     }
 
@@ -2550,6 +2554,7 @@ impl SessionManager {
             hosting: HostingMode::SingleUser,
             token_to_game: HashMap::new(),
             game_log: Arc::default(),
+            fixed_stops: false,
         }
     }
 
@@ -2730,8 +2735,11 @@ impl SessionManager {
         // count (also used by the WASM `initialize_game_impl` ingress, so
         // the two never drift) — see `FormatConfig::default_for_player_count`
         // for the full rationale.
-        let format_config =
+        let mut format_config =
             format_config.unwrap_or_else(|| FormatConfig::default_for_player_count(player_count));
+        if self.fixed_stops {
+            format_config.fixed_stops = true;
+        }
         format_config.validate_for_player_count(player_count)?;
         format_config.reject_unimplemented_range_of_influence()?;
         // Defense in depth alongside the two checks above: every production
@@ -7504,6 +7512,7 @@ mod tests {
         // Only the capability flag differs.
         let restored = FormatConfig {
             allow_debug_actions: false,
+            fixed_stops: false,
             ..sb
         };
         assert_eq!(restored, base);

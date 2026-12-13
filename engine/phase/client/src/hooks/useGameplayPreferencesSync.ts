@@ -10,6 +10,7 @@ import { effectivePriorityPassingMode } from "../stores/effectivePriorityPassing
 import { currentEngineClaim, isEngineRecovering } from "../stores/engineRecoveryGate";
 import { isAuthorityRemote, useGameStore } from "../stores/gameStore";
 import { usePreferencesStore } from "../stores/preferencesStore";
+import { seedTeamStops } from "../stores/teamStops";
 
 type LastSent = {
   adapter: EngineAdapter;
@@ -94,6 +95,7 @@ async function drainGameplayPreferenceSync(): Promise<void> {
       // takeover while it awaits leaves the record unmatched, and the next
       // commit sends again.
       const claim = currentEngineClaim();
+      seedTeamStops(gameState, generation);
       const stops = usePreferencesStore.getState().phaseStops;
       const mode = effectivePriorityPassingMode();
       const sent = successfulSendFor(adapter, generation, claim, rewind);

@@ -10911,7 +10911,11 @@ fn reaction_aware_turn_boundary_decision(
             }
             priority::StandingPriorityPass::Granted => {}
             priority::StandingPriorityPass::Undecided => {
-                if crate::ai_support::priority_response_available(state, player) {
+                // Fixed stops: an object the seat did not put there always
+                // stops Pass turn, so stopping never reveals a response.
+                if state.format_config.fixed_stops
+                    || crate::ai_support::priority_response_available(state, player)
+                {
                     return (AutoPassDecision::Break, Some(top.id));
                 }
             }

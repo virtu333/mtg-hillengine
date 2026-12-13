@@ -2085,6 +2085,22 @@ pub fn auto_pass_recommended(state: &GameState, actions: &[GameAction]) -> bool 
     // evaluation moves to the seat's team turn.
     let on_own_turn = crate::game::restrictions::acts_on_active_turn(state, player);
 
+    // Fixed stops (a session capability for matches between people): whether a
+    // window holds depends on the stop settings and the stack, never on the
+    // player's hand or board, so a pause can't tell the table that someone
+    // holds an instant (MTGO-style). With an empty stack the player stops at
+    // their phase stops (checked above) and in their own main phases, where
+    // sorcery-speed play happens; everything else passes. An object on the
+    // stack that the standing rungs above did not pass (the player's own
+    // object is passed there) always gets its window.
+    if state.format_config.fixed_stops {
+        return if state.stack.is_empty() {
+            !(on_own_turn && matches!(state.phase, Phase::PreCombatMain | Phase::PostCombatMain))
+        } else {
+            false
+        };
+    }
+
     if state.priority_passing_mode(mode_owner) == PriorityPassingMode::SkipLowUseWindows {
         // CR 117.3a + CR 503.1 + CR 504.2 + CR 513.1: the active player gets
         // the ordinary priority window in these steps after turn-based actions
@@ -3918,6 +3934,42 @@ mod tests {
             &non_priority,
             &meaningful_priority_actions()
         ));
+    }
+
+    #[test]
+    fn fixed_stops_decide_empty_windows_by_stops_alone_never_by_the_hand() {
+        let only_pass = vec![GameAction::PassPriority];
+        let hands = [only_pass.clone(), meaningful_priority_actions()];
+
+        // An opponent's end step passes whether or not the player could act,
+        // and holds for both once the player sets a stop there.
+        for actions in &hands {
+            let mut state = setup_opponent_priority(Phase::End);
+            state.format_config.fixed_stops = true;
+            assert!(super::auto_pass_recommended(&state, actions));
+            state.phase_stops.insert(
+                PlayerId(0),
+                vec![PhaseStop {
+                    phase: Phase::End,
+                    scope: PhaseStopScope::OpponentsTurns,
+                }],
+            );
+            assert!(!super::auto_pass_recommended(&state, actions));
+        }
+
+        // Own main phases always hold; own upkeep passes without a stop.
+        for actions in &hands {
+            for phase in [Phase::PreCombatMain, Phase::PostCombatMain] {
+                let mut state = setup_priority();
+                state.phase = phase;
+                state.format_config.fixed_stops = true;
+                assert!(!super::auto_pass_recommended(&state, actions), "{phase:?}");
+            }
+            let mut upkeep = setup_priority();
+            upkeep.phase = Phase::Upkeep;
+            upkeep.format_config.fixed_stops = true;
+            assert!(super::auto_pass_recommended(&upkeep, actions));
+        }
     }
 
     #[test]

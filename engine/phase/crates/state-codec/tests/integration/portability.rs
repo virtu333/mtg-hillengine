@@ -208,6 +208,7 @@ fn produce_native_portability_corpus() {
         first_player: Some(0),
         format_config: FormatConfig {
             allow_debug_actions: true,
+            fixed_stops: false,
             ..FormatConfig::free_for_all()
         },
         match_config: MatchConfig::default(),
