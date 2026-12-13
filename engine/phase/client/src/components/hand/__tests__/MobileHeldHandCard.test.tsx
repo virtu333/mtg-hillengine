@@ -1,0 +1,127 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { UNPLAYABLE_ROSE_EDGE } from "../../../animation/unplayableCard.ts";
+import { usePreferencesStore } from "../../../stores/preferencesStore.ts";
+import type { MobileHandGesture } from "../../../stores/uiStore.ts";
+import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
+import { useCardImage } from "../../../hooks/useCardImage.ts";
+import { MobileHeldHandCard } from "../MobileHeldHandCard.tsx";
+
+vi.mock("../../../hooks/useCardImage.ts", () => ({
+  useCardImage: vi.fn(() => ({ src: null, isLoading: true, isRotated: false, isFlip: false })),
+}));
+
+afterEach(() => {
+  cleanup();
+  usePreferencesStore.setState({ animationSpeedMultiplier: 1 });
+});
+
+describe("MobileHeldHandCard", () => {
+  const object = buildGameObject({ id: 11, zone: "Hand", name: "Lightning Bolt" });
+  const gesture: MobileHandGesture = {
+    objectId: object.id,
+    phase: "drag",
+    sourceOrigin: {
+      bottom: 748,
+      centerX: 280,
+      height: 168,
+      rotation: 0,
+      top: 580,
+      width: 120,
+    },
+    offsetX: 12,
+    offsetY: -90,
+    playable: true,
+    castReady: true,
+  };
+
+  it("portals a hand-sized gold card at the finger's direct displacement", () => {
+    render(<MobileHeldHandCard gesture={gesture} object={object} />);
+
+    const heldCard = document.querySelector<HTMLElement>("[data-mobile-held-card]");
+    expect(heldCard).not.toBeNull();
+    expect(heldCard).toHaveAttribute("data-mobile-held-card-state", "cast-ready");
+    expect(heldCard).toHaveAttribute("data-mobile-held-card-motion", "velocity");
+    expect(heldCard).toHaveClass("ring-amber-300");
+    expect(heldCard?.style.left).toBe("232px");
+    expect(heldCard?.style.top).toBe("490px");
+    expect(heldCard?.style.width).toBe("120px");
+    expect(heldCard?.style.height).toBe("168px");
+  });
+
+  it("shows the rose edge instead of the offered glow when the engine refuses the play", () => {
+    render(<MobileHeldHandCard gesture={{ ...gesture, castReady: false, refused: true }} object={object} />);
+    const heldCard = document.querySelector("[data-mobile-held-card]");
+    expect(heldCard?.classList.contains(UNPLAYABLE_ROSE_EDGE)).toBe(true);
+    expect(heldCard?.classList.contains("ring-cyan-400")).toBe(false);
+  });
+
+  it("leaves no rose edge once the refused glide has ended and the gesture is cleared", () => {
+    const { rerender } = render(<MobileHeldHandCard gesture={{ ...gesture, castReady: false, refused: true }} object={object} />);
+    expect(document.querySelector("[data-mobile-held-card]")).not.toBeNull();
+    expect(document.body.querySelectorAll(`[class~="${UNPLAYABLE_ROSE_EDGE}"]`)).toHaveLength(1);
+    // The refusal ending clears the flag while the card is still held: the edge
+    // goes with it, not only with the card's unmount.
+    rerender(<MobileHeldHandCard gesture={{ ...gesture, castReady: false, refused: false }} object={object} />);
+    expect(document.querySelector("[data-mobile-held-card]")).not.toBeNull();
+    expect(document.body.querySelectorAll(`[class~="${UNPLAYABLE_ROSE_EDGE}"]`)).toHaveLength(0);
+    rerender(<MobileHeldHandCard gesture={null} object={object} />);
+    expect(document.querySelector("[data-mobile-held-card]")).toBeNull();
+  });
+
+  it("paints independently in the held portal and retires the proof on cancel", () => {
+    const name = "Eternal Witness";
+    const oracleId = "30b24e8e-3b0e-4d8e-90f3-f66eb7c1858c";
+    const printingId = "39704000-65d3-4d39-849e-a3b617376bbc";
+    const src = `https://cards.scryfall.io/normal/front/3/9/${printingId}.jpg?1783915632`;
+    const printing = { set_code: "cmm", collector_number: "286", resolved_finish: { foil: "standard" } } as const;
+    const card = { ...object, name, printing, printed_ref: { oracle_id: oracleId, face_name: name } };
+    const mock = vi.mocked(useCardImage);
+    mock.mockImplementation((_name, options) => ({
+      src, isLoading: false, isRotated: false, isFlip: false,
+      ownerFace: options?.ownerPrinting ? {
+        printing: options.ownerPrinting, oracleId, printingId, faceIndex: 0, generation: printingId, source: { kind: "remote", src },
+      } : undefined,
+    }));
+    try {
+      const { container, rerender } = render(<MobileHeldHandCard gesture={gesture} object={card} />);
+      const node = screen.getByAltText(name);
+      expect(container).not.toContainElement(node);
+      expect(node).toHaveAttribute("src", src);
+      expect(document.querySelector("[data-card-foil]")).toBeNull();
+      Object.defineProperties(node, {
+        decode: { value: undefined }, currentSrc: { value: src }, complete: { value: true },
+        naturalWidth: { value: 488 }, naturalHeight: { value: 680 },
+      });
+      fireEvent.load(node);
+      expect(node.nextElementSibling).toHaveAttribute("data-card-foil", "standard");
+      rerender(<MobileHeldHandCard gesture={null} object={card} />);
+      expect(node).not.toBeInTheDocument();
+      expect(document.querySelector("[data-card-foil]")).toBeNull();
+    } finally {
+      mock.mockReset();
+    }
+  });
+
+  it("does not render during the stationary large-preview phase", () => {
+    render(
+      <MobileHeldHandCard
+        gesture={{ ...gesture, phase: "preview", castReady: false }}
+        object={object}
+      />,
+    );
+
+    expect(document.querySelector("[data-mobile-held-card]")).toBeNull();
+  });
+
+  it("disables velocity tilt when animations are disabled", () => {
+    usePreferencesStore.setState({ animationSpeedMultiplier: 0 });
+
+    render(<MobileHeldHandCard gesture={gesture} object={object} />);
+
+    expect(document.querySelector("[data-mobile-held-card]")).not.toHaveAttribute(
+      "data-mobile-held-card-motion",
+    );
+  });
+});

@@ -1,0 +1,526 @@
+{
+  "actions": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "close": "Close",
+    "closeNamed": "Close {{name}}"
+  },
+  "debug": {
+    "copyDisplaySnapshot": "Copy Display Snapshot (not restorable)",
+    "exportAuthoritative": "Export Authoritative Game State",
+    "exportAuthoritativeTitle": "Download the engine-owned state used to diagnose and restore this game"
+  },
+  "quantityRef": {
+    "highestNumber": "the highest number",
+    "lowestNumber": "the lowest number",
+    "chosenNumber": "the chosen number",
+    "energyPaidOrLostThisTurn": "energy paid or lost this turn"
+  },
+  "scryOutcome": {
+    "title": "Scry complete",
+    "you": "You",
+    "result": "{{player}} — {{top}} on top · {{bottom}} on bottom"
+  },
+  "modal": {
+    "defaultEyebrow": "Workspace Tool"
+  },
+  "pausedBanner": {
+    "message": "Game paused — {{reason}}",
+    "resume": "Resume game"
+  },
+  "fullscreen": {
+    "enter": "Enter fullscreen",
+    "exit": "Exit fullscreen"
+  },
+  "nativeEngineProgress": {
+    "title": "Updating native engine",
+    "resolving": "Finding the correct local server…",
+    "downloadingBinary": "Downloading updated server…",
+    "verifying": "Verifying server…",
+    "downloadingData": "Downloading game data…",
+    "spawning": "Starting local server…",
+    "ready": "Native engine ready",
+    "failed": "Unable to prepare native engine"
+  },
+  "engineBadge": {
+    "native": "Native engine",
+    "nativeTooltip": "This game is running on the desktop app's native engine.",
+    "inBrowser": "In-browser engine",
+    "inBrowserTooltip": "Native engine unavailable — this game is running in-browser.",
+    "versionMismatchTooltip": "Native engine version mismatch — this game is running in-browser.",
+    "notAttemptedTooltip": "This game is running in-browser — the native engine wasn't used for it."
+  },
+  "buildBadge": {
+    "downloading": "downloading… {{progress}}%",
+    "checking": "checking…",
+    "updating": "updating…",
+    "updatePending": "update pending after game",
+    "cards": "cards {{age}} ({{commit}})",
+    "cardDataTitle": "Card data generated {{date}} from {{commit}}",
+    "desktopAppVersion": "Desktop app v{{version}}",
+    "checkForUpdates": "Check for updates",
+    "updaterDebugInfo": "Updater debug info",
+    "updaterIssue": "Updater issue: {{error}}",
+    "updateIssue": "update issue",
+    "updated": "updated"
+  },
+  "offlineBadge": {
+    "label": "Offline",
+    "servicesPaused": "Online updates and services are paused.",
+    "forced": "Work Offline is on.",
+    "connection": "No network connection."
+  },
+  "comboDetector": {
+    "label": "Combo Detector (experimental)",
+    "title": "Detect infinite loops: end mandatory loops automatically, offer shortcuts for loops a player controls, and show ∞ resources (off by default)",
+    "off": "Off",
+    "interactive": "Interactive"
+  },
+  "gameMenu": {
+    "sections": {
+      "view": "View",
+      "tools": "Tools",
+      "game": "Game"
+    },
+    "reportCard": "Report a card",
+    "menu": "Game menu",
+    "sandboxTools": "Sandbox Tools",
+    "sandboxToolsTitle": "Sandbox Tools — set up any board state (`)",
+    "openSandboxTools": "Open Sandbox Tools",
+    "clickMode": "Click Mode",
+    "clickModeButton": "Click Mode Button",
+    "shown": "Shown",
+    "hidden": "Hidden",
+    "openGameLog": "Open Game Log",
+    "closeGameLog": "Close Game Log",
+    "settings": "Settings",
+    "boardLayoutSplit": "Split",
+    "boardLayoutLegacy": "Legacy",
+    "switchToSplitView": "Switch to split table view",
+    "switchToLegacyView": "Switch to legacy focused view",
+    "multiplayerSplitLayoutNudge": {
+      "message": "See every opponent at once with split table view.",
+      "trySplit": "Try split view",
+      "dismiss": "Not now"
+    },
+    "helpShortcuts": "Help & Shortcuts",
+    "showAiHand": "Show AI Hand",
+    "hideAiHand": "Hide AI Hand",
+    "requestTakeback": "Request Takeback",
+    "undoLastAction": "Undo Last Action",
+    "concede": "Concede",
+    "backToDraft": "Back to Draft",
+    "mainMenu": "Main Menu",
+    "cards": "cards {{commit}}",
+    "cardDataTitle": "Card data: {{date}}"
+  },
+  "volume": {
+    "deviceBlocked": "Audio unavailable — system audio server is not responding. Restart the app to retry.",
+    "mediaUnavailable": "Audio unavailable — this system is missing the media components needed to play sound. Install your distribution's GStreamer plugin packages, then restart the app.",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "volume": "Volume"
+  },
+  "hostControl": {
+    "collapse": "Collapse",
+    "expand": "Expand host panel",
+    "seatHost": "Host",
+    "seatPlayer": "Player",
+    "seatOpen": "Open",
+    "seatAi": "AI ({{difficulty}})",
+    "teamLabel": "Team {{number}}",
+    "waiting": "Waiting…",
+    "seatLabel": "Seat {{id}}",
+    "addAi": "Add AI",
+    "chooseDeck": "Select a deck",
+    "seatRemovalPending": "Wait for the seat removal to finish before editing seats.",
+    "remove": "Remove",
+    "human": "Human",
+    "kick": "Kick",
+    "replaceAi": "Replace AI",
+    "random": "Random",
+    "connecting": "Connecting…",
+    "cancelHosting": "Cancel hosting",
+    "kickConfirm": "Kick {{name}} from the room?",
+    "replaceConfirm": "Replace {{name}} with AI? This removes them from the room.",
+    "fallbackPlayerName": "Player {{number}}",
+    "seatsOccupied": "{{occupied}}/{{total}} seats occupied",
+    "startGame": "Start Game",
+    "startNow": "Start Now",
+    "fillWithAi": "Fill With AI",
+    "hordeNeedsAiSeat": "No AI seat is left for the Horde, so Start will fail. Replace a player with AI, or re-host with an extra seat kept as AI.",
+    "hordeSeat": "Horde",
+    "joinLinkCopied": "Join link copied",
+    "copyJoinLink": "Copy join link: {{joinShare}}"
+  },
+  "grantDebug": {
+    "heading": "Sandbox: Debug Permissions",
+    "description": "Grant other players the ability to submit debug actions. Their actions are logged publicly.",
+    "playerLabel": "Player {{number}}",
+    "revoke": "REVOKE",
+    "grant": "GRANT"
+  },
+  "help": {
+    "eyebrow": "Help",
+    "title": "Help & Shortcuts",
+    "subtitle": "Digital Magic flow for paper players: stops, priority, passing, and recovery tools.",
+    "closeHelp": "Close help",
+    "searchPlaceholder": "Search help or shortcuts",
+    "whatCanIDo": "What can I do now?",
+    "recoveryTitle": "Recovery Tools",
+    "recoveryDescription": "If a card misbehaves, export state first. The advanced debug panel is available when you need to inspect or adjust the game.",
+    "copyState": "Copy State",
+    "exportState": "Export State",
+    "exportReplay": "Export Replay",
+    "openAdvancedDebug": "Open Advanced Debug",
+    "sections": {
+      "Flow": "Flow",
+      "Shortcuts": "Shortcuts",
+      "Recovery": "Recovery"
+    },
+    "status": {
+      "copied": "Copied game state to clipboard.",
+      "copyFailed": "Could not copy game state.",
+      "exported": "Exported {{filename}}.",
+      "exportedTo": "Exported to {{path}}.",
+      "exportRequested": "Export requested — {{filename}}.",
+      "exportFailed": "Could not export game state.",
+      "exportFailedDetail": "Could not export game state. {{detail}}",
+      "replayExported": "Replay saved as {{filename}}.",
+      "replayExportUnavailable": "No replay recording is available for this game.",
+      "replayExportFailed": "Could not export the replay."
+    },
+    "prompt": {
+      "starting": "The game is starting or restoring state.",
+      "gameOver": "The game is over.",
+      "mulliganDecide": "Choose whether to keep this opening hand or take a mulligan.",
+      "mulliganWaitDecide": "Waiting for another player to decide their opening hand.",
+      "mulliganBottom": "Choose cards to put on the bottom after keeping a mulligan hand.",
+      "mulliganWaitBottom": "Waiting for another player to finish their mulligan.",
+      "openingHandBottom": "Choose a card to put on the bottom before normal mulligans begin.",
+      "openingHandWait": "Waiting for another player to resolve their opening hand.",
+      "waitOther": "Waiting for another player to act.",
+      "priorityStack": "You have priority with something on the stack. Resolve passes priority so the top item can resolve.",
+      "priorityAutoPass": "You have priority. The client may auto-pass quiet windows unless a stop or Full Control is on.",
+      "priorityActions": "You have priority. You can use available cards or pass to keep the turn moving.",
+      "priorityPass": "You have priority. Passing continues to the next step or player.",
+      "manaPayment": "Pay mana for the pending spell or ability. Press T to tap available lands.",
+      "targetSelection": "Choose the highlighted legal target or cancel if the prompt allows it.",
+      "declareAttackers": "Choose attackers, then confirm attackers. You can also attack with none.",
+      "declareBlockers": "Choose blockers and assign them to attackers, then confirm blockers.",
+      "chooseXValue": "Choose a value for X before continuing with the spell or ability.",
+      "payAmountChoice": "Choose how much of the requested resource to pay.",
+      "default": "The game is waiting for your choice. Follow the active prompt to continue."
+    },
+    "entries": {
+      "automaticPhaseSkips": {
+        "title": "Automatic phase skips",
+        "body": "Phase skips are automatic. Use stops or Full Control when you want paper-style priority windows."
+      },
+      "phaseStops": {
+        "title": "Phase stops",
+        "body": "A stop pauses before that step, similar to saying you may act before combat, before draw, or before the end step in paper."
+      },
+      "fullControl": {
+        "title": "Full Control",
+        "body": "Full Control keeps priority windows from being skipped, including spots where the digital client would normally keep the game moving."
+      },
+      "resolve": {
+        "title": "Resolve",
+        "body": "Resolve means you pass priority so the top spell or ability on the stack can resolve if everyone else also passes."
+      },
+      "passToEnd": {
+        "title": "Pass to End",
+        "body": "Pass to End keeps passing priority for the turn unless a choice, stop, or Full Control interrupts."
+      },
+      "manaPayment": {
+        "title": "Mana payment",
+        "body": "During mana payment, you can tap lands manually or press T to tap available lands."
+      },
+      "combatDeclarations": {
+        "title": "Combat declarations",
+        "body": "The game asks for attackers and blockers only during the declaration steps. Choose creatures, then confirm the declaration."
+      },
+      "openHelp": {
+        "title": "Open Help",
+        "body": "Open this help sheet."
+      },
+      "passPriority": {
+        "title": "Pass priority",
+        "body": "Pass priority or advance through the current priority prompt."
+      },
+      "undo": {
+        "title": "Undo",
+        "body": "Undo the last local action that did not reveal hidden information."
+      },
+      "cancel": {
+        "title": "Cancel",
+        "body": "Cancel the current selection, mana payment, target selection, or auto-pass when available."
+      },
+      "advancedDebugPanel": {
+        "title": "Advanced debug panel",
+        "body": "Open the advanced debug panel. Most players should start with Recovery Tools first."
+      },
+      "toggleClickMode": {
+        "title": "Toggle Click Mode",
+        "body": "In games with Sandbox Tools, turn Click Mode on or off. While it's on, clicking a card opens its debug menu (zones, P/T, counters, keywords) instead of playing it."
+      },
+      "reportOrExportState": {
+        "title": "Report or export state",
+        "body": "If a card misbehaves, export the current game state so the exact board position can be reproduced."
+      },
+      "boardRightClickMenu": {
+        "title": "Board right-click menu",
+        "body": "On desktop, right-click empty board space for the game log, recovery/debug tools, and background settings."
+      }
+    },
+    "flowNudge": {
+      "message": "Phase skips are automatic. Use stops or Full Control when you want paper-style priority windows.",
+      "dismiss": "Dismiss",
+      "learnFlow": "Learn Flow"
+    },
+    "sandboxNudge": {
+      "message": "Set up any board state with <tools>Sandbox Tools</tools> — add cards and tokens, change life and counters, copy permanents, or jump phases. Open it anytime with the <key>`</key> key.",
+      "dismiss": "Dismiss",
+      "open": "Open Sandbox Tools"
+    },
+    "reportCardNudge": {
+      "message": "See a card render or play wrong? Tap the <flag>report flag</flag> in the top-left to flag it so we can fix it.",
+      "dismiss": "Dismiss",
+      "open": "Report a Card",
+      "debugPrompt": "See a card render or play wrong? Flag it so we can fix it."
+    }
+  },
+  "splash": {
+    "ready": "Ready",
+    "loading": "Loading..."
+  },
+  "turnBanner": {
+    "turn": "Turn {{number}}",
+    "yourTurn": "Your turn",
+    "opponentTurn": "{{name}}'s turn"
+  },
+  "diceRoll": {
+    "rollingForFirst": "Rolling for first player",
+    "tieReroll": "Tie — reroll!",
+    "versus": "VS",
+    "skip": "Tap to skip",
+    "continue": "Tap to continue",
+    "skipClick": "Click to skip",
+    "continueClick": "Click to continue",
+    "you": "You",
+    "youWonRoll": "You won the roll",
+    "playerWonRoll": "{{name}} won the roll",
+    "heads": "Heads",
+    "tails": "Tails",
+    "coinFlip": "Coin flip",
+    "wonCoinFlip": "{{name}} won the flip",
+    "lostCoinFlip": "{{name}} lost the flip",
+    "ignoredDie": "Ignored"
+  },
+  "chrome": {
+    "back": "Back",
+    "settings": "Settings",
+    "languageSettings": "Language ({{lang}}) — open settings",
+    "languageTitle": "Language: {{lang}}",
+    "statusBanner": {
+      "dismiss": "Dismiss this message",
+      "severity": {
+        "info": "Notice",
+        "warning": "Heads up",
+        "critical": "Important"
+      }
+    }
+  },
+  "errorBoundary": {
+    "heading": "Something went wrong",
+    "body": "The app hit an unexpected error and can't continue on this screen. Reloading usually fixes it.",
+    "reload": "Reload"
+  },
+  "stateCodec": {
+    "actionInterrupted": "State delivery interrupted during action",
+    "submissionNotSent": "State delivery is being recovered; this submission was not sent.",
+    "reconnectSubmissionNotSent": "The connection is being re-established; this action was not sent."
+  },
+  "actionError": {
+    "title": "{{action}} failed",
+    "skipTarget": "Skip target",
+    "genericAction": "Action",
+    "unknownEngineError": "Unknown engine error"
+  },
+  "troubleshooting": {
+    "title": "Troubleshooting",
+    "intro": "Test PeerJS signaling and TURN using two temporary connections and tiny test messages. Checks take up to 35 seconds and leave your match unchanged.",
+    "run": "Run checks",
+    "rerun": "Run again",
+    "running": "Checking…",
+    "export": "Download report",
+    "privacy": "The JSON report contains technical observations only. It excludes game contents, player IDs, room codes, credentials and console logs. Recent history stays in this tab for up to one hour, including across reloads.",
+    "history": "Recent events: {{count}}. Past events do not prove a current outage.",
+    "observed": "Observed {{time}}",
+    "saved": "Report saved.",
+    "requested": "Download requested. Check your downloads.",
+    "failed": "The report could not be saved. Try again.",
+    "cancelled": "Save cancelled.",
+    "runnerFailed": "Checks could not finish. Try again.",
+    "checks": {
+      "connectivity": "Network connection",
+      "visibility": "Page visibility",
+      "support": "Browser support",
+      "engine": "Local engine instances",
+      "peer": "Player connection",
+      "route": "Connection route",
+      "directory": "Lobby service",
+      "mode": "Gameplay engine",
+      "credentials": "Fresh TURN credentials",
+      "signaling": "PeerJS signaling",
+      "relay": "TURN message round trip"
+    },
+    "reasons": {
+      "online": "The browser reports online. This does not confirm internet access.",
+      "offline": "The browser reports offline. Check your network connection.",
+      "visible": "The page is visible.",
+      "hidden": "Return to this tab; background tabs may be slowed down.",
+      "supported": "WebAssembly and WebRTC are available.",
+      "unsupported": "WebAssembly or WebRTC is unavailable. Some checks cannot run in this browser.",
+      "noEngine": "No local engine instance is registered. Engine health was not checked.",
+      "engineReady": "A local engine instance answered. It may not be the engine running your match.",
+      "engineWaiting": "A local engine instance is not ready. Wait, then run checks again.",
+      "probeFailed": "The probe failed. If this repeats, save the report before leaving.",
+      "probeTimeout": "The engine did not answer in time. Wait, then try again; save the report if this repeats.",
+      "noPeer": "No live peer is registered. Peer health was not checked.",
+      "peerConnected": "The player connection is open. Any queued work is recorded in the report.",
+      "peerWaiting": "The player connection is still connecting or is disconnected. Wait and check again.",
+      "peerDisconnectedDuringCheck": "The player connection disconnected during these checks. Save this report before trying again.",
+      "relayConnectionFailed": "The relay connection failed during setup or transfer. The error category below identifies the failure reported by PeerJS.",
+      "peerFailed": "The transport reported an error. Save this report if the problem repeats.",
+      "relayed": "This connection uses a relay. Relay usage is normal and is not a failure.",
+      "statsUnavailable": "Connection route details are unavailable. This is not evidence of a failure.",
+      "directoryReached": "The directory returned a successful HTTP response. This checks reachability only, not gameplay health.",
+      "directoryFailed": "The directory check did not succeed. Check your connection and try again.",
+      "modeNotChecked": "WebSocket and native gameplay engine health are not checked here, even if local engine instances appear.",
+      "direct": "The observed connection is direct and does not use a relay.",
+      "draftModeNotChecked": "These checks do not verify the engine running a draft match; it may be local or remote.",
+      "networkUnsupported": "This browser cannot run the PeerJS relay test. Try an up-to-date browser with WebRTC support.",
+      "credentialsReady": "Fresh TURN credentials were retrieved. Relay access is checked separately below.",
+      "credentialsFailed": "Fresh TURN credentials could not be retrieved or contained no usable relay. Retry; if this continues, download the report for support. A VPN, filter, or service outage may be involved.",
+      "credentialsTimeout": "The TURN credential service did not answer in time. Check your network, retry, and download the report if this continues.",
+      "prerequisiteFailed": "The relay test could not run because credentials or signaling failed. This does not establish a TURN transport failure.",
+      "signalingReady": "Both temporary peers registered with PeerJS. The relay check also exercises offer and answer forwarding.",
+      "signalingFailed": "PeerJS signaling failed. A network filter, VPN, or signaling service problem may be involved. Try another network and download the report if this repeats.",
+      "signalingTimeout": "PeerJS did not register both temporary peers in time. Check network or VPN restrictions, try another network, and save the report if this repeats.",
+      "relayReady": "The expected message returned through selected relay candidates. This browser can use TURN now.",
+      "relayEvidenceUnavailable": "A relay result could not be verified from selected candidate statistics. Download the report; this is not proof that TURN is down.",
+      "relayNoCandidates": "No relay candidates were observed before the test failed or timed out. TURN access may be blocked or unavailable. Try another network and share the report with support.",
+      "relayNoEcho": "Relay candidates were observed, but the expected message did not return. Try another network, then download the report if this repeats."
+    },
+    "statuses": {
+      "pass": "Passed",
+      "warning": "Attention",
+      "unavailable": "Not checked",
+      "error": "Error"
+    },
+    "pastEngine": "A local engine was not ready earlier. If this repeats, save the report before leaving.",
+    "pastDisconnect": "An unexpected player disconnect was recorded earlier. If this repeats, save the report before leaving.",
+    "limitations": "This same-device test checks this browser’s relay path now. It cannot verify another player, lasting match reliability, or every UDP/TCP transport separately.",
+    "pastSetup": "A player connection setup problem was recorded earlier. See the report for its stage; this does not establish a current outage.",
+    "pastRoute": "Earlier selected route: local {{local}}, remote {{remote}}.",
+    "unknownRoute": "unavailable",
+    "duration": "Duration: {{duration, number}} ms",
+    "routeEvidence": "Selected candidates: local {{local}}, remote {{remote}}. Candidate protocol: {{protocol}} (not the client-to-TURN transport).",
+    "iceErrors": "ICE error codes: {{codes}}",
+    "credentialDetail": "Credential result: {{reason}}",
+    "httpStatus": "HTTP status: {{status}}",
+    "connectionId": "Diagnostic connection: {{id}}",
+    "relayProtocol": "Client-to-TURN transport: {{protocol}}",
+    "peerError": "PeerJS error category: {{code}}",
+    "credentialFailures": {
+      "http": "Service returned an HTTP error",
+      "network": "Network request failed",
+      "invalid": "Invalid credential response",
+      "no-turn": "No TURN relay provided",
+      "aborted": "Request cancelled"
+    }
+  },
+  "savedDeckLibraryBusy": {
+    "description": "Another Phase tab is busy. Close other Phase tabs and try again.",
+    "title": {
+      "save": "Couldn't save deck",
+      "clone": "Couldn't clone deck",
+      "import": "Couldn't import deck",
+      "delete": "Couldn't delete deck",
+      "organize": "Couldn't update deck organization",
+      "updateFeeds": "Couldn't update deck feeds",
+      "restore": "Couldn't restore backup",
+      "applyCloud": "Couldn't apply cloud decks",
+      "autosaveDraft": "Couldn't autosave your draft deck"
+    }
+  },
+  "savedDeckLibraryStorageFailure": {
+    "description": "Phase couldn't reach browser storage. Try again in a moment."
+  },
+  "savedDeckChanged": {
+    "description": "This deck changed before your action ran, so nothing was changed. Check the deck and try again."
+  },
+  "colorPicker": {
+    "square": "Saturation and brightness",
+    "squareKeys": "Use left and right arrows for saturation and up and down arrows for brightness. Hold Shift for larger steps.",
+    "squareValue": "{{saturation}}% saturation, {{brightness}}% brightness",
+    "hue": "Hue",
+    "hex": "Hex color",
+    "invalidHex": "Enter 3 or 6 hexadecimal digits, optionally starting with #."
+  },
+  "sleeves": {
+    "button": "Sleeves",
+    "rename": "Rename {{name}}",
+    "custom": "Custom image {{number}}",
+    "library": "Custom sleeves",
+    "uploadImages": "Upload custom images in Settings → Data",
+    "manageImages": "Manage custom images in Settings → Data",
+    "delete": "Delete",
+    "deleteNamed": "Delete {{name}}",
+    "deleteTitle": "Delete custom sleeve?",
+    "deleteMessage": "Delete this image from this device?",
+    "deleteUsed": "This image is used by {{uses}}. Those selections will fall back to another card back.",
+    "upload": "Upload a sleeve image",
+    "saving": "Saving sleeve…",
+    "errors": {
+      "secureContext": "Custom sleeves need a secure connection (HTTPS or localhost).",
+      "limit": "You can keep up to 3 custom images. Delete one before adding another.",
+      "type": "Choose a PNG, JPEG, or WebP image.",
+      "size": "Choose an image no larger than 5 MB.",
+      "dimensions": "Choose an image no larger than 4096 pixels on either side.",
+      "decode": "This image could not be read.",
+      "storage": "The sleeve could not be saved on this device."
+    },
+    "title": "Card sleeves",
+    "deck": "Deck sleeve",
+    "profile": "Profile sleeve",
+    "inherit": "Use profile default",
+    "default": "Default card back",
+    "showOpponents": "Show opponents' sleeves",
+    "patterns": {
+      "Panel": "Panel",
+      "Slash": "Slash",
+      "Waves": "Waves",
+      "Dunes": "Dunes",
+      "Facets": "Facets",
+      "Orbit": "Orbit",
+      "Lattice": "Lattice"
+    },
+    "colors": {
+      "slate": "Slate",
+      "coral": "Coral",
+      "lagoon": "Lagoon",
+      "moss": "Moss",
+      "dune": "Dune",
+      "frost": "Frost",
+      "orbit": "Orbit",
+      "lattice": "Lattice"
+    },
+    "color": "Color",
+    "customColor": "Custom color",
+    "yourImage": "Your image",
+    "noImage": "None"
+  }
+}

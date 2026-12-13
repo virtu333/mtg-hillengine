@@ -1,0 +1,1321 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        # Dispatch from the tag's own ref -- `gh workflow run release.yml --ref "$TAG"` --
+        # never from a branch. `build-web-image` deploys to the protected `release`
+        # environment, whose tag policy is matched against the run's GITHUB_REF and not
+        # against this input, so a branch-ref dispatch is turned away there; `release`
+        # needs that job, so the whole recovery run would then produce no release.
+        description: Release tag to recover, e.g. v0.1.32 (dispatch from that tag's ref, not from a branch)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+# Serialize per release tag, so a tag-push and a recovery dispatch for the same tag can
+# never build and publish it concurrently. Both triggers resolve to the same group: a push
+# has no `tag` input and carries the tag in ref_name; a dispatch passes it explicitly.
+# Never cancel-in-progress — a half-cancelled release is what leaves a tag stuck.
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  resolve-release-ref:
+    name: Resolve Release Ref
+    # Every downstream job needs this one, so guarding the root skips the entire
+    # release graph in forks (which lack the deploy/release secrets anyway).
+    if: github.repository == 'phase-rs/phase'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      release_tag: ${{ steps.resolve.outputs.release_tag }}
+      release_sha: ${{ steps.resolve.outputs.release_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Why a recovery dispatch must come from the tag it releases, and what
+      # goes wrong otherwise, is in the script.
+      - name: Require a tag ref for recovery dispatches
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: ./scripts/require-tag-ref-dispatch.sh
+
+      - name: Resolve tag and commit
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_TAG: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+            if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::workflow_dispatch tag must be a release tag like v0.1.32"
+              exit 1
+            fi
+          else
+            TAG="$PUSH_TAG"
+          fi
+
+          git fetch --force --tags origin "refs/tags/$TAG:refs/tags/$TAG"
+          SHA=$(git rev-list -n 1 "$TAG")
+
+          echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "release_sha=$SHA" >> "$GITHUB_OUTPUT"
+
+  build-wasm:
+    name: Build WASM + Frontend
+    needs: [resolve-release-ref]
+    runs-on: ubuntu-latest
+    # Card-data generation grows with the card/deck corpus: this job hit 28m for
+    # v0.4.0 crossed the prior 30m ceiling, and v0.75.0 consumed the 60m
+    # ceiling just before its R2 upload finished, stranding that release.
+    # A normal run still ends near 30m, so 90m only affects genuinely stalled
+    # builds while allowing cold caches and larger card/deck corpora to finish.
+    timeout-minutes: 90
+    outputs:
+      card_data_sha256: ${{ steps.card-data-hash.outputs.card_data_sha256 }}
+      card_data_hash16: ${{ steps.card-data-hash.outputs.hash }}
+      draft_pools_sha256: ${{ steps.card-data-hash.outputs.draft_pools_sha256 }}
+      draft_pools_hash16: ${{ steps.card-data-hash.outputs.draft_pools_hash16 }}
+    env:
+      RELEASE_SHA: ${{ needs.resolve-release-ref.outputs.release_sha }}
+      WRANGLER_VERSION: "4.113.0"
+      # Data files built from inputs outside the repository. combo-table.json
+      # comes from a pinned Commander Spellbook snapshot that CI does not hold, so
+      # a missing one is warned and skipped instead of failing the job. Keep this
+      # list aligned with phase-server's best-effort data files.
+      # draft-pools.json is still required here because this job generates and
+      # publishes its content-addressed copy before the mutable manifest loop.
+      BEST_EFFORT_DATA_FILES: "combo-table.json"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1.17.0
+        with:
+          target: wasm32-unknown-unknown
+          cache-shared-key: rust-wasm
+          # Keep .cargo/config.toml's [target.wasm32-unknown-unknown] 16 MiB
+          # shadow-stack rustflags authoritative: an env RUSTFLAGS (this
+          # action's default "-D warnings") would override them and trip
+          # build-wasm.sh's assert_wasm_stack guard.
+          rustflags: ""
+
+      - uses: taiki-e/install-action@e67fa11c4b9316fa714ddf0abed07a0c3143b95b # v2.87.4
+        with:
+          tool: wasm-bindgen-cli@0.2.121
+
+      - name: Set up Binaryen
+        uses: ./.github/actions/binaryen
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 9
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: client/pnpm-lock.yaml
+
+      # Pin the R2 client. Bare `npx wrangler` follows npm's latest tag, which
+      # can briefly point at a version whose tarball is not available yet.
+      - name: Install pinned Wrangler
+        run: npm install --global "wrangler@$WRANGLER_VERSION"
+
+      - name: Set cache keys
+        id: cache-keys
+        run: |
+          echo "day=$(date +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Derive MTGJSON cache key
+        id: mtgjson-key
+        uses: ./.github/actions/mtgjson-cache-key
+
+      # ── Cache restores ─────────────────────────────────────────────────────
+      # Restore-only, with explicit saves placed where each cache's data is
+      # complete — NOT the combined `actions/cache` action, whose save is a
+      # post step declared `post-if: success()` and is therefore skipped
+      # entirely when the job fails or times out. See deploy.yml's copy of this
+      # note for the 2026-07-24 incident that motivated the split.
+      - name: Restore MTGJSON data
+        # Full data/mtgjson dir under the `mtgjson-full-` namespace (shared with
+        # deploy.yml — both run gen-card-data.sh and populate every file). Kept
+        # distinct from ci.yml's partial `mtgjson-atomic-`/`mtgjson-sets-`
+        # caches; all stay under the `mtgjson-` prefix clear-caches.yml deletes.
+        #
+        # Exact published-version key (week-based fallback when the probe
+        # fails — see the mtgjson-cache-key action), NO restore-keys: the key
+        # misses exactly when MTGJSON publishes, so gen-card-data.sh re-fetches
+        # fresh data; a restore-keys fallback would pin the file-existence-gated
+        # fetches to stale data forever.
+        id: mtgjson-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: data/mtgjson
+          key: mtgjson-full-${{ steps.mtgjson-key.outputs.suffix }}
+
+      # Daily key with NO restore-keys: the gen-scryfall-*.sh scripts skip the
+      # download when the file already exists, so a stale restore-key hit would
+      # pin them to old data forever. Exact-key-only means a new day misses,
+      # the scripts re-fetch, and same-day deploys reuse the fetch — cutting
+      # Scryfall API load (and the Cloudflare-throttle flakiness it causes).
+      - name: Restore Scryfall bulk data
+        id: scryfall-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: data/scryfall
+          key: scryfall-${{ steps.cache-keys.outputs.day }}
+
+      - name: Download MTGJSON data
+        # Gate on file existence, not cache-hit: a restore-keys (non-exact) hit
+        # leaves cache-hit=false even though AtomicCards.json is already present,
+        # so the old `if: cache-hit != true` re-downloaded it every new week.
+        # File-existence gating fetches only when genuinely missing and lets a
+        # poisoned cache self-heal (matches ci.yml / deploy.yml).
+        run: |
+          if [ ! -f data/mtgjson/AtomicCards.json ]; then
+            mkdir -p data/mtgjson
+            source scripts/lib/mtgjson-fetch.sh
+            mtgjson_download AtomicCards.json data/mtgjson/AtomicCards.json
+          fi
+
+      - name: Generate card data and coverage report
+        # Single source of truth: gen-card-data.sh produces all 7 public JSON
+        # files. Deploy and release must use the same generator the local
+        # workflow does — no YAML reimplementation.
+        run: |
+          mkdir -p data
+          ./scripts/gen-card-data.sh
+          # gen-card-data.sh mirrors card-data.json + coverage-data.json into
+          # data/ itself, so downstream steps can read from data/ uniformly.
+
+      - name: Download draft set data
+        id: draft-sets
+        # fetch-draft-sets.sh needs SetList.json (produced by gen-card-data.sh).
+        # Per-set files land in data/mtgjson/sets/ which is covered by the
+        # mtgjson cache — subsequent runs skip already-downloaded sets. Left
+        # unconditional even when the pool cache below hits: this is what keeps
+        # the mtgjson entry whole, and it is the only step that repopulates
+        # sets/ after an eviction.
+        #
+        # The script treats a failed set download as non-fatal (warn, count,
+        # exit 0), so the reported count is load-bearing for the pool cache
+        # below — see deploy.yml's copy of this note.
+        run: |
+          set -o pipefail
+          ./scripts/fetch-draft-sets.sh | tee draft-sets.log
+          failed=$(sed -n 's/^Summary: .*failed \([0-9][0-9]*\)$/\1/p' draft-sets.log | tail -1)
+          echo "failed=${failed:-0}" >> "$GITHUB_OUTPUT"
+          echo "set downloads failed: ${failed:-0}"
+
+      - name: Save MTGJSON data
+        # THE earliest point data/mtgjson is complete: fetch-draft-sets.sh is
+        # the last writer into it. Saving here rather than at job end means a
+        # later failure never re-costs the ~9m of downloads.
+        #
+        # Not `always()`: as an inline step a later failure cannot cancel it,
+        # so the only case `always()` would add is an *earlier* failure — i.e.
+        # exactly when the directory is incomplete and must not be frozen under
+        # an immutable key.
+        if: ${{ steps.mtgjson-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: data/mtgjson
+          key: mtgjson-full-${{ steps.mtgjson-key.outputs.suffix }}
+
+      - name: Restore draft pools
+        # Paired with the MTGJSON cache: same `mtgjson-` prefix (so
+        # /clear-caches mtgjson sweeps both) and a suffix built from the same
+        # published-data version — see the mtgjson-cache-key action, which is
+        # the single authority for both keys, shared with deploy.yml.
+        #
+        # A separate entry rather than folding draft-pools.json into the
+        # `data/mtgjson` path above, because actions/cache writes only on a key
+        # miss: a pool-affecting draft-core change must roll the key, and the
+        # data-version key alone cannot see source changes.
+        #
+        # NO restore-keys: every input to the output is in the key, so an
+        # inexact hit is by construction a stale pool.
+        id: draft-pools-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: client/public/draft-pools.json
+          key: mtgjson-draft-pools-${{ steps.mtgjson-key.outputs.draft_pools_suffix }}
+
+      - name: Generate draft pools
+        # Reads data/mtgjson/sets/*.json → writes client/public/draft-pools.json.
+        # Included in data-files.json manifest so it's uploaded to R2 and
+        # stripped from the Pages dist automatically.
+        #
+        # ~2s of extraction behind a ~5m30s compile of engine + draft-core:
+        # draft-pool-gen never reuses the units gen-card-data.sh built (see the
+        # feature note below) and pays a full cold compile every run. Skipping
+        # that on a cache hit is the whole point of the step above.
+        #
+        # Gate on file existence, not `cache-hit` (same reasoning as "Download
+        # MTGJSON data"): a poisoned or partial entry reports a hit with no
+        # file, and skipping on that would ship a release with no pools at all.
+        # Absent file → regenerate, so the cache self-heals.
+        #
+        # Profile `tool`, not `release`: this is a one-shot JSON transform, not a
+        # shipped binary. `release` is the WASM-size profile (lto + codegen-units=1)
+        # — the slowest compile in the repo. draft-pool-gen lives in draft-core
+        # and can't take `--features cli`, so it gets its own `[tool,default]`
+        # engine fingerprint regardless; `tool` just makes that compile cheap.
+        run: |
+          if [ -f client/public/draft-pools.json ]; then
+            echo "draft-pools.json restored from cache — skipping draft-pool-gen"
+          else
+            cargo run --profile tool --bin draft-pool-gen
+          fi
+
+      - name: Save draft pools
+        # Banked the moment the file exists, so the ~5m30s compile is never
+        # paid twice for the same inputs even if the rest of the job fails.
+        #
+        # Skipped when any set download failed: a pool built from a short
+        # sets/ dir must not be frozen under a key that only rolls when MTGJSON
+        # publishes. See deploy.yml for the full reasoning.
+        if: ${{ steps.draft-pools-cache.outputs.cache-hit != 'true' && steps.draft-sets.outputs.failed == '0' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: client/public/draft-pools.json
+          key: mtgjson-draft-pools-${{ steps.mtgjson-key.outputs.draft_pools_suffix }}
+
+      - name: Validate card-data against engine schema
+        # Deploy gate — refuse to ship card-data the current engine cannot parse.
+        # `--profile tool --features cli` matches gen-card-data.sh's build above,
+        # so the engine + this bin are already compiled — a cache hit, not a
+        # second (release+LTO) engine compile.
+        run: cargo run --profile tool --features cli --bin card-data-validate -- client/public/card-data.json
+
+      - name: Compute content-addressed card-data filename
+        id: card-data-hash
+        # Pin this WASM bundle to its own card-data forever via an immutable
+        # `card-data-<hash>.json` URL baked into the JS bundle. Old browser
+        # caches keep resolving their old hash even after a new release.
+        run: |
+          CARD_DATA_SHA256=$(sha256sum client/public/card-data.json | awk '{print $1}')
+          CARD_DATA_HASH16=${CARD_DATA_SHA256:0:16}
+          DRAFT_POOLS_SHA256=$(sha256sum client/public/draft-pools.json | awk '{print $1}')
+          DRAFT_POOLS_HASH16=${DRAFT_POOLS_SHA256:0:16}
+          echo "card_data_sha256=$CARD_DATA_SHA256" >> "$GITHUB_OUTPUT"
+          echo "hash=$CARD_DATA_HASH16" >> "$GITHUB_OUTPUT"
+          echo "filename=card-data-$CARD_DATA_HASH16.json" >> "$GITHUB_OUTPUT"
+          echo "draft_pools_sha256=$DRAFT_POOLS_SHA256" >> "$GITHUB_OUTPUT"
+          echo "draft_pools_hash16=$DRAFT_POOLS_HASH16" >> "$GITHUB_OUTPUT"
+          echo "draft_pools_filename=draft-pools-$DRAFT_POOLS_HASH16.json" >> "$GITHUB_OUTPUT"
+          cp client/public/card-data.json "client/public/card-data-$CARD_DATA_HASH16.json"
+          echo "Content-addressed data: card-data-$CARD_DATA_HASH16.json, draft-pools-$DRAFT_POOLS_HASH16.json"
+
+      - name: Generate Scryfall data
+        run: |
+          ./scripts/gen-scryfall-images.sh
+          ./scripts/gen-scryfall-token-images.sh
+          ./scripts/gen-scryfall-sets.sh
+          ./scripts/gen-scryfall-printings.sh
+
+      - name: Restore locale card-art maps
+        # Caches the generator's intermediate — the seven oracle-stamped whole
+        # maps and the fallback marker in data/scryfall-locale-images (the
+        # generator's MAP_DIR) — not the ~169 MB AllSetFiles input it downloads
+        # to build them, and not the published per-oracle shards, which the
+        # generator re-projects from the maps in seconds on a hit. Folding that
+        # input into the `data/mtgjson` entry is not an
+        # option: that cache is saved far earlier (it is complete before this
+        # step runs) and GitHub caches are immutable, so a later hit could never
+        # contain it — and the extracted set files would add ~1 GB to an entry
+        # shared with deploy.yml.
+        #
+        # Same `mtgjson-` prefix as the draft-pools pair (so /clear-caches
+        # mtgjson sweeps it) and the same published-data suffix. The hashes of
+        # the scripts that determine the output join the key: LOCALE_MAP lives
+        # in the generator, so a locale added there must rebuild, and the
+        # fallback pass stamps every entry (the shards are not cached, so the
+        # projector does not join the key); the data-version suffix alone cannot
+        # see a source change.
+        # The v2 schema name prevents an old ID-only cache entry from reaching a
+        # client that expects exact face URLs. The Scryfall bulk cache rolls
+        # daily, so its day belongs in this output cache key too: exact face
+        # URLs are an input to this map, not merely a validation detail.
+        #
+        # NO restore-keys: every input to the output is in the key, so an
+        # inexact hit is by construction a stale map.
+        id: locale-images-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: data/scryfall-locale-images
+          key: mtgjson-locale-images-v2-${{ steps.mtgjson-key.outputs.suffix }}-${{ steps.cache-keys.outputs.day }}-${{ hashFiles('scripts/gen-scryfall-locale-images.sh', 'scripts/lib/localized-image-fallback.py') }}
+
+      # Separate from the Scryfall step: this reads MTGJSON set files, not the
+      # Scryfall bulk exports, so it is not covered by the data/scryfall cache.
+      #
+      # The generator skips or re-projects when the seven stamped maps and the
+      # marker in data/scryfall-locale-images are present, so a cache hit skips
+      # the AllSetFiles download entirely and rebuilds only the shards.
+      # It gates on the files themselves rather than `cache-hit` (same reasoning
+      # as "Generate draft pools"): a poisoned or partial entry reports a hit
+      # with nothing on disk, and an absent file regenerates on this run; a bad
+      # cached entry is not re-saved, so it persists until the key changes
+      # (daily, or with any keyed script).
+      - name: Generate locale card-art maps
+        run: ./scripts/gen-scryfall-locale-images.sh
+
+      - name: Save locale card-art maps
+        # Banked the moment the maps exist, so the AllSetFiles download is never
+        # paid twice for the same inputs even if a later step fails.
+        if: ${{ steps.locale-images-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: data/scryfall-locale-images
+          key: mtgjson-locale-images-v2-${{ steps.mtgjson-key.outputs.suffix }}-${{ steps.cache-keys.outputs.day }}-${{ hashFiles('scripts/gen-scryfall-locale-images.sh', 'scripts/lib/localized-image-fallback.py') }}
+
+      - name: Save Scryfall bulk data
+        # data/scryfall is complete once the four generators have run. Banking
+        # it here keeps a later failure from re-hitting the Scryfall API on the
+        # next run — the throttle flakiness this cache exists to avoid.
+        if: ${{ steps.scryfall-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: data/scryfall
+          key: scryfall-${{ steps.cache-keys.outputs.day }}
+
+      - name: Run semantic audit
+        # Produces data/semantic-audit.json with structured findings for cards
+        # that parse without `Unimplemented` markers but disagree semantically
+        # with their Oracle text. Release uploads use data-files.json as the
+        # single source of truth, so every manifest entry must exist before R2
+        # upload begins.
+        # Pass data/ explicitly — gen-card-data.sh mirrors card-data.json into
+        # data/ so this matches deploy.yml and avoids relying on client/public.
+        run: cargo semantic-audit data/
+
+      - name: Stamp shared card_data_hash on coverage + audit JSONs
+        # Both files are uploaded to R2 as separate PUTs with no transactional
+        # guarantee. Embedding the same card_data_hash in both lets downstream
+        # consumers verify they're reading a consistent snapshot.
+        env:
+          CARD_DATA_HASH: ${{ steps.card-data-hash.outputs.hash }}
+        run: |
+          jq --arg h "$CARD_DATA_HASH" '. + {card_data_hash: $h}' data/semantic-audit.json > client/public/semantic-audit.json
+          jq --arg h "$CARD_DATA_HASH" '. + {card_data_hash: $h}' client/public/coverage-data.json > client/public/coverage-data.json.tmp
+          mv client/public/coverage-data.json.tmp client/public/coverage-data.json
+
+      - name: Build WASM
+        run: ./scripts/build-wasm.sh release
+
+      - name: Compute content-addressed engine WASM filename
+        id: engine-wasm-hash
+        run: |
+          ENGINE_WASM_SHA256=$(sha256sum client/src/wasm/engine_wasm_bg.wasm | awk '{print $1}')
+          ENGINE_WASM_HASH16=${ENGINE_WASM_SHA256:0:16}
+          echo "sha256=$ENGINE_WASM_SHA256" >> "$GITHUB_OUTPUT"
+          echo "hash=$ENGINE_WASM_HASH16" >> "$GITHUB_OUTPUT"
+          echo "filename=engine_wasm_bg-$ENGINE_WASM_HASH16.wasm" >> "$GITHUB_OUTPUT"
+
+      - name: Upload engine WASM to R2
+        # The engine WASM is intentionally uncompressed: wasm-bindgen's
+        # cross-origin streaming initialization needs application/wasm, and the
+        # immutable content-addressed URL below is its cache key.
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ENGINE_WASM_FILENAME: ${{ steps.engine-wasm-hash.outputs.filename }}
+        run: |
+          wrangler r2 object put "phase-rs-data/wasm/$ENGINE_WASM_FILENAME" \
+            --file client/src/wasm/engine_wasm_bg.wasm \
+            --remote \
+            --content-type application/wasm \
+            --cache-control "public, max-age=31536000, immutable"
+
+      - name: Build frontend
+        env:
+          # Standardized data URL config — see vite.config.ts. DATA_BASE_URL is
+          # the directory holding every shared JSON. CARD_DATA_URL pins the
+          # WASM bundle to its content-addressed card-data forever.
+          DATA_BASE_URL: "https://data.phase-rs.dev"
+          CARD_DATA_URL: "https://data.phase-rs.dev/${{ steps.card-data-hash.outputs.filename }}"
+          ENGINE_WASM_URL: "https://data.phase-rs.dev/wasm/${{ steps.engine-wasm-hash.outputs.filename }}"
+          AUDIO_BASE_URL: "https://data.phase-rs.dev/audio"
+          # Tagged production release: surfaces the "try the preview build" CTA
+          # on the menu (see __IS_RELEASE_BUILD__ in vite.config.ts). The staging
+          # deploy (deploy.yml) deliberately omits this so it never self-links.
+          RELEASE_BUILD: "true"
+          # Cloud-sync config. The anon/publishable key is client-safe (RLS is the
+          # access control), so it's baked into the bundle. Empty (secret unset) →
+          # cloud sync stays disabled and the app falls back to file backup.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          # First-party telemetry ingest (lobby Worker → Analytics Engine, see
+          # docs/telemetry-proposal.md). Unset would compile telemetry to a no-op.
+          TELEMETRY_URL: "https://lobby.phase-rs.dev/telemetry"
+        run: |
+          cd client
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Install brotli
+        # apt runs maintainer scripts as root; keep it out of the upload step,
+        # which holds the R2 credentials.
+        run: command -v brotli >/dev/null || { sudo apt-get update && sudo apt-get install -y brotli; }
+
+      - name: Upload data to R2
+        # Single source of truth: data-files.json at the repo root. This step
+        # uploads its entries through scripts/lib/upload-data-files.sh; it also
+        # drives the verify step below and vite.config.ts URL defines.
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CARD_DATA_FILENAME: ${{ steps.card-data-hash.outputs.filename }}
+          DRAFT_POOLS_FILENAME: draft-pools-${{ steps.card-data-hash.outputs.draft_pools_hash16 }}.json
+        run: |
+          # The r2.dev public endpoint does NOT compress on the fly, so these
+          # JSONs were served raw. Pre-compress with brotli and store
+          # Content-Encoding: br — every consumer fetches via browser/Bun
+          # fetch(), which decodes br transparently. q9: ~90% reduction at a
+          # fraction of q11's CPU.
+          #
+          # Compress into a temp dir, never client/public: content hashes and
+          # release data manifests are over the original uncompressed bytes.
+          BRDIR="$(mktemp -d)"
+
+          # Content-addressed card-data: immutable, year-long cache. The hash is
+          # over the uncompressed file, so the URL stays a valid content key.
+          brotli -q 9 -c "client/public/$CARD_DATA_FILENAME" > "$BRDIR/card-data.br"
+          wrangler r2 object put "phase-rs-data/$CARD_DATA_FILENAME" --file "$BRDIR/card-data.br" --remote --content-type application/json --content-encoding br --cache-control "public, max-age=31536000, immutable"
+
+          # Native/server manifests must pin draft pools to immutable content,
+          # while the mutable draft-pools.json remains in the shared-file loop.
+          brotli -q 9 -c client/public/draft-pools.json > "$BRDIR/draft-pools.br"
+          wrangler r2 object put "phase-rs-data/$DRAFT_POOLS_FILENAME" --file "$BRDIR/draft-pools.br" --remote --content-type application/json --content-encoding br --cache-control "public, max-age=31536000, immutable"
+
+          # Mutable shared JSONs: every manifest entry, uploaded bounded-parallel
+          # by the helper deploy.yml also calls (see its header for the time
+          # budget and fail-closed contract).
+          bash scripts/lib/upload-data-files.sh data-files.json client/public "phase-rs-data" "$BRDIR" wrangler
+
+      - name: Verify R2 uploads landed
+        env:
+          CARD_DATA_FILENAME: ${{ steps.card-data-hash.outputs.filename }}
+          DRAFT_POOLS_FILENAME: draft-pools-${{ steps.card-data-hash.outputs.draft_pools_hash16 }}.json
+          ENGINE_WASM_FILENAME: ${{ steps.engine-wasm-hash.outputs.filename }}
+        run: |
+          BASE="https://data.phase-rs.dev"
+          fail=0
+          is_best_effort() {
+            case " $BEST_EFFORT_DATA_FILES " in
+              *" $1 "*) return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+          check() {
+            local f="$1"
+            local status
+            status=$(curl -sS -I -o /dev/null -w "%{http_code}" \
+              --connect-timeout 5 \
+              --max-time 15 \
+              --retry 3 \
+              --retry-all-errors \
+              "$BASE/$f" || true)
+            if [ "$status" != "200" ]; then
+              echo "::error::R2 upload verification failed: $BASE/$f returned $status"
+              fail=1
+            else
+              echo "Verified $BASE/$f ($status)"
+            fi
+          }
+          check "$CARD_DATA_FILENAME"
+          check "$DRAFT_POOLS_FILENAME"
+          check "wasm/$ENGINE_WASM_FILENAME"
+          while IFS= read -r f; do
+            if is_best_effort "$f" && [ ! -f "client/public/$f" ]; then
+              echo "::warning::Best-effort data file client/public/$f was not uploaded in this run; skipping verification"
+              continue
+            fi
+            check "$f"
+          done < <(jq -r '.[]' data-files.json)
+          # Prove the brotli round-trip end-to-end on one small file: --compressed
+          # requests + decodes br, jq confirms it decoded to valid JSON.
+          curl -fsS --compressed --connect-timeout 5 --max-time 30 --retry 3 --retry-all-errors "$BASE/scryfall-sets.json" | jq empty \
+            || { echo "::error::brotli round-trip failed for scryfall-sets.json"; fail=1; }
+          [ "$fail" = "0" ]
+      - name: Remove R2-hosted data files from dist (Pages ships only the shell)
+        # Single source of truth: data-files.json lists every JSON the frontend
+        # fetches from R2. The same manifest drives the R2 upload loop above —
+        # this step is its inverse, stripping those files from the Pages
+        # bundle so we never double-ship bytes. Adding a new data file is
+        # now one line in data-files.json and nothing else.
+        #
+        # Separately handled:
+        #   - card-data.json (non-manifest; kept in public/ for server bundles
+        #     + local dev, but never deployed to Pages)
+        #   - card-data-<16hex>.json[.br] (content-addressed, lives on R2;
+        #     glob matches only 16-hex suffixes, cannot match the 4-char
+        #     `meta` suffix). This replaces the previous `find -regex` which
+        #     used GNU find's default "emacs" regex flavor where `?` is a
+        #     literal — so `\(\.br\)?` matched nothing and the 80 MiB hashed
+        #     file slipped through, exceeding Pages' 25 MiB per-file cap.
+        shell: bash
+        run: |
+          shopt -s nullglob
+          while IFS= read -r f; do
+            rm -f "client/dist/$f" "client/dist/$f.br"
+          done < <(jq -r '.[]' data-files.json)
+          rm -f client/dist/card-data.json client/dist/card-data.json.br \
+            client/dist/card-data-????????????????.json \
+            client/dist/card-data-????????????????.json.br
+
+      - name: Upload frontend artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frontend-dist
+          path: client/dist
+          retention-days: 90
+
+  # ── Server binary compile (linux musl, shared) ──────────────────────────────
+  # Compiles the static musl binaries ONCE per release run, one matrix leg per
+  # image architecture. Consumed by build-server-image (multi-arch prebuilt
+  # image) and build-server's linux legs (slim x86_64 and aarch64 assets), so neither pays a
+  # redundant ~10min compile. Needs nothing the data pipeline produces, so it
+  # starts immediately.
+  build-server-binary:
+    name: Build Server Binary (linux ${{ matrix.arch }})
+    needs: [resolve-release-ref]
+    runs-on: ubuntu-latest
+    # The zig cross-compile leg does the same ~10min of work as the native one
+    # but has no history on these runners; headroom over the old 30.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      RELEASE_SHA: ${{ needs.resolve-release-ref.outputs.release_sha }}
+      PHASE_CHANNEL: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # amd64 keeps the native musl-tools build the slim release asset has
+          # always shipped from; arm64 cross-compiles with zig as the C
+          # toolchain (same mechanism as the Dockerfile's compile stage).
+          - arch: amd64
+            triple: x86_64-unknown-linux-musl
+            cargo_cmd: build
+          - arch: arm64
+            triple: aarch64-unknown-linux-musl
+            cargo_cmd: zigbuild
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1.17.0
+        with:
+          cache-shared-key: rust-server-linux-${{ matrix.arch }}
+          # CI owns the warning-as-error gate. Release profiles compile out
+          # debug-only assertions, which can legitimately leave their inputs
+          # unused in an otherwise CI-clean tagged source tree.
+          rustflags: ""
+
+      - name: Install musl tools
+        if: matrix.cargo_cmd == 'build'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+
+      - name: Install zig cross toolchain
+        if: matrix.cargo_cmd == 'zigbuild'
+        # --break-system-packages: ubuntu-latest is 24.04, whose default
+        # Python is PEP 668 externally-managed since GitHub reverted its
+        # pip workaround (actions/runner-images#10897, 2025-05-09). Same
+        # flag the Dockerfile already passes for this identical install.
+        run: pip install --break-system-packages --require-hashes -r scripts/requirements-zigbuild.txt
+
+      - name: Add musl target
+        # Must be `rustup target add`, not setup-rust-toolchain's `targets:`
+        # input: rust-toolchain.toml pins its own targets list (wasm32 only),
+        # which overrides the action input.
+        run: rustup target add ${{ matrix.triple }}
+
+      - name: Build phase-server (static musl)
+        # No chmod here: upload-artifact strips the executable bit anyway; both
+        # consumers (image build, slim-asset packaging) re-apply it.
+        run: |
+          # -p scopes feature unification to phase-server's own graph — an
+          # unscoped workspace build unifies feed-scraper's native-tls reqwest
+          # features in, dragging openssl-sys into the musl cross-compile.
+          cargo ${{ matrix.cargo_cmd }} -p phase-server --profile server-release --bin phase-server --target ${{ matrix.triple }}
+          cp target/${{ matrix.triple }}/server-release/phase-server ./phase-server
+
+      - name: Upload server binary artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: server-binary-linux-${{ matrix.arch }}
+          path: phase-server
+          if-no-files-found: error
+          retention-days: 1
+
+  build-server-image:
+    name: Build Server Image
+    needs: [resolve-release-ref, build-server-binary]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    # Same gate as build-web-image: the release environment admits tag refs
+    # only, so a wrong-ref run publishes neither image rather than half a pair.
+    environment: release
+    env:
+      RELEASE_TAG: ${{ needs.resolve-release-ref.outputs.release_tag }}
+      RELEASE_SHA: ${{ needs.resolve-release-ref.outputs.release_sha }}
+      IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/phase-server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+
+      - name: Download server binaries
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: server-binary-linux-*
+          path: prebuilt
+
+      - name: Verify build context
+        # The Dockerfile's prebuilt stage copies ./phase-server-<arch> per platform.
+        run: |
+          for arch in amd64 arm64; do
+            test -s "prebuilt/server-binary-linux-$arch/phase-server"
+            cp "prebuilt/server-binary-linux-$arch/phase-server" "phase-server-$arch"
+            chmod +x "phase-server-$arch"
+          done
+
+      - name: Login to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # QEMU only runs the runtime stage's apt-get for the arm64 leg; the
+      # binaries are prebuilt, so nothing heavy is emulated.
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: Build and push release image
+        # BINARY_STAGE=prebuilt: copy the musl binaries from build-server-binary
+        # instead of compiling in-container — the build is just apt + COPY.
+        # One manifest list covers both platforms under the same tag/digest.
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: |
+            BINARY_STAGE=prebuilt
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ env.RELEASE_TAG }}
+            ${{ env.IMAGE_NAME }}:latest
+
+  build-web-image:
+    name: Build Web Image
+    needs: [resolve-release-ref, build-wasm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    environment: release
+    env:
+      RELEASE_TAG: ${{ needs.resolve-release-ref.outputs.release_tag }}
+      RELEASE_SHA: ${{ needs.resolve-release-ref.outputs.release_sha }}
+      IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/phase-web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+
+      # The same bundle Pages gets, so the image and the official site are the
+      # same build. Its baked-in default lobby is this release's, which is what
+      # a self-hoster who configures nothing should reach; the chart overrides it
+      # at runtime through /config.js.
+      - name: Download frontend bundle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: frontend-dist
+          path: client/dist
+
+      - name: Verify build context
+        run: test -s client/dist/index.html
+
+      - name: Login to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # No setup-qemu-action, unlike build-server-image: deploy/phase-web.Dockerfile
+      # is FROM + COPY with no RUN step, so there is nothing to execute in either
+      # target rootfs and buildx assembles both platforms natively.
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: Build and push web image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          context: client
+          file: deploy/phase-web.Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ env.RELEASE_TAG }}
+            ${{ env.IMAGE_NAME }}:latest
+
+  deploy-production:
+    name: Deploy Production (Cloudflare Pages)
+    needs: [build-wasm, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Need the repo checked out so we can inject the Cloudflare-only
+      # _headers file alongside the prebuilt frontend artifact. The file
+      # is held outside client/public/ so the GitHub Pages preview deploy
+      # (deploy.yml) never serves it at /_headers.
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download frontend artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: frontend-dist
+          path: dist
+
+      - name: Inject Cloudflare Pages _headers
+        run: cp client/deploy/cloudflare-pages/_headers dist/_headers
+
+      - name: Guard Cloudflare Pages asset size limit
+        shell: bash
+        run: |
+          oversized=$(find dist -type f -size +25M -print -quit)
+          if [ -n "$oversized" ]; then
+            size=$(du -h "$oversized" | awk '{print $1}')
+            echo "::error::Cloudflare Pages 25 MiB file limit exceeded: $oversized ($size)"
+            exit 1
+          fi
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0 # v4.0.0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=phase-rs --branch=main --commit-dirty=true
+
+  deploy-lobby-worker:
+    # Builds the Rust lobby-broker -> WASM and deploys the Cloudflare Worker +
+    # Durable Object (the matchmaking broker). Independent of the Pages deploy —
+    # the DO is reachable via its own endpoint and is not yet the client's
+    # DEFAULT_SERVER. Redeploys are idempotent (the [[migrations]] tag is only
+    # applied once). The wasm build is driven by wrangler's [build] command
+    # (scripts/build-broker-wasm.sh), so the rust/wasm toolchain must be on PATH.
+    name: Deploy Lobby Worker (Cloudflare)
+    needs: [resolve-release-ref]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve-release-ref.outputs.release_sha }}
+
+      - name: Detect lobby Worker source
+        id: lobby-worker
+        run: |
+          if [ -d lobby-worker ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "lobby-worker/ is not present in this release commit; skipping lobby Worker deploy."
+          fi
+
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1.17.0
+        if: steps.lobby-worker.outputs.exists == 'true'
+        with:
+          targets: wasm32-unknown-unknown
+          cache-shared-key: rust-wasm
+          # Same as the wasm job: broker-wasm needs the config.toml
+          # [target.wasm32-unknown-unknown] shadow-stack rustflags, which an
+          # env RUSTFLAGS would override.
+          rustflags: ""
+
+      - uses: taiki-e/install-action@e67fa11c4b9316fa714ddf0abed07a0c3143b95b # v2.87.4
+        if: steps.lobby-worker.outputs.exists == 'true'
+        with:
+          # Must match the pinned wasm-bindgen crate version in
+          # lobby-worker/broker-wasm/Cargo.toml (schema versions must be exact).
+          tool: wasm-bindgen-cli@0.2.121
+
+      - name: Set up Binaryen
+        if: steps.lobby-worker.outputs.exists == 'true'
+        uses: ./.github/actions/binaryen
+
+      - name: Deploy lobby Worker to Cloudflare
+        if: steps.lobby-worker.outputs.exists == 'true'
+        # `wrangler deploy` runs the [build] command in lobby-worker/wrangler.toml
+        # (scripts/build-broker-wasm.sh release): cargo build -> wasm32,
+        # wasm-bindgen, wasm-opt. The toolchain installed above is inherited.
+        uses: cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0 # v4.0.0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.113.0"
+          workingDirectory: lobby-worker
+          command: deploy
+
+  build-server:
+    name: Build Server (${{ matrix.os }})
+    needs: [resolve-release-ref, build-server-binary]
+    runs-on: ${{ matrix.runner }}
+    # The Windows leg ran ~33-34 min warm against a 35-min ceiling, so any cache
+    # miss tripped the timeout and cancelled the release (a timed-out job reports
+    # as `cancelled`, which fails the publish job's `build-server == success`
+    # gate). The server-release profile change cuts this well below 35; the
+    # headroom here guards against a cold cache or a slow runner.
+    timeout-minutes: 55
+    env:
+      RELEASE_TAG: ${{ needs.resolve-release-ref.outputs.release_tag }}
+      RELEASE_SHA: ${{ needs.resolve-release-ref.outputs.release_sha }}
+      PHASE_CHANNEL: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-latest
+            triple: x86_64-unknown-linux-musl
+            extension: ""
+            prebuilt: server-binary-linux-amd64
+          - os: linux-arm64
+            runner: ubuntu-latest
+            triple: aarch64-unknown-linux-musl
+            extension: ""
+            prebuilt: server-binary-linux-arm64
+          - os: macos
+            runner: macos-latest
+            triple: aarch64-apple-darwin
+            extension: ""
+            prebuilt: ""
+          - os: windows
+            runner: windows-latest
+            triple: x86_64-pc-windows-msvc
+            extension: .exe
+            prebuilt: ""
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+
+      # Prebuilt legs only copy a binary; the arm64 leg's key would otherwise restore build-server-binary's cache for nothing.
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1.17.0
+        if: matrix.prebuilt == ''
+        with:
+          cache-shared-key: rust-server-${{ matrix.os }}
+          # Keep this artifact build consistent with the primary Linux build:
+          # CI, rather than a release-only cfg shape, enforces warnings.
+          rustflags: ""
+
+      - name: Build phase-server (macOS/Windows)
+        # Linux musl is compiled once per architecture in build-server-binary and reused below;
+        # only macOS and Windows compile here.
+        if: matrix.prebuilt == ''
+        # -p scopes feature unification (see the Linux leg's note).
+        run: cargo build -p phase-server --profile server-release --bin phase-server --target ${{ matrix.triple }}
+
+      - name: Download prebuilt linux binary
+        # Reuse the single musl build from build-server-binary, placed at the
+        # canonical target path so the packaging step is identical across OSes.
+        if: matrix.prebuilt != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ matrix.prebuilt }}
+          path: target/${{ matrix.triple }}/server-release
+
+      - name: Prepare slim server binary (Unix)
+        if: matrix.os != 'windows'
+        run: |
+          cp "target/${{ matrix.triple }}/server-release/phase-server" "phase-server-slim-${{ matrix.triple }}"
+          chmod +x "phase-server-slim-${{ matrix.triple }}"
+        shell: bash
+
+      - name: Prepare slim server binary (Windows)
+        if: matrix.os == 'windows'
+        run: |
+          Copy-Item "target/${{ matrix.triple }}/server-release/phase-server.exe" "phase-server-slim-${{ matrix.triple }}.exe"
+        shell: pwsh
+
+      - name: Upload slim server binary
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: phase-server-slim-${{ matrix.triple }}
+          path: phase-server-slim-${{ matrix.triple }}${{ matrix.extension }}
+          if-no-files-found: error
+          retention-days: 90
+
+  deploy-server:
+    name: Deploy Server (beebs, disabled)
+    needs: [resolve-release-ref, build-server-image, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: ${{ false }}
+    permissions:
+      contents: read
+      packages: read
+    env:
+      RELEASE_TAG: ${{ needs.resolve-release-ref.outputs.release_tag }}
+      IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/phase-server
+    steps:
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p 29292 -H ${{ secrets.DEPLOY_HOST_BEEBS }} >> ~/.ssh/known_hosts
+
+      - name: Deploy to beebs
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SSH="ssh -p 29292 -i ~/.ssh/deploy_key ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST_BEEBS }}"
+          IMAGE="${IMAGE_NAME}:${RELEASE_TAG}"
+
+          $SSH "set -euo pipefail \
+            && (sudo systemctl stop phase-server || true) \
+            && (sudo systemctl disable phase-server || true) \
+            && (sudo systemctl mask phase-server || true) \
+            && echo '$GHCR_TOKEN' | sudo docker login ghcr.io -u '${{ github.actor }}' --password-stdin \
+            && sudo docker pull '$IMAGE' \
+            && (sudo docker stop --time 30 phase-server || true) \
+            && (sudo docker rm phase-server || true) \
+            && sudo docker volume create phase-server-data >/dev/null \
+            && sudo docker run -d \
+              --name phase-server \
+              --restart unless-stopped \
+              -p 127.0.0.1:9374:9374 \
+              -v phase-server-data:/var/lib/phase-server \
+              -e PHASE_LOBBY_ONLY=true \
+              -e PHASE_CORS_ORIGIN='*' \
+              -e RUST_LOG=info \
+              '$IMAGE'"
+
+          echo "Deployed $IMAGE to beebs"
+
+      - name: Verify deployment
+        run: |
+          SSH="ssh -p 29292 -i ~/.ssh/deploy_key ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST_BEEBS }}"
+          $SSH "set -euo pipefail \
+            && for attempt in \$(seq 1 30); do \
+              if curl -fsS http://127.0.0.1:9374/health; then \
+                sudo docker ps --filter name=phase-server --filter status=running --format '{{.Names}}' | grep -qx phase-server; \
+                exit 0; \
+              fi; \
+              sleep 1; \
+            done; \
+            sudo docker logs --tail 50 phase-server || true; \
+            exit 1"
+
+  release:
+    name: Create GitHub Release
+    needs: [resolve-release-ref, build-wasm, build-server, build-server-image, build-web-image]
+    if: >-
+      always() &&
+      needs.build-wasm.result == 'success' &&
+      needs.build-server.result == 'success' &&
+      needs.build-server-image.result == 'success' &&
+      needs.build-web-image.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RELEASE_TAG: ${{ needs.resolve-release-ref.outputs.release_tag }}
+      RELEASE_SHA: ${{ needs.resolve-release-ref.outputs.release_sha }}
+      CARD_DATA_SHA256: ${{ needs.build-wasm.outputs.card_data_sha256 }}
+      CARD_DATA_HASH16: ${{ needs.build-wasm.outputs.card_data_hash16 }}
+      DRAFT_POOLS_SHA256: ${{ needs.build-wasm.outputs.draft_pools_sha256 }}
+      DRAFT_POOLS_HASH16: ${{ needs.build-wasm.outputs.draft_pools_hash16 }}
+      WRANGLER_VERSION: "4.113.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          fetch-depth: 0
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: artifacts
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+
+      - name: Install pinned Wrangler
+        run: npm install --global "wrangler@$WRANGLER_VERSION"
+
+      - name: Install minisign
+        # apt runs maintainer scripts as root; keep it out of any step that
+        # holds the signing key or the R2 token.
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y minisign
+
+      - name: Sign slim server artifacts and the release data manifest
+        # Sign in this Ubuntu finisher so every slim binary uses one trusted
+        # signing path. Publishing is the step after this one, so the R2 token
+        # is never in scope for minisign and the signing key is gone — the EXIT
+        # trap below fires at the end of this step — before wrangler runs.
+        id: sign-release-artifacts
+        env:
+          SERVER_ARTIFACT_MINISIGN_PRIVATE_KEY: ${{ secrets.SERVER_ARTIFACT_MINISIGN_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+
+          WORKSPACE_VERSION=$(awk '
+            /^\[workspace\.package\]/ { in_workspace_package = 1; next }
+            /^\[/ { in_workspace_package = 0 }
+            in_workspace_package && /^version = "/ {
+              gsub(/version = "|"/, "")
+              print
+              exit
+            }
+          ' Cargo.toml)
+          test -n "$WORKSPACE_VERSION"
+          test "$RELEASE_TAG" = "v$WORKSPACE_VERSION"
+
+          umask 077
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s' "$SERVER_ARTIFACT_MINISIGN_PRIVATE_KEY" > "$key_file"
+
+          sign() {
+            printf '\n' | minisign -S -s "$key_file" -m "$1" -x "$1.minisig"
+          }
+
+          for triple in \
+            x86_64-unknown-linux-musl \
+            aarch64-unknown-linux-musl \
+            aarch64-apple-darwin \
+            x86_64-pc-windows-msvc; do
+            binary="artifacts/phase-server-slim-$triple/phase-server-slim-$triple"
+            if [ "$triple" = x86_64-pc-windows-msvc ]; then
+              binary="$binary.exe"
+            fi
+            test -s "$binary"
+            sign "$binary"
+          done
+
+          manifest="release-server-v$WORKSPACE_VERSION.json"
+          generated_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          # sha256 is over UNCOMPRESSED bytes; R2 serves these objects with Content-Encoding: br unconditionally — consumers MUST brotli-decode before hashing.
+          jq -n \
+            --arg version "$WORKSPACE_VERSION" \
+            --arg generated_at "$generated_at" \
+            --arg card_data_sha256 "$CARD_DATA_SHA256" \
+            --arg card_data_url "https://data.phase-rs.dev/card-data-$CARD_DATA_HASH16.json" \
+            --arg draft_pools_sha256 "$DRAFT_POOLS_SHA256" \
+            --arg draft_pools_url "https://data.phase-rs.dev/draft-pools-$DRAFT_POOLS_HASH16.json" \
+            '{
+              schema: 1,
+              channel: "release",
+              version: $version,
+              generated_at: $generated_at,
+              data: [
+                {name: "card-data.json", sha256: $card_data_sha256, url: $card_data_url},
+                {name: "draft-pools.json", sha256: $draft_pools_sha256, url: $draft_pools_url}
+              ]
+            }' > "$manifest"
+          sign "$manifest"
+
+          echo "manifest=$manifest" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the release data manifest
+        # The versioned manifest is immutable, so its signature is uploaded
+        # first and the manifest itself last: a consumer that sees the manifest
+        # can always fetch the signature that verifies it.
+        env:
+          # Both look unused here: `wrangler r2 object put` reads them from the
+          # environment, so neither name appears below.
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Read through the environment rather than interpolated into the
+          # script, so the value cannot be parsed as shell.
+          MANIFEST: ${{ steps.sign-release-artifacts.outputs.manifest }}
+        run: |
+          set -euo pipefail
+
+          test -s "$MANIFEST"
+          test -s "$MANIFEST.minisig"
+
+          wrangler r2 object put "phase-rs-data/desktop/$MANIFEST.minisig" --file "$MANIFEST.minisig" --remote --content-type application/octet-stream --cache-control "public, max-age=31536000, immutable"
+          wrangler r2 object put "phase-rs-data/desktop/$MANIFEST" --file "$MANIFEST" --remote --content-type application/json --cache-control "public, max-age=31536000, immutable"
+
+      - name: Download shell updater migration bridge
+        id: shell-updater-bridge
+        run: |
+          set -euo pipefail
+
+          bridge=$(mktemp)
+          status=$(curl -sS -L -o "$bridge" -w '%{http_code}' \
+            --connect-timeout 5 \
+            --max-time 30 \
+            https://data.phase-rs.dev/desktop/update.json || true)
+          if [ "$status" = "200" ]; then
+            mv "$bridge" artifacts/update.json
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Attached the current shell updater manifest for legacy desktop clients."
+          else
+            rm -f "$bridge"
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Shell updater manifest unavailable (HTTP ${status:-curl failure}); publishing without the migration bridge."
+          fi
+
+      - name: Generate changelog
+        run: |
+          TAG="$RELEASE_TAG"
+          PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || echo "")
+          if [ -n "$PREV_TAG" ]; then
+            RANGE="${PREV_TAG}..${TAG}"
+          else
+            RANGE="${TAG}"
+          fi
+
+          cat > changelog.md <<'EOF'
+          ## Downloads
+
+          Desktop installers are published with the desktop releases: https://github.com/phase-rs/phase/releases/latest
+
+          This release carries the signed native servers the desktop app downloads for itself:
+
+          | Platform | File |
+          |----------|------|
+          | **Windows (x64)** | `phase-server-slim-x86_64-pc-windows-msvc.exe` |
+          | **macOS (Apple Silicon)** | `phase-server-slim-aarch64-apple-darwin` |
+          | **Linux (x86_64)** | `phase-server-slim-x86_64-unknown-linux-musl` |
+          | **Linux (aarch64)** | `phase-server-slim-aarch64-unknown-linux-musl` |
+
+          ## Changes
+          EOF
+          sed -i 's/^          //' changelog.md
+
+          git log --format="- %s" "$RANGE" -- ':!.planning' \
+            | { grep -v "^- release:" || true; } \
+            | { grep -v "^- chore: update coverage" || true; } \
+            >> changelog.md
+
+      - name: Build release asset list
+        id: release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHELL_UPDATER_BRIDGE_AVAILABLE: ${{ steps.shell-updater-bridge.outputs.available }}
+        run: |
+          set -euo pipefail
+
+          # Immutable releases cannot accept a late asset upload. Include the
+          # optional bridge in the initial create/publish request, but skip it
+          # for recovery runs targeting a release that is already published.
+          release_draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft' 2>/dev/null || echo missing)
+          include_bridge=false
+          if [ "$SHELL_UPDATER_BRIDGE_AVAILABLE" = true ] && [ "$release_draft" != false ]; then
+            include_bridge=true
+          elif [ "$SHELL_UPDATER_BRIDGE_AVAILABLE" = true ]; then
+            echo "Release $RELEASE_TAG is already published; skipping optional shell updater migration bridge."
+          fi
+
+          {
+            echo "files<<EOF"
+            cat <<'EOF'
+          artifacts/phase-server-slim-x86_64-unknown-linux-musl/phase-server-slim-x86_64-unknown-linux-musl
+          artifacts/phase-server-slim-x86_64-unknown-linux-musl/phase-server-slim-x86_64-unknown-linux-musl.minisig
+          artifacts/phase-server-slim-aarch64-unknown-linux-musl/phase-server-slim-aarch64-unknown-linux-musl
+          artifacts/phase-server-slim-aarch64-unknown-linux-musl/phase-server-slim-aarch64-unknown-linux-musl.minisig
+          artifacts/phase-server-slim-aarch64-apple-darwin/phase-server-slim-aarch64-apple-darwin
+          artifacts/phase-server-slim-aarch64-apple-darwin/phase-server-slim-aarch64-apple-darwin.minisig
+          artifacts/phase-server-slim-x86_64-pc-windows-msvc/phase-server-slim-x86_64-pc-windows-msvc.exe
+          artifacts/phase-server-slim-x86_64-pc-windows-msvc/phase-server-slim-x86_64-pc-windows-msvc.exe.minisig
+          release-server-${{ needs.resolve-release-ref.outputs.release_tag }}.json
+          release-server-${{ needs.resolve-release-ref.outputs.release_tag }}.json.minisig
+          EOF
+            if [ "$include_bridge" = true ]; then
+              echo "artifacts/update.json"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Verify the release assets are the ones desktops download
+        env:
+          RELEASE_FILES: ${{ steps.release-assets.outputs.files }}
+        run: |
+          set -euo pipefail
+          # fail_on_unmatched_files only ever sees the list above, so it cannot
+          # know a platform is missing from it: add a build target, forget this
+          # file, and every desktop on it 404s with all gates green. Immutable
+          # releases take no late upload, so this has to fail before the create.
+          status=0
+          # No nullglob: an absent or empty artifacts/ iterates this literally, failing the grep.
+          for binary in artifacts/phase-server-slim-*/*; do
+            case "$binary" in *.minisig) continue ;; esac
+            for asset in "$binary" "$binary.minisig"; do
+              printf '%s\n' "$RELEASE_FILES" | grep -qxF "$asset" ||
+                { echo "::error::built $asset is missing from the release asset list"; status=1; }
+            done
+          done
+          # Both sides above are publisher-side spellings: rename a pair in the
+          # build and in the list, they still agree, and the desktop's download
+          # 404s. native_engine.rs asks for phase-server-slim-<triple>, and for
+          # that name plus .minisig, with .exe on windows; the contract's os and
+          # triple columns are where CI already holds that naming.
+          canonical=$(awk '{sub(/#.*/, ""); if (NF) print "phase-server-slim-" $3 ($1 == "windows" ? ".exe" : "")}' packaging/desktop-platforms.txt)
+          [ -n "$canonical" ] || { echo "::error::packaging/desktop-platforms.txt named no desktop platform"; exit 1; }
+          printf 'desktop download names: %s\n' "${canonical//$'\n'/ }"
+          published=$(printf '%s\n' "$RELEASE_FILES" | sed 's|.*/||')
+          while read -r binary; do
+            for asset in "$binary" "$binary.minisig"; do
+              printf '%s\n' "$published" | grep -qxF "$asset" ||
+                { echo "::error::no release asset is published as $asset, which the desktop shell downloads by that exact name"; status=1; }
+            done
+          done <<<"$canonical"
+          exit $status
+
+      - name: Create release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          body_path: changelog.md
+          fail_on_unmatched_files: true
+          # Never the "Latest" release. Every asset here is a machine artifact
+          # the desktop shell provisions for itself; the web app ships by
+          # deploy, not by download. These fire far more often than shell
+          # releases, so leaving the badge to default sends anyone visiting
+          # /releases/latest to a page of server binaries with no installer.
+          # The desktop release claims the badge instead (shell-release.yml).
+          make_latest: "false"
+          files: ${{ steps.release-assets.outputs.files }}
