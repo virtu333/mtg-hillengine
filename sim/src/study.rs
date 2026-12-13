@@ -1,0 +1,549 @@
+//! Studies: one matchup played many times with seeded determinism, and
+//! the identical-list controls that check the pipeline.
+//!
+//! Design. Each seed is played twice with the decks' seats swapped. The
+//! engine flips for the play from the seed before anything else, so the
+//! same seat starts both games and each deck is on the play in exactly
+//! one game of the pair: play and draw are balanced exactly (the spec's
+//! stratification). The pair is the sampling unit for the interval.
+//!
+//! Until best-of-three lands in the engine fork, every game is a game 1:
+//! no sideboards, no play/draw choice, and no match points.
+
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::Arc;
+use std::time::Instant;
+
+use antikythera_agents::seat::{self, Controller, End, Rules};
+use antikythera_agents::Agent;
+use antikythera_core::card::{CardPool, CardRef};
+use antikythera_core::engine::{Engine, GameConfig};
+use antikythera_core::state::GameResult;
+use rayon::prelude::*;
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+
+use crate::pilot;
+use crate::stats::{Interval, mean_interval, wilson};
+use crate::trust::{CardStatus, Trust};
+
+/// Not a rule: a game that takes more decisions than this is reported as
+/// unfinished, never as a draw.
+pub const MAX_DECISIONS: u32 = 50_000;
+
+/// Most pairs re-run at the end of a study (a tenth of them, up to this)
+/// to check the results repeat.
+const REPLAY_PAIRS: usize = 50;
+
+pub const ENGINE_REV: &str = env!("ENGINE_REV");
+
+pub struct DeckIn {
+    pub name: String,
+    pub text: String,
+    pub main: Vec<CardRef>,
+    pub hash: String,
+    /// Distinct main-deck card names.
+    pub names: Vec<String>,
+}
+
+/// Read a deck file (Arena/MTGO text with an optional Sideboard section).
+pub fn load_deck(pool: &CardPool, path: &std::path::Path) -> Result<DeckIn, String> {
+    use antikythera_formats::{Deck, LegalityTable, resolve};
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let deck = Deck::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    let resolved = resolve(&deck, pool, Some(LegalityTable::builtin())).map_err(|problems| {
+        let list: Vec<String> = problems.iter().map(ToString::to_string).collect();
+        format!("{}: {}", path.display(), list.join("; "))
+    })?;
+    let mut canon: Vec<String> = deck.main.iter().map(|e| format!("{} {}", e.count, e.name)).collect();
+    canon.sort();
+    let mut side: Vec<String> = deck.sideboard.iter().map(|e| format!("{} {}", e.count, e.name)).collect();
+    side.sort();
+    let hash = sha_hex(&format!("{}\nsideboard\n{}", canon.join("\n"), side.join("\n")))[..12].to_string();
+    let mut names: Vec<String> = deck.main.iter().map(|e| e.name.clone()).collect();
+    names.sort();
+    names.dedup();
+    let name = path.file_stem().map_or_else(|| "deck".into(), |s| s.to_string_lossy().into_owned());
+    Ok(DeckIn { name, text, main: resolved.main, hash, names })
+}
+
+pub fn sha_hex(s: &str) -> String {
+    hex::encode(Sha256::digest(s.as_bytes()))
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum End3 {
+    /// Seat 0 won.
+    Seat0,
+    Seat1,
+    Draw,
+    /// Hit the decision cap.
+    Unfinished,
+    /// The engine panicked.
+    EngineError,
+}
+
+#[derive(Clone, Debug)]
+pub struct Played {
+    pub end: End3,
+    pub starting_seat: u8,
+    pub turns: u32,
+    pub decisions: u32,
+    pub error: Option<String>,
+}
+
+/// One game. `pilots[i]` and `agent_seeds[i]` belong to seat `i`.
+pub fn play_game(
+    pool: &Arc<CardPool>,
+    decks: [&Vec<CardRef>; 2],
+    pilots: [&str; 2],
+    agent_seeds: [u64; 2],
+    seed: u64,
+) -> Played {
+    let config = GameConfig {
+        decks: vec![decks[0].clone(), decks[1].clone()],
+        starting_life: 20,
+        seed,
+        logging: false,
+    };
+    let mut engine = Engine::new(pool.clone(), &config);
+    let starting_seat = engine.state().starting_player.0;
+    let mut a: Box<dyn Agent> = pilot::by_name(pilots[0], agent_seeds[0]).expect("pilot checked");
+    let mut b: Box<dyn Agent> = pilot::by_name(pilots[1], agent_seeds[1]).expect("pilot checked");
+    let mut notes = Vec::new();
+    let run = catch_unwind(AssertUnwindSafe(|| {
+        let mut seats: [&mut dyn Controller; 2] = [&mut a, &mut b];
+        seat::play(&mut engine, &mut seats, &Rules::limit(MAX_DECISIONS), &mut notes)
+            .map(|p| p.end)
+            .map_err(|e| e.to_string())
+    }));
+    let (end, error) = match run {
+        Ok(Ok(End::Over(GameResult::Win { winner }))) => {
+            (if winner.0 == 0 { End3::Seat0 } else { End3::Seat1 }, None)
+        }
+        Ok(Ok(End::Over(GameResult::Draw))) => (End3::Draw, None),
+        Ok(Ok(End::Stopped | End::DecisionLimit)) => (End3::Unfinished, None),
+        Ok(Err(e)) => (End3::EngineError, Some(format!("pilot error: {e}"))),
+        Err(payload) => {
+            let msg = payload
+                .downcast_ref::<String>()
+                .cloned()
+                .or_else(|| payload.downcast_ref::<&str>().map(|s| (*s).to_string()))
+                .unwrap_or_else(|| "panic".into());
+            (End3::EngineError, Some(msg))
+        }
+    };
+    Played {
+        end,
+        starting_seat,
+        turns: engine.state().turn_number,
+        decisions: u32::try_from(engine.history().len()).unwrap_or(u32::MAX),
+        error,
+    }
+}
+
+/// Wins, losses and draws from one deck's side.
+#[derive(Clone, Copy, Debug, Default, Serialize, PartialEq, Eq)]
+pub struct Record3 {
+    pub w: u32,
+    pub l: u32,
+    pub d: u32,
+}
+
+impl Record3 {
+    pub fn n(&self) -> u32 {
+        self.w + self.l + self.d
+    }
+    pub fn score(&self) -> f64 {
+        f64::from(self.w) + f64::from(self.d) / 2.0
+    }
+    pub fn interval(&self) -> Interval {
+        wilson(self.score(), f64::from(self.n()))
+    }
+    fn add(&mut self, r: Option<Res>) {
+        match r {
+            Some(Res::W) => self.w += 1,
+            Some(Res::L) => self.l += 1,
+            Some(Res::D) => self.d += 1,
+            None => {}
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Res {
+    W,
+    L,
+    D,
+}
+
+/// Games that ended without a result under the rules. Never dropped and
+/// never counted as draws.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct Unresolved {
+    pub unfinished: u32,
+    pub engine_errors: u32,
+    /// Up to five (seed, message) samples, to reproduce.
+    pub samples: Vec<(u64, String)>,
+}
+
+impl Unresolved {
+    pub fn total(&self) -> u32 {
+        self.unfinished + self.engine_errors
+    }
+}
+
+/// One game, from deck A's side.
+#[derive(Clone, Debug, Serialize)]
+pub struct GameRow {
+    pub seed: u64,
+    /// Seat deck A sat in.
+    pub a_seat: u8,
+    pub a_on_play: bool,
+    pub end: End3,
+    pub turns: u32,
+    pub decisions: u32,
+}
+
+impl GameRow {
+    fn a_result(&self) -> Option<Res> {
+        match (&self.end, self.a_seat) {
+            (End3::Seat0, 0) | (End3::Seat1, 1) => Some(Res::W),
+            (End3::Seat0, _) | (End3::Seat1, _) => Some(Res::L),
+            (End3::Draw, _) => Some(Res::D),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct DeckMeta {
+    pub name: String,
+    pub hash: String,
+    pub pilot: String,
+    /// The list as read, so the workspace can match it to a registered version.
+    pub list: String,
+    /// Cards in the main deck not marked verified, with their status.
+    pub unverified: Vec<CardStatus>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Study {
+    /// Hash of everything that determines the result.
+    pub id: String,
+    pub a: DeckMeta,
+    pub b: DeckMeta,
+    pub base_seed: u64,
+    pub pairs: u32,
+    /// "game1" until best-of-three exists; then "bo3".
+    pub unit: &'static str,
+    /// All games, from A's side. Resolved games only.
+    pub games: Record3,
+    /// A's game win rate (draws half), paired-seed interval.
+    pub win_rate: Interval,
+    /// The range A's win rate could take if every unresolved game went
+    /// one way or the other.
+    pub unresolved_range: (f64, f64),
+    pub on_play: Record3,
+    pub on_draw: Record3,
+    pub game1: Record3,
+    /// Empty until best-of-three exists.
+    pub post_board: Option<Record3>,
+    pub matches: Option<Record3>,
+    pub unresolved: Unresolved,
+    pub mean_turns: f64,
+    pub label: &'static str,
+    pub caveats: Vec<String>,
+    /// sha-256 over every game row: a rerun must reproduce it.
+    pub digest: String,
+    pub replay_check: String,
+    pub seconds: f64,
+    #[serde(skip)]
+    pub rows: Vec<GameRow>,
+}
+
+pub struct Side<'a> {
+    pub deck: &'a DeckIn,
+    pub pilot: &'a str,
+}
+
+fn digest(rows: &[GameRow]) -> String {
+    let mut h = Sha256::new();
+    for r in rows {
+        h.update(format!("{},{},{:?},{},{}\n", r.seed, r.a_seat, r.end, r.turns, r.decisions).as_bytes());
+    }
+    hex::encode(h.finalize())
+}
+
+fn pair_rows(pool: &Arc<CardPool>, a: &Side, b: &Side, seed: u64) -> [GameRow; 2] {
+    let ds = [seed.wrapping_mul(31).wrapping_add(1), seed.wrapping_mul(31).wrapping_add(2)];
+    let g0 = play_game(pool, [&a.deck.main, &b.deck.main], [a.pilot, b.pilot], ds, seed);
+    let g1 = play_game(pool, [&b.deck.main, &a.deck.main], [b.pilot, a.pilot], [ds[1], ds[0]], seed);
+    [(g0, 0u8), (g1, 1u8)].map(|(g, a_seat)| GameRow {
+        seed,
+        a_seat,
+        a_on_play: g.starting_seat == a_seat,
+        end: if g.error.is_some() { End3::EngineError } else { g.end },
+        turns: g.turns,
+        decisions: g.decisions,
+    })
+}
+
+fn errors_of(pool: &Arc<CardPool>, a: &Side, b: &Side, rows: &[GameRow]) -> Vec<(u64, String)> {
+    // Re-run a few failed games to capture their messages (cheap: few).
+    rows.iter()
+        .filter(|r| r.end == End3::EngineError)
+        .take(5)
+        .map(|r| {
+            let (s0, s1) = if r.a_seat == 0 { (a, b) } else { (b, a) };
+            let ds = [r.seed.wrapping_mul(31).wrapping_add(1), r.seed.wrapping_mul(31).wrapping_add(2)];
+            let ds = if r.a_seat == 0 { ds } else { [ds[1], ds[0]] };
+            let g = play_game(pool, [&s0.deck.main, &s1.deck.main], [s0.pilot, s1.pilot], ds, r.seed);
+            (r.seed, g.error.unwrap_or_default())
+        })
+        .collect()
+}
+
+pub fn study_id(a: &Side, b: &Side, base_seed: u64, pairs: u32) -> String {
+    sha_hex(&format!(
+        "hillsim {} engine {ENGINE_REV} a {} {} b {} {} seed {base_seed} pairs {pairs} unit game1 cap {MAX_DECISIONS}",
+        env!("CARGO_PKG_VERSION"),
+        a.deck.hash,
+        a.pilot,
+        b.deck.hash,
+        b.pilot
+    ))[..16]
+        .to_string()
+}
+
+pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pairs: u32, trust: &Trust) -> Study {
+    let start = Instant::now();
+    let rows: Vec<GameRow> = (0..u64::from(pairs))
+        .into_par_iter()
+        .flat_map_iter(|i| pair_rows(pool, a, b, base_seed + i))
+        .collect();
+    let seconds = start.elapsed().as_secs_f64();
+
+    // Re-run the first pairs and compare.
+    let k = (pairs as usize / 10).clamp(1, REPLAY_PAIRS).min(pairs as usize);
+    let again: Vec<GameRow> = (0..k as u64)
+        .into_par_iter()
+        .flat_map_iter(|i| pair_rows(pool, a, b, base_seed + i))
+        .collect();
+    let replay_check = if digest(&again) == digest(&rows[..2 * k]) {
+        format!("ok: first {k} pairs replayed identically")
+    } else {
+        format!("FAILED: first {k} pairs differ on replay")
+    };
+
+    let mut games = Record3::default();
+    let (mut on_play, mut on_draw) = (Record3::default(), Record3::default());
+    let mut unresolved = Unresolved::default();
+    let mut pair_scores = Vec::with_capacity(pairs as usize);
+    for pair in rows.chunks(2) {
+        let mut s = 0.0;
+        let mut n = 0.0;
+        for r in pair {
+            let res = r.a_result();
+            games.add(res);
+            if r.a_on_play { on_play.add(res) } else { on_draw.add(res) }
+            match res {
+                Some(Res::W) => { s += 1.0; n += 1.0 }
+                Some(Res::D) => { s += 0.5; n += 1.0 }
+                Some(Res::L) => n += 1.0,
+                None => match r.end {
+                    End3::Unfinished => unresolved.unfinished += 1,
+                    _ => unresolved.engine_errors += 1,
+                },
+            }
+        }
+        if n > 0.0 {
+            pair_scores.push(s / n);
+        }
+    }
+    if unresolved.engine_errors > 0 {
+        unresolved.samples = errors_of(pool, a, b, &rows);
+    }
+    let total = f64::from(games.n() + unresolved.total());
+    let unresolved_range = if total > 0.0 {
+        (games.score() / total, (games.score() + f64::from(unresolved.total())) / total)
+    } else {
+        (0.0, 1.0)
+    };
+    let resolved_turns: Vec<u32> = rows.iter().filter(|r| r.a_result().is_some()).map(|r| r.turns).collect();
+    let mean_turns = resolved_turns.iter().map(|t| f64::from(*t)).sum::<f64>() / (resolved_turns.len().max(1) as f64);
+
+    let meta = |s: &Side| DeckMeta {
+        name: s.deck.name.clone(),
+        hash: s.deck.hash.clone(),
+        pilot: s.pilot.to_string(),
+        list: s.deck.text.clone(),
+        unverified: trust.below_verified(&s.deck.names),
+    };
+    let (am, bm) = (meta(a), meta(b));
+    let mut caveats = vec![
+        "Pilots are level-1 heuristics, not yet measured against people.".to_string(),
+        "Game 1 only: no sideboards and no match points until best-of-three lands.".to_string(),
+    ];
+    let unverified = am.unverified.len() + bm.unverified.len();
+    if unverified > 0 {
+        caveats.push(if trust.is_empty() {
+            "No card-correctness results loaded: every card counts as unverified.".to_string()
+        } else {
+            format!("{unverified} cards across the two decks are not verified.")
+        });
+    }
+    if unresolved.total() > 0 {
+        caveats.push(format!("{} games ended without a result.", unresolved.total()));
+    }
+    Study {
+        id: study_id(a, b, base_seed, pairs),
+        a: am,
+        b: bm,
+        base_seed,
+        pairs,
+        unit: "game1",
+        games,
+        win_rate: mean_interval(&pair_scores),
+        unresolved_range,
+        on_play,
+        on_draw,
+        game1: games,
+        post_board: None,
+        matches: None,
+        unresolved,
+        mean_turns,
+        label: "exploratory simulation",
+        caveats,
+        digest: digest(&rows),
+        replay_check,
+        seconds,
+        rows,
+    }
+}
+
+/// An identical-list control: the deck against itself, seats not
+/// swapped. Seat 0 should win half the games; an edge outside the
+/// interval is a pipeline bug, not a finding.
+#[derive(Clone, Debug, Serialize)]
+pub struct Control {
+    pub deck: String,
+    pub hash: String,
+    pub pilot: String,
+    pub games: u32,
+    /// From seat 0's side.
+    pub seat0: Record3,
+    pub seat0_rate: Interval,
+    /// The player on the play, from their side. Information, not a check.
+    pub on_play: Record3,
+    pub on_play_rate: Interval,
+    pub unresolved: Unresolved,
+    /// Seat 0's interval contains 50%.
+    pub pass: bool,
+    pub digest: String,
+}
+
+pub fn run_control(pool: &Arc<CardPool>, side: &Side, base_seed: u64, games: u32) -> Control {
+    let played: Vec<(u64, Played)> = (0..u64::from(games))
+        .into_par_iter()
+        .map(|i| {
+            let seed = base_seed + i;
+            let ds = [seed.wrapping_mul(31).wrapping_add(1), seed.wrapping_mul(31).wrapping_add(2)];
+            (seed, play_game(pool, [&side.deck.main, &side.deck.main], [side.pilot, side.pilot], ds, seed))
+        })
+        .collect();
+    let (mut seat0, mut on_play) = (Record3::default(), Record3::default());
+    let mut unresolved = Unresolved::default();
+    let rows: Vec<GameRow> = played
+        .iter()
+        .map(|(seed, g)| GameRow {
+            seed: *seed,
+            a_seat: 0,
+            a_on_play: g.starting_seat == 0,
+            end: g.end.clone(),
+            turns: g.turns,
+            decisions: g.decisions,
+        })
+        .collect();
+    for (seed, g) in &played {
+        let r0 = match g.end {
+            End3::Seat0 => Some(Res::W),
+            End3::Seat1 => Some(Res::L),
+            End3::Draw => Some(Res::D),
+            End3::Unfinished => {
+                unresolved.unfinished += 1;
+                None
+            }
+            End3::EngineError => {
+                unresolved.engine_errors += 1;
+                if unresolved.samples.len() < 5 {
+                    unresolved.samples.push((*seed, g.error.clone().unwrap_or_default()));
+                }
+                None
+            }
+        };
+        seat0.add(r0);
+        let flip = |r: Res| match r {
+            Res::W => Res::L,
+            Res::L => Res::W,
+            Res::D => Res::D,
+        };
+        on_play.add(if g.starting_seat == 0 { r0 } else { r0.map(flip) });
+    }
+    let seat0_rate = seat0.interval();
+    Control {
+        deck: side.deck.name.clone(),
+        hash: side.deck.hash.clone(),
+        pilot: side.pilot.to_string(),
+        games,
+        seat0,
+        pass: seat0_rate.lo <= 0.5 && 0.5 <= seat0_rate.hi,
+        seat0_rate,
+        on_play,
+        on_play_rate: on_play.interval(),
+        unresolved,
+        digest: digest(&rows),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn deck(pool: &CardPool, name: &str) -> DeckIn {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../harness/decks").join(name);
+        load_deck(pool, &path).unwrap()
+    }
+
+    /// The control that found greedy's seat bias (run with --release).
+    #[test]
+    fn pilot_passes_the_azorius_control_where_greedy_fails() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let d = deck(&pool, "azorius-momo-a.txt");
+        let games = if cfg!(debug_assertions) { 60 } else { 1000 };
+        let pilot = run_control(&pool, &Side { deck: &d, pilot: "pilot" }, 1, games);
+        assert!(pilot.pass, "{:?}", pilot.seat0_rate);
+        if !cfg!(debug_assertions) {
+            let greedy = run_control(&pool, &Side { deck: &d, pilot: "greedy" }, 1, games);
+            assert!(!greedy.pass && greedy.seat0_rate.p > 0.6, "{:?}", greedy.seat0_rate);
+        }
+    }
+
+    /// Seat swapping puts each deck on the play exactly once per pair, and
+    /// the digest repeats.
+    #[test]
+    fn pairs_balance_play_and_draw_and_repeat() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let (a, b) = (deck(&pool, "azorius-momo-a.txt"), deck(&pool, "mono-green-landfall.txt"));
+        let (sa, sb) = (Side { deck: &a, pilot: "pilot" }, Side { deck: &b, pilot: "pilot" });
+        let pairs = if cfg!(debug_assertions) { 10 } else { 100 };
+        let s = run_matchup(&pool, &sa, &sb, 7, pairs, &Trust::default());
+        let on_play = s.rows.iter().filter(|r| r.a_on_play).count();
+        assert_eq!(on_play, pairs as usize);
+        assert!(s.rows.chunks(2).all(|p| p[0].a_on_play != p[1].a_on_play));
+        assert!(s.replay_check.starts_with("ok"), "{}", s.replay_check);
+        let again = run_matchup(&pool, &sa, &sb, 7, pairs, &Trust::default());
+        assert_eq!(s.digest, again.digest);
+    }
+}
