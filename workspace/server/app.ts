@@ -290,20 +290,22 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
       note: typeof g?.note === 'string' && g.note.trim() ? g.note.trim() : undefined,
     }));
   };
-  /** Opponent from `bDeck` (a name), `bDeckId`, or `bVersionId`. */
+  /**
+   * Opponent from `bDeck` (a name), `bDeckId`, or `bVersionId`. A name or deck id sets the archetype only:
+   * the exact list stays unknown unless a version is picked, or the one already set belongs to that deck.
+   */
   const applyOpponent = (m: Match, b: any) => {
     const format = store.get<Deck>('decks', store.get<DeckVersion>('versions', m.aVersionId)?.deckId ?? '')?.format ?? 'standard';
+    let deckId: string | undefined;
     if (typeof b.bDeck === 'string' && b.bDeck.trim()) {
-      const d = deckByName(b.bDeck, format);
-      if (m.bDeckId !== d.id || b.bVersionId === undefined) {
-        // A name picks the deck's newest list when it has one.
-        const keep = m.bVersionId && store.get<DeckVersion>('versions', m.bVersionId)?.deckId === d.id;
-        m.bDeckId = d.id;
-        if (!keep) m.bVersionId = latestOf(d.id)?.id;
-      }
-    }
+      const current = m.bDeckId ? store.get<Deck>('decks', m.bDeckId) : undefined;
+      deckId = current && current.name.toLowerCase() === b.bDeck.trim().toLowerCase() ? current.id : deckByName(b.bDeck, format).id;
+    } else if (typeof b.bDeckId === 'string' && b.bDeckId) deckId = b.bDeckId;
     if (b.bVersionId !== undefined) m.bVersionId = b.bVersionId || undefined;
-    if (b.bDeckId !== undefined && !(typeof b.bDeck === 'string' && b.bDeck.trim())) m.bDeckId = b.bDeckId || undefined;
+    if (deckId) {
+      m.bDeckId = deckId;
+      if (m.bVersionId && store.get<DeckVersion>('versions', m.bVersionId)?.deckId !== deckId) m.bVersionId = undefined;
+    }
     if (m.bVersionId) {
       const v = store.get<DeckVersion>('versions', m.bVersionId);
       if (!v) throw bad("Pick the opponent's deck version.");
@@ -375,20 +377,39 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
     const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
     store.put('log', { id: store.newId(), at: now(), what: `Deleted match ${m.id}`, match: m });
     store.delete('matches', m.id);
+    for (const n of store.all<VoiceNote>('voice')) if (n.matchId === m.id) deleteVoice(n);
     return c.json({ ok: true });
   });
 
   // ---------- voice notes ----------
   const audioExt = (mime: string) => (mime.includes('mp4') || mime.includes('m4a') ? 'm4a' : mime.includes('ogg') ? 'ogg' : mime.includes('wav') ? 'wav' : mime.includes('mpeg') ? 'mp3' : 'webm');
   const audioPath = (n: VoiceNote) => path.join(voiceDir!, `${n.id}.${audioExt(n.mime)}`);
+  function deleteVoice(n: VoiceNote) {
+    store.delete('voice', n.id);
+    if (voiceDir) rmSync(audioPath(n), { force: true });
+  }
+  /** Read a request body, refusing it once it passes `max` bytes. */
+  const readLimited = async (req: Request, max: number): Promise<Buffer> => {
+    if (!req.body) return Buffer.alloc(0);
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    const reader = req.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > max) { await reader.cancel(); throw new HttpError(413, 'That recording is too long.'); }
+      parts.push(value);
+    }
+    return Buffer.concat(parts);
+  };
   app.post('/api/voice', async (c) => {
     if (!voiceDir) throw new HttpError(503, 'Voice notes are not set up on this server.');
     const mime = (c.req.header('content-type') ?? '').split(';')[0].trim();
     if (!mime.startsWith('audio/')) throw bad('Send the recording as audio.');
     if (Number(c.req.header('content-length') ?? 0) > MAX_AUDIO) throw new HttpError(413, 'That recording is too long.');
-    const buf = Buffer.from(await c.req.arrayBuffer());
+    const buf = await readLimited(c.req.raw, MAX_AUDIO);
     if (!buf.length) throw bad('The recording is empty.');
-    if (buf.length > MAX_AUDIO) throw new HttpError(413, 'That recording is too long.');
     const game = Number(c.req.query('game') ?? 0);
     const matchId = c.req.query('matchId') || undefined;
     if (matchId) mustGet<Match>('matches', matchId, 'Match');
@@ -415,9 +436,7 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
     return c.json(store.put('voice', n));
   });
   app.delete('/api/voice/:id', (c) => {
-    const n = mustGet<VoiceNote>('voice', c.req.param('id'), 'Voice note');
-    store.delete('voice', n.id);
-    if (voiceDir) rmSync(audioPath(n), { force: true });
+    deleteVoice(mustGet<VoiceNote>('voice', c.req.param('id'), 'Voice note'));
     return c.json({ ok: true });
   });
   // ---------- notes: by matchup and by card ----------
@@ -473,7 +492,12 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
   app.get('/api/export/matches.csv', (c) => {
     const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
     const sessions = new Map(store.all<Session>('sessions').map((s) => [s.id, s]));
-    const cell = (x: unknown) => { const t = String(x ?? ''); return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+    const cell = (x: unknown) => {
+      let t = String(x ?? '');
+      // A leading = + - @ would run as a formula in a spreadsheet.
+      if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`;
+      return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    };
     const rows = [['Date', 'Format', 'Deck', 'Version', 'Pilot', 'Opponent', 'Matchup', 'Play/Draw', 'Result', 'Result detail', 'Loss reasons', 'Takeaways', 'Game notes', 'Session', 'Venue']];
     const ms = store.all<Match>('matches').map((m) => ({ m, date: sessions.get(m.sessionId)?.date ?? m.createdAt.slice(0, 10) })).sort((x, y) => x.date.localeCompare(y.date) || x.m.createdAt.localeCompare(y.m.createdAt));
     for (const { m, date } of ms) {
@@ -684,8 +708,15 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
       engine: { name: rec.engine.name, version: rec.engine.version, recordId: rec.recordId, seed: rec.games[0]?.seed },
       notes: existing?.notes ?? '', tags: existing?.tags ?? (rec.usedManualMode ? ['manual-mode'] : []), createdAt: existing?.createdAt ?? now(),
     };
-    // Keep loss tags the team already added to games.
-    if (existing) m.games.forEach((g, i) => { if (existing.games[i]?.lossReason) g.lossReason = existing.games[i].lossReason; });
+    // Keep what the team already added: loss tags, notes, the opponent's archetype.
+    if (existing) {
+      m.games.forEach((g, i) => {
+        if (existing.games[i]?.lossReason) g.lossReason = existing.games[i].lossReason;
+        if (existing.games[i]?.note) g.note = existing.games[i].note;
+      });
+      m.lossReasons = existing.lossReasons;
+    }
+    m.bDeckId = b.deckId;
     store.put('matches', m);
     const s = store.get<Session>('sessions', sessionId)!;
     return { created: !existing, matchId: m.id, sessionId, counts: m.complete && matchMode(m, new Map([[s.id, s]])) !== 'exploration' };

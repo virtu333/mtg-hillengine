@@ -226,6 +226,11 @@ export function MatchForm({ sessionId, match, versions, last, onClose, onDone }:
 
   const pick = (on: boolean, label: string, click: () => void) => <button type="button" className={`btn small ${on ? 'on' : ''}`} onClick={click}>{label}</button>;
   const recordable = !!meta?.voice;
+  // Recordings made in this form that never got attached to a saved match are deleted on close.
+  const close = () => {
+    for (const n of voice) if (!n.matchId) api(`/voice/${n.id}`, { method: 'DELETE' }).catch(() => {});
+    onClose();
+  };
   const onNote = (n: VoiceNote) => setVoice((vs) => [...vs, n]);
   const dropNote = async (n: VoiceNote) => { await api(`/voice/${n.id}`, { method: 'DELETE' }).catch(() => {}); setVoice((vs) => vs.filter((x) => x.id !== n.id)); };
   const notesFor = (game: number) => voice.filter((n) => n.game === game);
@@ -236,7 +241,7 @@ export function MatchForm({ sessionId, match, versions, last, onClose, onDone }:
   );
 
   return (
-    <Modal title={match ? 'Edit result' : sessionId ? 'Add result' : 'Log match'} onClose={onClose}>
+    <Modal title={match ? 'Edit result' : sessionId ? 'Add result' : 'Log match'} onClose={close}>
       <datalist id="players">{players.data?.map((p) => <option key={p.id} value={p.name} />)}</datalist>
       <datalist id="decks">{decks.data?.filter((d) => !d.archived).map((d) => <option key={d.id} value={d.name} />)}</datalist>
       <div className="bar">

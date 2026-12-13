@@ -18,7 +18,9 @@ export function Mic({ game, matchId, onNote, label, onError }: { game: number; m
   const [secs, setSecs] = useState(0);
   const rec = useRef<MediaRecorder | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => { window.clearInterval(timer.current); rec.current?.stream.getTracks().forEach((t) => t.stop()); }, []);
+  const live = useRef(true);
+  // Closing the form mid-recording discards the recording.
+  useEffect(() => () => { live.current = false; window.clearInterval(timer.current); if (rec.current?.state === 'recording') rec.current.stop(); rec.current?.stream.getTracks().forEach((t) => t.stop()); }, []);
 
   const start = async () => {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { onError("This browser can't record audio."); return; }
@@ -33,12 +35,13 @@ export function Mic({ game, matchId, onNote, label, onError }: { game: number; m
       window.clearInterval(timer.current);
       const type = (r.mimeType || mime || 'audio/webm').split(';')[0];
       const blob = new Blob(chunks, { type });
+      if (!live.current) return;
       if (!blob.size) { setState('idle'); return; }
       setState('sending');
       const q = new URLSearchParams({ game: String(game), ...(matchId ? { matchId } : {}) });
-      try { onNote(await (await apiBytes(`/voice?${q}`, { body: blob, type })).json()); }
-      catch (e) { onError(e instanceof ApiError ? e.message : 'Upload failed.'); }
-      finally { setState('idle'); }
+      try { const n = await (await apiBytes(`/voice?${q}`, { body: blob, type })).json(); if (live.current) onNote(n); }
+      catch (e) { if (live.current) onError(e instanceof ApiError ? e.message : 'Upload failed.'); }
+      finally { if (live.current) setState('idle'); }
     };
     rec.current = r;
     r.start(1000);

@@ -63,20 +63,42 @@ describe('ladder logging', () => {
     expect(r.json.error).toMatch(/opponent's deck/);
   });
 
-  it('uses the newest list of a known deck and keeps it on edit', async () => {
+  it('keeps the list unknown unless one is picked, and keeps a picked list on edit', async () => {
     const o = await ours();
     const g = (await call('POST', '/api/decks', { name: 'Golgari', kind: 'gauntlet', text: izzet.replace('4 Play with Fire', '4 Negate') })).json;
     const s = (await call('POST', '/api/sessions', { title: 'T', mode: 'controlled' })).json;
-    const r = await call('POST', '/api/matches', { sessionId: s.id, aVersionId: o.version.id, bDeck: 'Golgari', games: [game('a', true)] });
-    expect(r.json.bVersionId).toBe(g.version.id);
+    const byName = await call('POST', '/api/matches', { sessionId: s.id, aVersionId: o.version.id, bDeck: 'Golgari', games: [game('a', true)] });
+    expect(byName.json).toMatchObject({ bDeckId: g.deck.id });
+    expect(byName.json.bVersionId).toBeUndefined();
+    const r = await call('POST', '/api/matches', { sessionId: s.id, aVersionId: o.version.id, bVersionId: g.version.id, games: [game('a', true)] });
     await call('POST', `/api/decks/${g.deck.id}/versions`, { text: izzet.replace('4 Play with Fire', '4 Abrade') });
     const e = await call('PATCH', `/api/matches/${r.json.id}`, { bDeck: 'Golgari', notes: 'edited' });
     expect(e.json.bVersionId).toBe(g.version.id);
     const sv = (await call('GET', `/api/sessions/${s.id}`)).json;
-    expect(sv.matches[0]).toMatchObject({ aDeckName: 'Izzet v1', bDeckName: 'Golgari v1' });
+    expect(sv.matches.map((m: any) => m.bDeckName)).toEqual(['Golgari', 'Golgari v1']);
     const moved = await call('PATCH', `/api/matches/${r.json.id}`, { bDeck: 'Mono Red' });
     expect(moved.json.bVersionId).toBeUndefined();
     expect(moved.json.bDeckId).not.toBe(g.deck.id);
+  });
+
+  it('does not count a ladder mirror against our own list', async () => {
+    const o = await ours();
+    await call('POST', '/api/matches', { ladder: true, aVersionId: o.version.id, bDeck: 'Izzet', games: [game('a', true)] });
+    const m = (await call('GET', '/api/analytics/matrix?modes=ladder')).json;
+    expect(m.columns).toHaveLength(0);
+  });
+
+  it('keeps notes when the engine sends a game again', async () => {
+    const o = await ours();
+    const rec = { recordId: 'r1', engine: { name: 'phase', version: '1' }, complete: true, seats: [{ player: 'A', deckVersionId: o.version.id }, { player: 'B', deck: izzet.replace('4 Opt', '4 Negate') }], games: [{ number: 1, onPlay: 0, winner: 1 }] };
+    const first = await call('POST', '/api/ingest/match', rec);
+    expect(first.status).toBe(201);
+    await call('PATCH', `/api/matches/${first.json.matchId}`, { games: [{ aOnPlay: true, winner: 'b', note: 'misplayed' }], lossReasons: ['Correct lines'] });
+    await call('POST', '/api/ingest/match', rec);
+    const m = (await call('GET', '/api/matches')).json[0];
+    expect(m.games[0].note).toBe('misplayed');
+    expect(m.lossReasons).toEqual(['Correct lines']);
+    expect(m.bDeckId).toBeTruthy();
   });
 });
 
@@ -110,6 +132,8 @@ describe('notes', () => {
     const [header, row] = text.split('\r\n');
     expect(header).toBe('Date,Format,Deck,Version,Pilot,Opponent,Matchup,Play/Draw,Result,Result detail,Loss reasons,Takeaways,Game notes,Session,Venue');
     expect(row).toContain('2026-12-01,standard,Izzet,v1,,Terp,Azorius,P,W,2-0,,"line one\nline two","G1: easy, ""fast""",Leagues and ladder,');
+    await call('POST', '/api/matches', { ladder: true, aVersionId: o.version.id, bDeck: 'Azorius', games: [game('a', true)], notes: '=HYPERLINK("x")' });
+    expect(await (await app.request('/api/export/matches.csv')).text()).toContain(`"'=HYPERLINK(""x"")"`);
   });
 });
 
@@ -128,6 +152,18 @@ describe('voice notes', () => {
     expect([...new Uint8Array(await audio.arrayBuffer())]).toEqual([1, 2, 3, 4]);
     expect((await call('GET', `/api/notes/matchup?deck=${o.deck.id}&opp=${m.bDeckId}`)).json[0].voice).toHaveLength(1);
     expect((await call('DELETE', `/api/voice/${note.id}`)).status).toBe(200);
+    expect(readdirSync(voiceDir)).toEqual([]);
+    // Deleting a match deletes its recordings.
+    const n2 = await (await app.request(`/api/voice?game=0&matchId=${m.id}`, { method: 'POST', headers: { 'content-type': 'audio/mp4' }, body: new Uint8Array([9]) })).json();
+    expect(readdirSync(voiceDir)).toEqual([`${n2.id}.m4a`]);
+    await call('DELETE', `/api/matches/${m.id}`);
+    expect(readdirSync(voiceDir)).toEqual([]);
+  });
+
+  it('rejects oversized uploads without a length header', async () => {
+    const big = new ReadableStream({ start(c) { for (let i = 0; i < 27; i++) c.enqueue(new Uint8Array(1024 * 1024)); c.close(); } });
+    const res = await app.request('/api/voice', { method: 'POST', headers: { 'content-type': 'audio/webm' }, body: big, duplex: 'half' } as RequestInit);
+    expect(res.status).toBe(413);
     expect(readdirSync(voiceDir)).toEqual([]);
   });
 
