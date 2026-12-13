@@ -8,6 +8,7 @@ members = [
     "crates/antikythera-scenario",
     "crates/antikythera-agents",
     "crates/antikythera-sim",
+    "crates/antikythera-match",
     "crates/antikythera-cli",
     "crates/antikythera-py",
     "crates/antikythera-mcp",

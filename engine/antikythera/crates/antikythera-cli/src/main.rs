@@ -8,6 +8,7 @@ use antikythera_dsl::builtin_pool;
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 
+mod matches;
 mod play;
 
 #[derive(Parser)]
@@ -45,6 +46,42 @@ enum Command {
         #[arg(long)]
         record_dir: Option<PathBuf>,
     },
+    /// Play best-of-N matches between two deck files (with sideboards)
+    /// and report match and game results.
+    Match {
+        /// Deck list file (main deck, then a Sideboard section).
+        #[arg(long)]
+        deck1: PathBuf,
+        #[arg(long)]
+        deck2: PathBuf,
+        /// Agent for player 1: random, greedy, first, mcts.
+        #[arg(long, default_value = "greedy")]
+        agent1: String,
+        #[arg(long, default_value = "greedy")]
+        agent2: String,
+        #[arg(long, default_value_t = 100)]
+        matches: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        #[arg(long, default_value_t = 3)]
+        best_of: u32,
+        /// Alternate who is on the play in game 1 instead of flipping a coin.
+        #[arg(long)]
+        alternate: bool,
+        /// Write each match record as a JSON line here.
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Write each match as a workspace ingest body (JSON lines) here.
+        #[arg(long)]
+        workspace_out: Option<PathBuf>,
+        /// Skip the per-turn state-digest checkpoints (the end-of-game
+        /// one is skipped too).
+        #[arg(long)]
+        no_checkpoints: bool,
+    },
+    /// Replay records and compare their state-digest checkpoints: a game
+    /// record, a match record, or match records as JSON lines.
+    Verify { record: PathBuf },
     /// Play a game in the terminal against a baseline agent.
     Play {
         /// Your deck.
@@ -220,6 +257,32 @@ fn main() -> Result<()> {
                 std::process::exit(1);
             }
         }
+        Command::Match {
+            deck1,
+            deck2,
+            agent1,
+            agent2,
+            matches,
+            seed,
+            best_of,
+            alternate,
+            out,
+            workspace_out,
+            no_checkpoints,
+        } => matches::run(&matches::Args {
+            checkpoints: !no_checkpoints,
+            deck1,
+            deck2,
+            agent1,
+            agent2,
+            matches,
+            seed,
+            best_of,
+            alternate,
+            out,
+            workspace_out,
+        })?,
+        Command::Verify { record } => matches::verify(&record)?,
         Command::Scenario { paths, verbose } => run_scenarios(paths, verbose),
         Command::Bench { warmup, iterations } => {
             let pool = Arc::new(builtin_pool());

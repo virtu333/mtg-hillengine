@@ -17,6 +17,7 @@ antikythera-agents = { path = "../antikythera-agents" }
 antikythera-core = { path = "../antikythera-core" }
 antikythera-dsl = { path = "../antikythera-dsl" }
 antikythera-formats = { path = "../antikythera-formats" }
+antikythera-match = { path = "../antikythera-match" }
 antikythera-scenario = { path = "../antikythera-scenario" }
 antikythera-sim = { path = "../antikythera-sim" }
 serde_json.workspace = true

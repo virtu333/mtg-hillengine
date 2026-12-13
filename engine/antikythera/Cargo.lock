@@ -131,6 +131,7 @@ dependencies = [
  "antikythera-core",
  "antikythera-dsl",
  "antikythera-formats",
+ "antikythera-match",
  "antikythera-scenario",
  "antikythera-sim",
  "anyhow",
@@ -155,6 +156,8 @@ name = "antikythera-dsl"
 version = "0.1.0"
 dependencies = [
  "antikythera-core",
+ "hex",
+ "sha2 0.10.9",
  "thiserror",
 ]
 
@@ -165,6 +168,21 @@ dependencies = [
  "antikythera-core",
  "antikythera-dsl",
  "thiserror",
+]
+
+[[package]]
+name = "antikythera-match"
+version = "0.1.0"
+dependencies = [
+ "antikythera-agents",
+ "antikythera-core",
+ "antikythera-dsl",
+ "antikythera-formats",
+ "hex",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]

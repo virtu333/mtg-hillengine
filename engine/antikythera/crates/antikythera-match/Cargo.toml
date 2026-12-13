@@ -1,0 +1,22 @@
+[package]
+name = "antikythera-match"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Matches for Antikythera: best-of-N with play/draw choice and sideboarding"
+
+[dependencies]
+antikythera-agents = { path = "../antikythera-agents" }
+antikythera-core = { path = "../antikythera-core" }
+antikythera-dsl = { path = "../antikythera-dsl" }
+antikythera-formats = { path = "../antikythera-formats" }
+hex.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true
