@@ -1,0 +1,38 @@
+# dimir-midrange: MTGGoldfish Standard archetype page, paper, fetched 2026-12-13
+# (https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe). Metagame share 5.5%.
+# The site's featured list for the archetype, not a specific player's.
+5 Island
+4 Floodpits Drowner
+4 Swamp
+4 Dream Beavers
+4 Kaito, Bane of Nightmares
+1 Wan Shi Tong, Librarian
+1 Restless Reef
+3 We Say Thee Nay!
+3 Bitter Triumph
+2 Shipwreck Marsh
+2 Spell Snare
+2 The Wondrous Wasp
+4 Enduring Curiosity
+1 Shoot the Sheriff
+3 Requiting Hex
+4 Spyglass Siren
+2 Tishana's Tidebinder
+4 Watery Grave
+2 Soulstone Sanctuary
+4 Gloomlake Verge
+1 Hidden Lair
+
+sideboard
+1 Faebloom Trick
+1 Disdainful Stroke
+1 Strategic Betrayal
+1 Wan Shi Tong, Librarian
+1 Annul
+1 Tishana's Tidebinder
+2 Duress
+1 M.O.D.O.K.
+2 Day of Black Sun
+2 Flashfreeze
+1 Negate
+1 Spell Snare

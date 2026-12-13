@@ -1,0 +1,70 @@
+From 8d3295f8e8ab208eb07975d93164d39b8534a166 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 13 Dec 2026 06:43:46 +0000
+Subject: [PATCH] A layer-4-started effect doesn't depend on a later 'loses all
+ abilities'
+
+CR 613.6: an effect that has started applying keeps applying in later
+layers even if its ability is removed, so in layer 6 it no longer has an
+existence dependency on the effect that removes the ability, and the
+two apply in timestamp order. Kaito, Bane of Nightmares on his turn
+under a later Tishana's Tidebinder stays a creature and loses hexproof
+(the engine kept hexproof).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Cq2DnpVe6c7CHSynDBoXTG
+---
+ crates/antikythera-core/src/layers.rs | 15 +++++++++++----
+ scenarios/m5/tallies18.scn            | 13 +++++++++++++
+ 2 files changed, 24 insertions(+), 4 deletions(-)
+
+diff --git a/crates/antikythera-core/src/layers.rs b/crates/antikythera-core/src/layers.rs
+index 580a04755..4fd754692 100644
+--- a/crates/antikythera-core/src/layers.rs
++++ b/crates/antikythera-core/src/layers.rs
+@@ -1907,10 +1907,17 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
+     {
+         return true;
+     }
+-    // Existence: b removes the ability generating a from a's source.
+-    if let (Origin::Static { source, .. }, true) =
+-        (a.origin, b_targets.contains(&a.source.unwrap_or_default()))
+-    {
++    // Existence: b removes the ability generating a from a's source. An
++    // effect that already applied in an earlier layer keeps existing
++    // whatever b does (CR 613.6), so it doesn't depend on b and the two
++    // apply in timestamp order: Kaito, Bane of Nightmares is a creature
++    // with hexproof on his turn, and a later "loses all abilities" takes
++    // the hexproof but leaves him a creature.
++    if let (Origin::Static { source, .. }, true, false) = (
++        a.origin,
++        b_targets.contains(&a.source.unwrap_or_default()),
++        a.started,
++    ) {
+         let removes = b.parts.iter().any(|p| {
+             matches!(
+                 p,
+diff --git a/scenarios/m5/tallies18.scn b/scenarios/m5/tallies18.scn
+index 7e6486f97..53633e253 100644
+--- a/scenarios/m5/tallies18.scn
++++ b/scenarios/m5/tallies18.scn
+@@ -635,3 +635,16 @@ scenario "Preacher of the Schism: the defender has the most life, a token and no
+   assert life A 10
+ }
+ 
++
++scenario "Kaito, Bane of Nightmares under a later \"loses all abilities\" on his turn: still a creature, no hexproof" {
++  battlefield A: "Kaito, Bane of Nightmares" with 4 loyalty
++  battlefield B: 3 "Island", "Icetill Explorer"
++  hand B: "Tishana's Tidebinder"
++  start turn 1 A precombat_main
++  turn 1 A: activate "Kaito, Bane of Nightmares" ability 4 targeting "Icetill Explorer"
++  turn 1 B: cast "Tishana's Tidebinder" in response to "Kaito, Bane of Nightmares"
++  turn 1 B: trigger "Tishana's Tidebinder" targeting "Kaito, Bane of Nightmares"
++  run_to turn 1 postcombat_main
++  assert is "Kaito, Bane of Nightmares" creature
++  assert has not "Kaito, Bane of Nightmares" hexproof
++}
+-- 
+2.43.0
+

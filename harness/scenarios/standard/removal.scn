@@ -1,0 +1,652 @@
+# Removal and interaction from the top Standard decks (MTGGoldfish, 2026-12-13).
+# Expected results come from Oracle text and the Comprehensive Rules.
+
+scenario "R01 Abrade deals 3 to a creature" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Icetill Explorer"
+  hand A: "Abrade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Abrade" mode 1 targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert damage "Icetill Explorer" 3
+  assert battlefield B contains "Icetill Explorer"
+}
+
+scenario "R02 Abrade destroys an artifact" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Springleaf Drum"
+  hand A: "Abrade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Abrade" mode 2 targeting "Springleaf Drum"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Springleaf Drum"
+}
+
+scenario "R03 Bitter Triumph paid by discarding costs no life" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Icetill Explorer"
+  hand A: "Bitter Triumph", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bitter Triumph" discarding "Opt" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Icetill Explorer"
+  assert graveyard A contains "Opt"
+  assert life A 20
+}
+
+scenario "R04 Break Under Pressure takes the highest mana value creature" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Llanowar Elves", "Icetill Explorer"
+  hand A: "Break Under Pressure"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Break Under Pressure" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Icetill Explorer"
+  assert battlefield B contains "Llanowar Elves"
+  assert life A 22
+}
+
+scenario "R05 Burst Lightning kicked deals 4" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Icetill Explorer"
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" kicked targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Icetill Explorer"
+}
+
+scenario "R06 Day of Black Sun: abilities are gone, so no dies trigger" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Greedy Freebooter", "Llanowar Elves", "Icetill Explorer"
+  hand A: "Day of Black Sun"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Day of Black Sun" x 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Greedy Freebooter"
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield B contains "Icetill Explorer"
+  assert battlefield B contains 0 "Treasure"
+}
+
+scenario "R07 Day of Judgment: Enduring Curiosity comes back as a noncreature enchantment" {
+  battlefield A: 4 "Plains", "Llanowar Elves"
+  battlefield B: "Enduring Curiosity"
+  hand A: "Day of Judgment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  assert battlefield B contains "Enduring Curiosity"
+  assert is not "Enduring Curiosity" creature
+}
+
+scenario "R08 Deadly Cover-Up with evidence exiles every copy and refills from the hand" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Llanowar Elves"
+  graveyard A: "Icetill Explorer", "Sear"
+  graveyard B: "Sear"
+  hand A: "Deadly Cover-Up"
+  hand B: "Sear"
+  library B: "Sear", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deadly Cover-Up" kicked
+  turn 1 A: choose "Sear"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert exile B contains 3 "Sear"
+  assert hand B count 1
+  assert hand B lacks "Sear"
+}
+
+scenario "R09 Erode: the creature's controller fetches a tapped basic" {
+  battlefield A: "Plains"
+  battlefield B: "Icetill Explorer"
+  library B: "Forest", 5 "Island"
+  hand A: "Erode"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Erode" targeting "Icetill Explorer"
+  turn 1 B: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Icetill Explorer"
+  assert battlefield B contains "Forest"
+  assert tapped "Forest"
+}
+
+scenario "R10 Essence Burn exiles the green creature it kills" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Icetill Explorer"
+  hand A: "Essence Burn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Essence Burn" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Icetill Explorer"
+}
+
+scenario "R11 Essence Burn can't target a white creature" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Momo, Friendly Flier"
+  hand A: "Essence Burn"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Essence Burn" targeting "Momo, Friendly Flier"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R12 Feed the Cycle forages with two lands" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Icetill Explorer"
+  graveyard A: "Opt", "Sear", "Island"
+  hand A: "Feed the Cycle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feed the Cycle" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Icetill Explorer"
+  assert exile A count 3
+}
+
+scenario "R13 Hard-Hitting Question is one-sided" {
+  battlefield A: "Forest", "Icetill Explorer"
+  battlefield B: "Llanowar Elves"
+  hand A: "Hard-Hitting Question"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hard-Hitting Question" targeting "Icetill Explorer", "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert damage "Icetill Explorer" 0
+}
+
+scenario "R14 Impractical Joke deals 3 and can be cast with no target" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Icetill Explorer"
+  hand A: "Impractical Joke", "Impractical Joke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Impractical Joke" targeting "Icetill Explorer"
+  turn 1 A: wait
+  turn 1 A: cast "Impractical Joke" targeting none
+  run_to turn 1 postcombat_main
+  assert damage "Icetill Explorer" 3
+  assert graveyard A count 2
+}
+
+scenario "R15 Inevitable Defeat can't be countered and drains 3" {
+  battlefield A: "Plains", "Swamp", 2 "Mountain"
+  battlefield B: "Icetill Explorer", 2 "Island"
+  hand A: "Inevitable Defeat"
+  hand B: "Negate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inevitable Defeat" targeting "Icetill Explorer"
+  turn 1 B: cast "Negate" targeting "Inevitable Defeat" in response to "Inevitable Defeat"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Icetill Explorer"
+  assert life B 17
+  assert life A 23
+}
+
+scenario "R16 Requiting Hex blighted: -1/-1 counter on your creature, 2 life" {
+  battlefield A: "Swamp", "Icetill Explorer"
+  battlefield B: "Llanowar Elves"
+  hand A: "Requiting Hex"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Requiting Hex" kicked targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert counters "Icetill Explorer" -1/-1 1
+  assert life A 22
+}
+
+scenario "R17 Requiting Hex can't target mana value 3" {
+  battlefield A: "Swamp"
+  battlefield B: "Steamcore Scholar"
+  hand A: "Requiting Hex"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Requiting Hex" targeting "Steamcore Scholar"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R18 Sear kills a planeswalker" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "The Theorist, Jace Beleren" with 3 loyalty
+  hand A: "Sear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sear" targeting "The Theorist, Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "The Theorist, Jace Beleren"
+}
+
+scenario "R19 Shoot the Sheriff can't target a Pirate" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Greedy Freebooter"
+  hand A: "Shoot the Sheriff"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shoot the Sheriff" targeting "Greedy Freebooter"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R20 Shoot the Sheriff kills a non-outlaw" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Icetill Explorer"
+  hand A: "Shoot the Sheriff"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shoot the Sheriff" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Icetill Explorer"
+}
+
+scenario "R21 Strategic Betrayal exiles a creature and the graveyard" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Llanowar Elves"
+  graveyard B: "Opt", "Sear"
+  hand A: "Strategic Betrayal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Strategic Betrayal" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Llanowar Elves"
+  assert exile B contains "Opt"
+  assert graveyard B count 0
+}
+
+scenario "R22 Terminal Criticism kills a blue creature and gains 1" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Steamcore Scholar"
+  hand A: "Terminal Criticism"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Terminal Criticism" targeting "Steamcore Scholar"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Steamcore Scholar"
+  assert life A 21
+}
+
+scenario "R23 Terminal Criticism can't target a green creature" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Icetill Explorer"
+  hand A: "Terminal Criticism"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Terminal Criticism" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R24 Vibrant Outburst: 3 to a player and taps a creature" {
+  battlefield A: "Island", "Mountain"
+  battlefield B: "Icetill Explorer"
+  hand A: "Vibrant Outburst"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vibrant Outburst" targeting player B, "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped "Icetill Explorer"
+}
+
+scenario "R25 Avengers Disassembled: 3 to each creature" {
+  battlefield A: 3 "Mountain", "Llanowar Elves"
+  battlefield B: "Icetill Explorer", "Momo, Friendly Flier"
+  hand A: "Avengers Disassembled"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avengers Disassembled" mode 1
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  assert graveyard B contains "Momo, Friendly Flier"
+  assert damage "Icetill Explorer" 3
+}
+
+scenario "R26 Avengers Disassembled both modes: the land's controller fetches a tapped basic" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hallowed Fountain"
+  library B: "Plains", 5 "Island"
+  hand A: "Avengers Disassembled"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avengers Disassembled" mode 3 targeting "Hallowed Fountain"
+  turn 1 B: choose "Plains"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hallowed Fountain"
+  assert battlefield B contains "Plains"
+  assert tapped "Plains"
+}
+
+scenario "R27 Pyrrhic Strike unblighted: one mode only" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Icetill Explorer"
+  hand A: "Pyrrhic Strike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyrrhic Strike" mode 2 targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Icetill Explorer"
+}
+
+scenario "R28 Pyrrhic Strike blighted does both" {
+  battlefield A: 3 "Plains", "Icetill Explorer"
+  battlefield B: "Steamcore Scholar", "Springleaf Drum"
+  hand A: "Pyrrhic Strike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyrrhic Strike" kicked mode 3 targeting "Springleaf Drum", "Steamcore Scholar"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Springleaf Drum"
+  assert graveyard B contains "Steamcore Scholar"
+  assert counters "Icetill Explorer" -1/-1 2
+}
+
+scenario "R29 Witherbloom Charm destroys a 2-drop permanent" {
+  battlefield A: "Swamp", "Forest"
+  battlefield B: "Seam Rip"
+  hand A: "Witherbloom Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witherbloom Charm" mode 3 targeting "Seam Rip"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Seam Rip"
+}
+
+scenario "R30 Witherbloom Charm sacrifices for two cards" {
+  battlefield A: "Swamp", "Forest", "Llanowar Elves"
+  hand A: "Witherbloom Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witherbloom Charm" mode 1
+  turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  assert hand A count 2
+}
+
+scenario "R31 Test of Courage exiles a graveyard card and gains 2" {
+  battlefield A: "Forest"
+  graveyard B: "Sear"
+  hand A: "Test of Courage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Test of Courage" mode 1 targeting "Sear"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Sear"
+  assert life A 22
+}
+
+scenario "R32 Test of Courage destroys a cheap enchantment" {
+  battlefield A: "Forest"
+  battlefield B: "Obsessive Pursuit"
+  hand A: "Test of Courage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Test of Courage" mode 2 targeting "Obsessive Pursuit"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Obsessive Pursuit"
+}
+
+scenario "R33 Prismari Charm pings two targets" {
+  battlefield A: "Island", "Mountain"
+  battlefield B: "Llanowar Elves"
+  hand A: "Prismari Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismari Charm" mode 2 targeting "Llanowar Elves", player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert life B 19
+}
+
+scenario "R34 Prismari Charm bounces a permanent" {
+  battlefield A: "Island", "Mountain"
+  battlefield B: "Seam Rip"
+  hand A: "Prismari Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismari Charm" mode 3 targeting "Seam Rip"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Seam Rip"
+}
+
+scenario "R35 Theorix Charm -2/-2" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: "Icetill Explorer"
+  hand A: "Theorix Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Theorix Charm" mode 2 targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert power "Icetill Explorer" 0
+  assert toughness "Icetill Explorer" 2
+}
+
+scenario "R36 Theorix Charm mills three and draws one" {
+  battlefield A: "Island", "Swamp"
+  library A: 10 "Island"
+  hand A: "Theorix Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Theorix Charm" mode 3
+  run_to turn 1 postcombat_main
+  assert graveyard A count 4
+  assert hand A count 1
+  assert library A count 6
+}
+
+scenario "R37 Traumatic Critique X=3, then loots" {
+  battlefield A: 3 "Mountain", "Island"
+  hand A: "Traumatic Critique"
+  start turn 1 A precombat_main
+  battlefield A: "Island"
+  turn 1 A: cast "Traumatic Critique" x 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand A count 1
+}
+
+scenario "R38 Jeskai Revelation does everything" {
+  battlefield A: 3 "Island", 2 "Mountain", 2 "Plains"
+  battlefield B: "Icetill Explorer"
+  hand A: "Jeskai Revelation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jeskai Revelation" targeting "Icetill Explorer", player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Icetill Explorer"
+  assert life B 16
+  assert battlefield A contains 2 "Monk"
+  assert hand A count 2
+  assert life A 24
+}
+
+scenario "R39 Together as One with five colors: X is 5" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", 2 "Forest"
+  hand A: "Together as One"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Together as One" targeting player A, player B
+  run_to turn 1 postcombat_main
+  assert hand A count 5
+  assert life B 15
+  assert life A 25
+}
+
+scenario "R40 Ill-Timed Explosion: X is the highest discarded mana value" {
+  battlefield A: 2 "Island", 2 "Mountain"
+  battlefield B: "Icetill Explorer", "Llanowar Elves"
+  library A: "Icetill Explorer", "Opt", 5 "Plains"
+  hand A: "Ill-Timed Explosion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ill-Timed Explosion"
+  turn 1 A: accept "Ill-Timed Explosion"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Icetill Explorer"
+  assert graveyard B contains "Llanowar Elves"
+  assert hand A count 0
+}
+
+scenario "R41 Engineered Explosives with two colors gets two charge counters" {
+  battlefield A: "Plains", "Island"
+  hand A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 2
+  run_to turn 1 postcombat_main
+  assert counters "Engineered Explosives" charge 2
+}
+
+scenario "R42 Engineered Explosives at 2 destroys mana value 2 nonland permanents" {
+  battlefield A: "Engineered Explosives" with 2 charge, 2 "Plains", "Cathar Commando"
+  battlefield B: "Hexing Squelcher", "Llanowar Elves", "Hallowed Fountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Engineered Explosives"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Cathar Commando"
+  assert graveyard B contains "Hexing Squelcher"
+  assert battlefield B contains "Llanowar Elves"
+  assert battlefield B contains "Hallowed Fountain"
+}
+
+scenario "R43 Duress takes a noncreature, nonland card" {
+  battlefield A: "Swamp"
+  hand A: "Duress"
+  hand B: "Sear", "Llanowar Elves", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Duress" targeting player B
+  turn 1 precombat_main A: discard "Sear"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sear"
+  assert hand B count 2
+}
+
+scenario "R44 Outrageous Robbery: cast the opponent's card with any type of mana" {
+  battlefield A: 5 "Swamp"
+  library B: "Llanowar Elves", "Island", 5 "Island"
+  hand A: "Outrageous Robbery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Outrageous Robbery" x 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert library B count 5
+}
+
+scenario "R45 Space-Time Anomaly mills your life total" {
+  battlefield A: 2 "Plains", 2 "Island"
+  life A 5
+  library B: 10 "Island"
+  hand A: "Space-Time Anomaly"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Space-Time Anomaly" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 5
+}
+
+scenario "R46 Nowhere to Run: ward doesn't trigger" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Colorstorm Stallion"
+  hand A: "Nowhere to Run"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nowhere to Run"
+  turn 1 A: trigger "Nowhere to Run" targeting "Colorstorm Stallion"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Colorstorm Stallion"
+}
+
+scenario "R47 Nowhere to Run lets Sear ignore ward" {
+  battlefield A: 2 "Mountain", "Nowhere to Run"
+  battlefield B: "Colorstorm Stallion"
+  hand A: "Sear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sear" targeting "Colorstorm Stallion"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Colorstorm Stallion"
+}
+
+scenario "R48 Sheltered by Ghosts exiles and grants lifelink" {
+  battlefield A: 2 "Plains", "Llanowar Elves"
+  battlefield B: "Icetill Explorer"
+  hand A: "Sheltered by Ghosts"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sheltered by Ghosts" targeting "Llanowar Elves"
+  turn 1 A: trigger "Sheltered by Ghosts" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Icetill Explorer"
+  assert power "Llanowar Elves" 2
+  assert has "Llanowar Elves" lifelink
+}
+
+scenario "R49 Sheltered by Ghosts: the exiled card returns when the Aura goes" {
+  battlefield A: 2 "Plains", "Llanowar Elves"
+  battlefield B: "Icetill Explorer", 4 "Mountain"
+  hand A: "Sheltered by Ghosts"
+  hand B: "Sear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sheltered by Ghosts" targeting "Llanowar Elves"
+  turn 1 A: trigger "Sheltered by Ghosts" targeting "Icetill Explorer"
+  turn 1 postcombat_main B: cast "Sear" targeting "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield B contains "Icetill Explorer"
+  assert graveyard A contains "Sheltered by Ghosts"
+}
+
+scenario "R50 Pinnacle Starcage exiles every cheap artifact and creature" {
+  battlefield A: 3 "Plains", "Llanowar Elves"
+  battlefield B: "Momo, Friendly Flier", "Springleaf Drum", "Icetill Explorer"
+  hand A: "Pinnacle Starcage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pinnacle Starcage"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Llanowar Elves"
+  assert exile B contains "Momo, Friendly Flier"
+  assert exile B contains "Springleaf Drum"
+  assert battlefield B contains "Icetill Explorer"
+  assert battlefield A contains "Pinnacle Starcage"
+}
+
+scenario "R51 Meltstrider's Resolve fights and adds toughness" {
+  battlefield A: "Forest", "Icetill Explorer"
+  battlefield B: "Llanowar Elves"
+  hand A: "Meltstrider's Resolve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Meltstrider's Resolve" targeting "Icetill Explorer"
+  turn 1 A: trigger "Meltstrider's Resolve" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert damage "Icetill Explorer" 1
+  assert toughness "Icetill Explorer" 6
+}
+
+scenario "R52 Cathar Commando destroys an enchantment" {
+  battlefield A: "Plains", "Cathar Commando"
+  battlefield B: "Obsessive Pursuit"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cathar Commando" targeting "Obsessive Pursuit"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Obsessive Pursuit"
+  assert graveyard A contains "Cathar Commando"
+}
+
+scenario "R53 Curious Farm Animals: sacrifice to destroy, and 3 life on death" {
+  battlefield A: 2 "Plains", "Curious Farm Animals"
+  battlefield B: "Springleaf Drum"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Curious Farm Animals" targeting "Springleaf Drum"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Springleaf Drum"
+  assert life A 23
+}
+
+scenario "R54 Guerrilla Gorilla can't destroy an artifact creature" {
+  battlefield A: "Guerrilla Gorilla"
+  battlefield B: "Karn, Argent Defender"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Guerrilla Gorilla" targeting "Karn, Argent Defender"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R55 Guerrilla Gorilla destroys a noncreature enchantment" {
+  battlefield A: "Guerrilla Gorilla"
+  battlefield B: "Obsessive Pursuit"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Guerrilla Gorilla" targeting "Obsessive Pursuit"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Obsessive Pursuit"
+}
+
+scenario "R56 Seam Rip can't take a mana value 3 permanent" {
+  battlefield A: "Plains"
+  battlefield B: "Steamcore Scholar", "Llanowar Elves"
+  hand A: "Seam Rip"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seam Rip"
+  illegal turn 1 A: trigger "Seam Rip" targeting "Steamcore Scholar"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Llanowar Elves"
+}
+
+scenario "R57 Get Lost destroys a planeswalker" {
+  battlefield A: 2 "Plains"
+  battlefield B: "The Theorist, Jace Beleren" with 3 loyalty
+  hand A: "Get Lost"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Get Lost" targeting "The Theorist, Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "The Theorist, Jace Beleren"
+  assert battlefield B contains 2 "Map"
+}

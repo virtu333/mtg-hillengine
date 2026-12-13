@@ -1,0 +1,507 @@
+# Counterspells, card draw and other spells from the top Standard decks
+# (MTGGoldfish, 2026-12-13). Expected results come from Oracle text and the
+# Comprehensive Rules.
+
+scenario "C01 Annul counters an artifact spell" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Island"
+  hand A: "Springleaf Drum"
+  hand B: "Annul"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Springleaf Drum"
+  turn 1 B: cast "Annul" targeting "Springleaf Drum" in response to "Springleaf Drum"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Springleaf Drum"
+}
+
+scenario "C02 Countersculpt paying {1} counters and makes a Jace token with 1 loyalty" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Burst Lightning"
+  hand B: "Countersculpt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: cast "Countersculpt" other_cost targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Burst Lightning"
+  assert battlefield B contains 1 "Jace"
+  assert counters "Jace" loyalty 1
+}
+
+scenario "C03 Disdainful Stroke can't counter mana value 2" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island", "Icetill Explorer"
+  hand A: "Sear"
+  hand B: "Disdainful Stroke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sear" targeting "Icetill Explorer"
+  illegal turn 1 B: cast "Disdainful Stroke" targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 postcombat_main
+}
+
+scenario "C04 Disdainful Stroke counters mana value 4" {
+  battlefield A: 4 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Icetill Explorer"
+  hand B: "Disdainful Stroke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Icetill Explorer"
+  turn 1 B: cast "Disdainful Stroke" targeting "Icetill Explorer" in response to "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Icetill Explorer"
+}
+
+scenario "C05 Flashfreeze counters a green spell but not a blue one" {
+  battlefield A: "Forest", "Island"
+  battlefield B: 4 "Island"
+  hand A: "Llanowar Elves", "Opt"
+  hand B: 2 "Flashfreeze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  illegal turn 1 B: cast "Flashfreeze" targeting "Opt" in response to "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 B: cast "Flashfreeze" targeting "Llanowar Elves" in response to "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "C06 Long River's Pull with the gift counters a noncreature spell" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Burst Lightning"
+  hand B: "Long River's Pull"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: cast "Long River's Pull" gift targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Burst Lightning"
+  assert hand A count 1
+}
+
+scenario "C07 Long River's Pull without the gift counters a creature spell; no card for the opponent" {
+  battlefield A: "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Llanowar Elves"
+  hand B: "Long River's Pull"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 B: cast "Long River's Pull" targeting "Llanowar Elves" in response to "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  assert hand A count 0
+}
+
+scenario "C08 Negate counters a noncreature spell" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Burst Lightning"
+  hand B: "Negate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: cast "Negate" targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "C09 Spell Pierce: a player who can't pay loses the spell" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Island"
+  hand A: "Burst Lightning"
+  hand B: "Spell Pierce"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: cast "Spell Pierce" targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "C10 Spell Pierce: a player who pays keeps the spell" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Island"
+  hand A: "Burst Lightning"
+  hand B: "Spell Pierce"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: cast "Spell Pierce" targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "C11 Spell Snare counters mana value 2 only" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island", "Icetill Explorer"
+  hand A: "Sear", "Burst Lightning"
+  hand B: 2 "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  illegal turn 1 B: cast "Spell Snare" targeting "Burst Lightning" in response to "Burst Lightning"
+  turn 1 A: wait
+  turn 1 A: cast "Sear" targeting "Icetill Explorer"
+  turn 1 B: cast "Spell Snare" targeting "Sear" in response to "Sear"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield B contains "Icetill Explorer"
+}
+
+scenario "C12 Three Steps Ahead counter mode" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Burst Lightning"
+  hand B: "Three Steps Ahead"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: cast "Three Steps Ahead" mode 1 targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "C13 Three Steps Ahead copies a creature and loots" {
+  battlefield A: 6 "Island", "Icetill Explorer"
+  hand A: "Three Steps Ahead", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Three Steps Ahead" mode 6 targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Icetill Explorer"
+  assert hand A count 2
+}
+
+scenario "C14 We Say Thee Nay! without teamwork: paying {2} is enough" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Burst Lightning"
+  hand B: "We Say Thee Nay!"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: cast "We Say Thee Nay!" targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "C15 We Say Thee Nay! with teamwork asks for {4}" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 2 "Island", "Icetill Explorer"
+  hand A: "Burst Lightning"
+  hand B: "We Say Thee Nay!"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: cast "We Say Thee Nay!" teamwork targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert tapped "Icetill Explorer"
+}
+
+scenario "C16 Tishana's Tidebinder counters an enchantment's trigger; the enchantment keeps its abilities" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 3 "Island"
+  hand A: "Obsessive Pursuit"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Obsessive Pursuit"
+  turn 1 B: cast "Tishana's Tidebinder" in response to trigger "Obsessive Pursuit"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Obsessive Pursuit"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert battlefield A contains 0 "Clue"
+  run_to turn 3 precombat_main
+  assert life A 19
+  assert battlefield A contains 1 "Clue"
+}
+
+scenario "C17 Tishana's Tidebinder: a creature whose trigger is countered loses its abilities" {
+  battlefield A: 3 "Island"
+  battlefield B: 3 "Island"
+  hand A: "Steamcore Scholar"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steamcore Scholar"
+  turn 1 B: cast "Tishana's Tidebinder" in response to trigger "Steamcore Scholar"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Steamcore Scholar"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert has not "Steamcore Scholar" flying
+}
+
+scenario "C18 Theorix Charm taxes a noncreature spell" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Island", "Swamp"
+  hand A: "Burst Lightning"
+  hand B: "Theorix Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: cast "Theorix Charm" mode 1 targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "C19 Spider-Sense web-slung for {U} by returning a tapped creature" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Island", "Icetill Explorer" tapped
+  hand A: "Burst Lightning"
+  hand B: "Spider-Sense"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: cast "Spider-Sense" webslung sacrificing "Icetill Explorer" targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand B contains "Icetill Explorer"
+}
+
+scenario "S01 Opt scries then draws" {
+  battlefield A: "Island"
+  library A: "Island", "Sear", 5 "Plains"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: scry "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Sear"
+  assert hand A count 1
+}
+
+scenario "S02 Consult the Star Charts looks at as many cards as you have lands" {
+  battlefield A: 3 "Island"
+  library A: "Sear", "Opt", "Abrade", "Duress", 5 "Plains"
+  hand A: "Consult the Star Charts"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consult the Star Charts"
+  turn 1 A: choose "Abrade"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Abrade"
+  assert hand A count 1
+  assert library A count 8
+}
+
+scenario "S03 Consult the Star Charts kicked takes two" {
+  battlefield A: 4 "Island"
+  library A: "Sear", "Opt", "Abrade", "Duress", 5 "Plains"
+  hand A: "Consult the Star Charts"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consult the Star Charts" kicked
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert library A count 7
+}
+
+scenario "S04 Flow State with an instant and a sorcery in the graveyard takes two" {
+  battlefield A: 2 "Island"
+  graveyard A: "Opt", "Duress"
+  library A: "Sear", "Abrade", "Island", 5 "Plains"
+  hand A: "Flow State"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flow State"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "S05 Flow State with only instants in the graveyard takes one" {
+  battlefield A: 2 "Island"
+  graveyard A: "Opt", "Sear"
+  library A: "Sear", "Abrade", "Island", 5 "Plains"
+  hand A: "Flow State"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flow State"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "S06 Sleight of Hand takes one of two" {
+  battlefield A: "Island"
+  library A: "Sear", "Abrade", 5 "Plains"
+  hand A: "Sleight of Hand"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sleight of Hand"
+  turn 1 A: choose "Abrade"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Abrade"
+  assert hand A count 1
+  assert library A count 6
+}
+
+scenario "S07 Stock Up takes two of five" {
+  battlefield A: 3 "Island"
+  library A: 10 "Plains"
+  hand A: "Stock Up"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stock Up"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert library A count 8
+}
+
+scenario "S08 Winternight Stories: discard one creature card instead of two" {
+  battlefield A: 3 "Island"
+  library A: "Icetill Explorer", "Sear", "Opt", 5 "Plains"
+  hand A: "Winternight Stories"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Winternight Stories"
+  turn 1 precombat_main A: discard "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Icetill Explorer"
+  assert hand A count 2
+}
+
+scenario "S09 Winternight Stories harmonized, tapping a creature to cut the cost" {
+  battlefield A: 3 "Island", "Icetill Explorer"
+  graveyard A: "Winternight Stories"
+  library A: 8 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Winternight Stories" harmonized tapping "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Winternight Stories"
+  assert tapped "Icetill Explorer"
+  assert hand A count 1
+}
+
+scenario "S10 Flashback gives an instant in the graveyard flashback at its mana cost" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Icetill Explorer"
+  graveyard A: "Sear"
+  hand A: "Flashback"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flashback" targeting "Sear"
+  turn 1 A: wait
+  turn 1 A: cast "Sear" from graveyard targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Icetill Explorer"
+  assert exile A contains "Sear"
+}
+
+scenario "S11 Into the Flood Maw without the gift bounces a creature" {
+  battlefield A: "Island"
+  battlefield B: "Icetill Explorer"
+  hand A: "Into the Flood Maw"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Into the Flood Maw" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Icetill Explorer"
+  assert battlefield B contains 0 "Fish"
+}
+
+scenario "S12 Into the Flood Maw with the gift bounces any nonland permanent" {
+  battlefield A: "Island"
+  battlefield B: "Springleaf Drum"
+  hand A: "Into the Flood Maw"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Into the Flood Maw" gift targeting "Springleaf Drum"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Springleaf Drum"
+  assert battlefield B contains 1 "Fish"
+  assert tapped "Fish"
+}
+
+scenario "S13 Jace's Machinations: empower 8, then use Jace on the opponent's turn" {
+  battlefield A: 3 "Island"
+  library A: 10 "Plains"
+  hand A: "Jace's Machinations"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Jace's Machinations"
+  turn 2 A: wait
+  turn 2 A: activate "Jace" ability 2
+  run_to turn 2 postcombat_main
+  assert counters "Jace" loyalty 5
+  assert hand A count 1
+}
+
+scenario "S14 Lively Dirge returns two creatures with total mana value 4" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Llanowar Elves", "Steamcore Scholar"
+  hand A: "Lively Dirge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lively Dirge" mode 2
+  turn 1 A: choose "Llanowar Elves"
+  turn 1 A: choose "Steamcore Scholar"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains "Steamcore Scholar"
+}
+
+scenario "S15 Lively Dirge can't return two creatures totalling 5" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Llanowar Elves", "Icetill Explorer"
+  hand A: "Lively Dirge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lively Dirge" mode 2
+  turn 1 A: choose "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Icetill Explorer"
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "S16 Secret Identity reveal: a 3/4 flier" {
+  battlefield A: "Island", "Llanowar Elves"
+  hand A: "Secret Identity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Secret Identity" mode 2 targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert power "Llanowar Elves" 3
+  assert toughness "Llanowar Elves" 4
+  assert has "Llanowar Elves" flying
+  assert is "Llanowar Elves" Hero
+}
+
+scenario "S17 Secret Identity conceal keeps counters on top of base 1/1" {
+  battlefield A: "Island", "Icetill Explorer" with 1 +1/+1
+  hand A: "Secret Identity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Secret Identity" mode 1 targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert power "Icetill Explorer" 2
+  assert toughness "Icetill Explorer" 2
+  assert has "Icetill Explorer" hexproof
+}
+
+scenario "S18 Royal Treatment: hexproof and a Royal Role" {
+  battlefield A: "Forest", "Llanowar Elves"
+  hand A: "Royal Treatment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Royal Treatment" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert power "Llanowar Elves" 2
+  assert has "Llanowar Elves" hexproof
+  assert battlefield A contains "Royal"
+}
+
+scenario "S19 Wild Ride: +3/+0 and haste" {
+  battlefield A: "Mountain", "Llanowar Elves"
+  hand A: "Wild Ride"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wild Ride" targeting "Llanowar Elves"
+  turn 1 A: attack "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "S20 Faebloom Trick makes two Faeries and taps a creature" {
+  battlefield A: 3 "Island"
+  battlefield B: "Icetill Explorer"
+  hand A: "Faebloom Trick"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faebloom Trick"
+  turn 1 A: trigger "Faebloom Trick" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Faerie"
+  assert tapped "Icetill Explorer"
+}
+
+scenario "S21 Daydream flashback" {
+  battlefield A: 3 "Plains", "Llanowar Elves"
+  graveyard A: "Daydream"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Daydream" from graveyard targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert counters "Llanowar Elves" +1/+1 1
+  assert exile A contains "Daydream"
+}
+
+scenario "S22 Practiced Offense with double strike" {
+  battlefield A: 3 "Plains", "Llanowar Elves"
+  hand A: "Practiced Offense"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Practiced Offense" targeting player A, "Llanowar Elves"
+  turn 1 A: choose "1"
+  turn 1 A: attack "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}

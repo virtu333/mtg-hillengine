@@ -1,0 +1,33 @@
+# azorius-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-13
+# (https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe). Metagame share 8.1%.
+# The site's featured list for the archetype, not a specific player's.
+1 Guiding Hydra
+4 Momo, Friendly Flier
+1 Erode
+4 Floodfarm Verge
+4 Hallowed Fountain
+2 Seam Rip
+4 Practiced Offense
+4 Springleaf Drum
+1 Island
+2 Multiversal Passage
+4 Daydream
+2 The Wondrous Wasp
+4 Gleaming Bastion
+4 Sage of the Skies
+6 Plains
+4 Starfield Shepherd
+1 Nurturing Pixie
+4 Steamcore Scholar
+4 Quantum Riddler
+
+sideboard
+2 Seam Rip
+1 Pyrrhic Strike
+3 The Theorist, Jace Beleren
+1 Ghost Vacuum
+1 The Wondrous Wasp
+2 No More Lies
+2 Spider-Sense
+1 Spell Pierce
+2 Clarion Conqueror

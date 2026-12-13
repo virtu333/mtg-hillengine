@@ -1,0 +1,71 @@
+# Mana abilities whose cost taps another permanent ("{T}, Tap an untapped
+# creature you control: Add one mana of any color."): automatic payment
+# chooses the permanent (CR 605.3a, 601.2g).
+
+scenario "Springleaf Drum pays for a spell by tapping a creature" {
+  battlefield A: "Springleaf Drum", "Grizzly Bears"
+  hand A: "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+  assert battlefield A contains "Springleaf Drum"
+  assert tapped "Springleaf Drum"
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Springleaf Drum taps a creature that came under control this turn" {
+  battlefield A: "Springleaf Drum", "Plains"
+  hand A: "Savannah Lions", "Elite Vanguard"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Savannah Lions"
+  turn 1 A: wait
+  turn 1 A: cast "Elite Vanguard"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elite Vanguard"
+  assert tapped "Savannah Lions"
+}
+
+scenario "Springleaf Drum with no other creature makes no mana" {
+  battlefield A: "Springleaf Drum"
+  hand A: "Savannah Lions"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Gene Pollinator taps a land for a color the land can't make" {
+  battlefield A: "Gene Pollinator", "Island"
+  hand A: "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+  assert battlefield A contains "Gene Pollinator"
+  assert tapped "Gene Pollinator"
+  assert tapped "Island"
+}
+
+scenario "Gene Pollinator and its land pay together for two mana only once" {
+  battlefield A: "Gene Pollinator", "Island"
+  hand A: "Daring Apprentice"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Daring Apprentice"
+  run_to turn 1 postcombat_main
+}
+scenario "two Springleaf Drums each tap a different creature for one spell" {
+  battlefield A: "Springleaf Drum", "Springleaf Drum", "Grizzly Bears", "Elite Vanguard"
+  hand A: "Glory Seeker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glory Seeker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Glory Seeker"
+}
+scenario "two Gene Pollinators each tap a different creature for one spell" {
+  battlefield A: "Gene Pollinator", "Gene Pollinator", "Grizzly Bears", "Elite Vanguard"
+  hand A: "Glory Seeker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glory Seeker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Glory Seeker"
+}

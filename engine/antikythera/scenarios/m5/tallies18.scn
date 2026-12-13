@@ -459,14 +459,29 @@ scenario "Kaito, Bane of Nightmares: a 3/4 Ninja creature with hexproof during y
   battlefield A: "Kaito, Bane of Nightmares"
   start turn 1 A precombat_main
   assert is "Kaito, Bane of Nightmares" creature
-  assert is "Kaito, Bane of Nightmares" planeswalker
+  # Oracle ruling: "Kaito's second ability causes him to stop being a
+  # planeswalker during your turn"; damage then doesn't remove loyalty.
+  assert is not "Kaito, Bane of Nightmares" planeswalker
   assert is "Kaito, Bane of Nightmares" Ninja
   assert power "Kaito, Bane of Nightmares" 3
   assert toughness "Kaito, Bane of Nightmares" 4
   assert has "Kaito, Bane of Nightmares" hexproof
   run_to turn 2 upkeep
   assert is not "Kaito, Bane of Nightmares" creature
+  assert is "Kaito, Bane of Nightmares" planeswalker
   assert has not "Kaito, Bane of Nightmares" hexproof
+}
+
+scenario "Kaito, Bane of Nightmares: combat damage on his turn is marked, no loyalty lost" {
+  battlefield A: "Kaito, Bane of Nightmares"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Kaito, Bane of Nightmares"
+  turn 1 B: block "Kaito, Bane of Nightmares" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Kaito, Bane of Nightmares" loyalty 4
+  assert damage "Kaito, Bane of Nightmares" 2
+  assert graveyard B contains "Grizzly Bears"
 }
 
 scenario "Kaito, Bane of Nightmares: +1 emblem, Ninjas get +1/+1" {
@@ -620,3 +635,16 @@ scenario "Preacher of the Schism: the defender has the most life, a token and no
   assert life A 10
 }
 
+
+scenario "Kaito, Bane of Nightmares under a later \"loses all abilities\" on his turn: still a creature, no hexproof" {
+  battlefield A: "Kaito, Bane of Nightmares" with 4 loyalty
+  battlefield B: 3 "Island", "Icetill Explorer"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaito, Bane of Nightmares" ability 4 targeting "Icetill Explorer"
+  turn 1 B: cast "Tishana's Tidebinder" in response to "Kaito, Bane of Nightmares"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Kaito, Bane of Nightmares"
+  run_to turn 1 postcombat_main
+  assert is "Kaito, Bane of Nightmares" creature
+  assert has not "Kaito, Bane of Nightmares" hexproof
+}

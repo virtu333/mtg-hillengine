@@ -1,0 +1,63 @@
+From c6f28b2e02901c66e6f72816f18e589a58e52f38 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 13 Dec 2026 07:08:17 +0000
+Subject: [PATCH] Payment can use two copies of a tap-another mana ability
+ together
+
+Two Springleaf Drums (or Gene Pollinators) offering the same creature
+to tap shared a kind, and the plan always took the first copy, so
+'Drum 1 taps Bears, Drum 2 taps Vanguard' was never tried. Skip a
+member whose source an earlier kind already taps.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Cq2DnpVe6c7CHSynDBoXTG
+---
+ .../antikythera-core/src/engine/ability_mana.rs  |  7 +++++++
+ scenarios/m5/tap-other-for-mana.scn              | 16 ++++++++++++++++
+ 2 files changed, 23 insertions(+)
+
+diff --git a/crates/antikythera-core/src/engine/ability_mana.rs b/crates/antikythera-core/src/engine/ability_mana.rs
+index 791ea52f3..bd2c1a58d 100644
+--- a/crates/antikythera-core/src/engine/ability_mana.rs
++++ b/crates/antikythera-core/src/engine/ability_mana.rs
+@@ -1364,6 +1364,13 @@ fn plan_with_abilities(
+         for (n, k) in combo.iter().zip(&kinds) {
+             let mut left = *n;
+             for m in &k.members {
++                // Two copies of a tapping ability with the same target
++                // choice share a kind ("Springleaf Drum tapping Grizzly
++                // Bears"): skip a member whose source an earlier kind
++                // already taps, so the other copy is used.
++                if (m.tap || m.sac) && on.contains(&m.id) {
++                    continue;
++                }
+                 let t = left.min(m.times);
+                 for _ in 0..t {
+                     acts.push(m);
+diff --git a/scenarios/m5/tap-other-for-mana.scn b/scenarios/m5/tap-other-for-mana.scn
+index 3c0145cba..3003a7493 100644
+--- a/scenarios/m5/tap-other-for-mana.scn
++++ b/scenarios/m5/tap-other-for-mana.scn
+@@ -53,3 +53,19 @@ scenario "Gene Pollinator and its land pay together for two mana only once" {
+   illegal turn 1 A: cast "Daring Apprentice"
+   run_to turn 1 postcombat_main
+ }
++scenario "two Springleaf Drums each tap a different creature for one spell" {
++  battlefield A: "Springleaf Drum", "Springleaf Drum", "Grizzly Bears", "Elite Vanguard"
++  hand A: "Glory Seeker"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Glory Seeker"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Glory Seeker"
++}
++scenario "two Gene Pollinators each tap a different creature for one spell" {
++  battlefield A: "Gene Pollinator", "Gene Pollinator", "Grizzly Bears", "Elite Vanguard"
++  hand A: "Glory Seeker"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Glory Seeker"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Glory Seeker"
++}
+-- 
+2.43.0
+

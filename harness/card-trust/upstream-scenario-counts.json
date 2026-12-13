@@ -1,0 +1,1152 @@
+{
+"Abandoned Air Temple": {
+"def": "cards/a/abandoned-air-temple.card",
+"upstream_scn": 2,
+"sf": "Abandoned Air Temple"
+},
+"Abrade": {
+"def": "cards/a/abrade.card",
+"upstream_scn": 18,
+"sf": "Abrade"
+},
+"Amalia Benavides Aguirre": {
+"def": "cards/a/amalia-benavides-aguirre.card",
+"upstream_scn": 2,
+"sf": "Amalia Benavides Aguirre"
+},
+"Annul": {
+"def": "cards/a/annul.card",
+"upstream_scn": 0,
+"sf": "Annul"
+},
+"Anthropological Mission": {
+"def": "cards/a/anthropological-mission.card",
+"upstream_scn": 3,
+"sf": "Anthropological Mission"
+},
+"Arachne, Psionic Weaver": {
+"def": "cards/a/arachne-psionic-weaver.card",
+"upstream_scn": 3,
+"sf": "Arachne, Psionic Weaver"
+},
+"Aunt May": {
+"def": "cards/a/aunt-may.card",
+"upstream_scn": 2,
+"sf": "Aunt May"
+},
+"Authority of the Consuls": {
+"def": "cards/a/authority-of-the-consuls.card",
+"upstream_scn": 2,
+"sf": "Authority of the Consuls"
+},
+"Avengers Disassembled": {
+"def": "cards/a/avengers-disassembled.card",
+"upstream_scn": 0,
+"sf": "Avengers Disassembled"
+},
+"Ba Sing Se": {
+"def": "cards/b/ba-sing-se.card",
+"upstream_scn": 0,
+"sf": "Ba Sing Se"
+},
+"Bejeweled Warg": {
+"def": "cards/b/bejeweled-warg.card",
+"upstream_scn": 0,
+"sf": "Bejeweled Warg"
+},
+"Biotech Specialist": {
+"def": "cards/b/biotech-specialist.card",
+"upstream_scn": 2,
+"sf": "Biotech Specialist"
+},
+"Bitter Triumph": {
+"def": "cards/b/bitter-triumph.card",
+"upstream_scn": 3,
+"sf": "Bitter Triumph"
+},
+"Blazemire Verge": {
+"def": "cards/b/blazemire-verge.card",
+"upstream_scn": 2,
+"sf": "Blazemire Verge"
+},
+"Blood Crypt": {
+"def": "cards/b/blood-crypt.card",
+"upstream_scn": 2,
+"sf": "Blood Crypt"
+},
+"Blooming Marsh": {
+"def": "cards/b/blooming-marsh.card",
+"upstream_scn": 1,
+"sf": "Blooming Marsh"
+},
+"Bothersome Noisemaker": {
+"def": "cards/b/bothersome-noisemaker.card",
+"upstream_scn": 0,
+"sf": "Bothersome Noisemaker"
+},
+"Break Under Pressure": {
+"def": "cards/b/break-under-pressure.card",
+"upstream_scn": 2,
+"sf": "Break Under Pressure"
+},
+"Brightglass Gearhulk": {
+"def": "cards/b/brightglass-gearhulk.card",
+"upstream_scn": 1,
+"sf": "Brightglass Gearhulk"
+},
+"Burst Lightning": {
+"def": "cards/b/burst-lightning.card",
+"upstream_scn": 4,
+"sf": "Burst Lightning"
+},
+"Captain James T. Kirk": {
+"def": "cards/c/captain-james-t-kirk.card",
+"upstream_scn": 3,
+"sf": "Captain James T. Kirk"
+},
+"Captain Marvel, Earth's Protector": {
+"def": "cards/c/captain-marvel-earth-s-protector.card",
+"upstream_scn": 1,
+"sf": "Captain Marvel, Earth's Protector"
+},
+"Carnivorous Cultivator": {
+"def": null,
+"upstream_scn": 0,
+"sf": "Carnivorous Cultivator // Enroot"
+},
+"Case of the Uneaten Feast": {
+"def": "cards/c/case-of-the-uneaten-feast.card",
+"upstream_scn": 4,
+"sf": "Case of the Uneaten Feast"
+},
+"Cathar Commando": {
+"def": "cards/c/cathar-commando.card",
+"upstream_scn": 2,
+"sf": "Cathar Commando"
+},
+"Cavern of Souls": {
+"def": "cards/c/cavern-of-souls.card",
+"upstream_scn": 3,
+"sf": "Cavern of Souls"
+},
+"Chandra, Spark Hunter": {
+"def": "cards/c/chandra-spark-hunter.card",
+"upstream_scn": 2,
+"sf": "Chandra, Spark Hunter"
+},
+"Clarion Conqueror": {
+"def": "cards/c/clarion-conqueror.card",
+"upstream_scn": 1,
+"sf": "Clarion Conqueror"
+},
+"Colorstorm Stallion": {
+"def": "cards/c/colorstorm-stallion.card",
+"upstream_scn": 3,
+"sf": "Colorstorm Stallion"
+},
+"Concealed Courtyard": {
+"def": "cards/c/concealed-courtyard.card",
+"upstream_scn": 0,
+"sf": "Concealed Courtyard"
+},
+"Consult the Star Charts": {
+"def": "cards/c/consult-the-star-charts.card",
+"upstream_scn": 2,
+"sf": "Consult the Star Charts"
+},
+"Cori Mountain Monastery": {
+"def": "cards/c/cori-mountain-monastery.card",
+"upstream_scn": 0,
+"sf": "Cori Mountain Monastery"
+},
+"Countersculpt": {
+"def": "cards/c/countersculpt.card",
+"upstream_scn": 0,
+"sf": "Countersculpt"
+},
+"Curious Farm Animals": {
+"def": "cards/c/curious-farm-animals.card",
+"upstream_scn": 0,
+"sf": "Curious Farm Animals"
+},
+"Day of Black Sun": {
+"def": "cards/d/day-of-black-sun.card",
+"upstream_scn": 2,
+"sf": "Day of Black Sun"
+},
+"Day of Judgment": {
+"def": "cards/d/day-of-judgment.card",
+"upstream_scn": 2,
+"sf": "Day of Judgment"
+},
+"Daydream": {
+"def": "cards/d/daydream.card",
+"upstream_scn": 3,
+"sf": "Daydream"
+},
+"Deadly Cover-Up": {
+"def": "cards/d/deadly-cover-up.card",
+"upstream_scn": 2,
+"sf": "Deadly Cover-Up"
+},
+"Deceit": {
+"def": "cards/d/deceit.card",
+"upstream_scn": 3,
+"sf": "Deceit"
+},
+"Demolition Field": {
+"def": "cards/d/demolition-field.card",
+"upstream_scn": 2,
+"sf": "Demolition Field"
+},
+"Deserted Beach": {
+"def": "cards/d/deserted-beach.card",
+"upstream_scn": 1,
+"sf": "Deserted Beach"
+},
+"Disdainful Stroke": {
+"def": "cards/d/disdainful-stroke.card",
+"upstream_scn": 2,
+"sf": "Disdainful Stroke"
+},
+"Doomsday Excruciator": {
+"def": "cards/d/doomsday-excruciator.card",
+"upstream_scn": 3,
+"sf": "Doomsday Excruciator"
+},
+"Doorkeeper Thrull": {
+"def": "cards/d/doorkeeper-thrull.card",
+"upstream_scn": 2,
+"sf": "Doorkeeper Thrull"
+},
+"Dream Beavers": {
+"def": "cards/d/dream-beavers.card",
+"upstream_scn": 0,
+"sf": "Dream Beavers"
+},
+"Duress": {
+"def": "cards/d/duress.card",
+"upstream_scn": 17,
+"sf": "Duress"
+},
+"Earthbender Ascension": {
+"def": "cards/e/earthbender-ascension.card",
+"upstream_scn": 2,
+"sf": "Earthbender Ascension"
+},
+"Eddymurk Crab": {
+"def": "cards/e/eddymurk-crab.card",
+"upstream_scn": 3,
+"sf": "Eddymurk Crab"
+},
+"Elusive Otter": {
+"def": null,
+"upstream_scn": 0,
+"sf": "Elusive Otter // Grove's Bounty"
+},
+"Elven Passage": {
+"def": "cards/e/elven-passage.card",
+"upstream_scn": 2,
+"sf": "Elven Passage"
+},
+"Emberheart Challenger": {
+"def": "cards/e/emberheart-challenger.card",
+"upstream_scn": 0,
+"sf": "Emberheart Challenger"
+},
+"Emeritus of Ideation": {
+"def": "cards/a/ancestral-recall.card",
+"upstream_scn": 3,
+"sf": "Emeritus of Ideation // Ancestral Recall"
+},
+"Enduring Curiosity": {
+"def": "cards/e/enduring-curiosity.card",
+"upstream_scn": 2,
+"sf": "Enduring Curiosity"
+},
+"Engineered Explosives": {
+"def": "cards/e/engineered-explosives.card",
+"upstream_scn": 1,
+"sf": "Engineered Explosives"
+},
+"Enlightened Confidant": {
+"def": "cards/e/enlightened-confidant.card",
+"upstream_scn": 3,
+"sf": "Enlightened Confidant"
+},
+"Erode": {
+"def": "cards/e/erode.card",
+"upstream_scn": 0,
+"sf": "Erode"
+},
+"Escape Tunnel": {
+"def": "cards/e/escape-tunnel.card",
+"upstream_scn": 0,
+"sf": "Escape Tunnel"
+},
+"Esper Origins": {
+"def": null,
+"upstream_scn": 3,
+"sf": "Esper Origins // Summon: Esper Maduin"
+},
+"Essence Burn": {
+"def": "cards/e/essence-burn.card",
+"upstream_scn": 2,
+"sf": "Essence Burn"
+},
+"Fabled Passage": {
+"def": "cards/f/fabled-passage.card",
+"upstream_scn": 2,
+"sf": "Fabled Passage"
+},
+"Faebloom Trick": {
+"def": "cards/f/faebloom-trick.card",
+"upstream_scn": 0,
+"sf": "Faebloom Trick"
+},
+"Feed the Cycle": {
+"def": "cards/f/feed-the-cycle.card",
+"upstream_scn": 3,
+"sf": "Feed the Cycle"
+},
+"Fire Magic": {
+"def": "cards/f/fire-magic.card",
+"upstream_scn": 2,
+"sf": "Fire Magic"
+},
+"Flashback": {
+"def": "cards/f/flashback.card",
+"upstream_scn": 0,
+"sf": "Flashback"
+},
+"Flashfreeze": {
+"def": "cards/f/flashfreeze.card",
+"upstream_scn": 0,
+"sf": "Flashfreeze"
+},
+"Floodfarm Verge": {
+"def": "cards/f/floodfarm-verge.card",
+"upstream_scn": 2,
+"sf": "Floodfarm Verge"
+},
+"Floodpits Drowner": {
+"def": "cards/f/floodpits-drowner.card",
+"upstream_scn": 3,
+"sf": "Floodpits Drowner"
+},
+"Flow State": {
+"def": "cards/f/flow-state.card",
+"upstream_scn": 2,
+"sf": "Flow State"
+},
+"Fountainport": {
+"def": "cards/f/fountainport.card",
+"upstream_scn": 0,
+"sf": "Fountainport"
+},
+"Gene Pollinator": {
+"def": "cards/g/gene-pollinator.card",
+"upstream_scn": 0,
+"sf": "Gene Pollinator"
+},
+"Georgiou, Terran Emperor": {
+"def": "cards/g/georgiou-terran-emperor.card",
+"upstream_scn": 3,
+"sf": "Georgiou, Terran Emperor"
+},
+"Get Lost": {
+"def": "cards/g/get-lost.card",
+"upstream_scn": 0,
+"sf": "Get Lost"
+},
+"Ghost Vacuum": {
+"def": "cards/g/ghost-vacuum.card",
+"upstream_scn": 2,
+"sf": "Ghost Vacuum"
+},
+"Giant Cindermaw": {
+"def": "cards/g/giant-cindermaw.card",
+"upstream_scn": 1,
+"sf": "Giant Cindermaw"
+},
+"Gleaming Bastion": {
+"def": "cards/g/gleaming-bastion.card",
+"upstream_scn": 3,
+"sf": "Gleaming Bastion"
+},
+"Gloomlake Verge": {
+"def": "cards/g/gloomlake-verge.card",
+"upstream_scn": 0,
+"sf": "Gloomlake Verge"
+},
+"Godless Shrine": {
+"def": "cards/g/godless-shrine.card",
+"upstream_scn": 1,
+"sf": "Godless Shrine"
+},
+"Great Arashin City": {
+"def": "cards/g/great-arashin-city.card",
+"upstream_scn": 3,
+"sf": "Great Arashin City"
+},
+"Great Hall of the Biblioplex": {
+"def": "cards/g/great-hall-of-the-biblioplex.card",
+"upstream_scn": 1,
+"sf": "Great Hall of the Biblioplex"
+},
+"Greedy Freebooter": {
+"def": "cards/g/greedy-freebooter.card",
+"upstream_scn": 1,
+"sf": "Greedy Freebooter"
+},
+"Guerrilla Gorilla": {
+"def": "cards/g/guerrilla-gorilla.card",
+"upstream_scn": 2,
+"sf": "Guerrilla Gorilla"
+},
+"Guiding Hydra": {
+"def": "cards/g/guiding-hydra.card",
+"upstream_scn": 0,
+"sf": "Guiding Hydra"
+},
+"Haliya, Guided by Light": {
+"def": "cards/h/haliya-guided-by-light.card",
+"upstream_scn": 2,
+"sf": "Haliya, Guided by Light"
+},
+"Hallowed Fountain": {
+"def": "cards/h/hallowed-fountain.card",
+"upstream_scn": 0,
+"sf": "Hallowed Fountain"
+},
+"Hard-Hitting Question": {
+"def": "cards/h/hard-hitting-question.card",
+"upstream_scn": 0,
+"sf": "Hard-Hitting Question"
+},
+"Harvester of Misery": {
+"def": "cards/h/harvester-of-misery.card",
+"upstream_scn": 0,
+"sf": "Harvester of Misery"
+},
+"Hearth Elemental": {
+"def": null,
+"upstream_scn": 3,
+"sf": "Hearth Elemental // Stoke Genius"
+},
+"Hexing Squelcher": {
+"def": "cards/h/hexing-squelcher.card",
+"upstream_scn": 2,
+"sf": "Hexing Squelcher"
+},
+"Hidden Lair": {
+"def": "cards/h/hidden-lair.card",
+"upstream_scn": 3,
+"sf": "Hidden Lair"
+},
+"Hinterland Sanctifier": {
+"def": "cards/h/hinterland-sanctifier.card",
+"upstream_scn": 0,
+"sf": "Hinterland Sanctifier"
+},
+"Hired Claw": {
+"def": "cards/h/hired-claw.card",
+"upstream_scn": 1,
+"sf": "Hired Claw"
+},
+"Hushwood Verge": {
+"def": "cards/h/hushwood-verge.card",
+"upstream_scn": 0,
+"sf": "Hushwood Verge"
+},
+"Icetill Explorer": {
+"def": "cards/i/icetill-explorer.card",
+"upstream_scn": 1,
+"sf": "Icetill Explorer"
+},
+"Ill-Timed Explosion": {
+"def": "cards/i/ill-timed-explosion.card",
+"upstream_scn": 2,
+"sf": "Ill-Timed Explosion"
+},
+"Impractical Joke": {
+"def": "cards/i/impractical-joke.card",
+"upstream_scn": 0,
+"sf": "Impractical Joke"
+},
+"Inevitable Defeat": {
+"def": "cards/i/inevitable-defeat.card",
+"upstream_scn": 0,
+"sf": "Inevitable Defeat"
+},
+"Inspiring Vantage": {
+"def": "cards/i/inspiring-vantage.card",
+"upstream_scn": 5,
+"sf": "Inspiring Vantage"
+},
+"Into the Flood Maw": {
+"def": "cards/i/into-the-flood-maw.card",
+"upstream_scn": 5,
+"sf": "Into the Flood Maw"
+},
+"Jace's Machinations": {
+"def": "cards/j/jace-s-machinations.card",
+"upstream_scn": 4,
+"sf": "Jace's Machinations"
+},
+"Jeskai Revelation": {
+"def": "cards/j/jeskai-revelation.card",
+"upstream_scn": 1,
+"sf": "Jeskai Revelation"
+},
+"Kaito, Bane of Nightmares": {
+"def": "cards/k/kaito-bane-of-nightmares.card",
+"upstream_scn": 6,
+"sf": "Kaito, Bane of Nightmares"
+},
+"Karn, Argent Defender": {
+"def": "cards/k/karn-argent-defender.card",
+"upstream_scn": 1,
+"sf": "Karn, Argent Defender"
+},
+"Leatherhead, Swamp Stalker": {
+"def": "cards/l/leatherhead-swamp-stalker.card",
+"upstream_scn": 3,
+"sf": "Leatherhead, Swamp Stalker"
+},
+"Liliana the Faultless": {
+"def": "cards/l/liliana-the-faultless.card",
+"upstream_scn": 0,
+"sf": "Liliana the Faultless"
+},
+"Lively Dirge": {
+"def": "cards/l/lively-dirge.card",
+"upstream_scn": 3,
+"sf": "Lively Dirge"
+},
+"Llanowar Elves": {
+"def": "cards/l/llanowar-elves.card",
+"upstream_scn": 527,
+"sf": "Llanowar Elves"
+},
+"Long River's Pull": {
+"def": "cards/l/long-river-s-pull.card",
+"upstream_scn": 2,
+"sf": "Long River's Pull"
+},
+"Lunar Convocation": {
+"def": "cards/l/lunar-convocation.card",
+"upstream_scn": 2,
+"sf": "Lunar Convocation"
+},
+"M.O.D.O.K.": {
+"def": "cards/m/m-o-d-o-k.card",
+"upstream_scn": 3,
+"sf": "M.O.D.O.K."
+},
+"Manifold Mouse": {
+"def": "cards/m/manifold-mouse.card",
+"upstream_scn": 3,
+"sf": "Manifold Mouse"
+},
+"Master of Barbs": {
+"def": "cards/m/master-of-barbs.card",
+"upstream_scn": 1,
+"sf": "Master of Barbs"
+},
+"Meltstrider's Resolve": {
+"def": "cards/m/meltstrider-s-resolve.card",
+"upstream_scn": 2,
+"sf": "Meltstrider's Resolve"
+},
+"Meticulous Archive": {
+"def": "cards/m/meticulous-archive.card",
+"upstream_scn": 0,
+"sf": "Meticulous Archive"
+},
+"Michelangelo, Weirdness to 11": {
+"def": "cards/m/michelangelo-weirdness-to-11.card",
+"upstream_scn": 2,
+"sf": "Michelangelo, Weirdness to 11"
+},
+"Mightform Harmonizer": {
+"def": "cards/m/mightform-harmonizer.card",
+"upstream_scn": 0,
+"sf": "Mightform Harmonizer"
+},
+"Mistrise Village": {
+"def": "cards/m/mistrise-village.card",
+"upstream_scn": 2,
+"sf": "Mistrise Village"
+},
+"Momo, Friendly Flier": {
+"def": "cards/m/momo-friendly-flier.card",
+"upstream_scn": 4,
+"sf": "Momo, Friendly Flier"
+},
+"Moseo, Vein's New Dean": {
+"def": "cards/m/moseo-vein-s-new-dean.card",
+"upstream_scn": 2,
+"sf": "Moseo, Vein's New Dean"
+},
+"Mossborn Hydra": {
+"def": "cards/m/mossborn-hydra.card",
+"upstream_scn": 0,
+"sf": "Mossborn Hydra"
+},
+"Multiversal Passage": {
+"def": "cards/m/multiversal-passage.card",
+"upstream_scn": 2,
+"sf": "Multiversal Passage"
+},
+"Negate": {
+"def": "cards/n/negate.card",
+"upstream_scn": 0,
+"sf": "Negate"
+},
+"Ni'Var Science Academy": {
+"def": "cards/n/ni-var-science-academy.card",
+"upstream_scn": 0,
+"sf": "Ni'Var Science Academy"
+},
+"No More Lies": {
+"def": "cards/n/no-more-lies.card",
+"upstream_scn": 0,
+"sf": "No More Lies"
+},
+"Nova Hellkite": {
+"def": "cards/n/nova-hellkite.card",
+"upstream_scn": 0,
+"sf": "Nova Hellkite"
+},
+"Nowhere to Run": {
+"def": "cards/n/nowhere-to-run.card",
+"upstream_scn": 4,
+"sf": "Nowhere to Run"
+},
+"Nurturing Pixie": {
+"def": "cards/n/nurturing-pixie.card",
+"upstream_scn": 2,
+"sf": "Nurturing Pixie"
+},
+"Obsessive Pursuit": {
+"def": "cards/o/obsessive-pursuit.card",
+"upstream_scn": 3,
+"sf": "Obsessive Pursuit"
+},
+"Opt": {
+"def": "cards/o/opt.card",
+"upstream_scn": 172,
+"sf": "Opt"
+},
+"Ouroboroid": {
+"def": "cards/o/ouroboroid.card",
+"upstream_scn": 2,
+"sf": "Ouroboroid"
+},
+"Outrageous Robbery": {
+"def": "cards/o/outrageous-robbery.card",
+"upstream_scn": 1,
+"sf": "Outrageous Robbery"
+},
+"Overlord of the Balemurk": {
+"def": "cards/o/overlord-of-the-balemurk.card",
+"upstream_scn": 2,
+"sf": "Overlord of the Balemurk"
+},
+"Pawpatch Recruit": {
+"def": "cards/p/pawpatch-recruit.card",
+"upstream_scn": 1,
+"sf": "Pawpatch Recruit"
+},
+"Petrified Hamlet": {
+"def": "cards/p/petrified-hamlet.card",
+"upstream_scn": 3,
+"sf": "Petrified Hamlet"
+},
+"Pinnacle Starcage": {
+"def": "cards/p/pinnacle-starcage.card",
+"upstream_scn": 1,
+"sf": "Pinnacle Starcage"
+},
+"Pit of Offerings": {
+"def": "cards/p/pit-of-offerings.card",
+"upstream_scn": 3,
+"sf": "Pit of Offerings"
+},
+"Pompous Battlemage": {
+"def": null,
+"upstream_scn": 1,
+"sf": "Pompous Battlemage // Improvised Act"
+},
+"Practiced Offense": {
+"def": "cards/p/practiced-offense.card",
+"upstream_scn": 2,
+"sf": "Practiced Offense"
+},
+"Prismari Charm": {
+"def": "cards/p/prismari-charm.card",
+"upstream_scn": 2,
+"sf": "Prismari Charm"
+},
+"Pyrrhic Strike": {
+"def": "cards/p/pyrrhic-strike.card",
+"upstream_scn": 1,
+"sf": "Pyrrhic Strike"
+},
+"Q, Stacking the Deck": {
+"def": "cards/q/q-stacking-the-deck.card",
+"upstream_scn": 7,
+"sf": "Q, Stacking the Deck"
+},
+"Quantum Riddler": {
+"def": "cards/q/quantum-riddler.card",
+"upstream_scn": 3,
+"sf": "Quantum Riddler"
+},
+"Quark's Bar": {
+"def": "cards/q/quark-s-bar.card",
+"upstream_scn": 0,
+"sf": "Quark's Bar"
+},
+"Ral, Crackling Wit": {
+"def": "cards/r/ral-crackling-wit.card",
+"upstream_scn": 2,
+"sf": "Ral, Crackling Wit"
+},
+"Ravenous Cosmozoan": {
+"def": "cards/r/ravenous-cosmozoan.card",
+"upstream_scn": 0,
+"sf": "Ravenous Cosmozoan"
+},
+"Requiting Hex": {
+"def": "cards/r/requiting-hex.card",
+"upstream_scn": 1,
+"sf": "Requiting Hex"
+},
+"Rest in Peace": {
+"def": "cards/r/rest-in-peace.card",
+"upstream_scn": 6,
+"sf": "Rest in Peace"
+},
+"Restless Anchorage": {
+"def": "cards/r/restless-anchorage.card",
+"upstream_scn": 1,
+"sf": "Restless Anchorage"
+},
+"Restless Reef": {
+"def": "cards/r/restless-reef.card",
+"upstream_scn": 2,
+"sf": "Restless Reef"
+},
+"Riverpyre Verge": {
+"def": "cards/r/riverpyre-verge.card",
+"upstream_scn": 3,
+"sf": "Riverpyre Verge"
+},
+"Rockface Village": {
+"def": "cards/r/rockface-village.card",
+"upstream_scn": 2,
+"sf": "Rockface Village"
+},
+"Royal Treatment": {
+"def": "cards/r/royal-treatment.card",
+"upstream_scn": 0,
+"sf": "Royal Treatment"
+},
+"Sacred Foundry": {
+"def": "cards/s/sacred-foundry.card",
+"upstream_scn": 0,
+"sf": "Sacred Foundry"
+},
+"Sage of the Skies": {
+"def": "cards/s/sage-of-the-skies.card",
+"upstream_scn": 2,
+"sf": "Sage of the Skies"
+},
+"Salt Vampire": {
+"def": "cards/s/salt-vampire.card",
+"upstream_scn": 1,
+"sf": "Salt Vampire"
+},
+"Sandman, Shifting Scoundrel": {
+"def": "cards/s/sandman-shifting-scoundrel.card",
+"upstream_scn": 1,
+"sf": "Sandman, Shifting Scoundrel"
+},
+"Sapling Nursery": {
+"def": "cards/s/sapling-nursery.card",
+"upstream_scn": 2,
+"sf": "Sapling Nursery"
+},
+"Sazh's Chocobo": {
+"def": "cards/s/sazh-s-chocobo.card",
+"upstream_scn": 0,
+"sf": "Sazh's Chocobo"
+},
+"Seam Rip": {
+"def": "cards/s/seam-rip.card",
+"upstream_scn": 0,
+"sf": "Seam Rip"
+},
+"Sear": {
+"def": "cards/s/sear.card",
+"upstream_scn": 0,
+"sf": "Sear"
+},
+"Seasoned Cryomancer": {
+"def": "cards/s/seasoned-cryomancer.card",
+"upstream_scn": 3,
+"sf": "Seasoned Cryomancer"
+},
+"Secret Identity": {
+"def": "cards/s/secret-identity.card",
+"upstream_scn": 2,
+"sf": "Secret Identity"
+},
+"Shattered Sanctum": {
+"def": "cards/s/shattered-sanctum.card",
+"upstream_scn": 0,
+"sf": "Shattered Sanctum"
+},
+"Sheltered by Ghosts": {
+"def": "cards/s/sheltered-by-ghosts.card",
+"upstream_scn": 3,
+"sf": "Sheltered by Ghosts"
+},
+"Shipwreck Marsh": {
+"def": "cards/s/shipwreck-marsh.card",
+"upstream_scn": 0,
+"sf": "Shipwreck Marsh"
+},
+"Shoot the Sheriff": {
+"def": "cards/s/shoot-the-sheriff.card",
+"upstream_scn": 1,
+"sf": "Shoot the Sheriff"
+},
+"Skateboard": {
+"def": "cards/s/skateboard.card",
+"upstream_scn": 0,
+"sf": "Skateboard"
+},
+"Sleight of Hand": {
+"def": "cards/s/sleight-of-hand.card",
+"upstream_scn": 0,
+"sf": "Sleight of Hand"
+},
+"Slickshot Show-Off": {
+"def": "cards/s/slickshot-show-off.card",
+"upstream_scn": 0,
+"sf": "Slickshot Show-Off"
+},
+"Smaug the Magnificent": {
+"def": "cards/s/smaug-the-magnificent.card",
+"upstream_scn": 1,
+"sf": "Smaug the Magnificent"
+},
+"Soulstone Sanctuary": {
+"def": "cards/s/soulstone-sanctuary.card",
+"upstream_scn": 4,
+"sf": "Soulstone Sanctuary"
+},
+"Space-Time Anomaly": {
+"def": "cards/s/space-time-anomaly.card",
+"upstream_scn": 2,
+"sf": "Space-Time Anomaly"
+},
+"Spell Pierce": {
+"def": "cards/s/spell-pierce.card",
+"upstream_scn": 1,
+"sf": "Spell Pierce"
+},
+"Spell Snare": {
+"def": "cards/s/spell-snare.card",
+"upstream_scn": 2,
+"sf": "Spell Snare"
+},
+"Sphinx of False Conclusions": {
+"def": "cards/s/sphinx-of-false-conclusions.card",
+"upstream_scn": 1,
+"sf": "Sphinx of False Conclusions"
+},
+"Spider-Sense": {
+"def": "cards/s/spider-sense.card",
+"upstream_scn": 3,
+"sf": "Spider-Sense"
+},
+"Spirebluff Canal": {
+"def": "cards/s/spirebluff-canal.card",
+"upstream_scn": 0,
+"sf": "Spirebluff Canal"
+},
+"Springleaf Drum": {
+"def": "cards/s/springleaf-drum.card",
+"upstream_scn": 0,
+"sf": "Springleaf Drum"
+},
+"Spyglass Siren": {
+"def": "cards/s/spyglass-siren.card",
+"upstream_scn": 0,
+"sf": "Spyglass Siren"
+},
+"Stadium Headliner": {
+"def": "cards/s/stadium-headliner.card",
+"upstream_scn": 0,
+"sf": "Stadium Headliner"
+},
+"Starfield Shepherd": {
+"def": "cards/s/starfield-shepherd.card",
+"upstream_scn": 3,
+"sf": "Starfield Shepherd"
+},
+"Starscape Cleric": {
+"def": "cards/s/starscape-cleric.card",
+"upstream_scn": 0,
+"sf": "Starscape Cleric"
+},
+"Starting Town": {
+"def": "cards/s/starting-town.card",
+"upstream_scn": 6,
+"sf": "Starting Town"
+},
+"Steam Vents": {
+"def": "cards/s/steam-vents.card",
+"upstream_scn": 2,
+"sf": "Steam Vents"
+},
+"Steamcore Scholar": {
+"def": "cards/s/steamcore-scholar.card",
+"upstream_scn": 2,
+"sf": "Steamcore Scholar"
+},
+"Stock Up": {
+"def": "cards/s/stock-up.card",
+"upstream_scn": 0,
+"sf": "Stock Up"
+},
+"Stomping Ground": {
+"def": "cards/s/stomping-ground.card",
+"upstream_scn": 1,
+"sf": "Stomping Ground"
+},
+"Stormcarved Coast": {
+"def": "cards/s/stormcarved-coast.card",
+"upstream_scn": 0,
+"sf": "Stormcarved Coast"
+},
+"Strategic Betrayal": {
+"def": "cards/s/strategic-betrayal.card",
+"upstream_scn": 2,
+"sf": "Strategic Betrayal"
+},
+"Sunbillow Verge": {
+"def": "cards/s/sunbillow-verge.card",
+"upstream_scn": 3,
+"sf": "Sunbillow Verge"
+},
+"Sunderflock": {
+"def": "cards/s/sunderflock.card",
+"upstream_scn": 1,
+"sf": "Sunderflock"
+},
+"Sunspine Lynx": {
+"def": "cards/s/sunspine-lynx.card",
+"upstream_scn": 1,
+"sf": "Sunspine Lynx"
+},
+"Superior Spider-Man": {
+"def": "cards/s/superior-spider-man.card",
+"upstream_scn": 2,
+"sf": "Superior Spider-Man"
+},
+"Surrak, Elusive Hunter": {
+"def": "cards/s/surrak-elusive-hunter.card",
+"upstream_scn": 3,
+"sf": "Surrak, Elusive Hunter"
+},
+"Tablet of Discovery": {
+"def": "cards/t/tablet-of-discovery.card",
+"upstream_scn": 1,
+"sf": "Tablet of Discovery"
+},
+"Temple Garden": {
+"def": "cards/t/temple-garden.card",
+"upstream_scn": 0,
+"sf": "Temple Garden"
+},
+"Temporal Anomaly": {
+"def": "cards/t/temporal-anomaly.card",
+"upstream_scn": 1,
+"sf": "Temporal Anomaly"
+},
+"Terminal Criticism": {
+"def": "cards/t/terminal-criticism.card",
+"upstream_scn": 2,
+"sf": "Terminal Criticism"
+},
+"Test of Courage": {
+"def": "cards/t/test-of-courage.card",
+"upstream_scn": 0,
+"sf": "Test of Courage"
+},
+"The Legend of Roku": {
+"def": null,
+"upstream_scn": 4,
+"sf": "The Legend of Roku // Avatar Roku"
+},
+"The Naked Time": {
+"def": "cards/t/the-naked-time.card",
+"upstream_scn": 2,
+"sf": "The Naked Time"
+},
+"The Ooze": {
+"def": "cards/t/the-ooze.card",
+"upstream_scn": 2,
+"sf": "The Ooze"
+},
+"The Sackville-Bagginses": {
+"def": "cards/t/the-sackville-bagginses.card",
+"upstream_scn": 2,
+"sf": "The Sackville-Bagginses"
+},
+"The Theorist, Jace Beleren": {
+"def": "cards/t/the-theorist-jace-beleren.card",
+"upstream_scn": 2,
+"sf": "The Theorist, Jace Beleren"
+},
+"The Wondrous Wasp": {
+"def": "cards/t/the-wondrous-wasp.card",
+"upstream_scn": 1,
+"sf": "The Wondrous Wasp"
+},
+"Theorist's Sanctum": {
+"def": "cards/t/theorist-s-sanctum.card",
+"upstream_scn": 3,
+"sf": "Theorist's Sanctum"
+},
+"Theorix Charm": {
+"def": "cards/t/theorix-charm.card",
+"upstream_scn": 0,
+"sf": "Theorix Charm"
+},
+"Thor, God of Thunder": {
+"def": "cards/t/thor-god-of-thunder.card",
+"upstream_scn": 2,
+"sf": "Thor, God of Thunder"
+},
+"Thornspire Verge": {
+"def": "cards/t/thornspire-verge.card",
+"upstream_scn": 2,
+"sf": "Thornspire Verge"
+},
+"Three Steps Ahead": {
+"def": "cards/t/three-steps-ahead.card",
+"upstream_scn": 0,
+"sf": "Three Steps Ahead"
+},
+"Tishana's Tidebinder": {
+"def": "cards/t/tishana-s-tidebinder.card",
+"upstream_scn": 5,
+"sf": "Tishana's Tidebinder"
+},
+"Together as One": {
+"def": "cards/t/together-as-one.card",
+"upstream_scn": 0,
+"sf": "Together as One"
+},
+"Torch the Tower": {
+"def": "cards/t/torch-the-tower.card",
+"upstream_scn": 4,
+"sf": "Torch the Tower"
+},
+"Torpor Orb": {
+"def": "cards/t/torpor-orb.card",
+"upstream_scn": 2,
+"sf": "Torpor Orb"
+},
+"Traumatic Critique": {
+"def": "cards/t/traumatic-critique.card",
+"upstream_scn": 0,
+"sf": "Traumatic Critique"
+},
+"Uldaros Theorix": {
+"def": "cards/u/uldaros-theorix.card",
+"upstream_scn": 7,
+"sf": "Uldaros Theorix"
+},
+"Umbral Collar Zealot": {
+"def": "cards/u/umbral-collar-zealot.card",
+"upstream_scn": 5,
+"sf": "Umbral Collar Zealot"
+},
+"Undercity Sewers": {
+"def": "cards/u/undercity-sewers.card",
+"upstream_scn": 0,
+"sf": "Undercity Sewers"
+},
+"Vengeful Tracker": {
+"def": "cards/v/vengeful-tracker.card",
+"upstream_scn": 1,
+"sf": "Vengeful Tracker"
+},
+"Vibrant Outburst": {
+"def": "cards/v/vibrant-outburst.card",
+"upstream_scn": 0,
+"sf": "Vibrant Outburst"
+},
+"Vicious Rivalry": {
+"def": "cards/v/vicious-rivalry.card",
+"upstream_scn": 1,
+"sf": "Vicious Rivalry"
+},
+"Voice of Victory": {
+"def": "cards/v/voice-of-victory.card",
+"upstream_scn": 1,
+"sf": "Voice of Victory"
+},
+"Volatile Fault": {
+"def": "cards/v/volatile-fault.card",
+"upstream_scn": 1,
+"sf": "Volatile Fault"
+},
+"Wan Shi Tong, Librarian": {
+"def": "cards/w/wan-shi-tong-librarian.card",
+"upstream_scn": 3,
+"sf": "Wan Shi Tong, Librarian"
+},
+"Wastewood Verge": {
+"def": "cards/w/wastewood-verge.card",
+"upstream_scn": 0,
+"sf": "Wastewood Verge"
+},
+"Watery Grave": {
+"def": "cards/w/watery-grave.card",
+"upstream_scn": 0,
+"sf": "Watery Grave"
+},
+"We Say Thee Nay!": {
+"def": "cards/w/we-say-thee-nay.card",
+"upstream_scn": 3,
+"sf": "We Say Thee Nay!"
+},
+"Wild Ride": {
+"def": "cards/w/wild-ride.card",
+"upstream_scn": 1,
+"sf": "Wild Ride"
+},
+"Winternight Stories": {
+"def": "cards/w/winternight-stories.card",
+"upstream_scn": 1,
+"sf": "Winternight Stories"
+},
+"Witherbloom Charm": {
+"def": "cards/w/witherbloom-charm.card",
+"upstream_scn": 0,
+"sf": "Witherbloom Charm"
+},
+"Wolverine, Fierce Fighter": {
+"def": "cards/w/wolverine-fierce-fighter.card",
+"upstream_scn": 2,
+"sf": "Wolverine, Fierce Fighter"
+}
+}

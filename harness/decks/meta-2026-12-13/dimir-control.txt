@@ -1,0 +1,42 @@
+# dimir-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-13
+# (https://www.mtggoldfish.com/archetype/standard-dimir-control-woe). Metagame share 5.1%.
+# The site's featured list for the archetype, not a specific player's.
+3 Swamp
+2 Theorist's Sanctum
+2 Three Steps Ahead
+1 Great Hall of the Biblioplex
+4 Consult the Star Charts
+4 Deadly Cover-Up
+1 Georgiou, Terran Emperor
+1 Restless Reef
+1 Feed the Cycle
+1 Island
+2 Ni'Var Science Academy
+4 Shipwreck Marsh
+1 Nowhere to Run
+4 Countersculpt
+1 Undercity Sewers
+1 Bitter Triumph
+3 Spell Snare
+1 Shoot the Sheriff
+2 Jace's Machinations
+4 Requiting Hex
+4 The Theorist, Jace Beleren
+4 Watery Grave
+1 Break Under Pressure
+4 Gloomlake Verge
+1 Emeritus of Ideation
+3 Petrified Hamlet
+
+sideboard
+1 Wan Shi Tong, Librarian
+1 Annul
+2 Torpor Orb
+2 Ghost Vacuum
+2 Duress
+1 Georgiou, Terran Emperor
+1 Terminal Criticism
+1 Bitter Triumph
+2 Engineered Explosives
+1 Emeritus of Ideation
+1 Spell Snare

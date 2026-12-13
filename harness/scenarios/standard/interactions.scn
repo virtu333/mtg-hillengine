@@ -1,0 +1,490 @@
+# Interactions between cards in the top Standard decks (MTGGoldfish,
+# 2026-12-13): rules traps a simulation is likely to hit. Expected results
+# come from Oracle text, Oracle rulings, and the Comprehensive Rules.
+
+scenario "I01 Doorkeeper Thrull doesn't stop an impending Overlord (it enters as a noncreature)" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Doorkeeper Thrull"
+  library A: "Icetill Explorer", "Opt", "Island", "Sear", 5 "Plains"
+  hand A: "Overlord of the Balemurk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  run_to turn 1 postcombat_main
+  assert graveyard A count 3
+  assert hand A contains "Icetill Explorer"
+}
+
+scenario "I02 Torpor Orb stops a hard-cast Overlord" {
+  battlefield A: 5 "Swamp", "Torpor Orb"
+  library A: "Icetill Explorer", "Opt", "Island", "Sear", 5 "Plains"
+  hand A: "Overlord of the Balemurk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Overlord of the Balemurk"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+  assert library A count 9
+}
+
+scenario "I03 Karn stops Biotech Specialist's Lander" {
+  battlefield A: "Mountain", "Forest"
+  battlefield B: "Karn, Argent Defender"
+  hand A: "Biotech Specialist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Biotech Specialist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Lander"
+}
+
+scenario "I04 Clarion Conqueror stops a Treasure's mana ability" {
+  battlefield A: "Treasure"
+  battlefield B: "Clarion Conqueror"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+}
+
+scenario "I05 Clarion Conqueror stops loyalty abilities" {
+  battlefield A: "Ral, Crackling Wit" with 4 loyalty
+  battlefield B: "Clarion Conqueror"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Ral, Crackling Wit" ability 1
+  run_to turn 1 postcombat_main
+}
+
+scenario "I06 Clarion Conqueror doesn't stop a land's ability" {
+  battlefield A: "Fabled Passage", 3 "Plains"
+  battlefield B: "Clarion Conqueror"
+  library A: "Island", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fabled Passage"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fabled Passage"
+}
+
+scenario "I07 Rest in Peace: Enduring Curiosity never dies, so it doesn't return" {
+  battlefield A: "Rest in Peace", 2 "Mountain"
+  battlefield B: "Enduring Curiosity"
+  hand A: "Sear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sear" targeting "Enduring Curiosity"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Enduring Curiosity"
+  assert battlefield B lacks "Enduring Curiosity"
+}
+
+scenario "I08 Torch the Tower exiles Enduring Curiosity instead of letting it return" {
+  battlefield A: "Mountain"
+  battlefield B: "Enduring Curiosity" with 1 -1/-1
+  hand A: "Torch the Tower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Torch the Tower" targeting "Enduring Curiosity"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Enduring Curiosity"
+}
+
+scenario "I09 Day of Black Sun strips Enduring Curiosity's return" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Enduring Curiosity"
+  hand A: "Day of Black Sun"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Day of Black Sun" x 4
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Enduring Curiosity"
+}
+
+scenario "I10 Get Lost kills Enduring Curiosity, which returns as a noncreature enchantment" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Enduring Curiosity"
+  hand A: "Get Lost"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Get Lost" targeting "Enduring Curiosity"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Enduring Curiosity"
+  assert is not "Enduring Curiosity" creature
+}
+
+scenario "I11 Rest in Peace: Sphinx of False Conclusions makes no token" {
+  battlefield A: "Sphinx of False Conclusions"
+  battlefield B: "Rest in Peace", 2 "Mountain"
+  hand B: "Sear"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Sear" targeting "Sphinx of False Conclusions"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Sphinx of False Conclusions"
+  assert battlefield A contains 0 "Sphinx of False Conclusions"
+}
+
+scenario "I12 Giant Cindermaw stops lifelink" {
+  battlefield A: "Enlightened Confidant"
+  battlefield B: "Giant Cindermaw"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Enlightened Confidant"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 18
+}
+
+scenario "I13 Nowhere to Run lets you target a creature with a hexproof counter" {
+  battlefield A: "Nowhere to Run", 2 "Mountain"
+  battlefield B: "Leatherhead, Swamp Stalker" with 1 hexproof
+  hand A: "Sear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sear" targeting "Leatherhead, Swamp Stalker"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Leatherhead, Swamp Stalker"
+}
+
+scenario "I14 Hexproof counter stops an opponent's targeting" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Leatherhead, Swamp Stalker" with 1 hexproof
+  hand A: "Sear"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Sear" targeting "Leatherhead, Swamp Stalker"
+  run_to turn 1 postcombat_main
+}
+
+scenario "I15 Michelangelo adds one to Guiding Hydra's entering counters" {
+  battlefield A: "Michelangelo, Weirdness to 11", 3 "Plains"
+  hand A: "Guiding Hydra"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Guiding Hydra" x 2
+  turn 1 begin_combat A: decline "Guiding Hydra"
+  run_to turn 1 postcombat_main
+  assert counters "Guiding Hydra" +1/+1 3
+}
+
+scenario "I15b Michelangelo: Mossborn Hydra enters with two counters" {
+  battlefield A: "Michelangelo, Weirdness to 11", 3 "Forest"
+  hand A: "Mossborn Hydra"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mossborn Hydra"
+  run_to turn 1 postcombat_main
+  assert counters "Mossborn Hydra" +1/+1 2
+}
+
+scenario "I16 Michelangelo and Ouroboroid" {
+  battlefield A: "Michelangelo, Weirdness to 11", "Ouroboroid"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert counters "Ouroboroid" +1/+1 2
+  assert counters "Michelangelo, Weirdness to 11" +1/+1 2
+}
+
+scenario "I17 Voice of Victory doesn't stop activated abilities" {
+  battlefield A: "Voice of Victory"
+  battlefield B: "Cathar Commando", "Plains"
+  battlefield A: "Springleaf Drum"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Cathar Commando" targeting "Springleaf Drum"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Springleaf Drum"
+}
+
+scenario "I18 Spell Pierce can target Inevitable Defeat, which resolves anyway" {
+  battlefield A: "Plains", "Swamp", 2 "Mountain"
+  battlefield B: "Icetill Explorer", "Island"
+  hand A: "Inevitable Defeat"
+  hand B: "Spell Pierce"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inevitable Defeat" targeting "Icetill Explorer"
+  turn 1 B: cast "Spell Pierce" targeting "Inevitable Defeat" in response to "Inevitable Defeat"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Icetill Explorer"
+  assert graveyard B contains "Spell Pierce"
+}
+
+scenario "I19 Quantum Riddler: Opt with an empty hand draws two" {
+  battlefield A: "Quantum Riddler", "Island"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  hand A: "Opt"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "I20 Amalia reaching exactly 20 power destroys all other creatures" {
+  battlefield A: "Amalia Benavides Aguirre" with 17 +1/+1, "Hinterland Sanctifier", "Forest"
+  battlefield B: "Icetill Explorer"
+  library A: "Sear", 5 "Plains"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert power "Amalia Benavides Aguirre" 20
+  assert graveyard B contains "Icetill Explorer"
+  assert graveyard A contains "Hinterland Sanctifier"
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "I21 Starscape Cleric with offspring: the token drains too (offspring resolves after the first gain)" {
+  battlefield A: 5 "Swamp", "Hinterland Sanctifier"
+  hand A: "Starscape Cleric"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Starscape Cleric" kicked
+  turn 1 A: trigger "Starscape Cleric"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Starscape Cleric"
+  assert life A 22
+  assert life B 17
+}
+
+scenario "I22 Doorkeeper Thrull stops offspring" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Doorkeeper Thrull"
+  hand A: "Manifold Mouse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manifold Mouse" kicked
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Manifold Mouse"
+}
+
+scenario "I23 Floodpits Drowner can't target a hexproof creature" {
+  battlefield A: 2 "Island"
+  battlefield B: "Leatherhead, Swamp Stalker" with 1 hexproof, "Llanowar Elves"
+  hand A: "Floodpits Drowner"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Floodpits Drowner"
+  illegal turn 1 A: trigger "Floodpits Drowner" targeting "Leatherhead, Swamp Stalker"
+  run_to turn 1 postcombat_main
+}
+
+scenario "I24 Sandman counts every land you control, Ba Sing Se included" {
+  battlefield A: "Sandman, Shifting Scoundrel", "Ba Sing Se", 3 "Forest"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert power "Sandman, Shifting Scoundrel" 4
+}
+
+scenario "I25 Strategic Betrayal: Enduring Curiosity is exiled and doesn't return" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Enduring Curiosity"
+  hand A: "Strategic Betrayal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Strategic Betrayal" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Enduring Curiosity"
+}
+
+scenario "I26 No More Lies can't counter Surrak" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Plains", "Island"
+  hand A: "Surrak, Elusive Hunter"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surrak, Elusive Hunter"
+  turn 1 B: cast "No More Lies" targeting "Surrak, Elusive Hunter" in response to "Surrak, Elusive Hunter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Surrak, Elusive Hunter"
+}
+
+scenario "I27 Jeskai Revelation returns a spell on the stack to its owner's hand" {
+  battlefield A: 4 "Forest"
+  battlefield B: 3 "Island", 2 "Mountain", 2 "Plains"
+  hand A: "Icetill Explorer"
+  hand B: "Jeskai Revelation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Icetill Explorer"
+  turn 1 B: cast "Jeskai Revelation" targeting "Icetill Explorer", player A in response to "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Icetill Explorer"
+  assert life A 16
+}
+
+scenario "I28 Three Steps Ahead copying a legend: the legend rule applies" {
+  battlefield A: 6 "Island", "Momo, Friendly Flier"
+  hand A: "Three Steps Ahead"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Three Steps Ahead" mode 2 targeting "Momo, Friendly Flier"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Momo, Friendly Flier"
+}
+
+scenario "I29 Annul counters an impending Overlord (an enchantment spell)" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Island"
+  hand A: "Overlord of the Balemurk"
+  hand B: "Annul"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  turn 1 B: cast "Annul" targeting "Overlord of the Balemurk" in response to "Overlord of the Balemurk"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Overlord of the Balemurk"
+}
+
+scenario "I30 Flashfreeze counters a red-green spell" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Wolverine, Fierce Fighter"
+  hand B: "Flashfreeze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wolverine, Fierce Fighter"
+  turn 1 B: cast "Flashfreeze" targeting "Wolverine, Fierce Fighter" in response to "Wolverine, Fierce Fighter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wolverine, Fierce Fighter"
+}
+
+scenario "I31 Spell Snare counters Guiding Hydra cast with X=1 (mana value 2 on the stack)" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Island"
+  hand A: "Guiding Hydra"
+  hand B: "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Guiding Hydra" x 1
+  turn 1 B: cast "Spell Snare" targeting "Guiding Hydra" in response to "Guiding Hydra"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Guiding Hydra"
+}
+
+scenario "I32 Disdainful Stroke counters Day of Black Sun with X=2" {
+  battlefield A: 4 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Day of Black Sun"
+  hand B: "Disdainful Stroke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Day of Black Sun" x 2
+  turn 1 B: cast "Disdainful Stroke" targeting "Day of Black Sun" in response to "Day of Black Sun"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Day of Black Sun"
+}
+
+scenario "I33 Emeritus of Ideation's ward counters Erode when unpaid" {
+  battlefield A: "Plains"
+  battlefield B: "Emeritus of Ideation"
+  hand A: "Erode"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Erode" targeting "Emeritus of Ideation"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Emeritus of Ideation"
+  assert graveyard A contains "Erode"
+}
+
+scenario "I34 Hexing Squelcher: Spell Pierce can't counter its controller's spell" {
+  battlefield A: "Hexing Squelcher", "Mountain"
+  battlefield B: "Island"
+  hand A: "Burst Lightning"
+  hand B: "Spell Pierce"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: cast "Spell Pierce" targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# I35: CR 613.6. Kaito's static ability starts applying in layer 4 (type),
+# so it keeps applying in later layers even though Tidebinder removes it in
+# layer 6; Kaito stays a 3/4 creature on his controller's turn. Listed for
+# the judge (see docs).
+scenario "I35 Tishana's Tidebinder counters Kaito's loyalty ability; Kaito stays a creature (CR 613.6)" {
+  battlefield A: "Kaito, Bane of Nightmares" with 4 loyalty
+  battlefield B: 3 "Island", "Icetill Explorer"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaito, Bane of Nightmares" ability 4 targeting "Icetill Explorer"
+  turn 1 B: cast "Tishana's Tidebinder" in response to "Kaito, Bane of Nightmares"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Kaito, Bane of Nightmares"
+  run_to turn 1 postcombat_main
+  assert untapped "Icetill Explorer"
+  assert counters "Kaito, Bane of Nightmares" loyalty 2
+  assert is "Kaito, Bane of Nightmares" creature
+}
+
+# I35b: the team's judge ruled (2026-12-13) that Kaito loses hexproof but
+# stays a creature. Kaito's effect started in layer 4, so it keeps applying
+# (CR 613.6) and doesn't depend on Tidebinder's; in layer 6 the two apply in
+# timestamp order, and the later "loses all abilities" removes hexproof.
+scenario "I35b Kaito under Tidebinder loses the hexproof his own ability grants" {
+  battlefield A: "Kaito, Bane of Nightmares" with 4 loyalty
+  battlefield B: 3 "Island", "Icetill Explorer"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaito, Bane of Nightmares" ability 4 targeting "Icetill Explorer"
+  turn 1 B: cast "Tishana's Tidebinder" in response to "Kaito, Bane of Nightmares"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Kaito, Bane of Nightmares"
+  run_to turn 1 postcombat_main
+  assert has not "Kaito, Bane of Nightmares" hexproof
+  assert is "Kaito, Bane of Nightmares" creature
+}
+
+scenario "I36 The Wondrous Wasp can't tap Kaito on the opponent's turn" {
+  battlefield A: 2 "Island"
+  battlefield B: "Kaito, Bane of Nightmares" with 4 loyalty
+  hand A: "The Wondrous Wasp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Wondrous Wasp"
+  illegal turn 1 A: trigger "The Wondrous Wasp" targeting "Kaito, Bane of Nightmares"
+  run_to turn 1 postcombat_main
+}
+
+scenario "I37 Pinnacle Starcage: exiled tokens cease to exist, cards return" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Treasure", "Llanowar Elves"
+  hand A: "Pinnacle Starcage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pinnacle Starcage"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 0 "Treasure"
+  assert exile B contains "Llanowar Elves"
+}
+
+scenario "I38 Seam Rip exile ends when Seam Rip is bounced; the creature returns as new" {
+  battlefield A: "Plains", "Island", "Mountain"
+  battlefield B: "Llanowar Elves" with 1 +1/+1
+  hand A: "Seam Rip", "Prismari Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seam Rip"
+  turn 1 A: trigger "Seam Rip" targeting "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Prismari Charm" mode 3 targeting "Seam Rip"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Llanowar Elves"
+  assert counters "Llanowar Elves" +1/+1 0
+  assert hand A contains "Seam Rip"
+}
+
+scenario "I39 Authority of the Consuls taps an opponent's creature but not their land" {
+  battlefield A: "Authority of the Consuls"
+  battlefield B: 2 "Plains"
+  hand B: "Inspiring Vantage", "Elite Vanguard"
+  start turn 2 B precombat_main
+  turn 2 B: play "Inspiring Vantage"
+  turn 2 B: cast "Elite Vanguard"
+  run_to turn 2 postcombat_main
+  assert untapped "Inspiring Vantage"
+  assert tapped "Elite Vanguard"
+  assert life A 21
+}
+
+scenario "I40 Harvester of Misery kills Momo and leaves an X/5 alive" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Momo, Friendly Flier", "Wolverine, Fierce Fighter"
+  hand A: "Harvester of Misery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Harvester of Misery"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Momo, Friendly Flier"
+  assert toughness "Wolverine, Fierce Fighter" 3
+}
+
+scenario "I41 Essence Burn's exile clause covers a later death the same turn" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Icetill Explorer" with 2 +1/+1
+  hand A: "Essence Burn", "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Essence Burn" targeting "Icetill Explorer"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Icetill Explorer"
+}
+
+scenario "I42 Sunspine Lynx's damage can't be prevented and nobody gains life" {
+  battlefield A: 4 "Mountain", "Sunspine Lynx"
+  battlefield B: "Enlightened Confidant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Enlightened Confidant"
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert life A 18
+}

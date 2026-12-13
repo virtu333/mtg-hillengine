@@ -1,0 +1,300 @@
+From caa88f8eaa7cff52d91378e197c9e40ed815b20b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 13 Dec 2026 05:57:17 +0000
+Subject: [PATCH 2/2] Payment uses mana abilities that tap another permanent
+
+"{T}, Tap an untapped creature you control: Add one mana of any color."
+(Springleaf Drum, Gene Pollinator) was skipped by the payment planner,
+so spells needing that mana were never offered unless the player
+activated the ability by hand first. The planner now tries up to three
+permanents to tap, those that make no mana of their own first, and
+never taps one permanent twice. Such an ability no longer counts as
+sacrificing its source.
+
+KNOWN-ISSUES: printed activated mana abilities with a spend
+restriction (Great Hall of the Biblioplex, Tablet of Discovery) are
+still not used by automatic payment.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Cq2DnpVe6c7CHSynDBoXTG
+---
+ KNOWN-ISSUES.md                               |  6 ++
+ .../src/engine/ability_mana.rs                | 79 ++++++++++++++++++-
+ crates/antikythera-core/src/engine/casting.rs |  7 ++
+ scenarios/m5/tap-other-for-mana.scn           | 55 +++++++++++++
+ 4 files changed, 143 insertions(+), 4 deletions(-)
+ create mode 100644 scenarios/m5/tap-other-for-mana.scn
+
+diff --git a/KNOWN-ISSUES.md b/KNOWN-ISSUES.md
+index 4e4cbc263..d19164832 100644
+--- a/KNOWN-ISSUES.md
++++ b/KNOWN-ISSUES.md
+@@ -306,6 +306,12 @@ wrong thing in some case.
+   - A granted mana ability with a spend restriction (Clement, the
+     Worrywort's Frogs) isn't used by automatic payment; the player
+     activates it by hand first.
++  - A printed activated mana ability with a spend restriction (Great
++    Hall of the Biblioplex, Tablet of Discovery's {R}{R}, Hydro
++    Channeler) isn't used by automatic payment either: the planner
++    (`mana_made_into`) gives up on `Effect::SpendOnly`, having no spend
++    to check the restriction against. The player activates it by hand
++    first.
+   - "Card types among spells you've cast this turn" (April O'Neil,
+     Hacktivist) reads the cast cards' printed types, not the spells as
+     they were on the stack. Only an effect changing a spell's types
+diff --git a/crates/antikythera-core/src/engine/ability_mana.rs b/crates/antikythera-core/src/engine/ability_mana.rs
+index 4003dc4ae..791ea52f3 100644
+--- a/crates/antikythera-core/src/engine/ability_mana.rs
++++ b/crates/antikythera-core/src/engine/ability_mana.rs
+@@ -185,6 +185,9 @@ pub(super) struct AbilityMana {
+     exile: bool,
+     /// "{T}, Mill a card: Add {C}." (Millikin): cards milled as a cost.
+     mill: u32,
++    /// "Tap an untapped creature you control" (Springleaf Drum, Gene
++    /// Pollinator): the permanent payment taps for the cost.
++    tap_other: Option<ObjId>,
+     /// How many times it may be activated now.
+     times: u8,
+     /// The kinds each mana it adds may be.
+@@ -213,6 +216,8 @@ pub(super) struct Activation {
+     pub rest: bool,
+     pub exile: bool,
+     pub mill: u32,
++    /// The other permanent tapped for its cost (`AbilityMana::tap_other`).
++    pub tap_other: Option<ObjId>,
+     /// The mana it adds, colors chosen (CR 106.1b), triggered mana
+     /// abilities' included.
+     pub mana: SmallVec<[Mana; 4]>,
+@@ -270,7 +275,11 @@ impl GameState {
+                     continue;
+                 }
+                 if let Some(m) = self.usable_mana_ability(p, id, *a, ab) {
+-                    out.push(m);
++                    if Self::taps_other_for_mana(&ab.cost) {
++                        self.push_tap_other(p, id, m, &ab.cost, &mut out);
++                    } else {
++                        out.push(m);
++                    }
+                 }
+             }
+         }
+@@ -280,6 +289,47 @@ impl GameState {
+         out
+     }
+ 
++    /// Whether `cost` taps one other permanent the payer chooses ("{T},
++    /// Tap an untapped creature you control: Add one mana of any color.",
++    /// Springleaf Drum; CR 605.1a), which payment can choose itself.
++    fn taps_other_for_mana(cost: &crate::card::Cost) -> bool {
++        matches!(cost.sacrifice, Some(SacCost::Filter(_)))
++            && cost.chosen == crate::card::ChosenCost::Tap
++            && cost.count <= 1
++            && cost.sacrifice_any == 0
++            && !cost.different_names
++    }
++
++    /// `m` once for each permanent its cost could tap (at most three):
++    /// those that make no mana of their own first, so payment keeps its
++    /// mana sources where it can (CR 302.6 doesn't apply: the tapped
++    /// permanent's own {T} isn't being paid, so a summoning-sick creature
++    /// will do).
++    fn push_tap_other(
++        &self,
++        p: PlayerId,
++        id: ObjId,
++        m: AbilityMana,
++        cost: &crate::card::Cost,
++        out: &mut Vec<AbilityMana>,
++    ) {
++        let Some(SacCost::Filter(f)) = &cost.sacrifice else {
++            return;
++        };
++        let sources = self.mana_sources(p);
++        let mut cands: Vec<ObjId> = self
++            .sacrifice_candidates(p, f, id)
++            .into_iter()
++            .filter(|c| *c != id && self.objects.get(*c).is_some_and(|o| !o.tapped))
++            .collect();
++        cands.sort_by_key(|c| sources.iter().any(|(s, _)| s == c));
++        for c in cands.into_iter().take(3) {
++            let mut one = m.clone();
++            one.tap_other = Some(c);
++            out.push(one);
++        }
++    }
++
+     /// Plain sources (`mana_sources`) whose mana triggered mana abilities
+     /// add to (CR 605.1b: Wild Growth's {G} as the land is tapped), as
+     /// activations making both: the planner may then count a land as two
+@@ -317,6 +367,7 @@ impl GameState {
+                 rest: false,
+                 exile: false,
+                 mill: 0,
++                tap_other: None,
+                 times: 1,
+                 out: made,
+                 tie,
+@@ -772,7 +823,8 @@ impl GameState {
+             || cost.evidence > 0
+             || cost.behold.is_some()
+             || cost.reveal_hand
+-            || !matches!(cost.sacrifice, None | Some(SacCost::This))
++            || !(matches!(cost.sacrifice, None | Some(SacCost::This))
++                || Self::taps_other_for_mana(cost))
+             || cost.mana.has_x()
+         {
+             return None;
+@@ -807,7 +859,7 @@ impl GameState {
+         } else {
+             MAX_TIMES
+         };
+-        let sac = cost.sacrifice.is_some();
++        let sac = matches!(cost.sacrifice, Some(SacCost::This));
+         let counters = cost.remove_counters.is_some() || cost.put_counters.is_some();
+         let times = if cost.tap || sac || ab.once_ever || counters || once || cost.mill > 0 {
+             1
+@@ -854,6 +906,7 @@ impl GameState {
+             rest,
+             exile: cost.exile_cards.is_some(),
+             mill: cost.mill,
++            tap_other: None,
+             times,
+             out,
+             tie,
+@@ -1136,7 +1189,9 @@ impl GameState {
+         }
+         let mut abilities = self.ability_mana(p, exclude);
+         if !gone.is_empty() {
+-            abilities.retain(|a| !(a.tap && gone.contains(&a.id)));
++            abilities.retain(|a| {
++                !(a.tap && gone.contains(&a.id)) && !a.tap_other.is_some_and(|o| gone.contains(&o))
++            });
+         }
+         if abilities.is_empty() {
+             return None;
+@@ -1237,6 +1292,7 @@ fn plan_with_abilities(
+                 && k.rep.out == a.out
+                 && k.rep.times == a.times
+                 && k.rep.tap == a.tap
++                && k.rep.tap_other == a.tap_other
+         }) {
+             Some(k) => {
+                 k.members.push(a);
+@@ -1325,6 +1381,17 @@ fn plan_with_abilities(
+         {
+             continue;
+         }
++        // A permanent tapped for one activation's cost can't also be
++        // tapped or sacrificed for another's (or tapped twice).
++        if acts.iter().enumerate().any(|(i, a)| {
++            a.tap_other.is_some_and(|o| {
++                acts.iter().enumerate().any(|(j, b)| {
++                    (b.id == o && (b.tap || b.sac)) || (j != i && b.tap_other == Some(o))
++                })
++            })
++        }) {
++            continue;
++        }
+         let ability_life: u32 = acts.iter().map(|a| a.life).sum();
+         for (r, l) in &expansions {
+             if i64::from(*l) + i64::from(ability_life) > i64::from(life) {
+@@ -1435,6 +1502,9 @@ fn matching(
+         if a.tap || a.sac {
+             consumed.push(a.id);
+         }
++        if let Some(o) = a.tap_other {
++            consumed.push(o);
++        }
+     }
+     // Units: activations' mana first (it is made anyway), then the pool,
+     // then plain sources in their canonical order.
+@@ -1579,6 +1649,7 @@ fn matching(
+             rest: a.rest,
+             exile: a.exile,
+             mill: a.mill,
++            tap_other: a.tap_other,
+             mana: out.iter().map(|k| some_mana(*k)).collect(),
+         })
+         .collect();
+diff --git a/crates/antikythera-core/src/engine/casting.rs b/crates/antikythera-core/src/engine/casting.rs
+index 66447a537..835b19d04 100644
+--- a/crates/antikythera-core/src/engine/casting.rs
++++ b/crates/antikythera-core/src/engine/casting.rs
+@@ -14409,6 +14409,13 @@ impl GameState {
+             if act.tap {
+                 self.tap(act.id);
+             }
++            // "Tap an untapped creature you control" (Springleaf Drum).
++            if let Some(o) = act.tap_other
++                && self.objects.contains_key(o)
++            {
++                self.tap(o);
++                self.note_tapped_for_cost(o);
++            }
+             if act.life > 0 {
+                 self.pay_life(p, i32::try_from(act.life).unwrap_or(i32::MAX));
+             }
+diff --git a/scenarios/m5/tap-other-for-mana.scn b/scenarios/m5/tap-other-for-mana.scn
+new file mode 100644
+index 000000000..3c0145cba
+--- /dev/null
++++ b/scenarios/m5/tap-other-for-mana.scn
+@@ -0,0 +1,55 @@
++# Mana abilities whose cost taps another permanent ("{T}, Tap an untapped
++# creature you control: Add one mana of any color."): automatic payment
++# chooses the permanent (CR 605.3a, 601.2g).
++
++scenario "Springleaf Drum pays for a spell by tapping a creature" {
++  battlefield A: "Springleaf Drum", "Grizzly Bears"
++  hand A: "Savannah Lions"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Savannah Lions"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Savannah Lions"
++  assert battlefield A contains "Springleaf Drum"
++  assert tapped "Springleaf Drum"
++  assert tapped "Grizzly Bears"
++}
++
++scenario "Springleaf Drum taps a creature that came under control this turn" {
++  battlefield A: "Springleaf Drum", "Plains"
++  hand A: "Savannah Lions", "Elite Vanguard"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Savannah Lions"
++  turn 1 A: wait
++  turn 1 A: cast "Elite Vanguard"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Elite Vanguard"
++  assert tapped "Savannah Lions"
++}
++
++scenario "Springleaf Drum with no other creature makes no mana" {
++  battlefield A: "Springleaf Drum"
++  hand A: "Savannah Lions"
++  start turn 1 A precombat_main
++  illegal turn 1 A: cast "Savannah Lions"
++  run_to turn 1 postcombat_main
++}
++
++scenario "Gene Pollinator taps a land for a color the land can't make" {
++  battlefield A: "Gene Pollinator", "Island"
++  hand A: "Savannah Lions"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Savannah Lions"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Savannah Lions"
++  assert battlefield A contains "Gene Pollinator"
++  assert tapped "Gene Pollinator"
++  assert tapped "Island"
++}
++
++scenario "Gene Pollinator and its land pay together for two mana only once" {
++  battlefield A: "Gene Pollinator", "Island"
++  hand A: "Daring Apprentice"
++  start turn 1 A precombat_main
++  illegal turn 1 A: cast "Daring Apprentice"
++  run_to turn 1 postcombat_main
++}
+-- 
+2.43.0
+

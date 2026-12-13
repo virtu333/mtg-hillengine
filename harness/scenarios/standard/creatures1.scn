@@ -1,0 +1,624 @@
+# Creatures and other permanents from the top Standard decks, part 1
+# (MTGGoldfish, 2026-12-13). Expected results come from Oracle text and the
+# Comprehensive Rules.
+
+scenario "K01 Amalia explores on life gain: a land goes to hand" {
+  battlefield A: "Amalia Benavides Aguirre", "Hinterland Sanctifier", "Forest"
+  library A: "Island", 5 "Plains"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert hand A contains "Island"
+  assert counters "Amalia Benavides Aguirre" +1/+1 0
+}
+
+scenario "K02 Amalia explores a nonland: +1/+1 counter" {
+  battlefield A: "Amalia Benavides Aguirre", "Hinterland Sanctifier", "Forest"
+  library A: "Sear", 5 "Plains"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert counters "Amalia Benavides Aguirre" +1/+1 1
+  assert hand A count 0
+}
+
+scenario "K03 Amalia's ward makes the opponent pay 3 life" {
+  battlefield A: "Amalia Benavides Aguirre"
+  battlefield B: 2 "Mountain"
+  hand B: "Sear"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Sear" targeting "Amalia Benavides Aguirre"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Amalia Benavides Aguirre"
+}
+
+scenario "K04 Anthropological Mission at three counters stops discarding" {
+  battlefield A: "Anthropological Mission" with 2 quest, "Island"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert counters "Anthropological Mission" quest 3
+  assert hand A count 2
+}
+
+scenario "K05 Anthropological Mission below three counters loots" {
+  battlefield A: "Anthropological Mission", "Island"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert counters "Anthropological Mission" quest 1
+  assert hand A count 1
+  assert graveyard A count 2
+}
+
+scenario "K06 Arachne taxes the chosen card type" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Arachne, Psionic Weaver"
+  hand B: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arachne, Psionic Weaver"
+  turn 1 A: choose "4"
+  illegal turn 1 postcombat_main B: cast "Burst Lightning" targeting player A
+  run_to turn 1 end
+  assert hand B contains "Burst Lightning"
+}
+
+scenario "K07 Aunt May: 1 life per creature, and a counter on a Spider" {
+  battlefield A: "Aunt May", 3 "Plains"
+  hand A: "Arachne, Psionic Weaver"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arachne, Psionic Weaver"
+  turn 1 A: choose "8"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert counters "Arachne, Psionic Weaver" +1/+1 1
+}
+
+scenario "K08 Authority of the Consuls: opposing creatures enter tapped and gain you 1" {
+  battlefield A: "Authority of the Consuls"
+  battlefield B: "Forest"
+  hand B: "Llanowar Elves"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  assert tapped "Llanowar Elves"
+  assert life A 21
+}
+
+scenario "K09 Bejeweled Warg makes a Treasure on combat damage" {
+  battlefield A: "Bejeweled Warg"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bejeweled Warg"
+  turn 1 A: trigger "Bejeweled Warg" mode 2
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "K10 Biotech Specialist: cracking the Lander deals 2 to the opponent" {
+  battlefield A: 2 "Forest", "Mountain"
+  library A: "Forest", 5 "Plains"
+  hand A: "Biotech Specialist"
+  start turn 1 A precombat_main
+  battlefield A: 2 "Mountain"
+  turn 1 A: cast "Biotech Specialist"
+  turn 1 A: wait
+  turn 1 A: activate "Lander"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Lander"
+  assert life B 18
+}
+
+scenario "K11 Bothersome Noisemaker amasses on a noncreature spell" {
+  battlefield A: "Bothersome Noisemaker", "Island"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Goblin Army"
+  assert power "Goblin Army" 1
+  assert is "Goblin Army" Goblin
+}
+
+scenario "K12 Brightglass Gearhulk finds two cheap cards" {
+  battlefield A: 2 "Forest", 2 "Plains"
+  library A: "Llanowar Elves", "Icetill Explorer", "Seam Rip", 5 "Plains"
+  hand A: "Brightglass Gearhulk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brightglass Gearhulk"
+  turn 1 A: choose "Llanowar Elves"
+  turn 1 A: choose "Seam Rip"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Llanowar Elves"
+  assert hand A contains "Seam Rip"
+  assert library A contains "Icetill Explorer"
+}
+
+scenario "K13 Captain Kirk with an empty hand chooses two modes" {
+  battlefield A: 3 "Mountain"
+  hand A: "Captain James T. Kirk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Captain James T. Kirk"
+  turn 1 A: trigger "Captain James T. Kirk" mode 6
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Officer"
+  assert power "Captain James T. Kirk" 3
+  assert power "Officer" 2
+}
+
+scenario "K14 Captain Kirk with cards in hand: one mode only" {
+  battlefield A: 3 "Mountain"
+  hand A: "Captain James T. Kirk", "Sear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Captain James T. Kirk"
+  turn 1 A: trigger "Captain James T. Kirk" mode 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Officer"
+  assert power "Captain James T. Kirk" 2
+}
+
+scenario "K15 Captain Marvel's power-up costs {2} the turn she enters" {
+  battlefield A: 7 "Plains"
+  hand A: "Captain Marvel, Earth's Protector"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Captain Marvel, Earth's Protector"
+  turn 1 A: wait
+  turn 1 A: activate "Captain Marvel, Earth's Protector"
+  run_to turn 1 postcombat_main
+  assert counters "Captain Marvel, Earth's Protector" +1/+1 1
+  assert counters "Captain Marvel, Earth's Protector" indestructible 1
+}
+
+scenario "K16 Case of the Uneaten Feast gains 1 per creature" {
+  battlefield A: "Case of the Uneaten Feast", "Forest"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life A 21
+}
+
+scenario "K17 Chandra's Vehicle becomes a hasty creature at combat" {
+  battlefield A: "Chandra, Spark Hunter" with 4 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Spark Hunter" ability 2
+  turn 1 begin_combat A: trigger "Chandra, Spark Hunter" targeting "Vehicle"
+  turn 1 A: attack "Vehicle"
+  run_to turn 1 postcombat_main
+  assert counters "Chandra, Spark Hunter" loyalty 4
+  assert life B 17
+}
+
+scenario "K18 Deceit evoked with black: discard, then it's sacrificed" {
+  battlefield A: 2 "Swamp"
+  hand A: "Deceit"
+  hand B: "Sear", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deceit" evoked
+  turn 1 A: trigger "Deceit" targeting player B
+  turn 1 precombat_main A: discard "Sear"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sear"
+  assert graveyard A contains "Deceit"
+}
+
+scenario "K19 Deceit hard-cast with blue: bounce only" {
+  battlefield A: 6 "Island"
+  battlefield B: "Icetill Explorer"
+  hand A: "Deceit"
+  hand B: "Sear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deceit"
+  turn 1 A: trigger "Deceit" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Icetill Explorer"
+  assert hand B contains "Sear"
+  assert battlefield A contains "Deceit"
+}
+
+scenario "K20 Doomsday Excruciator leaves each library six cards" {
+  battlefield A: 6 "Swamp"
+  library A: 10 "Swamp"
+  library B: 12 "Island"
+  hand A: "Doomsday Excruciator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doomsday Excruciator"
+  run_to turn 1 postcombat_main
+  assert library A count 6
+  assert library B count 6
+}
+
+scenario "K21 Doorkeeper Thrull stops creature enters triggers but not landfall" {
+  battlefield A: "Doorkeeper Thrull", 3 "Island", "Sazh's Chocobo"
+  hand A: "Steamcore Scholar", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steamcore Scholar"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert counters "Sazh's Chocobo" +1/+1 1
+}
+
+scenario "K22 Dream Beavers drains 1 and scries" {
+  battlefield A: "Swamp"
+  library A: "Island", 5 "Plains"
+  hand A: "Dream Beavers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dream Beavers"
+  turn 1 A: scry "Island"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert life B 19
+}
+
+scenario "K23 Earthbender Ascension earthbends and fetches a basic" {
+  battlefield A: 3 "Forest", "Island"
+  library A: "Forest", 5 "Plains"
+  hand A: "Earthbender Ascension"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbender Ascension"
+  turn 1 A: trigger "Earthbender Ascension" targeting "Island"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert power "Island" 2
+  assert battlefield A contains 4 "Forest"
+}
+
+scenario "K24 Earthbender Ascension at four quest counters pumps a creature" {
+  battlefield A: "Earthbender Ascension" with 3 quest, "Llanowar Elves"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: trigger "Earthbender Ascension" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert counters "Earthbender Ascension" quest 4
+  assert counters "Llanowar Elves" +1/+1 1
+  assert has "Llanowar Elves" trample
+}
+
+scenario "K25 Eddymurk Crab costs UU with five instants, enters tapped on the opponent's turn" {
+  battlefield A: 2 "Island"
+  battlefield B: "Icetill Explorer", "Llanowar Elves"
+  graveyard A: 5 "Opt"
+  hand A: "Eddymurk Crab"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Eddymurk Crab"
+  turn 2 A: trigger "Eddymurk Crab" targeting "Icetill Explorer", "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Eddymurk Crab"
+  assert tapped "Eddymurk Crab"
+  assert tapped "Icetill Explorer"
+}
+
+scenario "K26 Elusive Otter can't be blocked by smaller creatures" {
+  battlefield A: "Elusive Otter" with 1 +1/+1
+  battlefield B: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Elusive Otter"
+  illegal turn 1 B: block "Elusive Otter" with "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "K27 Grove's Bounty distributes counters, then the Otter is cast from exile" {
+  battlefield A: 3 "Forest", "Island", "Llanowar Elves", "Icetill Explorer"
+  hand A: "Elusive Otter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grove's Bounty" x 2 targeting "Llanowar Elves", "Icetill Explorer" dividing 1, 1
+  turn 1 A: wait
+  turn 1 A: cast "Elusive Otter"
+  run_to turn 1 postcombat_main
+  assert counters "Llanowar Elves" +1/+1 1
+  assert counters "Icetill Explorer" +1/+1 1
+  assert battlefield A contains "Elusive Otter"
+}
+
+scenario "K28 Emberheart Challenger: valiant exiles the top card, prowess pumps" {
+  battlefield A: "Emberheart Challenger", "Mountain"
+  library A: "Sear", 5 "Plains"
+  hand A: "Wild Ride"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wild Ride" targeting "Emberheart Challenger"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Sear"
+  assert power "Emberheart Challenger" 6
+}
+
+scenario "K29 Emeritus of Ideation: the prepared Ancestral Recall draws three" {
+  battlefield A: 6 "Island"
+  library A: 10 "Plains"
+  hand A: "Emeritus of Ideation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emeritus of Ideation"
+  turn 1 postcombat_main A: cast "Ancestral Recall" targeting player A
+  run_to turn 1 end
+  assert hand A count 3
+}
+
+scenario "K30 Enlightened Confidant: surveiled card with low mana value comes back" {
+  battlefield A: "Enlightened Confidant"
+  library A: "Sear", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Enlightened Confidant"
+  turn 1 end A: surveil "Sear"
+  run_to turn 1 cleanup
+  assert life A 22
+  assert hand A contains "Sear"
+}
+
+scenario "K31 Floodpits Drowner shuffles itself and a stunned creature away" {
+  battlefield A: 2 "Island", "Floodpits Drowner"
+  battlefield B: "Icetill Explorer" with 1 stun
+  start turn 1 A precombat_main
+  turn 1 A: activate "Floodpits Drowner" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert library B contains "Icetill Explorer"
+  assert library A contains "Floodpits Drowner"
+}
+
+scenario "K31b Floodpits Drowner taps and stuns on entering" {
+  battlefield A: 2 "Island"
+  battlefield B: "Icetill Explorer"
+  hand A: "Floodpits Drowner"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Floodpits Drowner"
+  turn 1 A: trigger "Floodpits Drowner" targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert tapped "Icetill Explorer"
+  assert counters "Icetill Explorer" stun 1
+}
+
+scenario "K32 Gene Pollinator taps another permanent for any color" {
+  battlefield A: "Gene Pollinator", "Island"
+  hand A: "Momo, Friendly Flier"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Momo, Friendly Flier"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Momo, Friendly Flier"
+  assert tapped "Gene Pollinator"
+  assert tapped "Island"
+}
+
+scenario "K33 Georgiou survives at 0 life and makes ten Officers" {
+  battlefield A: "Georgiou, Terran Emperor"
+  life A 2
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert life A -1
+  assert not game_over
+  assert battlefield A contains 10 "Officer"
+}
+
+scenario "K34 Ghost Vacuum exiles a graveyard card" {
+  battlefield A: "Ghost Vacuum"
+  graveyard B: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ghost Vacuum" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Llanowar Elves"
+}
+
+scenario "K35 Ghost Vacuum returns exiled creatures as 1/1 flying Spirits" {
+  battlefield A: "Ghost Vacuum", 6 "Plains"
+  graveyard B: "Icetill Explorer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ghost Vacuum" ability 1 targeting "Icetill Explorer"
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Ghost Vacuum" ability 2
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Icetill Explorer"
+  assert power "Icetill Explorer" 1
+  assert toughness "Icetill Explorer" 1
+  assert has "Icetill Explorer" flying
+  assert is "Icetill Explorer" Spirit
+}
+
+scenario "K36 Giant Cindermaw: nobody gains life" {
+  battlefield A: "Giant Cindermaw", "Hinterland Sanctifier", "Forest"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "K37 Guiding Hydra moves a counter to each other creature" {
+  battlefield A: 3 "Plains", "Llanowar Elves"
+  hand A: "Guiding Hydra"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Guiding Hydra" x 2
+  run_to turn 1 declare_attackers
+  assert counters "Guiding Hydra" +1/+1 1
+  assert counters "Llanowar Elves" +1/+1 1
+}
+
+scenario "K38 Haliya warped gains 1, and three gains draw at end step" {
+  battlefield A: 3 "Plains", "Forest"
+  hand A: "Haliya, Guided by Light", "Llanowar Elves", "Springleaf Drum"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Haliya, Guided by Light" warped
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Springleaf Drum"
+  run_to turn 2 upkeep
+  assert life A 23
+  assert library A count 9
+  assert exile A contains "Haliya, Guided by Light"
+}
+
+scenario "K39 Harvester of Misery shrinks every other creature" {
+  battlefield A: 5 "Swamp", "Icetill Explorer"
+  battlefield B: "Llanowar Elves", "Steamcore Scholar"
+  hand A: "Harvester of Misery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Harvester of Misery"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert graveyard B contains "Steamcore Scholar"
+  assert power "Icetill Explorer" 0
+  assert power "Harvester of Misery" 5
+}
+
+scenario "K40 Harvester of Misery discarded for -2/-2" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Steamcore Scholar"
+  hand A: "Harvester of Misery"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Harvester of Misery" targeting "Steamcore Scholar"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Steamcore Scholar"
+  assert graveyard A contains "Harvester of Misery"
+}
+
+scenario "K41 Stoke Genius, then Hearth Elemental from exile costs less" {
+  battlefield A: 5 "Mountain"
+  graveyard A: "Sear", "Opt", "Duress"
+  hand A: "Hearth Elemental", "Island"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stoke Genius"
+  turn 1 A: wait
+  turn 1 A: cast "Hearth Elemental"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Island"
+  assert hand A count 2
+  assert battlefield A contains "Hearth Elemental"
+}
+
+scenario "K42 Hired Claw pings when Lizards attack, then grows" {
+  battlefield A: "Hired Claw", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hired Claw"
+  turn 1 A: trigger "Hired Claw" targeting player B
+  turn 1 postcombat_main A: activate "Hired Claw"
+  run_to turn 1 end
+  assert life B 18
+  assert counters "Hired Claw" +1/+1 1
+}
+
+scenario "K43 Hired Claw can't grow if no opponent lost life" {
+  battlefield A: "Hired Claw", 2 "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Hired Claw"
+  run_to turn 1 postcombat_main
+}
+
+scenario "K44 Kaito is a 3/4 hexproof creature on its controller's turn only" {
+  battlefield A: "Kaito, Bane of Nightmares" with 4 loyalty
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert is "Kaito, Bane of Nightmares" creature
+  assert power "Kaito, Bane of Nightmares" 3
+  assert has "Kaito, Bane of Nightmares" hexproof
+  assert is not "Kaito, Bane of Nightmares" planeswalker
+  run_to turn 2 precombat_main
+  assert is not "Kaito, Bane of Nightmares" creature
+}
+
+scenario "K44b Combat damage to Kaito on his turn is creature damage, not loyalty loss" {
+  battlefield A: "Kaito, Bane of Nightmares" with 4 loyalty
+  battlefield B: "Icetill Explorer"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Kaito, Bane of Nightmares"
+  turn 1 B: block "Kaito, Bane of Nightmares" with "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert counters "Kaito, Bane of Nightmares" loyalty 4
+  assert damage "Kaito, Bane of Nightmares" 2
+}
+
+scenario "K45 Kaito ninjutsu, then 0: surveil 2 and draw one" {
+  battlefield A: "Llanowar Elves", "Island", "Swamp", "Forest"
+  hand A: "Kaito, Bane of Nightmares"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Llanowar Elves"
+  turn 1 declare_blockers A: activate "Kaito, Bane of Nightmares" sacrificing "Llanowar Elves"
+  turn 1 postcombat_main A: activate "Kaito, Bane of Nightmares" ability 3
+  run_to turn 1 end
+  assert life B 17
+  assert hand A contains "Llanowar Elves"
+  assert hand A count 2
+}
+
+scenario "K46 Kaito -2 stuns" {
+  battlefield A: "Kaito, Bane of Nightmares" with 4 loyalty
+  battlefield B: "Icetill Explorer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaito, Bane of Nightmares" ability 4 targeting "Icetill Explorer"
+  run_to turn 1 postcombat_main
+  assert tapped "Icetill Explorer"
+  assert counters "Icetill Explorer" stun 2
+  assert counters "Kaito, Bane of Nightmares" loyalty 2
+}
+
+scenario "K47 Leatherhead removes her counter to destroy an artifact" {
+  battlefield A: "Leatherhead, Swamp Stalker" with 1 hexproof
+  battlefield B: "Springleaf Drum"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Leatherhead, Swamp Stalker"
+  turn 1 A: trigger "Leatherhead, Swamp Stalker" targeting "Springleaf Drum"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard B contains "Springleaf Drum"
+  assert counters "Leatherhead, Swamp Stalker" hexproof 0
+}
+
+scenario "K48 Leatherhead enters with a hexproof counter" {
+  battlefield A: 2 "Forest", 2 "Swamp"
+  hand A: "Leatherhead, Swamp Stalker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leatherhead, Swamp Stalker"
+  run_to turn 1 postcombat_main
+  assert counters "Leatherhead, Swamp Stalker" hexproof 1
+  assert has "Leatherhead, Swamp Stalker" hexproof
+}
+
+scenario "K49 Liliana the Faultless gains 1 and grants hexproof" {
+  battlefield A: "Liliana the Faultless", 2 "Plains"
+  hand A: "Momo, Friendly Flier", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Momo, Friendly Flier"
+  turn 1 A: wait
+  turn 1 A: activate "Liliana the Faultless" discarding "Opt" targeting "Momo, Friendly Flier"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert has "Momo, Friendly Flier" hexproof
+}
+
+scenario "K50 Lunar Convocation drains 1 and makes a Bat after gaining and losing" {
+  battlefield A: "Lunar Convocation", "Enlightened Confidant", "Swamp", "Plains"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lunar Convocation"
+  turn 1 A: attack "Enlightened Confidant"
+  run_to turn 2 upkeep
+  assert life B 17
+  assert life A 20
+  assert battlefield A contains 1 "Bat"
+}
+
+scenario "K51 M.O.D.O.K. shrinks opposing creatures and connives" {
+  battlefield A: "M.O.D.O.K."
+  battlefield B: "Llanowar Elves", "Icetill Explorer"
+  hand A: "Sear"
+  library A: "Opt", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "M.O.D.O.K."
+  turn 1 precombat_main A: discard "Sear"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert power "Icetill Explorer" 1
+  assert life A 17
+  assert counters "M.O.D.O.K." +1/+1 1
+}

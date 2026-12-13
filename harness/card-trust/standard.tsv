@@ -1,0 +1,231 @@
+name	status	note	scenarios	upstream_scenarios	decks
+Abandoned Air Temple	verified		L27 L28	2	boros-momo selesnya-aggro
+Abrade	verified		R01 R02	18	izzet-spellementals
+Amalia Benavides Aguirre	verified		K01 K02 K03 I20	2	lifegain
+Annul	verified		I29 C01	0	azorius-control dimir-control dimir-midrange izzet-mission
+Anthropological Mission	verified		K04 K05	3	izzet-mission izzet-prowess
+Arachne, Psionic Weaver	verified		K06	3	selesnya-aggro
+Aunt May	verified		K07	2	lifegain
+Authority of the Consuls	verified		K08 I39	2	boros-momo
+Avengers Disassembled	verified		R25 R26	0	4c-control
+Ba Sing Se	verified		I24 L29	0	mono-green-landfall selesnya-landfall
+Bejeweled Warg	verified		K09	0	selesnya-aggro
+Biotech Specialist	verified		K10 I03	2	jund-sacrifice
+Bitter Triumph	verified		R03	3	dimir-control dimir-midrange dimir-reanimator jund-sacrifice
+Blazemire Verge	verified		L16	2	jund-sacrifice
+Blood Crypt	verified		L06	2	jund-sacrifice
+Blooming Marsh	verified		L17	1	jund-sacrifice
+Bothersome Noisemaker	verified		K11	0	izzet-mission izzet-spellementals
+Break Under Pressure	verified		R04	2	dimir-control
+Brightglass Gearhulk	verified		K12	1	selesnya-aggro
+Burst Lightning	verified		R05	4	izzet-mission izzet-prowess izzet-spellementals mono-red-aggro
+Captain James T. Kirk	verified		K13 K14	3	boros-momo mono-red-aggro
+Captain Marvel, Earth's Protector	verified		K15	1	azorius-control
+Carnivorous Cultivator	verified		K112 K113	0	mono-green-landfall selesnya-landfall
+Case of the Uneaten Feast	verified		K16	4	lifegain
+Cathar Commando	verified		R52	2	lifegain
+Cavern of Souls	verified		L43 L44	3	azorius-control dimir-reanimator izzet-spellementals mono-green-landfall
+Chandra, Spark Hunter	verified		K17	2	jund-sacrifice
+Clarion Conqueror	verified		I04 I05 I06 P31	1	azorius-momo boros-momo selesnya-aggro selesnya-landfall
+Colorstorm Stallion	verified		K109	3	izzet-spellementals
+Concealed Courtyard	verified		L18	0	lifegain
+Consult the Star Charts	verified		S02 S03	2	4c-control azorius-control dimir-control izzet-mission
+Cori Mountain Monastery	verified		L31	0	4c-control
+Countersculpt	verified		C02	0	azorius-control dimir-control
+Curious Farm Animals	verified		R53	0	lifegain
+Day of Black Sun	verified		I09 I32 R06	2	dimir-midrange dimir-reanimator
+Day of Judgment	verified		R07	2	4c-control azorius-control
+Daydream	verified		S21 P33	3	azorius-momo
+Deadly Cover-Up	verified		R08	2	dimir-control dimir-reanimator
+Deceit	verified		K18 K19	3	dimir-reanimator
+Demolition Field	verified		L60	2	mono-green-landfall
+Deserted Beach	verified		L21	1	azorius-control
+Disdainful Stroke	verified		I32 C03 C04	2	dimir-midrange dimir-reanimator izzet-spellementals
+Doomsday Excruciator	verified		K20	3	dimir-reanimator
+Doorkeeper Thrull	verified		K21 I01 I22	2	azorius-control selesnya-aggro selesnya-landfall
+Dream Beavers	verified		K22	0	dimir-midrange
+Duress	verified		R43	17	dimir-control dimir-midrange dimir-reanimator jund-sacrifice lifegain
+Earthbender Ascension	verified		K23 K24	2	mono-green-landfall selesnya-landfall
+Eddymurk Crab	verified		K25	3	izzet-spellementals
+Elusive Otter	verified		K26	0	izzet-prowess
+Elven Passage	verified		L47 L48	2	mono-green-landfall selesnya-landfall
+Emberheart Challenger	verified		K28	0	mono-red-aggro
+Emeritus of Ideation	verified		K29 I33	3	4c-control azorius-control dimir-control dimir-reanimator
+Enduring Curiosity	verified		K110 I07 I08 I09 I10 I25 R07	2	dimir-midrange
+Engineered Explosives	verified		R41 R42	1	dimir-control izzet-mission jund-sacrifice mono-green-landfall
+Enlightened Confidant	verified		K30	3	lifegain
+Erode	verified		I33 R09	0	azorius-control azorius-momo boros-momo lifegain selesnya-aggro selesnya-landfall
+Escape Tunnel	verified		L49	0	selesnya-landfall
+Esper Origins	verified		P34	3	mono-green-landfall selesnya-landfall
+Essence Burn	verified		I41 R10 R11	2	izzet-mission
+Fabled Passage	verified		L45 L46	2	mono-green-landfall selesnya-landfall
+Faebloom Trick	verified		S20	0	dimir-midrange
+Feed the Cycle	verified		R12	3	dimir-control
+Fire Magic	verified		P16	2	4c-control izzet-mission izzet-prowess izzet-spellementals jund-sacrifice
+Flashback	verified		S10	0	4c-control izzet-mission
+Flashfreeze	verified		I30 C05	0	4c-control azorius-control dimir-midrange dimir-reanimator izzet-mission izzet-spellementals
+Floodfarm Verge	verified		L08 L09 L39	2	azorius-control azorius-momo
+Floodpits Drowner	verified		K31 K31b I23	3	dimir-midrange
+Flow State	verified		S04 S05	2	izzet-prowess izzet-spellementals
+Fountainport	verified		L61	0	lifegain
+Gene Pollinator	fixed-in-fork	upstream payment ignored 'tap an untapped permanent' mana; patch 0002	K32	0	jund-sacrifice selesnya-aggro
+Georgiou, Terran Emperor	verified		K33	3	dimir-control dimir-reanimator
+Get Lost	verified		I10 R57 P30	0	4c-control azorius-control
+Ghost Vacuum	verified		K34 K35	2	azorius-momo dimir-control dimir-reanimator izzet-mission izzet-prowess izzet-spellementals mono-red-aggro
+Giant Cindermaw	verified		K36 I12	1	mono-red-aggro
+Gleaming Bastion	verified		L35 L36	3	azorius-momo
+Gloomlake Verge	verified		L10	0	dimir-control dimir-midrange dimir-reanimator
+Godless Shrine	verified		L07	1	lifegain
+Great Arashin City	verified		L34	3	lifegain
+Great Hall of the Biblioplex	known-bug	automatic payment skips its restricted any-color ability; activate it by hand first	L62 L62b	1	4c-control dimir-control izzet-mission izzet-prowess
+Greedy Freebooter	verified		P04	1	jund-sacrifice
+Guerrilla Gorilla	verified		R54 R55	2	jund-sacrifice
+Guiding Hydra	verified		K37 I15 I31	0	azorius-momo boros-momo selesnya-aggro
+Haliya, Guided by Light	verified		K38	2	lifegain
+Hallowed Fountain	verified		L01	0	4c-control azorius-control azorius-momo
+Hard-Hitting Question	verified		R13	0	mono-green-landfall
+Harvester of Misery	verified		K39 K40 I40	0	dimir-reanimator
+Hearth Elemental	verified		K41	3	izzet-spellementals
+Hexing Squelcher	verified		K108 I34	2	mono-red-aggro
+Hidden Lair	verified		L37	3	dimir-midrange
+Hinterland Sanctifier	tested	supporting card in 9 passing scenarios	K01 K02 K36 K57 K58 K83 K106b I20 I21	0	lifegain
+Hired Claw	verified		K42 K43	1	mono-red-aggro
+Hushwood Verge	verified		L14	0	selesnya-aggro
+Icetill Explorer	verified		K107	1	mono-green-landfall selesnya-landfall
+Ill-Timed Explosion	verified		R40	2	izzet-spellementals
+Impractical Joke	verified		R14	0	izzet-mission izzet-prowess izzet-spellementals mono-red-aggro
+Inevitable Defeat	verified		I18 R15	0	4c-control
+Inspiring Vantage	verified		L19	5	boros-momo
+Into the Flood Maw	verified		S11 S12	5	izzet-mission izzet-prowess
+Jace's Machinations	verified		S13	4	azorius-control dimir-control
+Jeskai Revelation	verified		I27 R38	1	4c-control
+Kaito, Bane of Nightmares	fixed-in-fork	upstream kept him a planeswalker on his turn, so combat damage removed loyalty; patch 0001; also kept hexproof under a later Tishana's Tidebinder (judge ruled it loses it, I35b), patch 0003	K44 K44b K45 K46 I35 I35b I36	6	dimir-midrange
+Karn, Argent Defender	verified		I03 P05 P06	1	izzet-prowess
+Leatherhead, Swamp Stalker	verified		K47 K48	3	selesnya-aggro
+Liliana the Faultless	verified		K49	0	lifegain
+Lively Dirge	verified		S14 S15	3	jund-sacrifice
+Llanowar Elves	tested	supporting card in 87 passing scenarios	K01 K02 K08 K12 K16 K24 K25 K26 K27 K34 K36 K37 K38 K39 K45 K51 K54 K57 K59 K62 K64 K68 K70 K73 K82 K83 K84 K85 K89b K95 K99 K105 K106 K108 K110 K114 K117 I20 I23 I37 I38 L13 L26 L28 L33 L34 L43 L48 L49 L58 R04 R06 R07 R08 R13 R16 R21 R25 R30 R33 R40 R42 R43 R44 R48 R49 R50 R51 R56 C05 C07 S14 S15 S16 S18 S19 S21 S22 P01 P09 P16 P17 P25 P28 P30 P31 P35	527	mono-green-landfall selesnya-aggro selesnya-landfall
+Long River's Pull	verified		C06 C07	2	izzet-mission
+Lunar Convocation	verified		K50	2	lifegain
+M.O.D.O.K.	verified		K51	3	dimir-midrange dimir-reanimator
+Manifold Mouse	verified		K52 K53	3	mono-red-aggro
+Master of Barbs	verified		K54	1	mono-red-aggro
+Meltstrider's Resolve	verified		R51	2	mono-green-landfall selesnya-aggro
+Meticulous Archive	verified		L63	0	azorius-control
+Michelangelo, Weirdness to 11	verified		K55 K56 I15 I15b I16	2	selesnya-aggro
+Mightform Harmonizer	verified		K115 P12	0	mono-green-landfall selesnya-landfall
+Mistrise Village	verified		L32 L33	2	4c-control
+Momo, Friendly Flier	verified		I40 P07 P08 P19 P26	4	azorius-momo boros-momo
+Moseo, Vein's New Dean	verified		K57 K58	2	lifegain
+Mossborn Hydra	verified		K56 I15b P13 P23	0	mono-green-landfall selesnya-landfall
+Multiversal Passage	verified		L38 L39	2	4c-control azorius-control azorius-momo boros-momo izzet-mission lifegain selesnya-aggro
+Negate	verified		C08	0	dimir-midrange izzet-spellementals
+Ni'Var Science Academy	verified		L26	0	dimir-control
+No More Lies	verified		I26 P18	0	4c-control azorius-control azorius-momo
+Nova Hellkite	verified		K59	0	boros-momo mono-red-aggro
+Nowhere to Run	verified		I13 R46 R47	4	dimir-control
+Nurturing Pixie	verified		K60 K61	2	azorius-momo boros-momo
+Obsessive Pursuit	verified		K114 P29	3	jund-sacrifice
+Opt	verified		I19 S01	172	izzet-mission izzet-prowess izzet-spellementals
+Ouroboroid	verified		K62 I16	2	selesnya-aggro
+Outrageous Robbery	verified		R44	1	4c-control
+Overlord of the Balemurk	verified		K63	2	dimir-reanimator
+Pawpatch Recruit	verified		K64	1	selesnya-aggro
+Petrified Hamlet	verified		L52	3	4c-control azorius-control dimir-control izzet-mission
+Pinnacle Starcage	verified		I37 R50	1	azorius-control
+Pit of Offerings	verified		L50 L51	3	4c-control
+Pompous Battlemage	verified		K65	1	izzet-prowess
+Practiced Offense	verified		S22	2	azorius-momo boros-momo selesnya-aggro
+Prismari Charm	verified		R33 R34	2	izzet-spellementals
+Pyrrhic Strike	verified		R27 R28	1	azorius-momo lifegain
+Q, Stacking the Deck	verified		K66	7	jund-sacrifice
+Quantum Riddler	verified		K116 I19 P27	3	azorius-momo
+Quark's Bar	verified		L24 L25	0	mono-red-aggro
+Ral, Crackling Wit	verified		K67	2	izzet-mission izzet-prowess
+Ravenous Cosmozoan	verified		K68	0	izzet-prowess izzet-spellementals
+Requiting Hex	verified		R16 R17	1	dimir-control dimir-midrange dimir-reanimator
+Rest in Peace	verified		I07 I11 P03 P04	6	azorius-control boros-momo
+Restless Anchorage	verified		L54	1	azorius-control
+Restless Reef	verified		L53	2	dimir-control dimir-midrange dimir-reanimator
+Riverpyre Verge	verified		L11	3	4c-control izzet-mission izzet-prowess izzet-spellementals
+Rockface Village	verified		L55 L56	2	mono-red-aggro
+Royal Treatment	verified		S18	0	mono-green-landfall
+Sacred Foundry	verified		L04	0	4c-control boros-momo
+Sage of the Skies	verified		P08	2	azorius-momo boros-momo
+Salt Vampire	verified		K69	1	lifegain
+Sandman, Shifting Scoundrel	verified		K70 K71 I24	1	mono-green-landfall
+Sapling Nursery	verified		P15	2	mono-green-landfall selesnya-landfall
+Sazh's Chocobo	verified		K123	0	mono-green-landfall selesnya-landfall
+Seam Rip	verified		I38 R56 P30	0	azorius-control azorius-momo boros-momo lifegain selesnya-aggro selesnya-landfall
+Sear	verified		R18 R47	0	4c-control izzet-mission mono-red-aggro
+Seasoned Cryomancer	verified		K72	3	dimir-reanimator
+Secret Identity	verified		S16 S17	2	izzet-prowess
+Shattered Sanctum	verified		L23	0	4c-control
+Sheltered by Ghosts	verified		R48 R49	3	boros-momo lifegain selesnya-aggro selesnya-landfall
+Shipwreck Marsh	verified		L22	0	dimir-control dimir-midrange dimir-reanimator
+Shoot the Sheriff	verified		R19 R20	1	dimir-control dimir-midrange
+Skateboard	verified		K73	0	selesnya-aggro
+Sleight of Hand	verified		S06	0	izzet-mission izzet-prowess izzet-spellementals
+Slickshot Show-Off	verified		K74 K75	0	izzet-prowess
+Smaug the Magnificent	verified		K76	1	jund-sacrifice
+Soulstone Sanctuary	verified		L57	4	dimir-midrange mono-red-aggro
+Space-Time Anomaly	verified		R45	2	lifegain
+Spell Pierce	verified		I18 I34 C09 C10	1	azorius-momo izzet-mission izzet-prowess izzet-spellementals
+Spell Snare	verified		I31 C11	2	4c-control azorius-control dimir-control dimir-midrange izzet-mission izzet-prowess izzet-spellementals
+Sphinx of False Conclusions	verified		K77 K78 K79 I11	1	azorius-control
+Spider-Sense	verified		C19 P32	3	azorius-momo izzet-spellementals
+Spirebluff Canal	verified		L20	0	izzet-mission izzet-prowess izzet-spellementals
+Springleaf Drum	fixed-in-fork	upstream payment ignored 'tap an untapped creature' mana; patch 0002	K106 K106b	0	azorius-momo boros-momo
+Spyglass Siren	verified		K80	0	dimir-midrange
+Stadium Headliner	verified		K81 K82	0	mono-red-aggro
+Starfield Shepherd	verified		K117 K118 K119	3	azorius-momo boros-momo
+Starscape Cleric	verified		K83 K84 I21	0	lifegain
+Starting Town	verified		L40 L41 L42	6	4c-control boros-momo izzet-prowess jund-sacrifice lifegain selesnya-aggro
+Steam Vents	verified		L02	2	4c-control izzet-mission izzet-prowess izzet-spellementals
+Steamcore Scholar	verified		K111	2	azorius-momo
+Stock Up	verified		S07	0	4c-control izzet-mission izzet-spellementals
+Stomping Ground	verified		L07	1	jund-sacrifice
+Stormcarved Coast	verified		L23	0	4c-control izzet-mission izzet-spellementals
+Strategic Betrayal	verified		I25 R21	2	4c-control dimir-midrange dimir-reanimator
+Sunbillow Verge	verified		L12	3	boros-momo
+Sunderflock	verified		K85	1	izzet-spellementals
+Sunspine Lynx	verified		K86 I42	1	boros-momo mono-red-aggro
+Superior Spider-Man	verified		K87	2	dimir-reanimator
+Surrak, Elusive Hunter	verified		K88 K89 K89b I26	3	mono-green-landfall selesnya-aggro selesnya-landfall
+Tablet of Discovery	known-bug	automatic payment skips its RR ability (instants and sorceries only); activate it by hand first	K90 K91 K91b	1	4c-control
+Temple Garden	verified		L05	0	selesnya-aggro selesnya-landfall
+Temporal Anomaly	verified		L58	1	mono-green-landfall
+Terminal Criticism	verified		R22 R23	2	dimir-control
+Test of Courage	verified		R31 R32	0	jund-sacrifice mono-green-landfall
+The Legend of Roku	verified		K92 K93	4	mono-red-aggro
+The Naked Time	verified		K94	2	boros-momo mono-red-aggro
+The Ooze	verified		P10	2	jund-sacrifice
+The Sackville-Bagginses	verified		K95 K96	2	jund-sacrifice
+The Theorist, Jace Beleren	verified		K120 K121 K122	2	azorius-control azorius-momo dimir-control dimir-reanimator
+The Wondrous Wasp	verified		I36 P14	1	azorius-momo dimir-midrange
+Theorist's Sanctum	verified		L65 L66 L67	3	azorius-control dimir-control
+Theorix Charm	verified		R35 R36 C18	0	dimir-reanimator
+Thor, God of Thunder	verified		K97 K98	2	4c-control
+Thornspire Verge	verified		L13	2	jund-sacrifice
+Three Steps Ahead	verified		I28 C12 C13	0	dimir-control
+Tishana's Tidebinder	verified		I35 C16 C17	5	dimir-midrange
+Together as One	verified		R39	0	4c-control
+Torch the Tower	verified		I08 P01 P02	4	boros-momo izzet-mission jund-sacrifice mono-red-aggro
+Torpor Orb	verified		I02 P07	2	dimir-control
+Traumatic Critique	verified		R37	0	izzet-mission izzet-spellementals
+Uldaros Theorix	verified		K105	7	dimir-reanimator
+Umbral Collar Zealot	verified		K99	5	jund-sacrifice
+Undercity Sewers	verified		L64	0	dimir-control dimir-reanimator
+Vengeful Tracker	verified		K100	1	mono-red-aggro
+Vibrant Outburst	verified		R24	0	izzet-prowess
+Vicious Rivalry	verified		P17	1	lifegain
+Voice of Victory	verified		K101 K102 I17	1	azorius-control
+Volatile Fault	verified		L59	1	mono-green-landfall
+Wan Shi Tong, Librarian	verified		K103 K104	3	azorius-control dimir-control dimir-midrange
+Wastewood Verge	verified		L15	0	jund-sacrifice
+Watery Grave	verified		L03	0	4c-control dimir-control dimir-midrange dimir-reanimator
+We Say Thee Nay!	verified		C14 C15	3	dimir-midrange
+Wild Ride	verified		S19	1	izzet-prowess
+Winternight Stories	verified		S08 S09	1	dimir-reanimator izzet-spellementals
+Witherbloom Charm	verified		R29 R30	0	jund-sacrifice
+Wolverine, Fierce Fighter	verified		P11 P28	2	jund-sacrifice

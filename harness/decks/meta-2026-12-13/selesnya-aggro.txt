@@ -1,0 +1,33 @@
+# selesnya-aggro: MTGGoldfish Standard archetype page, paper, fetched 2026-12-13
+# (https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe). Metagame share 6.2%.
+# The site's featured list for the archetype, not a specific player's.
+2 Surrak, Elusive Hunter
+1 Guiding Hydra
+3 Starting Town
+4 Temple Garden
+2 Seam Rip
+6 Forest
+4 Llanowar Elves
+2 Brightglass Gearhulk
+4 Practiced Offense
+4 Gene Pollinator
+2 Multiversal Passage
+4 Bejeweled Warg
+4 Hushwood Verge
+2 Abandoned Air Temple
+2 Meltstrider's Resolve
+2 Plains
+4 Pawpatch Recruit
+4 Michelangelo, Weirdness to 11
+4 Ouroboroid
+
+sideboard
+1 Surrak, Elusive Hunter
+4 Doorkeeper Thrull
+2 Sheltered by Ghosts
+1 Brightglass Gearhulk
+1 Skateboard
+2 Leatherhead, Swamp Stalker
+1 Arachne, Psionic Weaver
+1 Erode
+2 Clarion Conqueror

@@ -35558,12 +35558,16 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             toughness: PtValue::Fixed(t),
         },
         subs @ ..,
-        Mod::AddTypes(types),
+        Mod::AddTypes(types) | Mod::SetTypes(types),
         Mod::AddKeywords(ks),
     ] = mods
         && !plural_form
         && !filter.enchanted
         && subs.iter().all(|m| matches!(m, Mod::AddSubtype(_)))
+        // Card types set rather than added only for the planeswalker
+        // wording below: Kaito stops being a planeswalker (its ruling).
+        && (matches!(mods[mods.len() - 2], Mod::AddTypes(_))
+            || card.types.contains(&CardType::Planeswalker))
     {
         let mut words = vec![format!("{p}/{t}")];
         words.extend(subs.iter().filter_map(|m| match m {
@@ -35572,7 +35576,9 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         }));
         words.extend(types.iter().map(|t| type_noun(*t).to_string()));
         // "he's a 3/4 Ninja creature and has hexproof" (Kaito, Bane of
-        // Nightmares): a planeswalker that is a creature too.
+        // Nightmares): a planeswalker that is a creature instead (its
+        // ruling: "causes him to stop being a planeswalker during your
+        // turn"), written `set type creature`.
         if card.types.contains(&CardType::Planeswalker) {
             return format!(
                 "{subject} is a {} and has {}.",

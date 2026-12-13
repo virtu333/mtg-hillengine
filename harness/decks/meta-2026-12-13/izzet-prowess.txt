@@ -1,0 +1,32 @@
+# izzet-prowess: MTGGoldfish Standard archetype page, paper, fetched 2026-12-13
+# (https://www.mtggoldfish.com/archetype/standard-izzet-prowess-woe). Metagame share 2.0%.
+# The site's featured list for the archetype, not a specific player's.
+4 Opt
+4 Elusive Otter
+4 Burst Lightning
+3 Starting Town
+2 Great Hall of the Biblioplex
+2 Secret Identity
+1 Impractical Joke
+4 Flow State
+3 Island
+1 Mountain
+4 Pompous Battlemage
+2 Wild Ride
+2 Ravenous Cosmozoan
+4 Riverpyre Verge
+4 Steam Vents
+4 Spirebluff Canal
+4 Sleight of Hand
+4 Vibrant Outburst
+4 Slickshot Show-Off
+
+sideboard
+3 Anthropological Mission
+2 Ghost Vacuum
+2 Spell Pierce
+2 Into the Flood Maw
+2 Ral, Crackling Wit
+1 Spell Snare
+1 Karn, Argent Defender
+2 Fire Magic
