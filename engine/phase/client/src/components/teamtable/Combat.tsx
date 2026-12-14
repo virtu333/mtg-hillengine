@@ -23,6 +23,11 @@ export interface CombatPrompt {
   menu: { text: string; onClick: () => void }[];
 }
 
+/** An empty declaration takes a second click, no sooner than this after the first… */
+export const CONFIRM_MIN_MS = 300;
+/** …and no later than this. */
+export const CONFIRM_WINDOW_MS = 4000;
+
 function objectName(state: GameState | null, id: ObjectId): string {
   return state?.objects[id]?.name ?? "it";
 }
@@ -49,6 +54,10 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
   const pendingBlocker = useUiStore((s) => s.pendingBlocker);
   const [pickerOpen, setPickerOpen] = useState(false);
   const confirmRef = useRef<HTMLButtonElement>(null);
+  // "No attacks" / "No blocks" arm on the first click and send on the second,
+  // so a double click (or a click meant for the Pass that was there a moment
+  // ago) cannot skip combat.
+  const [armedAt, setArmedAt] = useState<number | null>(null);
 
   const mode = !canAct
     ? null
@@ -115,6 +124,28 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
     if (mode !== "attackers") setPickerOpen(false);
   }, [mode]);
 
+  // Any change to the prompt or the picks disarms; so does waiting too long.
+  const pickCount = mode === "attackers" ? selectedAttackers.length : blockerAssignments.size;
+  useEffect(() => {
+    setArmedAt(null);
+  }, [waitingFor, pickCount]);
+  useEffect(() => {
+    if (armedAt == null) return;
+    const timer = window.setTimeout(() => setArmedAt(null), CONFIRM_WINDOW_MS);
+    return () => window.clearTimeout(timer);
+  }, [armedAt]);
+
+  const confirmEmpty = (send: () => void) => {
+    const now = performance.now();
+    if (armedAt == null) {
+      setArmedAt(now);
+      return;
+    }
+    if (now - armedAt < CONFIRM_MIN_MS) return;
+    setArmedAt(null);
+    send();
+  };
+
   const attackPreview = useMemo(() => {
     const previews = gameState?.derived?.unblocked_attack_previews;
     if (!previews || selectedAttackers.length === 0) return null;
@@ -131,10 +162,10 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
       prompt: "Choose attackers",
       preview: attackPreview,
       button: {
-        text: n ? `Attack with ${n}` : "No attacks",
+        text: n ? `Attack with ${n}` : armedAt != null ? "Confirm no attacks" : "No attacks",
         onClick: () => {
           if (n === 0) {
-            void dispatchAction({ type: "DeclareAttackers", data: { attacks: [] } });
+            confirmEmpty(() => void dispatchAction({ type: "DeclareAttackers", data: { attacks: [] } }));
             return;
           }
           const state = useGameStore.getState().gameState;
@@ -165,8 +196,12 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
       prompt: pendingBlocker != null ? `Now choose what ${objectName(gameState, pendingBlocker)} blocks` : "Choose blockers",
       preview: null,
       button: {
-        text: pairs.length ? "Block" : "No blocks",
-        onClick: () => void dispatchAction({ type: "DeclareBlockers", data: { assignments: pairs } }),
+        text: pairs.length ? "Block" : armedAt != null ? "Confirm no blocks" : "No blocks",
+        onClick: () => {
+          const send = () => void dispatchAction({ type: "DeclareBlockers", data: { assignments: pairs } });
+          if (pairs.length) send();
+          else confirmEmpty(send);
+        },
       },
       menu: pairs.length
         ? [{ text: "Clear blocks", onClick: () => {
@@ -258,7 +293,8 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
       const attacker = combat.attackers.find((a) => a.object_id === id);
       if (attacker) {
         marks.push("atk", toward);
-        const blocked = (combat.blocker_assignments[String(id)] ?? []).length > 0;
+        // The engine's flag, not the blocker list: a blocked attacker stays blocked when its blockers leave (CR 509.1h).
+        const blocked = attacker.blocked === true || (combat.blocker_assignments[String(id)] ?? []).length > 0;
         if (blocked) chip = "Blocked";
         else if (attacker.attack_target.type !== "Player") chip = `Attacking ${targetName(gameState, attacker.attack_target, viewer, playerName)}`;
         return { marks, chip };

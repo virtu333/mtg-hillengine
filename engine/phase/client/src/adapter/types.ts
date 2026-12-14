@@ -2547,6 +2547,8 @@ export interface AttackerInfo {
   object_id: ObjectId;
   defending_player: PlayerId;
   attack_target: AttackTarget;
+  /** CR 509.1h: once blocked, stays blocked for the rest of combat even if its blockers leave. */
+  blocked?: boolean;
   /** CR 702.22c: the band this attacker was declared in, or `null` outside one. */
   band_id?: number | null;
 }
