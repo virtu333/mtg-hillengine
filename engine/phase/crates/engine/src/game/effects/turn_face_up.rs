@@ -38,6 +38,7 @@ pub fn resolve(
         if crate::game::morph::is_blocked_by_cant_be_turned_face_up(state, id) {
             continue;
         }
+        let mut turned_permanent = false;
         if let Some(obj) = state.objects.get_mut(&id) {
             if obj.face_down {
                 obj.face_down = false;
@@ -53,7 +54,18 @@ pub fn resolve(
                     incarnation,
                     zone,
                 });
+                turned_permanent = zone == Some(crate::types::zones::Zone::Battlefield);
             }
+        }
+        // CR 702.37e + CR 603.4: a permanent turned face up by this effect
+        // counts for "you turned a permanent face up this turn" for the
+        // effect's controller (an exiled card is not a permanent).
+        if turned_permanent {
+            super::record_player_action_this_turn(
+                state,
+                ability.controller,
+                crate::types::events::PlayerActionKind::TurnedFaceUp,
+            );
         }
     }
 

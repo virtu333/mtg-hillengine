@@ -919,6 +919,10 @@ fn player_action_label(action: PlayerActionKind) -> &'static str {
         PlayerActionKind::Draw => "draws",
         PlayerActionKind::Discard => "discards",
         PlayerActionKind::FaceDilemma => "faces a dilemma",
+        PlayerActionKind::TurnedFaceUp => "turns a permanent face up",
+        PlayerActionKind::PermanentEnteredFaceDown => {
+            "puts a permanent onto the battlefield face down"
+        }
     }
 }
 
