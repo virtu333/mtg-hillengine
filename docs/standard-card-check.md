@@ -16,7 +16,7 @@ This check tests Antikythera's rules for every card in the current top Standard 
 - **Expected results.** Each scenario's expected result comes from the card's Oracle text, its Scryfall rulings, and the Comprehensive Rules (2025-09-25 text, shipped with Antikythera). When a scenario failed, I checked my expectation against those sources before I counted the failure as an engine bug.
 - **Engine versions.** I ran the scenarios, together with the 35 pilot scenarios, on two builds:
   - upstream Antikythera at ee7b1e9a0;
-  - the fork, which is upstream plus the five patches in `harness/patches/`.
+  - the fork, which is upstream plus the six patches in `harness/patches/`.
 
   The outputs are in `harness/results/standard-scenarios-*.txt`.
 
@@ -27,11 +27,11 @@ This check tests Antikythera's rules for every card in the current top Standard 
 | Upstream ee7b1e9a0 | 365 | 5 | 3 |
 | Fork (with patches) | 373 | 0 | 0 |
 
-The 5 upstream failures come from two engine bugs, and the patches fix both. In the upstream run I35b was still skipped as a disputed ruling; upstream fails it once the judge's ruling is the expected result, and patch 0003 fixes that. The 2 upstream skips (L62, K91) are for a third bug, restricted activated mana; patch 0005 fixes it and the fork now runs and passes both.
+The 5 upstream failures come from two engine bugs, and the patches fix both. In the upstream run I35b was still skipped as a disputed ruling; upstream fails it once the judge's ruling is the expected result, and patch 0003 fixes that. The 2 upstream skips (L62, K91) are for a third bug, restricted activated mana; patch 0005 fixes it (0006 fixes problems review found in 0005) and the fork now runs and passes both.
 
 The patches don't break anything else in the fork:
 
-- Antikythera's own scenario corpus passes in full: 26,800 passed, 0 failed, 1 skipped (including the 21 engine scenarios the patches add) (that skip comes from upstream).
+- Antikythera's own scenario corpus passes in full: 26,815 passed, 0 failed, 1 skipped (including the 36 engine scenarios the patches add) (that skip comes from upstream).
 - The Oracle round-trip gate gives 25,506 matches and 0 mismatches.
 - `cargo test` for antikythera-core and antikythera-scenario passes.
 
@@ -68,6 +68,7 @@ To rebuild the TSV after a new run: `python3 harness/card-trust/build.py`.
    - Random-agent matches turned up one more case: a harmonize offer that taps a creature still counted that creature's own mana abilities, so the spell was offered and payment then failed. Payment can now use Great Hall once it is a creature, which exposed this. The offer now leaves out the tapped creature's mana abilities, which also fixes the same problem for unrestricted ones, such as Palladium Myr.
    - The patch adds 11 engine scenarios in `scenarios/m5/restricted-activated-mana.scn` and one in `scenarios/m5/harmonize.scn`. L62 and K91 now run without a skip and assert the automatic payment. L62b and K91b still check that activating by hand works.
    - Still open: restricted activated mana isn't used automatically for activated abilities, foretell or special actions, even where the restriction allows them. Nothing in these decks needs that.
+   - Patch 0006 fixes what review and random-agent matches found in 0005. A mana value or {X} restriction (Troyan, Gutsy Explorer) judged the card rather than the face cast, so a face-down Hooded Hydra, an adventure or a split half was offered and payment then panicked. The offer checked a spell's own life cost and Great Hall's 1 life separately against the whole life total (Bitter Triumph at 3 life; Starting Town had the same older bug). Elfhame Druid's kicker mana was judged differently depending on whether other restricted mana was in play. Springleaf Drum could tap the creature whose own {T} ability was being paid for (an older bug from 0002). It adds 15 engine scenarios. In 20,000 random-agent matches over the reviewer's five deck pairings, faults dropped from 104 to 3; greedy agents stayed at 7. All 10 left are an older bug: Think Twice milled by Tablet of Discovery is offered for its mana cost and cast with flashback (KNOWN-ISSUES).
 
 4. **Kaito kept hexproof under a later "loses all abilities"** (fixed in patch 0003).
    - On his turn Kaito is a 3/4 creature with hexproof. If Tishana's Tidebinder then counters his ability, he loses all abilities.
@@ -108,8 +109,8 @@ This session can't open issues outside our repository. These are ready to file o
 1. **Payment skips "{T}, Tap an untapped creature you control: Add one mana of any color."** Springleaf Drum and Gene Pollinator are never used by automatic payment, and activating them by hand sacrifices the source. A fix is in `harness/patches/0002-*.patch` and `0004-*.patch`.
 2. **Kaito, Bane of Nightmares should stop being a planeswalker on his turn.** See the Scryfall ruling. The definition uses "add type creature" where it needs "set type creature". A fix is in `harness/patches/0001-*.patch`.
 3. **An effect that has started in an earlier layer shouldn't depend on a later "loses all abilities" (CR 613.6).** Kaito, Bane of Nightmares keeps hexproof under Tishana's Tidebinder on his turn. A fix is in `harness/patches/0003-*.patch`.
-4. **Automatic payment doesn't use restricted activated mana** (Great Hall of the Biblioplex, Tablet of Discovery, Hydro Channeler). A fix is in `harness/patches/0005-*.patch`.
+4. **Automatic payment doesn't use restricted activated mana** (Great Hall of the Biblioplex, Tablet of Discovery, Hydro Channeler). A fix is in `harness/patches/0005-*.patch` and `0006-*.patch`.
 
 ## Where the fixes land
 
-The patches apply to the vendored engine on the match-structure branch with `git am --directory=engine/antikythera harness/patches/*.patch`. Patches 0001-0004 are applied to `engine/antikythera` in this PR, after the vendoring PR merged. Patch 0005 is applied to `engine/antikythera` too.
+The patches apply to the vendored engine on the match-structure branch with `git am --directory=engine/antikythera harness/patches/*.patch`. Patches 0001-0004 are applied to `engine/antikythera` in this PR, after the vendoring PR merged. Patches 0005 and 0006 are applied to `engine/antikythera` too.
