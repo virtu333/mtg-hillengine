@@ -5,10 +5,12 @@ import { fmtDate, pct, useApi } from '../ui.tsx';
 /** Outside matchup data (MTGDecks and the like). Its own grid, never merged with our matches or the simulator's. */
 export function OutsideGrid() {
   const [id, setId] = useState('');
-  const { data } = useApi<OutsideMatrix>(`/analytics/outside${id ? `?id=${encodeURIComponent(id)}` : ''}`, [id]);
+  const { data, error } = useApi<OutsideMatrix>(`/analytics/outside${id ? `?id=${encodeURIComponent(id)}` : ''}`, [id]);
   const [sel, setSel] = useState<{ row: string; col: string } | null>(null);
+  if (error) return <div className="card empty">{error}</div>;
   if (!data) return null;
-  if (!data.rows.length || !data.study) return <div className="card empty">No outside data yet.</div>;
+  if (!data.study) return <div className="card empty">No outside data yet.</div>;
+  if (!data.rows.length) return <div className="card empty">None of the decks in {data.study.source}'s data match a current deck name.</div>;
   const s = data.study;
   const name = (x: string) => data.columns.find((c) => c.id === x)?.name ?? '';
   const cell = sel && data.rows.find((r) => r.deck.id === sel.row)?.cells[sel.col];

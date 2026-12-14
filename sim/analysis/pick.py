@@ -54,12 +54,18 @@ def sample_matrix():
     p = rng.beta(A[iu], B[iu]); P[iu] = p; P[(iu[1], iu[0])] = 1 - p
     return P
 
+DAY2_ROUNDS, DAY2_WINS = 9, 6
+
 def swiss_brackets(P, field, rounds=15):
-    """Play a Swiss event; return opp[r][w] = deck mix faced in round r by a player with w wins."""
+    """Play a Swiss event with a day-two cut (6+ wins after 9 rounds); return opp[(r, w)] = deck mix
+    faced in round r (0-based) by a player with w wins."""
     decks = rng.choice(K, size=PLAYERS, p=field)
-    wins = np.zeros(PLAYERS, int); mix = {}
+    wins = np.zeros(PLAYERS, int); alive = np.ones(PLAYERS, bool); mix = {}
     for r in range(rounds):
-        order = np.lexsort((rng.random(PLAYERS), -wins))
+        if r == DAY2_ROUNDS: alive &= wins >= DAY2_WINS
+        idx = np.flatnonzero(alive)
+        order = idx[np.lexsort((rng.random(len(idx)), -wins[idx]))]
+        if len(order) % 2: order = order[:-1]  # the lowest player gets the bye
         a, b = order[0::2], order[1::2]
         for x, y in ((a, b), (b, a)):
             for w in np.unique(wins[x]):
@@ -71,15 +77,25 @@ def swiss_brackets(P, field, rounds=15):
         wins[a] += aw; wins[b] += ~aw
     return mix
 
+def opponents(mix, r, w, field, need=30):
+    """Deck mix met at (r, w); pools neighbouring records in the same round when that bracket is thin."""
+    tot = np.zeros(K)
+    for d in range(0, r + 2):
+        for ww in {w - d, w + d}:
+            m = mix.get((r, ww))
+            if m is not None: tot = tot + m
+        if tot.sum() >= need: return tot / tot.sum()
+    return field
+
 def record_dist(i, P, mix, field, rounds):
+    """Exact distribution of wins over `rounds`, with the day-two cut when the event runs past it."""
     dist = np.zeros(rounds + 1); dist[0] = 1
     for r in range(rounds):
+        if r == DAY2_ROUNDS: dist[:DAY2_WINS] = 0
         nd = np.zeros(rounds + 1)
         for w in range(r + 1):
             if dist[w] == 0: continue
-            m = mix.get((r, w))
-            opp = m / m.sum() if m is not None and m.sum() >= 30 else field
-            p = float(opp @ P[i])
+            p = float(opponents(mix, r, w, field) @ P[i])
             nd[w + 1] += dist[w] * p; nd[w] += dist[w] * (1 - p)
         dist = nd
     return dist
@@ -95,8 +111,8 @@ def run(shift):
             moved = np.zeros(K); moved[top] = 1 / 3
             field = (1 - shift) * field + shift * moved
         mix = swiss_brackets(P, field)
-        # Win bracket: opponents faced in rounds 10-15 by players at 6+ wins after 9 (day two field).
-        br = sum((mix.get((r, w), 0) for r in range(9, 15) for w in range(r - 2, r + 1)), np.zeros(K))
+        # Day-two field: everyone met in rounds 10-15 (after the cut only players with 6+ wins after 9 remain).
+        br = sum((mix.get((r, w), 0) for r in range(DAY2_ROUNDS, 15) for w in range(DAY2_WINS, r + 1)), np.zeros(K))
         br = br / br.sum()
         for c in CANDIDATES:
             i = OPP.index(c)

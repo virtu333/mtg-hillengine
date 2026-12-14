@@ -2,6 +2,7 @@ import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
 import { Store } from './store.ts';
@@ -22,9 +23,11 @@ const env = (k: string) => process.env[k]?.trim() || undefined;
 const discord = env('DISCORD_CLIENT_ID') && env('DISCORD_CLIENT_SECRET')
   ? { clientId: env('DISCORD_CLIENT_ID')!, clientSecret: env('DISCORD_CLIENT_SECRET')!, guildId: env('DISCORD_GUILD_ID') }
   : undefined;
+// The server's own requests (start-up seeding) authenticate with this; it never leaves the process.
+const internalToken = randomUUID();
 const app = createApp({
   store, cards, teamPassword: env('TEAM_PASSWORD'), voiceDir: path.join(dataDir, 'voice'), decisionsDir: path.join(dataDir, 'decisions'),
-  auth: { discord, publicUrl: env('PUBLIC_URL'), gameUrl: env('GAME_URL'), secureCookies: process.env.NODE_ENV === 'production' },
+  auth: { discord, publicUrl: env('PUBLIC_URL'), gameUrl: env('GAME_URL'), secureCookies: process.env.NODE_ENV === 'production', internalToken },
 });
 
 if (process.env.NODE_ENV === 'production') {
@@ -35,7 +38,7 @@ if (process.env.NODE_ENV === 'production') {
 
 // After every route is registered: a request builds the router, and no route can be added after that.
 if (process.env.SEED_DECKS !== '0') {
-  seedResults(app, store, cards, path.join(root, 'seed', 'results'), env('TEAM_PASSWORD')).catch((e) => console.error('Starting results not loaded:', e));
+  seedResults(app, store, cards, path.join(root, 'seed', 'results'), internalToken).catch((e) => console.error('Starting results not loaded:', e));
 }
 
 const port = Number(process.env.PORT ?? 8787);

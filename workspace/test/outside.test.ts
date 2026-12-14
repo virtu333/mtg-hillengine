@@ -67,3 +67,18 @@ describe('outside matchup data', () => {
     expect((await call('GET', '/api/analytics/outside')).json.rows).toHaveLength(0);
   });
 });
+
+describe('starting results with sign-in on', () => {
+  it('go in with the server token once a profile exists, and a bad file does not stop the rest', async () => {
+    const s = new Store(':memory:');
+    const a = createApp({ store: s, cards, teamPassword: 'team', auth: { internalToken: 'tok' } });
+    const dir = mkdtempSync(path.join(tmpdir(), 'results-'));
+    writeFileSync(path.join(dir, 'a.json'), JSON.stringify(report()));
+    writeFileSync(path.join(dir, 'b.json'), '{ not json');
+    writeFileSync(path.join(dir, 'c.json'), 'null');
+    // Without the token the guard refuses.
+    expect(await seedResults(a, s, cards, dir, 'wrong')).toEqual([]);
+    expect(await seedResults(a, s, cards, dir, 'tok')).toEqual(['a.json']);
+    expect(s.get<{ seeded: string[] }>('seeds', 'results')!.seeded).toEqual(['a.json']);
+  });
+});
