@@ -6217,6 +6217,9 @@ fn fmt_modification(m: &crate::types::ability::ContinuousModification) -> String
             format!("starting loyalty {value}")
         }
         ContinuousModification::RemoveManaCost => "no mana cost".to_string(),
+        ContinuousModification::AddCopiedCountersOnEnter => {
+            "enters with the copied permanent's counters".to_string()
+        }
     }
 }
 

@@ -60,6 +60,8 @@ pub(crate) fn lesson_search_ability(source_id: ObjectId, controller: PlayerId) -
             reveal: true,
             destination: Zone::Hand,
             source_pool: OutsideGameSourcePool::Sideboard,
+            distinct_names: false,
+            opponent_chooses_one: false,
         },
         vec![],
         source_id,

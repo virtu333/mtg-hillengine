@@ -77,6 +77,20 @@ pub fn resolve(
         copy_source(state, ability, CopySourceReferent::Object(target_id))
             .ok_or(EffectError::ObjectNotFound(target_id))?
     };
+    let copied_object = if copies_own_source(&ability.effect) {
+        Some(ability.source_id)
+    } else {
+        ability
+            .targets
+            .iter()
+            .filter_map(|t| match t {
+                TargetRef::Object(id) => Some(*id),
+                TargetRef::Player(_) => None,
+            })
+            .nth(crate::game::ability_utils::become_copy_copy_source_target_index(&ability.effect))
+    };
+    let additional_modifications =
+        expand_copied_counter_exceptions(state, copied_object, additional_modifications);
 
     // Display identity follows the copy: carry the source's image routing so the
     // copying object renders the copied source's art. Not a CR 707.2 copiable
@@ -347,6 +361,52 @@ pub(crate) fn entry_exception_counters<'a>(
     })
 }
 
+/// CR 122.6 + CR 614.1c: "it enters with additional counters on it equal to
+/// the same number and kinds of counters the copied permanent has on it" —
+/// replace each `AddCopiedCountersOnEnter` with one `AddCounterOnEnter` per
+/// kind of counter now on `copied` (in a fixed order). Without a copied object
+/// the exception places nothing.
+pub(crate) fn expand_copied_counter_exceptions(
+    state: &GameState,
+    copied: Option<ObjectId>,
+    modifications: Vec<ContinuousModification>,
+) -> Vec<ContinuousModification> {
+    if !modifications
+        .iter()
+        .any(|m| matches!(m, ContinuousModification::AddCopiedCountersOnEnter))
+    {
+        return modifications;
+    }
+    let mut copied_counters: Vec<(crate::types::counter::CounterType, u32)> = copied
+        .and_then(|id| state.objects.get(&id))
+        .map(|object| {
+            object
+                .counters
+                .iter()
+                .filter(|(_, count)| **count > 0)
+                .map(|(kind, count)| (kind.clone(), *count))
+                .collect()
+        })
+        .unwrap_or_default();
+    copied_counters.sort_by_key(|(kind, _)| format!("{kind:?}"));
+    modifications
+        .into_iter()
+        .flat_map(|modification| match modification {
+            ContinuousModification::AddCopiedCountersOnEnter => copied_counters
+                .iter()
+                .map(|(counter_type, count)| ContinuousModification::AddCounterOnEnter {
+                    counter_type: counter_type.clone(),
+                    count: crate::types::ability::QuantityExpr::Fixed {
+                        value: *count as i32,
+                    },
+                    if_type: None,
+                })
+                .collect::<Vec<_>>(),
+            other => vec![other],
+        })
+        .collect()
+}
+
 /// CR 614.1c + CR 707.9f: split the resolution-time entry-counter exceptions
 /// from a copy's other modifications. `CopyExceptionOperation::classify` is the
 /// sole authority for which modifications are resolution-time exceptions, so a
@@ -362,6 +422,7 @@ pub(crate) fn partition_entry_counter_exceptions(
         matches!(
             CopyExceptionOperation::classify(modification),
             CopyExceptionOperation::AddCounterOnEnter { .. }
+                | CopyExceptionOperation::AddCopiedCountersOnEnter
         )
     })
 }
@@ -433,6 +494,7 @@ enum CopyExceptionOperation<'a> {
         value: u32,
     },
     RemoveManaCost,
+    AddCopiedCountersOnEnter,
     Layered(&'a ContinuousModification),
 }
 
@@ -550,6 +612,9 @@ impl<'a> CopyExceptionOperation<'a> {
                 Self::SetStartingLoyalty { value: *value }
             }
             ContinuousModification::RemoveManaCost => Self::RemoveManaCost,
+            // Expanded by `expand_copied_counter_exceptions` once the copied
+            // object is known; an unexpanded one places nothing.
+            ContinuousModification::AddCopiedCountersOnEnter => Self::AddCopiedCountersOnEnter,
         }
     }
 
@@ -558,7 +623,8 @@ impl<'a> CopyExceptionOperation<'a> {
             Self::Fold(_) | Self::Layered(_) => true,
             Self::AddCounterOnEnter { .. }
             | Self::SetStartingLoyalty { .. }
-            | Self::RemoveManaCost => false,
+            | Self::RemoveManaCost
+            | Self::AddCopiedCountersOnEnter => false,
         }
     }
 
@@ -568,7 +634,8 @@ impl<'a> CopyExceptionOperation<'a> {
             Self::Layered(_)
             | Self::AddCounterOnEnter { .. }
             | Self::SetStartingLoyalty { .. }
-            | Self::RemoveManaCost => None,
+            | Self::RemoveManaCost
+            | Self::AddCopiedCountersOnEnter => None,
         }
     }
 
@@ -581,7 +648,8 @@ impl<'a> CopyExceptionOperation<'a> {
             Self::Layered(modification) => Some(modification),
             Self::AddCounterOnEnter { .. }
             | Self::SetStartingLoyalty { .. }
-            | Self::RemoveManaCost => None,
+            | Self::RemoveManaCost
+            | Self::AddCopiedCountersOnEnter => None,
         }
     }
 }

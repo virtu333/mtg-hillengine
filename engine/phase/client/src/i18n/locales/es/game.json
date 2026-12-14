@@ -1649,7 +1649,11 @@
     "outsideGame": {
       "title": "Elegir del banquillo",
       "subtitleExact": "Elige {{count}}",
-      "subtitleUpTo": "Elige hasta {{count}}"
+      "subtitleUpTo": "Elige hasta {{count}}",
+      "revealTitle": "Revelar del banquillo",
+      "revealSubtitle": "Revela {{count}} con nombres distintos",
+      "opponentPickTitle": "Elige la carta que recibe",
+      "opponentPickSubtitle": "La otra carta se queda en su banquillo"
     },
     "chooseFromZone": {
       "title": "Elegir cartas",

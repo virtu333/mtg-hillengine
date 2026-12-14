@@ -989,8 +989,19 @@ function OutsideGameModal({ data }: { data: OutsideGameChoice["data"] }) {
   );
 
   const minCount = data.up_to ? 0 : data.count;
+  // CR 201.2: a "different names" reveal can't hold two cards of one name.
+  const namesValid =
+    !data.distinct_names ||
+    new Set(
+      Array.from(selectedCounts.entries()).flatMap(([key, count]) => {
+        const entry = entriesByKey.get(key);
+        return entry ? Array.from({ length: count }, () => entry.name) : [];
+      }),
+    ).size === selections.length;
   const countValid =
-    selections.length >= minCount && selections.length <= data.count;
+    namesValid &&
+    selections.length >= minCount &&
+    selections.length <= data.count;
 
   const toggleSelect = useCallback(
     (key: string, maxCopies: number) => {
@@ -1026,11 +1037,21 @@ function OutsideGameModal({ data }: { data: OutsideGameChoice["data"] }) {
 
   return (
     <ChoiceOverlay
-      title={t("cardChoice.outsideGame.title")}
+      title={
+        data.pick_step?.type === "OpponentPicks"
+          ? t("cardChoice.outsideGame.opponentPickTitle")
+          : data.pick_step?.type === "RevealForOpponent"
+            ? t("cardChoice.outsideGame.revealTitle")
+            : t("cardChoice.outsideGame.title")
+      }
       subtitle={
-        data.up_to
-          ? t("cardChoice.outsideGame.subtitleUpTo", { count: data.count })
-          : t("cardChoice.outsideGame.subtitleExact", { count: data.count })
+        data.pick_step?.type === "OpponentPicks"
+          ? t("cardChoice.outsideGame.opponentPickSubtitle")
+          : data.distinct_names
+            ? t("cardChoice.outsideGame.revealSubtitle", { count: data.count })
+            : data.up_to
+              ? t("cardChoice.outsideGame.subtitleUpTo", { count: data.count })
+              : t("cardChoice.outsideGame.subtitleExact", { count: data.count })
       }
       footer={<ConfirmButton onClick={handleConfirm} disabled={!countValid} />}
     >

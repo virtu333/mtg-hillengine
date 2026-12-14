@@ -612,7 +612,8 @@ where
         | ContinuousModification::RemoveSupertype { .. }
         | ContinuousModification::AddCounterOnEnter { .. }
         | ContinuousModification::SetStartingLoyalty { .. }
-        | ContinuousModification::RemoveManaCost => {}
+        | ContinuousModification::RemoveManaCost
+        | ContinuousModification::AddCopiedCountersOnEnter => {}
     }
     ControlFlow::Continue(())
 }

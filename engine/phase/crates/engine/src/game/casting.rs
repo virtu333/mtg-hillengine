@@ -25306,7 +25306,8 @@ fn transient_preserves_cast_offer_targets(
             | RemoveSupertype { .. }
             | AddCounterOnEnter { .. }
             | SetStartingLoyalty { .. }
-            | RemoveManaCost => false,
+            | RemoveManaCost
+            | AddCopiedCountersOnEnter => false,
         })
 }
 

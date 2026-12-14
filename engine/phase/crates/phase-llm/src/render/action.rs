@@ -2655,6 +2655,8 @@ mod tests {
                 reveal: true,
                 up_to: true,
                 destination: Zone::Hand,
+                distinct_names: false,
+                pick_step: None,
             };
         }
 
@@ -2688,6 +2690,8 @@ mod tests {
             reveal: true,
             up_to: true,
             destination: Zone::Hand,
+            distinct_names: false,
+            pick_step: None,
         };
         assert_eq!(
             chosen(

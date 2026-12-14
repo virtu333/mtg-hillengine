@@ -1933,6 +1933,8 @@ fn scan_effect(x: &Effect, mode: ScanMode) -> Axes<'_> {
             reveal: _,
             destination: _,
             source_pool: _,
+            distinct_names: _,
+            opponent_chooses_one: _,
         } => {
             let mut acc = Axes::NONE;
             acc = acc.or(scan_target_filter(filter, target_ctx, mode));
@@ -9043,7 +9045,8 @@ fn scan_continuous_modification(m: &ContinuousModification, mode: ScanMode) -> A
         | ContinuousModification::AddSupertype { .. }
         | ContinuousModification::RemoveSupertype { .. }
         | ContinuousModification::SetStartingLoyalty { .. }
-        | ContinuousModification::RemoveManaCost => Axes::NONE,
+        | ContinuousModification::RemoveManaCost
+        | ContinuousModification::AddCopiedCountersOnEnter => Axes::NONE,
     }
 }
 

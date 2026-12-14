@@ -16,7 +16,8 @@ use crate::types::events::GameEvent;
 use crate::types::game_state::{
     ActionResult, BatchCompletion, CastOfferKind, ChangeZoneCountPolicy, ChosenDamageSource,
     ContinuationXAnnouncement, CopyChosenSelection, CostResume, GameState,
-    LibraryPlacementContinuation, ManaAmountComposition, OutsideGameChoiceSource, PayCostKind,
+    LibraryPlacementContinuation, ManaAmountComposition, OutsideGameChoiceEntry,
+    OutsideGameChoiceSource, OutsideGamePickStep, PayCostKind,
     PayableResource, PendingContinuation, PendingPlayerScopeSacrificeCompletion,
     PersistentAxisMaterialization, WaitingFor, ZoneOpponentChooserPurpose,
 };
@@ -7291,6 +7292,8 @@ pub(super) fn handle_resolution_choice(
                 reveal,
                 up_to,
                 destination,
+                distinct_names,
+                pick_step,
             },
             GameAction::ChooseOutsideGameCards { selections },
         ) => {
@@ -7398,6 +7401,67 @@ pub(super) fn handle_resolution_choice(
                     ));
                 }
             }
+
+            // CR 201.2: "with different names" — each selected card's name
+            // must differ from every other selected card's.
+            if distinct_names {
+                let mut names = std::collections::HashSet::new();
+                for selection in &selections {
+                    let name = outside_game_selection_entry(&choices, selection)
+                        .map(|entry| entry.name.as_str())
+                        .ok_or_else(|| {
+                            EngineError::InvalidAction(
+                                "Selected card not in outside-game choices".to_string(),
+                            )
+                        })?;
+                    if !names.insert(name) {
+                        return Err(EngineError::InvalidAction(
+                            "The selected cards must have different names".to_string(),
+                        ));
+                    }
+                }
+            }
+
+            // CR 608.2d: the revealed cards stay outside the game while the
+            // opponent picks the one that comes in.
+            if let Some(OutsideGamePickStep::RevealForOpponent { chooser }) = pick_step {
+                let mut revealed = Vec::with_capacity(selections.len());
+                for selection in &selections {
+                    let entry = outside_game_selection_entry(&choices, selection).ok_or_else(|| {
+                        EngineError::InvalidAction(
+                            "Selected card not in outside-game choices".to_string(),
+                        )
+                    })?;
+                    revealed.push(OutsideGameChoiceEntry {
+                        source: entry.source.clone(),
+                        count: 1,
+                        name: entry.name.clone(),
+                    });
+                }
+                if revealed.is_empty() {
+                    return Ok(ResolutionChoiceOutcome::WaitingFor(finish_with_continuation(
+                        state, player, events,
+                    )));
+                }
+                state.waiting_for = WaitingFor::OutsideGameChoice {
+                    player: chooser,
+                    source_id,
+                    choices: revealed,
+                    count: 1,
+                    reveal: true,
+                    up_to: false,
+                    destination,
+                    distinct_names: false,
+                    pick_step: Some(OutsideGamePickStep::OpponentPicks { recipient: player }),
+                };
+                return Ok(ResolutionChoiceOutcome::WaitingFor(state.waiting_for.clone()));
+            }
+            // CR 400.11b: the card comes in under its owner — the chooser only
+            // picks it in the opponent's-pick step.
+            let player = match pick_step {
+                Some(OutsideGamePickStep::OpponentPicks { recipient }) => recipient,
+                _ => player,
+            };
 
             let mut chosen_ids = Vec::new();
             for selection in selections {
@@ -12468,6 +12532,34 @@ fn record_own_player_choice(
         }
         None => {}
     }
+}
+
+/// The offered entry an outside-game selection names, if any.
+fn outside_game_selection_entry<'a>(
+    choices: &'a [OutsideGameChoiceEntry],
+    selection: &OutsideGameSelection,
+) -> Option<&'a OutsideGameChoiceEntry> {
+    choices.iter().find(|choice| match (selection, &choice.source) {
+        (
+            OutsideGameSelection::Sideboard { sideboard_index },
+            OutsideGameChoiceSource::Sideboard {
+                sideboard_index: idx,
+                ..
+            },
+        ) => idx == sideboard_index,
+        (
+            OutsideGameSelection::FaceUpExile { object_id },
+            OutsideGameChoiceSource::FaceUpExile { object_id: oid },
+        ) => oid == object_id,
+        (
+            OutsideGameSelection::BoosterPack { pack_slot },
+            OutsideGameChoiceSource::BoosterPack {
+                pack_slot: slot, ..
+            },
+        ) => slot == pack_slot,
+        (OutsideGameSelection::Companion, OutsideGameChoiceSource::Companion { .. }) => true,
+        _ => false,
+    })
 }
 
 fn finish_with_continuation(

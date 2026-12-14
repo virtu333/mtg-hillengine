@@ -323,6 +323,8 @@ mod team_matchup_momo;
 mod team_meta_the_theorist_bounce;
 mod team_meta_triage;
 mod team_mana_undo_life;
+mod team_dominion_saboteur;
+mod team_extrapolate;
 mod team_mandatory_picks;
 mod team_weight_room;
 mod teamwork_aggregate_legal_actions;

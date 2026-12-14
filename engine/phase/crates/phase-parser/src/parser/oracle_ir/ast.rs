@@ -587,6 +587,10 @@ pub(crate) enum ContinuationAst {
     /// by a later conditional branch. Patches SearchLibrary.reveal without adding
     /// a default ChangeZone.
     SearchRevealResult,
+    /// CR 608.2d: "An opponent chooses one of them." after an outside-game
+    /// reveal. Patches `SearchOutsideGame.opponent_chooses_one` so only the
+    /// opponent's pick comes into the game.
+    OutsideGameOpponentChoosesOne,
     /// "Put the rest on the bottom of your library ..." after a tracked-set choice that
     /// already moved chosen cards out of the library. Appends a library-bottom placement
     /// step onto the preceding ChangeZone so the unchosen cards are handled by that chain.
@@ -1863,6 +1867,8 @@ pub(crate) enum SearchCreationImperativeAst {
         up_to: bool,
         /// CR 400.11 + CR 406.3: Which source pool the outside-game search uses.
         source_pool: OutsideGameSourcePool,
+        /// CR 201.2: the chosen cards must have different names.
+        distinct_names: bool,
     },
     Dig {
         count: QuantityExpr,
