@@ -1,0 +1,108 @@
+{
+  "tool": {
+    "name": "hillsim",
+    "version": "0.1.0"
+  },
+  "engine": {
+    "name": "antikythera",
+    "version": "1c811ebb55a9d5e8fc7c337584b4c7ebfd2e4f9a"
+  },
+  "label": "exploratory simulation",
+  "studies": [
+    {
+      "id": "3585725b224bed55",
+      "a": {
+        "name": "jund-sacrifice",
+        "hash": "fc4c27c5fbb5",
+        "pilot": "mcts:50",
+        "list": "# jund-sacrifice: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-jund-sacrifice-woe). Metagame share 6.6%.\n# The site's featured list for the archetype, not a specific player's.\n4 Biotech Specialist\n2 Blazemire Verge\n3 Blood Crypt\n4 Blooming Marsh\n1 Deadly Precision\n1 Forest\n4 Gene Pollinator\n4 Greedy Freebooter\n4 Lively Dirge\n2 Magda, the Hoardmaster\n1 Mountain\n4 Obsessive Pursuit\n3 Overgrown Tomb\n1 Smaug the Magnificent\n4 Starting Town\n3 Stomping Ground\n1 Swamp\n4 The Sackville-Bagginses\n4 Torch the Tower\n2 Umbral Collar Zealot\n1 Wastewood Verge\n2 Witherbloom Charm\n1 Wolverine, Fierce Fighter\n\nsideboard\n2 Deathmark\n3 Duress\n1 Fire Magic\n1 Guerrilla Gorilla\n1 Leatherhead, Swamp Stalker\n1 Q, Stacking the Deck\n1 Shoot the Sheriff\n1 Strategic Betrayal\n1 Terminal Criticism\n1 Test of Courage\n1 The Ooze\n1 Vicious Rivalry\n",
+        "unverified": [
+          {
+            "name": "Deadly Precision",
+            "status": "unchecked"
+          },
+          {
+            "name": "Magda, the Hoardmaster",
+            "status": "unchecked"
+          },
+          {
+            "name": "Overgrown Tomb",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "azorius-momo",
+        "hash": "f3484234853b",
+        "pilot": "mcts:50",
+        "list": "# azorius-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe). Metagame share 8.7%.\n# The site's featured list for the archetype, not a specific player's.\n1 Curious Farm Animals\n4 Daydream\n4 Floodfarm Verge\n2 Get Lost\n2 Gleaming Bastion\n1 Guiding Hydra\n4 Hallowed Fountain\n1 Island\n2 Malcolm, Alluring Scoundrel\n4 Momo, Friendly Flier\n4 Multiversal Passage\n1 Nurturing Pixie\n6 Plains\n4 Practiced Offense\n4 Quantum Riddler\n4 Sage of the Skies\n4 Springleaf Drum\n4 Starfield Shepherd\n4 Steamcore Scholar\n\nsideboard\n2 Avatar's Wrath\n2 Exorcise\n2 No More Lies\n2 Rest in Peace\n4 Seam Rip\n1 Sphinx of False Conclusions\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Malcolm, Alluring Scoundrel",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "pairs": 10,
+      "unit": "bo3",
+      "games": {
+        "w": 18,
+        "l": 34,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.15,
+        "lo": 0.0,
+        "hi": 0.35916872508947306
+      },
+      "unresolved_range": [
+        0.15,
+        0.15
+      ],
+      "on_play": {
+        "w": 10,
+        "l": 17,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 8,
+        "l": 17,
+        "d": 0
+      },
+      "game1": {
+        "w": 9,
+        "l": 11,
+        "d": 0
+      },
+      "post_board": {
+        "w": 9,
+        "l": 23,
+        "d": 0
+      },
+      "matches": {
+        "w": 3,
+        "l": 17,
+        "d": 0
+      },
+      "match_points": 0.45,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 17.5,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Nobody sideboards yet: post-board games are main-deck games.",
+        "4 cards across the two decks are not verified."
+      ],
+      "digest": "97ad5a58cbf249e3139da13b8328ac29480a25b09af5bd6db823e3d542dc2c6a",
+      "replay_check": "ok: first 1 pairs replayed identically",
+      "seconds": 119.673582991
+    }
+  ],
+  "controls": [],
+  "seconds": 167.947630059
+}
