@@ -1022,8 +1022,13 @@ export function GameProvider({
         useMultiplayerStore.setState({ playerNames: new Map(), playerAvatars: new Map() });
       }
     }
-    const hasSession = loadWsSession() !== null;
-    const isReconnect = isOnline && !joinCode && hasSession;
+    const savedSession = loadWsSession();
+    const hasSession = savedSession !== null;
+    // A refreshed join page still carries its join code. When this browser
+    // already holds a seat in that game, take the seat back instead of
+    // joining a second time (the server has closed the game's lobby entry).
+    const rejoinsOwnSeat = !isSpectate && !!joinCode && savedSession?.gameCode === joinCode;
+    const isReconnect = isOnline && hasSession && (!joinCode || rejoinsOwnSeat);
 
     // AbortController threaded through the P2P setup pipeline (below).
     // Component unmount calls `ac.abort()` in the cleanup; each `await`
@@ -1579,7 +1584,7 @@ export function GameProvider({
         mpStore.setIsSpectator(true);
       }
 
-      const wsMode = isSpectate ? "spectate" : joinCode ? "join" : "host";
+      const wsMode = isSpectate ? "spectate" : joinCode && !isReconnect ? "join" : "host";
       // Reconnect/spectator authority carries no fresh deck; select only at a new join.
       const suppliedJoin = formatConfig !== undefined && formatSuppliesDeck(formatConfig.format);
       const parsedDeck = wsMode === "join" && !suppliedJoin
