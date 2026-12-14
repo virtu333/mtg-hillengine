@@ -1,0 +1,32 @@
+# selesnya-aggro: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14
+# (https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe). Metagame share 6.0%. Goldfish calls it "Selesnya Aggro".
+# The site's featured list for the archetype, not a specific player's.
+2 Abandoned Air Temple
+4 Ambitious Augmenter
+4 Bejeweled Warg
+2 Brightglass Gearhulk
+6 Forest
+1 Guiding Hydra
+4 Hushwood Verge
+4 Llanowar Elves
+2 Meltstrider's Resolve
+4 Michelangelo, Weirdness to 11
+2 Multiversal Passage
+4 Ouroboroid
+4 Pawpatch Recruit
+2 Plains
+4 Practiced Offense
+2 Seam Rip
+3 Starting Town
+2 Surrak, Elusive Hunter
+4 Temple Garden
+
+sideboard
+1 Brightglass Gearhulk
+3 Clarion Conqueror
+4 Doorkeeper Thrull
+1 Erode
+2 Leatherhead, Swamp Stalker
+2 Sheltered by Ghosts
+1 Skateboard
+1 Surrak, Elusive Hunter

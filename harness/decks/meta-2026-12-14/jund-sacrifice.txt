@@ -1,0 +1,40 @@
+# jund-sacrifice: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14
+# (https://www.mtggoldfish.com/archetype/standard-jund-sacrifice-woe). Metagame share 6.6%.
+# The site's featured list for the archetype, not a specific player's.
+4 Biotech Specialist
+2 Blazemire Verge
+3 Blood Crypt
+4 Blooming Marsh
+1 Deadly Precision
+1 Forest
+4 Gene Pollinator
+4 Greedy Freebooter
+4 Lively Dirge
+2 Magda, the Hoardmaster
+1 Mountain
+4 Obsessive Pursuit
+3 Overgrown Tomb
+1 Smaug the Magnificent
+4 Starting Town
+3 Stomping Ground
+1 Swamp
+4 The Sackville-Bagginses
+4 Torch the Tower
+2 Umbral Collar Zealot
+1 Wastewood Verge
+2 Witherbloom Charm
+1 Wolverine, Fierce Fighter
+
+sideboard
+2 Deathmark
+3 Duress
+1 Fire Magic
+1 Guerrilla Gorilla
+1 Leatherhead, Swamp Stalker
+1 Q, Stacking the Deck
+1 Shoot the Sheriff
+1 Strategic Betrayal
+1 Terminal Criticism
+1 Test of Courage
+1 The Ooze
+1 Vicious Rivalry
