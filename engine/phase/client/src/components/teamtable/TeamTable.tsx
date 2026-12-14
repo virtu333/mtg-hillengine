@@ -29,6 +29,7 @@ import { Piles, Plate, type ZoneName } from "./Plates.tsx";
 import { StackColumn } from "./StackColumn.tsx";
 import { StepStrip, StopsEditor } from "./StepStrip.tsx";
 import { useTableStore } from "./tableStore.ts";
+import { StuckPrompt } from "./StuckPrompt.tsx";
 
 /** The boards were drawn at 1440×900; the table scales to fit and widens on wide screens. */
 const DESIGN_H = 900;
@@ -169,6 +170,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
         <StackColumn top={150} nameOf={nameOf} />
         <Hand playerId={me} stageWidth={stage.width} top={722} />
         <ActionCorner opponentName={oppName} combat={combat.prompt} />
+        <StuckPrompt />
         {combat.prompt && (
           <div style={{ position: "absolute", top: 684, left: SIDE, right: SIDE, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 15 }}>
             <div className="tt-prompt" style={{ paddingRight: 16 }}>

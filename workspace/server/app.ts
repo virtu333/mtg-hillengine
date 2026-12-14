@@ -12,7 +12,7 @@ import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, se
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { boardMode, buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
-import { LOSS_REASONS, questionScore, type Game, type GameNote, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent } from '../shared/model.ts';
+import { LOSS_REASONS, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent } from '../shared/model.ts';
 import type { Store } from './store.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
 import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './formats.ts';
@@ -1044,6 +1044,31 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       return { ...n, filed: !!m };
     });
     return c.json(saved);
+  });
+
+  // ---------- game table reports (hang detection) ----------
+  const MAX_TABLE_REPORTS = 1000;
+  app.post('/api/auth/table-reports', async (c) => {
+    const p = c.get('player');
+    if (!p) return c.json({ error: 'Sign in required.' }, 401);
+    const b = await readJson(c);
+    if (typeof b.prompt !== 'string' || !/^[A-Za-z]{1,60}$/.test(b.prompt)) throw bad('prompt must be the prompt kind.');
+    if (typeof b.waited !== 'number' || !Number.isFinite(b.waited) || b.waited < 0 || b.waited > 86400) throw bad('waited must be seconds.');
+    if (b.key != null && (typeof b.key !== 'string' || !/^[A-Za-z0-9_]{1,40}-\d{1,12}$/.test(b.key))) throw bad('key must be the game code and generation.');
+    const r: TableReport = {
+      id: store.newId(), player: p.name, key: b.key ?? undefined, prompt: b.prompt,
+      waited: Math.round(b.waited), table: b.table === 'phase' ? 'phase' : 'new', createdAt: now(),
+    };
+    store.transaction(() => {
+      store.put('tableReports', r);
+      const all = store.all<TableReport>('tableReports');
+      for (const old of all.slice(0, Math.max(0, all.length - MAX_TABLE_REPORTS))) store.delete('tableReports', old.id);
+    });
+    return c.json(r, 201);
+  });
+  app.get('/api/table-reports', (c) => {
+    adminOnly(c);
+    return c.json(store.all<TableReport>('tableReports').reverse());
   });
 
   // ---------- engine ingest ----------
