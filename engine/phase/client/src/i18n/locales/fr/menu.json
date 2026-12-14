@@ -6,6 +6,7 @@
     "label": "Difficulté de l'IA",
     "ariaLabel": "Difficulté de l'IA : {{difficulty}}",
     "levels": {
+      "Goldfish": "Poisson rouge (ne fait rien)",
       "VeryEasy": "Très facile",
       "Easy": "Facile",
       "Medium": "Moyen",

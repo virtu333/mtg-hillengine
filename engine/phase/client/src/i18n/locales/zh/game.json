@@ -1642,6 +1642,7 @@
       "reviewBanner": "游戏结束：正在查看战场",
       "showResults": "查看结果",
       "turns": "回合数：{{count}}",
+      "wonOnTurn": "在你的第 {{count}} 回合获胜",
       "victory": "胜利",
       "viewBoard": "查看战场"
     },

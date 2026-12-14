@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { GameFormat, MatchType } from "../../adapter/types";
 import { formatSuppliesDeck } from "../../data/formatRegistry";
-import { AI_DIFFICULTIES, type AIDifficulty } from "../../constants/ai";
+import { LOCAL_AI_DIFFICULTIES, type AIDifficulty } from "../../constants/ai";
 import type { AiDeckCandidate } from "../../services/aiDeckCatalog";
 import { useAiDeckCatalog, type UseAiDeckCatalogResult } from "../../services/aiDeckCatalog";
 import {
@@ -426,7 +426,7 @@ function AiSeatPanel({
 
   const difficultyItems = useMemo(
     () =>
-      AI_DIFFICULTIES.map((item) => ({
+      LOCAL_AI_DIFFICULTIES.map((item) => ({
         value: item.id,
         label: t(`aiDifficulty.levels.${item.id}`),
       })),

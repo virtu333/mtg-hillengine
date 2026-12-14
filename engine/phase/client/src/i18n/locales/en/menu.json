@@ -6,6 +6,7 @@
     "label": "AI difficulty",
     "ariaLabel": "AI difficulty: {{difficulty}}",
     "levels": {
+      "Goldfish": "Goldfish (does nothing)",
       "VeryEasy": "Very Easy",
       "Easy": "Easy",
       "Medium": "Medium",
