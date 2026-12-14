@@ -1,0 +1,109 @@
+{
+  "tool": {
+    "name": "hillsim",
+    "version": "0.1.0"
+  },
+  "engine": {
+    "name": "antikythera",
+    "version": "1c811ebb55a9d5e8fc7c337584b4c7ebfd2e4f9a"
+  },
+  "label": "exploratory simulation",
+  "studies": [
+    {
+      "id": "5df164d839771295",
+      "a": {
+        "name": "mono-green-landfall",
+        "hash": "0cabbae6f93f",
+        "pilot": "mcts:50",
+        "list": "# mono-green-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe). Metagame share 6.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n2 Bushwhack\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n2 Lumbering Worldwagon\n3 Mightform Harmonizer\n3 Mossborn Hydra\n4 Sapling Nursery\n4 Sazh's Chocobo\n\nsideboard\n3 Defend the Rider\n4 Hard-Hitting Question\n3 Karn, Argent Defender\n1 Mossborn Hydra\n2 Sandman, Shifting Scoundrel\n2 Test of Courage\n",
+        "unverified": [
+          {
+            "name": "Bushwhack",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 87 passing scenarios"
+          },
+          {
+            "name": "Lumbering Worldwagon",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "azorius-momo",
+        "hash": "f3484234853b",
+        "pilot": "mcts:50",
+        "list": "# azorius-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe). Metagame share 8.7%.\n# The site's featured list for the archetype, not a specific player's.\n1 Curious Farm Animals\n4 Daydream\n4 Floodfarm Verge\n2 Get Lost\n2 Gleaming Bastion\n1 Guiding Hydra\n4 Hallowed Fountain\n1 Island\n2 Malcolm, Alluring Scoundrel\n4 Momo, Friendly Flier\n4 Multiversal Passage\n1 Nurturing Pixie\n6 Plains\n4 Practiced Offense\n4 Quantum Riddler\n4 Sage of the Skies\n4 Springleaf Drum\n4 Starfield Shepherd\n4 Steamcore Scholar\n\nsideboard\n2 Avatar's Wrath\n2 Exorcise\n2 No More Lies\n2 Rest in Peace\n4 Seam Rip\n1 Sphinx of False Conclusions\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Malcolm, Alluring Scoundrel",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "pairs": 10,
+      "unit": "bo3",
+      "games": {
+        "w": 34,
+        "l": 17,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.75,
+        "lo": 0.5308653382050206,
+        "hi": 0.9691346617949794
+      },
+      "unresolved_range": [
+        0.75,
+        0.75
+      ],
+      "on_play": {
+        "w": 14,
+        "l": 8,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 20,
+        "l": 9,
+        "d": 0
+      },
+      "game1": {
+        "w": 14,
+        "l": 6,
+        "d": 0
+      },
+      "post_board": {
+        "w": 20,
+        "l": 11,
+        "d": 0
+      },
+      "matches": {
+        "w": 15,
+        "l": 5,
+        "d": 0
+      },
+      "match_points": 2.25,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 14.72549019607843,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Nobody sideboards yet: post-board games are main-deck games.",
+        "4 cards across the two decks are not verified."
+      ],
+      "digest": "9859b60f4db1d620fa15a15922c5a01daebdf58bc00029182bbd0f74096e16b2",
+      "replay_check": "ok: first 1 pairs replayed identically",
+      "seconds": 150.397531148
+    }
+  ],
+  "controls": [],
+  "seconds": 213.894367658
+}

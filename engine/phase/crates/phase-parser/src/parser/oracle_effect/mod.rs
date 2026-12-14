@@ -43021,6 +43021,11 @@ fn try_parse_cast_effect(lower: &str, ctx: &ParseContext) -> Option<Effect> {
                 value(CastAnaphor::Other, tag("those cards")),
                 value(CastAnaphor::PluralCardsExiled, tag("cards exiled")),
                 value(CastAnaphor::Other, tag("that card")),
+                // CR 608.2c + CR 701.9a: "draw a card, then discard a card. …
+                // you may cast the discarded card" (Malcolm, Alluring
+                // Scoundrel) names the card the preceding discard moved, the
+                // same referent "that card" names after a discard.
+                value(CastAnaphor::Other, tag("the discarded card")),
                 value(CastAnaphor::Other, tag("that spell")),
                 value(CastAnaphor::Other, tag("the copy")),
                 value(CastAnaphor::Other, tag("them")),

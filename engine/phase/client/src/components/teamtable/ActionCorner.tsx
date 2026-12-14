@@ -1,0 +1,175 @@
+import { useEffect, useRef } from "react";
+
+import { dispatchAction } from "../../game/dispatch.ts";
+import { dispatchPassTurn } from "../../game/passTurnRequest.ts";
+import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
+import { useStateDisplay } from "../../hooks/useStateDisplay.ts";
+import { useGameStore } from "../../stores/gameStore.ts";
+import { useMultiplayerStore } from "../../stores/multiplayerStore.ts";
+import { holdsFullControl, usePreferencesStore } from "../../stores/preferencesStore.ts";
+import { isPassWithheld } from "../../viewmodel/passAdmission.ts";
+import { ActionButton } from "../board/ActionButton.tsx";
+import type { CombatPrompt } from "./Combat.tsx";
+import { useTableStore } from "./tableStore.ts";
+
+/**
+ * Full control is a per-turn switch on this table: turning it on remembers
+ * the mode it replaced, and the next turn puts that mode back.
+ */
+let modeBeforeFullControl: ReturnType<typeof usePreferencesStore.getState>["priorityPassingMode"] | null = null;
+
+function setFullControl(on: boolean): void {
+  const prefs = usePreferencesStore.getState();
+  if (on) {
+    if (!holdsFullControl(prefs)) modeBeforeFullControl = prefs.priorityPassingMode;
+    prefs.setPriorityPassingMode("FullControl");
+  } else {
+    prefs.setPriorityPassingMode(modeBeforeFullControl ?? "Standard");
+    modeBeforeFullControl = null;
+  }
+}
+
+/** Ends this table's full control when the turn changes. */
+export function useFullControlPerTurn(): void {
+  const turn = useGameStore((s) => s.gameState?.turn_number);
+  const seen = useRef(turn);
+  useEffect(() => {
+    if (seen.current === turn) return;
+    seen.current = turn;
+    if (holdsFullControl(usePreferencesStore.getState())) setFullControl(false);
+  }, [turn]);
+}
+
+interface ActionCornerProps {
+  opponentName: string;
+  /** Set while the viewer declares attackers or blockers. */
+  combat: CombatPrompt | null;
+}
+
+/**
+ * Bottom right: one button that says what it does, and a small arrow for the
+ * other ways to pass. Anything switched on shows as a gold pill above, and a
+ * click on the pill turns it off. Rare stack windows this table doesn't draw
+ * itself (a paused Resolve All run, ending a continuous effect, a companion)
+ * use Phase's own action panel.
+ */
+export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
+  const waitingFor = useGameStore((s) => s.waitingFor);
+  const stackLength = useGameStore((s) => s.gameState?.stack.length ?? 0);
+  const stackRunPause = useGameStore((s) => s.gameState?.derived?.stack_run_pause);
+  const endOffers = useGameStore((s) => s.endContinuousEffectOffers.length);
+  const companion = useGameStore((s) => s.legalActions.some((a) => a.type === "CompanionToHand"));
+  const passWithheld = useGameStore(isPassWithheld);
+  const autoPassRefused = useGameStore((s) => s.gameState?.derived?.auto_pass_refusal != null);
+  const cancelSeats = useGameStore((s) => s.viewerInteraction?.passTurnCancelSeats?.length ?? null);
+  const actionPending = useMultiplayerStore((s) => s.actionPending);
+  const fullControl = usePreferencesStore(holdsFullControl);
+  const canAct = useCanActForWaitingState();
+  const display = useStateDisplay();
+  const openPanel = useTableStore((s) => s.openPanel);
+  const setOpenPanel = useTableStore((s) => s.setOpenPanel);
+
+  const unusualPriority = canAct && waitingFor?.type === "Priority" && (stackRunPause != null || endOffers > 0 || companion);
+  if (unusualPriority) {
+    return (
+      <div style={{ position: "absolute", bottom: 28, right: 28, zIndex: 20 }}>
+        <ActionButton />
+      </div>
+    );
+  }
+
+  const myPriority = canAct && waitingFor?.type === "Priority";
+  const endingTurn = display.autoPass === "turnBoundary" || display.autoPass === "myNextTurn";
+  const resolving = display.autoPass === "stackResolving";
+  const canCancel = cancelSeats === null ? endingTurn || resolving : cancelSeats > 0 || resolving;
+
+  const pills: { text: string; off: () => void }[] = [];
+  if (fullControl) pills.push({ text: "Full control this turn", off: () => setFullControl(false) });
+  if ((endingTurn || resolving) && canCancel) {
+    pills.push({
+      text: resolving ? "Resolving the stack" : "Passing to end of turn",
+      off: () => void dispatchAction({ type: "CancelAutoPass" }),
+    });
+  }
+
+  let button: { text: string; go: boolean; onClick?: () => void } | null = null;
+  if (combat) {
+    button = { text: combat.button.text, go: true, onClick: () => { if (!actionPending) combat.button.onClick(); } };
+  } else if (myPriority) {
+    button = {
+      text: stackLength > 0 ? "Resolve" : "Pass",
+      go: true,
+      onClick: () => {
+        if (!passWithheld && !actionPending) void dispatchAction({ type: "PassPriority" });
+      },
+    };
+  } else if (waitingFor && !canAct && display.act === "them") {
+    button = { text: `Waiting for ${opponentName}`, go: false };
+  }
+
+  const menu = [
+    ...(combat?.menu.map((m) => ({ ...m, key: "" })) ?? []),
+    {
+      text: fullControl ? "Turn off full control" : "Full control this turn",
+      key: "F",
+      onClick: () => setFullControl(!fullControl),
+    },
+    ...(myPriority && !endingTurn && !autoPassRefused
+      ? [{ text: "Pass to end of turn", key: "Enter", onClick: () => void dispatchPassTurn() }]
+      : []),
+    { text: "Stops", key: "", onClick: () => setOpenPanel("stops") },
+  ];
+
+  return (
+    <>
+      <div style={{ position: "absolute", bottom: 28, right: 28, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10, zIndex: 20 }}>
+        {pills.map((p) => (
+          <button key={p.text} type="button" className="tt-auto" onClick={p.off} aria-label={`${p.text}: turn off`}>
+            {p.text}
+            <span style={{ marginLeft: 8, opacity: 0.7 }}>×</span>
+          </button>
+        ))}
+        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          {button && (
+            <button
+              type="button"
+              className={`tt-btn ${button.go ? "tt-go" : "tt-idle"}`}
+              onClick={button.onClick}
+              disabled={!button.go || actionPending}
+            >
+              {button.text}
+            </button>
+          )}
+          <button
+            type="button"
+            className="tt-caret"
+            aria-label="More ways to pass"
+            aria-expanded={openPanel === "menu"}
+            onClick={() => setOpenPanel(openPanel === "menu" ? null : "menu")}
+          >
+            ▾
+          </button>
+        </div>
+      </div>
+      {openPanel === "menu" && (
+        <div className="tt-menu" style={{ right: 28, bottom: 92 }} role="menu">
+          {menu.map((m) => (
+            <button
+              key={m.text}
+              type="button"
+              role="menuitem"
+              className="tt-mi"
+              onClick={() => {
+                setOpenPanel(null);
+                m.onClick();
+              }}
+            >
+              <span>{m.text}</span>
+              <span className="tt-mk">{m.key}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

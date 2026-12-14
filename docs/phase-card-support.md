@@ -1,11 +1,16 @@
 # Phase card support for the meta decks
 
 Phase (vendored at `engine/phase/`, v0.145.0) is the engine for team play. This
-note covers the cards in the 16 meta decks (`harness/decks/meta-2026-12-13/`,
-230 nonbasic cards) and what we changed in Phase so they work.
+note started with the cards in the 16 meta decks of Dec 13
+(`harness/decks/meta-2026-12-13/`, 230 nonbasic cards). Since Dec 14 the
+per-card report follows the 17 decks the workspace seeds
+(`workspace/seed/standard-meta.json`, 246 nonbasic cards); see "Seeded decks"
+below.
 
-Per-card status: `harness/card-trust/phase-standard.tsv`
-(rebuild: `python3 -I harness/card-trust/build_phase.py PHASE_DIR`).
+Per-card status: `harness/card-trust/phase-standard.tsv`, with what it was built
+from in `phase-standard.json`
+(rebuild: `python3 -I harness/card-trust/build_phase.py PHASE_DIR`;
+staleness check: `python3 -I harness/card-trust/build_phase.py --check`).
 
 ## Result
 
@@ -115,6 +120,39 @@ exiled." Three engine pieces were added:
 Two coverage checks (the "activate only during" and "you may" detectors) now
 look inside granted abilities, so Q is counted as supported.
 
+## Seeded decks (Dec 14)
+
+The workspace seeds 17 decks (`workspace/seed/standard-meta.json`), not the 16
+Dec 13 lists the report was built from. 34 of their 246 nonbasic names had no
+row, 11 of them in our six decks. All 34 were checked:
+
+- Phase reported 32 as supported. We read the parses of the 11 team cards and
+  wrote game tests for the riskiest. Head of the Hunt plays correctly.
+  **Malcolm, Alluring Scoundrel was broken**: at four chorus counters the
+  "you may cast the discarded card" offer appeared but cast nothing, because
+  "the discarded card" had no referent. Fixed in the parser (it now names the
+  card the discard moved, like "that card"); tests in `team_meta_triage.rs`.
+- Phase's census flagged 2, both gauntlet sideboard cards: Enduring Innocence
+  (comes back as a noncreature enchantment) and Storm, Windrider (flyers can't
+  attack you or block your creatures). Game tests show both work, so the census
+  rows were removed.
+
+The report now reads the manifest, so a new or changed seeded deck can't be
+missed silently. `phase-standard.json` records the manifest id, a digest of the
+seeded deck files, the Phase version and a digest of the card data. `--check`
+(run by the "Card report check" workflow on changes to `workspace/seed/` or
+`harness/card-trust/`) fails when the deck digest no longer matches or a seeded
+card has no row.
+
+Statuses in the report: `supported` (Phase says so, we haven't tested it),
+`checked` (Phase says so and our game test agrees), `fixed`, `false-alarm`,
+`gap`. The `team` column marks cards in our six decks.
+
+Result: 15 of the 17 seeded decks are fully supported, including all six of
+ours. The one gap left is Petrified Hamlet (Azorius Control main, Izzet Mission
+sideboard). Standard as a whole is at 5,035 of 5,473 names supported (Storm and
+Enduring Innocence added), and no card lost support.
+
 ## Keeping up with upstream
 
 Phase releases about every two days. These changes live in the vendored copy;
@@ -126,6 +164,7 @@ to Phase's own standards so it could be offered upstream.
 
 ```
 cd PHASE_DIR && ./scripts/gen-card-data.sh        # ~25 min, release build
-python3 -I harness/phase/coverage.py PHASE_DIR harness/data/standard-names-2026-12-01.txt TRK harness/decks/meta-2026-12-13/*.txt
+python3 -I harness/phase/coverage.py PHASE_DIR harness/data/standard-names-2026-12-01.txt TRK workspace/seed/decks/*.txt
 python3 -I harness/card-trust/build_phase.py PHASE_DIR
+python3 -I harness/card-trust/build_phase.py --check
 ```

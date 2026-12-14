@@ -17,6 +17,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 use engine::game::deck_loading::DeckEntry;
+use engine::types::format::GameFormat;
 use engine::types::game_state::{GameState, PlayerDeckPool};
 use engine::types::match_config::{MatchGameResult, MatchPhase};
 use engine::types::player::PlayerId;
@@ -185,6 +186,7 @@ pub(crate) fn match_record(
             Some(generation) => format!("{game_code}-{generation}-{:x}", state.rng_seed),
             None => format!("{game_code}-{:x}", state.rng_seed),
         },
+        "format": workspace_format(state.format_config.format),
         "seats": [seat(0), seat(1)],
         "games": games,
         "complete": true,
@@ -198,6 +200,21 @@ pub(crate) fn match_record(
         record["downgradeTo"] = json!("exploration");
     }
     Some(record)
+}
+
+/// The format the match was played in, as the workspace names it (the keys
+/// of `FORMATS` in workspace/shared/legality.ts). The workspace files the
+/// match in this format only. A format it doesn't track goes by its legality
+/// key, or "other", and the workspace refuses the record rather than filing
+/// it under the wrong format.
+fn workspace_format(format: GameFormat) -> &'static str {
+    match format {
+        GameFormat::Standard => "standard",
+        GameFormat::Pioneer => "pioneer",
+        GameFormat::Modern => "modern",
+        GameFormat::Limited => "limited",
+        other => other.legality_key().unwrap_or("other"),
+    }
 }
 
 fn game_json(game: &MatchGameResult) -> Value {
@@ -274,6 +291,18 @@ mod tests {
         assert_eq!(record["games"][1]["turns"], 8);
         assert!(record["recordId"].as_str().unwrap().starts_with("ABCD-3-"));
         assert!(record.get("downgradeTo").is_none());
+        assert_eq!(record["format"], "standard");
+    }
+
+    #[test]
+    fn record_names_the_format_the_match_was_played_in() {
+        let mut modern = finished_bo3();
+        modern.format_config = engine::types::format::FormatConfig::modern();
+        let record = match_record(&modern, "A", None, &names(), |_| false).unwrap();
+        assert_eq!(record["format"], "modern");
+        assert_eq!(workspace_format(GameFormat::Pioneer), "pioneer");
+        assert_eq!(workspace_format(GameFormat::Limited), "limited");
+        assert_eq!(workspace_format(GameFormat::Legacy), "legacy");
     }
 
     #[test]

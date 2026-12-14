@@ -8,14 +8,17 @@ import { MatchupsPage } from './pages/Matchups.tsx';
 import { GuidesPage } from './pages/Guides.tsx';
 import { QuestionsPage } from './pages/Questions.tsx';
 import { PacketsPage } from './pages/Packets.tsx';
+import { PlayProvider, usePlay } from './play.tsx';
+import { ReviewPage } from './pages/Review.tsx';
 
+// Sideboard guides live on each deck's page; #/sideboarding still works for old links.
 const PAGES = [
   ['decks', 'Decks'],
-  ['sessions', 'Sessions'],
+  ['sessions', 'Matches'],
   ['matchups', 'Matchups'],
-  ['sideboarding', 'Sideboarding'],
   ['questions', 'Questions'],
-  ['packets', 'Packets'],
+  ['packets', 'Events'],
+  ['review', 'Review'],
 ] as const;
 
 export function App() {
@@ -39,12 +42,13 @@ export function App() {
   return (
     <MeCtx.Provider value={{ me, meta, refresh }}>
       <ToastProvider>
+       <PlayProvider>
         <div className="shell">
           <nav className="nav" aria-label="Main">
             <div className="brand">Clayton's Wizards</div>
-            {PAGES.map(([key, label]) => <a key={key} href={`#/${key}`} className={page === key ? 'on' : ''}>{label}</a>)}
+            {meta.game && <PlayLink />}
+            {PAGES.map(([key, label]) => <a key={key} href={`#/${key}`} className={page === key || (key === 'decks' && page === 'sideboarding') ? 'on' : ''}>{label}</a>)}
             <div className="grow" />
-            {meta.game && <a href={meta.game} target="_blank" rel="noreferrer">Play</a>}
             <a href="#/profile" className={page === 'profile' ? 'on' : ''}>{me?.name ?? (me?.legacy ? 'Profile' : 'Sign in')}</a>
           </nav>
           <main className="main">
@@ -54,10 +58,21 @@ export function App() {
             {page === 'sideboarding' && <GuidesPage id={id} />}
             {page === 'questions' && <QuestionsPage />}
             {page === 'packets' && <PacketsPage id={id} />}
+            {page === 'review' && <ReviewPage id={id} />}
             {page === 'profile' && (me ? <ProfilePage /> : <Login meta={meta} onDone={refresh} />)}
           </main>
         </div>
+       </PlayProvider>
       </ToastProvider>
     </MeCtx.Provider>
+  );
+}
+
+function PlayLink() {
+  const play = usePlay();
+  return (
+    <a href="#" className="play" onClick={(e) => { e.preventDefault(); play(); }}>
+      <svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path d="M1 1l9 5-9 5z" fill="currentColor" /></svg>Play
+    </a>
   );
 }

@@ -27,6 +27,7 @@ pub mod p2p_backup_guard;
 pub mod persist;
 pub mod protocol;
 pub mod reconnect;
+pub mod review;
 pub mod seat_mutation_wire_guard;
 pub mod session;
 pub mod spectator_wire_guard;

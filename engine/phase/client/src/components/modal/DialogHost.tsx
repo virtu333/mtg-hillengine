@@ -10,6 +10,7 @@ import { useGameStore } from "../../stores/gameStore.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
 import { getBoardChoiceView } from "../../viewmodel/gameStateView.ts";
 import { GAME_Z_LAYER } from "../../constants/ui.ts";
+import { tableOwnsPrompt } from "../../config/teamTable.ts";
 import { DialogPeekCtx, type DialogPeekContext } from "./dialogPeekContext.ts";
 
 // `WaitingFor` variants that do NOT render a centered dialog/overlay.
@@ -155,8 +156,9 @@ export function DialogHost({ children }: { children: ReactNode }) {
     return () => setAbilityChoicePeeked(false);
   }, [peeked, choicePending, setAbilityChoicePeeked]);
 
+  // Team table (fork): a prompt the table draws itself needs no host here.
   const dialogVisible =
-    (isDialogVisibleFor(waitingFor) && canActForWaitingState) || hasUiDialog;
+    (isDialogVisibleFor(waitingFor) && canActForWaitingState && !tableOwnsPrompt(waitingFor)) || hasUiDialog;
   // CR 702.51a: convoke/improvise payment marks the host click-through so board
   // taps reach creatures. But a UI-driven modal opened mid-payment — e.g. the
   // ability picker fired by tapping a mana creature like Birds of Paradise, which

@@ -1,0 +1,95 @@
+{
+  "tool": {
+    "name": "hillsim",
+    "version": "0.1.0"
+  },
+  "engine": {
+    "name": "antikythera",
+    "version": "1c811ebb55a9d5e8fc7c337584b4c7ebfd2e4f9a"
+  },
+  "label": "exploratory simulation",
+  "studies": [
+    {
+      "id": "b697240198b86b8d",
+      "a": {
+        "name": "dimir-midrange",
+        "hash": "f6b2d3d25bc9",
+        "pilot": "mcts:50",
+        "list": "# dimir-midrange: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe). Metagame share 5.3%.\n# The site's featured list for the archetype, not a specific player's.\n2 Bitter Triumph\n4 Dream Beavers\n4 Enduring Curiosity\n3 Floodpits Drowner\n2 Fountainport\n4 Gloomlake Verge\n2 Hidden Lair\n4 Island\n4 Kaito, Bane of Nightmares\n1 Multiversal Passage\n3 Requiting Hex\n1 Restless Reef\n2 Salt Vampire\n2 Shoot the Sheriff\n1 Soulstone Sanctuary\n2 Spell Snare\n4 Spyglass Siren\n1 Starting Town\n1 Strategic Betrayal\n4 Swamp\n1 The Wondrous Wasp\n1 Tishana's Tidebinder\n1 Wan Shi Tong, Librarian\n4 Watery Grave\n2 We Say Thee Nay!\n\nsideboard\n1 Annul\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n4 Duress\n2 Flashfreeze\n1 Head of the Hunt\n1 Requiting Hex\n1 Spell Snare\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "azorius-momo",
+        "hash": "f3484234853b",
+        "pilot": "mcts:50",
+        "list": "# azorius-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe). Metagame share 8.7%.\n# The site's featured list for the archetype, not a specific player's.\n1 Curious Farm Animals\n4 Daydream\n4 Floodfarm Verge\n2 Get Lost\n2 Gleaming Bastion\n1 Guiding Hydra\n4 Hallowed Fountain\n1 Island\n2 Malcolm, Alluring Scoundrel\n4 Momo, Friendly Flier\n4 Multiversal Passage\n1 Nurturing Pixie\n6 Plains\n4 Practiced Offense\n4 Quantum Riddler\n4 Sage of the Skies\n4 Springleaf Drum\n4 Starfield Shepherd\n4 Steamcore Scholar\n\nsideboard\n2 Avatar's Wrath\n2 Exorcise\n2 No More Lies\n2 Rest in Peace\n4 Seam Rip\n1 Sphinx of False Conclusions\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Malcolm, Alluring Scoundrel",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "pairs": 10,
+      "unit": "bo3",
+      "games": {
+        "w": 19,
+        "l": 32,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.3,
+        "lo": 0.0006050545962185128,
+        "hi": 0.5993949454037815
+      },
+      "unresolved_range": [
+        0.3,
+        0.3
+      ],
+      "on_play": {
+        "w": 13,
+        "l": 15,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 6,
+        "l": 17,
+        "d": 0
+      },
+      "game1": {
+        "w": 8,
+        "l": 12,
+        "d": 0
+      },
+      "post_board": {
+        "w": 11,
+        "l": 20,
+        "d": 0
+      },
+      "matches": {
+        "w": 6,
+        "l": 14,
+        "d": 0
+      },
+      "match_points": 0.9,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 20.764705882352942,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Nobody sideboards yet: post-board games are main-deck games.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "3d782b0ec234fdd89ae05dc6b32a1b2fd9c8a3ef750f66ab6820cec5a9f687ff",
+      "replay_check": "ok: first 1 pairs replayed identically",
+      "seconds": 269.548418467
+    }
+  ],
+  "controls": [],
+  "seconds": 370.64248364
+}

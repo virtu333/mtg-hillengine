@@ -1,0 +1,83 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { WaitingFor } from "../../../adapter/types.ts";
+import { useGameStore } from "../../../stores/gameStore.ts";
+import { useMultiplayerStore } from "../../../stores/multiplayerStore.ts";
+import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
+import { TableGameOver } from "../TableGameOver.tsx";
+
+vi.mock("../GameNotes.tsx", async (orig) => ({
+  ...(await orig<typeof import("../GameNotes.tsx")>()),
+  gameNotesKey: () => "ABCD-3",
+}));
+
+function over(winner: number | null) {
+  const waitingFor: WaitingFor = { type: "GameOver", data: { winner } };
+  const state = buildGameState({
+    players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1 })],
+    waiting_for: waitingFor,
+    match_score: { p0_wins: 1, p1_wins: 2, draws: 0 },
+    match_config: { match_type: "Bo3" } as never,
+    game_number: 3,
+    turn_number: 9,
+  });
+  useGameStore.setState({ gameMode: "online", gameState: state, waitingFor });
+}
+
+function show(mode: string) {
+  return render(
+    <MemoryRouter initialEntries={[`/game/x?mode=${mode}`]}>
+      <TableGameOver opponent={1} opponentName="Ana" />
+    </MemoryRouter>,
+  );
+}
+
+describe("team table game over", () => {
+  const fetchMock = vi.fn((_url: string, _init?: RequestInit) => Promise.resolve(new Response("[]", { status: 200 })));
+  beforeEach(() => {
+    vi.useFakeTimers();
+    fetchMock.mockClear();
+    vi.stubGlobal("fetch", fetchMock);
+    useMultiplayerStore.setState({ activePlayerId: 0 });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("names the match winner and saves notes and the loss reason to the workspace", async () => {
+    over(1);
+    show("online");
+    expect(screen.getByText("Ana won the match 2–1")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Notes on game 3" }), { target: { value: "Flooded." } });
+    fireEvent.click(screen.getByRole("button", { name: "Mulligans and draws" }));
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    const put = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT");
+    expect(put?.[0]).toBe("/api/auth/game-notes");
+    expect(JSON.parse(String(put?.[1]?.body))).toEqual({ key: "ABCD-3", game: 3, note: "Flooded.", lossReason: "Mulligans and draws" });
+  });
+
+  it("asks no loss reason of the winner, and offers no notes against the AI", () => {
+    over(0);
+    const { unmount } = show("online");
+    expect(screen.getByText("You won the match 2–1")).toBeInTheDocument();
+    expect(screen.queryByText("Why you lost")).toBeNull();
+    unmount();
+    show("ai");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByRole("button", { name: "Play again" })).toBeInTheDocument();
+  });
+
+  it("folds into a pill to look at the board", () => {
+    over(0);
+    show("online");
+    fireEvent.click(screen.getByRole("button", { name: "Look at the board" }));
+    fireEvent.click(screen.getByRole("button", { name: /Show result/ }));
+    expect(screen.getByRole("dialog", { name: "You won the match 2–1" })).toBeInTheDocument();
+  });
+});

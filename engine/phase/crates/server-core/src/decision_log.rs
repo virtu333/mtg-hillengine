@@ -281,7 +281,7 @@ pub fn mark(log: &DecisionLog, cursor: &mut DecisionCursor, game_code: &str, mut
 /// A short public summary of a position (game, turn, step, life, zone sizes),
 /// recorded live and recomputed on replay to catch a replay that went
 /// somewhere else.
-fn fingerprint(state: &GameState) -> String {
+pub(crate) fn fingerprint(state: &GameState) -> String {
     let mut fp = format!(
         "{}/{}/{:?}/{}/{}/{}",
         state.game_number,
@@ -303,7 +303,7 @@ fn fingerprint(state: &GameState) -> String {
     fp
 }
 
-fn snapshot_line(state: &GameState) -> Value {
+pub(crate) fn snapshot_line(state: &GameState) -> Value {
     let mut copy = state.clone();
     // `rng` itself is not serialized; its position is. Capture it so replay
     // draws the same cards and shuffles the same way.
@@ -499,7 +499,7 @@ pub fn export_decisions(
 /// progress from that turn on. Otherwise (the default, and the only kind a
 /// shared server offers): the requester's last action that changed the game,
 /// and everything after it.
-fn mark_taken_back(rows: &mut [Value], marker: &Value) {
+pub(crate) fn mark_taken_back(rows: &mut [Value], marker: &Value) {
     let Some(current_game) = rows.last().map(|r| r["g"].clone()) else {
         return;
     };

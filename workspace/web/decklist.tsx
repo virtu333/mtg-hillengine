@@ -50,7 +50,7 @@ export function ManaCost({ cost }: { cost?: string }) {
 export const imageUrl = (c: CardInfo | undefined, size: 'normal' | 'large' = 'normal') => c?.image?.replace('/small/', `/${size}/`);
 
 /** Follows the pointer over a card name and shows the card. */
-function useCardPreview(cards: Cards) {
+export function useCardPreview(cards: Cards) {
   const [p, setP] = useState<{ name: string; x: number; y: number } | null>(null);
   // Scrolling moves the row out from under a still pointer without a mouseleave.
   useEffect(() => {
@@ -134,13 +134,14 @@ function VisualList({ title, entries, cards }: { title: ReactNode; entries: Entr
 
 const VIEW_KEY = 'decklist-view';
 
-export function Decklist({ main, side, cards, mainCount, sideCount }: { main: Entry[]; side: Entry[]; cards: Cards; mainCount: number; sideCount: number }) {
+export function Decklist({ main, side, cards, mainCount, sideCount, extra }: { main: Entry[]; side: Entry[]; cards: Cards; mainCount: number; sideCount: number; extra?: ReactNode }) {
   const [view, setView] = useState<'list' | 'visual'>(() => { try { return localStorage.getItem(VIEW_KEY) === 'visual' ? 'visual' : 'list'; } catch { return 'list'; } });
   const pick = (v: 'list' | 'visual') => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage blocked */ } };
   return (
     <div className="col" style={{ gap: 16 }}>
       <div className="bar" style={{ gap: 4 }}>
         <span className="muted">{mainCount} cards</span>
+        {extra}
         <div className="grow" />
         {(['list', 'visual'] as const).map((v) => (
           <button key={v} className={`btn small ${view === v ? 'seg-on' : 'ghost'}`} aria-pressed={view === v} onClick={() => pick(v)}>{v === 'list' ? 'List' : 'Visual'}</button>
@@ -155,5 +156,21 @@ export function Decklist({ main, side, cards, mainCount, sideCount }: { main: En
         </>
       )}
     </div>
+  );
+}
+
+/** Nonland cards by mana value, 1 to 6+ (0 counts as 1). */
+export function ManaCurve({ main, cards }: { main: Entry[]; cards: Cards }) {
+  const n = [0, 0, 0, 0, 0, 0];
+  for (const e of main) {
+    const c = cards[e.name];
+    if (!c || groupOf(c) === 'Lands') continue;
+    n[Math.min(Math.max(Math.round(c.cmc), 1), 6) - 1] += e.qty;
+  }
+  const max = Math.max(...n, 1);
+  return (
+    <span className="curve" role="img" aria-label={`Mana curve: ${n.map((x, i) => `${x} at ${i === 5 ? '6 or more' : i + 1}`).join(', ')}`}>
+      {n.map((x, i) => <div key={i} title={`${x}`}><i style={{ height: Math.max(2, Math.round(16 * x / max)) }} /><span>{i === 5 ? '6+' : i + 1}</span></div>)}
+    </span>
   );
 }

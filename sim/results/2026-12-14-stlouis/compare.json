@@ -1,0 +1,1310 @@
+{
+ "min_n": 20,
+ "all": {
+  "cells": 96,
+  "pearson": 0.03756786571253193,
+  "spearman": -0.010838307107976126,
+  "clear": 21,
+  "agree": 12,
+  "mae": 0.3135630430763542,
+  "slope": 0.004176578387238447
+ },
+ "by_class": {
+  "control-control": {
+   "cells": 5,
+   "pearson": 0.2567722117828981,
+   "spearman": -0.09999999999999999,
+   "clear": 1,
+   "agree": 0,
+   "mae": 0.4881574074074074,
+   "slope": -0.02698049058526261
+  },
+  "control-creature": {
+   "cells": 21,
+   "pearson": -0.41980359093929237,
+   "spearman": -0.5064935064935064,
+   "clear": 5,
+   "agree": 2,
+   "mae": 0.38635651881720423,
+   "slope": -0.044306553324611975
+  },
+  "control-midrange": {
+   "cells": 23,
+   "pearson": 0.09135353023636583,
+   "spearman": 0.06719367588932806,
+   "clear": 6,
+   "agree": 4,
+   "mae": 0.29508425965512325,
+   "slope": 0.011630165184219762
+  },
+  "creature-creature": {
+   "cells": 10,
+   "pearson": 0.029963175165938438,
+   "spearman": 0.1515151515151515,
+   "clear": 3,
+   "agree": 1,
+   "mae": 0.2982503728560776,
+   "slope": -0.04859851693483022
+  },
+  "creature-midrange": {
+   "cells": 28,
+   "pearson": 0.2639470237852602,
+   "spearman": 0.20087575259989054,
+   "clear": 6,
+   "agree": 5,
+   "mae": 0.2615346996508969,
+   "slope": 0.06522072345000769
+  },
+  "midrange-midrange": {
+   "cells": 9,
+   "pearson": -0.2540702727804326,
+   "spearman": -0.25,
+   "clear": 0,
+   "agree": 0,
+   "mae": 0.33921762904636915,
+   "slope": -0.0188873237480347
+  }
+ },
+ "pairs": [
+  {
+   "a": "4c-control",
+   "b": "4c-sacrifice",
+   "out": 0.39,
+   "n": 173,
+   "sim": 0.14291666666666666,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-control",
+   "b": "azorius-control",
+   "out": 0.6,
+   "n": 78,
+   "sim": 0.3416666666666667,
+   "cls": [
+    "control",
+    "control"
+   ]
+  },
+  {
+   "a": "4c-control",
+   "b": "azorius-momo",
+   "out": 0.61,
+   "n": 94,
+   "sim": 0.004583333333333333,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "4c-control",
+   "b": "dimir-control",
+   "out": 0.46,
+   "n": 26,
+   "sim": 0.017083333333333332,
+   "cls": [
+    "control",
+    "control"
+   ]
+  },
+  {
+   "a": "4c-control",
+   "b": "dimir-midrange",
+   "out": 0.54,
+   "n": 134,
+   "sim": 0.0175,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-control",
+   "b": "dimir-reanimator",
+   "out": 0.45,
+   "n": 131,
+   "sim": 0.015416666666666667,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-control",
+   "b": "izzet-prowess",
+   "out": 0.32,
+   "n": 38,
+   "sim": 0.029583333333333333,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "4c-control",
+   "b": "izzet-spellementals",
+   "out": 0.6799999999999999,
+   "n": 106,
+   "sim": 0.00625,
+   "cls": [
+    "control",
+    "control"
+   ]
+  },
+  {
+   "a": "4c-control",
+   "b": "jund-sacrifice",
+   "out": 0.39,
+   "n": 173,
+   "sim": 0.19833333333333333,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-control",
+   "b": "lifegain",
+   "out": 0.58,
+   "n": 89,
+   "sim": 0.00125,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-control",
+   "b": "mono-green-landfall",
+   "out": 0.42,
+   "n": 164,
+   "sim": 0.00875,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "4c-control",
+   "b": "mono-red-aggro",
+   "out": 0.54,
+   "n": 24,
+   "sim": 0.0,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "4c-control",
+   "b": "selesnya-aggro",
+   "out": 0.57,
+   "n": 42,
+   "sim": 0.0008333333333333334,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "4c-sacrifice",
+   "b": "azorius-control",
+   "out": 0.55,
+   "n": 143,
+   "sim": 0.5379166666666667,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-sacrifice",
+   "b": "azorius-momo",
+   "out": 0.29,
+   "n": 120,
+   "sim": 0.08333333333333333,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-sacrifice",
+   "b": "dimir-control",
+   "out": 0.59,
+   "n": 44,
+   "sim": 0.16125,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-sacrifice",
+   "b": "dimir-midrange",
+   "out": 0.52,
+   "n": 276,
+   "sim": 0.10333333333333333,
+   "cls": [
+    "midrange",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-sacrifice",
+   "b": "dimir-reanimator",
+   "out": 0.55,
+   "n": 201,
+   "sim": 0.21666666666666667,
+   "cls": [
+    "midrange",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-sacrifice",
+   "b": "izzet-mission",
+   "out": 0.57,
+   "n": 23,
+   "sim": 0.9083333333333333,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-sacrifice",
+   "b": "izzet-prowess",
+   "out": 0.42,
+   "n": 64,
+   "sim": 0.19375,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-sacrifice",
+   "b": "izzet-spellementals",
+   "out": 0.56,
+   "n": 152,
+   "sim": 0.21208333333333335,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-sacrifice",
+   "b": "lifegain",
+   "out": 0.48999999999999994,
+   "n": 182,
+   "sim": 0.04,
+   "cls": [
+    "midrange",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-sacrifice",
+   "b": "mono-green-landfall",
+   "out": 0.54,
+   "n": 359,
+   "sim": 0.15875,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-sacrifice",
+   "b": "mono-red-aggro",
+   "out": 0.67,
+   "n": 27,
+   "sim": 0.03833333333333333,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-sacrifice",
+   "b": "selesnya-aggro",
+   "out": 0.39,
+   "n": 41,
+   "sim": 0.017916666666666668,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "4c-sacrifice",
+   "b": "selesnya-landfall",
+   "out": 0.37,
+   "n": 35,
+   "sim": 0.17541666666666667,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "azorius-control",
+   "b": "azorius-momo",
+   "out": 0.57,
+   "n": 56,
+   "sim": 0.01375,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "azorius-control",
+   "b": "boros-momo",
+   "out": 0.76,
+   "n": 29,
+   "sim": 0.0225,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "azorius-control",
+   "b": "dimir-control",
+   "out": 0.5,
+   "n": 24,
+   "sim": 0.006666666666666667,
+   "cls": [
+    "control",
+    "control"
+   ]
+  },
+  {
+   "a": "azorius-control",
+   "b": "dimir-midrange",
+   "out": 0.3,
+   "n": 145,
+   "sim": 0.17,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "azorius-control",
+   "b": "dimir-reanimator",
+   "out": 0.28,
+   "n": 133,
+   "sim": 0.024583333333333332,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "azorius-control",
+   "b": "izzet-prowess",
+   "out": 0.45,
+   "n": 40,
+   "sim": 0.40541666666666665,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "azorius-control",
+   "b": "izzet-spellementals",
+   "out": 0.54,
+   "n": 81,
+   "sim": 0.06041666666666667,
+   "cls": [
+    "control",
+    "control"
+   ]
+  },
+  {
+   "a": "azorius-control",
+   "b": "jund-sacrifice",
+   "out": 0.45000000000000007,
+   "n": 143,
+   "sim": 0.5525,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "azorius-control",
+   "b": "lifegain",
+   "out": 0.63,
+   "n": 113,
+   "sim": 0.025833333333333333,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "azorius-control",
+   "b": "mono-green-landfall",
+   "out": 0.5,
+   "n": 175,
+   "sim": 0.035416666666666666,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "azorius-control",
+   "b": "mono-red-aggro",
+   "out": 0.48,
+   "n": 23,
+   "sim": 0.00125,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "azorius-control",
+   "b": "selesnya-aggro",
+   "out": 0.67,
+   "n": 45,
+   "sim": 0.01375,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "azorius-momo",
+   "b": "boros-momo",
+   "out": 0.71,
+   "n": 21,
+   "sim": 0.6304166666666666,
+   "cls": [
+    "creature",
+    "creature"
+   ]
+  },
+  {
+   "a": "azorius-momo",
+   "b": "dimir-control",
+   "out": 0.41,
+   "n": 29,
+   "sim": 0.81625,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "azorius-momo",
+   "b": "dimir-midrange",
+   "out": 0.66,
+   "n": 95,
+   "sim": 0.7716666666666666,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "azorius-momo",
+   "b": "dimir-reanimator",
+   "out": 0.39999999999999997,
+   "n": 91,
+   "sim": 0.8979166666666667,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "azorius-momo",
+   "b": "izzet-mission",
+   "out": 0.5,
+   "n": 20,
+   "sim": 0.9979166666666667,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "azorius-momo",
+   "b": "izzet-prowess",
+   "out": 0.73,
+   "n": 37,
+   "sim": 0.8691666666666666,
+   "cls": [
+    "creature",
+    "creature"
+   ]
+  },
+  {
+   "a": "azorius-momo",
+   "b": "izzet-spellementals",
+   "out": 0.41,
+   "n": 56,
+   "sim": 0.6270833333333333,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "azorius-momo",
+   "b": "jund-sacrifice",
+   "out": 0.7099999999999999,
+   "n": 120,
+   "sim": 0.9370833333333334,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "azorius-momo",
+   "b": "lifegain",
+   "out": 0.36,
+   "n": 80,
+   "sim": 0.5729166666666666,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "azorius-momo",
+   "b": "mono-green-landfall",
+   "out": 0.44,
+   "n": 127,
+   "sim": 0.805,
+   "cls": [
+    "creature",
+    "creature"
+   ]
+  },
+  {
+   "a": "azorius-momo",
+   "b": "mono-red-aggro",
+   "out": 0.65,
+   "n": 23,
+   "sim": 0.48333333333333334,
+   "cls": [
+    "creature",
+    "creature"
+   ]
+  },
+  {
+   "a": "azorius-momo",
+   "b": "selesnya-aggro",
+   "out": 0.67,
+   "n": 33,
+   "sim": 0.22625,
+   "cls": [
+    "creature",
+    "creature"
+   ]
+  },
+  {
+   "a": "boros-momo",
+   "b": "dimir-control",
+   "out": 0.38,
+   "n": 26,
+   "sim": 0.6925,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "boros-momo",
+   "b": "dimir-midrange",
+   "out": 0.54,
+   "n": 24,
+   "sim": 0.6041666666666666,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "boros-momo",
+   "b": "izzet-mission",
+   "out": 0.36,
+   "n": 25,
+   "sim": 0.9995833333333334,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "boros-momo",
+   "b": "izzet-prowess",
+   "out": 0.6,
+   "n": 20,
+   "sim": 0.7925,
+   "cls": [
+    "creature",
+    "creature"
+   ]
+  },
+  {
+   "a": "dimir-control",
+   "b": "dimir-midrange",
+   "out": 0.36,
+   "n": 44,
+   "sim": 0.6779166666666666,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-control",
+   "b": "dimir-reanimator",
+   "out": 0.36,
+   "n": 42,
+   "sim": 0.555,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-control",
+   "b": "jund-sacrifice",
+   "out": 0.41,
+   "n": 44,
+   "sim": 0.91,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-control",
+   "b": "lifegain",
+   "out": 0.63,
+   "n": 32,
+   "sim": 0.33958333333333335,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-control",
+   "b": "mono-green-landfall",
+   "out": 0.59,
+   "n": 44,
+   "sim": 0.46041666666666664,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "dimir-midrange",
+   "b": "dimir-reanimator",
+   "out": 0.55,
+   "n": 212,
+   "sim": 0.4666666666666667,
+   "cls": [
+    "midrange",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-midrange",
+   "b": "izzet-prowess",
+   "out": 0.62,
+   "n": 71,
+   "sim": 0.8766666666666667,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-midrange",
+   "b": "izzet-spellementals",
+   "out": 0.53,
+   "n": 146,
+   "sim": 0.31625,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-midrange",
+   "b": "jund-sacrifice",
+   "out": 0.48,
+   "n": 276,
+   "sim": 0.9166666666666666,
+   "cls": [
+    "midrange",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-midrange",
+   "b": "lifegain",
+   "out": 0.5,
+   "n": 201,
+   "sim": 0.2633333333333333,
+   "cls": [
+    "midrange",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-midrange",
+   "b": "mono-green-landfall",
+   "out": 0.48,
+   "n": 304,
+   "sim": 0.51375,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-midrange",
+   "b": "selesnya-aggro",
+   "out": 0.47,
+   "n": 34,
+   "sim": 0.11708333333333333,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-midrange",
+   "b": "selesnya-landfall",
+   "out": 0.65,
+   "n": 34,
+   "sim": 0.5441666666666667,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-reanimator",
+   "b": "izzet-mission",
+   "out": 0.69,
+   "n": 26,
+   "sim": 0.99125,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-reanimator",
+   "b": "izzet-prowess",
+   "out": 0.64,
+   "n": 44,
+   "sim": 0.70625,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-reanimator",
+   "b": "izzet-spellementals",
+   "out": 0.65,
+   "n": 118,
+   "sim": 0.31958333333333333,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-reanimator",
+   "b": "jund-sacrifice",
+   "out": 0.45,
+   "n": 201,
+   "sim": 0.8395833333333333,
+   "cls": [
+    "midrange",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-reanimator",
+   "b": "lifegain",
+   "out": 0.42999999999999994,
+   "n": 174,
+   "sim": 0.23375,
+   "cls": [
+    "midrange",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-reanimator",
+   "b": "mono-green-landfall",
+   "out": 0.39,
+   "n": 272,
+   "sim": 0.46166666666666667,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-reanimator",
+   "b": "mono-red-aggro",
+   "out": 0.6,
+   "n": 30,
+   "sim": 0.05458333333333333,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "dimir-reanimator",
+   "b": "selesnya-aggro",
+   "out": 0.48999999999999994,
+   "n": 35,
+   "sim": 0.032916666666666664,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "izzet-mission",
+   "b": "jund-sacrifice",
+   "out": 0.43000000000000005,
+   "n": 23,
+   "sim": 0.13333333333333333,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "izzet-mission",
+   "b": "selesnya-aggro",
+   "out": 0.52,
+   "n": 23,
+   "sim": 0.0,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "izzet-prowess",
+   "b": "izzet-spellementals",
+   "out": 0.42,
+   "n": 45,
+   "sim": 0.3475,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "izzet-prowess",
+   "b": "jund-sacrifice",
+   "out": 0.58,
+   "n": 64,
+   "sim": 0.8041666666666667,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "izzet-prowess",
+   "b": "lifegain",
+   "out": 0.5,
+   "n": 58,
+   "sim": 0.0525,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "izzet-prowess",
+   "b": "mono-green-landfall",
+   "out": 0.67,
+   "n": 69,
+   "sim": 0.39208333333333334,
+   "cls": [
+    "creature",
+    "creature"
+   ]
+  },
+  {
+   "a": "izzet-spellementals",
+   "b": "jund-sacrifice",
+   "out": 0.43999999999999995,
+   "n": 152,
+   "sim": 0.8545833333333334,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "izzet-spellementals",
+   "b": "lifegain",
+   "out": 0.45,
+   "n": 116,
+   "sim": 0.2991666666666667,
+   "cls": [
+    "control",
+    "midrange"
+   ]
+  },
+  {
+   "a": "izzet-spellementals",
+   "b": "mono-green-landfall",
+   "out": 0.51,
+   "n": 218,
+   "sim": 0.7133333333333334,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "izzet-spellementals",
+   "b": "selesnya-aggro",
+   "out": 0.42,
+   "n": 24,
+   "sim": 0.11166666666666666,
+   "cls": [
+    "control",
+    "creature"
+   ]
+  },
+  {
+   "a": "jund-sacrifice",
+   "b": "lifegain",
+   "out": 0.48999999999999994,
+   "n": 182,
+   "sim": 0.027916666666666666,
+   "cls": [
+    "midrange",
+    "midrange"
+   ]
+  },
+  {
+   "a": "jund-sacrifice",
+   "b": "mono-green-landfall",
+   "out": 0.54,
+   "n": 359,
+   "sim": 0.11708333333333333,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "jund-sacrifice",
+   "b": "mono-red-aggro",
+   "out": 0.67,
+   "n": 27,
+   "sim": 0.0275,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "jund-sacrifice",
+   "b": "selesnya-aggro",
+   "out": 0.39,
+   "n": 41,
+   "sim": 0.016666666666666666,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "jund-sacrifice",
+   "b": "selesnya-landfall",
+   "out": 0.37,
+   "n": 35,
+   "sim": 0.15,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "lifegain",
+   "b": "mono-green-landfall",
+   "out": 0.49,
+   "n": 254,
+   "sim": 0.7170833333333333,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "lifegain",
+   "b": "selesnya-aggro",
+   "out": 0.64,
+   "n": 25,
+   "sim": 0.21625,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "lifegain",
+   "b": "selesnya-landfall",
+   "out": 0.46,
+   "n": 26,
+   "sim": 0.75125,
+   "cls": [
+    "creature",
+    "midrange"
+   ]
+  },
+  {
+   "a": "mono-green-landfall",
+   "b": "mono-red-aggro",
+   "out": 0.7,
+   "n": 33,
+   "sim": 0.28833333333333333,
+   "cls": [
+    "creature",
+    "creature"
+   ]
+  },
+  {
+   "a": "mono-green-landfall",
+   "b": "selesnya-aggro",
+   "out": 0.51,
+   "n": 49,
+   "sim": 0.04541666666666667,
+   "cls": [
+    "creature",
+    "creature"
+   ]
+  },
+  {
+   "a": "mono-green-landfall",
+   "b": "selesnya-landfall",
+   "out": 0.54,
+   "n": 35,
+   "sim": 0.47458333333333336,
+   "cls": [
+    "creature",
+    "creature"
+   ]
+  }
+ ],
+ "no_control": {
+  "cells": 47,
+  "pearson": 0.2310836804597861,
+  "spearman": 0.20814061054579094,
+  "clear": 9,
+  "agree": 6,
+  "mae": 0.2936373917854586,
+  "slope": 0.02713046634666132
+ },
+ "deck": {
+  "4c-control": {
+   "sim_field": 0.09319578729281768,
+   "outside_overall": 0.52,
+   "cls": "control"
+  },
+  "4c-sacrifice": {
+   "sim_field": 0.3162578616352201,
+   "outside_overall": 0.53,
+   "cls": "midrange"
+  },
+  "azorius-control": {
+   "sim_field": 0.22805227471566053,
+   "outside_overall": 0.49,
+   "cls": "control"
+  },
+  "azorius-momo": {
+   "sim_field": 0.7877647392290249,
+   "outside_overall": 0.54,
+   "cls": "creature"
+  },
+  "boros-momo": {
+   "sim_field": 0.6937400293870697,
+   "outside_overall": 0.47,
+   "cls": "creature"
+  },
+  "dimir-control": {
+   "sim_field": 0.5786778639104221,
+   "outside_overall": 0.51,
+   "cls": "control"
+  },
+  "dimir-midrange": {
+   "sim_field": 0.5629107065452968,
+   "outside_overall": 0.53,
+   "cls": "midrange"
+  },
+  "dimir-reanimator": {
+   "sim_field": 0.5306441850410722,
+   "outside_overall": 0.52,
+   "cls": "midrange"
+  },
+  "izzet-mission": {
+   "sim_field": 0.08123026034997866,
+   "outside_overall": 0.49,
+   "cls": "control"
+  },
+  "izzet-prowess": {
+   "sim_field": 0.4387920298879203,
+   "outside_overall": 0.5,
+   "cls": "creature"
+  },
+  "izzet-spellementals": {
+   "sim_field": 0.652328936078936,
+   "outside_overall": 0.48,
+   "cls": "control"
+  },
+  "jund-sacrifice": {
+   "sim_field": 0.26390321869488537,
+   "outside_overall": 0.53,
+   "cls": "midrange"
+  },
+  "lifegain": {
+   "sim_field": 0.7368739316239316,
+   "outside_overall": 0.51,
+   "cls": "midrange"
+  },
+  "mono-green-landfall": {
+   "sim_field": 0.5684077967586508,
+   "outside_overall": 0.53,
+   "cls": "creature"
+  },
+  "mono-red-aggro": {
+   "sim_field": 0.7856860587002096,
+   "outside_overall": 0.42,
+   "cls": "creature"
+  },
+  "selesnya-aggro": {
+   "sim_field": 0.9161739938757656,
+   "outside_overall": 0.49,
+   "cls": "creature"
+  },
+  "selesnya-landfall": {
+   "sim_field": 0.5741774292742928,
+   "outside_overall": 0.47,
+   "cls": "creature"
+  }
+ },
+ "deck_spearman": -0.2303921568627451,
+ "controls": [
+  {
+   "deck": "4c-control",
+   "p": 0.494,
+   "ok": true
+  },
+  {
+   "deck": "4c-sacrifice",
+   "p": 0.4985,
+   "ok": true
+  },
+  {
+   "deck": "azorius-control",
+   "p": 0.507,
+   "ok": true
+  },
+  {
+   "deck": "azorius-momo",
+   "p": 0.4935,
+   "ok": true
+  },
+  {
+   "deck": "boros-momo",
+   "p": 0.484,
+   "ok": true
+  },
+  {
+   "deck": "dimir-control",
+   "p": 0.4905,
+   "ok": true
+  },
+  {
+   "deck": "dimir-midrange",
+   "p": 0.5025,
+   "ok": true
+  },
+  {
+   "deck": "dimir-reanimator",
+   "p": 0.488,
+   "ok": true
+  },
+  {
+   "deck": "izzet-mission",
+   "p": 0.501,
+   "ok": true
+  },
+  {
+   "deck": "izzet-prowess",
+   "p": 0.4955,
+   "ok": true
+  },
+  {
+   "deck": "izzet-spellementals",
+   "p": 0.505,
+   "ok": true
+  },
+  {
+   "deck": "jund-sacrifice",
+   "p": 0.496,
+   "ok": true
+  },
+  {
+   "deck": "lifegain",
+   "p": 0.516,
+   "ok": true
+  },
+  {
+   "deck": "mono-green-landfall",
+   "p": 0.513,
+   "ok": true
+  },
+  {
+   "deck": "mono-red-aggro",
+   "p": 0.5175,
+   "ok": true
+  },
+  {
+   "deck": "selesnya-aggro",
+   "p": 0.497,
+   "ok": true
+  },
+  {
+   "deck": "selesnya-landfall",
+   "p": 0.493,
+   "ok": true
+  }
+ ]
+}

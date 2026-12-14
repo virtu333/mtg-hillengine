@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../api.ts';
 import { transition, type GuideBranch, type GuideResult } from '../../shared/guide.ts';
 import type { DeckLists } from '../../shared/decklist.ts';
-import { fmtDate, go, Modal, useApi } from '../ui.tsx';
+import { Explainer, fmtDate, go, Modal, useApi } from '../ui.tsx';
 import type { GuideView, Packet, VersionRef, VersionView } from '../types.ts';
 
 type PacketRow = Packet & { superseded: boolean };
@@ -18,8 +18,12 @@ function PacketList() {
   const live = (data ?? []).filter((p) => !p.superseded);
   return (
     <>
-      <div className="bar"><h1>Packets</h1><div className="grow" /><button className="btn primary" onClick={() => setCreating(true)}>New packet</button></div>
-      {data && !live.length && <div className="card empty">No packets yet.</div>}
+      <div className="bar"><h1>Events</h1><div className="grow" /><button className="btn primary" onClick={() => setCreating(true)}>New packet</button></div>
+      {data && !live.length && (
+        <Explainer title="What each pilot takes to a tournament.">
+          A packet holds the exact 75, the sideboard guide for that build, hands to keep, and the risks. Releasing it freezes everything, so the list a pilot printed is the list they play. Changes go out as a new release.
+        </Explainer>
+      )}
       {!!live.length && (
         <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 900 }}>
           <table className="t">
@@ -57,7 +61,7 @@ function PacketForm({ base, onClose }: { base?: PacketFull; onClose: () => void 
         <label className="field" style={{ width: 140 }}>Pilot<input className="input" value={f.pilot} onChange={(e) => set({ pilot: e.target.value })} /></label>
       </div>
       <div className="bar">
-        <label className="field grow">Deck<select className="select" value={vid} onChange={(e) => set({ deckVersionId: e.target.value, guideId: '' })}>{ours.map((v) => <option key={v.id} value={v.id}>{v.deckName} v{v.number}</option>)}</select></label>
+        <label className="field grow">Deck<select className="select" value={vid} onChange={(e) => set({ deckVersionId: e.target.value, guideId: '' })}>{ours.map((v) => <option key={v.id} value={v.id}>{v.deckName}{v.variant ? ` · ${v.variant}` : ''} v{v.number}</option>)}</select></label>
         <label className="field grow">Sideboard guide<select className="select" value={f.guideId} onChange={(e) => set({ guideId: e.target.value })}><option value="">{guideOptions.length ? 'None' : 'No frozen guide for this version'}</option>{guideOptions.map((g) => <option key={g.id} value={g.id}>Frozen {fmtDate(g.updatedAt)}</option>)}</select></label>
       </div>
       <label className="field">Keeps<textarea className="textarea" style={{ fontFamily: 'inherit', fontSize: 14 }} rows={3} value={f.hardKeeps} onChange={(e) => set({ hardKeeps: e.target.value })} /></label>
@@ -89,6 +93,7 @@ function PacketView({ id }: { id: string }) {
       </div>
       <article className="card col" style={{ gap: 24, maxWidth: 860, padding: '28px 32px' }}>
         <div>{data.deck.name} v{data.version.number} <span className="mono muted">{data.checksum}</span></div>
+        {data.compiled && !data.compiled.ok && <PacketGuideProblems compiled={data.compiled} branches={branches} />}
         <div className="row" style={{ gap: 32 }}>
           {(['main', 'side'] as const).map((z) => (
             <div key={z} className="small" style={{ flex: '1 1 240px', columns: 2, columnGap: 16 }}>
@@ -118,4 +123,14 @@ function PacketView({ id }: { id: string }) {
       {again && <PacketForm base={data} onClose={() => setAgain(false)} />}
     </>
   );
+}
+
+/** A released guide is never changed, but it is checked again each time it is shown, so older releases made before a check existed are flagged. */
+function PacketGuideProblems({ compiled, branches }: { compiled: GuideResult; branches: GuideBranch[] }) {
+  const label = (id: string) => { const b = branches.find((x) => x.id === id); return b ? (b.opponent === 'unknown' ? 'Unknown' : b.opponent) + (b.side !== 'either' ? `, ${b.side}` : '') : ''; };
+  const errors = [
+    ...compiled.issues.filter((i) => i.level === 'error').map((i) => i.message),
+    ...compiled.branches.flatMap((r) => r.issues.filter((i) => i.level === 'error').map((i) => `${label(r.branchId)}: ${i.message}`)),
+  ];
+  return <div className="col bad" style={{ gap: 4 }}>{errors.map((e, i) => <div key={i}>{e}</div>)}</div>;
 }

@@ -7,12 +7,16 @@ import type { CardIndex, CardInfo } from '../shared/cards.ts';
 import { canonicalDeck, diffDecks, exportArena, exportMtgo, parseDecklist, resolveNames, count, type DeckLists } from '../shared/decklist.ts';
 import { checkDeck, FORMATS } from '../shared/legality.ts';
 import { compileGuide, type GuideBranch } from '../shared/guide.ts';
-import { buildMatrix, matchMode, matchResult, opponentDeckId } from '../shared/analytics.ts';
+import { phaseDeckName, phaseSetupUrl, playableInPhase } from '../shared/phase.ts';
+import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, sessionFormat } from '../shared/analytics.ts';
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
-import { questionScore, type Game, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode } from '../shared/model.ts';
+import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
+import { LOSS_REASONS, questionScore, type Game, type GameNote, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent } from '../shared/model.ts';
 import type { Store } from './store.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
+import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './formats.ts';
+import { mountReviews, type PhaseReviewOptions } from './reviews.ts';
 
 export interface AppOptions {
   store: Store;
@@ -24,6 +28,8 @@ export interface AppOptions {
   voiceDir?: string;
   /** Where engine decision logs (training data) are kept. Off without it. */
   decisionsDir?: string;
+  /** The Phase server that replays logs for blind review (server/reviews.ts). */
+  phase?: PhaseReviewOptions;
 }
 
 const now = () => new Date().toISOString();
@@ -31,7 +37,7 @@ const now = () => new Date().toISOString();
 async function readJson(c: { req: { json: () => Promise<unknown> } }): Promise<any> {
   try { const b = await c.req.json(); return b && typeof b === 'object' ? b : {}; } catch { throw new HttpError(400, 'Body must be JSON.'); }
 }
-const MODES: SessionMode[] = ['exploration', 'controlled', 'rehearsal', 'ladder'];
+const MODES: SessionMode[] = ['exploration', 'counted', 'controlled', 'rehearsal', 'ladder'];
 const MAX_AUDIO = 25 * 1024 * 1024;
 const MAX_DECISION_LOG = 64 * 1024 * 1024;
 
@@ -43,7 +49,7 @@ class HttpError extends Error { constructor(public status: number, message: stri
 const bad = (msg: string) => new HttpError(400, msg);
 const notFound = (what: string) => new HttpError(404, `${what} not found.`);
 
-export function createApp({ store, cards, teamPassword, auth, voiceDir, decisionsDir }: AppOptions) {
+export function createApp({ store, cards, teamPassword, auth, voiceDir, decisionsDir, phase }: AppOptions) {
   const app = new Hono();
   if (voiceDir) mkdirSync(voiceDir, { recursive: true });
   if (decisionsDir) mkdirSync(decisionsDir, { recursive: true });
@@ -59,7 +65,8 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.use('/api/*', guard);
 
   // ---------- helpers ----------
-  const minMainOf = (deck?: Deck) => FORMATS[deck?.format ?? 'standard']?.minMain ?? 60;
+  /** The format's deck size bounds, which every guide check uses: freeze, packets and display. */
+  const boundsOf = (deck?: Deck) => { const f = FORMATS[deck?.format ?? 'standard'] ?? FORMATS.standard; return { minMain: f.minMain, maxSide: f.maxSide }; };
   const cleanEntries = (es: unknown, where: string): GuideBranch['ins'] => {
     if (!Array.isArray(es)) throw bad(`${where} must be a list.`);
     return es.map((e: any) => {
@@ -85,12 +92,35 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     });
   };
   const versionsOf = (deckId: string) => store.all<DeckVersion>('versions').filter((v) => v.deckId === deckId).sort((a, b) => a.number - b.number);
-  const latestOf = (deckId: string) => versionsOf(deckId).at(-1);
-  const mustGet = <T>(col: Parameters<Store['get']>[0], id: string, what: string) => {
-    const d = store.get<T>(col, id);
+  /** Newest version on a line: the main line by default, or the named variant. */
+  const latestOf = (deckId: string, variant?: string) => versionsOf(deckId).filter((v) => (v.variant ?? '') === (variant ?? '')).at(-1);
+  /**
+   * Newest version of each variant, keyed by variant name. A variant whose newest version was
+   * made main is left out: main already carries that list, so Play and the game client offer it once.
+   */
+  const variantTips = (deckId: string) => {
+    const vs = versionsOf(deckId);
+    const tips = new Map<string, DeckVersion>();
+    for (const v of vs) if (v.variant) tips.set(v.variant, v);
+    for (const [name, tip] of tips) if (vs.some((m) => !m.variant && m.parentId === tip.id)) tips.delete(name);
+    return tips;
+  };
+  const mustGet = <T>(col: Parameters<Store['get']>[0], id: unknown, what: string) => {
+    // A missing or non-string id from a request body is a 404, not a database error.
+    const d = typeof id === 'string' ? store.get<T>(col, id) : undefined;
     if (!d) throw notFound(what);
     return d;
   };
+  /** The format of the deck a version belongs to. */
+  const formatOfVersion = (versionId?: string) => (versionId ? store.get<Deck>('decks', store.get<DeckVersion>('versions', versionId)?.deckId ?? '')?.format : undefined);
+  const formatLabel = (format?: string) => (format && Object.hasOwn(FORMATS, format) ? FORMATS[format].label : format ?? 'unknown');
+  /**
+   * Every match with its format. Matches stored before matches carried one get the format their
+   * decks agree on (the backfill in server/formats.ts writes the same thing down); a match whose
+   * decks disagree has none and counts in no format until settled.
+   */
+  const allMatches = () => resolveFormats(store.all<Match>('matches'), store.all<DeckVersion>('versions'), store.all<Deck>('decks'));
+  const formatOfMatch = (m: Match) => m.format ?? resolveFormats([m], store.all<DeckVersion>('versions'), store.all<Deck>('decks'))[0].format;
   const cardMap = (lists: DeckLists[]) => {
     const out: Record<string, CardInfo> = {};
     for (const l of lists) for (const e of [...l.main, ...l.side]) { const ci = cards.get(e.name); if (ci) out[e.name] = ci; }
@@ -111,12 +141,33 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     }
     throw bad('Send a decklist as "text", or as "main" and "side" arrays.');
   };
-  const addVersion = (deck: Deck, lists: DeckLists, notes: string, source: DeckVersion['source'], createdBy?: string): DeckVersion => {
-    const prev = latestOf(deck.id);
+  /**
+   * Add a version to a deck's main line or to a named variant. Numbers are unique per deck,
+   * so "v6" always means one list. The new version starts with a copy of its parent's guide.
+   */
+  const addVersion = (deck: Deck, lists: DeckLists, notes: string, source: DeckVersion['source'], createdBy?: string, opts: { variant?: string; parentId?: string } = {}): DeckVersion => {
+    const variant = opts.variant?.trim() || undefined;
+    const tip = latestOf(deck.id, variant);
     const hash = deckHash(lists);
-    if (prev && prev.hash === hash) throw new HttpError(409, `No changes from v${prev.number}.`);
-    const v: DeckVersion = { id: store.newId(), deckId: deck.id, number: (prev?.number ?? 0) + 1, parentId: prev?.id, hash, ...lists, notes: notes ?? '', source, createdBy, createdAt: now() };
-    return store.put('versions', v);
+    if (tip && tip.hash === hash) throw new HttpError(409, `No changes from v${tip.number}.`);
+    const parent = opts.parentId ? mustGet<DeckVersion>('versions', opts.parentId, 'Version') : tip ?? (variant ? latestOf(deck.id) : undefined);
+    if (parent && parent.deckId !== deck.id) throw bad('That version belongs to another deck.');
+    const number = versionsOf(deck.id).reduce((m, x) => Math.max(m, x.number), 0) + 1;
+    const v: DeckVersion = { id: store.newId(), deckId: deck.id, number, parentId: parent?.id, hash, ...lists, notes: notes ?? '', source, ...(variant ? { variant } : {}), createdBy, createdAt: now() };
+    store.put('versions', v);
+    const guide = parent && store.all<Guide>('guides').filter((g) => g.deckVersionId === parent.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+    if (guide) store.put('guides', { id: store.newId(), deckVersionId: v.id, branches: structuredClone(guide.branches), frozen: false, createdAt: now(), updatedAt: now() } satisfies Guide);
+    return v;
+  };
+  /** Colors of a list's nonland cards, most-used first, with how many cards carry each. */
+  const colorsOf = (lists?: DeckLists) => {
+    const n = new Map<string, number>();
+    for (const e of lists?.main ?? []) {
+      const ci = cards.get(e.name);
+      if (!ci || /\bLand\b/.test(ci.typeLine)) continue;
+      for (const col of ci.colors) n.set(col, (n.get(col) ?? 0) + e.qty);
+    }
+    return ['W', 'U', 'B', 'R', 'G'].filter((col) => n.has(col)).map((col) => ({ color: col, cards: n.get(col)! }));
   };
   const versionView = (v: DeckVersion, deck: Deck) => {
     const parent = v.parentId ? store.get<DeckVersion>('versions', v.parentId) : undefined;
@@ -125,13 +176,13 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   const guideView = (g: Guide) => {
     const v = store.get<DeckVersion>('versions', g.deckVersionId);
     const deck = v && store.get<Deck>('decks', v.deckId);
-    const latest = v && latestOf(v.deckId);
+    const latest = v && latestOf(v.deckId, v.variant);
     return {
       ...g,
       deck: deck ? { id: deck.id, name: deck.name } : undefined,
       version: v ? { id: v.id, number: v.number } : undefined,
       stale: !!(latest && v && latest.id !== v.id),
-      compiled: v ? compileGuide(v, g.branches, minMainOf(deck)) : null,
+      compiled: v ? compileGuide(v, g.branches, boundsOf(deck)) : null,
     };
   };
 
@@ -196,7 +247,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       const latest = latestOf(d.id);
       const lv = latest && versionView(latest, d);
       const onLatest = latest ? matches.filter((m) => m.aVersionId === latest.id || m.bVersionId === latest.id).length : 0;
-      return { ...d, latest: lv && { id: lv.id, number: lv.number, checksum: lv.checksum, createdAt: lv.createdAt, createdBy: lv.createdBy, mainCount: lv.mainCount, sideCount: lv.sideCount, errors: lv.issues.filter((i) => i.level === 'error').length, firstIssue: lv.issues[0]?.message }, matchesOnLatest: onLatest };
+      return { ...d, latest: lv && { id: lv.id, number: lv.number, checksum: lv.checksum, createdAt: lv.createdAt, createdBy: lv.createdBy, mainCount: lv.mainCount, sideCount: lv.sideCount, errors: lv.issues.filter((i) => i.level === 'error').length, firstIssue: lv.issues[0]?.message }, matchesOnLatest: onLatest, colors: colorsOf(latest), variants: [...variantTips(d.id).values()].map((v) => ({ id: v.id, number: v.number, name: v.variant! })) };
     });
     return c.json(decks);
   });
@@ -217,7 +268,20 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const deck = mustGet<Deck>('decks', c.req.param('id'), 'Deck');
     const versions = versionsOf(deck.id).map((v) => versionView(v, deck));
     const guides = store.all<Guide>('guides').filter((g) => versions.some((v) => v.id === g.deckVersionId)).map((g) => ({ id: g.id, deckVersionId: g.deckVersionId, frozen: g.frozen, updatedAt: g.updatedAt }));
-    return c.json({ deck, versions, guides, cards: cardMap(versions) });
+    // Counted record of each version, from its own side of every complete match.
+    const sessions = new Map(store.all<Session>('sessions').map((s) => [s.id, s]));
+    const records: Record<string, { w: number; l: number; d: number }> = {};
+    for (const m of store.all<Match>('matches')) {
+      if (!m.complete || matchMode(m, sessions) === 'exploration') continue;
+      const r = matchResult(m);
+      for (const [side, vid] of [['a', m.aVersionId], ['b', m.bVersionId]] as const) {
+        if (!vid || !versions.some((v) => v.id === vid)) continue;
+        if (side === 'b' && m.bVersionId && store.get<DeckVersion>('versions', m.aVersionId)?.deckId === deck.id) continue; // a mirror counts once
+        const rec = (records[vid] ??= { w: 0, l: 0, d: 0 });
+        rec[r === 'draw' ? 'd' : r === side ? 'w' : 'l']++;
+      }
+    }
+    return c.json({ deck, versions, guides, records, colors: colorsOf(latestOf(deck.id)), cards: cardMap(versions) });
   });
 
   app.patch('/api/decks/:id', async (c) => {
@@ -235,12 +299,28 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const body = await readJson(c);
     const { lists, source } = listsFromBody(body);
     if (!lists.main.length) throw bad('No cards found in that list.');
-    return c.json(versionView(addVersion(deck, lists, body.notes ?? '', source, body.createdBy ?? c.get('player')?.name), deck), 201);
+    const variant = typeof body.variant === 'string' ? body.variant.trim() : undefined;
+    if (variant && variant.length > 40) throw bad('Keep the variant name under 40 characters.');
+    if (variant && variant.toLowerCase() === 'main') throw bad('"Main" is the deck\'s own line. Pick another name.');
+    if (body.newVariant && variant && latestOf(deck.id, variant)) throw bad(`There is already a variant called "${variant}".`);
+    const opts = { variant, parentId: typeof body.parentId === 'string' ? body.parentId : undefined };
+    const v = store.transaction(() => addVersion(deck, lists, body.notes ?? '', source, body.createdBy ?? c.get('player')?.name, opts));
+    return c.json(versionView(v, deck), 201);
+  });
+
+  /** Adopt a variant: its list becomes the newest version of the main line. */
+  app.post('/api/versions/:id/make-main', (c) => {
+    const v = mustGet<DeckVersion>('versions', c.req.param('id'), 'Version');
+    if (!v.variant) throw bad('That version is already on the main line.');
+    const deck = mustGet<Deck>('decks', v.deckId, 'Deck');
+    const lists: DeckLists = { main: v.main, side: v.side, ...(v.companion ? { companion: v.companion } : {}) };
+    const nv = store.transaction(() => addVersion(deck, lists, `From ${v.variant} v${v.number}.`, 'edit', c.get('player')?.name, { parentId: v.id }));
+    return c.json(versionView(nv, deck), 201);
   });
 
   app.get('/api/versions', (c) => {
     const decks = new Map(store.all<Deck>('decks').map((d) => [d.id, d]));
-    return c.json(store.all<DeckVersion>('versions').map((v) => ({ id: v.id, deckId: v.deckId, number: v.number, deckName: decks.get(v.deckId)?.name, kind: decks.get(v.deckId)?.kind, checksum: v.hash.slice(0, 12), latest: latestOf(v.deckId)?.id === v.id })));
+    return c.json(store.all<DeckVersion>('versions').map((v) => ({ id: v.id, deckId: v.deckId, number: v.number, variant: v.variant, deckName: decks.get(v.deckId)?.name, kind: decks.get(v.deckId)?.kind, format: decks.get(v.deckId)?.format, checksum: v.hash.slice(0, 12), latest: latestOf(v.deckId, v.variant)?.id === v.id })));
   });
 
   app.get('/api/versions/:id', (c) => {
@@ -257,31 +337,66 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
 
   // Phase reads the team's decks as one of its deck feeds (engine/phase client/src/types/feed.ts):
   // the latest list of every active deck in a format. Phase's web server proxies this with the player's cookie or the team password.
+  /**
+   * Every list the game client offers for a format: each active deck's newest main-line list,
+   * then the newest list of each variant, under the exact name the client shows.
+   * Phase keys its deck list by name, so a repeated name gets " 2", " 3".
+   */
+  const feedEntries = (format: string) => {
+    const taken = new Map<string, number>();
+    return store.all<Deck>('decks').filter((d) => !d.archived && d.format === format).flatMap((d) => [latestOf(d.id), ...variantTips(d.id).values()].flatMap((v) => {
+      if (!v?.main.length) return [];
+      const base = phaseDeckName(d, v.variant);
+      const seen = (taken.get(base) ?? 0) + 1;
+      taken.set(base, seen);
+      return [{ deck: d, v, name: seen === 1 ? base : `${base} ${seen}` }];
+    }));
+  };
+
   app.get('/api/phase/feed', (c) => {
     const format = c.req.query('format') ?? 'standard';
     if (!Object.hasOwn(FORMATS, format)) throw bad(`Unknown format "${format}".`);
     const wubrg = ['W', 'U', 'B', 'R', 'G'];
-    // Phase keys its deck list by name, so two decks sharing a name would overwrite each other.
-    const taken = new Map<string, number>();
     let updated = '';
-    const decks = store.all<Deck>('decks').filter((d) => !d.archived && d.format === format).flatMap((d) => {
-      const v = latestOf(d.id);
-      if (!v?.main.length) return [];
+    const decks = feedEntries(format).map(({ v, name }) => {
       if (v.createdAt > updated) updated = v.createdAt;
       const colors = new Set(v.main.flatMap((e) => cards.get(e.name)?.colors ?? []));
-      const base = `${d.name} (${d.kind === 'gauntlet' ? 'gauntlet' : 'team'})`;
-      const seen = (taken.get(base) ?? 0) + 1;
-      taken.set(base, seen);
-      return [{
-        name: seen === 1 ? base : `${base} ${seen}`,
+      return {
+        name,
         description: `v${v.number}`,
         colors: wubrg.filter((x) => colors.has(x)),
         main: v.main.map((e) => ({ count: e.qty, name: e.name })),
         sideboard: v.side.map((e) => ({ count: e.qty, name: e.name })),
         ...(v.companion ? { companion: v.companion } : {}),
-      }];
+        // Not read by the game client: which registration this entry is.
+        format, deckId: v.deckId, versionId: v.id, hash: v.hash,
+      };
     });
-    return c.json({ id: 'team-decks', name: 'Team Decks', format, version: 1, updated: updated || now(), decks });
+    // Each format is its own feed. Standard keeps the id the game client already subscribes to.
+    const id = format === 'standard' ? 'team-decks' : `team-decks-${format}`;
+    const name = format === 'standard' ? 'Team Decks' : `Team Decks · ${formatLabel(format)}`;
+    return c.json({ id, name, format, version: 1, updated: updated || now(), decks });
+  });
+
+  /**
+   * The Play sheet: remember what the player picked, then send them to the game client with
+   * that list chosen. When the match comes back, ingest files it by this pick, but only if the
+   * list actually played is the one picked (matched by its hash).
+   */
+  app.post('/api/play', async (c) => {
+    const b = await readJson(c);
+    const v = mustGet<DeckVersion>('versions', b.versionId, 'Version');
+    const deck = mustGet<Deck>('decks', v.deckId, 'Deck');
+    const mode = b.mode === 'practice' || b.mode === 'question' ? b.mode : 'counted';
+    const q = mode === 'question' ? mustGet<Question>('questions', b.questionId, 'Question') : undefined;
+    // The game client plays Standard only. Refuse other formats rather than open a Standard deck that shares the name.
+    if (deck.archived) throw bad(`${deck.name} is archived.`);
+    if (!playableInPhase(deck, true)) throw bad(`The game client plays Standard only, so ${formatLabel(deck.format)} decks can't be launched from here yet.`);
+    const entry = feedEntries(deck.format).find((e) => e.v.id === v.id);
+    if (!entry) throw bad(`v${v.number} isn't the newest list of ${v.variant ?? deck.name}, so the game client doesn't offer it.`);
+    const player = c.get('player')?.name as string | undefined;
+    if (player) store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), createdAt: now() } satisfies PlayIntent);
+    return c.json({ url: auth?.gameUrl ? phaseSetupUrl(auth.gameUrl, entry.name, { format: deck.format, versionId: v.id }) : null, deckName: entry.name, recorded: !!player });
   });
 
   // ---------- sessions and matches ----------
@@ -317,7 +432,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   const deckName = (id?: string) => (id ? store.get<Deck>('decks', id)?.name : undefined);
   const withNames = (m: Match, vs: Map<string, DeckVersion>) => {
     const a = vs.get(m.aVersionId), b = m.bVersionId ? vs.get(m.bVersionId) : undefined;
-    return { ...m, aDeckName: a ? `${deckName(a.deckId) ?? '?'} v${a.number}` : '?', bDeckName: (deckName(opponentDeckId(m, vs)) ?? '?') + (b ? ` v${b.number}` : '') };
+    return { ...m, aDeckName: a ? `${deckName(a.deckId) ?? '?'}${a.variant ? ` · ${a.variant}` : ''} v${a.number}` : '?', bDeckName: (deckName(opponentDeckId(m, vs)) ?? '?') + (b ? `${b.variant ? ` · ${b.variant}` : ''} v${b.number}` : '') };
   };
   app.get('/api/sessions/:id', (c) => {
     const s = mustGet<Session>('sessions', c.req.param('id'), 'Session');
@@ -325,18 +440,24 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id).map((m) => withNames(m, vs)) });
   });
 
-  /** Find a deck by name, or register a new gauntlet deck with no list (an archetype). */
+  /**
+   * One of the day sessions the workspace files games into, for one format. Sessions from before
+   * sessions carried a format are Standard's.
+   */
+  const daySession = (format: string, match: (s: Session) => boolean, make: Omit<Session, 'id' | 'createdAt' | 'format'>): Session => {
+    const s = store.all<Session>('sessions').find((x) => (x.format ?? 'standard') === format && match(x));
+    return s ?? store.put('sessions', { id: store.newId(), ...make, format, createdAt: now() });
+  };
+  /** Find a deck of this format by name, or register a new gauntlet deck with no list (an archetype). */
   const deckByName = (name: string, format: string): Deck => {
     const want = name.trim().toLowerCase();
-    const hit = store.all<Deck>('decks').find((d) => d.name.toLowerCase() === want && !d.archived) ?? store.all<Deck>('decks').find((d) => d.name.toLowerCase() === want);
+    const named = store.all<Deck>('decks').filter((d) => d.format === format && d.name.toLowerCase() === want);
+    const hit = named.find((d) => !d.archived) ?? named[0];
     if (hit) return hit;
     return store.put('decks', { id: store.newId(), name: name.trim(), format, kind: 'gauntlet', createdAt: now() });
   };
   /** Ladder results go to one session per day. */
-  const ladderSession = (date: string): Session => {
-    const s = store.all<Session>('sessions').find((x) => x.mode === 'ladder' && x.date === date && x.title === 'Leagues and ladder');
-    return s ?? store.put('sessions', { id: store.newId(), title: 'Leagues and ladder', date, mode: 'ladder', notes: '', createdAt: now() });
-  };
+  const ladderSession = (date: string, format: string): Session => daySession(format, (x) => x.mode === 'ladder' && x.date === date && x.title === 'Leagues and ladder', { title: 'Leagues and ladder', date, mode: 'ladder', notes: '' });
   const cleanReasons = (rs: unknown): string[] | undefined => {
     if (rs === undefined || rs === null) return undefined;
     if (!Array.isArray(rs)) throw bad('Loss reasons must be a list.');
@@ -358,11 +479,12 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
    * the exact list stays unknown unless a version is picked, or the one already set belongs to that deck.
    */
   const applyOpponent = (m: Match, b: any) => {
-    const format = store.get<Deck>('decks', store.get<DeckVersion>('versions', m.aVersionId)?.deckId ?? '')?.format ?? 'standard';
+    // Without our deck there is no format to look the opponent up in; checkMatch says what's missing.
+    if (!m.format) return;
     let deckId: string | undefined;
     if (typeof b.bDeck === 'string' && b.bDeck.trim()) {
       const current = m.bDeckId ? store.get<Deck>('decks', m.bDeckId) : undefined;
-      deckId = current && current.name.toLowerCase() === b.bDeck.trim().toLowerCase() ? current.id : deckByName(b.bDeck, format).id;
+      deckId = current && current.format === m.format && current.name.toLowerCase() === b.bDeck.trim().toLowerCase() ? current.id : deckByName(b.bDeck, m.format).id;
     } else if (typeof b.bDeckId === 'string' && b.bDeckId) deckId = b.bDeckId;
     if (b.bVersionId !== undefined) m.bVersionId = b.bVersionId || undefined;
     if (deckId) {
@@ -383,11 +505,29 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     }
   };
 
-  const checkMatch = (m: Partial<Match>) => {
+  /** A match can only go into a session of its own format (day sessions hold one format; sessions made by hand hold any). */
+  const checkSessionFormat = (sessionId: string, format?: string) => {
+    const s = store.get<Session>('sessions', sessionId);
+    const sf = s && sessionFormat(s);
+    if (s && sf && sf !== format) throw bad(`"${s.title}" is a ${formatLabel(sf)} session and this is a ${formatLabel(format)} match.`);
+  };
+  /**
+   * Check a match before saving. `skipFormat` is only for an older match whose decks disagree,
+   * edited without touching its decks or session: it stays unsettled and counts nowhere.
+   */
+  const checkMatch = (m: Partial<Match>, skipFormat = false) => {
     if (!m.sessionId || !store.get('sessions', m.sessionId)) throw bad('Pick a session.');
     if (!m.aVersionId || !store.get('versions', m.aVersionId)) throw bad('Pick our deck version.');
     if (!m.bDeckId || !store.get('decks', m.bDeckId)) throw bad("Name the opponent's deck.");
     if (m.bVersionId && !store.get('versions', m.bVersionId)) throw bad("Pick the opponent's deck version.");
+    // One format per match: both decks belong to the format the match was played in.
+    if (!skipFormat) {
+      if (!m.format || !Object.hasOwn(FORMATS, m.format)) throw bad('The match needs a format.');
+      for (const d of [store.get<Deck>('decks', store.get<DeckVersion>('versions', m.aVersionId)!.deckId), store.get<Deck>('decks', m.bDeckId)]) {
+        if (d && d.format !== m.format) throw bad(`${d.name} is a ${formatLabel(d.format)} deck and this is a ${formatLabel(m.format)} match. Both decks must be from the match's format.`);
+      }
+      checkSessionFormat(m.sessionId, m.format);
+    }
     if (!Array.isArray(m.games)) throw bad('Games must be a list.');
     if (m.complete && !m.games.length) throw bad('A finished match needs at least one game.');
     m.games.forEach((g, i) => {
@@ -407,12 +547,12 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     // Without a session, a ladder result goes to that day's ladder session.
     const ladderDate = !b.sessionId && b.ladder ? (typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : now().slice(0, 10)) : undefined;
     const m: Match = {
-      id: store.newId(), sessionId: b.sessionId, aVersionId: b.aVersionId, aPlayer: b.aPlayer?.trim() || undefined, bPlayer: b.bPlayer?.trim() || undefined,
+      id: store.newId(), sessionId: b.sessionId, aVersionId: b.aVersionId, format: formatOfVersion(b.aVersionId), aPlayer: b.aPlayer?.trim() || undefined, bPlayer: b.bPlayer?.trim() || undefined,
       games: cleanGames(b.games ?? []), lossReasons: cleanReasons(b.lossReasons),
       complete: b.complete ?? true, modeOverride: b.modeOverride || undefined, source: 'manual', venue: b.venue || undefined, notes: typeof b.notes === 'string' ? b.notes.trim() : '', tags: b.tags ?? [], createdAt: now(),
     };
     const saved = store.transaction(() => {
-      if (ladderDate && store.get('versions', m.aVersionId)) m.sessionId = ladderSession(ladderDate).id;
+      if (ladderDate && m.format) m.sessionId = ladderSession(ladderDate, m.format).id;
       applyOpponent(m, b);
       checkMatch(m);
       store.put('matches', m);
@@ -423,16 +563,29 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   });
   app.patch('/api/matches/:id', async (c) => {
     const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
+    m.format ??= formatOfMatch(m);
     const b = await readJson(c);
+    // An older match whose decks disagree has no format. Notes, results and exclusions can still be
+    // edited; changing a deck or the session settles it in our deck's format.
+    const unsettled = !m.format;
+    const settles = ['aVersionId', 'bDeck', 'bDeckId', 'bVersionId', 'sessionId'].some((k) => b[k] !== undefined);
     for (const k of ['aVersionId', 'aPlayer', 'bPlayer', 'complete', 'venue', 'notes', 'tags', 'sessionId'] as const) if (b[k] !== undefined) (m as any)[k] = b[k];
     if (b.lossReasons !== undefined) m.lossReasons = cleanReasons(b.lossReasons);
     if (b.modeOverride !== undefined) m.modeOverride = b.modeOverride || undefined;
     if (b.games !== undefined) m.games = cleanGames(b.games, m.games);
     // A conceded match's winner; null clears it so the games decide again.
     if (b.winner !== undefined) m.winner = b.winner || undefined;
+    // A hand-logged match follows our deck into another format (its opponent must move with it).
+    // An engine match stays in the format the game was played in.
+    const format = formatOfVersion(m.aVersionId);
+    if (unsettled && settles) m.format = format;
+    else if (format && m.format && format !== m.format) {
+      if (m.source === 'engine') throw bad(`This match was played in ${formatLabel(m.format)}. Pick one of our ${formatLabel(m.format)} decks.`);
+      m.format = format;
+    }
     const saved = store.transaction(() => {
       applyOpponent(m, b);
-      checkMatch(m);
+      checkMatch(m, unsettled && !settles);
       store.put('matches', m);
       attachVoice(m, b.voiceIds);
       return m;
@@ -565,13 +718,13 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
     };
     const rows = [['Date', 'Format', 'Deck', 'Version', 'Pilot', 'Opponent', 'Matchup', 'Play/Draw', 'Result', 'Result detail', 'Loss reasons', 'Takeaways', 'Game notes', 'Session', 'Venue']];
-    const ms = store.all<Match>('matches').map((m) => ({ m, date: sessions.get(m.sessionId)?.date ?? m.createdAt.slice(0, 10) })).sort((x, y) => x.date.localeCompare(y.date) || x.m.createdAt.localeCompare(y.m.createdAt));
+    const ms = allMatches().map((m) => ({ m, date: sessions.get(m.sessionId)?.date ?? m.createdAt.slice(0, 10) })).sort((x, y) => x.date.localeCompare(y.date) || x.m.createdAt.localeCompare(y.m.createdAt));
     for (const { m, date } of ms) {
       const a = vs.get(m.aVersionId);
       const deck = a ? store.get<Deck>('decks', a.deckId) : undefined;
       const r = resultFor(m);
       const reasons = [...(m.lossReasons ?? []), ...m.games.flatMap((g) => (g.lossReason ? [g.lossReason] : []))];
-      rows.push([date, deck?.format ?? '', deck?.name ?? '', a ? `v${a.number}` : '', m.aPlayer ?? '', m.bPlayer ?? '', deckName(opponentDeckId(m, vs)) ?? '',
+      rows.push([date, m.format ?? '', deck?.name ?? '', a ? `v${a.number}` : '', m.aPlayer ?? '', m.bPlayer ?? '', deckName(opponentDeckId(m, vs)) ?? '',
         m.games[0] ? (m.games[0].aOnPlay ? 'P' : 'D') : '', r.result, r.score, [...new Set(reasons)].join('; '), m.notes,
         m.games.filter((g) => g.note).map((g) => `G${g.number}: ${g.note}`).join('\n'), sessions.get(m.sessionId)?.title ?? '', m.venue ?? '']);
     }
@@ -601,7 +754,15 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     store.put<DecisionLog>('decisionLogs', { id: decisionLogId(recordId), recordId, bytes: buf.length, receivedAt: now() });
     return c.json({ recordId, bytes: buf.length }, existing ? 200 : 201);
   });
+  // Raw logs hold both hands and every result, so they stay with admins and scripts
+  // (blind review serves positions through server/reviews.ts instead).
+  const { isAdmin } = mountReviews(app, {
+    store, cards, phase, authRequired,
+    logPath: (recordId) => (decisionsDir && RECORD_ID.test(recordId) && store.get('decisionLogs', decisionLogId(recordId)) ? decisionPath(recordId) : undefined),
+  });
+  const adminOnly = (c: Parameters<typeof isAdmin>[0]) => { if (!isAdmin(c)) throw new HttpError(403, 'Admins only.'); };
   app.get('/api/decisions/:recordId/log', (c) => {
+    adminOnly(c);
     const recordId = c.req.param('recordId');
     if (!decisionsDir || !RECORD_ID.test(recordId) || !store.get('decisionLogs', decisionLogId(recordId))) throw notFound('Decision log');
     let buf: Buffer;
@@ -613,9 +774,10 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
    * pair decisions with flagged mistakes. Seat 0 in the log is side A of the match.
    */
   app.get('/api/export/decisions.jsonl', (c) => {
+    adminOnly(c);
     const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
     const sessions = new Map(store.all<Session>('sessions').map((s) => [s.id, s]));
-    const byRecord = new Map(store.all<Match>('matches').filter((m) => m.engine?.recordId).map((m) => [`${m.engine!.name}:${m.engine!.recordId}`, m]));
+    const byRecord = new Map(allMatches().filter((m) => m.engine?.recordId).map((m) => [`${m.engine!.name}:${m.engine!.recordId}`, m]));
     const deckOf = (versionId?: string) => {
       const v = versionId ? vs.get(versionId) : undefined;
       const d = v ? store.get<Deck>('decks', v.deckId) : undefined;
@@ -630,7 +792,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         bytes: log.bytes,
         receivedAt: log.receivedAt,
         match: m ? {
-          id: m.id, date: s?.date ?? m.createdAt.slice(0, 10), session: s?.title, mode: matchMode(m, sessions),
+          id: m.id, format: m.format, date: s?.date ?? m.createdAt.slice(0, 10), session: s?.title, mode: matchMode(m, sessions),
           seats: [{ player: m.aPlayer, ...deckOf(m.aVersionId) }, { player: m.bPlayer, ...deckOf(m.bVersionId) }],
           games: m.games.map((g) => ({ number: g.number, onPlay: g.aOnPlay ? 0 : 1, winner: g.winner === 'a' ? 0 : g.winner === 'b' ? 1 : null, lossReason: g.lossReason, note: g.note })),
           lossReasons: m.lossReasons ?? [], notes: m.notes, tags: m.tags,
@@ -654,7 +816,14 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (!(q.hours > 0)) throw bad('Hours must be more than zero.');
     if (q.captainRank !== undefined && !q.captainReason?.trim()) throw bad('Moving a question by hand needs a reason.');
   };
-  app.get('/api/questions', (c) => c.json(sortQuestions(store.all<Question>('questions'))));
+  app.get('/api/questions', (c) => {
+    const sessions = store.all<Session>('sessions');
+    const matches = store.all<Match>('matches').filter((m) => m.complete && m.modeOverride !== 'exploration');
+    return c.json(sortQuestions(store.all<Question>('questions')).map((q) => {
+      const ids = new Set(sessions.filter((s) => s.questionId === q.id).map((s) => s.id));
+      return { ...q, matchCount: matches.filter((m) => ids.has(m.sessionId)).length };
+    }));
+  });
   app.post('/api/questions', async (c) => {
     const b = await readJson(c);
     const n = store.all<Question>('questions').reduce((m, q) => Math.max(m, q.number), 0) + 1;
@@ -719,7 +888,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const v = mustGet<DeckVersion>('versions', p.deckVersionId, 'Version');
     const deck = mustGet<Deck>('decks', v.deckId, 'Deck');
     const later = store.all<Packet>('packets').some((o) => o.lineage === p.lineage && o.release > p.release);
-    const compiled = p.guideSnapshot ? compileGuide(v, p.guideSnapshot, minMainOf(deck)) : null;
+    const compiled = p.guideSnapshot ? compileGuide(v, p.guideSnapshot, boundsOf(deck)) : null;
     return c.json({ ...p, superseded: later, deck, version: versionView(v, deck), cards: cardMap([v]), compiled });
   });
   app.post('/api/packets', async (c) => {
@@ -733,7 +902,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (b.guideId) {
       const g = mustGet<Guide>('guides', b.guideId, 'Guide');
       if (g.deckVersionId !== v.id) throw bad('That sideboard guide is for a different version of the deck.');
-      if (!compileGuide(v, g.branches, minMainOf(deck)).ok) throw bad('The sideboard guide has errors. Fix them first.');
+      if (!compileGuide(v, g.branches, boundsOf(deck)).ok) throw bad('The sideboard guide has errors. Fix them first.');
       snapshot = structuredClone(g.branches);
     }
     const prev = b.lineage ? store.all<Packet>('packets').filter((p) => p.lineage === b.lineage) : [];
@@ -748,13 +917,110 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   });
 
   // ---------- analytics ----------
+  /** Grids show one format at a time: Standard unless asked. */
+  const formatParam = (f?: string) => {
+    if (f === undefined || f === '') return 'standard';
+    if (!Object.hasOwn(FORMATS, f)) throw bad(`Unknown format "${f}".`);
+    return f;
+  };
   app.get('/api/analytics/matrix', (c) => {
     const modes = (c.req.query('modes') ?? 'controlled').split(',').filter((m): m is SessionMode => MODES.includes(m as SessionMode));
-    const m = buildMatrix(store.all('decks'), store.all('versions'), store.all('sessions'), store.all('matches'), { modes, currentOnly: c.req.query('current') !== '0' });
+    const format = formatParam(c.req.query('format'));
+    const day = (k: 'from' | 'to') => {
+      const d = c.req.query(k);
+      if (d !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw bad(`${k} must be a date like 2027-01-29.`);
+      return d || undefined;
+    };
+    const m = buildMatrix(store.all('decks'), store.all('versions'), store.all('sessions'), allMatches(), { format, from: day('from'), to: day('to'), modes, currentOnly: c.req.query('current') !== '0' });
     return c.json(m);
   });
 
-  app.get('/api/analytics/sim-matrix', (c) => c.json(buildSimMatrix(store.all('decks'), store.all('versions'), store.all<SimStudy>('simStudies'), c.req.query('pilot'))));
+  app.get('/api/analytics/sim-matrix', (c) => c.json(buildSimMatrix(store.all('decks'), store.all('versions'), store.all<SimStudy>('simStudies'), c.req.query('pilot'), formatParam(c.req.query('format')))));
+
+  // ---------- format backfill (admins) ----------
+  // Dry run: what the backfill would write, what needs review, and whether Standard's grids
+  // still match the pooled grids from before formats. POST writes it (run the dry run first).
+  app.get('/api/admin/formats', (c) => { adminOnly(c); return c.json({ plan: planFormatBackfill(store), reconciliation: reconcileStandard(store) }); });
+  app.post('/api/admin/formats/backfill', (c) => {
+    adminOnly(c);
+    // Snapshot the database next to itself before writing, as `npm run formats -- --apply` does.
+    const pending = planFormatBackfill(store);
+    const writes = pending.matches.toWrite.length + pending.studies.toWrite.length + pending.sessions.toWrite.length;
+    let snapshot: string | undefined;
+    if (writes && store.file !== ':memory:') {
+      snapshot = `${store.file}.before-formats-${now().replace(/[:.]/g, '-')}`;
+      store.backup(snapshot);
+    }
+    const plan = applyFormatBackfill(store);
+    store.put('log', { id: store.newId(), at: now(), what: `Format backfill: ${plan.matches.toWrite.length} matches, ${plan.studies.toWrite.length} studies, ${plan.sessions.toWrite.length} day sessions${snapshot ? `; snapshot ${path.basename(snapshot)}` : ''}` });
+    return c.json({ plan, reconciliation: reconcileStandard(store), snapshot: snapshot && path.basename(snapshot) });
+  });
+
+  app.get('/api/analytics/outside', (c) => c.json(buildOutsideMatrix(store.all('decks'), store.all<OutsideStudy>('outsideStudies'), c.req.query('id'), formatParam(c.req.query('format')))));
+
+  // Outside matchup data (e.g. MTGDecks). Its own collection; never becomes matches. Re-sending a report replaces it.
+  app.post('/api/ingest/outside', async (c) => {
+    const rep = (await readJson(c)) as OutsideReport;
+    const problems = validateOutsideReport(rep);
+    if (problems.length) return c.json({ error: 'Invalid outside report.', problems }, 400);
+    const existing = store.get<OutsideStudy>('outsideStudies', rep.id);
+    store.put('outsideStudies', { ...rep, receivedAt: existing?.receivedAt ?? now() });
+    return c.json({ id: rep.id, created: !existing }, existing ? 200 : 201);
+  });
+
+  // ---------- notes from the game table ----------
+  // The engine's match key: the record id without the seed ("ABCD-3-9f2c" -> "ABCD-3").
+  const matchKey = (recordId: string) => recordId.slice(0, Math.max(0, recordId.lastIndexOf('-')));
+  /** Copy the table notes for this match into its games: one line per player, and the loser's reason. */
+  function applyGameNotes(m: Match) {
+    const rid = m.engine?.recordId;
+    if (!rid) return;
+    const key = matchKey(rid);
+    for (const n of store.all<GameNote>('gameNotes')) {
+      if (n.key !== key || (n.matchId && n.matchId !== m.id)) continue;
+      const g = m.games.find((x) => x.number === n.game);
+      if (!g) continue;
+      const prefix = `${n.player}: `;
+      const lines = (g.note ?? '').split('\n').filter((l) => l.trim() && !l.startsWith(prefix));
+      const text = n.note.replace(/\s+/g, ' ').trim();
+      if (text) lines.push(prefix + text);
+      g.note = lines.join('\n') || undefined;
+      const side = n.player.toLowerCase() === m.aPlayer?.toLowerCase() ? 'a' : n.player.toLowerCase() === m.bPlayer?.toLowerCase() ? 'b' : undefined;
+      if (n.lossReason && side && g.winner !== side && g.winner !== 'draw') g.lossReason = n.lossReason;
+      if (!n.matchId) store.put('gameNotes', { ...n, matchId: m.id });
+    }
+  }
+  app.get('/api/auth/game-notes', (c) => {
+    const p = c.get('player');
+    if (!p) return c.json({ error: 'Sign in required.' }, 401);
+    const key = c.req.query('key') ?? '';
+    return c.json(store.all<GameNote>('gameNotes').filter((n) => n.key === key && n.player === p.name));
+  });
+  app.put('/api/auth/game-notes', async (c) => {
+    const p = c.get('player');
+    if (!p) return c.json({ error: 'Sign in required.' }, 401);
+    const b = await readJson(c);
+    if (typeof b.key !== 'string' || !/^[A-Za-z0-9_]{1,40}-\d{1,12}$/.test(b.key)) throw bad('key must be the game code and generation, e.g. ABCD-3.');
+    if (!Number.isInteger(b.game) || b.game < 1 || b.game > 9) throw bad('game must be a game number.');
+    if (typeof b.note !== 'string' || b.note.length > 2000) throw bad('note must be text, 2000 characters at most.');
+    if (b.lossReason != null && b.lossReason !== '' && !(LOSS_REASONS as readonly string[]).includes(b.lossReason)) throw bad('Unknown loss reason.');
+    const saved = store.transaction(() => {
+      const existing = store.all<GameNote>('gameNotes').find((n) => n.key === b.key && n.game === b.game && n.player === p.name);
+      const n: GameNote = {
+        id: existing?.id ?? store.newId(), key: b.key, game: b.game, player: p.name, note: b.note.trim(),
+        lossReason: b.lossReason || undefined, matchId: existing?.matchId, createdAt: existing?.createdAt ?? now(), updatedAt: now(),
+      };
+      store.put('gameNotes', n);
+      // The match is already in when the note is written after the last game.
+      const m = store.all<Match>('matches').find((x) => x.source === 'engine' && x.engine?.recordId && matchKey(x.engine.recordId) === b.key);
+      if (m) {
+        applyGameNotes(m);
+        store.put('matches', m);
+      }
+      return { ...n, filed: !!m };
+    });
+    return c.json(saved);
+  });
 
   // ---------- engine ingest ----------
   app.post('/api/ingest/match', async (c) => {
@@ -772,13 +1038,15 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const rep = (await readJson(c)) as SimReport;
     const problems = validateSimReport(rep);
     if (problems.length) return c.json({ error: 'Invalid simulation report.', problems }, 400);
+    const format = rep.format ?? 'standard';
     const result = store.transaction(() => rep.studies.map((s) => {
       const existing = store.all<SimStudy>('simStudies').find((x) => x.studyId === s.id);
-      const a = versionForSeat({ player: 'sim', deck: s.a.list }, rep.engine.name, s.a.name);
-      const b = versionForSeat({ player: 'sim', deck: s.b.list }, rep.engine.name, s.b.name);
+      if (existing && (existing.format ?? 'standard') !== format) throw bad(`Study ${s.id} was sent as ${formatLabel(existing.format ?? 'standard')}, not ${formatLabel(format)}.`);
+      const a = versionForSeat({ player: 'sim', deck: s.a.list }, rep.engine.name, format, s.a.name);
+      const b = versionForSeat({ player: 'sim', deck: s.b.list }, rep.engine.name, format, s.b.name);
       const control = (side: typeof s.a) => rep.controls?.find((x) => x.hash === side.hash && x.pilot === side.pilot)?.pass;
       const doc: SimStudy = {
-        id: existing?.id ?? store.newId(), studyId: s.id,
+        id: existing?.id ?? store.newId(), studyId: s.id, format,
         tool: { name: String(rep.tool?.name ?? 'unknown'), version: String(rep.tool?.version ?? '') },
         engine: { name: rep.engine.name, version: rep.engine.version },
         aVersionId: a.id, bVersionId: b.id, aPilot: s.a.pilot, bPilot: s.b.pilot, unit: s.unit, pairs: s.pairs, baseSeed: s.base_seed,
@@ -798,44 +1066,97 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return c.json({ studies: result }, result.some((r) => r.created) ? 201 : 200);
   });
 
-  function versionForSeat(seat: GameRecord['seats'][number], engine: string, nameForNew?: string): DeckVersion {
-    if (seat.deckVersionId) return mustGet<DeckVersion>('versions', seat.deckVersionId, 'Version');
+  /**
+   * The registered version a seat played, looked up among decks of the match's format only:
+   * the same 75 can be registered in two formats, and each format keeps its own results.
+   */
+  function versionForSeat(seat: GameRecord['seats'][number], engine: string, format: string, nameForNew?: string): DeckVersion {
+    if (seat.deckVersionId) {
+      const v = mustGet<DeckVersion>('versions', seat.deckVersionId, 'Version');
+      const vf = formatOfVersion(v.id);
+      if (vf !== format) throw bad(`${seat.player}'s deck is a ${formatLabel(vf)} deck and this is a ${formatLabel(format)} match.`);
+      return v;
+    }
     const parsed = typeof seat.deck === 'string' ? (() => { const p = parseDecklist(seat.deck as string); return resolveNames(p, cards); })() : resolveNames({ main: (seat.deck as DeckLists).main, side: (seat.deck as DeckLists).side ?? [], companion: (seat.deck as DeckLists).companion }, cards);
     const lists: DeckLists = { main: parsed.main, side: parsed.side, companion: parsed.companion };
     const hash = deckHash(lists);
-    const hit = store.all<DeckVersion>('versions').find((v) => v.hash === hash);
+    // The newest version with this list: after Make main, games go to the new main version, not the variant it came from.
+    const inFormat = new Set(store.all<Deck>('decks').filter((d) => d.format === format).map((d) => d.id));
+    const hit = store.all<DeckVersion>('versions').filter((v) => v.hash === hash && inFormat.has(v.deckId)).at(-1);
     if (hit) return hit;
     // Unknown list: register it as a gauntlet deck so nothing is lost. The team can rename or merge it.
-    const deck: Deck = { id: store.newId(), name: nameForNew ? `${nameForNew} (${hash.slice(0, 6)})` : `Unregistered list from ${engine} (${hash.slice(0, 6)})`, format: 'standard', kind: 'gauntlet', createdAt: now() };
+    const deck: Deck = { id: store.newId(), name: nameForNew ? `${nameForNew} (${hash.slice(0, 6)})` : `Unregistered list from ${engine} (${hash.slice(0, 6)})`, format, kind: 'gauntlet', createdAt: now() };
     store.put('decks', deck);
     return addVersion(deck, lists, `Created from an ${engine} game record.`, 'engine');
   }
 
-  function engineSession(date: string): Session {
+  function engineSession(date: string, format: string): Session {
     const title = `Engine games ${date}`;
-    const s = store.all<Session>('sessions').find((x) => x.title === title && x.mode === 'exploration');
-    if (s) return s;
-    return store.put('sessions', { id: store.newId(), title, date, mode: 'exploration', notes: 'Games recorded by the engine without a session. They do not count as data until moved to a controlled session.', createdAt: now() });
+    return daySession(format, (x) => x.title === title && x.mode === 'exploration', { title, date, mode: 'exploration', notes: 'Games recorded by the engine without a session. They do not count as data until moved to a controlled session.' });
+  }
+
+  /** The day's session for counted team games. */
+  function countedSession(date: string, format: string): Session {
+    return daySession(format, (x) => x.mode === 'counted' && x.date === date && x.title === 'Team games', { title: 'Team games', date, mode: 'counted', notes: '' });
+  }
+  /** The day's session for games played toward one question. */
+  function questionSession(q: Question, date: string, format: string): Session {
+    return daySession(format, (x) => x.questionId === q.id && x.date === date && x.mode === 'controlled', { title: q.title || `Question ${q.number}`, date, mode: 'controlled', questionId: q.id, notes: '' });
+  }
+  const INTENT_HOURS = 12;
+  /**
+   * The newest Play pick by either player in the 12 hours before the match started.
+   * It only counts if that player's seat played exactly the picked list.
+   */
+  function intentFor(rec: GameRecord, format: string, played: [DeckVersion, DeckVersion]): { intent: PlayIntent; matches: boolean } | undefined {
+    const at = Date.parse(rec.startedAt ?? now());
+    const since = at - INTENT_HOURS * 3600_000;
+    let best: { intent: PlayIntent; seat: number } | undefined;
+    for (const intent of store.all<PlayIntent>('playIntents')) {
+      const t = Date.parse(intent.createdAt);
+      if (t < since || t > at + 60_000) continue;
+      const seat = rec.seats.findIndex((s) => s.player.toLowerCase() === intent.player.toLowerCase());
+      if (seat < 0) continue;
+      if (!best || intent.createdAt > best.intent.createdAt) best = { intent, seat };
+    }
+    if (!best) return undefined;
+    const picked = store.get<DeckVersion>('versions', best.intent.versionId);
+    // The same 75 registered in two formats is two decks: the pick holds only for its own.
+    return { intent: best.intent, matches: !!picked && picked.hash === played[best.seat].hash && formatOfVersion(picked.id) === format };
   }
 
   function ingest(rec: GameRecord) {
     const existing = store.all<Match>('matches').find((m) => m.engine?.name === rec.engine.name && m.engine?.recordId === rec.recordId);
-    const a = versionForSeat(rec.seats[0], rec.engine.name);
-    const b = versionForSeat(rec.seats[1], rec.engine.name);
+    // The engine says which format the game was played in. Engines that predate the field only played Standard.
+    const was = existing && formatOfMatch(existing);
+    if (was && rec.format && rec.format !== was) throw bad(`This match was recorded as ${formatLabel(was)}, not ${formatLabel(rec.format)}.`);
+    const format = rec.format ?? was ?? 'standard';
+    const a = versionForSeat(rec.seats[0], rec.engine.name, format);
+    const b = versionForSeat(rec.seats[1], rec.engine.name, format);
     let sessionId = rec.sessionId;
     if (sessionId && !store.get('sessions', sessionId)) throw bad('Unknown sessionId.');
-    if (!sessionId) sessionId = existing?.sessionId ?? engineSession((rec.startedAt ?? now()).slice(0, 10)).id;
+    if (sessionId) checkSessionFormat(sessionId, format);
+    let pickTag: string | undefined;
+    if (!sessionId && !existing) {
+      const date = (rec.startedAt ?? now()).slice(0, 10);
+      const pick = intentFor(rec, format, [a, b]);
+      const q = pick?.intent.mode === 'question' && pick.intent.questionId ? store.get<Question>('questions', pick.intent.questionId) : undefined;
+      if (pick && !pick.matches) pickTag = 'not-the-picked-list';
+      else if (pick?.intent.mode === 'counted') sessionId = countedSession(date, format).id;
+      else if (q) sessionId = questionSession(q, date, format).id;
+    }
+    if (!sessionId) sessionId = existing?.sessionId ?? engineSession((rec.startedAt ?? now()).slice(0, 10), format).id;
     for (const s of rec.seats) {
       if (!store.all<Player>('players').some((p) => p.name.toLowerCase() === s.player.toLowerCase())) store.put('players', { id: store.newId(), name: s.player, createdAt: now() });
     }
     const games = rec.games.map((g, i) => ({ number: g.number ?? i + 1, aOnPlay: g.onPlay === 0, winner: g.winner === null ? 'draw' : g.winner === 0 ? 'a' : 'b', turns: g.turns, seed: g.seed } as Match['games'][number]));
     const downgrade: SessionMode | undefined = rec.usedManualMode || rec.downgradeTo === 'exploration' ? 'exploration' : undefined;
     const m: Match = {
-      id: existing?.id ?? store.newId(), sessionId, aVersionId: a.id, bVersionId: b.id, aPlayer: rec.seats[0].player, bPlayer: rec.seats[1].player,
+      id: existing?.id ?? store.newId(), sessionId, format, aVersionId: a.id, bVersionId: b.id, aPlayer: rec.seats[0].player, bPlayer: rec.seats[1].player,
       games, winner: rec.matchWinner === undefined ? undefined : rec.matchWinner === 0 ? 'a' : 'b',
       complete: rec.complete, modeOverride: downgrade ?? existing?.modeOverride, source: 'engine',
       engine: { name: rec.engine.name, version: rec.engine.version, recordId: rec.recordId, seed: rec.games[0]?.seed },
-      notes: existing?.notes ?? '', tags: existing?.tags ?? (rec.usedManualMode ? ['manual-mode'] : []), createdAt: existing?.createdAt ?? now(),
+      notes: existing?.notes ?? '', tags: existing?.tags ?? [...(rec.usedManualMode ? ['manual-mode'] : []), ...(pickTag ? [pickTag] : []), ...(rec.format ? [] : ['format-not-reported'])], createdAt: existing?.createdAt ?? now(),
     };
     // Keep what the team already added: loss tags, notes, the opponent's archetype.
     if (existing) {
@@ -846,6 +1167,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       m.lossReasons = existing.lossReasons;
     }
     m.bDeckId = b.deckId;
+    applyGameNotes(m);
     store.put('matches', m);
     const s = store.get<Session>('sessions', sessionId)!;
     return { created: !existing, matchId: m.id, sessionId, counts: m.complete && matchMode(m, new Map([[s.id, s]])) !== 'exploration' };
