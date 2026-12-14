@@ -62,4 +62,25 @@ describe("hang watchdog", () => {
     expect(screen.queryByRole("status")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("counts a Phase panel beside the table but not the table's own buttons", () => {
+    show(choose);
+    const { rerender } = render(
+      <>
+        <div className="tt"><button type="button">Log</button></div>
+        <div className="panel"><button type="button">Don't Pay</button></div>
+        <StuckPrompt />
+      </>,
+    );
+    act(() => vi.advanceTimersByTime(STUCK_AFTER_MS * 2));
+    expect(screen.queryByRole("status")).toBeNull();
+    rerender(
+      <>
+        <div className="tt"><button type="button">Log</button></div>
+        <StuckPrompt />
+      </>,
+    );
+    act(() => vi.advanceTimersByTime(STUCK_AFTER_MS * 3));
+    expect(screen.getByRole("status").textContent).toContain("Use Phase's table");
+  });
 });

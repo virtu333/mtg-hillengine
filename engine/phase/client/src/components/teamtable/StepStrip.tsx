@@ -12,20 +12,15 @@ export const STRIP: ReadonlyArray<{ phase: Phase; label: string }> = [
   { phase: "DeclareAttackers", label: "Attackers" },
   { phase: "DeclareBlockers", label: "Blockers" },
   { phase: "CombatDamage", label: "Damage" },
+  { phase: "EndCombat", label: "End combat" },
   { phase: "PostCombatMain", label: "Main 2" },
   { phase: "End", label: "End" },
+  { phase: "Cleanup", label: "Cleanup" },
 ];
 
-/** Where the current step sits on the strip (untap has no slot; cleanup shows as End). */
+/** Where the current step sits on the strip (untap has no slot). */
 function stripIndex(phase: Phase | undefined): number {
-  switch (phase) {
-    case "EndCombat":
-      return STRIP.findIndex((s) => s.phase === "CombatDamage");
-    case "Cleanup":
-      return STRIP.findIndex((s) => s.phase === "End");
-    default:
-      return STRIP.findIndex((s) => s.phase === phase);
-  }
+  return STRIP.findIndex((s) => s.phase === phase);
 }
 
 function stopsOn(stops: readonly PhaseStop[], phase: Phase, mine: boolean): boolean {
