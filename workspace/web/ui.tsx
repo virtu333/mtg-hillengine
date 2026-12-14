@@ -72,3 +72,13 @@ export function useDebounced<T>(value: T, ms = 300): T {
   useEffect(() => { const t = setTimeout(() => setV(value), ms); return () => clearTimeout(t); }, [value, ms]);
   return v;
 }
+
+/** What a page is for, shown only while it has nothing in it. */
+export function Explainer({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="card col" style={{ padding: '36px 44px', gap: 10, maxWidth: 900 }}>
+      <div style={{ fontSize: 16, fontWeight: 500 }}>{title}</div>
+      <div className="muted" style={{ lineHeight: 1.55, maxWidth: 560 }}>{children}</div>
+    </div>
+  );
+}

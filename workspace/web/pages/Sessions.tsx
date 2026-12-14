@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { api, apiBytes } from '../api.ts';
 import { matchResult } from '../../shared/analytics.ts';
 import { LOSS_REASONS, MODE_INFO, type Game, type Match, type Session, type SessionMode, type VoiceNote } from '../../shared/model.ts';
-import { fmtDate, go, Modal, today, useApi, useToast } from '../ui.tsx';
+import { Explainer, fmtDate, go, Modal, today, useApi, useToast } from '../ui.tsx';
 import { Mic, Playback, useMeta } from '../voice.tsx';
 import { useMe } from '../auth.tsx';
 import type { DeckSummary, Player, Question, VersionRef } from '../types.ts';
 
 type SessionRow = Session & { matchCount: number; completeCount: number };
-const MODE_OPTIONS: [SessionMode, string][] = [['controlled', 'Controlled test'], ['ladder', 'Leagues and ladder'], ['rehearsal', 'Rehearsal'], ['exploration', 'Exploration (not counted)']];
+const MODE_OPTIONS: [SessionMode, string][] = [['counted', 'Counted'], ['controlled', 'Controlled test'], ['ladder', 'Leagues and ladder'], ['rehearsal', 'Rehearsal'], ['exploration', 'Practice (not counted)']];
 /** Matches as the session endpoint returns them, with deck names filled in. */
 type MatchRow = Match & { aDeckName: string; bDeckName: string };
 
@@ -33,15 +33,19 @@ function SessionList() {
   return (
     <>
       <div className="bar">
-        <h1>Sessions</h1><div className="grow" />
+        <h1>Matches</h1><div className="grow" />
         {!!data?.length && <button className="btn ghost" onClick={exportCsv}>Export</button>}
         <button className="btn" onClick={() => setCreating(true)}>New session</button>
         <button className="btn primary" onClick={() => setLogging(true)} disabled={!versions.data}>Log match</button>
       </div>
-      {data && !data.length && <div className="card empty">No sessions yet.</div>}
+      {data && !data.length && (
+        <Explainer title="Every match the team plays.">
+          Games started from Play land here on their own. Log the ones you play on Arena, MTGO or paper. Matches are grouped into sessions: a test night, a league, a rehearsal. Practice sessions are kept but don't count toward win rates.
+        </Explainer>
+      )}
       {!!data?.length && (
         <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 900 }}>
-          <table className="t">
+          <table className="t stack lead2">
             <thead><tr><th style={{ width: '14%' }}>Date</th><th>Session</th><th style={{ width: '22%' }}>Mode</th><th style={{ width: '12%' }}>Matches</th></tr></thead>
             <tbody>
               {data.map((s) => (
@@ -115,7 +119,7 @@ function SessionView({ id }: { id: string }) {
       </div>
       {!matches.length ? <div className="card empty">No matches yet. Add a result, or play in the engine and it will appear here.</div> : (
         <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 1000 }}>
-          <table className="t">
+          <table className="t stack">
             <thead><tr><th>Players</th>{Array.from({ length: maxGames }, (_, i) => <th key={i} style={{ width: 90 }}>G{i + 1}</th>)}<th style={{ width: 80 }}>Match</th><th style={{ width: 150 }} /></tr></thead>
             <tbody>
               {matches.map((m) => {
@@ -247,7 +251,7 @@ export function MatchForm({ sessionId, match, versions, last, onClose, onDone }:
       <datalist id="players">{players.data?.map((p) => <option key={p.id} value={p.name} />)}</datalist>
       <datalist id="decks">{decks.data?.filter((d) => !d.archived).map((d) => <option key={d.id} value={d.name} />)}</datalist>
       <div className="bar">
-        <label className="field grow">Us<select className="select" value={a} onChange={(e) => setA(e.target.value)}>{ours.map((v) => <option key={v.id} value={v.id}>{v.deckName} v{v.number}</option>)}</select></label>
+        <label className="field grow">Us<select className="select" value={a} onChange={(e) => setA(e.target.value)}>{ours.map((v) => <option key={v.id} value={v.id}>{v.deckName}{v.variant ? ` · ${v.variant}` : ''} v{v.number}</option>)}</select></label>
         <label className="field" style={{ width: 150 }}>Pilot<input className="input" list="players" value={aPlayer} onChange={(e) => setAPlayer(e.target.value)} /></label>
       </div>
       <div className="bar">

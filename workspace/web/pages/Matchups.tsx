@@ -6,10 +6,10 @@ import { Playback } from '../voice.tsx';
 import { MODE_INFO, type Match, type SessionMode, type VoiceNote } from '../../shared/model.ts';
 import { SimGrid } from './SimMatchups.tsx';
 
-const SOURCES: [string, string][] = [['controlled', 'Controlled tests'], ['ladder', 'Leagues and ladder'], ['rehearsal', 'Rehearsals'], ['controlled,ladder,rehearsal', 'All counted'], ['sim', 'Simulated']];
+const SOURCES: [string, string][] = [['counted', 'Team games'], ['controlled', 'Question tests'], ['ladder', 'Leagues and ladder'], ['rehearsal', 'Rehearsals'], ['counted,controlled,ladder,rehearsal', 'All counted'], ['sim', 'Simulated']];
 
 export function MatchupsPage() {
-  const [modes, setModes] = useState('controlled,ladder,rehearsal');
+  const [modes, setModes] = useState('counted,controlled,ladder,rehearsal');
   const [allVersions, setAllVersions] = useState(false);
   const sim = modes === 'sim';
   const { data } = useApi<Matrix>(sim ? null : `/analytics/matrix?modes=${modes}&current=${allVersions ? 0 : 1}`, [modes, allVersions]);
@@ -55,7 +55,7 @@ function Cell({ c, on, pick }: { c?: CellStats; on: boolean; pick: () => void })
   const bg = !enough ? undefined : c.interval.lo > 0.5 ? '#E3F1E7' : c.interval.hi < 0.5 ? '#FBEBDD' : c.interval.p >= 0.5 ? 'var(--tint-good)' : 'var(--tint-bad)';
   return (
     <td style={{ background: bg, cursor: 'pointer', outline: on ? '2px solid var(--accent)' : undefined, outlineOffset: -2 }} onClick={pick}>
-      {enough ? <><strong style={{ fontSize: 15 }}>{pct(c.interval.p)}</strong> <span className="small muted">{rec(c.matches)}</span><div className="small muted">{Math.round(c.interval.lo * 100)}–{Math.round(c.interval.hi * 100)}</div></> : <span className="small muted">{rec(c.matches)}</span>}
+      {enough ? <><strong style={{ fontSize: 15 }}>{pct(c.interval.p)}</strong> <span className="small muted">{rec(c.matches)}</span><div className="small muted" title={`95% likely range: ${Math.round(c.interval.lo * 100)}% to ${Math.round(c.interval.hi * 100)}%`}>{Math.round(c.interval.lo * 100)}–{Math.round(c.interval.hi * 100)}%</div></> : <span className="small muted">{rec(c.matches)}</span>}
     </td>
   );
 }

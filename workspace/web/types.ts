@@ -10,8 +10,14 @@ export type * from '../shared/model.ts';
 export interface DeckSummary extends Deck {
   latest?: { id: string; number: number; checksum: string; createdAt: string; mainCount: number; sideCount: number; errors: number; firstIssue?: string };
   matchesOnLatest: number;
+  /** Colors of the main line's nonland cards, with how many cards carry each. */
+  colors?: DeckColor[];
+  /** Newest version of each variant. */
+  variants?: { id: string; number: number; name: string }[];
 }
+export interface DeckColor { color: string; cards: number }
+export interface WLD { w: number; l: number; d: number }
 export interface VersionView extends DeckVersion { checksum: string; mainCount: number; sideCount: number; issues: Issue[]; diff: DiffLine[] }
-export interface DeckDetail { deck: Deck; versions: VersionView[]; guides: { id: string; deckVersionId: string; frozen: boolean }[]; cards: Record<string, CardInfo> }
-export interface VersionRef { id: string; deckId: string; number: number; deckName: string; kind: 'ours' | 'gauntlet'; checksum: string; latest: boolean }
+export interface DeckDetail { deck: Deck; versions: VersionView[]; guides: { id: string; deckVersionId: string; frozen: boolean; updatedAt: string }[]; records: Record<string, WLD>; colors: DeckColor[]; cards: Record<string, CardInfo> }
+export interface VersionRef { id: string; deckId: string; number: number; variant?: string; deckName: string; kind: 'ours' | 'gauntlet'; checksum: string; latest: boolean }
 export interface GuideView extends Guide { deck?: { id: string; name: string }; version?: { id: string; number: number }; stale: boolean; compiled: GuideResult | null }
