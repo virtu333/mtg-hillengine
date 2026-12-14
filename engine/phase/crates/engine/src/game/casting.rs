@@ -42190,11 +42190,16 @@ fn cant_be_activated_static_hits(
             return false;
         }
     }
-    // CR 602.5: The permanent-axis — does the object whose ability is being
-    // activated match the static's filter? `ControllerRef` is resolved against
-    // the static's source controller (`bf_id`), not the caster.
+    // CR 602.5 + CR 109.2: The permanent-axis — does the object whose ability is
+    // being activated match the static's filter? `ControllerRef` is resolved
+    // against the static's source controller (`bf_id`), not the caster. A
+    // zone-less type description ("Activated abilities of artifacts, creatures,
+    // and planeswalkers" — Clarion Conqueror, Cursed Totem, Stony Silence)
+    // names only permanents on the battlefield, so a creature card's graveyard
+    // or hand ability is untouched; a "sources with the chosen name"
+    // description (Pithing Needle, CR 109.2c) still reaches every zone.
     let filter_ctx = super::filter::FilterContext::from_source(state, bf_id);
-    if !super::filter::matches_target_filter(
+    if !super::filter::matches_object_in_current_zone(
         state,
         activating_source_id,
         source_filter,
@@ -42450,11 +42455,16 @@ fn cant_activate_during_static_hits_for(
     // CR 602.5 + CR 109.2: When the static narrows the prohibited ability's
     // source (e.g. Grand Abolisher / Myrel: "of artifacts, creatures, or
     // enchantments" — battlefield permanents per CR 109.2), only objects
-    // matching `def.affected` are prohibited.
+    // matching `def.affected` are prohibited, read in the object's current zone
+    // (the same CR 109.2 matcher the `CantBeActivated` permanent axis uses).
     if let Some(ref affected) = def.affected {
         let filter_ctx = super::filter::FilterContext::from_source(state, bf_obj.id);
-        if !super::filter::matches_target_filter(state, activating_source_id, affected, &filter_ctx)
-        {
+        if !super::filter::matches_object_in_current_zone(
+            state,
+            activating_source_id,
+            affected,
+            &filter_ctx,
+        ) {
             return false;
         }
     }

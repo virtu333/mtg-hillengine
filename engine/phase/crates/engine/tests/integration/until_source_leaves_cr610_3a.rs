@@ -607,3 +607,75 @@ fn copy_until_exile_is_not_returned_when_a_blinked_source_leaves() {
         "CR 610.3 + CR 400.7: the flickered Angel leaving does not return C1"
     );
 }
+
+/// CR 610.3 + CR 704.3 + CR 704.5f: an "until this leaves" return is checked by
+/// state-based actions before any player receives priority. Banisher Priest
+/// exiles a 0/0 that was alive only through its +1/+1 counters; when Priest is
+/// bounced, the card returns as a new object with no counters (CR 400.7), so it
+/// is a 0/0 and dies before P0 gets priority after Unsummon resolves — and its
+/// dies trigger is already on the stack at that priority (CR 704.3 puts
+/// waiting triggers on the stack before priority).
+#[test]
+fn returned_zero_toughness_creature_dies_before_priority_and_its_trigger_waits() {
+    const COUNTER_FED: &str = "When this creature dies, you gain 3 life.";
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let priest = scenario
+        .add_creature_to_hand_from_oracle(P0, "Banisher Priest", 2, 2, BANISHER_PRIEST)
+        .with_mana_cost(ManaCost::zero())
+        .id();
+    let fed = scenario
+        .add_creature_from_oracle(P1, "Counter-Fed Ooze", 0, 0, COUNTER_FED)
+        .id();
+    scenario.with_counter(fed, engine::types::counter::CounterType::Plus1Plus1, 2);
+    let unsummon = scenario
+        .add_spell_to_hand_from_oracle(P0, "Unsummon", true, UNSUMMON)
+        .with_mana_cost(ManaCost::zero())
+        .id();
+    let mut runner = scenario.build();
+
+    runner.cast(priest).commit();
+    drive(&mut runner, priority_with_stack(0), VecDeque::from([fed]));
+    assert_eq!(
+        runner.state().objects[&fed].zone,
+        Zone::Exile,
+        "reach-guard: Priest exiled the 2/2"
+    );
+    let life_before = runner.state().players[1].life;
+
+    runner.cast(unsummon).target_object(priest).commit();
+    drive(
+        &mut runner,
+        |state: &GameState| {
+            matches!(state.waiting_for, WaitingFor::Priority { .. })
+                && state.objects[&unsummon].zone == Zone::Graveyard
+        },
+        VecDeque::new(),
+    );
+    let state = runner.state();
+    assert_eq!(state.objects[&priest].zone, Zone::Hand);
+    assert!(
+        !state
+            .battlefield
+            .iter()
+            .any(|id| state.objects[id].name == "Counter-Fed Ooze"),
+        "CR 704.5f: the returned 0/0 is gone before anyone gets priority"
+    );
+    assert!(
+        state.players[1]
+            .graveyard
+            .iter()
+            .any(|id| state.objects[id].name == "Counter-Fed Ooze"),
+        "it returned, then died to the state-based action"
+    );
+    assert!(
+        state
+            .stack
+            .iter()
+            .any(|entry| matches!(entry.kind, StackEntryKind::TriggeredAbility { .. })),
+        "CR 704.3: its dies trigger is on the stack at this priority"
+    );
+
+    drive(&mut runner, priority_with_stack(0), VecDeque::new());
+    assert_eq!(runner.state().players[1].life, life_before + 3);
+}

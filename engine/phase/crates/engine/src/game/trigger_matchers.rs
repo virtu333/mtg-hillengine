@@ -3992,15 +3992,24 @@ pub(super) fn match_becomes_target(
                 // A creature card targeted in a graveyard (Nezumi Graverobber's
                 // flip side) or exile is not "a creature", so it does not fire
                 // the trigger even though the card has the creature type.
-                if super::filter::filter_denotes_battlefield_permanent(filter)
-                    && state
-                        .objects
-                        .get(object_id)
-                        .is_none_or(|obj| obj.zone != Zone::Battlefield)
-                {
-                    return false;
+                //
+                // CR 109.2b + CR 115.1: "a creature or creature spell you
+                // control" (Surrak, Elusive Hunter) is a union of a permanent
+                // leg and a stack-spell leg. Admit the zone leg by leg, so the
+                // spell leg can match a spell on the stack while the zone-less
+                // permanent leg still refuses a creature card in a graveyard.
+                let on_battlefield = state
+                    .objects
+                    .get(object_id)
+                    .is_some_and(|obj| obj.zone == Zone::Battlefield);
+                let leg_matches = |leg: &TargetFilter| {
+                    (on_battlefield || !super::filter::filter_denotes_battlefield_permanent(leg))
+                        && target_filter_matches_object(state, *object_id, leg, source_context)
+                };
+                match filter {
+                    TargetFilter::Or { filters } => filters.iter().any(leg_matches),
+                    leg => leg_matches(leg),
                 }
-                valid_card_matches(trigger, state, *object_id, source_context)
             } else {
                 *object_id == source_id
             }

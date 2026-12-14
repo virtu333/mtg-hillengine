@@ -19273,6 +19273,7 @@ mod paused_pick_attach_host_tests {
                 producer_effect: None,
                 selected: None,
                 group: None,
+                destination: None,
             });
         let mut pending = PendingContinuation::new(Box::new(chain), state);
         pending.search_attach_host = host;

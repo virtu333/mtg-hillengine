@@ -4961,7 +4961,17 @@ pub(crate) fn filter_implies_battlefield_permanent(filter: &TargetFilter) -> boo
         // The terms of one `Typed` filter are conjunctive ("artifact creature"),
         // so one battlefield-only term settles it.
         TargetFilter::Typed(tf) => tf.type_filters.iter().any(type_implies_battlefield),
-        TargetFilter::And { filters } => filters.iter().any(filter_implies_battlefield_permanent),
+        // CR 109.2 + CR 109.2b: a conjunct that scopes the object to the stack
+        // ("a creature spell" = `And[StackSpell, Typed{Creature}]`) describes a
+        // spell or ability on the stack, never a permanent, whatever its types.
+        TargetFilter::And { filters } => {
+            !filters.iter().any(|f| {
+                matches!(
+                    f,
+                    TargetFilter::StackSpell | TargetFilter::StackAbility { .. }
+                )
+            }) && filters.iter().any(filter_implies_battlefield_permanent)
+        }
         TargetFilter::Or { filters } => {
             !filters.is_empty() && filters.iter().all(filter_implies_battlefield_permanent)
         }
@@ -13691,10 +13701,27 @@ pub(crate) fn matches_stack_entry_object_target(
     filter: &TargetFilter,
     ctx: &FilterContext<'_>,
 ) -> bool {
+    matches_object_in_current_zone(state, object_id, filter, ctx)
+}
+
+/// CR 109.2: Match `object_id` against a rules-text description of objects in
+/// the zone the object is in now. A description that names a permanent card
+/// type or subtype but no zone (and not "card", "spell" or "source") "means a
+/// permanent of that card type or subtype on the battlefield", so it admits
+/// only a battlefield object; an explicitly zoned, "card", "source"
+/// (`HasChosenName`, CR 109.2c) or self-referential description matches in any
+/// zone its own props allow. Each `Or` alternative is read independently, so
+/// "creatures and creature cards in graveyards" keeps both halves.
+pub(crate) fn matches_object_in_current_zone(
+    state: &GameState,
+    object_id: ObjectId,
+    filter: &TargetFilter,
+    ctx: &FilterContext<'_>,
+) -> bool {
     if let TargetFilter::Or { filters } = filter {
         return filters
             .iter()
-            .any(|filter| matches_stack_entry_object_target(state, object_id, filter, ctx));
+            .any(|filter| matches_object_in_current_zone(state, object_id, filter, ctx));
     }
     let on_battlefield = state
         .objects

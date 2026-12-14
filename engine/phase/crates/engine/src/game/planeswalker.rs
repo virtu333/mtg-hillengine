@@ -1,4 +1,3 @@
-use crate::types::card_type::CoreType;
 use crate::types::events::GameEvent;
 use crate::types::game_state::{
     CastPaymentMode, GameState, PendingCast, PendingCostMoveResume, StackEntry, StackEntryKind,
@@ -139,10 +138,12 @@ fn can_activate_loyalty_ability_impl(
         None => return false,
     };
 
-    // CR 306.5d: Must be a planeswalker on the battlefield controlled by player.
-    if !obj.card_types.core_types.contains(&CoreType::Planeswalker) {
-        return false;
-    }
+    // CR 606.3: "a loyalty ability of a permanent they control" — the gate is a
+    // permanent on the battlefield controlled by `player`, not a planeswalker.
+    // CR 606.2 makes an ability a loyalty ability by its loyalty-symbol cost
+    // (checked below); "normally" only planeswalkers have them, but a permanent
+    // that stops being a planeswalker keeps its loyalty abilities (Kaito, Bane of
+    // Nightmares as a creature on his controller's turn — ruling 2024-09-20).
     if obj.zone != crate::types::zones::Zone::Battlefield {
         return false;
     }
@@ -1093,12 +1094,12 @@ mod tests {
         assert!(state.objects[&pw].loyalty_activations_this_turn > 0);
         assert!(!state.stack.is_empty());
 
-        // Non-walker holder pin (P1-R2 preservation): the same quoted def
-        // direct-installed on a non-walker object refuses via the planeswalker
-        // type check (`:88`) — which precedes the restriction consult
-        // (`:155-172`) — both before and after the attach. Pins
-        // gate-structural stability, not the fix; excluded from the revert-red
-        // claim.
+        // Non-walker holder: CR 606.2 makes the quoted def a loyalty ability by
+        // its loyalty-symbol cost, and CR 606.3 lets a player activate "a
+        // loyalty ability of a permanent they control" — not only of a
+        // planeswalker. The same def direct-installed on a non-walker permanent
+        // activates at sorcery speed under the same gates (its [0] cost needs
+        // no counters, CR 606.6). Excluded from the revert-red claim.
         let holder = create_object(
             &mut state,
             CardId(777),
@@ -1113,9 +1114,10 @@ mod tests {
         state.priority_player = PlayerId(0);
         let result = handle_activate_loyalty(&mut state, PlayerId(0), holder, 0, &mut events);
         assert!(
-            result.is_err(),
-            "non-walker holder must refuse pre- and post-fix"
+            result.is_ok(),
+            "a non-walker permanent's loyalty ability activates (CR 606.3)"
         );
+        assert_eq!(state.objects[&holder].loyalty_activations_this_turn, 1);
     }
 
     /// Build the Phase 3 activation board: Bolas(4) with one hand-built printed

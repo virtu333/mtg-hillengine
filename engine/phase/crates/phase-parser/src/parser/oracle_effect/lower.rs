@@ -4329,6 +4329,46 @@ fn is_exile_resolving_return_rider(sub: &AbilityDefinition) -> bool {
     )
 }
 
+/// CR 608.2c + CR 608.2d + CR 115.10a: an untargeted move whose card is
+/// chosen while the effect is applied ("exile a card from an opponent's
+/// graveyard", Deadly Cover-Up; "exile a creature card from your hand",
+/// Grizzled Huntmaster) declares no target, so the following "search ... for
+/// any number of cards with that name" (and its "its owner's" zones) can name
+/// only the card that move chose. The move must hand its result to the search;
+/// otherwise the resolution choice forwards the unchosen candidates as a zone
+/// partition and the name is read from the wrong card.
+///
+/// Keyed on the same-name read alone: a bare `ParentTarget*` reader after a
+/// resolution pick may instead name an earlier announced target (Heated
+/// Argument's "that creature's controller"), so it is left to its own
+/// binding.
+fn resolution_pick_names_same_name_search(
+    effect: &Effect,
+    timing: TargetChoiceTiming,
+    sub: &AbilityDefinition,
+) -> bool {
+    let Effect::ChangeZone { target, .. } = effect else {
+        return false;
+    };
+    if target.is_context_ref() || timing != TargetChoiceTiming::Resolution {
+        return false;
+    }
+    let search_filter = match &*sub.effect {
+        Effect::SearchLibrary { filter, .. } => Some(filter),
+        _ => None,
+    };
+    sub.effect
+        .target_filter()
+        .into_iter()
+        .chain(crate::types::ability::mass_population_target(&sub.effect))
+        .chain(search_filter)
+        .any(|filter| {
+            crate::types::ability::filter_contains_filter_prop(filter, &|prop| {
+                matches!(prop, FilterProp::SameNameAsParentTarget)
+            })
+        })
+}
+
 pub(super) fn rewire_result_anchored_subchain(def: &mut AbilityDefinition) {
     if let Some(sub) = def.sub_ability.as_mut() {
         let sub_is_attach_with_zone_changed_cond = matches!(*sub.effect, Effect::Attach { .. })
@@ -4368,6 +4408,7 @@ pub(super) fn rewire_result_anchored_subchain(def: &mut AbilityDefinition) {
                 && (sub_is_attach_with_zone_changed_cond
                     || attach_anaphor_names_moved_card
                     || sub_targets_moved_card(sub)))
+            || resolution_pick_names_same_name_search(&def.effect, def.target_choice_timing, sub)
         {
             def.forward_result = true;
         }

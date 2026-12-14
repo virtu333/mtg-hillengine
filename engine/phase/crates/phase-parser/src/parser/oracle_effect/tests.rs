@@ -4090,6 +4090,132 @@ fn infer_origin_zone_handles_command_zone() {
 }
 
 #[test]
+fn infer_origin_zone_handles_untargeted_opponent_possessive() {
+    // CR 109.2a + CR 400.1: in an untargeted clause "an opponent's" names the
+    // zone the card comes from, like the targeted possessives do.
+    assert_eq!(
+        infer_origin_zone("a card from an opponent's graveyard"),
+        Some(Zone::Graveyard)
+    );
+    assert_eq!(
+        infer_origin_zone("a card from an opponent's hand"),
+        Some(Zone::Hand)
+    );
+    // A targeted clause keeps its existing origin-less shape (Lochmere
+    // Serpent; `shape_ineligible_late_owners_keep_old_scalar_...`).
+    assert_eq!(
+        infer_origin_zone("target card from an opponent's graveyard"),
+        None
+    );
+}
+
+/// Walk a spell's chain and return the first `ChangeZone` node into exile.
+fn first_exile_change_zone(def: &AbilityDefinition) -> &AbilityDefinition {
+    std::iter::successors(Some(def), |node| node.sub_ability.as_deref())
+        .find(|node| {
+            matches!(
+                &*node.effect,
+                Effect::ChangeZone {
+                    destination: Zone::Exile,
+                    ..
+                }
+            )
+        })
+        .expect("chain must contain an exile ChangeZone")
+}
+
+/// CR 115.1a + CR 115.10a + CR 608.2d: "exile a card from an opponent's
+/// graveyard" has no "target", so the card is chosen as the spell resolves,
+/// not announced as a cast-time target (Deadly Cover-Up: an empty opponent
+/// graveyard must not make the spell uncastable). The evidence gate stays on
+/// the node; the targeted sibling keeps its stack-time slot.
+#[test]
+fn untargeted_card_from_opponents_graveyard_is_a_resolution_choice() {
+    let parsed = parse_oracle_text(
+        "As an additional cost to cast this spell, you may collect evidence 6.\nDestroy all creatures. If evidence was collected, exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.",
+        "Deadly Cover-Up",
+        &[],
+        &["Sorcery".into()],
+        &[],
+    );
+    let exile = first_exile_change_zone(&parsed.abilities[0]);
+    let Effect::ChangeZone { origin, target, .. } = &*exile.effect else {
+        unreachable!()
+    };
+    assert_eq!(*origin, Some(Zone::Graveyard));
+    assert_eq!(target.extract_in_zone(), Some(Zone::Graveyard));
+    assert_eq!(exile.target_choice_timing, TargetChoiceTiming::Resolution);
+    // CR 608.2c: the same-name search reads the card this move chose, which
+    // only the move's result can supply (no target was announced).
+    assert!(
+        exile.forward_result,
+        "the chosen card feeds the same-name search"
+    );
+    assert!(
+        matches!(
+            exile.condition,
+            Some(AbilityCondition::AdditionalCostPaid { .. })
+        ),
+        "the exile stays gated on the collected evidence: {:?}",
+        exile.condition
+    );
+
+    for (name, text) in [
+        (
+            "Scavenging Harpy",
+            "Flying\nWhen this creature enters, exile target card from an opponent's graveyard.",
+        ),
+        (
+            "Nezumi Graverobber",
+            "{1}{B}: Exile target card from an opponent's graveyard.",
+        ),
+    ] {
+        let parsed = parse_oracle_text(text, name, &[], &["Creature".into()], &[]);
+        let root = parsed
+            .triggers
+            .first()
+            .and_then(|t| t.execute.as_deref())
+            .or_else(|| parsed.abilities.first())
+            .expect("ability");
+        let exile = first_exile_change_zone(root);
+        assert_eq!(
+            exile.target_choice_timing,
+            TargetChoiceTiming::Stack,
+            "{name}: a printed \"target\" stays a stack-time target"
+        );
+    }
+}
+
+/// CR 608.2c + CR 608.2d: a resolution-chosen move forwards its card to a
+/// following same-name search (the class of Deadly Cover-Up, Unexpected
+/// Conversion, Grizzled Huntmaster), and only to that reader: a later
+/// "that creature's controller" names the earlier announced target (Heated
+/// Argument), so that move is not stamped.
+#[test]
+fn resolution_pick_forwards_only_to_same_name_search() {
+    let parsed = parse_oracle_text(
+        "Draw two cards. Then you may exile an instant or sorcery card from your hand. If you do, search your hand and library for any number of cards with the same name, exile them, then shuffle. Seek an instant or sorcery card for each card exiled from your hand this way.",
+        "Unexpected Conversion",
+        &[],
+        &["Sorcery".into()],
+        &[],
+    );
+    let exile = first_exile_change_zone(&parsed.abilities[0]);
+    assert_eq!(exile.target_choice_timing, TargetChoiceTiming::Resolution);
+    assert!(exile.forward_result);
+
+    let parsed = parse_oracle_text(
+        "Heated Argument deals 6 damage to target creature. You may exile a card from your graveyard. If you do, Heated Argument also deals 2 damage to that creature's controller.",
+        "Heated Argument",
+        &[],
+        &["Instant".into()],
+        &[],
+    );
+    let exile = first_exile_change_zone(&parsed.abilities[0]);
+    assert!(!exile.forward_result);
+}
+
+#[test]
 fn inferred_top_of_your_library_origin_adds_owner_constraint() {
     let filter = add_inferred_origin_constraints_to_target(
         TargetFilter::Typed(TypedFilter::card()),

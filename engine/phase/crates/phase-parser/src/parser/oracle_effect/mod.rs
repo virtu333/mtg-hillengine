@@ -64470,13 +64470,22 @@ fn infer_origin_zone(lower: &str) -> Option<Zone> {
         // opponent's" (Hypnox, Into the Earthen Maw) alike — resolve
         // structurally through the shared zone suffix, not the `POSSESSIVES`
         // text list below (which deliberately excludes targeted possessives).
-        if props.iter().any(|prop| {
-            matches!(
-                prop,
-                FilterProp::Owned {
-                    controller: ControllerRef::TargetPlayer | ControllerRef::TargetOpponent,
-                }
-            )
+        // CR 109.2a + CR 400.1 + CR 115.10a: the untargeted opponent-owner
+        // possessive "an opponent's" is absent from that list too, yet in an
+        // untargeted clause it still names the zone the card is taken from
+        // ("exile a card from an opponent's graveyard", Deadly Cover-Up).
+        // Without the origin, that single-zone described choice is mistimed as
+        // a cast-time target (`lower::change_zone_target_choice_timing`). A
+        // clause that says "target" keeps its existing origin-less shape.
+        let untargeted = !scan_contains_phrase(lower, "target");
+        if props.iter().any(|prop| match prop {
+            FilterProp::Owned {
+                controller: ControllerRef::TargetPlayer | ControllerRef::TargetOpponent,
+            } => true,
+            FilterProp::Owned {
+                controller: ControllerRef::Opponent,
+            } => untargeted,
+            _ => false,
         }) {
             return Some(zone);
         }

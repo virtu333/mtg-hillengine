@@ -10,7 +10,7 @@ use crate::types::ability::{
 };
 use crate::types::events::GameEvent;
 use crate::types::game_state::{GameState, PendingDestroyProvenance, ZoneChangeAnnouncement};
-use crate::types::identifiers::ObjectId;
+use crate::types::identifiers::{ObjectId, TrackedSetId};
 use crate::types::proposed_event::ProposedEvent;
 use crate::types::zones::Zone;
 
@@ -381,8 +381,50 @@ pub(super) fn destroyed_targets(state: &GameState, ability: &ResolvedAbility) ->
         {
             crate::game::targeting::resolved_targets(ability, filter, state)
         }
+        // CR 608.2c + CR 611.2c: "Destroy those creatures" after an instruction
+        // that affected a population without targeting it (Day of Black Sun's
+        // "Each creature with mana value X or less loses all abilities until end
+        // of turn") names the set that instruction published, not a declared
+        // target, so `ability.targets` is empty. Bind it through the shared
+        // tracked-set authority, exactly as the tap/untap and zone-change
+        // consumers do. Gated on empty targets so an inherited declared target
+        // (Twinstrike's "destroy those creatures instead") keeps priority.
+        Some(
+            filter @ (TargetFilter::TrackedSet { .. } | TargetFilter::TrackedSetFiltered { .. }),
+        ) if ability.targets.is_empty() => destroyed_tracked_set_members(state, ability, filter),
         _ => ability.live_object_targets(state),
     }
+}
+
+/// CR 608.2c: the members of the tracked set a `Destroy` names. The
+/// `TrackedSetId(0)` sentinel binds only to the set THIS resolution published
+/// (`chain_tracked_set_id`): the anaphor's antecedent is earlier text of the
+/// same ability. The authority's legacy fallback to the latest set from an
+/// earlier resolution is refused here, because a destroy that found no
+/// antecedent in its own text must destroy nothing rather than whatever
+/// another spell last affected. A concrete id (a delayed trigger that bound
+/// its set at creation, CR 603.7c) is read as given.
+fn destroyed_tracked_set_members(
+    state: &GameState,
+    ability: &ResolvedAbility,
+    filter: &TargetFilter,
+) -> Vec<TargetRef> {
+    let unbound_sentinel = matches!(
+        filter,
+        TargetFilter::TrackedSet {
+            id: TrackedSetId(0)
+        } | TargetFilter::TrackedSetFiltered {
+            id: TrackedSetId(0),
+            ..
+        }
+    ) && state.chain_tracked_set_id.is_none();
+    if unbound_sentinel {
+        return Vec::new();
+    }
+    crate::game::targeting::resolved_object_ids_for_filter(state, ability, filter)
+        .into_iter()
+        .map(TargetRef::Object)
+        .collect()
 }
 
 /// Does this destroy filter carry the "other" qualifier? A spell that creates

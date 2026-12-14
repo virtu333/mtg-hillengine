@@ -28241,16 +28241,17 @@ fn deadly_fixture() -> (
 }
 
 /// Drive Deadly through the full cast+resolution pipeline. The seed exile
-/// ("exile a card from an opponent's graveyard") surfaces a cast-time
-/// `TargetSelection` — a same-named `Grizzly Bears` is chosen as the seed so
-/// `SameNameAsParentTarget` binds that name. Collect evidence is opted in/out via
-/// `pay_evidence`; `SearchChoice` selects all offered (name-matched) cards.
+/// ("exile a card from an opponent's graveyard") has no "target" (CR 115.10a),
+/// so it is chosen while the spell resolves (CR 608.2d) through an
+/// `EffectZoneChoice` — a same-named `Grizzly Bears` is chosen as the seed so
+/// `SameNameAsParentTarget` binds that name. A cast-time `TargetSelection` is a
+/// failure. Collect evidence is opted in/out via `pay_evidence`; `SearchChoice`
+/// selects all offered (name-matched) cards.
 fn drive_deadly(
     runner: &mut crate::game::scenario::GameRunner,
     deadly: ObjectId,
     pay_evidence: bool,
 ) {
-    use crate::types::ability::TargetRef;
     let card_id = runner.state().objects[&deadly].card_id;
     runner
         .act(GameAction::CastSpell {
@@ -28262,30 +28263,23 @@ fn drive_deadly(
         .expect("Deadly cast accepted");
     for _ in 0..25 {
         match runner.state().waiting_for.clone() {
-            WaitingFor::TargetSelection {
-                target_slots,
-                selection,
-                ..
-            } => {
-                let slot = &target_slots[selection.current_slot];
+            WaitingFor::TargetSelection { .. } => {
+                panic!("CR 115.10a: Deadly Cover-Up announces no target")
+            }
+            WaitingFor::EffectZoneChoice { cards, .. } => {
                 // Choose a Grizzly Bears (not the decoy) as the seed — its name
                 // is what SameNameAsParentTarget matches.
-                let bears = slot
-                    .legal_targets
+                let bears = cards
                     .iter()
-                    .find(|t| {
-                        matches!(t, TargetRef::Object(id)
-                            if runner.state().objects.get(id).map(|o| o.name.as_str())
-                                == Some("Grizzly Bears"))
+                    .copied()
+                    .find(|id| {
+                        runner.state().objects.get(id).map(|o| o.name.as_str())
+                            == Some("Grizzly Bears")
                     })
-                    .cloned();
-                assert!(
-                    bears.is_some(),
-                    "seed must have a Grizzly Bears legal target"
-                );
+                    .expect("seed must offer a Grizzly Bears");
                 runner
-                    .act(GameAction::ChooseTarget { target: bears })
-                    .expect("seed target accepted");
+                    .act(GameAction::SelectCards { cards: vec![bears] })
+                    .expect("seed choice accepted");
             }
             WaitingFor::OptionalCostChoice { .. } => {
                 runner

@@ -74,7 +74,7 @@ use super::oracle_static::{
 };
 use super::oracle_target::{
     attachment_kinds_filter_prop, is_object_host_filter, parse_attachment_kind_disjunction,
-    parse_type_phrase_folding, parse_type_phrase_folding_with_ctx,
+    parse_type_phrase_folding, parse_type_phrase_folding_with_ctx, scope_target_spell_phrase,
     starts_with_type_list_continuation, starts_with_type_word,
 };
 use super::oracle_trigger_cause::classify_trigger_cause;
@@ -16770,6 +16770,11 @@ fn parse_single_subject<'a>(text: &'a str, ctx: &mut ParseContext) -> (TargetFil
     .parse(text)
     {
         let (filter, rest) = parse_type_phrase_folding_with_ctx(after, ctx);
+        // CR 109.2 + CR 109.2b: the head noun "spell" ("a creature spell you
+        // control") makes the subject a spell on the stack, not a permanent.
+        // The folded type phrase drops that noun, so scope it from the words
+        // it consumed, through the shared target-noun authority.
+        let filter = scope_target_spell_phrase(filter, &after[..after.len() - rest.len()]);
         // CR 508.1b: a postnominal "attacking you / your opponents / one of your
         // opponents" scopes the subject creature by the player it attacks
         // (Seifer, Balamb Rival). `parse_trigger_condition` admits it only for

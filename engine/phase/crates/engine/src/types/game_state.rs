@@ -67693,6 +67693,7 @@ Go for the Goal! — {3}, {T}: Until end of turn, target creature gains \"Whenev
                         producer_effect: None,
                         selected: Some(vec![reference]),
                         group: None,
+                        destination: None,
                     });
             }
             AbilityPinSlot::KeyedOnElseAbility => {

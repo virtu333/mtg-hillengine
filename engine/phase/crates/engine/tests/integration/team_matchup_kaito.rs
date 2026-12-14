@@ -703,7 +703,6 @@ fn m01_ninjutsu_kaito_enters_tapped_attacking_the_same_player() {
 /// not "of a planeswalker"), and Kaito's ruling 2024-09-20 says "You can still
 /// activate Kaito's loyalty abilities."
 #[test]
-#[ignore = "engine bug: loyalty abilities refused while Kaito is a creature on his controller's turn (planeswalker.rs requires the Planeswalker type)"]
 fn m01_kaito_loyalty_abilities_are_offered_on_his_controllers_turn() {
     let mut scenario = GameScenario::new();
     scenario.at_phase(Phase::PreCombatMain);
@@ -734,7 +733,6 @@ fn m01_kaito_loyalty_abilities_are_offered_on_his_controllers_turn() {
 /// CR 606.3. Kaito rulings 2024-09-20 (loyalty abilities usable while he is a
 /// creature; the [0] counts opponents who lost life).
 #[test]
-#[ignore = "engine bug: loyalty abilities refused while Kaito is a creature on his controller's turn (planeswalker.rs requires the Planeswalker type)"]
 fn m01_kaito_zero_after_ninjutsu_surveils_and_draws_one() {
     let mut b = m01_board();
     let kaito = b.kaito;
@@ -979,7 +977,6 @@ fn m02e_cast_kaito_is_summoning_sick_and_cannot_attack() {
 /// sickness only stops attacking and {T}/{Q} abilities).
 /// CR 302.6, CR 606.3.
 #[test]
-#[ignore = "engine bug: loyalty abilities refused while Kaito is a creature on his controller's turn (planeswalker.rs requires the Planeswalker type)"]
 fn m02e_cast_kaito_can_use_loyalty_while_sick() {
     let (mut runner, kaito, _) = m02e_cast_kaito();
     let plus = loyalty_index(&runner, kaito, 1).expect("+1");
@@ -1125,7 +1122,6 @@ fn kaito_minus_two_countered_by_tidebinder() -> TidebinderBoard {
 /// (layer 6 ability add/remove) + CR 613.7 (timestamp order within layer 6) +
 /// CR 613.6. CR 701.6a (countered ability), CR 701.6b (no refund).
 #[test]
-#[ignore = "engine bug: loyalty abilities refused while Kaito is a creature on his controller's turn (planeswalker.rs requires the Planeswalker type); the setup needs Kaito's [-2]"]
 fn m03_kaito_under_tidebinder_stays_a_creature_without_hexproof() {
     let mut tb = kaito_minus_two_countered_by_tidebinder();
     let r = &mut tb.runner;
@@ -1158,7 +1154,6 @@ fn m03_kaito_under_tidebinder_stays_a_creature_without_hexproof() {
 /// planeswalker with loyalty 2 and no abilities.
 /// CR 613.1f + Tidebinder text ("for as long as this creature remains").
 #[test]
-#[ignore = "engine bug: loyalty abilities refused while Kaito is a creature on his controller's turn (planeswalker.rs requires the Planeswalker type); the setup needs Kaito's [-2]"]
 fn m03b_kaito_under_tidebinder_on_opponents_turn() {
     let mut tb = kaito_minus_two_countered_by_tidebinder();
     let r = &mut tb.runner;
@@ -1179,7 +1174,6 @@ fn m03b_kaito_under_tidebinder_on_opponents_turn() {
 /// hexproof and activating any loyalty ability is rejected.
 /// Same reasoning as the 2026-12-13 ruling: CR 613.6 + CR 613.7.
 #[test]
-#[ignore = "engine bug: loyalty abilities refused while Kaito is a creature on his controller's turn (planeswalker.rs requires the Planeswalker type); the setup needs Kaito's [-2]"]
 fn m03c_kaito_under_tidebinder_on_his_controllers_next_turn() {
     let mut tb = kaito_minus_two_countered_by_tidebinder();
     let r = &mut tb.runner;
@@ -1207,7 +1201,6 @@ fn m03c_kaito_under_tidebinder_on_his_controllers_next_turn() {
 /// Tidebinder text ("for as long as this creature remains on the
 /// battlefield"); CR 611.2b is not needed: the duration simply ends.
 #[test]
-#[ignore = "engine bug: loyalty abilities refused while Kaito is a creature on his controller's turn (planeswalker.rs requires the Planeswalker type); the setup needs Kaito's [-2]"]
 fn m03d_kaito_regains_abilities_when_tidebinder_leaves() {
     let mut tb = kaito_minus_two_countered_by_tidebinder();
     let r = &mut tb.runner;
@@ -1356,7 +1349,6 @@ fn m04d_own_deadly_cover_up_destroys_kaito_on_as_turn() {
 /// it must be castable and destroy Kaito.
 /// CR 115.1a (a spell is targeted only by "target [something]"), CR 115.10a.
 #[test]
-#[ignore = "engine bug: Deadly Cover-Up is refused (\"No legal targets available\") when the opponent's graveyard is empty; its untargeted, evidence-gated exile is treated as a required target"]
 fn m04d_deadly_cover_up_castable_with_empty_opponent_graveyard() {
     let (mut r, kaito, coverup, _) = m04d_board(&[]);
     let outcome = r
@@ -1635,7 +1627,6 @@ fn m06b_torch_unbargained_then_bitter_triumph_exiles_curiosity() {
 /// Curiosity stays in the graveyard (its dies trigger no longer exists).
 /// Day of Black Sun ruling 2025-10-02; CR 603.10a; CR 613.1f.
 #[test]
-#[ignore = "engine bug: Day of Black Sun destroys nothing; \"Destroy those creatures\" reads a tracked set the lose-all-abilities GenericEffect never publishes"]
 fn m06c_day_of_black_sun_x4_curiosity_stays_dead() {
     let (mut r, curiosity, a, hand, _) =
         curiosity_vs(&[SIREN], &["Day of Black Sun"], &["Swamp"; 6]);
@@ -1836,7 +1827,6 @@ fn m25_tidebinder_counters_ninjutsu() {
 /// instead of untapping; the third untaps it.
 /// CR 122.1d, CR 502.3. Kaito ruling 2024-09-20 (stun replacement).
 #[test]
-#[ignore = "engine bug: loyalty abilities refused while Kaito is a creature on his controller's turn (planeswalker.rs requires the Planeswalker type); the setup needs Kaito's [-2]"]
 fn m26a_kaito_minus_two_stun_counters_over_untap_steps() {
     let mut scenario = GameScenario::new();
     scenario.at_phase(Phase::PreCombatMain);
@@ -2188,7 +2178,6 @@ fn m30_sunspine_lynx_stops_all_of_our_lifegain() {
 /// surveils 2 and draws one card (B lost life this turn); A stays at 20.
 /// Kaito ruling 2024-09-20 (cares whether opponents lost life).
 #[test]
-#[ignore = "engine bug: loyalty abilities refused while Kaito is a creature on his controller's turn (planeswalker.rs requires the Planeswalker type)"]
 fn m30_kaito_zero_draws_after_lynx_blanked_lifelink() {
     let mut b = m30_after_combat();
     let r = &mut b.runner;

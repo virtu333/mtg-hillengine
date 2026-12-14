@@ -2400,7 +2400,6 @@ fn m34b_nursery_saves_treefolk_and_earthbent_forest_from_day_of_judgment() {
 /// returns tapped (the delayed trigger is not an ability of the land).
 /// CR 613.1f + CR 613.7 (timestamps in layer 6), CR 701.66a.
 #[test]
-#[ignore = "engine bug: Day of Black Sun destroys nothing (its GenericEffect never publishes the \"those creatures\" tracked set that Destroy reads)"]
 fn m34c_day_of_black_sun_overrides_nursery_and_the_forest_returns() {
     let mut b = m34_sweeper_board(&[
         (DAY_OF_BLACK_SUN, Zone::Hand),
@@ -2814,7 +2813,7 @@ fn m48g_elven_passage_beholds_the_cultivator() {
 /// the Elves, both Treefolk and the earthbent Forest (which returns).
 /// Day of Black Sun text ("Destroy those creatures"), CR 701.8a.
 #[test]
-#[ignore = "engine bug: Day of Black Sun destroys nothing (its GenericEffect never publishes the \"those creatures\" tracked set that Destroy reads)"]
+#[ignore = "test expectation: Nursery stays on the battlefield here, so the returned earthbent Forest's landfall makes a NEW Treefolk; assert the two original tokens are gone, not that no Treefolk exists (see f2-report)"]
 fn m34c_control_day_of_black_sun_without_response_destroys_them() {
     let mut b = m34_sweeper_board(&[
         (DAY_OF_BLACK_SUN, Zone::Hand),

@@ -1538,7 +1538,6 @@ fn m17e_spell_snare_on_michelangelo_spell_no_recruit_trigger_and_countered() {
 /// CR 603.2 + CR 601.2c (the trigger fires as the target is chosen), CR 109.2
 /// (the word "spell" points the description at the stack).
 #[test]
-#[ignore = "engine bug: Surrak's \"or a creature spell you control\" parses as a second battlefield-creature filter, so targeting his controller's creature spell draws nothing"]
 fn m17e_surrak_draws_when_opponent_targets_our_creature_spell() {
     let (mut runner, _recruit, surrak, mike, hand0) = m17e_snare_michelangelo();
     assert!(
@@ -2342,7 +2341,6 @@ fn graveyard_named(runner: &GameRunner, p: PlayerId, name: &str) -> Vec<ObjectId
 /// any player receives priority); Seam Rip ruling 2025-07-25; Michelangelo
 /// text ("one or more").
 #[test]
-#[ignore = "engine bug: a creature returned by an \"until this leaves\" exile is not checked by state-based actions before priority (the 1/0 Hydra stays on the battlefield until the next pass)"]
 fn m44d_seam_rip_hydra_returns_as_one_zero_and_dies() {
     let (mut runner, rip, _hydra, extra, _) = m44_rip(
         GUIDING_HYDRA,

@@ -946,7 +946,6 @@ fn m24f_creature_tapped_for_drum_cannot_attack() {
 /// pay Sage's {1}{W}. CR 601.2g + CR 605.3a (mana abilities may be activated
 /// while paying), CR 605.1a (Drum's ability is a mana ability).
 #[test]
-#[ignore = "engine bug: auto payment never activates Springleaf Drum; cast is offered then refused"]
 fn m24g_auto_payment_uses_the_drum() {
     let mut s = new_scenario();
     let plains = add(&mut s, P0, "Plains", Zone::Battlefield);
@@ -2050,7 +2049,6 @@ fn m38e_guiding_hydra_from_exile_has_x_zero() {
 /// zero allowed), CR 608.2c (the instructions are followed in order), Avatar's
 /// Wrath text.
 #[test]
-#[ignore = "engine bug: Avatar's Wrath with zero chosen targets airbends nothing"]
 fn m38_wrath_with_no_target_airbends_every_creature() {
     let mut s = new_scenario();
     let momo = add(&mut s, P0, MOMO, Zone::Battlefield);
@@ -2635,7 +2633,6 @@ fn m47_kaito_loyalty_stopped() {
 /// creature (CR 606.3 "a loyalty ability of a permanent"; Kaito ruling
 /// 2024-09-20). Same engine bug batch b1 reported for M01.
 #[test]
-#[ignore = "engine bug: loyalty abilities refused while Kaito is a creature on his controller's turn (planeswalker.rs requires the Planeswalker type)"]
 fn m47_kaito_loyalty_offered_without_conqueror() {
     let (mut runner, kaito, loyalty) = kaito_loyalty_board(false);
     for i in loyalty {
@@ -2870,7 +2867,6 @@ fn m47_cryomancer_graveyard_ability_works_without_conqueror() {
 /// ("creature" without a zone means a creature permanent on the battlefield),
 /// Conqueror ruling 2025-04-04.
 #[test]
-#[ignore = "engine bug: Clarion Conqueror stops activated abilities of creature cards in graveyards"]
 fn m47_cryomancer_graveyard_ability_works_under_conqueror() {
     cryomancer_graveyard_activation(true).expect("graveyard ability under Conqueror");
 }

@@ -1709,3 +1709,226 @@ fn recovered_your_canonical_driver_selects_nonfirst_card() {
 fn already_zoned_your_canonical_driver_selects_nonfirst_card() {
     independent_player_your_canonical_case(ZONED_YOUR);
 }
+
+// ---------------------------------------------------------------------------
+// Untargeted "a card from an opponent's graveyard": a resolution-time choice.
+// ---------------------------------------------------------------------------
+
+// Verbatim Oracle (Scryfall), Deadly Cover-Up {3}{B}{B}.
+const DEADLY_COVER_UP: &str = "As an additional cost to cast this spell, you may collect evidence 6.\nDestroy all creatures. If evidence was collected, exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.";
+
+struct CoverUpBoard {
+    runner: GameRunner,
+    spell: ObjectId,
+    creature: ObjectId,
+    p1_graveyard: Vec<ObjectId>,
+    p1_hand_bears: ObjectId,
+    p1_hand_elves: ObjectId,
+    p0_hand_bears: ObjectId,
+}
+
+/// P0: Deadly Cover-Up in hand, two mana value 3 evidence cards in the
+/// graveyard, a creature on the battlefield (it dies into P0's own graveyard,
+/// so it never joins the opponent's pool), a same-named Grizzly Bears in hand
+/// (must survive: the search is scoped to the chosen card's owner). P1: the
+/// given graveyard (Grizzly Bears / Llanowar Elves by name), one Bears and one
+/// Elves in hand, and two library cards.
+fn cover_up_board(p1_graveyard: &[&str]) -> CoverUpBoard {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let spell = scenario
+        .add_spell_to_hand_from_oracle(P0, "Deadly Cover-Up", false, DEADLY_COVER_UP)
+        .with_mana_cost(ManaCost::zero())
+        .id();
+    for name in ["Evidence A", "Evidence B"] {
+        scenario
+            .add_spell_to_graveyard(P0, name, false)
+            .with_mana_cost(ManaCost::generic(3));
+    }
+    let creature = scenario.add_creature(P0, "Victim", 2, 2).id();
+    let p1_graveyard = p1_graveyard
+        .iter()
+        .map(|name| scenario.add_creature_to_graveyard(P1, name, 2, 2).id())
+        .collect();
+    let p1_hand_bears = scenario.add_card_to_hand(P1, "Grizzly Bears");
+    let p1_hand_elves = scenario.add_card_to_hand(P1, "Llanowar Elves");
+    scenario.add_card_to_library_top(P1, "Forest");
+    scenario.add_card_to_library_top(P1, "Island");
+    let p0_hand_bears = scenario.add_card_to_hand(P0, "Grizzly Bears");
+    CoverUpBoard {
+        runner: scenario.build(),
+        spell,
+        creature,
+        p1_graveyard,
+        p1_hand_bears,
+        p1_hand_elves,
+        p0_hand_bears,
+    }
+}
+
+/// Casts Deadly Cover-Up and drives it to resolution. Fails on any cast-time
+/// target prompt. At resolution, picks `seed` from the offered graveyard cards
+/// and returns the cards that were offered (empty when no choice was asked).
+fn drive_cover_up(
+    board: &mut CoverUpBoard,
+    collect: bool,
+    seed: Option<ObjectId>,
+) -> Vec<ObjectId> {
+    let runner = &mut board.runner;
+    let card_id = runner.state().objects[&board.spell].card_id;
+    runner
+        .act(GameAction::CastSpell {
+            object_id: board.spell,
+            card_id,
+            targets: vec![],
+            payment_mode: CastPaymentMode::Auto,
+        })
+        .expect("Deadly Cover-Up is castable whatever the opponent's graveyard holds");
+    let mut offered = Vec::new();
+    for _ in 0..30 {
+        match runner.state().waiting_for.clone() {
+            WaitingFor::OptionalCostChoice { .. } => {
+                runner
+                    .act(GameAction::DecideOptionalCost {
+                        index: if collect { 0 } else { 1 },
+                    })
+                    .expect("collect-evidence decision accepted");
+            }
+            WaitingFor::CollectEvidenceChoice { cards, .. } => {
+                runner
+                    .act(GameAction::SelectCards { cards })
+                    .expect("evidence accepted");
+            }
+            WaitingFor::TargetSelection { .. } => {
+                panic!("CR 115.10a: Deadly Cover-Up has no targets")
+            }
+            WaitingFor::EffectZoneChoice { cards, .. } => {
+                assert!(
+                    runner.state().stack.is_empty()
+                        || runner
+                            .state()
+                            .stack
+                            .iter()
+                            .all(|entry| entry.source_id == board.spell),
+                    "the graveyard card is chosen while the spell resolves"
+                );
+                offered = cards.clone();
+                let seed = seed.expect("a graveyard choice is only asked for when expected");
+                assert!(cards.contains(&seed), "the seed is an offered card");
+                runner
+                    .act(GameAction::SelectCards { cards: vec![seed] })
+                    .expect("graveyard card choice accepted");
+            }
+            WaitingFor::SearchChoice { cards, .. } => {
+                runner
+                    .act(GameAction::SelectCards { cards })
+                    .expect("same-name search accepted");
+            }
+            WaitingFor::Priority { .. } => {
+                if runner.state().stack.is_empty() {
+                    return offered;
+                }
+                runner.pass_both_players();
+            }
+            other => panic!("unexpected Deadly Cover-Up prompt: {other:?}"),
+        }
+    }
+    panic!("Deadly Cover-Up did not finish resolving");
+}
+
+/// CR 115.1a + CR 115.10a + CR 601.2c: "exile a card from an opponent's
+/// graveyard" is not a target, so an empty opponent graveyard can't make the
+/// spell uncastable, and without evidence nothing is chosen at all.
+#[test]
+fn untargeted_opponent_graveyard_exile_is_castable_with_empty_graveyard() {
+    for collect in [false, true] {
+        let mut board = cover_up_board(&[]);
+        let offered = drive_cover_up(&mut board, collect, None);
+        assert!(offered.is_empty());
+        assert_eq!(
+            board.runner.state().objects[&board.creature].zone,
+            Zone::Graveyard
+        );
+        assert_eq!(board.runner.state().players[1].hand.len(), 2);
+    }
+    // No evidence: the one card in the graveyard is not chosen at cast time either.
+    let mut board = cover_up_board(&["Grizzly Bears"]);
+    let offered = drive_cover_up(&mut board, false, None);
+    assert!(offered.is_empty());
+    assert_eq!(
+        board.runner.state().objects[&board.p1_graveyard[0]].zone,
+        Zone::Graveyard
+    );
+}
+
+/// CR 608.2d + CR 701.59a: with evidence collected, the graveyard card is
+/// chosen as the spell resolves; its name drives the owner-scoped search, and
+/// that player draws one card per card exiled from their hand.
+#[test]
+fn untargeted_opponent_graveyard_exile_chooses_on_resolution_then_searches_by_name() {
+    let mut board = cover_up_board(&["Grizzly Bears", "Grizzly Bears", "Llanowar Elves"]);
+    let p1_library_before = board.runner.state().players[1].library.len();
+    let seed = board.p1_graveyard[1];
+    let offered = drive_cover_up(&mut board, true, Some(seed));
+    let mut expected = board.p1_graveyard.clone();
+    expected.sort();
+    let mut offered_sorted = offered.clone();
+    offered_sorted.sort();
+    assert_eq!(
+        offered_sorted, expected,
+        "every card in P1's graveyard is offered"
+    );
+
+    let state = board.runner.state();
+    assert_eq!(state.objects[&board.creature].zone, Zone::Graveyard);
+    for &id in &board.p1_graveyard[..2] {
+        assert_eq!(
+            state.objects[&id].zone,
+            Zone::Exile,
+            "same-named Bears exiled"
+        );
+    }
+    assert_eq!(state.objects[&board.p1_graveyard[2]].zone, Zone::Graveyard);
+    assert_eq!(state.objects[&board.p1_hand_bears].zone, Zone::Exile);
+    assert_eq!(state.objects[&board.p1_hand_elves].zone, Zone::Hand);
+    assert_eq!(
+        state.objects[&board.p0_hand_bears].zone,
+        Zone::Hand,
+        "the caster's own same-named card is not searched"
+    );
+    assert_eq!(
+        state.players[1].library.len(),
+        p1_library_before - 1,
+        "P1 draws one card for the Bears exiled from their hand"
+    );
+}
+
+/// CR 115.1a + CR 601.2c: the targeted sibling ("exile target card from an
+/// opponent's graveyard") still needs a legal target to be cast.
+#[test]
+fn targeted_opponent_graveyard_exile_still_requires_a_target() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let spell = scenario
+        .add_spell_to_hand_from_oracle(
+            P0,
+            "Graveyard Snipe",
+            true,
+            "Exile target card from an opponent's graveyard.",
+        )
+        .with_mana_cost(ManaCost::zero())
+        .id();
+    let mut runner = scenario.build();
+    let card_id = runner.state().objects[&spell].card_id;
+    assert!(
+        runner
+            .act(GameAction::CastSpell {
+                object_id: spell,
+                card_id,
+                targets: vec![],
+                payment_mode: CastPaymentMode::Auto,
+            })
+            .is_err(),
+        "a targeted graveyard exile with no legal target can't be cast"
+    );
+}

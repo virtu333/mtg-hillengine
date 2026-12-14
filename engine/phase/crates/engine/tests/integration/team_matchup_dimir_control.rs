@@ -1541,7 +1541,6 @@ fn m23a_stock_up_paid_with_tablets_restricted_rr_manually() {
 /// considers its two-mana row. With the restriction removed but both rows kept it
 /// fails the same way; with the one-mana row removed it succeeds, restriction and all.
 #[test]
-#[ignore = "engine bug: the auto-tap planner never uses Tablet of Discovery's {R}{R} when Tablet also has a one-mana ability, so Stock Up from Island + Tablet is neither offered as castable nor auto-payable"]
 fn m23h_auto_payment_uses_tablets_restricted_rr_for_stock_up() {
     let HallBoard {
         mut runner,
@@ -3166,7 +3165,6 @@ fn kaito_minus_two_on_emeritus(pay: bool) -> (GameRunner, ObjectId, ObjectId) {
 /// Emeritus is untapped with no stun counters.
 /// CR 702.21a + CR 701.6b (costs aren't refunded) + CR 606.4 (the loyalty cost is paid on activation).
 #[test]
-#[ignore = "engine bug (batch 1 repro): Kaito's loyalty abilities are refused while he is a creature on his controller's turn (planeswalker.rs requires the Planeswalker type)"]
 fn m22c_kaito_minus_two_countered_by_ward_keeps_loyalty_paid() {
     let (runner, kaito, emeritus) = kaito_minus_two_on_emeritus(false);
     assert_eq!(runner.state().objects[&kaito].loyalty, Some(2));
@@ -3184,7 +3182,6 @@ fn m22c_kaito_minus_two_countered_by_ward_keeps_loyalty_paid() {
 /// M22(c): A pays ward {2}: Emeritus is tapped with two stun counters.
 /// CR 702.21a + CR 118.12a.
 #[test]
-#[ignore = "engine bug (batch 1 repro): Kaito's loyalty abilities are refused while he is a creature on his controller's turn (planeswalker.rs requires the Planeswalker type)"]
 fn m22c_kaito_minus_two_with_ward_paid_taps_and_stuns() {
     let (runner, kaito, emeritus) = kaito_minus_two_on_emeritus(true);
     assert_eq!(runner.state().objects[&kaito].loyalty, Some(2));
