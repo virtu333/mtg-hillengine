@@ -1,46 +1,120 @@
 #!/bin/sh
-# Puts the web client behind HTTP basic auth when TEAM_PASSWORD is set.
-# Username "team", password TEAM_PASSWORD.
+# Puts the web client behind the team's sign-in, and serves the team's decks.
 #
-# With PHASE_WORKSPACE_URL (the workspace's private address, e.g.
-# http://mtg-hillengine.railway.internal:8787) it also serves the team's decks at
-# /feeds/team.json from the workspace. The browser's basic-auth header goes
-# along, and the workspace accepts the team password in it, so no secret is
-# written here. PHASE_TEAM_DECKS_URL (set in the image) points the client there.
+# PHASE_WORKSPACE_URL is the workspace's private address, e.g.
+# http://mtg-hillengine.railway.internal:8787.
+#
+# With TEAM_SIGN_IN=profiles and PHASE_WORKSPACE_URL: nginx asks the workspace
+# on every request whether the visitor is signed in, and sends anyone who is
+# not to the workspace to sign in (the workspace needs PUBLIC_URL and GAME_URL
+# for that). /api/auth/* is passed through to the workspace, which hands the
+# sign-in back to this domain and serves the player's profile (name, stops).
+#
+# Otherwise, with TEAM_PASSWORD: HTTP basic auth, user "team".
+#
+# With PHASE_WORKSPACE_URL it also serves the team's decks at /feeds/team.json
+# from the workspace. The player's cookie or basic-auth header goes along, so
+# no secret is written here. PHASE_TEAM_DECKS_URL (set in the image) points the
+# client there.
+#
+# PHASE_SERVER_UPSTREAM (the game server's private URL, e.g. http://host:9374)
+# also serves the game socket at /ws on this domain, behind the same sign-in.
+# Point PHASE_MULTIPLAYER_SERVER_URL at wss://<this domain>/ws to use it.
 set -eu
 mkdir -p /tmp/phase-web
-if [ -n "${TEAM_PASSWORD:-}" ]; then
-  # nginx accepts {PLAIN} entries; the file never leaves the container.
-  printf 'team:{PLAIN}%s\n' "$TEAM_PASSWORD" > /tmp/phase-web/htpasswd
-  printf 'auth_basic "Phase";\nauth_basic_user_file /tmp/phase-web/htpasswd;\n' > /tmp/phase-web/auth.conf
-  echo "30-team-auth.sh: basic auth on (user: team)"
-else
-  : > /tmp/phase-web/auth.conf
-  echo "30-team-auth.sh: TEAM_PASSWORD not set, client is open" >&2
-fi
+conf=/tmp/phase-web/auth.conf
+strip() { printf '%s' "$1" | sed 's#/*$##'; }
 
-workspace=${PHASE_WORKSPACE_URL:-}
-workspace=${workspace%/}
+workspace=$(strip "${PHASE_WORKSPACE_URL:-}")
 case $workspace in
   http://* | https://*) ;;
   *) workspace= ;;
 esac
-if [ -n "$workspace" ] && [ -n "${TEAM_PASSWORD:-}" ]; then
-  # A variable in proxy_pass makes nginx resolve the workspace per request, so
-  # nginx starts even while the workspace is down. That needs a resolver: the
-  # container's own (Railway's private DNS), bracketed when it is IPv6.
-  ns=$(awk '$1 == "nameserver" { print $2; exit }' /etc/resolv.conf)
-  case $ns in *:*) ns="[$ns]" ;; esac
+upstream=$(strip "${PHASE_SERVER_UPSTREAM:-}")
+
+# A variable in proxy_pass makes nginx resolve the upstream per request, so
+# nginx starts even while the workspace is down. That needs a resolver: the
+# container's own (Railway's private DNS), bracketed when it is IPv6.
+ns=$(awk '$1 == "nameserver" { print $2; exit }' /etc/resolv.conf 2>/dev/null || true)
+case $ns in *:*) ns="[$ns]" ;; esac
+printf 'resolver %s valid=30s;\n' "${ns:-127.0.0.11}" > "$conf"
+
+profiles=
+if [ "${TEAM_SIGN_IN:-}" = profiles ] && [ -n "$workspace" ]; then
+  profiles=1
+  cat >> "$conf" <<EOF
+auth_request /_cw/check;
+error_page 401 = @cw_signin;
+location = /_cw/check {
+  internal;
+  set \$cw_ws "$workspace";
+  proxy_pass \$cw_ws/api/auth/check;
+  proxy_pass_request_body off;
+  proxy_set_header Content-Length "";
+  proxy_set_header Host \$http_host;
+}
+# The workspace builds the redirect, so the original URI is never written
+# into a header here.
+location @cw_signin {
+  auth_request off;
+  set \$cw_ws "$workspace";
+  proxy_pass \$cw_ws/api/auth/sso/start;
+  proxy_method GET;
+  proxy_pass_request_body off;
+  proxy_set_header Content-Length "";
+  proxy_set_header Host \$http_host;
+  proxy_set_header X-Original-URI \$request_uri;
+}
+location /api/auth/ {
+  auth_request off;
+  set \$cw_ws "$workspace";
+  proxy_pass \$cw_ws;
+  proxy_set_header Host \$http_host;
+  proxy_set_header X-Forwarded-Host \$http_host;
+  proxy_set_header X-Forwarded-Proto \$http_x_forwarded_proto;
+}
+# Browsers fetch the manifest without cookies.
+location = /manifest.webmanifest {
+  auth_request off;
+  try_files \$uri =404;
+}
+EOF
+  echo "30-team-auth.sh: team sign-in through $workspace"
+elif [ -n "${TEAM_PASSWORD:-}" ]; then
+  # nginx accepts {PLAIN} entries; the file never leaves the container.
+  printf 'team:{PLAIN}%s\n' "$TEAM_PASSWORD" > /tmp/phase-web/htpasswd
+  printf 'auth_basic "Phase";\nauth_basic_user_file /tmp/phase-web/htpasswd;\n' >> "$conf"
+  echo "30-team-auth.sh: basic auth on (user: team)"
+else
+  echo "30-team-auth.sh: no TEAM_SIGN_IN or TEAM_PASSWORD, client is open" >&2
+fi
+
+if [ -n "$workspace" ] && { [ -n "$profiles" ] || [ -n "${TEAM_PASSWORD:-}" ]; }; then
   {
-    printf 'resolver %s valid=30s;\n' "${ns:-127.0.0.11}"
     printf 'location = /feeds/team.json {\n'
     printf '  set $team_feed "%s/api/phase/feed?format=standard";\n' "$workspace"
     printf '  proxy_pass $team_feed;\n'
-    printf '  proxy_set_header Cookie "";\n'
+    # Signed in with a profile, the session cookie is what the workspace checks.
+    [ -n "$profiles" ] || printf '  proxy_set_header Cookie "";\n'
     printf '  add_header Cache-Control "no-store" always;\n'
     printf '}\n'
-  } >> /tmp/phase-web/auth.conf
+  } >> "$conf"
   echo "30-team-auth.sh: team decks at /feeds/team.json from $workspace"
 else
-  printf 'location = /feeds/team.json { return 404; }\n' >> /tmp/phase-web/auth.conf
+  printf 'location = /feeds/team.json { return 404; }\n' >> "$conf"
+fi
+
+if [ -n "$upstream" ]; then
+  cat >> "$conf" <<EOF
+location = /ws {
+  set \$cw_game "$upstream";
+  proxy_pass \$cw_game/ws;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade \$http_upgrade;
+  proxy_set_header Connection "upgrade";
+  proxy_read_timeout 1h;
+  proxy_send_timeout 1h;
+}
+EOF
+  echo "30-team-auth.sh: game socket at /ws"
 fi

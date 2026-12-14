@@ -96,7 +96,9 @@ use nom::Parser;
 use std::collections::{HashMap, HashSet};
 
 use super::oracle_nom::bridge::nom_on_lower;
-use super::oracle_nom::condition::{parse_it_is, parse_reflexive_conditional_connector};
+use super::oracle_nom::condition::{
+    parse_it_is, parse_reflexive_conditional_connector, ThisWayHead, ThisWayVerb as HeadVerb,
+};
 use super::oracle_nom::enters_under::{parse_control_clause, ControlClausePossessor};
 use super::oracle_nom::error::OracleResult;
 use super::oracle_nom::filter as nom_filter;
@@ -31564,6 +31566,45 @@ fn has_they_pronoun(lower: &str) -> bool {
     .is_some()
 }
 
+/// CR 115.1 + CR 608.2c: whether a gated clause's head instruction announces a
+/// fresh target of its own and the clause's anaphor sits only in a later
+/// "and ..." instruction ("tap up to that many target creatures and put a stun
+/// counter on each of them", Seasoned Cryomancer). The anaphor names the head's
+/// own targets (the sub-instruction already reads them as its parent target),
+/// so the head must not be rewritten to an earlier clause's target.
+fn head_announces_its_own_target(
+    effect: &Effect,
+    lower: &str,
+    condition: Option<&AbilityCondition>,
+) -> bool {
+    // Only the "When you <verb> ... this way" reflexive gate: its clause is
+    // lowered in place, so the parent-target rewrite would leave the head's
+    // own target unbound (Seasoned Cryomancer). Other reflexive shapes hoist
+    // the target onto the reflexive ability and read it as the parent.
+    fn is_this_way_gate(condition: &AbilityCondition) -> bool {
+        match condition {
+            AbilityCondition::ZoneChangedThisWay { .. } => true,
+            AbilityCondition::And { conditions } => conditions.iter().any(is_this_way_gate),
+            _ => false,
+        }
+    }
+    if !condition.is_some_and(is_this_way_gate)
+        || !matches!(effect.target_filter(), Some(TargetFilter::Typed(_)))
+    {
+        return false;
+    }
+    let Some((head, _)) = nom_primitives::scan_split_at_phrase(lower, |input| {
+        tag::<_, _, OracleError<'_>>("and ").parse(input)
+    }) else {
+        return false;
+    };
+    !has_anaphoric_reference(head)
+        && nom_primitives::scan_at_word_boundaries(head, |input| {
+            tag::<_, _, OracleError<'_>>("target ").parse(input)
+        })
+        .is_some()
+}
+
 fn explicit_any_target_clause(effect: &Effect, lower: &str) -> bool {
     matches!(effect.target_filter(), Some(TargetFilter::Any))
         && nom_primitives::scan_contains(lower, "any target")
@@ -33025,6 +33066,46 @@ fn rebind_object_scope_amount(
 /// pronoun is touched; a true self-reference ("~ deals damage equal to its
 /// power") never carries this condition and keeps its `Source` scope. Mirrors
 /// the one-sided-fight `Source → Anaphoric` coercion (`rebind_object_scope_amount`).
+/// CR 603.12 + CR 608.2c: in a "When you <verb> one or more <filter> cards this
+/// way, ... up to that many target ..." reflexive, "that many" is the number of
+/// cards the head counts (Seasoned Cryomancer: the nonland cards discarded),
+/// not the producing instruction's whole count. Rebinds the target count to the
+/// matching members of the instruction's tracked set.
+fn this_way_that_many_counts_head_cards(
+    multi_target: Option<MultiTargetSpec>,
+    condition: Option<&AbilityCondition>,
+    head: Option<ThisWayHead>,
+) -> Option<MultiTargetSpec> {
+    let mut spec = multi_target?;
+    let cause = match head.map(|head| head.verb) {
+        Some(HeadVerb::Discard) => ThisWayCause::Discarded,
+        Some(HeadVerb::Sacrifice) => ThisWayCause::Sacrificed,
+        Some(HeadVerb::Exile) => ThisWayCause::Exiled,
+        Some(HeadVerb::Mill) => ThisWayCause::Milled,
+        Some(HeadVerb::Destroy) => ThisWayCause::Destroyed,
+        _ => return Some(spec),
+    };
+    let Some(AbilityCondition::ZoneChangedThisWay { filter, .. }) =
+        condition.and_then(AbilityCondition::zone_changed_this_way_head)
+    else {
+        return Some(spec);
+    };
+    if !matches!(filter, TargetFilter::Typed(_)) {
+        return Some(spec);
+    }
+    if let Some(QuantityExpr::Ref {
+        qty: qty @ QuantityRef::EventContextAmount,
+    }) = spec.max.as_mut()
+    {
+        *qty = QuantityRef::FilteredTrackedSetSize {
+            filter: Box::new(filter.clone()),
+            caused_by: Some(cause),
+            destination: None,
+        };
+    }
+    Some(spec)
+}
+
 fn restore_this_way_trigger_anaphor(effect: &mut Effect) {
     match effect {
         Effect::DealDamage { amount, .. } | Effect::DamageEachPlayer { amount, .. } => {
@@ -42447,8 +42528,18 @@ fn is_free_cast_exile_instead_rider(input: &str) -> bool {
 /// fold path (the 13 existing cast-a-copy cards) is left untouched.
 fn try_parse_cast_copies_with_count(lower: &str) -> Option<Effect> {
     let (rest, _) = tag::<_, _, OracleError<'_>>("cast ").parse(lower).ok()?;
+    // CR 608.2d + CR 202.3: "any number of spells with total mana value N or
+    // less from among the copies" bounds the chosen copies as a set.
+    let (rest, constraint) = match parse_cast_copies_total_mana_value_prefix(rest) {
+        Ok((rest, constraint)) => (rest, Some(constraint)),
+        Err(_) => (rest, None),
+    };
     // CR 707.12a: optional "up to N of " / "N of " cap on how many copies to cast.
-    let (rest, count) = parse_cast_copies_count_prefix(rest);
+    let (rest, count) = if constraint.is_some() {
+        (rest, None)
+    } else {
+        parse_cast_copies_count_prefix(rest)
+    };
     // CR 707.12: the copies created by the preceding "Copy …" clause.
     let (rest, _) = alt((
         tag::<_, _, OracleError<'_>>("the copies"),
@@ -42465,7 +42556,31 @@ fn try_parse_cast_copies_with_count(lower: &str) -> Option<Effect> {
         target: tracked_set_filter(),
         cost: ManaCost::zero(),
         count,
+        constraint,
     })
+}
+
+/// CR 608.2d + CR 202.3: "any number of spells with total mana value N or less
+/// from among " — the whole-set bound on which copies are cast (Uldaros
+/// Theorix). Returns the remainder positioned at the copies anaphor.
+fn parse_cast_copies_total_mana_value_prefix(
+    input: &str,
+) -> OracleResult<'_, ChooseFromZoneConstraint> {
+    let (rest, _) = tag("any number of spells with total mana value ").parse(input)?;
+    let (rest, bound) = nom_primitives::parse_number(rest)?;
+    let (rest, comparator) = alt((
+        value(Comparator::LE, tag(" or less")),
+        value(Comparator::GE, tag(" or greater")),
+    ))
+    .parse(rest)?;
+    let (rest, _) = tag(" from among ").parse(rest)?;
+    Ok((
+        rest,
+        ChooseFromZoneConstraint::TotalManaValue {
+            comparator,
+            value: bound as i32,
+        },
+    ))
 }
 
 /// Parse an optional "[up to ]N of " count prefix, returning the remainder and
@@ -48016,6 +48131,7 @@ fn fold_cast_copy_of_card_defs(defs: &mut Vec<AbilityDefinition>) {
                 target: tracked_set_filter(),
                 cost: ManaCost::zero(),
                 count: None,
+                constraint: None,
             };
             defs[index].optional = false;
             defs[index].repeat_for = None;
@@ -59339,12 +59455,14 @@ fn parse_effect_chain_ir_body(
             // it is the body of a delayed triggered ability that resolves later.
             ctx.enter_delayed_trigger_body();
         }
-        let (text_no_qty, mut multi_target) =
+        let (text_no_qty, multi_target) =
             if imperative::aggregate_return_choice_cardinality(text_no_temporal, ctx).is_some() {
                 (text_no_temporal.to_string(), None)
             } else {
                 strip_any_number_quantifier(text_no_temporal)
             };
+        let (text_no_qty, mut multi_target) =
+            lower::strip_one_of_each_card_type(text_no_qty, multi_target);
         let retained_type_clause = {
             let lower = text_no_qty.to_lowercase();
             parse_retained_type_clause(TextPair::new(&text_no_qty, &lower))
@@ -59958,6 +60076,11 @@ fn parse_effect_chain_ir_body(
                     .is_some_and(condition_compares_only_event_amount))
             && !builder.is_empty()
             && has_anaphoric_reference(&recipient_anaphor_lower)
+            && !head_announces_its_own_target(
+                &clause.effect,
+                &recipient_anaphor_lower,
+                condition.as_ref(),
+            )
             && !matches!(if_you_do_anchor, Some(TargetFilter::SelfRef))
             && !typed_trigger_subject
             && !explicit_any_target_clause(&clause.effect, &text_lower)
@@ -61688,6 +61811,11 @@ fn parse_effect_chain_ir_body(
             {
                 restore_this_way_trigger_anaphor(&mut clause.effect);
             }
+            let multi_target = this_way_that_many_counts_head_cards(
+                multi_target,
+                condition.as_ref(),
+                zone_change_head,
+            );
             // CR 603.12 + CR 608.2c: a "When <zone change> this way" reflexive is
             // supported only when its gate reads the instruction that performed the
             // zone change and its body's object reference reaches the stack object.

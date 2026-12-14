@@ -73,3 +73,29 @@ table.t { border-collapse: separate; border-spacing: 0; width: 100%; }
   .card { padding: 0; }
   body, :root { background: #fff; }
 }
+
+.btn.seg-on { background: #EEEDE8; border-color: transparent; font-weight: 600; }
+
+/* Decklist */
+.dl-text { columns: 250px; column-gap: 40px; }
+.dl-group { break-inside: avoid; margin-bottom: 20px; }
+.dl-group h4, .dl-h { font-size: 14px; font-weight: 600; margin: 0 0 6px; display: flex; align-items: center; gap: 6px; }
+.dl-side h4 { margin-top: 2px; }
+.dl-icon { color: var(--muted); font-size: 13px; width: 16px; text-align: center; }
+.dl-row { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
+.dl-qty { width: 16px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dl-name { flex: 1; min-width: 0; cursor: default; }
+.dl-name:hover { color: var(--accent); }
+.mana { display: inline-flex; gap: 2px; flex-shrink: 0; }
+.mana .ms-cost { font-size: 12.5px; }
+.card-preview { position: fixed; z-index: 30; border-radius: 12px; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.25); background: #ddd; }
+
+.dl-visual { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.dl-stack { display: flex; flex-direction: column; width: 146px; }
+.dl-card { position: relative; aspect-ratio: 488 / 680; border-radius: 7px; overflow: hidden; background: #2B2D33; }
+.dl-card + .dl-card { margin-top: -156px; }
+.dl-card img { width: 100%; height: 100%; display: block; }
+.dl-card:hover { z-index: 1; }
+.dl-noimg { color: #fff; padding: 8px; font-size: 12px; }
+.dl-badge { position: absolute; top: 25px; right: 6px; background: rgba(23,24,28,.85); color: #fff; font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 10px; }
+.dl-name:focus-visible, .dl-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -4012,6 +4012,33 @@ pub(crate) fn validate_restored_replicate_payment(state: &GameState) -> Result<(
     Ok(())
 }
 
+/// CR 601.2b-c + CR 700.2: whether the modes of a spell whose mode count reads
+/// its optional additional cost ("choose both instead" if it was paid —
+/// Pyrrhic Strike) still admit a legal selection once that cost is paid. When
+/// they don't, paying would leave no way to finish casting the spell, so the
+/// cost isn't offered.
+fn paid_cost_leaves_a_legal_mode_selection(
+    state: &GameState,
+    player: PlayerId,
+    pending: &PendingCast,
+) -> bool {
+    let Some(modal) = pending.deferred_modal_choice.as_deref() else {
+        return true;
+    };
+    let mut paid_context = pending.ability.context.clone();
+    paid_context.record_additional_cost_payment(AdditionalCostOrigin::Printed, 1);
+    let choice =
+        super::casting::spell_mode_choice(state, player, pending.object_id, modal, &paid_context);
+    super::ability_utils::modal_has_legal_mode_selection(
+        state,
+        pending.object_id,
+        player,
+        &choice.modal,
+        &choice.mode_abilities,
+        &choice.unavailable_modes,
+    )
+}
+
 pub(crate) fn finish_pending_cost_or_cast(
     state: &mut GameState,
     player: PlayerId,
@@ -4298,7 +4325,8 @@ pub(crate) fn finish_pending_cost_or_cast(
                 player,
                 &pending,
                 optional_cost.clone(),
-            )? {
+            )? || !paid_cost_leaves_a_legal_mode_selection(state, player, &pending)
+            {
                 pending.additional_cost_flow = None;
                 pending.additional_cost_decided = true;
                 pending.additional_cost_source = SpellCostSource::Other;

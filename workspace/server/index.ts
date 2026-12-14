@@ -18,7 +18,14 @@ const cards = loadCards(process.env.CARDS_FILE ?? path.join(dataDir, 'cards.json
 if (process.env.SEED_DECKS !== '0') {
   try { seedDecks(store, cards, path.join(root, 'seed', 'standard-meta.json')); } catch (e) { console.error('Starting decks not loaded:', e); }
 }
-const app = createApp({ store, cards, teamPassword: process.env.TEAM_PASSWORD || undefined, voiceDir: path.join(dataDir, 'voice') });
+const env = (k: string) => process.env[k]?.trim() || undefined;
+const discord = env('DISCORD_CLIENT_ID') && env('DISCORD_CLIENT_SECRET')
+  ? { clientId: env('DISCORD_CLIENT_ID')!, clientSecret: env('DISCORD_CLIENT_SECRET')!, guildId: env('DISCORD_GUILD_ID') }
+  : undefined;
+const app = createApp({
+  store, cards, teamPassword: env('TEAM_PASSWORD'), voiceDir: path.join(dataDir, 'voice'),
+  auth: { discord, publicUrl: env('PUBLIC_URL'), gameUrl: env('GAME_URL'), secureCookies: process.env.NODE_ENV === 'production' },
+});
 
 if (process.env.NODE_ENV === 'production') {
   const dist = path.relative(process.cwd(), path.join(root, 'dist'));
@@ -29,5 +36,5 @@ if (process.env.NODE_ENV === 'production') {
 const port = Number(process.env.PORT ?? 8787);
 serve({ fetch: app.fetch, port }, () => {
   console.log(`Workspace server on http://localhost:${port} (${cards.db.cards.length} cards, data in ${dataDir})`);
-  if (!process.env.TEAM_PASSWORD) console.log('TEAM_PASSWORD is not set: anyone who can reach this port can read and write.');
+  if (!process.env.TEAM_PASSWORD) console.log('TEAM_PASSWORD is not set: until someone makes a profile, anyone who can reach this port can read and write.');
 });

@@ -10545,6 +10545,64 @@ pub(super) fn parse_same_zone_owner_target_constraint(
         })
 }
 
+/// The printed "of each card type" target-set phrase (Uldaros Theorix: "up to
+/// one target nonland card of each card type"), shared by its stripper and its
+/// constraint detector.
+pub(crate) const OF_EACH_CARD_TYPE: &str = " of each card type";
+
+/// CR 115.1 + CR 205.2a: "up to one target <card> of each card type" is one
+/// declaration whose targets each stand for a different card type. Strips the
+/// phrase so the card filter parses on its own, and widens "up to one" to the
+/// number of card types (CR 205.2a lists nine); the per-type limit is the
+/// `OnePerCardType` constraint [`parse_one_per_card_type_target_constraint`]
+/// attaches.
+pub(super) fn strip_one_of_each_card_type(
+    text: String,
+    multi_target: Option<MultiTargetSpec>,
+) -> (String, Option<MultiTargetSpec>) {
+    let lower = text.to_lowercase();
+    let Ok((_, before)) =
+        take_until::<_, _, OracleError<'_>>(OF_EACH_CARD_TYPE).parse(lower.as_str())
+    else {
+        return (text, multi_target);
+    };
+    let cut = before.len();
+    let mut stripped = format!("{}{}", &text[..cut], &text[cut + OF_EACH_CARD_TYPE.len()..]);
+    match multi_target {
+        // "up to one" already taken off by the quantifier stripper.
+        Some(spec) if spec == MultiTargetSpec::fixed(0, 1) && before.contains("target ") => {}
+        // "up to one target" still in the text: take it off here.
+        None => {
+            const UP_TO_ONE: &str = "up to one target ";
+            let Ok((_, head)) = take_until::<_, _, OracleError<'_>>(UP_TO_ONE).parse(before) else {
+                return (text, multi_target);
+            };
+            let at = head.len();
+            stripped = format!(
+                "{}target {}",
+                &stripped[..at],
+                &stripped[at + UP_TO_ONE.len()..]
+            );
+        }
+        _ => return (text, multi_target),
+    }
+    (stripped, Some(MultiTargetSpec::fixed(0, 9)))
+}
+
+/// CR 115.1 + CR 601.2c: the "of each card type" target-set constraint.
+pub(super) fn parse_one_per_card_type_target_constraint(
+    text: &str,
+) -> Option<TargetSelectionConstraint> {
+    let lower = text.to_lowercase();
+    let found = preceded(
+        take_until::<_, _, OracleError<'_>>(OF_EACH_CARD_TYPE),
+        tag(OF_EACH_CARD_TYPE),
+    )
+    .parse(lower.as_str())
+    .is_ok();
+    found.then_some(TargetSelectionConstraint::OnePerCardType)
+}
+
 /// CR 601.2c: attach the set-wide bound to the declaration. Variable
 /// quantities also participate in the normal where-X binding pass.
 pub(super) fn parse_total_target_constraint(text: &str) -> Option<TargetSelectionConstraint> {

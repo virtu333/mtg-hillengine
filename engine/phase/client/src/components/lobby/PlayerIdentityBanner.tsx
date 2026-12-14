@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useMultiplayerStore } from "../../stores/multiplayerStore";
+import { teamProfileName } from "../../stores/teamIdentity";
 
 /**
  * Inline player-name editor rendered at the top of the multiplayer flow.
@@ -19,6 +20,7 @@ export function PlayerIdentityBanner() {
   const displayName = useMultiplayerStore((s) => s.displayName);
   const setDisplayName = useMultiplayerStore((s) => s.setDisplayName);
 
+  const locked = teamProfileName() !== null;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(displayName);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -81,7 +83,8 @@ export function PlayerIdentityBanner() {
         ) : (
           <button
             type="button"
-            onClick={() => setEditing(true)}
+            onClick={() => !locked && setEditing(true)}
+            disabled={locked}
             className="mt-0.5 truncate text-left text-sm font-medium text-white transition-colors hover:text-sky-200"
             title={t("playerIdentityBanner.editTitle")}
           >
@@ -115,7 +118,7 @@ export function PlayerIdentityBanner() {
             {t("common:actions.save")}
           </button>
         </div>
-      ) : (
+      ) : locked ? null : (
         <button
           type="button"
           onClick={() => setEditing(true)}
