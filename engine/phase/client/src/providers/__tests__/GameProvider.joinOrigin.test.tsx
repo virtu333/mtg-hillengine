@@ -28,7 +28,7 @@ const {
   useGameStore,
   WebSocketAdapter,
 } = vi.hoisted(() => {
-  const adapters: { serverUrl: string; deck: unknown }[] = [];
+  const adapters: { serverUrl: string; mode: string; deck: unknown }[] = [];
   const tryReconnect = vi.fn(() => true);
   class WebSocketAdapter {
     dispose = vi.fn();
@@ -36,8 +36,8 @@ const {
     initialize = vi.fn(async () => {});
     tryReconnect = tryReconnect;
 
-    constructor(serverUrl: string, _mode: string, deck: unknown) {
-      adapters.push({ serverUrl, deck });
+    constructor(serverUrl: string, mode: string, deck: unknown) {
+      adapters.push({ serverUrl, mode, deck });
     }
   }
   const gameStoreState = {
@@ -317,6 +317,41 @@ describe("GameProvider join origin", () => {
     });
     // A sourced active deck would reach the shared metadata adapter on a fresh join.
     expect(getSharedAdapter).not.toHaveBeenCalled();
+  });
+
+  it("takes its seat back when a refreshed join page names the game it already joined", async () => {
+    loadWsSession.mockReturnValue({
+      gameCode: "ABC123",
+      playerToken: "tok",
+      fullKey: { game_code: "ABC123", generation: 1 },
+      serverUrl: "wss://session.example/ws",
+      timestamp: Date.now(),
+    });
+
+    renderJoin({ joinCode: "ABC123", serverUrl: "wss://origin.example/ws" });
+
+    await expect(openedServerUrl()).resolves.toBe("wss://session.example/ws");
+    await waitFor(() => {
+      expect(tryReconnect).toHaveBeenCalled();
+    });
+    expect(adapters[0].mode).toBe("host");
+    expect(gameStoreState.initGame).not.toHaveBeenCalled();
+  });
+
+  it("joins afresh when the saved session belongs to another game", async () => {
+    loadWsSession.mockReturnValue({
+      gameCode: "OLD999",
+      playerToken: "tok",
+      fullKey: { game_code: "OLD999", generation: 1 },
+      serverUrl: "wss://session.example/ws",
+      timestamp: Date.now(),
+    });
+
+    renderJoin({ joinCode: "ABC123", serverUrl: "wss://origin.example/ws" });
+
+    await expect(openedServerUrl()).resolves.toBe("wss://origin.example/ws");
+    expect(adapters[0].mode).toBe("join");
+    expect(tryReconnect).not.toHaveBeenCalled();
   });
 
   it("opens no socket for an online route with neither a join code nor a saved session", async () => {
