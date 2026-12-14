@@ -6,7 +6,10 @@ export type Collection = 'players' | 'decks' | 'versions' | 'sessions' | 'matche
 
 export class Store {
   private db: DatabaseSync;
+  /** The database file, or ":memory:". */
+  readonly file: string;
   constructor(file: string) {
+    this.file = file;
     this.db = new DatabaseSync(file);
     this.db.exec(`
       PRAGMA journal_mode = WAL;

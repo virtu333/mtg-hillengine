@@ -159,6 +159,44 @@ function SignIn({ me, meta, refresh }: { me: Me; meta: AuthMeta | null; refresh:
   );
 }
 
+type FormatCheck = {
+  plan: { matches: { toWrite: unknown[]; review: unknown[] }; studies: { toWrite: unknown[]; review: unknown[] }; sessions: { toWrite: unknown[]; review: unknown[] } };
+  reconciliation: { ok: boolean; differences: string[] };
+  snapshot?: string;
+};
+
+/** Writes down the format of records from before matches carried one. Shown only while there is something to write or review. */
+function MatchFormats() {
+  const check = useApi<FormatCheck>('/admin/formats');
+  const [done, setDone] = useState<FormatCheck | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const d = check.data;
+  if (!d && !done) return null;
+  const p = d?.plan;
+  const writes = p ? p.matches.toWrite.length + p.studies.toWrite.length + p.sessions.toWrite.length : 0;
+  const review = p ? p.matches.review.length + p.studies.review.length + p.sessions.review.length : 0;
+  if (!done && !writes && !review && d?.reconciliation.ok) return null;
+  const write = async () => {
+    setBusy(true); setErr('');
+    try { setDone(await api<FormatCheck>('/admin/formats/backfill', { method: 'POST' })); check.reload(); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  };
+  return (
+    <div className="card" style={{ flex: '1 1 280px' }}>
+      <h2>Match formats</h2>
+      {done ? (
+        <div className="small">Written: {done.plan.matches.toWrite.length} matches, {done.plan.studies.toWrite.length} simulated studies, {done.plan.sessions.toWrite.length} day sessions. {done.reconciliation.ok ? 'Standard results unchanged.' : done.reconciliation.differences.join(' ')}{done.snapshot && <div className="muted">Snapshot: {done.snapshot}</div>}</div>
+      ) : p && (
+        <>
+          <div className="small">{p.matches.toWrite.length} matches, {p.studies.toWrite.length} simulated studies and {p.sessions.toWrite.length} day sessions from before formats. {d!.reconciliation.ok ? 'Standard results stay the same.' : d!.reconciliation.differences.join(' ')}{review ? ` ${review} need a look first.` : ''}</div>
+          {!!writes && <div className="bar" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={write}>Write formats</button></div>}
+        </>
+      )}
+      {err && <div className="bad small">{err}</div>}
+    </div>
+  );
+}
+
 function Admin() {
   const invites = useApi<{ id: string; createdBy: string; expiresAt: string }[]>('/auth/invites');
   const people = useApi<{ id: string; name: string; admin: boolean; disabled: boolean; discord: string | null }[]>('/auth/accounts');
@@ -176,6 +214,7 @@ function Admin() {
           ))}</tbody></table>
         )}
       </div>
+      <MatchFormats />
       <div className="card" style={{ flex: '2 1 420px' }}>
         <h2>People</h2>
         <table className="t"><tbody>{people.data?.map((p) => (

@@ -943,9 +943,17 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.get('/api/admin/formats', (c) => { adminOnly(c); return c.json({ plan: planFormatBackfill(store), reconciliation: reconcileStandard(store) }); });
   app.post('/api/admin/formats/backfill', (c) => {
     adminOnly(c);
+    // Snapshot the database next to itself before writing, as `npm run formats -- --apply` does.
+    const pending = planFormatBackfill(store);
+    const writes = pending.matches.toWrite.length + pending.studies.toWrite.length + pending.sessions.toWrite.length;
+    let snapshot: string | undefined;
+    if (writes && store.file !== ':memory:') {
+      snapshot = `${store.file}.before-formats-${now().replace(/[:.]/g, '-')}`;
+      store.backup(snapshot);
+    }
     const plan = applyFormatBackfill(store);
-    store.put('log', { id: store.newId(), at: now(), what: `Format backfill: ${plan.matches.toWrite.length} matches, ${plan.studies.toWrite.length} studies` });
-    return c.json({ plan, reconciliation: reconcileStandard(store) });
+    store.put('log', { id: store.newId(), at: now(), what: `Format backfill: ${plan.matches.toWrite.length} matches, ${plan.studies.toWrite.length} studies, ${plan.sessions.toWrite.length} day sessions${snapshot ? `; snapshot ${path.basename(snapshot)}` : ''}` });
+    return c.json({ plan, reconciliation: reconcileStandard(store), snapshot: snapshot && path.basename(snapshot) });
   });
 
   app.get('/api/analytics/outside', (c) => c.json(buildOutsideMatrix(store.all('decks'), store.all<OutsideStudy>('outsideStudies'), c.req.query('id'), formatParam(c.req.query('format')))));
