@@ -186,6 +186,9 @@
   align-items: flex-start;
 }
 .tt-row > * + * { margin-left: var(--tt-gap, 10px); }
+/* A permanent with Auras or Equipment: they sit behind it, peeking out. */
+.tt-host { position: relative; flex: none; display: flex; }
+.tt-host > .tt-card:last-child { z-index: 1; }
 
 /* ── Hand ──────────────────────────────────────────────── */
 .tt-hand {

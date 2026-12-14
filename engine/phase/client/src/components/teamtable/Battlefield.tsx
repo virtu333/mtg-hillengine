@@ -79,9 +79,14 @@ interface RowProps {
   left: number;
   align: "flex-start" | "flex-end";
   marksFor: (ids: ObjectId[]) => { marks: CardMark[]; chip: string | null };
+  /** Auras and Equipment tuck behind their host, peeking out on the side away from the centre. */
+  attachmentsOf: (obj: GameObject) => GameObject[];
+  peekDown: boolean;
 }
 
-function Row({ slots, size, top, width, left, align, marksFor }: RowProps) {
+const ATTACH_PEEK = 18;
+
+function Row({ slots, size, top, width, left, align, marksFor, attachmentsOf, peekDown }: RowProps) {
   const widths = slots.map((s) => cardLayoutWidth(size, s.obj.tapped && s.kind === "card"));
   const gap = fittedGap(widths, width);
   return (
@@ -89,7 +94,8 @@ function Row({ slots, size, top, width, left, align, marksFor }: RowProps) {
       {slots.map((slot) => {
         if (slot.kind === "ghost") return <GhostSlot key={`g${slot.obj.id}`} obj={slot.obj} size={size} />;
         const { marks, chip } = marksFor(slot.memberIds);
-        return (
+        const attached = slot.count === 1 ? attachmentsOf(slot.obj) : [];
+        const host = (
           <TableCard
             key={slot.memberIds[0]}
             obj={slot.obj}
@@ -112,6 +118,27 @@ function Row({ slots, size, top, width, left, align, marksFor }: RowProps) {
               clickObject(actionable ?? slot.memberIds[0]);
             }}
           />
+        );
+        if (attached.length === 0) return host;
+        return (
+          <div key={slot.memberIds[0]} className="tt-host">
+            {attached.map((att, i) => {
+              const offset = (attached.length - i) * ATTACH_PEEK;
+              const m = marksFor([att.id]);
+              return (
+                <TableCard
+                  key={att.id}
+                  obj={att}
+                  size={size}
+                  marks={m.marks}
+                  chip={m.chip}
+                  style={{ position: "absolute", left: 0, top: peekDown ? offset : -offset, zIndex: 0 }}
+                  onClick={() => clickObject(att.id)}
+                />
+              );
+            })}
+            {host}
+          </div>
         );
       })}
     </div>
@@ -204,12 +231,17 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
     return { marks, chip };
   };
 
+  const attachmentsOf = (obj: GameObject): GameObject[] =>
+    (obj.attachments ?? [])
+      .map((id) => gameState?.objects[id])
+      .filter((o): o is GameObject => o != null);
+
   const rowWidth = Math.max(300, stageWidth - sideInset * 2);
   const tops = near ? { nonland: 410, land: 562 } : { nonland: 190, land: 66 };
   return (
     <>
-      <Row slots={nonlandSlots} size="md" top={tops.nonland} width={rowWidth} left={sideInset} align="flex-start" marksFor={marksFor} />
-      <Row slots={landSlots} size="sm" top={tops.land} width={rowWidth} left={sideInset} align="flex-start" marksFor={marksFor} />
+      <Row slots={nonlandSlots} size="md" top={tops.nonland} width={rowWidth} left={sideInset} align="flex-start" marksFor={marksFor} attachmentsOf={attachmentsOf} peekDown={!near} />
+      <Row slots={landSlots} size="sm" top={tops.land} width={rowWidth} left={sideInset} align="flex-start" marksFor={marksFor} attachmentsOf={attachmentsOf} peekDown={!near} />
     </>
   );
 }

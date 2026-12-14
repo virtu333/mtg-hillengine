@@ -1,3 +1,4 @@
+import { isTeamMode } from "../../config/teamMode";
 import { getPlayerId } from "../../hooks/usePlayerId";
 import { useGameStore } from "../../stores/gameStore";
 import { holdsFullControl, usePreferencesStore } from "../../stores/preferencesStore";
@@ -13,6 +14,19 @@ import { createStaleStateWatchdog } from "../staleStateWatchdog";
 import type { OpponentController } from "./types";
 
 const AUTO_PASS_BEAT_MS = 200;
+
+/**
+ * Team matches: how long an automatic pass waits when the opponent's spell or
+ * ability is on top of the stack. An instant pass there tells them you had
+ * nothing; a random 1-3 s wait looks the same as thinking it over.
+ */
+function teamTellDelay(mode: GameLoopConfig["mode"]): number {
+  if (mode !== "online" || !isTeamMode()) return 0;
+  const stack = useGameStore.getState().gameState?.stack ?? [];
+  const top = stack[stack.length - 1];
+  if (!top || top.controller === getPlayerId()) return 0;
+  return 1000 + Math.round(Math.random() * 2000);
+}
 
 export interface GameLoopConfig {
   mode: "ai" | "online" | "local";
@@ -144,7 +158,7 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
     // the pass still dispatches — we never skip it, only its wait.
     const stackLen = useGameStore.getState().gameState?.stack?.length ?? 0;
     const speed = usePreferencesStore.getState().animationSpeedMultiplier;
-    const beat = Math.max(atLeast, Math.round(
+    const beat = Math.max(atLeast, teamTellDelay(config.mode), Math.round(
       AUTO_PASS_BEAT_MS * pressureMultiplier(effectiveStackPressure(stackLen)) * speed,
     ));
     autoPassTimeout = setTimeout(() => {
