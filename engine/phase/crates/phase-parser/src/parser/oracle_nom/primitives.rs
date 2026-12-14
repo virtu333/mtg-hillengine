@@ -16,7 +16,7 @@ use crate::types::ability::{AggregateFunction, ObjectProperty, PtValue};
 use crate::types::card_type::CoreType;
 use crate::types::counter::{CounterType, KEYWORD_COUNTERS};
 use crate::types::keywords::KeywordKind;
-use crate::types::mana::{ManaCost, ManaCostShard};
+use crate::types::mana::{ManaCost, ManaCostShard, ManaType};
 use crate::types::player::PlayerCounterKind;
 
 pub use crate::types::text_grammar::parse_color;
@@ -102,6 +102,28 @@ pub(crate) fn parse_object_recipient_pronoun_number(
 /// [`parse_number`] instead — it does not match "x".
 pub fn parse_number_or_x(input: &str) -> OracleResult<'_, u32> {
     alt((parse_number, value(0u32, tag("x")))).parse(input)
+}
+
+/// CR 106.1b: Parse one braced symbol naming a single type of mana —
+/// `{w}`/`{u}`/`{b}`/`{r}`/`{g}`/`{c}` — into its `ManaType`, on
+/// already-lowercased text. Unlike [`parse_mana_symbol`] (a *cost* shard, which
+/// also admits hybrid, generic and variable symbols), this accepts only the six
+/// symbols that each denote exactly one mana type, for phrases that name a type
+/// of mana rather than a cost ("produces {b} instead", "could produce {c}").
+pub fn parse_braced_mana_type(input: &str) -> OracleResult<'_, ManaType> {
+    delimited(
+        char('{'),
+        alt((
+            value(ManaType::White, tag("w")),
+            value(ManaType::Blue, tag("u")),
+            value(ManaType::Black, tag("b")),
+            value(ManaType::Red, tag("r")),
+            value(ManaType::Green, tag("g")),
+            value(ManaType::Colorless, tag("c")),
+        )),
+        char('}'),
+    )
+    .parse(input)
 }
 
 /// Parse a single mana symbol: `{W}`, `{U}`, `{B}`, `{R}`, `{G}`, `{C}`, `{S}`, `{X}`, `{Z}`,

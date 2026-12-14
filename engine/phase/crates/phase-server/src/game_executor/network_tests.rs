@@ -554,6 +554,7 @@ async fn codec_spectator(table: &NativeTable, gzip: bool) -> CodecPeer {
     let mut peer = codec_hello(&table.url, gzip, Some(serde_json::json!(["StateCodecV1"]))).await;
     peer.send(&ClientMessage::SpectatorJoin {
         game_code: table.key.game_code.clone(),
+        ticket: None,
     })
     .await;
     let started = peer.state().await;
@@ -692,6 +693,7 @@ fn codec_seated_socket_spectating_gets_only_the_seat_frame() {
             seat.fence(false).await;
             seat.send(&ClientMessage::SpectatorJoin {
                 game_code: table.key.game_code.clone(),
+                ticket: None,
             })
             .await;
             // The explicit join keeps its bootstrap: one spectator projection.
@@ -757,6 +759,7 @@ fn codec_lost_seat_route_falls_back_to_spectator_frames() {
             peer.fence(false).await;
             peer.send(&ClientMessage::SpectatorJoin {
                 game_code: table.key.game_code.clone(),
+                ticket: None,
             })
             .await;
             let bootstrap = peer.state().await;
@@ -798,6 +801,7 @@ fn codec_seat_route_removed_before_flush_does_not_repeat_the_publication() {
             peer.fence(false).await;
             peer.send(&ClientMessage::SpectatorJoin {
                 game_code: table.key.game_code.clone(),
+                ticket: None,
             })
             .await;
             let bootstrap = peer.state().await;
@@ -841,6 +845,7 @@ fn codec_other_spectator_still_receives_its_frame() {
             seat.fence(false).await;
             seat.send(&ClientMessage::SpectatorJoin {
                 game_code: table.key.game_code.clone(),
+                ticket: None,
             })
             .await;
             let bootstrap = seat.state().await;
@@ -1092,6 +1097,7 @@ fn codec_spectator_resync_authority() {
             let mut peer = codec_seat(&table, PlayerId(0), false).await;
             peer.send(&ClientMessage::SpectatorJoin {
                 game_code: table.key.game_code.clone(),
+                ticket: None,
             })
             .await;
             assert_projection(
@@ -1356,6 +1362,7 @@ fn codec_resync_rejects_session_removed_after_build() {
                 assert_projection(&host.state().await.value, &recovery_key, PlayerId(0));
                 peer.send(&ClientMessage::SpectatorJoin {
                     game_code: recovery_key.game_code.clone(),
+                    ticket: None,
                 })
                 .await;
                 assert_projection(
@@ -3377,6 +3384,7 @@ fn codec_dual_attachment_cross_game_authority() {
             assert_ne!(other_key, table.key);
             peer.send(&ClientMessage::SpectatorJoin {
                 game_code: other_key.game_code.clone(),
+                ticket: None,
             })
             .await;
             assert_projection(
@@ -3624,7 +3632,7 @@ fn ws_sent_payload_negotiated_full_delta_totals() {
             let outcome = tokio::time::timeout(Duration::from_secs(30), async {
                 table.keep_all().await;
                 let mut peer = codec_hello(&table.url, gzip, Some(serde_json::json!(["StateCodecV1"]))).await;
-                peer.send(&ClientMessage::SpectatorJoin { game_code: table.key.game_code.clone() }).await;
+                peer.send(&ClientMessage::SpectatorJoin { game_code: table.key.game_code.clone(), ticket: None }).await;
                 let bootstrap = peer.state().await;
                 assert_eq!(bootstrap.kind, Some(FrameKind::Full));
                 assert_projection(&bootstrap.value, &table.key, crate::SPECTATOR_PLAYER_ID);
@@ -3703,20 +3711,33 @@ fn codec_lifecycle_visibility_revocation_delta() {
             assert!(!session.state.holds_stack_bound_reveal(id));
             assert!(!session.state.viewer_knows_card_identity(viewer, id));
             let object_key = id.0.to_string();
+            // CR 400.2: the viewer is sent the opponent's hand as pile slots
+            // (engine::game::concealment). The card's rules id is not on the
+            // wire, and every slot is a back.
+            let hand_is_slots = |reference: &serde_json::Value| {
+                let state = &reference["data"]["state"];
+                assert!(
+                    state["objects"].get(&object_key).is_none(),
+                    "a hidden card is sent under its slot, not its id"
+                );
+                let hand = state["players"][usize::from(owner.0)]["hand"]
+                    .as_array()
+                    .unwrap();
+                assert!(!hand.is_empty());
+                for slot in hand {
+                    let slot = slot.as_u64().unwrap();
+                    assert!(engine::game::concealment::is_slot_id(
+                        engine::types::identifiers::ObjectId(slot)
+                    ));
+                    let object = &state["objects"][slot.to_string()];
+                    // GameObject serde omits false display visibility; absence
+                    // is the exact hidden wire representation.
+                    assert!(object.get("display_visible_to_viewer").is_none());
+                    assert_ne!(object["name"], identity);
+                }
+            };
             let hidden_before = state_update_reference(&session, Some(viewer));
-            assert_eq!(
-                hidden_before["data"]["state"]["objects"][&object_key]["id"],
-                id.0
-            );
-            // GameObject serde omits false display visibility; absence is the
-            // exact hidden wire representation, not JSON null or false.
-            assert!(hidden_before["data"]["state"]["objects"][&object_key]
-                .get("display_visible_to_viewer")
-                .is_none());
-            assert_ne!(
-                hidden_before["data"]["state"]["objects"][&object_key]["name"],
-                identity
-            );
+            hand_is_slots(&hidden_before);
             drop(session);
 
             // Arrange ONLY the public reveal precondition. This is not a
@@ -3784,20 +3805,9 @@ fn codec_lifecycle_visibility_revocation_delta() {
             let owner_object = &hidden_owner.value["data"]["state"]["objects"][&object_key];
             assert_eq!(owner_object["name"], identity);
             assert_eq!(owner_object["display_visible_to_viewer"], true);
-            let hidden_object =
-                &hidden[usize::from(viewer.0)]["data"]["state"]["objects"][&object_key];
-            assert_eq!(
-                hidden_object["id"], id.0,
-                "hidden object is retained, not removed"
-            );
-            assert_eq!(
-                hidden_object["name"].as_str().unwrap(),
-                hidden_before["data"]["state"]["objects"][&object_key]["name"]
-                    .as_str()
-                    .unwrap()
-            );
-            assert!(hidden_object.get("display_visible_to_viewer").is_none());
-            assert_ne!(hidden_object["name"], identity);
+            // The revoked card goes back to a slot: its id, seen while it was
+            // revealed, no longer names anything the viewer is sent.
+            hand_is_slots(&hidden[usize::from(viewer.0)]);
             let candidate = peer.baseline.as_ref().unwrap();
             let selection = state_codec::encode(Some(&baseline), candidate)
                 .unwrap()
@@ -3814,10 +3824,7 @@ fn codec_lifecycle_visibility_revocation_delta() {
             assert_eq!(hidden_frame.kind, Some(state_codec::FrameKind::Delta));
             assert_projection(&hidden_frame.value, &table.key, viewer);
             assert_eq!(hidden_frame.value, hidden[usize::from(viewer.0)]);
-            assert_eq!(
-                hidden_frame.value["data"]["state"]["objects"][&object_key],
-                *hidden_object
-            );
+            hand_is_slots(&hidden_frame.value);
             peer.fence(false).await;
             owner_peer.fence(false).await;
         })
@@ -3847,6 +3854,7 @@ fn codec_lifecycle_spectator_dual_attachment_cross_game() {
             assert_eq!(host.state().await.value["type"], "GameStarted");
             peer.send(&ClientMessage::SpectatorJoin {
                 game_code: other_key.game_code.clone(),
+                ticket: None,
             })
             .await;
             let bootstrap = peer.state().await;
@@ -3922,6 +3930,7 @@ fn codec_lifecycle_ai_burst_preserves_every_revision() {
             legacy
                 .send(&ClientMessage::SpectatorJoin {
                     game_code: table.key.game_code.clone(),
+                    ticket: None,
                 })
                 .await;
             assert_eq!(legacy.state().await.kind, None);
@@ -4535,6 +4544,7 @@ fn codec_lifecycle_spectator_join_and_switch() {
             spectator
                 .send(&ClientMessage::SpectatorJoin {
                     game_code: other_key.game_code.clone(),
+                    ticket: None,
                 })
                 .await;
             let bootstrap = spectator.state().await;
@@ -4613,6 +4623,7 @@ fn codec_lifecycle_spectator_switch_discards_captured_publication() {
             spectator
                 .send(&ClientMessage::SpectatorJoin {
                     game_code: other_key.game_code.clone(),
+                    ticket: None,
                 })
                 .await;
             let bootstrap = spectator.state().await;
@@ -4844,6 +4855,7 @@ fn codec_lifecycle_mixed_views_and_completion() {
             legacy
                 .send(&ClientMessage::SpectatorJoin {
                     game_code: table.key.game_code.clone(),
+                    ticket: None,
                 })
                 .await;
             assert_eq!(legacy.state().await.kind, None);
@@ -5046,6 +5058,7 @@ async fn complete_peer(
         Audience::Spectator => {
             peer.send(&ClientMessage::SpectatorJoin {
                 game_code: table.key.game_code.clone(),
+                ticket: None,
             })
             .await;
             crate::SPECTATOR_PLAYER_ID
@@ -7369,6 +7382,7 @@ mod oversized_publication {
                         &mut spectator,
                         &ClientMessage::SpectatorJoin {
                             game_code: table.key.game_code.clone(),
+                            ticket: None,
                         },
                         false,
                     )

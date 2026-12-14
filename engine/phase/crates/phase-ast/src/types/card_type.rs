@@ -153,6 +153,16 @@ impl fmt::Display for CoreType {
 }
 
 impl CoreType {
+    /// CR 205.2a + CR 308.3: the card type this is, for counting card types.
+    /// The legacy "tribal" type was errata'd to kindred, so the two are one
+    /// card type.
+    pub fn canonical_card_type(self) -> CoreType {
+        match self {
+            CoreType::Tribal => CoreType::Kindred,
+            other => other,
+        }
+    }
+
     /// CR 110.4: Returns `true` if this core type is one of the six permanent
     /// types — artifact, battle, creature, enchantment, land, planeswalker.
     /// Instants and sorceries cannot enter the battlefield, so they are not

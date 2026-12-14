@@ -1067,6 +1067,10 @@ fn filterprop_reads_only_candidate_fp(p: &FilterProp) -> bool {
         FilterProp::Not { prop } => filterprop_reads_only_candidate_fp(prop),
 
         // POISON — read another object / side-table / combat / history / identity.
+        // CR 106.7: "could produce" resolves the candidate's abilities
+        // hypothetically against replacement effects and other permanents —
+        // board-global, not the candidate's own fingerprint.
+        FilterProp::CouldProduce { .. } => false,
         // CR 601.2a + CR 400.11: cast-origin matching reads the shared cast
         // provenance authority, including whether the object was created
         // outside the game, which is not fully represented by ObjectFingerprint.

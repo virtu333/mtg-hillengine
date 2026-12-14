@@ -63,12 +63,13 @@ card's legality in that format), `wave` (earliest wave using it) and `sim`
 ## Result
 
 Of 272 nonbasic cards in the 14 decks, 256 were supported by Phase v0.145.0
-as vendored. This round fixes 4 and clears 2 false alarms, leaving 10 gaps.
-5 of 14 decks are now fully supported (Izzet Prowess, Dimir Frog, Eldrazi
-Tron, Goryo's Vengeance, Living End); before, 4 were. Across all cards, Modern
-went from 21,378 to 21,384 supported names and Standard from 5,285 to 5,286.
-Card data was regenerated and diffed against the previous export: only the 9
-cards named here changed, and none lost support.
+as vendored. Two rounds of fixes (PR 43, then the Nethergoyf/Charmaw PR) fix
+6 and clear 2 false alarms, leaving 8 gaps. 7 of 14 decks are now fully
+supported (Boros Energy, Izzet Prowess, Rakdos Midrange, Dimir Frog, Eldrazi
+Tron, Goryo's Vengeance, Living End); before, 4 were. In wave 1 and 2 decks
+the only gap left is Damping Sphere, in sideboards. Card data was
+regenerated and diffed against the previous export after each round: only
+the cards named here changed, and none lost support.
 
 ## Census flags in wave 1 and 2 decks
 
@@ -78,9 +79,9 @@ cards named here changed, and none lost support.
 | Sanctifier en-Vec | Boros Energy SB, Esper Blink SB, Jeskai Energy SB | exiled every card headed to a graveyard, any color | fixed |
 | Violent Urge | Izzet Prowess (3) | flagged (delirium check) | false alarm, test added |
 | Ob Nixilis, the Adversary | Rakdos Midrange SB | flagged (casualty X) | false alarm, test added |
-| Nethergoyf | Rakdos Midrange (4) | escape's "exile cards with two or more card types among them" isn't paid | gap (plan below) |
-| Obsidian Charmaw | Boros Energy SB, Rakdos Midrange SB | cost reduction ignores "could produce {C}" | gap (plan below) |
-| Damping Sphere | Affinity SB, Esper Blink SB, Grixis Reanimator SB | not supported (lands making two or more mana) | gap (plan below) |
+| Nethergoyf | Rakdos Midrange (4) | escape's "exile any number of other cards with four or more card types among them" wasn't paid | fixed |
+| Obsidian Charmaw | Boros Energy SB, Rakdos Midrange SB | "costs {1} less for each land your opponents control that could produce {C}" didn't parse | fixed |
+| Damping Sphere | Affinity SB, Esper Blink SB, Grixis Reanimator SB | not supported (lands making two or more mana) | gap (see below) |
 
 Tests: `engine/phase/crates/engine/tests/integration/modern_meta_triage.rs`
 (integration_4), plus parser tests.
@@ -102,13 +103,24 @@ Tests: `engine/phase/crates/engine/tests/integration/modern_meta_triage.rs`
   parsed as a color disjunction over a list of kinds (permanent on the
   battlefield, spell on the stack, card in any other zone).
 
+- **Exile costs measured over the chosen set** (CR 702.138a, 205.2a). The
+  "exile any number of cards with N or more ... among them" cost now takes a
+  measure: a per-card sum (Baron Helmut Zemo's black mana symbols, The
+  Capitoline Triad's total mana value) or the number of distinct card types
+  (Nethergoyf). The escape cost is now actually paid; before, it fell through
+  to a no-op. The Capitoline Triad now parses correctly but keeps its census
+  row until it has a test.
+- **"Could produce" lands** (CR 106.7). New filter property for lands whose
+  mana abilities could produce a given type, whether or not they can be
+  activated now. Fixes Obsidian Charmaw's cost reduction and Break the Ice
+  ("land that is snow or could produce {C}").
+- Game protocol version bumped for both new serialized shapes.
+
 ## Gaps left
 
 | Card | Deck | Wave | Problem |
 |---|---|---|---|
-| Obsidian Charmaw | Boros Energy SB, Rakdos Midrange SB | 1 | costs {1} less per land "that could produce {C}" isn't checked |
 | Damping Sphere | Affinity SB, Esper Blink SB, Grixis Reanimator SB | 1 | "a land that taps for two or more mana produces {C} instead" needs mana production as one event |
-| Nethergoyf | Rakdos Midrange | 2 | escape's "four or more card types among them" exile cost isn't paid |
 | The Wandering Minstrel | Amulet Titan SB | 3 | census: wrong object |
 | Wish | Ruby Storm | 3 | "you may play a card you own from outside the game" isn't supported |
 | Atraxa, Grand Unifier | Neobrand | 4 | census: wrong object |
@@ -117,7 +129,10 @@ Tests: `engine/phase/crates/engine/tests/integration/modern_meta_triage.rs`
 | Sanctum Prelate | Jeskai Energy SB | 4 | the lock on spells with the chosen mana value isn't fully parsed |
 | Surgical Extraction | Grixis Reanimator SB | 4 | census: target wrong |
 
-Wave 1 and 2 gaps come next: Nethergoyf (a set-measure exile cost, which also
-fixes The Capitoline Triad) and Obsidian Charmaw (a "could produce" land
-filter, which also fixes Break the Ice). Damping Sphere needs a larger change
-to how mana production is replaced.
+Damping Sphere is the last wave 1-2 gap. "If a land is tapped for two or more
+mana, it produces {C} instead" needs a land's whole mana production to be one
+replaceable event (today each mana is its own event), plus a replacement that
+swaps the amount and type. That is a larger engine change (est. 400-600
+lines); its other half, "each spell costs {1} more for each other spell that
+player has cast this turn", already parses (no runtime test yet). In play, the gap only matters
+against lands like Urza's Tower, Ancient Tomb or bounce lands.

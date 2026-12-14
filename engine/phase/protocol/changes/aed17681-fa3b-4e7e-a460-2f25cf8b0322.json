@@ -1,0 +1,7 @@
+{
+  "surfaces": [
+    "full",
+    "wire"
+  ],
+  "reason": "AbilityCost::ExileWithAggregate and PayCostKind::ExileAggregate carry a SetMeasure (DistinctCardTypes for Nethergoyf's escape); FilterProp gains CouldProduce { mana_type } (CR 106.7). Older peers cannot decode either."
+}

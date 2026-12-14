@@ -13,7 +13,7 @@
  */
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
-import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { Player, PlayerPrefs } from '../shared/model.ts';
 import type { Store } from './store.ts';
@@ -40,6 +40,8 @@ export interface AuthOptions {
   fetch?: typeof fetch;
   /** A per-process secret for the server's own requests (start-up seeding). Never leaves the process. */
   internalToken?: string;
+  /** The game server's PHASE_WORKSPACE_TOKEN. Signs the tickets a signed-in profile spectates with. */
+  spectateKey?: string;
 }
 
 export interface Session { id: string; playerId: string; createdAt: string; expiresAt: string; via?: 'game' }
@@ -50,7 +52,7 @@ const PENDING_COOKIE = 'cw_pending';
 const OAUTH_COOKIE = 'cw_oauth';
 const SSO_COOKIE = 'cw_sso';
 /** What a session made on the game domain may do: the game client needs no more. */
-const GAME_ROUTES = new Set(['/api/auth/me', '/api/auth/me/prefs', '/api/auth/check', '/api/auth/logout', '/api/auth/game-notes', '/api/phase/feed']);
+const GAME_ROUTES = new Set(['/api/auth/me', '/api/auth/me/prefs', '/api/auth/check', '/api/auth/logout', '/api/auth/game-notes', '/api/auth/spectate-ticket', '/api/phase/feed']);
 const SESSION_DAYS = 90;
 const INVITE_DAYS = 14;
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number, opts: object) => Promise<Buffer>;
@@ -60,6 +62,19 @@ const nowIso = () => new Date().toISOString();
 const inDays = (d: number) => new Date(Date.now() + d * 864e5).toISOString();
 
 export const hasLogin = (p: Player) => !!(p.passwordHash || p.discordId);
+
+/** How long a spectator ticket lasts. The game server refuses one that runs longer than ten minutes. */
+export const SPECTATE_TICKET_MS = 5 * 60 * 1000;
+
+/**
+ * A ticket that lets `name` watch game `game` on the game server until `expiresAt` (ms since the
+ * epoch): `v1.<expiry>.<HMAC-SHA256 hex>.<name>`, keyed with the game server's workspace token.
+ * The game server checks it the same way (phase-server `spectator_tickets.rs`).
+ */
+export function spectateTicket(key: string, game: string, name: string, expiresAt: number): string {
+  const mac = createHmac('sha256', key).update(`phase-spectate.v1\n${game}\n${expiresAt}\n${name}`).digest('hex');
+  return `v1.${expiresAt}.${mac}.${name}`;
+}
 
 /** Strip login fields before a player leaves the server. */
 export function publicPlayer(p: Player) {
@@ -250,6 +265,16 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
   });
 
   app.get('/api/auth/check', (c) => (c.get('player') ? c.body(null, 204) : c.body(null, 401)));
+
+  // The game server lets only signed-in profiles watch a game: the client asks here for a ticket
+  // just before it spectates. The team password alone does not get one.
+  app.get('/api/auth/spectate-ticket', (c) => {
+    const p = me(c);
+    if (!opts.spectateKey) return c.json({ error: 'Spectating is not set up on this workspace.' }, 404);
+    const game = c.req.query('game')?.trim() ?? '';
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(game)) return c.json({ error: 'Name a game code.' }, 400);
+    return c.json({ ticket: spectateTicket(opts.spectateKey, game, p.name, Date.now() + SPECTATE_TICKET_MS) });
+  });
 
   app.post('/api/auth/login', async (c) => {
     sweep();

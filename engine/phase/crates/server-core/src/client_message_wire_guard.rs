@@ -204,7 +204,9 @@ pub fn guard_client_message_before_dispatch(
             release_reservation_token: release_reservation_token.as_deref(),
         }),
         ClientMessage::Emote { emote } => guard_emote(emote),
-        ClientMessage::SpectatorJoin { game_code } => guard_spectator_join(game_code),
+        ClientMessage::SpectatorJoin { game_code, ticket } => {
+            guard_spectator_join(game_code, ticket.as_deref())
+        }
         ClientMessage::Ping { .. } | ClientMessage::ResyncState => Ok(()),
         ClientMessage::UpdateLobbyMetadata {
             game_code,

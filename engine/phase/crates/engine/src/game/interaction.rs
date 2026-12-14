@@ -19,7 +19,7 @@ use crate::analysis::decision_template::{
 };
 use crate::types::ability::{
     AggregateFunction, ChoiceType, ChooseFromZoneConstraint, Comparator, CounterCostSelection,
-    DoorLockOp, EffectKind, LibraryPosition, ObjectProperty, SearchSelectionConstraint,
+    DoorLockOp, EffectKind, LibraryPosition, ObjectProperty, SearchSelectionConstraint, SetMeasure,
     TapCreaturesAggregateStat, TapCreaturesSelectionMode, TargetRef,
 };
 use crate::types::action_rejection::{ActionRejection, ActionRejectionCode};
@@ -5169,8 +5169,7 @@ fn selection_projection(
                     },
                 },
                 PayCostKind::ExileAggregate {
-                    function,
-                    property,
+                    measure: SetMeasure::PropertyAggregate { function, property },
                     comparator,
                     value,
                     ..
@@ -5179,6 +5178,18 @@ fn selection_projection(
                     property: object_property_code(*property),
                     comparator: comparator_dto(*comparator),
                     amount: *value,
+                },
+                // CR 205.2a: a distinct-card-type threshold is a whole-set
+                // measure with no per-object summand, so the client contract
+                // carries only the count bounds and the engine validates the
+                // set — the projection `ChooseFromZoneConstraint::DistinctCardTypes`
+                // already uses.
+                PayCostKind::ExileAggregate {
+                    measure: SetMeasure::DistinctCardTypes,
+                    ..
+                } => SelectionConstraint::EngineValidatedCount {
+                    min: (*min_count).min(u32::MAX as usize) as u32,
+                    max: (*count).min(u32::MAX as usize) as u32,
                 },
                 // CR 107.3a: both count-bounded forms project as a plain
                 // `[min_count, count]` selection; the X-sentinel's freedom is

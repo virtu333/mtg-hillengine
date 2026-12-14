@@ -144,11 +144,11 @@ Narset, Parter of Veils	supported			jeskai-energy	4+0	legal	4	declared
 Natural State	supported			neobrand:sb	0+2	legal	4	declared
 Nature's Claim	supported			neobrand:sb	0+2	legal	4	declared
 Neoform	gap		census missing_effect: Misparse:missing_effect	neobrand	4+0	legal	4	declared
-Nethergoyf	gap		census cost_wrong: Effect:unknown; Misparse:cost_wrong	rakdos-midrange	4+0	legal	2	missing
+Nethergoyf	fixed		escape's 'exile any number of other cards with four or more card types among them' wasn't paid; the exile cost now measures distinct card types of the chosen set (CR 702.138a, 205.2a). modern_meta_triage.rs nethergoyf_*	rakdos-midrange	4+0	legal	2	missing
 Nihil Spellbomb	supported			rakdos-midrange	1+1	legal	2	declared
 Nourishing Shoal	supported			neobrand	1+0	legal	4	missing
 Ob Nixilis, the Adversary	false-alarm		crates/engine/tests/integration/modern_meta_triage.rs ob_nixilis_*	rakdos-midrange:sb	0+2	legal	2	missing
-Obsidian Charmaw	gap		census dropped_qualifier: Effect:static_structure; Misparse:dropped_qualifier	boros-energy:sb rakdos-midrange:sb	0+5	legal	1	declared
+Obsidian Charmaw	fixed		'each land your opponents control that could produce {C}' dropped the qualifier and the reduction didn't parse; new filter for what a land could produce (CR 106.7, 601.2f). modern_meta_triage.rs obsidian_charmaw_*	boros-energy:sb rakdos-midrange:sb	0+5	legal	1	declared
 Ocelot Pride	supported			boros-energy	4+0	legal	1	declared
 Oliphaunt	supported			living-end	4+0	legal	4	declared
 Orcish Bowmasters	supported			dimir-midrange	2+0	legal	3	declared

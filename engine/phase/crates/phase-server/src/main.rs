@@ -31,6 +31,7 @@ mod socket_mailbox;
 mod socket_spectator_order_tests;
 #[cfg(test)]
 mod socket_test_hooks;
+mod spectator_tickets;
 mod wire;
 mod workspace_ingest;
 
@@ -780,6 +781,26 @@ fn derive_transport_views(
     derive_filtered_views(authoritative_state, filtered_state, viewer)
 }
 
+/// Relabel the hidden cards of a finished viewer projection by pile slot
+/// (`engine::game::concealment`) so no seat or spectator can follow a card by
+/// its id through a shuffle or into a hand. Call it after everything else read
+/// from `filtered_state` (derived views, the interaction projection): those are
+/// computed beside the authoritative state, which keeps rules ids. Slot ids then
+/// reach the derived lists that name cards where they sit.
+fn conceal_transport_projection(
+    authoritative_state: &GameState,
+    filtered_state: &mut GameState,
+    viewer: Option<PlayerId>,
+    derived: &mut engine::game::derived_views::DerivedViews,
+) {
+    engine::game::concealment::conceal_hidden_identities(
+        authoritative_state,
+        filtered_state,
+        viewer,
+    )
+    .relabel_derived(derived);
+}
+
 /// The `legal_actions` payload for one seat: empty unless the seat is acting,
 /// otherwise the all-seat enumeration plus the actions only that seat is offered.
 /// Between games a seat that already submitted its sideboard, or the play/draw
@@ -841,7 +862,7 @@ fn build_game_started_message(
     } else {
         Vec::new()
     };
-    let filtered = server_core::filter_state_for_player(&session.state, player);
+    let mut filtered = server_core::filter_state_for_player(&session.state, player);
     let opponent_name = engine::game::players::opponents(&session.state, player)
         .first()
         .and_then(|opp| {
@@ -852,8 +873,9 @@ fn build_game_started_message(
                 Some(name.clone())
             }
         });
-    let derived = derive_transport_views(&session.state, &filtered, Some(player));
+    let mut derived = derive_transport_views(&session.state, &filtered, Some(player));
     let viewer_interaction = derive_viewer_interaction(&session.state, &filtered, player);
+    conceal_transport_projection(&session.state, &mut filtered, Some(player), &mut derived);
     // CR 118.3 + CR 117.1: derived per recipient from the same raw pre-filter
     // state binding its sibling `spell_costs` came from. No `if is_actor`
     // wrapper: the entry point self-gates on `turn_control::is_authorized_submitter`,
@@ -917,9 +939,10 @@ fn build_state_update_message(
 ) -> ServerMessage {
     let raw_state = source.state;
     let is_actor = server_core::is_acting(raw_state, player);
-    let filtered = server_core::filter_state_for_player(raw_state, player);
+    let mut filtered = server_core::filter_state_for_player(raw_state, player);
     let mut derived = derive_transport_views(raw_state, &filtered, Some(player));
     let mut viewer_interaction = derive_viewer_interaction(raw_state, &filtered, player);
+    conceal_transport_projection(raw_state, &mut filtered, Some(player), &mut derived);
     // An intermediate snapshot carries no decision, so it must not offer a pass
     // the viewer cannot submit or recommend one.
     if source.decision.is_none() {
@@ -977,10 +1000,16 @@ fn build_state_update_message(
 /// keeps all seat-private data redacted and guarantees no legal-action payload.
 fn build_spectator_game_started_message(session: &GameSession) -> Result<ServerMessage, String> {
     guard_game_state_for_broadcast(&session.state)?;
-    let filtered = server_core::filter_state_for_player(&session.state, SPECTATOR_PLAYER_ID);
-    let derived = derive_transport_views(&session.state, &filtered, None);
+    let mut filtered = server_core::filter_state_for_player(&session.state, SPECTATOR_PLAYER_ID);
+    let mut derived = derive_transport_views(&session.state, &filtered, None);
     let viewer_interaction =
         derive_viewer_interaction(&session.state, &filtered, SPECTATOR_PLAYER_ID);
+    conceal_transport_projection(
+        &session.state,
+        &mut filtered,
+        Some(SPECTATOR_PLAYER_ID),
+        &mut derived,
+    );
 
     Ok(ServerMessage::GameStarted {
         state_revision: session.state_revision,
@@ -1028,9 +1057,15 @@ fn build_spectator_state_update_message(
         legal_actions_by_object: &HashMap::new(),
         spell_costs: &HashMap::new(),
     })?;
-    let filtered = server_core::filter_state_for_player(raw_state, SPECTATOR_PLAYER_ID);
-    let derived = derive_transport_views(raw_state, &filtered, None);
+    let mut filtered = server_core::filter_state_for_player(raw_state, SPECTATOR_PLAYER_ID);
+    let mut derived = derive_transport_views(raw_state, &filtered, None);
     let viewer_interaction = derive_viewer_interaction(raw_state, &filtered, SPECTATOR_PLAYER_ID);
+    conceal_transport_projection(
+        raw_state,
+        &mut filtered,
+        Some(SPECTATOR_PLAYER_ID),
+        &mut derived,
+    );
     let eliminated_players = raw_state.eliminated_players.clone();
 
     Ok(ServerMessage::StateUpdate {
@@ -1124,6 +1159,9 @@ struct ServerContext {
     /// background re-host) stays live and tested behind this flag; 2c enables
     /// it alongside seat delivery and bounded unclaimed-session reclamation.
     hosted_match_spawning: bool,
+    /// Set when this server reports to a team workspace: spectators must then
+    /// bring a ticket the workspace signed for a signed-in profile.
+    spectator_tickets: Option<spectator_tickets::SpectatorTickets>,
 }
 
 impl Default for ServerContext {
@@ -1138,6 +1176,7 @@ impl Default for ServerContext {
             jev_relay: Default::default(),
             game_executor: Default::default(),
             hosted_match_spawning: false,
+            spectator_tickets: None,
         }
     }
 }
@@ -3261,6 +3300,7 @@ async fn serve() {
         // Fenced until the 2c seat-delivery slice (see the field's doc). Flip to
         // `true` there, together with delivery + unclaimed-session reclamation.
         hosted_match_spawning: false,
+        spectator_tickets: spectator_tickets::SpectatorTickets::from_env(),
     };
     info!(
         max_connections = server_context.limits.max_connections,
@@ -3268,6 +3308,10 @@ async fn serve() {
         replica_ordinal = ?server_context.replica_ordinal,
         game_cpu_permits = game_cpu_permits.get(),
         "admission limits resolved"
+    );
+    info!(
+        team_sign_in = server_context.spectator_tickets.is_some(),
+        "spectators need a team sign-in when team_sign_in is true"
     );
     let data_path = cli.data_dir.as_path();
     let dev_fixture = dev_fixture_enabled();
@@ -7131,13 +7175,22 @@ fn recipient_terminal_final_view_json(
         derived: engine::game::derived_views::DerivedViews,
     }
 
-    let filtered = server_core::filter_state_for_player(authoritative_state, recipient);
-    let derived = derive_transport_views(authoritative_state, &filtered, Some(recipient));
-    serde_json::to_string(&FinalViewerState {
-        state: &filtered,
-        derived,
-    })
-    .map_err(|error| error.to_string())
+    let mut filtered = server_core::filter_state_for_player(authoritative_state, recipient);
+    let mut derived = derive_transport_views(authoritative_state, &filtered, Some(recipient));
+    let concealment = engine::game::concealment::conceal_hidden_identities(
+        authoritative_state,
+        &mut filtered,
+        Some(recipient),
+    );
+    concealment.relabel_derived(&mut derived);
+    concealment
+        .while_serializing(|| {
+            serde_json::to_string(&FinalViewerState {
+                state: &filtered,
+                derived,
+            })
+        })
+        .map_err(|error| error.to_string())
 }
 
 fn terminal_artifact(
@@ -12682,11 +12735,18 @@ async fn seat_guest_and_start(
                 match session.full_runtime.as_ref() {
                     Some(runtime) => {
                         let full_key = runtime.key.clone();
-                        let filtered = server_core::filter_state_for_player(&session.state, joiner);
-                        let derived =
+                        let mut filtered =
+                            server_core::filter_state_for_player(&session.state, joiner);
+                        let mut derived =
                             derive_transport_views(&session.state, &filtered, Some(joiner));
                         let viewer_interaction =
                             derive_viewer_interaction(&session.state, &filtered, joiner);
+                        conceal_transport_projection(
+                            &session.state,
+                            &mut filtered,
+                            Some(joiner),
+                            &mut derived,
+                        );
                         Ok(JoinOutcome::Waiting {
                             slot_info: session.player_slot_info(),
                             current_count: session.current_player_count(),
@@ -15171,11 +15231,23 @@ async fn handle_client_message(
             drop(guard);
         }
 
-        ClientMessage::SpectatorJoin { game_code } => {
-            if let Err(reason) = guard_spectator_join(&game_code) {
+        ClientMessage::SpectatorJoin { game_code, ticket } => {
+            if let Err(reason) = guard_spectator_join(&game_code, ticket.as_deref()) {
                 let msg = ServerMessage::error(reason);
                 let _ = socket.enqueue_reply(msg);
                 return;
+            }
+            // A server that reports to a team workspace lets only the team's
+            // signed-in profiles watch: a game code alone is not enough.
+            if let Some(tickets) = &context.spectator_tickets {
+                match tickets.verify(ticket.as_deref(), &game_code, SysEnv.now_ms()) {
+                    Ok(profile) => info!(game = %game_code, %profile, "team spectator admitted"),
+                    Err(refusal) => {
+                        warn!(game = %game_code, ?refusal, "spectator refused without a team ticket");
+                        let _ = socket.enqueue_reply(ServerMessage::error(refusal.message()));
+                        return;
+                    }
+                }
             }
 
             // A seat route and a spectator route may name one channel. Both
@@ -16772,8 +16844,22 @@ mod state_transport_derived_tests {
         ))
         .unwrap();
         let owner_card = &owner_view["data"]["state"]["objects"][&key];
-        let private = &guest_view["data"]["state"]["objects"][&key];
-        assert!(private.is_object());
+        // CR 400.2: the guest is sent the host's hand as pile slots
+        // (engine::game::concealment), so the card's id is not on the wire and
+        // no slot carries a printing.
+        let guest_state = &guest_view["data"]["state"];
+        assert!(guest_state["objects"].get(&key).is_none());
+        let private: Vec<&serde_json::Value> = guest_state["players"][0]["hand"]
+            .as_array()
+            .expect("the host's hand as the guest sees it")
+            .iter()
+            .map(|slot| {
+                let slot = slot.as_u64().expect("slot id");
+                assert!(engine::game::concealment::is_slot_id(ObjectId(slot)));
+                &guest_state["objects"][slot.to_string()]
+            })
+            .collect();
+        assert!(!private.is_empty() && private.iter().all(|slot| slot.is_object()));
         let collector = owner_card["printing"]["collector_number"]
             .as_str()
             .expect("assigned collector");
@@ -16789,8 +16875,10 @@ mod state_transport_derived_tests {
             }
         };
         assert_printing(owner_card);
-        for field in ["printing", "base_printing"] {
-            assert!(private.get(field).is_none(), "{field}");
+        for slot in &private {
+            for field in ["printing", "base_printing"] {
+                assert!(slot.get(field).is_none(), "{field}");
+            }
         }
         for token in tokens {
             session
@@ -19604,10 +19692,25 @@ mod draft_socket_authority_tests {
                                         || (object.name != CORPSE
                                             && object.printing.get().is_none())
                                 }));
+                                // CR 400.2: the opponent is sent the owner's hand
+                                // as pile slots: none of its cards' ids, and no
+                                // printing (engine::game::concealment).
                                 for id in &owner_foil_ids {
-                                    let object = state.objects.get(id).expect("same hidden object");
-                                    assert_eq!(object.owner, *owner_id);
-                                    assert_eq!(object.zone, Zone::Hand);
+                                    assert!(
+                                        !state.objects.contains_key(id),
+                                        "hidden card {id:?} sent by id"
+                                    );
+                                }
+                                let owner_hand: Vec<_> = state
+                                    .objects
+                                    .values()
+                                    .filter(|object| {
+                                        object.owner == *owner_id && object.zone == Zone::Hand
+                                    })
+                                    .collect();
+                                assert!(!owner_hand.is_empty());
+                                for object in owner_hand {
+                                    assert!(engine::game::concealment::is_slot_id(object.id));
                                     assert!(object.printing.get().is_none());
                                     assert!(object.base_printing.get().is_none());
                                 }
@@ -22938,7 +23041,8 @@ mod issue_4548_full_create_tests {
                 fresh_attempt(
                     &url,
                     &ClientMessage::SpectatorJoin {
-                        game_code: code.clone()
+                        game_code: code.clone(),
+                        ticket: None
                     }
                 )
                 .await,
@@ -22970,6 +23074,53 @@ mod issue_4548_full_create_tests {
                 &prepared,
             );
             assert_eq!(retired_disconnect_codes(&sweep.acted), vec![code.clone()]);
+        })
+        .await;
+    }
+
+    /// A server that reports to a team workspace lets only the team's signed-in
+    /// profiles watch: a game code alone, or a ticket for another game, is
+    /// refused (`spectator_tickets`).
+    #[tokio::test]
+    async fn spectating_on_a_team_server_needs_a_signed_in_profile() {
+        let tickets = spectator_tickets::SpectatorTickets::new("spectate-test-key");
+        let (url, server, _temp_dir, _app) = spawn_server(
+            ServerMode::Full,
+            draft_pools::DraftPools::default(),
+            Arc::new(CardDatabase::default()),
+            ServerContext {
+                spectator_tickets: Some(tickets.clone()),
+                ..ServerContext::default()
+            },
+        )
+        .await;
+        timed(server, async {
+            let mut host = connect_and_hello(url.clone()).await;
+            let code = created_code(
+                create_outcome(&mut host, &ClientMessage::CreateGame { deck: empty_deck() }).await,
+            );
+            let mut guest = connect_and_hello(url.clone()).await;
+            assert!(matches!(
+                send_and_reply(&mut guest, &legacy_join(&code)).await,
+                ServerMessage::GameStarted { .. }
+            ));
+            let watch = |ticket: Option<String>| ClientMessage::SpectatorJoin {
+                game_code: code.clone(),
+                ticket,
+            };
+
+            let message = refusal(fresh_attempt(&url, &watch(None)).await);
+            assert!(message.contains("team sign-in"), "{message}");
+            let soon = SysEnv.now_ms() + 60_000;
+            let elsewhere = tickets.issue("OTHER1", "Dave", soon);
+            let message = refusal(fresh_attempt(&url, &watch(Some(elsewhere))).await);
+            assert!(message.contains("not valid"), "{message}");
+            let ticket = tickets.issue(&code, "Dave", soon);
+            let reply = fresh_attempt(&url, &watch(Some(ticket))).await;
+            assert!(
+                matches!(reply, ServerMessage::GameStarted { .. }),
+                "{reply:?}"
+            );
         })
         .await;
     }
@@ -28747,6 +28898,7 @@ mod mode_gate_tests {
             ClientMessage::Emote { emote: "GG".into() },
             ClientMessage::SpectatorJoin {
                 game_code: "X".into(),
+                ticket: None,
             },
             ClientMessage::CreateDraftWithSettings {
                 display_name: "A".into(),
@@ -30665,8 +30817,14 @@ mod issue_4548_deadlock_tests {
     fn terminal_final_view_matches_the_production_filtered_state_fixture() {
         let state = terminal_final_view_fixture_state();
         let recipient = PlayerId(0);
-        let filtered = server_core::filter_state_for_player(&state, recipient);
-        let expected_derived = derive_transport_views(&state, &filtered, Some(recipient));
+        let mut filtered = server_core::filter_state_for_player(&state, recipient);
+        let mut expected_derived = derive_transport_views(&state, &filtered, Some(recipient));
+        engine::game::concealment::conceal_hidden_identities(
+            &state,
+            &mut filtered,
+            Some(recipient),
+        )
+        .relabel_derived(&mut expected_derived);
 
         let json = recipient_terminal_final_view_json(&state, recipient).unwrap();
         assert_eq!(
@@ -30674,7 +30832,7 @@ mod issue_4548_deadlock_tests {
             include_str!("../../../fixtures/full-terminal-final-view.template.json").trim()
         );
         let final_view: serde_json::Value = serde_json::from_str(&json).unwrap();
-        let filtered_value = serde_json::to_value(filtered).unwrap();
+        let filtered_value = engine::game::concealment::concealed_json(&filtered).unwrap();
         for (field, value) in filtered_value.as_object().unwrap() {
             assert_eq!(&final_view[field], value, "filtered field {field}");
         }
@@ -30682,6 +30840,23 @@ mod issue_4548_deadlock_tests {
             final_view["derived"],
             serde_json::to_value(expected_derived).unwrap()
         );
+        // CR 400.2: the recipient's hand keeps its ids; both libraries and the
+        // opponent's hand go out as pile slots that say only how many cards
+        // each holds.
+        let ids = |seat: usize, pile: &str| -> Vec<ObjectId> {
+            serde_json::from_value(final_view["players"][seat][pile].clone()).unwrap()
+        };
+        assert_eq!(ids(0, "hand"), vec![ObjectId(1)]);
+        for (seat, pile) in [(0, "library"), (1, "library"), (1, "hand")] {
+            let pile_ids = ids(seat, pile);
+            assert_eq!(pile_ids.len(), 1, "seat {seat} {pile}");
+            assert!(
+                pile_ids
+                    .iter()
+                    .all(|id| engine::game::concealment::is_slot_id(*id)),
+                "seat {seat} {pile}: {pile_ids:?}"
+            );
+        }
         assert!(json.rfind("\"derived\"").unwrap() > json.find("\"turn_number\"").unwrap());
         assert!(json.contains("P0 private card"));
         assert!(!json.contains("P1 private card"));

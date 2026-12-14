@@ -4,9 +4,104 @@ use serde::{Deserialize, Serialize};
 #[serde(transparent)]
 pub struct CardId(pub u64);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
 #[serde(transparent)]
 pub struct ObjectId(pub u64);
+
+/// Serializes as the bare number (the same wire shape `#[serde(transparent)]`
+/// gives), passed through the open [`object_id_wire`] scopes on this thread.
+/// Outside every scope the number is written unchanged.
+impl Serialize for ObjectId {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        object_id_wire::apply(*self).0.serialize(serializer)
+    }
+}
+
+/// Serialization-time scopes over [`ObjectId`].
+///
+/// CR 400.2: a viewer projection that goes out to a client must not name a card
+/// the viewer cannot identify by the id it carries in the rules state, wherever
+/// that id is mentioned. Rewriting every mention by hand would mean walking
+/// every structure that can hold an id; a scope instead sees each id exactly as
+/// serde writes it. Rules state never runs inside a scope: scopes are opened
+/// only around writing a projection for one audience (or, in tests, around
+/// collecting the ids a value mentions).
+pub mod object_id_wire {
+    use std::cell::{Cell, RefCell};
+    use std::collections::BTreeSet;
+    use std::rc::Rc;
+
+    use super::ObjectId;
+
+    type Hook = Rc<dyn Fn(ObjectId) -> ObjectId>;
+
+    thread_local! {
+        static HOOKS: RefCell<Vec<Hook>> = const { RefCell::new(Vec::new()) };
+        static ACTIVE: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// Pops the scope it pushed, also when the closure panics.
+    struct ScopeGuard;
+
+    impl Drop for ScopeGuard {
+        fn drop(&mut self) {
+            HOOKS.with(|hooks| {
+                hooks.borrow_mut().pop();
+            });
+            ACTIVE.with(|active| active.set(active.get().saturating_sub(1)));
+        }
+    }
+
+    /// The id as the open scopes write it: the innermost scope's rewrite
+    /// first, then each enclosing one's. No borrow is held while a rewrite runs.
+    pub(super) fn apply(id: ObjectId) -> ObjectId {
+        let open = ACTIVE.with(Cell::get);
+        if open == 0 {
+            return id;
+        }
+        (0..open).rev().fold(id, |id, depth| {
+            match HOOKS.with(|hooks| hooks.borrow().get(depth).cloned()) {
+                Some(hook) => hook(id),
+                None => id,
+            }
+        })
+    }
+
+    /// Runs `f` with every `ObjectId` it serializes on this thread passed
+    /// through `rewrite`. Scopes nest: an inner scope's rewrite applies first,
+    /// then this one's.
+    pub fn with_rewrite<R>(
+        rewrite: impl Fn(ObjectId) -> ObjectId + 'static,
+        f: impl FnOnce() -> R,
+    ) -> R {
+        HOOKS.with(|hooks| hooks.borrow_mut().push(Rc::new(rewrite)));
+        ACTIVE.with(|active| active.set(active.get() + 1));
+        let _guard = ScopeGuard;
+        f()
+    }
+
+    /// Runs `f` and returns, with its result, every `ObjectId` it serialized on
+    /// this thread, as the scopes `f` opens wrote it (an enclosing scope's
+    /// rewrite comes after the collection).
+    pub fn collect<R>(f: impl FnOnce() -> R) -> (R, BTreeSet<ObjectId>) {
+        let seen = Rc::new(RefCell::new(BTreeSet::new()));
+        let sink = Rc::clone(&seen);
+        let result = with_rewrite(
+            move |id| {
+                sink.borrow_mut().insert(id);
+                id
+            },
+            f,
+        );
+        let ids = seen.borrow().clone();
+        (result, ids)
+    }
+
+    /// Every `ObjectId` that serializing `value` writes.
+    pub fn mentioned_ids<T: serde::Serialize + ?Sized>(value: &T) -> BTreeSet<ObjectId> {
+        collect(|| serde_json::to_writer(std::io::sink(), value)).1
+    }
+}
 
 /// CR 603.2 + CR 603.3b + CR 117.3b: parse-time placeholder for "the specific
 /// spell object that will cause this trigger to fire", embedded inside a
@@ -227,5 +322,77 @@ mod tests {
         let set: HashSet<ObjectIncarnationRef> = serde_json::from_str("[1,2]").unwrap();
         assert!(set.contains(&ObjectIncarnationRef::of(ObjectId(1), LEGACY_INCARNATION)));
         assert!(set.contains(&ObjectIncarnationRef::of(ObjectId(2), LEGACY_INCARNATION)));
+    }
+
+    #[test]
+    fn object_id_serializes_as_a_bare_number_outside_any_scope() {
+        assert_eq!(serde_json::to_string(&ObjectId(57)).unwrap(), "57");
+        let keyed: std::collections::BTreeMap<ObjectId, u8> = [(ObjectId(57), 1)].into();
+        assert_eq!(serde_json::to_string(&keyed).unwrap(), r#"{"57":1}"#);
+        let back: ObjectId = serde_json::from_str("57").unwrap();
+        assert_eq!(back, ObjectId(57));
+    }
+
+    #[test]
+    fn a_rewrite_scope_changes_ids_and_only_ids() {
+        #[derive(Serialize)]
+        struct Carrier {
+            id: ObjectId,
+            count: u64,
+            keyed: std::collections::BTreeMap<ObjectId, ObjectId>,
+        }
+        let carrier = Carrier {
+            id: ObjectId(7),
+            count: 7,
+            keyed: [(ObjectId(7), ObjectId(8))].into(),
+        };
+        let json = object_id_wire::with_rewrite(
+            |id| if id == ObjectId(7) { ObjectId(0) } else { id },
+            || serde_json::to_string(&carrier).unwrap(),
+        );
+        assert_eq!(json, r#"{"id":0,"count":7,"keyed":{"0":8}}"#);
+        // The scope ended with the closure.
+        assert_eq!(serde_json::to_string(&ObjectId(7)).unwrap(), "7");
+    }
+
+    #[test]
+    fn scopes_apply_from_the_innermost_and_a_panic_closes_its_scope() {
+        let json = object_id_wire::with_rewrite(
+            |id| ObjectId(id.0 * 10),
+            || {
+                object_id_wire::with_rewrite(
+                    |id| ObjectId(id.0 + 1),
+                    || serde_json::to_string(&ObjectId(9)).unwrap(),
+                )
+            },
+        );
+        assert_eq!(json, "100", "the inner rewrite runs first, then the outer");
+        let (written, seen) = object_id_wire::collect(|| {
+            object_id_wire::with_rewrite(
+                |id| ObjectId(id.0 + 1),
+                || serde_json::to_string(&ObjectId(9)).unwrap(),
+            )
+        });
+        assert_eq!(written, "10");
+        assert_eq!(seen.into_iter().collect::<Vec<_>>(), vec![ObjectId(10)]);
+        let panicked = std::panic::catch_unwind(|| {
+            object_id_wire::with_rewrite(|_| ObjectId(3), || panic!("serializer failed"))
+        });
+        assert!(panicked.is_err());
+        assert_eq!(serde_json::to_string(&ObjectId(9)).unwrap(), "9");
+    }
+
+    #[test]
+    fn collecting_lists_every_mentioned_id() {
+        let mentioned = object_id_wire::mentioned_ids(&(
+            ObjectId(4),
+            vec![ObjectId(2), ObjectId(4)],
+            CardId(99),
+            11_u64,
+        ));
+        assert_eq!(
+            mentioned.into_iter().collect::<Vec<_>>(),
+            vec![ObjectId(2), ObjectId(4)]
+        );
     }
 }
