@@ -4900,6 +4900,40 @@ pub(crate) fn aggregate_property_over(
     reduce_property_values(values, function)
 }
 
+/// CR 118.3 + CR 601.2b: Measure a chosen (or maximal eligible) set of objects
+/// for an `AbilityCost::ExileWithAggregate` threshold. The single authority
+/// shared by the cost's payability ceiling and its payment validation, so the
+/// two can never disagree about what a set is worth.
+///
+/// `PropertyAggregate` delegates to [`aggregate_property_over`].
+/// `DistinctCardTypes` (CR 205.2a) is the size of the union of the members'
+/// card types — a multi-type card contributes each of its types and a type
+/// shared by several members counts once. It reads the LIVE object only: the
+/// members are cards currently in the cost's zone, whose own characteristics
+/// are authoritative there (CR 400.7 — a last-known-information snapshot
+/// describes an earlier object, e.g. an animated land that died as a creature).
+pub(crate) fn measure_object_set(
+    state: &GameState,
+    ids: &[ObjectId],
+    measure: crate::types::ability::SetMeasure,
+) -> i32 {
+    use crate::types::ability::SetMeasure;
+    match measure {
+        SetMeasure::PropertyAggregate { function, property } => {
+            aggregate_property_over(state, ids, function, property)
+        }
+        SetMeasure::DistinctCardTypes => {
+            let types: HashSet<CoreType> = ids
+                .iter()
+                .filter_map(|id| state.objects.get(id))
+                .flat_map(|obj| obj.card_types.core_types.iter().copied())
+                .map(CoreType::canonical_card_type)
+                .collect();
+            usize_to_i32_saturating(types.len())
+        }
+    }
+}
+
 fn object_property_value(state: &GameState, id: ObjectId, property: ObjectProperty) -> Option<i32> {
     let live = state.objects.get(&id).and_then(|obj| match property {
         ObjectProperty::Power => obj.power,
@@ -6511,7 +6545,7 @@ fn resolve_ref(
                 controller,
                 &mut |_, view, _| {
                     for ct in view.core_types() {
-                        seen.insert(*ct);
+                        seen.insert(ct.canonical_card_type());
                     }
                 },
             );
@@ -13026,6 +13060,83 @@ mod tests {
             quantity_expr_recipient_read(&aggregate(None)),
             RecipientRead::Unread,
             "an unfiltered set reads no recipient"
+        );
+    }
+
+    /// CR 205.2a: `measure_object_set` with `DistinctCardTypes` is the size of
+    /// the union of the members' card types — not a per-card sum. Two creature
+    /// cards are one type; an artifact creature contributes both of its types;
+    /// a supertype or subtype adds nothing; the empty set measures 0.
+    #[test]
+    fn measure_object_set_counts_distinct_card_types_across_the_set() {
+        use crate::types::ability::SetMeasure;
+        let mut state = GameState::new_two_player(7);
+        let make = |state: &mut GameState, cid: u64, types: Vec<CoreType>| -> ObjectId {
+            let id = create_object(
+                state,
+                CardId(cid),
+                PlayerId(0),
+                "C".to_string(),
+                Zone::Graveyard,
+            );
+            let obj = state.objects.get_mut(&id).unwrap();
+            obj.card_types.core_types = types;
+            obj.card_types.supertypes = vec![Supertype::Legendary];
+            obj.card_types.subtypes = vec!["Bear".to_string()];
+            id
+        };
+        let bear = make(&mut state, 1, vec![CoreType::Creature]);
+        let other_bear = make(&mut state, 2, vec![CoreType::Creature]);
+        let golem = make(&mut state, 3, vec![CoreType::Artifact, CoreType::Creature]);
+        let bolt = make(&mut state, 4, vec![CoreType::Instant]);
+        let measure = |ids: &[ObjectId]| {
+            super::measure_object_set(&state, ids, SetMeasure::DistinctCardTypes)
+        };
+
+        assert_eq!(measure(&[]), 0);
+        assert_eq!(measure(&[bear, other_bear]), 1, "a shared type counts once");
+        assert_eq!(
+            measure(&[golem]),
+            2,
+            "each type of a multi-type card counts"
+        );
+        assert_eq!(measure(&[bear, golem, bolt]), 3);
+        // An id with no object contributes nothing.
+        assert_eq!(measure(&[bolt, ObjectId(9_999_999)]), 1);
+    }
+
+    /// `measure_object_set` reads a property aggregate through the same
+    /// summation authority the aggregate quantity resolvers use.
+    #[test]
+    fn measure_object_set_delegates_property_aggregates() {
+        use crate::types::ability::{AggregateFunction, ObjectProperty, SetMeasure};
+        let mut state = GameState::new_two_player(7);
+        let make = |state: &mut GameState, cid: u64, generic: u32| -> ObjectId {
+            let id = create_object(
+                state,
+                CardId(cid),
+                PlayerId(0),
+                "C".to_string(),
+                Zone::Graveyard,
+            );
+            state.objects.get_mut(&id).unwrap().mana_cost = ManaCost::Cost {
+                shards: vec![],
+                generic,
+            };
+            id
+        };
+        let two = make(&mut state, 1, 2);
+        let five = make(&mut state, 2, 5);
+        assert_eq!(
+            super::measure_object_set(
+                &state,
+                &[two, five],
+                SetMeasure::PropertyAggregate {
+                    function: AggregateFunction::Sum,
+                    property: ObjectProperty::ManaValue,
+                },
+            ),
+            7
         );
     }
 

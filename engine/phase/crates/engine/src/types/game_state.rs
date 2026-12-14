@@ -18576,9 +18576,12 @@ pub enum PayCostKind {
     },
     /// CR 117.1 + CR 601.2b + CR 602.2b: Interactive payment of an
     /// `AbilityCost::ExileWithAggregate` — the player exiles *any number* of the
-    /// pre-filtered `WaitingFor::PayCost.choices` from `zone` such that the
-    /// aggregate `function` of `property` over the chosen set satisfies
-    /// `comparator` against `value`. Modeled on `PayCostKind::TapCreatures`
+    /// pre-filtered `WaitingFor::PayCost.choices` from `zone` such that `measure`
+    /// taken over the chosen set (a per-card property aggregate, or the CR 205.2a
+    /// distinct-card-type count) satisfies `comparator` against `value`. Reached
+    /// from an activation (Baron Helmut Zemo's Boast) and from a spell's
+    /// alternative-cost residual (CR 702.138a: Nethergoyf's escape). Modeled on
+    /// `PayCostKind::TapCreatures`
     /// (aggregate-threshold payment, validated by the handler rather than a fixed
     /// cardinality) combined with `ExileFromZone` (graveyard exile). The handler
     /// (`handle_exile_aggregate_for_cost`) re-validates uniqueness, still-in-zone
@@ -18587,8 +18590,7 @@ pub enum PayCostKind {
     /// before the ability is pushed to the stack (CR 608.2c, Baron Helmut Zemo).
     ExileAggregate {
         zone: Zone,
-        function: crate::types::ability::AggregateFunction,
-        property: crate::types::ability::ObjectProperty,
+        measure: crate::types::ability::SetMeasure,
         comparator: crate::types::ability::Comparator,
         value: i32,
         filter: crate::types::ability::TargetFilter,

@@ -3404,8 +3404,9 @@ fn pay_ability_cost_inner(
         }
         // Other cost types require interactive resolution and are intercepted
         // before reaching pay_ability_cost, or are not yet auto-payable.
-        // CR 117.1 + CR 601.2b: `ExileWithAggregate` (Baron Helmut Zemo's Boast)
-        // is paid by the `WaitingFor::PayCost { kind: ExileAggregate }` detour
+        // CR 117.1 + CR 601.2b: `ExileWithAggregate` (Baron Helmut Zemo's Boast;
+        // Nethergoyf's escape on the spell path) is paid by the
+        // `WaitingFor::PayCost { kind: ExileAggregate }` detour
         // before this resume runs; this arm is an idempotent no-op (mirrors the
         // `CollectEvidence`/`ExileMaterials` interactive-cost arms).
         AbilityCost::Exile { .. }
@@ -5264,10 +5265,12 @@ mod tests {
             AbilityCost::CollectEvidence { .. } => AbilityCost::CollectEvidence { amount: 1 },
             AbilityCost::ExileWithAggregate { .. } => AbilityCost::ExileWithAggregate {
                 filter: TargetFilter::Any,
-                function: crate::types::ability::AggregateFunction::Sum,
-                property: crate::types::ability::ObjectProperty::ManaSymbolCount(
-                    crate::types::mana::ManaColor::Black,
-                ),
+                measure: crate::types::ability::SetMeasure::PropertyAggregate {
+                    function: crate::types::ability::AggregateFunction::Sum,
+                    property: crate::types::ability::ObjectProperty::ManaSymbolCount(
+                        crate::types::mana::ManaColor::Black,
+                    ),
+                },
                 comparator: crate::types::ability::Comparator::GE,
                 value: 1,
                 zone: Zone::Graveyard,
@@ -5391,10 +5394,12 @@ mod tests {
             AbilityCost::CollectEvidence { amount: 0 },
             AbilityCost::ExileWithAggregate {
                 filter: TargetFilter::Any,
-                function: crate::types::ability::AggregateFunction::Sum,
-                property: crate::types::ability::ObjectProperty::ManaSymbolCount(
-                    crate::types::mana::ManaColor::Black,
-                ),
+                measure: crate::types::ability::SetMeasure::PropertyAggregate {
+                    function: crate::types::ability::AggregateFunction::Sum,
+                    property: crate::types::ability::ObjectProperty::ManaSymbolCount(
+                        crate::types::mana::ManaColor::Black,
+                    ),
+                },
                 comparator: crate::types::ability::Comparator::GE,
                 value: 0,
                 zone: Zone::Graveyard,

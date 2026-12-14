@@ -19,7 +19,7 @@ use engine::game::zones::create_object;
 use engine::parser::oracle::parse_oracle_text;
 use engine::types::ability::{
     AbilityCost, AbilityDefinition, AbilityKind, AggregateFunction, Comparator, Effect,
-    ObjectProperty, QuantityExpr, ReplacementDefinition, TargetFilter,
+    ObjectProperty, QuantityExpr, ReplacementDefinition, SetMeasure, TargetFilter,
 };
 use engine::types::actions::GameAction;
 use engine::types::card_type::CoreType;
@@ -185,15 +185,19 @@ fn zemo_parses_to_exile_aggregate_cost_and_capped_cast_copy() {
     // Cost: aggregate-threshold exile.
     match boast.cost.as_ref().expect("Boast has a cost") {
         AbilityCost::ExileWithAggregate {
-            function,
-            property,
+            measure,
             comparator,
             value,
             zone,
             filter,
         } => {
-            assert_eq!(*function, AggregateFunction::Sum);
-            assert_eq!(*property, ObjectProperty::ManaSymbolCount(ManaColor::Black));
+            assert_eq!(
+                *measure,
+                SetMeasure::PropertyAggregate {
+                    function: AggregateFunction::Sum,
+                    property: ObjectProperty::ManaSymbolCount(ManaColor::Black),
+                }
+            );
             assert_eq!(*comparator, Comparator::GE);
             assert_eq!(*value, 15);
             assert_eq!(*zone, engine::types::zones::Zone::Graveyard);

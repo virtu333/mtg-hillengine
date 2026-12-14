@@ -18863,6 +18863,7 @@ fn latched_property_kind(
         | FilterProp::HasXInActivationCost
         | FilterProp::WasKicked
         | FilterProp::HasManaAbility
+        | FilterProp::CouldProduce { .. }
         | FilterProp::HasNoAbilities
         | FilterProp::Named { .. }
         | FilterProp::SameName
@@ -21469,6 +21470,7 @@ fn filter_prop_binding_diverges(prop: &FilterProp, reader: BindingReader) -> boo
         | FilterProp::NotHistoric
         | FilterProp::Modal
         | FilterProp::HasManaAbility
+        | FilterProp::CouldProduce { .. }
         | FilterProp::HasNoAbilities
         | FilterProp::WithKeyword { .. }
         | FilterProp::WithoutKeyword { .. }

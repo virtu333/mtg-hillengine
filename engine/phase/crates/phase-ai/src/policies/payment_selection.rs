@@ -1126,8 +1126,10 @@ mod tests {
             player: AI,
             kind: PayCostKind::ExileAggregate {
                 zone,
-                function: AggregateFunction::Sum,
-                property: ObjectProperty::ManaSymbolCount(ManaColor::Black),
+                measure: engine::types::ability::SetMeasure::PropertyAggregate {
+                    function: AggregateFunction::Sum,
+                    property: ObjectProperty::ManaSymbolCount(ManaColor::Black),
+                },
                 comparator: Comparator::GE,
                 value: 15,
                 filter: TargetFilter::Any,

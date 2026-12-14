@@ -16360,8 +16360,7 @@ fn apply_non_priority_pass_action(
                     // binds the resolving ability's tracked-set sentinel to it.
                     PayCostKind::ExileAggregate {
                         zone,
-                        function,
-                        property,
+                        measure,
                         comparator,
                         value,
                         filter,
@@ -16369,8 +16368,7 @@ fn apply_non_priority_pass_action(
                         state,
                         *player,
                         *zone,
-                        *function,
-                        *property,
+                        *measure,
                         *comparator,
                         *value,
                         filter,

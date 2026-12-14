@@ -6,14 +6,14 @@ use crate::game::functioning_abilities::static_kind_present;
 use crate::game::game_object::ObjectIncarnationRefExt;
 use crate::types::ability::{
     is_chosen_remove_counter_cost_count, AbilityCondition, AbilityCost, AbilityDefinition,
-    AbilityKind, AdditionalCost, AdditionalCostInstance, AdditionalCostOrigin, AggregateFunction,
-    BeholdCostAction, CastTimingPermission, Comparator, CostMoveOutcome, CostObjectCount,
-    CostPaidObjectRecord, CostPaidObjectSnapshot, CounterCostSelection, Duration, Effect,
-    KickerVariant, ManaProduction, NotedManaPayment, ObjectProperty, PlayerRecipientCost,
-    QuantityExpr, QuantityRef, ReplacementDefinition, ResolutionCastCleanup, ResolvedAbility,
-    SacrificeCost, SacrificeRequirement, SpellCastingOptionKind, SpellContext,
-    SpellStackToGraveyardReplacement, StaticCondition, TapCreaturesSelectionMode, TargetFilter,
-    TargetRef, ThisWayCause, TypeFilter, TypedFilter, EXILE_COST_ANY_NUMBER, EXILE_COST_X,
+    AbilityKind, AdditionalCost, AdditionalCostInstance, AdditionalCostOrigin, BeholdCostAction,
+    CastTimingPermission, Comparator, CostMoveOutcome, CostObjectCount, CostPaidObjectRecord,
+    CostPaidObjectSnapshot, CounterCostSelection, Duration, Effect, KickerVariant, ManaProduction,
+    NotedManaPayment, PlayerRecipientCost, QuantityExpr, QuantityRef, ReplacementDefinition,
+    ResolutionCastCleanup, ResolvedAbility, SacrificeCost, SacrificeRequirement, SetMeasure,
+    SpellCastingOptionKind, SpellContext, SpellStackToGraveyardReplacement, StaticCondition,
+    TapCreaturesSelectionMode, TargetFilter, TargetRef, ThisWayCause, TypeFilter, TypedFilter,
+    EXILE_COST_ANY_NUMBER, EXILE_COST_X,
 };
 use crate::types::card_type::CoreType;
 use crate::types::casting_costs::{CostReductionElection, CostReductionEntry, ReductionProvenance};
@@ -10059,8 +10059,7 @@ pub(crate) fn handle_exile_aggregate_for_cost(
     state: &mut GameState,
     player: PlayerId,
     zone: Zone,
-    function: AggregateFunction,
-    property: ObjectProperty,
+    measure: SetMeasure,
     comparator: Comparator,
     value: i32,
     filter: &TargetFilter,
@@ -10099,8 +10098,10 @@ pub(crate) fn handle_exile_aggregate_for_cost(
             ));
         }
     }
-    // CR 118.3: the chosen set must satisfy the advertised aggregate threshold.
-    let total = super::quantity::aggregate_property_over(state, chosen, function, property);
+    // CR 118.3: the chosen set must satisfy the advertised threshold — a
+    // per-card property aggregate, or (CR 205.2a) the number of distinct card
+    // types among the chosen cards.
+    let total = super::quantity::measure_object_set(state, chosen, measure);
     if !comparator.evaluate(total, value) {
         return Err(EngineError::InvalidAction(format!(
             "Chosen cards aggregate to {total}, which does not satisfy the exile cost threshold ({value})"
@@ -10746,13 +10747,13 @@ fn surface_next_interactive_activation_cost_leg(
         }));
     }
 
-    if let Some((filter, function, property, comparator, value, zone)) =
+    if let Some((filter, measure, comparator, value, zone)) =
         super::casting::find_exile_with_aggregate_cost(cost)
     {
         let eligible = super::cost_payability::eligible_exile_with_aggregate_objects(
             state, player, source_id, filter, zone,
         );
-        let total = super::quantity::aggregate_property_over(state, &eligible, function, property);
+        let total = super::quantity::measure_object_set(state, &eligible, measure);
         if !comparator.evaluate(total, value) {
             return Err(EngineError::ActionNotAllowed(
                 "Not enough eligible cards to reach the exile threshold".into(),
@@ -10786,8 +10787,7 @@ fn surface_next_interactive_activation_cost_leg(
         // here — Baron Helmut Zemo's Boast keeps its current scheduling.
         let aggregate_leg = AbilityCost::ExileWithAggregate {
             filter: filter.clone(),
-            function,
-            property,
+            measure,
             comparator,
             value,
             zone,
@@ -10858,8 +10858,7 @@ fn surface_next_interactive_activation_cost_leg(
             player,
             kind: PayCostKind::ExileAggregate {
                 zone,
-                function,
-                property,
+                measure,
                 comparator,
                 value,
                 filter: filter.clone(),
@@ -15789,6 +15788,62 @@ fn pay_additional_cost_with_source(
                     spell: Box::new(pending),
                     cost: Box::new(cost.clone()),
                     source: cost_source,
+                },
+            });
+        }
+        // CR 118.9 + CR 601.2b + CR 601.2h: "Exile any number of [cards] with
+        // [measure] [cmp] N" as part of a spell's alternative or additional
+        // cost — the escape residual of CR 702.138a (Nethergoyf: "Exile any
+        // number of other cards from your graveyard with four or more card
+        // types among them"). Surfaces the same `PayCost { ExileAggregate }`
+        // prompt an activation uses (Baron Helmut Zemo's Boast), so one handler
+        // validates the chosen set against the threshold for both. Without
+        // this arm the cost fell into the catch-all below and was silently
+        // declared paid.
+        //
+        // The eligible set excludes the spell itself ("other cards"), and the
+        // exile-all ceiling is re-derived here so an unreachable threshold is
+        // refused (CR 118.3) rather than offered as an unanswerable prompt.
+        AbilityCost::ExileWithAggregate {
+            ref filter,
+            measure,
+            comparator,
+            value,
+            zone,
+        } => {
+            let eligible = super::cost_payability::eligible_exile_with_aggregate_objects(
+                state,
+                player,
+                pending.object_id,
+                filter,
+                zone,
+            );
+            let ceiling = super::quantity::measure_object_set(state, &eligible, measure);
+            if !comparator.evaluate(ceiling, value) {
+                return Err(EngineError::ActionNotAllowed(
+                    "Not enough eligible cards to reach the exile threshold".into(),
+                ));
+            }
+            // CR 601.2b: "any number" — the threshold, not a cardinality, bounds
+            // the choice. The empty set is offered only when it already
+            // satisfies the comparator.
+            let empty_measure = super::quantity::measure_object_set(state, &[], measure);
+            let min_count = usize::from(!comparator.evaluate(empty_measure, value));
+            let count = eligible.len();
+            return Ok(WaitingFor::PayCost {
+                player,
+                kind: PayCostKind::ExileAggregate {
+                    zone,
+                    measure,
+                    comparator,
+                    value,
+                    filter: filter.clone(),
+                },
+                choices: eligible,
+                count,
+                min_count,
+                resume: CostResume::Spell {
+                    spell: Box::new(pending),
                 },
             });
         }
@@ -28954,8 +29009,10 @@ mod tests {
             player: PlayerId(0),
             kind: PayCostKind::ExileAggregate {
                 zone: Zone::Graveyard,
-                function: AggregateFunction::Sum,
-                property: ObjectProperty::ManaValue,
+                measure: crate::types::ability::SetMeasure::PropertyAggregate {
+                    function: AggregateFunction::Sum,
+                    property: ObjectProperty::ManaValue,
+                },
                 comparator: Comparator::GE,
                 value: 0,
                 filter: TargetFilter::Any,
@@ -39006,8 +39063,10 @@ its replicate cost was paid.)\nDraw a card.";
                 "aggregate exile",
                 AbilityCost::ExileWithAggregate {
                     filter: creature.clone(),
-                    function: AggregateFunction::Sum,
-                    property: ObjectProperty::ManaValue,
+                    measure: crate::types::ability::SetMeasure::PropertyAggregate {
+                        function: crate::types::ability::AggregateFunction::Sum,
+                        property: crate::types::ability::ObjectProperty::ManaValue,
+                    },
                     comparator: Comparator::GE,
                     value: 1,
                     zone: Zone::Graveyard,
