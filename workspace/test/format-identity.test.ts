@@ -58,6 +58,21 @@ describe('format identity: the outside reviewer\'s checks', () => {
     expect(store.all<any>('playIntents').map((i) => i.versionId)).toEqual([std.version.id]);
   });
 
+  it('1a. Play goes to the start page; a bot game leaves no intent to file by', async () => {
+    const std = await deck('Izzet Prowess', 'standard', izzet);
+    const bot = await call('POST', '/api/play', { versionId: std.version.id, opponent: 'bot', match: 'bo1' });
+    const url = new URL(bot.json.url);
+    expect(url.pathname).toBe('/start');
+    expect(url.searchParams.get('vs')).toBe('bot');
+    expect(url.searchParams.get('match')).toBe('bo1');
+    expect(bot.json.recorded).toBe(false);
+    expect(store.all<any>('playIntents')).toHaveLength(0);
+    const mate = await call('POST', '/api/play', { versionId: std.version.id });
+    expect(new URL(mate.json.url).searchParams.get('vs')).toBe('teammate');
+    expect(new URL(mate.json.url).searchParams.get('match')).toBe('bo3');
+    expect(store.all<any>('playIntents')).toHaveLength(1);
+  });
+
   it('1b. an archived deck is refused as archived', async () => {
     const std = await deck('Izzet Prowess', 'standard', izzet);
     await call('PATCH', `/api/decks/${std.deck.id}`, { archived: true });

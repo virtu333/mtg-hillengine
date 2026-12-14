@@ -1,6 +1,6 @@
 import { CardFoilClockProvider } from "./components/animation/cardVfx/CardFoilOverlay.tsx";
 import { lazy, StrictMode, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
-import { BrowserRouter, Routes, Route, Outlet, useSearchParams } from "react-router";
+import { BrowserRouter, Navigate, Routes, Route, Outlet, useSearchParams } from "react-router";
 
 import { AppShell } from "./components/chrome/AppShell";
 import { AppToast } from "./components/chrome/AppToast";
@@ -22,11 +22,14 @@ import { useCardDataStore } from "./stores/cardDataStore";
 import { useCloudSyncStore } from "./stores/cloudSyncStore";
 import { useEffectiveOffline } from "./stores/connectivityStore";
 import { MenuPage } from "./pages/MenuPage";
-import { applyDeckQueryParam } from "./config/teamMode";
+import { applyDeckQueryParam, isTeamMode, START_PATH } from "./config/teamMode";
 import { applyTableQueryParam } from "./config/teamTable";
 
 const GamePage = lazy(() =>
   import("./pages/GamePage").then((m) => ({ default: m.GamePage })),
+);
+const TeamStart = lazy(() =>
+  import("./components/teamtable/TeamStart").then((m) => ({ default: m.TeamStart })),
 );
 const GameSetupPage = lazy(() =>
   import("./pages/GameSetupPage").then((m) => ({ default: m.GameSetupPage })),
@@ -146,6 +149,8 @@ function AppContent() {
           <Route element={<AppShell />}>
             <Route path="/" element={<DevStrict><MenuPage /></DevStrict>} />
             <Route path="/setup" element={<DevStrict><GameSetupPage /></DevStrict>} />
+            {/* Team builds: the workspace's Play lands here (deck, best-of and opponent already chosen). */}
+            <Route path={START_PATH} element={isTeamMode() ? <DevStrict><TeamStart /></DevStrict> : <Navigate to="/setup" replace />} />
             <Route path="/multiplayer" element={<DevStrict><MultiplayerPage /></DevStrict>} />
             <Route path="/my-decks" element={<DevStrict><MyDecksPage /></DevStrict>} />
             <Route path="/deck-builder" element={<DevStrict><DeckBuilderPage /></DevStrict>} />

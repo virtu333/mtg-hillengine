@@ -24,8 +24,8 @@ function storedChoice(): Choice | null {
   }
 }
 
-/** Default when the player hasn't chosen. Flip to "new" once team play shows no hangs. */
-const DEFAULT_CHOICE: Choice = "phase";
+/** Default when the player hasn't chosen: the team table. Phase's board stays one click away in the ⋯ menu. */
+const DEFAULT_CHOICE: Choice = "new";
 
 /** Reads (and remembers) `?table=` from the current URL. */
 export function applyTableQueryParam(): void {

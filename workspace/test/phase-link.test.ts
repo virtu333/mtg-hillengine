@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { phaseDeckName, phaseSetupUrl, playableInPhase } from '../shared/phase.ts';
+import { phaseDeckName, phaseSetupUrl, phaseStartUrl, playableInPhase } from '../shared/phase.ts';
 
 describe('Play link into the game client', () => {
   it('names decks the way the team-decks feed does', () => {
@@ -11,6 +11,12 @@ describe('Play link into the game client', () => {
     const url = new URL(phaseSetupUrl('https://game.test/', { name: 'Azorius Control & Co', kind: 'ours' }));
     expect(url.origin + url.pathname).toBe('https://game.test/setup');
     expect(url.searchParams.get('deck')).toBe('Azorius Control & Co (team)');
+  });
+
+  it('starts a game with the deck, opponent and best-of picked in the workspace', () => {
+    const url = new URL(phaseStartUrl('https://game.test/', { name: 'Dimir Control', kind: 'ours' }, { format: 'standard', versionId: 'v1', opponent: 'bot', match: 'bo1' }));
+    expect(url.origin + url.pathname).toBe('https://game.test/start');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ deck: 'Dimir Control (team)', format: 'Standard', version: 'v1', vs: 'bot', match: 'bo1' });
   });
 
   it('only offers decks the feed carries', () => {

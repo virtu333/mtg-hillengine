@@ -25,6 +25,8 @@ export const TEAM_FORMAT: GameFormat = "Standard";
 export const TEAM_DECKS_FEED_ID = "team-decks";
 
 const SETUP_PATH = "/setup";
+/** The team start page (components/teamtable/TeamStart.tsx), where the workspace's Play lands. */
+export const START_PATH = "/start";
 
 /** Query parameter that picks the active deck on arrival, e.g. `/setup?deck=Dimir%20Midrange%20(team)`. */
 export const DECK_QUERY_PARAM = "deck";
@@ -40,7 +42,8 @@ export const DECK_QUERY_PARAM = "deck";
 export function applyDeckQueryParam(): void {
   if (typeof window === "undefined" || !isTeamMode()) return;
   const url = new URL(window.location.href);
-  if (url.pathname.replace(/\/+$/, "") !== SETUP_PATH) return;
+  const path = url.pathname.replace(/\/+$/, "");
+  if (path !== SETUP_PATH && path !== START_PATH) return;
   const deck = url.searchParams.get(DECK_QUERY_PARAM)?.trim();
   if (!deck) return;
   localStorage.setItem(ACTIVE_DECK_KEY, deck);

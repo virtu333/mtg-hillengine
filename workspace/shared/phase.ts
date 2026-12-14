@@ -29,3 +29,24 @@ export function phaseSetupUrl(gameUrl: string, deck: Pick<Deck, 'name' | 'kind'>
   if (bind?.versionId) q.set('version', bind.versionId);
   return `${gameUrl.replace(/\/+$/, '')}/setup?${q}`;
 }
+
+/** Who the player picked to play in the workspace's Play sheet. */
+export type PlayOpponent = 'teammate' | 'bot' | 'goldfish';
+export type PlayMatch = 'bo1' | 'bo3';
+
+/**
+ * The game client's team start page: the deck, best-of and opponent are chosen in the
+ * workspace, so it goes straight into a game (bot) or joins or opens one (teammate).
+ */
+export function phaseStartUrl(
+  gameUrl: string,
+  deck: Pick<Deck, 'name' | 'kind'> | string,
+  pick: { format: string; versionId?: string; opponent: PlayOpponent; match: PlayMatch },
+): string {
+  const q = new URLSearchParams({ deck: typeof deck === 'string' ? deck : phaseDeckName(deck) });
+  q.set('format', PHASE_FORMATS[pick.format] ?? pick.format);
+  if (pick.versionId) q.set('version', pick.versionId);
+  q.set('vs', pick.opponent);
+  q.set('match', pick.match);
+  return `${gameUrl.replace(/\/+$/, '')}/start?${q}`;
+}
