@@ -3,9 +3,9 @@ import type { SimCell, SimMatrix } from '../../shared/sim.ts';
 import { pct, rec, useApi, fmtDate } from '../ui.tsx';
 
 /** Simulated matchups. Separate from the human grid: never merged with played matches. */
-export function SimGrid() {
+export function SimGrid({ format = 'standard' }: { format?: string }) {
   const [pilot, setPilot] = useState('');
-  const { data } = useApi<SimMatrix>(`/analytics/sim-matrix${pilot ? `?pilot=${encodeURIComponent(pilot)}` : ''}`);
+  const { data } = useApi<SimMatrix>(`/analytics/sim-matrix?format=${format}${pilot ? `&pilot=${encodeURIComponent(pilot)}` : ''}`);
   const [sel, setSel] = useState<{ row: string; col: string } | null>(null);
   if (!data) return null;
   if (!data.rows.length) return <div className="card empty">No simulated results yet.</div>;

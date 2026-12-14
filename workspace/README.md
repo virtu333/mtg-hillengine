@@ -78,6 +78,8 @@ Voice recordings are stored in `DATA_DIR/voice` (the Railway volume). They are n
 
 Legality uses Scryfall's current status, so a list is checked as of the last card sync, not a future event date.
 
+Each match carries one format, and both its decks belong to it. The same list or deck name can be registered in two formats and stays two decks. Matchups shows one format at a time, with a picker once decks exist in more than one format. Older matches get their format from their decks; `npm run formats` checks this and writes it down (dry run first). See [docs/format-identity.md](../docs/format-identity.md), which also covers Standard rotation.
+
 ## Layout
 
 ```

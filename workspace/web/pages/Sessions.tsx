@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, apiBytes } from '../api.ts';
 import { matchResult } from '../../shared/analytics.ts';
+import { FORMATS } from '../../shared/legality.ts';
 import { LOSS_REASONS, MODE_INFO, type Game, type Match, type Session, type SessionMode, type VoiceNote } from '../../shared/model.ts';
 import { Explainer, fmtDate, go, Modal, today, useApi, useToast } from '../ui.tsx';
 import { Mic, Playback, useMeta } from '../voice.tsx';
@@ -174,6 +175,8 @@ export function MatchForm({ sessionId, match, versions, last, onClose, onDone }:
   const [a, setA] = useState(match?.aVersionId ?? last?.aVersionId ?? ours[0]?.id ?? '');
   const [aPlayer, setAPlayer] = useState(match?.aPlayer ?? (match ? '' : last?.aPlayer ?? me?.name ?? localStorage.getItem(PILOT_KEY) ?? ''));
   const [bDeck, setBDeck] = useState('');
+  const aFormat = versions.find((v) => v.id === a)?.format;
+  const manyFormats = new Set(ours.map((v) => v.format)).size > 1;
   const [bPlayer, setBPlayer] = useState(match?.bPlayer ?? '');
   const [venue, setVenue] = useState(match?.venue ?? (match ? '' : localStorage.getItem(VENUE_KEY) ?? (sessionId ? '' : 'MTGO')));
   const [date, setDate] = useState(today());
@@ -249,9 +252,10 @@ export function MatchForm({ sessionId, match, versions, last, onClose, onDone }:
   return (
     <Modal title={match ? 'Edit result' : sessionId ? 'Add result' : 'Log match'} onClose={close}>
       <datalist id="players">{players.data?.map((p) => <option key={p.id} value={p.name} />)}</datalist>
-      <datalist id="decks">{decks.data?.filter((d) => !d.archived).map((d) => <option key={d.id} value={d.name} />)}</datalist>
+      {/* The opponent is looked up in our deck's format, so only those names are suggested. */}
+      <datalist id="decks">{decks.data?.filter((d) => !d.archived && d.format === (aFormat ?? d.format)).map((d) => <option key={d.id} value={d.name} />)}</datalist>
       <div className="bar">
-        <label className="field grow">Us<select className="select" value={a} onChange={(e) => setA(e.target.value)}>{ours.map((v) => <option key={v.id} value={v.id}>{v.deckName}{v.variant ? ` · ${v.variant}` : ''} v{v.number}</option>)}</select></label>
+        <label className="field grow">Us<select className="select" value={a} onChange={(e) => setA(e.target.value)}>{ours.map((v) => <option key={v.id} value={v.id}>{v.deckName}{v.variant ? ` · ${v.variant}` : ''} v{v.number}{manyFormats && v.format ? ` · ${FORMATS[v.format]?.label ?? v.format}` : ''}</option>)}</select></label>
         <label className="field" style={{ width: 150 }}>Pilot<input className="input" list="players" value={aPlayer} onChange={(e) => setAPlayer(e.target.value)} /></label>
       </div>
       <div className="bar">

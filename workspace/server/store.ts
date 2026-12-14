@@ -38,6 +38,8 @@ export class Store {
     this.db.exec('BEGIN');
     try { const out = fn(); this.db.exec('COMMIT'); return out; } catch (e) { this.db.exec('ROLLBACK'); throw e; }
   }
+  /** Copy the whole database to a new file (SQLite VACUUM INTO). The file must not exist. */
+  backup(file: string) { this.db.prepare('VACUUM INTO ?').run(file); }
   newId(): string { return randomUUID(); }
   close() { this.db.close(); }
 }

@@ -15,7 +15,17 @@ export function playableInPhase(deck: Pick<Deck, 'format' | 'archived'>, hasList
   return deck.format === 'standard' && !deck.archived && hasList;
 }
 
-/** The game client's match setup with this deck already picked (team build reads ?deck=). */
-export function phaseSetupUrl(gameUrl: string, deck: Pick<Deck, 'name' | 'kind'> | string): string {
-  return `${gameUrl.replace(/\/+$/, '')}/setup?${new URLSearchParams({ deck: typeof deck === 'string' ? deck : phaseDeckName(deck) })}`;
+/** Phase's names for the formats the workspace knows (engine GameFormat). */
+export const PHASE_FORMATS: Record<string, string> = { standard: 'Standard', pioneer: 'Pioneer', modern: 'Modern', limited: 'Limited' };
+
+/**
+ * The game client's match setup with this deck already picked (team build reads ?deck=).
+ * `format` (Phase's own ?format= name) and `version` say which registration the link is for,
+ * so two decks with the same name in two formats never share a link.
+ */
+export function phaseSetupUrl(gameUrl: string, deck: Pick<Deck, 'name' | 'kind'> | string, bind?: { format: string; versionId?: string }): string {
+  const q = new URLSearchParams({ deck: typeof deck === 'string' ? deck : phaseDeckName(deck) });
+  if (bind) q.set('format', PHASE_FORMATS[bind.format] ?? bind.format);
+  if (bind?.versionId) q.set('version', bind.versionId);
+  return `${gameUrl.replace(/\/+$/, '')}/setup?${q}`;
 }

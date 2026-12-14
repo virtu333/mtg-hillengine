@@ -13,7 +13,7 @@ export interface CellStats {
 }
 
 export interface MatrixRow { deck: Deck; cells: Record<string, CellStats>; field?: { winRate: number; coverage: number } }
-export interface Matrix { rows: MatrixRow[]; columns: Deck[]; modes: SessionMode[]; excludedMatches: number }
+export interface Matrix { rows: MatrixRow[]; columns: Deck[]; format?: string; modes: SessionMode[]; excludedMatches: number }
 
 export function matchMode(m: Match, sessions: Map<string, Session>): SessionMode {
   return m.modeOverride ?? sessions.get(m.sessionId)?.mode ?? 'exploration';
@@ -33,6 +33,31 @@ export function matchResult(m: Match): 'a' | 'b' | 'draw' {
   return a > b ? 'a' : b > a ? 'b' : 'draw';
 }
 
+/**
+ * The format of a match stored before matches carried one: the one format its decks share.
+ * Unset, with the reason, when a deck is missing or the decks disagree; such a match counts in
+ * no format's results until someone settles it.
+ */
+export function inferFormat(m: Pick<Match, 'aVersionId' | 'bVersionId' | 'bDeckId'>, versions: Map<string, Pick<DeckVersion, 'deckId'>>, decks: Map<string, Pick<Deck, 'format' | 'name'>>): { format?: string; reason?: string } {
+  const ids = [versions.get(m.aVersionId)?.deckId, m.bVersionId ? versions.get(m.bVersionId)?.deckId : undefined, m.bDeckId];
+  if (!ids[0] || !decks.has(ids[0])) return { reason: "Our deck version isn't in the registry." };
+  const formats = new Set(ids.flatMap((id) => (id && decks.get(id) ? [decks.get(id)!.format] : [])));
+  if (formats.size > 1) return { reason: `The decks are from different formats: ${[...formats].join(' and ')}.` };
+  return { format: [...formats][0] };
+}
+
+/** Matches with their format: their own, or for older matches the one their decks agree on. */
+export function resolveFormats<M extends Match>(matches: M[], versions: DeckVersion[], decks: Deck[]): M[] {
+  const vById = new Map(versions.map((v) => [v.id, v]));
+  const dById = new Map(decks.map((d) => [d.id, d]));
+  return matches.map((m) => (m.format ? m : { ...m, format: inferFormat(m, vById, dById).format }));
+}
+
+/** The day a match was played: its session's date. */
+export function matchDate(m: Pick<Match, 'sessionId' | 'createdAt'>, sessions: Map<string, Session>): string {
+  return sessions.get(m.sessionId)?.date ?? m.createdAt.slice(0, 10);
+}
+
 /** The opponent's deck: from the exact list when known, otherwise the archetype. */
 export function opponentDeckId(m: Pick<Match, 'bVersionId' | 'bDeckId'>, versions: Map<string, DeckVersion>): string | undefined {
   return (m.bVersionId && versions.get(m.bVersionId)?.deckId) || m.bDeckId;
@@ -42,6 +67,17 @@ export function opponentDeckId(m: Pick<Match, 'bVersionId' | 'bDeckId'>, version
 export const MIN_MATCHES = 3;
 
 export interface MatrixOptions {
+  /**
+   * Only matches played in this format, between decks of this format. Leaving it out pools
+   * every format, as the grid did before matches carried one: only the Standard reconciliation uses that.
+   */
+  format?: string;
+  /**
+   * Only matches played on or after `from` and on or before `to` (YYYY-MM-DD, the session's
+   * date). A format that rotates or gets a ban is a new environment from that day on.
+   */
+  from?: string;
+  to?: string;
   modes: SessionMode[];
   /** Only count our decks' newest version. */
   currentOnly: boolean;
@@ -59,18 +95,22 @@ export function buildMatrix(decks: Deck[], versions: DeckVersion[], sessions: Se
   // Current means the newest version on the deck's main line; variants show up with all versions.
   for (const v of versions) if (!v.variant) latest.set(v.deckId, Math.max(latest.get(v.deckId) ?? 0, v.number));
 
-  const ours = decks.filter((d) => d.kind === 'ours' && !d.archived);
+  const inFormat = (d?: Deck) => !!d && (opts.format === undefined || d.format === opts.format);
+  const ours = decks.filter((d) => d.kind === 'ours' && !d.archived && inFormat(d));
   const rows = new Map<string, MatrixRow>(ours.map((d) => [d.id, { deck: d, cells: {} }]));
   const colIds = new Set<string>();
   let excluded = 0;
 
   for (const m of matches) {
+    if (opts.format !== undefined && m.format !== opts.format) continue;
+    const date = matchDate(m, sById);
+    if ((opts.from && date < opts.from) || (opts.to && date > opts.to)) continue;
     if (!m.complete || !m.games.length || !opts.modes.includes(matchMode(m, sById))) { excluded++; continue; }
     const result = matchResult(m);
     for (const side of ['a', 'b'] as const) {
       const me = side === 'a' ? vById.get(m.aVersionId) : m.bVersionId ? vById.get(m.bVersionId) : undefined;
       const oppDeck = side === 'a' ? opponentDeckId(m, vById) : vById.get(m.aVersionId)?.deckId;
-      if (!me || !oppDeck || !dById.has(oppDeck)) continue;
+      if (!me || !oppDeck || !inFormat(dById.get(oppDeck))) continue;
       const row = rows.get(me.deckId);
       if (!row) continue;
       if (opts.currentOnly && me.number !== latest.get(me.deckId)) continue;
@@ -109,5 +149,5 @@ export function buildMatrix(decks: Deck[], versions: DeckVersion[], sessions: Se
   }
   const columns = [...colIds].map((id) => dById.get(id)!).filter(Boolean)
     .sort((a, b) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0) || a.name.localeCompare(b.name));
-  return { rows: [...rows.values()], columns, modes: opts.modes, excludedMatches: excluded };
+  return { rows: [...rows.values()], columns, format: opts.format, modes: opts.modes, excludedMatches: excluded };
 }
