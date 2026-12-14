@@ -390,6 +390,20 @@ describe('format backfill and the Standard reconciliation', () => {
     expect(planFormatBackfill(store).studies.toWrite).toEqual([{ id: 'legacy-study', format: 'modern' }]);
   });
 
+  it('reads outside data in its own format, Standard by default', async () => {
+    const std = await deck('Izzet Prowess', 'standard', izzet);
+    const opp = await deck('Golgari', 'standard', otherList, 'gauntlet');
+    await deck('Izzet Prowess', 'modern', modernList);
+    await deck('Golgari', 'modern', otherList, 'gauntlet');
+    const report = { id: 'mtgdecks-1', source: 'MTGDecks', window: '60 days', fetchedAt: '2026-12-14', label: 'outside', archetypes: {}, cells: [{ a: 'Izzet Prowess', b: 'Golgari', wins: 55, n: 100 }] };
+    expect((await call('POST', '/api/ingest/outside', report, team)).status).toBeLessThan(300);
+    const grid = (await call('GET', '/api/analytics/outside')).json;
+    expect(grid.rows.map((r: any) => r.deck.id).sort()).toEqual([std.deck.id, opp.deck.id].sort());
+    expect((await call('GET', '/api/analytics/outside?format=modern')).json.rows).toEqual([]);
+    expect((await call('POST', '/api/ingest/outside', { ...report, format: 'Modern' }, team)).status).toBe(400);
+    expect(reconcileStandard(store).outsideGrids).toBe(1);
+  });
+
   it('refuses a simulated study sent again under another format', async () => {
     expect((await call('POST', '/api/ingest/sim', { tool: { name: 'hillsim', version: '1' }, engine: { name: 'antikythera', version: '1' }, studies: [simStudy('s2')], controls: [] }, team)).status).toBe(201);
     expect((await call('POST', '/api/ingest/sim', { tool: { name: 'hillsim', version: '1' }, engine: { name: 'antikythera', version: '1' }, format: 'modern', studies: [simStudy('s2')], controls: [] }, team)).status).toBe(400);

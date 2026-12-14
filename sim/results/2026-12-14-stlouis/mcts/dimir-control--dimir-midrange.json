@@ -1,0 +1,117 @@
+{
+  "tool": {
+    "name": "hillsim",
+    "version": "0.1.0"
+  },
+  "engine": {
+    "name": "antikythera",
+    "version": "1c811ebb55a9d5e8fc7c337584b4c7ebfd2e4f9a"
+  },
+  "label": "exploratory simulation",
+  "studies": [
+    {
+      "id": "be8dc22fc7bb0b87",
+      "a": {
+        "name": "dimir-control",
+        "hash": "f22170cfd24b",
+        "pilot": "mcts:50",
+        "list": "# dimir-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-control-woe). Metagame share 4.8%.\n# The site's featured list for the archetype, not a specific player's.\n2 Bitter Triumph\n2 Cavern of Souls\n2 Deadly Cover-Up\n4 Deceit\n1 Emeritus of Ideation\n4 Gloomlake Verge\n1 M.O.D.O.K.\n3 Multiversal Passage\n4 Requiting Hex\n3 Restless Reef\n3 Salt Vampire\n3 Seasoned Cryomancer\n3 Shipwreck Marsh\n1 Sphinx of False Conclusions\n4 Superior Spider-Man\n3 Swamp\n3 The Theorist, Jace Beleren\n1 The Unicomplex\n2 Three Steps Ahead\n2 Uldaros Theorix\n3 Undercity Sewers\n2 Vraska's Final Mercy\n4 Watery Grave\n\nsideboard\n2 Day of Black Sun\n1 Disdainful Stroke\n2 Duress\n1 Emeritus of Ideation\n1 Engineered Explosives\n2 Flashfreeze\n1 Harvester of Misery\n1 M.O.D.O.K.\n1 Negate\n3 Spell Snare\n",
+        "unverified": [
+          {
+            "name": "The Unicomplex",
+            "status": "unchecked"
+          },
+          {
+            "name": "Vraska's Final Mercy",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "dimir-midrange",
+        "hash": "f6b2d3d25bc9",
+        "pilot": "mcts:50",
+        "list": "# dimir-midrange: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe). Metagame share 5.3%.\n# The site's featured list for the archetype, not a specific player's.\n2 Bitter Triumph\n4 Dream Beavers\n4 Enduring Curiosity\n3 Floodpits Drowner\n2 Fountainport\n4 Gloomlake Verge\n2 Hidden Lair\n4 Island\n4 Kaito, Bane of Nightmares\n1 Multiversal Passage\n3 Requiting Hex\n1 Restless Reef\n2 Salt Vampire\n2 Shoot the Sheriff\n1 Soulstone Sanctuary\n2 Spell Snare\n4 Spyglass Siren\n1 Starting Town\n1 Strategic Betrayal\n4 Swamp\n1 The Wondrous Wasp\n1 Tishana's Tidebinder\n1 Wan Shi Tong, Librarian\n4 Watery Grave\n2 We Say Thee Nay!\n\nsideboard\n1 Annul\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n4 Duress\n2 Flashfreeze\n1 Head of the Hunt\n1 Requiting Hex\n1 Spell Snare\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "base_seed": 1,
+      "pairs": 10,
+      "unit": "bo3",
+      "games": {
+        "w": 17,
+        "l": 24,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.3125,
+        "lo": 0.0,
+        "hi": 0.6299212500762985
+      },
+      "unresolved_range": [
+        0.25,
+        0.45
+      ],
+      "on_play": {
+        "w": 9,
+        "l": 12,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 8,
+        "l": 12,
+        "d": 0
+      },
+      "game1": {
+        "w": 9,
+        "l": 7,
+        "d": 0
+      },
+      "post_board": {
+        "w": 8,
+        "l": 17,
+        "d": 0
+      },
+      "matches": {
+        "w": 5,
+        "l": 11,
+        "d": 0
+      },
+      "match_points": 0.9375,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 4,
+        "samples": [
+          [
+            4,
+            "game 2 ended in a fault: internal error: entered unreachable code: choice KeepLegend { obj: ObjId(88v5), def: CardRef(12733), age: 1 } does not fit flow Priority (seat 0 on the play in game 1)"
+          ],
+          [
+            4,
+            "game 2 ended in a fault: internal error: entered unreachable code: choice KeepLegend { obj: ObjId(88v5), def: CardRef(12733), age: 1 } does not fit flow Priority (seat 1 on the play in game 1)"
+          ],
+          [
+            6,
+            "game 2 ended in a fault: internal error: entered unreachable code: choice KeepLegend { obj: ObjId(88v5), def: CardRef(12733), age: 1 } does not fit flow Priority (seat 0 on the play in game 1)"
+          ],
+          [
+            6,
+            "game 2 ended in a fault: internal error: entered unreachable code: choice KeepLegend { obj: ObjId(88v5), def: CardRef(12733), age: 1 } does not fit flow Priority (seat 1 on the play in game 1)"
+          ]
+        ]
+      },
+      "mean_turns": 25.4390243902439,
+      "label": "exploratory simulation",
+      "caveats": [
+        "Pilots are level-1 heuristics, not yet measured against people.",
+        "Nobody sideboards yet: post-board games are main-deck games.",
+        "2 cards across the two decks are not verified.",
+        "4 matches ended without a result; 0 pairs with one such match are left out of the interval."
+      ],
+      "digest": "350eb83a8a063802aa999a69f2fa072e0f636c4d8941de157099566e62f82686",
+      "replay_check": "ok: first 1 pairs replayed identically",
+      "seconds": 321.132915814
+    }
+  ],
+  "controls": [],
+  "seconds": 401.806108871
+}

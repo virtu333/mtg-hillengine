@@ -29,7 +29,7 @@ const show = (label: string, plan: FormatPlan, rec: Reconciliation) => {
   console.log(`  Day sessions: to write ${plan.sessions.toWrite.length}, to review ${plan.sessions.review.length}`);
   for (const r of [...plan.matches.review, ...plan.studies.review, ...plan.sessions.review]) console.log(`  Review ${r.id}: ${r.reason}`);
   for (const s of plan.mixedSessions) console.log(`  Session "${s.title}" ${s.date} holds ${s.formats.join(' and ')} matches (${s.id})`);
-  console.log(`  Standard reconciliation: ${rec.ok ? 'no differences' : 'DIFFERENCES'} over ${rec.grids} grids (${rec.counted.before} pooled match results vs ${rec.counted.standard} Standard) and ${rec.simGrids} simulated grids`);
+  console.log(`  Standard reconciliation: ${rec.ok ? 'no differences' : 'DIFFERENCES'} over ${rec.grids} grids (${rec.counted.before} pooled match results vs ${rec.counted.standard} Standard) ${rec.simGrids} simulated grids and ${rec.outsideGrids} outside grids`);
   for (const d of rec.differences) console.log(`  ${d}`);
 };
 

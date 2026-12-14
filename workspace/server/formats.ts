@@ -16,6 +16,7 @@
 import { buildMatrix, inferFormat, isDaySession, resolveFormats, type Matrix } from '../shared/analytics.ts';
 import type { Deck, DeckVersion, Match, Session, SessionMode } from '../shared/model.ts';
 import { buildSimMatrix, type SimStudy } from '../shared/sim.ts';
+import { buildOutsideMatrix, type OutsideStudy } from '../shared/outside.ts';
 import type { Store } from './store.ts';
 
 export interface FormatPlan {
@@ -108,6 +109,7 @@ export interface Reconciliation {
   /** Complete matches each pooled grid counted, summed over grids, before and now. */
   counted: { before: number; standard: number };
   simGrids: number;
+  outsideGrids: number;
   differences: string[];
 }
 
@@ -122,7 +124,7 @@ export function reconcileStandard(store: Store): Reconciliation {
   const decks = store.all<Deck>('decks'), versions = store.all<DeckVersion>('versions'), sessions = store.all<Session>('sessions');
   const raw = store.all<Match>('matches');
   const resolved = resolveFormats(raw, versions, decks);
-  const out: Reconciliation = { ok: true, grids: 0, counted: { before: 0, standard: 0 }, simGrids: 0, differences: [] };
+  const out: Reconciliation = { ok: true, grids: 0, counted: { before: 0, standard: 0 }, simGrids: 0, outsideGrids: 0, differences: [] };
   const played = (m: Matrix) => m.rows.reduce((n, r) => n + Object.values(r.cells).reduce((k, c) => k + c.matches.w + c.matches.l + c.matches.d, 0), 0);
   for (const g of GRIDS) {
     const before = buildMatrix(decks, versions, sessions, raw, g);
@@ -143,6 +145,15 @@ export function reconcileStandard(store: Store): Reconciliation {
     const now = buildSimMatrix(decks, versions, studies, pilot, 'standard');
     const key = (m: typeof now) => JSON.stringify(m.rows.map((r) => [r.deck.id, Object.keys(r.cells).sort().map((k) => [k, r.cells[k].study.id, r.cells[k].games, r.cells[k].winRate, r.cells[k].matches ?? null])]));
     if (key(before) !== key(now)) out.differences.push(`Simulated grid for ${pilot} differs.`);
+  }
+  // Outside reports name decks; before formats every deck was a candidate for a name.
+  const outside = store.all<OutsideStudy>('outsideStudies');
+  for (const o of outside) {
+    out.outsideGrids++;
+    const before = buildOutsideMatrix(asBefore.decks, outside.map((x) => ({ ...x, format: 'standard' })), o.id, 'standard');
+    const now = buildOutsideMatrix(decks, outside, o.id, 'standard');
+    const key = (m: typeof now) => JSON.stringify(m.rows.map((r) => [r.deck.id, r.cells, r.overall ?? null, r.field ?? null]));
+    if (key(before) !== key(now)) out.differences.push(`Outside grid ${o.id} differs.`);
   }
   out.ok = !out.differences.length;
   return out;

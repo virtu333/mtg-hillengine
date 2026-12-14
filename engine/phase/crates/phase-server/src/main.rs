@@ -15,6 +15,7 @@ mod jev_relay;
 mod logging;
 mod metrics;
 mod persistence;
+mod review_api;
 #[cfg(test)]
 mod socket_bootstrap_audit_tests;
 mod socket_control;
@@ -4931,6 +4932,9 @@ fn build_router(app_state: AppState, cors: CorsLayer, admin_token: Option<&str>)
         .route("/jev/systemone", jev_relay::method_router());
     if let Some(token) = admin_token.filter(|t| !t.is_empty()) {
         http_router = mount_admin_routes(http_router, token);
+    }
+    if let Some(token) = review_api::token_from_env() {
+        http_router = review_api::mount(http_router, &token);
     }
     let http_router = http_router.layer(CompressionLayer::new());
 
