@@ -309,6 +309,21 @@ fn cost_colors(def: &CardDef) -> u8 {
     out
 }
 
+/// Whether lands that make `colors` (a WUBRG bit set) can pay the coloured
+/// symbols of a cost. A hybrid symbol asks for either of its colours, and
+/// one that life or generic mana also pays asks for none.
+fn pays_colors(def: &CardDef, colors: u8) -> bool {
+    let text = format!("{}", def.mana_cost).to_lowercase();
+    text.split('{').filter_map(|s| s.split_once('}').map(|(sym, _)| sym)).all(|sym| {
+        let need = ['w', 'u', 'b', 'r', 'g'].iter().enumerate().filter(|(_, c)| sym.contains(**c)).fold(0u8, |a, (i, _)| a | 1 << i);
+        if sym.contains('/') {
+            need == 0 || need & colors != 0 || sym.contains('p') || sym.bytes().any(|b| b.is_ascii_digit())
+        } else {
+            need & !colors == 0
+        }
+    })
+}
+
 /// What an effect with `profile` gains by hitting `t`, a permanent or
 /// player on the other side.
 fn harm_value(state: &GameState, me: PlayerId, p: Profile, t: Target) -> f64 {
@@ -775,15 +790,18 @@ impl Policy {
         (creatures, needy)
     }
 
+    /// Lands in hand, cheap spells there that those lands can pay for by
+    /// colour, and the size of the hand.
     fn hand_shape(state: &GameState, me: PlayerId) -> (usize, usize, usize) {
         let hand = &state.player(me).hand;
+        let colors = Self::hand_land_colors(state, me, None);
         let mut lands = 0;
         let mut cheap = 0;
         for id in hand {
             if let Some(def) = state.def_of(*id) {
                 if def.is_land() {
                     lands += 1;
-                } else if def.mana_cost.mana_value() <= 2 {
+                } else if def.mana_cost.mana_value() <= 2 && pays_colors(def, colors) {
                     cheap += 1;
                 }
             }
@@ -791,10 +809,30 @@ impl Policy {
         (lands, cheap, hand.len())
     }
 
-    /// Seven cards: two to four lands, or five in a land-heavy deck. Six:
-    /// two to five, or one with cheap spells. Five or fewer: keep.
+    /// Colours the lands in hand make together, `without` left out.
+    fn hand_land_colors(state: &GameState, me: PlayerId, without: Option<ObjId>) -> u8 {
+        let lands: Vec<&CardDef> = state.player(me).hand.iter().filter(|id| Some(**id) != without).filter_map(|id| state.def_of(*id)).filter(|d| d.is_land()).collect();
+        pf::colors_together(lands.iter().copied())
+    }
+
+    /// Whether the lands in hand can pay for none of its spells by colour:
+    /// three Plains and four red cards.
+    fn off_color(state: &GameState, me: PlayerId) -> bool {
+        let colors = Self::hand_land_colors(state, me, None);
+        let mut spells = state.player(me).hand.iter().filter_map(|id| state.def_of(*id)).filter(|d| !d.is_land()).peekable();
+        spells.peek().is_some() && spells.all(|d| !pays_colors(d, colors))
+    }
+
+    /// Seven cards: two to four lands, or five in a land-heavy deck, and
+    /// a spell those lands can pay for by colour. Six: two to five, or one
+    /// with cheap spells. Five or fewer: keep.
     fn mulligan(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
-        let me = d.player;
+        let want = if Self::keeps(state, d.player, self.mulligans) { Choice::Keep } else { Choice::Mulligan };
+        index_of(d, &want).unwrap_or(0)
+    }
+
+    /// Whether `me` keeps the hand it holds, having taken `mulligans`.
+    fn keeps(state: &GameState, me: PlayerId, mulligans: u32) -> bool {
         let (lands, cheap, size) = Self::hand_shape(state, me);
         let p = state.player(me);
         let deck = p.library.len() + p.hand.len();
@@ -806,40 +844,53 @@ impl Policy {
         let idle = creatures == 0 && needy * 2 >= spells && needy >= 2;
         // The London mulligan always shows seven cards; the hand kept is
         // that less one for each mulligan taken.
-        let keep = match size.saturating_sub(self.mulligans as usize) {
-            7.. => !idle && ((2..=4).contains(&lands) && (lands > 2 || cheap >= 1 || !heavy) || (lands == 5 && heavy)),
+        let keep = match size.saturating_sub(mulligans as usize) {
+            7.. => !idle && !Self::off_color(state, me) && ((2..=4).contains(&lands) && (lands > 2 || cheap >= 1 || !heavy) || (lands == 5 && heavy)),
             6 => (2..=5).contains(&lands) && !(idle && needy >= 3) || (lands == 1 && cheap >= 3),
             _ => true,
         };
-        let want = if keep || self.mulligans >= 2 { Choice::Keep } else { Choice::Mulligan };
-        index_of(d, &want).unwrap_or(0)
+        keep || mulligans >= 2
     }
 
     /// Bottom a land while the hand holds more than three (four in a
-    /// hand of costly spells), otherwise the most expensive spell.
+    /// hand of costly spells), otherwise the most expensive spell. Of the
+    /// lands, the one whose colours the hand's spells miss least goes; of
+    /// the spells, one the lands can't pay for goes sooner.
     fn bottom(state: &GameState, d: &Decision) -> ChoiceId {
-        let (lands, _, size) = Self::hand_shape(state, d.player);
-        let (creatures, needy) = Self::hand_roles(state, d.player);
         best_by(d, |_, c| {
             let Choice::Bottom(id) = c else { return f64::NEG_INFINITY };
-            let Some(o) = state.objects.get(*id) else { return f64::NEG_INFINITY };
-            let def = state.pool.get(o.def);
-            if def.is_land() {
-                if lands > 3 && lands * 2 > size { 10.0 + lands as f64 } else if lands > 4 { 9.0 } else { -10.0 }
-            } else {
-                let p = pf::of(&state.pool, o.def);
-                let mut s = f64::from(def.mana_cost.mana_value());
-                // Tricks go before the creatures they need; the last
-                // creature in a hand of tricks stays.
-                if Self::needs_creature(p) && needy > creatures {
-                    s += 4.0;
-                }
-                if p.is(pf::CREATURE) && creatures == 1 && needy > 0 {
-                    s -= 6.0;
-                }
-                s
-            }
+            Self::bottom_score(state, d.player, *id)
         })
+    }
+
+    /// How much the card should go to the bottom of a mulligan hand.
+    fn bottom_score(state: &GameState, me: PlayerId, id: ObjId) -> f64 {
+        let (lands, _, size) = Self::hand_shape(state, me);
+        let (creatures, needy) = Self::hand_roles(state, me);
+        let Some(o) = state.objects.get(id) else { return f64::NEG_INFINITY };
+        let def = state.pool.get(o.def);
+        let colors = Self::hand_land_colors(state, me, None);
+        if def.is_land() {
+            let base = if lands > 3 && lands * 2 > size { 10.0 + lands as f64 } else if lands > 4 { 9.0 } else { -10.0 };
+            // Colours the hand's spells need that only this land makes.
+            let lost = Self::hand_colors(state, me) & colors & !Self::hand_land_colors(state, me, Some(id));
+            base - 3.0 * f64::from(lost.count_ones()) - 0.25 * f64::from(pf::land_colors(def).count_ones().min(3))
+        } else {
+            let p = pf::of(&state.pool, o.def);
+            let mut s = f64::from(def.mana_cost.mana_value());
+            // Tricks go before the creatures they need; the last
+            // creature in a hand of tricks stays.
+            if Self::needs_creature(p) && needy > creatures {
+                s += 4.0;
+            }
+            if p.is(pf::CREATURE) && creatures == 1 && needy > 0 {
+                s -= 6.0;
+            }
+            if !pays_colors(def, colors) {
+                s += 2.0;
+            }
+            s
+        }
     }
 
     // ----- priority -----
@@ -1230,6 +1281,11 @@ impl Policy {
         }
         if src.is_land() {
             return -1.0;
+        }
+        // A card that returns itself from the graveyard to the
+        // battlefield: as good as casting it, after the cards in hand.
+        if o.zone == Zone::Graveyard && text.contains("return this card") && text.contains("to the battlefield") {
+            return if main { 9.0 + f64::from(src.mana_cost.mana_value().min(8)) } else { -1.0 };
         }
         let token = o.kind == ObjKind::Token;
         let sac_self = matches!(a.cost.sacrifice, Some(antikythera_core::card::SacCost::This));
@@ -2105,6 +2161,47 @@ mod tests {
 
     const A: PlayerId = PlayerId(0);
     const B: PlayerId = PlayerId(1);
+
+    fn in_hand(state: &GameState, p: PlayerId, name: &str) -> ObjId {
+        *state.player(p).hand.iter().find(|id| state.name_of(**id) == name).unwrap_or_else(|| panic!("no {name} in hand"))
+    }
+
+    #[test]
+    fn a_hand_whose_lands_pay_for_none_of_its_spells_goes_back() {
+        let hand = |lands: &str| position(&format!("  hand A: {lands}, 2 \"Shock\", \"Hill Giant\", \"Duress\"\n  library A: 20 \"Mountain\", 20 \"Swamp\", 13 \"Hill Giant\""));
+        // Three lands and four spells, all red or black.
+        assert!(!Policy::keeps(hand("3 \"Plains\"").state(), A, 0));
+        assert!(Policy::keeps(hand("2 \"Plains\", \"Mountain\"").state(), A, 0));
+        assert!(Policy::keeps(hand("3 \"Swamp\"").state(), A, 0));
+        // After a mulligan the six are kept all the same.
+        assert!(Policy::keeps(hand("3 \"Plains\"").state(), A, 1));
+        // A hybrid symbol is paid by either colour.
+        let e = position("  hand A: 3 \"Plains\", 2 \"Boros Reckoner\", 2 \"Shock\"\n  library A: 20 \"Mountain\", 20 \"Plains\", 13 \"Hill Giant\"");
+        assert!(Policy::keeps(e.state(), A, 0));
+    }
+
+    #[test]
+    fn two_lands_keep_on_a_cheap_spell_they_can_cast() {
+        // A deck heavy in lands (27 of 60): two lands want a cheap play.
+        let hand = |cheap: &str| position(&format!("  hand A: 2 \"Island\", {cheap}, 4 \"Air Elemental\"\n  library A: 25 \"Island\", 28 \"Air Elemental\""));
+        assert!(Policy::keeps(hand("\"Coral Merfolk\"").state(), A, 0));
+        assert!(!Policy::keeps(hand("\"Grizzly Bears\"").state(), A, 0));
+    }
+
+    #[test]
+    fn the_land_the_hand_can_spare_goes_to_the_bottom() {
+        let e = position("  hand A: 4 \"Island\", \"Mountain\", \"Shock\", \"Coral Merfolk\"");
+        let s = e.state();
+        let score = |name: &str| Policy::bottom_score(s, A, in_hand(s, A, name));
+        // One Island of four, never the only Mountain under the Shock.
+        assert!(score("Island") > score("Mountain") + 2.0, "{} {}", score("Island"), score("Mountain"));
+        assert!(score("Island") > score("Shock"));
+        // With lands to keep, a spell they can't pay for goes before one they can.
+        let e = position("  hand A: 3 \"Island\", \"Duress\", \"Coral Merfolk\", 2 \"Merfolk of the Pearl Trident\"");
+        let s = e.state();
+        let score = |name: &str| Policy::bottom_score(s, A, in_hand(s, A, name));
+        assert!(score("Duress") > score("Coral Merfolk") && score("Coral Merfolk") > score("Island"));
+    }
 
     #[test]
     fn a_blocked_trampler_sends_the_rest_to_the_player() {

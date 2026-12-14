@@ -79,7 +79,23 @@ pub struct Profile {
     pub engine: u8,
     /// The most mana one tap of a mana permanent makes; 0 for other cards.
     pub mana: u8,
+    /// For a card its own text lets its owner use again from the graveyard
+    /// (flashback, harmonize, "exile this card from your graveyard:"), the
+    /// mana that costs plus one; 0 for other cards.
+    pub again: u8,
+    /// What the card takes out of a graveyard to use (`DIG_*`); 0 when
+    /// nothing.
+    pub digs: u8,
 }
+
+/// Brings back, copies or recasts a creature card from a graveyard.
+pub const DIG_CREATURE: u8 = 1;
+/// Recasts an instant or sorcery card from its controller's graveyard.
+pub const DIG_SPELL: u8 = 2;
+/// From any graveyard, not only its controller's.
+pub const DIG_ANY: u8 = 4;
+/// Again and again while it is on the battlefield, not once on entering.
+pub const DIG_REPEATS: u8 = 8;
 
 /// A cost reduction a card gives itself.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -143,7 +159,7 @@ fn of_text(key: (u32, u32), text: &str) -> Profile {
             let text = text.to_lowercase();
             let (flags, damage) = classify(&text);
             let pump = if flags & PUMP != 0 { pump_of(&text) } else { (0, 0) };
-            Profile { flags, mv: 0, damage, pump, cheaper: Cheaper::No, engine: 0, mana: 0 }
+            Profile { flags, mv: 0, damage, pump, cheaper: Cheaper::No, engine: 0, mana: 0, again: 0, digs: 0 }
         })
     })
 }
@@ -186,7 +202,74 @@ fn build(def: &CardDef) -> Profile {
     let pump = if flags & PUMP != 0 { pump_of(&text) } else { (0, 0) };
     let engine = if def.is_permanent_card() && !def.is_land() { engine_of(&text) } else { 0 };
     let mana = if flags & MANA != 0 { mana_made(&text) } else { 0 };
-    Profile { flags, mv, damage, pump, cheaper: cheaper_of(&text), engine, mana }
+    Profile { flags, mv, damage, pump, cheaper: cheaper_of(&text), engine, mana, again: again_of(&text, mv), digs: digs_of(&text) }
+}
+
+/// What using a card with this (lowercase) text again from the graveyard
+/// costs in mana, plus one; 0 when its text gives no such way. `mv` is the
+/// card's own mana value, for the ways that cost what the card costs.
+fn again_of(text: &str, mv: u8) -> u8 {
+    for line in text.lines() {
+        let line = line.trim();
+        let keyword = ["flashback", "harmonize", "unearth", "disturb", "escape", "embalm", "eternalize", "encore"]
+            .iter()
+            .find_map(|k| line.strip_prefix(k))
+            .filter(|rest| rest.trim_start().starts_with(['{', '—']));
+        let cost = if let Some(rest) = keyword {
+            // "flashback {2}{w} (you may cast ...)", "escape—{3}{b}{b}, exile four other cards".
+            Some(mana_in(rest.split(['(', ',']).next().unwrap_or(rest)))
+        } else if line == "jump-start" || line.starts_with("jump-start (") || line.starts_with("retrace") || line.starts_with("you may cast this card from your graveyard") {
+            Some(usize::from(mv))
+        } else {
+            // "{3}{u}{u}, exile this card from your graveyard: draw two
+            // cards.", "{3}{g}{g}: return this card and target land card
+            // from your graveyard to the battlefield tapped."
+            line.split_once(": ")
+                .filter(|(cost, effect)| cost.contains("exile this card from your graveyard") || (effect.starts_with("return this card") && effect.contains("from your graveyard")))
+                .map(|(cost, _)| mana_in(cost))
+        };
+        if let Some(c) = cost {
+            return u8::try_from(c.min(20) + 1).unwrap_or(21);
+        }
+    }
+    0
+}
+
+/// What a card with this (lowercase) text takes out of a graveyard to use
+/// (`DIG_*`). Cards taken as a cost or only counted are not uses, nor is
+/// exiling an opponent's; lands are left out.
+fn digs_of(text: &str) -> u8 {
+    let mut out = 0u8;
+    for line in text.lines() {
+        let own = any(line, &["from your graveyard", "in your graveyard"]);
+        let anyone = any(line, &["in a graveyard", "from a graveyard"]);
+        if !own && !anyone {
+            continue;
+        }
+        let used = any(line, &["return", "onto the battlefield", "copy", "you may play that card", "you may cast", "gains flashback"]);
+        let paid = line.split_once(": ").is_some_and(|(cost, _)| cost.contains("graveyard"));
+        if !used || paid || line.contains("this card from your graveyard") {
+            continue;
+        }
+        let mut kinds = 0u8;
+        if any(line, &["creature card", "nonland card", "permanent card"]) {
+            kinds |= DIG_CREATURE;
+        }
+        if any(line, &["instant", "sorcery", "nonland card", "noncreature card"]) {
+            kinds |= DIG_SPELL;
+        }
+        if kinds == 0 {
+            continue;
+        }
+        if anyone {
+            kinds |= DIG_ANY;
+        }
+        if any(line, &["whenever ", "at the beginning of "]) || line.contains(": ") {
+            kinds |= DIG_REPEATS;
+        }
+        out |= kinds;
+    }
+    out
 }
 
 /// The most mana one use of a mana ability of a permanent with this
@@ -710,6 +793,37 @@ mod tests {
         assert!(f & SAC_OWN != 0);
         let (f, _) = classify("landfall — whenever a land you control enters, put a +1/+1 counter on this creature.");
         assert!(f & LANDFALL != 0);
+    }
+
+    #[test]
+    fn graveyard_uses_from_text() {
+        // The card's own second use, and what it costs.
+        assert_eq!(again_of("put a +1/+1 counter on each creature target player controls.\nflashback {1}{w}", 3), 3);
+        assert_eq!(again_of("draw three cards. then discard two cards unless you discard a creature card.\nharmonize {4}{u} (you may cast this card from your graveyard for its harmonize cost.)", 3), 6);
+        assert_eq!(again_of("when this creature enters, draw two cards, then discard two cards.\n{3}{u}{u}, exile this card from your graveyard: draw two cards.", 3), 6);
+        assert_eq!(again_of("escape—{3}{b}{b}, exile four other cards from your graveyard.", 2), 6);
+        assert_eq!(again_of("jump-start", 2), 3);
+        assert_eq!(again_of("{3}{g}{g}: return this card and target land card from your graveyard to the battlefield tapped.", 3), 6);
+        // What a card grants to others (in quotes) is not its own.
+        assert_eq!(again_of("solved — sacrifice this case: creature cards in your graveyard gain \"you may cast this card from your graveyard\" until end of turn.", 1), 0);
+        // Another card's flashback, a land named Escape Tunnel, a cost counted in the graveyard.
+        assert_eq!(again_of("target instant or sorcery card in your graveyard gains flashback until end of turn. the flashback cost is equal to its mana cost.", 1), 0);
+        assert_eq!(again_of("{t}, sacrifice this land: search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", 0), 0);
+        assert_eq!(again_of("this spell costs {1} less to cast for each instant and sorcery card in your graveyard.", 7), 0);
+
+        // What a card digs up.
+        assert_eq!(digs_of("mind swap — you may have superior spider-man enter as a copy of any creature card in a graveyard, except his name is superior spider-man. when you do, exile that card."), DIG_CREATURE | DIG_ANY);
+        assert_eq!(digs_of("whenever this permanent enters or attacks, mill four cards, then you may return a non-avatar creature card or a planeswalker card from your graveyard to your hand."), DIG_CREATURE | DIG_REPEATS);
+        assert_eq!(digs_of("when uldaros theorix enters, if you cast him, exile up to one target nonland card of each card type from your graveyard. copy those cards."), DIG_CREATURE | DIG_SPELL);
+        assert_eq!(digs_of("target instant or sorcery card in your graveyard gains flashback until end of turn."), DIG_SPELL);
+        assert_eq!(digs_of("when thor enters, exile target equipment, instant, or sorcery card from your graveyard. until the end of your next turn, you may play that card."), DIG_SPELL);
+        // Graveyard hate, a cost, a count, a land, the card's own second use.
+        assert_eq!(digs_of("{t}: exile target card from a graveyard."), 0);
+        assert_eq!(digs_of("{1}{b}, {t}, exile a creature card from your graveyard: create a 1/1 white spirit creature token."), 0);
+        assert_eq!(digs_of("this spell costs {1} less to cast for each instant and sorcery card in your graveyard."), 0);
+        assert_eq!(digs_of("whenever this creature deals combat damage to a player, return target land card from your graveyard to the battlefield tapped."), 0);
+        assert_eq!(digs_of("{3}{u}{u}, exile this card from your graveyard: draw two cards."), 0);
+        assert_eq!(digs_of("harmonize {4}{u} (you may cast this card from your graveyard for its harmonize cost.)"), 0);
     }
 
     #[test]
