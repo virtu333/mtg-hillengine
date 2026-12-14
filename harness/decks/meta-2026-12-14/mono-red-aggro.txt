@@ -1,0 +1,28 @@
+# mono-red-aggro: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14
+# (https://www.mtggoldfish.com/archetype/standard-mono-red-aggro-woe). Metagame share 2.7%.
+# The site's featured list for the archetype, not a specific player's.
+3 Burst Lightning
+4 Captain James T. Kirk
+3 Emberheart Challenger
+4 Hired Claw
+2 Manifold Mouse
+4 Master of Barbs
+14 Mountain
+3 Nova Hellkite
+4 Quark's Bar
+4 Rockface Village
+2 Soulstone Sanctuary
+4 Stadium Headliner
+4 Sunspine Lynx
+4 The Naked Time
+2 Torch the Tower
+
+sideboard
+2 Ghost Vacuum
+2 Giant Cindermaw
+2 Hexing Squelcher
+1 Impractical Joke
+1 Sear
+2 The Legend of Roku
+2 Torch the Tower
+3 Vengeful Tracker

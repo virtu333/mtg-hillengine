@@ -1,0 +1,37 @@
+# azorius-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14
+# (https://www.mtggoldfish.com/archetype/standard-azorius-control-woe). Metagame share 6.0%.
+# The site's featured list for the archetype, not a specific player's.
+1 Captain Marvel, Earth's Protector
+4 Consult the Star Charts
+4 Countersculpt
+4 Day of Judgment
+4 Deserted Beach
+4 Floodfarm Verge
+1 Fountainport
+4 Get Lost
+4 Hallowed Fountain
+3 Island
+3 Jace's Machinations
+2 Meticulous Archive
+3 No More Lies
+3 Petrified Hamlet
+1 Pinnacle Starcage
+2 Plains
+1 Restless Anchorage
+4 Seam Rip
+2 Spell Snare
+4 The Theorist, Jace Beleren
+2 Theorist's Sanctum
+
+sideboard
+1 Captain Marvel, Earth's Protector
+1 Emeritus of Ideation
+1 Erode
+1 Negate
+2 Rest in Peace
+1 Settle the Wreckage
+1 Spell Snare
+3 Sphinx of False Conclusions
+1 Three Steps Ahead
+2 Torpor Orb
+1 Wan Shi Tong, Librarian

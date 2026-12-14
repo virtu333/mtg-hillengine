@@ -1,0 +1,39 @@
+# 4c-sacrifice: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14
+# (https://www.mtggoldfish.com/archetype/standard-4c-sacrifice-woe-b91d050e-1cae-4fc2-b1ed-b075bdf8a208). Metagame share 2.7%.
+# The site's featured list for the archetype, not a specific player's.
+4 Biotech Specialist
+1 Bitter Triumph
+2 Blazemire Verge
+4 Blood Crypt
+4 Blooming Marsh
+1 Forest
+4 Gene Pollinator
+4 Greedy Freebooter
+4 Lively Dirge
+1 Magda, the Hoardmaster
+1 Mountain
+4 Obsessive Pursuit
+1 Smaug the Magnificent
+4 Starting Town
+4 Stomping Ground
+1 Swamp
+2 The Misty Mountains Cold
+1 The Ooze
+4 The Sackville-Bagginses
+1 Thornspire Verge
+4 Torch the Tower
+3 Umbral Collar Zealot
+1 Wolverine, Fierce Fighter
+
+sideboard
+1 Bitter Triumph
+4 Duress
+2 Fire Magic
+1 Ghost Vacuum
+1 Guerrilla Gorilla
+1 Leatherhead, Swamp Stalker
+1 Maelstrom Pulse
+1 Q, Stacking the Deck
+1 Storm, Windrider
+1 Test of Courage
+1 Vicious Rivalry

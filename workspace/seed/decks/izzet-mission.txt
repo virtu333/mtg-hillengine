@@ -1,0 +1,39 @@
+# izzet-mission: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14
+# (https://www.mtggoldfish.com/archetype/standard-izzet-mission-woe). Metagame share 4.1%.
+# The site's featured list for the archetype, not a specific player's.
+4 Anthropological Mission
+1 Burst Lightning
+2 Consult the Star Charts
+1 Engineered Explosives
+1 Fire Magic
+4 Flashback
+2 Great Hall of the Biblioplex
+1 Impractical Joke
+3 Into the Flood Maw
+6 Island
+2 Long River's Pull
+1 Multiversal Passage
+4 Opt
+3 Ral, Crackling Wit
+4 Riverpyre Verge
+1 Sear
+4 Sleight of Hand
+2 Spell Pierce
+2 Spell Snare
+4 Spirebluff Canal
+4 Steam Vents
+1 Stormcarved Coast
+2 Torch the Tower
+1 Traumatic Critique
+
+sideboard
+2 Annul
+3 Bothersome Noisemaker
+2 Essence Burn
+1 Fire Magic
+1 Flashfreeze
+1 Ghost Vacuum
+1 Impractical Joke
+1 Petrified Hamlet
+1 Spell Snare
+2 Stock Up
