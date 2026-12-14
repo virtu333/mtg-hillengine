@@ -3019,6 +3019,27 @@ fn copy_cast_exile_quantifier<'a>(cleaned: &'a str, parsed: &ParsedAbilities) ->
     Some(rider)
 }
 
+/// CR 705 + CR 614.10: true when every dynamic marker in `cleaned` sits inside
+/// the coin-flip turn-skip tail "skips their next x turns, where x is the number
+/// of coins that came up heads" (Ral Zarek, Guest Lecturer).
+fn cleaned_dynamic_is_only_heads_turn_skip(cleaned: &str) -> bool {
+    const TAIL: &str = "next x turns, where x is the number of coins that came up heads";
+    let Ok((_, (before, _))) = (
+        take_until::<_, _, OracleError<'_>>(TAIL),
+        tag::<_, _, OracleError<'_>>(TAIL),
+    )
+        .parse(cleaned)
+    else {
+        return false;
+    };
+    let rest = &cleaned[before.len() + TAIL.len()..];
+    let outside = format!("{before} {rest}");
+    !outside.contains(" twice ") // allow-noncombinator: swallow detector marker scan on classified text
+        && OTHER_DYNAMIC_MARKERS
+            .iter()
+            .all(|marker| !outside.contains(marker)) // allow-noncombinator: swallow detector marker scan on classified text
+}
+
 /// Dynamic-quantity marker phrases other than " twice " (which each caller
 /// handles per-site: the has_marker gate ORs it with its activation-limit
 /// guard; the *_is_only_dynamic_marker helpers treat it as the sole/second
@@ -3861,6 +3882,18 @@ fn detect_dynamic_qty(
     // Meteor) realizes its iteration as a per-opponent `ChooseFromZone`
     // population; one choice discharges one raised "for each " occurrence.
     if per_opponent_choices_cover_all_for_each_markers(cleaned, &markers, scoped) {
+        return;
+    }
+    // CR 705 + CR 614.10: "Target opponent skips their next X turns, where X is
+    // the number of coins that came up heads" (Ral Zarek, Guest Lecturer) runs a
+    // count-one `SkipNextTurn` once per heads inside `FlipCoins`. Unlike the
+    // per-win rewards below, a skipped turn is already one replacement per turn
+    // (CR 614.10), so X separate one-turn skips are the same as skipping X turns.
+    // Suppress only when that phrase holds every dynamic marker in the unit.
+    if cleaned_dynamic_is_only_heads_turn_skip(cleaned)
+        && evidence.any_effect(|e| matches!(e, Effect::FlipCoins { .. }))
+        && evidence.any_effect(|e| matches!(e, Effect::SkipNextTurn { .. }))
+    {
         return;
     }
     // CR 705.2: "For each flip you won, …" (Crazed Firecat, Mirror March, Goblin
@@ -20669,6 +20702,13 @@ mod name_flip_vote_exemption_tests {
         subtypes: &["Ral"],
         keywords: &[],
     };
+    const RAL_ZAREK_GUEST_LECTURER: Printed = Printed {
+        name: "Ral Zarek, Guest Lecturer",
+        text: "[+1]: Surveil 2.\n[−1]: Any number of target players each discard a card.\n[−2]: Return target creature card with mana value 3 or less from your graveyard to the battlefield.\n[−7]: Flip five coins. Target opponent skips their next X turns, where X is the number of coins that came up heads.",
+        types: &["Planeswalker"],
+        subtypes: &["Ral"],
+        keywords: &[],
+    };
     const TWICE_UPON_A_TIME: Printed = Printed {
         name: "Twice Upon a Time",
         text: "Cast this spell only if you control two or more Doctors.\nTake an extra turn after this one. Exile Twice Upon a Time.",
@@ -20990,6 +21030,15 @@ mod name_flip_vote_exemption_tests {
             assert!(audit_ran(&parsed), "{}", card.name);
             assert!(warns(&parsed, "DynamicQty"), "{}", card.name);
         }
+    }
+
+    /// CR 705 + CR 614.10: one skipped turn per heads is the same as skipping X
+    /// turns, so Ral Zarek, Guest Lecturer's ultimate is represented.
+    #[test]
+    fn heads_count_turn_skip_is_represented() {
+        let parsed = parse(&RAL_ZAREK_GUEST_LECTURER);
+        assert!(audit_ran(&parsed));
+        assert!(!warns(&parsed, "DynamicQty"), "{:?}", parsed.parse_warnings);
     }
 
     #[test]

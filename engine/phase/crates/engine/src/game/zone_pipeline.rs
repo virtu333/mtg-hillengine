@@ -11624,6 +11624,22 @@ pub(crate) fn install_battlefield_entry_characteristics(
     if let Some(profile) = face_down_profile {
         apply_face_down_entry_profile(state, object_id, profile);
     }
+    // CR 708.3 + CR 603.4: a face-down entrant (a face-down spell resolving, or
+    // a manifest / cloak / manifest dread delivery) goes on its controller's
+    // turn ledger for "a permanent entered the battlefield face down under your
+    // control this turn".
+    if let Some(controller) = state
+        .objects
+        .get(&object_id)
+        .filter(|obj| obj.face_down && obj.zone == Zone::Battlefield)
+        .map(|obj| obj.controller)
+    {
+        crate::game::effects::record_player_action_this_turn(
+            state,
+            controller,
+            crate::types::events::PlayerActionKind::PermanentEnteredFaceDown,
+        );
+    }
     // CR 608.2c: a permanent the instruction just produced is the
     // chain's most-recent created referent, so a following "it" / "that
     // creature" anaphor (`TargetFilter::LastCreated`) binds to it —

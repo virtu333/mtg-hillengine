@@ -8182,6 +8182,16 @@ fn parse_zone_history_condition(input: &str) -> OracleResult<'_, StaticCondition
             make_quantity_ge(QuantityRef::DescendedThisTurn, 1),
             tag("you descended this turn"),
         ),
+        // CR 708.3: "a permanent entered the battlefield face down under your
+        // control this turn" (Oblivious Bookworm) reads the controller's
+        // face-down entry ledger.
+        value(
+            player_action_this_turn_condition(
+                PlayerActionKind::PermanentEnteredFaceDown,
+                PlayerScope::Controller,
+            ),
+            tag("a permanent entered the battlefield face down under your control this turn"),
+        ),
         parse_you_created_token_this_turn,
         parse_you_sacrificed_this_turn,
     ))
@@ -9174,6 +9184,11 @@ fn parse_player_action_past_tense(input: &str) -> OracleResult<'_, PlayerActionK
         ),
         // "Faced a dilemma" — chose one or more modes for a spell or ability.
         value(PlayerActionKind::FaceDilemma, tag("faced a dilemma")),
+        // CR 702.37e: "turned a permanent face up" (Oblivious Bookworm).
+        value(
+            PlayerActionKind::TurnedFaceUp,
+            tag("turned a permanent face up"),
+        ),
     ))
     .parse(input)
 }
