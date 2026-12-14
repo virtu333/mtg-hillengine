@@ -86,7 +86,7 @@ Gleaming Bastion	supported	yes		azorius-momo	2+0	legal		declared
 Gloomlake Verge	supported	yes		4c-control dimir-control dimir-midrange dimir-reanimator	14+0	legal		declared
 Godless Shrine	supported	yes		4c-control lifegain	5+0	legal		declared
 Great Arashin City	supported			lifegain	2+0	legal		declared
-Great Hall of the Biblioplex	gap	yes	backing out of a manual payment after its pay-1-life mana ability does not refund the life (CR 733.1); automatic payment and the spending restriction are right. crates/engine/tests/integration/team_matchup_dimir_control.rs m23 (m23c ignored)	4c-control izzet-mission	6+0	legal		declared
+Great Hall of the Biblioplex	fixed	yes	undoing its pay-1-life mana ability during a manual payment left the life paid; the undo now gives back the life, the tap and the mana, unless a trigger saw the payment (CR 733.1, 119.4). team_matchup_dimir_control.rs m23; team_mana_undo_life.rs	4c-control izzet-mission	6+0	legal		declared
 Greedy Freebooter	supported			4c-sacrifice jund-sacrifice	8+0	legal		declared
 Guerrilla Gorilla	supported			4c-sacrifice:sb jund-sacrifice:sb	0+2	legal		declared
 Guiding Hydra	checked	yes	crates/engine/tests/integration/team_matchup_michelangelo.rs m40	azorius-momo boros-momo selesnya-aggro	3+0	legal		declared
@@ -195,7 +195,7 @@ Spyglass Siren	false-alarm	yes	crates/engine/tests/integration/team_meta_triage.
 Stadium Headliner	supported			mono-red-aggro	4+0	legal		declared
 Starfield Shepherd	supported	yes		azorius-momo boros-momo	8+0	legal		declared
 Starscape Cleric	supported			lifegain	2+0	legal		declared
-Starting Town	supported	yes		4c-sacrifice boros-momo dimir-midrange izzet-prowess jund-sacrifice lifegain selesnya-aggro	22+0	legal		declared
+Starting Town	fixed	yes	undoing its pay-1-life mana ability during a manual payment left the life paid; the undo now gives back the life, the tap and the mana, unless a trigger saw the payment (CR 733.1, 119.4). team_mana_undo_life.rs	4c-sacrifice boros-momo dimir-midrange izzet-prowess jund-sacrifice lifegain selesnya-aggro	22+0	legal		declared
 Steam Vents	supported	yes		4c-control izzet-mission izzet-prowess izzet-spellementals	16+0	legal		declared
 Steamcore Scholar	supported	yes		azorius-momo	4+0	legal		declared
 Stock Up	checked	yes	crates/engine/tests/integration/team_matchup_dimir_control.rs m23, m45	4c-control izzet-mission:sb izzet-spellementals	5+2	legal		declared

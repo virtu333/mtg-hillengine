@@ -34710,6 +34710,15 @@ declare_game_state! {
     #[serde(serialize_with = "crate::types::deterministic_serde::hash_map")]
     pub lands_tapped_for_mana: HashMap<PlayerId, Vec<ObjectId>>,
 
+    /// CR 733.1 + CR 119.4: life paid by mana abilities on record in
+    /// `lands_tapped_for_mana` (Great Hall of the Biblioplex, Starting Town),
+    /// by payer and source, which an undo of that source gives back. Read only
+    /// while the source is still on record there
+    /// (`mana_sources::mana_tap_life_to_refund`).
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    #[serde(serialize_with = "crate::types::deterministic_serde::hash_map")]
+    pub mana_tap_life_paid: HashMap<PlayerId, BTreeMap<ObjectId, u32>>,
+
     /// CR 103.5 + 103.5b: Per-player ledger of bottom cards already put on the
     /// bottom of the library toward the current mulligan obligation. This is
     /// the single source of truth for "how many bottoms has this player
@@ -45361,6 +45370,20 @@ impl GameState {
                     player.life_lost_this_turn = player.life_lost_this_turn.saturating_add(amount);
                 }
             }
+            ResolvedPlayerEdit::RefundLifePayment { amount } => {
+                if *amount == 0 {
+                    return Err(ResolvedPlayerEditReplayInvariantError::ZeroDelta);
+                }
+                // CR 733.1: the payment is undone on the total it came out of,
+                // and leaves the life lost this turn as it was before it.
+                let fields = crate::game::players::life_change_fields(self, command.player);
+                let current = crate::game::players::life_fields_total(self, &fields);
+                let total =
+                    crate::game::arithmetic::saturating_life_total(current, i64::from(*amount));
+                crate::game::players::spread_life_change(self, &fields, total - current);
+                let player = &mut self.players[index];
+                player.life_lost_this_turn = player.life_lost_this_turn.saturating_sub(*amount);
+            }
             ResolvedPlayerEdit::Energy { delta } => {
                 let energy = apply_u32_delta(player.energy, *delta)?;
                 // CR 107.14 + CR 122.1: Paying {E} removes energy counters, so
@@ -46604,6 +46627,7 @@ impl GameState {
             priority_passing_interrupted: BTreeSet::new(),
             pass_turn_shortcuts: BTreeMap::new(),
             lands_tapped_for_mana: HashMap::new(),
+            mana_tap_life_paid: HashMap::new(),
             prepaid_mulligan_bottoms: HashMap::new(),
             match_config: MatchConfig::default(),
             match_phase: MatchPhase::InGame,
@@ -50918,6 +50942,7 @@ impl GameState {
             priority_passing_interrupted: _,
             pass_turn_shortcuts: _,
             lands_tapped_for_mana: _,
+            mana_tap_life_paid: _,
             prepaid_mulligan_bottoms: _,
             debug_mode: _,
             debug_permitted: _,
@@ -52587,6 +52612,7 @@ fn _gamestate_partition_is_total(s: &GameState) {
         priority_passing_interrupted: _,
         pass_turn_shortcuts: _,
         lands_tapped_for_mana: _,
+        mana_tap_life_paid: _,
         prepaid_mulligan_bottoms: _,
         debug_mode: _,
         debug_permitted: _,
@@ -53342,6 +53368,7 @@ impl PartialEq for GameState {
             && self.priority_passing_interrupted == other.priority_passing_interrupted
             && self.pass_turn_shortcuts == other.pass_turn_shortcuts
             && self.lands_tapped_for_mana == other.lands_tapped_for_mana
+            && self.mana_tap_life_paid == other.mana_tap_life_paid
             && self.match_config == other.match_config
             && self.match_phase == other.match_phase
             && self.match_score == other.match_score

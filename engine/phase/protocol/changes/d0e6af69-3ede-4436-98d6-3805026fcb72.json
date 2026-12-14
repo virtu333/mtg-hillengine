@@ -1,0 +1,7 @@
+{
+  "surfaces": [
+    "full",
+    "wire"
+  ],
+  "reason": "GameState gains mana_tap_life_paid and ResolvedPlayerEdit gains RefundLifePayment (CR 733.1 + CR 119.4): undoing a manual mana activation that paid life (Great Hall of the Biblioplex, Starting Town) gives the life back. The record and the journaled refund ride inside GameState; an older full-game or P2P peer drops the record on decode and re-encode, so its undo leaves the life paid, and cannot decode a journal holding the refund edit"
+}

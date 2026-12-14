@@ -118,11 +118,9 @@ others), plus parser tests.
 
 ## Open
 
-- Great Hall of the Biblioplex: backing out of a manual payment after its
-  pay-1-life mana ability does not give the life back (CR 733.1). Automatic
-  payment is right. Test `m23c_backing_out_of_the_refused_payment_refunds_great_halls_life`
-  is ignored. Fixing it needs an undo record for mana abilities with life costs
-  (a protocol change).
+- Great Hall of the Biblioplex (fixed Dec 14, see `docs/phase-card-support.md`):
+  undoing its pay-1-life mana ability now gives the life back, and
+  `m23c_backing_out_of_the_refused_payment_refunds_great_halls_life` runs.
 - Judge questions (the tests follow the reading below; confirm before relying
   on them): M08(f), Sage of the Skies' copy when the original spell was
   countered (Phase copies it from last known information); M19(g), Superior

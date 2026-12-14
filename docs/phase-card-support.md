@@ -221,6 +221,42 @@ Standard is now at 5,048 of 5,473 names. Card data changed for one card
 
 Everything else that doesn't fully work appears in three lists or fewer.
 
+## Outside review: payment undo, required picks, Weight Room (Dec 14)
+
+An outside reviewer tested Phase against 1,211 Standard lists from 40 events
+(Nov 20 to Dec 13) and filed reproduced failures. This round fixes the first
+group; the rest are listed below.
+
+- **Great Hall of the Biblioplex, Starting Town** (in 9 of the 17 seeded decks):
+  during a manual payment, undoing the "{T}, Pay 1 life: Add one mana of any
+  color" activation was refused, so a player who backed out of a cast they
+  couldn't finish kept the land tapped, the life paid and the mana floating.
+  The undo now gives back the tap, the mana and the life together (CR 733.1,
+  119.4). It is offered only when nothing triggered on the life payment
+  (Vilis, Broker of Blood, for example), since an undo can't take back a
+  trigger. Keeping the activation and cancelling still leaves it paid. New
+  state: `GameState::mana_tap_life_paid` and the journaled
+  `ResolvedPlayerEdit::RefundLifePayment` (protocol change recorded). Tests:
+  `team_mana_undo_life.rs`, and `m23c` in `team_matchup_dimir_control.rs` is
+  no longer ignored.
+- **Hit It!, Fetch Quest, Free the Fae, Speak Secrets**: "put a <type> card
+  from among them" without "you may" let the player take nothing. It is now a
+  required pick when a card qualifies, automatic when exactly one does, and asks
+  nothing when none does (CR 608.2c, 609.3). "You may put" (Dredger's Insight,
+  Temporal Anomaly) is unchanged. The same parse fix reaches Adéwalé, Bind to
+  Life, Catch-up Mechanic, Cavalier of Thorns, Gyruda, Inscribed Tablet,
+  Patient Naturalist, Ripples of Undeath and Tracker's Instincts. Tests:
+  `team_mandatory_picks.rs` and parser tests.
+- **Weight Room** (also Experimental Lab, Slimy Aquarium): "manifest dread,
+  then put three +1/+1 counters on that creature" put the counters on the Room.
+  "That creature" after a player-subject trigger that just made a creature is
+  that creature (CR 608.2c). Tests: `team_weight_room.rs` and parser tests.
+
+Still open from the review: Extrapolate the Impossible (sideboard wish),
+Dominion Saboteur (copy with counters), Foggy Swamp Visions, Oscorp Industries,
+Open Communications, Timeline Culler, Dr. Leonard "Bones" McCoy, Dragonhawk,
+Captain Jean-Luc Picard, Overlord of the Hauntwoods and Sunken Citadel.
+
 ## Keeping up with upstream
 
 Phase releases about every two days. These changes live in the vendored copy;

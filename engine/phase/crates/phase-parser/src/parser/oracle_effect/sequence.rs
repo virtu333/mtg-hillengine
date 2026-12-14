@@ -9300,12 +9300,14 @@ pub(super) fn parse_dig_from_among(
         // (a public action) vs "put"/"return" (a private look) so the patch arm can
         // promote the Dig to `reveal: true` even when the kept card routes to a
         // fixed destination (Fertile Thicket).
-        let (after_put, verb) = alt((
+        let (after_put, you_may, verb) = alt((
             parse_dig_keep_lead,
             value((None, DigKeepVerb::Put), tag("puts ")),
         ))
         .parse(before_from)
-        .map_or((before_from, None), |(rest, (_, verb))| (rest, Some(verb)));
+        .map_or((before_from, false, None), |(rest, (you_may, verb))| {
+            (rest, you_may.is_some(), Some(verb))
+        });
         let reveal_verb = verb == Some(DigKeepVerb::Reveal);
         // CR 701.13a + CR 608.2c: "exile <n> from among them" is the Dig's kept
         // selection; the kept cards go to exile.
@@ -9338,8 +9340,18 @@ pub(super) fn parse_dig_from_among(
         {
             (PutCount::AnyNumber, rest)
         } else if let Ok((rest, _)) = nom_primitives::parse_article.parse(after_put) {
-            // "a creature card" / "an artifact card" — up_to 1 (player may choose none)
-            (PutCount::up(1), rest)
+            // CR 608.2c + CR 609.3: "put a creature card from among them ..." is
+            // an instruction: the player takes one when one is there (Hit It!,
+            // Fetch Quest, Speak Secrets). Only "you may put a ..." lets the
+            // player take none (Temporal Anomaly, Dredger's Insight).
+            (
+                if you_may {
+                    PutCount::up(1)
+                } else {
+                    PutCount::exactly(1)
+                },
+                rest,
+            )
         } else if let Some((expr, remainder)) = parse_count_expr(after_put).ok()? {
             // CR 701.20e: explicit count — literal ("two creature cards" → exactly
             // 2, `Fixed`, identical lowering) or dynamic ("X cards from among them"
@@ -16713,6 +16725,30 @@ mod tests {
         assert!(matches!(filter, TargetFilter::Or { .. }), "got {filter:?}");
     }
 
+    /// CR 608.2c + CR 609.3: without "you may", "put a <type> card from among
+    /// the milled cards" is a required pick (Fetch Quest, Speak Secrets, Free
+    /// the Fae): exactly one when one is there.
+    #[test]
+    fn mill_put_a_card_from_among_without_may_is_a_required_pick() {
+        let mill = Effect::Mill {
+            count: QuantityExpr::Fixed { value: 7 },
+            target: TargetFilter::Controller,
+            destination: Zone::Graveyard,
+            position: LibraryPosition::Top,
+        };
+        for text in [
+            "Put a creature, enchantment, or land card from among the milled cards onto the battlefield.",
+            "Put an instant or sorcery card from among them into your hand.",
+        ] {
+            let result =
+                parse_followup_continuation_ast(text, &mill, &mut ParseContext::default());
+            let Some(ContinuationAst::DigFromAmong { quantity, .. }) = result else {
+                panic!("expected DigFromAmong for {text:?}, got {result:?}");
+            };
+            assert_eq!(quantity, PutCount::exactly(1), "{text}");
+        }
+    }
+
     /// CR 701.17c + CR 608.2c: Midnight Tilling uses the equivalent
     /// "return ... from among them to your hand" wording instead of
     /// "put ... from among the milled cards into your hand". It must still
@@ -17280,7 +17316,7 @@ mod tests {
     /// "from among them" keep. "reveal" marks the keep public with or without
     /// "you may", "exile" sends it to exile, and "puts" is accepted only bare.
     /// A lead outside the vocabulary is left in the filter text, which then
-    /// fails honestly.
+    /// fails honestly. A bare lead is a required pick.
     #[test]
     fn dig_from_among_keep_lead_vocabulary() {
         for (lead, reveal_verb, destination) in [
@@ -17306,7 +17342,13 @@ mod tests {
                 }) => {
                     assert_eq!(parsed_reveal, reveal_verb, "{fragment:?}");
                     assert_eq!(parsed_destination, Some(destination), "{fragment:?}");
-                    assert_eq!(quantity, PutCount::up(1), "{fragment:?}");
+                    // CR 608.2d: only "you may" makes the pick optional.
+                    let expected = if lead.starts_with("you may") {
+                        PutCount::up(1)
+                    } else {
+                        PutCount::exactly(1)
+                    };
+                    assert_eq!(quantity, expected, "{fragment:?}");
                 }
                 other => panic!("{fragment:?} must parse as a keep, got {other:?}"),
             }

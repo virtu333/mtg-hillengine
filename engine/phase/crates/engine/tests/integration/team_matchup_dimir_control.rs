@@ -1848,11 +1848,11 @@ fn m23c_beza_manual_payment_with_great_halls_white_is_refused() {
 /// Hall's life-costing {W} included: B ends back at 20, both lands untapped and
 /// none of Great Hall's mana left. B uses what Phase offers: the land-tap undo
 /// (`UntapLandForMana`) during the payment, then CancelCast (either fix shape
-/// passes: the undo refunding the life, or CancelCast reversing the abilities).
+/// passes: the undo refunding the life, or CancelCast reversing the abilities;
+/// Phase does the first).
 /// CR 733.1: "Each player may also reverse any legal mana abilities that player
 /// activated while making the illegal play". CR 605.3a + CR 118.3.
 #[test]
-#[ignore = "engine bug: a mana ability that cost life (Great Hall's colored mana) can't be reversed when a manual payment is abandoned; the life stays paid (CR 733.1)"]
 fn m23c_backing_out_of_the_refused_payment_refunds_great_halls_life() {
     let HallBoard {
         mut runner,
@@ -1878,10 +1878,11 @@ fn m23c_backing_out_of_the_refused_payment_refunds_great_halls_life() {
         WaitingFor::ManaPayment { .. }
     ));
     assert_eq!(life(&runner, P0), 19, "Great Hall's {{W}} cost 1 life");
-    // B undoes what Phase lets B undo (today: the Plains only), then backs out.
+    // B undoes both activations, Great Hall's life-paid one included, then backs out.
     for land in [plains, hall] {
-        let undo = runner.act(GameAction::UntapLandForMana { object_id: land });
-        eprintln!("M23(c) undo {land:?}: {:?}", undo.map(|_| ()));
+        runner
+            .act(GameAction::UntapLandForMana { object_id: land })
+            .expect("each activation can be undone");
     }
     runner
         .act(GameAction::CancelCast)

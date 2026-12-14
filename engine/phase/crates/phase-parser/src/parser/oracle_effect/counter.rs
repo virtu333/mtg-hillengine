@@ -114,7 +114,10 @@ pub(super) fn chain_created_demonstrative_binding(
     let subject_allows_token = matches!(
         ctx.subject,
         None | Some(TargetFilter::SelfRef) | Some(TargetFilter::Any)
-    );
+    ) || ctx
+        .subject
+        .as_ref()
+        .is_some_and(TargetFilter::is_player_scope);
     (ctx.token_created_in_chain && subject_allows_token).then_some(TargetFilter::LastCreated)
 }
 
@@ -188,7 +191,10 @@ pub(super) fn counter_anaphor_created_token_binding(
     let subject_allows_token = matches!(
         ctx.subject,
         None | Some(TargetFilter::SelfRef) | Some(TargetFilter::Any)
-    );
+    ) || ctx
+        .subject
+        .as_ref()
+        .is_some_and(TargetFilter::is_player_scope);
     if ctx.token_created_in_chain && (it_pronoun || distributive_them || subject_allows_token) {
         Some(TargetFilter::LastCreated)
     } else {

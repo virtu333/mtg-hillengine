@@ -1319,6 +1319,11 @@ pub(crate) fn activate_mana_source_option_with_output(
     resume: ManaAbilityResume,
 ) -> Result<WaitingFor, EngineError> {
     let start = events.len();
+    // CR 733.1: read before the activation, from the ability it activates.
+    let reversible_life = option
+        .ability_index
+        .and_then(|index| state.objects.get(&option.object_id)?.abilities.get(index))
+        .and_then(|ability| reversible_life_payment(state, option.object_id, ability));
     let waiting_for = if let Some(ability_index) = option.ability_index {
         let ability = state
             .objects
@@ -1418,6 +1423,8 @@ pub(crate) fn activate_mana_source_option_with_output(
 
     if option.penalty.is_undoable() {
         record_undoable_mana_tap(state, player, option.object_id, events);
+    } else if let Some(amount) = reversible_life {
+        record_undoable_life_paid_mana_tap(state, player, option.object_id, amount, events, start);
     }
     // CR 605.4a + CR 608.2d: the fallback tap has no mana-ability frame whose
     // completion settles its range, so it is the last owner of the selections
@@ -1588,6 +1595,143 @@ pub(crate) fn record_undoable_mana_tap(
         .entry(player)
         .or_default()
         .push(source_id);
+}
+
+/// CR 733.1 + CR 119.4 + CR 605.3b: the life a manual activation of `ability`
+/// on `object_id` pays, when that payment is all the activation does besides
+/// tapping its source and adding mana to the activator's pool (Great Hall of
+/// the Biblioplex, Starting Town: "{T}, Pay 1 life: Add one mana of any
+/// color."). Such an activation can be undone like a free tap, with the life
+/// given back. `None` for any other cost (mana, sacrifice, variable life), a
+/// resolution that does more than add mana, or a source whose own tap trigger
+/// harms its controller.
+pub(crate) fn reversible_life_payment(
+    state: &GameState,
+    object_id: ObjectId,
+    ability: &AbilityDefinition,
+) -> Option<u32> {
+    let Some(AbilityCost::Composite { costs }) = &ability.cost else {
+        return None;
+    };
+    let mut tapped = false;
+    let mut life: Option<u16> = None;
+    for cost in costs {
+        match cost {
+            AbilityCost::Tap if !tapped => tapped = true,
+            AbilityCost::PayLife { amount } if life.is_none() => {
+                life = Some(quantity_expr_to_fixed_amount(amount)?);
+            }
+            _ => return None,
+        }
+    }
+    let amount = life.filter(|amount| *amount > 0)?;
+    if !tapped
+        || chain_harms_controller_amount(ability).is_some()
+        || chain_has_non_mana_effect(ability)
+        || crate::types::ability::chosen_player_mana_production(ability).is_some()
+        || object_self_tap_harm_amount(state, object_id).is_some()
+    {
+        return None;
+    }
+    Some(u32::from(amount))
+}
+
+/// CR 733.1 + CR 119.4 + CR 605.3b: record an undo for a manual mana
+/// activation that paid `amount` life ([`reversible_life_payment`]), with the
+/// life to give back. Recorded only when the activation's own events (from
+/// `start`) hold exactly that one life loss, unchanged by any replacement,
+/// nothing would trigger on it ([`super::triggers::events_would_bind_observers`]),
+/// and [`record_undoable_mana_tap`] records the tap itself. Otherwise any
+/// earlier undo on record for this source is withdrawn, since undoing it would
+/// now also take back mana this activation made.
+pub(crate) fn record_undoable_life_paid_mana_tap(
+    state: &mut GameState,
+    player: PlayerId,
+    source_id: ObjectId,
+    amount: u32,
+    events: &[GameEvent],
+    start: usize,
+) {
+    let mut life_changes = events[start..]
+        .iter()
+        .filter(|event| matches!(event, GameEvent::LifeChanged { .. }));
+    let paid_exactly = match (life_changes.next(), life_changes.next()) {
+        (
+            Some(
+                paid @ GameEvent::LifeChanged {
+                    player_id,
+                    amount: change,
+                    ..
+                },
+            ),
+            None,
+        ) if *player_id == player && i64::from(*change) == -i64::from(amount) => Some(paid.clone()),
+        _ => None,
+    };
+    let Some(paid) = paid_exactly else {
+        revoke_undoable_mana_tap(state, player, source_id);
+        return;
+    };
+    if super::triggers::events_would_bind_observers(state, std::slice::from_ref(&paid)) {
+        revoke_undoable_mana_tap(state, player, source_id);
+        return;
+    }
+    let on_record = |state: &GameState| {
+        state
+            .lands_tapped_for_mana
+            .get(&player)
+            .map_or(0, |ids| ids.iter().filter(|id| **id == source_id).count())
+    };
+    let before = on_record(state);
+    record_undoable_mana_tap(state, player, source_id, events);
+    if on_record(state) == before {
+        return;
+    }
+    prune_mana_tap_life_paid(state);
+    let paid_so_far = state
+        .mana_tap_life_paid
+        .entry(player)
+        .or_default()
+        .entry(source_id)
+        .or_insert(0);
+    // A source not on record before this tap has no earlier payment to keep.
+    *paid_so_far = if before == 0 {
+        amount
+    } else {
+        paid_so_far.saturating_add(amount)
+    };
+}
+
+/// CR 733.1: the life an undo of `source_id` gives back to `player`: what
+/// [`record_undoable_life_paid_mana_tap`] recorded, while the source is still
+/// on record for that player. An entry for a source no longer on record is stale.
+pub(crate) fn mana_tap_life_to_refund(
+    state: &GameState,
+    player: PlayerId,
+    source_id: ObjectId,
+) -> u32 {
+    let on_record = state
+        .lands_tapped_for_mana
+        .get(&player)
+        .is_some_and(|ids| ids.contains(&source_id));
+    if !on_record {
+        return 0;
+    }
+    state
+        .mana_tap_life_paid
+        .get(&player)
+        .and_then(|paid| paid.get(&source_id))
+        .copied()
+        .unwrap_or(0)
+}
+
+/// Drop life-payment entries whose source is no longer on record.
+pub(crate) fn prune_mana_tap_life_paid(state: &mut GameState) {
+    let lands = &state.lands_tapped_for_mana;
+    state.mana_tap_life_paid.retain(|player, paid| {
+        paid.retain(|source, _| lands.get(player).is_some_and(|ids| ids.contains(source)));
+        !paid.is_empty()
+    });
 }
 
 /// CR 605.4a + CR 605.3b: whether a triggered mana ability that `player`'s

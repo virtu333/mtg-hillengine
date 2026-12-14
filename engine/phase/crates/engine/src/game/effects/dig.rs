@@ -269,7 +269,15 @@ pub fn resolve(
     // form still goes through the choice path below. A pending second keep also
     // takes the choice path: the mass shortcut delivers one partition only, and
     // the prompt below clamps the unbounded first keep to a select-all.
-    if raw_keep_num == u32::MAX as usize && !is_up_to && second_keep.is_none() {
+    // CR 608.2c + CR 609.3: a required pick with nothing to pick ("put a land
+    // card from among them onto the battlefield" when no land was revealed,
+    // Hit It!) does as much as it can: the rest are routed with no prompt. The
+    // same deterministic resolver, with nothing kept, does exactly that.
+    let nothing_to_pick = selectable_cards.is_empty() && !is_up_to;
+    if (raw_keep_num == u32::MAX as usize || nothing_to_pick)
+        && !is_up_to
+        && second_keep.is_none()
+    {
         if let Some(dest) = kept_dest {
             resolve_mass_put_all(
                 state,

@@ -107,6 +107,10 @@ pub enum ResolvedPlayerEdit {
     Counter { kind: PlayerCounterKind, delta: i32 },
     /// CR 702.179b: An exact speed transition, including no-speed.
     Speed { old: Option<u8>, new: Option<u8> },
+    /// CR 733.1 + CR 119.4: reversing a mana ability that paid `amount` life
+    /// gives that life back and takes it off the player's life lost this turn.
+    /// It is not a life gain (CR 119.3): no gained counter, no event.
+    RefundLifePayment { amount: u32 },
 }
 
 /// One exact player-resource mutation after replacement and quantity resolution.
@@ -4214,6 +4218,7 @@ fn player_edit_is_empty(edit: &ResolvedPlayerEdit) -> bool {
         | ResolvedPlayerEdit::Energy { delta }
         | ResolvedPlayerEdit::Counter { delta, .. } => *delta == 0,
         ResolvedPlayerEdit::Speed { old, new } => old == new,
+        ResolvedPlayerEdit::RefundLifePayment { amount } => *amount == 0,
     }
 }
 

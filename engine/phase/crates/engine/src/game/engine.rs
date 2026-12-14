@@ -14819,6 +14819,7 @@ fn apply_action(
         | GameAction::PayUnlessCost { .. }
         | GameAction::PayCombatTax { .. } => {
             state.lands_tapped_for_mana.remove(&semantic_actor);
+            super::mana_sources::prune_mana_tap_life_paid(state);
         }
         _ => {}
     }
@@ -15369,6 +15370,10 @@ fn apply_non_priority_pass_action(
                     .card_types
                     .core_types
                     .contains(&crate::types::card_type::CoreType::Land);
+                // CR 733.1: read before the activation pays it.
+                let reversible_life =
+                    mana_sources::reversible_life_payment(state, source_id, &ability_def);
+                let events_start = events.len();
                 let wf = mana_abilities::activate_mana_ability_with_payment_mode(
                     state,
                     source_id,
@@ -15394,6 +15399,15 @@ fn apply_non_priority_pass_action(
                         .is_undoable()
                 {
                     mana_sources::record_undoable_mana_tap(state, acting, source_id, &events);
+                } else if let Some(amount) = reversible_life.filter(|_| is_land) {
+                    mana_sources::record_undoable_life_paid_mana_tap(
+                        state,
+                        acting,
+                        source_id,
+                        amount,
+                        &events,
+                        events_start,
+                    );
                 }
                 wf
             } else if obj.loyalty.is_some()
@@ -22919,6 +22933,26 @@ pub(super) fn handle_untap_land_for_mana(
     debug_assert!(untapped, "a tracked manually tapped land must be tapped");
     events.push(GameEvent::PermanentUntapped { object_id });
 
+    // CR 733.1 + CR 119.4: a recorded activation that paid life (Great Hall of
+    // the Biblioplex, Starting Town) gives that life back with its mana and
+    // tap. Recorded only when nothing triggered on the payment, so there is no
+    // trigger to take back; the refund is not a life gain and emits no event.
+    let refund = super::mana_sources::mana_tap_life_to_refund(state, player, object_id);
+    if refund > 0 {
+        state
+            .resolve_and_apply_player_edit(
+                player,
+                crate::types::resolved_commands::ResolvedPlayerEdit::RefundLifePayment {
+                    amount: refund,
+                },
+            )
+            .map_err(|error| EngineError::InvalidAction(format!("{error:?}")))?;
+        crate::game::layers::mark_layers_full_if_dimension_read_live(
+            state,
+            crate::game::layers::LayerInvalidationDimension::LifeTotal,
+        );
+    }
+
     // Remove from tracking
     if let Some(ids) = state.lands_tapped_for_mana.get_mut(&player) {
         ids.retain(|&id| id != object_id);
@@ -22926,6 +22960,7 @@ pub(super) fn handle_untap_land_for_mana(
             state.lands_tapped_for_mana.remove(&player);
         }
     }
+    super::mana_sources::prune_mana_tap_life_paid(state);
 
     Ok(())
 }
