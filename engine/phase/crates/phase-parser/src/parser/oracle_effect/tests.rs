@@ -8467,6 +8467,33 @@ fn self_named_damage_with_anaphoric_recipient_binds_to_prior_target() {
     }
 }
 
+/// CR 601.2c: the rebinding of "that creature" to the declared target needs
+/// the noun to name that target. A player target is not "that creature", and
+/// "that creature's controller" is a different referent; neither may become
+/// `ParentTarget`.
+#[test]
+fn self_named_damage_demonstrative_needs_a_matching_declared_target() {
+    const CASES: &[(&str, &str)] = &[
+        (
+            "Probe Spell",
+            "Choose target player. Scry 2, then Probe Spell deals 3 damage to that creature.",
+        ),
+        (
+            "Probe Spell",
+            "Choose target creature. Scry 2, then Probe Spell deals 3 damage to that creature's controller.",
+        ),
+    ];
+    for (card_name, oracle_text) in CASES {
+        let damage = follow_up_damage_stamps(oracle_text, card_name, &[], &["Instant"], &[]);
+        assert!(
+            damage
+                .iter()
+                .all(|(_, target, _, _)| *target != TargetFilter::ParentTarget),
+            "{oracle_text}: must not bind to the declared target: {damage:#?}"
+        );
+    }
+}
+
 /// CR 608.2c + CR 120.1: "Each creature ... deals damage equal to its power to
 /// that creature/permanent" after "Choose target ..." deals the damage to the
 /// chosen object, not to a triggering source (these are spells and a Saga

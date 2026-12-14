@@ -268,6 +268,7 @@ fn urge_board(types: usize) -> (GameRunner, ObjectId, ObjectId) {
         .with_mana_cost(cost(0, &[ManaCostShard::Red]))
         .id();
     let bear = scenario.add_creature(P0, "Grizzly Bears", 2, 2).id();
+    scenario.add_creature(P0, "Onlooker", 1, 1);
     let graveyard: [&dyn Fn(&mut GameScenario); 5] = [
         &|s| {
             s.add_artifact_to_graveyard(P0, "Mishra's Bauble");
@@ -322,13 +323,13 @@ fn violent_urge_with_delirium_gives_its_target_double_strike() {
     let (mut runner, urge, bear) = urge_board(4);
     let other = {
         // A second creature, to make sure double strike goes to the target only.
-        let id = runner
+        runner
             .state()
             .battlefield
             .iter()
             .copied()
-            .find(|id| *id != bear);
-        id
+            .find(|id| *id != bear)
+            .expect("the board has a second creature")
     };
     let (_, refused) = cast(
         &mut runner,
@@ -342,9 +343,7 @@ fn violent_urge_with_delirium_gives_its_target_double_strike() {
     assert_eq!(runner.state().objects[&bear].power, Some(3));
     assert!(has_keyword(&runner, bear, &Keyword::FirstStrike));
     assert!(has_keyword(&runner, bear, &Keyword::DoubleStrike));
-    if let Some(other) = other {
-        assert!(!has_keyword(&runner, other, &Keyword::DoubleStrike));
-    }
+    assert!(!has_keyword(&runner, other, &Keyword::DoubleStrike));
 }
 
 /// Delirium is checked as Violent Urge resolves (CR 608.2c): a fourth type
@@ -590,8 +589,11 @@ fn sanctifier_exiles_milled_black_cards_only() {
     let black = scenario.add_card_to_library_top(P1, "Black Card");
     let white = scenario.add_card_to_library_top(P1, "White Card");
     let mut runner = scenario.build();
-    runner.state_mut().objects.get_mut(&black).unwrap().color = vec![ManaColor::Black];
-    runner.state_mut().objects.get_mut(&white).unwrap().color = vec![ManaColor::White];
+    for (id, color) in [(black, ManaColor::Black), (white, ManaColor::White)] {
+        let obj = runner.state_mut().objects.get_mut(&id).unwrap();
+        obj.color = vec![color];
+        obj.base_color = vec![color];
+    }
     let (_, refused) = cast(
         &mut runner,
         mill,
@@ -604,4 +606,116 @@ fn sanctifier_exiles_milled_black_cards_only() {
     runner.advance_until_stack_empty();
     assert_eq!(zone(&runner, black), Zone::Exile);
     assert_eq!(zone(&runner, white), Zone::Graveyard);
+}
+
+/// The permanent leg: a black token creature that dies is exiled (a token is
+/// not a card, so only "permanent" covers it; CR 111.1, 614.1a).
+#[test]
+fn sanctifier_exiles_a_dying_black_token() {
+    let mut scenario = sanctifier_board();
+    let shock = colored_spell(&mut scenario, "Colorless Shockwave", SHOCKWAVE, None);
+    let zombie = scenario
+        .add_creature(P1, "Zombie Token", 2, 2)
+        .with_color(vec![ManaColor::Black])
+        .id();
+    let mut runner = scenario.build();
+    runner
+        .state_mut()
+        .objects
+        .get_mut(&zombie)
+        .unwrap()
+        .is_token = true;
+    let (_, refused) = cast(
+        &mut runner,
+        shock,
+        &Answers {
+            targets: vec![zombie],
+            ..Answers::default()
+        },
+    );
+    assert!(!refused);
+    runner.advance_until_stack_empty();
+    let graveyard = &runner.state().players[1].graveyard;
+    assert!(
+        !graveyard.contains(&zombie),
+        "the black token never reaches the graveyard"
+    );
+}
+
+/// The "card not on the battlefield" leg from a hand: discarded black and red
+/// cards are exiled, a green one is discarded normally.
+#[test]
+fn sanctifier_exiles_discarded_black_and_red_cards() {
+    let mut scenario = sanctifier_board();
+    let wheel = colored_spell(
+        &mut scenario,
+        "Colorless Purge",
+        "Each player discards their hand.",
+        None,
+    );
+    let black = scenario.add_card_to_hand(P1, "Black Card");
+    let red = scenario.add_card_to_hand(P1, "Red Card");
+    let green = scenario.add_card_to_hand(P1, "Green Card");
+    let mut runner = scenario.build();
+    for (id, color) in [
+        (black, ManaColor::Black),
+        (red, ManaColor::Red),
+        (green, ManaColor::Green),
+    ] {
+        let obj = runner.state_mut().objects.get_mut(&id).unwrap();
+        obj.color = vec![color];
+        obj.base_color = vec![color];
+    }
+    let (_, refused) = cast(&mut runner, wheel, &Answers::default());
+    assert!(!refused);
+    runner.advance_until_stack_empty();
+    assert_eq!(zone(&runner, black), Zone::Exile);
+    assert_eq!(zone(&runner, red), Zone::Exile);
+    assert_eq!(zone(&runner, green), Zone::Graveyard);
+}
+
+// ---------------------------------------------------------------------------
+// "Each creature you control deals damage equal to its power to that
+// creature" (Moonlight Hunt; same binding fix as Galvanic Discharge)
+// ---------------------------------------------------------------------------
+
+/// CR 608.2c: each Wolf deals damage equal to its power to the chosen
+/// creature, not to itself.
+#[test]
+fn moonlight_hunt_wolves_damage_the_chosen_creature() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let hunt = scenario
+        .add_spell_to_hand_from_oracle(
+            P0,
+            "Moonlight Hunt",
+            true,
+            "Choose target creature you don't control. Each creature you control that's a \
+Wolf or a Werewolf deals damage equal to its power to that creature.",
+        )
+        .with_mana_cost(cost(0, &[]))
+        .id();
+    let wolf = scenario
+        .add_creature(P0, "Wolf", 2, 2)
+        .with_subtypes(vec!["Wolf"])
+        .id();
+    let werewolf = scenario
+        .add_creature(P0, "Werewolf", 3, 3)
+        .with_subtypes(vec!["Werewolf"])
+        .id();
+    let wurm = scenario.add_creature(P1, "Big Wurm", 9, 9).id();
+    let mut runner = scenario.build();
+    let (_, refused) = cast(
+        &mut runner,
+        hunt,
+        &Answers {
+            targets: vec![wurm],
+            ..Answers::default()
+        },
+    );
+    assert!(!refused);
+    runner.advance_until_stack_empty();
+    assert_eq!(runner.state().objects[&wurm].damage_marked, 5);
+    assert_eq!(runner.state().objects[&wolf].damage_marked, 0);
+    assert_eq!(runner.state().objects[&werewolf].damage_marked, 0);
 }
