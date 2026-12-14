@@ -147,6 +147,23 @@ export interface Match {
  * the engine's match key (the record id without its seed, e.g. "ABCD-3"), and is copied into
  * the match's game when both are there. The game keeps one line per player ("Sam: ...").
  */
+/**
+ * A game table report: a prompt was waiting on the player with nothing on
+ * screen to answer it (a hang), sent by the Phase client's watchdog.
+ */
+export interface TableReport {
+  id: Id;
+  player: string;
+  /** Game code and generation, when the client knew it. */
+  key?: string;
+  /** The engine's WaitingFor kind that had no control. */
+  prompt: string;
+  /** How long it had been waiting when reported, in seconds. */
+  waited: number;
+  table: 'new' | 'phase';
+  createdAt: string;
+}
+
 export interface GameNote {
   id: Id;
   /** The engine's record id up to the seed: game code and generation. */

@@ -61,6 +61,12 @@ pub(crate) struct ClientEnvelope {
     pub(crate) message: ClientMessage,
     #[serde(default)]
     command_id: Option<CommandId>,
+    /// mtg-hillengine fork: the state revision a plain `Action` was made
+    /// against. When present, the action is applied only if the game is
+    /// still at that revision, so a click aimed at a screen the server has
+    /// already moved past is refused instead of acting on a different state.
+    #[serde(default)]
+    expected_revision: Option<u64>,
     #[serde(skip)]
     pub(crate) resync: Option<ResyncPermit>,
 }
@@ -75,6 +81,14 @@ impl ClientEnvelope {
     pub(crate) fn command_id(&self) -> Option<CommandId> {
         match self.message {
             ClientMessage::Action { .. } | ClientMessage::Interaction { .. } => self.command_id,
+            _ => None,
+        }
+    }
+
+    /// The revision a plain action expects the game to be at (fork guard).
+    pub(crate) fn expected_revision(&self) -> Option<u64> {
+        match self.message {
+            ClientMessage::Action { .. } => self.expected_revision,
             _ => None,
         }
     }

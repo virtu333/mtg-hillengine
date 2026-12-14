@@ -497,3 +497,6 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-pool-g { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tt-text); }
 .tt-pool-g.special img, .tt-pool-g.special svg { outline: 1px dashed rgba(255, 255, 255, 0.7); outline-offset: 1px; border-radius: 99px; }
 .tt-sb-cost { display: inline-flex; gap: 1px; flex: none; padding-right: 6px; }
+
+/* Hang watchdog: a prompt is waiting on you and nothing on screen answers it. */
+.tt-stuck { position: absolute; right: 28px; bottom: 150px; z-index: 25; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--tt-panel); border: 1px solid var(--tt-line-2); font-size: 13px; color: var(--tt-text); }
