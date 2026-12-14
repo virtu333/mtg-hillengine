@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import type { WaitingFor } from "../../adapter/types.ts";
+import { promptOwner } from "../../config/promptOwner.ts";
 import { setTeamTableChoice } from "../../config/teamTable.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
@@ -10,8 +11,6 @@ import { gameNotesKey } from "./GameNotes.tsx";
 export const STUCK_AFTER_MS = 5000;
 const RECHECK_MS = 2000;
 
-/** Prompts the table answers with the board and its main button, not a dialog. */
-const BOARD_PROMPTS: ReadonlySet<string> = new Set(["Priority", "DeclareAttackers", "DeclareBlockers", "GameOver"]);
 
 /**
  * Anything on screen that answers a prompt: Phase's dialogs and overlays, the
@@ -45,7 +44,8 @@ export function hasPromptControl(root: ParentNode = document): boolean {
 
 /** Prompts the watchdog looks at: one the player must answer that isn't a board prompt. */
 export function watchedPrompt(waitingFor: WaitingFor | null | undefined, canAct: boolean): string | null {
-  if (!canAct || !waitingFor || BOARD_PROMPTS.has(waitingFor.type)) return null;
+  // Board prompts and the result screen are always answerable on the table.
+  if (!canAct || !waitingFor || promptOwner(waitingFor) === "board" || waitingFor.type === "GameOver") return null;
   return waitingFor.type;
 }
 
