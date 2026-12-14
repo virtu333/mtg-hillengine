@@ -210,7 +210,8 @@ def decks(ps):
 
 
 def main():
-    signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # quiet under `| head`
+    if hasattr(signal, 'SIGPIPE'):  # quiet under `| head`; Windows has no SIGPIPE
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)
     ap = argparse.ArgumentParser()
     ap.add_argument('outside'); ap.add_argument('sim', nargs='+')
     ap.add_argument('--set', default='dev', choices=['dev', 'held', 'all'])
