@@ -141,6 +141,9 @@ interface BoardProps {
   lostLast: boolean;
 }
 
+const PEEK_W = 250;
+const PEEK_H = 349;
+
 function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, playFirst, matchKey, lostLast }: BoardProps) {
   const ready = own == null;
   // Game 1's lists: what Reset goes back to and what the swaps are counted against.
@@ -150,7 +153,26 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
   const [main, setMain] = useState<Counts>(() => toCounts(pool.current_main));
   const [side, setSide] = useState<Counts>(() => toCounts(pool.current_sideboard));
   const [sent, setSent] = useState(false);
-  const [peek, setPeek] = useState<string | null>(null);
+  const [peek, setPeek] = useState<{ name: string; left: number; top: number } | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Show the big card beside what the pointer is on, never over the column being read.
+  const showPeek = (name: string, el: HTMLElement) => {
+    const root = rootRef.current;
+    if (!root) return;
+    const box = root.getBoundingClientRect();
+    const scale = box.width / (root.offsetWidth || box.width) || 1;
+    const r = el.getBoundingClientRect();
+    const x = (r.left - box.left) / scale;
+    const right = (r.right - box.left) / scale;
+    const y = (r.top - box.top) / scale;
+    const bottom = (r.bottom - box.top) / scale;
+    const w = root.offsetWidth;
+    const h = root.offsetHeight;
+    const inStrip = el.classList.contains("tt-sb-card");
+    const left = inStrip ? Math.min(Math.max(x, 16), w - PEEK_W - 16) : right + 12 + PEEK_W <= w - 16 ? right + 12 : x - 12 - PEEK_W;
+    const top = inStrip ? bottom + 8 : Math.min(Math.max(y - 40, 16), h - PEEK_H - 96);
+    setPeek({ name, left, top });
+  };
 
   const names = useMemo(() => [...new Set([...baseMain.keys(), ...baseSide.keys(), ...main.keys(), ...side.keys()])], [baseMain, baseSide, main, side]);
   const info = useCardInfo(names);
@@ -236,7 +258,7 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
           : "Ready";
 
   return (
-    <div className="tt-sb" role="dialog" aria-label={`Sideboarding for game ${gameNumber}`}>
+    <div ref={rootRef} className="tt-sb" role="dialog" aria-label={`Sideboarding for game ${gameNumber}`}>
       <div className="tt-sb-head">
         <span className="tt-sb-score">{score}</span>
         <span className="tt-dig-sub">Game {gameNumber}</span>
@@ -270,7 +292,7 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
                   aria-label={`Bring in one ${n}`}
                   disabled={ready || k === 0}
                   onClick={() => move(n, true)}
-                  onMouseEnter={() => setPeek(n)}
+                  onMouseEnter={(e) => showPeek(n, e.currentTarget)}
                   onMouseLeave={() => setPeek(null)}
                 >
                   <CardImage cardName={n} size="small" />
@@ -298,7 +320,7 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
               const was = baseMain.get(n) ?? 0;
               const cls = ["tt-sb-bar", now > was ? "up" : now < was ? "dn" : "", now ? "" : "zero"].filter(Boolean).join(" ");
               return (
-                <div key={n} className={cls} onMouseEnter={() => setPeek(n)} onMouseLeave={() => setPeek(null)}>
+                <div key={n} className={cls} onMouseEnter={(e) => showPeek(n, e.currentTarget)} onMouseLeave={() => setPeek(null)}>
                   <i style={{ background: stripe(info.get(n)) }} />
                   <span className="tt-sb-name">{n}</span>
                   {!ready && (
@@ -363,8 +385,8 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
       </div>
 
       {peek && (
-        <div className="tt-sb-peek">
-          <CardImage cardName={peek} size="normal" />
+        <div className="tt-sb-peek" style={{ left: peek.left, top: peek.top }}>
+          <CardImage cardName={peek.name} size="normal" />
         </div>
       )}
     </div>

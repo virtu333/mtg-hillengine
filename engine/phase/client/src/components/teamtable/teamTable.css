@@ -424,14 +424,14 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-sb-notes textarea { height: 64px; }
 .tt-sb-cols { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 4px 32px 12px; overflow-y: auto; }
 .tt-sb-col { width: 200px; flex: none; display: flex; flex-direction: column; gap: 4px; }
-.tt-sb-bar { display: flex; align-items: center; gap: 6px; height: 32px; flex: none; padding-right: 6px; border-radius: 6px; border: 1px solid var(--tt-line); background: #16221c; font-size: 13px; overflow: hidden; }
+.tt-sb-bar { display: flex; align-items: center; gap: 0; height: 32px; flex: none; padding-right: 6px; border-radius: 6px; border: 1px solid var(--tt-line); background: #16221c; font-size: 13px; overflow: hidden; }
 .tt-sb-bar:hover { background: #1e2d25; }
 .tt-sb-bar i { width: 5px; align-self: stretch; flex: none; }
-.tt-sb-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tt-sb-bar button { display: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: #2a3d33; font-size: 14px; line-height: 22px; flex: none; }
-.tt-sb-bar:hover button, .tt-sb-bar:focus-within button { display: block; }
+.tt-sb-name { padding-left: 7px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-sb-bar button { opacity: 0; width: 0; overflow: hidden; height: 22px; padding: 0; border: 0; border-radius: 5px; background: #2a3d33; font-size: 14px; line-height: 22px; flex: none; }
+.tt-sb-bar:hover button, .tt-sb-bar:focus-within button { opacity: 1; width: 22px; margin-left: 4px; }
 .tt-sb-bar button:disabled { visibility: hidden; }
-.tt-sb-x { font-weight: 700; font-size: 12px; min-width: 22px; text-align: right; }
+.tt-sb-x { margin-left: 6px; font-weight: 700; font-size: 12px; min-width: 22px; text-align: right; }
 .tt-sb-bar.up { border-color: var(--tt-gold); }
 .tt-sb-bar.up .tt-sb-x { color: var(--tt-gold); }
 .tt-sb-bar.dn .tt-sb-x { color: #e9a38f; }
@@ -447,5 +447,5 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-sb-swaps .in { color: var(--tt-gold); }
 .tt-sb-private { font-size: 13px; color: #6e8278; white-space: nowrap; }
 .tt-sb-foot .tt-btn { min-width: 0; }
-.tt-sb-peek { position: absolute; top: 200px; right: 420px; width: 250px; height: 349px; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); pointer-events: none; z-index: 2; }
+.tt-sb-peek { position: absolute; width: 250px; height: 349px; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); pointer-events: none; z-index: 2; }
 .tt-sb-peek img { width: 100%; height: 100%; display: block; }
