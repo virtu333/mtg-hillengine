@@ -3479,7 +3479,25 @@ pub(crate) fn assemble_effect_chain_with_provenance(
                             def = def.condition(cond.clone());
                         }
                         if let Some(prev) = defs.last_mut() {
-                            prev.sub_ability = Some(Box::new(def));
+                            // CR 115.1 + CR 608.2c: a `TargetOnly` def only announces
+                            // the target ("Target creature deals damage to itself
+                            // equal to its power" — Cut Propulsion); the override
+                            // replaces the instruction it introduces, so it hangs
+                            // under that instruction instead of displacing it, and
+                            // its "twice that much" reads that instruction's amount.
+                            let antecedent = if matches!(*prev.effect, Effect::TargetOnly { .. }) {
+                                match prev.sub_ability.as_deref_mut() {
+                                    Some(instruction) => instruction,
+                                    None => prev,
+                                }
+                            } else {
+                                prev
+                            };
+                            rebind_damage_anaphor_to_antecedent(
+                                &mut def.effect,
+                                &antecedent.effect,
+                            );
+                            antecedent.sub_ability = Some(Box::new(def));
                         }
                         true
                     }

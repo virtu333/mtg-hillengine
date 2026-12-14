@@ -11,7 +11,7 @@ use crate::game::mana_sources;
 use crate::game::mulligan;
 use crate::types::ability::{
     ChoiceType, ChooseFromZoneConstraint, CounterCostSelection, ObjectSelectionCardinality,
-    SharedQuality, SharedQualityRelation, TapCreaturesSelectionMode, TargetRef,
+    SharedQuality, SharedQualityRelation, TapCreaturesSelectionMode, TargetRef, TypeFilter,
 };
 use crate::types::actions::{
     CastChoice, GameAction, LearnOption, MulliganChoice, OutsideGameSelection,
@@ -3341,7 +3341,7 @@ pub fn candidate_actions_broad_with_probe(
             player, name_count, ..
         } => {
             let mut seen = HashSet::new();
-            let names: Vec<String> = card_name_choice_candidates(state, *player, None)
+            let names: Vec<String> = card_name_choice_candidates(state, *player, None, None)
                 .into_iter()
                 .chain(state.all_card_names.iter().cloned())
                 .filter(|name| seen.insert(name.to_lowercase()))
@@ -6386,8 +6386,14 @@ fn named_choice_actions(
         }
     }
 
-    if options.is_empty() && matches!(choice_type, ChoiceType::CardName { .. }) {
-        return card_name_choice_candidates(state, player, source_display_name)
+    if let ChoiceType::CardName { characteristic, .. } = choice_type {
+        if options.is_empty() {
+            return card_name_choice_candidates(
+                state,
+                player,
+                source_display_name,
+                characteristic.as_deref(),
+            )
             .into_iter()
             .map(|choice| {
                 candidate(
@@ -6397,6 +6403,7 @@ fn named_choice_actions(
                 )
             })
             .collect();
+        }
     }
 
     options
@@ -6416,6 +6423,7 @@ fn card_name_choice_candidates(
     state: &GameState,
     player: PlayerId,
     source_display_name: Option<&str>,
+    characteristic: Option<&TypeFilter>,
 ) -> Vec<String> {
     const MAX_CARD_NAME_CANDIDATES: usize = 24;
 
@@ -6431,18 +6439,23 @@ fn card_name_choice_candidates(
     let mut seen = HashSet::new();
     let mut choices = Vec::new();
 
-    fn push_name(
-        name: &str,
-        legal_names: &HashSet<String>,
-        seen: &mut HashSet<String>,
-        choices: &mut Vec<String>,
-    ) {
+    // CR 201.4a: a printed characteristic ("a land card name") narrows the
+    // legal names.
+    let fits = |name: &str| {
+        characteristic.is_none_or(|characteristic| {
+            crate::game::effects::choose::card_name_has_characteristic(state, name, characteristic)
+        })
+    };
+    let push_name = |name: &str,
+                     legal_names: &HashSet<String>,
+                     seen: &mut HashSet<String>,
+                     choices: &mut Vec<String>| {
         let key = name.to_ascii_lowercase();
-        if !legal_names.contains(&key) || !seen.insert(key) {
+        if !legal_names.contains(&key) || !fits(name) || !seen.insert(key) {
             return;
         }
         choices.push(name.to_string());
-    }
+    };
 
     if let Some(source_display_name) = source_display_name {
         push_name(source_display_name, &legal_names, &mut seen, &mut choices);
@@ -6486,7 +6499,7 @@ fn card_name_choice_candidates(
         let fallback = state
             .all_card_names
             .iter()
-            .find(|name| seen.insert(name.to_ascii_lowercase()))
+            .find(|name| fits(name) && seen.insert(name.to_ascii_lowercase()))
             .cloned();
         if let Some(name) = fallback {
             choices.push(name);
