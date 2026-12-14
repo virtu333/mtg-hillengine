@@ -42583,6 +42583,24 @@ fn parse_cast_copies_total_mana_value_prefix(
     ))
 }
 
+/// CR 707.12: "create a copy of this card" as a whole clause.
+fn try_parse_create_copy_of_this_card(lower: &str) -> Option<Effect> {
+    all_consuming((
+        tag::<_, _, OracleError<'_>>("create a copy of "),
+        alt((tag("this card"), tag("~"))),
+        opt(tag(".")),
+    ))
+    .parse(lower.trim_end())
+    .ok()?;
+    Some(Effect::CopySpell {
+        target: TargetFilter::SelfRef,
+        retarget: CopyRetargetPermission::KeepOriginalTargets,
+        copier: None,
+        additional_modifications: Vec::new(),
+        starting_loyalty_from_casualty_sacrifice: false,
+    })
+}
+
 /// Parse an optional "[up to ]N of " count prefix, returning the remainder and
 /// the captured `count` (`None` when no count prefix is present). Word and digit
 /// numbers are accepted (`nom_primitives::parse_number`: "three" → 3).
@@ -45249,6 +45267,14 @@ fn try_parse_exile_until_opponent_becomes_monarch_clause(
 fn parse_imperative_effect_inner(tp: TextPair, ctx: &mut ParseContext) -> ParsedEffectClause {
     if let Some(clause) = try_parse_exile_until_opponent_becomes_monarch_clause(tp, ctx) {
         return clause;
+    }
+
+    // CR 707.12: "create a copy of this card" — the copy half of a card that
+    // copies itself and lets its controller cast the copy (Q, Stacking the
+    // Deck's granted ability). Fused with the following "you may cast the
+    // copy" by `fold_cast_copy_of_card_defs`.
+    if let Some(effect) = try_parse_create_copy_of_this_card(tp.lower) {
+        return parsed_clause(effect);
     }
 
     // CR 114.2: The creation clause owns the emblem's quoted ability; parse
@@ -48038,6 +48064,41 @@ pub(super) fn rewrite_conditional_grant_parent_to_filter(
 fn fold_cast_copy_of_card_defs(defs: &mut Vec<AbilityDefinition>) {
     let mut index = 0;
     while index + 1 < defs.len() {
+        // CR 707.12 + CR 601.2f: "Create a copy of this card. You may cast the
+        // copy." with no free-cast rider — the copy is cast by paying its mana
+        // cost (Q, Stacking the Deck). `ManaCost::SelfManaCost` tells the
+        // resolver to offer a paid cast; declining is the "may".
+        let copies_self = matches!(
+            &*defs[index].effect,
+            Effect::CopySpell {
+                target: TargetFilter::SelfRef,
+                ..
+            }
+        );
+        let casts_the_copy_paying = matches!(
+            &*defs[index + 1].effect,
+            Effect::CastFromZone {
+                target: TargetFilter::ParentTarget,
+                without_paying_mana_cost: false,
+                mode: CardPlayMode::Cast,
+                alt_ability_cost: None,
+                additional_cost: None,
+                duration: None,
+                ..
+            }
+        );
+        if copies_self && casts_the_copy_paying {
+            *defs[index].effect = Effect::CastCopyOfCard {
+                target: TargetFilter::SelfRef,
+                cost: ManaCost::SelfManaCost,
+                count: None,
+                constraint: None,
+            };
+            defs[index].optional = false;
+            defs.remove(index + 1);
+            index += 1;
+            continue;
+        }
         // "Copy [those exiled cards]" — the copy half. The anaphor binds either
         // to `ParentTarget` (legacy "them"/"that card") or the tracked-set
         // sentinel `TrackedSet(0)` ("those exiled cards"/"the copies", via

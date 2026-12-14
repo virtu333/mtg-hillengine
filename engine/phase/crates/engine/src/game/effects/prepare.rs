@@ -490,7 +490,7 @@ pub(crate) fn replay_remove_linked_prepared_copy_if_idle(
 /// layer pass re-seeds: printed front-face metadata, `intensity`,
 /// `perpetual_mods`, `transformation_count`, `trigger_occurrence_state` and
 /// `timestamp`.
-fn strip_non_copiable_state(copy: &mut GameObject) {
+pub(crate) fn strip_non_copiable_state(copy: &mut GameObject) {
     // CR 400.7: the battlefield-exit authority clears the designations, cast
     // provenance, cast-payment stamps and merge identity that belong to the
     // permanent, not to a new object built from its card.

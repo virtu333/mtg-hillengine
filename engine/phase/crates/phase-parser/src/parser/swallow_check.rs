@@ -242,7 +242,7 @@ pub(crate) fn check_swallowed_clauses(
         detect_replacement(&cleaned, fragment, &scoped, &evidence, &mut found);
         let without_cast_grant_rider = strip_represented_cast_grant_redirect(&cleaned, &evidence);
         detect_replacement_instead(&without_cast_grant_rider, fragment, &scoped, &mut found);
-        detect_activate_only_during(&cleaned, fragment, &scoped, &mut found);
+        detect_activate_only_during(&cleaned, fragment, &scoped, &evidence, &mut found);
         detect_activate_limit(&cleaned, fragment, &scoped, &mut found);
         detect_duration_until_eot(&cleaned, fragment, &scoped, &evidence, &mut found);
         detect_optional_you_may(&cleaned, fragment, &scoped, &mut found);
@@ -948,6 +948,7 @@ fn detect_activate_only_during(
     cleaned: &str,
     original: &str,
     parsed: &ParsedAbilities,
+    evidence: &UnitEvidence,
     diagnostics: &mut Vec<OracleDiagnostic>,
 ) {
     let has_marker = cleaned.contains("activate only during") // allow-noncombinator: swallow detector marker scan on classified text
@@ -956,6 +957,14 @@ fn detect_activate_only_during(
         return;
     }
     if any_ability_has_constraint(parsed) {
+        return;
+    }
+    // CR 602.5 + CR 113.3b: a quoted activated ability granted by this unit
+    // ("That nonland card gains '… Activate only during your turn …'" — Q,
+    // Stacking the Deck) carries its restriction on the granted definition.
+    if evidence.any_at::<Vec<ActivationRestriction>>(&["activation_restrictions"], |restrictions| {
+        !restrictions.is_empty()
+    }) {
         return;
     }
     diagnostics.push(OracleDiagnostic::swallowed_clause(
@@ -1251,6 +1260,14 @@ fn effect_has_internal_optionality(effect: &Effect) -> bool {
         // gate and is correctly excluded.
         | Effect::CastCopyOfCard {
             target: TargetFilter::TrackedSet { .. } | TargetFilter::TrackedSetFiltered { .. },
+            ..
+        }
+        // CR 707.12 + CR 608.2g: "Create a copy of this card. You may cast the
+        // copy." — the resolver offers a paid cast of the copy, which the
+        // player may decline.
+        | Effect::CastCopyOfCard {
+            target: TargetFilter::SelfRef,
+            cost: ManaCost::SelfManaCost,
             ..
         }
         | Effect::PayCost { .. }
@@ -9105,8 +9122,8 @@ For              each kind of counter on Blue, Loyal Raptor, each other Dinosaur
         );
     }
 
-    /// The nine detector labels that pass `None` and are measured present in the phase-base
-    /// corpus. `ActivateLimit`, `ModalDynamicMaxDropped`, `CombatHistoryRelation` and
+    /// The eight detector labels that pass `None` and are measured present in the phase-base
+    /// corpus. `ActivateOnlyDuring`, `ActivateLimit`, `ModalDynamicMaxDropped`, `CombatHistoryRelation` and
     /// `CastManaSourceQualifier` are deliberately absent: none has a corpus warning.
     /// Every printed `CombatHistoryRelation` clause is represented or fails closed,
     /// its filter-subject form included; all three `CastManaSourceQualifier` clauses
@@ -9118,6 +9135,9 @@ For              each kind of counter on Blue, Loyal Raptor, each other Dinosaur
     /// nameable". `Replacement` is in this set and its axis names phrases perfectly well —
     /// `Replacement_Instead` runs that same `SwallowedAxis::Replacement` and mints
     /// antecedents from it. See `SwallowedClause::gap`, case 1.
+    // `ActivateOnlyDuring` is deliberately absent: its corpus witnesses (Dementia
+    // Sliver, Q, Stacking the Deck) carried the restriction on a GRANTED ability,
+    // which the detector now reads, so none remains.
     // `DamageSubjectConjunction` is deliberately absent: the `try_parse_damage`
     // compound-connector guard declines conjunction-trailing remainders, so its
     // former corpus witness (Disorder) now fails closed with no unit for the
@@ -9125,7 +9145,6 @@ For              each kind of counter on Blue, Loyal Raptor, each other Dinosaur
     // `damage_subject_conjunction_detector_*` unit tests below.
     const EXPECTED_NON_PHRASE: &[&str] = &[
         "APNAP",
-        "ActivateOnlyDuring",
         "CombatPairingRelation",
         "Duration_NextTurn",
         "Duration_ThisTurn",
@@ -9170,7 +9189,6 @@ For              each kind of counter on Blue, Loyal Raptor, each other Dinosaur
         // the branch's guard stance, not a stop-firing: see its note).
         let fixtures: &[(&str, &str, &[&str])] = &[
             ("Protection Racket", "At the beginning of your upkeep, repeat the following process for each opponent in turn order. Reveal the top card of your library. That player may pay life equal to that card's mana value. If they do, exile that card. Otherwise, put it into your hand.", &["Enchantment"]),
-            ("Dementia Sliver", "All Slivers have \"{T}: Choose a card name. Target opponent reveals a card at random from their hand. If that card has the chosen name, that player discards it. Activate only during your turn.\"", &["Creature"]),
             ("Perch Protection", "Gift an extra turn (You may promise an opponent a gift as you cast this spell. If you do, they take an extra turn after this one.)\nCreate four 2/2 blue Bird creature tokens with flying. If the gift was promised, all permanents you control phase out, and until your next turn, your life total can't change and you gain protection from everything.\nExile Perch Protection.", &["Instant"]),
             ("Jandor's Ring", "{2}, {T}, Discard the last card you drew this turn: Draw a card.", &["Artifact"]),
             ("Savage Punch", "Target creature you control fights target creature you don't control.\nFerocious — The creature you control gets +2/+2 until end of turn before it fights if you control a creature with power 4 or greater.", &["Sorcery"]),
@@ -9206,7 +9224,7 @@ For              each kind of counter on Blue, Loyal Raptor, each other Dinosaur
                 .iter()
                 .map(|d| (*d).to_string())
                 .collect::<BTreeSet<_>>(),
-            "observed non-phrase detector set differs from the corpus-measured nine; \
+            "observed non-phrase detector set differs from the corpus-measured eight; \
              observed = {observed:?}"
         );
 

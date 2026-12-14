@@ -184,13 +184,25 @@ pub fn resolve(
             // Permanent (see `duration_from_fallback` above); every other def
             // keeps the resolved `dur`. Mixed defs (a replacement grant alongside
             // any other modification) are NOT promoted.
+            // CR 611.2a + CR 113.6b: so is a grant of activated abilities that
+            // work only in exile (Q, Stacking the Deck): the end-of-turn
+            // fallback is for battlefield grants, and the grant ends when the
+            // card leaves exile (CR 400.7).
             let def_dur = if duration_from_fallback
                 && !static_def.modifications.is_empty()
-                && static_def
+                && (static_def
                     .modifications
                     .iter()
                     .all(|m| matches!(m, ContinuousModification::GrantReplacement { .. }))
-            {
+                    || static_def.modifications.iter().all(|m| {
+                        matches!(
+                            m,
+                            ContinuousModification::GrantAbility { definition }
+                                if crate::game::casting::activated_ability_functions_in_exile(
+                                    definition
+                                )
+                        )
+                    })) {
                 Duration::Permanent
             } else {
                 dur.clone()
