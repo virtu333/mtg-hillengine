@@ -305,7 +305,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, mode: Mode, plans: 
         }),
     };
     let (am, bm) = (meta(a, 0), meta(b, 1));
-    let mut caveats = vec!["Pilots are level-1 heuristics, not yet measured against people.".to_string()];
+    let mut caveats = vec![crate::study::PILOT_CAVEAT.to_string()];
     caveats.extend(board_caveats(&am, &bm));
     if board_wrong > 0 {
         caveats.push(format!("{board_wrong} post-board games used the other side's configuration."));
