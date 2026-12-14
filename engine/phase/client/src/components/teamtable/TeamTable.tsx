@@ -21,6 +21,7 @@ import { LibraryPrompt } from "./LibraryPrompt.tsx";
 import { OpeningPrompt } from "./OpeningPrompt.tsx";
 import { SearchPrompt } from "./SearchPrompt.tsx";
 import { TableGameOver } from "./TableGameOver.tsx";
+import { TableSideboard } from "./TableSideboard.tsx";
 import { Peek } from "./Peek.tsx";
 import { Piles, Plate, type ZoneName } from "./Plates.tsx";
 import { StackColumn } from "./StackColumn.tsx";
@@ -211,6 +212,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
         <SearchPrompt />
         <OpeningPrompt opponent={opponent} opponentName={oppName} hold={holdOpening} />
         <TableGameOver opponent={opponent} opponentName={oppName} />
+        <TableSideboard opponent={opponent} opponentName={oppName} />
       </div>
       {combat.picker}
     </div>

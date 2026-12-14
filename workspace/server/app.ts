@@ -979,14 +979,15 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     for (const n of store.all<GameNote>('gameNotes')) {
       if (n.key !== key || (n.matchId && n.matchId !== m.id)) continue;
       const g = m.games.find((x) => x.number === n.game);
-      if (!g) continue;
+      // Only the two players' own notes are filed.
+      const side = n.player.toLowerCase() === m.aPlayer?.toLowerCase() ? 'a' : n.player.toLowerCase() === m.bPlayer?.toLowerCase() ? 'b' : undefined;
+      if (!g || !side) continue;
       const prefix = `${n.player}: `;
       const lines = (g.note ?? '').split('\n').filter((l) => l.trim() && !l.startsWith(prefix));
       const text = n.note.replace(/\s+/g, ' ').trim();
       if (text) lines.push(prefix + text);
       g.note = lines.join('\n') || undefined;
-      const side = n.player.toLowerCase() === m.aPlayer?.toLowerCase() ? 'a' : n.player.toLowerCase() === m.bPlayer?.toLowerCase() ? 'b' : undefined;
-      if (n.lossReason && side && g.winner !== side && g.winner !== 'draw') g.lossReason = n.lossReason;
+      if (n.lossReason && g.winner !== side && g.winner !== 'draw') g.lossReason = n.lossReason;
       if (!n.matchId) store.put('gameNotes', { ...n, matchId: m.id });
     }
   }

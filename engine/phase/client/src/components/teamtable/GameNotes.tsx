@@ -55,22 +55,39 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
     };
   }, [matchKey, game]);
 
+  // The save still waiting for its delay; sent at once if the screen goes away.
+  const pending = useRef<string | null>(null);
+  const send = (body: string, keepalive = false) =>
+    fetch("/api/auth/game-notes", {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body,
+      keepalive,
+    });
   const save = (nextNote: string, nextReason: string) => {
     touched.current = true;
     clearTimeout(timer.current);
     setStatus("saving");
+    const body = JSON.stringify({ key: matchKey, game, note: nextNote, lossReason: lost ? nextReason : "" });
+    pending.current = body;
     timer.current = setTimeout(() => {
-      fetch("/api/auth/game-notes", {
-        method: "PUT",
-        credentials: "same-origin",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key: matchKey, game, note: nextNote, lossReason: lost ? nextReason : "" }),
-      })
+      pending.current = null;
+      send(body)
         .then((r) => setStatus(r.ok ? "saved" : "failed"))
         .catch(() => setStatus("failed"));
     }, SAVE_DELAY_MS);
   };
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- read at unmount on purpose
+      const body = pending.current;
+      if (body) void send(body, true).catch(() => {});
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- unmount only
+    [],
+  );
 
   return (
     <div className="tt-notes">
@@ -110,7 +127,7 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
         </div>
       )}
       <span className={`tt-notes-status${status === "failed" ? " bad" : ""}`} aria-live="polite">
-        {status === "saved" ? "Saved to the workspace" : status === "failed" ? "Couldn't save. Keep this screen open and try again." : ""}
+        {status === "saving" ? "Saving…" : status === "saved" ? "Saved to the workspace" : status === "failed" ? "Couldn't save. Keep this screen open and try again." : ""}
       </span>
     </div>
   );
