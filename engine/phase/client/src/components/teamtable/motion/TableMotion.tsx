@@ -32,7 +32,7 @@ export function TableMotion() {
     // director can see where everything still is.
     const unsubscribe = useGameStore.subscribe((state, prev) => {
       if (state.gameState === prev.gameState) return;
-      motionDirector.before(prev.gameState, state.gameState, state.events !== prev.events ? state.events : []);
+      motionDirector.before(prev.gameState, state.gameState, state.events !== prev.events ? state.events : [], levelRef.current);
     });
     return () => {
       unsubscribe();

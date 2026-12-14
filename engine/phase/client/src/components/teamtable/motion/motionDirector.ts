@@ -113,15 +113,17 @@ export class MotionDirector {
    * The store just committed a new board and React hasn't drawn it yet:
    * remember where everything is on screen now.
    */
-  before(prev: GameState | null, next: GameState | null, events: readonly GameEvent[]): void {
+  before(prev: GameState | null, next: GameState | null, events: readonly GameEvent[], level: MotionLevel): void {
     if (!this.stage) return;
+    this.settleIntents(next);
+    // Off: nothing to measure; after() clears whatever is still on screen.
+    if (level === "off") return;
     if (this.pending) {
       // Two commits before one render: keep the first picture, collect events.
       this.pending.events.push(...events);
     } else {
       this.pending = { frame: this.capture(), prev, events: [...events] };
     }
-    this.settleIntents(next);
   }
 
   /** React has drawn the new board (layout effect): animate from the old places. */
@@ -275,6 +277,20 @@ export class MotionDirector {
       });
     }
 
+    // Cards that joined a pile with no element of their own before (a land
+    // from the opponent's hand onto a pile of the same land): a copy of the
+    // pile's card flies in from where the card came from.
+    if (full) {
+      for (const [id, nowKey] of now.owners) {
+        if (nowKey === `o:${id}` || before.owners.has(id) || !before.els.has(nowKey)) continue;
+        const origin = plan.origins.get(id);
+        if (!origin || origin.kind === "none" || origin.kind === "fade") continue;
+        const from = this.placeBox(origin, before, now);
+        const pile = now.els.get(nowKey);
+        if (from && pile) this.flyFrom(from, pile);
+      }
+    }
+
     // Departures: cards whose element is gone, or that merged into a pile.
     const departed = new Map<string, { c: Captured; to: Box | null; intoHand: boolean; ids: ObjectId[] }>();
     for (const [id, key] of before.owners) {
@@ -303,14 +319,14 @@ export class MotionDirector {
       const ghost = this.ghostOf(c);
       if (!ghost) continue;
       for (const id of ids) ghostsById.set(id, ghost);
-      if (!full || !to) this.fadeOutGhost(ghost, full ? FADE_MS : REDUCED_FADE_MS);
+      if (!full || !to) this.fadeOutGhost(ghost, full);
       else this.flyGhost(ghost, c.box, to, intoHand);
     }
     // Ability strips that resolved, and other keyed things that left.
     for (const [key, c] of before.els) {
       if (!key.startsWith("k:ability:") || now.els.has(key)) continue;
       const ghost = this.ghostOf(c);
-      if (ghost) this.fadeOutGhost(ghost, full ? FADE_MS : REDUCED_FADE_MS);
+      if (ghost) this.fadeOutGhost(ghost, full);
     }
 
     if (full) {
@@ -319,7 +335,7 @@ export class MotionDirector {
         if (flight.ids.every((id) => before.owners.has(id) || now.owners.has(id))) continue;
         const from = now.anchors.get(flight.from) ?? before.anchors.get(flight.from);
         const to = now.anchors.get(flight.to) ?? before.anchors.get(flight.to);
-        if (from && to) this.flyBetweenPiles(from.box, to);
+        if (from && to) this.flyFrom(from.box, to);
       }
     }
 
@@ -408,8 +424,9 @@ export class MotionDirector {
   private move(c: Captured, from: Box, duration: number, delay: number, fromAnchor: boolean): void {
     const dx = from.cx - c.box.cx;
     const dy = from.cy - c.box.cy;
-    // A hand or other wide anchor is a place, not a card size.
-    const ratio = fromAnchor && from.w > c.box.w * 2.5 ? 1 : longEdge(from) / longEdge(c.box);
+    // A hand is a place, not a card size: a card leaves it at the hand's card height.
+    const startEdge = fromAnchor && from.w > from.h * 1.2 ? from.h : longEdge(from);
+    const ratio = startEdge / longEdge(c.box);
     const timing: KeyframeAnimationOptions = { duration, delay, easing: EASE_OUT, fill: "backwards" };
     this.track(c.el.animate(
       [{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }],
@@ -501,14 +518,20 @@ export class MotionDirector {
     animation.addEventListener("cancel", () => this.removeGhost(ghost));
   }
 
-  private fadeOutGhost(ghost: HTMLElement, duration: number): void {
-    const animation = ghost.animate([{ opacity: 1 }, { opacity: 0, scale: "0.94" }], { duration, easing: "ease-in", fill: "forwards" });
+  /** Fade a ghost where it stands; full motion also shrinks it a little. */
+  private fadeOutGhost(ghost: HTMLElement, full: boolean): void {
+    const end: Keyframe = full ? { opacity: 0, scale: "0.94" } : { opacity: 0 };
+    const animation = ghost.animate([{ opacity: 1 }, end], { duration: full ? FADE_MS : REDUCED_FADE_MS, easing: "ease-in", fill: "forwards" });
     animation.addEventListener("finish", () => this.removeGhost(ghost));
     animation.addEventListener("cancel", () => this.removeGhost(ghost));
   }
 
-  /** A card going between two piles with no card on screen at either end (a discard from the opponent's hand, a mill). */
-  private flyBetweenPiles(from: Box, to: Captured): void {
+  /**
+   * A card with no element of its own at the start (a discard from the
+   * opponent's hand, a mill, a land joining a pile): a copy of the face it
+   * lands on, or a card back, flies from `from` into `to`.
+   */
+  private flyFrom(from: Box, to: Captured): void {
     const layer = this.layer;
     if (!layer) return;
     const flyer = document.createElement("div");
@@ -517,8 +540,8 @@ export class MotionDirector {
     const face = to.el.querySelector(".tt-face");
     if (face) flyer.appendChild(face.cloneNode(true));
     else flyer.classList.add("tt-m-back");
-    const w = 58;
-    const h = 81;
+    const w = to.layoutW || 58;
+    const h = to.layoutH || 81;
     Object.assign(flyer.style, { left: `${from.cx - w / 2}px`, top: `${from.cy - h / 2}px`, width: `${w}px`, height: `${h}px` });
     layer.appendChild(flyer);
     this.ghosts.add(flyer);
