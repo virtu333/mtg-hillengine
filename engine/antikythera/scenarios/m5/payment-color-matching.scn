@@ -1,0 +1,112 @@
+# Automatic payment matches lands to coloured symbols exactly: a spell is
+# castable whenever some assignment of the untapped sources pays it, and
+# the order the lands came down in doesn't matter. Generic mana comes from
+# the source the rest of the hand needs least.
+
+scenario "{W}{U} from Hallowed Fountain and Sacred Foundry" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hallowed Fountain", "Sacred Foundry"
+  hand A: "Curious Farm Animals"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Farm Animals"
+  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Curious Farm Animals"
+}
+
+scenario "{W}{U} from Sacred Foundry and Hallowed Fountain" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Sacred Foundry", "Hallowed Fountain"
+  hand A: "Curious Farm Animals"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Farm Animals"
+  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Curious Farm Animals"
+}
+
+scenario "{W}{U} from a Plains and an Island" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Plains", "Island"
+  hand A: "Curious Farm Animals"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Farm Animals"
+  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Curious Farm Animals"
+}
+
+scenario "{W}{U} from Hallowed Fountain and an Island" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hallowed Fountain", "Island"
+  hand A: "Curious Farm Animals"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Farm Animals"
+  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Curious Farm Animals"
+}
+
+scenario "{W}{U} from two Hallowed Fountains" {
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Hallowed Fountain"
+  hand A: "Curious Farm Animals"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Farm Animals"
+  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Curious Farm Animals"
+}
+
+scenario "{W}{U} is not payable from Sacred Foundry and a Mountain" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Sacred Foundry", "Mountain"
+  hand A: "Curious Farm Animals"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Farm Animals"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Curious Farm Animals"
+  assert hand B contains "No More Lies"
+}
+
+scenario "generic mana comes from the land the hand needs least" {
+  battlefield A: "Island", "Plains", "Swamp"
+  hand A: "Assemble the Players", "Opt"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Assemble the Players"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Assemble the Players"
+  assert graveyard A contains "Opt"
+}
+
+scenario "generic mana comes from the land the hand needs least, lands in another order" {
+  battlefield A: "Swamp", "Island", "Plains"
+  hand A: "Assemble the Players", "Opt"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Assemble the Players"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Assemble the Players"
+  assert graveyard A contains "Opt"
+}
+
+scenario "a dual land is kept for the second colour when a basic can pay" {
+  battlefield A: "Hallowed Fountain", "Plains"
+  hand A: "Aunt May", "Opt"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aunt May"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Aunt May"
+  assert graveyard A contains "Opt"
+}
