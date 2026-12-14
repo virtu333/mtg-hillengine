@@ -18,7 +18,8 @@
 //!    The best sideboard cards replace the weakest situational main-deck
 //!    cards one for one while the gain is clear, eight swaps at most.
 //!    Situational: an instant or sorcery with a role, or a noncreature
-//!    permanent all of whose abilities have one. Threats and engines stay.
+//!    permanent all of whose abilities have one. Threats and engines go
+//!    out only for a larger gain, and only a few copies (`--core-outs`).
 //!
 //! A configuration is checked like the match crate checks it (the
 //! registered 75, at least 60 in the main deck) and, for guides, the
@@ -42,8 +43,14 @@ use crate::study::{DeckIn, sha_hex};
 
 /// Most cards the default plan swaps.
 const DEFAULT_MAX_SWAPS: usize = 8;
-/// Smallest score gain for the default plan to make a swap.
+/// Smallest score gain for the default plan to swap out a situational card.
 const DEFAULT_MIN_GAIN: f64 = 0.5;
+/// Smallest score gain to swap out a threat or engine card: a sideboard
+/// card has to be clearly better than the deck's own plan.
+const DEFAULT_MIN_GAIN_CORE: f64 = 0.6;
+/// Threat and engine copies the default plan takes out at most, unless
+/// `--core-outs` says otherwise.
+pub const DEFAULT_CORE_OUTS: usize = 4;
 const MIN_MAIN: usize = 60;
 const MAX_SIDE: usize = 15;
 
@@ -360,7 +367,8 @@ fn pick_branch<'g>(g: &'g GuideIn, opp_names: &[String], on_play: bool) -> Optio
 /// Plan for `me` against `opp`. With `Mode::Guides`, an opponent name
 /// that matches branches under both its file name and its workspace deck
 /// name uses the file name's.
-pub fn plan(pool: &CardPool, lib: &Library, mode: Mode, me: &DeckIn, opp: &DeckIn) -> Plan {
+/// `core_outs` caps the threat and engine copies the default plan takes out.
+pub fn plan(pool: &CardPool, lib: &Library, mode: Mode, core_outs: usize, me: &DeckIn, opp: &DeckIn) -> Plan {
     let reg = &me.md;
     let opp_ws = lib.find(opp, pool);
     let opponent = opp_ws.map_or_else(|| opp.name.clone(), |d| d.deck.clone());
@@ -401,15 +409,15 @@ pub fn plan(pool: &CardPool, lib: &Library, mode: Mode, me: &DeckIn, opp: &DeckI
             (Err(e), _) | (_, Err(e)) => note = Some(format!("guide {} not usable: {e}", g.id)),
         }
     }
-    let play = default_config(pool, reg, &opp.md, true);
-    let draw = default_config(pool, reg, &opp.md, false);
+    let play = default_config(pool, reg, &opp.md, true, core_outs);
+    let draw = default_config(pool, reg, &opp.md, false, core_outs);
     finish("default", None, play, draw, note)
 }
 
 // ---------- the default plan ----------
 
 /// Plan name in reports; bump when the rules below change.
-const DEFAULT_NAME: &str = "default-v2";
+const DEFAULT_NAME: &str = "default-v3";
 
 #[derive(Clone, Copy, Debug, Default)]
 struct Roles {
@@ -585,14 +593,27 @@ fn profile<'p>(deck: &MatchDeck, pool: &'p CardPool) -> Profile<'p> {
 /// Worth of a card with no situational role, and the floor for threats.
 const BASELINE: f64 = 0.7;
 
+/// What the default plan may do with a main-deck card.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kind {
+    /// There for one kind of opponent: goes out when something does better.
+    Situational,
+    /// A threat or an engine card: goes out only for a clear gain, and only
+    /// a few copies (`--core-outs`).
+    Core,
+}
+
 /// How much a card is worth in this matchup, on a rough 0-2 scale, and
-/// whether it may go out (`situational`). Threats (creatures,
-/// planeswalkers, battles) are never worth less than a card with no role.
-fn score(pool: &CardPool, c: CardRef, opp: &Profile, on_play: bool) -> (f64, bool) {
+/// what kind of card it is. Threats (creatures, planeswalkers, battles)
+/// are never worth less than a card with no role, then adjusted for the
+/// matchup: expensive cards are worse against aggro, planeswalkers and
+/// bigger creatures better against control.
+fn score(pool: &CardPool, c: CardRef, opp: &Profile, on_play: bool) -> (f64, Kind) {
     let d = pool.get(c);
     let r = roles(&d.oracle_text, d.types.contains(CardType::Instant) || d.types.contains(CardType::Sorcery), &opp.nonland);
     let threat = d.types.contains(CardType::Creature) || d.types.contains(CardType::Planeswalker) || d.types.contains(CardType::Battle);
     let aggro = opp.creatures >= 16.0 && opp.mean_mv <= 2.8;
+    let control = opp.creatures <= 10.0;
     let mut vals: Vec<f64> = Vec::new();
     if r.sweeper {
         vals.push(((opp.creatures - 8.0) / 8.0).clamp(0.0, 1.6));
@@ -616,45 +637,65 @@ fn score(pool: &CardPool, c: CardRef, opp: &Profile, on_play: bool) -> (f64, boo
         vals.push(0.2 + opp.creatures / 25.0);
     }
     let mut s = vals.into_iter().fold(None, |m: Option<f64>, v| Some(m.map_or(v, |m| m.max(v)))).unwrap_or(BASELINE);
+    let mv = d.mana_cost.mana_value();
     if threat {
         s = s.max(BASELINE);
+        if control && d.types.contains(CardType::Planeswalker) {
+            s += 0.3;
+        } else if control && d.types.contains(CardType::Creature) && mv >= 3 {
+            s += 0.1;
+        }
     }
-    let mv = d.mana_cost.mana_value();
     if aggro && mv >= 5 {
         s -= 0.3;
+    } else if aggro && mv == 4 {
+        s -= 0.15;
     }
     if aggro && !on_play && mv <= 2 {
         s += 0.1;
     }
-    (s, situational(d, &opp.nonland))
+    (s, if situational(d, &opp.nonland) { Kind::Situational } else { Kind::Core })
 }
 
-fn default_config(pool: &CardPool, reg: &MatchDeck, opp: &MatchDeck, on_play: bool) -> Config {
+fn default_config(pool: &CardPool, reg: &MatchDeck, opp: &MatchDeck, on_play: bool, core_outs: usize) -> Config {
     let p = profile(opp, pool);
-    // Only situational cards go out: the deck's threats and engines stay.
-    let scored = |cards: &[CardRef], only_situational: bool| {
-        let mut v: Vec<(f64, String)> = cards
+    let scored = |cards: &[CardRef]| {
+        let mut v: Vec<(f64, Kind, u32, String)> = cards
             .iter()
             .filter(|c| !pool.get(**c).types.contains(CardType::Land))
-            .filter_map(|c| {
-                let (s, sit) = score(pool, *c, &p, on_play);
-                (sit || !only_situational).then(|| (s, pool.get(*c).name.clone()))
+            .map(|c| {
+                let d = pool.get(*c);
+                let (s, k) = score(pool, *c, &p, on_play);
+                (s, k, d.mana_cost.mana_value(), d.name.clone())
             })
             .collect();
-        // Ties by name, so the plan doesn't depend on list order.
-        v.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        // Weakest first; among equals the more expensive card, then by name,
+        // so the plan doesn't depend on list order.
+        v.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| b.2.cmp(&a.2)).then_with(|| a.3.cmp(&b.3)));
         v
     };
-    let outs_c = scored(&reg.main, true);
-    let mut ins_c = scored(&reg.sideboard, false);
+    let outs_c = scored(&reg.main);
+    let mut ins_c = scored(&reg.sideboard);
     ins_c.reverse();
     let (mut ins, mut outs): (BTreeMap<String, u32>, BTreeMap<String, u32>) = Default::default();
-    for (i, o) in ins_c.iter().zip(&outs_c).take(DEFAULT_MAX_SWAPS) {
-        if i.0 - o.0 < DEFAULT_MIN_GAIN {
-            break;
+    let mut used = vec![false; outs_c.len()];
+    let mut core = 0;
+    for i in ins_c.iter().take(DEFAULT_MAX_SWAPS) {
+        // The weakest main-deck card this one clearly beats.
+        let pick = outs_c.iter().enumerate().find(|(k, o)| {
+            !used[*k]
+                && match o.1 {
+                    Kind::Situational => i.0 - o.0 >= DEFAULT_MIN_GAIN,
+                    Kind::Core => core < core_outs && i.0 - o.0 >= DEFAULT_MIN_GAIN_CORE,
+                }
+        });
+        let Some((k, o)) = pick else { break };
+        used[k] = true;
+        if o.1 == Kind::Core {
+            core += 1;
         }
-        *ins.entry(i.1.clone()).or_default() += 1;
-        *outs.entry(o.1.clone()).or_default() += 1;
+        *ins.entry(i.3.clone()).or_default() += 1;
+        *outs.entry(o.3.clone()).or_default() += 1;
     }
     let ins: Vec<(String, u32)> = ins.into_iter().collect();
     let outs: Vec<(String, u32)> = outs.into_iter().collect();
@@ -742,7 +783,7 @@ pub(crate) mod tests {
         let pool = antikythera_dsl::builtin_pool();
         let (dm, ac, red) = (meta(&pool, "dimir-midrange"), meta(&pool, "azorius-control"), meta(&pool, "mono-red-aggro"));
         let lib = library(&pool, &dm, &ac, serde_json::json!([]));
-        let p = plan(&pool, &lib, Mode::Guides, &dm, &ac);
+        let p = plan(&pool, &lib, Mode::Guides, DEFAULT_CORE_OUTS, &dm, &ac);
         assert_eq!(p.source, "guide");
         assert_eq!(p.opponent, "Azorius Control");
         assert_eq!(p.play.branch_id.as_deref(), Some("p"));
@@ -751,17 +792,17 @@ pub(crate) mod tests {
         assert_eq!(copies(&pool, &p.draw, "Annul"), 1);
         assert_eq!((p.play.main, p.play.side, p.draw.main, p.draw.side), (60, 15, 60, 15));
         // An opponent without a branch gets the unknown-opponent plan.
-        let q = plan(&pool, &lib, Mode::Guides, &dm, &red);
+        let q = plan(&pool, &lib, Mode::Guides, DEFAULT_CORE_OUTS, &dm, &red);
         assert_eq!((q.play.branch.as_str(), q.draw.branch_id.as_deref()), ("Unknown opponent", Some("u")));
         // Default mode ignores the guide; none never changes the deck.
-        assert_eq!(plan(&pool, &lib, Mode::Default, &dm, &ac).source, "default");
-        let none = plan(&pool, &lib, Mode::None, &dm, &ac);
+        assert_eq!(plan(&pool, &lib, Mode::Default, DEFAULT_CORE_OUTS, &dm, &ac).source, "default");
+        let none = plan(&pool, &lib, Mode::None, DEFAULT_CORE_OUTS, &dm, &ac);
         assert_eq!((none.source, none.play.ins.len()), ("none", 0));
         // A deck the library doesn't have gets the default plan.
-        assert_eq!(plan(&pool, &lib, Mode::Guides, &ac, &dm).source, "default");
+        assert_eq!(plan(&pool, &lib, Mode::Guides, DEFAULT_CORE_OUTS, &ac, &dm).source, "default");
         // The plan hash names the configurations.
         assert_ne!(p.hash, q.hash);
-        assert_eq!(p.hash, plan(&pool, &lib, Mode::Guides, &dm, &ac).hash);
+        assert_eq!(p.hash, plan(&pool, &lib, Mode::Guides, DEFAULT_CORE_OUTS, &dm, &ac).hash);
     }
 
     #[test]
@@ -773,7 +814,7 @@ pub(crate) mod tests {
             { "id": "bad", "opponent": "Mono Red Aggro", "side": "either", "ins": [{ "name": "Lightning Bolt", "qty": 1 }], "outs": [{ "name": "Spell Snare", "qty": 1 }] }
         ]));
         let red = meta(&pool, "mono-red-aggro");
-        let p = plan(&pool, &lib, Mode::Guides, &dm, &red);
+        let p = plan(&pool, &lib, Mode::Guides, DEFAULT_CORE_OUTS, &dm, &red);
         assert_eq!(p.source, "default");
         assert!(p.note.as_deref().unwrap().contains("Lightning Bolt"), "{:?}", p.note);
     }
@@ -805,6 +846,22 @@ pub(crate) mod tests {
         assert!(situational(card("Requiting Hex"), &pa.nonland));
     }
 
+    /// Threats and engines can go out, a few copies at most, and not at
+    /// all with `--core-outs 0`.
+    #[test]
+    fn default_plan_cuts_a_few_threats_for_clear_gains() {
+        let pool = antikythera_dsl::builtin_pool();
+        let (red, momo) = (meta(&pool, "mono-red-aggro"), meta(&pool, "azorius-momo"));
+        let lib = Library::default();
+        let core_out = |p: &Plan| {
+            p.play.outs.iter().filter(|(n, _)| !situational(pool.get(pool.lookup(n).unwrap()), &[])).map(|(_, q)| *q as usize).sum::<usize>()
+        };
+        let p = plan(&pool, &lib, Mode::Default, DEFAULT_CORE_OUTS, &red, &momo);
+        assert!((1..=DEFAULT_CORE_OUTS).contains(&core_out(&p)), "{:?}", p.play.outs);
+        let none = plan(&pool, &lib, Mode::Default, 0, &red, &momo);
+        assert_eq!(core_out(&none), 0, "{:?}", none.play.outs);
+    }
+
     #[test]
     fn default_plans_are_legal_for_every_pairing() {
         let pool = antikythera_dsl::builtin_pool();
@@ -815,7 +872,7 @@ pub(crate) mod tests {
         let mut swapped = 0;
         for a in &decks {
             for b in &decks {
-                let p = plan(&pool, &lib, Mode::Guides, a, b);
+                let p = plan(&pool, &lib, Mode::Guides, DEFAULT_CORE_OUTS, a, b);
                 for c in [&p.play, &p.draw] {
                     check_sideboard(&a.md, &c.deck, MIN_MAIN).unwrap();
                     assert_eq!(c.deck.main.len(), a.md.main.len());
