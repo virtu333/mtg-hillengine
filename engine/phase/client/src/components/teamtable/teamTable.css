@@ -51,18 +51,21 @@
   transition: transform 0.12s ease-out, translate 0.12s ease-out, box-shadow 0.12s ease-out, opacity 0.12s ease-out;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
 }
-.tt-card .tt-face {
+.tt-card .tt-face,
+.tt-peek .tt-face {
   position: absolute;
   inset: 0;
   border-radius: 5px;
   overflow: hidden;
   pointer-events: none;
 }
-.tt-card .tt-face > * {
+.tt-card .tt-face > *,
+.tt-peek .tt-face > * {
   width: 100% !important;
   height: 100% !important;
 }
-.tt-card .tt-face img {
+.tt-card .tt-face img,
+.tt-peek .tt-face img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -75,6 +78,9 @@
 .tt-md.tt-tapped { transform: rotate(90deg); margin: 0 20px; }
 .tt-tapped .tt-chip { top: 50%; transform: translate(-50%, -50%) rotate(-90deg); }
 .tt-tapped .tt-cnt { bottom: auto; top: 50%; left: -14px; transform: translateY(-50%) rotate(-90deg); }
+/* Badges read upright on a tapped card; P/T stays at the visual bottom right. */
+.tt-tapped .tt-pt { rotate: -90deg; bottom: auto; top: 4px; right: -8px; }
+.tt-tapped .tt-ctr { rotate: -90deg; }
 
 .tt-can { box-shadow: 0 0 0 2px var(--tt-blue), 0 2px 5px rgba(0, 0, 0, 0.5); }
 .tt-tgt { box-shadow: 0 0 0 3px var(--tt-gold), 0 0 18px rgba(242, 193, 78, 0.45); }
@@ -82,8 +88,8 @@
 .tt-pay { box-shadow: 0 0 0 3px var(--tt-teal); }
 .tt-src { box-shadow: 0 0 0 3px var(--tt-gold); }
 .tt-atk { box-shadow: 0 0 0 3px var(--tt-orange); }
-.tt-up { translate: 0 -30px; }
-.tt-down { translate: 0 30px; }
+.tt-up { translate: 0 -18px; }
+.tt-down { translate: 0 18px; }
 .tt-dim { opacity: 0.38; }
 .tt-ghost {
   opacity: 0.22;
@@ -139,6 +145,8 @@
   border: 1px solid #3a3a3a;
   z-index: 3;
 }
+/* Your attacking or blocking card sits close to the step strip: its label goes underneath. */
+.tt-up:not(.tt-tapped) .tt-chip { top: auto; bottom: -12px; }
 .tt-dmg {
   position: absolute;
   right: -8px;
@@ -264,7 +272,7 @@
 .tt-gy > span i { font-style: normal; font-size: 10px; font-weight: 500; color: #c9c2e8; letter-spacing: 0.04em; }
 
 /* ── Step strip ───────────────────────────────────────── */
-.tt-strip { display: flex; gap: 2px; background: var(--tt-panel-2); border: 1px solid var(--tt-line); border-radius: 99px; padding: 3px; }
+.tt-strip { display: flex; gap: 2px; white-space: nowrap; background: var(--tt-panel-2); border: 1px solid var(--tt-line); border-radius: 99px; padding: 3px; }
 .tt-stp { position: relative; font-size: 12px; padding: 5px 10px; color: #8fa398; border-radius: 99px; }
 .tt-stp.cur { background: var(--tt-text); color: #17181c; font-weight: 600; }
 .tt-dot { position: absolute; left: 50%; bottom: -9px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--tt-gold); }
@@ -314,7 +322,6 @@
 
 /* ── Peek ─────────────────────────────────────────────── */
 .tt-peek { position: absolute; left: 24px; width: 250px; height: 349px; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); pointer-events: none; z-index: 30; }
-.tt-peek > * { width: 100% !important; height: 100% !important; }
 .tt-note { position: absolute; left: 24px; width: 250px; box-sizing: border-box; background: var(--tt-panel); border: 1px solid var(--tt-line); border-radius: 10px; padding: 9px 12px; display: flex; flex-direction: column; gap: 4px; pointer-events: none; z-index: 30; font-size: 12px; line-height: 16px; color: #d5ddd8; }
 
 /* ── Stack ────────────────────────────────────────────── */

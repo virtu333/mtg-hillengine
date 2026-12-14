@@ -217,7 +217,7 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
       let chip: string | null = null;
       const toward: CardMark = near ? "up" : "down";
       const combat = gameState?.combat;
-      const playerName = (p: PlayerId) => getPlayerDisplayName(p, viewer, "seat");
+      const playerName = (p: PlayerId) => (p === viewer ? "you" : names.get(p) ?? getPlayerDisplayName(p, viewer, "seat"));
 
       // Declaring attackers.
       if (canAct && combatMode === "attackers" && waitingFor?.type === "DeclareAttackers") {

@@ -1,4 +1,4 @@
-import { memo, useCallback, useRef } from "react";
+import { memo, useCallback, useEffect, useRef } from "react";
 
 import type { GameObject, ObjectId } from "../../adapter/types.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
@@ -106,6 +106,9 @@ export const TableCard = memo(function TableCard({
     unpeek(obj.id);
     onHoverChange?.(obj.id, false);
   }, [unpeek, obj.id, onHoverChange]);
+  // A card that leaves under the pointer (played from hand, died) never sees
+  // mouseleave; drop its preview when it goes.
+  useEffect(() => () => useTableStore.getState().unpeek(obj.id), [obj.id]);
 
   const classes = [
     "tt-card",

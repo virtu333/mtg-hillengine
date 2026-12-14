@@ -7,6 +7,7 @@ import { setTeamTableChoice } from "../../config/teamTable.ts";
 import { usePerspectivePlayerId } from "../../hooks/usePlayerId.ts";
 import { useStateDisplay } from "../../hooks/useStateDisplay.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
+import { usePreferencesStore } from "../../stores/preferencesStore.ts";
 import { getPlayerDisplayName, useMultiplayerStore } from "../../stores/multiplayerStore.ts";
 import { teamProfileName } from "../../stores/teamIdentity.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
@@ -45,6 +46,26 @@ function useStage(ref: React.RefObject<HTMLDivElement | null>) {
   return { scale, width: box.w / scale, height: box.h / scale };
 }
 
+const LOG_DEFAULT_KEY = "phase-team-table-log-default";
+
+/**
+ * Phase opens the log beside the board unless the player closed it. The
+ * table keeps it closed until asked for, once: after that, the player's own
+ * open/closed choice is remembered as usual.
+ */
+function useLogClosedByDefault(): void {
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(LOG_DEFAULT_KEY)) return;
+      localStorage.setItem(LOG_DEFAULT_KEY, "closed");
+    } catch {
+      return;
+    }
+    usePreferencesStore.getState().setLogPanelLastChoice("closed");
+    useUiStore.getState().setLogPanelOpen(false);
+  }, []);
+}
+
 export interface TeamTableProps {
   onViewZone: (zone: ZoneName, playerId: PlayerId, launcher: HTMLButtonElement) => void;
   onConcede?: () => void;
@@ -68,6 +89,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
   const resetTable = useTableStore((s) => s.reset);
   const toggleLog = useUiStore((s) => s.toggleLogPanel);
   useFullControlPerTurn();
+  useLogClosedByDefault();
   const combat = useTableCombat();
   useEffect(() => resetTable, [resetTable]);
 

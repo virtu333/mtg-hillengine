@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import type { GameObject, PlayerId, StackEntry } from "../../adapter/types.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
+import { renderDescription } from "../../utils/description.ts";
 import { CardFace } from "./CardFace.tsx";
 import { TableCard } from "./TableCard.tsx";
 import { stackEntrySource } from "./stackHighlights.ts";
@@ -51,9 +52,12 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
         const who = nameOf(entry.controller);
         const targets = (detail?.targets ?? []).map((t) => t.label).filter(Boolean);
         const isSpell = entry.kind.type === "Spell";
+        const description = detail?.ability_description
+          ? renderDescription(detail.ability_description, detail.source_name ?? face?.name ?? "it")
+          : null;
         const line = isSpell
           ? `${who}${targets.length ? ` · targets ${targets.join(", ")}` : ""}`
-          : shorten(`${who} · ${detail?.ability_description ?? detail?.kind_label ?? "Ability"}`);
+          : shorten(`${who} · ${description ?? detail?.kind_label ?? "Ability"}`);
         const isTop = index === 0;
         const focus = {
           onMouseEnter: () => setStackFocus(entry.id),
@@ -68,7 +72,7 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
                 type="button"
                 className="tt-strip-art"
                 aria-label={detail?.source_name ?? "Ability"}
-                onMouseEnter={() => face && peek(face.id, [detail?.ability_description ?? ""].filter(Boolean))}
+                onMouseEnter={() => face && peek(face.id, [description ?? ""].filter(Boolean))}
                 onMouseLeave={() => face && unpeek(face.id)}
               >
                 {face && <CardFace obj={face} size="normal" />}

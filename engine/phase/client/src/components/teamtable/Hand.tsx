@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import type { GameObject, ObjectId, PlayerId } from "../../adapter/types.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
@@ -17,7 +17,12 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
   const legalActionsByObject = useGameStore((s) => s.legalActionsByObject);
   const priority = useGameStore((s) => s.waitingFor?.type === "Priority");
   // A card being cast (choosing targets, paying) waits on the stack side, not in hand.
-  const pendingCast = useGameStore((s) => s.gameState?.pending_cast?.object_id ?? null);
+  // The card being cast already shows on the stack while its targets, modes
+  // or costs are chosen; hide it from the hand meanwhile.
+  const pendingCast = useGameStore((s) => {
+    const data = s.waitingFor && "data" in s.waitingFor ? (s.waitingFor.data as { pending_cast?: { object_id?: number } }) : null;
+    return data?.pending_cast?.object_id ?? s.gameState?.pending_cast?.object_id ?? null;
+  });
   const canAct = useCanActForWaitingState();
   const setPayIds = useTableStore((s) => s.setPayIds);
   const peek = useTableStore((s) => s.peek);
@@ -34,6 +39,12 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
     () => new Set(priority && canAct ? Object.keys(legalActionsByObject).map(Number) : []),
     [priority, canAct, legalActionsByObject],
   );
+
+  // A played card leaves without a mouseleave: drop its payment preview.
+  useEffect(() => {
+    hoverSeq.current += 1;
+    setPayIds(NO_IDS);
+  }, [hand, setPayIds]);
 
   const onHoverChange = useCallback(
     (id: ObjectId, hovering: boolean) => {
