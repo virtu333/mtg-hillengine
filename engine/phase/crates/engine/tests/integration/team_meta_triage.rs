@@ -910,3 +910,257 @@ fn q_stacking_the_deck_grant_outlasts_the_turn() {
         "still has the ability"
     );
 }
+
+const HEAD_OF_THE_HUNT: &str = "Flash\nIf a creature an opponent controls would die, exile it \
+instead. When you do, create a 2/2 green Wolf creature token.";
+
+/// CR 614.1a + CR 603.12: an opponent's creature that would die is exiled
+/// instead, and the reflexive trigger makes a Wolf. Our own creatures, and
+/// Head of the Hunt itself, still die.
+#[test]
+fn head_of_the_hunt_exiles_dying_opposing_creatures_and_makes_wolves() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let head = scenario
+        .add_creature_from_oracle(P0, "Head of the Hunt", 4, 3, HEAD_OF_THE_HUNT)
+        .id();
+    let ours = scenario.add_vanilla(P0, 2, 2);
+    let theirs_a = scenario.add_vanilla(P1, 2, 2);
+    let theirs_b = scenario.add_vanilla(P1, 3, 3);
+    let wrath = scenario
+        .add_spell_to_hand_from_oracle(P0, "Wrath", false, "Destroy all creatures.")
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let mut runner = scenario.build();
+
+    runner.cast(wrath).resolve();
+    runner.advance_until_stack_empty();
+
+    let zone = |id: ObjectId| runner.state().objects[&id].zone;
+    assert_eq!(zone(theirs_a), Zone::Exile, "opposing creature exiled");
+    assert_eq!(zone(theirs_b), Zone::Exile, "opposing creature exiled");
+    assert_eq!(zone(ours), Zone::Graveyard, "our creature dies");
+    assert_eq!(zone(head), Zone::Graveyard, "Head of the Hunt dies");
+    let wolves: Vec<ObjectId> = named_on_battlefield(&runner, "Wolf");
+    assert_eq!(wolves.len(), 2, "one Wolf per exiled creature");
+    for wolf in wolves {
+        let object = &runner.state().objects[&wolf];
+        assert_eq!(object.controller, P0);
+        assert_eq!((object.power, object.toughness), (Some(2), Some(2)));
+    }
+}
+
+const MALCOLM_ALLURING_SCOUNDREL: &str = "Flash\nFlying\nWhenever Malcolm deals combat damage to \
+a player, put a chorus counter on it. Draw a card, then discard a card. If there are four or more \
+chorus counters on Malcolm, you may cast the discarded card without paying its mana cost.";
+
+/// Attacks with Malcolm carrying `counters` chorus counters. The top of the
+/// library is a sorcery ("You gain 3 life.") and the hand is empty, so the
+/// drawn sorcery is the discarded card. Returns the runner and the sorcery.
+fn malcolm_hits(counters: u32) -> (engine::game::scenario::GameRunner, ObjectId, bool) {
+    use engine::game::combat::AttackTarget;
+    use engine::types::counter::CounterType;
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let malcolm = scenario
+        .add_creature_from_oracle(
+            P0,
+            "Malcolm, Alluring Scoundrel",
+            2,
+            1,
+            MALCOLM_ALLURING_SCOUNDREL,
+        )
+        .id();
+    scenario.with_counter(malcolm, CounterType::Generic("chorus".into()), counters);
+    let rite = {
+        let mut builder = scenario.add_spell_to_library_top(P0, "Grave Rite", false);
+        builder.with_mana_cost(ManaCost::generic(5));
+        builder.from_oracle_text("You gain 3 life.");
+        builder.id()
+    };
+    let mut runner = scenario.build();
+    for _ in 0..32 {
+        match runner.state().waiting_for {
+            WaitingFor::DeclareAttackers { .. } => break,
+            _ => {
+                runner.act(GameAction::PassPriority).expect("pass");
+            }
+        }
+    }
+    runner
+        .declare_attackers(&[(malcolm, AttackTarget::Player(P1))])
+        .expect("attack");
+    let mut offered = false;
+    for _ in 0..64 {
+        let action = match runner.state().waiting_for.clone() {
+            WaitingFor::Priority { .. }
+                if runner.state().stack.is_empty()
+                    && runner.state().phase == Phase::PostCombatMain =>
+            {
+                break
+            }
+            WaitingFor::Priority { .. } => GameAction::PassPriority,
+            WaitingFor::DeclareBlockers { .. } => GameAction::DeclareBlockers {
+                assignments: vec![],
+            },
+            WaitingFor::CastOffer { .. } => {
+                offered = true;
+                GameAction::GraveyardPaidCastChoice {
+                    choice: engine::types::actions::CastChoice::Cast,
+                }
+            }
+            WaitingFor::OptionalEffectChoice { .. } => {
+                offered = true;
+                GameAction::DecideOptionalEffect { accept: true }
+            }
+            _ => GameAction::SelectCards { cards: vec![rite] },
+        };
+        let prompt = format!("{:?}", runner.state().waiting_for);
+        runner
+            .act(action)
+            .unwrap_or_else(|error| panic!("prompt {prompt}: {error:?}"));
+    }
+    (runner, rite, offered)
+}
+
+/// CR 608.2c + CR 601.2: with the fourth chorus counter, the discarded card
+/// may be cast without paying its mana cost.
+#[test]
+fn malcolm_alluring_scoundrel_casts_the_discarded_card_at_four_counters() {
+    let (runner, rite, offered) = malcolm_hits(3);
+    assert!(offered, "the cast was offered");
+    assert_eq!(runner.life(P1), 18, "Malcolm dealt 2");
+    assert_eq!(
+        runner.state().players[0].life,
+        23,
+        "the discarded sorcery was cast"
+    );
+    assert_eq!(runner.state().objects[&rite].zone, Zone::Graveyard);
+}
+
+/// Below four counters the discarded card stays in the graveyard uncast.
+#[test]
+fn malcolm_alluring_scoundrel_needs_four_counters() {
+    let (runner, rite, offered) = malcolm_hits(2);
+    assert!(!offered, "no cast offered");
+    assert_eq!(runner.state().players[0].life, 20);
+    assert_eq!(runner.state().objects[&rite].zone, Zone::Graveyard);
+}
+
+const ENDURING_INNOCENCE: &str = "Lifelink\nWhenever one or more other creatures you control with \
+power 2 or less enter, draw a card. This ability triggers only once each turn.\nWhen Enduring \
+Innocence dies, if it was a creature, return it to the battlefield under its owner's control. \
+It's an enchantment. (It's not a creature.)";
+
+/// CR 603.6d + CR 205.1b: when it dies it comes back as a noncreature
+/// enchantment, and as a noncreature it doesn't come back again.
+#[test]
+fn enduring_innocence_returns_as_a_noncreature_enchantment() {
+    use engine::types::card_type::CoreType;
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    scenario
+        .add_creature_from_oracle(P0, "Enduring Innocence", 2, 1, ENDURING_INNOCENCE)
+        .as_enchantment()
+        .as_creature();
+    let wrath = scenario
+        .add_spell_to_hand_from_oracle(P0, "Wrath", false, "Destroy all creatures.")
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let mut runner = scenario.build();
+    runner.cast(wrath).resolve();
+    runner.advance_until_stack_empty();
+
+    let back = named_on_battlefield(&runner, "Enduring Innocence");
+    assert_eq!(back.len(), 1, "it returned to the battlefield");
+    let object = &runner.state().objects[&back[0]];
+    assert_eq!(object.owner, P0);
+    assert_eq!(object.controller, P0);
+    let types = &object.card_types.core_types;
+    assert!(types.contains(&CoreType::Enchantment), "{types:?}");
+    assert!(!types.contains(&CoreType::Creature), "{types:?}");
+}
+
+const STORM_WINDRIDER: &str = "Flying\nCreatures with flying can't attack you or block creatures \
+you control.\nWhenever you cast a spell that targets one or more creatures, those creatures gain \
+flying until end of turn.";
+
+/// CR 509.1b: an opposing flyer can't block a creature Storm's controller
+/// controls; a ground creature still can.
+#[test]
+fn storm_windrider_stops_flyers_blocking_our_creatures() {
+    use engine::game::combat::AttackTarget;
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    scenario.add_creature_from_oracle(P0, "Storm, Windrider", 3, 3, STORM_WINDRIDER);
+    let attacker = scenario.add_vanilla(P0, 2, 2);
+    let flyer = scenario.add_creature(P1, "Bird", 1, 1).flying().id();
+    let walker = scenario.add_vanilla(P1, 1, 1);
+    let mut runner = scenario.build();
+    for _ in 0..32 {
+        if matches!(
+            runner.state().waiting_for,
+            WaitingFor::DeclareAttackers { .. }
+        ) {
+            break;
+        }
+        runner.act(GameAction::PassPriority).expect("pass");
+    }
+    runner
+        .declare_attackers(&[(attacker, AttackTarget::Player(P1))])
+        .expect("attack");
+    for _ in 0..8 {
+        if matches!(
+            runner.state().waiting_for,
+            WaitingFor::DeclareBlockers { .. }
+        ) {
+            break;
+        }
+        runner.act(GameAction::PassPriority).expect("pass");
+    }
+    assert!(
+        runner.declare_blockers(&[(flyer, attacker)]).is_err(),
+        "a flyer can't block our creature"
+    );
+    runner
+        .declare_blockers(&[(walker, attacker)])
+        .expect("a ground creature can block");
+}
+
+/// CR 508.1c: on the opponent's turn their flyer can't attack Storm's
+/// controller; their ground creature can.
+#[test]
+fn storm_windrider_stops_flyers_attacking_us() {
+    use engine::game::combat::AttackTarget;
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::End);
+    scenario.add_creature_from_oracle(P0, "Storm, Windrider", 3, 3, STORM_WINDRIDER);
+    let flyer = scenario.add_creature(P1, "Bird", 1, 1).flying().id();
+    let walker = scenario.add_vanilla(P1, 1, 1);
+    for _ in 0..4 {
+        scenario.add_land_to_library_top(P1, "Forest");
+        scenario.add_land_to_library_top(P0, "Island");
+    }
+    let mut runner = scenario.build();
+    for _ in 0..64 {
+        if runner.state().active_player == P1
+            && matches!(
+                runner.state().waiting_for,
+                WaitingFor::DeclareAttackers { .. }
+            )
+        {
+            break;
+        }
+        runner.act(GameAction::PassPriority).expect("pass");
+    }
+    assert_eq!(runner.state().active_player, P1, "reach guard: P1's turn");
+    assert!(
+        runner
+            .declare_attackers(&[(flyer, AttackTarget::Player(P0))])
+            .is_err(),
+        "a flyer can't attack Storm's controller"
+    );
+    runner
+        .declare_attackers(&[(walker, AttackTarget::Player(P0))])
+        .expect("a ground creature can attack");
+}
