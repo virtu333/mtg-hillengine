@@ -158,7 +158,7 @@ export function DialogHost({ children }: { children: ReactNode }) {
 
   // Team table (fork): a prompt the table draws itself needs no host here.
   const dialogVisible =
-    (isDialogVisibleFor(waitingFor) && canActForWaitingState && !tableOwnsPrompt(waitingFor?.type)) || hasUiDialog;
+    (isDialogVisibleFor(waitingFor) && canActForWaitingState && !tableOwnsPrompt(waitingFor)) || hasUiDialog;
   // CR 702.51a: convoke/improvise payment marks the host click-through so board
   // taps reach creatures. But a UI-driven modal opened mid-payment — e.g. the
   // ability picker fired by tapping a mana creature like Birds of Paradise, which

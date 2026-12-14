@@ -187,7 +187,7 @@ export function CardChoiceModal() {
 
   if (!waitingFor) return null;
   // Team table (fork): it draws these prompts on the table itself.
-  if (tableOwnsPrompt(waitingFor.type)) return null;
+  if (tableOwnsPrompt(waitingFor)) return null;
 
   switch (waitingFor.type) {
     case "LibraryTopArrangement":
