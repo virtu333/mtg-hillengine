@@ -1,0 +1,607 @@
+//! Runtime checks for Modern cards in the team's gauntlet
+//! (workspace/seed/modern-meta.json) whose coverage row was a gap: flagged by
+//! the census, or reported unsupported by the coverage generator. Each test
+//! plays the card's printed Oracle text through the production parser and
+//! pipeline and asserts what the Oracle text and rulings say.
+
+use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
+use engine::types::actions::GameAction;
+use engine::types::game_state::{CastPaymentMode, CastingVariant, WaitingFor};
+use engine::types::identifiers::ObjectId;
+use engine::types::keywords::Keyword;
+use engine::types::mana::{ManaColor, ManaCost, ManaCostShard, ManaType, ManaUnit};
+use engine::types::phase::Phase;
+use engine::types::zones::Zone;
+
+fn mana(kinds: &[(ManaType, usize)]) -> Vec<ManaUnit> {
+    kinds
+        .iter()
+        .flat_map(|(kind, n)| vec![ManaUnit::new(*kind, ObjectId(9_999), false, vec![]); *n])
+        .collect()
+}
+
+fn cost(generic: u32, shards: &[ManaCostShard]) -> ManaCost {
+    ManaCost::Cost {
+        shards: shards.to_vec(),
+        generic,
+    }
+}
+
+fn zone(runner: &GameRunner, id: ObjectId) -> Zone {
+    runner.state().objects[&id].zone
+}
+
+fn energy(runner: &GameRunner, player: usize) -> u32 {
+    runner.state().players[player].energy
+}
+
+/// Scripted answers for `drive`.
+#[derive(Default)]
+struct Answers {
+    targets: Vec<ObjectId>,
+    pay_amount: Option<u32>,
+    optional_cost: bool,
+    escape: bool,
+    x: u32,
+    /// Objects preferred when a cost or choice asks for a selection.
+    picks: Vec<ObjectId>,
+    accept_optional: bool,
+    /// A player to choose for a player target.
+    player_target: Option<engine::types::player::PlayerId>,
+}
+
+/// Cast `spell` and answer prompts from `answers` until the engine stops
+/// asking (or refuses). Returns the prompts seen, and whether a step was refused.
+fn cast(runner: &mut GameRunner, spell: ObjectId, answers: &Answers) -> (Vec<&'static str>, bool) {
+    let first = GameAction::CastSpell {
+        object_id: spell,
+        card_id: runner.state().objects[&spell].card_id,
+        targets: vec![],
+        payment_mode: CastPaymentMode::Auto,
+    };
+    if runner.act(first).is_err() {
+        return (vec![], true);
+    }
+    drive(runner, answers)
+}
+
+fn drive(runner: &mut GameRunner, answers: &Answers) -> (Vec<&'static str>, bool) {
+    let mut prompts = Vec::new();
+    let mut targets = answers.targets.iter().copied();
+    for _ in 0..60 {
+        let action = match runner.state().waiting_for.clone() {
+            WaitingFor::CastingVariantChoice { options, .. } => {
+                let index = options
+                    .iter()
+                    .position(|o| (o.variant == CastingVariant::Escape) == answers.escape)
+                    .expect("the requested casting variant is offered");
+                GameAction::ChooseCastingVariant { index }
+            }
+            WaitingFor::OptionalCostChoice { .. } => GameAction::DecideOptionalCost {
+                index: if answers.optional_cost { 0 } else { 1 },
+            },
+            WaitingFor::ChooseXValue { .. } => GameAction::ChooseX { value: answers.x },
+            WaitingFor::TargetSelection { selection, .. }
+            | WaitingFor::TriggerTargetSelection { selection, .. } => GameAction::ChooseTarget {
+                target: targets
+                    .next()
+                    .map(engine::types::ability::TargetRef::Object)
+                    .or(answers
+                        .player_target
+                        .map(engine::types::ability::TargetRef::Player))
+                    .or_else(|| selection.current_legal_targets.first().cloned()),
+            },
+            WaitingFor::PayCost { choices, count, .. } => {
+                let mut cards: Vec<ObjectId> = answers
+                    .picks
+                    .iter()
+                    .copied()
+                    .filter(|pick| choices.contains(pick))
+                    .take(count)
+                    .collect();
+                for choice in &choices {
+                    if cards.len() >= count {
+                        break;
+                    }
+                    if !cards.contains(choice) {
+                        cards.push(*choice);
+                    }
+                }
+                GameAction::SelectCards { cards }
+            }
+            WaitingFor::PayAmountChoice { .. } => GameAction::SubmitPayAmount {
+                amount: answers.pay_amount.expect("a pay-amount answer"),
+            },
+            WaitingFor::OptionalEffectChoice { .. } => GameAction::DecideOptionalEffect {
+                accept: answers.accept_optional,
+            },
+            WaitingFor::Priority { .. } => {
+                if runner.state().stack.is_empty() {
+                    break;
+                }
+                GameAction::PassPriority
+            }
+            _ => break,
+        };
+        prompts.push(runner.waiting_for_kind());
+        if runner.act(action).is_err() {
+            return (prompts, true);
+        }
+    }
+    (prompts, false)
+}
+
+// ---------------------------------------------------------------------------
+// Galvanic Discharge (Boros Energy, Jeskai Energy)
+// ---------------------------------------------------------------------------
+
+const GALVANIC_DISCHARGE: &str = "Choose target creature or planeswalker. You get {E}{E}{E} \
+(three energy counters), then you may pay any amount of {E}. Galvanic Discharge deals that \
+much damage to that permanent.";
+
+fn discharge_board(banked: u32) -> (GameRunner, ObjectId, ObjectId) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let discharge = scenario
+        .add_spell_to_hand_from_oracle(P0, "Galvanic Discharge", true, GALVANIC_DISCHARGE)
+        .with_mana_cost(cost(0, &[ManaCostShard::Red]))
+        .id();
+    let ogre = scenario.add_creature(P1, "Big Ogre", 6, 6).id();
+    scenario.with_mana_pool(P0, mana(&[(ManaType::Red, 1)]));
+    let mut runner = scenario.build();
+    runner.state_mut().players[0].energy = banked;
+    (runner, discharge, ogre)
+}
+
+/// CR 107.14 + CR 608.2c: with no banked energy, Discharge gets three and
+/// deals damage equal to the amount paid, to the chosen permanent.
+#[test]
+fn galvanic_discharge_deals_the_paid_energy_to_its_target() {
+    let (mut runner, discharge, ogre) = discharge_board(0);
+    let (_, refused) = cast(
+        &mut runner,
+        discharge,
+        &Answers {
+            targets: vec![ogre],
+            pay_amount: Some(3),
+            accept_optional: true,
+            ..Answers::default()
+        },
+    );
+    assert!(!refused);
+    assert_eq!(runner.state().objects[&ogre].damage_marked, 3);
+    assert_eq!(energy(&runner, 0), 0);
+}
+
+/// Banked energy can be spent beyond the three it gives (CR 107.14), and the
+/// rest stays.
+#[test]
+fn galvanic_discharge_spends_banked_energy_beyond_three() {
+    let (mut runner, discharge, ogre) = discharge_board(4);
+    let (_, refused) = cast(
+        &mut runner,
+        discharge,
+        &Answers {
+            targets: vec![ogre],
+            pay_amount: Some(5),
+            accept_optional: true,
+            ..Answers::default()
+        },
+    );
+    assert!(!refused);
+    assert_eq!(runner.state().objects[&ogre].damage_marked, 5);
+    assert_eq!(energy(&runner, 0), 2, "7 energy minus the 5 paid");
+}
+
+/// Ruling: "You may pay zero {E}. You will get {E}{E}{E}, but Galvanic
+/// Discharge won't deal any damage."
+#[test]
+fn galvanic_discharge_paying_zero_keeps_the_energy() {
+    let (mut runner, discharge, ogre) = discharge_board(0);
+    let (_, refused) = cast(
+        &mut runner,
+        discharge,
+        &Answers {
+            targets: vec![ogre],
+            pay_amount: Some(0),
+            ..Answers::default()
+        },
+    );
+    assert!(!refused);
+    assert_eq!(runner.state().objects[&ogre].damage_marked, 0);
+    assert_eq!(energy(&runner, 0), 3);
+}
+
+/// CR 608.2b: if the target is gone when Discharge resolves, it doesn't
+/// resolve, so no energy is gained.
+#[test]
+fn galvanic_discharge_with_its_target_gone_gives_no_energy() {
+    let (mut runner, discharge, ogre) = discharge_board(0);
+    let first = GameAction::CastSpell {
+        object_id: discharge,
+        card_id: runner.state().objects[&discharge].card_id,
+        targets: vec![],
+        payment_mode: CastPaymentMode::Auto,
+    };
+    runner.act(first).unwrap();
+    let mut prompts = 0;
+    while let WaitingFor::TargetSelection { .. } = runner.state().waiting_for {
+        runner
+            .act(GameAction::ChooseTarget {
+                target: Some(engine::types::ability::TargetRef::Object(ogre)),
+            })
+            .unwrap();
+        prompts += 1;
+        assert!(prompts < 4);
+    }
+    assert_eq!(runner.state().stack.len(), 1, "Discharge is on the stack");
+    // The Ogre leaves before Discharge resolves.
+    let mut events = Vec::new();
+    engine::game::zones::move_to_zone(runner.state_mut(), ogre, Zone::Graveyard, &mut events);
+    let (_, refused) = drive(
+        &mut runner,
+        &Answers {
+            pay_amount: Some(3),
+            ..Answers::default()
+        },
+    );
+    assert!(!refused);
+    assert!(runner.state().stack.is_empty());
+    assert_eq!(energy(&runner, 0), 0, "a fizzled Discharge gives no energy");
+}
+
+// ---------------------------------------------------------------------------
+// Violent Urge (Izzet Prowess)
+// ---------------------------------------------------------------------------
+
+const VIOLENT_URGE: &str = "Target creature gets +1/+0 and gains first strike until end of \
+turn.\nDelirium \u{2014} If there are four or more card types among cards in your graveyard, \
+that creature gains double strike until end of turn.";
+
+/// Graveyard with `types` distinct card types (artifact, creature, instant,
+/// sorcery, land in that order).
+fn urge_board(types: usize) -> (GameRunner, ObjectId, ObjectId) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let urge = scenario
+        .add_spell_to_hand_from_oracle(P0, "Violent Urge", true, VIOLENT_URGE)
+        .with_mana_cost(cost(0, &[ManaCostShard::Red]))
+        .id();
+    let bear = scenario.add_creature(P0, "Grizzly Bears", 2, 2).id();
+    let graveyard: [&dyn Fn(&mut GameScenario); 5] = [
+        &|s| {
+            s.add_artifact_to_graveyard(P0, "Mishra's Bauble");
+        },
+        &|s| {
+            s.add_creature_to_graveyard(P0, "Dead Bear", 2, 2);
+        },
+        &|s| {
+            s.add_spell_to_graveyard(P0, "Lightning Bolt", true);
+        },
+        &|s| {
+            s.add_spell_to_graveyard(P0, "Preordain", false);
+        },
+        &|s| {
+            s.add_land_to_graveyard(P0, "Fiery Islet");
+        },
+    ];
+    for add in graveyard.iter().take(types) {
+        add(&mut scenario);
+    }
+    scenario.with_mana_pool(P0, mana(&[(ManaType::Red, 1)]));
+    (scenario.build(), urge, bear)
+}
+
+fn has_keyword(runner: &GameRunner, id: ObjectId, kw: &Keyword) -> bool {
+    runner.state().objects[&id].keywords.contains(kw)
+}
+
+/// Without delirium: +1/+0 and first strike, no double strike.
+#[test]
+fn violent_urge_without_delirium_gives_first_strike_only() {
+    let (mut runner, urge, bear) = urge_board(3);
+    let (_, refused) = cast(
+        &mut runner,
+        urge,
+        &Answers {
+            targets: vec![bear],
+            ..Answers::default()
+        },
+    );
+    assert!(!refused);
+    let obj = &runner.state().objects[&bear];
+    assert_eq!(obj.power, Some(3));
+    assert!(has_keyword(&runner, bear, &Keyword::FirstStrike));
+    assert!(!has_keyword(&runner, bear, &Keyword::DoubleStrike));
+}
+
+/// CR 702.4 + delirium (ability word): with four card types in the graveyard
+/// the target also gains double strike.
+#[test]
+fn violent_urge_with_delirium_gives_its_target_double_strike() {
+    let (mut runner, urge, bear) = urge_board(4);
+    let other = {
+        // A second creature, to make sure double strike goes to the target only.
+        let id = runner
+            .state()
+            .battlefield
+            .iter()
+            .copied()
+            .find(|id| *id != bear);
+        id
+    };
+    let (_, refused) = cast(
+        &mut runner,
+        urge,
+        &Answers {
+            targets: vec![bear],
+            ..Answers::default()
+        },
+    );
+    assert!(!refused);
+    assert_eq!(runner.state().objects[&bear].power, Some(3));
+    assert!(has_keyword(&runner, bear, &Keyword::FirstStrike));
+    assert!(has_keyword(&runner, bear, &Keyword::DoubleStrike));
+    if let Some(other) = other {
+        assert!(!has_keyword(&runner, other, &Keyword::DoubleStrike));
+    }
+}
+
+/// Delirium is checked as Violent Urge resolves (CR 608.2c): a fourth type
+/// arriving while it's on the stack turns on double strike.
+#[test]
+fn violent_urge_checks_delirium_on_resolution() {
+    let (mut runner, urge, bear) = urge_board(3);
+    let land = {
+        let id = engine::game::zones::create_object(
+            runner.state_mut(),
+            engine::types::identifiers::CardId(77_001),
+            P0,
+            "Spare Land".to_string(),
+            Zone::Hand,
+        );
+        let obj = runner.state_mut().objects.get_mut(&id).unwrap();
+        obj.card_types
+            .core_types
+            .push(engine::types::card_type::CoreType::Land);
+        obj.base_card_types = obj.card_types.clone();
+        id
+    };
+    let first = GameAction::CastSpell {
+        object_id: urge,
+        card_id: runner.state().objects[&urge].card_id,
+        targets: vec![],
+        payment_mode: CastPaymentMode::Auto,
+    };
+    runner.act(first).unwrap();
+    while let WaitingFor::TargetSelection { .. } = runner.state().waiting_for {
+        runner
+            .act(GameAction::ChooseTarget {
+                target: Some(engine::types::ability::TargetRef::Object(bear)),
+            })
+            .unwrap();
+    }
+    let mut events = Vec::new();
+    engine::game::zones::move_to_zone(runner.state_mut(), land, Zone::Graveyard, &mut events);
+    let (_, refused) = drive(&mut runner, &Answers::default());
+    assert!(!refused);
+    assert!(has_keyword(&runner, bear, &Keyword::DoubleStrike));
+}
+
+// ---------------------------------------------------------------------------
+// Ob Nixilis, the Adversary (Rakdos Midrange sideboard)
+// ---------------------------------------------------------------------------
+
+const OB_NIXILIS: &str = "Casualty X. The copy isn't legendary and has starting loyalty X. \
+(As you cast this spell, you may sacrifice a creature with power X. When you do, copy this \
+spell. The copy becomes a token.)\n[+1]: Each opponent loses 2 life unless they discard a \
+card. If you control a Demon or Devil, you gain 2 life.\n[\u{2212}2]: Create a 1/1 red Devil \
+creature token with \"When this token dies, it deals 1 damage to any target.\"\n[\u{2212}7]: \
+Target player draws seven cards and loses 7 life.";
+
+fn ob_nixilis_board() -> (GameRunner, ObjectId, ObjectId) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let ob = scenario
+        .add_creature_to_hand(P0, "Ob Nixilis, the Adversary", 0, 0)
+        .as_planeswalker_with_loyalty("Nixilis", 3)
+        .as_legendary()
+        .from_oracle_text(OB_NIXILIS)
+        .as_planeswalker_with_loyalty("Nixilis", 3)
+        .with_mana_cost(cost(1, &[ManaCostShard::Black, ManaCostShard::Red]))
+        .id();
+    let fodder = scenario.add_creature(P0, "Fodder Ogre", 3, 3).id();
+    scenario.with_mana_pool(
+        P0,
+        mana(&[
+            (ManaType::Black, 1),
+            (ManaType::Red, 1),
+            (ManaType::Colorless, 1),
+        ]),
+    );
+    (scenario.build(), ob, fodder)
+}
+
+fn walkers(runner: &GameRunner) -> Vec<ObjectId> {
+    runner
+        .state()
+        .battlefield
+        .iter()
+        .copied()
+        .filter(|id| runner.state().objects[id].name == "Ob Nixilis, the Adversary")
+        .collect()
+}
+
+/// CR 702.153a + rulings: sacrificing a power-3 creature for casualty X makes
+/// a nonlegendary token copy with starting loyalty 3; both stay (CR 704.5j
+/// only applies to legendary permanents with the same name).
+#[test]
+fn ob_nixilis_casualty_makes_a_nonlegendary_copy_with_loyalty_x() {
+    let (mut runner, ob, fodder) = ob_nixilis_board();
+    let (_, refused) = cast(
+        &mut runner,
+        ob,
+        &Answers {
+            optional_cost: true,
+            x: 3,
+            picks: vec![fodder],
+            ..Answers::default()
+        },
+    );
+    assert!(!refused);
+    assert_eq!(
+        zone(&runner, fodder),
+        Zone::Graveyard,
+        "the casualty sacrifice is paid"
+    );
+    let obs = walkers(&runner);
+    assert_eq!(
+        obs.len(),
+        2,
+        "the original and the copy are both on the battlefield"
+    );
+    let copy = obs
+        .iter()
+        .copied()
+        .find(|id| runner.state().objects[id].is_token)
+        .expect("the copy became a token");
+    let original = obs.iter().copied().find(|id| *id != copy).unwrap();
+    let loyalty = |id: ObjectId| runner.state().objects[&id].loyalty;
+    assert_eq!(loyalty(copy), Some(3), "the copy's starting loyalty is X");
+    assert_eq!(
+        loyalty(original),
+        Some(3),
+        "the original keeps its printed loyalty"
+    );
+    assert!(!runner.state().objects[&copy]
+        .card_types
+        .supertypes
+        .contains(&engine::types::card_type::Supertype::Legendary));
+}
+
+/// Declining casualty casts just the legendary original.
+#[test]
+fn ob_nixilis_without_casualty_is_one_walker() {
+    let (mut runner, ob, fodder) = ob_nixilis_board();
+    let (_, refused) = cast(&mut runner, ob, &Answers::default());
+    assert!(!refused);
+    assert_eq!(zone(&runner, fodder), Zone::Battlefield);
+    assert_eq!(walkers(&runner).len(), 1);
+}
+
+// ---------------------------------------------------------------------------
+// Sanctifier en-Vec (Boros Energy, Esper Blink, Jeskai Energy sideboards)
+// ---------------------------------------------------------------------------
+
+const SANCTIFIER_EN_VEC: &str = "Protection from black and from red\nWhen this creature enters, \
+exile all cards that are black or red from all graveyards.\nIf a black or red permanent, \
+spell, or card not on the battlefield would be put into a graveyard, exile it instead.";
+
+const SHOCKWAVE: &str = "Shockwave deals 3 damage to target creature.";
+const TWO_MILL: &str = "Target player mills two cards.";
+
+fn sanctifier_board() -> GameScenario {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    scenario
+        .add_creature_from_oracle(P0, "Sanctifier en-Vec", 2, 2, SANCTIFIER_EN_VEC)
+        .with_color(vec![ManaColor::White]);
+    scenario
+}
+
+fn colored_spell(
+    scenario: &mut GameScenario,
+    name: &str,
+    text: &str,
+    color: Option<ManaColor>,
+) -> ObjectId {
+    scenario
+        .add_spell_to_hand_from_oracle(P0, name, true, text)
+        .with_mana_cost(cost(0, &[]))
+        .with_color(color.into_iter().collect())
+        .id()
+}
+
+/// CR 614.1a + CR 105.2: a red spell resolving is exiled instead of going
+/// to the graveyard, and the red creature it kills is exiled too.
+#[test]
+fn sanctifier_exiles_a_red_spell_and_the_red_creature_it_kills() {
+    let mut scenario = sanctifier_board();
+    let shock = colored_spell(
+        &mut scenario,
+        "Red Shockwave",
+        SHOCKWAVE,
+        Some(ManaColor::Red),
+    );
+    let goblin = scenario
+        .add_creature(P1, "Red Goblin", 2, 2)
+        .with_color(vec![ManaColor::Red])
+        .id();
+    let mut runner = scenario.build();
+    let (_, refused) = cast(
+        &mut runner,
+        shock,
+        &Answers {
+            targets: vec![goblin],
+            ..Answers::default()
+        },
+    );
+    assert!(!refused);
+    runner.advance_until_stack_empty();
+    assert_eq!(zone(&runner, shock), Zone::Exile, "the red spell is exiled");
+    assert_eq!(
+        zone(&runner, goblin),
+        Zone::Exile,
+        "the red creature is exiled"
+    );
+}
+
+/// The redirect is limited to black and red: a colorless spell and a green
+/// creature it kills reach the graveyard.
+#[test]
+fn sanctifier_leaves_other_colors_alone() {
+    let mut scenario = sanctifier_board();
+    let shock = colored_spell(&mut scenario, "Colorless Shockwave", SHOCKWAVE, None);
+    let elf = scenario
+        .add_creature(P1, "Green Elf", 2, 2)
+        .with_color(vec![ManaColor::Green])
+        .id();
+    let mut runner = scenario.build();
+    let (_, refused) = cast(
+        &mut runner,
+        shock,
+        &Answers {
+            targets: vec![elf],
+            ..Answers::default()
+        },
+    );
+    assert!(!refused);
+    runner.advance_until_stack_empty();
+    assert_eq!(zone(&runner, shock), Zone::Graveyard);
+    assert_eq!(zone(&runner, elf), Zone::Graveyard);
+}
+
+/// "card not on the battlefield": a black card milled from a library is
+/// exiled, a white one is not.
+#[test]
+fn sanctifier_exiles_milled_black_cards_only() {
+    let mut scenario = sanctifier_board();
+    let mill = colored_spell(&mut scenario, "Colorless Mill", TWO_MILL, None);
+    let black = scenario.add_card_to_library_top(P1, "Black Card");
+    let white = scenario.add_card_to_library_top(P1, "White Card");
+    let mut runner = scenario.build();
+    runner.state_mut().objects.get_mut(&black).unwrap().color = vec![ManaColor::Black];
+    runner.state_mut().objects.get_mut(&white).unwrap().color = vec![ManaColor::White];
+    let (_, refused) = cast(
+        &mut runner,
+        mill,
+        &Answers {
+            player_target: Some(P1),
+            ..Answers::default()
+        },
+    );
+    assert!(!refused);
+    runner.advance_until_stack_empty();
+    assert_eq!(zone(&runner, black), Zone::Exile);
+    assert_eq!(zone(&runner, white), Zone::Graveyard);
+}

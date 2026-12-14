@@ -81,6 +81,13 @@ OVERRIDES = {
     "Enduring Innocence": ("false-alarm", T + "team_meta_triage.rs enduring_innocence_*"),
     "Storm, Windrider": ("false-alarm", T + "team_meta_triage.rs storm_windrider_*"),
     "Q, Stacking the Deck": ("fixed", "the granted 'create a copy of this card. You may cast the copy' ability wasn't parsed; now it lasts while the card is exiled, can be activated from exile, and casts the copy paying its mana cost (CR 707.12, 113.6b, 611.2a). team_meta_triage.rs q_stacking_the_deck_*"),
+    # Modern gauntlet (workspace/seed/modern-meta.json)
+    "Galvanic Discharge": ("fixed", "dealt its damage to itself: 'that permanent' after the energy clauses bound to the damage source instead of the chosen target (CR 608.2c). modern_meta_triage.rs galvanic_discharge_*; parser test self_named_damage_with_anaphoric_recipient_binds_to_prior_target"),
+    "Harnessed Lightning": ("fixed", "same fix as Galvanic Discharge (CR 608.2c). parser test self_named_damage_with_anaphoric_recipient_binds_to_prior_target"),
+    "Judge Unworthy": ("fixed", "same fix as Galvanic Discharge: 'that creature' after scry and reveal is the chosen creature (CR 608.2c). parser test self_named_damage_with_anaphoric_recipient_binds_to_prior_target"),
+    "Sanctifier en-Vec": ("fixed", "the graveyard redirect dropped 'black or red' and exiled every card; now black or red permanents, spells and cards not on the battlefield only (CR 614.1a, 105.2). modern_meta_triage.rs sanctifier_*"),
+    "Violent Urge": ("false-alarm", T + "modern_meta_triage.rs violent_urge_*"),
+    "Ob Nixilis, the Adversary": ("false-alarm", T + "modern_meta_triage.rs ob_nixilis_*"),
 }
 
 

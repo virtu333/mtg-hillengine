@@ -81,7 +81,7 @@ Flooded Strand	supported			boros-energy esper-blink jeskai-energy neobrand	12+0	
 Force of Negation	supported			dimir-midrange goryo-s-vengeance:sb living-end	8+2	legal	3	declared
 Force of Vigor	supported			amulet-titan:sb living-end:sb	0+5	legal	3	declared
 Galvanic Blast	supported			affinity:sb	0+2	legal	1	declared
-Galvanic Discharge	gap		census wrong_object: Misparse:wrong_object	boros-energy jeskai-energy	8+0	legal	1	declared
+Galvanic Discharge	fixed		dealt its damage to itself: 'that permanent' after the energy clauses bound to the damage source instead of the chosen target (CR 608.2c). modern_meta_triage.rs galvanic_discharge_*; parser test self_named_damage_with_anaphoric_recipient_binds_to_prior_target	boros-energy jeskai-energy	8+0	legal	1	declared
 Geier Reach Sanitarium	supported			jeskai-energy	1+0	legal	4	declared
 Generous Ent	supported			living-end neobrand	5+0	legal	4	declared
 Genesis Device	supported			amulet-titan	3+0	legal	3	declared
@@ -147,7 +147,7 @@ Neoform	gap		census missing_effect: Misparse:missing_effect	neobrand	4+0	legal	4
 Nethergoyf	gap		census cost_wrong: Effect:unknown; Misparse:cost_wrong	rakdos-midrange	4+0	legal	2	missing
 Nihil Spellbomb	supported			rakdos-midrange	1+1	legal	2	declared
 Nourishing Shoal	supported			neobrand	1+0	legal	4	missing
-Ob Nixilis, the Adversary	gap		census cost_wrong: Misparse:cost_wrong	rakdos-midrange:sb	0+2	legal	2	missing
+Ob Nixilis, the Adversary	false-alarm		crates/engine/tests/integration/modern_meta_triage.rs ob_nixilis_*	rakdos-midrange:sb	0+2	legal	2	missing
 Obsidian Charmaw	gap		census dropped_qualifier: Effect:static_structure; Misparse:dropped_qualifier	boros-energy:sb rakdos-midrange:sb	0+5	legal	1	declared
 Ocelot Pride	supported			boros-energy	4+0	legal	1	declared
 Oliphaunt	supported			living-end	4+0	legal	4	declared
@@ -180,7 +180,7 @@ Roiling Canopy	supported			amulet-titan	1+0	legal	3	declared
 Ruby Medallion	supported			ruby-storm	4+0	legal	3	declared
 Sacred Foundry	supported			boros-energy jeskai-energy living-end ruby-storm	6+0	legal	1	declared
 Salvage Titan	supported			affinity	1+0	legal	1	declared
-Sanctifier en-Vec	gap		census dropped_qualifier: Misparse:dropped_qualifier	boros-energy:sb esper-blink:sb jeskai-energy:sb	0+6	legal	1	missing
+Sanctifier en-Vec	fixed		the graveyard redirect dropped 'black or red' and exiled every card; now black or red permanents, spells and cards not on the battlefield only (CR 614.1a, 105.2). modern_meta_triage.rs sanctifier_*	boros-energy:sb esper-blink:sb jeskai-energy:sb	0+6	legal	1	missing
 Sanctum Prelate	gap		Swallow:DynamicQty	jeskai-energy:sb	0+2	legal	4	declared
 Scalding Tarn	supported			goryo-s-vengeance grixis-reanimator izzet-prowess jeskai-energy neobrand ruby-storm	10+0	legal	2	declared
 Scapeshift	supported			amulet-titan	4+0	legal	3	declared
@@ -253,7 +253,7 @@ Verdant Catacombs	supported			dimir-midrange	1+0	legal	3	declared
 Vesuva	supported			amulet-titan	1+0	legal	3	declared
 Vexing Bauble	supported			amulet-titan:sb grixis-reanimator:sb	0+3	legal	3	declared
 Violent Outburst	supported			living-end	4+0	legal	4	declared
-Violent Urge	gap		census condition_wrong: Misparse:condition_wrong	izzet-prowess	3+0	legal	2	declared
+Violent Urge	false-alarm		crates/engine/tests/integration/modern_meta_triage.rs violent_urge_*	izzet-prowess	3+0	legal	2	declared
 Voice of Victory	supported			boros-energy	4+0	legal	1	declared
 Waker of Waves	supported			living-end	1+0	legal	4	declared
 Walking Ballista	supported			eldrazi-tron:sb	0+1	legal	3	declared

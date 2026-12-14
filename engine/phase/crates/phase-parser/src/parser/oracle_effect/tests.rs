@@ -8429,6 +8429,27 @@ fn self_named_damage_with_anaphoric_recipient_binds_to_prior_target() {
             &["Instant"],
             &[],
         ),
+        // CR 608.2c: instructions with no object of their own (energy, a
+        // payment, scry, reveal) between the target and the damage don't
+        // change what "that permanent" / "that creature" names.
+        (
+            "Galvanic Discharge",
+            "Choose target creature or planeswalker. You get {E}{E}{E} (three energy counters), then you may pay any amount of {E}. Galvanic Discharge deals that much damage to that permanent.",
+            &["Instant"],
+            &[],
+        ),
+        (
+            "Harnessed Lightning",
+            "Choose target creature. You get {E}{E}{E} (three energy counters), then you may pay any amount of {E}. Harnessed Lightning deals that much damage to that creature.",
+            &["Instant"],
+            &[],
+        ),
+        (
+            "Judge Unworthy",
+            "Choose target attacking or blocking creature. Scry 3, then reveal the top card of your library. Judge Unworthy deals damage equal to that card's mana value to that creature.",
+            &["Instant"],
+            &[],
+        ),
     ];
 
     for (card_name, oracle_text, types, subtypes) in CASES {
@@ -8442,6 +8463,67 @@ fn self_named_damage_with_anaphoric_recipient_binds_to_prior_target() {
             damage[0].1,
             TargetFilter::ParentTarget,
             "{card_name}'s printed recipient must inherit the earlier chosen creature"
+        );
+    }
+}
+
+/// CR 608.2c + CR 120.1: "Each creature ... deals damage equal to its power to
+/// that creature/permanent" after "Choose target ..." deals the damage to the
+/// chosen object, not to a triggering source (these are spells and a Saga
+/// chapter with no triggering object).
+#[test]
+fn each_source_damage_to_anaphoric_recipient_binds_to_prior_target() {
+    const CASES: &[(&str, &str, &[&str], &[&str])] = &[
+        (
+            "Moonlight Hunt",
+            "Choose target creature you don't control. Each creature you control that's a Wolf or a Werewolf deals damage equal to its power to that creature.",
+            &["Instant"],
+            &[],
+        ),
+        (
+            "Kamahl's Will",
+            "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Until end of turn, any number of target lands you control become 1/1 Elemental creatures with vigilance, indestructible, and haste. They're still lands.\n• Choose target creature you don't control. Each creature you control deals damage equal to its power to that creature.",
+            &["Instant"],
+            &[],
+        ),
+        (
+            "The Bears of Littjara",
+            "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Create a 2/2 blue Shapeshifter creature token with changeling.\nII — Any number of target Shapeshifter creatures you control have base power and toughness 4/4.\nIII — Choose up to one target creature or planeswalker. Each creature with power 4 or greater you control deals damage equal to its power to that permanent.",
+            &["Enchantment"],
+            &["Saga"],
+        ),
+    ];
+
+    fn walk(def: &AbilityDefinition, out: &mut Vec<TargetFilter>) {
+        if let Effect::EachSourceDealsDamage {
+            recipient: crate::types::ability::EachDamageRecipient::Shared(filter),
+            ..
+        } = def.effect.as_ref()
+        {
+            out.push(filter.clone());
+        }
+        for child in [&def.sub_ability, &def.else_ability].into_iter().flatten() {
+            walk(child, out);
+        }
+    }
+
+    for (card_name, oracle_text, types, subtypes) in CASES {
+        let owned =
+            |values: &[&str]| -> Vec<String> { values.iter().map(|v| v.to_string()).collect() };
+        let parsed =
+            parse_oracle_text(oracle_text, card_name, &[], &owned(types), &owned(subtypes));
+        let mut recipients = Vec::new();
+        for def in parsed
+            .abilities
+            .iter()
+            .chain(parsed.triggers.iter().filter_map(|t| t.execute.as_deref()))
+        {
+            walk(def, &mut recipients);
+        }
+        assert_eq!(
+            recipients,
+            vec![TargetFilter::ParentTarget],
+            "{card_name}: each source must deal its damage to the chosen object"
         );
     }
 }

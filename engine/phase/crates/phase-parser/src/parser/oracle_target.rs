@@ -12156,7 +12156,7 @@ fn parse_historic_relative_clause_suffix(
     Some((vec![prop], consumed))
 }
 
-fn parse_color_disjunction(
+pub(crate) fn parse_color_disjunction(
     input: &str,
 ) -> super::oracle_nom::error::OracleResult<'_, Vec<ManaColor>> {
     let (rest, first) = nom_primitives::parse_color(input)?;

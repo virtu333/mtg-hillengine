@@ -12559,6 +12559,42 @@ fn rebind_dead_event_player_damage_recipient(
     }
 }
 
+/// CR 608.2c: in a spell or activated ability (not a trigger), "that creature" /
+/// "that permanent" as a damage recipient names the object the ability
+/// targets, even when instructions with no object of their own sit between
+/// the "Choose target ..." head and the damage ("You get {E}{E}{E}, then you
+/// may pay any amount of {E}. ~ deals that much damage to that permanent.";
+/// "Scry 3, then reveal ... deals damage equal to that card's mana value to
+/// that creature."). The event-context reader maps the demonstrative to the
+/// trigger's event object; this rebinds it to the chain's single declared
+/// target. Triggered bodies keep the event reading
+/// (`effective_spell_anaphor_binding` is `EventSource` there), and a chain
+/// with no declared target, or several, is left alone.
+fn bind_declared_target_damage_demonstrative(
+    target: TargetFilter,
+    recipient_lower: &str,
+    ctx: &ParseContext,
+) -> TargetFilter {
+    use crate::parser::oracle_ir::context::{DeclaredSlotRegistry, SpellAnaphorBinding};
+    if target != TargetFilter::TriggeringSource
+        || ctx.effective_spell_anaphor_binding() != SpellAnaphorBinding::ParentTarget
+    {
+        return target;
+    }
+    let names_object = alt((
+        tag::<_, _, OracleError<'_>>("that creature"),
+        tag("that permanent"),
+    ))
+    .parse(recipient_lower)
+    .is_ok();
+    match &ctx.chain_declared_slots {
+        DeclaredSlotRegistry::Known(slots) if names_object && slots.len() == 1 => {
+            TargetFilter::ParentTarget
+        }
+        _ => target,
+    }
+}
+
 pub(super) fn try_parse_damage_with_remainder<'a>(
     text: &'a str,
     lower: &'a str,
@@ -13136,6 +13172,7 @@ pub(super) fn try_parse_damage_with_remainder<'a>(
     // CR 608.2k: Check for event-context references before standard target parsing.
     if let Some((target, ecr_rem)) = parse_event_context_ref_with_ctx(after_to, ctx) {
         let (target, ecr_rem) = refine_damage_target_remainder(target, ecr_rem);
+        let target = bind_declared_target_damage_demonstrative(target, after_to, ctx);
         let mut amount = amount;
         let target = rebind_dead_event_player_damage_recipient(target, &mut amount, ctx);
         return Some((
