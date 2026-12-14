@@ -4,22 +4,23 @@
   "manifest_id": "standard-meta-2026-12-14",
   "deck_digest": "4dd0b0f0f14891efc3d032d73b97aa65cc14758253e1ddbcb14b13c277cfe3c7",
   "phase_version": "0.145.0",
-  "phase_tree": "0ecd4093fccbe0fd2f2c7aafbc46325db00d1fa0",
+  "phase_tree": "61665ee4bb051430621f3b33ebec5a5b920ddf9e",
   "mtgjson_version": "5.3.0+20261213",
-  "card_data_sha256": "fcd94201fbc20b99c834c819a422e4829beba209f255dde79ae131d46edf31d8",
-  "coverage_data_sha256": "5c1b85d4e956e9165b165a5b6f33c0ed482fe8a5e2888235aab3d08da29f7895",
+  "card_data_sha256": "7bda0e66d9e83e535de07a565d9e9adfaceeefbf899037fef6c9b8d4c1f1c979",
+  "coverage_data_sha256": "dee04cd0aba922be8bc2fa088d3cdbd83277fbd95d2878090921a3ce3beac903",
   "cards": 246,
   "status_counts": {
-    "checked": 1,
+    "checked": 43,
     "false-alarm": 4,
-    "fixed": 10,
-    "supported": 231
+    "fixed": 20,
+    "gap": 1,
+    "supported": 178
   },
   "team_status_counts": {
-    "checked": 1,
+    "checked": 41,
     "false-alarm": 2,
-    "fixed": 3,
-    "supported": 100
+    "fixed": 12,
+    "supported": 51
   },
   "not_legal": [],
   "sim_missing": []
