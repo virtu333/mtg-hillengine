@@ -74,6 +74,7 @@
 .tt-md { width: 100px; height: 140px; }
 .tt-hd { width: 130px; height: 182px; }
 .tt-lg { width: 168px; height: 235px; }
+.tt-xl { width: 220px; height: 308px; }
 .tt-sm.tt-tapped { transform: rotate(90deg); margin: 0 15px; }
 .tt-md.tt-tapped { transform: rotate(90deg); margin: 0 20px; }
 .tt-tapped .tt-chip { top: 50%; transform: translate(-50%, -50%) rotate(-90deg); }
@@ -349,3 +350,35 @@
 .tt-sheet { position: absolute; background: var(--tt-panel); border: 1px solid var(--tt-line); border-radius: 14px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); z-index: 35; }
 .tt-scrim { position: absolute; inset: 0; background: rgba(8, 12, 10, 0.7); display: flex; align-items: center; justify-content: center; z-index: 34; }
 .tt-x { width: 32px; height: 32px; border-radius: 50%; border: 0; background: #1e2a24; font-size: 16px; padding: 0; }
+
+/* ── Scry / surveil ───────────────────────────────────── */
+.tt-dig { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.tt-dig-title { font-size: 18px; font-weight: 600; }
+.tt-dig-cards { display: flex; align-items: flex-start; gap: 28px; }
+.tt-dig-card { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.tt-dig-pos { font-size: 12px; color: var(--tt-text-2); height: 16px; }
+.tt-seg { display: flex; gap: 4px; background: #131c17; border: 1px solid var(--tt-line); border-radius: 10px; padding: 4px; }
+.tt-seg button { height: 32px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; font-size: 13px; color: var(--tt-text-2); }
+.tt-seg button.on { background: var(--tt-text); color: #17181c; font-weight: 600; }
+.tt-dig-move { display: flex; gap: 6px; }
+.tt-dig-move button { width: 34px; height: 28px; border-radius: 8px; border: 1px solid var(--tt-line); background: transparent; color: var(--tt-text-2); font-size: 14px; }
+.tt-dig-move button:disabled { opacity: 0.3; }
+
+/* ── Phase's target prompt, dressed for the table ─────── */
+/* Phase's targeting overlay keeps its logic; on the team table it loses the
+   dimming (legal targets already carry a gold ring) and takes the table's
+   panel and button look. */
+html[data-team-table] [role="dialog"]:has([data-targeting-prompt]) > .bg-black\/30 { display: none; }
+html[data-team-table] [data-targeting-prompt] > div:first-child {
+  background: #0f1713;
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px #2c4438, 0 6px 20px rgba(0, 0, 0, 0.45);
+  padding: 8px 18px;
+}
+html[data-team-table] [data-targeting-prompt] .text-cyan-400 { color: #e9e8e4; font-size: 15px; }
+html[data-team-table] [data-board-choice-actions] button {
+  border-radius: 99px;
+  background: #0f1713;
+  box-shadow: 0 0 0 1px #3e5a4c;
+  font-size: 14px;
+}

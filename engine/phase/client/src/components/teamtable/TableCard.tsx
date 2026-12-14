@@ -6,7 +6,7 @@ import { computePTDisplay, formatCounterType } from "../../viewmodel/cardProps.t
 import { CardFace } from "./CardFace.tsx";
 import { useTableStore } from "./tableStore.ts";
 
-export type CardSize = "sm" | "md" | "hd" | "lg";
+export type CardSize = "sm" | "md" | "hd" | "lg" | "xl";
 /** Highlights and positions; "up" and "down" slide a card toward the middle (attacking, blocking). */
 export type CardMark = "tgt" | "pick" | "pay" | "can" | "dim" | "atk" | "src" | "up" | "down";
 
@@ -21,6 +21,8 @@ export function cardLayoutWidth(size: CardSize, tapped: boolean): number {
       return 130;
     case "lg":
       return 168;
+    case "xl":
+      return 220;
   }
 }
 

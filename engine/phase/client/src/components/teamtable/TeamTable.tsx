@@ -17,6 +17,7 @@ import { BattlefieldSide } from "./Battlefield.tsx";
 import { useTableCombat } from "./Combat.tsx";
 import { EventLine } from "./EventLine.tsx";
 import { Hand, OpponentHand } from "./Hand.tsx";
+import { LibraryPrompt } from "./LibraryPrompt.tsx";
 import { Peek } from "./Peek.tsx";
 import { Piles, Plate, type ZoneName } from "./Plates.tsx";
 import { StackColumn } from "./StackColumn.tsx";
@@ -90,6 +91,11 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
   const toggleLog = useUiStore((s) => s.toggleLogPanel);
   useFullControlPerTurn();
   useLogClosedByDefault();
+  // Lets the table's stylesheet dress Phase's prompts that draw outside it.
+  useEffect(() => {
+    document.documentElement.setAttribute("data-team-table", "");
+    return () => document.documentElement.removeAttribute("data-team-table");
+  }, []);
   const combat = useTableCombat();
   useEffect(() => resetTable, [resetTable]);
 
@@ -196,6 +202,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
           </div>
         )}
         {openPanel === "stops" && <StopsEditor opponentName={oppName} top={394} />}
+        <LibraryPrompt />
       </div>
       {combat.picker}
     </div>
