@@ -270,6 +270,12 @@ export interface WebSocketAdapterOptions {
    * no newly introduced await before the handshake.
    */
   stateCodecSessionProvider?: StateCodecSessionProvider | null;
+  /**
+   * Fetches the ticket a team server asks a spectator for (the workspace signs
+   * one for a signed-in profile). `null` sends `SpectatorJoin` without one,
+   * which a server outside a team deployment accepts.
+   */
+  spectatorTicket?: (gameCode: string) => Promise<string | null>;
 }
 
 export class NativeEngineVersionMismatchError extends Error {
@@ -2263,13 +2269,25 @@ export class WebSocketAdapter implements EngineAdapter {
         }
 
         this.seedNativeReconnectSession();
+        const spectatorTicket = this.mode === "spectate" && this.options.spectatorTicket
+          ? await this.options.spectatorTicket(this.joinGameCode!).catch(() => null)
+          : null;
+        if (this.disposed) {
+          throw new AdapterError("WS_CLOSED", "Adapter disposed before initialization completed", true);
+        }
         const setupFrame =
           this.options.nativeAi
             ? this.nativeAiSetupFrame(this.options.nativeAi)
             : this.options.nativePregame
               ? this.nativePregameSetupFrame(this.options.nativePregame)
             : this.mode === "spectate"
-              ? { type: "SpectatorJoin", data: { game_code: this.joinGameCode! } }
+              ? {
+                  type: "SpectatorJoin",
+                  data: {
+                    game_code: this.joinGameCode!,
+                    ...(spectatorTicket ? { ticket: spectatorTicket } : {}),
+                  },
+                }
               : {
                   type: "JoinGameWithPassword",
                   data: {

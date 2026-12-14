@@ -36,6 +36,7 @@ pub mod combat;
 pub mod combat_damage;
 pub mod commander;
 pub mod companion;
+pub mod concealment;
 pub(crate) mod conditions;
 pub mod contest;
 pub mod contraptions;

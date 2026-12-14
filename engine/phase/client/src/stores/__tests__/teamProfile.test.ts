@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useMultiplayerStore } from "../multiplayerStore";
 import { usePreferencesStore } from "../preferencesStore";
 import { setTeamProfileName } from "../teamIdentity";
-import { loadTeamProfile } from "../teamProfile";
+import { fetchSpectatorTicket, loadTeamProfile } from "../teamProfile";
 
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
@@ -41,5 +41,33 @@ describe("loadTeamProfile", () => {
     await vi.advanceTimersByTimeAsync(1000);
     const put = calls.find((c) => c.url === "/api/auth/me/prefs");
     expect(JSON.parse(put!.body!)).toEqual({ stops: changed });
+  });
+});
+
+describe("fetchSpectatorTicket", () => {
+  it("asks the team site for a ticket to watch the named game", async () => {
+    const urls: string[] = [];
+    const fake = vi.fn(async (url: string) => {
+      urls.push(url);
+      return json({ ticket: "v1.1800000000000.ab.Dana" });
+    });
+    expect(await fetchSpectatorTicket("AB C1", fake as unknown as typeof fetch)).toBe("v1.1800000000000.ab.Dana");
+    expect(urls).toEqual(["/api/auth/spectate-ticket?game=AB%20C1"]);
+  });
+
+  it("has none to give when not signed in, off the team site, or on a network error", async () => {
+    const answers: Array<() => Promise<Response>> = [
+      async () => new Response(JSON.stringify({ error: "not signed in" }), {
+        status: 401,
+        headers: { "content-type": "application/json" },
+      }),
+      async () => new Response("<html></html>", { headers: { "content-type": "text/html" } }),
+      async () => json({}),
+      async () => json({ ticket: 7 }),
+      async () => { throw new TypeError("offline"); },
+    ];
+    for (const answer of answers) {
+      expect(await fetchSpectatorTicket("GAME01", vi.fn(answer) as unknown as typeof fetch)).toBeNull();
+    }
   });
 });

@@ -1,0 +1,7 @@
+{
+  "surfaces": [
+    "full",
+    "wire"
+  ],
+  "reason": "Hidden piles carry position ids: a card a viewer cannot identify in a library, hand, supplementary deck or face-down exile is sent under a slot id for its position, and other mentions of it are written as object 0. SpectatorJoin gains an optional ticket, which a team server requires."
+}

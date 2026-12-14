@@ -435,8 +435,17 @@ pub fn export_decisions(
                     row["legal"] = serde_json::to_value(&legal).unwrap_or(Value::Null);
                 }
                 if !options.no_view {
-                    let view = crate::filter::filter_state_for_player(current, actor);
-                    row["view"] = serde_json::to_value(&view).unwrap_or(Value::Null);
+                    // The actor's view as the server sent it: hidden cards the
+                    // actor can't identify go out by pile slot, so a row never
+                    // ties a card in a hidden zone to where it was seen.
+                    let mut view = crate::filter::filter_state_for_player(current, actor);
+                    engine::game::concealment::conceal_hidden_identities(
+                        current,
+                        &mut view,
+                        Some(actor),
+                    );
+                    row["view"] =
+                        engine::game::concealment::concealed_json(&view).unwrap_or(Value::Null);
                 }
 
                 let game_before = current.game_number;

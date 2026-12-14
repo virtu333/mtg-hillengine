@@ -16,6 +16,25 @@ interface TeamProfile {
 
 const SAVE_DELAY_MS = 800;
 
+/**
+ * A ticket to watch `gameCode` on the team's game server, which lets only
+ * signed-in profiles spectate. `null` when this client is not behind the team
+ * sign-in or the workspace has none to give.
+ */
+export async function fetchSpectatorTicket(gameCode: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+  try {
+    const res = await fetchImpl(`/api/auth/spectate-ticket?game=${encodeURIComponent(gameCode)}`, {
+      credentials: "same-origin",
+      headers: { accept: "application/json" },
+    });
+    if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) return null;
+    const body = (await res.json()) as { ticket?: unknown };
+    return typeof body?.ticket === "string" && body.ticket ? body.ticket : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadTeamProfile(fetchImpl: typeof fetch = fetch): Promise<boolean> {
   let profile: TeamProfile;
   try {

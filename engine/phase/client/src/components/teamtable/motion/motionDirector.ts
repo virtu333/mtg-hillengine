@@ -333,7 +333,8 @@ export class MotionDirector {
     if (full) {
       for (const flight of plan.pileFlights) {
         // A card drawn on its own (one you looked at while surveilling) moved as itself above.
-        if (flight.ids.every((id) => before.owners.has(id) || now.owners.has(id))) continue;
+        // A flight with no ids was read from the piles' sizes: nothing on screen made it.
+        if (flight.ids.length > 0 && flight.ids.every((id) => before.owners.has(id) || now.owners.has(id))) continue;
         const from = now.anchors.get(flight.from) ?? before.anchors.get(flight.from);
         const to = now.anchors.get(flight.to) ?? before.anchors.get(flight.to);
         if (from && to) this.flyFrom(from.box, to);

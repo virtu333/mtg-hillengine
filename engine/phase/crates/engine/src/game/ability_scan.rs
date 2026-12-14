@@ -6847,6 +6847,10 @@ fn scan_filter_prop(x: &FilterProp, mode: ScanMode) -> Axes<'_> {
         // compares only damage/counters. Regeneration can erase marked damage
         // while the historical read still matters — PROVEN projected, fail closed.
         FilterProp::WasDealtDamageThisTurn => Axes::CONSERVATIVE,
+        // CR 106.7: "could produce" hypothetically resolves the permanent's
+        // abilities, whose gates and counts may read any player resource (life,
+        // hand, counters). Read surface unproven — fail closed.
+        FilterProp::CouldProduce { .. } => Axes::CONSERVATIVE,
         // CR 120.1: the same full per-turn damage history is not preserved by
         // projection's minimal recipient witnesses. This remains a projected
         // resource read, fail closed, like `WasDealtDamageThisTurn` above.

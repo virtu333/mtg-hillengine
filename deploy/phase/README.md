@@ -19,7 +19,7 @@ The images are built by `.github/workflows/phase-images.yml` on every push to `m
      - `PHASE_NO_SANDBOX` = `1`
      - `PHASE_FIXED_STOPS` = `1` (MTGO-style stops)
      - `PHASE_WORKSPACE_URL` = `http://${{workspace.RAILWAY_PRIVATE_DOMAIN}}:8787` (use the workspace service's name in place of `workspace`)
-     - `PHASE_WORKSPACE_TOKEN` = `${{workspace.TEAM_PASSWORD}}`
+     - `PHASE_WORKSPACE_TOKEN` = `${{workspace.TEAM_PASSWORD}}`. With it set, watching a game needs a ticket the workspace signs for a signed-in profile (`/api/auth/spectate-ticket`, with `PHASE_SERVER_TOKEN` or else `TEAM_PASSWORD`, so the two must match), so only the team's profiles can spectate.
      - `PHASE_ALLOWED_ORIGIN` = `https://${{phase-web.RAILWAY_PUBLIC_DOMAIN}}`
      - `PHASE_DECISIONS_DIR` = `/data/decisions` (records every decision in games between people; see [docs/decision-logs.md](../../docs/decision-logs.md))
    - Networking → Generate Domain, port 9374. Health check path `/health`.

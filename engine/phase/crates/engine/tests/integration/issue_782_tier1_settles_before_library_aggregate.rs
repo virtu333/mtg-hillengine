@@ -70,8 +70,10 @@ fn library_aggregate() -> AbilityCost {
         // classifier fixture in `mana_abilities.rs`) would match nothing here —
         // that literal exists to exercise zone-field reads, not to be paid.
         filter: TargetFilter::Typed(TypedFilter::default()),
-        function: AggregateFunction::Sum,
-        property: ObjectProperty::ManaValue,
+        measure: engine::types::ability::SetMeasure::PropertyAggregate {
+            function: AggregateFunction::Sum,
+            property: ObjectProperty::ManaValue,
+        },
         comparator: Comparator::GE,
         value: 0,
         zone: Zone::Library,
@@ -224,8 +226,10 @@ fn a_graveyard_aggregate_is_not_deferred() {
             AbilityCost::Tap,
             AbilityCost::ExileWithAggregate {
                 filter: TargetFilter::Typed(TypedFilter::default()),
-                function: AggregateFunction::Sum,
-                property: ObjectProperty::ManaValue,
+                measure: engine::types::ability::SetMeasure::PropertyAggregate {
+                    function: AggregateFunction::Sum,
+                    property: ObjectProperty::ManaValue,
+                },
                 comparator: Comparator::GE,
                 value: 0,
                 zone: Zone::Graveyard,

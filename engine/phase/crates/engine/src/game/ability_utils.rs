@@ -7854,6 +7854,7 @@ fn filter_prop_contains_quantity_scope(prop: &FilterProp, scope: ObjectScope) ->
         | FilterProp::HasXInActivationCost
         | FilterProp::WasKicked
         | FilterProp::HasManaAbility
+        | FilterProp::CouldProduce { .. }
         | FilterProp::HasNoAbilities
         | FilterProp::Named { .. }
         | FilterProp::SameName
@@ -13898,17 +13899,14 @@ fn validate_target_constraints(
 }
 
 /// CR 205.2a: the card types an object has, with the legacy Tribal type read
-/// as Kindred (CR 308.2), each once.
+/// as Kindred (CR 308.3), each once.
 fn distinct_card_types(
     types: &[crate::types::card_type::CoreType],
 ) -> Vec<crate::types::card_type::CoreType> {
     use crate::types::card_type::CoreType;
     let mut out: Vec<CoreType> = Vec::new();
     for ty in types {
-        let ty = match ty {
-            CoreType::Tribal => CoreType::Kindred,
-            other => *other,
-        };
+        let ty = ty.canonical_card_type();
         if !out.contains(&ty) {
             out.push(ty);
         }

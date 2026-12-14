@@ -17948,20 +17948,7 @@ fn parse_produces_replacement(input: &str) -> super::oracle_nom::error::OracleRe
 
 /// Parse a single colored-mana brace symbol into `ManaType`: `{W}`/`{U}`/`{B}`/`{R}`/`{G}`.
 fn parse_braced_mana_type(input: &str) -> super::oracle_nom::error::OracleResult<'_, ManaType> {
-    use nom::sequence::delimited;
-    delimited(
-        char::<_, OracleError<'_>>('{'),
-        alt((
-            value(ManaType::White, tag("w")),
-            value(ManaType::Blue, tag("u")),
-            value(ManaType::Black, tag("b")),
-            value(ManaType::Red, tag("r")),
-            value(ManaType::Green, tag("g")),
-            value(ManaType::Colorless, tag("c")),
-        )),
-        char('}'),
-    )
-    .parse(input)
+    super::oracle_nom::primitives::parse_braced_mana_type(input)
 }
 
 /// Parse "colorless mana" into `ManaType::Colorless`.

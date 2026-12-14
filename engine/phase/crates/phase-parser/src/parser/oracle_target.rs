@@ -6858,6 +6858,7 @@ fn prop_reads_creature_pt(prop: &FilterProp) -> bool {
         | FilterProp::HasXInActivationCost
         | FilterProp::WasKicked
         | FilterProp::HasManaAbility
+        | FilterProp::CouldProduce { .. }
         | FilterProp::HasNoAbilities
         | FilterProp::Named { .. }
         | FilterProp::SameName
@@ -11628,6 +11629,13 @@ pub(crate) fn parse_that_clause_suffix<'a>(
         return Some(parsed);
     }
 
+    // CR 106.7: "that could produce {C}" / "that is snow or could produce {C}".
+    // Tried before the bare supertype clause, which would otherwise stop after
+    // "that is snow" and strand the " or could produce {C}" disjunct.
+    if let Some(parsed) = parse_could_produce_relative_clause_suffix(trimmed, leading_ws) {
+        return Some(parsed);
+    }
+
     if let Some(parsed) = parse_supertype_relative_clause_suffix(trimmed, leading_ws) {
         return Some(parsed);
     }
@@ -12127,6 +12135,62 @@ fn parse_supertype_relative_clause_suffix(
         FilterProp::HasSupertype { value: supertype }
     };
     Some((vec![prop], consumed))
+}
+
+/// CR 106.7: the finite predicate "could produce {X}" → `CouldProduce`, for any
+/// single mana-type symbol. "The type of mana a permanent could produce at any
+/// time includes any type of mana that an ability of that permanent would
+/// produce if the ability were to resolve at that time" — the runtime reading
+/// is `game::could_produce`; the parser only names the asked-for type.
+fn parse_could_produce_predicate(input: &str) -> OracleResult<'_, FilterProp> {
+    let (rest, _) = tag::<_, _, OracleError<'_>>("could produce ").parse(input)?;
+    let (rest, mana_type) = nom_primitives::parse_braced_mana_type(rest)?;
+    Ok((rest, FilterProp::CouldProduce { mana_type }))
+}
+
+/// CR 106.7: relative clauses restricting a type phrase by the mana its
+/// permanents could produce.
+///
+/// - "that could produce {C}" → `[CouldProduce]` (Obsidian Charmaw: "each land
+///   your opponents control that could produce {C}").
+/// - CR 205.4a + CR 106.7: "that is/that's/that are <supertype> or could
+///   produce {C}" → `[AnyOf { HasSupertype, CouldProduce }]` (Break the Ice:
+///   "target land that is snow or could produce {C}"). The two predicates share
+///   the relativizer, so the disjunction is one property of the head noun, not
+///   two type-phrase branches.
+///
+/// A negated intro ("that isn't snow or could produce …") is not a printed
+/// form and its scope would be ambiguous, so it is declined.
+fn parse_could_produce_relative_clause_suffix(
+    trimmed: &str,
+    leading_ws: usize,
+) -> Option<(Vec<FilterProp>, usize)> {
+    if let Ok((rest, prop)) = preceded(
+        tag::<_, _, OracleError<'_>>("that "),
+        parse_could_produce_predicate,
+    )
+    .parse(trimmed)
+    {
+        return Some((vec![prop], leading_ws + trimmed.len() - rest.len()));
+    }
+
+    let (after_intro, _, negated) = parse_relative_clause_intro(trimmed)?;
+    if negated {
+        return None;
+    }
+    let (rest, supertype) = nom_target::parse_supertype_word(after_intro).ok()?;
+    let (rest, could_produce) = preceded(
+        tag::<_, _, OracleError<'_>>(" or "),
+        parse_could_produce_predicate,
+    )
+    .parse(rest)
+    .ok()?;
+    Some((
+        vec![FilterProp::AnyOf {
+            props: vec![FilterProp::HasSupertype { value: supertype }, could_produce],
+        }],
+        leading_ws + trimmed.len() - rest.len(),
+    ))
 }
 
 /// CR 700.6: "that's historic" / "that's not historic" relative clauses on typed
@@ -26122,6 +26186,126 @@ mod tests {
             vec![FilterProp::HasSupertype {
                 value: Supertype::Legendary,
             }]
+        );
+    }
+
+    /// CR 106.7: "that could produce {X}" names one mana type for every single-type
+    /// symbol; the clause is consumed whole.
+    #[test]
+    fn that_could_produce_emits_could_produce_for_each_mana_type() {
+        use crate::types::mana::ManaType;
+        for (symbol, mana_type) in [
+            ("{w}", ManaType::White),
+            ("{u}", ManaType::Blue),
+            ("{b}", ManaType::Black),
+            ("{r}", ManaType::Red),
+            ("{g}", ManaType::Green),
+            ("{c}", ManaType::Colorless),
+        ] {
+            let clause = format!(" that could produce {symbol}");
+            let (props, consumed) = parse_that_clause_suffix(&clause, None).expect("should parse");
+            assert_eq!(consumed, clause.len(), "clause: {clause}");
+            assert_eq!(props, vec![FilterProp::CouldProduce { mana_type }]);
+        }
+    }
+
+    /// CR 106.7: only a symbol that denotes exactly one type of mana is a type a
+    /// permanent "could produce" — a generic, hybrid or variable symbol is not
+    /// read as one, and the clause stays unclaimed.
+    #[test]
+    fn that_could_produce_refuses_non_type_symbols() {
+        for clause in [
+            " that could produce {1}",
+            " that could produce {x}",
+            " that could produce {w/u}",
+            " that could produce mana",
+        ] {
+            assert!(
+                parse_that_clause_suffix(clause, None).is_none(),
+                "must not parse: {clause}"
+            );
+        }
+    }
+
+    /// CR 205.4a + CR 106.7 (Break the Ice): "that is snow or could produce {C}"
+    /// is ONE disjunctive property — the supertype leg must not be claimed alone
+    /// with the could-produce leg stranded.
+    #[test]
+    fn that_is_snow_or_could_produce_emits_disjunction() {
+        use crate::types::mana::ManaType;
+        let clause = " that is snow or could produce {c}";
+        let (props, consumed) = parse_that_clause_suffix(clause, None).expect("should parse");
+        assert_eq!(consumed, clause.len());
+        assert_eq!(
+            props,
+            vec![FilterProp::AnyOf {
+                props: vec![
+                    FilterProp::HasSupertype {
+                        value: Supertype::Snow,
+                    },
+                    FilterProp::CouldProduce {
+                        mana_type: ManaType::Colorless,
+                    },
+                ],
+            }]
+        );
+        // Reach guard: the bare supertype clause is still the supertype arm's.
+        let (props, _) = parse_that_clause_suffix(" that is snow", None).expect("should parse");
+        assert_eq!(
+            props,
+            vec![FilterProp::HasSupertype {
+                value: Supertype::Snow,
+            }]
+        );
+    }
+
+    /// CR 106.7 (Obsidian Charmaw): the whole count population "land your
+    /// opponents control that could produce {C}" parses with the opponent
+    /// controller AND the could-produce restriction, leaving no remainder.
+    #[test]
+    fn land_your_opponents_control_that_could_produce_full_phrase() {
+        use crate::types::mana::ManaType;
+        let (filter, rest) =
+            parse_type_phrase_folding("land your opponents control that could produce {C}");
+        assert!(rest.trim().is_empty(), "remainder: '{rest}'");
+        let TargetFilter::Typed(tf) = filter else {
+            panic!("expected Typed filter, got {filter:?}");
+        };
+        assert!(tf.type_filters.contains(&TypeFilter::Land));
+        assert_eq!(tf.controller, Some(ControllerRef::Opponent));
+        assert!(
+            tf.properties.contains(&FilterProp::CouldProduce {
+                mana_type: ManaType::Colorless,
+            }),
+            "got {:?}",
+            tf.properties
+        );
+    }
+
+    /// CR 205.4a + CR 106.7 (Break the Ice): the full target phrase keeps both
+    /// legs of the disjunction on the land.
+    #[test]
+    fn target_land_that_is_snow_or_could_produce_full_target() {
+        use crate::types::mana::ManaType;
+        let (filter, rest) = parse_target("target land that is snow or could produce {C}");
+        assert!(rest.trim().is_empty(), "remainder: '{rest}'");
+        let TargetFilter::Typed(tf) = filter else {
+            panic!("expected Typed filter, got {filter:?}");
+        };
+        assert!(tf.type_filters.contains(&TypeFilter::Land));
+        assert!(
+            tf.properties.contains(&FilterProp::AnyOf {
+                props: vec![
+                    FilterProp::HasSupertype {
+                        value: Supertype::Snow,
+                    },
+                    FilterProp::CouldProduce {
+                        mana_type: ManaType::Colorless,
+                    },
+                ],
+            }),
+            "got {:?}",
+            tf.properties
         );
     }
 

@@ -88,6 +88,9 @@ OVERRIDES = {
     "Sanctifier en-Vec": ("fixed", "the graveyard redirect dropped 'black or red' and exiled every card; now black or red permanents, spells and cards not on the battlefield only (CR 614.1a, 105.2). modern_meta_triage.rs sanctifier_*"),
     "Violent Urge": ("false-alarm", T + "modern_meta_triage.rs violent_urge_*"),
     "Ob Nixilis, the Adversary": ("false-alarm", T + "modern_meta_triage.rs ob_nixilis_*"),
+    "Nethergoyf": ("fixed", "escape's 'exile any number of other cards with four or more card types among them' wasn't paid; the exile cost now measures distinct card types of the chosen set (CR 702.138a, 205.2a). modern_meta_triage.rs nethergoyf_*"),
+    "Obsidian Charmaw": ("fixed", "'each land your opponents control that could produce {C}' dropped the qualifier and the reduction didn't parse; new filter for what a land could produce (CR 106.7, 601.2f). modern_meta_triage.rs obsidian_charmaw_*"),
+    "Break the Ice": ("fixed", "'land that is snow or could produce {C}' targeted snow lands only (CR 106.7). modern_meta_triage.rs break_the_ice_*"),
     # Matchup interaction tests for the St. Louis candidates (team_matchup_*.rs,
     # docs/phase-matchup-tests.md). "checked": the card's part in a tested
     # interaction behaves as its Oracle text and rulings say.

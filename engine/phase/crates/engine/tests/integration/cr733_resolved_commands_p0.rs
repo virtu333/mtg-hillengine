@@ -73,6 +73,17 @@ fn authority_matrix() -> Value {
             "classification": "out_of_reachable_closure",
             "reason": "Between-games play/draw answer written only by the sideboarding-step handlers and the game-over transition; no ability-cost, mana-ability or replacement-resolution writer."
         }));
+    // Fork addition: the slot relabelling of a viewer projection on its way to a
+    // client (`game::concealment`). Written only by `conceal_hidden_identities`
+    // on that projection, never on the authoritative state.
+    matrix["fields"]
+        .as_array_mut()
+        .expect("CR733 authority matrix must contain a fields array")
+        .push(serde_json::json!({
+            "field": "concealment",
+            "classification": "out_of_reachable_closure",
+            "reason": "Serde-skipped transport record set by conceal_hidden_identities on a finished viewer projection that is only serialized, never on the authoritative state; the other census sites are the uncalled totality destructures. No ability-cost, mana-ability or replacement-resolution writer."
+        }));
     // Fork addition: the finished-game record for workspace reporting. Written
     // only at the game-over transition and copied by the between-games carry.
     matrix["fields"]

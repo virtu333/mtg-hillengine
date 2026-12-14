@@ -18,6 +18,12 @@
 //! - a Resolve All run by seat 0 must stop for seat 1 in both games, whether
 //!   or not seat 1 holds a response (an instant in game A, none in game B);
 //! - seat 1's draw differs between the games.
+//!
+//! A second script covers ids: a card everyone saw on the stack is shuffled
+//! into its owner's library and the owner draws. The games differ only in where
+//! the shuffle put that card, so the other seat and a spectator must not be
+//! able to tell whether it was drawn, which they could while hidden cards kept
+//! their rules ids (`engine::game::concealment`).
 
 use std::collections::VecDeque;
 
@@ -28,6 +34,8 @@ use engine::types::game_state::{AutoPassRequest, CastPaymentMode, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::mana::{ManaColor, ManaCost, ManaCostShard};
 use engine::types::phase::Phase;
+use engine::types::player::PlayerId;
+use engine::types::zones::Zone;
 use engine::types::InteractionSessionId;
 use serde_json::Value;
 use server_core::session::ActionResult;
@@ -305,6 +313,11 @@ fn server_action_result(
 
 /// What seat 0 and a spectator are sent for this revision.
 fn observer_payloads(result: &ActionResult, revision: u64) -> [Value; 2] {
+    payloads_for(result, revision, P0)
+}
+
+/// What `seat` and a spectator are sent for this revision.
+fn payloads_for(result: &ActionResult, revision: u64, seat: PlayerId) -> [Value; 2] {
     let source = StateUpdateSource::from_result(result, revision)
         .guarded("SYMMETRY")
         .expect("the snapshot guard admits the scripted board");
@@ -315,7 +328,7 @@ fn observer_payloads(result: &ActionResult, revision: u64) -> [Value; 2] {
     let seat0 = crate::build_state_update_message(
         &source,
         &full_key,
-        P0,
+        seat,
         Vec::new(),
         &source.state.eliminated_players,
     );
@@ -372,7 +385,7 @@ fn differences(path: &str, a: &Value, b: &Value, out: &mut Vec<String>) {
 
 /// Records every difference between game A's and game B's payloads.
 fn compare(label: &str, payloads: &[[Value; 2]; 2], leaks: &mut Vec<String>) {
-    for (viewer, (a, b)) in ["seat 0", "spectator"]
+    for (viewer, (a, b)) in ["the observing seat", "spectator"]
         .iter()
         .zip(payloads[0].iter().zip(&payloads[1]))
     {
@@ -462,4 +475,110 @@ fn observers_are_sent_the_same_updates_whatever_seat_1_holds() {
         assert!(state.players[1].graveyard.contains(&game.discarded));
         assert_eq!(state.players[0].life, 22, "both blessings resolved");
     }
+}
+
+const HOMING_BEACON: &str = "You gain 1 life. Shuffle Homing Beacon into its owner's library.";
+
+/// Seat 0 holds Homing Beacon (it shuffles itself into seat 0's library as it
+/// resolves) and a "Draw a card." spell, with three Islands; its library holds
+/// three lands.
+fn beacon_game() -> (engine::game::scenario::GameRunner, ObjectId, ObjectId) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    for _ in 0..3 {
+        scenario.add_basic_land(P0, ManaColor::Blue);
+    }
+    let beacon = scenario
+        .add_spell_to_hand_from_oracle(P0, "Homing Beacon", false, HOMING_BEACON)
+        .with_mana_cost(cost(ManaCostShard::Blue, 0))
+        .id();
+    let study = scenario
+        .add_spell_to_hand_from_oracle(P0, "Quick Study", false, "Draw a card.")
+        .with_mana_cost(cost(ManaCostShard::Blue, 0))
+        .id();
+    for name in ["Library Land 1", "Library Land 2", "Library Land 3"] {
+        scenario
+            .add_land_to_library_top(P0, name)
+            .from_oracle_text("");
+    }
+    let mut runner = scenario.build();
+    let state = runner.state_mut();
+    state.format_config.fixed_stops = true;
+    state.log_player_names = vec!["Seat 0".into(), "Seat 1".into()];
+    engine::game::interaction::bind_interaction_authority(
+        state,
+        InteractionSessionId("SYMMETRY".into()),
+    )
+    .expect("bind interaction authority");
+    (runner, beacon, study)
+}
+
+#[test]
+fn observers_cannot_follow_a_card_by_its_id_through_a_shuffle_into_a_hand() {
+    let mut games = [beacon_game(), beacon_game()];
+    let (beacon, study) = (games[0].1, games[0].2);
+    let mut leaks = Vec::new();
+    let mut revision = 0u64;
+
+    for (game, on_top) in games.iter_mut().zip([true, false]) {
+        game.0.cast(beacon).resolve();
+        assert_eq!(game.0.state().objects[&beacon].zone, Zone::Library);
+        // The shuffle is hidden: game A's put the beacon on top, game B's at the bottom.
+        let library = &mut game.0.state_mut().players[0].library;
+        library.retain(|id| *id != beacon);
+        if on_top {
+            library.push_front(beacon);
+        } else {
+            library.push_back(beacon);
+        }
+    }
+    let shuffled = games.each_ref().map(|game| {
+        payloads_for(
+            &server_action_result(game.0.state(), Vec::new(), Vec::new()),
+            revision,
+            P1,
+        )
+    });
+    compare("after the shuffle", &shuffled, &mut leaks);
+
+    // Seat 0 casts the draw spell and both seats pass: the spell resolves.
+    let cast = GameAction::CastSpell {
+        object_id: study,
+        card_id: games[0].0.state().objects[&study].card_id,
+        targets: vec![],
+        payment_mode: CastPaymentMode::Auto,
+    };
+    for action in [cast, GameAction::PassPriority, GameAction::PassPriority] {
+        revision += 1;
+        let payloads = games.each_mut().map(|game| {
+            let applied = game
+                .0
+                .act(action.clone())
+                .unwrap_or_else(|error| panic!("{action:?} rejected: {error:?}"));
+            payloads_for(
+                &server_action_result(game.0.state(), applied.events, applied.log_entries),
+                revision,
+                P1,
+            )
+        });
+        compare(&format!("{action:?}"), &payloads, &mut leaks);
+    }
+    assert_eq!(
+        games[0].0.state().objects[&beacon].zone,
+        Zone::Hand,
+        "reach guard: game A drew the beacon"
+    );
+    assert_eq!(games[1].0.state().objects[&beacon].zone, Zone::Library);
+    let plain = games.each_ref().map(|game| {
+        serde_json::to_value(server_core::filter_state_for_player(game.0.state(), P1)).unwrap()
+    });
+    assert_ne!(
+        plain[0], plain[1],
+        "reach guard: before concealment, seat 1's projection told the games apart"
+    );
+    assert!(
+        leaks.is_empty(),
+        "what an observer is sent tells whether the beacon was drawn:\n{}",
+        leaks.join("\n")
+    );
 }
