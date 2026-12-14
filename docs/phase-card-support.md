@@ -15,9 +15,9 @@ staleness check: `python3 -I harness/card-trust/build_phase.py --check`).
 ## Result
 
 At v0.145.0, 13 of the 230 cards were not fully supported. After four rounds
-of fixes (PR #12, #19, Q, then the Dec 14 round), all 13 are fixed or cleared,
+of fixes (PR #12, #19, Q, then the Dec 14 rounds), all 13 are fixed or cleared,
 and all 16 decks are fully supported. Standard as a whole went from 5,019 to
-5,046 of 5,473 names supported (one of them from the Modern round), and no card lost support.
+5,048 of 5,473 names supported (one of them from the Modern round), and no card lost support.
 
 | Card | Copies | Was | Now |
 |---|---|---|---|
@@ -197,11 +197,29 @@ Engine and parser changes behind these, each built for the rule:
   replaces the damage of the instruction a target announcement introduces,
   instead of dropping it.
 
-Still open from the wider lists: **Oblivious Bookworm** (14 lists) draws but
-never discards, because Phase doesn't track permanents entering face down or
-being turned face up this turn. **Ral Zarek, Guest Lecturer** (6 lists) works
-except his −7. Everything else that doesn't fully work appears in three lists or
-fewer.
+## Oblivious Bookworm and Ral Zarek (Dec 14)
+
+Standard is now at 5,048 of 5,473 names. Card data changed for one card
+(Oblivious Bookworm) and no card lost support.
+
+- **Oblivious Bookworm** (14 St. Louis lists): "you may draw a card. If you do,
+  discard a card unless a permanent entered the battlefield face down under
+  your control this turn or you turned a permanent face up this turn" used to
+  draw and never discard. The per-turn player-action ledger gains two entries:
+  `PlayerActionKind::PermanentEnteredFaceDown` (CR 708.3), recorded when a
+  face-down object enters the battlefield (manifest, cloak, morph, disguise),
+  and `PlayerActionKind::TurnedFaceUp` (CR 702.37e, 701.40b), recorded both for
+  the special action and for effects that turn a permanent face up. The parser
+  reads both phrases as conditions. Tests in `team_meta_triage.rs`: plain turn
+  discards; after a manifest it keeps the card; after turning a manifested
+  creature face up it keeps the card.
+- **Ral Zarek, Guest Lecturer** (6 lists): his −7 already played correctly
+  (flip five coins, skip one turn per heads). Only the coverage check's
+  dynamic-quantity detector flagged "where X is the number of coins that came up
+  heads"; it now accepts that exact shape when the ability flips coins and skips
+  turns. Game test checks one skipped turn per heads.
+
+Everything else that doesn't fully work appears in three lists or fewer.
 
 ## Keeping up with upstream
 
