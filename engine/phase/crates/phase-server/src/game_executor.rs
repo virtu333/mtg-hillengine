@@ -1236,6 +1236,7 @@ mod tests {
                     started.send(()).unwrap();
                     crate::handle_full_game_submission(
                         None,
+                        None,
                         crate::GameSubmission::Action(GameAction::MulliganDecision {
                             choice: MulliganChoice::Keep,
                         }),
@@ -1615,6 +1616,7 @@ mod tests {
                 async move {
                     let _ = queued.send(());
                     crate::handle_full_game_submission(
+                        None,
                         None,
                         crate::GameSubmission::Action(GameAction::MulliganDecision {
                             choice: MulliganChoice::Keep,

@@ -179,6 +179,7 @@ pub(crate) struct NegotiatedSocket {
     control: ControlLane,
     death: Death,
     command_id: Option<server_core::protocol::CommandId>,
+    expected_revision: Option<u64>,
     #[cfg(test)]
     hooks: crate::socket_test_hooks::Hooks,
 }
@@ -190,6 +191,15 @@ impl NegotiatedSocket {
 
     pub(crate) fn command_id(&self) -> Option<server_core::protocol::CommandId> {
         self.command_id
+    }
+
+    pub(crate) fn set_expected_revision(&mut self, revision: Option<u64>) {
+        self.expected_revision = revision;
+    }
+
+    /// The revision the current plain action was made against, if it said.
+    pub(crate) fn expected_revision(&self) -> Option<u64> {
+        self.expected_revision
     }
 
     pub(crate) fn record_quota_discard(&self) {
@@ -385,6 +395,7 @@ pub(crate) fn start(
         control: control.clone(),
         death: death.clone(),
         command_id: None,
+        expected_revision: None,
         #[cfg(test)]
         hooks: hooks.clone(),
     };

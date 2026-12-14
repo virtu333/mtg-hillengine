@@ -76,6 +76,10 @@ import {
 import type { StateCodecSession } from "./state-codec-runtime";
 import { getSharedAdapter } from "./wasm-adapter";
 import type { WireFormat } from "../network/wireEnvelope";
+import { isTeamMode } from "../config/teamMode";
+
+/** phase-server's answer to an action made against an older revision (fork guard). */
+export const STALE_ACTION_REJECTION = "The game moved on before that click arrived. Nothing was done.";
 
 /** Deck data format matching server protocol. */
 export interface DeckData extends Omit<DeckListData, "commander"> {
@@ -3130,8 +3134,14 @@ export class WebSocketAdapter implements EngineAdapter {
       throw new AdapterError(AdapterErrorCode.ACTION_NOT_SENT, "WebSocket not connected", false);
     }
 
+    // mtg-hillengine fork: in team games a plain action names the revision it
+    // was made against, and the server refuses it if the game has moved on
+    // (a click aimed at a screen that was already out of date). The refusal
+    // settles as a stale action: nothing happened, and no error is shown.
+    const frame: Record<string, unknown> = { type: "Action", data: { action } };
+    if (isTeamMode() && this.cachedStateRevision !== null) frame.expected_revision = this.cachedStateRevision;
     return this.submitGameFrame(
-      { type: "Action", data: { action } },
+      frame,
       new AdapterError(AdapterErrorCode.ACTION_NOT_SENT, "Failed to send action", true),
     );
   }
@@ -4565,7 +4575,9 @@ export class WebSocketAdapter implements EngineAdapter {
         const data = msg.data as { message: string };
         const pending = this.submission.take(msg.command_id);
         if (pending) {
-          pending.reject(new AdapterError(AdapterErrorCode.REQUEST_FAILED, data.message, true));
+          pending.reject(data.message === STALE_ACTION_REJECTION
+            ? new AdapterError(AdapterErrorCode.STALE_ACTION, data.message, false)
+            : new AdapterError(AdapterErrorCode.REQUEST_FAILED, data.message, true));
           this.emit({ type: "actionPendingChanged", pending: false });
         } else if (this.submission.unmatched(msg.command_id).surfaces) {
           this.emit({ type: "operationFailed", message: data.message });

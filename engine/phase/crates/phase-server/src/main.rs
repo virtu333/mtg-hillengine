@@ -5554,6 +5554,7 @@ async fn handle_socket(
                 },
             };
             socket.set_command_id(client_msg.command_id());
+            socket.set_expected_revision(client_msg.expected_revision());
             let resync = client_msg.resync;
             let client_msg = client_msg.message;
             #[cfg(test)]
@@ -5593,6 +5594,7 @@ async fn handle_socket(
             .instrument(span)
             .await;
             socket.set_command_id(None);
+            socket.set_expected_revision(None);
             drop(admission);
         }
     }
@@ -11888,6 +11890,10 @@ async fn handle_full_concession(
     }
 }
 
+/// Answer to a plain action whose expected revision is not the game's.
+const STALE_ACTION_REJECTION: &str =
+    "The game moved on before that click arrived. Nothing was done.";
+
 /// The hidden pass hold's floor, set once at startup from `PHASE_PASS_FLOOR_MS`.
 static PASS_FLOOR: std::sync::OnceLock<Duration> = std::sync::OnceLock::new();
 
@@ -11916,6 +11922,7 @@ async fn pass_hold(state: &SharedState, game_code: &str, seat: Option<PlayerId>)
 #[allow(clippy::too_many_arguments)]
 async fn handle_full_game_submission(
     command_id: Option<server_core::protocol::CommandId>,
+    expected_revision: Option<u64>,
     submission: GameSubmission,
     executor: &game_executor::GameExecutor,
     state: &SharedState,
@@ -12005,6 +12012,16 @@ async fn handle_full_game_submission(
     // publication. Other games can use the CPU between these work units.
     let (session, applied) = executor
         .with_session(session, move |session| {
+            // mtg-hillengine fork: an action made against an older revision
+            // than the game's is refused, never applied to a state the
+            // player didn't see. The client gets the newer state anyway.
+            if let Some(expected) = expected_revision {
+                if expected != session.state_revision {
+                    return Err(SessionActionError::Operational(
+                        STALE_ACTION_REJECTION.to_string(),
+                    ));
+                }
+            }
             let HandledAction { result, takeback } = match submission {
                 GameSubmission::Action(action) => session.handle_action_with_card_db_outcome(
                     &player_token,
@@ -13567,6 +13584,7 @@ async fn handle_client_message(
         ClientMessage::Action { action } => {
             handle_full_game_submission(
                 socket.command_id(),
+                socket.expected_revision(),
                 GameSubmission::Action(action),
                 &context.game_executor,
                 state,
@@ -13601,6 +13619,7 @@ async fn handle_client_message(
         ClientMessage::Interaction { submission } => {
             handle_full_game_submission(
                 socket.command_id(),
+                None,
                 GameSubmission::Interaction(submission),
                 &context.game_executor,
                 state,
@@ -25723,6 +25742,84 @@ mod game_submission_tests {
         .await;
         server.abort();
         result.expect("human decision was not delivered after a zero-transition AI follow-up");
+    }
+
+    async fn next_action_reply(
+        socket: &mut WebSocketStream<MaybeTlsStream<tokio::net::TcpStream>>,
+    ) -> ServerMessage {
+        loop {
+            let reply = recv_server_message(socket).await;
+            if matches!(
+                &reply,
+                ServerMessage::StateUpdate { .. }
+                    | ServerMessage::ActionRejected { .. }
+                    | ServerMessage::ActionFailed { .. }
+                    | ServerMessage::Error { .. }
+            ) {
+                return reply;
+            }
+        }
+    }
+
+    /// mtg-hillengine fork: a plain action that names an older revision than
+    /// the game's is refused without moving the game; the current revision
+    /// is applied.
+    #[tokio::test]
+    async fn an_action_made_against_an_older_revision_is_refused() {
+        use engine::types::format::FormatConfig;
+
+        let db = basic_land_test_database();
+        let (url, server, _temp_dir, app) = spawn_full_mode_server_with_db(db).await;
+        let result = tokio::time::timeout(Duration::from_secs(5), async {
+            let mut socket = connect_and_hello(url).await;
+            let deck = DeckData {
+                main_deck: vec!["Network Test Land".to_string(); 60],
+                ..Default::default()
+            };
+            let (code, _, _) = create_started_ai_game(
+                &mut socket,
+                None,
+                deck,
+                Some(FormatConfig::freeform().with_sandbox()),
+            )
+            .await;
+            let revision = lock_session(&app.sessions, &code)
+                .await
+                .unwrap()
+                .state_revision;
+            let send = |expected: u64| {
+                let mut frame = serde_json::to_value(ClientMessage::Action {
+                    action: GameAction::RevokeDebugPermission {
+                        player_id: PlayerId(1),
+                    },
+                })
+                .unwrap();
+                frame["command_id"] = serde_json::json!(expected + 1);
+                frame["expected_revision"] = serde_json::json!(expected);
+                WsMessage::Text(frame.to_string().into())
+            };
+            socket.send(send(revision.wrapping_sub(1))).await.unwrap();
+            let stale = next_action_reply(&mut socket).await;
+            assert!(
+                matches!(&stale, ServerMessage::ActionFailed { message } if message == STALE_ACTION_REJECTION),
+                "expected the stale action to be refused, got {stale:?}"
+            );
+            assert_eq!(
+                lock_session(&app.sessions, &code).await.unwrap().state_revision,
+                revision,
+                "a refused action must not move the game"
+            );
+
+            socket.send(send(revision)).await.unwrap();
+            let current = next_action_reply(&mut socket).await;
+            let ServerMessage::StateUpdate { state_revision, .. } = current else {
+                panic!("expected the current-revision action to apply, got {current:?}");
+            };
+            assert_eq!(state_revision, revision + 1);
+        })
+        .await;
+        server.abort();
+        result.expect("revision guard test timed out");
     }
 
     /// Whether the lobby snapshot a fresh subscriber receives lists `code`.
