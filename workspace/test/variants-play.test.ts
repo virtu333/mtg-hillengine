@@ -117,3 +117,19 @@ describe('Play sheet', () => {
     expect((await call('POST', '/api/play', { versionId: d.version.id, mode: 'counted' })).status).toBe(400);
   });
 });
+
+describe('review fixes', () => {
+  it('answers 404, not a server error, when a body leaves out the id', async () => {
+    expect((await call('POST', '/api/play', {})).status).toBe(404);
+    expect((await call('POST', '/api/packets', { event: 'RC', pilot: 'Sam' })).status).toBe(404);
+  });
+
+  it('names the variant in a session\'s match rows', async () => {
+    const d = await newDeck();
+    const nv = (await call('POST', `/api/decks/${d.deck.id}/versions`, { text: negate, variant: 'Negate', parentId: d.version.id, newVariant: true })).json;
+    const s = (await call('POST', '/api/sessions', { mode: 'counted' })).json;
+    expect((await call('POST', '/api/matches', { sessionId: s.id, aVersionId: nv.id, bDeck: 'Mono-Red', games: [{ aOnPlay: true, winner: 'a' }, { aOnPlay: false, winner: 'a' }] })).status).toBe(201);
+    const view = (await call('GET', `/api/sessions/${s.id}`)).json;
+    expect(view.matches[0].aDeckName).toBe('Izzet · Negate v2');
+  });
+});

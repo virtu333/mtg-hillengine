@@ -95,8 +95,9 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     for (const v of versionsOf(deckId)) if (v.variant) tips.set(v.variant, v);
     return tips;
   };
-  const mustGet = <T>(col: Parameters<Store['get']>[0], id: string, what: string) => {
-    const d = store.get<T>(col, id);
+  const mustGet = <T>(col: Parameters<Store['get']>[0], id: unknown, what: string) => {
+    // A missing or non-string id from a request body is a 404, not a database error.
+    const d = typeof id === 'string' ? store.get<T>(col, id) : undefined;
     if (!d) throw notFound(what);
     return d;
   };
@@ -403,7 +404,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   const deckName = (id?: string) => (id ? store.get<Deck>('decks', id)?.name : undefined);
   const withNames = (m: Match, vs: Map<string, DeckVersion>) => {
     const a = vs.get(m.aVersionId), b = m.bVersionId ? vs.get(m.bVersionId) : undefined;
-    return { ...m, aDeckName: a ? `${deckName(a.deckId) ?? '?'} v${a.number}` : '?', bDeckName: (deckName(opponentDeckId(m, vs)) ?? '?') + (b ? ` v${b.number}` : '') };
+    return { ...m, aDeckName: a ? `${deckName(a.deckId) ?? '?'}${a.variant ? ` · ${a.variant}` : ''} v${a.number}` : '?', bDeckName: (deckName(opponentDeckId(m, vs)) ?? '?') + (b ? `${b.variant ? ` · ${b.variant}` : ''} v${b.number}` : '') };
   };
   app.get('/api/sessions/:id', (c) => {
     const s = mustGet<Session>('sessions', c.req.param('id'), 'Session');

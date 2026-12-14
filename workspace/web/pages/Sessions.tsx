@@ -251,7 +251,7 @@ export function MatchForm({ sessionId, match, versions, last, onClose, onDone }:
       <datalist id="players">{players.data?.map((p) => <option key={p.id} value={p.name} />)}</datalist>
       <datalist id="decks">{decks.data?.filter((d) => !d.archived).map((d) => <option key={d.id} value={d.name} />)}</datalist>
       <div className="bar">
-        <label className="field grow">Us<select className="select" value={a} onChange={(e) => setA(e.target.value)}>{ours.map((v) => <option key={v.id} value={v.id}>{v.deckName} v{v.number}</option>)}</select></label>
+        <label className="field grow">Us<select className="select" value={a} onChange={(e) => setA(e.target.value)}>{ours.map((v) => <option key={v.id} value={v.id}>{v.deckName}{v.variant ? ` · ${v.variant}` : ''} v{v.number}</option>)}</select></label>
         <label className="field" style={{ width: 150 }}>Pilot<input className="input" list="players" value={aPlayer} onChange={(e) => setAPlayer(e.target.value)} /></label>
       </div>
       <div className="bar">
