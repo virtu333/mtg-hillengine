@@ -41,7 +41,7 @@ export function GuidesPage({ id }: { id?: string }) {
   );
 }
 
-function GuideEditor({ id, onChanged }: { id: string; onChanged: () => void }) {
+export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => void }) {
   const { data, setData, reload } = useApi<GuideFull>(`/guides/${id}`);
   const [sel, setSel] = useState<string | null>(null);
   const [from, setFrom] = useState('');

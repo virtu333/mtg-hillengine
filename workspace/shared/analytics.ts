@@ -56,7 +56,8 @@ export function buildMatrix(decks: Deck[], versions: DeckVersion[], sessions: Se
   const sById = new Map(sessions.map((s) => [s.id, s]));
   const dById = new Map(decks.map((d) => [d.id, d]));
   const latest = new Map<string, number>();
-  for (const v of versions) latest.set(v.deckId, Math.max(latest.get(v.deckId) ?? 0, v.number));
+  // Current means the newest version on the deck's main line; variants show up with all versions.
+  for (const v of versions) if (!v.variant) latest.set(v.deckId, Math.max(latest.get(v.deckId) ?? 0, v.number));
 
   const ours = decks.filter((d) => d.kind === 'ours' && !d.archived);
   const rows = new Map<string, MatrixRow>(ours.map((d) => [d.id, { deck: d, cells: {} }]));

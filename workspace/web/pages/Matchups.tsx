@@ -7,10 +7,10 @@ import { MODE_INFO, type Match, type SessionMode, type VoiceNote } from '../../s
 import { SimGrid } from './SimMatchups.tsx';
 import { OutsideGrid } from './OutsideMatchups.tsx';
 
-const SOURCES: [string, string][] = [['controlled', 'Controlled tests'], ['ladder', 'Leagues and ladder'], ['rehearsal', 'Rehearsals'], ['controlled,ladder,rehearsal', 'All counted'], ['sim', 'Simulated'], ['outside', 'Outside data']];
+const SOURCES: [string, string][] = [['counted', 'Team games'], ['controlled', 'Question tests'], ['ladder', 'Leagues and ladder'], ['rehearsal', 'Rehearsals'], ['counted,controlled,ladder,rehearsal', 'All counted'], ['sim', 'Simulated'], ['outside', 'Outside data']];
 
 export function MatchupsPage() {
-  const [modes, setModes] = useState('controlled,ladder,rehearsal');
+  const [modes, setModes] = useState('counted,controlled,ladder,rehearsal');
   const [allVersions, setAllVersions] = useState(false);
   const sim = modes === 'sim' || modes === 'outside';
   const { data } = useApi<Matrix>(sim ? null : `/analytics/matrix?modes=${modes}&current=${allVersions ? 0 : 1}`, [modes, allVersions]);

@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.ts';
 import { exportArena } from '../../shared/decklist.ts';
-import { phaseSetupUrl, playableInPhase } from '../../shared/phase.ts';
-import { fmtDate, go, Modal, useApi, useDebounced, useToast } from '../ui.tsx';
-import { Decklist } from '../decklist.tsx';
-import type { DeckDetail, DeckSummary, Issue } from '../types.ts';
+import { playableInPhase } from '../../shared/phase.ts';
+import { fmtDate, go, Modal, rec, useApi, useDebounced, useToast } from '../ui.tsx';
+import { Decklist, ManaCurve } from '../decklist.tsx';
+import { ColorPips } from '../colors.tsx';
+import { BuildTree, linesOf } from '../builds.tsx';
+import { usePlay } from '../play.tsx';
+import { GuideEditor } from './Guides.tsx';
+import type { DeckDetail, DeckSummary, Issue, VersionView } from '../types.ts';
 
 export function DecksPage({ id }: { id?: string }) {
   const decks = useApi<DeckSummary[]>('/decks');
@@ -27,8 +31,8 @@ export function DecksPage({ id }: { id?: string }) {
         <div className="row">
           <nav className="list" aria-label="Decks">
             {list.filter((d) => d.kind === 'ours').map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
-            {list.some((d) => d.kind === 'gauntlet') && <div className="group">Gauntlet</div>}
-            {list.filter((d) => d.kind === 'gauntlet').map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
+            {list.some((d) => d.kind === 'gauntlet') && <div className="group" style={{ display: 'flex', justifyContent: 'space-between' }}><span>Gauntlet</span><span>Field</span></div>}
+            {list.filter((d) => d.kind === 'gauntlet').sort((a, b) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0) || a.name.localeCompare(b.name)).map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
           </nav>
           {selected && <DeckView key={selected} id={selected} onChange={decks.reload} />}
         </div>
@@ -40,59 +44,128 @@ export function DecksPage({ id }: { id?: string }) {
 
 function DeckLink({ d, on }: { d: DeckSummary; on: boolean }) {
   return (
-    <a href={`#/decks/${d.id}`} className={on ? 'on' : ''} style={{ flexDirection: 'column', gap: 2 }}>
-      <span style={{ display: 'flex', justifyContent: 'space-between' }}>{d.name}<span className="muted" style={{ fontWeight: 400 }}>{d.latest ? `v${d.latest.number}` : ''}</span></span>
-      {!!d.latest?.errors && <span className="small bad" style={{ fontWeight: 400 }}>Not legal</span>}
+    <a href={`#/decks/${d.id}`} className={on ? 'on' : ''} style={{ alignItems: 'center', gap: 10, justifyContent: 'flex-start' }}>
+      <span className="pips-col"><ColorPips colors={d.colors} /></span>
+      <span className="col grow" style={{ gap: 2 }}>
+        {d.name}
+        {!!d.latest?.errors && <span className="small bad" style={{ fontWeight: 400 }}>Not legal</span>}
+      </span>
+      {d.kind === 'gauntlet' && d.fieldShare !== undefined && <span className="small muted" style={{ fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>{(d.fieldShare * 100).toFixed(1)}%</span>}
     </a>
   );
 }
 
 function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
   const { data, reload, error } = useApi<DeckDetail>(`/decks/${id}`);
-  const [vn, setVn] = useState<number | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
+  const [tab, setTab] = useState<'list' | 'guide'>('list');
+  const [editing, setEditing] = useState<{ base: VersionView; newVariant: boolean } | null>(null);
   const [exporting, setExporting] = useState(false);
-  // The game client's address, once the workspace knows it (GAME_URL).
+  const play = usePlay();
+  const toast = useToast();
   const game = useApi<{ game?: string | null }>('/meta').data?.game;
   if (error) return <div className="card bad">{error}</div>;
   if (!data) return null;
   if (!data.versions.length) return <NoList data={data} onChange={() => { reload(); onChange(); }} />;
-  const latest = data.versions.at(-1)!;
-  const v = data.versions.find((x) => x.number === vn) ?? latest;
+  const ours = data.deck.kind === 'ours';
+  const lines = linesOf(data.versions);
+  const mainTip = lines[0].versions.at(-1) ?? data.versions.at(-1)!;
+  const v = data.versions.find((x) => x.id === sel) ?? mainTip;
+  const line = lines.find((l) => (l.variant ?? '') === (v.variant ?? ''))!;
+  const tip = line.versions.at(-1)!;
+  const parent = data.versions.find((x) => x.id === v.parentId);
   const errors = v.issues.filter((i) => i.level === 'error');
-  const latestGuide = data.guides.filter((g) => g.deckVersionId === latest.id);
-  const olderGuide = data.guides.find((g) => g.deckVersionId !== latest.id);
-  const versionOf = (vid: string) => data.versions.find((x) => x.id === vid)?.number;
+  const r = data.records[v.id];
+  const refresh = () => { reload(); onChange(); };
+  const makeMain = async () => {
+    try { const nv = await api<VersionView>(`/versions/${v.id}/make-main`, { method: 'POST' }); toast(`Main is now v${nv.number}`); setSel(nv.id); refresh(); }
+    catch (e: any) { toast(e.message); }
+  };
+  const moveToOurs = async () => { await api(`/decks/${data.deck.id}`, { method: 'PATCH', body: { kind: 'ours' } }); refresh(); };
+  const playable = !!game && playableInPhase(data.deck, true);
 
   return (
     <section className="card col" style={{ flex: '999 1 520px', gap: 20 }} aria-label={data.deck.name}>
-      <div className="bar" style={{ gap: 8 }}>
-        <h2 style={{ marginRight: 8 }}>{data.deck.name}</h2>
-        {data.versions.slice(-6).map((x) => (
-          <button key={x.id} className={`btn small ${x.number === v.number ? 'seg-on' : 'ghost'}`} style={x.number === v.number ? undefined : { color: 'var(--muted)' }} onClick={() => setVn(x.number)}>v{x.number}</button>
-        ))}
+      <div className="bar" style={{ gap: 10 }}>
+        <h2>{data.deck.name}</h2>
+        <ColorPips colors={data.colors} size={15} />
         <div className="grow" />
-        {game && v.id === latest.id && playableInPhase(data.deck, true) && <a className="btn small" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }} href={phaseSetupUrl(game, data.deck)} target="_blank" rel="noreferrer">Play</a>}
+        {playable && <button className="btn small primary" onClick={() => play({ deckId: data.deck.id, versionId: tip.id })}>Play</button>}
         <button className="btn small" onClick={() => setExporting(true)}>Export</button>
-        <button className="btn small" onClick={() => setEditing(true)}>Edit</button>
+        <button className="btn small" onClick={() => setEditing({ base: tip, newVariant: false })}>Edit</button>
+        {ours && <button className="btn small" onClick={() => setEditing({ base: v, newVariant: true })}>New variant</button>}
       </div>
-      {v.diff.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }}>
-          {v.diff.map((d) => (
-            <span key={d.zone + d.name} className={d.after > d.before ? 'good' : 'warn'}>
-              {d.after > d.before ? '+' : '−'}{Math.abs(d.after - d.before)} {d.name}{d.zone === 'side' ? ' (side)' : ''}
-            </span>
-          ))}
+      {!ours && (
+        <div className="bar small muted" style={{ gap: 10 }}>
+          <span className="grow">A deck we test against. Move it to our decks to build variants of it and write a sideboard guide.</span>
+          <button className="btn small" onClick={moveToOurs}>Move to our decks</button>
         </div>
       )}
-      {v.notes && <div className="muted">{v.notes}</div>}
+
+      {data.versions.length > 1 && (
+        <div className="builds">
+          <BuildTree versions={data.versions} selected={v.id} onSelect={setSel} records={data.records} />
+          <div className="col" style={{ flex: '1 1 240px', gap: 6, minWidth: 0 }}>
+            <div className="bar" style={{ gap: 8, alignItems: 'baseline' }}>
+              <strong>v{v.number} · {line.name}</strong>
+              <span className="small muted">{[v.createdBy, fmtDate(v.createdAt), r && rec(r)].filter(Boolean).join(' · ')}</span>
+            </div>
+            <div className="small muted">{parent ? `Changes from v${parent.number}` : 'First version'}</div>
+            {v.diff.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px' }}>
+                {v.diff.map((d) => (
+                  <span key={d.zone + d.name} className={d.after > d.before ? 'good' : 'warn'}>
+                    {d.after > d.before ? '+' : '−'}{Math.abs(d.after - d.before)} {d.name}{d.zone === 'side' ? ' (side)' : ''}
+                  </span>
+                ))}
+              </div>
+            )}
+            {v.notes && <div className="small muted">{v.notes}</div>}
+            {v.variant && v.id === tip.id && <div><button className="btn small" onClick={makeMain}>Make main</button></div>}
+          </div>
+        </div>
+      )}
+      {data.versions.length === 1 && v.notes && <div className="muted">{v.notes}</div>}
       {errors.map((i) => <div key={i.message} className="bad">{i.message}</div>)}
-      {v.id === latest.id && !latestGuide.length && olderGuide && <div className="warn">Sideboard guide is for v{versionOf(olderGuide.deckVersionId)}.</div>}
-      <Decklist main={v.main} side={v.side} cards={data.cards} mainCount={v.mainCount} sideCount={v.sideCount} />
-      {data.deck.kind === 'ours' && <CardNotes deckId={data.deck.id} />}
-      {editing && <ImportModal deck={data} onClose={() => setEditing(false)} onDone={() => { setEditing(false); setVn(null); reload(); onChange(); }} />}
+
+      {ours && (
+        <div className="tabs">
+          <button className={`btn small ${tab === 'list' ? 'on' : 'ghost'}`} onClick={() => setTab('list')} aria-pressed={tab === 'list'}>Decklist</button>
+          <button className={`btn small ${tab === 'guide' ? 'on' : 'ghost'}`} onClick={() => setTab('guide')} aria-pressed={tab === 'guide'}>Sideboard guide</button>
+        </div>
+      )}
+      {tab === 'guide' && ours ? <GuideTab data={data} v={v} onChange={reload} /> : (
+        <>
+          <Decklist main={v.main} side={v.side} cards={data.cards} mainCount={v.mainCount} sideCount={v.sideCount} extra={<ManaCurve main={v.main} cards={data.cards} />} />
+          {ours && <CardNotes deckId={data.deck.id} />}
+        </>
+      )}
+      {editing && <ImportModal deck={data} base={editing.base} newVariant={editing.newVariant} onClose={() => setEditing(null)} onDone={(_, nv) => { setEditing(null); setSel(nv ?? null); refresh(); }} />}
       {exporting && <ExportModal versionId={v.id} onClose={() => setExporting(false)} />}
     </section>
+  );
+}
+
+/** The sideboard guide of the selected build. A new version starts with a copy of its parent's guide. */
+function GuideTab({ data, v, onChange }: { data: DeckDetail; v: VersionView; onChange: () => void }) {
+  const toast = useToast();
+  const newest = (vid: string) => data.guides.filter((g) => g.deckVersionId === vid).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+  const guide = newest(v.id);
+  if (guide) return <GuideEditor key={guide.id} id={guide.id} onChanged={onChange} />;
+  // Nearest ancestor with a guide.
+  const byId = new Map(data.versions.map((x) => [x.id, x]));
+  let p = v.parentId ? byId.get(v.parentId) : undefined;
+  while (p && !newest(p.id)) p = p.parentId ? byId.get(p.parentId) : undefined;
+  const from = p && newest(p.id);
+  const start = async () => {
+    try { await api('/guides', { body: { deckVersionId: v.id, copyFrom: from?.id } }); onChange(); }
+    catch (e: any) { toast(e.message); }
+  };
+  return (
+    <div className="empty col" style={{ alignItems: 'center' }}>
+      <div>No guide for v{v.number} yet.</div>
+      <button className="btn primary" onClick={start}>{from ? `Copy the guide from v${p!.number}` : 'Start a guide'}</button>
+    </div>
   );
 }
 
@@ -116,10 +189,13 @@ function ExportModal({ versionId, onClose }: { versionId: string; onClose: () =>
 
 interface Preview { mainCount: number; sideCount: number; unknown: string[]; unreadable: string[]; issues: Issue[] }
 
-/** New deck, or a new version of `deck` when given. */
-export function ImportModal({ deck, onClose, onDone }: { deck?: DeckDetail; onClose: () => void; onDone: (deckId: string) => void }) {
-  const latest = deck?.versions.at(-1);
+/**
+ * New deck; a new version of `deck` on the line of `base`; or, with `newVariant`, a new variant starting from `base`.
+ */
+export function ImportModal({ deck, base, newVariant, onClose, onDone }: { deck?: DeckDetail; base?: VersionView; newVariant?: boolean; onClose: () => void; onDone: (deckId: string, versionId?: string) => void }) {
+  const latest = base ?? deck?.versions.filter((v) => !v.variant).at(-1) ?? deck?.versions.at(-1);
   const [name, setName] = useState(deck?.deck.name ?? '');
+  const [variantName, setVariantName] = useState('');
   const [kind, setKind] = useState<'ours' | 'gauntlet'>(deck?.deck.kind ?? 'ours');
   const [share, setShare] = useState(deck?.deck.fieldShare !== undefined ? String(Math.round(deck.deck.fieldShare * 100)) : '');
   const [text, setText] = useState(latest ? exportArena(latest) : '');
@@ -140,15 +216,19 @@ export function ImportModal({ deck, onClose, onDone }: { deck?: DeckDetail; onCl
     setBusy(true); setErr('');
     try {
       const fieldShare = share.trim() === '' ? null : Number(share) / 100;
-      if (deck) {
+      if (deck && newVariant) {
+        const nv = await api<VersionView>(`/decks/${deck.deck.id}/versions`, { body: { text, notes, variant: variantName, parentId: latest?.id, newVariant: true } });
+        toast(`Saved ${variantName} v${nv.number}`);
+        onDone(deck.deck.id, nv.id);
+      } else if (deck) {
         const meta: Record<string, unknown> = {};
         if (name !== deck.deck.name) meta.name = name;
         if (kind !== deck.deck.kind) meta.kind = kind;
         if ((fieldShare ?? undefined) !== deck.deck.fieldShare) meta.fieldShare = fieldShare;
         if (Object.keys(meta).length) await api(`/decks/${deck.deck.id}`, { method: 'PATCH', body: meta });
-        if (!unchanged) await api(`/decks/${deck.deck.id}/versions`, { body: { text, notes } });
-        toast(unchanged ? 'Saved' : `Saved v${(latest?.number ?? 0) + 1}`);
-        onDone(deck.deck.id);
+        const nv = unchanged ? undefined : await api<VersionView>(`/decks/${deck.deck.id}/versions`, { body: { text, notes, variant: latest?.variant } });
+        toast(nv ? `Saved v${nv.number}` : 'Saved');
+        onDone(deck.deck.id, nv?.id);
       } else {
         const r = await api<{ deck: { id: string } }>('/decks', { body: { name, kind, text, notes, fieldShare: fieldShare ?? undefined } });
         onDone(r.deck.id);
@@ -158,12 +238,19 @@ export function ImportModal({ deck, onClose, onDone }: { deck?: DeckDetail; onCl
   const errors = preview?.issues.filter((i) => i.level === 'error' && !preview.unknown.some((u) => i.message.includes(`"${u}"`))) ?? [];
 
   return (
-    <Modal title={deck ? `Edit ${deck.deck.name}` : 'Import deck'} onClose={onClose}>
-      <div className="bar">
-        <label className="field grow">Name<input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!deck} /></label>
-        <label className="field">Type<select className="select" value={kind} onChange={(e) => setKind(e.target.value as 'ours' | 'gauntlet')}><option value="ours">Ours</option><option value="gauntlet">Gauntlet</option></select></label>
-        {kind === 'gauntlet' && <label className="field" style={{ width: 110 }}>Field share %<input className="input" inputMode="decimal" value={share} onChange={(e) => setShare(e.target.value)} /></label>}
-      </div>
+    <Modal title={newVariant ? `New variant of ${deck?.deck.name}` : deck ? `Edit ${deck.deck.name}${latest?.variant ? ` · ${latest.variant}` : ''}` : 'Import deck'} onClose={onClose}>
+      {newVariant ? (
+        <div className="bar">
+          <label className="field grow">Name<input className="input" value={variantName} onChange={(e) => setVariantName(e.target.value)} autoFocus maxLength={40} /></label>
+          <span className="small muted" style={{ alignSelf: 'flex-end', paddingBottom: 12 }}>From v{latest?.number}</span>
+        </div>
+      ) : (
+        <div className="bar">
+          <label className="field grow">Name<input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!deck} /></label>
+          <label className="field">Type<select className="select" value={kind} onChange={(e) => setKind(e.target.value as 'ours' | 'gauntlet')}><option value="ours">Ours</option><option value="gauntlet">Gauntlet</option></select></label>
+          {kind === 'gauntlet' && <label className="field" style={{ width: 110 }}>Field share %<input className="input" inputMode="decimal" value={share} onChange={(e) => setShare(e.target.value)} /></label>}
+        </div>
+      )}
       <textarea className="textarea" rows={16} aria-label="Decklist" placeholder="Paste a list from Arena or MTGO" value={text} onChange={(e) => setText(e.target.value)} />
       {deck && !unchanged && <input className="input" placeholder="What changed and why" value={notes} onChange={(e) => setNotes(e.target.value)} aria-label="Change note" />}
       {preview && (
@@ -175,7 +262,7 @@ export function ImportModal({ deck, onClose, onDone }: { deck?: DeckDetail; onCl
         </div>
       )}
       {err && <div className="bad">{err}</div>}
-      <div className="bar"><div className="grow" /><button className="btn primary" disabled={busy || !name.trim() || !text.trim()} onClick={save}>Save</button></div>
+      <div className="bar"><div className="grow" /><button className="btn primary" disabled={busy || !name.trim() || !text.trim() || (newVariant && (!variantName.trim() || unchanged))} onClick={save}>{newVariant ? 'Create variant' : 'Save'}</button></div>
     </Modal>
   );
 }
