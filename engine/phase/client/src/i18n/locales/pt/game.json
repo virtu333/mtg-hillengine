@@ -2518,6 +2518,7 @@
       "fallback": "Faça uma Escolha"
     },
     "searchSubtitle": "Digite para buscar em todas as cartas",
+    "searchSubtitleTyped": "Digite para pesquisar todas as cartas. Apenas o nome de uma carta de {{kind}} é aceito",
     "secretAgendaTitle": "Nomeie uma carta em segredo ({{current}} de {{total}})",
     "secretAgendaSubtitle": "Oculto até você virar esta conspiração para cima",
     "searchPlaceholder": "Buscar por nome...",

@@ -2518,6 +2518,7 @@
       "fallback": "Triff eine Wahl"
     },
     "searchSubtitle": "Tippe, um alle Karten zu durchsuchen",
+    "searchSubtitleTyped": "Tippe, um alle Karten zu durchsuchen. Nur der Name einer {{kind}}-Karte wird akzeptiert",
     "secretAgendaTitle": "Nenne heimlich eine Karte ({{current}} von {{total}})",
     "secretAgendaSubtitle": "Verborgen, bis du diese Verschwörung aufdeckst",
     "searchPlaceholder": "Nach Name suchen...",
