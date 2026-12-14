@@ -172,28 +172,3 @@ path = "tests/integration/shard_4.rs"
 [[test]]
 name = "integration_5"
 path = "tests/integration/shard_5.rs"
-
-# SCRATCH (team matchup tests, development only; removed before merge).
-[[test]]
-name = "scratch_b1"
-path = "tests/integration/scratch_b1.rs"
-
-[[test]]
-name = "scratch_b2"
-path = "tests/integration/scratch_b2.rs"
-
-[[test]]
-name = "scratch_b3"
-path = "tests/integration/scratch_b3.rs"
-
-[[test]]
-name = "scratch_b4"
-path = "tests/integration/scratch_b4.rs"
-
-[[test]]
-name = "scratch_b5"
-path = "tests/integration/scratch_b5.rs"
-
-[[test]]
-name = "scratch_b0"
-path = "tests/integration/scratch_b0.rs"
