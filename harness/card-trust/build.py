@@ -24,8 +24,8 @@ OVERRIDES = {
     "Springleaf Drum": ("fixed-in-fork", "upstream payment ignored 'tap an untapped creature' mana; patch 0002"),
     "Gene Pollinator": ("fixed-in-fork", "upstream payment ignored 'tap an untapped permanent' mana; patch 0002"),
     "Kaito, Bane of Nightmares": ("fixed-in-fork", "upstream kept him a planeswalker on his turn, so combat damage removed loyalty; patch 0001; also kept hexproof under a later Tishana's Tidebinder (judge ruled it loses it, I35b), patch 0003"),
-    "Great Hall of the Biblioplex": ("known-bug", "automatic payment skips its restricted any-color ability; activate it by hand first"),
-    "Tablet of Discovery": ("known-bug", "automatic payment skips its RR ability (instants and sorceries only); activate it by hand first"),
+    "Great Hall of the Biblioplex": ("fixed-in-fork", "upstream payment skipped its restricted any-color ability (activate by hand); patch 0005"),
+    "Tablet of Discovery": ("fixed-in-fork", "upstream payment skipped its RR ability (instants and sorceries only; activate by hand); patch 0005"),
 }
 
 # Short names used in scenario titles when the first comma part isn't.

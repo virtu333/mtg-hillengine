@@ -1,0 +1,120 @@
+# Activated mana abilities whose mana is restricted ("{T}, Pay 1 life: Add
+# one mana of any color. Spend this mana only to cast an instant or sorcery
+# spell."): automatic payment activates them for a spell the restriction
+# allows (CR 106.6, 601.2g, 605.3a), paying their other costs, and never
+# for anything else.
+
+scenario "Great Hall of the Biblioplex pays for an instant, 1 life paid" {
+  battlefield A: "Great Hall of the Biblioplex"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Opt"
+  assert battlefield A contains "Great Hall of the Biblioplex"
+  assert tapped "Great Hall of the Biblioplex"
+  assert life A 19
+}
+
+scenario "Great Hall of the Biblioplex stays untapped when an Island pays" {
+  battlefield A: "Great Hall of the Biblioplex", "Island"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Opt"
+  assert tapped "Island"
+  assert untapped "Great Hall of the Biblioplex"
+  assert life A 20
+}
+
+scenario "Great Hall of the Biblioplex can't pay for a creature spell" {
+  battlefield A: "Great Hall of the Biblioplex"
+  hand A: "Savannah Lions"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "Great Hall of the Biblioplex can't pay for an activated ability" {
+  battlefield A: "Great Hall of the Biblioplex", "Shivan Dragon"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "Tablet of Discovery's RR pays for a sorcery" {
+  battlefield A: "Tablet of Discovery"
+  hand A: "Volcanic Hammer"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Volcanic Hammer" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Volcanic Hammer"
+  assert tapped "Tablet of Discovery"
+}
+
+scenario "Tablet of Discovery's RR can't pay for a creature spell" {
+  battlefield A: "Tablet of Discovery"
+  hand A: "Ash Zealot"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Ash Zealot"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Great Hall of the Biblioplex and a Mountain pay together" {
+  battlefield A: "Great Hall of the Biblioplex", "Mountain"
+  hand A: "Think Twice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Think Twice"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Think Twice"
+  assert tapped "Great Hall of the Biblioplex"
+  assert tapped "Mountain"
+  assert life A 19
+}
+
+scenario "Tablet of Discovery's RR and an Island pay together" {
+  battlefield A: "Tablet of Discovery", "Island"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+  assert tapped "Tablet of Discovery"
+  assert tapped "Island"
+  assert life A 20
+}
+
+scenario "Great Hall of the Biblioplex and Tablet of Discovery pay together" {
+  battlefield A: "Great Hall of the Biblioplex", "Tablet of Discovery"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+  assert tapped "Great Hall of the Biblioplex"
+  assert tapped "Tablet of Discovery"
+  assert life A 19
+}
+
+scenario "a granted restricted mana ability pays for a creature spell" {
+  battlefield A: "Clement, the Worrywort"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert tapped "Clement, the Worrywort"
+}
+
+scenario "a granted restricted mana ability can't pay for an instant" {
+  battlefield A: "Clement, the Worrywort"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+}

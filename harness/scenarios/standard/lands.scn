@@ -618,11 +618,10 @@ scenario "L61 Fountainport makes a Fish for 3 and 1 life" {
   assert life A 19
 }
 
-# L62: known engine gap (KNOWN-ISSUES): automatic payment doesn't use a
-# printed activated mana ability with a spend restriction. L62b shows the
-# workaround: activate it by hand, then cast.
+# L62: automatic payment activates the restricted any-color ability for an
+# instant, paying 1 life, and not for a creature (fixed in patch 0005;
+# upstream skipped it). L62b: activated by hand, which still works.
 scenario "L62 Great Hall of the Biblioplex: any color only for instants and sorceries" {
-  skip "known bug: automatic payment skips restricted activated mana (Great Hall)"
   battlefield A: "Great Hall of the Biblioplex"
   hand A: "Momo, Friendly Flier", "Opt"
   start turn 1 A precombat_main

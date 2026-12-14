@@ -6,6 +6,8 @@ mod grants;
 mod ways;
 use ways::CostBasis;
 
+use super::ability_mana::PayFor;
+
 use crate::card::{
     AbilityDef, AbilityId, ActivatedAbility, ActivatedKeyword, Affects, CardDest, CardSet,
     ChoiceKind, Cost, CounterKind, Effect, EffectCond, Keyword, KeywordSet, Layout, Modification,
@@ -878,7 +880,15 @@ impl GameState {
                 // parts too (CR 601.2h, 702.34a).
                 if !(if fb.sacrifice.is_some() && fb.taps_chosen() {
                     let req = self.cost_of(&b, &changers);
-                    self.cost_option_payable(p, fb, *id, &sources, req, false)
+                    self.cost_option_payable(
+                        p,
+                        fb,
+                        *id,
+                        &sources,
+                        req,
+                        false,
+                        Some(PayFor::Spell(*id)),
+                    )
                 } else {
                     self.additional_payable(p, fb, *id)
                 }) {
@@ -4992,7 +5002,12 @@ impl GameState {
             .collect();
         for (c, power) in tappers {
             let less = u32::try_from(power).unwrap_or(0);
-            if self.basis_payable(&CostBasis { less, ..b }, &without(sources, &[c]), changers) {
+            let tapping = CostBasis {
+                less,
+                tapped: Some(c),
+                ..b
+            };
+            if self.basis_payable(&tapping, &without(sources, &[c]), changers) {
                 options.push(Choice::CastHarmonize {
                     card: id,
                     tap: Some(c),
@@ -7665,7 +7680,8 @@ impl GameState {
     }
 
     /// Whether `p` could pay `req` plus the additional cost `c` of the
-    /// spell `id`.
+    /// spell `id` (the payment for `spend`, see `payable_spending`).
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn cost_option_payable(
         &self,
         p: PlayerId,
@@ -7674,6 +7690,7 @@ impl GameState {
         sources: &Sources,
         mut req: ManaRequirement,
         add_mana: bool,
+        spend: Option<PayFor>,
     ) -> bool {
         if !self.additional_payable(p, c, id) {
             return false;
@@ -7688,16 +7705,16 @@ impl GameState {
             && c.sacrifice_any == 0
         {
             let pays = |picks: &SmallVec<[ObjId; 4]>| {
-                self.payable_tapping(p, &without(sources, picks), &req, None, picks)
+                self.payable_tapping(p, &without(sources, picks), &req, None, picks, spend)
             };
             let Some(picks) =
                 self.tap_picks_where(p, f, id, false, c.chosen_count(), None, sources, pays)
             else {
                 return false;
             };
-            return self.payable_tapping(p, &without(sources, &picks), &req, None, &picks);
+            return self.payable_tapping(p, &without(sources, &picks), &req, None, &picks, spend);
         }
-        self.payable(p, sources, &ps.mana_pool, &req, ps.life, None)
+        self.payable_spending(p, sources, &ps.mana_pool, &req, ps.life, None, spend)
     }
 
     /// The permanents a "tap two untapped creatures you control" cost of
@@ -7980,7 +7997,15 @@ impl GameState {
             .filter(|(i, _)| !(must_first && *i == 1))
             .filter(|(i, c)| {
                 let req = self.spell_requirements_as(spell, 0, *i == 1);
-                self.cost_option_payable(o.controller, c, spell, &sources, req, false)
+                self.cost_option_payable(
+                    o.controller,
+                    c,
+                    spell,
+                    &sources,
+                    req,
+                    false,
+                    Some(PayFor::Spell(spell)),
+                )
             })
             .map(|(i, _)| Choice::Mode(i))
             .collect()
@@ -8006,7 +8031,14 @@ impl GameState {
             .into_iter()
             .filter(|c| {
                 let pays = |picks: &SmallVec<[ObjId; 4]>| {
-                    self.payable_tapping(p, &without(&sources, picks), &req, None, picks)
+                    self.payable_tapping(
+                        p,
+                        &without(&sources, picks),
+                        &req,
+                        None,
+                        picks,
+                        Some(PayFor::Spell(spell)),
+                    )
                 };
                 self.tap_picks_where(p, f, spell, false, n, Some(*c), &sources, pays)
                     .is_some_and(|picks| pays(&picks))
@@ -8198,7 +8230,16 @@ impl GameState {
     /// counts toward a kicker not yet chosen (CR 601.2b, 702.33d).
     fn kicked_payable(&self, p: PlayerId, spell: ObjId, req: &ManaRequirement) -> bool {
         if !self.restricted_mana_possible() {
-            return self.can_pay(p, req);
+            let ps = self.player(p);
+            return self.payable_spending(
+                p,
+                &self.mana_sources(p),
+                &ps.mana_pool,
+                req,
+                ps.life,
+                None,
+                Some(PayFor::Spell(spell)),
+            );
         }
         let Some(c) = self.characteristics(spell) else {
             return false;
@@ -9614,7 +9655,14 @@ impl GameState {
                 *x != source
                     && (sources.iter().any(|(s, _)| s == x) || self.has_mana_ability_now(*x))
             })
-            || self.payable_tapping(p, &without(sources, &picks), req, Some(source), &picks)
+            || self.payable_tapping(
+                p,
+                &without(sources, &picks),
+                req,
+                Some(source),
+                &picks,
+                None,
+            )
     }
 
     /// Whether permanent `id` has an activated mana ability: printed
@@ -10758,6 +10806,9 @@ impl GameState {
                 .self_cost
                 .as_ref()
                 .is_some_and(|c| c.times == crate::card::Num::X);
+        // A spell's payment may activate restricted mana abilities
+        // (`payable_spending`).
+        let spend = ability.is_none().then_some(PayFor::Spell(spell));
         let pays_at = |x: u32| {
             let req = match ability {
                 Some((source, a)) => self.activation_mana_x(source, a, x, caster),
@@ -10768,7 +10819,15 @@ impl GameState {
             if ability.is_none() && add.waterbend && add.mana.has_x() && x > 0 {
                 let mut s = sources.clone();
                 s.extend(self.waterbend_sources(caster, x, None));
-                return self.payable(caster, &s, &pool, &req, self.player(caster).life, exclude);
+                return self.payable_spending(
+                    caster,
+                    &s,
+                    &pool,
+                    &req,
+                    self.player(caster).life,
+                    exclude,
+                    spend,
+                );
             }
             if let Some(SacCost::Filter(f)) = tap_x
                 && x > 0
@@ -10776,21 +10835,27 @@ impl GameState {
                 let (src, skip) = ability.map_or((spell, false), |(s, a)| (s, a.cost.tap));
                 let pays = |picks: &SmallVec<[ObjId; 4]>| match ability {
                     Some((s, a)) => self.tap_cost_pays(caster, a, s, &sources, &req, picks),
-                    None => {
-                        self.payable_tapping(caster, &without(&sources, picks), &req, None, picks)
-                    }
+                    None => self.payable_tapping(
+                        caster,
+                        &without(&sources, picks),
+                        &req,
+                        None,
+                        picks,
+                        Some(PayFor::Spell(spell)),
+                    ),
                 };
                 return self
                     .tap_picks_where(caster, f, src, skip, x as usize, None, &sources, pays)
                     .is_some_and(|picks| picks.len() == x as usize && pays(&picks));
             }
-            self.payable(
+            self.payable_spending(
                 caster,
                 &sources,
                 &pool,
                 &req,
                 self.player(caster).life,
                 exclude,
+                spend,
             )
         };
         let mut blocked = false;
@@ -11656,13 +11721,14 @@ impl GameState {
                     // As the offer judged it (`basis_payable`): mana from
                     // activated mana abilities counts.
                     let ps = self.player(o.controller);
-                    self.payable(
+                    self.payable_spending(
                         o.controller,
                         &self.spell_sources(spell),
                         &ps.mana_pool,
                         &req,
                         ps.life,
                         None,
+                        Some(PayFor::Spell(spell)),
                     )
                 })
                 .map(|i| Choice::Mode(*i))
@@ -12046,7 +12112,15 @@ impl GameState {
         req.add(&s.requirements(0));
         let sources = self.spell_sources(spell);
         let ps = self.player(o.controller);
-        self.payable(o.controller, &sources, &ps.mana_pool, &req, ps.life, None)
+        self.payable_spending(
+            o.controller,
+            &sources,
+            &ps.mana_pool,
+            &req,
+            ps.life,
+            None,
+            Some(PayFor::Spell(spell)),
+        )
     }
 
     /// Whether `spell` could be paid for with `t` as its next target, the
@@ -12084,7 +12158,15 @@ impl GameState {
         }
         let sources = self.spell_sources(spell);
         let ps = self.player(o.controller);
-        self.payable(o.controller, &sources, &ps.mana_pool, &req, ps.life, None)
+        self.payable_spending(
+            o.controller,
+            &sources,
+            &ps.mana_pool,
+            &req,
+            ps.life,
+            None,
+            Some(PayFor::Spell(spell)),
+        )
     }
 
     /// Whether `t` matches a target-cost filter (a permanent's current
@@ -12446,6 +12528,24 @@ impl GameState {
         life: i32,
         exclude: Option<ObjId>,
     ) -> bool {
+        self.payable_spending(p, sources, pool, req, life, exclude, None)
+    }
+
+    /// `payable` for a payment that is for `spend`: mana abilities whose
+    /// mana is restricted (CR 106.6) may pay where it allows them
+    /// (`pay_from_spending` pays the same way).
+    #[allow(clippy::inline_always, clippy::too_many_arguments)] // as `payable`
+    #[inline(always)]
+    pub(super) fn payable_spending(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        pool: &crate::mana::ManaPool,
+        req: &ManaRequirement,
+        life: i32,
+        exclude: Option<ObjId>,
+        spend: Option<PayFor>,
+    ) -> bool {
         // "Your life total can't change." (CR 119.8): no Phyrexian symbol
         // paid with life.
         let life = if (self.player_static_sources > 0 || !self.player_rules.is_empty())
@@ -12463,13 +12563,14 @@ impl GameState {
         payment_plan_from(sources, pool, req, life).is_some()
             || (self.ability_mana_possible()
                 && self
-                    .ability_plan(p, sources, pool, req, life, exclude)
+                    .ability_plan(p, sources, pool, req, life, exclude, spend)
                     .is_some())
     }
 
     /// `payable` once the permanents `gone` are tapped for a cost: `sources`
     /// already lack them, and the mana abilities they would tap to
-    /// activate can't pay either (`ability_plan_tapping`).
+    /// activate can't pay either (`ability_plan_tapping`). `spend` as for
+    /// `payable_spending`.
     pub(super) fn payable_tapping(
         &self,
         p: PlayerId,
@@ -12477,6 +12578,7 @@ impl GameState {
         req: &ManaRequirement,
         exclude: Option<ObjId>,
         gone: &[ObjId],
+        spend: Option<PayFor>,
     ) -> bool {
         let ps = self.player(p);
         let (pool, life) = (&ps.mana_pool, ps.life);
@@ -12486,7 +12588,7 @@ impl GameState {
         payment_plan_from(sources, pool, req, life).is_some()
             || (self.ability_mana_possible()
                 && self
-                    .ability_plan_tapping(p, sources, pool, req, life, exclude, gone)
+                    .ability_plan_tapping(p, sources, pool, req, life, exclude, gone, spend)
                     .is_some())
     }
 
@@ -12569,6 +12671,17 @@ impl GameState {
     #[inline]
     pub(super) fn restricted_mana_possible(&self) -> bool {
         self.restricted_mana_sources != 0 || !self.restricted_pool.is_empty()
+    }
+
+    /// Whether restricted mana `r` may be spent on the payment `spend`
+    /// (CR 106.6; `spend_allowed`).
+    pub(super) fn pay_for_allowed(&self, r: &crate::card::ManaRestriction, spend: PayFor) -> bool {
+        match spend {
+            PayFor::Known(s) => self.spend_allowed(r, s),
+            PayFor::Spell(id) => self
+                .characteristics(id)
+                .is_some_and(|c| self.spend_allowed(r, Spend::Spell(&c, id))),
+        }
     }
 
     /// Whether restricted mana `r` may be spent on `spend` (CR 106.6).
@@ -12926,9 +13039,15 @@ impl GameState {
         spend: Spend,
     ) -> bool {
         let ps = self.player(p);
+        // Restricted mana abilities payment activates (`ability_mana`):
+        // for spells, which their payment (`finish_cast`) allows too.
+        let pay_for = match spend {
+            Spend::Spell(..) | Spend::Kicking(..) => Some(PayFor::Known(spend)),
+            Spend::Ability(..) | Spend::Foretell | Spend::Special(_) => None,
+        };
         match self.with_restricted(p, sources, spend) {
-            Some(all) => self.payable(p, &all, &ps.mana_pool, req, ps.life, None),
-            None => self.payable(p, sources, &ps.mana_pool, req, ps.life, None),
+            Some(all) => self.payable_spending(p, &all, &ps.mana_pool, req, ps.life, None, pay_for),
+            None => self.payable_spending(p, sources, &ps.mana_pool, req, ps.life, None, pay_for),
         }
     }
 
@@ -12936,7 +13055,16 @@ impl GameState {
     /// characteristics), restricted mana included.
     pub(super) fn spell_payable(&self, p: PlayerId, card: ObjId, req: &ManaRequirement) -> bool {
         if !self.restricted_mana_possible() {
-            return self.can_pay(p, req);
+            let ps = self.player(p);
+            return self.payable_spending(
+                p,
+                &self.mana_sources(p),
+                &ps.mana_pool,
+                req,
+                ps.life,
+                None,
+                Some(PayFor::Spell(card)),
+            );
         }
         let Some(c) = self.characteristics(card) else {
             return false;
@@ -13818,6 +13946,19 @@ impl GameState {
         sources: &Sources,
         exclude: Option<ObjId>,
     ) {
+        self.pay_from_spending(p, req, sources, exclude, None);
+    }
+
+    /// `pay_from` for a payment that is for `spend`, as `payable_spending`
+    /// judged it: restricted mana abilities may pay where it allows them.
+    pub(super) fn pay_from_spending(
+        &mut self,
+        p: PlayerId,
+        req: &ManaRequirement,
+        sources: &Sources,
+        exclude: Option<ObjId>,
+        spend: Option<PayFor>,
+    ) {
         // Riders count only for the spell this payment casts.
         if !self.spent_riders.is_empty() {
             self.spent_riders.clear();
@@ -13834,7 +13975,7 @@ impl GameState {
         }
         let Some((plan, req, life)) = resolve_payment(sources, &ps.mana_pool, req, ps.life) else {
             let plan = self
-                .ability_plan(p, sources, &ps.mana_pool, req, ps.life, exclude)
+                .ability_plan(p, sources, &ps.mana_pool, req, ps.life, exclude, spend)
                 .expect("cast was offered only when payable");
             self.pay_with_abilities(p, plan);
             return;
@@ -14031,7 +14172,9 @@ impl GameState {
                 }
             }
         }
-        self.pay_from(p, &r, &sources, exclude);
+        // A spell's payment (no ability source to exclude).
+        let pay_for = exclude.is_none().then_some(PayFor::Spell(spell));
+        self.pay_from_spending(p, &r, &sources, exclude, pay_for);
         if self.mana_from_watchers > 0 && exclude.is_none() {
             for e in &mut self.cast_sources {
                 if slotmap::Key::is_null(&e.0) {
@@ -14436,6 +14579,23 @@ impl GameState {
             for &m in &act.mana {
                 self.player_mut(p).mana_pool.add(m);
             }
+            // CR 106.6: restricted mana the plan spends goes into the pool
+            // to pay the cost it is matched to (`AbilityPlan::req`); the
+            // rest into the restricted pool.
+            if let Some(r) = &act.restriction {
+                if made && r.ways.has(crate::card::SpendWays::UNCOUNTERABLE) {
+                    self.spent_uncounterable = true;
+                }
+                for &mana in &act.spare {
+                    self.restricted_pool.push(crate::state::RestrictedMana {
+                        player: p,
+                        mana,
+                        restriction: r.clone(),
+                        rider: None,
+                        turn: false,
+                    });
+                }
+            }
             if self.spending.is_some() {
                 self.note_spent_source(act.id, act.mana.len());
                 if self.is_snow(act.id)
@@ -14539,7 +14699,10 @@ impl GameState {
                     life_symbols: Some(u8::try_from(*k).unwrap_or(u8::MAX)),
                     ..req
                 };
-                self.payable(p, &sources, &ps.mana_pool, &r, ps.life, exclude)
+                // A spell's payment (no ability source): restricted mana
+                // abilities may pay (`payable_spending`).
+                let spend = exclude.is_none().then_some(PayFor::Spell(spell));
+                self.payable_spending(p, &sources, &ps.mana_pool, &r, ps.life, exclude, spend)
             })
             .collect()
     }
@@ -14630,7 +14793,14 @@ impl GameState {
                     sacrifice,
                     &sources,
                     |st, picks| {
-                        st.payable_tapping(caster, &without(&sources, picks), &req, None, picks)
+                        st.payable_tapping(
+                            caster,
+                            &without(&sources, picks),
+                            &req,
+                            None,
+                            picks,
+                            Some(PayFor::Spell(spell)),
+                        )
                     },
                 );
                 for c in picks {
@@ -14664,7 +14834,15 @@ impl GameState {
             // The permanents tapped for an additional cost may have taken
             // mana the announcement counted on: then any way.
             let ps = self.player(caster);
-            if !self.payable(caster, &sources, &ps.mana_pool, &req, ps.life, None) {
+            if !self.payable_spending(
+                caster,
+                &sources,
+                &ps.mana_pool,
+                &req,
+                ps.life,
+                None,
+                Some(PayFor::Spell(spell)),
+            ) {
                 req.life_symbols = None;
             }
             self.phyrexian_life.retain(|(s, k)| *s != spell || *k > 0);
@@ -14698,7 +14876,7 @@ impl GameState {
         if def.spent.record || self.spent_watchers > 0 {
             self.pay_recorded(spell, caster, &req, &sources, def.spent, None);
         } else {
-            self.pay_from(caster, &req, &sources, None);
+            self.pay_from_spending(caster, &req, &sources, None, Some(PayFor::Spell(spell)));
         }
         if let Some(kept) = set_aside {
             let pool = &mut self.player_mut(caster).mana_pool;
@@ -32306,7 +32484,7 @@ pub(super) fn pool_unit_index(id: ObjId) -> Option<usize> {
 
 /// What mana is being spent on, for restricted mana (CR 106.6).
 #[derive(Copy, Clone)]
-enum Spend<'a> {
+pub(super) enum Spend<'a> {
     /// Casting a spell with these characteristics: the card (or the spell
     /// on the stack) `.1`, for where it is cast from and how
     /// (`GameState::spell_ways`).

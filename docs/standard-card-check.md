@@ -16,7 +16,7 @@ This check tests Antikythera's rules for every card in the current top Standard 
 - **Expected results.** Each scenario's expected result comes from the card's Oracle text, its Scryfall rulings, and the Comprehensive Rules (2025-09-25 text, shipped with Antikythera). When a scenario failed, I checked my expectation against those sources before I counted the failure as an engine bug.
 - **Engine versions.** I ran the scenarios, together with the 35 pilot scenarios, on two builds:
   - upstream Antikythera at ee7b1e9a0;
-  - the fork, which is upstream plus the four patches in `harness/patches/`.
+  - the fork, which is upstream plus the five patches in `harness/patches/`.
 
   The outputs are in `harness/results/standard-scenarios-*.txt`.
 
@@ -25,13 +25,13 @@ This check tests Antikythera's rules for every card in the current top Standard 
 | Build | Passed | Failed | Skipped |
 |---|---|---|---|
 | Upstream ee7b1e9a0 | 365 | 5 | 3 |
-| Fork (with patches) | 371 | 0 | 2 |
+| Fork (with patches) | 373 | 0 | 0 |
 
-The 5 upstream failures come from two engine bugs, and the patches fix both. In the upstream run I35b was still skipped as a disputed ruling; upstream fails it once the judge's ruling is the expected result, and patch 0003 fixes that. The 2 skips are for a bug that is not fixed yet.
+The 5 upstream failures come from two engine bugs, and the patches fix both. In the upstream run I35b was still skipped as a disputed ruling; upstream fails it once the judge's ruling is the expected result, and patch 0003 fixes that. The 2 upstream skips (L62, K91) are for a third bug, restricted activated mana; patch 0005 fixes it and the fork now runs and passes both.
 
 The patches don't break anything else in the fork:
 
-- Antikythera's own scenario corpus passes in full: 26,788 passed, 0 failed, 1 skipped (including the 9 engine scenarios the patches add) (that skip comes from upstream).
+- Antikythera's own scenario corpus passes in full: 26,800 passed, 0 failed, 1 skipped (including the 21 engine scenarios the patches add) (that skip comes from upstream).
 - The Oracle round-trip gate gives 25,506 matches and 0 mismatches.
 - `cargo test` for antikythera-core and antikythera-scenario passes.
 
@@ -41,8 +41,8 @@ Per-card status for the 230 cards:
 |---|---|---|
 | verified | 223 | Scenarios named after the card pass on upstream and the fork. |
 | tested | 2 | The card only appears as a supporting card in passing scenarios (Llanowar Elves, Hinterland Sanctifier). |
-| fixed-in-fork | 3 | Wrong on upstream, right with the patches: Springleaf Drum, Gene Pollinator, Kaito, Bane of Nightmares (two bugs). |
-| known-bug | 2 | Wrong in both builds, with a workaround: Great Hall of the Biblioplex, Tablet of Discovery. |
+| fixed-in-fork | 5 | Wrong on upstream, right with the patches: Springleaf Drum, Gene Pollinator, Kaito, Bane of Nightmares (two bugs), Great Hall of the Biblioplex, Tablet of Discovery. |
+| known-bug | 0 | |
 
 The TSV also lists, for each card, the decks that play it, our scenario ids, and how many upstream scenarios name it. 68 of the 230 cards had no upstream scenario before this check.
 
@@ -59,11 +59,15 @@ To rebuild the TSV after a new run: `python3 harness/card-trust/build.py`.
    - The card text said "add type creature". The Oracle text and the ruling say he stops being a planeswalker while he is a creature, so damage to him on his turn doesn't remove loyalty.
    - The fix changes the definition to "set type creature" and updates the renderer so the round-trip gate still matches.
    - One upstream scenario asserted the old behaviour. The patch corrects it and adds a combat damage case.
-3. **Payment ignores restricted activated mana** (not fixed).
-   - Cards: Great Hall of the Biblioplex's any-color ability, Tablet of Discovery's RR ability, and Hydro Channeler (not in these decks).
-   - All three make mana that can only be spent on instants and sorceries. Automatic payment never uses it.
-   - Workaround: activate the ability by hand, then cast the spell. Scenarios L62b and K91b show this, and the patch adds an entry to Antikythera's KNOWN-ISSUES.
-   - For simulation this means a bot may not see a castable spell when only this mana would pay for it. It matters for the 4c-control, Dimir control and Izzet decks.
+3. **Payment ignored restricted activated mana** (fixed in patch 0005).
+   - Cards: Great Hall of the Biblioplex's any-color ability, Tablet of Discovery's RR ability, and Hydro Channeler (not in these decks or in Antikythera's card pool).
+   - All three make mana that can only be spent on instants and sorceries. The payment planner gave up on any mana ability whose mana is restricted (`Effect::SpendOnly`), so a bot never saw a spell as castable when only this mana would pay for it, and automatic payment never used it. This mattered for the 4c-control, Dimir control and Izzet decks.
+   - The fix tells the planner what the payment is for. Every check and payment for casting a spell passes the spell along, and the planner then offers a restricted ability only when `spend_allowed` (the same CR 106.6 test as restricted lands and pool mana) allows that spell. Creature spells, activated abilities and other payments never get the mana. Its mana pays only the spell's cost, never another mana ability's cost. Other costs, such as Great Hall's 1 life, are paid as for any planned ability, and the source isn't sacrificed. Restricted mana the plan doesn't spend goes into the restricted pool.
+   - The planner still tries plain sources first and the cheapest activations first, so Great Hall pays life only when nothing free would pay.
+   - The same change lets payment use granted restricted abilities too, such as Clement, the Worrywort's Frogs, for creature spells.
+   - Random-agent matches turned up one more case: a harmonize offer that taps a creature still counted that creature's own mana abilities, so the spell was offered and payment then failed. Payment can now use Great Hall once it is a creature, which exposed this. The offer now leaves out the tapped creature's mana abilities, which also fixes the same problem for unrestricted ones, such as Palladium Myr.
+   - The patch adds 11 engine scenarios in `scenarios/m5/restricted-activated-mana.scn` and one in `scenarios/m5/harmonize.scn`. L62 and K91 now run without a skip and assert the automatic payment. L62b and K91b still check that activating by hand works.
+   - Still open: restricted activated mana isn't used automatically for activated abilities, foretell or special actions, even where the restriction allows them. Nothing in these decks needs that.
 
 4. **Kaito kept hexproof under a later "loses all abilities"** (fixed in patch 0003).
    - On his turn Kaito is a 3/4 creature with hexproof. If Tishana's Tidebinder then counters his ability, he loses all abilities.
@@ -104,8 +108,8 @@ This session can't open issues outside our repository. These are ready to file o
 1. **Payment skips "{T}, Tap an untapped creature you control: Add one mana of any color."** Springleaf Drum and Gene Pollinator are never used by automatic payment, and activating them by hand sacrifices the source. A fix is in `harness/patches/0002-*.patch` and `0004-*.patch`.
 2. **Kaito, Bane of Nightmares should stop being a planeswalker on his turn.** See the Scryfall ruling. The definition uses "add type creature" where it needs "set type creature". A fix is in `harness/patches/0001-*.patch`.
 3. **An effect that has started in an earlier layer shouldn't depend on a later "loses all abilities" (CR 613.6).** Kaito, Bane of Nightmares keeps hexproof under Tishana's Tidebinder on his turn. A fix is in `harness/patches/0003-*.patch`.
-4. **Automatic payment doesn't use restricted activated mana** (Great Hall of the Biblioplex, Tablet of Discovery, Hydro Channeler). There is no fix yet. The workaround is to activate the ability by hand.
+4. **Automatic payment doesn't use restricted activated mana** (Great Hall of the Biblioplex, Tablet of Discovery, Hydro Channeler). A fix is in `harness/patches/0005-*.patch`.
 
 ## Where the fixes land
 
-The four patches apply to the vendored engine on the match-structure branch with `git am --directory=engine/antikythera harness/patches/*.patch`. They are applied to `engine/antikythera` in this PR, after the vendoring PR merged.
+The patches apply to the vendored engine on the match-structure branch with `git am --directory=engine/antikythera harness/patches/*.patch`. Patches 0001-0004 are applied to `engine/antikythera` in this PR, after the vendoring PR merged. Patch 0005 is applied to `engine/antikythera` too.
