@@ -89,6 +89,7 @@ function PacketView({ id }: { id: string }) {
       </div>
       <article className="card col" style={{ gap: 24, maxWidth: 860, padding: '28px 32px' }}>
         <div>{data.deck.name} v{data.version.number} <span className="mono muted">{data.checksum}</span></div>
+        {data.compiled && !data.compiled.ok && <PacketGuideProblems compiled={data.compiled} branches={branches} />}
         <div className="row" style={{ gap: 32 }}>
           {(['main', 'side'] as const).map((z) => (
             <div key={z} className="small" style={{ flex: '1 1 240px', columns: 2, columnGap: 16 }}>
@@ -118,4 +119,14 @@ function PacketView({ id }: { id: string }) {
       {again && <PacketForm base={data} onClose={() => setAgain(false)} />}
     </>
   );
+}
+
+/** A released guide is never changed, but it is checked again each time it is shown, so older releases made before a check existed are flagged. */
+function PacketGuideProblems({ compiled, branches }: { compiled: GuideResult; branches: GuideBranch[] }) {
+  const label = (id: string) => { const b = branches.find((x) => x.id === id); return b ? (b.opponent === 'unknown' ? 'Unknown' : b.opponent) + (b.side !== 'either' ? `, ${b.side}` : '') : ''; };
+  const errors = [
+    ...compiled.issues.filter((i) => i.level === 'error').map((i) => i.message),
+    ...compiled.branches.flatMap((r) => r.issues.filter((i) => i.level === 'error').map((i) => `${label(r.branchId)}: ${i.message}`)),
+  ];
+  return <div className="col bad" style={{ gap: 4 }}>{errors.map((e, i) => <div key={i}>{e}</div>)}</div>;
 }
