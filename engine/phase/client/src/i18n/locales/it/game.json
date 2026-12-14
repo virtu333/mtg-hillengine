@@ -2518,6 +2518,7 @@
       "fallback": "Fai una scelta"
     },
     "searchSubtitle": "Digita per cercare tra tutte le carte",
+    "searchSubtitleTyped": "Digita per cercare tra tutte le carte. È accettato solo il nome di una carta {{kind}}",
     "secretAgendaTitle": "Nomina segretamente una carta ({{current}} di {{total}})",
     "secretAgendaSubtitle": "Nascosto finché non giri a faccia in su questa cospirazione",
     "searchPlaceholder": "Cerca per nome...",

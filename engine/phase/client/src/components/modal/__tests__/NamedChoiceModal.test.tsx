@@ -252,6 +252,23 @@ describe("NamedChoiceModal", () => {
     ]));
   });
 
+  // CR 201.4a: "choose a land card name" says which names are accepted.
+  it("names the required card type on a typed open card-name prompt", () => {
+    render(<NamedChoiceModal data={{
+      player: 0,
+      choice_type: { CardName: { options: [], characteristic: "Land" } },
+      options: [],
+    }} />);
+    expect(screen.getByText(/Only a land card's name is accepted/)).toBeTruthy();
+    cleanup();
+    render(<NamedChoiceModal data={{
+      player: 0,
+      choice_type: { CardName: { options: [], characteristic: { Non: "Land" } } },
+      options: [],
+    }} />);
+    expect(screen.getByText(/Only a nonland card's name is accepted/)).toBeTruthy();
+  });
+
   it("does not fade in every option in a searchable long list", () => {
     const data: NamedChoiceData = {
       player: 0,

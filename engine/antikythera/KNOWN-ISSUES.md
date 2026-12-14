@@ -932,13 +932,6 @@ wrong thing in some case.
   graveyard is fixed (Dig Through Time under Lier). A fix costs every
   offer as if the card had left its zone, which is the priority
   listing's hot path.
-- **A graveyard card with its own flashback that a "you may play that
-  card this turn" permission covers** (Think Twice milled by Tablet of
-  Discovery) is offered for its mana cost (the permission) but always
-  cast with flashback (`cast_way_of`), so with only the mana cost
-  payable payment panics ("cast was offered only when payable"). Right:
-  either way, as the player chooses (CR 601.3). Random-agent matches with
-  Tablet of Discovery and Think Twice hit it a few times per 4,000.
 - **Life a spell's costs pay and life its mana abilities pay** are
   combined in the offer for additional, alternative and warp costs
   (Bitter Triumph with Great Hall of the Biblioplex or Starting Town at

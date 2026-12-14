@@ -47,3 +47,108 @@ scenario "mill and play: Tablet of Discovery's milled card, and not another grav
   run_to turn 1 postcombat_main
   assert life B 17
 }
+
+# CR 601.3, 702.34a: a card a permission lets its player play from the
+# graveyard is cast for its mana cost and put into the graveyard as it
+# resolves; its own flashback is an alternative the player may choose
+# instead (`Choice::CastGraveyardWay`), exiling it. Each way is offered
+# only when the cost payment charges for it can be paid.
+scenario "Tablet of Discovery's milled Think Twice: cast for its mana cost when only that is payable" {
+  battlefield A: 3 "Mountain", 2 "Island"
+  hand A: "Tablet of Discovery", "Shock"
+  library A: "Think Twice", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tablet of Discovery"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Think Twice" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Think Twice"
+  assert exile A lacks "Think Twice"
+  assert hand A count 1
+  assert life B 18
+}
+
+scenario "Tablet of Discovery's milled Think Twice: for its mana cost, then with flashback" {
+  battlefield A: 3 "Mountain", 5 "Island"
+  hand A: "Tablet of Discovery"
+  library A: "Think Twice", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tablet of Discovery"
+  turn 1 A: wait
+  turn 1 A: cast "Think Twice" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Think Twice" from graveyard flashback
+  run_to turn 1 postcombat_main
+  assert exile A contains "Think Twice"
+  assert graveyard A lacks "Think Twice"
+  assert hand A count 2
+}
+
+scenario "Tablet of Discovery's milled Think Twice: flashback chosen though its mana cost is payable" {
+  battlefield A: 3 "Mountain", 3 "Island"
+  hand A: "Tablet of Discovery"
+  library A: "Think Twice", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tablet of Discovery"
+  turn 1 A: wait
+  turn 1 A: cast "Think Twice" from graveyard flashback
+  run_to turn 1 postcombat_main
+  assert exile A contains "Think Twice"
+  assert hand A count 1
+}
+
+scenario "Tablet of Discovery's milled Deep Analysis: only flashback is payable" {
+  battlefield A: 3 "Mountain", 2 "Island"
+  hand A: "Tablet of Discovery"
+  library A: "Deep Analysis", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tablet of Discovery"
+  turn 1 A: wait
+  turn 1 A: cast "Deep Analysis" from graveyard flashback targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A contains "Deep Analysis"
+  assert hand A count 2
+  assert life A 17
+}
+
+scenario "A Think Twice not milled by Tablet of Discovery is cast with flashback" {
+  battlefield A: 3 "Island"
+  graveyard A: "Think Twice"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Think Twice" from graveyard
+  run_to turn 1 postcombat_main
+  assert exile A contains "Think Twice"
+  assert hand A count 1
+}
+
+scenario "Tablet: flashback unpayable is illegal while the permission cast is legal" {
+  battlefield A: 3 "Mountain", 2 "Island"
+  hand A: "Tablet of Discovery", "Shock"
+  library A: "Think Twice", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tablet of Discovery"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: cast "Think Twice" from graveyard flashback
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Think Twice"
+}
+
+scenario "Mill-and-play cast by the Ark permission leaves Muldrotha's use free" {
+  battlefield A: "Muldrotha, the Gravetide", "Ark of Hunger", 3 "Forest"
+  graveyard A: "Llanowar Elves"
+  library A: "Grizzly Bears", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ark of Hunger"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains "Grizzly Bears"
+}

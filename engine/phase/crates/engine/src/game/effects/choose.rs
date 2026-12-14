@@ -4,8 +4,9 @@ use rand::Rng;
 use crate::game::players;
 use crate::types::ability::{
     ChoiceType, ChoiceValue, ChosenAttribute, ChosenSubtypeKind, Effect, EffectError, EffectKind,
-    PlayerChoiceDistinctness, ResolvedAbility, SeatDirection, TargetSelectionMode,
+    PlayerChoiceDistinctness, ResolvedAbility, SeatDirection, TargetSelectionMode, TypeFilter,
 };
+use crate::types::card_type::{CardType, CoreType};
 use crate::types::events::GameEvent;
 use crate::types::game_state::{
     GameState, NamedChoiceSource, NamedChoiceSourceBinding, TriggerSourceContext, WaitingFor,
@@ -972,6 +973,68 @@ const LAND_TYPES: &[&str] = &[
 /// supplied by the player (`CardName` free text), where an empty engine list is
 /// expected. The single authority shared by `Effect::Choose` and the CR 614.12a
 /// pre-entry as-enters prompt (`replacement::as_enters_named_choice`).
+/// CR 201.4a: whether `name` is the name of a card with `characteristic`
+/// ("choose a land card name" accepts only names of land cards). Read from the
+/// loaded card database, else from the game's face registry. With neither (a
+/// database-free test game) there is no type data to hold the name to, so the
+/// name is accepted, as the open prompt's own name check would accept it.
+pub(crate) fn card_name_has_characteristic(
+    state: &GameState,
+    name: &str,
+    characteristic: &TypeFilter,
+) -> bool {
+    if let Some(db) = state.card_db.as_ref() {
+        return db.arc().card_name_has_card_type(name, |card_type| {
+            card_type_has_characteristic(card_type, characteristic)
+        });
+    }
+    match state.card_face_registry.get(&name.to_lowercase()) {
+        Some(face) => card_type_has_characteristic(&face.card_type, characteristic),
+        None => true,
+    }
+}
+
+/// CR 205.2a + CR 205.3: a printed card type line against a name-choice
+/// characteristic.
+pub(crate) fn card_type_has_characteristic(
+    card_type: &CardType,
+    characteristic: &TypeFilter,
+) -> bool {
+    let has = |core: CoreType| card_type.core_types.contains(&core);
+    match characteristic {
+        TypeFilter::Creature => has(CoreType::Creature),
+        TypeFilter::Land => has(CoreType::Land),
+        TypeFilter::Artifact => has(CoreType::Artifact),
+        TypeFilter::Enchantment => has(CoreType::Enchantment),
+        TypeFilter::Instant => has(CoreType::Instant),
+        TypeFilter::Sorcery => has(CoreType::Sorcery),
+        TypeFilter::Planeswalker => has(CoreType::Planeswalker),
+        TypeFilter::Battle => has(CoreType::Battle),
+        TypeFilter::Kindred => has(CoreType::Kindred),
+        TypeFilter::Scheme => has(CoreType::Scheme),
+        // CR 110.4: the permanent card types.
+        TypeFilter::Permanent => [
+            CoreType::Artifact,
+            CoreType::Battle,
+            CoreType::Creature,
+            CoreType::Enchantment,
+            CoreType::Land,
+            CoreType::Planeswalker,
+        ]
+        .into_iter()
+        .any(has),
+        TypeFilter::Card | TypeFilter::Any => true,
+        TypeFilter::Non(inner) => !card_type_has_characteristic(card_type, inner),
+        TypeFilter::Subtype(subtype) => card_type
+            .subtypes
+            .iter()
+            .any(|own| own.eq_ignore_ascii_case(subtype)),
+        TypeFilter::AnyOf(filters) => filters
+            .iter()
+            .any(|inner| card_type_has_characteristic(card_type, inner)),
+    }
+}
+
 pub(crate) fn named_choice_is_possible(choice_type: &ChoiceType, options: &[String]) -> bool {
     !options.is_empty() || choice_type.options_supplied_by_player()
 }
@@ -1074,9 +1137,13 @@ pub(crate) fn compute_options(
         // below. Safe for the current pool — a card with a
         // `DistinctFromSourceHistory` name choice AND a separate persisting name
         // choice on the same source would need a per-choice tag.
+        // CR 201.4a: a printed characteristic ("a land card name") keeps the
+        // open prompt open; the answer seam and the AI hold the name to it
+        // through `card_name_has_characteristic`.
         ChoiceType::CardName {
             options,
             distinctness,
+            characteristic: _,
         } => match distinctness {
             crate::types::ability::NameDistinctness::Repeatable => options.clone(),
             crate::types::ability::NameDistinctness::DistinctFromSourceHistory => {

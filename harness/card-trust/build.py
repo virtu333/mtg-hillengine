@@ -23,9 +23,9 @@ BASICS = {"Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"}
 OVERRIDES = {
     "Springleaf Drum": ("fixed-in-fork", "upstream payment ignored 'tap an untapped creature' mana; patch 0002"),
     "Gene Pollinator": ("fixed-in-fork", "upstream payment ignored 'tap an untapped permanent' mana; patch 0002"),
-    "Kaito, Bane of Nightmares": ("fixed-in-fork", "upstream kept him a planeswalker on his turn, so combat damage removed loyalty; patch 0001; also kept hexproof under a later Tishana's Tidebinder (judge ruled it loses it, I35b), patch 0003"),
+    "Kaito, Bane of Nightmares": ("fixed-in-fork", "upstream kept him a planeswalker on his turn, so combat damage removed loyalty; patch 0001; also kept hexproof under a later Tishana's Tidebinder (judge ruled it loses it, I35b), patch 0003; ninjutsu beside another Kaito crashed at the legend rule, patch 0007"),
     "Great Hall of the Biblioplex": ("fixed-in-fork", "upstream payment skipped its restricted any-color ability (activate by hand); patch 0005"),
-    "Tablet of Discovery": ("fixed-in-fork", "upstream payment skipped its RR ability (instants and sorceries only; activate by hand); patch 0005"),
+    "Tablet of Discovery": ("fixed-in-fork", "upstream payment skipped its RR ability (instants and sorceries only; activate by hand); patch 0005; a milled card with flashback (Think Twice) was offered for its mana cost and cast with flashback, patch 0007"),
 }
 
 # Short names used in scenario titles when the first comma part isn't.
