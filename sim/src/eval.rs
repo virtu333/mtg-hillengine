@@ -129,7 +129,9 @@ fn permanent_value_of(state: &GameState, o: &GameObject, c: &Characteristics) ->
     } else if token {
         token_value(&state.pool.get(o.def).name)
     } else {
-        1.0 + 1.3 * f64::from(mv.min(6))
+        // An enchantment or artifact that pays again and again is an
+        // engine too.
+        1.0 + 1.3 * f64::from(mv.min(6)) + 0.1 * f64::from(profile::of(&state.pool, o.def).engine)
     }
 }
 
@@ -145,7 +147,7 @@ pub fn printed_value(state: &GameState, def: CardRef) -> f64 {
     } else if card.loyalty > 0 {
         3.0 + 1.2 * f64::from(mv.min(7)) + 0.6 * f64::from(card.loyalty)
     } else {
-        1.0 + 1.3 * f64::from(mv.min(6))
+        1.0 + 1.3 * f64::from(mv.min(6)) + 0.1 * f64::from(profile::of(&state.pool, def).engine)
     }
 }
 
@@ -217,8 +219,11 @@ fn side(state: &GameState, p: PlayerId) -> Side {
             if c.is_creature() {
                 board += 0.5;
             }
-        } else if profile::of(&state.pool, o.def).is(profile::MANA) || (o.kind == ObjKind::Token && state.pool.get(o.def).name == "Treasure") {
+        } else if o.kind == ObjKind::Token && state.pool.get(o.def).name == "Treasure" {
             other_mana += 1;
+        } else {
+            // A permanent that taps for two counts twice.
+            other_mana += u32::from(profile::of(&state.pool, o.def).mana);
         }
         board += permanent_value_of(state, o, &c);
         if c.is_creature() {

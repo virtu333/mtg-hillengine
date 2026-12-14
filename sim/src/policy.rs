@@ -30,6 +30,9 @@ pub enum Timing {
     Respond,
     /// The opponent's end step, nothing on the stack.
     TheirEnd,
+    /// The opponent's beginning of combat: the last moment to tap a
+    /// creature before it can be declared as an attacker.
+    TheirCombat,
     /// The opponent's combat once attackers are declared.
     TheirAttack,
     /// Own combat once blockers are declared.
@@ -48,6 +51,7 @@ pub fn timing(state: &GameState, me: PlayerId) -> Timing {
     match (my_turn, state.step) {
         (true, Step::PrecombatMain | Step::PostcombatMain) => Timing::Main,
         (false, Step::End) => Timing::TheirEnd,
+        (false, Step::BeginningOfCombat) if state.creatures_of(state.active_player).any(|id| can_attack(state, id, false)) => Timing::TheirCombat,
         (false, Step::DeclareAttackers) if state.combat.as_ref().is_some_and(|c| !c.attackers.is_empty()) => Timing::TheirAttack,
         (true, Step::DeclareBlockers) if state.combat.as_ref().is_some_and(|c| !c.attackers.is_empty()) => Timing::MyCombat,
         (false, Step::DeclareBlockers) if state.combat.as_ref().is_some_and(|c| c.attackers.iter().any(|a| !a.blockers.is_empty())) => Timing::TheirBlocked,
@@ -439,6 +443,31 @@ fn stack_profile(state: &GameState, spell: ObjId) -> Profile {
         }
     }
     pf::of(&state.pool, o.def)
+}
+
+/// How many creatures a (lowercase) text taps: "tap target creature",
+/// "tap up to two target creatures". 0 when it taps none.
+fn taps(text: &str) -> usize {
+    if text.contains("tap up to two target creatures") || text.contains("tap two target creatures") {
+        2
+    } else if text.contains("tap target creature") || text.contains("tap up to one target creature") {
+        1
+    } else {
+        0
+    }
+}
+
+/// The damage a tap effect with this text takes out of the opponent's
+/// coming attack: the hardest hitters that could attack, as many as it
+/// taps.
+fn tap_saves(state: &GameState, me: PlayerId, text: &str) -> i32 {
+    let n = taps(text);
+    if n == 0 {
+        return 0;
+    }
+    let mut hits: Vec<i32> = state.creatures_of(state.opponent(me)).filter(|id| can_attack(state, *id, false)).filter_map(|id| state.characteristics(id)).map(|c| hit(&c)).collect();
+    hits.sort_unstable_by(|a, b| b.cmp(a));
+    hits.iter().take(n).sum()
 }
 
 /// Whether a creature could be declared as an attacker this turn, as
@@ -1047,6 +1076,15 @@ impl Policy {
                 }
                 if p.is(pf::DRAW) { 8.0 } else { 2.0 }
             }
+            Timing::TheirCombat => {
+                // A tap before attackers are declared takes its targets
+                // out of the attack.
+                if !p.is(pf::FAST) {
+                    return -1.0;
+                }
+                let saved = tap_saves(state, me, &def.oracle_text.to_lowercase());
+                if saved >= 3 || (saved > 0 && saved * 4 >= state.player(me).life) { 11.0 + f64::from(saved.min(8)) } else { -1.0 }
+            }
             Timing::TheirAttack => {
                 if p.is(pf::FAST) && p.is(pf::SWEEPER) && !p.is(pf::CREATURE) {
                     let g = best_sweep(state, me, def, lands_of(state, me).1);
@@ -1203,6 +1241,9 @@ impl Policy {
             .filter(|o| o.controller == opp)
             .flat_map(|o| o.targets.iter().filter_map(|t| if let Target::Object(id) = t { Some(*id) } else { None }))
             .collect();
+        // A tap at the opponent's beginning of combat goes to the hardest
+        // hitter that can attack.
+        let tap_now = state.active_player == opp && state.step == Step::BeginningOfCombat && taps(&text) > 0;
         let score = |c: &Choice| match c {
             Choice::Done => 0.0,
             Choice::Target(Target::Player(who)) => {
@@ -1256,6 +1297,11 @@ impl Policy {
                             s
                         } else if own {
                             -50.0
+                        } else if tap_now {
+                            match state.characteristics(*id) {
+                                Some(c) if c.is_creature() && can_attack(state, *id, false) => 1.0 + f64::from(hit(&c)),
+                                _ => 0.1,
+                            }
                         } else if let Some(power) = thrown {
                             let c = state.characteristics(*id);
                             let dies = c.is_some_and(|c| c.is_creature() && !c.has(Keyword::Indestructible) && power >= c.toughness() - i32::try_from(o.damage).unwrap_or(0));
@@ -2122,6 +2168,22 @@ mod tests {
         play_turn(&mut e, &|_, _| None);
         assert_eq!(count(e.state(), B, "Sazh's Chocobo"), 0);
         assert_eq!(count(e.state(), B, "Grizzly Bears"), 1);
+    }
+
+    #[test]
+    fn a_flash_tapper_is_cast_before_attackers_are_declared() {
+        // The 6/4 is tapped at its controller's beginning of combat and never attacks.
+        let mut e = position("  battlefield A: \"Craw Wurm\"\n  battlefield B: 2 \"Island\"\n  hand B: \"Floodpits Drowner\"\n  start turn 1 A precombat_main");
+        play_turn(&mut e, &|_, _| None);
+        assert_eq!(count(e.state(), B, "Floodpits Drowner"), 1);
+        assert_eq!(e.state().player(B).life, 20);
+        // A 1/1 is not worth the card: the tapper stays in hand for now.
+        let mut e = position("  battlefield A: \"Llanowar Elves\"\n  battlefield B: 2 \"Island\"\n  hand B: \"Floodpits Drowner\"\n  start turn 1 A precombat_main");
+        play_turn(&mut e, &|s, d| {
+            // Only the beginning of combat is under test: nothing is cast later in the turn.
+            (d.player == B && s.step != Step::BeginningOfCombat && matches!(d.kind, DecisionKind::PriorityAction)).then(|| d.options.iter().position(|c| *c == Choice::Pass).and_then(|i| u32::try_from(i).ok())).flatten()
+        });
+        assert_eq!(count(e.state(), B, "Floodpits Drowner"), 0);
     }
 
     #[test]

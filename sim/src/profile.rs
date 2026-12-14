@@ -77,6 +77,8 @@ pub struct Profile {
     /// What a permanent is worth beyond its size, in tenths of a point: it
     /// has abilities that pay again and again (see `engine_of`).
     pub engine: u8,
+    /// The most mana one tap of a mana permanent makes; 0 for other cards.
+    pub mana: u8,
 }
 
 /// A cost reduction a card gives itself.
@@ -141,7 +143,7 @@ fn of_text(key: (u32, u32), text: &str) -> Profile {
             let text = text.to_lowercase();
             let (flags, damage) = classify(&text);
             let pump = if flags & PUMP != 0 { pump_of(&text) } else { (0, 0) };
-            Profile { flags, mv: 0, damage, pump, cheaper: Cheaper::No, engine: 0 }
+            Profile { flags, mv: 0, damage, pump, cheaper: Cheaper::No, engine: 0, mana: 0 }
         })
     })
 }
@@ -183,7 +185,30 @@ fn build(def: &CardDef) -> Profile {
     let mv = u8::try_from(def.mana_cost.mana_value().min(20)).unwrap_or(20);
     let pump = if flags & PUMP != 0 { pump_of(&text) } else { (0, 0) };
     let engine = if def.is_permanent_card() && !def.is_land() { engine_of(&text) } else { 0 };
-    Profile { flags, mv, damage, pump, cheaper: cheaper_of(&text), engine }
+    let mana = if flags & MANA != 0 { mana_made(&text) } else { 0 };
+    Profile { flags, mv, damage, pump, cheaper: cheaper_of(&text), engine, mana }
+}
+
+/// The most mana one tap of a permanent with this (lowercase) text makes:
+/// "{t}: add {r}{r}" is two, "add {g} or {w}" one.
+fn mana_made(text: &str) -> u8 {
+    let mut best = 1usize;
+    for line in text.lines() {
+        let Some(at) = line.find(": add ") else { continue };
+        let clause = line[at + 6..].split('.').next().unwrap_or("");
+        let symbols = clause.split(" or ").map(|part| part.matches('{').count()).max().unwrap_or(0);
+        let n = if symbols > 0 {
+            symbols
+        } else if clause.starts_with("two mana") {
+            2
+        } else if clause.starts_with("three mana") {
+            3
+        } else {
+            1
+        };
+        best = best.max(n);
+    }
+    u8::try_from(best.min(4)).unwrap_or(1)
 }
 
 /// What a permanent's repeating abilities add to its worth, in tenths. A
@@ -663,6 +688,22 @@ mod tests {
         assert!(f & SAC_OWN != 0);
         let (f, _) = classify("landfall — whenever a land you control enters, put a +1/+1 counter on this creature.");
         assert!(f & LANDFALL != 0);
+    }
+
+    #[test]
+    fn mana_made_by_one_tap() {
+        assert_eq!(mana_made("{t}: add {g}."), 1);
+        assert_eq!(mana_made("{t}: add {g} or {w}."), 1);
+        assert_eq!(mana_made("when this artifact enters, mill a card.\n{t}: add {r}.\n{t}: add {r}{r}. spend this mana only to cast instant and sorcery spells."), 2);
+        assert_eq!(mana_made("{t}: add two mana of any one color."), 2);
+        // A mana rock counts for what it makes, a card that makes none for nothing.
+        let pool = antikythera_dsl::builtin_pool();
+        let of_name = |name: &str| of(&pool, pool.lookup(name).expect("card in pool"));
+        assert_eq!(of_name("Tablet of Discovery").mana, 2);
+        assert_eq!(of_name("Llanowar Elves").mana, 1);
+        assert_eq!(of_name("Sapling Nursery").mana, 0);
+        // An enchantment that pays with every land is an engine, like a creature that does.
+        assert!(of_name("Sapling Nursery").engine > 0);
     }
 
     #[test]

@@ -594,7 +594,7 @@ mod tests {
         let s = run_matchup(&pool, &sa, &sb, 7, pairs, &Trust::default());
         let m = crate::matches::run_matchup(&pool, &sa, &sb, crate::board::Mode::None, [None, None], 7, pairs / 2, &Trust::default());
         assert!(m.replay_check.starts_with("ok"), "{}", m.replay_check);
-        assert_eq!(m.rows.iter().filter(|r| r.a_on_play).count() > 0, true);
+        assert!(m.rows.iter().filter(|r| r.a_on_play).count() > 0);
         let mm = m.matches.unwrap();
         assert_eq!(mm.n() + m.unresolved.total(), pairs);
         let on_play = s.rows.iter().filter(|r| r.a_on_play).count();
