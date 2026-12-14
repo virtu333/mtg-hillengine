@@ -30,6 +30,9 @@ pub enum Timing {
     Respond,
     /// The opponent's end step, nothing on the stack.
     TheirEnd,
+    /// The opponent's beginning of combat: the last moment to tap a
+    /// creature before it can be declared as an attacker.
+    TheirCombat,
     /// The opponent's combat once attackers are declared.
     TheirAttack,
     /// Own combat once blockers are declared.
@@ -48,6 +51,7 @@ pub fn timing(state: &GameState, me: PlayerId) -> Timing {
     match (my_turn, state.step) {
         (true, Step::PrecombatMain | Step::PostcombatMain) => Timing::Main,
         (false, Step::End) => Timing::TheirEnd,
+        (false, Step::BeginningOfCombat) if state.creatures_of(state.active_player).any(|id| about_to_attack(state, id)) => Timing::TheirCombat,
         (false, Step::DeclareAttackers) if state.combat.as_ref().is_some_and(|c| !c.attackers.is_empty()) => Timing::TheirAttack,
         (true, Step::DeclareBlockers) if state.combat.as_ref().is_some_and(|c| !c.attackers.is_empty()) => Timing::MyCombat,
         (false, Step::DeclareBlockers) if state.combat.as_ref().is_some_and(|c| c.attackers.iter().any(|a| !a.blockers.is_empty())) => Timing::TheirBlocked,
@@ -439,6 +443,96 @@ fn stack_profile(state: &GameState, spell: ObjId) -> Profile {
         }
     }
     pf::of(&state.pool, o.def)
+}
+
+/// The part of a (lowercase) card text that taps creatures as the card is
+/// cast: a spell's own effect ("tap target creature", also after another
+/// sentence) or the trigger of the card itself entering ("when this
+/// creature enters, tap up to two target creatures", also behind a name
+/// for the ability: "wasp's sting — when the wondrous wasp enters, tap up
+/// to one target creature"). Gives how many creatures it taps, and how
+/// many targets the same ability names before them. `None` for "untap
+/// target creature", for one mode among several, for an activated
+/// ability, for an ability given to another permanent (in quotes), and
+/// for a trigger with another condition (valiant, a land entering, an
+/// attack).
+fn tap_clause(text: &str) -> Option<(usize, usize)> {
+    const PHRASES: [(&str, usize); 4] =
+        [("tap up to two target creatures", 2), ("tap two target creatures", 2), ("tap up to one target creature", 1), ("tap target creature", 1)];
+    for line in text.lines().map(str::trim) {
+        // A mode may not be the one chosen.
+        if line.starts_with('•') {
+            continue;
+        }
+        for (phrase, n) in PHRASES {
+            let Some(at) = line.find(phrase) else { continue };
+            let before = &line[..at];
+            if before.chars().next_back().is_some_and(char::is_alphabetic) {
+                // "untap target creature"
+                continue;
+            }
+            if before.contains(": ") {
+                // A cost: an activated ability, used later if at all.
+                continue;
+            }
+            if before.matches('"').count() % 2 == 1 {
+                // An ability the card gives to another permanent.
+                continue;
+            }
+            // An ability word or the ability's own name comes before the
+            // ability itself.
+            let ability = before.rsplit(" — ").next().unwrap_or(before);
+            // "When you do" further on is still the same spell or trigger.
+            let triggered = ability.starts_with("when ") || ability.starts_with("whenever ") || ability.starts_with("at the beginning");
+            if triggered && !enters_itself(ability) {
+                continue;
+            }
+            return Some((n, ability.matches("target").count()));
+        }
+    }
+    None
+}
+
+/// Whether a (lowercase) trigger is the card itself entering: "when this
+/// creature enters", "when the wondrous wasp enters", "whenever this
+/// creature or another creature you control enters". Not "whenever a land
+/// you control enters".
+fn enters_itself(trigger: &str) -> bool {
+    let Some(rest) = trigger.strip_prefix("when ").or_else(|| trigger.strip_prefix("whenever ")) else { return false };
+    let Some(end) = rest.find(" enters") else { return false };
+    let subject = &rest[..end];
+    subject.starts_with("this ")
+        || !(["a ", "an ", "another ", "one or more ", "each ", "any "].iter().any(|w| subject.starts_with(w)) || subject.contains(" you control") || subject.contains(" controls"))
+}
+
+/// The tap among the targets this spell or ability on the stack is
+/// choosing: for an activated ability its own effect ("{3}{u}, {t}: tap
+/// target creature", and not the card's other abilities), else what the
+/// card taps as it is cast.
+fn tap_of(state: &GameState, spell: ObjId, card_text: &str) -> Option<(usize, usize)> {
+    if let Some(a) = state.objects.get(spell).and_then(|o| o.ability)
+        && let AbilityDef::Activated(act) = state.pool.ability(a.ability)
+    {
+        let own = act.text.to_lowercase();
+        return tap_clause(own.split_once(": ").map_or(own.as_str(), |(_, effect)| effect));
+    }
+    tap_clause(card_text)
+}
+
+/// Whether the opponent's creature could be declared as an attacker in
+/// the combat about to start.
+fn about_to_attack(state: &GameState, id: ObjId) -> bool {
+    can_attack(state, id, false) && state.characteristics(id).is_some_and(|c| !c.has(Keyword::CantAttack))
+}
+
+/// The damage a tap effect with this text takes out of the opponent's
+/// coming attack: the hardest hitters that could attack, as many as it
+/// taps.
+fn tap_saves(state: &GameState, me: PlayerId, text: &str) -> i32 {
+    let Some((n, _)) = tap_clause(text) else { return 0 };
+    let mut hits: Vec<i32> = state.creatures_of(state.opponent(me)).filter(|id| about_to_attack(state, *id)).filter_map(|id| state.characteristics(id)).map(|c| hit(&c)).collect();
+    hits.sort_unstable_by(|a, b| b.cmp(a));
+    hits.iter().take(n).sum()
 }
 
 /// Whether a creature could be declared as an attacker this turn, as
@@ -1047,6 +1141,15 @@ impl Policy {
                 }
                 if p.is(pf::DRAW) { 8.0 } else { 2.0 }
             }
+            Timing::TheirCombat => {
+                // A tap before attackers are declared takes its targets
+                // out of the attack.
+                if !p.is(pf::FAST) {
+                    return -1.0;
+                }
+                let saved = tap_saves(state, me, &def.oracle_text.to_lowercase());
+                if saved >= 3 || (saved > 0 && saved * 4 >= state.player(me).life) { 11.0 + f64::from(saved.min(8)) } else { -1.0 }
+            }
             Timing::TheirAttack => {
                 if p.is(pf::FAST) && p.is(pf::SWEEPER) && !p.is(pf::CREATURE) {
                     let g = best_sweep(state, me, def, lands_of(state, me).1);
@@ -1203,6 +1306,13 @@ impl Policy {
             .filter(|o| o.controller == opp)
             .flat_map(|o| o.targets.iter().filter_map(|t| if let Target::Object(id) = t { Some(*id) } else { None }))
             .collect();
+        // A tap at the opponent's beginning of combat goes to the hardest
+        // hitter that can attack. Only the targets of the tap itself: a
+        // card's other targets (damage first, then a tap) and its other
+        // abilities keep their own rules.
+        let tap_now = state.active_player == opp
+            && state.step == Step::BeginningOfCombat
+            && tap_of(state, spell, &text).is_some_and(|(n, before)| (before..before + n).contains(&index));
         let score = |c: &Choice| match c {
             Choice::Done => 0.0,
             Choice::Target(Target::Player(who)) => {
@@ -1256,6 +1366,11 @@ impl Policy {
                             s
                         } else if own {
                             -50.0
+                        } else if tap_now {
+                            match state.characteristics(*id) {
+                                Some(c) if c.is_creature() && about_to_attack(state, *id) => 1.0 + f64::from(hit(&c)),
+                                _ => 0.1,
+                            }
                         } else if let Some(power) = thrown {
                             let c = state.characteristics(*id);
                             let dies = c.is_some_and(|c| c.is_creature() && !c.has(Keyword::Indestructible) && power >= c.toughness() - i32::try_from(o.damage).unwrap_or(0));
@@ -2122,6 +2237,82 @@ mod tests {
         play_turn(&mut e, &|_, _| None);
         assert_eq!(count(e.state(), B, "Sazh's Chocobo"), 0);
         assert_eq!(count(e.state(), B, "Grizzly Bears"), 1);
+    }
+
+    #[test]
+    fn a_flash_tapper_is_cast_before_attackers_are_declared() {
+        // The 6/4 is tapped at its controller's beginning of combat and never attacks.
+        let mut e = position("  battlefield A: \"Craw Wurm\"\n  battlefield B: 2 \"Island\"\n  hand B: \"Floodpits Drowner\"\n  start turn 1 A precombat_main");
+        play_turn(&mut e, &|_, _| None);
+        assert_eq!(count(e.state(), B, "Floodpits Drowner"), 1);
+        assert_eq!(e.state().player(B).life, 20);
+        // A 1/1 is not worth the card: the tapper stays in hand for now.
+        let mut e = position("  battlefield A: \"Llanowar Elves\"\n  battlefield B: 2 \"Island\"\n  hand B: \"Floodpits Drowner\"\n  start turn 1 A precombat_main");
+        play_turn(&mut e, &|s, d| {
+            // Only the beginning of combat is under test: nothing is cast later in the turn.
+            (d.player == B && s.step != Step::BeginningOfCombat && matches!(d.kind, DecisionKind::PriorityAction)).then(|| d.options.iter().position(|c| *c == Choice::Pass).and_then(|i| u32::try_from(i).ok())).flatten()
+        });
+        assert_eq!(count(e.state(), B, "Floodpits Drowner"), 0);
+    }
+
+    #[test]
+    fn tap_clauses_from_text() {
+        assert_eq!(tap_clause("flash\nthis creature enters tapped unless it's your turn.\nwhen this creature enters, tap up to two target creatures."), Some((2, 0)));
+        assert_eq!(tap_clause("flash\nvigilance\nwhen this creature enters, tap target creature an opponent controls and put a stun counter on it."), Some((1, 0)));
+        // The tap is the second target of the spell.
+        assert_eq!(tap_clause("vibrant outburst deals 3 damage to any target. tap up to one target creature."), Some((1, 1)));
+        // Not a tap, not sure to be chosen, not now, not on entering.
+        assert_eq!(tap_clause("untap target creature. it gets +1/+0 and gains indestructible until end of turn."), None);
+        assert_eq!(tap_clause("flash\nwhen this creature enters, choose one —\n• tap target creature.\n• untap target creature."), None);
+        assert_eq!(tap_clause("{1}{u}, {t}: tap target creature."), None);
+        assert_eq!(tap_clause("flash\nvaliant — whenever this creature becomes the target of a spell or ability you control for the first time each turn, tap target creature an opponent controls."), None);
+        assert_eq!(tap_clause("when this creature dies, tap target creature."), None);
+        // The entering trigger has a name of its own; another permanent entering is not the card being cast.
+        assert_eq!(tap_clause("flash\nflying\nwasp's sting — when the wondrous wasp enters, tap up to one target creature. it loses all abilities for as long as the wondrous wasp remains on the battlefield."), Some((1, 0)));
+        assert_eq!(tap_clause("flash\nlandfall — whenever a land you control enters, tap target creature an opponent controls."), None);
+        assert_eq!(tap_clause("flash\nwhenever this creature or another creature you control enters, tap target creature an opponent controls."), Some((1, 0)));
+        // "When you do" is part of the spell; an ability in quotes belongs to another permanent.
+        assert_eq!(tap_clause("create two 1/1 blue faerie creature tokens with flying. when you do, tap target creature an opponent controls."), Some((1, 0)));
+        assert_eq!(tap_clause("flash\nenchant creature\nenchanted creature has \"whenever this creature attacks, tap target creature defending player controls.\""), None);
+    }
+
+    #[test]
+    fn a_tap_goes_to_the_creature_that_would_attack() {
+        // The 6/4 is tapped already: the tap takes the 3/3 out of the attack.
+        let mut e = position("  battlefield A: \"Craw Wurm\" tapped, \"Hill Giant\"\n  battlefield B: 2 \"Island\"\n  hand B: \"Floodpits Drowner\"\n  start turn 1 A precombat_main");
+        play_turn(&mut e, &|_, _| None);
+        assert_eq!(count(e.state(), B, "Floodpits Drowner"), 1);
+        assert_eq!(e.state().player(B).life, 20);
+    }
+
+    #[test]
+    fn a_tap_on_entering_with_a_name_of_its_own_is_cast_before_attackers() {
+        // "Wasp's Sting — When The Wondrous Wasp enters, tap up to one target creature": the 6/4 never attacks.
+        let mut e = position("  battlefield A: \"Craw Wurm\"\n  battlefield B: 2 \"Island\"\n  hand B: \"The Wondrous Wasp\"\n  start turn 1 A precombat_main");
+        play_turn(&mut e, &|_, _| None);
+        assert_eq!(count(e.state(), B, "The Wondrous Wasp"), 1);
+        assert_eq!(e.state().player(B).life, 20);
+    }
+
+    #[test]
+    fn an_activated_tap_goes_to_the_creature_that_would_attack() {
+        // "{W}, {T}: Tap target creature." The 6/4 is tapped already, so the tap goes to the 3/3.
+        let mut e = position("  battlefield A: \"Craw Wurm\" tapped, \"Hill Giant\"\n  battlefield B: \"Plains\", \"Blinding Mage\"\n  start turn 1 A precombat_main");
+        play_turn(&mut e, &|s, d| {
+            // The policy has no rule for using this ability (the lookahead may try it): it is forced here, and the target is the policy's.
+            let tap = |c: &Choice| matches!(c, Choice::Activate { ability, .. } if matches!(s.pool.ability(*ability), AbilityDef::Activated(a) if !a.is_mana_ability()));
+            (d.player == B && s.step == Step::BeginningOfCombat && s.stack.is_empty() && matches!(d.kind, DecisionKind::PriorityAction)).then(|| d.options.iter().position(tap).and_then(|i| u32::try_from(i).ok())).flatten()
+        });
+        assert_eq!(e.state().player(B).life, 20);
+    }
+
+    #[test]
+    fn only_the_tap_of_a_card_follows_the_tap_rule() {
+        // Three damage kills the 2/2 and the tap takes the 6/4 out of the attack.
+        let mut e = position("  battlefield A: \"Craw Wurm\", \"Grizzly Bears\"\n  battlefield B: \"Island\", \"Mountain\"\n  hand B: \"Vibrant Outburst\"\n  start turn 1 A precombat_main");
+        play_turn(&mut e, &|_, _| None);
+        assert_eq!(count(e.state(), A, "Grizzly Bears"), 0);
+        assert_eq!(e.state().player(B).life, 20);
     }
 
     #[test]

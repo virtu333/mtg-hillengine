@@ -129,6 +129,10 @@ enum Cmd {
         seed: u64,
         #[arg(long, default_value_t = 400)]
         games: u32,
+        /// Also print where each deck's lookahead chose something else
+        /// than its rule policy would have
+        #[arg(long)]
+        overrules: bool,
         #[arg(long)]
         threads: Option<usize>,
     },
@@ -264,13 +268,13 @@ fn real_main() -> Result<(), String> {
             diag::cards(&pool, &loaded);
             return Ok(());
         }
-        Cmd::Usage { decks, pilot, pilot_for, seed, games, threads } => {
+        Cmd::Usage { decks, pilot, pilot_for, seed, games, overrules, threads } => {
             if let Some(n) = threads {
                 rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
             }
             std::panic::set_hook(Box::new(|_| {}));
             let (pool, loaded, pilots) = diag_setup(&decks, &pilot, &pilot_for)?;
-            diag::usage(&pool, [&loaded[0], &loaded[1]], [&pilots[0], &pilots[1]], seed, games);
+            diag::usage(&pool, [&loaded[0], &loaded[1]], [&pilots[0], &pilots[1]], seed, games, overrules);
             return Ok(());
         }
     };

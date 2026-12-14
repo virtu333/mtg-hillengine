@@ -129,7 +129,9 @@ fn permanent_value_of(state: &GameState, o: &GameObject, c: &Characteristics) ->
     } else if token {
         token_value(&state.pool.get(o.def).name)
     } else {
-        1.0 + 1.3 * f64::from(mv.min(6))
+        // An enchantment or artifact that pays again and again is an
+        // engine too.
+        1.0 + 1.3 * f64::from(mv.min(6)) + 0.1 * f64::from(profile::of(&state.pool, o.def).engine)
     }
 }
 
@@ -145,7 +147,7 @@ pub fn printed_value(state: &GameState, def: CardRef) -> f64 {
     } else if card.loyalty > 0 {
         3.0 + 1.2 * f64::from(mv.min(7)) + 0.6 * f64::from(card.loyalty)
     } else {
-        1.0 + 1.3 * f64::from(mv.min(6))
+        1.0 + 1.3 * f64::from(mv.min(6)) + 0.1 * f64::from(profile::of(&state.pool, def).engine)
     }
 }
 
@@ -217,8 +219,11 @@ fn side(state: &GameState, p: PlayerId) -> Side {
             if c.is_creature() {
                 board += 0.5;
             }
-        } else if profile::of(&state.pool, o.def).is(profile::MANA) || (o.kind == ObjKind::Token && state.pool.get(o.def).name == "Treasure") {
+        } else if o.kind == ObjKind::Token && state.pool.get(o.def).name == "Treasure" {
             other_mana += 1;
+        } else {
+            // A permanent that taps for two counts twice.
+            other_mana += u32::from(profile::of(&state.pool, o.def).mana);
         }
         board += permanent_value_of(state, o, &c);
         if c.is_creature() {
@@ -313,4 +318,44 @@ pub fn evaluate(state: &GameState, me: PlayerId) -> f64 {
     v += 3.0 * pressure(mine, b.life) - 3.0 * pressure(theirs, a.life);
     // A game still going is never as good as a win or as bad as a loss.
     v.clamp(-0.9 * WIN, 0.9 * WIN)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use antikythera_core::engine::Engine;
+
+    use super::*;
+
+    /// The position a scenario's setup lines describe.
+    fn position(setup: &str) -> Engine {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let text = format!("scenario \"eval\" {{\n{setup}\n  run_to turn 1 end\n}}\n");
+        let sc = antikythera_scenario::parse(&text).expect("scenario parses");
+        antikythera_scenario::start_engine(&pool, &sc[0]).expect("engine starts")
+    }
+
+    const A: PlayerId = PlayerId(0);
+
+    #[test]
+    fn an_enchantment_that_pays_again_and_again_is_worth_more_than_its_cost() {
+        // Sapling Nursery makes a 3/4 with every land. A plain permanent of
+        // its cost is worth 1 + 1.3 a mana, counted up to six.
+        let e = position("  battlefield A: \"Sapling Nursery\"");
+        let state = e.state();
+        let id = state.permanents_of(A).next().expect("the enchantment");
+        let plain = 1.0 + 1.3 * 6.0;
+        assert!(permanent_value(state, id) > plain);
+        assert!(printed_value(state, state.objects[id].def) > plain);
+    }
+
+    #[test]
+    fn a_mana_rock_counts_for_what_one_tap_makes() {
+        // Two artifacts of the same cost: one taps for one mana, the other for two.
+        let one = position("  battlefield A: \"Manalith\"");
+        let two = position("  battlefield A: \"Worn Powerstone\"");
+        let gain = side(two.state(), A).total - side(one.state(), A).total;
+        assert!((gain - (mana_value(1.4) - mana_value(0.7))).abs() < 1e-9, "{gain}");
+    }
 }

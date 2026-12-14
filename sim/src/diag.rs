@@ -24,6 +24,7 @@ use antikythera_core::turn::Step;
 use rayon::prelude::*;
 
 use crate::pilot;
+use crate::search;
 use crate::study::{DeckIn, MAX_DECISIONS};
 
 fn permanent(state: &GameState, id: ObjId) -> String {
@@ -198,6 +199,10 @@ struct CardUse {
     /// In hand when the game ended.
     stuck: u32,
     countered: u32,
+    /// Games with a copy in the opening hand (the hand kept, after
+    /// mulligans), and how many of those the deck won.
+    opened: u32,
+    opened_wins: u32,
 }
 
 #[derive(Default, Clone)]
@@ -250,6 +255,8 @@ fn merge(a: &mut DeckUse, b: &DeckUse) {
         c.activated += v.activated;
         c.stuck += v.stuck;
         c.countered += v.countered;
+        c.opened += v.opened;
+        c.opened_wins += v.opened_wins;
     }
 }
 
@@ -269,6 +276,9 @@ fn usage_game(pool: &Arc<CardPool>, decks: [&DeckIn; 2], pilots: [&str; 2], seed
         pilot::by_name(pilots[1], seed.wrapping_mul(31).wrapping_add(2)).expect("pilot checked"),
     ];
     let mut steps = 0u32;
+    // The hands kept: what each player holds at the first decision after
+    // the mulligans.
+    let mut kept: Option<[Vec<String>; 2]> = None;
     let result = loop {
         let d = match engine.current() {
             StepResult::Over(r) => break *r,
@@ -278,6 +288,10 @@ fn usage_game(pool: &Arc<CardPool>, decks: [&DeckIn; 2], pilots: [&str; 2], seed
             return None;
         }
         steps += 1;
+        if kept.is_none() && !matches!(d.kind, DecisionKind::Mulligan | DecisionKind::Bottom) {
+            let s = engine.state();
+            kept = Some([0, 1].map(|i| s.players[i].hand.iter().map(|id| s.name_of(*id).to_string()).collect()));
+        }
         let c = agents[d.player.index()].choose_in(&engine, &d);
         engine.step(c).ok()?;
     };
@@ -287,6 +301,14 @@ fn usage_game(pool: &Arc<CardPool>, decks: [&DeckIn; 2], pilots: [&str; 2], seed
         u.games = 1;
         u.turns = u64::from(state.turn_number);
         u.wins = u32::from(matches!(result, GameResult::Win { winner } if winner.index() == i));
+        if let Some(kept) = &kept {
+            let names: std::collections::BTreeSet<&String> = kept[i].iter().collect();
+            for name in names {
+                let c = u.cards.entry(name.clone()).or_default();
+                c.opened = 1;
+                c.opened_wins = u.wins;
+            }
+        }
         u.mulligans = u32::from(state.players[i].mulligans_taken);
         u.hand_at_end = state.players[i].hand.len() as u64;
         for id in &state.players[i].hand {
@@ -391,8 +413,13 @@ fn usage_game(pool: &Arc<CardPool>, decks: [&DeckIn; 2], pilots: [&str; 2], seed
 }
 
 /// Play `games` game 1s (alternating who is on the play) and print each
-/// deck's card usage.
-pub fn usage(pool: &Arc<CardPool>, decks: [&DeckIn; 2], pilots: [&str; 2], base_seed: u64, games: u32) {
+/// deck's card usage. With `overrules`, also where each deck's lookahead
+/// chose something else than its rule policy would have.
+pub fn usage(pool: &Arc<CardPool>, decks: [&DeckIn; 2], pilots: [&str; 2], base_seed: u64, games: u32, overrules: bool) {
+    if overrules {
+        search::take_overrules();
+        search::TALLY.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     let all: Vec<Option<[DeckUse; 2]>> = (0..u64::from(games))
         .into_par_iter()
         .map(|i| {
@@ -435,14 +462,17 @@ pub fn usage(pool: &Arc<CardPool>, decks: [&DeckIn; 2], pilots: [&str; 2], base_
             f64::from(u.spells_countered_by_me) / g
         );
         println!("  lost by: {:?}", u.lost_by);
-        println!("  {:34} {:>6} {:>6} {:>6} {:>7} {:>6} {:>6} {:>6} {:>6}", "card", "seen", "cast", "cast%", "avgturn", "offtrn", "land", "activ", "stuck%");
+        println!(
+            "  {:34} {:>6} {:>6} {:>6} {:>7} {:>6} {:>6} {:>6} {:>6} {:>6} {:>6}",
+            "card", "seen", "cast", "cast%", "avgturn", "offtrn", "land", "activ", "stuck%", "opened", "won%"
+        );
         for (name, c) in &u.cards {
             if c.seen == 0 && c.cast == 0 && c.activated == 0 {
                 continue;
             }
             let seen = f64::from(c.seen.max(1));
             println!(
-                "  {:34} {:>6} {:>6} {:>5.0}% {:>7.1} {:>6} {:>6} {:>6} {:>5.0}%{}",
+                "  {:34} {:>6} {:>6} {:>5.0}% {:>7.1} {:>6} {:>6} {:>6} {:>5.0}% {:>6} {:>6}{}",
                 name,
                 c.seen,
                 c.cast,
@@ -452,8 +482,53 @@ pub fn usage(pool: &Arc<CardPool>, decks: [&DeckIn; 2], pilots: [&str; 2], base_
                 c.played_land,
                 c.activated,
                 100.0 * f64::from(c.stuck) / seen,
+                c.opened,
+                if c.opened > 0 { format!("{:.0}%", 100.0 * f64::from(c.opened_wins) / f64::from(c.opened)) } else { "-".to_string() },
                 if c.countered > 0 { format!("  countered {}", c.countered) } else { String::new() }
             );
+        }
+    }
+    if overrules {
+        search::TALLY.store(false, std::sync::atomic::Ordering::Relaxed);
+        print_overrules(&search::take_overrules(), decks);
+    }
+}
+
+/// Where the lookahead chose something else than the rule policy would
+/// have, per deck: the pairs seen most often. A pair that comes up again
+/// and again is a rule the policy lacks.
+fn print_overrules(rows: &[search::Overrule], decks: [&DeckIn; 2]) {
+    use std::collections::HashMap;
+    // An ability reads as its whole text: keep what names it.
+    let short = |text: &str| -> String {
+        let t = match text.split_once(": ") {
+            Some((head, _)) if head.starts_with("activate ") => head,
+            _ => text,
+        };
+        t.chars().take(44).collect()
+    };
+    for (seat, deck) in decks.iter().enumerate() {
+        let mine: Vec<&search::Overrule> = rows.iter().filter(|r| r.seat == seat).collect();
+        let changed = mine.iter().filter(|r| !r.pick.is_empty()).count();
+        println!("\n{}: the lookahead chose something else than the policy at {} of {} priority decisions it looked at", deck.name, changed, mine.len());
+        if changed == 0 {
+            continue;
+        }
+        let mut pairs: HashMap<(String, String, String), (u32, f64, u32)> = HashMap::new();
+        for r in mine.iter().filter(|r| !r.pick.is_empty()) {
+            let e = pairs.entry((format!("{:?}", r.when), short(&r.policy), short(&r.pick))).or_insert((0, 0.0, 0));
+            e.0 += 1;
+            if r.margin.is_finite() {
+                e.1 += r.margin;
+                e.2 += 1;
+            }
+        }
+        let mut list: Vec<_> = pairs.into_iter().collect();
+        list.sort_by(|a, b| b.1.0.cmp(&a.1.0).then_with(|| a.0.cmp(&b.0)));
+        println!("  {:>5}  {:12} {:44}    {:44} {:>7}", "times", "when", "the policy alone", "the lookahead", "margin");
+        for ((when, policy, pick), (n, sum, k)) in list.into_iter().take(25) {
+            let margin = if k > 0 { format!("{:7.1}", sum / f64::from(k)) } else { "      -".to_string() };
+            println!("  {n:>5}  {when:12} {policy:44} -> {pick:44} {margin}");
         }
     }
 }

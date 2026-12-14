@@ -1,0 +1,4405 @@
+{
+  "tool": {
+    "name": "hillsim",
+    "version": "0.1.0"
+  },
+  "engine": {
+    "name": "antikythera",
+    "version": "bd2c20095e63f006bdc692cf5c2d517ff8a179ae"
+  },
+  "label": "exploratory simulation",
+  "board": "none",
+  "studies": [
+    {
+      "id": "410f75295dfbce2c",
+      "a": {
+        "name": "4c-control",
+        "hash": "cdf69a0fd38d",
+        "pilot": "skilled",
+        "list": "# 4c-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-4c-control-woe). Metagame share 9.8%.\n# The site's featured list for the archetype, not a specific player's.\n2 Consult the Star Charts\n1 Cori Mountain Monastery\n2 Day of Judgment\n2 Fire Magic\n2 Flashback\n2 Gloomlake Verge\n1 Godless Shrine\n4 Great Hall of the Biblioplex\n2 Hallowed Fountain\n4 Inevitable Defeat\n1 Island\n4 Jeskai Revelation\n1 Mistrise Village\n1 Multiversal Passage\n3 No More Lies\n1 Plains\n3 Sacred Foundry\n2 Sear\n2 Shattered Sanctum\n3 Spell Snare\n4 Steam Vents\n4 Stock Up\n1 Stormcarved Coast\n1 Sunbillow Verge\n1 Sundown Pass\n4 Tablet of Discovery\n2 Together as One\n\nsideboard\n2 Beza, the Bounding Spring\n2 Day of Judgment\n2 Emeritus of Ideation\n1 Fire Magic\n2 Flashfreeze\n2 Negate\n1 Outrageous Robbery\n2 Strategic Betrayal\n1 Thor, God of Thunder\n",
+        "unverified": [
+          {
+            "name": "Sundown Pass",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "azorius-momo",
+        "hash": "f3484234853b",
+        "pilot": "skilled",
+        "list": "# azorius-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe). Metagame share 8.7%.\n# The site's featured list for the archetype, not a specific player's.\n1 Curious Farm Animals\n4 Daydream\n4 Floodfarm Verge\n2 Get Lost\n2 Gleaming Bastion\n1 Guiding Hydra\n4 Hallowed Fountain\n1 Island\n2 Malcolm, Alluring Scoundrel\n4 Momo, Friendly Flier\n4 Multiversal Passage\n1 Nurturing Pixie\n6 Plains\n4 Practiced Offense\n4 Quantum Riddler\n4 Sage of the Skies\n4 Springleaf Drum\n4 Starfield Shepherd\n4 Steamcore Scholar\n\nsideboard\n2 Avatar's Wrath\n2 Exorcise\n2 No More Lies\n2 Rest in Peace\n4 Seam Rip\n1 Sphinx of False Conclusions\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Malcolm, Alluring Scoundrel",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 121071504196585,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 67,
+        "l": 33,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.67,
+        "lo": 0.5787956141405469,
+        "hi": 0.7612043858594532
+      },
+      "unresolved_range": [
+        0.67,
+        0.67
+      ],
+      "on_play": {
+        "w": 38,
+        "l": 12,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 29,
+        "l": 21,
+        "d": 0
+      },
+      "game1": {
+        "w": 67,
+        "l": 33,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 17.69,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "2 cards across the two decks are not verified."
+      ],
+      "digest": "1cd4f3c8507f1c9238282a1f297b2d1f23350f3cf46e9692dc8610027be4f9bf",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 8.307909391
+    },
+    {
+      "id": "88952752d1c00dcc",
+      "a": {
+        "name": "4c-control",
+        "hash": "cdf69a0fd38d",
+        "pilot": "skilled",
+        "list": "# 4c-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-4c-control-woe). Metagame share 9.8%.\n# The site's featured list for the archetype, not a specific player's.\n2 Consult the Star Charts\n1 Cori Mountain Monastery\n2 Day of Judgment\n2 Fire Magic\n2 Flashback\n2 Gloomlake Verge\n1 Godless Shrine\n4 Great Hall of the Biblioplex\n2 Hallowed Fountain\n4 Inevitable Defeat\n1 Island\n4 Jeskai Revelation\n1 Mistrise Village\n1 Multiversal Passage\n3 No More Lies\n1 Plains\n3 Sacred Foundry\n2 Sear\n2 Shattered Sanctum\n3 Spell Snare\n4 Steam Vents\n4 Stock Up\n1 Stormcarved Coast\n1 Sunbillow Verge\n1 Sundown Pass\n4 Tablet of Discovery\n2 Together as One\n\nsideboard\n2 Beza, the Bounding Spring\n2 Day of Judgment\n2 Emeritus of Ideation\n1 Fire Magic\n2 Flashfreeze\n2 Negate\n1 Outrageous Robbery\n2 Strategic Betrayal\n1 Thor, God of Thunder\n",
+        "unverified": [
+          {
+            "name": "Sundown Pass",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "boros-momo",
+        "hash": "0a9d41446b63",
+        "pilot": "skilled",
+        "list": "# boros-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-boros-momo-woe). Metagame share 2.8%. Goldfish calls it \"Boros Momo\".\n# The site's featured list for the archetype, not a specific player's.\n1 Abandoned Air Temple\n3 Captain James T. Kirk\n1 Erode\n1 Guiding Hydra\n3 Inspiring Vantage\n4 Momo, Friendly Flier\n3 Mountain\n2 Multiversal Passage\n4 Nova Hellkite\n4 Nurturing Pixie\n4 Plains\n2 Practiced Offense\n4 Sacred Foundry\n4 Sage of the Skies\n2 Springleaf Drum\n4 Starfield Shepherd\n2 Starting Town\n4 Sunbillow Verge\n4 The Naked Time\n4 Torch the Tower\n\nsideboard\n2 Authority of the Consuls\n3 Clarion Conqueror\n1 Erode\n2 Rest in Peace\n2 Seam Rip\n2 Sheltered by Ghosts\n3 Sunspine Lynx\n",
+        "unverified": []
+      },
+      "base_seed": 202447494579177,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 62,
+        "l": 38,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.62,
+        "lo": 0.5334261009310542,
+        "hi": 0.7065738990689457
+      },
+      "unresolved_range": [
+        0.62,
+        0.62
+      ],
+      "on_play": {
+        "w": 32,
+        "l": 18,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 30,
+        "l": 20,
+        "d": 0
+      },
+      "game1": {
+        "w": 62,
+        "l": 38,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 17.06,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "5a2d076437e6ad2d68573e39cd4a196ea726e181c39f400e4d82d2a4dd79c683",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 6.021815458
+    },
+    {
+      "id": "5f0fb82673ca52ec",
+      "a": {
+        "name": "4c-control",
+        "hash": "cdf69a0fd38d",
+        "pilot": "skilled",
+        "list": "# 4c-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-4c-control-woe). Metagame share 9.8%.\n# The site's featured list for the archetype, not a specific player's.\n2 Consult the Star Charts\n1 Cori Mountain Monastery\n2 Day of Judgment\n2 Fire Magic\n2 Flashback\n2 Gloomlake Verge\n1 Godless Shrine\n4 Great Hall of the Biblioplex\n2 Hallowed Fountain\n4 Inevitable Defeat\n1 Island\n4 Jeskai Revelation\n1 Mistrise Village\n1 Multiversal Passage\n3 No More Lies\n1 Plains\n3 Sacred Foundry\n2 Sear\n2 Shattered Sanctum\n3 Spell Snare\n4 Steam Vents\n4 Stock Up\n1 Stormcarved Coast\n1 Sunbillow Verge\n1 Sundown Pass\n4 Tablet of Discovery\n2 Together as One\n\nsideboard\n2 Beza, the Bounding Spring\n2 Day of Judgment\n2 Emeritus of Ideation\n1 Fire Magic\n2 Flashfreeze\n2 Negate\n1 Outrageous Robbery\n2 Strategic Betrayal\n1 Thor, God of Thunder\n",
+        "unverified": [
+          {
+            "name": "Sundown Pass",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "dimir-midrange",
+        "hash": "f6b2d3d25bc9",
+        "pilot": "skilled",
+        "list": "# dimir-midrange: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe). Metagame share 5.3%.\n# The site's featured list for the archetype, not a specific player's.\n2 Bitter Triumph\n4 Dream Beavers\n4 Enduring Curiosity\n3 Floodpits Drowner\n2 Fountainport\n4 Gloomlake Verge\n2 Hidden Lair\n4 Island\n4 Kaito, Bane of Nightmares\n1 Multiversal Passage\n3 Requiting Hex\n1 Restless Reef\n2 Salt Vampire\n2 Shoot the Sheriff\n1 Soulstone Sanctuary\n2 Spell Snare\n4 Spyglass Siren\n1 Starting Town\n1 Strategic Betrayal\n4 Swamp\n1 The Wondrous Wasp\n1 Tishana's Tidebinder\n1 Wan Shi Tong, Librarian\n4 Watery Grave\n2 We Say Thee Nay!\n\nsideboard\n1 Annul\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n4 Duress\n2 Flashfreeze\n1 Head of the Hunt\n1 Requiting Hex\n1 Spell Snare\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "base_seed": 150808733680617,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 48,
+        "l": 52,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.48,
+        "lo": 0.3753833665232913,
+        "hi": 0.5846166334767087
+      },
+      "unresolved_range": [
+        0.48,
+        0.48
+      ],
+      "on_play": {
+        "w": 28,
+        "l": 22,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 20,
+        "l": 30,
+        "d": 0
+      },
+      "game1": {
+        "w": 48,
+        "l": 52,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 18.77,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "d6a6e09b4ad70f313fe18873280182f5b75ba9c3da0c5a30cabe51edadccf121",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 8.635433447
+    },
+    {
+      "id": "1bc2a449e77965c6",
+      "a": {
+        "name": "4c-control",
+        "hash": "cdf69a0fd38d",
+        "pilot": "skilled",
+        "list": "# 4c-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-4c-control-woe). Metagame share 9.8%.\n# The site's featured list for the archetype, not a specific player's.\n2 Consult the Star Charts\n1 Cori Mountain Monastery\n2 Day of Judgment\n2 Fire Magic\n2 Flashback\n2 Gloomlake Verge\n1 Godless Shrine\n4 Great Hall of the Biblioplex\n2 Hallowed Fountain\n4 Inevitable Defeat\n1 Island\n4 Jeskai Revelation\n1 Mistrise Village\n1 Multiversal Passage\n3 No More Lies\n1 Plains\n3 Sacred Foundry\n2 Sear\n2 Shattered Sanctum\n3 Spell Snare\n4 Steam Vents\n4 Stock Up\n1 Stormcarved Coast\n1 Sunbillow Verge\n1 Sundown Pass\n4 Tablet of Discovery\n2 Together as One\n\nsideboard\n2 Beza, the Bounding Spring\n2 Day of Judgment\n2 Emeritus of Ideation\n1 Fire Magic\n2 Flashfreeze\n2 Negate\n1 Outrageous Robbery\n2 Strategic Betrayal\n1 Thor, God of Thunder\n",
+        "unverified": [
+          {
+            "name": "Sundown Pass",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "dimir-reanimator",
+        "hash": "1bcdb6494e16",
+        "pilot": "skilled",
+        "list": "# dimir-reanimator: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-reanimator-woe). Metagame share 5.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Bitter Triumph\n2 Cavern of Souls\n1 Deadly Cover-Up\n4 Deceit\n3 Duress\n1 Emeritus of Ideation\n4 Gloomlake Verge\n1 Harvester of Misery\n1 Island\n2 Overlord of the Balemurk\n4 Requiting Hex\n4 Restless Reef\n3 Seasoned Cryomancer\n4 Shipwreck Marsh\n1 Strategic Betrayal\n4 Superior Spider-Man\n4 Swamp\n2 The Theorist, Jace Beleren\n2 Theorix Charm\n2 Uldaros Theorix\n2 Undercity Sewers\n4 Watery Grave\n2 Winternight Stories\n\nsideboard\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n2 Doomsday Excruciator\n1 Duress\n1 Emeritus of Ideation\n2 Flashfreeze\n2 Georgiou, Terran Emperor\n1 Ghost Vacuum\n1 M.O.D.O.K.\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "base_seed": 183899007222761,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 47,
+        "l": 53,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.47,
+        "lo": 0.3674649328278369,
+        "hi": 0.5725350671721631
+      },
+      "unresolved_range": [
+        0.47,
+        0.47
+      ],
+      "on_play": {
+        "w": 23,
+        "l": 27,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 24,
+        "l": 26,
+        "d": 0
+      },
+      "game1": {
+        "w": 47,
+        "l": 53,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 22.79,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "eb61c9b34bcf31e02f817045aa5f053818f6c4f04f4dc390bbf69223816569c2",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 13.428518802
+    },
+    {
+      "id": "9e3f830f11d376ed",
+      "a": {
+        "name": "4c-control",
+        "hash": "cdf69a0fd38d",
+        "pilot": "skilled",
+        "list": "# 4c-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-4c-control-woe). Metagame share 9.8%.\n# The site's featured list for the archetype, not a specific player's.\n2 Consult the Star Charts\n1 Cori Mountain Monastery\n2 Day of Judgment\n2 Fire Magic\n2 Flashback\n2 Gloomlake Verge\n1 Godless Shrine\n4 Great Hall of the Biblioplex\n2 Hallowed Fountain\n4 Inevitable Defeat\n1 Island\n4 Jeskai Revelation\n1 Mistrise Village\n1 Multiversal Passage\n3 No More Lies\n1 Plains\n3 Sacred Foundry\n2 Sear\n2 Shattered Sanctum\n3 Spell Snare\n4 Steam Vents\n4 Stock Up\n1 Stormcarved Coast\n1 Sunbillow Verge\n1 Sundown Pass\n4 Tablet of Discovery\n2 Together as One\n\nsideboard\n2 Beza, the Bounding Spring\n2 Day of Judgment\n2 Emeritus of Ideation\n1 Fire Magic\n2 Flashfreeze\n2 Negate\n1 Outrageous Robbery\n2 Strategic Betrayal\n1 Thor, God of Thunder\n",
+        "unverified": [
+          {
+            "name": "Sundown Pass",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "izzet-prowess",
+        "hash": "d6b6be4c1aa6",
+        "pilot": "skilled",
+        "list": "# izzet-prowess: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-prowess-woe). Metagame share 1.9%.\n# The site's featured list for the archetype, not a specific player's.\n4 Ancestral Anger\n1 Balmor, Battlemage Captain\n4 Callous Sell-Sword\n2 Drake Hatcher\n4 Elusive Otter\n4 Full Bore\n2 Mountain\n1 Multiversal Passage\n3 Opt\n4 Pompous Battlemage\n4 Riverpyre Verge\n3 Secret Identity\n4 Sleight of Hand\n4 Slickshot Show-Off\n4 Spirebluff Canal\n4 Starting Town\n4 Steam Vents\n4 Wild Ride\n\nsideboard\n2 Burst Lightning\n2 Colorstorm Stallion\n3 Into the Flood Maw\n1 Octopus Form\n3 Quantum Riddler\n1 Sear\n1 Soul-Guide Lantern\n2 Spell Pierce\n",
+        "unverified": [
+          {
+            "name": "Ancestral Anger",
+            "status": "unchecked"
+          },
+          {
+            "name": "Balmor, Battlemage Captain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Callous Sell-Sword",
+            "status": "unchecked"
+          },
+          {
+            "name": "Drake Hatcher",
+            "status": "unchecked"
+          },
+          {
+            "name": "Full Bore",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 142655023481833,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 39,
+        "l": 61,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.39,
+        "lo": 0.295918333348096,
+        "hi": 0.48408166665190405
+      },
+      "unresolved_range": [
+        0.39,
+        0.39
+      ],
+      "on_play": {
+        "w": 23,
+        "l": 27,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 16,
+        "l": 34,
+        "d": 0
+      },
+      "game1": {
+        "w": 39,
+        "l": 61,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 13.02,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "6 cards across the two decks are not verified."
+      ],
+      "digest": "a3ab637e31b7f7e97ba4aeb5dbc795270bdcf4c427e674ab9f813a345c7db2d9",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 3.586883439
+    },
+    {
+      "id": "606faea0eeeb4960",
+      "a": {
+        "name": "4c-control",
+        "hash": "cdf69a0fd38d",
+        "pilot": "skilled",
+        "list": "# 4c-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-4c-control-woe). Metagame share 9.8%.\n# The site's featured list for the archetype, not a specific player's.\n2 Consult the Star Charts\n1 Cori Mountain Monastery\n2 Day of Judgment\n2 Fire Magic\n2 Flashback\n2 Gloomlake Verge\n1 Godless Shrine\n4 Great Hall of the Biblioplex\n2 Hallowed Fountain\n4 Inevitable Defeat\n1 Island\n4 Jeskai Revelation\n1 Mistrise Village\n1 Multiversal Passage\n3 No More Lies\n1 Plains\n3 Sacred Foundry\n2 Sear\n2 Shattered Sanctum\n3 Spell Snare\n4 Steam Vents\n4 Stock Up\n1 Stormcarved Coast\n1 Sunbillow Verge\n1 Sundown Pass\n4 Tablet of Discovery\n2 Together as One\n\nsideboard\n2 Beza, the Bounding Spring\n2 Day of Judgment\n2 Emeritus of Ideation\n1 Fire Magic\n2 Flashfreeze\n2 Negate\n1 Outrageous Robbery\n2 Strategic Betrayal\n1 Thor, God of Thunder\n",
+        "unverified": [
+          {
+            "name": "Sundown Pass",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "izzet-spellementals",
+        "hash": "7f347553701f",
+        "pilot": "skilled",
+        "list": "# izzet-spellementals: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-spellementals-woe). Metagame share 4.5%.\n# The site's featured list for the archetype, not a specific player's.\n1 Abrade\n3 Burst Lightning\n1 Cavern of Souls\n4 Eddymurk Crab\n3 Flow State\n4 Hearth Elemental\n1 Impractical Joke\n6 Island\n4 Opt\n4 Prismari Charm\n4 Riverpyre Verge\n4 Sleight of Hand\n1 Spell Pierce\n2 Spell Snare\n1 Spider-Sense\n4 Spirebluff Canal\n4 Steam Vents\n1 Stock Up\n1 Stormcarved Coast\n4 Sunderflock\n2 Traumatic Critique\n1 Winternight Stories\n\nsideboard\n1 Abrade\n2 Bothersome Noisemaker\n3 Colorstorm Stallion\n1 Disdainful Stroke\n1 Fire Magic\n1 Flashfreeze\n2 Ghost Vacuum\n1 Ill-Timed Explosion\n2 Negate\n1 Ravenous Cosmozoan\n",
+        "unverified": []
+      },
+      "base_seed": 134012609758185,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 70,
+        "l": 30,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.7,
+        "lo": 0.6071345058700488,
+        "hi": 0.7928654941299511
+      },
+      "unresolved_range": [
+        0.7,
+        0.7
+      ],
+      "on_play": {
+        "w": 34,
+        "l": 16,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 36,
+        "l": 14,
+        "d": 0
+      },
+      "game1": {
+        "w": 70,
+        "l": 30,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 21.77,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "c31008a7856001424516104c2279866c36ecb0170ee5650f1be0efb4b10fabec",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 9.145092052
+    },
+    {
+      "id": "cd6c609291e8fb25",
+      "a": {
+        "name": "4c-control",
+        "hash": "cdf69a0fd38d",
+        "pilot": "skilled",
+        "list": "# 4c-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-4c-control-woe). Metagame share 9.8%.\n# The site's featured list for the archetype, not a specific player's.\n2 Consult the Star Charts\n1 Cori Mountain Monastery\n2 Day of Judgment\n2 Fire Magic\n2 Flashback\n2 Gloomlake Verge\n1 Godless Shrine\n4 Great Hall of the Biblioplex\n2 Hallowed Fountain\n4 Inevitable Defeat\n1 Island\n4 Jeskai Revelation\n1 Mistrise Village\n1 Multiversal Passage\n3 No More Lies\n1 Plains\n3 Sacred Foundry\n2 Sear\n2 Shattered Sanctum\n3 Spell Snare\n4 Steam Vents\n4 Stock Up\n1 Stormcarved Coast\n1 Sunbillow Verge\n1 Sundown Pass\n4 Tablet of Discovery\n2 Together as One\n\nsideboard\n2 Beza, the Bounding Spring\n2 Day of Judgment\n2 Emeritus of Ideation\n1 Fire Magic\n2 Flashfreeze\n2 Negate\n1 Outrageous Robbery\n2 Strategic Betrayal\n1 Thor, God of Thunder\n",
+        "unverified": [
+          {
+            "name": "Sundown Pass",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "lifegain",
+        "hash": "24047ce12d65",
+        "pilot": "skilled",
+        "list": "# lifegain: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-lifegain-woe). Metagame share 4.2%.\n# The site's featured list for the archetype, not a specific player's.\n4 Amalia Benavides Aguirre\n1 Aunt May\n4 Case of the Uneaten Feast\n3 Concealed Courtyard\n4 Enlightened Confidant\n2 Erode\n3 Federation Outpost\n4 Godless Shrine\n2 Great Arashin City\n4 Haliya, Guided by Light\n4 Hinterland Sanctifier\n1 Liliana the Faultless\n4 Lunar Convocation\n3 Moseo, Vein's New Dean\n4 Multiversal Passage\n3 Plains\n2 Salt Vampire\n2 Seam Rip\n2 Starscape Cleric\n4 Starting Town\n\nsideboard\n1 Crystal Barricade\n1 Day of Judgment\n3 Duress\n1 Enduring Innocence\n1 Essence Channeler\n1 Ghost Vacuum\n1 Professor Dellian Fel\n2 Pyrrhic Strike\n2 Salt Vampire\n2 Shattered Acolyte\n",
+        "unverified": [
+          {
+            "name": "Federation Outpost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hinterland Sanctifier",
+            "status": "tested",
+            "note": "supporting card in 9 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 246559274959849,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 58,
+        "l": 42,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.58,
+        "lo": 0.4856271225404247,
+        "hi": 0.6743728774595752
+      },
+      "unresolved_range": [
+        0.58,
+        0.58
+      ],
+      "on_play": {
+        "w": 29,
+        "l": 21,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 29,
+        "l": 21,
+        "d": 0
+      },
+      "game1": {
+        "w": 58,
+        "l": 42,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 19.8,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "3 cards across the two decks are not verified."
+      ],
+      "digest": "f8681a4b9aadb9be6b3afc4d5c342afff23b230d7bfefa68d74af34ed5c8ad22",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 10.130445611
+    },
+    {
+      "id": "57eab83497a46cf2",
+      "a": {
+        "name": "4c-control",
+        "hash": "cdf69a0fd38d",
+        "pilot": "skilled",
+        "list": "# 4c-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-4c-control-woe). Metagame share 9.8%.\n# The site's featured list for the archetype, not a specific player's.\n2 Consult the Star Charts\n1 Cori Mountain Monastery\n2 Day of Judgment\n2 Fire Magic\n2 Flashback\n2 Gloomlake Verge\n1 Godless Shrine\n4 Great Hall of the Biblioplex\n2 Hallowed Fountain\n4 Inevitable Defeat\n1 Island\n4 Jeskai Revelation\n1 Mistrise Village\n1 Multiversal Passage\n3 No More Lies\n1 Plains\n3 Sacred Foundry\n2 Sear\n2 Shattered Sanctum\n3 Spell Snare\n4 Steam Vents\n4 Stock Up\n1 Stormcarved Coast\n1 Sunbillow Verge\n1 Sundown Pass\n4 Tablet of Discovery\n2 Together as One\n\nsideboard\n2 Beza, the Bounding Spring\n2 Day of Judgment\n2 Emeritus of Ideation\n1 Fire Magic\n2 Flashfreeze\n2 Negate\n1 Outrageous Robbery\n2 Strategic Betrayal\n1 Thor, God of Thunder\n",
+        "unverified": [
+          {
+            "name": "Sundown Pass",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "0cabbae6f93f",
+        "pilot": "skilled",
+        "list": "# mono-green-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe). Metagame share 6.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n2 Bushwhack\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n2 Lumbering Worldwagon\n3 Mightform Harmonizer\n3 Mossborn Hydra\n4 Sapling Nursery\n4 Sazh's Chocobo\n\nsideboard\n3 Defend the Rider\n4 Hard-Hitting Question\n3 Karn, Argent Defender\n1 Mossborn Hydra\n2 Sandman, Shifting Scoundrel\n2 Test of Courage\n",
+        "unverified": [
+          {
+            "name": "Bushwhack",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          },
+          {
+            "name": "Lumbering Worldwagon",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 160535307879401,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 30,
+        "l": 70,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.3,
+        "lo": 0.22080404050710667,
+        "hi": 0.3791959594928933
+      },
+      "unresolved_range": [
+        0.3,
+        0.3
+      ],
+      "on_play": {
+        "w": 19,
+        "l": 31,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 11,
+        "l": 39,
+        "d": 0
+      },
+      "game1": {
+        "w": 30,
+        "l": 70,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 14.77,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "4 cards across the two decks are not verified."
+      ],
+      "digest": "769621a0626227759bf6d79e91eb8711773c3df13c966a7fbead837d8d6d1c00",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 5.990891145
+    },
+    {
+      "id": "05f7c58ce3c16afc",
+      "a": {
+        "name": "4c-control",
+        "hash": "cdf69a0fd38d",
+        "pilot": "skilled",
+        "list": "# 4c-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-4c-control-woe). Metagame share 9.8%.\n# The site's featured list for the archetype, not a specific player's.\n2 Consult the Star Charts\n1 Cori Mountain Monastery\n2 Day of Judgment\n2 Fire Magic\n2 Flashback\n2 Gloomlake Verge\n1 Godless Shrine\n4 Great Hall of the Biblioplex\n2 Hallowed Fountain\n4 Inevitable Defeat\n1 Island\n4 Jeskai Revelation\n1 Mistrise Village\n1 Multiversal Passage\n3 No More Lies\n1 Plains\n3 Sacred Foundry\n2 Sear\n2 Shattered Sanctum\n3 Spell Snare\n4 Steam Vents\n4 Stock Up\n1 Stormcarved Coast\n1 Sunbillow Verge\n1 Sundown Pass\n4 Tablet of Discovery\n2 Together as One\n\nsideboard\n2 Beza, the Bounding Spring\n2 Day of Judgment\n2 Emeritus of Ideation\n1 Fire Magic\n2 Flashfreeze\n2 Negate\n1 Outrageous Robbery\n2 Strategic Betrayal\n1 Thor, God of Thunder\n",
+        "unverified": [
+          {
+            "name": "Sundown Pass",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "selesnya-aggro",
+        "hash": "eb6376808a17",
+        "pilot": "skilled",
+        "list": "# selesnya-aggro: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe). Metagame share 6.0%. Goldfish calls it \"Selesnya Aggro\".\n# The site's featured list for the archetype, not a specific player's.\n2 Abandoned Air Temple\n4 Ambitious Augmenter\n4 Bejeweled Warg\n2 Brightglass Gearhulk\n6 Forest\n1 Guiding Hydra\n4 Hushwood Verge\n4 Llanowar Elves\n2 Meltstrider's Resolve\n4 Michelangelo, Weirdness to 11\n2 Multiversal Passage\n4 Ouroboroid\n4 Pawpatch Recruit\n2 Plains\n4 Practiced Offense\n2 Seam Rip\n3 Starting Town\n2 Surrak, Elusive Hunter\n4 Temple Garden\n\nsideboard\n1 Brightglass Gearhulk\n3 Clarion Conqueror\n4 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sheltered by Ghosts\n1 Skateboard\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Ambitious Augmenter",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 236610016773097,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 34,
+        "l": 66,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.34,
+        "lo": 0.26362618249687925,
+        "hi": 0.4163738175031208
+      },
+      "unresolved_range": [
+        0.34,
+        0.34
+      ],
+      "on_play": {
+        "w": 22,
+        "l": 28,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 12,
+        "l": 38,
+        "d": 0
+      },
+      "game1": {
+        "w": 34,
+        "l": 66,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 13.64,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "3 cards across the two decks are not verified."
+      ],
+      "digest": "ee99a4703a4dcebb18487d87ca0731db3a50cde05293c6a363b21cfd4a68778a",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 3.235858695
+    },
+    {
+      "id": "669508e92104a778",
+      "a": {
+        "name": "4c-control",
+        "hash": "cdf69a0fd38d",
+        "pilot": "skilled",
+        "list": "# 4c-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-4c-control-woe). Metagame share 9.8%.\n# The site's featured list for the archetype, not a specific player's.\n2 Consult the Star Charts\n1 Cori Mountain Monastery\n2 Day of Judgment\n2 Fire Magic\n2 Flashback\n2 Gloomlake Verge\n1 Godless Shrine\n4 Great Hall of the Biblioplex\n2 Hallowed Fountain\n4 Inevitable Defeat\n1 Island\n4 Jeskai Revelation\n1 Mistrise Village\n1 Multiversal Passage\n3 No More Lies\n1 Plains\n3 Sacred Foundry\n2 Sear\n2 Shattered Sanctum\n3 Spell Snare\n4 Steam Vents\n4 Stock Up\n1 Stormcarved Coast\n1 Sunbillow Verge\n1 Sundown Pass\n4 Tablet of Discovery\n2 Together as One\n\nsideboard\n2 Beza, the Bounding Spring\n2 Day of Judgment\n2 Emeritus of Ideation\n1 Fire Magic\n2 Flashfreeze\n2 Negate\n1 Outrageous Robbery\n2 Strategic Betrayal\n1 Thor, God of Thunder\n",
+        "unverified": [
+          {
+            "name": "Sundown Pass",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "selesnya-landfall",
+        "hash": "5091d29fb65b",
+        "pilot": "skilled",
+        "list": "# selesnya-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-landfall-woe). Metagame share 0.9%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n4 Fabled Passage\n10 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n4 Mossborn Hydra\n1 Plains\n3 Practiced Offense\n4 Sapling Nursery\n4 Sazh's Chocobo\n3 Sheltered by Ghosts\n4 Temple Garden\n\nsideboard\n1 Assemble the Players\n4 Clarion Conqueror\n2 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sandman, Shifting Scoundrel\n1 Sheltered by Ghosts\n2 Torpor Orb\n",
+        "unverified": [
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 87576597758953,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 20,
+        "l": 80,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.2,
+        "lo": 0.11145622551528539,
+        "hi": 0.28854377448471463
+      },
+      "unresolved_range": [
+        0.2,
+        0.2
+      ],
+      "on_play": {
+        "w": 11,
+        "l": 39,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 9,
+        "l": 41,
+        "d": 0
+      },
+      "game1": {
+        "w": 20,
+        "l": 80,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 14.51,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "2 cards across the two decks are not verified."
+      ],
+      "digest": "1bfb7e1404f31ad426397dd381bf33a080496e870960af7346636e6683572c6a",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 6.454222204
+    },
+    {
+      "id": "01c80a42ea384da7",
+      "a": {
+        "name": "azorius-momo",
+        "hash": "f3484234853b",
+        "pilot": "skilled",
+        "list": "# azorius-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe). Metagame share 8.7%.\n# The site's featured list for the archetype, not a specific player's.\n1 Curious Farm Animals\n4 Daydream\n4 Floodfarm Verge\n2 Get Lost\n2 Gleaming Bastion\n1 Guiding Hydra\n4 Hallowed Fountain\n1 Island\n2 Malcolm, Alluring Scoundrel\n4 Momo, Friendly Flier\n4 Multiversal Passage\n1 Nurturing Pixie\n6 Plains\n4 Practiced Offense\n4 Quantum Riddler\n4 Sage of the Skies\n4 Springleaf Drum\n4 Starfield Shepherd\n4 Steamcore Scholar\n\nsideboard\n2 Avatar's Wrath\n2 Exorcise\n2 No More Lies\n2 Rest in Peace\n4 Seam Rip\n1 Sphinx of False Conclusions\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Malcolm, Alluring Scoundrel",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "boros-momo",
+        "hash": "0a9d41446b63",
+        "pilot": "skilled",
+        "list": "# boros-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-boros-momo-woe). Metagame share 2.8%. Goldfish calls it \"Boros Momo\".\n# The site's featured list for the archetype, not a specific player's.\n1 Abandoned Air Temple\n3 Captain James T. Kirk\n1 Erode\n1 Guiding Hydra\n3 Inspiring Vantage\n4 Momo, Friendly Flier\n3 Mountain\n2 Multiversal Passage\n4 Nova Hellkite\n4 Nurturing Pixie\n4 Plains\n2 Practiced Offense\n4 Sacred Foundry\n4 Sage of the Skies\n2 Springleaf Drum\n4 Starfield Shepherd\n2 Starting Town\n4 Sunbillow Verge\n4 The Naked Time\n4 Torch the Tower\n\nsideboard\n2 Authority of the Consuls\n3 Clarion Conqueror\n1 Erode\n2 Rest in Peace\n2 Seam Rip\n2 Sheltered by Ghosts\n3 Sunspine Lynx\n",
+        "unverified": []
+      },
+      "base_seed": 218532247765993,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 52,
+        "l": 48,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.52,
+        "lo": 0.4231669477915727,
+        "hi": 0.6168330522084273
+      },
+      "unresolved_range": [
+        0.52,
+        0.52
+      ],
+      "on_play": {
+        "w": 31,
+        "l": 19,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 21,
+        "l": 29,
+        "d": 0
+      },
+      "game1": {
+        "w": 52,
+        "l": 48,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 15.22,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "e4db98de30fc594b4f9b6516673b40686cb62a3eb190d3ff21d403ea80d6d145",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 8.602368782
+    },
+    {
+      "id": "c4b834850ee012fb",
+      "a": {
+        "name": "azorius-momo",
+        "hash": "f3484234853b",
+        "pilot": "skilled",
+        "list": "# azorius-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe). Metagame share 8.7%.\n# The site's featured list for the archetype, not a specific player's.\n1 Curious Farm Animals\n4 Daydream\n4 Floodfarm Verge\n2 Get Lost\n2 Gleaming Bastion\n1 Guiding Hydra\n4 Hallowed Fountain\n1 Island\n2 Malcolm, Alluring Scoundrel\n4 Momo, Friendly Flier\n4 Multiversal Passage\n1 Nurturing Pixie\n6 Plains\n4 Practiced Offense\n4 Quantum Riddler\n4 Sage of the Skies\n4 Springleaf Drum\n4 Starfield Shepherd\n4 Steamcore Scholar\n\nsideboard\n2 Avatar's Wrath\n2 Exorcise\n2 No More Lies\n2 Rest in Peace\n4 Seam Rip\n1 Sphinx of False Conclusions\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Malcolm, Alluring Scoundrel",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "dimir-midrange",
+        "hash": "f6b2d3d25bc9",
+        "pilot": "skilled",
+        "list": "# dimir-midrange: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe). Metagame share 5.3%.\n# The site's featured list for the archetype, not a specific player's.\n2 Bitter Triumph\n4 Dream Beavers\n4 Enduring Curiosity\n3 Floodpits Drowner\n2 Fountainport\n4 Gloomlake Verge\n2 Hidden Lair\n4 Island\n4 Kaito, Bane of Nightmares\n1 Multiversal Passage\n3 Requiting Hex\n1 Restless Reef\n2 Salt Vampire\n2 Shoot the Sheriff\n1 Soulstone Sanctuary\n2 Spell Snare\n4 Spyglass Siren\n1 Starting Town\n1 Strategic Betrayal\n4 Swamp\n1 The Wondrous Wasp\n1 Tishana's Tidebinder\n1 Wan Shi Tong, Librarian\n4 Watery Grave\n2 We Say Thee Nay!\n\nsideboard\n1 Annul\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n4 Duress\n2 Flashfreeze\n1 Head of the Hunt\n1 Requiting Hex\n1 Spell Snare\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "base_seed": 128950755918825,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 54,
+        "l": 46,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.54,
+        "lo": 0.4436539570091227,
+        "hi": 0.6363460429908774
+      },
+      "unresolved_range": [
+        0.54,
+        0.54
+      ],
+      "on_play": {
+        "w": 34,
+        "l": 16,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 20,
+        "l": 30,
+        "d": 0
+      },
+      "game1": {
+        "w": 54,
+        "l": 46,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 15.83,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "ca596e4103a9dc50ebe24c62fe9f0ff24fc3addbb795b28110daa6181a22bca1",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 9.699146186
+    },
+    {
+      "id": "e7a37daed216fb89",
+      "a": {
+        "name": "azorius-momo",
+        "hash": "f3484234853b",
+        "pilot": "skilled",
+        "list": "# azorius-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe). Metagame share 8.7%.\n# The site's featured list for the archetype, not a specific player's.\n1 Curious Farm Animals\n4 Daydream\n4 Floodfarm Verge\n2 Get Lost\n2 Gleaming Bastion\n1 Guiding Hydra\n4 Hallowed Fountain\n1 Island\n2 Malcolm, Alluring Scoundrel\n4 Momo, Friendly Flier\n4 Multiversal Passage\n1 Nurturing Pixie\n6 Plains\n4 Practiced Offense\n4 Quantum Riddler\n4 Sage of the Skies\n4 Springleaf Drum\n4 Starfield Shepherd\n4 Steamcore Scholar\n\nsideboard\n2 Avatar's Wrath\n2 Exorcise\n2 No More Lies\n2 Rest in Peace\n4 Seam Rip\n1 Sphinx of False Conclusions\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Malcolm, Alluring Scoundrel",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "dimir-reanimator",
+        "hash": "1bcdb6494e16",
+        "pilot": "skilled",
+        "list": "# dimir-reanimator: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-reanimator-woe). Metagame share 5.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Bitter Triumph\n2 Cavern of Souls\n1 Deadly Cover-Up\n4 Deceit\n3 Duress\n1 Emeritus of Ideation\n4 Gloomlake Verge\n1 Harvester of Misery\n1 Island\n2 Overlord of the Balemurk\n4 Requiting Hex\n4 Restless Reef\n3 Seasoned Cryomancer\n4 Shipwreck Marsh\n1 Strategic Betrayal\n4 Superior Spider-Man\n4 Swamp\n2 The Theorist, Jace Beleren\n2 Theorix Charm\n2 Uldaros Theorix\n2 Undercity Sewers\n4 Watery Grave\n2 Winternight Stories\n\nsideboard\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n2 Doomsday Excruciator\n1 Duress\n1 Emeritus of Ideation\n2 Flashfreeze\n2 Georgiou, Terran Emperor\n1 Ghost Vacuum\n1 M.O.D.O.K.\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "base_seed": 237562794869737,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 49,
+        "l": 51,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.49,
+        "lo": 0.3993128454520708,
+        "hi": 0.5806871545479292
+      },
+      "unresolved_range": [
+        0.49,
+        0.49
+      ],
+      "on_play": {
+        "w": 23,
+        "l": 27,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 26,
+        "l": 24,
+        "d": 0
+      },
+      "game1": {
+        "w": 49,
+        "l": 51,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 16.69,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "12f8365c58318d934c1522fc3d4fdfd692db88bbe0dd8293659c1f2a1c29186c",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 10.679015088
+    },
+    {
+      "id": "d0ad8eff7d9cab69",
+      "a": {
+        "name": "azorius-momo",
+        "hash": "f3484234853b",
+        "pilot": "skilled",
+        "list": "# azorius-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe). Metagame share 8.7%.\n# The site's featured list for the archetype, not a specific player's.\n1 Curious Farm Animals\n4 Daydream\n4 Floodfarm Verge\n2 Get Lost\n2 Gleaming Bastion\n1 Guiding Hydra\n4 Hallowed Fountain\n1 Island\n2 Malcolm, Alluring Scoundrel\n4 Momo, Friendly Flier\n4 Multiversal Passage\n1 Nurturing Pixie\n6 Plains\n4 Practiced Offense\n4 Quantum Riddler\n4 Sage of the Skies\n4 Springleaf Drum\n4 Starfield Shepherd\n4 Steamcore Scholar\n\nsideboard\n2 Avatar's Wrath\n2 Exorcise\n2 No More Lies\n2 Rest in Peace\n4 Seam Rip\n1 Sphinx of False Conclusions\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Malcolm, Alluring Scoundrel",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "izzet-prowess",
+        "hash": "d6b6be4c1aa6",
+        "pilot": "skilled",
+        "list": "# izzet-prowess: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-prowess-woe). Metagame share 1.9%.\n# The site's featured list for the archetype, not a specific player's.\n4 Ancestral Anger\n1 Balmor, Battlemage Captain\n4 Callous Sell-Sword\n2 Drake Hatcher\n4 Elusive Otter\n4 Full Bore\n2 Mountain\n1 Multiversal Passage\n3 Opt\n4 Pompous Battlemage\n4 Riverpyre Verge\n3 Secret Identity\n4 Sleight of Hand\n4 Slickshot Show-Off\n4 Spirebluff Canal\n4 Starting Town\n4 Steam Vents\n4 Wild Ride\n\nsideboard\n2 Burst Lightning\n2 Colorstorm Stallion\n3 Into the Flood Maw\n1 Octopus Form\n3 Quantum Riddler\n1 Sear\n1 Soul-Guide Lantern\n2 Spell Pierce\n",
+        "unverified": [
+          {
+            "name": "Ancestral Anger",
+            "status": "unchecked"
+          },
+          {
+            "name": "Balmor, Battlemage Captain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Callous Sell-Sword",
+            "status": "unchecked"
+          },
+          {
+            "name": "Drake Hatcher",
+            "status": "unchecked"
+          },
+          {
+            "name": "Full Bore",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 133680672539625,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 56,
+        "l": 44,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.56,
+        "lo": 0.4565893622493315,
+        "hi": 0.6634106377506686
+      },
+      "unresolved_range": [
+        0.56,
+        0.56
+      ],
+      "on_play": {
+        "w": 31,
+        "l": 19,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 25,
+        "l": 25,
+        "d": 0
+      },
+      "game1": {
+        "w": 56,
+        "l": 44,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 10.63,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "6 cards across the two decks are not verified."
+      ],
+      "digest": "04511c52c2a40e1618db1dfa3691d9ae1f8f88716e4606c25f551c612c9aad75",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 4.194513762
+    },
+    {
+      "id": "25c7cef7ce4ba51f",
+      "a": {
+        "name": "azorius-momo",
+        "hash": "f3484234853b",
+        "pilot": "skilled",
+        "list": "# azorius-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe). Metagame share 8.7%.\n# The site's featured list for the archetype, not a specific player's.\n1 Curious Farm Animals\n4 Daydream\n4 Floodfarm Verge\n2 Get Lost\n2 Gleaming Bastion\n1 Guiding Hydra\n4 Hallowed Fountain\n1 Island\n2 Malcolm, Alluring Scoundrel\n4 Momo, Friendly Flier\n4 Multiversal Passage\n1 Nurturing Pixie\n6 Plains\n4 Practiced Offense\n4 Quantum Riddler\n4 Sage of the Skies\n4 Springleaf Drum\n4 Starfield Shepherd\n4 Steamcore Scholar\n\nsideboard\n2 Avatar's Wrath\n2 Exorcise\n2 No More Lies\n2 Rest in Peace\n4 Seam Rip\n1 Sphinx of False Conclusions\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Malcolm, Alluring Scoundrel",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "izzet-spellementals",
+        "hash": "7f347553701f",
+        "pilot": "skilled",
+        "list": "# izzet-spellementals: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-spellementals-woe). Metagame share 4.5%.\n# The site's featured list for the archetype, not a specific player's.\n1 Abrade\n3 Burst Lightning\n1 Cavern of Souls\n4 Eddymurk Crab\n3 Flow State\n4 Hearth Elemental\n1 Impractical Joke\n6 Island\n4 Opt\n4 Prismari Charm\n4 Riverpyre Verge\n4 Sleight of Hand\n1 Spell Pierce\n2 Spell Snare\n1 Spider-Sense\n4 Spirebluff Canal\n4 Steam Vents\n1 Stock Up\n1 Stormcarved Coast\n4 Sunderflock\n2 Traumatic Critique\n1 Winternight Stories\n\nsideboard\n1 Abrade\n2 Bothersome Noisemaker\n3 Colorstorm Stallion\n1 Disdainful Stroke\n1 Fire Magic\n1 Flashfreeze\n2 Ghost Vacuum\n1 Ill-Timed Explosion\n2 Negate\n1 Ravenous Cosmozoan\n",
+        "unverified": []
+      },
+      "base_seed": 217267782550505,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 38,
+        "l": 62,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.38,
+        "lo": 0.2890107698680772,
+        "hi": 0.4709892301319228
+      },
+      "unresolved_range": [
+        0.38,
+        0.38
+      ],
+      "on_play": {
+        "w": 20,
+        "l": 30,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 18,
+        "l": 32,
+        "d": 0
+      },
+      "game1": {
+        "w": 38,
+        "l": 62,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 15.42,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "852881972a771baabf3106018c5ada2c5cb5db34afe406c9386cf2054c778928",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 7.468837809
+    },
+    {
+      "id": "e203ab2323946501",
+      "a": {
+        "name": "azorius-momo",
+        "hash": "f3484234853b",
+        "pilot": "skilled",
+        "list": "# azorius-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe). Metagame share 8.7%.\n# The site's featured list for the archetype, not a specific player's.\n1 Curious Farm Animals\n4 Daydream\n4 Floodfarm Verge\n2 Get Lost\n2 Gleaming Bastion\n1 Guiding Hydra\n4 Hallowed Fountain\n1 Island\n2 Malcolm, Alluring Scoundrel\n4 Momo, Friendly Flier\n4 Multiversal Passage\n1 Nurturing Pixie\n6 Plains\n4 Practiced Offense\n4 Quantum Riddler\n4 Sage of the Skies\n4 Springleaf Drum\n4 Starfield Shepherd\n4 Steamcore Scholar\n\nsideboard\n2 Avatar's Wrath\n2 Exorcise\n2 No More Lies\n2 Rest in Peace\n4 Seam Rip\n1 Sphinx of False Conclusions\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Malcolm, Alluring Scoundrel",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "lifegain",
+        "hash": "24047ce12d65",
+        "pilot": "skilled",
+        "list": "# lifegain: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-lifegain-woe). Metagame share 4.2%.\n# The site's featured list for the archetype, not a specific player's.\n4 Amalia Benavides Aguirre\n1 Aunt May\n4 Case of the Uneaten Feast\n3 Concealed Courtyard\n4 Enlightened Confidant\n2 Erode\n3 Federation Outpost\n4 Godless Shrine\n2 Great Arashin City\n4 Haliya, Guided by Light\n4 Hinterland Sanctifier\n1 Liliana the Faultless\n4 Lunar Convocation\n3 Moseo, Vein's New Dean\n4 Multiversal Passage\n3 Plains\n2 Salt Vampire\n2 Seam Rip\n2 Starscape Cleric\n4 Starting Town\n\nsideboard\n1 Crystal Barricade\n1 Day of Judgment\n3 Duress\n1 Enduring Innocence\n1 Essence Channeler\n1 Ghost Vacuum\n1 Professor Dellian Fel\n2 Pyrrhic Strike\n2 Salt Vampire\n2 Shattered Acolyte\n",
+        "unverified": [
+          {
+            "name": "Federation Outpost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hinterland Sanctifier",
+            "status": "tested",
+            "note": "supporting card in 9 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 139751357154281,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 38,
+        "l": 62,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.38,
+        "lo": 0.27315880944130205,
+        "hi": 0.48684119055869796
+      },
+      "unresolved_range": [
+        0.38,
+        0.38
+      ],
+      "on_play": {
+        "w": 23,
+        "l": 27,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 15,
+        "l": 35,
+        "d": 0
+      },
+      "game1": {
+        "w": 38,
+        "l": 62,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 13.21,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "3 cards across the two decks are not verified."
+      ],
+      "digest": "f9f723bffcf17f9eadd978fd25cf27cdfc292c5dab0e095278a52e3b450bcd2d",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 10.666243927
+    },
+    {
+      "id": "28f46176bd36b675",
+      "a": {
+        "name": "azorius-momo",
+        "hash": "f3484234853b",
+        "pilot": "skilled",
+        "list": "# azorius-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe). Metagame share 8.7%.\n# The site's featured list for the archetype, not a specific player's.\n1 Curious Farm Animals\n4 Daydream\n4 Floodfarm Verge\n2 Get Lost\n2 Gleaming Bastion\n1 Guiding Hydra\n4 Hallowed Fountain\n1 Island\n2 Malcolm, Alluring Scoundrel\n4 Momo, Friendly Flier\n4 Multiversal Passage\n1 Nurturing Pixie\n6 Plains\n4 Practiced Offense\n4 Quantum Riddler\n4 Sage of the Skies\n4 Springleaf Drum\n4 Starfield Shepherd\n4 Steamcore Scholar\n\nsideboard\n2 Avatar's Wrath\n2 Exorcise\n2 No More Lies\n2 Rest in Peace\n4 Seam Rip\n1 Sphinx of False Conclusions\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Malcolm, Alluring Scoundrel",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "0cabbae6f93f",
+        "pilot": "skilled",
+        "list": "# mono-green-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe). Metagame share 6.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n2 Bushwhack\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n2 Lumbering Worldwagon\n3 Mightform Harmonizer\n3 Mossborn Hydra\n4 Sapling Nursery\n4 Sazh's Chocobo\n\nsideboard\n3 Defend the Rider\n4 Hard-Hitting Question\n3 Karn, Argent Defender\n1 Mossborn Hydra\n2 Sandman, Shifting Scoundrel\n2 Test of Courage\n",
+        "unverified": [
+          {
+            "name": "Bushwhack",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          },
+          {
+            "name": "Lumbering Worldwagon",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 146035598951401,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 32,
+        "l": 68,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.32,
+        "lo": 0.22398000208289942,
+        "hi": 0.4160199979171006
+      },
+      "unresolved_range": [
+        0.32,
+        0.32
+      ],
+      "on_play": {
+        "w": 20,
+        "l": 30,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 12,
+        "l": 38,
+        "d": 0
+      },
+      "game1": {
+        "w": 32,
+        "l": 68,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 10.81,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "4 cards across the two decks are not verified."
+      ],
+      "digest": "b65591f011943986a112df59ba3b4caa3c78745d6169c177fcece78f9e23f0ce",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 6.503610022
+    },
+    {
+      "id": "92d830728149ecae",
+      "a": {
+        "name": "azorius-momo",
+        "hash": "f3484234853b",
+        "pilot": "skilled",
+        "list": "# azorius-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe). Metagame share 8.7%.\n# The site's featured list for the archetype, not a specific player's.\n1 Curious Farm Animals\n4 Daydream\n4 Floodfarm Verge\n2 Get Lost\n2 Gleaming Bastion\n1 Guiding Hydra\n4 Hallowed Fountain\n1 Island\n2 Malcolm, Alluring Scoundrel\n4 Momo, Friendly Flier\n4 Multiversal Passage\n1 Nurturing Pixie\n6 Plains\n4 Practiced Offense\n4 Quantum Riddler\n4 Sage of the Skies\n4 Springleaf Drum\n4 Starfield Shepherd\n4 Steamcore Scholar\n\nsideboard\n2 Avatar's Wrath\n2 Exorcise\n2 No More Lies\n2 Rest in Peace\n4 Seam Rip\n1 Sphinx of False Conclusions\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Malcolm, Alluring Scoundrel",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "selesnya-aggro",
+        "hash": "eb6376808a17",
+        "pilot": "skilled",
+        "list": "# selesnya-aggro: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe). Metagame share 6.0%. Goldfish calls it \"Selesnya Aggro\".\n# The site's featured list for the archetype, not a specific player's.\n2 Abandoned Air Temple\n4 Ambitious Augmenter\n4 Bejeweled Warg\n2 Brightglass Gearhulk\n6 Forest\n1 Guiding Hydra\n4 Hushwood Verge\n4 Llanowar Elves\n2 Meltstrider's Resolve\n4 Michelangelo, Weirdness to 11\n2 Multiversal Passage\n4 Ouroboroid\n4 Pawpatch Recruit\n2 Plains\n4 Practiced Offense\n2 Seam Rip\n3 Starting Town\n2 Surrak, Elusive Hunter\n4 Temple Garden\n\nsideboard\n1 Brightglass Gearhulk\n3 Clarion Conqueror\n4 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sheltered by Ghosts\n1 Skateboard\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Ambitious Augmenter",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 9812859421673,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 30,
+        "l": 70,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.3,
+        "lo": 0.22591896329019145,
+        "hi": 0.3740810367098085
+      },
+      "unresolved_range": [
+        0.3,
+        0.3
+      ],
+      "on_play": {
+        "w": 19,
+        "l": 31,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 11,
+        "l": 39,
+        "d": 0
+      },
+      "game1": {
+        "w": 30,
+        "l": 70,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 10.46,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "3 cards across the two decks are not verified."
+      ],
+      "digest": "45590406f3fca0b2ea2bd65d73c37e84ab9427a91edc4e24bd7736574c9e0394",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 3.933103049
+    },
+    {
+      "id": "04d7c2cc2d11158d",
+      "a": {
+        "name": "azorius-momo",
+        "hash": "f3484234853b",
+        "pilot": "skilled",
+        "list": "# azorius-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe). Metagame share 8.7%.\n# The site's featured list for the archetype, not a specific player's.\n1 Curious Farm Animals\n4 Daydream\n4 Floodfarm Verge\n2 Get Lost\n2 Gleaming Bastion\n1 Guiding Hydra\n4 Hallowed Fountain\n1 Island\n2 Malcolm, Alluring Scoundrel\n4 Momo, Friendly Flier\n4 Multiversal Passage\n1 Nurturing Pixie\n6 Plains\n4 Practiced Offense\n4 Quantum Riddler\n4 Sage of the Skies\n4 Springleaf Drum\n4 Starfield Shepherd\n4 Steamcore Scholar\n\nsideboard\n2 Avatar's Wrath\n2 Exorcise\n2 No More Lies\n2 Rest in Peace\n4 Seam Rip\n1 Sphinx of False Conclusions\n2 The Theorist, Jace Beleren\n",
+        "unverified": [
+          {
+            "name": "Malcolm, Alluring Scoundrel",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "selesnya-landfall",
+        "hash": "5091d29fb65b",
+        "pilot": "skilled",
+        "list": "# selesnya-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-landfall-woe). Metagame share 0.9%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n4 Fabled Passage\n10 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n4 Mossborn Hydra\n1 Plains\n3 Practiced Offense\n4 Sapling Nursery\n4 Sazh's Chocobo\n3 Sheltered by Ghosts\n4 Temple Garden\n\nsideboard\n1 Assemble the Players\n4 Clarion Conqueror\n2 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sandman, Shifting Scoundrel\n1 Sheltered by Ghosts\n2 Torpor Orb\n",
+        "unverified": [
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 220914444665833,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 25,
+        "l": 75,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.25,
+        "lo": 0.16957612294846758,
+        "hi": 0.3304238770515324
+      },
+      "unresolved_range": [
+        0.25,
+        0.25
+      ],
+      "on_play": {
+        "w": 18,
+        "l": 32,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 7,
+        "l": 43,
+        "d": 0
+      },
+      "game1": {
+        "w": 25,
+        "l": 75,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 10.74,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "2 cards across the two decks are not verified."
+      ],
+      "digest": "0a26ac1c234243c945451cd7163ae827d9cb8736cdc0d7b46aeecca919e3d8e1",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 5.798876228
+    },
+    {
+      "id": "444f9f6c3e762a69",
+      "a": {
+        "name": "boros-momo",
+        "hash": "0a9d41446b63",
+        "pilot": "skilled",
+        "list": "# boros-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-boros-momo-woe). Metagame share 2.8%. Goldfish calls it \"Boros Momo\".\n# The site's featured list for the archetype, not a specific player's.\n1 Abandoned Air Temple\n3 Captain James T. Kirk\n1 Erode\n1 Guiding Hydra\n3 Inspiring Vantage\n4 Momo, Friendly Flier\n3 Mountain\n2 Multiversal Passage\n4 Nova Hellkite\n4 Nurturing Pixie\n4 Plains\n2 Practiced Offense\n4 Sacred Foundry\n4 Sage of the Skies\n2 Springleaf Drum\n4 Starfield Shepherd\n2 Starting Town\n4 Sunbillow Verge\n4 The Naked Time\n4 Torch the Tower\n\nsideboard\n2 Authority of the Consuls\n3 Clarion Conqueror\n1 Erode\n2 Rest in Peace\n2 Seam Rip\n2 Sheltered by Ghosts\n3 Sunspine Lynx\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "dimir-midrange",
+        "hash": "f6b2d3d25bc9",
+        "pilot": "skilled",
+        "list": "# dimir-midrange: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe). Metagame share 5.3%.\n# The site's featured list for the archetype, not a specific player's.\n2 Bitter Triumph\n4 Dream Beavers\n4 Enduring Curiosity\n3 Floodpits Drowner\n2 Fountainport\n4 Gloomlake Verge\n2 Hidden Lair\n4 Island\n4 Kaito, Bane of Nightmares\n1 Multiversal Passage\n3 Requiting Hex\n1 Restless Reef\n2 Salt Vampire\n2 Shoot the Sheriff\n1 Soulstone Sanctuary\n2 Spell Snare\n4 Spyglass Siren\n1 Starting Town\n1 Strategic Betrayal\n4 Swamp\n1 The Wondrous Wasp\n1 Tishana's Tidebinder\n1 Wan Shi Tong, Librarian\n4 Watery Grave\n2 We Say Thee Nay!\n\nsideboard\n1 Annul\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n4 Duress\n2 Flashfreeze\n1 Head of the Hunt\n1 Requiting Hex\n1 Spell Snare\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "base_seed": 114370432467945,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 61,
+        "l": 39,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.61,
+        "lo": 0.5201815163788656,
+        "hi": 0.6998184836211344
+      },
+      "unresolved_range": [
+        0.61,
+        0.61
+      ],
+      "on_play": {
+        "w": 36,
+        "l": 14,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 25,
+        "l": 25,
+        "d": 0
+      },
+      "game1": {
+        "w": 61,
+        "l": 39,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 15.62,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points."
+      ],
+      "digest": "bcb1c01d8b55b289d6037c3484333091e192cc4ecf51d0a0e681dd806ebecbd8",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 5.076814314
+    },
+    {
+      "id": "d47358a36b025aa6",
+      "a": {
+        "name": "boros-momo",
+        "hash": "0a9d41446b63",
+        "pilot": "skilled",
+        "list": "# boros-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-boros-momo-woe). Metagame share 2.8%. Goldfish calls it \"Boros Momo\".\n# The site's featured list for the archetype, not a specific player's.\n1 Abandoned Air Temple\n3 Captain James T. Kirk\n1 Erode\n1 Guiding Hydra\n3 Inspiring Vantage\n4 Momo, Friendly Flier\n3 Mountain\n2 Multiversal Passage\n4 Nova Hellkite\n4 Nurturing Pixie\n4 Plains\n2 Practiced Offense\n4 Sacred Foundry\n4 Sage of the Skies\n2 Springleaf Drum\n4 Starfield Shepherd\n2 Starting Town\n4 Sunbillow Verge\n4 The Naked Time\n4 Torch the Tower\n\nsideboard\n2 Authority of the Consuls\n3 Clarion Conqueror\n1 Erode\n2 Rest in Peace\n2 Seam Rip\n2 Sheltered by Ghosts\n3 Sunspine Lynx\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "dimir-reanimator",
+        "hash": "1bcdb6494e16",
+        "pilot": "skilled",
+        "list": "# dimir-reanimator: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-reanimator-woe). Metagame share 5.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Bitter Triumph\n2 Cavern of Souls\n1 Deadly Cover-Up\n4 Deceit\n3 Duress\n1 Emeritus of Ideation\n4 Gloomlake Verge\n1 Harvester of Misery\n1 Island\n2 Overlord of the Balemurk\n4 Requiting Hex\n4 Restless Reef\n3 Seasoned Cryomancer\n4 Shipwreck Marsh\n1 Strategic Betrayal\n4 Superior Spider-Man\n4 Swamp\n2 The Theorist, Jace Beleren\n2 Theorix Charm\n2 Uldaros Theorix\n2 Undercity Sewers\n4 Watery Grave\n2 Winternight Stories\n\nsideboard\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n2 Doomsday Excruciator\n1 Duress\n1 Emeritus of Ideation\n2 Flashfreeze\n2 Georgiou, Terran Emperor\n1 Ghost Vacuum\n1 M.O.D.O.K.\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "base_seed": 88797677093865,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 46,
+        "l": 54,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.46,
+        "lo": 0.3721674320083946,
+        "hi": 0.5478325679916054
+      },
+      "unresolved_range": [
+        0.46,
+        0.46
+      ],
+      "on_play": {
+        "w": 26,
+        "l": 24,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 20,
+        "l": 30,
+        "d": 0
+      },
+      "game1": {
+        "w": 46,
+        "l": 54,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 16.28,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points."
+      ],
+      "digest": "3be1548736f16eaf141bd0901f0614ae7dc889689df341c1a7b77017e5d9b0c6",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 6.339102474
+    },
+    {
+      "id": "5d94a2ee36f1aa24",
+      "a": {
+        "name": "boros-momo",
+        "hash": "0a9d41446b63",
+        "pilot": "skilled",
+        "list": "# boros-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-boros-momo-woe). Metagame share 2.8%. Goldfish calls it \"Boros Momo\".\n# The site's featured list for the archetype, not a specific player's.\n1 Abandoned Air Temple\n3 Captain James T. Kirk\n1 Erode\n1 Guiding Hydra\n3 Inspiring Vantage\n4 Momo, Friendly Flier\n3 Mountain\n2 Multiversal Passage\n4 Nova Hellkite\n4 Nurturing Pixie\n4 Plains\n2 Practiced Offense\n4 Sacred Foundry\n4 Sage of the Skies\n2 Springleaf Drum\n4 Starfield Shepherd\n2 Starting Town\n4 Sunbillow Verge\n4 The Naked Time\n4 Torch the Tower\n\nsideboard\n2 Authority of the Consuls\n3 Clarion Conqueror\n1 Erode\n2 Rest in Peace\n2 Seam Rip\n2 Sheltered by Ghosts\n3 Sunspine Lynx\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "izzet-prowess",
+        "hash": "d6b6be4c1aa6",
+        "pilot": "skilled",
+        "list": "# izzet-prowess: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-prowess-woe). Metagame share 1.9%.\n# The site's featured list for the archetype, not a specific player's.\n4 Ancestral Anger\n1 Balmor, Battlemage Captain\n4 Callous Sell-Sword\n2 Drake Hatcher\n4 Elusive Otter\n4 Full Bore\n2 Mountain\n1 Multiversal Passage\n3 Opt\n4 Pompous Battlemage\n4 Riverpyre Verge\n3 Secret Identity\n4 Sleight of Hand\n4 Slickshot Show-Off\n4 Spirebluff Canal\n4 Starting Town\n4 Steam Vents\n4 Wild Ride\n\nsideboard\n2 Burst Lightning\n2 Colorstorm Stallion\n3 Into the Flood Maw\n1 Octopus Form\n3 Quantum Riddler\n1 Sear\n1 Soul-Guide Lantern\n2 Spell Pierce\n",
+        "unverified": [
+          {
+            "name": "Ancestral Anger",
+            "status": "unchecked"
+          },
+          {
+            "name": "Balmor, Battlemage Captain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Callous Sell-Sword",
+            "status": "unchecked"
+          },
+          {
+            "name": "Drake Hatcher",
+            "status": "unchecked"
+          },
+          {
+            "name": "Full Bore",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 147617069663209,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 64,
+        "l": 36,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.64,
+        "lo": 0.5428436311917741,
+        "hi": 0.7371563688082259
+      },
+      "unresolved_range": [
+        0.64,
+        0.64
+      ],
+      "on_play": {
+        "w": 35,
+        "l": 15,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 29,
+        "l": 21,
+        "d": 0
+      },
+      "game1": {
+        "w": 64,
+        "l": 36,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 10.93,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "5 cards across the two decks are not verified."
+      ],
+      "digest": "055ef6dcaa9e804421b95c2e982bcf8f96fa84defe06730ce7ab9d73f79132a8",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 3.694919424
+    },
+    {
+      "id": "9f5812b002f0b070",
+      "a": {
+        "name": "boros-momo",
+        "hash": "0a9d41446b63",
+        "pilot": "skilled",
+        "list": "# boros-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-boros-momo-woe). Metagame share 2.8%. Goldfish calls it \"Boros Momo\".\n# The site's featured list for the archetype, not a specific player's.\n1 Abandoned Air Temple\n3 Captain James T. Kirk\n1 Erode\n1 Guiding Hydra\n3 Inspiring Vantage\n4 Momo, Friendly Flier\n3 Mountain\n2 Multiversal Passage\n4 Nova Hellkite\n4 Nurturing Pixie\n4 Plains\n2 Practiced Offense\n4 Sacred Foundry\n4 Sage of the Skies\n2 Springleaf Drum\n4 Starfield Shepherd\n2 Starting Town\n4 Sunbillow Verge\n4 The Naked Time\n4 Torch the Tower\n\nsideboard\n2 Authority of the Consuls\n3 Clarion Conqueror\n1 Erode\n2 Rest in Peace\n2 Seam Rip\n2 Sheltered by Ghosts\n3 Sunspine Lynx\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "izzet-spellementals",
+        "hash": "7f347553701f",
+        "pilot": "skilled",
+        "list": "# izzet-spellementals: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-spellementals-woe). Metagame share 4.5%.\n# The site's featured list for the archetype, not a specific player's.\n1 Abrade\n3 Burst Lightning\n1 Cavern of Souls\n4 Eddymurk Crab\n3 Flow State\n4 Hearth Elemental\n1 Impractical Joke\n6 Island\n4 Opt\n4 Prismari Charm\n4 Riverpyre Verge\n4 Sleight of Hand\n1 Spell Pierce\n2 Spell Snare\n1 Spider-Sense\n4 Spirebluff Canal\n4 Steam Vents\n1 Stock Up\n1 Stormcarved Coast\n4 Sunderflock\n2 Traumatic Critique\n1 Winternight Stories\n\nsideboard\n1 Abrade\n2 Bothersome Noisemaker\n3 Colorstorm Stallion\n1 Disdainful Stroke\n1 Fire Magic\n1 Flashfreeze\n2 Ghost Vacuum\n1 Ill-Timed Explosion\n2 Negate\n1 Ravenous Cosmozoan\n",
+        "unverified": []
+      },
+      "base_seed": 53233015849961,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 24,
+        "l": 76,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.24,
+        "lo": 0.15962487947131898,
+        "hi": 0.320375120528681
+      },
+      "unresolved_range": [
+        0.24,
+        0.24
+      ],
+      "on_play": {
+        "w": 16,
+        "l": 34,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 8,
+        "l": 42,
+        "d": 0
+      },
+      "game1": {
+        "w": 24,
+        "l": 76,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 14.41,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points."
+      ],
+      "digest": "1c719b2fc4913cde98cb74c73f156269b323f76527031664eabcaacc25fe8bf1",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 4.67752004
+    },
+    {
+      "id": "c2868cb68e5cf3f0",
+      "a": {
+        "name": "boros-momo",
+        "hash": "0a9d41446b63",
+        "pilot": "skilled",
+        "list": "# boros-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-boros-momo-woe). Metagame share 2.8%. Goldfish calls it \"Boros Momo\".\n# The site's featured list for the archetype, not a specific player's.\n1 Abandoned Air Temple\n3 Captain James T. Kirk\n1 Erode\n1 Guiding Hydra\n3 Inspiring Vantage\n4 Momo, Friendly Flier\n3 Mountain\n2 Multiversal Passage\n4 Nova Hellkite\n4 Nurturing Pixie\n4 Plains\n2 Practiced Offense\n4 Sacred Foundry\n4 Sage of the Skies\n2 Springleaf Drum\n4 Starfield Shepherd\n2 Starting Town\n4 Sunbillow Verge\n4 The Naked Time\n4 Torch the Tower\n\nsideboard\n2 Authority of the Consuls\n3 Clarion Conqueror\n1 Erode\n2 Rest in Peace\n2 Seam Rip\n2 Sheltered by Ghosts\n3 Sunspine Lynx\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "lifegain",
+        "hash": "24047ce12d65",
+        "pilot": "skilled",
+        "list": "# lifegain: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-lifegain-woe). Metagame share 4.2%.\n# The site's featured list for the archetype, not a specific player's.\n4 Amalia Benavides Aguirre\n1 Aunt May\n4 Case of the Uneaten Feast\n3 Concealed Courtyard\n4 Enlightened Confidant\n2 Erode\n3 Federation Outpost\n4 Godless Shrine\n2 Great Arashin City\n4 Haliya, Guided by Light\n4 Hinterland Sanctifier\n1 Liliana the Faultless\n4 Lunar Convocation\n3 Moseo, Vein's New Dean\n4 Multiversal Passage\n3 Plains\n2 Salt Vampire\n2 Seam Rip\n2 Starscape Cleric\n4 Starting Town\n\nsideboard\n1 Crystal Barricade\n1 Day of Judgment\n3 Duress\n1 Enduring Innocence\n1 Essence Channeler\n1 Ghost Vacuum\n1 Professor Dellian Fel\n2 Pyrrhic Strike\n2 Salt Vampire\n2 Shattered Acolyte\n",
+        "unverified": [
+          {
+            "name": "Federation Outpost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hinterland Sanctifier",
+            "status": "tested",
+            "note": "supporting card in 9 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 184503389651945,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 39,
+        "l": 61,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.39,
+        "lo": 0.3001815163788656,
+        "hi": 0.47981848362113444
+      },
+      "unresolved_range": [
+        0.39,
+        0.39
+      ],
+      "on_play": {
+        "w": 25,
+        "l": 25,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 14,
+        "l": 36,
+        "d": 0
+      },
+      "game1": {
+        "w": 39,
+        "l": 61,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 13.87,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "2 cards across the two decks are not verified."
+      ],
+      "digest": "e8d75af333c0590b0e9daacae28be7da5e68e5af485b6da3c568a6873a675649",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 8.553672244
+    },
+    {
+      "id": "9b9dc2e17f7cb937",
+      "a": {
+        "name": "boros-momo",
+        "hash": "0a9d41446b63",
+        "pilot": "skilled",
+        "list": "# boros-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-boros-momo-woe). Metagame share 2.8%. Goldfish calls it \"Boros Momo\".\n# The site's featured list for the archetype, not a specific player's.\n1 Abandoned Air Temple\n3 Captain James T. Kirk\n1 Erode\n1 Guiding Hydra\n3 Inspiring Vantage\n4 Momo, Friendly Flier\n3 Mountain\n2 Multiversal Passage\n4 Nova Hellkite\n4 Nurturing Pixie\n4 Plains\n2 Practiced Offense\n4 Sacred Foundry\n4 Sage of the Skies\n2 Springleaf Drum\n4 Starfield Shepherd\n2 Starting Town\n4 Sunbillow Verge\n4 The Naked Time\n4 Torch the Tower\n\nsideboard\n2 Authority of the Consuls\n3 Clarion Conqueror\n1 Erode\n2 Rest in Peace\n2 Seam Rip\n2 Sheltered by Ghosts\n3 Sunspine Lynx\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "0cabbae6f93f",
+        "pilot": "skilled",
+        "list": "# mono-green-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe). Metagame share 6.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n2 Bushwhack\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n2 Lumbering Worldwagon\n3 Mightform Harmonizer\n3 Mossborn Hydra\n4 Sapling Nursery\n4 Sazh's Chocobo\n\nsideboard\n3 Defend the Rider\n4 Hard-Hitting Question\n3 Karn, Argent Defender\n1 Mossborn Hydra\n2 Sandman, Shifting Scoundrel\n2 Test of Courage\n",
+        "unverified": [
+          {
+            "name": "Bushwhack",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          },
+          {
+            "name": "Lumbering Worldwagon",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 134070759588841,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 30,
+        "l": 70,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.3,
+        "lo": 0.216,
+        "hi": 0.384
+      },
+      "unresolved_range": [
+        0.3,
+        0.3
+      ],
+      "on_play": {
+        "w": 20,
+        "l": 30,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 10,
+        "l": 40,
+        "d": 0
+      },
+      "game1": {
+        "w": 30,
+        "l": 70,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 10.78,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "3 cards across the two decks are not verified."
+      ],
+      "digest": "627f30dfd59af595d52ff115b2473ae8d8730206e4c02dd7996fb14cf2175f2b",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 5.252938448
+    },
+    {
+      "id": "7142cf8ea651102c",
+      "a": {
+        "name": "boros-momo",
+        "hash": "0a9d41446b63",
+        "pilot": "skilled",
+        "list": "# boros-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-boros-momo-woe). Metagame share 2.8%. Goldfish calls it \"Boros Momo\".\n# The site's featured list for the archetype, not a specific player's.\n1 Abandoned Air Temple\n3 Captain James T. Kirk\n1 Erode\n1 Guiding Hydra\n3 Inspiring Vantage\n4 Momo, Friendly Flier\n3 Mountain\n2 Multiversal Passage\n4 Nova Hellkite\n4 Nurturing Pixie\n4 Plains\n2 Practiced Offense\n4 Sacred Foundry\n4 Sage of the Skies\n2 Springleaf Drum\n4 Starfield Shepherd\n2 Starting Town\n4 Sunbillow Verge\n4 The Naked Time\n4 Torch the Tower\n\nsideboard\n2 Authority of the Consuls\n3 Clarion Conqueror\n1 Erode\n2 Rest in Peace\n2 Seam Rip\n2 Sheltered by Ghosts\n3 Sunspine Lynx\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "selesnya-aggro",
+        "hash": "eb6376808a17",
+        "pilot": "skilled",
+        "list": "# selesnya-aggro: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe). Metagame share 6.0%. Goldfish calls it \"Selesnya Aggro\".\n# The site's featured list for the archetype, not a specific player's.\n2 Abandoned Air Temple\n4 Ambitious Augmenter\n4 Bejeweled Warg\n2 Brightglass Gearhulk\n6 Forest\n1 Guiding Hydra\n4 Hushwood Verge\n4 Llanowar Elves\n2 Meltstrider's Resolve\n4 Michelangelo, Weirdness to 11\n2 Multiversal Passage\n4 Ouroboroid\n4 Pawpatch Recruit\n2 Plains\n4 Practiced Offense\n2 Seam Rip\n3 Starting Town\n2 Surrak, Elusive Hunter\n4 Temple Garden\n\nsideboard\n1 Brightglass Gearhulk\n3 Clarion Conqueror\n4 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sheltered by Ghosts\n1 Skateboard\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Ambitious Augmenter",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 93359586673641,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 33,
+        "l": 67,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.33,
+        "lo": 0.23459433979055538,
+        "hi": 0.42540566020944465
+      },
+      "unresolved_range": [
+        0.33,
+        0.33
+      ],
+      "on_play": {
+        "w": 18,
+        "l": 32,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 15,
+        "l": 35,
+        "d": 0
+      },
+      "game1": {
+        "w": 33,
+        "l": 67,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 10.98,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "2 cards across the two decks are not verified."
+      ],
+      "digest": "bf336920f74753aa2f9ece838ec224e41d4d8e856dccf189fd10c4b5347f056d",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 3.456005401
+    },
+    {
+      "id": "2f82a8f2587b90d2",
+      "a": {
+        "name": "boros-momo",
+        "hash": "0a9d41446b63",
+        "pilot": "skilled",
+        "list": "# boros-momo: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-boros-momo-woe). Metagame share 2.8%. Goldfish calls it \"Boros Momo\".\n# The site's featured list for the archetype, not a specific player's.\n1 Abandoned Air Temple\n3 Captain James T. Kirk\n1 Erode\n1 Guiding Hydra\n3 Inspiring Vantage\n4 Momo, Friendly Flier\n3 Mountain\n2 Multiversal Passage\n4 Nova Hellkite\n4 Nurturing Pixie\n4 Plains\n2 Practiced Offense\n4 Sacred Foundry\n4 Sage of the Skies\n2 Springleaf Drum\n4 Starfield Shepherd\n2 Starting Town\n4 Sunbillow Verge\n4 The Naked Time\n4 Torch the Tower\n\nsideboard\n2 Authority of the Consuls\n3 Clarion Conqueror\n1 Erode\n2 Rest in Peace\n2 Seam Rip\n2 Sheltered by Ghosts\n3 Sunspine Lynx\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "selesnya-landfall",
+        "hash": "5091d29fb65b",
+        "pilot": "skilled",
+        "list": "# selesnya-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-landfall-woe). Metagame share 0.9%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n4 Fabled Passage\n10 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n4 Mossborn Hydra\n1 Plains\n3 Practiced Offense\n4 Sapling Nursery\n4 Sazh's Chocobo\n3 Sheltered by Ghosts\n4 Temple Garden\n\nsideboard\n1 Assemble the Players\n4 Clarion Conqueror\n2 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sandman, Shifting Scoundrel\n1 Sheltered by Ghosts\n2 Torpor Orb\n",
+        "unverified": [
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 30306732082153,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 36,
+        "l": 64,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.36,
+        "lo": 0.26696581273531755,
+        "hi": 0.4530341872646824
+      },
+      "unresolved_range": [
+        0.36,
+        0.36
+      ],
+      "on_play": {
+        "w": 21,
+        "l": 29,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 15,
+        "l": 35,
+        "d": 0
+      },
+      "game1": {
+        "w": 36,
+        "l": 64,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 10.87,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "5e98a257f20b50ede35f0c21d0d497c1fd2170730eee7b9d4323a215ba9f0988",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 4.807155034
+    },
+    {
+      "id": "e2f7eede3664d19c",
+      "a": {
+        "name": "dimir-midrange",
+        "hash": "f6b2d3d25bc9",
+        "pilot": "skilled",
+        "list": "# dimir-midrange: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe). Metagame share 5.3%.\n# The site's featured list for the archetype, not a specific player's.\n2 Bitter Triumph\n4 Dream Beavers\n4 Enduring Curiosity\n3 Floodpits Drowner\n2 Fountainport\n4 Gloomlake Verge\n2 Hidden Lair\n4 Island\n4 Kaito, Bane of Nightmares\n1 Multiversal Passage\n3 Requiting Hex\n1 Restless Reef\n2 Salt Vampire\n2 Shoot the Sheriff\n1 Soulstone Sanctuary\n2 Spell Snare\n4 Spyglass Siren\n1 Starting Town\n1 Strategic Betrayal\n4 Swamp\n1 The Wondrous Wasp\n1 Tishana's Tidebinder\n1 Wan Shi Tong, Librarian\n4 Watery Grave\n2 We Say Thee Nay!\n\nsideboard\n1 Annul\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n4 Duress\n2 Flashfreeze\n1 Head of the Hunt\n1 Requiting Hex\n1 Spell Snare\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "dimir-reanimator",
+        "hash": "1bcdb6494e16",
+        "pilot": "skilled",
+        "list": "# dimir-reanimator: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-reanimator-woe). Metagame share 5.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Bitter Triumph\n2 Cavern of Souls\n1 Deadly Cover-Up\n4 Deceit\n3 Duress\n1 Emeritus of Ideation\n4 Gloomlake Verge\n1 Harvester of Misery\n1 Island\n2 Overlord of the Balemurk\n4 Requiting Hex\n4 Restless Reef\n3 Seasoned Cryomancer\n4 Shipwreck Marsh\n1 Strategic Betrayal\n4 Superior Spider-Man\n4 Swamp\n2 The Theorist, Jace Beleren\n2 Theorix Charm\n2 Uldaros Theorix\n2 Undercity Sewers\n4 Watery Grave\n2 Winternight Stories\n\nsideboard\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n2 Doomsday Excruciator\n1 Duress\n1 Emeritus of Ideation\n2 Flashfreeze\n2 Georgiou, Terran Emperor\n1 Ghost Vacuum\n1 M.O.D.O.K.\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "base_seed": 169105646683113,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 54,
+        "l": 46,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.54,
+        "lo": 0.43966775194385416,
+        "hi": 0.640332248056146
+      },
+      "unresolved_range": [
+        0.54,
+        0.54
+      ],
+      "on_play": {
+        "w": 33,
+        "l": 17,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 21,
+        "l": 29,
+        "d": 0
+      },
+      "game1": {
+        "w": 54,
+        "l": 46,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 17.8,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points."
+      ],
+      "digest": "af199a74531db727423c6ff3d1f7c869d247f6543357aded4006e9b27b5bfe28",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 9.720039703
+    },
+    {
+      "id": "ee8baf3c5543c2f9",
+      "a": {
+        "name": "dimir-midrange",
+        "hash": "f6b2d3d25bc9",
+        "pilot": "skilled",
+        "list": "# dimir-midrange: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe). Metagame share 5.3%.\n# The site's featured list for the archetype, not a specific player's.\n2 Bitter Triumph\n4 Dream Beavers\n4 Enduring Curiosity\n3 Floodpits Drowner\n2 Fountainport\n4 Gloomlake Verge\n2 Hidden Lair\n4 Island\n4 Kaito, Bane of Nightmares\n1 Multiversal Passage\n3 Requiting Hex\n1 Restless Reef\n2 Salt Vampire\n2 Shoot the Sheriff\n1 Soulstone Sanctuary\n2 Spell Snare\n4 Spyglass Siren\n1 Starting Town\n1 Strategic Betrayal\n4 Swamp\n1 The Wondrous Wasp\n1 Tishana's Tidebinder\n1 Wan Shi Tong, Librarian\n4 Watery Grave\n2 We Say Thee Nay!\n\nsideboard\n1 Annul\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n4 Duress\n2 Flashfreeze\n1 Head of the Hunt\n1 Requiting Hex\n1 Spell Snare\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "izzet-prowess",
+        "hash": "d6b6be4c1aa6",
+        "pilot": "skilled",
+        "list": "# izzet-prowess: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-prowess-woe). Metagame share 1.9%.\n# The site's featured list for the archetype, not a specific player's.\n4 Ancestral Anger\n1 Balmor, Battlemage Captain\n4 Callous Sell-Sword\n2 Drake Hatcher\n4 Elusive Otter\n4 Full Bore\n2 Mountain\n1 Multiversal Passage\n3 Opt\n4 Pompous Battlemage\n4 Riverpyre Verge\n3 Secret Identity\n4 Sleight of Hand\n4 Slickshot Show-Off\n4 Spirebluff Canal\n4 Starting Town\n4 Steam Vents\n4 Wild Ride\n\nsideboard\n2 Burst Lightning\n2 Colorstorm Stallion\n3 Into the Flood Maw\n1 Octopus Form\n3 Quantum Riddler\n1 Sear\n1 Soul-Guide Lantern\n2 Spell Pierce\n",
+        "unverified": [
+          {
+            "name": "Ancestral Anger",
+            "status": "unchecked"
+          },
+          {
+            "name": "Balmor, Battlemage Captain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Callous Sell-Sword",
+            "status": "unchecked"
+          },
+          {
+            "name": "Drake Hatcher",
+            "status": "unchecked"
+          },
+          {
+            "name": "Full Bore",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 45105025123305,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 70,
+        "l": 30,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.7,
+        "lo": 0.6030051547761428,
+        "hi": 0.7969948452238571
+      },
+      "unresolved_range": [
+        0.7,
+        0.7
+      ],
+      "on_play": {
+        "w": 37,
+        "l": 13,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 33,
+        "l": 17,
+        "d": 0
+      },
+      "game1": {
+        "w": 70,
+        "l": 30,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 12.95,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "5 cards across the two decks are not verified."
+      ],
+      "digest": "403d91c78a7b1c367008ab109101e8cbd16414e8cbc330e0530486d4518df824",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 3.907385139
+    },
+    {
+      "id": "df2252cafb761b03",
+      "a": {
+        "name": "dimir-midrange",
+        "hash": "f6b2d3d25bc9",
+        "pilot": "skilled",
+        "list": "# dimir-midrange: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe). Metagame share 5.3%.\n# The site's featured list for the archetype, not a specific player's.\n2 Bitter Triumph\n4 Dream Beavers\n4 Enduring Curiosity\n3 Floodpits Drowner\n2 Fountainport\n4 Gloomlake Verge\n2 Hidden Lair\n4 Island\n4 Kaito, Bane of Nightmares\n1 Multiversal Passage\n3 Requiting Hex\n1 Restless Reef\n2 Salt Vampire\n2 Shoot the Sheriff\n1 Soulstone Sanctuary\n2 Spell Snare\n4 Spyglass Siren\n1 Starting Town\n1 Strategic Betrayal\n4 Swamp\n1 The Wondrous Wasp\n1 Tishana's Tidebinder\n1 Wan Shi Tong, Librarian\n4 Watery Grave\n2 We Say Thee Nay!\n\nsideboard\n1 Annul\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n4 Duress\n2 Flashfreeze\n1 Head of the Hunt\n1 Requiting Hex\n1 Spell Snare\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "izzet-spellementals",
+        "hash": "7f347553701f",
+        "pilot": "skilled",
+        "list": "# izzet-spellementals: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-spellementals-woe). Metagame share 4.5%.\n# The site's featured list for the archetype, not a specific player's.\n1 Abrade\n3 Burst Lightning\n1 Cavern of Souls\n4 Eddymurk Crab\n3 Flow State\n4 Hearth Elemental\n1 Impractical Joke\n6 Island\n4 Opt\n4 Prismari Charm\n4 Riverpyre Verge\n4 Sleight of Hand\n1 Spell Pierce\n2 Spell Snare\n1 Spider-Sense\n4 Spirebluff Canal\n4 Steam Vents\n1 Stock Up\n1 Stormcarved Coast\n4 Sunderflock\n2 Traumatic Critique\n1 Winternight Stories\n\nsideboard\n1 Abrade\n2 Bothersome Noisemaker\n3 Colorstorm Stallion\n1 Disdainful Stroke\n1 Fire Magic\n1 Flashfreeze\n2 Ghost Vacuum\n1 Ill-Timed Explosion\n2 Negate\n1 Ravenous Cosmozoan\n",
+        "unverified": []
+      },
+      "base_seed": 96215823811561,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 51,
+        "l": 49,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.51,
+        "lo": 0.4110446565363952,
+        "hi": 0.6089553434636048
+      },
+      "unresolved_range": [
+        0.51,
+        0.51
+      ],
+      "on_play": {
+        "w": 24,
+        "l": 26,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 27,
+        "l": 23,
+        "d": 0
+      },
+      "game1": {
+        "w": 51,
+        "l": 49,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 16.67,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points."
+      ],
+      "digest": "e487d137139f0687187c893a25b9badef155d7dc46c82ad8d4b392ca5e5f8502",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 5.230387168
+    },
+    {
+      "id": "9419ac0f667c91b0",
+      "a": {
+        "name": "dimir-midrange",
+        "hash": "f6b2d3d25bc9",
+        "pilot": "skilled",
+        "list": "# dimir-midrange: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe). Metagame share 5.3%.\n# The site's featured list for the archetype, not a specific player's.\n2 Bitter Triumph\n4 Dream Beavers\n4 Enduring Curiosity\n3 Floodpits Drowner\n2 Fountainport\n4 Gloomlake Verge\n2 Hidden Lair\n4 Island\n4 Kaito, Bane of Nightmares\n1 Multiversal Passage\n3 Requiting Hex\n1 Restless Reef\n2 Salt Vampire\n2 Shoot the Sheriff\n1 Soulstone Sanctuary\n2 Spell Snare\n4 Spyglass Siren\n1 Starting Town\n1 Strategic Betrayal\n4 Swamp\n1 The Wondrous Wasp\n1 Tishana's Tidebinder\n1 Wan Shi Tong, Librarian\n4 Watery Grave\n2 We Say Thee Nay!\n\nsideboard\n1 Annul\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n4 Duress\n2 Flashfreeze\n1 Head of the Hunt\n1 Requiting Hex\n1 Spell Snare\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "lifegain",
+        "hash": "24047ce12d65",
+        "pilot": "skilled",
+        "list": "# lifegain: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-lifegain-woe). Metagame share 4.2%.\n# The site's featured list for the archetype, not a specific player's.\n4 Amalia Benavides Aguirre\n1 Aunt May\n4 Case of the Uneaten Feast\n3 Concealed Courtyard\n4 Enlightened Confidant\n2 Erode\n3 Federation Outpost\n4 Godless Shrine\n2 Great Arashin City\n4 Haliya, Guided by Light\n4 Hinterland Sanctifier\n1 Liliana the Faultless\n4 Lunar Convocation\n3 Moseo, Vein's New Dean\n4 Multiversal Passage\n3 Plains\n2 Salt Vampire\n2 Seam Rip\n2 Starscape Cleric\n4 Starting Town\n\nsideboard\n1 Crystal Barricade\n1 Day of Judgment\n3 Duress\n1 Enduring Innocence\n1 Essence Channeler\n1 Ghost Vacuum\n1 Professor Dellian Fel\n2 Pyrrhic Strike\n2 Salt Vampire\n2 Shattered Acolyte\n",
+        "unverified": [
+          {
+            "name": "Federation Outpost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hinterland Sanctifier",
+            "status": "tested",
+            "note": "supporting card in 9 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 51802657522665,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 33,
+        "l": 67,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.33,
+        "lo": 0.24319999999999997,
+        "hi": 0.41680000000000006
+      },
+      "unresolved_range": [
+        0.33,
+        0.33
+      ],
+      "on_play": {
+        "w": 20,
+        "l": 30,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 13,
+        "l": 37,
+        "d": 0
+      },
+      "game1": {
+        "w": 33,
+        "l": 67,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 16.49,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "2 cards across the two decks are not verified."
+      ],
+      "digest": "d562e7c144c681b70a1769f4f4632546f89b241d444b166b51f8fde4857fe786",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 9.83029763
+    },
+    {
+      "id": "1cb7d56319c2e96f",
+      "a": {
+        "name": "dimir-midrange",
+        "hash": "f6b2d3d25bc9",
+        "pilot": "skilled",
+        "list": "# dimir-midrange: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe). Metagame share 5.3%.\n# The site's featured list for the archetype, not a specific player's.\n2 Bitter Triumph\n4 Dream Beavers\n4 Enduring Curiosity\n3 Floodpits Drowner\n2 Fountainport\n4 Gloomlake Verge\n2 Hidden Lair\n4 Island\n4 Kaito, Bane of Nightmares\n1 Multiversal Passage\n3 Requiting Hex\n1 Restless Reef\n2 Salt Vampire\n2 Shoot the Sheriff\n1 Soulstone Sanctuary\n2 Spell Snare\n4 Spyglass Siren\n1 Starting Town\n1 Strategic Betrayal\n4 Swamp\n1 The Wondrous Wasp\n1 Tishana's Tidebinder\n1 Wan Shi Tong, Librarian\n4 Watery Grave\n2 We Say Thee Nay!\n\nsideboard\n1 Annul\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n4 Duress\n2 Flashfreeze\n1 Head of the Hunt\n1 Requiting Hex\n1 Spell Snare\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "0cabbae6f93f",
+        "pilot": "skilled",
+        "list": "# mono-green-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe). Metagame share 6.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n2 Bushwhack\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n2 Lumbering Worldwagon\n3 Mightform Harmonizer\n3 Mossborn Hydra\n4 Sapling Nursery\n4 Sazh's Chocobo\n\nsideboard\n3 Defend the Rider\n4 Hard-Hitting Question\n3 Karn, Argent Defender\n1 Mossborn Hydra\n2 Sandman, Shifting Scoundrel\n2 Test of Courage\n",
+        "unverified": [
+          {
+            "name": "Bushwhack",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          },
+          {
+            "name": "Lumbering Worldwagon",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 71314190631913,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 31,
+        "l": 69,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.31,
+        "lo": 0.22651491151109682,
+        "hi": 0.3934850884889032
+      },
+      "unresolved_range": [
+        0.31,
+        0.31
+      ],
+      "on_play": {
+        "w": 16,
+        "l": 34,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 15,
+        "l": 35,
+        "d": 0
+      },
+      "game1": {
+        "w": 31,
+        "l": 69,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 14.16,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "3 cards across the two decks are not verified."
+      ],
+      "digest": "6880b146cef4d0ac8a306525ddde4f481920a35df453941b1ffdf3089ff7cd0f",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 8.756551165
+    },
+    {
+      "id": "4b051b6d423b658b",
+      "a": {
+        "name": "dimir-midrange",
+        "hash": "f6b2d3d25bc9",
+        "pilot": "skilled",
+        "list": "# dimir-midrange: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe). Metagame share 5.3%.\n# The site's featured list for the archetype, not a specific player's.\n2 Bitter Triumph\n4 Dream Beavers\n4 Enduring Curiosity\n3 Floodpits Drowner\n2 Fountainport\n4 Gloomlake Verge\n2 Hidden Lair\n4 Island\n4 Kaito, Bane of Nightmares\n1 Multiversal Passage\n3 Requiting Hex\n1 Restless Reef\n2 Salt Vampire\n2 Shoot the Sheriff\n1 Soulstone Sanctuary\n2 Spell Snare\n4 Spyglass Siren\n1 Starting Town\n1 Strategic Betrayal\n4 Swamp\n1 The Wondrous Wasp\n1 Tishana's Tidebinder\n1 Wan Shi Tong, Librarian\n4 Watery Grave\n2 We Say Thee Nay!\n\nsideboard\n1 Annul\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n4 Duress\n2 Flashfreeze\n1 Head of the Hunt\n1 Requiting Hex\n1 Spell Snare\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "selesnya-aggro",
+        "hash": "eb6376808a17",
+        "pilot": "skilled",
+        "list": "# selesnya-aggro: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe). Metagame share 6.0%. Goldfish calls it \"Selesnya Aggro\".\n# The site's featured list for the archetype, not a specific player's.\n2 Abandoned Air Temple\n4 Ambitious Augmenter\n4 Bejeweled Warg\n2 Brightglass Gearhulk\n6 Forest\n1 Guiding Hydra\n4 Hushwood Verge\n4 Llanowar Elves\n2 Meltstrider's Resolve\n4 Michelangelo, Weirdness to 11\n2 Multiversal Passage\n4 Ouroboroid\n4 Pawpatch Recruit\n2 Plains\n4 Practiced Offense\n2 Seam Rip\n3 Starting Town\n2 Surrak, Elusive Hunter\n4 Temple Garden\n\nsideboard\n1 Brightglass Gearhulk\n3 Clarion Conqueror\n4 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sheltered by Ghosts\n1 Skateboard\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Ambitious Augmenter",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 51871846761449,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 36,
+        "l": 64,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.36,
+        "lo": 0.2628436311917741,
+        "hi": 0.45715636880822585
+      },
+      "unresolved_range": [
+        0.36,
+        0.36
+      ],
+      "on_play": {
+        "w": 21,
+        "l": 29,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 15,
+        "l": 35,
+        "d": 0
+      },
+      "game1": {
+        "w": 36,
+        "l": 64,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 14.22,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "2 cards across the two decks are not verified."
+      ],
+      "digest": "4d3b5dabc4200f079cee04834d9b771cdc809fd84633ea2c0cd823770d387951",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 5.610866651
+    },
+    {
+      "id": "a44c7f55f5aaad20",
+      "a": {
+        "name": "dimir-midrange",
+        "hash": "f6b2d3d25bc9",
+        "pilot": "skilled",
+        "list": "# dimir-midrange: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe). Metagame share 5.3%.\n# The site's featured list for the archetype, not a specific player's.\n2 Bitter Triumph\n4 Dream Beavers\n4 Enduring Curiosity\n3 Floodpits Drowner\n2 Fountainport\n4 Gloomlake Verge\n2 Hidden Lair\n4 Island\n4 Kaito, Bane of Nightmares\n1 Multiversal Passage\n3 Requiting Hex\n1 Restless Reef\n2 Salt Vampire\n2 Shoot the Sheriff\n1 Soulstone Sanctuary\n2 Spell Snare\n4 Spyglass Siren\n1 Starting Town\n1 Strategic Betrayal\n4 Swamp\n1 The Wondrous Wasp\n1 Tishana's Tidebinder\n1 Wan Shi Tong, Librarian\n4 Watery Grave\n2 We Say Thee Nay!\n\nsideboard\n1 Annul\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n4 Duress\n2 Flashfreeze\n1 Head of the Hunt\n1 Requiting Hex\n1 Spell Snare\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "selesnya-landfall",
+        "hash": "5091d29fb65b",
+        "pilot": "skilled",
+        "list": "# selesnya-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-landfall-woe). Metagame share 0.9%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n4 Fabled Passage\n10 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n4 Mossborn Hydra\n1 Plains\n3 Practiced Offense\n4 Sapling Nursery\n4 Sazh's Chocobo\n3 Sheltered by Ghosts\n4 Temple Garden\n\nsideboard\n1 Assemble the Players\n4 Clarion Conqueror\n2 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sandman, Shifting Scoundrel\n1 Sheltered by Ghosts\n2 Torpor Orb\n",
+        "unverified": [
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 56066402419689,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 36,
+        "l": 64,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.36,
+        "lo": 0.26696581273531755,
+        "hi": 0.4530341872646824
+      },
+      "unresolved_range": [
+        0.36,
+        0.36
+      ],
+      "on_play": {
+        "w": 22,
+        "l": 28,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 14,
+        "l": 36,
+        "d": 0
+      },
+      "game1": {
+        "w": 36,
+        "l": 64,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 14.51,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "8c506e39dfe115b866908dac55a6710cfbf3a5bd0828690052bff83e34226b6c",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 10.096991943999999
+    },
+    {
+      "id": "97508ebfa8e262d7",
+      "a": {
+        "name": "dimir-reanimator",
+        "hash": "1bcdb6494e16",
+        "pilot": "skilled",
+        "list": "# dimir-reanimator: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-reanimator-woe). Metagame share 5.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Bitter Triumph\n2 Cavern of Souls\n1 Deadly Cover-Up\n4 Deceit\n3 Duress\n1 Emeritus of Ideation\n4 Gloomlake Verge\n1 Harvester of Misery\n1 Island\n2 Overlord of the Balemurk\n4 Requiting Hex\n4 Restless Reef\n3 Seasoned Cryomancer\n4 Shipwreck Marsh\n1 Strategic Betrayal\n4 Superior Spider-Man\n4 Swamp\n2 The Theorist, Jace Beleren\n2 Theorix Charm\n2 Uldaros Theorix\n2 Undercity Sewers\n4 Watery Grave\n2 Winternight Stories\n\nsideboard\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n2 Doomsday Excruciator\n1 Duress\n1 Emeritus of Ideation\n2 Flashfreeze\n2 Georgiou, Terran Emperor\n1 Ghost Vacuum\n1 M.O.D.O.K.\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "izzet-prowess",
+        "hash": "d6b6be4c1aa6",
+        "pilot": "skilled",
+        "list": "# izzet-prowess: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-prowess-woe). Metagame share 1.9%.\n# The site's featured list for the archetype, not a specific player's.\n4 Ancestral Anger\n1 Balmor, Battlemage Captain\n4 Callous Sell-Sword\n2 Drake Hatcher\n4 Elusive Otter\n4 Full Bore\n2 Mountain\n1 Multiversal Passage\n3 Opt\n4 Pompous Battlemage\n4 Riverpyre Verge\n3 Secret Identity\n4 Sleight of Hand\n4 Slickshot Show-Off\n4 Spirebluff Canal\n4 Starting Town\n4 Steam Vents\n4 Wild Ride\n\nsideboard\n2 Burst Lightning\n2 Colorstorm Stallion\n3 Into the Flood Maw\n1 Octopus Form\n3 Quantum Riddler\n1 Sear\n1 Soul-Guide Lantern\n2 Spell Pierce\n",
+        "unverified": [
+          {
+            "name": "Ancestral Anger",
+            "status": "unchecked"
+          },
+          {
+            "name": "Balmor, Battlemage Captain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Callous Sell-Sword",
+            "status": "unchecked"
+          },
+          {
+            "name": "Drake Hatcher",
+            "status": "unchecked"
+          },
+          {
+            "name": "Full Bore",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 76748498666473,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 56,
+        "l": 44,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.56,
+        "lo": 0.46866676399031953,
+        "hi": 0.6513332360096805
+      },
+      "unresolved_range": [
+        0.56,
+        0.56
+      ],
+      "on_play": {
+        "w": 30,
+        "l": 20,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 26,
+        "l": 24,
+        "d": 0
+      },
+      "game1": {
+        "w": 56,
+        "l": 44,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 13.81,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "5 cards across the two decks are not verified."
+      ],
+      "digest": "bf84ed1f91cb072bd027ec3ce25ca1d8c6fb6f7a07a145d2c251574f83dc505c",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 4.363562904
+    },
+    {
+      "id": "2368fdc4ea34f0b3",
+      "a": {
+        "name": "dimir-reanimator",
+        "hash": "1bcdb6494e16",
+        "pilot": "skilled",
+        "list": "# dimir-reanimator: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-reanimator-woe). Metagame share 5.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Bitter Triumph\n2 Cavern of Souls\n1 Deadly Cover-Up\n4 Deceit\n3 Duress\n1 Emeritus of Ideation\n4 Gloomlake Verge\n1 Harvester of Misery\n1 Island\n2 Overlord of the Balemurk\n4 Requiting Hex\n4 Restless Reef\n3 Seasoned Cryomancer\n4 Shipwreck Marsh\n1 Strategic Betrayal\n4 Superior Spider-Man\n4 Swamp\n2 The Theorist, Jace Beleren\n2 Theorix Charm\n2 Uldaros Theorix\n2 Undercity Sewers\n4 Watery Grave\n2 Winternight Stories\n\nsideboard\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n2 Doomsday Excruciator\n1 Duress\n1 Emeritus of Ideation\n2 Flashfreeze\n2 Georgiou, Terran Emperor\n1 Ghost Vacuum\n1 M.O.D.O.K.\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "izzet-spellementals",
+        "hash": "7f347553701f",
+        "pilot": "skilled",
+        "list": "# izzet-spellementals: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-spellementals-woe). Metagame share 4.5%.\n# The site's featured list for the archetype, not a specific player's.\n1 Abrade\n3 Burst Lightning\n1 Cavern of Souls\n4 Eddymurk Crab\n3 Flow State\n4 Hearth Elemental\n1 Impractical Joke\n6 Island\n4 Opt\n4 Prismari Charm\n4 Riverpyre Verge\n4 Sleight of Hand\n1 Spell Pierce\n2 Spell Snare\n1 Spider-Sense\n4 Spirebluff Canal\n4 Steam Vents\n1 Stock Up\n1 Stormcarved Coast\n4 Sunderflock\n2 Traumatic Critique\n1 Winternight Stories\n\nsideboard\n1 Abrade\n2 Bothersome Noisemaker\n3 Colorstorm Stallion\n1 Disdainful Stroke\n1 Fire Magic\n1 Flashfreeze\n2 Ghost Vacuum\n1 Ill-Timed Explosion\n2 Negate\n1 Ravenous Cosmozoan\n",
+        "unverified": []
+      },
+      "base_seed": 251098635961321,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 51,
+        "l": 49,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.51,
+        "lo": 0.4150886729626016,
+        "hi": 0.6049113270373985
+      },
+      "unresolved_range": [
+        0.51,
+        0.51
+      ],
+      "on_play": {
+        "w": 23,
+        "l": 27,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 28,
+        "l": 22,
+        "d": 0
+      },
+      "game1": {
+        "w": 51,
+        "l": 49,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 19.87,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points."
+      ],
+      "digest": "309a3b7d366b10c9560af5609e1077cb9d64d2e4d6f66ab6fe69d5872e5544a6",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 7.917178259
+    },
+    {
+      "id": "e2e3dec22d66dabe",
+      "a": {
+        "name": "dimir-reanimator",
+        "hash": "1bcdb6494e16",
+        "pilot": "skilled",
+        "list": "# dimir-reanimator: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-reanimator-woe). Metagame share 5.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Bitter Triumph\n2 Cavern of Souls\n1 Deadly Cover-Up\n4 Deceit\n3 Duress\n1 Emeritus of Ideation\n4 Gloomlake Verge\n1 Harvester of Misery\n1 Island\n2 Overlord of the Balemurk\n4 Requiting Hex\n4 Restless Reef\n3 Seasoned Cryomancer\n4 Shipwreck Marsh\n1 Strategic Betrayal\n4 Superior Spider-Man\n4 Swamp\n2 The Theorist, Jace Beleren\n2 Theorix Charm\n2 Uldaros Theorix\n2 Undercity Sewers\n4 Watery Grave\n2 Winternight Stories\n\nsideboard\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n2 Doomsday Excruciator\n1 Duress\n1 Emeritus of Ideation\n2 Flashfreeze\n2 Georgiou, Terran Emperor\n1 Ghost Vacuum\n1 M.O.D.O.K.\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "lifegain",
+        "hash": "24047ce12d65",
+        "pilot": "skilled",
+        "list": "# lifegain: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-lifegain-woe). Metagame share 4.2%.\n# The site's featured list for the archetype, not a specific player's.\n4 Amalia Benavides Aguirre\n1 Aunt May\n4 Case of the Uneaten Feast\n3 Concealed Courtyard\n4 Enlightened Confidant\n2 Erode\n3 Federation Outpost\n4 Godless Shrine\n2 Great Arashin City\n4 Haliya, Guided by Light\n4 Hinterland Sanctifier\n1 Liliana the Faultless\n4 Lunar Convocation\n3 Moseo, Vein's New Dean\n4 Multiversal Passage\n3 Plains\n2 Salt Vampire\n2 Seam Rip\n2 Starscape Cleric\n4 Starting Town\n\nsideboard\n1 Crystal Barricade\n1 Day of Judgment\n3 Duress\n1 Enduring Innocence\n1 Essence Channeler\n1 Ghost Vacuum\n1 Professor Dellian Fel\n2 Pyrrhic Strike\n2 Salt Vampire\n2 Shattered Acolyte\n",
+        "unverified": [
+          {
+            "name": "Federation Outpost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hinterland Sanctifier",
+            "status": "tested",
+            "note": "supporting card in 9 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 225933768262633,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 27,
+        "l": 73,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.27,
+        "lo": 0.17625225336041406,
+        "hi": 0.363747746639586
+      },
+      "unresolved_range": [
+        0.27,
+        0.27
+      ],
+      "on_play": {
+        "w": 14,
+        "l": 36,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 13,
+        "l": 37,
+        "d": 0
+      },
+      "game1": {
+        "w": 27,
+        "l": 73,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 15.91,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "2 cards across the two decks are not verified."
+      ],
+      "digest": "34feaa386812978aeff3faec6d661db0b938c4c3b26be73e8f085b61efdca979",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 8.883978761
+    },
+    {
+      "id": "54c88e1fb59f510d",
+      "a": {
+        "name": "dimir-reanimator",
+        "hash": "1bcdb6494e16",
+        "pilot": "skilled",
+        "list": "# dimir-reanimator: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-reanimator-woe). Metagame share 5.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Bitter Triumph\n2 Cavern of Souls\n1 Deadly Cover-Up\n4 Deceit\n3 Duress\n1 Emeritus of Ideation\n4 Gloomlake Verge\n1 Harvester of Misery\n1 Island\n2 Overlord of the Balemurk\n4 Requiting Hex\n4 Restless Reef\n3 Seasoned Cryomancer\n4 Shipwreck Marsh\n1 Strategic Betrayal\n4 Superior Spider-Man\n4 Swamp\n2 The Theorist, Jace Beleren\n2 Theorix Charm\n2 Uldaros Theorix\n2 Undercity Sewers\n4 Watery Grave\n2 Winternight Stories\n\nsideboard\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n2 Doomsday Excruciator\n1 Duress\n1 Emeritus of Ideation\n2 Flashfreeze\n2 Georgiou, Terran Emperor\n1 Ghost Vacuum\n1 M.O.D.O.K.\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "0cabbae6f93f",
+        "pilot": "skilled",
+        "list": "# mono-green-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe). Metagame share 6.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n2 Bushwhack\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n2 Lumbering Worldwagon\n3 Mightform Harmonizer\n3 Mossborn Hydra\n4 Sapling Nursery\n4 Sazh's Chocobo\n\nsideboard\n3 Defend the Rider\n4 Hard-Hitting Question\n3 Karn, Argent Defender\n1 Mossborn Hydra\n2 Sandman, Shifting Scoundrel\n2 Test of Courage\n",
+        "unverified": [
+          {
+            "name": "Bushwhack",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          },
+          {
+            "name": "Lumbering Worldwagon",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 259165658285033,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 19,
+        "l": 81,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.19,
+        "lo": 0.11135039733094648,
+        "hi": 0.2686496026690535
+      },
+      "unresolved_range": [
+        0.19,
+        0.19
+      ],
+      "on_play": {
+        "w": 8,
+        "l": 42,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 11,
+        "l": 39,
+        "d": 0
+      },
+      "game1": {
+        "w": 19,
+        "l": 81,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 14.35,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "3 cards across the two decks are not verified."
+      ],
+      "digest": "9cc840c9acf2419791aebf42994346fd236d01aa242aeeb6e515db7795e35283",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 8.295153429
+    },
+    {
+      "id": "6a98c137d317b099",
+      "a": {
+        "name": "dimir-reanimator",
+        "hash": "1bcdb6494e16",
+        "pilot": "skilled",
+        "list": "# dimir-reanimator: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-reanimator-woe). Metagame share 5.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Bitter Triumph\n2 Cavern of Souls\n1 Deadly Cover-Up\n4 Deceit\n3 Duress\n1 Emeritus of Ideation\n4 Gloomlake Verge\n1 Harvester of Misery\n1 Island\n2 Overlord of the Balemurk\n4 Requiting Hex\n4 Restless Reef\n3 Seasoned Cryomancer\n4 Shipwreck Marsh\n1 Strategic Betrayal\n4 Superior Spider-Man\n4 Swamp\n2 The Theorist, Jace Beleren\n2 Theorix Charm\n2 Uldaros Theorix\n2 Undercity Sewers\n4 Watery Grave\n2 Winternight Stories\n\nsideboard\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n2 Doomsday Excruciator\n1 Duress\n1 Emeritus of Ideation\n2 Flashfreeze\n2 Georgiou, Terran Emperor\n1 Ghost Vacuum\n1 M.O.D.O.K.\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "selesnya-aggro",
+        "hash": "eb6376808a17",
+        "pilot": "skilled",
+        "list": "# selesnya-aggro: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe). Metagame share 6.0%. Goldfish calls it \"Selesnya Aggro\".\n# The site's featured list for the archetype, not a specific player's.\n2 Abandoned Air Temple\n4 Ambitious Augmenter\n4 Bejeweled Warg\n2 Brightglass Gearhulk\n6 Forest\n1 Guiding Hydra\n4 Hushwood Verge\n4 Llanowar Elves\n2 Meltstrider's Resolve\n4 Michelangelo, Weirdness to 11\n2 Multiversal Passage\n4 Ouroboroid\n4 Pawpatch Recruit\n2 Plains\n4 Practiced Offense\n2 Seam Rip\n3 Starting Town\n2 Surrak, Elusive Hunter\n4 Temple Garden\n\nsideboard\n1 Brightglass Gearhulk\n3 Clarion Conqueror\n4 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sheltered by Ghosts\n1 Skateboard\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Ambitious Augmenter",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 210434489582569,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 26,
+        "l": 74,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.26,
+        "lo": 0.1748873687400043,
+        "hi": 0.3451126312599957
+      },
+      "unresolved_range": [
+        0.26,
+        0.26
+      ],
+      "on_play": {
+        "w": 19,
+        "l": 31,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 7,
+        "l": 43,
+        "d": 0
+      },
+      "game1": {
+        "w": 26,
+        "l": 74,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 14.06,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "2 cards across the two decks are not verified."
+      ],
+      "digest": "f90d392fcb58808ea8a35c0d83bc726958f6471db9bef62572fc1ad92be5a901",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 4.6923103699999995
+    },
+    {
+      "id": "104d778322aa987e",
+      "a": {
+        "name": "dimir-reanimator",
+        "hash": "1bcdb6494e16",
+        "pilot": "skilled",
+        "list": "# dimir-reanimator: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-reanimator-woe). Metagame share 5.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Bitter Triumph\n2 Cavern of Souls\n1 Deadly Cover-Up\n4 Deceit\n3 Duress\n1 Emeritus of Ideation\n4 Gloomlake Verge\n1 Harvester of Misery\n1 Island\n2 Overlord of the Balemurk\n4 Requiting Hex\n4 Restless Reef\n3 Seasoned Cryomancer\n4 Shipwreck Marsh\n1 Strategic Betrayal\n4 Superior Spider-Man\n4 Swamp\n2 The Theorist, Jace Beleren\n2 Theorix Charm\n2 Uldaros Theorix\n2 Undercity Sewers\n4 Watery Grave\n2 Winternight Stories\n\nsideboard\n2 Day of Black Sun\n1 Deadly Cover-Up\n1 Disdainful Stroke\n2 Doomsday Excruciator\n1 Duress\n1 Emeritus of Ideation\n2 Flashfreeze\n2 Georgiou, Terran Emperor\n1 Ghost Vacuum\n1 M.O.D.O.K.\n1 Strategic Betrayal\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "selesnya-landfall",
+        "hash": "5091d29fb65b",
+        "pilot": "skilled",
+        "list": "# selesnya-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-landfall-woe). Metagame share 0.9%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n4 Fabled Passage\n10 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n4 Mossborn Hydra\n1 Plains\n3 Practiced Offense\n4 Sapling Nursery\n4 Sazh's Chocobo\n3 Sheltered by Ghosts\n4 Temple Garden\n\nsideboard\n1 Assemble the Players\n4 Clarion Conqueror\n2 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sandman, Shifting Scoundrel\n1 Sheltered by Ghosts\n2 Torpor Orb\n",
+        "unverified": [
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 56047897150441,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 26,
+        "l": 74,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.26,
+        "lo": 0.1748873687400043,
+        "hi": 0.3451126312599957
+      },
+      "unresolved_range": [
+        0.26,
+        0.26
+      ],
+      "on_play": {
+        "w": 15,
+        "l": 35,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 11,
+        "l": 39,
+        "d": 0
+      },
+      "game1": {
+        "w": 26,
+        "l": 74,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 15.12,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "2091dfc3e2b7d6281e936f250862d30c3a32ec31e5f4a47f670151341d5ffb94",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 8.529961912
+    },
+    {
+      "id": "21182f789530d393",
+      "a": {
+        "name": "izzet-prowess",
+        "hash": "d6b6be4c1aa6",
+        "pilot": "skilled",
+        "list": "# izzet-prowess: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-prowess-woe). Metagame share 1.9%.\n# The site's featured list for the archetype, not a specific player's.\n4 Ancestral Anger\n1 Balmor, Battlemage Captain\n4 Callous Sell-Sword\n2 Drake Hatcher\n4 Elusive Otter\n4 Full Bore\n2 Mountain\n1 Multiversal Passage\n3 Opt\n4 Pompous Battlemage\n4 Riverpyre Verge\n3 Secret Identity\n4 Sleight of Hand\n4 Slickshot Show-Off\n4 Spirebluff Canal\n4 Starting Town\n4 Steam Vents\n4 Wild Ride\n\nsideboard\n2 Burst Lightning\n2 Colorstorm Stallion\n3 Into the Flood Maw\n1 Octopus Form\n3 Quantum Riddler\n1 Sear\n1 Soul-Guide Lantern\n2 Spell Pierce\n",
+        "unverified": [
+          {
+            "name": "Ancestral Anger",
+            "status": "unchecked"
+          },
+          {
+            "name": "Balmor, Battlemage Captain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Callous Sell-Sword",
+            "status": "unchecked"
+          },
+          {
+            "name": "Drake Hatcher",
+            "status": "unchecked"
+          },
+          {
+            "name": "Full Bore",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "izzet-spellementals",
+        "hash": "7f347553701f",
+        "pilot": "skilled",
+        "list": "# izzet-spellementals: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-spellementals-woe). Metagame share 4.5%.\n# The site's featured list for the archetype, not a specific player's.\n1 Abrade\n3 Burst Lightning\n1 Cavern of Souls\n4 Eddymurk Crab\n3 Flow State\n4 Hearth Elemental\n1 Impractical Joke\n6 Island\n4 Opt\n4 Prismari Charm\n4 Riverpyre Verge\n4 Sleight of Hand\n1 Spell Pierce\n2 Spell Snare\n1 Spider-Sense\n4 Spirebluff Canal\n4 Steam Vents\n1 Stock Up\n1 Stormcarved Coast\n4 Sunderflock\n2 Traumatic Critique\n1 Winternight Stories\n\nsideboard\n1 Abrade\n2 Bothersome Noisemaker\n3 Colorstorm Stallion\n1 Disdainful Stroke\n1 Fire Magic\n1 Flashfreeze\n2 Ghost Vacuum\n1 Ill-Timed Explosion\n2 Negate\n1 Ravenous Cosmozoan\n",
+        "unverified": []
+      },
+      "base_seed": 141949491217385,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 38,
+        "l": 62,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.38,
+        "lo": 0.2980790625053643,
+        "hi": 0.4619209374946357
+      },
+      "unresolved_range": [
+        0.38,
+        0.38
+      ],
+      "on_play": {
+        "w": 23,
+        "l": 27,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 15,
+        "l": 35,
+        "d": 0
+      },
+      "game1": {
+        "w": 38,
+        "l": 62,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 12.29,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "5 cards across the two decks are not verified."
+      ],
+      "digest": "7a35c30cb319b5f87f33d74a650aa69c8e5fbc962d5c7a3938e97bd0ed0523c3",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 3.029758007
+    },
+    {
+      "id": "f26e256d11224b65",
+      "a": {
+        "name": "izzet-prowess",
+        "hash": "d6b6be4c1aa6",
+        "pilot": "skilled",
+        "list": "# izzet-prowess: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-prowess-woe). Metagame share 1.9%.\n# The site's featured list for the archetype, not a specific player's.\n4 Ancestral Anger\n1 Balmor, Battlemage Captain\n4 Callous Sell-Sword\n2 Drake Hatcher\n4 Elusive Otter\n4 Full Bore\n2 Mountain\n1 Multiversal Passage\n3 Opt\n4 Pompous Battlemage\n4 Riverpyre Verge\n3 Secret Identity\n4 Sleight of Hand\n4 Slickshot Show-Off\n4 Spirebluff Canal\n4 Starting Town\n4 Steam Vents\n4 Wild Ride\n\nsideboard\n2 Burst Lightning\n2 Colorstorm Stallion\n3 Into the Flood Maw\n1 Octopus Form\n3 Quantum Riddler\n1 Sear\n1 Soul-Guide Lantern\n2 Spell Pierce\n",
+        "unverified": [
+          {
+            "name": "Ancestral Anger",
+            "status": "unchecked"
+          },
+          {
+            "name": "Balmor, Battlemage Captain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Callous Sell-Sword",
+            "status": "unchecked"
+          },
+          {
+            "name": "Drake Hatcher",
+            "status": "unchecked"
+          },
+          {
+            "name": "Full Bore",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "lifegain",
+        "hash": "24047ce12d65",
+        "pilot": "skilled",
+        "list": "# lifegain: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-lifegain-woe). Metagame share 4.2%.\n# The site's featured list for the archetype, not a specific player's.\n4 Amalia Benavides Aguirre\n1 Aunt May\n4 Case of the Uneaten Feast\n3 Concealed Courtyard\n4 Enlightened Confidant\n2 Erode\n3 Federation Outpost\n4 Godless Shrine\n2 Great Arashin City\n4 Haliya, Guided by Light\n4 Hinterland Sanctifier\n1 Liliana the Faultless\n4 Lunar Convocation\n3 Moseo, Vein's New Dean\n4 Multiversal Passage\n3 Plains\n2 Salt Vampire\n2 Seam Rip\n2 Starscape Cleric\n4 Starting Town\n\nsideboard\n1 Crystal Barricade\n1 Day of Judgment\n3 Duress\n1 Enduring Innocence\n1 Essence Channeler\n1 Ghost Vacuum\n1 Professor Dellian Fel\n2 Pyrrhic Strike\n2 Salt Vampire\n2 Shattered Acolyte\n",
+        "unverified": [
+          {
+            "name": "Federation Outpost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hinterland Sanctifier",
+            "status": "tested",
+            "note": "supporting card in 9 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 54699059315689,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 26,
+        "l": 74,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.26,
+        "lo": 0.179624879471319,
+        "hi": 0.340375120528681
+      },
+      "unresolved_range": [
+        0.26,
+        0.26
+      ],
+      "on_play": {
+        "w": 12,
+        "l": 38,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 14,
+        "l": 36,
+        "d": 0
+      },
+      "game1": {
+        "w": 26,
+        "l": 74,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 12.26,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "7 cards across the two decks are not verified."
+      ],
+      "digest": "0d0101266d98ef8b4424232de9e4f67fe69311503edda8a01970c49ff4f12fcc",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 5.004982545
+    },
+    {
+      "id": "2ba19cc8582d71e8",
+      "a": {
+        "name": "izzet-prowess",
+        "hash": "d6b6be4c1aa6",
+        "pilot": "skilled",
+        "list": "# izzet-prowess: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-prowess-woe). Metagame share 1.9%.\n# The site's featured list for the archetype, not a specific player's.\n4 Ancestral Anger\n1 Balmor, Battlemage Captain\n4 Callous Sell-Sword\n2 Drake Hatcher\n4 Elusive Otter\n4 Full Bore\n2 Mountain\n1 Multiversal Passage\n3 Opt\n4 Pompous Battlemage\n4 Riverpyre Verge\n3 Secret Identity\n4 Sleight of Hand\n4 Slickshot Show-Off\n4 Spirebluff Canal\n4 Starting Town\n4 Steam Vents\n4 Wild Ride\n\nsideboard\n2 Burst Lightning\n2 Colorstorm Stallion\n3 Into the Flood Maw\n1 Octopus Form\n3 Quantum Riddler\n1 Sear\n1 Soul-Guide Lantern\n2 Spell Pierce\n",
+        "unverified": [
+          {
+            "name": "Ancestral Anger",
+            "status": "unchecked"
+          },
+          {
+            "name": "Balmor, Battlemage Captain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Callous Sell-Sword",
+            "status": "unchecked"
+          },
+          {
+            "name": "Drake Hatcher",
+            "status": "unchecked"
+          },
+          {
+            "name": "Full Bore",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "0cabbae6f93f",
+        "pilot": "skilled",
+        "list": "# mono-green-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe). Metagame share 6.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n2 Bushwhack\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n2 Lumbering Worldwagon\n3 Mightform Harmonizer\n3 Mossborn Hydra\n4 Sapling Nursery\n4 Sazh's Chocobo\n\nsideboard\n3 Defend the Rider\n4 Hard-Hitting Question\n3 Karn, Argent Defender\n1 Mossborn Hydra\n2 Sandman, Shifting Scoundrel\n2 Test of Courage\n",
+        "unverified": [
+          {
+            "name": "Bushwhack",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          },
+          {
+            "name": "Lumbering Worldwagon",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 60393548415977,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 49,
+        "l": 51,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.49,
+        "lo": 0.40374363791580353,
+        "hi": 0.5762563620841964
+      },
+      "unresolved_range": [
+        0.49,
+        0.49
+      ],
+      "on_play": {
+        "w": 31,
+        "l": 19,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 18,
+        "l": 32,
+        "d": 0
+      },
+      "game1": {
+        "w": 49,
+        "l": 51,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 9.58,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "8 cards across the two decks are not verified."
+      ],
+      "digest": "bad61960d21ca2fc49c8bc08163831cf9dd9f14226682250336e427dcde39856",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 3.34173795
+    },
+    {
+      "id": "05b4632c7c4712e7",
+      "a": {
+        "name": "izzet-prowess",
+        "hash": "d6b6be4c1aa6",
+        "pilot": "skilled",
+        "list": "# izzet-prowess: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-prowess-woe). Metagame share 1.9%.\n# The site's featured list for the archetype, not a specific player's.\n4 Ancestral Anger\n1 Balmor, Battlemage Captain\n4 Callous Sell-Sword\n2 Drake Hatcher\n4 Elusive Otter\n4 Full Bore\n2 Mountain\n1 Multiversal Passage\n3 Opt\n4 Pompous Battlemage\n4 Riverpyre Verge\n3 Secret Identity\n4 Sleight of Hand\n4 Slickshot Show-Off\n4 Spirebluff Canal\n4 Starting Town\n4 Steam Vents\n4 Wild Ride\n\nsideboard\n2 Burst Lightning\n2 Colorstorm Stallion\n3 Into the Flood Maw\n1 Octopus Form\n3 Quantum Riddler\n1 Sear\n1 Soul-Guide Lantern\n2 Spell Pierce\n",
+        "unverified": [
+          {
+            "name": "Ancestral Anger",
+            "status": "unchecked"
+          },
+          {
+            "name": "Balmor, Battlemage Captain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Callous Sell-Sword",
+            "status": "unchecked"
+          },
+          {
+            "name": "Drake Hatcher",
+            "status": "unchecked"
+          },
+          {
+            "name": "Full Bore",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "selesnya-aggro",
+        "hash": "eb6376808a17",
+        "pilot": "skilled",
+        "list": "# selesnya-aggro: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe). Metagame share 6.0%. Goldfish calls it \"Selesnya Aggro\".\n# The site's featured list for the archetype, not a specific player's.\n2 Abandoned Air Temple\n4 Ambitious Augmenter\n4 Bejeweled Warg\n2 Brightglass Gearhulk\n6 Forest\n1 Guiding Hydra\n4 Hushwood Verge\n4 Llanowar Elves\n2 Meltstrider's Resolve\n4 Michelangelo, Weirdness to 11\n2 Multiversal Passage\n4 Ouroboroid\n4 Pawpatch Recruit\n2 Plains\n4 Practiced Offense\n2 Seam Rip\n3 Starting Town\n2 Surrak, Elusive Hunter\n4 Temple Garden\n\nsideboard\n1 Brightglass Gearhulk\n3 Clarion Conqueror\n4 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sheltered by Ghosts\n1 Skateboard\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Ambitious Augmenter",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 244030042538985,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 37,
+        "l": 63,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.37,
+        "lo": 0.2737760944463384,
+        "hi": 0.4662239055536616
+      },
+      "unresolved_range": [
+        0.37,
+        0.37
+      ],
+      "on_play": {
+        "w": 23,
+        "l": 27,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 14,
+        "l": 36,
+        "d": 0
+      },
+      "game1": {
+        "w": 37,
+        "l": 63,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 8.93,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "7 cards across the two decks are not verified."
+      ],
+      "digest": "4ee4ed6c0294e6f712322ab98ef85352a1721e134ae178a53be104909ac275df",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 2.668610666
+    },
+    {
+      "id": "1776111fb756887d",
+      "a": {
+        "name": "izzet-prowess",
+        "hash": "d6b6be4c1aa6",
+        "pilot": "skilled",
+        "list": "# izzet-prowess: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-prowess-woe). Metagame share 1.9%.\n# The site's featured list for the archetype, not a specific player's.\n4 Ancestral Anger\n1 Balmor, Battlemage Captain\n4 Callous Sell-Sword\n2 Drake Hatcher\n4 Elusive Otter\n4 Full Bore\n2 Mountain\n1 Multiversal Passage\n3 Opt\n4 Pompous Battlemage\n4 Riverpyre Verge\n3 Secret Identity\n4 Sleight of Hand\n4 Slickshot Show-Off\n4 Spirebluff Canal\n4 Starting Town\n4 Steam Vents\n4 Wild Ride\n\nsideboard\n2 Burst Lightning\n2 Colorstorm Stallion\n3 Into the Flood Maw\n1 Octopus Form\n3 Quantum Riddler\n1 Sear\n1 Soul-Guide Lantern\n2 Spell Pierce\n",
+        "unverified": [
+          {
+            "name": "Ancestral Anger",
+            "status": "unchecked"
+          },
+          {
+            "name": "Balmor, Battlemage Captain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Callous Sell-Sword",
+            "status": "unchecked"
+          },
+          {
+            "name": "Drake Hatcher",
+            "status": "unchecked"
+          },
+          {
+            "name": "Full Bore",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "selesnya-landfall",
+        "hash": "5091d29fb65b",
+        "pilot": "skilled",
+        "list": "# selesnya-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-landfall-woe). Metagame share 0.9%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n4 Fabled Passage\n10 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n4 Mossborn Hydra\n1 Plains\n3 Practiced Offense\n4 Sapling Nursery\n4 Sazh's Chocobo\n3 Sheltered by Ghosts\n4 Temple Garden\n\nsideboard\n1 Assemble the Players\n4 Clarion Conqueror\n2 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sandman, Shifting Scoundrel\n1 Sheltered by Ghosts\n2 Torpor Orb\n",
+        "unverified": [
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 275710946051049,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 44,
+        "l": 56,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.44,
+        "lo": 0.34866676399031954,
+        "hi": 0.5313332360096805
+      },
+      "unresolved_range": [
+        0.44,
+        0.44
+      ],
+      "on_play": {
+        "w": 30,
+        "l": 20,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 14,
+        "l": 36,
+        "d": 0
+      },
+      "game1": {
+        "w": 44,
+        "l": 56,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 9.41,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "6 cards across the two decks are not verified."
+      ],
+      "digest": "3ef1a5a8146760e2b7d1f008afbdf30264502ae7fd82852c56927842aa0e5129",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 3.113315884
+    },
+    {
+      "id": "c3c590759b917665",
+      "a": {
+        "name": "izzet-spellementals",
+        "hash": "7f347553701f",
+        "pilot": "skilled",
+        "list": "# izzet-spellementals: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-spellementals-woe). Metagame share 4.5%.\n# The site's featured list for the archetype, not a specific player's.\n1 Abrade\n3 Burst Lightning\n1 Cavern of Souls\n4 Eddymurk Crab\n3 Flow State\n4 Hearth Elemental\n1 Impractical Joke\n6 Island\n4 Opt\n4 Prismari Charm\n4 Riverpyre Verge\n4 Sleight of Hand\n1 Spell Pierce\n2 Spell Snare\n1 Spider-Sense\n4 Spirebluff Canal\n4 Steam Vents\n1 Stock Up\n1 Stormcarved Coast\n4 Sunderflock\n2 Traumatic Critique\n1 Winternight Stories\n\nsideboard\n1 Abrade\n2 Bothersome Noisemaker\n3 Colorstorm Stallion\n1 Disdainful Stroke\n1 Fire Magic\n1 Flashfreeze\n2 Ghost Vacuum\n1 Ill-Timed Explosion\n2 Negate\n1 Ravenous Cosmozoan\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "lifegain",
+        "hash": "24047ce12d65",
+        "pilot": "skilled",
+        "list": "# lifegain: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-lifegain-woe). Metagame share 4.2%.\n# The site's featured list for the archetype, not a specific player's.\n4 Amalia Benavides Aguirre\n1 Aunt May\n4 Case of the Uneaten Feast\n3 Concealed Courtyard\n4 Enlightened Confidant\n2 Erode\n3 Federation Outpost\n4 Godless Shrine\n2 Great Arashin City\n4 Haliya, Guided by Light\n4 Hinterland Sanctifier\n1 Liliana the Faultless\n4 Lunar Convocation\n3 Moseo, Vein's New Dean\n4 Multiversal Passage\n3 Plains\n2 Salt Vampire\n2 Seam Rip\n2 Starscape Cleric\n4 Starting Town\n\nsideboard\n1 Crystal Barricade\n1 Day of Judgment\n3 Duress\n1 Enduring Innocence\n1 Essence Channeler\n1 Ghost Vacuum\n1 Professor Dellian Fel\n2 Pyrrhic Strike\n2 Salt Vampire\n2 Shattered Acolyte\n",
+        "unverified": [
+          {
+            "name": "Federation Outpost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hinterland Sanctifier",
+            "status": "tested",
+            "note": "supporting card in 9 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 7062050309097,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 36,
+        "l": 64,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.36,
+        "lo": 0.27127931470057276,
+        "hi": 0.4487206852994272
+      },
+      "unresolved_range": [
+        0.36,
+        0.36
+      ],
+      "on_play": {
+        "w": 22,
+        "l": 28,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 14,
+        "l": 36,
+        "d": 0
+      },
+      "game1": {
+        "w": 36,
+        "l": 64,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 16.09,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "2 cards across the two decks are not verified."
+      ],
+      "digest": "6d2f1d14028023fe5331e486499df3fc768c462779a635406712a94a06ffb133",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 6.980377974
+    },
+    {
+      "id": "68943e4139fd6c09",
+      "a": {
+        "name": "izzet-spellementals",
+        "hash": "7f347553701f",
+        "pilot": "skilled",
+        "list": "# izzet-spellementals: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-spellementals-woe). Metagame share 4.5%.\n# The site's featured list for the archetype, not a specific player's.\n1 Abrade\n3 Burst Lightning\n1 Cavern of Souls\n4 Eddymurk Crab\n3 Flow State\n4 Hearth Elemental\n1 Impractical Joke\n6 Island\n4 Opt\n4 Prismari Charm\n4 Riverpyre Verge\n4 Sleight of Hand\n1 Spell Pierce\n2 Spell Snare\n1 Spider-Sense\n4 Spirebluff Canal\n4 Steam Vents\n1 Stock Up\n1 Stormcarved Coast\n4 Sunderflock\n2 Traumatic Critique\n1 Winternight Stories\n\nsideboard\n1 Abrade\n2 Bothersome Noisemaker\n3 Colorstorm Stallion\n1 Disdainful Stroke\n1 Fire Magic\n1 Flashfreeze\n2 Ghost Vacuum\n1 Ill-Timed Explosion\n2 Negate\n1 Ravenous Cosmozoan\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "0cabbae6f93f",
+        "pilot": "skilled",
+        "list": "# mono-green-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe). Metagame share 6.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n2 Bushwhack\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n2 Lumbering Worldwagon\n3 Mightform Harmonizer\n3 Mossborn Hydra\n4 Sapling Nursery\n4 Sazh's Chocobo\n\nsideboard\n3 Defend the Rider\n4 Hard-Hitting Question\n3 Karn, Argent Defender\n1 Mossborn Hydra\n2 Sandman, Shifting Scoundrel\n2 Test of Courage\n",
+        "unverified": [
+          {
+            "name": "Bushwhack",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          },
+          {
+            "name": "Lumbering Worldwagon",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 194667027104745,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 31,
+        "l": 69,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.31,
+        "lo": 0.2134507379624267,
+        "hi": 0.4065492620375733
+      },
+      "unresolved_range": [
+        0.31,
+        0.31
+      ],
+      "on_play": {
+        "w": 20,
+        "l": 30,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 11,
+        "l": 39,
+        "d": 0
+      },
+      "game1": {
+        "w": 31,
+        "l": 69,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 13.18,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "3 cards across the two decks are not verified."
+      ],
+      "digest": "b10ca0b1e3e4d989d19e4607f452a47a5ab19090f0daabb28d7c749fa9c857f0",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 6.539482563
+    },
+    {
+      "id": "429750bbeddae7a1",
+      "a": {
+        "name": "izzet-spellementals",
+        "hash": "7f347553701f",
+        "pilot": "skilled",
+        "list": "# izzet-spellementals: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-spellementals-woe). Metagame share 4.5%.\n# The site's featured list for the archetype, not a specific player's.\n1 Abrade\n3 Burst Lightning\n1 Cavern of Souls\n4 Eddymurk Crab\n3 Flow State\n4 Hearth Elemental\n1 Impractical Joke\n6 Island\n4 Opt\n4 Prismari Charm\n4 Riverpyre Verge\n4 Sleight of Hand\n1 Spell Pierce\n2 Spell Snare\n1 Spider-Sense\n4 Spirebluff Canal\n4 Steam Vents\n1 Stock Up\n1 Stormcarved Coast\n4 Sunderflock\n2 Traumatic Critique\n1 Winternight Stories\n\nsideboard\n1 Abrade\n2 Bothersome Noisemaker\n3 Colorstorm Stallion\n1 Disdainful Stroke\n1 Fire Magic\n1 Flashfreeze\n2 Ghost Vacuum\n1 Ill-Timed Explosion\n2 Negate\n1 Ravenous Cosmozoan\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "selesnya-aggro",
+        "hash": "eb6376808a17",
+        "pilot": "skilled",
+        "list": "# selesnya-aggro: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe). Metagame share 6.0%. Goldfish calls it \"Selesnya Aggro\".\n# The site's featured list for the archetype, not a specific player's.\n2 Abandoned Air Temple\n4 Ambitious Augmenter\n4 Bejeweled Warg\n2 Brightglass Gearhulk\n6 Forest\n1 Guiding Hydra\n4 Hushwood Verge\n4 Llanowar Elves\n2 Meltstrider's Resolve\n4 Michelangelo, Weirdness to 11\n2 Multiversal Passage\n4 Ouroboroid\n4 Pawpatch Recruit\n2 Plains\n4 Practiced Offense\n2 Seam Rip\n3 Starting Town\n2 Surrak, Elusive Hunter\n4 Temple Garden\n\nsideboard\n1 Brightglass Gearhulk\n3 Clarion Conqueror\n4 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sheltered by Ghosts\n1 Skateboard\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Ambitious Augmenter",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 4368887710697,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 48,
+        "l": 52,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.48,
+        "lo": 0.38730350599941765,
+        "hi": 0.5726964940005823
+      },
+      "unresolved_range": [
+        0.48,
+        0.48
+      ],
+      "on_play": {
+        "w": 28,
+        "l": 22,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 20,
+        "l": 30,
+        "d": 0
+      },
+      "game1": {
+        "w": 48,
+        "l": 52,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 12.3,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "2 cards across the two decks are not verified."
+      ],
+      "digest": "79bea44d2284569699b78125b6534934fae1e2fa95f1fd78919079b737f30fe4",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 3.045511863
+    },
+    {
+      "id": "6ff2c387faf5d90e",
+      "a": {
+        "name": "izzet-spellementals",
+        "hash": "7f347553701f",
+        "pilot": "skilled",
+        "list": "# izzet-spellementals: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-spellementals-woe). Metagame share 4.5%.\n# The site's featured list for the archetype, not a specific player's.\n1 Abrade\n3 Burst Lightning\n1 Cavern of Souls\n4 Eddymurk Crab\n3 Flow State\n4 Hearth Elemental\n1 Impractical Joke\n6 Island\n4 Opt\n4 Prismari Charm\n4 Riverpyre Verge\n4 Sleight of Hand\n1 Spell Pierce\n2 Spell Snare\n1 Spider-Sense\n4 Spirebluff Canal\n4 Steam Vents\n1 Stock Up\n1 Stormcarved Coast\n4 Sunderflock\n2 Traumatic Critique\n1 Winternight Stories\n\nsideboard\n1 Abrade\n2 Bothersome Noisemaker\n3 Colorstorm Stallion\n1 Disdainful Stroke\n1 Fire Magic\n1 Flashfreeze\n2 Ghost Vacuum\n1 Ill-Timed Explosion\n2 Negate\n1 Ravenous Cosmozoan\n",
+        "unverified": []
+      },
+      "b": {
+        "name": "selesnya-landfall",
+        "hash": "5091d29fb65b",
+        "pilot": "skilled",
+        "list": "# selesnya-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-landfall-woe). Metagame share 0.9%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n4 Fabled Passage\n10 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n4 Mossborn Hydra\n1 Plains\n3 Practiced Offense\n4 Sapling Nursery\n4 Sazh's Chocobo\n3 Sheltered by Ghosts\n4 Temple Garden\n\nsideboard\n1 Assemble the Players\n4 Clarion Conqueror\n2 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sandman, Shifting Scoundrel\n1 Sheltered by Ghosts\n2 Torpor Orb\n",
+        "unverified": [
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 250213033837545,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 35,
+        "l": 65,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.35,
+        "lo": 0.252,
+        "hi": 0.44799999999999995
+      },
+      "unresolved_range": [
+        0.35,
+        0.35
+      ],
+      "on_play": {
+        "w": 18,
+        "l": 32,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 17,
+        "l": 33,
+        "d": 0
+      },
+      "game1": {
+        "w": 35,
+        "l": 65,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 13.71,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "1 cards across the two decks are not verified."
+      ],
+      "digest": "6665dec64b38e699854341ec471e36a07142fecb9a8a01f91cae6c636018cd17",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 6.383812792
+    },
+    {
+      "id": "649f6dd5657947ef",
+      "a": {
+        "name": "lifegain",
+        "hash": "24047ce12d65",
+        "pilot": "skilled",
+        "list": "# lifegain: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-lifegain-woe). Metagame share 4.2%.\n# The site's featured list for the archetype, not a specific player's.\n4 Amalia Benavides Aguirre\n1 Aunt May\n4 Case of the Uneaten Feast\n3 Concealed Courtyard\n4 Enlightened Confidant\n2 Erode\n3 Federation Outpost\n4 Godless Shrine\n2 Great Arashin City\n4 Haliya, Guided by Light\n4 Hinterland Sanctifier\n1 Liliana the Faultless\n4 Lunar Convocation\n3 Moseo, Vein's New Dean\n4 Multiversal Passage\n3 Plains\n2 Salt Vampire\n2 Seam Rip\n2 Starscape Cleric\n4 Starting Town\n\nsideboard\n1 Crystal Barricade\n1 Day of Judgment\n3 Duress\n1 Enduring Innocence\n1 Essence Channeler\n1 Ghost Vacuum\n1 Professor Dellian Fel\n2 Pyrrhic Strike\n2 Salt Vampire\n2 Shattered Acolyte\n",
+        "unverified": [
+          {
+            "name": "Federation Outpost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hinterland Sanctifier",
+            "status": "tested",
+            "note": "supporting card in 9 passing scenarios"
+          }
+        ]
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "0cabbae6f93f",
+        "pilot": "skilled",
+        "list": "# mono-green-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe). Metagame share 6.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n2 Bushwhack\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n2 Lumbering Worldwagon\n3 Mightform Harmonizer\n3 Mossborn Hydra\n4 Sapling Nursery\n4 Sazh's Chocobo\n\nsideboard\n3 Defend the Rider\n4 Hard-Hitting Question\n3 Karn, Argent Defender\n1 Mossborn Hydra\n2 Sandman, Shifting Scoundrel\n2 Test of Courage\n",
+        "unverified": [
+          {
+            "name": "Bushwhack",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          },
+          {
+            "name": "Lumbering Worldwagon",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 112833253606377,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 49,
+        "l": 51,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.49,
+        "lo": 0.38715954103564104,
+        "hi": 0.592840458964359
+      },
+      "unresolved_range": [
+        0.49,
+        0.49
+      ],
+      "on_play": {
+        "w": 30,
+        "l": 20,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 19,
+        "l": 31,
+        "d": 0
+      },
+      "game1": {
+        "w": 49,
+        "l": 51,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 12.27,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "5 cards across the two decks are not verified."
+      ],
+      "digest": "b9fa02acd4b3fe9d65e2d95cf133230c86b7bf40220174980eee5ea0fd39ae30",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 9.692472105
+    },
+    {
+      "id": "c3becc6d50be6768",
+      "a": {
+        "name": "lifegain",
+        "hash": "24047ce12d65",
+        "pilot": "skilled",
+        "list": "# lifegain: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-lifegain-woe). Metagame share 4.2%.\n# The site's featured list for the archetype, not a specific player's.\n4 Amalia Benavides Aguirre\n1 Aunt May\n4 Case of the Uneaten Feast\n3 Concealed Courtyard\n4 Enlightened Confidant\n2 Erode\n3 Federation Outpost\n4 Godless Shrine\n2 Great Arashin City\n4 Haliya, Guided by Light\n4 Hinterland Sanctifier\n1 Liliana the Faultless\n4 Lunar Convocation\n3 Moseo, Vein's New Dean\n4 Multiversal Passage\n3 Plains\n2 Salt Vampire\n2 Seam Rip\n2 Starscape Cleric\n4 Starting Town\n\nsideboard\n1 Crystal Barricade\n1 Day of Judgment\n3 Duress\n1 Enduring Innocence\n1 Essence Channeler\n1 Ghost Vacuum\n1 Professor Dellian Fel\n2 Pyrrhic Strike\n2 Salt Vampire\n2 Shattered Acolyte\n",
+        "unverified": [
+          {
+            "name": "Federation Outpost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hinterland Sanctifier",
+            "status": "tested",
+            "note": "supporting card in 9 passing scenarios"
+          }
+        ]
+      },
+      "b": {
+        "name": "selesnya-aggro",
+        "hash": "eb6376808a17",
+        "pilot": "skilled",
+        "list": "# selesnya-aggro: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe). Metagame share 6.0%. Goldfish calls it \"Selesnya Aggro\".\n# The site's featured list for the archetype, not a specific player's.\n2 Abandoned Air Temple\n4 Ambitious Augmenter\n4 Bejeweled Warg\n2 Brightglass Gearhulk\n6 Forest\n1 Guiding Hydra\n4 Hushwood Verge\n4 Llanowar Elves\n2 Meltstrider's Resolve\n4 Michelangelo, Weirdness to 11\n2 Multiversal Passage\n4 Ouroboroid\n4 Pawpatch Recruit\n2 Plains\n4 Practiced Offense\n2 Seam Rip\n3 Starting Town\n2 Surrak, Elusive Hunter\n4 Temple Garden\n\nsideboard\n1 Brightglass Gearhulk\n3 Clarion Conqueror\n4 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sheltered by Ghosts\n1 Skateboard\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Ambitious Augmenter",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 269243866153961,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 33,
+        "l": 67,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.33,
+        "lo": 0.23879561414054692,
+        "hi": 0.4212043858594531
+      },
+      "unresolved_range": [
+        0.33,
+        0.33
+      ],
+      "on_play": {
+        "w": 23,
+        "l": 27,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 10,
+        "l": 40,
+        "d": 0
+      },
+      "game1": {
+        "w": 33,
+        "l": 67,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 11.9,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "4 cards across the two decks are not verified."
+      ],
+      "digest": "f3bc7bc967ec5b831a72976b1fe41993f4c9772655ed5e53f53f58d230984776",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 5.259884035
+    },
+    {
+      "id": "07d253db824e0532",
+      "a": {
+        "name": "lifegain",
+        "hash": "24047ce12d65",
+        "pilot": "skilled",
+        "list": "# lifegain: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-lifegain-woe). Metagame share 4.2%.\n# The site's featured list for the archetype, not a specific player's.\n4 Amalia Benavides Aguirre\n1 Aunt May\n4 Case of the Uneaten Feast\n3 Concealed Courtyard\n4 Enlightened Confidant\n2 Erode\n3 Federation Outpost\n4 Godless Shrine\n2 Great Arashin City\n4 Haliya, Guided by Light\n4 Hinterland Sanctifier\n1 Liliana the Faultless\n4 Lunar Convocation\n3 Moseo, Vein's New Dean\n4 Multiversal Passage\n3 Plains\n2 Salt Vampire\n2 Seam Rip\n2 Starscape Cleric\n4 Starting Town\n\nsideboard\n1 Crystal Barricade\n1 Day of Judgment\n3 Duress\n1 Enduring Innocence\n1 Essence Channeler\n1 Ghost Vacuum\n1 Professor Dellian Fel\n2 Pyrrhic Strike\n2 Salt Vampire\n2 Shattered Acolyte\n",
+        "unverified": [
+          {
+            "name": "Federation Outpost",
+            "status": "unchecked"
+          },
+          {
+            "name": "Hinterland Sanctifier",
+            "status": "tested",
+            "note": "supporting card in 9 passing scenarios"
+          }
+        ]
+      },
+      "b": {
+        "name": "selesnya-landfall",
+        "hash": "5091d29fb65b",
+        "pilot": "skilled",
+        "list": "# selesnya-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-landfall-woe). Metagame share 0.9%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n4 Fabled Passage\n10 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n4 Mossborn Hydra\n1 Plains\n3 Practiced Offense\n4 Sapling Nursery\n4 Sazh's Chocobo\n3 Sheltered by Ghosts\n4 Temple Garden\n\nsideboard\n1 Assemble the Players\n4 Clarion Conqueror\n2 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sandman, Shifting Scoundrel\n1 Sheltered by Ghosts\n2 Torpor Orb\n",
+        "unverified": [
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 138244813489129,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 32,
+        "l": 68,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.32,
+        "lo": 0.23712756791308706,
+        "hi": 0.4028724320869129
+      },
+      "unresolved_range": [
+        0.32,
+        0.32
+      ],
+      "on_play": {
+        "w": 17,
+        "l": 33,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 15,
+        "l": 35,
+        "d": 0
+      },
+      "game1": {
+        "w": 32,
+        "l": 68,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 11.91,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "3 cards across the two decks are not verified."
+      ],
+      "digest": "85792c42c5d4d58bddcdfb0ef4dd98d913873581773b45c8d4f587edbb7ec89a",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 9.080427422
+    },
+    {
+      "id": "5820e811b712d713",
+      "a": {
+        "name": "mono-green-landfall",
+        "hash": "0cabbae6f93f",
+        "pilot": "skilled",
+        "list": "# mono-green-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe). Metagame share 6.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n2 Bushwhack\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n2 Lumbering Worldwagon\n3 Mightform Harmonizer\n3 Mossborn Hydra\n4 Sapling Nursery\n4 Sazh's Chocobo\n\nsideboard\n3 Defend the Rider\n4 Hard-Hitting Question\n3 Karn, Argent Defender\n1 Mossborn Hydra\n2 Sandman, Shifting Scoundrel\n2 Test of Courage\n",
+        "unverified": [
+          {
+            "name": "Bushwhack",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          },
+          {
+            "name": "Lumbering Worldwagon",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "selesnya-aggro",
+        "hash": "eb6376808a17",
+        "pilot": "skilled",
+        "list": "# selesnya-aggro: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe). Metagame share 6.0%. Goldfish calls it \"Selesnya Aggro\".\n# The site's featured list for the archetype, not a specific player's.\n2 Abandoned Air Temple\n4 Ambitious Augmenter\n4 Bejeweled Warg\n2 Brightglass Gearhulk\n6 Forest\n1 Guiding Hydra\n4 Hushwood Verge\n4 Llanowar Elves\n2 Meltstrider's Resolve\n4 Michelangelo, Weirdness to 11\n2 Multiversal Passage\n4 Ouroboroid\n4 Pawpatch Recruit\n2 Plains\n4 Practiced Offense\n2 Seam Rip\n3 Starting Town\n2 Surrak, Elusive Hunter\n4 Temple Garden\n\nsideboard\n1 Brightglass Gearhulk\n3 Clarion Conqueror\n4 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sheltered by Ghosts\n1 Skateboard\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Ambitious Augmenter",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 43038810309609,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 47,
+        "l": 53,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.47,
+        "lo": 0.39378031750262926,
+        "hi": 0.5462196824973707
+      },
+      "unresolved_range": [
+        0.47,
+        0.47
+      ],
+      "on_play": {
+        "w": 28,
+        "l": 22,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 19,
+        "l": 31,
+        "d": 0
+      },
+      "game1": {
+        "w": 47,
+        "l": 53,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 10.36,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "5 cards across the two decks are not verified."
+      ],
+      "digest": "eb0995d67e1535d7b9aa1cfebbed48fd4bb9212db976afe8cc18c0e4d9b64eeb",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 4.387762037
+    },
+    {
+      "id": "beb02f604aa948b8",
+      "a": {
+        "name": "mono-green-landfall",
+        "hash": "0cabbae6f93f",
+        "pilot": "skilled",
+        "list": "# mono-green-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe). Metagame share 6.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n2 Bushwhack\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n2 Lumbering Worldwagon\n3 Mightform Harmonizer\n3 Mossborn Hydra\n4 Sapling Nursery\n4 Sazh's Chocobo\n\nsideboard\n3 Defend the Rider\n4 Hard-Hitting Question\n3 Karn, Argent Defender\n1 Mossborn Hydra\n2 Sandman, Shifting Scoundrel\n2 Test of Courage\n",
+        "unverified": [
+          {
+            "name": "Bushwhack",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          },
+          {
+            "name": "Lumbering Worldwagon",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "selesnya-landfall",
+        "hash": "5091d29fb65b",
+        "pilot": "skilled",
+        "list": "# selesnya-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-landfall-woe). Metagame share 0.9%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n4 Fabled Passage\n10 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n4 Mossborn Hydra\n1 Plains\n3 Practiced Offense\n4 Sapling Nursery\n4 Sazh's Chocobo\n3 Sheltered by Ghosts\n4 Temple Garden\n\nsideboard\n1 Assemble the Players\n4 Clarion Conqueror\n2 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sandman, Shifting Scoundrel\n1 Sheltered by Ghosts\n2 Torpor Orb\n",
+        "unverified": [
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 144326151635945,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 43,
+        "l": 57,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.43,
+        "lo": 0.34595334628909963,
+        "hi": 0.5140466537109003
+      },
+      "unresolved_range": [
+        0.43,
+        0.43
+      ],
+      "on_play": {
+        "w": 29,
+        "l": 21,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 14,
+        "l": 36,
+        "d": 0
+      },
+      "game1": {
+        "w": 43,
+        "l": 57,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 10.51,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "4 cards across the two decks are not verified."
+      ],
+      "digest": "27c864698cbe93af72eb855bf5c88b42bbca251c98bd9979cb08a5f815b0f346",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 9.219730015
+    },
+    {
+      "id": "03adc6cfc246215c",
+      "a": {
+        "name": "selesnya-aggro",
+        "hash": "eb6376808a17",
+        "pilot": "skilled",
+        "list": "# selesnya-aggro: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe). Metagame share 6.0%. Goldfish calls it \"Selesnya Aggro\".\n# The site's featured list for the archetype, not a specific player's.\n2 Abandoned Air Temple\n4 Ambitious Augmenter\n4 Bejeweled Warg\n2 Brightglass Gearhulk\n6 Forest\n1 Guiding Hydra\n4 Hushwood Verge\n4 Llanowar Elves\n2 Meltstrider's Resolve\n4 Michelangelo, Weirdness to 11\n2 Multiversal Passage\n4 Ouroboroid\n4 Pawpatch Recruit\n2 Plains\n4 Practiced Offense\n2 Seam Rip\n3 Starting Town\n2 Surrak, Elusive Hunter\n4 Temple Garden\n\nsideboard\n1 Brightglass Gearhulk\n3 Clarion Conqueror\n4 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sheltered by Ghosts\n1 Skateboard\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Ambitious Augmenter",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "b": {
+        "name": "selesnya-landfall",
+        "hash": "5091d29fb65b",
+        "pilot": "skilled",
+        "list": "# selesnya-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-landfall-woe). Metagame share 0.9%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n4 Fabled Passage\n10 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n4 Mossborn Hydra\n1 Plains\n3 Practiced Offense\n4 Sapling Nursery\n4 Sazh's Chocobo\n3 Sheltered by Ghosts\n4 Temple Garden\n\nsideboard\n1 Assemble the Players\n4 Clarion Conqueror\n2 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sandman, Shifting Scoundrel\n1 Sheltered by Ghosts\n2 Torpor Orb\n",
+        "unverified": [
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 43019029971945,
+      "pairs": 50,
+      "unit": "game1",
+      "games": {
+        "w": 56,
+        "l": 44,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.56,
+        "lo": 0.4565893622493315,
+        "hi": 0.6634106377506686
+      },
+      "unresolved_range": [
+        0.56,
+        0.56
+      ],
+      "on_play": {
+        "w": 36,
+        "l": 14,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 20,
+        "l": 30,
+        "d": 0
+      },
+      "game1": {
+        "w": 56,
+        "l": 44,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 10.73,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "3 cards across the two decks are not verified."
+      ],
+      "digest": "fe53acd48d93c697c21733cdc4164e2f7a6b8e4755786dce38ad94b1d74dc89a",
+      "replay_check": "ok: first 5 pairs replayed identically",
+      "seconds": 5.805030279
+    }
+  ],
+  "controls": [],
+  "seconds": 423.110378676
+}

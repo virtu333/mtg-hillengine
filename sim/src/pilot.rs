@@ -21,10 +21,11 @@ use antikythera_core::state::GameState;
 use crate::search::{Config, Scoring, Skilled};
 
 /// The pilot names a study accepts.
-pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N";
+pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLI, skilled-nest, skilled-nestall, skilled-nestboth)";
 
 /// The skilled pilot's settings from its name: `skilled`, then any of
-/// `-hand`, `-fast`, `-deep`, then `:N`, then `@FILE`.
+/// `-hand`, `-fast`, `-deep`, `-nest`, `-nestall`, `-nestboth`, `-no` with
+/// letters, then `:N`, then `@FILE`.
 fn skilled(name: &str) -> Option<Config> {
     let mut rest = name.strip_prefix("skilled")?;
     let mut cfg = Config::default();
@@ -39,6 +40,35 @@ fn skilled(name: &str) -> Option<Config> {
             cfg.turns = 2;
             cfg.cap = 2 * Config::default().cap;
             rest = r;
+        } else if let Some(r) = rest.strip_prefix("-nestboth") {
+            cfg.nest = 2;
+            cfg.nest_all = true;
+            cfg.nest_me = true;
+            rest = r;
+        } else if let Some(r) = rest.strip_prefix("-nestall") {
+            cfg.nest = 2;
+            cfg.nest_all = true;
+            rest = r;
+        } else if let Some(r) = rest.strip_prefix("-nest") {
+            cfg.nest = 2;
+            rest = r;
+        } else if let Some(r) = rest.strip_prefix("-no") {
+            // No lookahead at the kinds named by letters: Attacks, Blocks,
+            // Priority (what to cast), Lands, Inner choices (targets, modes).
+            let letters = r.chars().take_while(|c| "ABPLI".contains(*c)).count();
+            if letters == 0 {
+                return None;
+            }
+            for c in r[..letters].chars() {
+                cfg.skip |= match c {
+                    'A' => crate::search::SKIP_ATTACKS,
+                    'B' => crate::search::SKIP_BLOCKS,
+                    'P' => crate::search::SKIP_PRIORITY,
+                    'L' => crate::search::SKIP_LANDS,
+                    _ => crate::search::SKIP_INNER,
+                };
+            }
+            rest = &r[letters..];
         } else {
             break;
         }
@@ -64,6 +94,16 @@ fn skilled(name: &str) -> Option<Config> {
 /// rule policy alone, with no lookahead. `:N` tries N deals of the hidden
 /// cards per option instead of 4, and `@FILE` scores with fitted weights
 /// read from FILE: `skilled-deep:6@weights.tsv`.
+///
+/// Two families of names are for checks of what the lookahead is worth,
+/// not for studies. `skilled-no` with letters leaves kinds of decision to
+/// the policy alone: `A` attacks, `B` blocks, `P` what to cast or
+/// activate, `L` which land, `I` targets and modes (`skilled-noAB`).
+/// `skilled-nest` has the imagined opponent look ahead too on its own
+/// turn (two deals), `skilled-nestall` also at its responses on the
+/// pilot's turn, and `skilled-nestboth` has the pilot's own later
+/// decisions in a lookahead looked ahead at as well. The nested ones cost
+/// 10 to 60 times as much a game.
 pub fn by_name(name: &str, seed: u64) -> Option<Box<dyn Agent>> {
     if name.starts_with("skilled") {
         return skilled(name).map(|cfg| Box::new(Skilled::new(seed, cfg)) as Box<dyn Agent>);
@@ -211,5 +251,33 @@ impl Agent for Pilot {
             }
             _ => self.inner.choose(state, d),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::search::{SKIP_ATTACKS, SKIP_BLOCKS, SKIP_INNER, SKIP_LANDS, SKIP_PRIORITY};
+
+    #[test]
+    fn skilled_names() {
+        let plain = skilled("skilled").expect("the default");
+        assert!(plain.search && plain.skip == 0 && plain.nest == 0 && plain.samples == 4);
+        assert!(!skilled("skilled-fast").expect("policy alone").search);
+        assert_eq!(skilled("skilled:16").expect("deals").samples, 16);
+        assert_eq!(skilled("skilled-deep").expect("deep").turns, 2);
+        // Checks: kinds of decision left to the policy.
+        assert_eq!(skilled("skilled-noAB").expect("skips").skip, SKIP_ATTACKS | SKIP_BLOCKS);
+        assert_eq!(skilled("skilled-noPLI").expect("skips").skip, SKIP_PRIORITY | SKIP_LANDS | SKIP_INNER);
+        assert!(skilled("skilled-no").is_none() && skilled("skilled-noX").is_none());
+        // Checks: lookaheads inside the lookahead.
+        let nest = skilled("skilled-nest").expect("nest");
+        assert!(nest.nest == 2 && !nest.nest_all && !nest.nest_me);
+        let all = skilled("skilled-nestall").expect("nestall");
+        assert!(all.nest == 2 && all.nest_all && !all.nest_me);
+        let both = skilled("skilled-deep-nestboth:8").expect("nestboth");
+        assert!(both.nest == 2 && both.nest_all && both.nest_me && both.turns == 2 && both.samples == 8);
+        assert!(skilled("skilled-nested").is_none() && skilled("skilful").is_none() && skilled("skilled:0").is_none());
+        assert!(by_name("skilled-noA", 1).is_some() && by_name("pilot", 1).is_some() && by_name("nobody", 1).is_none());
     }
 }

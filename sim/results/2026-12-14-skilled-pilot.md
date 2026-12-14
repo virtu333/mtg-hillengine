@@ -26,6 +26,8 @@ Split by whether the pilot was tuned on the decks:
 
 The held-out cells are worse on the larger sample, as expected of decks nobody looked at. Best of three with sideboarding scores the same (gap 20.5 and 20.1 points over all cells; see The final runs). Simulated matchup rates stay out of deck choice.
 
+A second round after the first pull request (Second round, below) tested the explanation this write-up first gave for what is left, found it wrong, and narrowed the error to one thing: creature decks beat spell decks too often. "What to do next" is rewritten from that round.
+
 ## Where the error is
 
 **Mostly in how strong each deck is against everyone.** The second block of `calibrate.py` takes each deck's overall strength in the simulator out of every cell (the pairing's log-odds minus the difference of the two decks' average log-odds against the other 16), and scores what is left:
@@ -73,16 +75,129 @@ In public data these decks are within a few points of each other. In the simulat
 | `skilled` that overrules the policy only on a clear margin over the same deals | `skilled` | 21% and 24% |
 | `skilled` | `pilot` (the first pilot) | 85% |
 
-The lookahead is worth about as much to each side, and more of it, a longer one, a differently weighted one or a more cautious one does nothing for the control deck. (The last two were tried on a scratch build and are not in the code.) What the lookahead can't repair is the rule policy underneath: it proposes the options, and it plays both seats in every imagined future. A deck whose turns are "play a land, cast the biggest creature, attack if it is safe" is played close to its potential. A deck that has to choose which threat to answer, when to sweep, when to ramp and when to hold mana is not.
+The lookahead is worth about as much to each side, and more of it, a longer one, a differently weighted one or a more cautious one does nothing for the control deck. (The last two were tried on a scratch build and are not in the code.) What the lookahead can't repair is the rule policy underneath: it proposes the options, and it plays both seats in every imagined future. (The second round tested the second half of that sentence and it does not hold: giving the imagined players a lookahead of their own changes nothing.) A deck whose turns are "play a land, cast the biggest creature, attack if it is safe" is played close to its potential. A deck that has to choose which threat to answer, when to sweep, when to ramp and when to hold mana is not.
 
 Seen in traces of lost games (development decks only), things a good player would do differently:
 
-- The opponent's imagined turn is played by the policy alone, which sequences worse than the opponent really does (Icetill Explorer before the fetch land, which loses a landfall). The same deal plays out differently after different options, and that moves a comparison by more than the options differ. One example: Jeskai Revelation returned a Forest to its owner's hand against two Sapling Nurseries, because the line that returned a Nursery happened to meet a better-sequenced opponent in two of three deals.
-- Creatures with flash that tap attackers are cast on the pilot's own turn: Eddymurk Crab on the opponent's turn in 4 of 39 casts, Floodpits Drowner in 7 of 35. The policy never acts at the opponent's beginning of combat, the last moment to tap a creature before it attacks.
-- A repeating enchantment (Sapling Nursery) is worth its mana cost to the evaluation; only creatures get the bonus for being an engine. Removal went to the vehicle beside it.
+- The opponent's imagined turn is played by the policy alone, which sequences worse than the opponent really does (Icetill Explorer before the fetch land, which loses a landfall). The same deal plays out differently after different options, and that moves a comparison by more than the options differ. (It happens, but it is not what costs the spell decks their games: see the second round.) One example: Jeskai Revelation returned a Forest to its owner's hand against two Sapling Nurseries, because the line that returned a Nursery happened to meet a better-sequenced opponent in two of three deals.
+- Creatures with flash that tap attackers are cast on the pilot's own turn: Eddymurk Crab on the opponent's turn in 4 of 39 casts, Floodpits Drowner in 7 of 35. The policy never acts at the opponent's beginning of combat, the last moment to tap a creature before it attacks. (Fixed in the second round.)
+- A repeating enchantment (Sapling Nursery) is worth its mana cost to the evaluation; only creatures get the bonus for being an engine. Removal went to the vehicle beside it. (Fixed in the second round.)
 - Together as One was cast for three colours when Great Hall of the Biblioplex could have paid a fourth: converge payment doesn't seem to reach for restricted mana.
 
 Other measurements from the final run: the player who starts wins 54.9% of 13,595 decided games; a game lasts 15.5 turns counting both players' turns, so games are short; the three green creature decks won about 70% of their games on the play and about 55% on the draw in a development run.
+
+## Second round: why the spell decks lose to the creature decks
+
+After the first pull request, one more round looked only at the largest error. Among the development decks, call the six built on instants, counterspells, tricks and the graveyard the spell decks (Dimir Reanimator, Izzet Prowess, Dimir Midrange, Azorius Momo, Izzet Spellementals, 4c Control) and the five that win with creatures on the table the creature decks (Mono-Green Landfall, Selesnya Landfall, Selesnya Michelangelo, Lifegain, Boros Momo). Over the 30 pairings between the two groups:
+
+| Source | Spell side wins |
+|---|---|
+| Public, 60 days | 48.1% of 2,247 matches |
+| Public, 30 days | 53.9% of 421 matches |
+| Simulated game 1, final run | 36.2% of 3,000 games |
+| Simulated game 1 with this round's rule fixes, same seeds | 37.5% of 3,000 games |
+| Simulated best of three, final run: game 1 | 36.6% of 1,800 games |
+| Simulated best of three: games 2 and 3, default sideboard plans | 41.0% of 2,708 games |
+| Simulated best of three: matches | 33.3% of 1,800 matches |
+
+Cell by cell on the 60-day data (cells with 20 or more public matches, game 1 turned into a match rate), the spell deck's simulated match rate is 23 points under its public one over these pairings (21 cells, 2,139 matches). Inside either group there is no such lean: the mean absolute difference is 7 to 9 points spell deck against spell deck (15 cells) and 6 to 11 creature deck against creature deck (5 cells), which is about what sampling noise gives. So the error in "Where the error is" is one thing: creature decks beat spell decks too often.
+
+### What it is not
+
+Unless another pairing is named, each check is 4c Control against Mono-Green Landfall, 100 games on the same seeds (`--seed 1`), and the number is the share of games 4c Control won (public: 42% of 164 matches over 60 days). The two tables are on the final code, where it wins 25%. The hidden-information and weight checks were scratch builds on the merged pilot, where it won 23%. With 100 games the range is about ±8 points, so only large differences mean anything.
+
+**Not the imagined turns.** The first write-up's leading suspicion was that options are compared through futures that the bare policy plays out for both seats. New pilot variants put a lookahead inside the lookahead:
+
+| 4c Control's pilot | Mono-Green's pilot | 4c Control wins |
+|---|---|---|
+| `skilled` | `skilled` | 25% |
+| `skilled-nest` (the imagined opponent looks ahead on its own turn) | `skilled` | 20% |
+| `skilled-nestall` (and at its responses on the pilot's turn) | `skilled` | 23% |
+| `skilled-nestboth` (and the pilot's own later decisions look ahead) | `skilled` | 28% |
+| `skilled-deep-nestboth` (the same, two turns ahead) | `skilled` | 21% |
+| `skilled` | `skilled-nest` | 28% |
+| `skilled-nest` | `skilled-nest` | 25% |
+| `skilled-nestboth` | `skilled-nestboth` | 26% |
+
+No difference for either side or for both, at 10 to 45 times the cost a game in these runs (two turns ahead, 92 times).
+
+**Not hidden information.** A scratch pilot that deals nothing afresh, and so sees the opponent's hand and both libraries (not in the code): 4c Control 26% (23% without), Dimir Midrange against Mono-Green 41% (39% without), Izzet Spellementals against Mono-Green 40% (34% without). The other way round, with Mono-Green seeing 4c Control's cards, 4c Control drops to 15%. Information is worth a few points to whoever has it and does not favour the spell decks.
+
+**Not the weights of the evaluation.** Scratch pilots with the six terms (own life, board and hand, and the opponent's three) weighted by deck, against Mono-Green: for Dimir Midrange (39% unweighted) eight settings gave 26% to 43%, for Izzet Spellementals (34%) eleven gave 24% to 39%. The defensive settings (own life or the opposing board counted 1.5 to 2 times) were the worst, 3 to 13 points down. The best were 4 and 5 points up, inside the noise. Weighting Mono-Green's own evaluation changed nothing.
+
+**Not the creature decks' speed.** Against a deck of 60 Islands, 100 games each, the mean turn of the kill: Izzet Prowess 4.38, Selesnya Michelangelo 4.61, Mono-Green Landfall 4.89 (by turn four in 31% of games, by turn five in 81%), Selesnya Landfall 5.05, Lifegain 5.47, Boros Momo 5.50. Nothing there looks like an engine error that makes a deck faster than its cards allow, and the cards in these lists went through the Standard card check one by one.
+
+**Where the lookahead earns its points.** With the lookahead taken away from one kind of decision at a time (`skilled-no` and a letter):
+
+| Lookahead taken from | From Mono-Green: 4c Control wins | From 4c Control: 4c Control wins |
+|---|---|---|
+| nothing | 25% | 25% |
+| attacks | 23% | 23% |
+| blocks | 25% | 23% |
+| which land to play | 22% | 19% |
+| targets and modes | 25% | 22% |
+| what to cast or activate, and when | 32% | 12% |
+| everything (`skilled-fast`) | 40% | 5% |
+
+With the lookahead taken from both, 4c Control wins 17%. Both sides get their points from the same place, the choice of what to cast and when. `hillsim usage --overrules` lists what that is (100 games on the final code): 4c Control's lookahead chooses something else than its policy at 375 of 2,285 such decisions, mostly keeping the mana open where the policy would cast Jeskai Revelation, Inevitable Defeat, Stock Up or Consult the Star Charts in its main phase, and then casting them in response. Mono-Green's does at 302 of 1,511: activating Ba Sing Se where the policy passes or cracks a fetch land first, crewing Lumbering Worldwagon and using Sapling Nursery's protection in response to removal, Earthbender Ascension before Mossborn Hydra.
+
+**Sideboarding, in part.** Public results are matches, and the spell decks do better after sideboarding: 36.6% of game 1s and 41.0% of post-board games in the best-of-three run with the default plans. To see what better plans could add, two pairings were played as single games on fixed lists, 400 games each on the same seeds (final code):
+
+| Dimir Reanimator's 60 | Mono-Green's 60 | Reanimator wins |
+|---|---|---|
+| main deck | main deck | 27.8% |
+| default plan: +1 Deadly Cover-Up, −1 Duress | main deck | 26.5% |
+| main deck | default plan: +2 Test of Courage, −2 Sapling Nursery | 32.5% |
+| default plan | default plan | 36.0% |
+| +2 Flashfreeze, −2 Duress | main deck | 33.8% |
+| +2 Day of Black Sun, −2 Duress | main deck | 32.8% |
+| by hand: +2 Flashfreeze, +2 Day of Black Sun, +1 Deadly Cover-Up, −3 Duress, −2 Winternight Stories | main deck | 35.0% |
+| by hand | default plan | 43.5% |
+| main deck | all four Sapling Nursery out for 1 Mossborn Hydra, 2 Sandman, 1 Test of Courage | 34.5% |
+
+| 4c Control's 60 | Mono-Green's 60 | 4c Control wins |
+|---|---|---|
+| main deck | main deck | 21.0% |
+| default plan: +2 Day of Judgment, +1 Fire Magic, −3 Spell Snare | main deck | 29.0% |
+| the same and +2 Flashfreeze, −2 Flashback | main deck | 27.8% |
+| the same and +2 Beza, the Bounding Spring, −2 Together as One | main deck | 29.5% |
+
+(Mono-Green's default plan against 4c Control changes no card.) A sensible plan is worth 7 to 8 points a post-board game to the spell deck. But to reach the public match rate from a 37% game 1, the spell side would have to win about 54% of the post-board games, and in these two pairings it gets to 35% and 29%. That puts Reanimator against Mono-Green at about 25% of matches against 39% public (272 matches) and 4c Control at about 17% against 42% (164). Sideboarding is between a fifth and a third of the gap in these two pairings.
+
+Three flaws of the default plan showed up on the way. None is fixed here:
+
+- Among cards of equal score it takes out the one with the highest printed mana value first. Sapling Nursery is printed at eight mana and costs two with six Forests, so Mono-Green cuts two copies of one of its best cards against Reanimator. That costs it 5 points there (Reanimator 32.5% against 27.8%). Taking out two Sazh's Chocobo for the same two cards costs it 2 (29.5%).
+- Day of Black Sun ("Each creature with mana value X or less loses all abilities until end of turn. Destroy those creatures.") is not read as a sweeper.
+- A counterspell is scored by how many instants and sorceries the opponent plays, so Flashfreeze stays in the sideboard against Mono-Green. Two copies were worth 6 points to Reanimator there and nothing to 4c Control. The rule dates from pilots that tapped out; the skilled pilot holds counterspells up.
+
+**What the cards say.** `hillsim usage` now gives, for every card, the games with it in the kept hand and the share of those the deck won. 4c Control against Mono-Green over 1,200 games wins 21.1% and loses with 5.0 cards in hand on average (Mono-Green ends with 1.4). No card stands out as misplayed: every nonland card is within about 6 points of the deck's average in the kept hand (15% to 26%). A sweeper in the opening hand is worth 3 points (Day of Judgment 24%). Spell Snare is cast in 20% of the games it is drawn and is in hand at the end of 74% (it has one target in Mono-Green's deck). Jeskai Revelation is cast in half its games, on turn 7.8 of games that last 7 turns a side. The deck is run over before its cards come on line. Dimir Midrange against Mono-Green over 1,000 games (37.2%): Spell Snare in the kept hand 29%, the three lands that make no coloured mana or enter tapped 30% to 32%, We Say Thee Nay! 47%. Azorius Momo against Mono-Green over 1,000 games (27.2%): games last 5.4 turns a side, half a turn longer than Mono-Green needs against no opponent at all.
+
+### What moved it a little
+
+Three rule fixes found in the first round's traces were held back from the first pull request and measured here on the 11 development decks, on the final run's seeds (`2026-12-14-skilled-pilot/round2-dev-game1.json`: 55 pairings, 5,500 games, none unresolved, every replay check repeated, 7.1 minutes):
+
+- **Tapping attackers before combat.** The policy now acts at the opponent's beginning of combat with a flash card that taps creatures, when the tap takes 3 or more damage out of the attack or a quarter of the pilot's life. Eddymurk Crab went from 74 of 361 casts on the opponent's turn to 223 of 383 (Izzet Spellementals against Mono-Green, 400 games each: 27.5% and 30.8%).
+- **Engines that are not creatures.** An enchantment or artifact that pays again and again (Sapling Nursery) is worth more than its cost to the evaluation, as creatures already were.
+- **Mana from permanents** counts for what one tap makes (Tablet of Discovery: two).
+
+| | Merged pilot | With the rule fixes |
+|---|---|---|
+| Spell side against creature side, share of 3,000 games | 36.2% | 37.5% |
+| Development cells, 30 days (18 cells): gap, error beyond noise, r, slope | 19.3, 20.7, 0.08, 0.07 | 18.8, 20.3, 0.16, 0.11 |
+| Development cells, 60 days (41 cells): the same | 17.0, 18.3, 0.26, 0.17 | 15.6, 17.4, 0.33, 0.20 |
+| 30 days with deck strengths out: error beyond noise, r, slope | 5.3, 0.37, 0.87 | 7.3, 0.41, 0.59 |
+| 60 days with deck strengths out: the same | 4.0, 0.50, 0.71 | 2.9, 0.59, 0.69 |
+
+The games are paired by seed, and over the 30 pairings the spell side gains 1.4 points with a standard error of 0.7. Izzet Spellementals, the Crab's deck, gains 3.2 points against its ten opponents; no deck moves by 2 points the other way. (The rows with deck strengths out take each deck's strength among the 11 development decks only, for both columns, so they differ from the table further up, where the final run's strengths are against all 16 opponents.) It is a small step: about two standard errors, and a tenth of the distance. The fixes stay in. Still not passing, and the held-out decks were not run in this round.
+
+### What is left
+
+The play itself over more than a turn: which threats a spell deck has to answer and which it can take, when to spend a sweeper, how much life it can pay for a card, and on the other side how a creature deck plays around those answers. A one-turn lookahead with a hand-set evaluation does not see that, and the same lookahead made deeper, wider, nested, better informed or reweighted did not see it either. Two readings fit everything above, and this round cannot tell them apart:
+
+1. The pilot plays creature decks close to their potential and spell decks well below theirs. The spell decks have more decisions that get no lookahead at all (what to take with Stock Up or Consult the Star Charts is decided in the middle of an event, by mana value and lands needed) and more that turn on a plan several turns long.
+2. The simulator's game 1 is nearer the truth than the gap suggests, and the public matches differ for reasons outside the games it plays: sideboard plans (a fifth to a third, above), lists tuned to the field, who plays which deck.
+
+A direct check would be recorded games of these pairings played by the team: how fast Mono-Green kills a spell deck there, and how often the spell deck stabilises.
 
 ## What was built
 
@@ -93,12 +208,16 @@ Other measurements from the final run: the player who starts wins 54.9% of 13,59
 - **Diagnostics**: `hillsim trace` (with `--explain` for what each lookahead weighed), `usage` (per card: seen, cast, when, stuck in hand), `cards`, `bench`, `analysis/versus.py` (two pilots on the same seeds), `analysis/calibrate.py`.
 - **Tried and left off**: a position model fitted on 66,000 self-play games (74% of held-back positions called right, but level with the hand-set evaluation as a pilot: 50.3% over 1,320 games), a two-turn lookahead (47.4% over 880 games at twice the cost), per-deck evaluation weights and a clear-margin rule for overruling the policy (table above).
 
+Added in the second round: the three rule fixes above, the check variants of the pilot (`skilled-no` with letters, `skilled-nest`, `-nestall`, `-nestboth`), `hillsim usage --overrules`, and the kept-hand win rate of every card in `hillsim usage`.
+
+An independent review of the second round ran before its merge. It found no error in a reported number, and three ways the new rules read card text wrongly. The tap rule took "untap target creature", one mode among several and a tap behind another trigger for a tap on cast. It sent every target of such a card to the hardest hitter (Vibrant Outburst's damage as well as its tap). The mana count read "{G}, {W}, or {U}" as two mana, ignored an ability's own mana cost, and counted abilities a card gives to other permanents. All three are fixed, with tests that fail without each fix. The first fix at first dropped a card that is in a list: The Wondrous Wasp, whose entering trigger starts with a name of its own. The rerun of the development decks showed it in Dimir Midrange's ten pairings. After that the tap rule was checked against all 369 cards in the card pool with a tap in their text, and the mana count against the 556 that make mana. On the final code every game of the development run and of the fixed-list sideboard checks is the same as before the review (all 55 and all 14 digests), and the card tables of `hillsim usage` come out the same.
+
 Two independent reviews (engine change, pilot and statistics) ran before the final runs; their findings are fixed and listed in the commit messages. The review of the statistics changed how r and the slope are computed (they depended on the order of the deck names, and the slope's reference ignored the simulator's own noise). That was corrected before any held-out result was read.
 
 ## Protocol
 
 - Public data: MTGDecks win-rate matrix, 30-day and 60-day windows fetched 2026-12-14 (`sim/data/`). Cells with at least 20 matches. The 30-day window is the target; the 60-day window has six times the matches.
-- Decks: the 17 MTGGoldfish lists of 2026-12-14 (`harness/decks/meta-2026-12-14`). Six were held out before any tuning: Azorius Control, Dimir Control, Izzet Mission, Jund Sacrifice, 4c Sacrifice, Mono-Red Aggro. A cell is held out if either deck is. No trace, card usage or matchup number of a held-out deck was looked at; the held-out cells were scored once, on the final code, as the summary numbers above. 4c Sacrifice and Jund Sacrifice share one public archetype and count as one cell.
+- Decks: the 17 MTGGoldfish lists of 2026-12-14 (`harness/decks/meta-2026-12-14`). Six were held out before any tuning: Azorius Control, Dimir Control, Izzet Mission, Jund Sacrifice, 4c Sacrifice, Mono-Red Aggro. A cell is held out if either deck is. No trace, card usage or matchup number of a held-out deck was looked at; the held-out cells were scored once, on the final code, as the summary numbers above. 4c Sacrifice and Jund Sacrifice share one public archetype and count as one cell. One exception, after that scoring: while reading the best-of-three report's layout in the second round, the first study in the file was printed, which is 4c Control against 4c Sacrifice (its game-1 and post-board counts). Nothing was tuned on it and no other held-out number was read; the second round's work is on development decks only.
 - Statistics (`analysis/calibrate.py`): gap is the match-weighted mean difference; error beyond noise takes out the sampling error of both sources; r is around 50% and counts each cell from both sides; the slope is public log-odds on simulated log-odds through even odds, corrected for the simulator's own sampling noise. Thresholds were fixed before tuning.
 - Development rounds: 11 decks, 55 pairings, 100 games a pairing, no sideboarding.
 
@@ -115,6 +234,7 @@ Development cells by round (v1 to v5 are rounds of pilot fixes; r1 adds the revi
 | r1 | 16.0 | 17.6 | 0.15 | 0.11 | 16.5 | 17.5 | 0.27 | 0.15 | 9.7, 0.40, 0.34 |
 | r2 | 15.4 | 17.8 | 0.15 | 0.11 | 16.9 | 17.7 | 0.26 | 0.16 | 7.4, 0.43, 0.48 |
 | final | 19.3 | 20.7 | 0.08 | 0.07 | 17.0 | 18.3 | 0.26 | 0.17 | 6.4, 0.44, 0.56 |
+| second round, final run's seeds | 18.8 | 20.3 | 0.16 | 0.11 | 15.6 | 17.4 | 0.33 | 0.20 | 2.9, 0.59, 0.69 (strengths among the 11 decks; the final run on that footing: 4.0, 0.50, 0.71) |
 
 The first round did nearly all of it. Rounds v2 to r2 fixed real misplays without moving the total: the rounds differ by no more than the same pilot does on other seeds (r2 and the final run: 4 points of gap on the 30-day cells, 0.1 on the 60-day cells).
 
@@ -135,14 +255,18 @@ The first round did nearly all of it. Rounds v2 to r2 fixed real misplays withou
 
 ## What to do next
 
-In order of expected effect on the error above:
+Rewritten after the second round. The first version put "make the policy's play of an imagined turn as good as the pilot's real one" on top; that was tried and changes nothing. Pilot work is paused as of 2026-12-14, and this list is where it would pick up.
 
-1. **Make the policy's play of an imagined turn as good as the pilot's real one.** Today the lookahead compares options through futures that a weaker player plays out. Options: let the imagined opponent take its own lookahead at one or two decisions a turn, or fix the sequencing rules the traces show (fetch land before the second land drop, land before a spell that counts lands), or override the policy only when an option is better on every deal.
-2. **Teach the policy the plans of the decks it plays worst**, with `usage` and traces as in rounds v1 to v5: tapping attackers before combat, engines that are not creatures, chaining cheap spells into cost reductions (Spellementals, Prowess), flicker value (both Momo decks), the graveyard (Reanimator). This is deck knowledge a player brings, and the place where recorded team games could teach it once there are enough of them.
-3. **Small engine and evaluation gaps** from the list above: converge with restricted mana, engine worth for non-creatures.
-4. **More games a pairing** (400 or more) once a round looks better: at 100 the simulator's own noise is as large as the public data's.
+1. **Decide what the simulator is for.** Comparisons inside one archetype under the same pilot (a card swap, a sideboard plan, a list against its own variant) are open now: a deck's overall strength in the simulator cancels there. Matchup rates between archetypes are not open, and nothing cheap is left that would get them there.
+2. **If matchup rates stay the goal, the pilot has to learn the play from games.** More rules moved the spell decks by a point or two a round, and every way of searching harder on top of the present policy and evaluation was level. What has not been tried is a policy and an evaluation trained on the simulator's own games, so that a plan longer than a turn gets credit, or one that imitates the team's recorded games once there are enough of them. That is a project of its own, not a round.
+3. **Check game 1 against recorded team games** of a few pairings (kill turn, how often the spell deck stabilises). It is the only way to tell the two readings in "What is left" apart, and it says whether point 2 is worth its cost.
+4. **Sideboarding.** Fix the three flaws of the default plan, use frozen guides where the team has them, and score best of three again. In the two pairings checked it is worth about 6 points of match rate to the spell deck.
+5. **More games a pairing** once something moves: at 100 games a cell's own range is ±8 to 10 points, as large as the public data's.
+6. **Small known gaps**: converge payment with restricted mana; card selection by what the board calls for; a creature tapped for mana (Springleaf Drum) when it should stay back to block.
 
-Until a pilot passes, the simulator's use is comparisons inside one archetype under the same pilot (a card swap, a sideboard plan), where a deck's overall strength in the simulator cancels, and not matchup rates between archetypes.
+Not worth more time: a deeper or wider lookahead, a lookahead inside the lookahead, reweighting the evaluation by deck, a fitted evaluation of the present kind.
+
+Until a pilot passes, the simulator's use is comparisons inside one archetype under the same pilot, and not matchup rates between archetypes.
 
 ## Reproduce
 
@@ -154,5 +278,17 @@ python3 analysis/calibrate.py data/mtgdecks-standard-30d-2026-12-14.txt final-ga
 python3 analysis/calibrate.py data/mtgdecks-standard-60d-2026-12-14.txt final-game1.json --set held
 ./target/release/hillsim run $D/*.txt --unit bo3 --pairs 30 --seed 1001 --board default --controls 0 --trust ../harness/card-trust/standard.tsv --out final-bo3.json
 ```
+
+The second round's development run and checks:
+
+```
+./target/release/hillsim run $D/{4c-control,azorius-momo,boros-momo,dimir-midrange,dimir-reanimator,izzet-prowess,izzet-spellementals,lifegain,mono-green-landfall,selesnya-aggro,selesnya-landfall}.txt --unit game1 --pairs 50 --seed 1001 --board none --controls 0 --trust ../harness/card-trust/standard.tsv --out round2-dev-game1.json
+python3 analysis/calibrate.py data/mtgdecks-standard-60d-2026-12-14.txt round2-dev-game1.json --set dev
+./target/release/hillsim run $D/4c-control.txt $D/mono-green-landfall.txt --unit game1 --pairs 50 --seed 1 --board none --controls 0 --pilot-for 4c-control=skilled-nestboth --out nest.json
+./target/release/hillsim usage $D/4c-control.txt $D/mono-green-landfall.txt --games 1200 --seed 7
+./target/release/hillsim usage $D/4c-control.txt $D/mono-green-landfall.txt --games 100 --seed 1 --overrules
+```
+
+The two tables in "What it is not" are 100-game runs like the `nest.json` line, with `--pilot-for` naming the variant for one deck or both. The hidden-information and weight checks ran on scratch builds of the merged pilot (commit `c9d1b4a9`) that are not in the code. The fixed-list sideboard checks are single games (`--unit game1 --board none --pairs 200 --seed 1`) between deck files that hold the sideboarded 60, each named like the registered deck so that every version plays the same seeds.
 
 `--set held` prints per-deck rows for the held-out decks. Anyone who tunes a pilot after reading them has to say so; from then on those decks are development decks.

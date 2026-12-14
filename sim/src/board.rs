@@ -769,7 +769,7 @@ pub(crate) mod tests {
         ]});
         let path = std::env::temp_dir().join(format!("hillsim-guides-{}-{}.json", std::process::id(), sha_hex(&file.to_string())));
         std::fs::write(&path, file.to_string()).unwrap();
-        let lib = Library::load(&[path.clone()]).unwrap();
+        let lib = Library::load(std::slice::from_ref(&path)).unwrap();
         let _ = std::fs::remove_file(path);
         lib
     }

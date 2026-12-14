@@ -22,6 +22,7 @@
 //! there and the policy answers alone. That is about one decision in ten
 //! of those it would otherwise look ahead at.
 
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use antikythera_agents::Agent;
@@ -55,7 +56,26 @@ pub struct Config {
     /// How far a lookahead plays: to the start of the pilot's own next
     /// turn (1), or of the one after (2).
     pub turns: u32,
+    /// Kinds of decision left to the policy alone, for checks of what the
+    /// lookahead is worth where (`SKIP_*`).
+    pub skip: u8,
+    /// In a lookahead, the opponent's own turn is played by a pilot that
+    /// looks ahead too (with this many deals), not by the policy alone.
+    /// 0 is off.
+    pub nest: u32,
+    /// With `nest`: the imagined opponent looks ahead at its responses on
+    /// the pilot's turn as well.
+    pub nest_all: bool,
+    /// With `nest`: the pilot's own later decisions in a lookahead are
+    /// played by a pilot that looks ahead too.
+    pub nest_me: bool,
 }
+
+pub const SKIP_ATTACKS: u8 = 1;
+pub const SKIP_BLOCKS: u8 = 2;
+pub const SKIP_PRIORITY: u8 = 4;
+pub const SKIP_LANDS: u8 = 8;
+pub const SKIP_INNER: u8 = 16;
 
 /// What reads the position a lookahead ends in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,7 +91,7 @@ pub enum Scoring {
 
 impl Default for Config {
     fn default() -> Self {
-        Config { search: true, samples: 4, max_options: 5, cap: 220, budget: 1500, scoring: Scoring::Fitted, turns: 1 }
+        Config { search: true, samples: 4, max_options: 5, cap: 220, budget: 1500, scoring: Scoring::Fitted, turns: 1, skip: 0, nest: 0, nest_all: false, nest_me: false }
     }
 }
 
@@ -86,6 +106,32 @@ static SPENT: AtomicU64 = AtomicU64::new(0);
 /// Set by `hillsim trace --explain`: print each lookahead's options and
 /// their scores.
 pub static EXPLAIN: AtomicBool = AtomicBool::new(false);
+
+/// Set by `hillsim usage --overrules`: keep every priority decision the
+/// lookahead took, with what the policy alone would have done there.
+pub static TALLY: AtomicBool = AtomicBool::new(false);
+static OVERRULES: Mutex<Vec<Overrule>> = Mutex::new(Vec::new());
+
+/// One priority decision the lookahead took. `policy` and `pick` are empty
+/// when it chose what the policy would have.
+pub struct Overrule {
+    pub seat: usize,
+    pub when: Timing,
+    /// What the policy alone would have done.
+    pub policy: String,
+    /// What the lookahead did.
+    pub pick: String,
+    /// How much better the lookahead scored its pick than the policy's
+    /// choice, in the evaluation's units (NaN when the policy's choice was
+    /// not among the options tried). Past about 100, a game was won or
+    /// lost inside the lookahead.
+    pub margin: f64,
+}
+
+/// The decisions kept since the last call.
+pub fn take_overrules() -> Vec<Overrule> {
+    OVERRULES.lock().map(|mut rows| std::mem::take(&mut *rows)).unwrap_or_default()
+}
 
 /// (pilots, decisions looked ahead at, most in one game, pilots out of budget)
 pub fn lookahead_use() -> (u64, u64, u64, u64) {
@@ -117,11 +163,13 @@ pub struct Skilled {
     /// The fitted model, once looked up (None inside: the hand-set
     /// evaluation).
     model: Option<Option<&'static Model>>,
+    /// A pilot inside another pilot's lookahead: left out of the totals.
+    quiet: bool,
 }
 
 impl Drop for Skilled {
     fn drop(&mut self) {
-        if !self.cfg.search {
+        if !self.cfg.search || self.quiet {
             return;
         }
         let n = u64::from(self.looks);
@@ -145,7 +193,7 @@ fn same_set<T: PartialEq>(a: &[T], b: &[T]) -> bool {
 
 impl Skilled {
     pub fn new(seed: u64, cfg: Config) -> Self {
-        Skilled { policy: Policy::new(), cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, looks: 0, model: None }
+        Skilled { policy: Policy::new(), cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, looks: 0, model: None, quiet: false }
     }
 
     fn next_seed(&mut self) -> u64 {
@@ -158,9 +206,27 @@ impl Skilled {
     }
 
     /// Play `sim` on with the fast policy in both seats until `me`'s turn
-    /// `stop_turn` begins, and score it.
-    fn rollout(&self, mut sim: Engine, me: PlayerId, stop_turn: u32, mut policies: [Policy; 2]) -> f64 {
+    /// `stop_turn` begins, and score it. With `nest`, pilots that look
+    /// ahead themselves take the decisions the settings name; they are
+    /// seeded from `seed`, the deal's own, so every option tried on a deal
+    /// meets the same ones.
+    fn rollout(&self, mut sim: Engine, me: PlayerId, stop_turn: u32, mut policies: [Policy; 2], seed: u64) -> f64 {
         let model = self.model.flatten();
+        let mut them = (self.cfg.nest > 0).then(|| {
+            let cfg = Config { samples: self.cfg.nest, nest: 0, budget: 40, ..self.cfg };
+            let mut p = Skilled::new(seed, cfg);
+            p.quiet = true;
+            p.model = self.model;
+            p
+        });
+        let mut mine = (self.cfg.nest > 0 && self.cfg.nest_me).then(|| {
+            let cfg = Config { samples: self.cfg.nest, nest: 0, budget: 40, ..self.cfg };
+            let mut p = Skilled::new(seed ^ 0x5555, cfg);
+            p.quiet = true;
+            p.model = self.model;
+            p.policy = Policy::fresh(policies[me.index()].hold_turn);
+            p
+        });
         let score = |state: &GameState| match model {
             Some(m) => m.win_probability(state, me),
             None => eval::evaluate(state, me),
@@ -175,7 +241,11 @@ impl Skilled {
                     if sim.state().turn_number >= stop_turn || steps >= self.cfg.cap {
                         return score(sim.state());
                     }
-                    policies[d.player.index()].choose(sim.state(), d)
+                    match &mut them {
+                        Some(p) if d.player != me && (self.cfg.nest_all || sim.state().active_player != me) => p.choose_in(&sim, d),
+                        _ if d.player == me && mine.is_some() => mine.as_mut().map_or(0, |p| p.choose_in(&sim, d)),
+                        _ => policies[d.player.index()].choose(sim.state(), d),
+                    }
                 }
             };
             steps += 1;
@@ -266,7 +336,8 @@ impl Skilled {
                 let hold = if matches!(cand, Cand::Hold(_)) { turn } else { self.policy.hold_turn };
                 let mut policies = [Policy::fresh(0), Policy::fresh(0)];
                 policies[me.index()] = Policy::fresh(hold);
-                sums[k] += self.rollout(sim, me, stop_turn, policies);
+                // Every option of a deal meets the same imagined pilots.
+                sums[k] += self.rollout(sim, me, stop_turn, policies, seed);
                 counts[k] += 1;
             }
         }
@@ -292,7 +363,7 @@ impl Skilled {
     /// Print what a lookahead weighed (`hillsim trace --explain`).
     #[allow(clippy::too_many_arguments)]
     fn explain(&self, state: &GameState, d: &Decision, what: &str, cands: &[Cand], values: &[f64], prefer: &[f64], pick: usize) {
-        if !EXPLAIN.load(Ordering::Relaxed) {
+        if self.quiet || !EXPLAIN.load(Ordering::Relaxed) {
             return;
         }
         // A fitted score is a chance of winning: shown in percent.
@@ -327,7 +398,10 @@ impl Skilled {
         }
         let holding = self.policy.hold_turn == state.turn_number && state.active_player == me;
         if when == Timing::Main && d.options.iter().any(|c| matches!(c, Choice::PlayLand(_))) {
-            return self.land(engine, d);
+            return if self.cfg.skip & SKIP_LANDS == 0 { self.land(engine, d) } else { None };
+        }
+        if self.cfg.skip & SKIP_PRIORITY != 0 {
+            return None;
         }
         if when == Timing::Main && holding {
             // A held turn stays held.
@@ -375,6 +449,28 @@ impl Skilled {
         let values = self.evaluate(engine, d, &cands, self.cfg.samples);
         let k = self.best(&values, &prefer);
         self.explain(state, d, "what to do", &cands, &values, &prefer, k);
+        if !self.quiet && TALLY.load(Ordering::Relaxed) {
+            let liked = self.policy_pick(state, d) as usize;
+            let chosen = match &cands[k] {
+                Cand::Option(i) => Some(*i),
+                _ => None,
+            };
+            let row = if chosen == Some(liked) {
+                Overrule { seat: me.index(), when, policy: String::new(), pick: String::new(), margin: 0.0 }
+            } else {
+                let pick = match &cands[k] {
+                    Cand::Option(i) => d.options[*i].describe(state),
+                    _ => "keep the mana open".to_string(),
+                };
+                // What the policy's choice scored, when it was among the
+                // options tried.
+                let liked_value = cands.iter().position(|c| matches!(c, Cand::Option(i) if *i == liked)).map(|j| values[j]);
+                Overrule { seat: me.index(), when, policy: d.options[liked].describe(state), pick, margin: liked_value.map_or(f64::NAN, |v| values[k] - v) }
+            };
+            if let Ok(mut rows) = OVERRULES.lock() {
+                rows.push(row);
+            }
+        }
         match &cands[k] {
             Cand::Hold(i) => {
                 self.policy.hold_turn = state.turn_number;
@@ -654,8 +750,11 @@ impl Skilled {
         }
         match d.kind {
             DecisionKind::PriorityAction => self.priority(engine, d),
+            DecisionKind::DeclareAttackers if self.cfg.skip & SKIP_ATTACKS != 0 => None,
+            DecisionKind::DeclareBlockers if self.cfg.skip & SKIP_BLOCKS != 0 => None,
             DecisionKind::DeclareAttackers => self.attackers(engine, d),
             DecisionKind::DeclareBlockers => self.blockers(engine, d),
+            _ if self.cfg.skip & SKIP_INNER != 0 => None,
             DecisionKind::ChooseTarget { .. }
             | DecisionKind::CopyTarget { .. }
             | DecisionKind::ChooseMode { .. }
