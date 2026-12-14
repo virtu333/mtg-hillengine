@@ -2810,10 +2810,12 @@ fn m48g_elven_passage_beholds_the_cultivator() {
 }
 
 /// M34(c) control: Day of Black Sun X=1 without Nursery's response destroys
-/// the Elves, both Treefolk and the earthbent Forest (which returns).
-/// Day of Black Sun text ("Destroy those creatures"), CR 701.8a.
+/// the Elves, both Treefolk and the earthbent Forest (which returns). Nursery
+/// stays on the battlefield here, so the returned Forest's landfall makes one
+/// new Treefolk. Day of Black Sun text ("Destroy those creatures"), CR 701.8a;
+/// CR 701.66a (the earthbent land returns); CR 111.7 (destroyed tokens cease
+/// to exist).
 #[test]
-#[ignore = "test expectation: Nursery stays on the battlefield here, so the returned earthbent Forest's landfall makes a NEW Treefolk; assert the two original tokens are gone, not that no Treefolk exists (see f2-report)"]
 fn m34c_control_day_of_black_sun_without_response_destroys_them() {
     let mut b = m34_sweeper_board(&[
         (DAY_OF_BLACK_SUN, Zone::Hand),
@@ -2826,6 +2828,15 @@ fn m34c_control_day_of_black_sun_without_response_destroys_them() {
     settle_all(&mut b.runner, Answers::default());
     assert_eq!(zone(&b.runner, dobs), Zone::Graveyard);
     assert_eq!(zone(&b.runner, b.elves), Zone::Graveyard);
-    assert!(treefolk_tokens(&b.runner, P0).is_empty());
+    let treefolk_now = treefolk_tokens(&b.runner, P0);
+    assert!(
+        b.treefolk.iter().all(|t| !treefolk_now.contains(t)),
+        "both original Treefolk were destroyed"
+    );
+    assert_eq!(
+        treefolk_now.len(),
+        1,
+        "the returned Forest's landfall made one new Treefolk"
+    );
     assert_returned_plain_forest(&b.runner, b.bent);
 }
