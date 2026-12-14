@@ -206,7 +206,10 @@ impl Skilled {
     }
 
     /// Play `sim` on with the fast policy in both seats until `me`'s turn
-    /// `stop_turn` begins, and score it.
+    /// `stop_turn` begins, and score it. With `nest`, pilots that look
+    /// ahead themselves take the decisions the settings name; they are
+    /// seeded from `seed`, the deal's own, so every option tried on a deal
+    /// meets the same ones.
     fn rollout(&self, mut sim: Engine, me: PlayerId, stop_turn: u32, mut policies: [Policy; 2], seed: u64) -> f64 {
         let model = self.model.flatten();
         let mut them = (self.cfg.nest > 0).then(|| {
@@ -333,7 +336,8 @@ impl Skilled {
                 let hold = if matches!(cand, Cand::Hold(_)) { turn } else { self.policy.hold_turn };
                 let mut policies = [Policy::fresh(0), Policy::fresh(0)];
                 policies[me.index()] = Policy::fresh(hold);
-                sums[k] += self.rollout(sim, me, stop_turn, policies, seed ^ (k as u64).wrapping_mul(0x9e37_79b9));
+                // Every option of a deal meets the same imagined pilots.
+                sums[k] += self.rollout(sim, me, stop_turn, policies, seed);
                 counts[k] += 1;
             }
         }
@@ -359,7 +363,7 @@ impl Skilled {
     /// Print what a lookahead weighed (`hillsim trace --explain`).
     #[allow(clippy::too_many_arguments)]
     fn explain(&self, state: &GameState, d: &Decision, what: &str, cands: &[Cand], values: &[f64], prefer: &[f64], pick: usize) {
-        if !EXPLAIN.load(Ordering::Relaxed) {
+        if self.quiet || !EXPLAIN.load(Ordering::Relaxed) {
             return;
         }
         // A fitted score is a chance of winning: shown in percent.

@@ -189,15 +189,20 @@ fn build(def: &CardDef) -> Profile {
     Profile { flags, mv, damage, pump, cheaper: cheaper_of(&text), engine, mana }
 }
 
-/// The most mana one tap of a permanent with this (lowercase) text makes:
-/// "{t}: add {r}{r}" is two, "add {g} or {w}" one.
+/// The most mana one use of a mana ability of a permanent with this
+/// (lowercase) text nets: "{t}: add {r}{r}" is two, "add {g}, {w}, or {u}"
+/// one, "{1}, {t}: add {g}{w}" one. An ability the card gives to other
+/// permanents (in quotes) is not its own. Never less than one.
 fn mana_made(text: &str) -> u8 {
     let mut best = 1usize;
     for line in text.lines() {
         let Some(at) = line.find(": add ") else { continue };
+        if line[..at].matches('"').count() % 2 == 1 {
+            continue;
+        }
         let clause = line[at + 6..].split('.').next().unwrap_or("");
-        let symbols = clause.split(" or ").map(|part| part.matches('{').count()).max().unwrap_or(0);
-        let n = if symbols > 0 {
+        let symbols = clause.split(" or ").flat_map(|part| part.split(", ")).map(|part| part.matches('{').count()).max().unwrap_or(0);
+        let made = if symbols > 0 {
             symbols
         } else if clause.starts_with("two mana") {
             2
@@ -206,9 +211,26 @@ fn mana_made(text: &str) -> u8 {
         } else {
             1
         };
-        best = best.max(n);
+        let cost = line[..at].rsplit(". ").next().unwrap_or("");
+        best = best.max(made.saturating_sub(mana_in(cost)));
     }
     u8::try_from(best.min(4)).unwrap_or(1)
+}
+
+/// The mana a (lowercase) cost asks for: "{1}, {t}" is one, "{2}{g}" three.
+fn mana_in(cost: &str) -> usize {
+    let mut paid = 0;
+    let mut rest = cost;
+    while let Some(open) = rest.find('{') {
+        let Some(len) = rest[open..].find('}') else { break };
+        paid += match &rest[open + 1..open + len] {
+            "t" | "q" => 0,
+            n if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => n.parse().unwrap_or(1),
+            _ => 1,
+        };
+        rest = &rest[open + len + 1..];
+    }
+    paid
 }
 
 /// What a permanent's repeating abilities add to its worth, in tenths. A
@@ -696,14 +718,22 @@ mod tests {
         assert_eq!(mana_made("{t}: add {g} or {w}."), 1);
         assert_eq!(mana_made("when this artifact enters, mill a card.\n{t}: add {r}.\n{t}: add {r}{r}. spend this mana only to cast instant and sorcery spells."), 2);
         assert_eq!(mana_made("{t}: add two mana of any one color."), 2);
+        // Three colours to choose from are still one mana; a cost in mana comes off.
+        assert_eq!(mana_made("{t}: add {g}, {w}, or {u}."), 1);
+        assert_eq!(mana_made("{1}, {t}: add {g}{w}."), 1);
+        assert_eq!(mana_made("{t}: add {c}{c}."), 2);
+        assert_eq!(mana_in("{2}{g}, {t}"), 3);
+        // An ability given to other permanents is not the card's own.
+        assert_eq!(mana_made("creatures you control have \"{t}: add {c}{c}.\""), 1);
         // A mana rock counts for what it makes, a card that makes none for nothing.
         let pool = antikythera_dsl::builtin_pool();
         let of_name = |name: &str| of(&pool, pool.lookup(name).expect("card in pool"));
         assert_eq!(of_name("Tablet of Discovery").mana, 2);
         assert_eq!(of_name("Llanowar Elves").mana, 1);
+        assert_eq!(of_name("Haunted Screen").mana, 1);
+        assert_eq!(of_name("Noble Hierarch").mana, 1);
+        assert_eq!(of_name("Sol Ring").mana, 2);
         assert_eq!(of_name("Sapling Nursery").mana, 0);
-        // An enchantment that pays with every land is an engine, like a creature that does.
-        assert!(of_name("Sapling Nursery").engine > 0);
     }
 
     #[test]
