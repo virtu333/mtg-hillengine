@@ -69,3 +69,34 @@ scenario "two Gene Pollinators each tap a different creature for one spell" {
   run_to turn 1 postcombat_main
   assert battlefield A contains "Glory Seeker"
 }
+# An ability whose cost taps its source: Springleaf Drum can't tap that
+# source to pay the rest (CR 601.2g-h), so it isn't offered.
+scenario "Springleaf Drum can't tap Anaba Shaman for the Shaman's own {R}, {T}" {
+  battlefield A: "Anaba Shaman", "Springleaf Drum"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Anaba Shaman" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+scenario "Springleaf Drum taps another creature for Anaba Shaman's {R}, {T}" {
+  battlefield A: "Anaba Shaman", "Springleaf Drum", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Anaba Shaman" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped "Grizzly Bears"
+}
+scenario "Springleaf Drum can't tap Cormela for her own {1}, {T}" {
+  battlefield A: "Cormela, Glamour Thief", "Springleaf Drum"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Cormela, Glamour Thief"
+  run_to turn 1 postcombat_main
+}
+scenario "Springleaf Drum taps Shivan Dragon for its own {R}, which doesn't tap it" {
+  battlefield A: "Shivan Dragon", "Springleaf Drum"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert power "Shivan Dragon" 6
+  assert tapped "Shivan Dragon"
+}

@@ -1,0 +1,609 @@
+From 0e210b1b11092fff5942731687d3af82a010d77b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 14 Dec 2026 08:17:26 +0000
+Subject: [PATCH] Restricted mana: judge the face cast, one life total, kicker,
+ Drum
+
+Follow-ups to "Payment activates restricted mana abilities for spells
+they may pay for" from review and random-agent matches:
+
+- A restriction on mana value or {X} (Troyan, Gutsy Explorer) judged a
+  card not yet cast by the card's definition, while payment judges the
+  spell on the stack. Hooded Hydra cast face down, Fertile Footsteps
+  (Beanstalk Giant's adventure) and Commit were offered on the card's
+  {X} or mana value and payment then found no plan ("cast was offered
+  only when payable"). `spell_mana_value_ok` and `spell_ways` now read
+  the face being cast (`spell_def`: the offer's characteristics off the
+  stack, the spell's own on it): face down mana value 0 and no {X}.
+- A spell's own life cost and a mana ability's life come from one life
+  total (CR 119.4, 601.2h). The offer checked Bitter Triumph's "pay 3
+  life" and Great Hall of the Biblioplex's (or Starting Town's) 1 life
+  each against the full total, so at 3 life it was cast and the caster
+  went to -1. `cost_option_payable` and `basis_payable` now plan the
+  mana with the life the other costs leave (additional, alternative
+  and warp costs).
+- `kicked_payable` judged a kicker as the kicker being paid
+  (`Spend::Kicking`) only with other restricted mana around, so Elfhame
+  Druid's mana paid a kicker only beside Cavern of Souls. Both branches
+  pass the kicker now.
+- An ability whose cost taps its source (Anaba Shaman, Cormela) was
+  offered with Springleaf Drum tapping that source for the mana, and
+  payment then failed. The offer marks the source as tapped for the
+  cost (`payable_spending_gone`), so Drum taps another creature; an
+  ability that doesn't tap its source (Shivan Dragon's {R}) may still
+  have Drum tap it.
+- The planner fills a restriction's chosen values only when it has
+  some, checks the spend before cloning, shares it between attempts
+  (`Arc`), and works out the spell's characteristics once per listing
+  of mana abilities rather than once per restricted ability.
+
+Adds 11 scenarios to scenarios/m5/restricted-activated-mana.scn and 4
+to scenarios/m5/tap-other-for-mana.scn. KNOWN-ISSUES gains the
+flashback/permission mismatch found on the way (Think Twice milled by
+Tablet of Discovery, older than these changes) and what the life fix
+doesn't cover.
+
+Claude-Session: https://claude.ai/code/session_01Cq2DnpCQkpmdH8cmV1L94q
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ KNOWN-ISSUES.md                               |  11 ++
+ .../src/engine/ability_mana.rs                |  16 ++-
+ crates/antikythera-core/src/engine/casting.rs | 122 ++++++++++++++----
+ .../src/engine/casting/ways.rs                |  29 ++++-
+ scenarios/m5/restricted-activated-mana.scn    | 116 +++++++++++++++++
+ scenarios/m5/tap-other-for-mana.scn           |  31 +++++
+ 6 files changed, 296 insertions(+), 29 deletions(-)
+
+diff --git a/KNOWN-ISSUES.md b/KNOWN-ISSUES.md
+index 5fc00de2..9f3c7595 100644
+--- a/KNOWN-ISSUES.md
++++ b/KNOWN-ISSUES.md
+@@ -932,6 +932,17 @@ wrong thing in some case.
+   graveyard is fixed (Dig Through Time under Lier). A fix costs every
+   offer as if the card had left its zone, which is the priority
+   listing's hot path.
++- **A graveyard card with its own flashback that a "you may play that
++  card this turn" permission covers** (Think Twice milled by Tablet of
++  Discovery) is offered for its mana cost (the permission) but always
++  cast with flashback (`cast_way_of`), so with only the mana cost
++  payable payment panics ("cast was offered only when payable"). Right:
++  either way, as the player chooses (CR 601.3). Random-agent matches with
++  Tablet of Discovery and Think Twice hit it a few times per 4,000.
++- **Life a spell's costs pay and life its mana abilities pay** are
++  combined in the offer for additional, alternative and warp costs
++  (Bitter Triumph with Great Hall of the Biblioplex or Starting Town at
++  3 life), not for a flashback cost's life or a target's life cost.
+ - **A permanent chosen for a cost can also pay its mana by sacrificing
+   itself.** Mana is paid before the chosen permanent is sacrificed,
+   returned or exiled, and the payment doesn't keep that permanent's
+diff --git a/crates/antikythera-core/src/engine/ability_mana.rs b/crates/antikythera-core/src/engine/ability_mana.rs
+index e34f4819..a007fa56 100644
+--- a/crates/antikythera-core/src/engine/ability_mana.rs
++++ b/crates/antikythera-core/src/engine/ability_mana.rs
+@@ -212,7 +212,7 @@ pub(super) struct AbilityMana {
+     /// Hall of the Biblioplex): its mana's restriction, chosen values
+     /// filled in. The payment allows it; its mana pays only the cost
+     /// being paid, never another activation's.
+-    restriction: Option<Box<ManaRestriction>>,
++    restriction: Option<std::sync::Arc<ManaRestriction>>,
+     /// How many times it may be activated now.
+     times: u8,
+     /// The kinds each mana it adds may be.
+@@ -248,7 +248,7 @@ pub(super) struct Activation {
+     /// plan spends.
+     pub mana: SmallVec<[Mana; 4]>,
+     /// Its mana's restriction (`AbilityMana::restriction`).
+-    pub restriction: Option<Box<ManaRestriction>>,
++    pub restriction: Option<std::sync::Arc<ManaRestriction>>,
+     /// Restricted mana it adds that the plan doesn't spend: it goes into
+     /// the restricted pool (`GameState::restricted_pool`).
+     pub spare: SmallVec<[Mana; 2]>,
+@@ -286,6 +286,16 @@ impl GameState {
+         spend: Option<PayFor>,
+     ) -> Vec<AbilityMana> {
+         let grants = self.grants_exist();
++        // The spell's characteristics once, not once for each restricted
++        // ability (`pay_for_allowed`).
++        let cast;
++        let spend = match spend {
++            Some(PayFor::Spell(s)) if grants || self.restricted_mana_sources != 0 => {
++                cast = self.characteristics(s);
++                cast.as_ref().map(|c| PayFor::Known(Spend::Spell(c, s)))
++            }
++            other => other,
++        };
+         let mut out = Vec::new();
+         for id in self.permanents_of(p) {
+             if Some(id) == exclude {
+@@ -927,7 +937,7 @@ impl GameState {
+                 if !self.pay_for_allowed(&r, spend?) {
+                     return None;
+                 }
+-                Some(Box::new(r))
++                Some(std::sync::Arc::new(r.into_owned()))
+             }
+         };
+         // CR 605.1b: tapping it for mana triggers mana abilities that add
+diff --git a/crates/antikythera-core/src/engine/casting.rs b/crates/antikythera-core/src/engine/casting.rs
+index e3d839a6..a7ec5396 100644
+--- a/crates/antikythera-core/src/engine/casting.rs
++++ b/crates/antikythera-core/src/engine/casting.rs
+@@ -7714,7 +7714,13 @@ impl GameState {
+             };
+             return self.payable_tapping(p, &without(sources, &picks), &req, None, &picks, spend);
+         }
+-        self.payable_spending(p, sources, &ps.mana_pool, &req, ps.life, None, spend)
++        // CR 119.4, 601.2h: the cost's own life and the life a mana
++        // ability's cost pays (Great Hall of the Biblioplex, Starting Town)
++        // come from one life total.
++        let life = ps
++            .life
++            .saturating_sub(i32::try_from(c.life).unwrap_or(i32::MAX));
++        self.payable_spending(p, sources, &ps.mana_pool, &req, life, None, spend)
+     }
+ 
+     /// The permanents a "tap two untapped creatures you control" cost of
+@@ -8229,6 +8235,12 @@ impl GameState {
+     /// on kicked spells ("Spend this mana only to cast kicked spells.")
+     /// counts toward a kicker not yet chosen (CR 601.2b, 702.33d).
+     fn kicked_payable(&self, p: PlayerId, spell: ObjId, req: &ManaRequirement) -> bool {
++        let Some(c) = self.characteristics(spell) else {
++            return false;
++        };
++        // The kicker being weighed (`Spend::Kicking`) either way, so what
++        // restricted mana abilities may pay doesn't depend on whether
++        // other restricted mana is around.
+         if !self.restricted_mana_possible() {
+             let ps = self.player(p);
+             return self.payable_spending(
+@@ -8238,12 +8250,9 @@ impl GameState {
+                 req,
+                 ps.life,
+                 None,
+-                Some(PayFor::Spell(spell)),
++                Some(PayFor::Known(Spend::Kicking(&c, spell))),
+             );
+         }
+-        let Some(c) = self.characteristics(spell) else {
+-            return false;
+-        };
+         self.payable_for(p, &self.mana_sources(p), req, Spend::Kicking(&c, spell))
+     }
+ 
+@@ -9383,7 +9392,7 @@ impl GameState {
+                 // A source tapped as a cost cannot also tap for mana.
+                 let payable = if ab.cost.tap {
+                     let rest: Sources = sources.iter().filter(|(s, _)| *s != id).copied().collect();
+-                    self.payable(p, &rest, &pool, &req, life, Some(id))
++                    self.payable_spending_gone(p, &rest, &pool, &req, life, Some(id), &[id], None)
+                 } else {
+                     self.payable(p, sources, &pool, &req, life, Some(id))
+                 };
+@@ -12545,6 +12554,27 @@ impl GameState {
+         life: i32,
+         exclude: Option<ObjId>,
+         spend: Option<PayFor>,
++    ) -> bool {
++        self.payable_spending_gone(p, sources, pool, req, life, exclude, &[], spend)
++    }
++
++    /// `payable_spending` once the permanents `gone` are tapped for the
++    /// cost too (`ability_plan_tapping`): an ability's source whose {T} is
++    /// part of its cost can't also be tapped by another mana ability's
++    /// "Tap an untapped creature you control" (Springleaf Drum tapping
++    /// Anaba Shaman to pay for the Shaman's own "{R}, {T}").
++    #[allow(clippy::inline_always, clippy::too_many_arguments)] // as `payable`
++    #[inline(always)]
++    pub(super) fn payable_spending_gone(
++        &self,
++        p: PlayerId,
++        sources: &[(ObjId, Mana)],
++        pool: &crate::mana::ManaPool,
++        req: &ManaRequirement,
++        life: i32,
++        exclude: Option<ObjId>,
++        gone: &[ObjId],
++        spend: Option<PayFor>,
+     ) -> bool {
+         // "Your life total can't change." (CR 119.8): no Phyrexian symbol
+         // paid with life.
+@@ -12563,7 +12593,7 @@ impl GameState {
+         payment_plan_from(sources, pool, req, life).is_some()
+             || (self.ability_mana_possible()
+                 && self
+-                    .ability_plan(p, sources, pool, req, life, exclude, spend)
++                    .ability_plan_tapping(p, sources, pool, req, life, exclude, gone, spend)
+                     .is_some())
+     }
+ 
+@@ -12694,7 +12724,7 @@ impl GameState {
+                 if ways.0 == 0 && r.x_spells.is_none() {
+                     return self.restriction_allows_spell(r, sc, id, kicking);
+                 }
+-                let mut how = self.spell_ways(id);
++                let mut how = self.spell_ways(sc, id);
+                 if self.pool.is_face_down(sc.def) {
+                     how.0 |= SpendWays::FACE_DOWN;
+                 }
+@@ -12712,7 +12742,7 @@ impl GameState {
+                 spell_ok
+                     || (how.has(SpendWays::COST_X)
+                         && r.x_spells.as_ref().is_some_and(|f| {
+-                            f.matches_characteristics(sc) && self.spell_mana_value_ok(f, id)
++                            f.matches_characteristics(sc) && self.spell_mana_value_ok(f, sc, id)
+                         }))
+                     || how.0 & ways.0 & SpendWays::COSTS != 0
+             }
+@@ -12741,7 +12771,7 @@ impl GameState {
+                 return self.kicked_spell_filter(f, sc, id, kicking);
+             }
+             f.matches_characteristics(sc)
+-                && self.spell_mana_value_ok(f, id)
++                && self.spell_mana_value_ok(f, sc, id)
+                 // "without {X} in its mana cost" (Titans' Nest).
+                 && (!f.status.no_x_cost || !self.pool.get(sc.def).mana_cost.has_x())
+         });
+@@ -12772,7 +12802,7 @@ impl GameState {
+             let mut g = g.clone();
+             let kicked = std::mem::take(&mut g.status.kicked);
+             g.matches_characteristics(sc)
+-                && self.spell_mana_value_ok(&g, id)
++                && self.spell_mana_value_ok(&g, sc, id)
+                 && (!kicked
+                     || self.objects.get(id).is_some_and(|o| {
+                         let def = self.pool.get(o.def);
+@@ -12786,16 +12816,28 @@ impl GameState {
+         side(&base) || alt.as_deref().is_some_and(side)
+     }
+ 
+-    /// Whether the spell `id` (or the card, before it is cast) has the
+-    /// mana value `f` asks for: its mana cost's, with X as chosen on the
+-    /// stack (CR 202.3e) and 0 before.
+-    fn spell_mana_value_ok(&self, f: &crate::card::ObjFilter, id: ObjId) -> bool {
++    /// Whether the spell `id` (or the card, before it is cast as `sc`'s
++    /// face) has the mana value `f` asks for: its mana cost's, with X as
++    /// chosen on the stack (CR 202.3e) and 0 before. A card not yet cast
++    /// is judged by the face it is to be cast as (`spell_def`): an
++    /// adventure's or a split card's half's own mana value (CR 715.3b,
++    /// 709.3a), 0 face down (CR 708.2).
++    fn spell_mana_value_ok(
++        &self,
++        f: &crate::card::ObjFilter,
++        sc: &crate::state::Characteristics,
++        id: ObjId,
++    ) -> bool {
+         let Some((cmp, n)) = f.mana_value else {
+             return true;
+         };
+         let Some(o) = self.objects.get(id) else {
+             return false;
+         };
++        let def = Self::spell_def(sc, o);
++        if def != o.def {
++            return cmp.holds(self.cast_face_mana_value(o, def), u32::from(n));
++        }
+         let cost = &self.pool.get(o.def).mana_cost;
+         let mut mv = self.mana_value(o);
+         if o.zone == Zone::Stack && cost.has_x() {
+@@ -12814,13 +12856,16 @@ impl GameState {
+     /// and its mana cost's {X} and {C}.
+     #[cold]
+     #[inline(never)]
+-    fn spell_ways(&self, id: ObjId) -> crate::card::SpendWays {
++    fn spell_ways(&self, sc: &crate::state::Characteristics, id: ObjId) -> crate::card::SpendWays {
+         use crate::card::SpendWays;
+         let Some(o) = self.objects.get(id) else {
+             return SpendWays::default();
+         };
++        // The face being cast (`spell_def`): Hooded Hydra cast face down
++        // has no {X}.
++        let face = Self::spell_def(sc, o);
+         let def = self.pool.get(o.def);
+-        let mut w = SpendWays::of_cost(&def.mana_cost);
++        let mut w = SpendWays::of_cost(&self.pool.get(face).mana_cost);
+         let from = if o.zone == Zone::Stack {
+             o.cast.cast_from()
+         } else {
+@@ -12837,12 +12882,33 @@ impl GameState {
+             Some(Zone::Exile) => w.0 |= SpendWays::FROM_EXILE | SpendWays::NOT_FROM_HAND,
+             _ => w.0 |= SpendWays::NOT_FROM_HAND,
+         }
+-        if self.pool.is_face_down(o.def) {
++        if self.pool.is_face_down(face) {
+             w.0 |= SpendWays::FACE_DOWN;
+         }
+         w
+     }
+ 
++    /// The definition a restriction judges the spell `o` by (CR 106.6):
++    /// on the stack, the spell's own; a card not yet cast, the face it is
++    /// to be cast as (`sc`, as the offer passes it: an adventure, a split
++    /// card's half, the face-down 2/2), not the card's.
++    fn spell_def(sc: &crate::state::Characteristics, o: &GameObject) -> crate::card::CardRef {
++        if o.zone == Zone::Stack { o.def } else { sc.def }
++    }
++
++    /// The mana value of the card `o` cast as its face `def` (CR 202.3):
++    /// that face's mana cost, X as 0; the back face of a transforming
++    /// double-faced card has its front face's (CR 712.8e); face down, 0
++    /// (CR 708.2: no mana cost).
++    #[cold]
++    fn cast_face_mana_value(&self, o: &GameObject, def: crate::card::CardRef) -> u32 {
++        let d = self.pool.get(def);
++        if d.layout == crate::card::Layout::Transform && d.faces.first() == Some(&o.card) {
++            return self.pool.get(o.card).mana_cost.mana_value();
++        }
++        d.mana_cost.mana_value()
++    }
++
+     /// `p`'s restricted mana in the pool that may be spent on `spend`, as
+     /// sources (`pool_unit_id`), so that payment spends it after the
+     /// unrestricted pool and before tapping permanents.
+@@ -12940,15 +13006,18 @@ impl GameState {
+ 
+     /// The chosen values in `r` filled in from `source` ("a creature spell
+     /// of the chosen type").
+-    pub(super) fn filled_restriction(
++    pub(super) fn filled_restriction<'r>(
+         &self,
+-        r: &crate::card::ManaRestriction,
++        r: &'r crate::card::ManaRestriction,
+         source: ObjId,
+-    ) -> crate::card::ManaRestriction {
++    ) -> std::borrow::Cow<'r, crate::card::ManaRestriction> {
+         let chosen = r.spells.as_ref().is_some_and(|f| f.chosen)
+             || r.ability_source.as_ref().is_some_and(|f| f.chosen);
++        if !chosen {
++            return std::borrow::Cow::Borrowed(r);
++        }
+         let mut out = r.clone();
+-        if chosen {
++        {
+             let c = self
+                 .objects
+                 .get(source)
+@@ -12964,7 +13033,7 @@ impl GameState {
+             out.spells = r.spells.as_ref().map(fill);
+             out.ability_source = r.ability_source.as_ref().map(fill);
+         }
+-        out
++        std::borrow::Cow::Owned(out)
+     }
+ 
+     /// `sources` with the restricted sources whose mana may be spent on
+@@ -14590,7 +14659,7 @@ impl GameState {
+                     self.restricted_pool.push(crate::state::RestrictedMana {
+                         player: p,
+                         mana,
+-                        restriction: r.clone(),
++                        restriction: Box::new(crate::card::ManaRestriction::clone(r)),
+                         rider: None,
+                         turn: false,
+                     });
+@@ -28885,7 +28954,10 @@ impl GameState {
+                 for e in effects {
+                     self.apply_effect(ctx, e);
+                 }
+-                let r = Box::new(self.filled_restriction(restriction, ctx.source));
++                let r = Box::new(
++                    self.filled_restriction(restriction, ctx.source)
++                        .into_owned(),
++                );
+                 let after = self.player(p).mana_pool;
+                 let mut made: SmallVec<[Mana; 8]> = SmallVec::new();
+                 for (c, color) in Color::ALL.into_iter().enumerate() {
+diff --git a/crates/antikythera-core/src/engine/casting/ways.rs b/crates/antikythera-core/src/engine/casting/ways.rs
+index 3e276090..afd62dfa 100644
+--- a/crates/antikythera-core/src/engine/casting/ways.rs
++++ b/crates/antikythera-core/src/engine/casting/ways.rs
+@@ -794,6 +794,28 @@ impl GameState {
+         Some(all)
+     }
+ 
++    /// Life `b`'s spell's costs other than mana pay ("As an additional
++    /// cost ..., pay 3 life", "Warp—{B}, Pay 2 life."), which comes from
++    /// the same life total as a mana ability's life (Great Hall of the
++    /// Biblioplex, Starting Town; CR 119.4, 601.2h). Two additional costs
++    /// to choose from count theirs in `cost_option_payable`.
++    fn other_cost_life(&self, b: &CostBasis) -> u32 {
++        let def = b.def;
++        let mut life = if def.additional_or.is_none() {
++            def.additional.life
++        } else {
++            0
++        };
++        if b.alt == AltCast::AltCost
++            && let Some(alt) = self.card_def(b).alt_cost.as_deref()
++        {
++            life += alt.cost.life;
++        } else if b.alt == AltCast::Warp {
++            life += u32::from(def.warp_life);
++        }
++        life
++    }
++
+     /// CR 601.2f-h: whether `p` could pay for casting `b`'s way now, from
+     /// `sources` (`mana_sources`) as payment would: its total cost
+     /// (`cost_of`) with either of two additional costs ("sacrifice a
+@@ -828,9 +850,14 @@ impl GameState {
+             Some(c) => Some(PayFor::Known(Spend::Spell(c, id))),
+             None => Some(PayFor::Spell(id)),
+         };
++        // CR 119.4, 601.2h: the spell's other costs and its mana abilities
++        // (Great Hall of the Biblioplex) pay life from one life total.
++        let life = ps
++            .life
++            .saturating_sub(i32::try_from(self.other_cost_life(b)).unwrap_or(i32::MAX));
+         let pays = |r: &ManaRequirement| match b.tapped {
+             Some(c) => self.payable_tapping(p, srcs, r, None, &[c], spend),
+-            None => self.payable_spending(p, srcs, &ps.mana_pool, r, ps.life, None, spend),
++            None => self.payable_spending(p, srcs, &ps.mana_pool, r, life, None, spend),
+         };
+         // CR 106.6: "Spend only mana produced by basic lands to cast this
+         // spell." Only those sources, and none of the pool.
+diff --git a/scenarios/m5/restricted-activated-mana.scn b/scenarios/m5/restricted-activated-mana.scn
+index 6b0fba4e..047f32ae 100644
+--- a/scenarios/m5/restricted-activated-mana.scn
++++ b/scenarios/m5/restricted-activated-mana.scn
+@@ -118,3 +118,119 @@ scenario "a granted restricted mana ability can't pay for an instant" {
+   illegal turn 1 A: cast "Opt"
+   run_to turn 1 postcombat_main
+ }
++
++# The restriction judges the spell as it is cast, not the card: a face
++# cast face down (mana value 0, no {X}: CR 708.2), an adventure or a split
++# card's half (its own mana value: CR 715.3b, 709.3a). Offering it on the
++# card's mana value or {X} left payment without a plan.
++scenario "Troyan's mana can't pay for Hooded Hydra cast face down" {
++  battlefield A: "Troyan, Gutsy Explorer", "Island"
++  hand A: "Hooded Hydra"
++  start turn 1 A precombat_main
++  illegal turn 1 A: cast "Hooded Hydra" face_down
++  run_to turn 1 postcombat_main
++  assert hand A contains "Hooded Hydra"
++}
++
++scenario "Troyan's mana pays for Hooded Hydra's {X}" {
++  battlefield A: "Troyan, Gutsy Explorer", "Forest"
++  hand A: "Hooded Hydra"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Hooded Hydra" x 1
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Hooded Hydra"
++  assert tapped "Troyan, Gutsy Explorer"
++}
++
++scenario "Troyan's mana can't pay for Fertile Footsteps, Beanstalk Giant's mana value 3 adventure" {
++  battlefield A: "Troyan, Gutsy Explorer", "Forest"
++  hand A: "Beanstalk Giant"
++  start turn 1 A precombat_main
++  illegal turn 1 A: cast "Fertile Footsteps"
++  run_to turn 1 postcombat_main
++  assert hand A contains "Beanstalk Giant"
++}
++
++scenario "Troyan's mana pays for Beanstalk Giant itself, mana value 7" {
++  battlefield A: "Troyan, Gutsy Explorer", 5 "Forest"
++  hand A: "Beanstalk Giant"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Beanstalk Giant"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Beanstalk Giant"
++}
++
++scenario "Troyan's mana can't pay for Commit, mana value 4 (the card's is 10)" {
++  battlefield A: "Troyan, Gutsy Explorer", 2 "Island"
++  battlefield B: "Grizzly Bears"
++  hand A: "Commit // Memory"
++  start turn 1 A precombat_main
++  illegal turn 1 A: cast "Commit" targeting "Grizzly Bears"
++  run_to turn 1 postcombat_main
++  assert battlefield B contains "Grizzly Bears"
++}
++
++# CR 119.4, 601.2h: a mana ability's life and the spell's own life cost
++# come from one life total.
++scenario "Bitter Triumph at 3 life: Great Hall's 1 life and 3 life aren't payable" {
++  life A 3
++  battlefield A: "Great Hall of the Biblioplex", "Mountain"
++  battlefield B: "Grizzly Bears"
++  hand A: "Bitter Triumph"
++  start turn 1 A precombat_main
++  illegal turn 1 A: cast "Bitter Triumph" targeting "Grizzly Bears"
++  run_to turn 1 postcombat_main
++  assert life A 3
++}
++
++scenario "Bitter Triumph at 3 life: Starting Town's 1 life and 3 life aren't payable" {
++  life A 3
++  battlefield A: "Starting Town", "Mountain"
++  battlefield B: "Grizzly Bears"
++  hand A: "Bitter Triumph"
++  start turn 1 A precombat_main
++  illegal turn 1 A: cast "Bitter Triumph" targeting "Grizzly Bears"
++  run_to turn 1 postcombat_main
++  assert life A 3
++}
++
++scenario "Bitter Triumph at 5 life: Great Hall's 1 life and 3 life" {
++  life A 5
++  battlefield A: "Great Hall of the Biblioplex", "Mountain"
++  battlefield B: "Grizzly Bears"
++  hand A: "Bitter Triumph"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Bitter Triumph" targeting "Grizzly Bears"
++  run_to turn 1 postcombat_main
++  assert graveyard B contains "Grizzly Bears"
++  assert life A 1
++}
++
++# The kicker is judged as the kicker being paid whether or not other
++# restricted mana is around.
++scenario "Elfhame Druid's mana pays for a kicked Burst Lightning" {
++  battlefield A: "Elfhame Druid", 3 "Mountain"
++  hand A: "Burst Lightning"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Burst Lightning" kicked targeting player B
++  run_to turn 1 postcombat_main
++  assert life B 16
++}
++
++scenario "Elfhame Druid's mana pays for a kicked Burst Lightning beside Cavern of Souls" {
++  battlefield A: "Elfhame Druid", 3 "Mountain", "Cavern of Souls"
++  hand A: "Burst Lightning"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Burst Lightning" kicked targeting player B
++  run_to turn 1 postcombat_main
++  assert life B 16
++}
++
++scenario "Elfhame Druid's mana pays for a kicked Burst Lightning beside a tapped Cavern of Souls" {
++  battlefield A: "Elfhame Druid", 3 "Mountain", "Cavern of Souls" tapped
++  hand A: "Burst Lightning"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Burst Lightning" kicked targeting player B
++  run_to turn 1 postcombat_main
++  assert life B 16
++}
+diff --git a/scenarios/m5/tap-other-for-mana.scn b/scenarios/m5/tap-other-for-mana.scn
+index 3003a749..515de6ed 100644
+--- a/scenarios/m5/tap-other-for-mana.scn
++++ b/scenarios/m5/tap-other-for-mana.scn
+@@ -69,3 +69,34 @@ scenario "two Gene Pollinators each tap a different creature for one spell" {
+   run_to turn 1 postcombat_main
+   assert battlefield A contains "Glory Seeker"
+ }
++# An ability whose cost taps its source: Springleaf Drum can't tap that
++# source to pay the rest (CR 601.2g-h), so it isn't offered.
++scenario "Springleaf Drum can't tap Anaba Shaman for the Shaman's own {R}, {T}" {
++  battlefield A: "Anaba Shaman", "Springleaf Drum"
++  start turn 1 A precombat_main
++  illegal turn 1 A: activate "Anaba Shaman" targeting player B
++  run_to turn 1 postcombat_main
++  assert life B 20
++}
++scenario "Springleaf Drum taps another creature for Anaba Shaman's {R}, {T}" {
++  battlefield A: "Anaba Shaman", "Springleaf Drum", "Grizzly Bears"
++  start turn 1 A precombat_main
++  turn 1 A: activate "Anaba Shaman" targeting player B
++  run_to turn 1 postcombat_main
++  assert life B 19
++  assert tapped "Grizzly Bears"
++}
++scenario "Springleaf Drum can't tap Cormela for her own {1}, {T}" {
++  battlefield A: "Cormela, Glamour Thief", "Springleaf Drum"
++  start turn 1 A precombat_main
++  illegal turn 1 A: activate "Cormela, Glamour Thief"
++  run_to turn 1 postcombat_main
++}
++scenario "Springleaf Drum taps Shivan Dragon for its own {R}, which doesn't tap it" {
++  battlefield A: "Shivan Dragon", "Springleaf Drum"
++  start turn 1 A precombat_main
++  turn 1 A: activate "Shivan Dragon"
++  run_to turn 1 postcombat_main
++  assert power "Shivan Dragon" 6
++  assert tapped "Shivan Dragon"
++}
+-- 
+2.43.0
+

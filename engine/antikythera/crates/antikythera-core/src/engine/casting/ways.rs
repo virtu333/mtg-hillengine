@@ -2,7 +2,7 @@
 //! the payment: the offer describes the card it would cast where it is,
 //! the payment the spell on the stack, and both read `cost_of`.
 
-use super::{Sources, Spend, adjust_generic};
+use super::{PayFor, Sources, Spend, adjust_generic};
 use crate::card::{AbilityDef, CardDef, Cost, Keyword, SacCost};
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaRequirement;
@@ -45,6 +45,10 @@ pub(in crate::engine) struct CostBasis<'a> {
     /// Generic mana the creature tapped for harmonize takes off, its
     /// power (CR 702.180a).
     pub less: u32,
+    /// The creature an offer would tap for harmonize: tapped before the
+    /// mana is paid (CR 702.180b), so its {T} mana abilities can't pay.
+    /// `None` once it is tapped.
+    pub tapped: Option<ObjId>,
     /// What the permission it is cast by adds (`CastRider`: "mana of any
     /// type can be spent to cast that spell").
     pub rider: crate::card::CastRider,
@@ -82,6 +86,7 @@ impl GameState {
             } else {
                 0
             } + self.hand_exile_less(spell),
+            tapped: None,
             rider: match &self.exile_casts {
                 Some(e) if e.riders => e
                     .rider_spells
@@ -316,6 +321,7 @@ impl GameState {
             cast: CastInfo::default(),
             stack: false,
             less: 0,
+            tapped: None,
             rider: match &self.exile_casts {
                 Some(e) if e.riders => self.permission_rider(p, id),
                 _ => crate::card::CastRider::default(),
@@ -788,6 +794,28 @@ impl GameState {
         Some(all)
     }
 
+    /// Life `b`'s spell's costs other than mana pay ("As an additional
+    /// cost ..., pay 3 life", "Warp—{B}, Pay 2 life."), which comes from
+    /// the same life total as a mana ability's life (Great Hall of the
+    /// Biblioplex, Starting Town; CR 119.4, 601.2h). Two additional costs
+    /// to choose from count theirs in `cost_option_payable`.
+    fn other_cost_life(&self, b: &CostBasis) -> u32 {
+        let def = b.def;
+        let mut life = if def.additional_or.is_none() {
+            def.additional.life
+        } else {
+            0
+        };
+        if b.alt == AltCast::AltCost
+            && let Some(alt) = self.card_def(b).alt_cost.as_deref()
+        {
+            life += alt.cost.life;
+        } else if b.alt == AltCast::Warp {
+            life += u32::from(def.warp_life);
+        }
+        life
+    }
+
     /// CR 601.2f-h: whether `p` could pay for casting `b`'s way now, from
     /// `sources` (`mana_sources`) as payment would: its total cost
     /// (`cost_of`) with either of two additional costs ("sacrifice a
@@ -809,6 +837,28 @@ impl GameState {
         let srcs = all.as_ref().unwrap_or(sources);
         let ps = self.player(p);
         let req = self.cost_of(b, changers);
+        // What restricted mana abilities payment may activate judge it by
+        // (CR 106.6): the spell as cast this way, as `basis_sources`.
+        let typed;
+        let spend = match &def.printed {
+            Some(c) if self.zone_type_sources > 0 => {
+                let mut c = *c;
+                self.add_zone_types_for(p, &mut c);
+                typed = c;
+                Some(PayFor::Known(Spend::Spell(&typed, id)))
+            }
+            Some(c) => Some(PayFor::Known(Spend::Spell(c, id))),
+            None => Some(PayFor::Spell(id)),
+        };
+        // CR 119.4, 601.2h: the spell's other costs and its mana abilities
+        // (Great Hall of the Biblioplex) pay life from one life total.
+        let life = ps
+            .life
+            .saturating_sub(i32::try_from(self.other_cost_life(b)).unwrap_or(i32::MAX));
+        let pays = |r: &ManaRequirement| match b.tapped {
+            Some(c) => self.payable_tapping(p, srcs, r, None, &[c], spend),
+            None => self.payable_spending(p, srcs, &ps.mana_pool, r, life, None, spend),
+        };
         // CR 106.6: "Spend only mana produced by basic lands to cast this
         // spell." Only those sources, and none of the pool.
         if let Some((from, this_way)) = &def.spend_from
@@ -824,7 +874,7 @@ impl GameState {
         if b.alt == AltCast::AltCost
             && let Some(alt) = self.card_def(b).alt_cost.as_deref()
             && alt.cost.taps_chosen()
-            && !self.cost_option_payable(p, &alt.cost, id, srcs, req, false)
+            && !self.cost_option_payable(p, &alt.cost, id, srcs, req, false, spend)
         {
             return false;
         }
@@ -849,7 +899,7 @@ impl GameState {
                 } else {
                     self.cost_of(&CostBasis { other, ..*b }, changers)
                 };
-                self.cost_option_payable(p, c, id, srcs, r, false)
+                self.cost_option_payable(p, c, id, srcs, r, false, spend)
             };
             if !(option(false, &def.additional)
                 || def
@@ -859,9 +909,7 @@ impl GameState {
             {
                 return false;
             }
-        } else if !self.payable(p, srcs, &ps.mana_pool, &req, ps.life, None)
-            || !self.additional_payable(p, &def.additional, id)
-        {
+        } else if !pays(&req) || !self.additional_payable(p, &def.additional, id) {
             return false;
         }
         if b.mode.is_none()
@@ -882,20 +930,13 @@ impl GameState {
                 modes
                     .get(mode)
                     .is_some_and(|md| self.targets_available(p, &md.targets, Some(id)))
-                    && self.payable(
-                        p,
-                        srcs,
-                        &ps.mana_pool,
-                        &self.cost_of(
-                            &CostBasis {
-                                mode: Some(m),
-                                ..*b
-                            },
-                            changers,
-                        ),
-                        ps.life,
-                        None,
-                    )
+                    && pays(&self.cost_of(
+                        &CostBasis {
+                            mode: Some(m),
+                            ..*b
+                        },
+                        changers,
+                    ))
             });
         }
         true

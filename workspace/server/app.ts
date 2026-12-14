@@ -10,7 +10,7 @@ import { compileGuide, type GuideBranch } from '../shared/guide.ts';
 import { phaseDeckName, phaseSetupUrl, playableInPhase } from '../shared/phase.ts';
 import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, sessionFormat } from '../shared/analytics.ts';
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
-import { buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
+import { boardMode, buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
 import { LOSS_REASONS, questionScore, type Game, type GameNote, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent } from '../shared/model.ts';
 import type { Store } from './store.ts';
@@ -935,6 +935,26 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return c.json(m);
   });
 
+  /**
+   * Every registered version of a format with its newest frozen guide, for the simulator
+   * (`npm run sim:guides`, then `hillsim run --guides FILE`). hillsim finds a deck's guide by its
+   * exact 75 and names opponents by deck name.
+   */
+  app.get('/api/sim/guides', (c) => {
+    const format = formatParam(c.req.query('format'));
+    const guides = store.all<Guide>('guides').filter((g) => g.frozen).sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
+    const decks = store.all<Deck>('decks').filter((d) => d.format === format).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).flatMap((d) =>
+      versionsOf(d.id).map((v) => {
+        const g = guides.filter((x) => x.deckVersionId === v.id).at(-1);
+        return {
+          deck: d.name, kind: d.kind, version: v.number, ...(v.variant ? { variant: v.variant } : {}), version_id: v.id,
+          main: v.main, side: v.side,
+          guide: g ? { id: g.id, frozen: true, updated_at: g.updatedAt, branches: g.branches } : null,
+        };
+      }));
+    return c.json({ schema: 1, source: 'workspace', format, exported_at: now(), decks });
+  });
+
   app.get('/api/analytics/sim-matrix', (c) => c.json(buildSimMatrix(store.all('decks'), store.all('versions'), store.all<SimStudy>('simStudies'), c.req.query('pilot'), formatParam(c.req.query('format')))));
 
   // ---------- format backfill (admins) ----------
@@ -1058,6 +1078,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         meanTurns: s.mean_turns, label: s.label, caveats: [...(s.caveats ?? [])],
         unverified: { a: s.a.unverified?.length ?? 0, b: s.b.unverified?.length ?? 0 },
         controls: { a: control(s.a), b: control(s.b) }, digest: s.digest, replayCheck: s.replay_check,
+        ...(s.unit === 'bo3' ? { board: { mode: boardMode(rep.board), a: s.a.board?.summary, b: s.b.board?.summary } } : {}),
         // Re-sending an old report doesn't make it the newest study.
         receivedAt: existing?.receivedAt ?? now(),
       };
