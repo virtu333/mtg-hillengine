@@ -79,6 +79,12 @@ export interface Session {
   title: string;
   date: string;
   mode: SessionMode;
+  /**
+   * Set on the day sessions the workspace files games into (team games, engine games, ladder,
+   * question days), so each format gets its own. Sessions made by hand can hold either format;
+   * every match carries its own.
+   */
+  format?: string;
   questionId?: Id;
   notes: string;
   endedAt?: string;
@@ -101,6 +107,13 @@ export interface Game {
 export interface Match {
   id: Id;
   sessionId: Id;
+  /**
+   * The format the match was played in. Both decks belong to it, and every grid, export and
+   * record reads it from here. Set from the engine's record, or from our deck when logged by hand.
+   * Unset only on matches stored before matches carried a format: readers infer it from the decks
+   * (resolveFormats in shared/analytics.ts) and the format backfill writes it down.
+   */
+  format?: string;
   /** Side A: usually our deck. */
   aVersionId: Id;
   /** The opponent's exact list, when known. */

@@ -3,9 +3,9 @@ import type { OutsideCell, OutsideMatrix, PickRow, Range3 } from '../../shared/o
 import { fmtDate, pct, useApi } from '../ui.tsx';
 
 /** Outside matchup data (MTGDecks and the like). Its own grid, never merged with our matches or the simulator's. */
-export function OutsideGrid() {
+export function OutsideGrid({ format = 'standard' }: { format?: string }) {
   const [id, setId] = useState('');
-  const { data, error } = useApi<OutsideMatrix>(`/analytics/outside${id ? `?id=${encodeURIComponent(id)}` : ''}`, [id]);
+  const { data, error } = useApi<OutsideMatrix>(`/analytics/outside?format=${format}${id ? `&id=${encodeURIComponent(id)}` : ''}`, [id]);
   const [sel, setSel] = useState<{ row: string; col: string } | null>(null);
   if (error) return <div className="card empty">{error}</div>;
   if (!data) return null;

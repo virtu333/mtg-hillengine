@@ -8,6 +8,7 @@
  * A report can also carry a deck pick computed from it (sim/analysis/pick.py), shown under the grid.
  */
 import type { Deck, Id } from './model.ts';
+import { FORMATS } from './legality.ts';
 import { wilson } from './stats.ts';
 import type { Interval } from './sim.ts';
 
@@ -34,6 +35,8 @@ export interface PickScenario { name: string; rows: PickRow[] }
 
 export interface OutsideReport {
   id: string;
+  /** The format the numbers are from. Deck names are looked up among this format's decks. Without it: Standard. */
+  format?: string;
   source: string;
   url?: string;
   /** What the numbers cover, e.g. "All events, 2026-10-15 to 2026-12-14". */
@@ -64,6 +67,7 @@ const isRange = (r: unknown) => Array.isArray(r) && r.length === 3 && r.every((x
 
 export function validateOutsideReport(r: any): string[] {
   const p: string[] = [];
+  if (r?.format !== undefined && !(typeof r.format === 'string' && Object.hasOwn(FORMATS, r.format))) p.push(`format must be one of ${Object.keys(FORMATS).join(', ')}.`);
   if (!r || typeof r !== 'object') return ['Body must be an object.'];
   for (const k of ['id', 'source', 'window', 'fetchedAt', 'label'] as const) if (typeof r[k] !== 'string' || !r[k].trim()) p.push(`${k} is required.`);
   if (!r.archetypes || typeof r.archetypes !== 'object') p.push('archetypes is required.');
@@ -88,7 +92,9 @@ export function validateOutsideReport(r: any): string[] {
 const cell = (wins: number, n: number): OutsideCell => ({ wins, n, winRate: wilson(wins, n) });
 
 /** The newest report (or the one asked for), resolved to workspace decks by name. */
-export function buildOutsideMatrix(decks: Deck[], all: OutsideStudy[], id?: string): OutsideMatrix {
+export function buildOutsideMatrix(decksAll: Deck[], studiesAll: OutsideStudy[], id?: string, format = 'standard'): OutsideMatrix {
+  const decks = decksAll.filter((d) => d.format === format);
+  const all = studiesAll.filter((s) => (s.format ?? 'standard') === format);
   const sorted = [...all].sort((x, y) => y.receivedAt.localeCompare(x.receivedAt));
   const studies = sorted.map((s) => ({ id: s.id, source: s.source, window: s.window, fetchedAt: s.fetchedAt }));
   const chosen = sorted.find((s) => s.id === id) ?? sorted[0];
