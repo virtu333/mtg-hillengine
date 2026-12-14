@@ -99,6 +99,8 @@ const {
         }
       | undefined;
     readonly nativePregameOptions: NativePregameReconnect | undefined;
+    readonly joinGameCode: string | undefined;
+    readonly spectatorTicket: ((gameCode: string) => Promise<string | null>) | undefined;
     dispose = vi.fn();
     tryReconnect = vi.fn(() => true);
     readonly deck: unknown;
@@ -126,9 +128,12 @@ const {
           formatConfig?: { starting_life: number };
         };
         nativePregame?: NativePregameReconnect;
+        spectatorTicket?: (gameCode: string) => Promise<string | null>;
       },
     ) {
       this.deck = _deck;
+      this.joinGameCode = _joinGameCode;
+      this.spectatorTicket = options?.spectatorTicket;
       this.nativeAiOptions = options?.nativeAi;
       this.nativePregameOptions = options?.nativePregame;
       nativeAdapters.push(this);
@@ -375,6 +380,7 @@ vi.mock("../../services/serverDetection", () => ({
 
 import type { FormatConfig } from "../../adapter/types";
 import { GameProvider } from "../GameProvider";
+import { setTeamProfileName } from "../../stores/teamIdentity";
 import type { CommanderBracket } from "../../types/bracket";
 import type { AiDeckCandidate } from "../../services/aiDeckCatalog";
 import { buildLegalAiDeckCatalog } from "../../services/aiDeckCatalog";
@@ -620,6 +626,21 @@ describe("GameProvider native AI routing", () => {
     expect(nativeAdapters[0].deck).toMatchObject({ main_deck: [], sideboard: [] });
     expect(artIo.face).not.toHaveBeenCalled();
   });
+
+  it.each([["signed in to a team profile", "Dana"], ["without a team profile", null]] as const)(
+    "V4c WS spectator names the game it watches, %s", async (_label, profile) => {
+      setTeamProfileName(profile);
+      try {
+        render(<GameProvider gameId="ws-watch" mode="spectate" joinCode="ABC"><div /></GameProvider>);
+        await waitFor(() => expect(nativeAdapters).toHaveLength(1));
+        expect(nativeAdapters[0].joinGameCode).toBe("ABC");
+        // Only a signed-in profile has a ticket to fetch from the team workspace.
+        expect(nativeAdapters[0].spectatorTicket === undefined).toBe(profile === null);
+      } finally {
+        setTeamProfileName(null);
+      }
+    },
+  );
 
   it.each(["ordinary", "failed-restore", "native", "WS", "quick-session", "exact-stage"] as const)(
     "V4b %s preparation has a live handover and an unmount fence", async (family) => {

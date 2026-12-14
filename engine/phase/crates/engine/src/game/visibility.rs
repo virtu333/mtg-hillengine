@@ -4526,7 +4526,7 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
 
 /// Views reference seat metadata directly so unchanged back assignments can be
 /// retained independently of changing interaction and derived-view fields.
-fn project_card_back_seats(state: &GameState) -> Option<BTreeMap<ObjectId, PlayerId>> {
+pub(crate) fn project_card_back_seats(state: &GameState) -> Option<BTreeMap<ObjectId, PlayerId>> {
     let sleeved: HashSet<_> = state
         .players
         .iter()

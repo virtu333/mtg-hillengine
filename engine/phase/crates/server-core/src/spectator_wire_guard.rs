@@ -14,9 +14,19 @@ pub const MAX_GAME_SPECTATORS_PER_GAME: usize = 32;
 pub const MAX_DRAFT_SPECTATORS_PER_DRAFT: usize = 32;
 
 /// Validate a game spectator join request before session lookup.
-pub fn guard_spectator_join(game_code: &str) -> Result<(), String> {
-    validate_token("game_code", game_code, MAX_GAME_CODE_LEN)
+pub fn guard_spectator_join(game_code: &str, ticket: Option<&str>) -> Result<(), String> {
+    validate_token("game_code", game_code, MAX_GAME_CODE_LEN)?;
+    match ticket {
+        Some(ticket) if ticket.len() > MAX_SPECTATOR_TICKET_LEN => Err(format!(
+            "ticket is too long: maximum is {MAX_SPECTATOR_TICKET_LEN} bytes"
+        )),
+        _ => Ok(()),
+    }
 }
+
+/// A spectator ticket is a version, an expiry, a 64-digit MAC and a profile
+/// name of at most 20 characters; this leaves room and bounds the input.
+pub const MAX_SPECTATOR_TICKET_LEN: usize = 256;
 
 /// Validate per-game live spectator capacity before registering a sender.
 pub fn guard_game_spectator_capacity(current: usize) -> Result<(), String> {
@@ -51,13 +61,21 @@ mod tests {
 
     #[test]
     fn spectator_join_accepts_valid_code() {
-        assert!(guard_spectator_join("ABC123").is_ok());
+        assert!(guard_spectator_join("ABC123", None).is_ok());
+        assert!(guard_spectator_join("ABC123", Some("v1.1.00.Dave O'Neil")).is_ok());
     }
 
     #[test]
     fn spectator_join_rejects_oversized_code() {
-        let err = guard_spectator_join(&"x".repeat(MAX_GAME_CODE_LEN + 1)).unwrap_err();
+        let err = guard_spectator_join(&"x".repeat(MAX_GAME_CODE_LEN + 1), None).unwrap_err();
         assert!(err.contains("game_code"));
+    }
+
+    #[test]
+    fn spectator_join_rejects_an_oversized_ticket() {
+        let ticket = "x".repeat(MAX_SPECTATOR_TICKET_LEN + 1);
+        let err = guard_spectator_join("ABC123", Some(&ticket)).unwrap_err();
+        assert!(err.contains("ticket"));
     }
 
     #[test]

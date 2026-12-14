@@ -603,6 +603,11 @@ pub enum ClientMessage {
     },
     SpectatorJoin {
         game_code: String,
+        /// The workspace's ticket for a signed-in team profile. A server that
+        /// reports to a team workspace refuses a spectator without one
+        /// (phase-server `spectator_tickets`); other servers ignore it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ticket: Option<String>,
     },
     Ping {
         timestamp: u64,
@@ -922,6 +927,10 @@ pub enum ServerMessage {
         /// Monotonic server-authored snapshot revision. Every viewer of this
         /// authoritative state receives the same revision.
         state_revision: u64,
+        /// The recipient's projection. A concealed projection
+        /// (`engine::game::concealment`) is written with every other mention of
+        /// a relabelled card as the concealed reference.
+        #[serde(serialize_with = "engine::game::concealment::serialize_concealed")]
         state: GameState,
         your_player: PlayerId,
         opponent_name: Option<String>,
@@ -990,6 +999,8 @@ pub enum ServerMessage {
         /// Monotonic server-authored snapshot revision. Reused for read-only
         /// snapshots and advanced only by authoritative state transitions.
         state_revision: u64,
+        /// The recipient's projection, written like `GameStarted::state`.
+        #[serde(serialize_with = "engine::game::concealment::serialize_concealed")]
         state: GameState,
         events: Vec<GameEvent>,
         #[serde(default)]

@@ -6066,6 +6066,59 @@ describe("WebSocketAdapter — production codec provider default", () => {
   });
 });
 
+describe("WebSocketAdapter — team spectator ticket", () => {
+  const spectatorJoins = (raw: MockWebSocket) => raw.send.mock.calls
+    .map(([text]) => JSON.parse(text as string) as { type?: string; data?: Record<string, unknown> })
+    .filter((frame) => frame.type === "SpectatorJoin");
+
+  it.each([
+    ["a ticket", () => Promise.resolve("v1.1800000000000.ab.Dana"), { game_code: "GAME01", ticket: "v1.1800000000000.ab.Dana" }],
+    ["no ticket", () => Promise.resolve(null), { game_code: "GAME01" }],
+    ["a failed ticket fetch", () => Promise.reject(new Error("offline")), { game_code: "GAME01" }],
+  ] as const)("sends SpectatorJoin for the named game with %s", async (_label, ticket, expected) => {
+    MockWebSocket.last = null;
+    const asked: string[] = [];
+    const codec = scriptedCodec();
+    const adapter = new WebSocketAdapter(
+      "wss://localhost:9374/ws", "spectate", { main_deck: [], sideboard: [] }, "GAME01",
+      undefined, undefined, undefined,
+      {
+        stateCodecSessionProvider: () => Promise.resolve(codec.session),
+        spectatorTicket: (code) => {
+          asked.push(code);
+          return ticket();
+        },
+      },
+    );
+    try {
+      void adapter.initialize().catch(() => undefined);
+      const raw = await codecHandshake("SpectatorJoin", null);
+      expect(asked).toEqual(["GAME01"]);
+      expect(spectatorJoins(raw).map((frame) => frame.data)).toEqual([expected]);
+    } finally {
+      adapter.dispose();
+    }
+  });
+
+  it("asks for no ticket when it joins as a player", async () => {
+    MockWebSocket.last = null;
+    const ticket = vi.fn(() => Promise.resolve("v1.1800000000000.ab.Dana"));
+    const codec = scriptedCodec();
+    const adapter = new WebSocketAdapter(
+      "wss://localhost:9374/ws", "join", { main_deck: [], sideboard: [] }, "GAME01",
+      undefined, undefined, undefined,
+      { stateCodecSessionProvider: () => Promise.resolve(codec.session), spectatorTicket: ticket },
+    );
+    try {
+      void adapter.initialize().catch(() => undefined);
+      await codecHandshake("JoinGameWithPassword", null);
+      expect(ticket).not.toHaveBeenCalled();
+    } finally {
+      adapter.dispose();
+    }
+  });
+});
+
 describe("WebSocketAdapter — negotiated StateCodecV1 spectate", () => {
   it("bootstraps a spectator on GameStarted Full, then recovers a rejected Delta through one resync", async () => {
     MockWebSocket.last = null;
