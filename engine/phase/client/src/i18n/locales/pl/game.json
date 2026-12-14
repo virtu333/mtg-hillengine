@@ -2518,6 +2518,7 @@
       "fallback": "Dokonaj wyboru"
     },
     "searchSubtitle": "Pisz, aby przeszukać wszystkie karty",
+    "searchSubtitleTyped": "Wpisz, aby przeszukać wszystkie karty. Akceptowana jest tylko nazwa karty typu {{kind}}",
     "secretAgendaTitle": "Potajemnie nazwij kartę ({{current}} z {{total}})",
     "secretAgendaSubtitle": "Ukryte, dopóki nie odwrócisz tego spisku awersem do góry",
     "searchPlaceholder": "Szukaj po nazwie...",

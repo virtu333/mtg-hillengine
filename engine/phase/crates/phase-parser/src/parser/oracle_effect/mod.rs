@@ -48,7 +48,7 @@ pub(super) use lower::{
 use lower::{
     absorb_trailing_rounding_suffix, apply_where_x_ability_expression,
     apply_where_x_quantity_expression, compute_sentence_leading_duration, compute_sentence_where_x,
-    consolidate_die_and_coin_defs, definition_targets_self_source,
+    consolidate_die_and_coin_defs, definition_targets_self_source, didnt_move_this_way_condition,
     extract_deal_damage_multi_target, extract_double_counter_multi_target,
     extract_put_counter_multi_target, extract_remove_counter_multi_target,
     extract_switch_pt_multi_target, for_each_continuation_step_mut,
@@ -61,7 +61,8 @@ use lower::{
     strip_each_scope_who_cant_subject, strip_each_scope_who_didnt_verb_filter_this_way_subject,
     strip_each_scope_who_does_subject, strip_each_scope_who_doesnt_subject,
     strip_for_each_opponent_who_doesnt, strip_for_each_prefix, strip_for_each_repeat_suffix,
-    strip_leading_duration, strip_leading_quantifier, strip_leading_return_destination_ext,
+    strip_for_each_scope_who_didnt_verb_filter_this_way, strip_leading_duration,
+    strip_leading_quantifier, strip_leading_return_destination_ext,
     strip_leading_sequence_connector, strip_optional_effect_prefix, strip_player_scope_subject,
     strip_redundant_flip_win_quantifier, strip_repeat_count_suffix, strip_return_destination_ext,
     strip_return_destination_ext_with_remainder, strip_temporal_prefix, strip_temporal_suffix,
@@ -46064,8 +46065,10 @@ pub(crate) fn parse_named_choice_object_with_text(
         // CR 201.4: the CLOSED domain must be tried before the open
         // "a card name" tag below, which matches it as a prefix and drops the list.
         Some(ChoiceType::card_name_from(options, distinctness))
-    } else if parse_open_card_name_choice(rest).is_ok() {
-        Some(ChoiceType::card_name())
+    } else if let Ok((_, characteristic)) = parse_open_card_name_choice(rest) {
+        // CR 201.4a: keep the printed characteristic ("a land card name") so
+        // the answer seam can hold the name to it.
+        Some(ChoiceType::card_name_with_characteristic(characteristic))
     } else if let Some((min, max)) = parse_number_enumeration(rest) {
         // CR 107.1: "choose 2, 3, or 4" (Haktos the Unscarred) — an explicit
         // printed integer candidate set. Grouped with the other `NumberRange`
@@ -57851,6 +57854,12 @@ fn parse_effect_chain_ir_body(
                 None,
                 Some(TargetFilter::ParentTarget),
             )
+        } else if strip_for_each_scope_who_didnt_verb_filter_this_way(&text).is_some() {
+            // CR 608.2c + CR 109.5: "for each opponent who didn't discard two
+            // nonland cards this way, …" is a per-player decline gate inside the
+            // parent's player iteration, not a count of the moved cards; the
+            // decline dispatcher below peels it.
+            (None, text, None, None, None)
         } else {
             let reference_target = for_each_clause_target_controller_filter(&text);
             let (repeat_for, difference, text) =
@@ -58083,6 +58092,30 @@ fn parse_effect_chain_ir_body(
                     }),
                     DeclineDispatch::Prepositional,
                 )
+            } else if let Some((scope, filter, count, body)) =
+                strip_for_each_scope_who_didnt_verb_filter_this_way(&text)
+            {
+                // CR 608.2c + CR 109.5: prepositional mandatory-FILTERED
+                // decline-tail (Garruk, Veiled Butcher: "Each opponent discards
+                // two cards. For each opponent who didn't discard two nonland
+                // cards this way, you draw a card."). The body is a full clause
+                // run inside the parent's per-player iteration (no second
+                // `player_scope` stamp), gated on what THIS iteration's discard
+                // moved; "you" rebinds to the printed controller like the
+                // `for each opponent who doesn't` arm above.
+                if let Some(prev) = builder.last_mut() {
+                    if prev.boundary == Some(ClauseBoundary::Sentence) {
+                        prev.boundary = Some(ClauseBoundary::Then);
+                    }
+                }
+                decline_consequence_active = true;
+                let condition = AbilityCondition::And {
+                    conditions: vec![
+                        didnt_move_this_way_condition(filter, count),
+                        AbilityCondition::ScopedPlayerMatches { filter: scope },
+                    ],
+                };
+                (body, Some(condition), DeclineDispatch::Prepositional)
             } else if let Some((scope, body)) = strip_each_scope_who_cant_subject(&text) {
                 // CR 608.2c + CR 101.3 + CR 118.12: subject-only
                 // mandatory-impossible decline-tail (Plaguecrafter:
@@ -58211,7 +58244,7 @@ fn parse_effect_chain_ir_body(
                     ],
                 };
                 (body, Some(condition), DeclineDispatch::SubjectOnly)
-            } else if let Some((scope, filter, body)) =
+            } else if let Some((scope, filter, count, body)) =
                 strip_each_scope_who_didnt_verb_filter_this_way_subject(&text)
             {
                 // CR 701.9a + CR 701.21a + CR 608.2c + CR 109.5: subject-only
@@ -58242,13 +58275,7 @@ fn parse_effect_chain_ir_body(
                 }
                 let condition = AbilityCondition::And {
                     conditions: vec![
-                        AbilityCondition::Not {
-                            condition: Box::new(AbilityCondition::ZoneChangedThisWay {
-                                filter,
-                                destination: None,
-                                arrival_controller: None,
-                            }),
-                        },
+                        didnt_move_this_way_condition(filter, count),
                         AbilityCondition::ScopedPlayerMatches { filter: scope },
                     ],
                 };
