@@ -20,7 +20,10 @@ export interface GuideBranch {
   note?: string;
 }
 
-export interface BranchResult { branchId: string; issues: Issue[]; deck: Entry[]; size: number }
+export interface BranchResult { branchId: string; issues: Issue[]; deck: Entry[]; size: number; side: Entry[]; sideSize: number }
+
+/** Deck size bounds for a format. maxSide null means no sideboard cap (Limited). */
+export interface GuideBounds { minMain: number; maxSide: number | null }
 export interface GuideResult { issues: Issue[]; branches: BranchResult[]; ok: boolean }
 
 const qtyMap = (es: Entry[]) => {
@@ -32,6 +35,11 @@ const qtyMap = (es: Entry[]) => {
   }
   return m;
 };
+
+/** The sideboard after applying a branch's swaps: what came in leaves it, what went out joins it. */
+export function sideAfter(lists: DeckLists, b: Pick<GuideBranch, 'ins' | 'outs'>): Entry[] {
+  return applyBranch({ main: lists.side, side: [] }, { ins: b.outs, outs: b.ins });
+}
 
 /** The main deck after applying a branch's swaps. Counts never go below zero. */
 export function applyBranch(lists: DeckLists, b: Pick<GuideBranch, 'ins' | 'outs'>): Entry[] {
@@ -49,7 +57,9 @@ export function applyBranch(lists: DeckLists, b: Pick<GuideBranch, 'ins' | 'outs
 
 const sidesOverlap = (a: Side, b: Side) => a === 'either' || b === 'either' || a === b;
 
-export function compileGuide(lists: DeckLists, branches: GuideBranch[], minMain = 60): GuideResult {
+export function compileGuide(lists: DeckLists, branches: GuideBranch[], bounds: GuideBounds | number = { minMain: 60, maxSide: 15 }): GuideResult {
+  // A bare number is the old minimum-main argument; keep the Constructed sideboard cap with it.
+  const { minMain, maxSide } = typeof bounds === 'number' ? { minMain: bounds, maxSide: 15 } : bounds;
   const issues: Issue[] = [];
   const main = qtyMap(lists.main);
   const side = qtyMap(lists.side);
@@ -90,11 +100,16 @@ export function compileGuide(lists: DeckLists, branches: GuideBranch[], minMain 
       else if (i.qty > have) bi.push({ level: 'error', message: `Brings in ${i.qty} ${i.name}; the sideboard has ${have}.`, card: i.name });
     }
     const deck = applyBranch(lists, b);
-    const size = count(deck);
+    const rest = sideAfter(lists, b);
+    const size = count(deck), sideSize = count(rest);
     if (size < minMain) bi.push({ level: 'error', message: `Leaves ${size} cards in the deck; the minimum is ${minMain}.` });
+    if (maxSide !== null && sideSize > maxSide) {
+      const over = sideSize - maxSide;
+      bi.push({ level: 'error', message: `Leaves ${sideSize} cards in the sideboard; the limit is ${maxSide}. Bring in ${over} more or take out ${over} fewer.` });
+    }
     const nIn = count(b.ins), nOut = count(b.outs);
-    if (nIn !== nOut) bi.push({ level: 'warning', message: `Brings in ${nIn} and takes out ${nOut}; the deck size changes to ${size}.` });
-    return { branchId: b.id, issues: bi, deck, size };
+    if (nIn !== nOut) bi.push({ level: 'warning', message: `Brings in ${nIn} and takes out ${nOut}; the deck is ${size} and the sideboard ${sideSize}.` });
+    return { branchId: b.id, issues: bi, deck, size, side: rest, sideSize };
   });
 
   const ok = !issues.some((i) => i.level === 'error') && results.every((r) => !r.issues.some((i) => i.level === 'error'));

@@ -36,7 +36,7 @@ describe('compileGuide', () => {
   });
   it('warns when the deck size changes and errors below 60', () => {
     const r = compileGuide(lists, [br({ opponent: 'unknown', outs: [{ name: 'Opt', qty: 1 }] })]);
-    expect(r.branches[0].issues.map((i) => i.level)).toEqual(['error', 'warning']);
+    expect(r.branches[0].issues.map((i) => i.level)).toEqual(['error', 'error', 'warning']);
   });
 });
 

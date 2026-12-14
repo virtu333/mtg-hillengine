@@ -59,7 +59,8 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.use('/api/*', guard);
 
   // ---------- helpers ----------
-  const minMainOf = (deck?: Deck) => FORMATS[deck?.format ?? 'standard']?.minMain ?? 60;
+  /** The format's deck size bounds, which every guide check uses: freeze, packets and display. */
+  const boundsOf = (deck?: Deck) => { const f = FORMATS[deck?.format ?? 'standard'] ?? FORMATS.standard; return { minMain: f.minMain, maxSide: f.maxSide }; };
   const cleanEntries = (es: unknown, where: string): GuideBranch['ins'] => {
     if (!Array.isArray(es)) throw bad(`${where} must be a list.`);
     return es.map((e: any) => {
@@ -131,7 +132,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       deck: deck ? { id: deck.id, name: deck.name } : undefined,
       version: v ? { id: v.id, number: v.number } : undefined,
       stale: !!(latest && v && latest.id !== v.id),
-      compiled: v ? compileGuide(v, g.branches, minMainOf(deck)) : null,
+      compiled: v ? compileGuide(v, g.branches, boundsOf(deck)) : null,
     };
   };
 
@@ -719,7 +720,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const v = mustGet<DeckVersion>('versions', p.deckVersionId, 'Version');
     const deck = mustGet<Deck>('decks', v.deckId, 'Deck');
     const later = store.all<Packet>('packets').some((o) => o.lineage === p.lineage && o.release > p.release);
-    const compiled = p.guideSnapshot ? compileGuide(v, p.guideSnapshot, minMainOf(deck)) : null;
+    const compiled = p.guideSnapshot ? compileGuide(v, p.guideSnapshot, boundsOf(deck)) : null;
     return c.json({ ...p, superseded: later, deck, version: versionView(v, deck), cards: cardMap([v]), compiled });
   });
   app.post('/api/packets', async (c) => {
@@ -733,7 +734,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (b.guideId) {
       const g = mustGet<Guide>('guides', b.guideId, 'Guide');
       if (g.deckVersionId !== v.id) throw bad('That sideboard guide is for a different version of the deck.');
-      if (!compileGuide(v, g.branches, minMainOf(deck)).ok) throw bad('The sideboard guide has errors. Fix them first.');
+      if (!compileGuide(v, g.branches, boundsOf(deck)).ok) throw bad('The sideboard guide has errors. Fix them first.');
       snapshot = structuredClone(g.branches);
     }
     const prev = b.lineage ? store.all<Packet>('packets').filter((p) => p.lineage === b.lineage) : [];
