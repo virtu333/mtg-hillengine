@@ -45,7 +45,7 @@ function SessionList() {
       )}
       {!!data?.length && (
         <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 900 }}>
-          <table className="t">
+          <table className="t stack lead2">
             <thead><tr><th style={{ width: '14%' }}>Date</th><th>Session</th><th style={{ width: '22%' }}>Mode</th><th style={{ width: '12%' }}>Matches</th></tr></thead>
             <tbody>
               {data.map((s) => (
@@ -119,7 +119,7 @@ function SessionView({ id }: { id: string }) {
       </div>
       {!matches.length ? <div className="card empty">No matches yet. Add a result, or play in the engine and it will appear here.</div> : (
         <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 1000 }}>
-          <table className="t">
+          <table className="t stack">
             <thead><tr><th>Players</th>{Array.from({ length: maxGames }, (_, i) => <th key={i} style={{ width: 90 }}>G{i + 1}</th>)}<th style={{ width: 80 }}>Match</th><th style={{ width: 150 }} /></tr></thead>
             <tbody>
               {matches.map((m) => {

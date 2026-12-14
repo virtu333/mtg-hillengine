@@ -24,7 +24,7 @@ export function QuestionsPage() {
       )}
       {!!data?.length && (
         <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 960 }}>
-          <table className="t" style={{ minWidth: 620 }}>
+          <table className="t stack">
             <thead><tr><th>Question</th><th style={{ width: '13%' }}>Owner</th><th style={{ width: '12%' }}>Matches</th><th style={{ width: '10%' }}>Priority</th><th style={{ width: '12%' }}>Status</th><th style={{ width: 70 }} /></tr></thead>
             <tbody>
               {data.map((q) => {
@@ -36,7 +36,7 @@ export function QuestionsPage() {
                       {done ? q.answer && <div className="small">{q.answer}</div> : q.decision && <div className="small muted">Decides: {q.decision}</div>}
                       {q.captainRank !== undefined && !done && <div className="small muted">Moved up: {q.captainReason}</div>}
                     </td>
-                    <td>{q.owner}</td><td>{q.matchCount || ''}</td><td>{done ? '' : q.score.toFixed(1)}</td><td>{STATUS[q.status]}</td>
+                    <td>{q.owner}</td><td data-label="Matches">{q.matchCount || ''}</td><td data-label="Priority">{done ? '' : q.score.toFixed(1)}</td><td>{STATUS[q.status]}</td>
                     <td>{!done && game && <button className="btn small" onClick={(e) => { e.stopPropagation(); play({ questionId: q.id }); }}>Play</button>}</td>
                   </tr>
                 );

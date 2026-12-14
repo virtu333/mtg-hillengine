@@ -55,7 +55,7 @@ function Cell({ c, on, pick }: { c?: CellStats; on: boolean; pick: () => void })
   const bg = !enough ? undefined : c.interval.lo > 0.5 ? '#E3F1E7' : c.interval.hi < 0.5 ? '#FBEBDD' : c.interval.p >= 0.5 ? 'var(--tint-good)' : 'var(--tint-bad)';
   return (
     <td style={{ background: bg, cursor: 'pointer', outline: on ? '2px solid var(--accent)' : undefined, outlineOffset: -2 }} onClick={pick}>
-      {enough ? <><strong style={{ fontSize: 15 }}>{pct(c.interval.p)}</strong> <span className="small muted">{rec(c.matches)}</span><div className="small muted">{Math.round(c.interval.lo * 100)}–{Math.round(c.interval.hi * 100)}</div></> : <span className="small muted">{rec(c.matches)}</span>}
+      {enough ? <><strong style={{ fontSize: 15 }}>{pct(c.interval.p)}</strong> <span className="small muted">{rec(c.matches)}</span><div className="small muted" title={`95% likely range: ${Math.round(c.interval.lo * 100)}% to ${Math.round(c.interval.hi * 100)}%`}>{Math.round(c.interval.lo * 100)}–{Math.round(c.interval.hi * 100)}%</div></> : <span className="small muted">{rec(c.matches)}</span>}
     </td>
   );
 }
