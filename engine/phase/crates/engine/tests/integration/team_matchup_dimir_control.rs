@@ -392,7 +392,7 @@ fn drive_inner(runner: &mut GameRunner, mut answers: Answers, pass: bool) -> (Tr
                     (0..descs.len()).filter(|i| !want.contains(i)).collect();
                 // unmentioned triggers resolve first (top); then the wanted order.
                 let mut bottom: Vec<usize> = want.into_iter().rev().collect();
-                bottom.extend(order.drain(..));
+                bottom.append(&mut order);
                 runner.act(GameAction::OrderTriggers { order: bottom })
             }
             WaitingFor::TriggerTargetSelection {

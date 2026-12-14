@@ -195,7 +195,7 @@ fn is_land(runner: &GameRunner, id: ObjectId) -> bool {
 }
 
 fn has_keyword(runner: &GameRunner, id: ObjectId, kw: Keyword) -> bool {
-    obj(runner, id).keywords.iter().any(|k| *k == kw)
+    obj(runner, id).keywords.contains(&kw)
 }
 
 fn battlefield_named(runner: &GameRunner, player: PlayerId, name: &str) -> Vec<ObjectId> {
