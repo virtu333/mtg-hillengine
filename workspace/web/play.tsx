@@ -8,12 +8,14 @@ import type { DeckSummary, Question } from './types.ts';
 /** What the Play sheet opens with. Anything left out comes from the last game. */
 export interface PlayStart { deckId?: string; versionId?: string; questionId?: string }
 type Mode = 'practice' | 'counted' | 'question';
+type Opponent = 'teammate' | 'bot' | 'goldfish';
+type Match = 'bo1' | 'bo3';
 
 const PlayCtx = createContext<(start?: PlayStart) => void>(() => {});
 export const usePlay = () => useContext(PlayCtx);
 
 const LAST = 'play-last';
-const readLast = (): { deckId?: string; mode?: Mode; questionId?: string } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
+const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
 
 export function PlayProvider({ children }: { children: ReactNode }) {
   const [start, setStart] = useState<PlayStart | null>(null);
@@ -40,6 +42,8 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const [versionId, setVersionId] = useState(start.versionId);
   const [mode, setMode] = useState<Mode>(start.questionId ? 'question' : last.mode === 'question' ? 'counted' : last.mode ?? 'counted');
   const [questionId, setQuestionId] = useState(start.questionId);
+  const [opponent, setOpponent] = useState<Opponent>(last.opponent ?? 'teammate');
+  const [match, setMatch] = useState<Match>(last.match ?? 'bo3');
   const [busy, setBusy] = useState(false);
 
   const all = (decks.data ?? []).filter((d) => !d.archived && d.latest && d.format === 'standard');
@@ -58,10 +62,10 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
     const tab = window.open('', '_blank');
     setBusy(true);
     try {
-      const r = await api<{ url: string | null; recorded: boolean }>('/play', { body: { versionId: build.id, mode, questionId: mode === 'question' ? questionId : undefined } });
-      try { localStorage.setItem(LAST, JSON.stringify({ deckId: deck.id, mode, questionId })); } catch { /* storage blocked */ }
+      const r = await api<{ url: string | null; recorded: boolean }>('/play', { body: { versionId: build.id, mode, questionId: mode === 'question' ? questionId : undefined, opponent, match } });
+      try { localStorage.setItem(LAST, JSON.stringify({ deckId: deck.id, mode, questionId, opponent, match })); } catch { /* storage blocked */ }
       if (r.url && tab) tab.location.href = r.url; else tab?.close();
-      if (!r.recorded) toast('Sign in with your own profile so this game is filed.');
+      if (opponent === 'teammate' && !r.recorded) toast('Sign in with your own profile so this game is filed.');
       onClose();
     } catch (e: any) { tab?.close(); toast(e.message); } finally { setBusy(false); }
   };
@@ -96,7 +100,21 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
           </div>
         </div>
       )}
-      <div className="col" style={{ gap: 2 }}>
+      <div className="col" style={{ gap: 8 }}>
+        <div className="small muted">Opponent</div>
+        <div className="bar" style={{ gap: 6 }}>
+          {([['teammate', 'Teammate'], ['bot', 'Bot'], ['goldfish', 'Goldfish']] as const).map(([k, label]) => (
+            <button key={k} className={`btn small ${opponent === k ? 'on' : ''}`} onClick={() => setOpponent(k)} aria-pressed={opponent === k}>{label}</button>
+          ))}
+          <span className="grow" />
+          {([['bo1', 'One game'], ['bo3', 'Best of three']] as const).map(([k, label]) => (
+            <button key={k} className={`btn small ${match === k ? 'on' : ''}`} onClick={() => setMatch(k)} aria-pressed={match === k}>{label}</button>
+          ))}
+        </div>
+        {opponent === 'teammate' && <div className="small muted">Joins a teammate who is waiting, or opens a game and waits for one.</div>}
+        {opponent !== 'teammate' && <div className="small muted">{opponent === 'bot' ? 'Against the computer.' : 'The computer keeps its hand and does nothing: practice your draws and curve.'} Not saved to the workspace.</div>}
+      </div>
+      {opponent === 'teammate' && <div className="col" style={{ gap: 2 }}>
         <div className="small muted" style={{ paddingBottom: 6 }}>Counts toward</div>
         <Option on={mode === 'practice'} onPick={() => setMode('practice')} title="Practice" sub="Kept, but not counted in win rates" />
         <Option on={mode === 'counted'} onPick={() => setMode('counted')} title="Counted" sub="Goes into matchup win rates" />
@@ -104,10 +122,10 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
           <Option key={q.id} on={mode === 'question' && questionId === q.id} onPick={() => { setMode('question'); setQuestionId(q.id); }} title={q.title}
             sub={`Question ${q.number}${q.owner ? ` · ${q.owner}` : ''} · ${q.matchCount ?? 0} ${q.matchCount === 1 ? 'match' : 'matches'} so far`} />
         ))}
-      </div>
+      </div>}
       <div className="bar" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
-        <span className="grow small muted">{!game ? "The game client isn't set up yet." : me?.name ? '' : 'Signed in with the team password: this game will not be filed.'}</span>
-        <button className="btn primary" disabled={busy || !game || !build} onClick={go}>Open table</button>
+        <span className="grow small muted">{!game ? "The game client isn't set up yet." : me?.name || opponent !== 'teammate' ? '' : 'Signed in with the team password: this game will not be filed.'}</span>
+        <button className="btn primary" disabled={busy || !game || !build} onClick={go}>Play</button>
       </div>
     </Modal>
   );

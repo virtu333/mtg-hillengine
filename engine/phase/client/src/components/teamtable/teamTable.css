@@ -28,9 +28,9 @@
   background: radial-gradient(ellipse at 50% 48%, var(--tt-felt-0) 0%, var(--tt-felt-1) 70%, var(--tt-felt-2) 100%);
   user-select: none;
 }
+/* Font and colour come from the reset (inherit); setting them here would
+   outrank every button class below. */
 .tt button {
-  font: inherit;
-  color: inherit;
   cursor: pointer;
 }
 .tt-stage {
@@ -400,6 +400,8 @@
 .tt-find { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; max-width: 1000px; max-height: 560px; overflow-y: auto; padding: 8px; }
 
 /* ── Phase's target prompt, dressed for the table ─────── */
+/* Phase's emote button sits on top of our library pile; the table has no room for it. Incoming emotes still show. */
+html[data-team-table] .emote-bar { display: none; }
 /* Phase's targeting overlay keeps its logic; on the team table it loses the
    dimming (legal targets already carry a gold ring) and takes the table's
    panel and button look. */

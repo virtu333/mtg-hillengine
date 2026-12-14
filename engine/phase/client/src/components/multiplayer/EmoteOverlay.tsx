@@ -66,7 +66,7 @@ export function EmoteOverlay({ onSendEmote, receivedEmote }: EmoteOverlayProps) 
 
       {/* Emote button bar — bottom-left, above player zones */}
       <div
-        className="fixed z-30"
+        className="emote-bar fixed z-30"
         style={{
           bottom: "calc(env(safe-area-inset-bottom) + 7rem)",
           left: "calc(env(safe-area-inset-left) + 1rem)",
