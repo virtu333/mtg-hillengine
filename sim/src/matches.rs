@@ -452,7 +452,7 @@ mod tests {
         let pool = Arc::new(antikythera_dsl::builtin_pool());
         let (dm, ac) = (meta(&pool, "dimir-midrange"), meta(&pool, "azorius-control"));
         let lib = library(&pool, &dm, &ac, serde_json::json!([]));
-        let (pa, pb) = (plan(&pool, &lib, Mode::Guides, &dm, &ac), plan(&pool, &lib, Mode::Guides, &ac, &dm));
+        let (pa, pb) = (plan(&pool, &lib, Mode::Guides, crate::board::DEFAULT_CORE_OUTS, &dm, &ac), plan(&pool, &lib, Mode::Guides, crate::board::DEFAULT_CORE_OUTS, &ac, &dm));
         let (sa, sb) = (Side { deck: &dm, pilot: "pilot" }, Side { deck: &ac, pilot: "pilot" });
         let sorted = |v: Vec<String>| {
             let mut v = v;

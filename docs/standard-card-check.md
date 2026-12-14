@@ -16,7 +16,7 @@ This check tests Antikythera's rules for every card in the current top Standard 
 - **Expected results.** Each scenario's expected result comes from the card's Oracle text, its Scryfall rulings, and the Comprehensive Rules (2025-09-25 text, shipped with Antikythera). When a scenario failed, I checked my expectation against those sources before I counted the failure as an engine bug.
 - **Engine versions.** I ran the scenarios, together with the 35 pilot scenarios, on two builds:
   - upstream Antikythera at ee7b1e9a0;
-  - the fork, which is upstream plus the eight patches in `harness/patches/`.
+  - the fork, which is upstream plus the seven patches in `harness/patches/`.
 
   The outputs are in `harness/results/standard-scenarios-*.txt`.
 
@@ -25,13 +25,13 @@ This check tests Antikythera's rules for every card in the current top Standard 
 | Build | Passed | Failed | Skipped |
 |---|---|---|---|
 | Upstream ee7b1e9a0 | 365 | 5 | 3 |
-| Fork (with patches) | 376 | 0 | 0 |
+| Fork (with patches) | 373 | 0 | 0 |
 
-The 5 upstream failures come from two engine bugs, and the patches fix both. In the upstream run I35b was still skipped as a disputed ruling; upstream fails it once the judge's ruling is the expected result, and patch 0003 fixes that. The 2 upstream skips (L62, K91) are for a third bug, restricted activated mana; patch 0005 fixes it (0006 fixes problems review found in 0005) and the fork now runs and passes both. The fork's count has three scenarios more than upstream's: L68, L68b and K45b were added on 2026-12-14 with patches 0007 and 0008, for two bugs that simulated games turned up, and were not run on upstream. Without those two patches the fork fails L68 and K45b.
+The 5 upstream failures come from two engine bugs, and the patches fix both. In the upstream run I35b was still skipped as a disputed ruling; upstream fails it once the judge's ruling is the expected result, and patch 0003 fixes that. The 2 upstream skips (L62, K91) are for a third bug, restricted activated mana; patch 0005 fixes it (0006 fixes problems review found in 0005) and the fork now runs and passes both.
 
 The patches don't break anything else in the fork:
 
-- Antikythera's own scenario corpus passes in full: 26,826 passed, 0 failed, 1 skipped (including the 47 engine scenarios the patches add) (that skip comes from upstream).
+- Antikythera's own scenario corpus passes in full: 26,824 passed, 0 failed, 1 skipped (including the 45 engine scenarios the patches add) (that skip comes from upstream).
 - The Oracle round-trip gate gives 25,506 matches and 0 mismatches.
 - `cargo test` for antikythera-core and antikythera-scenario passes.
 
@@ -41,7 +41,7 @@ Per-card status for the 230 cards:
 |---|---|---|
 | verified | 223 | Scenarios named after the card pass on upstream and the fork. |
 | tested | 2 | The card only appears as a supporting card in passing scenarios (Llanowar Elves, Hinterland Sanctifier). |
-| fixed-in-fork | 5 | Wrong on upstream, right with the patches: Springleaf Drum, Gene Pollinator, Kaito, Bane of Nightmares (two bugs), Great Hall of the Biblioplex, Tablet of Discovery. |
+| fixed-in-fork | 5 | Wrong on upstream, right with the patches: Springleaf Drum, Gene Pollinator, Kaito, Bane of Nightmares (three bugs), Great Hall of the Biblioplex, Tablet of Discovery. |
 | known-bug | 0 | |
 
 The TSV also lists, for each card, the decks that play it, our scenario ids, and how many upstream scenarios name it. 68 of the 230 cards had no upstream scenario before this check.
@@ -68,22 +68,20 @@ To rebuild the TSV after a new run: `python3 harness/card-trust/build.py`.
    - Random-agent matches turned up one more case: a harmonize offer that taps a creature still counted that creature's own mana abilities, so the spell was offered and payment then failed. Payment can now use Great Hall once it is a creature, which exposed this. The offer now leaves out the tapped creature's mana abilities, which also fixes the same problem for unrestricted ones, such as Palladium Myr.
    - The patch adds 11 engine scenarios in `scenarios/m5/restricted-activated-mana.scn` and one in `scenarios/m5/harmonize.scn`. L62 and K91 now run without a skip and assert the automatic payment. L62b and K91b still check that activating by hand works.
    - Still open: restricted activated mana isn't used automatically for activated abilities, foretell or special actions, even where the restriction allows them. Nothing in these decks needs that.
-   - Patch 0006 fixes what review and random-agent matches found in 0005. A mana value or {X} restriction (Troyan, Gutsy Explorer) judged the card rather than the face cast, so a face-down Hooded Hydra, an adventure or a split half was offered and payment then panicked. The offer checked a spell's own life cost and Great Hall's 1 life separately against the whole life total (Bitter Triumph at 3 life; Starting Town had the same older bug). Elfhame Druid's kicker mana was judged differently depending on whether other restricted mana was in play. Springleaf Drum could tap the creature whose own {T} ability was being paid for (an older bug from 0002). It adds 15 engine scenarios. In 20,000 random-agent matches over the reviewer's five deck pairings, faults dropped from 104 to 3; greedy agents stayed at 7. All 10 left are an older bug: Think Twice milled by Tablet of Discovery is offered for its mana cost and cast with flashback (KNOWN-ISSUES).
+   - Patch 0006 fixes what review and random-agent matches found in 0005. A mana value or {X} restriction (Troyan, Gutsy Explorer) judged the card rather than the face cast, so a face-down Hooded Hydra, an adventure or a split half was offered and payment then panicked. The offer checked a spell's own life cost and Great Hall's 1 life separately against the whole life total (Bitter Triumph at 3 life; Starting Town had the same older bug). Elfhame Druid's kicker mana was judged differently depending on whether other restricted mana was in play. Springleaf Drum could tap the creature whose own {T} ability was being paid for (an older bug from 0002). It adds 15 engine scenarios. In 20,000 random-agent matches over the reviewer's five deck pairings, faults dropped from 104 to 3; greedy agents stayed at 7. All 10 left are an older bug, which patch 0007 fixes: Think Twice milled by Tablet of Discovery is offered for its mana cost and cast with flashback.
 
 4. **Kaito kept hexproof under a later "loses all abilities"** (fixed in patch 0003).
    - On his turn Kaito is a 3/4 creature with hexproof. If Tishana's Tidebinder then counters his ability, he loses all abilities.
    - The team's judge ruled on 2026-12-13 that he loses hexproof but stays a creature.
    - The engine treated Kaito's effect as depending on Tidebinder's in layer 6, so it applied Kaito's hexproof last. Under CR 613.6 his effect has already started in layer 4, so it keeps applying and has no such dependency. The two effects then apply in timestamp order, and Tidebinder's later effect removes hexproof.
    - The patch adds an engine scenario to `scenarios/m5/tallies18.scn`, and I35b now asserts the ruling.
-5. **Whether a spell could be paid for depended on the order the lands came down in** (fixed in patch 0007).
-   - Found in simulated games on 2026-12-14: decks with several dual lands could not cast spells they had the mana for.
-   - Automatic payment gave each colored symbol the first source that could make it. With Hallowed Fountain listed before Sacred Foundry, {W}{U} took the Fountain for {W} and then found no blue, so No More Lies was not offered. With the lands in the other order it was.
-   - The fix assigns sources to colored symbols with an exact matching, so a cost is payable whenever some assignment of the untapped sources pays it. It also lists the least flexible sources first, so a basic land is tapped before a dual land, and pays generic mana from the sources the other cards in hand need least. Before it, Assemble the Players ({1}{W}) cast from an Island, a Plains and a Swamp could tap the Island for the generic mana and leave the Opt in hand uncastable.
-   - The patch adds 9 engine scenarios in `scenarios/m5/payment-color-matching.scn` (3 fail without it, the rest are controls), and L68 and L68b here.
-6. **A second copy of a legendary permanent put in by ninjutsu crashed the game** (fixed in patch 0008).
-   - Card: Kaito, Bane of Nightmares. Found in simulated games on 2026-12-14.
-   - Ninjutsu puts its own card onto the battlefield as the ability resolves (CR 702.49c). The engine takes a snapshot before any effect that can bring a legendary permanent to meet its namesake, so that the legend rule's choice has somewhere to be asked. Ninjutsu was missing from that list, and the engine panicked with "choice KeepLegend does not fit flow Priority".
-   - The patch adds 2 engine scenarios in `scenarios/m5/ninjutsu-legend-rule.scn`, and K45b here.
+
+5. **Crashes random and greedy agents found** (fixed in patch 0007).
+   - A graveyard card with its own flashback that "You may play that card this turn" covers (Think Twice milled by Tablet of Discovery) was offered for its mana cost and always cast with flashback, so payment panicked. Cast by the permission it now costs its mana cost and goes to the graveyard (CR 601.3); flashback is offered beside it as a separate choice when it can be paid (CR 702.34a).
+   - Harmonize with {X} (Nature's Rhythm tapping Troyan, Gutsy Explorer) offered an X that counted the tapped creature's own mana.
+   - Ninjutsu putting Kaito, Bane of Nightmares onto the battlefield beside another Kaito asked the legend rule's question with no snapshot to replay, and the game crashed.
+   - The patch adds 9 engine scenarios. In 40,000 matches over the reviewer's five deck pairings (random and greedy agents), faults dropped from 10 to 0. In 204,000 matches over the 17 decks in `harness/decks/meta-2026-12-14/` (each deck against the next three, 2,000 matches per pairing for each agent), faults dropped from 477 (all the Kaito crash, random agents) to 0.
+   - Patch 0008, from review: a card cast by such a permission no longer uses up another graveyard permission that covers it too (Muldrotha, the Gravetide; The Tomb of Aclazotz). In the scenario runner, `from graveyard flashback` on a card a permission covers now always means the flashback choice.
 
 ## Known gaps left open
 
@@ -119,9 +117,8 @@ This session can't open issues outside our repository. These are ready to file o
 2. **Kaito, Bane of Nightmares should stop being a planeswalker on his turn.** See the Scryfall ruling. The definition uses "add type creature" where it needs "set type creature". A fix is in `harness/patches/0001-*.patch`.
 3. **An effect that has started in an earlier layer shouldn't depend on a later "loses all abilities" (CR 613.6).** Kaito, Bane of Nightmares keeps hexproof under Tishana's Tidebinder on his turn. A fix is in `harness/patches/0003-*.patch`.
 4. **Automatic payment doesn't use restricted activated mana** (Great Hall of the Biblioplex, Tablet of Discovery, Hydro Channeler). A fix is in `harness/patches/0005-*.patch` and `0006-*.patch`.
-5. **Automatic payment is first come first served for colored symbols**, so {W}{U} is not payable from Hallowed Fountain and Sacred Foundry when the Fountain is listed first. A fix is in `harness/patches/0007-*.patch`.
-6. **A second Kaito, Bane of Nightmares put in by ninjutsu panics** ("choice KeepLegend does not fit flow Priority"), because no snapshot is taken before a ninjutsu ability. A fix is in `harness/patches/0008-*.patch`.
+5. **Crashes: a graveyard card with flashback cast by a play permission, harmonize with {X}, and ninjutsu meeting the legend rule.** A fix is in `harness/patches/0007-*.patch`.
 
 ## Where the fixes land
 
-The patches apply to the vendored engine on the match-structure branch with `git am --directory=engine/antikythera harness/patches/*.patch`. Patches 0001-0004 are applied to `engine/antikythera` in this PR, after the vendoring PR merged. Patches 0005 to 0008 are applied to `engine/antikythera` too.
+The patches apply to the vendored engine on the match-structure branch with `git am --directory=engine/antikythera harness/patches/*.patch`. Patches 0001-0004 are applied to `engine/antikythera` in this PR, after the vendoring PR merged. Patches 0005, 0006 and 0007 are applied to `engine/antikythera` too.

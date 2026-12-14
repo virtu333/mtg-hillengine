@@ -208,6 +208,7 @@ pub const fn choice_kind_index(c: &Choice) -> usize {
         | Choice::CastOverload(_)
         | Choice::CastAwaken(_)
         | Choice::CastDisturb(_)
+        | Choice::CastGraveyardWay(_)
         | Choice::CastMutate(_)
         | Choice::CastHarmonize { .. } => 38,
         Choice::CastBestow(_) => 39,
@@ -432,6 +433,7 @@ pub fn option_features(state: &GameState, decision: &Decision, max: usize) -> (V
             | Choice::CastOverload(id)
             | Choice::CastAwaken(id)
             | Choice::CastDisturb(id)
+            | Choice::CastGraveyardWay(id)
             | Choice::CastHarmonize { card: id, .. }
             | Choice::Suspend(id)
             | Choice::Unlock { obj: id, .. }

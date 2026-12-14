@@ -163,3 +163,25 @@ scenario "harmonize: the tapped creature's own mana ability doesn't pay" {
   assert graveyard A contains "Unending Whisper"
   assert untapped "Palladium Myr"
 }
+
+# CR 702.180b: the creature tapped for harmonize is tapped before the mana
+# is paid, so its own mana ability (here a restricted one payment may
+# activate) can't pay for X.
+scenario "harmonize: X isn't offered on the tapped creature's mana" {
+  battlefield A: 4 "Forest", "Troyan, Gutsy Explorer"
+  graveyard A: "Nature's Rhythm"
+  library A: "Grizzly Bears"
+  illegal turn 1 A: cast "Nature's Rhythm" harmonized tapping "Troyan, Gutsy Explorer" x 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Nature's Rhythm"
+}
+
+scenario "harmonize: X paid without the tapped creature's mana" {
+  battlefield A: 4 "Forest", "Troyan, Gutsy Explorer"
+  graveyard A: "Nature's Rhythm"
+  library A: "Llanowar Elves"
+  turn 1 A: cast "Nature's Rhythm" harmonized tapping "Troyan, Gutsy Explorer" x 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert exile A contains "Nature's Rhythm"
+}
