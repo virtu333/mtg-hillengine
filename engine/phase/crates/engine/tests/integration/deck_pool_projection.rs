@@ -247,14 +247,16 @@ fn sideboard_prompt_keeps_only_its_own_pool() {
         assert!(other.current_main.is_empty());
     }
 
-    // A non-owner's projection of the same state blanks all four pools, including the
-    // sideboarding player's — the leak a `waiting_for.is_sideboard()` gate would ship.
+    // Both match seats board at once, so P0 (already Ready here) keeps its own pool, but
+    // its projection blanks every other pool, including the seat still boarding — the
+    // leak a `waiting_for.is_sideboard()` gate would ship.
     let for_other = filter_state_for_viewer(&state, P0);
     for seat in 0..SEATS {
         let pool = pool_of(&for_other.deck_pools, PlayerId(seat));
-        assert!(pool.registered_main.is_empty());
-        assert!(pool.registered_sideboard.is_empty());
-        assert!(pool.current_main.is_empty());
+        let own = seat == 0;
+        assert_eq!(pool.registered_main.is_empty(), !own);
+        assert_eq!(pool.registered_sideboard.is_empty(), !own);
+        assert_eq!(pool.current_main.is_empty(), !own);
     }
 
     let owner_view = derive_viewer_interaction(&state, &for_owner, P1);
@@ -334,7 +336,9 @@ fn supplementary_registration_visibility_on_the_client_wire() {
                 for (seat, (attraction, contraption, chosen, reserve)) in
                     fixtures.iter().copied().enumerate()
                 {
-                    let has_private_pool = sideboarding && viewer == Some(P0) && seat == 0;
+                    // Each match seat keeps its own pool for the whole step.
+                    let has_private_pool =
+                        sideboarding && viewer == Some(PlayerId(seat as u8));
                     let pool = &wire["state"]["deck_pools"][seat];
                     for (field, name) in [
                         ("registered_attraction_deck", attraction),
@@ -414,12 +418,14 @@ fn turn_controller_of_the_sideboarding_seat_is_denied_that_pool() {
              controller has no sideboarding role to serve — so seat {seat} is on the \
              wrong side of it"
         );
-        // Turn control over the sideboarding seat is not a key to anyone else's pool —
-        // including the controller's own, which is not the seat being prompted.
+        // Turn control over the sideboarding seat is not a key to anyone else's pool. P1,
+        // the controller, is also a match seat and keeps only its own pool for its own
+        // boarding; the non-match seats P2 and P3 have no sideboarding step.
         for other in [P1, P2, PlayerId(3)] {
-            assert!(
-                !keeps_pool_of(&state, viewer, other),
-                "seat {seat} received {other:?}'s pool, which no prompt is live for"
+            assert_eq!(
+                keeps_pool_of(&state, viewer, other),
+                viewer == other && other == P1,
+                "seat {seat} received {other:?}'s pool, which is not its own boarding pool"
             );
         }
     }

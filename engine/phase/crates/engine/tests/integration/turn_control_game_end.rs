@@ -259,8 +259,8 @@ fn the_sideboard_prompt_routes_to_the_seat_that_owns_the_cards() {
 
     assert_eq!(
         authorized_submitters(&state),
-        vec![P0],
-        "CR 100.4: the sideboarding seat answers its own prompt"
+        vec![P0, P1],
+        "CR 100.4 (fork): both seats board at once, each answering only its own prompt"
     );
     let bound = with_interaction_session(&state);
     assert!(can_submit(&bound, P0));
