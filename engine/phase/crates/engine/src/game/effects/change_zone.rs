@@ -738,8 +738,19 @@ fn resolution_choice_cardinality(
 
     let Some(spec) = ability.multi_target.as_ref() else {
         // CR 608.2d: the singular return from a settled instruction result
-        // requires choosing one card when a legal card is available.
-        let min_count = usize::from(ability.reads_return_result.is_some() && !up_to);
+        // requires choosing one card when a legal card is available. So does a
+        // mandatory pick from a set an earlier instruction made ("mill four
+        // cards, then put an instant or sorcery card from among them into your
+        // hand": Speak Secrets, Fetch Quest, Free the Fae), CR 608.2c + 609.3.
+        let picks_from_made_set = matches!(
+            &ability.effect,
+            Effect::ChangeZone {
+                target: TargetFilter::TrackedSetFiltered { .. },
+                ..
+            }
+        );
+        let min_count =
+            usize::from((ability.reads_return_result.is_some() || picks_from_made_set) && !up_to);
         return (1, min_count, up_to);
     };
 

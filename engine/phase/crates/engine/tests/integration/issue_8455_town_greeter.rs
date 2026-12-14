@@ -272,7 +272,7 @@ fn spelunking_class_gains_no_life_when_the_land_put_onto_the_battlefield_is_not_
 // "When this creature enters, mill three cards. Put a land card from among the
 // milled cards into your hand. If you can't, create a Treasure token."
 //
-//   Mill{3} → ChangeZone{Hand, TrackedSetFiltered(Land), up_to}
+//   Mill{3} → ChangeZone{Hand, TrackedSetFiltered(Land)} (a required pick)
 //           → Token{Treasure} gated on Not { ZoneChangedThisWay { Any } }
 //
 // This is the opposite sign of the Town Greeter bug and the one that hides. An
@@ -301,10 +301,13 @@ fn patient_naturalist_creates_no_treasure_when_a_land_is_put_into_hand() {
     let mut scenario = GameScenario::new();
     let source = scenario.add_creature(P0, "Patient Naturalist", 1, 1).id();
     let forest = scenario.add_card_to_library_top(P0, "Forest");
-    scenario.add_card_to_library_top(P0, "Filler A");
+    // A second land keeps the put interactive: the pick is required (no "you
+    // may"), so a lone eligible land would be taken without a selection.
+    let swamp = scenario.add_card_to_library_top(P0, "Swamp");
     scenario.add_card_to_library_top(P0, "Filler B");
     let mut runner = scenario.build();
     make_land(&mut runner, forest, &["Forest"]);
+    make_land(&mut runner, swamp, &["Swamp"]);
 
     resolve_body(&mut runner, PATIENT_NATURALIST, source);
     expect_selection(&runner);

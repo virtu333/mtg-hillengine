@@ -145,6 +145,19 @@ fn authority_matrix() -> Value {
             "classification": "out_of_reachable_closure",
             "reason": "Written by a player's own SetAutoPass install or CancelAutoPass (which keeps the record for a held window, surviving deliberate actions) and otherwise cleared with the request it rides on (cancel, finish, turn start, elimination, a deliberate action, probe clear) or by a step or stop-list change, and the action boundary marks the held entry when the seat starts a mana ability, which the seat's pass clears; a pass records the opposing trigger it passed, which a deliberate action from a priority window, a pass over a spell or ability, a land play or a new step forgets, and a cancel at a held window keeps the record for that window; no writer inside ability-cost, mana-ability or replacement resolution."
         }));
+    // Life paid by mana abilities whose undo is on record (Great Hall of the
+    // Biblioplex, Starting Town): written only beside `lands_tapped_for_mana`,
+    // by the manual mana-tap record and the player's own undo, and pruned when
+    // that record is cleared. Rules resolution never writes it; the refund
+    // itself is a journaled `ResolvedPlayerEdit::RefundLifePayment`.
+    matrix["fields"]
+        .as_array_mut()
+        .expect("CR733 authority matrix must contain a fields array")
+        .push(serde_json::json!({
+            "field": "mana_tap_life_paid",
+            "classification": "out_of_reachable_closure",
+            "reason": "Undo bookkeeping, not game state: written by the manual mana-tap undo record after a player's own mana activation has completed (record_undoable_life_paid_mana_tap, beside lands_tapped_for_mana), by that player's UntapLandForMana, and by the prune that drops entries whose tap is no longer on record; read only while the tap is on record. The life refund itself is the journaled RefundLifePayment player edit."
+        }));
     matrix
 }
 

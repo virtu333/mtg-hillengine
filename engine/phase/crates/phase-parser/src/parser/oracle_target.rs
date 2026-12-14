@@ -242,8 +242,15 @@ pub(crate) fn resolve_demonstrative_target<'a>(
     let (rest, _): (&'a str, &'a str) = tag::<_, _, OracleError<'a>>("that creature")
         .parse(text)
         .ok()?;
+    // CR 608.2c + CR 608.2k: a player subject is not "that creature". When the
+    // chain has just made a creature ("When you unlock this door, manifest
+    // dread, then put three +1/+1 counters on that creature": Weight Room),
+    // the phrase names that creature, so the chain's own referent binds it.
     match &ctx.subject {
-        Some(subject) if !matches!(subject, TargetFilter::SelfRef | TargetFilter::Any) => {
+        Some(subject)
+            if !matches!(subject, TargetFilter::SelfRef | TargetFilter::Any)
+                && !(subject.is_player_scope() && ctx.token_created_in_chain) =>
+        {
             Some(rest)
         }
         _ => None,

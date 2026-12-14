@@ -52510,3 +52510,39 @@ fn damage_received_grouping_follows_the_event_subject() {
     assert_eq!(source_led.mode, TriggerMode::DamageDone);
     assert_eq!(source_led.damage_received_grouping, PerEvent);
 }
+
+/// CR 608.2c + CR 701.62a: "When you unlock this door, manifest dread, then
+/// put three +1/+1 counters on that creature" (Weight Room). The subject is a
+/// player, and the chain has just made a creature, so "that creature" is the
+/// manifested creature (`LastCreated`), not the trigger's source.
+#[test]
+fn player_subject_that_creature_after_manifest_dread_is_the_manifested_creature() {
+    let trigger = parse_trigger_line(
+        "When you unlock this door, manifest dread, then put three +1/+1 counters on that creature.",
+        "Weight Room",
+    );
+    let execute = trigger.execute.as_deref().expect("execute");
+    assert!(matches!(&*execute.effect, Effect::ManifestDread));
+    let counters = execute.sub_ability.as_deref().expect("counter step");
+    match &*counters.effect {
+        Effect::PutCounter { target, .. } => assert_eq!(target, &TargetFilter::LastCreated),
+        other => panic!("expected PutCounter, got {other:?}"),
+    }
+}
+
+/// CR 608.2k: with no creature made by the chain, a player-subject trigger's
+/// "that creature" still names the event's creature (Tusk and Whiskers:
+/// "Whenever you put an ability sticker on a creature, put a +1/+1 counter on
+/// that creature").
+#[test]
+fn player_subject_that_creature_without_a_made_creature_keeps_the_trigger_binding() {
+    let trigger = parse_trigger_line(
+        "Whenever you put an ability sticker on a creature, put a +1/+1 counter on that creature.",
+        "Tusk and Whiskers",
+    );
+    let execute = trigger.execute.as_deref().expect("execute");
+    match &*execute.effect {
+        Effect::PutCounter { target, .. } => assert_eq!(target, &TargetFilter::TriggeringSource),
+        other => panic!("expected PutCounter, got {other:?}"),
+    }
+}

@@ -17184,6 +17184,37 @@ fn settle_collected_mana_action_triggers(
     pause
 }
 
+/// CR 603.2 + CR 603.10 + CR 733.1: whether any trigger would observe
+/// `observed` (a mana ability's life payment) on the current board. Checked on
+/// a scratch copy, so nothing is queued and no "once each turn" limit is spent.
+/// Undo of a mana ability that paid life is offered only when nothing observed
+/// the payment, since undo can't take back a trigger or its limit.
+pub(crate) fn events_would_bind_observers(state: &GameState, observed: &[GameEvent]) -> bool {
+    if observed.is_empty() {
+        return false;
+    }
+    let mut scratch = state.clone();
+    let mut session = TriggerCollectionSession::new(TriggerCollectionOverlay::default());
+    let seed = collect_pending_triggers_with_collection(
+        &mut scratch,
+        observed,
+        LogicalZoneTriggerCollection::Ordinary,
+        &mut session,
+    );
+    let (collected, delayed_terminalized_unfired) =
+        collect_pending_and_delayed_triggers_reporting_terminalized(
+            &mut scratch,
+            seed,
+            observed,
+            DelayedTriggerEventScope::Any,
+            None,
+            None,
+        );
+    session.admitted_matches > 0
+        || !collected.contexts.is_empty()
+        || delayed_terminalized_unfired > 0
+}
+
 /// CR 603.10 + CR 603.3 + CR 605.3b: collect the triggers of one mana-ability
 /// activation event at the instant the ability became activated.
 ///

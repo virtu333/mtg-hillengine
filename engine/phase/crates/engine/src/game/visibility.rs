@@ -4233,6 +4233,9 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
         .lands_tapped_for_mana
         .retain(|pid, _| viewer.is_some_and(|viewer| *pid == viewer));
     filtered
+        .mana_tap_life_paid
+        .retain(|pid, _| viewer.is_some_and(|viewer| *pid == viewer));
+    filtered
         .cards_drawn_this_turn
         .retain(|pid, _| can_view_private_for_player(*pid));
     filtered

@@ -109,6 +109,7 @@ const NUMERIC_MAP_ROUND_TRIP_OWNERS: &[NumericRoundTripOwner] = &[
     NumericRoundTripOwner { id: "src/types/game_state.rs::GameState::phase_stops", map_key_types: &["PlayerId"], group: RoundTripGroup::DirectGameState, numeric_deserializer: None },
     NumericRoundTripOwner { id: "src/types/game_state.rs::GameState::priority_passing_modes", map_key_types: &["PlayerId"], group: RoundTripGroup::DirectGameState, numeric_deserializer: None },
     NumericRoundTripOwner { id: "src/types/game_state.rs::GameState::lands_tapped_for_mana", map_key_types: &["PlayerId"], group: RoundTripGroup::DirectGameState, numeric_deserializer: None },
+    NumericRoundTripOwner { id: "src/types/game_state.rs::GameState::mana_tap_life_paid", map_key_types: &["PlayerId"], group: RoundTripGroup::DirectGameState, numeric_deserializer: None },
     NumericRoundTripOwner { id: "src/types/game_state.rs::GameState::prepaid_mulligan_bottoms", map_key_types: &["PlayerId"], group: RoundTripGroup::DirectGameState, numeric_deserializer: None },
     NumericRoundTripOwner { id: "src/types/game_state.rs::GameState::loyalty_abilities_activated_this_turn", map_key_types: &["PlayerId"], group: RoundTripGroup::DirectGameState, numeric_deserializer: None },
     NumericRoundTripOwner { id: "src/types/game_state.rs::GameState::extra_loyalty_activations_this_turn", map_key_types: &["PlayerId"], group: RoundTripGroup::DirectGameState, numeric_deserializer: None },
@@ -306,6 +307,7 @@ fn expected_manifest() -> BTreeMap<String, OwnerSpec> {
         "phase_stops",
         "priority_passing_modes",
         "lands_tapped_for_mana",
+        "mana_tap_life_paid",
         "prepaid_mulligan_bottoms",
         "loyalty_abilities_activated_this_turn",
         "extra_loyalty_activations_this_turn",
@@ -1415,7 +1417,7 @@ fn serde_hash_owner_census_is_exhaustive_and_every_canonical_owner_names_its_ada
 
     assert_eq!(
         NUMERIC_MAP_ROUND_TRIP_OWNERS.len(),
-        66,
+        67,
         "the reviewed numeric-map owner matrix must remain exact"
     );
     for group in [
@@ -2017,6 +2019,10 @@ fn build_all_direct_numeric_maps_state() -> GameState {
         (PlayerId(0), vec![ObjectId(11)]),
         (PlayerId(1), vec![ObjectId(21), ObjectId(22)]),
     ]);
+    state.mana_tap_life_paid = HashMap::from([
+        (PlayerId(0), BTreeMap::from([(ObjectId(11), 1), (ObjectId(12), 2)])),
+        (PlayerId(1), BTreeMap::from([(ObjectId(21), 1), (ObjectId(22), 3)])),
+    ]);
     state.prepaid_mulligan_bottoms = HashMap::from([(PlayerId(0), 1), (PlayerId(1), 2)]);
     state.loyalty_abilities_activated_this_turn =
         HashMap::from([(PlayerId(0), 1), (PlayerId(1), 2)]);
@@ -2392,6 +2398,7 @@ fn every_direct_numeric_key_game_state_map_round_trips_populated() {
         "phase_stops",
         "priority_passing_modes",
         "lands_tapped_for_mana",
+        "mana_tap_life_paid",
         "prepaid_mulligan_bottoms",
         "loyalty_abilities_activated_this_turn",
         "extra_loyalty_activations_this_turn",
@@ -2431,7 +2438,7 @@ fn every_direct_numeric_key_game_state_map_round_trips_populated() {
     ];
     assert_eq!(
         direct_fields.len(),
-        50,
+        51,
         "private stack_trigger_firings and scoped_reveal_sets have their own unit tests"
     );
     for field in direct_fields {
@@ -2449,6 +2456,7 @@ fn every_direct_numeric_key_game_state_map_round_trips_populated() {
     for field in [
         "tracked_set_member_causes",
         "tracked_set_member_origins",
+        "mana_tap_life_paid",
         "lki_by_incarnation",
         "lki_copiable_values_by_incarnation",
         "departed_stack_spells",
