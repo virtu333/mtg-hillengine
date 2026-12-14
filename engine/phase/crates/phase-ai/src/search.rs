@@ -416,6 +416,12 @@ fn choose_action_with_session_inner(
         {
             return direct(None);
         }
+        // CR 100.4 (fork): between-games sideboarding is simultaneous too.
+        WaitingFor::BetweenGamesSideboard { pending, .. }
+            if !pending.iter().any(|e| e.player == ai_player) =>
+        {
+            return direct(None);
+        }
         _ => {}
     }
 
@@ -2446,9 +2452,13 @@ pub fn fallback_action(
         WaitingFor::ChooseDrawStepOrder { candidates, .. } => candidates
             .first()
             .map(|&seat| GameAction::ChooseDrawStepPlayer { player: seat }),
-        WaitingFor::BetweenGamesSideboard { player, .. } => {
-            // Submit the current deck unchanged (no sideboarding).
-            let pool = state.deck_pools.iter().find(|p| p.player == *player);
+        WaitingFor::BetweenGamesSideboard { .. } => {
+            // Submit the current deck unchanged (no sideboarding). The seats
+            // board simultaneously, so the seat is the contract's owner.
+            let pool = state
+                .deck_pools
+                .iter()
+                .find(|p| p.player == contract.semantic_owner);
             pool.map(|p| {
                 let main = p
                     .current_main

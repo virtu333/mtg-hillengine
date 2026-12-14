@@ -3547,11 +3547,7 @@ fn an_altar_period_taken_to_lethal_in_a_best_of_three_reaches_sideboarding() {
         assert!(
             matches!(
                 state.waiting_for,
-                WaitingFor::BetweenGamesSideboard {
-                    player: P0,
-                    game_number: 2,
-                    ..
-                }
+                WaitingFor::BetweenGamesSideboard { ref pending, game_number: 2, .. } if pending.iter().any(|e| e.player == P0)
             ),
             "{payoff}: {:?}",
             state.waiting_for

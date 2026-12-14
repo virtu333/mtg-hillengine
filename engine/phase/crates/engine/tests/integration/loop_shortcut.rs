@@ -13526,7 +13526,7 @@ type MatchReading = (
 
 fn match_reading(state: &GameState) -> MatchReading {
     let asked = match state.waiting_for {
-        WaitingFor::BetweenGamesSideboard { player, .. } => Some(player),
+        WaitingFor::BetweenGamesSideboard { ref pending, .. } => pending.first().map(|e| e.player),
         _ => None,
     };
     (

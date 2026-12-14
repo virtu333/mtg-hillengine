@@ -2932,7 +2932,7 @@ pub fn convert_available_action(
         | GameAction::TurnFaceUp { .. } => {
             AvailableActionConversion::Unsupported("local.board-action-unsupported")
         }
-        GameAction::SubmitSideboard { .. } => {
+        GameAction::SubmitSideboard { .. } | GameAction::WithdrawSideboard => {
             AvailableActionConversion::Unsupported("local.deck-dto-not-implemented")
         }
         GameAction::ChoosePlayDraw { .. } => {
