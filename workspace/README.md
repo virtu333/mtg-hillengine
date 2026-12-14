@@ -27,8 +27,15 @@ TEAM_PASSWORD=... npm start   # serves the app and API on :8787
 | `TEAM_PASSWORD` | unset | Shared password for the app and API. Unset means no login; only do that on a private machine. |
 | `PORT` | 8787 | |
 | `DATA_DIR` | `./data` | Where `workspace.sqlite` and `cards.json` live. Back this folder up. |
+| `SEED_DECKS` | on | `0` skips the starting decks. |
 
 Re-run `npm run cards:sync` after a set release or a ban announcement.
+
+### Starting decks
+
+On start the server adds the decks in `seed/standard-meta.json`: MTGGoldfish's featured list for each top Standard archetype (fetched 2026-12-14), with its metagame share as the field share. The St. Louis candidates are "Ours", the rest "Gauntlet". Names follow the team (Goldfish's Selesnya Aggro is Selesnya Michelangelo, Boros Momo is Boros Pixie).
+
+Each name is added once. A seeded deck that is later edited, renamed, archived or deleted is never touched or brought back. A deck with the same name that already has a list is left alone; one without a list (registered by match logging) gets the seed list as v1 and keeps its type. Seeding waits for a start that has card data. To add archetypes from a later snapshot, update the manifest and give it a new `id`; existing decks keep their lists.
 
 ## Host it on Railway
 

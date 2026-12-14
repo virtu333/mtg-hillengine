@@ -1,0 +1,125 @@
+{
+  "id": "standard-meta-2026-12-14",
+  "source": "MTGGoldfish Standard metagame (paper), featured list per archetype, fetched 2026-12-14",
+  "decks": [
+    {
+      "name": "4c Control",
+      "kind": "gauntlet",
+      "fieldShare": 0.098,
+      "file": "decks/4c-control.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-4c-control-woe"
+    },
+    {
+      "name": "Azorius Momo",
+      "kind": "ours",
+      "fieldShare": 0.087,
+      "file": "decks/azorius-momo.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe"
+    },
+    {
+      "name": "Jund Sacrifice",
+      "kind": "gauntlet",
+      "fieldShare": 0.066,
+      "file": "decks/jund-sacrifice.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-jund-sacrifice-woe"
+    },
+    {
+      "name": "Mono-Green Landfall",
+      "kind": "ours",
+      "fieldShare": 0.061,
+      "file": "decks/mono-green-landfall.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe"
+    },
+    {
+      "name": "Selesnya Michelangelo",
+      "kind": "ours",
+      "fieldShare": 0.06,
+      "file": "decks/selesnya-aggro.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe"
+    },
+    {
+      "name": "Azorius Control",
+      "kind": "gauntlet",
+      "fieldShare": 0.06,
+      "file": "decks/azorius-control.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-azorius-control-woe"
+    },
+    {
+      "name": "Dimir Midrange",
+      "kind": "ours",
+      "fieldShare": 0.053,
+      "file": "decks/dimir-midrange.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe"
+    },
+    {
+      "name": "Dimir Reanimator",
+      "kind": "gauntlet",
+      "fieldShare": 0.051,
+      "file": "decks/dimir-reanimator.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-dimir-reanimator-woe"
+    },
+    {
+      "name": "Dimir Control",
+      "kind": "ours",
+      "fieldShare": 0.048,
+      "file": "decks/dimir-control.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-dimir-control-woe"
+    },
+    {
+      "name": "Izzet Spellementals",
+      "kind": "gauntlet",
+      "fieldShare": 0.045,
+      "file": "decks/izzet-spellementals.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-izzet-spellementals-woe"
+    },
+    {
+      "name": "Lifegain",
+      "kind": "gauntlet",
+      "fieldShare": 0.042,
+      "file": "decks/lifegain.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-lifegain-woe"
+    },
+    {
+      "name": "Izzet Mission",
+      "kind": "gauntlet",
+      "fieldShare": 0.041,
+      "file": "decks/izzet-mission.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-izzet-mission-woe"
+    },
+    {
+      "name": "Boros Pixie",
+      "kind": "gauntlet",
+      "fieldShare": 0.028,
+      "file": "decks/boros-momo.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-boros-momo-woe"
+    },
+    {
+      "name": "4c Sacrifice",
+      "kind": "gauntlet",
+      "fieldShare": 0.027,
+      "file": "decks/4c-sacrifice.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-4c-sacrifice-woe-b91d050e-1cae-4fc2-b1ed-b075bdf8a208"
+    },
+    {
+      "name": "Mono-Red Aggro",
+      "kind": "gauntlet",
+      "fieldShare": 0.027,
+      "file": "decks/mono-red-aggro.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-mono-red-aggro-woe"
+    },
+    {
+      "name": "Izzet Prowess",
+      "kind": "gauntlet",
+      "fieldShare": 0.019,
+      "file": "decks/izzet-prowess.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-izzet-prowess-woe"
+    },
+    {
+      "name": "Selesnya Landfall",
+      "kind": "ours",
+      "fieldShare": 0.009,
+      "file": "decks/selesnya-landfall.txt",
+      "url": "https://www.mtggoldfish.com/archetype/standard-selesnya-landfall-woe"
+    }
+  ]
+}
