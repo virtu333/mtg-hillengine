@@ -13817,6 +13817,27 @@ mod tests {
                 .is_none_or(|o| o.name.is_empty() || o.face_down)
         });
         assert!(hidden, "the opponent's hand leaked into the view");
+        // Hidden cards go out by pile slot, so a row can't follow a card by its
+        // id; the actor's own hand keeps the ids its actions name.
+        use engine::game::concealment::is_slot_id;
+        assert!(view.players[other.0 as usize]
+            .hand
+            .iter()
+            .all(|id| is_slot_id(*id)));
+        assert!(view
+            .players
+            .iter()
+            .all(|player| player.library.iter().all(|id| is_slot_id(*id))));
+        assert!(view.players[actor].hand.iter().all(|id| !is_slot_id(*id)));
+        if let Some(
+            GameAction::PlayLand { object_id, .. } | GameAction::CastSpell { object_id, .. },
+        ) = serde_json::from_value::<GameAction>(row["action"].clone()).ok()
+        {
+            assert!(
+                view.objects.contains_key(&object_id),
+                "the action names a card the view has"
+            );
+        }
 
         // A recording that disagrees with replay is reported, not exported.
         let tampered = text.replacen("\"fp\":\"1/", "\"fp\":\"9/", 1);

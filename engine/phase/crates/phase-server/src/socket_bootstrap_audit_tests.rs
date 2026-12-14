@@ -272,6 +272,7 @@ fn full_spectator_bootstrap_precedes_a_concurrent_action() {
                 &mut spectator,
                 &ClientMessage::SpectatorJoin {
                     game_code: key.game_code.clone(),
+                    ticket: None,
                 },
                 false,
             )

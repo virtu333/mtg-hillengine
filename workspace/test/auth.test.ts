@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../server/app.ts';
 import { Store } from '../server/store.ts';
-import { safeNext } from '../server/auth.ts';
+import { safeNext, spectateTicket, SPECTATE_TICKET_MS } from '../server/auth.ts';
 import { cards } from './fixtures.ts';
 
 type App = ReturnType<typeof createApp>;
@@ -190,6 +190,46 @@ describe('game client hand-off', () => {
     expect((await game.req('POST', '/api/auth/invites')).status).toBe(401);
     expect((await game.req('GET', '/api/decks')).status).toBe(401);
     expect((await game.req('GET', hop.pathname + hop.search)).status).toBe(400);
+  });
+
+  it('gives only a signed-in profile a ticket to watch a game', async () => {
+    const app = make({ gameUrl: 'https://game.test', publicUrl: 'https://ws.test', spectateKey: 'spectate-test-key' });
+    const ws = browser(app, 'ws.test');
+    const game = browser(app, 'game.test');
+    expect((await game.req('GET', '/api/auth/spectate-ticket?game=ABC123')).status).toBe(401);
+    // The team password is not a profile.
+    const legacy = await app.request('/api/auth/spectate-ticket?game=ABC123', { headers: { authorization: 'Bearer team-secret' } });
+    expect(legacy.status).toBe(401);
+
+    await ws.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    const start = await game.req('GET', '/api/auth/sso/start', undefined, { 'x-original-uri': '/' });
+    const toWs = new URL(start.location);
+    const hop = new URL((await ws.req('GET', toWs.pathname + toWs.search)).location);
+    await game.req('GET', hop.pathname + hop.search);
+
+    expect((await game.req('GET', '/api/auth/spectate-ticket?game=a/b')).status).toBe(400);
+    const before = Date.now();
+    const reply = await game.req('GET', '/api/auth/spectate-ticket?game=ABC123');
+    expect(reply.status).toBe(200);
+    const [version, expiry, , name] = reply.json.ticket.split('.');
+    expect([version, name]).toEqual(['v1', 'Dave']);
+    expect(Number(expiry)).toBeGreaterThanOrEqual(before + SPECTATE_TICKET_MS);
+    expect(Number(expiry)).toBeLessThanOrEqual(Date.now() + SPECTATE_TICKET_MS);
+    expect(reply.json.ticket).toBe(spectateTicket('spectate-test-key', 'ABC123', 'Dave', Number(expiry)));
+  });
+
+  it('has no tickets to give without the game server key', async () => {
+    const app = make();
+    const ws = browser(app, 'ws.test');
+    await ws.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    expect((await ws.req('GET', '/api/auth/spectate-ticket?game=ABC123')).status).toBe(404);
+  });
+
+  it('signs a ticket the way the game server checks it', () => {
+    // The same vector is checked in phase-server's spectator_tickets.rs.
+    expect(spectateTicket('spectate-test-key', 'ABC123', "Dana O'Neil-2.0", 1_800_000_000_000)).toBe(
+      "v1.1800000000000.88fe5377f191a519399543d291f3d14ef809ff38357f332a6e7be7b71d49f238.Dana O'Neil-2.0",
+    );
   });
 
   it('only redirects to paths on the same site', () => {

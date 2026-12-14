@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { GameEvent, GameObject, GameState, StackEntry } from "../../../../adapter/types.ts";
 import { buildGameObject, buildObjectMap } from "../../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayers } from "../../../../test/factories/gameStateFactory.ts";
-import { movedCount, planMotion } from "../plan.ts";
+import { isSlotId, movedCount, planMotion } from "../plan.ts";
 import { MOVE_MAX_MS, moveDuration, STAGGER_TOTAL_MS, staggerDelay, withinGroup } from "../timing.ts";
 
 const ME = 0;
@@ -154,6 +154,86 @@ describe("planMotion: hidden information", () => {
       }
     }
     expect(withinGroup(160, 0)).toBe(160);
+  });
+});
+
+describe("planMotion: position ids from a team server", () => {
+  // concealment.rs: SLOT_ID_BASE | pile << 40 | seat << 32 | index.
+  const LIBRARY = 1;
+  const HAND = 2;
+  const slotId = (pile: number, seat: number, index: number) => 2 ** 48 + pile * 2 ** 40 + seat * 2 ** 32 + index;
+  const slots = (pile: number, zone: GameObject["zone"], seat: number, count: number) =>
+    Array.from({ length: count }, (_, i) =>
+      card(slotId(pile, seat, i), zone, seat, { card_id: 0, name: "Hidden card", face_down: true }));
+  const moved = (id: number, from: GameObject["zone"], to: GameObject["zone"]): GameEvent =>
+    ({ type: "ZoneChanged", data: { object_id: id, from, to } }) as GameEvent;
+
+  it("tells position ids from card ids", () => {
+    expect(isSlotId(slotId(LIBRARY, THEM, 0))).toBe(true);
+    expect(isSlotId(slotId(HAND, ME, 59))).toBe(true);
+    expect(isSlotId(4_000_000)).toBe(false);
+  });
+
+  it("counts the opponent's draw from the sizes of their library and hand", () => {
+    const prev = state([...slots(LIBRARY, "Library", THEM, 3), ...slots(HAND, "Hand", THEM, 2)]);
+    const next = state([...slots(LIBRARY, "Library", THEM, 2), ...slots(HAND, "Hand", THEM, 3)]);
+    const p = plan(prev, next);
+    expect(p.drawnBacks.get(THEM)).toBe(1);
+    expect(p.origins.size).toBe(0);
+    expect(p.pileFlights).toEqual([]);
+    expect(movedCount(p)).toBe(1);
+  });
+
+  it("draws my card out of my library by the event that names it", () => {
+    const prev = state([...slots(LIBRARY, "Library", ME, 2)]);
+    const next = state([...slots(LIBRARY, "Library", ME, 1), card(71, "Hand", ME)]);
+    const p = plan(prev, next, [moved(71, "Library", "Hand")]);
+    expect(p.origins.get(71)).toEqual({ kind: "anchor", anchor: "library:0" });
+    expect(p.destinations.get(71)).toEqual({ kind: "anchor", anchor: "hand:0" });
+    expect(p.drawnBacks.size).toBe(0);
+    expect(movedCount(p)).toBe(1);
+  });
+
+  it("starts a spell the opponent casts from the middle of their hand", () => {
+    const prev = state([...slots(HAND, "Hand", THEM, 3)]);
+    const next = state([...slots(HAND, "Hand", THEM, 2), card(70, "Stack", THEM)], { stack: [spell(70)] });
+    const p = plan(prev, next, [moved(70, "Hand", "Stack")]);
+    expect(p.origins.get(70)).toEqual({ kind: "anchor", anchor: "hand:1" });
+    expect(p.drawnBacks.size).toBe(0);
+    expect(movedCount(p)).toBe(1);
+  });
+
+  it("sends a card shuffled into a library to that library, and nothing follows it", () => {
+    const prev = state([card(80, "Stack", THEM), ...slots(LIBRARY, "Library", THEM, 3)], { stack: [spell(80)] });
+    const next = state([...slots(LIBRARY, "Library", THEM, 4)]);
+    const p = plan(prev, next, [moved(80, "Stack", "Library")]);
+    expect(p.destinations.get(80)).toEqual({ kind: "anchor", anchor: "library:1" });
+    expect(p.pileFlights).toEqual([]);
+    expect(movedCount(p)).toBe(1);
+  });
+
+  it("flies cards the opponent put back from hand to library with no card to follow", () => {
+    const prev = state([...slots(LIBRARY, "Library", THEM, 5), ...slots(HAND, "Hand", THEM, 4)]);
+    const next = state([...slots(LIBRARY, "Library", THEM, 7), ...slots(HAND, "Hand", THEM, 2)]);
+    const p = plan(prev, next);
+    expect(p.pileFlights).toEqual([{ from: "hand:1", to: "library:1", ids: [] }]);
+    expect(p.drawnBacks.size).toBe(0);
+    expect(movedCount(p)).toBe(2);
+  });
+
+  it("leaves a hand that was revealed where it is", () => {
+    const prev = state([...slots(HAND, "Hand", THEM, 2)]);
+    const next = state([card(90, "Hand", THEM), card(91, "Hand", THEM)]);
+    const p = plan(prev, next);
+    expect(p.origins.size).toBe(0);
+    expect(p.pileFlights).toEqual([]);
+    expect(p.drawnBacks.size).toBe(0);
+  });
+
+  it("counts a card the opponent searched for and showed as drawn from their library", () => {
+    const prev = state([...slots(LIBRARY, "Library", THEM, 3), ...slots(HAND, "Hand", THEM, 1)]);
+    const next = state([...slots(LIBRARY, "Library", THEM, 2), ...slots(HAND, "Hand", THEM, 1), card(95, "Hand", THEM)]);
+    expect(plan(prev, next).drawnBacks.get(THEM)).toBe(1);
   });
 });
 

@@ -4615,7 +4615,7 @@ impl PendingContinuation {
             attachment_choice: None,
             attachment_remainder: None,
             attach_completion: None,
-            player_scope_tail: state.resolving_player_scope_tail.clone(),
+            player_scope_tail: state.resolving_player_scope_tail.as_deref().cloned(),
             player_scope_queue_end: false,
             x_announcement: None,
             replacement_action: crate::game::quantity::current_replacement_action(),
@@ -4643,7 +4643,7 @@ impl PendingContinuation {
             attachment_choice: None,
             attachment_remainder: None,
             attach_completion: None,
-            player_scope_tail: state.resolving_player_scope_tail.clone(),
+            player_scope_tail: state.resolving_player_scope_tail.as_deref().cloned(),
             player_scope_queue_end: false,
             x_announcement: None,
             replacement_action: crate::game::quantity::current_replacement_action(),
@@ -4659,7 +4659,7 @@ mod player_scope_tail_serde_tests {
 
     fn continuation_with_tail(tail: PendingPlayerScopeTail) -> PendingContinuation {
         let state = GameState {
-            resolving_player_scope_tail: Some(tail),
+            resolving_player_scope_tail: Some(Box::new(tail)),
             ..GameState::default()
         };
         let chain = ResolvedAbility::new(Effect::NoOp, Vec::new(), ObjectId(7), PlayerId(0));
@@ -33967,6 +33967,13 @@ declare_game_state! {
     /// exists to catch and would make the gate vacuous.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub viewer_projection: Option<PlayerId>,
+    /// CR 400.2: the slot relabelling of a projection that is going out to a
+    /// client (`game::concealment`), read when the projection is serialized so
+    /// that every other mention of a relabelled card's rules id is written as
+    /// `CONCEALED_REFERENCE`. `None` on every authoritative state and on every
+    /// projection that stays in the process. Never on the wire itself.
+    #[serde(skip)]
+    pub concealment: DisplayOnly<Option<std::sync::Arc<crate::game::concealment::Concealment>>>,
     /// Private protocol ledger behind the public consent/ready waiting states.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolve_all_consent_run: Option<ResolveAllConsentRun>,
@@ -35651,9 +35658,11 @@ declare_game_state! {
 
     /// Execution-local view of the active generated player-scope continuation.
     /// The serialized authority lives on `PendingContinuation`; every pause
-    /// re-parks it before control returns to callers.
+    /// re-parks it before control returns to callers. Boxed: it is `None` at
+    /// every action boundary, and `GameState` has a stack budget
+    /// (`game_state_size.rs`).
     #[serde(skip)]
-    pub(crate) resolving_player_scope_tail: Option<PendingPlayerScopeTail>,
+    pub(crate) resolving_player_scope_tail: Option<Box<PendingPlayerScopeTail>>,
 
     /// Execution-local handoff of a completed player-scoped token clause's
     /// per-seat creation results to its detached tail. Installed only around
@@ -46490,6 +46499,7 @@ impl GameState {
             game_end: None,
             next_resolve_all_consent_epoch: initial_resolve_all_consent_epoch(),
             viewer_projection: None,
+            concealment: DisplayOnly::default(),
             resolve_all_consent_run: None,
             stack_resolution_session: None,
             interaction_session_id: None,
@@ -50813,6 +50823,7 @@ impl GameState {
             game_end: _,
             next_resolve_all_consent_epoch: _,
             viewer_projection: _,
+            concealment: _,
             resolve_all_consent_run: _,
             interaction_session_id: _,
             interaction_generation: _,
@@ -52453,6 +52464,10 @@ fn _gamestate_partition_is_total(s: &GameState) {
         // state, so every loop-detection sample compares `None == None` and COMPARING it
         // can never suppress a legitimate CR 104.4b repeat. It is not an accumulator.
         viewer_projection: _,
+        // `concealment`: NOT COMPARED. `None` on every authoritative state (it is set
+        // only on a projection on its way to a client, and `#[serde(skip)]`), so no
+        // loop-detection sample carries it; `DisplayOnly` compares equal regardless.
+        concealment: _,
         resolve_all_consent_run: _,
         stack_resolution_session: _,
         interaction_session_id: _,

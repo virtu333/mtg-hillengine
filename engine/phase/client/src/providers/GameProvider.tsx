@@ -113,6 +113,8 @@ import {
 import { currentEngineClaim } from "../stores/engineRecoveryGate";
 import type { AISeatBinding } from "../game/controllers/aiController";
 import { useMultiplayerStore } from "../stores/multiplayerStore";
+import { fetchSpectatorTicket } from "../stores/teamProfile";
+import { teamProfileName } from "../stores/teamIdentity";
 import { useMultiplayerDraftStore, type DraftMatchPodReturn } from "../stores/multiplayerDraftStore";
 import { isCoherentUnresolvedDraftStage, matchPayload } from "../stores/draftStore";
 import {
@@ -1683,10 +1685,16 @@ export function GameProvider({
           serverUrl,
           wsMode,
           deck,
-          wsMode === "join" ? joinCode : undefined,
+          // The spectator's SpectatorJoin names the game it watches too.
+          wsMode === "join" || wsMode === "spectate" ? joinCode : undefined,
           wsMode === "join" ? password : undefined,
           undefined,
           useMultiplayerStore.getState().displayName || "Player",
+          // A team game server admits only signed-in profiles as spectators,
+          // each with a short-lived ticket from the team workspace.
+          wsMode === "spectate" && teamProfileName() !== null
+            ? { spectatorTicket: (code) => fetchSpectatorTicket(code) }
+            : {},
         );
 
         // The identity this online game's pointer holds. The adapter decides

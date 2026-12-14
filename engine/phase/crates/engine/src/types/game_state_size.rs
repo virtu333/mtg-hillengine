@@ -259,6 +259,13 @@
 //! `active_departure_combat` (88 B inline, filled only while one member of a
 //! simultaneous departure is delivered) brings it back under the ceiling.
 //!
+//! With the viewer projection's concealment record (`concealment`, an 8 B
+//! `Option<Arc<..>>` that only a viewer projection sets; see
+//! `game::concealment`), x86_64 Linux (`nightly-2026-11-19`) measured 16,912 B
+//! with a const `size_of` probe. Boxing `resolving_player_scope_tail` (120 B
+//! inline, execution-local and `None` at every action boundary) brings it to
+//! 16,800 B, under the unchanged ceiling.
+//!
 //! When one of these fires, re-run the measurement above and change the number
 //! deliberately — do not widen a ceiling to make a build pass.
 //!
