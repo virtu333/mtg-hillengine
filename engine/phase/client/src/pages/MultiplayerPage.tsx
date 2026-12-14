@@ -82,6 +82,11 @@ import { AI_DECK_RANDOM } from "../stores/preferencesStore";
 import { useEffectiveOffline } from "../stores/connectivityStore";
 import type { HostSettings } from "../components/lobby/HostSetup";
 
+import { runtimeConfigValue } from "../config/runtimeConfig";
+
+/** Deployment note shown on the lobby (`recordingNotice` in /config.js). */
+const RECORDING_NOTICE = runtimeConfigValue("recordingNotice", (value) => value.length <= 200);
+
 /** How long a Discord-link arrival waits for the service worker to move the
  * tab onto the deployed build before offering Refresh / Continue anyway. */
 const BUILD_UPDATE_DEADLINE_MS = 15_000;
@@ -1283,6 +1288,9 @@ function MultiplayerPageContent({
         {/* Player identity — always available on lobby/host-setup so users
             can edit their name without hunting in Preferences. */}
         {(view === "lobby" || view === "host-setup") && <PlayerIdentityBanner />}
+        {(view === "lobby" || view === "host-setup") && RECORDING_NOTICE && (
+          <p className="mb-3 text-xs text-slate-500">{RECORDING_NOTICE}</p>
+        )}
 
         {/* Active deck indicator — host-setup only. Deck commitment is
             meaningless at the lobby level because no format is chosen yet;

@@ -27,8 +27,8 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     ./scripts/gen-card-data.sh
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target,id=phase-target \
-    cargo build -p phase-server --profile server-release --bin phase-server \
- && cp target/server-release/phase-server /usr/local/bin/phase-server
+    cargo build -p phase-server --profile server-release --bin phase-server --bin phase-decisions \
+ && cp target/server-release/phase-server target/server-release/phase-decisions /usr/local/bin/
 # Release WASM + vite. card-data.json in client/public gets bundled.
 # Two jobs: the engine and draft WASM crates link with full LTO, and linking both
 # at once peaked near 16 GB on a 4-core build.
@@ -41,8 +41,12 @@ FROM debian:bookworm-slim AS server
 LABEL org.opencontainers.image.source=https://github.com/virtu333/mtg-hillengine
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /usr/local/bin/phase-server /usr/local/bin/phase-server
+# Turns decision logs into training rows with this image's engine and card data:
+#   docker run --rm -v "$PWD:/w" --entrypoint phase-decisions <image> --cards /opt/phase/card-data.json /w/LOG.jsonl.gz
+COPY --from=build /usr/local/bin/phase-decisions /usr/local/bin/phase-decisions
 COPY --from=build /src/client/public/card-data.json /opt/phase/card-data.json
-ENV PORT=9374 PHASE_DATA_DIR=/data RUST_LOG=info
+ARG PHASE_BUILD=local
+ENV PORT=9374 PHASE_DATA_DIR=/data RUST_LOG=info PHASE_BUILD=$PHASE_BUILD
 EXPOSE 9374
 # The card data in the image always replaces the one on the volume, so the
 # server's card pool matches its parser after every deploy.

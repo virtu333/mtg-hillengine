@@ -1976,11 +1976,13 @@ impl GameSession {
             &self.decisions,
             &mut self.decision_cursor,
             &self.game_code,
-            pending,
-            actor,
-            action,
-            semantic_owner,
-            &self.state,
+            decision_log::AcceptedDecision {
+                pending,
+                actor,
+                action,
+                semantic_owner,
+                state_after: &self.state,
+            },
         );
     }
 

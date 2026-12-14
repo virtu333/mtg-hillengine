@@ -21,6 +21,11 @@ interface PhaseRuntimeConfig {
   /** `ws://`/`wss://` address new profiles default to. Ignored if malformed. */
   multiplayerServerUrl?: string;
   /**
+   * One line shown on the multiplayer lobby, e.g. that this server records
+   * games. Plain text set by the operator; absent hides it.
+   */
+  recordingNotice?: string;
+  /**
    * `http://`/`https://` site a release web build's "Try Preview" badge opens.
    * Ignored if malformed. The desktop shell always opens the build-time site.
    */

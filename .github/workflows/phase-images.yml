@@ -59,6 +59,8 @@ jobs:
           file: deploy/phase/Dockerfile
           build-contexts: deploy=deploy/phase
           target: server
+          # Recorded in decision logs, so a log is replayed with the image that played it.
+          build-args: PHASE_BUILD=${{ github.sha }}
           push: true
           tags: ${{ env.IMAGE_BASE }}-server:latest,${{ env.IMAGE_BASE }}-server:${{ github.sha }}
       - name: Build and push phase-web

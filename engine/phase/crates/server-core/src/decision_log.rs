@@ -88,6 +88,9 @@ impl DecisionLog {
                     "t": "start",
                     "v": DECISION_LOG_VERSION,
                     "engine": { "name": "phase-rs", "version": env!("CARGO_PKG_VERSION") },
+                    // The image that played the game (`PHASE_BUILD`, the git commit
+                    // in team images): replay with the same engine and card data.
+                    "build": std::env::var("PHASE_BUILD").ok(),
                     "game": game_code,
                     "ts": format_timestamp(),
                 });
@@ -182,19 +185,31 @@ pub fn begin(
     }
 }
 
+/// One accepted action, ready to append.
+pub struct AcceptedDecision<'a> {
+    pub pending: PendingDecision,
+    pub actor: PlayerId,
+    pub action: &'a GameAction,
+    /// The seat an interaction answered for, when the action came through the
+    /// interaction path.
+    pub semantic_owner: Option<PlayerId>,
+    pub state_after: &'a GameState,
+}
+
 /// After the action was accepted: append it and advance the cursor.
-/// `semantic_owner` is the seat an interaction answered for, when it came
-/// through the interaction path.
 pub fn record(
     log: &DecisionLog,
     cursor: &mut DecisionCursor,
     game_code: &str,
-    pending: PendingDecision,
-    actor: PlayerId,
-    action: &GameAction,
-    semantic_owner: Option<PlayerId>,
-    state_after: &GameState,
+    decision: AcceptedDecision<'_>,
 ) {
+    let AcceptedDecision {
+        pending,
+        actor,
+        action,
+        semantic_owner,
+        state_after,
+    } = decision;
     // Same rule as the engine's replay recorder (engine-wasm
     // `record_owned_action`): only a pass inside a priority window answered
     // through an interaction is an owned pass.
