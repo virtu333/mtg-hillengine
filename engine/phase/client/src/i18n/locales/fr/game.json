@@ -1268,6 +1268,7 @@
       "complete": "PARTIE TERMINÉE",
       "lifeSummary": "Vous : <player>{{playerLife}}</player> <sep>/</sep> Adversaire : <opponent>{{opponentLife}}</opponent>",
       "turns": "Tours : {{count}}",
+      "wonOnTurn": "Gagnée à votre tour {{count}}",
       "duration": "Durée : {{time}}",
       "backToDraft": "Retour au Draft",
       "continueRun": "Continuer le parcours",

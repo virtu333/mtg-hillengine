@@ -32,6 +32,9 @@ export interface FeedSource {
   format?: string;
   type: "bundled" | "remote";
   url: string;
+  /** An empty deck list is valid and clears the feed's decks, instead of
+   *  being refused as a broken catalog. For feeds a team curates. */
+  mayBeEmpty?: boolean;
   /** Data provider credited with a link wherever the feed is listed. */
   attribution?: { name: string; url: string };
 }

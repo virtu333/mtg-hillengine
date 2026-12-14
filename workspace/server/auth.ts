@@ -48,7 +48,7 @@ const PENDING_COOKIE = 'cw_pending';
 const OAUTH_COOKIE = 'cw_oauth';
 const SSO_COOKIE = 'cw_sso';
 /** What a session made on the game domain may do: the game client needs no more. */
-const GAME_ROUTES = new Set(['/api/auth/me', '/api/auth/me/prefs', '/api/auth/check', '/api/auth/logout']);
+const GAME_ROUTES = new Set(['/api/auth/me', '/api/auth/me/prefs', '/api/auth/check', '/api/auth/logout', '/api/phase/feed']);
 const SESSION_DAYS = 90;
 const INVITE_DAYS = 14;
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number, opts: object) => Promise<Buffer>;
@@ -149,8 +149,13 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     const sp = sessionPlayer(c);
     if (sp) c.set('player', sp.player);
     else if (teamPassword) {
-      const bearer = (c.req.header('authorization') ?? '').replace(/^Bearer\s+/i, '');
-      if (bearer && sameSecret(bearer, teamPassword)) c.set('legacy', true);
+      // Bearer <password> from scripts and the engine; Basic (any user) from the Phase site's
+      // old basic auth, whose nginx passes the header through for the team-deck feed.
+      const header = c.req.header('authorization') ?? '';
+      const basic = /^Basic\s+(.+)$/i.exec(header);
+      const decoded = basic ? Buffer.from(basic[1], 'base64').toString() : '';
+      const got = basic ? decoded.slice(decoded.indexOf(':') + 1) : header.replace(/^Bearer\s+/i, '');
+      if (got && sameSecret(got, teamPassword)) c.set('legacy', true);
     }
     await next();
   };
