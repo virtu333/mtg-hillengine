@@ -1164,3 +1164,561 @@ fn storm_windrider_stops_flyers_attacking_us() {
         .declare_attackers(&[(walker, AttackTarget::Player(P0))])
         .expect("a ground creature can attack");
 }
+
+const PETRIFIED_HAMLET: &str = "When this land enters, choose a land card name.\nActivated \
+abilities of sources with the chosen name can't be activated unless they're mana abilities.\n\
+Lands with the chosen name have \"{T}: Add {C}.\"\n{T}: Add {C}.";
+
+fn synthetic_face(
+    name: &str,
+    core: engine::types::card_type::CoreType,
+) -> engine::types::card::CardFace {
+    engine::types::card::CardFace {
+        name: name.to_string(),
+        card_type: engine::types::card_type::CardType {
+            supertypes: vec![],
+            core_types: vec![core],
+            subtypes: vec![],
+        },
+        ..Default::default()
+    }
+}
+
+/// Plays Petrified Hamlet with a card database holding one land and one
+/// creature, and returns the runner at the name prompt.
+fn hamlet_prompt() -> engine::game::scenario::GameRunner {
+    use engine::types::card_type::CoreType;
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let hamlet = {
+        let mut builder = scenario.add_land_to_hand(P0, "Petrified Hamlet");
+        builder.from_oracle_text(PETRIFIED_HAMLET);
+        builder.id()
+    };
+    let mut runner = scenario.build();
+    let faces = [
+        synthetic_face("Mishra's Workshop Test", CoreType::Land),
+        synthetic_face("Grizzly Test Bear", CoreType::Creature),
+        synthetic_face("Petrified Hamlet", CoreType::Land),
+    ];
+    crate::support::install_synthetic_card_db(runner.state_mut(), &faces);
+    runner.state_mut().all_card_names = faces
+        .iter()
+        .map(|face| face.name.clone())
+        .collect::<Vec<_>>()
+        .into();
+    let card_id = runner.state().objects[&hamlet].card_id;
+    runner
+        .act(GameAction::PlayLand {
+            object_id: hamlet,
+            card_id,
+        })
+        .expect("play the Hamlet");
+    for _ in 0..8 {
+        if matches!(runner.state().waiting_for, WaitingFor::NamedChoice { .. }) {
+            break;
+        }
+        runner.act(GameAction::PassPriority).expect("pass");
+    }
+    assert!(
+        matches!(runner.state().waiting_for, WaitingFor::NamedChoice { .. }),
+        "the Hamlet asks for a name: {:?}",
+        runner.state().waiting_for
+    );
+    runner
+}
+
+/// CR 201.4a: "choose a land card name" refuses a creature card's name and
+/// accepts a land card's name.
+#[test]
+fn petrified_hamlet_names_only_land_cards() {
+    let mut runner = hamlet_prompt();
+    assert!(
+        runner
+            .act(GameAction::ChooseOption {
+                choice: "Grizzly Test Bear".to_string(),
+            })
+            .is_err(),
+        "a creature card name is refused"
+    );
+    runner
+        .act(GameAction::ChooseOption {
+            choice: "Mishra's Workshop Test".to_string(),
+        })
+        .expect("a land card name is accepted");
+}
+
+/// CR 201.4a: the AI's name candidates are land names only.
+#[test]
+fn petrified_hamlet_ai_offers_only_land_names() {
+    let runner = hamlet_prompt();
+    let names: Vec<String> = engine::ai_support::candidate_actions(runner.state())
+        .into_iter()
+        .filter_map(|candidate| match candidate.action {
+            GameAction::ChooseOption { choice } => Some(choice),
+            _ => None,
+        })
+        .collect();
+    assert!(!names.is_empty(), "the AI has a name to offer");
+    assert!(
+        names
+            .iter()
+            .all(|name| name == "Petrified Hamlet" || name == "Mishra's Workshop Test"),
+        "{names:?}"
+    );
+}
+
+const ARACHNE: &str = "Web-slinging {W} (You may cast this spell for {W} if you also return a \
+tapped creature you control to its owner's hand.)\nAs Arachne enters, look at an opponent's \
+hand, then choose a card type other than creature.\nSpells of the chosen type cost {1} more to \
+cast.";
+
+/// CR 701.20e + CR 614.12: Arachne looks at the opponent's hand without
+/// revealing it, then the chosen type (never creature) is recorded on her.
+#[test]
+fn arachne_looks_at_a_hand_privately_and_chooses_a_noncreature_type() {
+    use engine::types::ability::ChosenAttribute;
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let arachne = scenario
+        .add_creature_to_hand_from_oracle(P0, "Arachne, Psionic Weaver", 3, 3, ARACHNE)
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let secret = scenario.add_card_to_hand(P1, "Secret Card");
+    let mut runner = scenario.build();
+    runner.cast(arachne).commit();
+    let mut type_options = Vec::new();
+    for _ in 0..32 {
+        let action = match runner.state().waiting_for.clone() {
+            WaitingFor::Priority { .. }
+                if runner.state().stack.is_empty()
+                    && runner.state().objects[&arachne].zone == Zone::Battlefield =>
+            {
+                break
+            }
+            WaitingFor::NamedChoice { options, .. } => {
+                let choice = if options.iter().any(|option| option == "Instant") {
+                    type_options = options.clone();
+                    "Instant".to_string()
+                } else {
+                    options[0].clone()
+                };
+                GameAction::ChooseOption { choice }
+            }
+            WaitingFor::Priority { .. } => GameAction::PassPriority,
+            other => panic!("unexpected prompt {other:?}"),
+        };
+        runner.act(action).expect("act");
+    }
+    assert_eq!(runner.state().objects[&arachne].zone, Zone::Battlefield);
+    assert!(!type_options.is_empty(), "a card type was asked for");
+    assert!(
+        !type_options.iter().any(|option| option == "Creature"),
+        "{type_options:?}"
+    );
+    assert!(
+        !runner.state().revealed_cards.contains(&secret),
+        "the hand was looked at, not revealed"
+    );
+    let chosen = &runner.state().objects[&arachne].chosen_attributes;
+    assert!(
+        chosen
+            .iter()
+            .any(|attribute| matches!(attribute, ChosenAttribute::CardType(_))),
+        "{chosen:?}"
+    );
+}
+
+const NORTH_WIND_AVATAR: &str = "Flying\nWhen this creature enters, if you cast it, you may put \
+a card you own from outside the game into your hand.";
+
+/// CR 400.11b: the enters trigger brings a card from outside the game (the
+/// sideboard) into hand, not a card already in the game.
+#[test]
+fn north_wind_avatar_wishes_from_outside_the_game() {
+    use engine::types::ability::Effect;
+    let parsed = engine::parser::oracle::parse_oracle_text(
+        NORTH_WIND_AVATAR,
+        "North Wind Avatar",
+        &[],
+        &["Creature".to_string()],
+        &[],
+    );
+    let effects: Vec<String> = parsed
+        .triggers
+        .iter()
+        .filter_map(|trigger| trigger.execute.as_ref())
+        .map(|execute| format!("{:?}", execute.effect))
+        .collect();
+    let execute = parsed
+        .triggers
+        .iter()
+        .find_map(|trigger| trigger.execute.as_ref())
+        .expect("an enters trigger");
+    assert!(
+        matches!(
+            &*execute.effect,
+            Effect::SearchOutsideGame {
+                destination: Zone::Hand,
+                reveal: false,
+                ..
+            }
+        ),
+        "{effects:?}"
+    );
+}
+
+const MAGEBANE_LIZARD: &str = "Whenever a player casts a noncreature spell, this creature deals \
+damage to that player equal to the number of noncreature spells they've cast this turn.";
+
+/// CR 603.2 + CR 109.5: the count is the casting player's noncreature spells
+/// this turn, and the damage goes to that player.
+#[test]
+fn magebane_lizard_counts_the_casting_players_spells() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    scenario.add_creature_from_oracle(P1, "Magebane Lizard", 1, 4, MAGEBANE_LIZARD);
+    let first = scenario
+        .add_spell_to_hand_from_oracle(P0, "Tonic", true, "You gain 1 life.")
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let second = scenario
+        .add_spell_to_hand_from_oracle(P0, "Tonic", true, "You gain 1 life.")
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let mut runner = scenario.build();
+    runner.cast(first).resolve();
+    runner.advance_until_stack_empty();
+    assert_eq!(runner.life(P0), 20, "+1 life, 1 damage for the first spell");
+    runner.cast(second).resolve();
+    runner.advance_until_stack_empty();
+    assert_eq!(
+        runner.life(P0),
+        19,
+        "+1 life, 2 damage for the second spell"
+    );
+    assert_eq!(runner.life(P1), 20, "the lizard's controller takes nothing");
+}
+
+const CUT_PROPULSION: &str = "Target creature deals damage to itself equal to its power. If \
+that creature has flying, it deals twice that much damage to itself instead.";
+
+fn cut_propulsion_on(flying: bool) -> (engine::game::scenario::GameRunner, ObjectId) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let target = {
+        let mut builder = scenario.add_creature(P1, "Target Beast", 3, 5);
+        if flying {
+            builder.flying();
+        }
+        builder.id()
+    };
+    let spell = scenario
+        .add_spell_to_hand_from_oracle(P0, "Cut Propulsion", true, CUT_PROPULSION)
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let mut runner = scenario.build();
+    runner.cast(spell).target_object(target).resolve();
+    runner.advance_until_stack_empty();
+    (runner, target)
+}
+
+/// CR 120.3: a 3/5 without flying deals 3 damage to itself.
+#[test]
+fn cut_propulsion_damages_a_ground_creature_by_its_power() {
+    let (runner, target) = cut_propulsion_on(false);
+    assert_eq!(runner.state().objects[&target].damage_marked, 3);
+}
+
+/// CR 614.1a: with flying it deals twice that, 6, so the 3/5 dies.
+#[test]
+fn cut_propulsion_doubles_against_a_flyer() {
+    let (runner, target) = cut_propulsion_on(true);
+    assert_eq!(runner.state().objects[&target].zone, Zone::Graveyard);
+}
+
+const DEEP_CAVERN_BAT: &str = "Flying, lifelink\nWhen this creature enters, look at target \
+opponent's hand. You may exile a nonland card from it until this creature leaves the \
+battlefield.";
+
+/// CR 610.3: the exiled card returns to its owner's hand when the Bat leaves.
+#[test]
+fn deep_cavern_bat_exiles_a_card_until_it_leaves() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let bat = scenario
+        .add_creature_to_hand_from_oracle(P0, "Deep-Cavern Bat", 1, 1, DEEP_CAVERN_BAT)
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let taken = scenario
+        .add_spell_to_hand_from_oracle(P1, "Their Spell", true, "You gain 1 life.")
+        .id();
+    let wrath = scenario
+        .add_spell_to_hand_from_oracle(P0, "Wrath", false, "Destroy all creatures.")
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let mut runner = scenario.build();
+    runner.cast(bat).commit();
+    for _ in 0..24 {
+        let action = match runner.state().waiting_for.clone() {
+            WaitingFor::Priority { .. }
+                if runner.state().stack.is_empty()
+                    && runner.state().objects[&bat].zone == Zone::Battlefield =>
+            {
+                break
+            }
+            WaitingFor::Priority { .. } => GameAction::PassPriority,
+            WaitingFor::TriggerTargetSelection { .. } => GameAction::ChooseTarget {
+                target: Some(engine::types::TargetRef::Player(P1)),
+            },
+            _ => GameAction::SelectCards { cards: vec![taken] },
+        };
+        let prompt = format!("{:?}", runner.state().waiting_for);
+        runner
+            .act(action)
+            .unwrap_or_else(|error| panic!("prompt {prompt}: {error:?}"));
+    }
+    assert_eq!(runner.state().objects[&taken].zone, Zone::Exile, "exiled");
+    runner.cast(wrath).resolve();
+    runner.advance_until_stack_empty();
+    assert_eq!(
+        runner.state().objects[&taken].zone,
+        Zone::Hand,
+        "back when the Bat left"
+    );
+}
+
+const HYDRO_MAN: &str =
+    "Whenever you cast a blue spell, if Hydro-Man is a creature, he gets +1/+1 \
+until end of turn.\nAt the beginning of your end step, untap Hydro-Man. Until your next turn, he \
+becomes a land and gains \"{T}: Add {U}.\" (He's not a creature during that time.)";
+
+/// CR 205.1a: "becomes a land" without "in addition to its other types"
+/// replaces the card types, so Hydro-Man stops being a creature.
+#[test]
+fn hydro_man_becomes_a_land_and_stops_being_a_creature() {
+    use engine::types::card_type::CoreType;
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PostCombatMain);
+    let hydro = scenario
+        .add_creature_from_oracle(P0, "Hydro-Man, Fluid Felon", 2, 2, HYDRO_MAN)
+        .id();
+    let mut runner = scenario.build();
+    runner.advance_to_end_step();
+    runner.advance_until_stack_empty();
+    let types = &runner.state().objects[&hydro].card_types.core_types;
+    assert!(types.contains(&CoreType::Land), "{types:?}");
+    assert!(!types.contains(&CoreType::Creature), "{types:?}");
+}
+
+const GARRUK_VEILED_BUTCHER: &str = "If a creature an opponent controls would die, exile it \
+instead.\n[+2]: Up to one target creature gets -4/-1 until your next turn.\n[\u{2212}2]: Each \
+player sacrifices a creature of their choice. If you sacrificed a creature this way, create a \
+4/4 green Beast creature token with trample.\n[\u{2212}3]: Each opponent discards two cards. For \
+each opponent who didn't discard two nonland cards this way, you draw a card.";
+
+fn activate_garruk(
+    runner: &mut engine::game::scenario::GameRunner,
+    garruk: ObjectId,
+    index: usize,
+) {
+    runner
+        .act(GameAction::ActivateAbility {
+            source_id: garruk,
+            ability_index: index,
+            payment_mode: CastPaymentMode::Auto,
+        })
+        .expect("loyalty activation");
+    runner.advance_until_stack_empty();
+}
+
+fn garruk_sacrifice(we_have_a_creature: bool) -> engine::game::scenario::GameRunner {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let garruk = scenario
+        .add_planeswalker_from_oracle(
+            P0,
+            "Garruk, Veiled Butcher",
+            "Garruk",
+            5,
+            GARRUK_VEILED_BUTCHER,
+        )
+        .id();
+    if we_have_a_creature {
+        scenario.add_creature(P0, "Our Bear", 2, 2);
+    }
+    scenario.add_creature(P1, "Their Bear", 2, 2);
+    let mut runner = scenario.build();
+    activate_garruk(&mut runner, garruk, 1);
+    runner
+}
+
+#[test]
+fn garruk_veiled_butcher_minus_two_makes_a_beast_when_we_sacrificed() {
+    let runner = garruk_sacrifice(true);
+    assert!(named_on_battlefield(&runner, "Their Bear").is_empty());
+    assert!(named_on_battlefield(&runner, "Our Bear").is_empty());
+    assert_eq!(named_on_battlefield(&runner, "Beast").len(), 1);
+}
+
+#[test]
+fn garruk_veiled_butcher_minus_two_no_beast_without_our_creature() {
+    let runner = garruk_sacrifice(false);
+    assert!(named_on_battlefield(&runner, "Their Bear").is_empty());
+    assert!(named_on_battlefield(&runner, "Beast").is_empty());
+}
+
+fn garruk_discard(their_hand_has_a_land: bool) -> (usize, usize) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let garruk = scenario
+        .add_planeswalker_from_oracle(
+            P0,
+            "Garruk, Veiled Butcher",
+            "Garruk",
+            5,
+            GARRUK_VEILED_BUTCHER,
+        )
+        .id();
+    scenario.add_card_to_hand(P1, "Spell A");
+    if their_hand_has_a_land {
+        scenario.add_land_to_hand(P1, "Forest");
+    } else {
+        scenario.add_card_to_hand(P1, "Spell B");
+    }
+    scenario.add_card_to_library_top(P0, "Draw A");
+    scenario.add_card_to_library_top(P0, "Draw B");
+    let mut runner = scenario.build();
+    let before = runner.state().players[0].hand.len();
+    activate_garruk(&mut runner, garruk, 2);
+    let drawn = runner.state().players[0].hand.len() - before;
+    (drawn, runner.state().players[1].hand.len())
+}
+
+#[test]
+fn garruk_veiled_butcher_minus_three_no_draw_for_two_nonland_discards() {
+    assert_eq!(garruk_discard(false), (0, 0));
+}
+
+#[test]
+fn garruk_veiled_butcher_minus_three_draws_one_when_a_land_was_discarded() {
+    assert_eq!(garruk_discard(true), (1, 0));
+}
+
+const SYR_VONDAM: &str = "Vigilance, menace\nWhenever another creature you control dies or is put \
+into exile, put a +1/+1 counter on Syr Vondam and you gain 1 life.\nWhen Syr Vondam dies or is \
+put into exile while its power is 4 or greater, destroy up to one target nonland permanent.";
+
+#[test]
+fn syr_vondam_grows_when_another_creature_dies_or_is_exiled() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let vondam = scenario
+        .add_creature_from_oracle(P0, "Syr Vondam, Sunstar Exemplar", 2, 2, SYR_VONDAM)
+        .id();
+    scenario.add_creature(P0, "Doomed", 1, 1);
+    scenario.add_creature(P0, "Banished", 1, 1);
+    let kill = scenario
+        .add_spell_to_hand_from_oracle(P0, "Kill", false, "Destroy target creature.")
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let exile = scenario
+        .add_spell_to_hand_from_oracle(P0, "Banish", false, "Exile target creature.")
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let mut runner = scenario.build();
+    let doomed = named_on_battlefield(&runner, "Doomed")[0];
+    let banished = named_on_battlefield(&runner, "Banished")[0];
+    runner.cast(kill).target_object(doomed).resolve();
+    runner.advance_until_stack_empty();
+    runner.cast(exile).target_object(banished).resolve();
+    runner.advance_until_stack_empty();
+    let object = &runner.state().objects[&vondam];
+    assert_eq!(object.power, Some(4), "two +1/+1 counters");
+    assert_eq!(runner.life(P0), 22);
+}
+
+/// A creature card already in the graveyard isn't "a creature you control",
+/// so exiling it from there doesn't trigger Syr Vondam.
+#[test]
+fn syr_vondam_ignores_creature_cards_exiled_from_the_graveyard() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let vondam = scenario
+        .add_creature_from_oracle(P0, "Syr Vondam, Sunstar Exemplar", 2, 2, SYR_VONDAM)
+        .id();
+    let card = scenario
+        .add_creature_to_graveyard(P0, "Old Bear", 2, 2)
+        .id();
+    let exile = scenario
+        .add_spell_to_hand_from_oracle(P0, "Purge", false, "Exile target card from a graveyard.")
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let mut runner = scenario.build();
+    runner.cast(exile).target_object(card).resolve();
+    runner.advance_until_stack_empty();
+    assert_eq!(runner.state().objects[&card].zone, Zone::Exile);
+    assert_eq!(runner.state().objects[&vondam].power, Some(2));
+    assert_eq!(runner.life(P0), 20);
+}
+
+#[test]
+fn syr_vondam_exiled_at_four_power_destroys_a_permanent() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let vondam = scenario
+        .add_creature_from_oracle(P0, "Syr Vondam, Sunstar Exemplar", 4, 4, SYR_VONDAM)
+        .id();
+    let rock = scenario
+        .add_artifact_from_oracle(P1, "Their Rock", "{T}: Add {C}.")
+        .id();
+    let exile = scenario
+        .add_spell_to_hand_from_oracle(P0, "Banish", false, "Exile target creature.")
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let mut runner = scenario.build();
+    // The extra declared object answers the trigger's "up to one target".
+    runner.cast(exile).target_objects(&[vondam, rock]).resolve();
+    runner.advance_until_stack_empty();
+    assert_eq!(runner.state().objects[&vondam].zone, Zone::Exile);
+    assert_eq!(runner.state().objects[&rock].zone, Zone::Graveyard);
+}
+
+const BRINGER_OF_THE_LAST_GIFT: &str = "Flying\nWhen this creature enters, if you cast it, each \
+player sacrifices all other creatures they control. Then each player returns all creature cards \
+from their graveyard that weren't put there this way to the battlefield.";
+
+#[test]
+fn bringer_of_the_last_gift_swaps_boards_with_graveyards() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let bringer = scenario
+        .add_creature_to_hand_from_oracle(
+            P0,
+            "Bringer of the Last Gift",
+            6,
+            6,
+            BRINGER_OF_THE_LAST_GIFT,
+        )
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    scenario.add_creature(P0, "Our Board", 1, 1);
+    scenario.add_creature(P1, "Their Board", 1, 1);
+    scenario.add_creature_to_graveyard(P0, "Our Grave", 3, 3);
+    scenario.add_creature_to_graveyard(P1, "Their Grave", 3, 3);
+    let mut runner = scenario.build();
+    runner.cast(bringer).resolve();
+    runner.advance_until_stack_empty();
+    assert_eq!(
+        named_on_battlefield(&runner, "Bringer of the Last Gift").len(),
+        1
+    );
+    assert!(named_on_battlefield(&runner, "Our Board").is_empty());
+    assert!(named_on_battlefield(&runner, "Their Board").is_empty());
+    let ours = named_on_battlefield(&runner, "Our Grave");
+    let theirs = named_on_battlefield(&runner, "Their Grave");
+    assert_eq!(ours.len(), 1);
+    assert_eq!(theirs.len(), 1);
+    assert_eq!(runner.state().objects[&ours[0]].controller, P0);
+    assert_eq!(runner.state().objects[&theirs[0]].controller, P1);
+}

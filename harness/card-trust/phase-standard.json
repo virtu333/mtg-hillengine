@@ -3,13 +3,12 @@
   "manifest_id": "standard-meta-2026-12-14",
   "deck_digest": "4dd0b0f0f14891efc3d032d73b97aa65cc14758253e1ddbcb14b13c277cfe3c7",
   "phase_version": "0.145.0",
-  "coverage_data_sha256": "7ba09e1fe257eeb683144ce97f2d0e8a3cdaed856f1be6a0c1535779b7754f6e",
+  "coverage_data_sha256": "5f0790cfd5e81d5307c1b27bdb5972fcd2d82241c692bb232c183ee9327bce99",
   "cards": 246,
   "status_counts": {
     "checked": 1,
     "false-alarm": 4,
-    "fixed": 9,
-    "gap": 1,
+    "fixed": 10,
     "supported": 231
   },
   "team_status_counts": {

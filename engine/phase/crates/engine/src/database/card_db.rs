@@ -830,6 +830,18 @@ impl CardDatabase {
         }))
     }
 
+    /// CR 201.4a: whether some face named `name` (case-insensitive) has a type
+    /// line accepted by `accepts`. Used by "choose a land card name"-style
+    /// choices; scans face headers only.
+    pub fn card_name_has_card_type(
+        &self,
+        name: &str,
+        accepts: impl Fn(&crate::types::card_type::CardType) -> bool,
+    ) -> bool {
+        self.face_headers()
+            .any(|(_, header)| header.name.eq_ignore_ascii_case(name) && accepts(header.card_type))
+    }
+
     /// Attach loaded `BracketLists` to the database. Returns `Self` so it can
     /// be chained off `from_export` / `from_json_str` builders.
     pub fn with_bracket_lists(mut self, lists: BracketLists) -> Self {
