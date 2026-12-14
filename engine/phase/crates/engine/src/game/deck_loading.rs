@@ -2786,7 +2786,10 @@ fn load_decks(state: &mut GameState, payload: &DeckPayload, registration: Regist
         // CR 100.4 + MTR 2.4: the match registration is fixed by game 1 and kept
         // through sideboarding.
         let (match_registered_main, match_registered_sideboard) = match previous {
-            Some(pool) => (Arc::clone(pool.match_main()), Arc::clone(pool.match_sideboard())),
+            Some(pool) => (
+                Arc::clone(pool.match_main()),
+                Arc::clone(pool.match_sideboard()),
+            ),
             None => (Arc::clone(&main), Arc::clone(&sideboard)),
         };
         state.deck_pools.push(PlayerDeckPool {

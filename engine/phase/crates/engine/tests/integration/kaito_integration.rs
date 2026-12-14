@@ -277,7 +277,10 @@ fn kaito_ninjutsu_activation() {
             "Kaito enters only when the ninjutsu ability resolves"
         );
         assert_eq!(state.stack.len(), 1, "the ninjutsu ability is on the stack");
-        assert!(state.holds_stack_bound_reveal(kaito_id), "revealed while on the stack");
+        assert!(
+            state.holds_stack_bound_reveal(kaito_id),
+            "revealed while on the stack"
+        );
     }
     runner.resolve_top();
 
@@ -361,7 +364,12 @@ fn tidebinder_counters_kaito_ninjutsu() {
             creature_to_return: attacker_id,
         })
         .expect("ninjutsu activation");
-    let ninjutsu_ability = runner.state().stack.back().expect("ability on the stack").id;
+    let ninjutsu_ability = runner
+        .state()
+        .stack
+        .back()
+        .expect("ability on the stack")
+        .id;
     runner.act(GameAction::PassPriority).expect("P0 passes");
     assert!(matches!(
         runner.state().waiting_for,
@@ -375,7 +383,11 @@ fn tidebinder_counters_kaito_ninjutsu() {
 
     let state = runner.state();
     assert!(state.stack.is_empty(), "the ninjutsu ability was countered");
-    assert_eq!(state.objects[&kaito_id].zone, Zone::Hand, "Kaito never entered");
+    assert_eq!(
+        state.objects[&kaito_id].zone,
+        Zone::Hand,
+        "Kaito never entered"
+    );
     assert!(
         !state.holds_stack_bound_reveal(kaito_id),
         "CR 702.49b: no longer revealed once the ability left the stack"

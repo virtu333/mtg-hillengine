@@ -3,7 +3,9 @@
 //! registration stays the game 1 list through every game, so "reset" before
 //! game 3 goes back to it and a match record reports it.
 
-use engine::game::deck_loading::{load_and_hydrate_decks, DeckEntry, DeckPayload, PlayerDeckPayload};
+use engine::game::deck_loading::{
+    load_and_hydrate_decks, DeckEntry, DeckPayload, PlayerDeckPayload,
+};
 use engine::game::engine::start_game_with_starting_player;
 use engine::game::scenario::GameRunner;
 use engine::game::visibility::filter_state_for_viewer;
@@ -41,22 +43,38 @@ fn counts(pool: &[DeckEntry]) -> Vec<(String, u32)> {
 }
 
 fn pool(state: &GameState, player: PlayerId) -> &PlayerDeckPool {
-    state.deck_pools.iter().find(|p| p.player == player).unwrap()
+    state
+        .deck_pools
+        .iter()
+        .find(|p| p.player == player)
+        .unwrap()
 }
 
 fn submit(runner: &mut GameRunner, islands: u32, mountains: u32) {
     runner
         .act(GameAction::SubmitSideboard {
             main: vec![
-                DeckCardCount { name: "Island".into(), count: islands },
-                DeckCardCount { name: "Mountain".into(), count: mountains },
+                DeckCardCount {
+                    name: "Island".into(),
+                    count: islands,
+                },
+                DeckCardCount {
+                    name: "Mountain".into(),
+                    count: mountains,
+                },
             ]
             .into_iter()
             .filter(|c| c.count > 0)
             .collect(),
             sideboard: vec![
-                DeckCardCount { name: "Island".into(), count: 60 - islands },
-                DeckCardCount { name: "Mountain".into(), count: 15 - mountains },
+                DeckCardCount {
+                    name: "Island".into(),
+                    count: 60 - islands,
+                },
+                DeckCardCount {
+                    name: "Mountain".into(),
+                    count: 15 - mountains,
+                },
             ]
             .into_iter()
             .filter(|c| c.count > 0)
@@ -73,8 +91,14 @@ fn sideboarding_keeps_the_match_registration() {
     state.match_config.match_type = MatchType::Bo3;
     let db = install_synthetic_card_db(&mut state, &[island.clone(), mountain.clone()]);
     let seat = || PlayerDeckPayload {
-        main_deck: vec![DeckEntry { card: island.clone(), count: 60 }],
-        sideboard: vec![DeckEntry { card: mountain.clone(), count: 15 }],
+        main_deck: vec![DeckEntry {
+            card: island.clone(),
+            count: 60,
+        }],
+        sideboard: vec![DeckEntry {
+            card: mountain.clone(),
+            count: 15,
+        }],
         ..Default::default()
     };
     let payload = DeckPayload {
@@ -89,7 +113,9 @@ fn sideboarding_keeps_the_match_registration() {
 
     // Game 1: P1 concedes. Both board; P0 brings in 5 Mountains.
     runner
-        .act(GameAction::Concede { player_id: PlayerId(1) })
+        .act(GameAction::Concede {
+            player_id: PlayerId(1),
+        })
         .expect("concede game 1");
     assert!(matches!(
         runner.state().waiting_for,
@@ -102,17 +128,33 @@ fn sideboarding_keeps_the_match_registration() {
         .expect("start game 2");
     assert_eq!(runner.state().game_number, 2);
     let p0 = pool(runner.state(), PlayerId(0));
-    assert_eq!(counts(&p0.current_main), vec![("Island".into(), 55), ("Mountain".into(), 5)]);
-    assert_eq!(counts(p0.match_main()), registered, "game 2 keeps the game 1 registration");
+    assert_eq!(
+        counts(&p0.current_main),
+        vec![("Island".into(), 55), ("Mountain".into(), 5)]
+    );
+    assert_eq!(
+        counts(p0.match_main()),
+        registered,
+        "game 2 keeps the game 1 registration"
+    );
 
     // Game 2: P0 concedes, so there is a game 3.
     runner
-        .act(GameAction::Concede { player_id: PlayerId(0) })
+        .act(GameAction::Concede {
+            player_id: PlayerId(0),
+        })
         .expect("concede game 2");
     assert_eq!(runner.state().match_phase, MatchPhase::BetweenGames);
     let p0 = pool(runner.state(), PlayerId(0));
-    assert_eq!(counts(p0.match_main()), registered, "reset before game 3 is the game 1 list");
-    assert_eq!(counts(p0.match_sideboard()), vec![("Mountain".to_string(), 15)]);
+    assert_eq!(
+        counts(p0.match_main()),
+        registered,
+        "reset before game 3 is the game 1 list"
+    );
+    assert_eq!(
+        counts(p0.match_sideboard()),
+        vec![("Mountain".to_string(), 15)]
+    );
 
     // The opponent never sees P0's lists.
     let p1_view = filter_state_for_viewer(runner.state(), PlayerId(1));
@@ -127,6 +169,9 @@ fn sideboarding_keeps_the_match_registration() {
         .expect("start game 3");
     assert_eq!(runner.state().game_number, 3);
     let p0 = pool(runner.state(), PlayerId(0));
-    assert_eq!(counts(&p0.current_main), vec![("Island".into(), 50), ("Mountain".into(), 10)]);
+    assert_eq!(
+        counts(&p0.current_main),
+        vec![("Island".into(), 50), ("Mountain".into(), 10)]
+    );
     assert_eq!(counts(p0.match_main()), registered);
 }

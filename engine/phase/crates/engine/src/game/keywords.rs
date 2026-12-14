@@ -4055,8 +4055,14 @@ mod tests {
     /// step, so ninjutsu can be activated then.
     #[test]
     fn ninjutsu_can_be_activated_in_end_of_combat() {
-        assert!(ninjutsu_timing_ok(&Phase::EndCombat, &NinjutsuVariant::Ninjutsu));
-        assert!(!ninjutsu_timing_ok(&Phase::DeclareAttackers, &NinjutsuVariant::Ninjutsu));
+        assert!(ninjutsu_timing_ok(
+            &Phase::EndCombat,
+            &NinjutsuVariant::Ninjutsu
+        ));
+        assert!(!ninjutsu_timing_ok(
+            &Phase::DeclareAttackers,
+            &NinjutsuVariant::Ninjutsu
+        ));
         let (mut state, attacker_id, ninja_id) = setup_ninjutsu_scenario();
         state.phase = Phase::EndCombat;
         let mut events = Vec::new();
