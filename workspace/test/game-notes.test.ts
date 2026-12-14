@@ -25,8 +25,10 @@ function browser(app: App) {
   };
 }
 
-const engine = (app: App, path: string, body: unknown) =>
-  app.request(path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer team-secret' }, body: JSON.stringify(body) }).then((r) => r.json() as Promise<any>);
+const engine = async (app: App, path: string, body: unknown): Promise<any> => {
+  const res = await app.request(path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer team-secret' }, body: JSON.stringify(body) });
+  return res.json();
+};
 
 async function setup() {
   const app = createApp({ store: new Store(':memory:'), cards, teamPassword: 'team-secret' });
@@ -67,6 +69,17 @@ describe('notes from the game table', () => {
     const m = (await sam('GET', '/api/matches')).json.find((x: any) => x.id === matchId);
     expect(m.games[2].note).toBe('Sam: Saga and Kaito.');
     expect((await sam('GET', '/api/auth/game-notes?key=WXYZ-1')).json).toEqual([expect.objectContaining({ game: 3, note: 'Saga and Kaito.' })]);
+  });
+
+  it('files only the two players\' notes', async () => {
+    const { app, sam } = await setup();
+    const kim = browser(app);
+    await kim('POST', '/api/auth/signup', { name: 'Kim', password: 'long enough', invite: 'team-secret' });
+    await kim('PUT', '/api/auth/game-notes', { key: 'QRST-2', game: 1, note: 'Not my match.' });
+    await sam('PUT', '/api/auth/game-notes', { key: 'QRST-2', game: 1, note: 'Mine.' });
+    const { matchId } = await engine(app, '/api/ingest/match', record('QRST-2-bb'));
+    const m = (await sam('GET', '/api/matches')).json.find((x: any) => x.id === matchId);
+    expect(m.games[0].note).toBe('Sam: Mine.');
   });
 
   it('needs a signed-in player and a well-formed key', async () => {

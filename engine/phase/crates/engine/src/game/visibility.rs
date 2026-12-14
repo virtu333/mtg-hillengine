@@ -1594,6 +1594,7 @@ pub(super) fn begin_foreign_library_look_boundary(
         | GameAction::Transform { .. }
         | GameAction::TurnFaceUp { .. }
         | GameAction::SubmitSideboard { .. }
+        | GameAction::WithdrawSideboard
         | GameAction::ChoosePlayDraw { .. }
         | GameAction::ChooseStartingPlayer { .. }
         | GameAction::ChooseDrawStepPlayer { .. }
@@ -4229,14 +4230,21 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
     // bars a player controlling another from making choices the tournament rules call for,
     // and sideboarding between games is one of those, so a turn controller has no
     // sideboarding role to serve and the seat's registered list stays with its owner.
+    //
+    // Fork: the seats board simultaneously, so every sideboard seat keeps its own
+    // pool for the whole step, including after it submits (it may withdraw and
+    // edit again). Each viewer still sees only its own pool.
     let sideboarding_player = match &state.waiting_for {
-        WaitingFor::BetweenGamesSideboard { player, .. }
-            if viewer.is_some_and(|viewer| *player == viewer) =>
-        {
-            Some(*player)
+        WaitingFor::BetweenGamesSideboard { .. } => {
+            viewer.filter(|viewer| crate::game::match_flow::is_sideboard_seat(state, *viewer))
         }
         _ => None,
     };
+    // CR 103.1 + MTR 2.2: the loser may decide play or draw after sideboarding,
+    // so an answer sent while boarding is the chooser's alone until the game starts.
+    if viewer.is_none() || viewer != state.next_game_chooser {
+        filtered.next_game_play_first = None;
+    }
     for pool in &mut filtered.deck_pools {
         if Some(pool.player) != sideboarding_player {
             // Per-seat redaction: replace the Arc'd decks with fresh empties.

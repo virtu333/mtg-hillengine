@@ -331,11 +331,12 @@ it("retires finished-game history before Z can rewind, then undoes a real game-t
   const board = useGameStore.getState();
   if (board.waitingFor?.type !== "BetweenGamesSideboard") throw new Error("Expected the mounted sideboard");
   const view = board.waitingFor.data;
-  const pool = board.gameState?.deck_pools?.find(({ player }) => player === view.player);
-  if (!pool) throw new Error("Expected a real player deck pool");
+  const seat = view.pending[0];
+  const pool = board.gameState?.deck_pools?.find(({ player }) => player === seat?.player);
+  if (!seat || !pool) throw new Error("Expected a real player deck pool");
   const sideboardView = render(createElement(BetweenGamesSideboardModal, {
     pool, score: view.score, gameNumber: view.game_number,
-    minMainDeckSize: view.min_main_deck_size, maxSideboardSize: view.max_sideboard_size,
+    minMainDeckSize: seat.min_main_deck_size, maxSideboardSize: seat.max_sideboard_size,
     onSubmit: vi.fn(),
   }));
   expect(board.stateHistory).toEqual([]);

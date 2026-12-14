@@ -253,6 +253,7 @@ fn candidate_draws_structurally(ctx: &PolicyContext<'_>) -> bool {
         | GameAction::Transform { .. }
         | GameAction::TurnFaceUp { .. }
         | GameAction::SubmitSideboard { .. }
+        | GameAction::WithdrawSideboard
         | GameAction::ChoosePlayDraw { .. }
         | GameAction::ChooseStartingPlayer { .. }
         | GameAction::ChooseDrawStepPlayer { .. }

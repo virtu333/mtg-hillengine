@@ -1,0 +1,118 @@
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { GameState, WaitingFor } from "../../../adapter/types.ts";
+import { useGameStore } from "../../../stores/gameStore.ts";
+import { useMultiplayerStore } from "../../../stores/multiplayerStore.ts";
+import { useUiStore } from "../../../stores/uiStore.ts";
+import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
+import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
+import { ActionCorner, BUTTON_SETTLE_MS } from "../ActionCorner.tsx";
+import { CONFIRM_MIN_MS, useCombatMarks, useTableCombat } from "../Combat.tsx";
+import { StackColumn } from "../StackColumn.tsx";
+
+const dispatchMock = vi.fn(() => Promise.resolve());
+
+vi.mock("../../../game/dispatch.ts", () => ({
+  dispatchAction: (...args: unknown[]) => dispatchMock(...(args as [])),
+}));
+
+let now = 10_000;
+
+function show(waitingFor: WaitingFor, extra: Partial<GameState> = {}) {
+  const state = buildGameState({
+    players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1 })],
+    waiting_for: waitingFor,
+    ...extra,
+  });
+  useGameStore.setState({ gameMode: "online", gameState: state, waitingFor, legalActions: [] });
+}
+
+describe("team table review fixes", () => {
+  beforeEach(() => {
+    dispatchMock.mockClear();
+    useMultiplayerStore.setState({ activePlayerId: 0, actionPending: false });
+    now = 10_000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    useUiStore.getState().clearCombatSelection();
+  });
+
+  it("lets a spell on the stack be chosen as a target", () => {
+    const bolt = buildGameObject({ id: 7, card_id: 7, zone: "Stack", name: "Shock", controller: 1, owner: 1 });
+    show(
+      {
+        type: "TargetSelection",
+        data: {
+          player: 0,
+          target_slots: [],
+          selection: { current_slot: 0, current_legal_targets: [{ Object: 7 }, { Player: 1 }] },
+        },
+      } as unknown as WaitingFor,
+      {
+        objects: { 7: bolt },
+        stack: [{ id: 7, source_id: 7, controller: 1, kind: { type: "Spell", data: { card_id: 7 } } }],
+      },
+    );
+    const { container } = render(<StackColumn top={150} nameOf={(p) => (p === 0 ? "You" : "Ana")} />);
+    const ringed = container.querySelector(".tt-tgt");
+    expect(ringed).not.toBeNull();
+    fireEvent.click(ringed!);
+    expect(dispatchMock).toHaveBeenCalledWith({ type: "ChooseTarget", data: { target: { Object: 7 } } });
+  });
+
+  it("needs a second, separate click to declare no blocks", () => {
+    show({ type: "DeclareBlockers", data: { player: 0, valid_blocker_ids: [3], valid_block_targets: { 3: [9] } } });
+    const { result } = renderHook(() => useTableCombat());
+    expect(result.current.prompt?.button.text).toBe("No blocks");
+
+    act(() => result.current.prompt!.button.onClick());
+    expect(result.current.prompt?.button.text).toBe("Confirm no blocks");
+    expect(dispatchMock).not.toHaveBeenCalled();
+
+    // A double click's second half is too soon.
+    now += 80;
+    act(() => result.current.prompt!.button.onClick());
+    expect(dispatchMock).not.toHaveBeenCalled();
+
+    now += CONFIRM_MIN_MS;
+    act(() => result.current.prompt!.button.onClick());
+    expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareBlockers", data: { assignments: [] } });
+  });
+
+  it("drops a click that lands just after the main button changed meaning", () => {
+    show({ type: "Priority", data: { player: 0 } } as WaitingFor);
+    const { rerender } = render(<ActionCorner opponentName="Ana" combat={null} />);
+    now += BUTTON_SETTLE_MS + 10;
+    fireEvent.click(screen.getByRole("button", { name: "Pass" }));
+    expect(dispatchMock).toHaveBeenCalledWith({ type: "PassPriority" });
+    dispatchMock.mockClear();
+
+    const combat = { prompt: "Choose blockers", preview: null, button: { text: "No blocks", onClick: vi.fn() }, menu: [] };
+    rerender(<ActionCorner opponentName="Ana" combat={combat} />);
+    now += 60;
+    fireEvent.click(screen.getByRole("button", { name: "No blocks" }));
+    expect(combat.button.onClick).not.toHaveBeenCalled();
+
+    now += BUTTON_SETTLE_MS;
+    fireEvent.click(screen.getByRole("button", { name: "No blocks" }));
+    expect(combat.button.onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an attacker blocked after its blocker leaves", () => {
+    const attacker = buildGameObject({ id: 5, card_id: 5, zone: "Battlefield", name: "Bear", controller: 1, owner: 1 });
+    show({ type: "Priority", data: { player: 0 } } as WaitingFor, {
+      objects: { 5: attacker },
+      combat: {
+        attackers: [{ object_id: 5, defending_player: 0, attack_target: { type: "Player", data: 0 }, blocked: true }],
+        blocker_assignments: {},
+        blocker_to_attacker: {},
+      },
+    } as unknown as Partial<GameState>);
+    const { result } = renderHook(() => useCombatMarks());
+    expect(result.current(5, false).chip).toBe("Blocked");
+  });
+});

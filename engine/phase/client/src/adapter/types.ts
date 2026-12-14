@@ -882,6 +882,15 @@ export interface DeckCardCount {
   count: number;
 }
 
+/** CR 100.4: a seat still sideboarding between games, with the bounds its
+ *  `SubmitSideboard` must meet (CR 100.2a minimum main deck, CR 100.4a
+ *  sideboard cap; `null` = no cap). */
+export interface SideboardPendingEntry {
+  player: PlayerId;
+  min_main_deck_size: number;
+  max_sideboard_size: number | null;
+}
+
 export interface DeckPoolEntry {
   card: {
     name: string;
@@ -2538,6 +2547,8 @@ export interface AttackerInfo {
   object_id: ObjectId;
   defending_player: PlayerId;
   attack_target: AttackTarget;
+  /** CR 509.1h: once blocked, stays blocked for the rest of combat even if its blockers leave. */
+  blocked?: boolean;
   /** CR 702.22c: the band this attacker was declared in, or `null` outside one. */
   band_id?: number | null;
 }
@@ -3325,7 +3336,11 @@ export type WaitingFor =
   | { type: "OutsideGameChoice"; data: { player: PlayerId; source_id: ObjectId; choices: OutsideGameChoiceEntry[]; count: number; reveal?: boolean; up_to?: boolean; destination: Zone } }
   | { type: "ChooseOneOfBranch"; data: { player: PlayerId; controller: PlayerId; source_id: ObjectId; branches: unknown[]; branch_descriptions?: string[]; parent_targets?: TargetRef[]; parent_target_pins?: (ObjectIncarnationRef | null)[]; context?: unknown; remaining_players?: PlayerId[] } }
   | { type: "TriggerTargetSelection"; data: { player: PlayerId; trigger_controller?: PlayerId; trigger_event?: GameEvent; trigger_events?: GameEvent[]; target_slots: TargetSelectionSlot[]; mode_labels?: (string | null)[]; target_constraints?: TargetSelectionConstraint[]; selection: TargetSelectionProgress; source_id?: ObjectId; description?: string } }
-  | { type: "BetweenGamesSideboard"; data: { player: PlayerId; game_number: number; score: MatchScore; min_main_deck_size: number; max_sideboard_size: number | null } }
+  // Fork: both seats board at once. `pending` holds the seats still boarding
+  // (with each seat's submission bounds); a match seat not in it is Ready and
+  // may send `WithdrawSideboard`. `play_draw_chooser` may send `ChoosePlayDraw`
+  // at any point of the step; the choice stays private until the game starts.
+  | { type: "BetweenGamesSideboard"; data: { pending: SideboardPendingEntry[]; game_number: number; score: MatchScore; play_draw_chooser?: PlayerId } }
   | { type: "BetweenGamesChoosePlayDraw"; data: { player: PlayerId; game_number: number; score: MatchScore } }
   | { type: "ChooseStartingPlayer"; data: { player: PlayerId; candidates: PlayerId[] } }
   | { type: "ChooseDrawStepOrder"; data: { player: PlayerId; candidates: PlayerId[]; ordered?: PlayerId[] } }
@@ -3946,6 +3961,7 @@ export type GameAction =
   | { type: "PlayFaceDown"; data: { object_id: ObjectId; card_id: CardId } }
   | { type: "TurnFaceUp"; data: { object_id: ObjectId } }
   | { type: "SubmitSideboard"; data: { main: DeckCardCount[]; sideboard: DeckCardCount[] } }
+  | { type: "WithdrawSideboard" }
   | { type: "ChoosePlayDraw"; data: { play_first: boolean } }
   | { type: "ChooseStartingPlayer"; data: { player: PlayerId } }
   | { type: "ChooseDrawStepPlayer"; data: { player: PlayerId } }
@@ -5493,7 +5509,11 @@ export interface GameState {
     current_sideboard: DeckPoolEntry[];
   }>;
   outside_game_cards_brought_in?: OutsideGameCardUse[];
+  /** Seats that pressed Ready in the current sideboarding step. */
   sideboard_submitted?: PlayerId[];
+  /** CR 103.1 + MTR 2.2: the play/draw answer the chooser sent while boarding
+   *  (true = play first). Present only in the chooser's own view. */
+  next_game_play_first?: boolean;
   revealed_cards?: ObjectId[];
   /** CR 701.20e: ids the looker is privately peeking during a look-at-top
    * window (Mishra's Bauble, scry looks). Visible only to `private_look_player`. */

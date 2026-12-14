@@ -1027,6 +1027,7 @@ fn classify(action: &GameAction, prompt: &WaitingFor) -> Choice {
         | GameAction::Transform { .. }
         | GameAction::TurnFaceUp { .. }
         | GameAction::SubmitSideboard { .. }
+        | GameAction::WithdrawSideboard
         | GameAction::ChoosePlayDraw { .. }
         | GameAction::ChooseStartingPlayer { .. }
         | GameAction::ChooseDrawStepPlayer { .. }

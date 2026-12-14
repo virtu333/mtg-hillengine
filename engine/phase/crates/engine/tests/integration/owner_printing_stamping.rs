@@ -2518,7 +2518,7 @@ mod post_load_creators {
         assert!(
             matches!(
                 runner.state().waiting_for,
-                WaitingFor::BetweenGamesSideboard { player, .. } if player == P0
+                WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P0)
             ),
             "{:?}",
             runner.state().waiting_for
@@ -2559,7 +2559,7 @@ mod post_load_creators {
         assert!(
             matches!(
                 &runner.state().waiting_for,
-                WaitingFor::BetweenGamesSideboard { player, .. } if *player == seat
+                WaitingFor::BetweenGamesSideboard { pending, .. } if pending.iter().any(|e| e.player == seat)
             ),
             "expected the sideboard prompt for {seat:?}, got {:?}",
             runner.state().waiting_for
@@ -3090,7 +3090,7 @@ mod post_load_creators {
             if rows == OwnerRows::Chosen {
                 assert!(matches!(
                     runner.state().waiting_for,
-                    WaitingFor::BetweenGamesSideboard { player: P0, .. }
+                    WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P0)
                 ));
                 let own = filter_state_for_viewer(runner.state(), P0);
                 let other = filter_state_for_viewer(runner.state(), P1);

@@ -133,10 +133,16 @@ const ACTORLESS: &[(&str, &str, (&str, &str), &str)] = &[
     ),
 ];
 
-/// The two variants CR 103.5 lets decide simultaneously. Pinned for the same reason
-/// as `ACTORLESS`: `Simultaneous` must not become an unadjudicated escape hatch for a
-/// state that in fact has nobody to act.
-const SIMULTANEOUS: &[&str] = &["MulliganDecision", "OpeningHandBottomCards"];
+/// The two variants CR 103.5 lets decide simultaneously, plus (fork) between-games
+/// sideboarding: CR 100.4 lets every seat modify its deck between games, and the
+/// fork has the seats do it at once and in private, as on MTGO. Pinned for the same
+/// reason as `ACTORLESS`: `Simultaneous` must not become an unadjudicated escape
+/// hatch for a state that in fact has nobody to act.
+const SIMULTANEOUS: &[&str] = &[
+    "MulliganDecision",
+    "OpeningHandBottomCards",
+    "BetweenGamesSideboard",
+];
 
 /// The complete `ActingAuthority` constructor vocabulary this census reads. `A4c`
 /// rejects every other name, which is what makes the `class` lookups below a TOTAL

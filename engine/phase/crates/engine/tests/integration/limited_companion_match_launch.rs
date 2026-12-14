@@ -120,7 +120,7 @@ fn concede_game_one(state: &mut GameState) {
     assert!(
         matches!(
             state.waiting_for,
-            WaitingFor::BetweenGamesSideboard { player: P0, .. }
+            WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P0)
         ),
         "game 1 must end into P0's sideboard prompt, got {:?}",
         state.waiting_for
@@ -1764,7 +1764,7 @@ fn next_exact_game(runner: &mut GameRunner, loser: PlayerId, swap: Option<(&str,
     assert_eq!(runner.state().match_phase, MatchPhase::BetweenGames);
     for player in [P0, P1] {
         assert!(
-            matches!(runner.state().waiting_for, WaitingFor::BetweenGamesSideboard { player: actor, .. } if actor == player)
+            matches!(runner.state().waiting_for, WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == player))
         );
         let mut submission = published_submission(runner.state(), player);
         if let (

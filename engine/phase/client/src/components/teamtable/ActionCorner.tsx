@@ -40,6 +40,34 @@ export function useFullControlPerTurn(): void {
   }, [turn]);
 }
 
+/** A click this soon after the main button changed what it says is dropped. */
+export const BUTTON_SETTLE_MS = 400;
+
+/**
+ * The one big button. Its meaning changes in place (Pass becomes No blocks
+ * when both players pass), so a click that lands just after the change is
+ * dropped rather than sent as the new action.
+ */
+function MainButton({ text, go, onClick, disabled }: { text: string; go: boolean; onClick?: () => void; disabled: boolean }) {
+  const changedAt = useRef(0);
+  useEffect(() => {
+    changedAt.current = performance.now();
+  }, [text]);
+  return (
+    <button
+      type="button"
+      className={`tt-btn ${go ? "tt-go" : "tt-idle"}`}
+      onClick={() => {
+        if (performance.now() - changedAt.current < BUTTON_SETTLE_MS) return;
+        onClick?.();
+      }}
+      disabled={disabled}
+    >
+      {text}
+    </button>
+  );
+}
+
 interface ActionCornerProps {
   opponentName: string;
   /** Set while the viewer declares attackers or blockers. */
@@ -130,16 +158,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
           </button>
         ))}
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          {button && (
-            <button
-              type="button"
-              className={`tt-btn ${button.go ? "tt-go" : "tt-idle"}`}
-              onClick={button.onClick}
-              disabled={!button.go || actionPending}
-            >
-              {button.text}
-            </button>
-          )}
+          {button && <MainButton text={button.text} go={button.go} onClick={button.onClick} disabled={!button.go || actionPending} />}
           <button
             type="button"
             className="tt-caret"

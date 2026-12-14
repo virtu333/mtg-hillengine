@@ -431,7 +431,8 @@ export function createAIController(config: AIControllerConfig): AIController {
   }): number | null {
     if (
       wf.type !== "MulliganDecision" &&
-      wf.type !== "OpeningHandBottomCards"
+      wf.type !== "OpeningHandBottomCards" &&
+      wf.type !== "BetweenGamesSideboard"
     ) {
       return null;
     }
@@ -454,7 +455,8 @@ export function createAIController(config: AIControllerConfig): AIController {
     if (mulliganPid !== null) return mulliganPid;
     if (
       waitingFor.type === "MulliganDecision" ||
-      waitingFor.type === "OpeningHandBottomCards"
+      waitingFor.type === "OpeningHandBottomCards" ||
+      waitingFor.type === "BetweenGamesSideboard"
     ) {
       return null;
     }

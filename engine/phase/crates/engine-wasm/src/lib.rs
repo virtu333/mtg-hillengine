@@ -16766,7 +16766,7 @@ mod hosted_takeback_tests {
         assert_eq!(state.game_number, 2);
         assert!(matches!(
             state.waiting_for,
-            WaitingFor::BetweenGamesSideboard { player: P0, .. }
+            WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P0)
         ));
 
         assert_eq!(
@@ -16781,7 +16781,7 @@ mod hosted_takeback_tests {
         );
         assert!(matches!(
             installed().waiting_for,
-            WaitingFor::BetweenGamesSideboard { player: P1, .. }
+            WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P1)
         ));
         assert_eq!(
             request(P0, &[P1]),
@@ -16789,7 +16789,7 @@ mod hosted_takeback_tests {
         );
         assert!(matches!(
             installed().waiting_for,
-            WaitingFor::BetweenGamesSideboard { player: P0, .. }
+            WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P0)
         ));
     }
 }
