@@ -126,7 +126,8 @@ impl GameState {
                 }
                 .face(main.faces.get(usize::from(face)).copied())
             }
-            Choice::Cast(id) => self.cast_way_of(player, id),
+            Choice::Cast(id) => self.cast_way_of(player, id, false),
+            Choice::CastGraveyardWay(id) => self.cast_way_of(player, id, true),
             _ => return None,
         })
     }
@@ -137,9 +138,69 @@ impl GameState {
         def.flashback.is_none() && self.granted_flashback_free.contains(&id)
     }
 
-    /// The way `Choice::Cast` casts `id`, from where it is.
+    /// The alternative a permission to play the graveyard card `id`
+    /// ("Mill a card. You may play that card this turn.", CR 601.3) casts
+    /// it with: its mana cost (`AltCast::None`), or none, or life, as the
+    /// permission says. `None` if no such permission lets `player` cast
+    /// it as the whole card now (`Choice::Cast` is then its own way from
+    /// the graveyard: flashback, escape, mayhem).
+    pub(super) fn grave_play_way(&self, player: PlayerId, id: ObjId) -> Option<AltCast> {
+        let e = self.exile_casts.as_ref()?;
+        let o = self.objects.get(id)?;
+        if o.zone != Zone::Graveyard {
+            return None;
+        }
+        let def = self.pool.get(o.def);
+        // A land is played; a split card is cast as a half
+        // (`Choice::CastFace`).
+        if def.is_land() || def.layout == crate::card::Layout::Split {
+            return None;
+        }
+        let open: smallvec::SmallVec<[&crate::state::PlayableExile; 2]> = e
+            .playable
+            .iter()
+            // "you may cast it from your graveyard as an Adventure": only
+            // that half.
+            .filter(|pe| pe.card == id && !pe.adventure && self.playable_open(player, pe))
+            .collect();
+        if open.is_empty() {
+            return None;
+        }
+        // As from exile (`cast_way_of`): without paying its mana cost if
+        // any permission says so, then for life, then by waterbending.
+        Some(
+            if open
+                .iter()
+                .any(|pe| pe.free || (pe.rider.free_equipment && def.is_equipment()))
+            {
+                AltCast::Free
+            } else if open.iter().any(|pe| pe.rider.life) {
+                AltCast::PayLife
+            } else if open.iter().any(|pe| pe.rider.waterbend) {
+                AltCast::Waterbend
+            } else {
+                AltCast::None
+            },
+        )
+    }
+
+    /// The option casting the graveyard card `id` by a way of its own
+    /// (flashback, escape, mayhem, one a permanent gives it): `Cast`,
+    /// unless a permission to play the card makes `Cast` the cast for its
+    /// mana cost (`grave_play_way`, CR 702.34a: flashback is a choice).
+    pub(super) fn grave_way_choice(&self, player: PlayerId, id: ObjId) -> Choice {
+        if self.exile_casts.is_some() && self.grave_play_way(player, id).is_some() {
+            Choice::CastGraveyardWay(id)
+        } else {
+            Choice::Cast(id)
+        }
+    }
+
+    /// The way `Choice::Cast` casts `id`, from where it is;
+    /// `Choice::CastGraveyardWay` (`own`) the graveyard card by its own
+    /// way, though a permission lets it be played.
     #[allow(clippy::too_many_lines)] // one arm per way
-    fn cast_way_of(&self, player: PlayerId, id: ObjId) -> CastWay {
+    fn cast_way_of(&self, player: PlayerId, id: ObjId, own: bool) -> CastWay {
         let o = &self.objects[id];
         // CR 702.127a: a split card in the graveyard is cast as its
         // aftermath half, and exiled as it leaves the stack (as with
@@ -152,6 +213,17 @@ impl GameState {
                 ..CastWay::new(id, AltCast::None)
             }
             .face(self.pool.get(o.def).faces.get(usize::from(i)).copied());
+        }
+        // CR 601.3, 702.34a: a card a permission lets its player play
+        // ("You may play that card this turn.") is cast as the permission
+        // says, put into the graveyard as it resolves; flashback, escape,
+        // and the like are the player's choice (`CastGraveyardWay`).
+        if !own
+            && o.zone == Zone::Graveyard
+            && self.exile_casts.is_some()
+            && let Some(alt) = self.grave_play_way(player, id)
+        {
+            return CastWay::new(id, alt);
         }
         // "If you cast a spell this way, pay life equal to its mana value
         // rather than pay its mana cost." (CR 118.9): only when no

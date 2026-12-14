@@ -99,7 +99,7 @@ Inspiring Vantage	verified		L19	5	boros-momo
 Into the Flood Maw	verified		S11 S12	5	izzet-mission izzet-prowess
 Jace's Machinations	verified		S13	4	azorius-control dimir-control
 Jeskai Revelation	verified		I27 R38	1	4c-control
-Kaito, Bane of Nightmares	fixed-in-fork	upstream kept him a planeswalker on his turn, so combat damage removed loyalty; patch 0001; also kept hexproof under a later Tishana's Tidebinder (judge ruled it loses it, I35b), patch 0003	K44 K44b K45 K46 I35 I35b I36	6	dimir-midrange
+Kaito, Bane of Nightmares	fixed-in-fork	upstream kept him a planeswalker on his turn, so combat damage removed loyalty; patch 0001; also kept hexproof under a later Tishana's Tidebinder (judge ruled it loses it, I35b), patch 0003; ninjutsu beside another Kaito crashed at the legend rule, patch 0007	K44 K44b K45 K46 I35 I35b I36	6	dimir-midrange
 Karn, Argent Defender	verified		I03 P05 P06	1	izzet-prowess
 Leatherhead, Swamp Stalker	verified		K47 K48	3	selesnya-aggro
 Liliana the Faultless	verified		K49	0	lifegain
@@ -192,7 +192,7 @@ Sunderflock	verified		K85	1	izzet-spellementals
 Sunspine Lynx	verified		K86 I42	1	boros-momo mono-red-aggro
 Superior Spider-Man	verified		K87	2	dimir-reanimator
 Surrak, Elusive Hunter	verified		K88 K89 K89b I26	3	mono-green-landfall selesnya-aggro selesnya-landfall
-Tablet of Discovery	fixed-in-fork	upstream payment skipped its RR ability (instants and sorceries only; activate by hand); patch 0005	K90 K91 K91b	1	4c-control
+Tablet of Discovery	fixed-in-fork	upstream payment skipped its RR ability (instants and sorceries only; activate by hand); patch 0005; a milled card with flashback (Think Twice) was offered for its mana cost and cast with flashback, patch 0007	K90 K91 K91b	1	4c-control
 Temple Garden	verified		L05	0	selesnya-aggro selesnya-landfall
 Temporal Anomaly	verified		L58	1	mono-green-landfall
 Terminal Criticism	verified		R22 R23	2	dimir-control

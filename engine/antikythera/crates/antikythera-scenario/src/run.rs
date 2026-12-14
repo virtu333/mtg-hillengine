@@ -1454,6 +1454,7 @@ impl Runner {
                 Action::Cast {
                     name,
                     from_graveyard,
+                    flashback,
                     kicked,
                     targets,
                     mode,
@@ -1542,9 +1543,18 @@ impl Runner {
                     } else if *from_graveyard {
                         // An Adventure half named from the graveyard ("you
                         // may cast it from your graveyard as an Adventure").
-                        match self.face_in_graveyard(d.player, name) {
-                            Some(c) => c,
-                            None => Choice::Cast(self.in_graveyard(a.line, d.player, name)?),
+                        if let Some(c) = self.face_in_graveyard(d.player, name) {
+                            c
+                        } else {
+                            let id = self.in_graveyard(a.line, d.player, name)?;
+                            // `from graveyard flashback`: its own way, where
+                            // a permission to play it makes `Cast` the cast
+                            // for its mana cost.
+                            if *flashback && d.options.contains(&Choice::CastGraveyardWay(id)) {
+                                Choice::CastGraveyardWay(id)
+                            } else {
+                                Choice::Cast(id)
+                            }
                         }
                     } else if let Some(c) = self.face_in_hand(d.player, name) {
                         c
@@ -1576,6 +1586,7 @@ impl Runner {
             };
             let (Choice::PlayLand(id)
             | Choice::Cast(id)
+            | Choice::CastGraveyardWay(id)
             | Choice::CastFace { card: id, .. }
             | Choice::CastFaceDown(id)
             | Choice::CastEvoke(id)
@@ -2170,6 +2181,7 @@ impl Runner {
         let offered = |pred: &dyn Fn(ObjId) -> bool| {
             d.options.iter().any(|c| match c {
                 Choice::Cast(id)
+                | Choice::CastGraveyardWay(id)
                 | Choice::CastFace { card: id, .. }
                 | Choice::CastAlt(id)
                 | Choice::CastDisturb(id)
@@ -3322,6 +3334,12 @@ impl Runner {
             }
             Choice::CastAwaken(id) => format!("cast {} awakened", self.describe_ids(&[*id])),
             Choice::CastDisturb(id) => format!("cast {} disturbed", self.describe_ids(&[*id])),
+            Choice::CastGraveyardWay(id) => {
+                format!(
+                    "cast {} from graveyard flashback",
+                    self.describe_ids(&[*id])
+                )
+            }
             Choice::CastHarmonize { card, tap } => match tap {
                 Some(c) => format!(
                     "cast {} harmonized tapping {}",

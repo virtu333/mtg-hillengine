@@ -480,7 +480,11 @@ impl GameState {
                 }
                 continue;
             }
-            if options.contains(&Choice::Cast(id)) {
+            // A card a permission lets its player play (`Cast` for its
+            // mana cost) may still be cast by a way given to it
+            // (`CastGraveyardWay`).
+            let own = self.grave_way_choice(p, id);
+            if options.contains(&own) {
                 continue;
             }
             // CR 702.190a: "You may cast creature spells from your
@@ -506,7 +510,7 @@ impl GameState {
                     changers,
                 )
             {
-                options.push(Choice::Cast(id));
+                options.push(own);
                 continue;
             }
             // CR 702.133a, 702.81a: jump-start or retrace, for its mana
@@ -536,7 +540,7 @@ impl GameState {
                     sources,
                     changers,
                 ) {
-                    options.push(Choice::Cast(id));
+                    options.push(own);
                 }
                 continue;
             }
@@ -553,7 +557,7 @@ impl GameState {
                     changers,
                 )
             {
-                options.push(Choice::Cast(id));
+                options.push(own);
                 continue;
             }
             // CR 601.3: "You may cast artifact spells from your graveyard
@@ -571,6 +575,7 @@ impl GameState {
                     sources,
                     changers,
                 )
+                && !options.contains(&Choice::Cast(id))
             {
                 options.push(Choice::Cast(id));
             }

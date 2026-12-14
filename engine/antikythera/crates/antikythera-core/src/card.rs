@@ -19054,9 +19054,20 @@ impl CardPool {
             match e {
                 // What a permanent becomes a copy of may be legendary too
                 // (Mirage Mirror copying a legend its controller has).
+                // A card put onto the battlefield without a choice to ask
+                // (ninjutsu's, CR 702.49a; a whole graveyard's; a flicker,
+                // craft, meld) can meet its namesake (CR 704.5j) or a
+                // replacement as it enters.
                 Effect::ReturnToBattlefield { .. }
                 | Effect::CreateTokenCopy { .. }
-                | Effect::BecomeCopy { .. } => true,
+                | Effect::BecomeCopy { .. }
+                | Effect::EnterAttacking
+                | Effect::GraveyardToBattlefield { .. }
+                | Effect::FlickerWith { .. }
+                | Effect::ReturnTransformed
+                | Effect::ReturnFaceDownTurnUp { .. }
+                | Effect::RevealPutCreature { .. }
+                | Effect::Meld { .. } => true,
                 // A legendary token can meet its namesake (CR 704.5j).
                 Effect::CreateToken { token, .. } => self
                     .defs
