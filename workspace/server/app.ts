@@ -56,7 +56,12 @@ export function createApp({ store, cards, teamPassword, voiceDir, decisionsDir }
   if (teamPassword) {
     const want = Buffer.from(teamPassword);
     app.use('/api/*', async (c, next) => {
-      const got = Buffer.from((c.req.header('authorization') ?? '').replace(/^Bearer\s+/i, ''));
+      // Bearer <password> from the workspace client and the engine; Basic (any user) from browsers
+      // signed in to the Phase site, whose server passes their header through for the team-deck feed.
+      const header = c.req.header('authorization') ?? '';
+      const basic = /^Basic\s+(.+)$/i.exec(header);
+      const decoded = basic ? Buffer.from(basic[1], 'base64').toString() : '';
+      const got = Buffer.from(basic ? decoded.slice(decoded.indexOf(':') + 1) : header.replace(/^Bearer\s+/i, ''));
       if (got.length !== want.length || !timingSafeEqual(got, want)) return c.json({ error: 'Team password required.' }, 401);
       await next();
     });
@@ -223,6 +228,35 @@ export function createApp({ store, cards, teamPassword, voiceDir, decisionsDir }
     const v = mustGet<DeckVersion>('versions', c.req.param('id'), 'Version');
     const fmt = c.req.query('format') ?? 'arena';
     return c.text(fmt === 'mtgo' ? exportMtgo(v) : exportArena(v, cards));
+  });
+
+  // Phase reads the team's decks as one of its deck feeds (engine/phase client/src/types/feed.ts):
+  // the latest list of every active deck in a format. Phase's web server proxies this with the team password.
+  app.get('/api/phase/feed', (c) => {
+    const format = c.req.query('format') ?? 'standard';
+    if (!Object.hasOwn(FORMATS, format)) throw bad(`Unknown format "${format}".`);
+    const wubrg = ['W', 'U', 'B', 'R', 'G'];
+    // Phase keys its deck list by name, so two decks sharing a name would overwrite each other.
+    const taken = new Map<string, number>();
+    let updated = '';
+    const decks = store.all<Deck>('decks').filter((d) => !d.archived && d.format === format).flatMap((d) => {
+      const v = latestOf(d.id);
+      if (!v?.main.length) return [];
+      if (v.createdAt > updated) updated = v.createdAt;
+      const colors = new Set(v.main.flatMap((e) => cards.get(e.name)?.colors ?? []));
+      const base = `${d.name} (${d.kind === 'gauntlet' ? 'gauntlet' : 'team'})`;
+      const seen = (taken.get(base) ?? 0) + 1;
+      taken.set(base, seen);
+      return [{
+        name: seen === 1 ? base : `${base} ${seen}`,
+        description: `v${v.number}`,
+        colors: wubrg.filter((x) => colors.has(x)),
+        main: v.main.map((e) => ({ count: e.qty, name: e.name })),
+        sideboard: v.side.map((e) => ({ count: e.qty, name: e.name })),
+        ...(v.companion ? { companion: v.companion } : {}),
+      }];
+    });
+    return c.json({ id: 'team-decks', name: 'Team Decks', format, version: 1, updated: updated || now(), decks });
   });
 
   // ---------- sessions and matches ----------

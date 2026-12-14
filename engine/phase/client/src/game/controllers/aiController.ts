@@ -26,6 +26,7 @@ import { attemptStateRehydrate, handleOwnedLocalEngineFailure, isEnginePanic, no
 import { stateFingerprint } from "../staleStateWatchdog";
 import { currentEngineClaim, isEngineRecovering } from "../../stores/engineRecoveryGate";
 import type { OpponentController } from "./types";
+import { GOLDFISH_DIFFICULTY } from "../../constants/ai";
 
 const beforeRestoreCommit = () => abandonPendingDispatches({ cause: "recovery" });
 
@@ -676,7 +677,14 @@ export function createAIController(config: AIControllerConfig): AIController {
     const seatChoice = llmSeatIndex == null ? null : llmState.seatBindings[llmSeatIndex];
     const candidateId = seatChoice === undefined ? llmState.defaultOpponentProfileId : seatChoice;
     let proposalPromise: Promise<AiActionProposal | null>;
-    if (useTacticalFallback || llmSeatIndex == null || !candidateId || llmDisabled.has(playerId)) {
+    // A goldfish seat must stay passive, so it never goes to an LLM opponent.
+    if (
+      useTacticalFallback
+      || difficulty === GOLDFISH_DIFFICULTY
+      || llmSeatIndex == null
+      || !candidateId
+      || llmDisabled.has(playerId)
+    ) {
       proposalPromise = heuristicProposal();
     } else {
       llmAbort?.abort();

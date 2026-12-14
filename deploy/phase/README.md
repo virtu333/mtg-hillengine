@@ -28,6 +28,7 @@ The images are built by `.github/workflows/phase-images.yml` on every push to `m
      - `TEAM_PASSWORD` = `${{workspace.TEAM_PASSWORD}}`
      - `PHASE_MULTIPLAYER_SERVER_URL` = `wss://${{phase-server.RAILWAY_PUBLIC_DOMAIN}}/ws`
      - `PHASE_RECORDING_NOTICE` = `Games here are recorded for team training data.` (one line on the multiplayer lobby; set it whenever `PHASE_DECISIONS_DIR` is on)
+     - `PHASE_WORKSPACE_URL` = `http://${{workspace.RAILWAY_PRIVATE_DOMAIN}}:8787` (same as the server's). Lists the workspace's Standard decks in every player's Phase deck list, as "Name (team)" and "Name (gauntlet)", refreshed each time Phase starts.
    - Networking → Generate Domain, port 8080.
 5. Optional, for redeploys right after each build: Railway project → Settings → Tokens → create a project token, and save it on GitHub as the repository secret `RAILWAY_TOKEN`. Without it, redeploy the two services by hand after a build.
 
@@ -37,6 +38,10 @@ The images are built by `.github/workflows/phase-images.yml` on every push to `m
 docker build -f deploy/phase/Dockerfile --build-context deploy=deploy/phase --target server -t phase-server engine/phase
 docker build -f deploy/phase/Dockerfile --build-context deploy=deploy/phase --target web -t phase-web engine/phase
 ```
+
+## Bots and goldfishing
+
+Games against the AI run in the browser, not on `phase-server`, so `PHASE_NO_SANDBOX` doesn't apply to them and they are never reported to the workspace. Pick "Goldfish (does nothing)" as the opponent's difficulty to practise a deck alone: it keeps its hand, never plays a card, never attacks or blocks, and the results screen says which of your turns you won on. Undo and Rematch work as in any AI game.
 
 ## Known gaps
 

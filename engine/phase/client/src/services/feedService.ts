@@ -65,14 +65,14 @@ function isValidFeedDeck(v: unknown): v is FeedDeck {
   return true;
 }
 
-export function validateFeed(data: unknown): Feed | null {
+export function validateFeed(data: unknown, { allowEmpty = false }: { allowEmpty?: boolean } = {}): Feed | null {
   if (!isObject(data)) return null;
   if (!isNonEmptyString(data.id)) return null;
   if (!isNonEmptyString(data.name)) return null;
   if (typeof data.version !== "number") return null;
   if (!isNonEmptyString(data.updated)) return null;
   if (!Array.isArray(data.decks)) return null;
-  if (data.decks.length === 0) return null;
+  if (data.decks.length === 0 && !allowEmpty) return null;
   if (!data.decks.every(isValidFeedDeck)) return null;
   return data as unknown as Feed;
 }
@@ -116,7 +116,10 @@ async function fetchFeed(url: string, signal?: AbortSignal): Promise<Feed> {
   }
   const data: unknown = await response.json();
   throwIfAborted(signal);
-  const feed = validateFeed(data);
+  // A registry source that may legitimately list no decks (the team's own) is
+  // the one case where an empty feed is news rather than a broken catalog.
+  const allowEmpty = FEED_REGISTRY.some((source) => source.url === url && source.mayBeEmpty === true);
+  const feed = validateFeed(data, { allowEmpty });
   if (!feed) {
     throw new Error("Invalid feed format: missing required fields or malformed deck entries");
   }

@@ -37,6 +37,23 @@ describe('decks', () => {
     const list = (await call('GET', '/api/decks')).json;
     expect(list[0].latest.number).toBe(2);
   });
+  it('serves the latest lists as a Phase deck feed', async () => {
+    const { ours } = await setup();
+    await call('POST', `/api/decks/${ours.deck.id}/versions`, { text: izzet.replace('4 Play with Fire', '2 Play with Fire\n2 Negate') });
+    const feed = (await call('GET', '/api/phase/feed')).json;
+    expect(feed).toMatchObject({ id: 'team-decks', format: 'standard', version: 1 });
+    expect(feed.decks.map((d: any) => d.name).sort()).toEqual(['Golgari (gauntlet)', 'Izzet (team)']);
+    const izz = feed.decks.find((d: any) => d.name === 'Izzet (team)');
+    expect(izz.description).toBe('v2');
+    expect(izz.main).toContainEqual({ count: 2, name: 'Negate' });
+    expect(izz.colors).toEqual([]);
+    await call('POST', '/api/decks', { name: 'Izzet', text: izzet });
+    expect((await call('GET', '/api/phase/feed')).json.decks.map((d: any) => d.name)).toContain('Izzet (team) 2');
+    expect((await call('GET', '/api/phase/feed?format=__proto__')).status).toBe(400);
+    await call('PATCH', `/api/decks/${ours.deck.id}`, { archived: true });
+    expect((await call('GET', '/api/phase/feed')).json.decks.map((d: any) => d.name).sort()).toEqual(['Golgari (gauntlet)', 'Izzet (team)']);
+    expect((await call('GET', '/api/phase/feed?format=vintage')).status).toBe(400);
+  });
   it('previews a paste with unknown cards and legality', async () => {
     const r = (await call('POST', '/api/parse', { text: '4 Opt\n4 Bogus Card\nnonsense' })).json;
     expect(r.unknown).toEqual(['Bogus Card']);
@@ -158,5 +175,9 @@ describe('auth', () => {
     expect((await call('GET', '/api/meta')).status).toBe(200);
     const ok = await app.request('/api/decks', { headers: { authorization: 'Bearer secret' } });
     expect(ok.status).toBe(200);
+    const basic = (cred: string) => app.request('/api/phase/feed', { headers: { authorization: `Basic ${Buffer.from(cred).toString('base64')}` } });
+    expect((await basic('team:secret')).status).toBe(200);
+    expect((await basic('team:wrong')).status).toBe(401);
+    expect((await basic('secret:')).status).toBe(401);
   });
 });

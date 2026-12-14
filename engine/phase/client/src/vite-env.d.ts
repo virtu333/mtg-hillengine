@@ -38,6 +38,12 @@ interface PhaseRuntimeConfig {
    */
   supabaseUrl?: string;
   supabaseAnonKey?: string;
+  /**
+   * Where this deployment serves its team's Standard decks as a deck feed (a
+   * same-origin path or an `http://`/`https://` URL). When set, the decks
+   * appear in every player's deck list and refresh on each start.
+   */
+  teamDecksUrl?: string;
 }
 
 interface Window {
