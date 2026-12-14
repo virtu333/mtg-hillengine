@@ -397,6 +397,7 @@ mod mass_reanimation_riders;
 mod mass_unsuspect_701_60a;
 mod master_of_ceremonies;
 mod masters_councillors;
+mod match_registration_across_games;
 mod mauhur_swarming_of_moria;
 mod max_speed_owner_arm_from_graveyard;
 mod mazemind_tome_existential_counter_state_trigger;

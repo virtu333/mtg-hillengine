@@ -2020,9 +2020,15 @@ pub fn parse_keywords(keyword_strings: &[String]) -> Vec<Keyword> {
 /// activated ability — so it cannot reach this function.
 pub fn ninjutsu_timing_ok(phase: &Phase, variant: &NinjutsuVariant) -> bool {
     match variant {
-        // CR 702.49a/d: Ninjutsu/CommanderNinjutsu can be activated during declare blockers step or later
+        // CR 702.49a/d + CR 509.1h + CR 511.3: a creature is unblocked from the
+        // declare blockers step until it is removed from combat as the end of
+        // combat step ends, so ninjutsu can be activated in the declare blockers,
+        // combat damage and end of combat steps.
         NinjutsuVariant::Ninjutsu | NinjutsuVariant::CommanderNinjutsu => {
-            matches!(phase, Phase::DeclareBlockers | Phase::CombatDamage)
+            matches!(
+                phase,
+                Phase::DeclareBlockers | Phase::CombatDamage | Phase::EndCombat
+            )
         }
     }
 }
@@ -2132,7 +2138,7 @@ pub fn activate_ninjutsu(
     // Validate timing
     if !ninjutsu_timing_ok(&state.phase, &variant) {
         return Err(format!(
-            "{variant:?} can only be activated during the declare blockers step"
+            "{variant:?} can only be activated from the declare blockers step through end of combat"
         ));
     }
 
@@ -2244,7 +2250,67 @@ pub fn activate_ninjutsu(
         combat.blocker_assignments.remove(&creature_to_return);
     }
 
-    // 2. Move Ninjutsu-family card from hand/command zone to battlefield.
+    // CR 702.49a + CR 702.49b + CR 602.2: the costs are paid; the ability goes on
+    // the stack and the ninja card stays revealed in its zone until the ability
+    // leaves the stack. Players get priority before it resolves, so it can be
+    // responded to (CR 117.3c) or countered (Tishana's Tidebinder, Stifle).
+    state.revealed_cards.insert(ninjutsu_obj_id);
+    state.public_revealed_cards.insert(ninjutsu_obj_id);
+    let ninja = {
+        use crate::game::game_object::ObjectIncarnationRefExt;
+        let obj = state
+            .objects
+            .get(&ninjutsu_obj_id)
+            .ok_or("Ninjutsu-family card object not found")?;
+        crate::types::identifiers::ObjectIncarnationRef::from_object(obj)
+    };
+    // CR 702.49a: "whenever you activate a ninjutsu ability" triggers fire on
+    // activation, not when the ninja enters.
+    events.push(GameEvent::NinjutsuActivated {
+        player_id: player,
+        source_id: ninjutsu_obj_id,
+    });
+    super::engine::push_keyword_action(
+        state,
+        player,
+        ninjutsu_obj_id,
+        crate::types::ability::KeywordAction::Ninjutsu {
+            ninja,
+            cast_variant: variant.into(),
+            defending_player,
+            attack_target,
+        },
+        events,
+    );
+
+    Ok(())
+}
+
+/// CR 702.49a + CR 702.49c + CR 608.2: resolve a ninjutsu ability: put the
+/// revealed card onto the battlefield tapped and attacking what the returned
+/// creature attacked. A card that is no longer the same object in its hand or
+/// command zone (discarded, or moved and back: CR 400.7) does not move.
+pub(crate) fn resolve_ninjutsu(
+    state: &mut GameState,
+    player: PlayerId,
+    ninja: crate::types::identifiers::ObjectIncarnationRef,
+    cast_variant: CastVariantPaid,
+    defending_player: PlayerId,
+    attack_target: AttackTarget,
+    events: &mut Vec<GameEvent>,
+) {
+    use crate::game::game_object::ObjectIncarnationRefExt;
+    let ninjutsu_obj_id = ninja.object_id;
+    state.revealed_cards.remove(&ninjutsu_obj_id);
+    let in_place = ninja.is_current(state)
+        && state.objects.get(&ninjutsu_obj_id).is_some_and(|obj| {
+            obj.owner == player && matches!(obj.zone, Zone::Hand | Zone::Command)
+        });
+    if !in_place {
+        return;
+    }
+
+    // Move the Ninjutsu-family card from hand/command zone to battlefield.
     //
     // CR 614.1c: route the entry through the zone-change pipeline so the
     // delivery tail applies enters-with-counters statics ("creatures you
@@ -2269,7 +2335,7 @@ pub fn activate_ninjutsu(
     let ninjutsu_placement = crate::types::game_state::BatchCompletion::NinjutsuPlacement {
         player,
         ninjutsu_obj_id,
-        cast_variant: variant.into(),
+        cast_variant,
         defending_player,
         attack_target,
     };
@@ -2289,13 +2355,13 @@ pub fn activate_ninjutsu(
             // `NeedsChoice` arms below.
             if ninjutsu_entry_paused_on_mid_entry_choice(state) {
                 super::zone_pipeline::defer_completion_on_pause(state, ninjutsu_placement);
-                return Ok(());
+                return;
             }
         }
         super::zone_pipeline::ZoneMoveResult::NeedsChoice(_)
         | super::zone_pipeline::ZoneMoveResult::NeedsAuraAttachmentChoice => {
             super::zone_pipeline::defer_completion_on_pause(state, ninjutsu_placement);
-            return Ok(());
+            return;
         }
     }
 
@@ -2303,13 +2369,11 @@ pub fn activate_ninjutsu(
         state,
         player,
         ninjutsu_obj_id,
-        variant.into(),
+        cast_variant,
         defending_player,
         attack_target,
         events,
     );
-
-    Ok(())
 }
 
 /// CR 614.12a + CR 707.9: True when the ninja's battlefield entry paused on an
@@ -2370,16 +2434,10 @@ pub(crate) fn finish_ninjutsu_entry(
         );
     }
 
-    // CR 702.49a: Emit event for "whenever you activate a ninjutsu ability"
-    // triggers. Deliberately OUTSIDE the arrival gate, unlike the Attraction
-    // twin's `AttractionOpened`: CR 701.51c explicitly suppresses the "opens an
-    // Attraction" trigger when the entry is prevented/replaced, but ninjutsu's
-    // activation event occurred when the ability was activated (cost paid,
-    // attacker returned) — a redirected entry does not un-activate it.
-    events.push(GameEvent::NinjutsuActivated {
-        player_id: player,
-        source_id: ninjutsu_obj_id,
-    });
+    // CR 702.49a: the "whenever you activate a ninjutsu ability" event was
+    // emitted at activation (`activate_ninjutsu`), before the ability went on
+    // the stack.
+    let _ = player;
 
     crate::game::layers::mark_layers_full(state);
 }
@@ -3906,6 +3964,87 @@ mod tests {
             .cost(AbilityCost::Tap),
         );
         land_id
+    }
+
+    /// Activate ninjutsu and let the ability resolve (CR 405.5). Most tests here
+    /// are about what a resolved ninjutsu does; this shadows the glob-imported
+    /// `activate_ninjutsu`, which only puts the ability on the stack.
+    fn activate_ninjutsu(
+        state: &mut GameState,
+        player: PlayerId,
+        ninja: ObjectId,
+        creature_to_return: ObjectId,
+        events: &mut Vec<GameEvent>,
+    ) -> Result<(), String> {
+        super::activate_ninjutsu(state, player, ninja, creature_to_return, events)?;
+        crate::game::stack::resolve_top(state, events);
+        Ok(())
+    }
+
+    /// CR 702.49a + CR 602.2: activating ninjutsu pays the costs and puts the
+    /// ability on the stack; the ninja stays in hand, revealed, until it resolves.
+    #[test]
+    fn ninjutsu_uses_the_stack() {
+        let (mut state, attacker_id, ninja_id) = setup_ninjutsu_scenario();
+        let mut events = Vec::new();
+        super::activate_ninjutsu(&mut state, PlayerId(0), ninja_id, attacker_id, &mut events)
+            .expect("activation should succeed");
+
+        assert_eq!(state.objects[&attacker_id].zone, Zone::Hand);
+        assert_eq!(state.objects[&ninja_id].zone, Zone::Hand);
+        assert!(state.public_revealed_cards.contains(&ninja_id));
+        assert_eq!(state.stack.len(), 1);
+        assert!(matches!(
+            state.stack[0].kind,
+            crate::types::game_state::StackEntryKind::KeywordAction {
+                action: crate::types::ability::KeywordAction::Ninjutsu { .. }
+            }
+        ));
+
+        crate::game::stack::resolve_top(&mut state, &mut events);
+        assert_eq!(state.objects[&ninja_id].zone, Zone::Battlefield);
+        assert!(state
+            .combat
+            .as_ref()
+            .unwrap()
+            .attackers
+            .iter()
+            .any(|a| a.object_id == ninja_id));
+    }
+
+    /// CR 400.7 + CR 608.2b: a ninja card that leaves the hand before the
+    /// ability resolves stays where it went.
+    #[test]
+    fn ninjutsu_does_nothing_if_the_ninja_left_the_hand() {
+        let (mut state, attacker_id, ninja_id) = setup_ninjutsu_scenario();
+        let mut events = Vec::new();
+        super::activate_ninjutsu(&mut state, PlayerId(0), ninja_id, attacker_id, &mut events)
+            .expect("activation should succeed");
+        crate::game::zones::move_to_zone(&mut state, ninja_id, Zone::Graveyard, &mut events);
+
+        crate::game::stack::resolve_top(&mut state, &mut events);
+        assert_eq!(state.objects[&ninja_id].zone, Zone::Graveyard);
+        assert!(!state
+            .combat
+            .as_ref()
+            .unwrap()
+            .attackers
+            .iter()
+            .any(|a| a.object_id == ninja_id));
+    }
+
+    /// CR 511.3: attackers stay unblocked attackers through the end of combat
+    /// step, so ninjutsu can be activated then.
+    #[test]
+    fn ninjutsu_can_be_activated_in_end_of_combat() {
+        assert!(ninjutsu_timing_ok(&Phase::EndCombat, &NinjutsuVariant::Ninjutsu));
+        assert!(!ninjutsu_timing_ok(&Phase::DeclareAttackers, &NinjutsuVariant::Ninjutsu));
+        let (mut state, attacker_id, ninja_id) = setup_ninjutsu_scenario();
+        state.phase = Phase::EndCombat;
+        let mut events = Vec::new();
+        activate_ninjutsu(&mut state, PlayerId(0), ninja_id, attacker_id, &mut events)
+            .expect("ninjutsu is legal in end of combat");
+        assert_eq!(state.objects[&ninja_id].zone, Zone::Battlefield);
     }
 
     fn setup_ninjutsu_scenario() -> (GameState, ObjectId, ObjectId) {

@@ -704,7 +704,8 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
     const downgrade: SessionMode | undefined = rec.usedManualMode || rec.downgradeTo === 'exploration' ? 'exploration' : undefined;
     const m: Match = {
       id: existing?.id ?? store.newId(), sessionId, aVersionId: a.id, bVersionId: b.id, aPlayer: rec.seats[0].player, bPlayer: rec.seats[1].player,
-      games, complete: rec.complete, modeOverride: downgrade ?? existing?.modeOverride, source: 'engine',
+      games, winner: rec.matchWinner === undefined ? undefined : rec.matchWinner === 0 ? 'a' : 'b',
+      complete: rec.complete, modeOverride: downgrade ?? existing?.modeOverride, source: 'engine',
       engine: { name: rec.engine.name, version: rec.engine.version, recordId: rec.recordId, seed: rec.games[0]?.seed },
       notes: existing?.notes ?? '', tags: existing?.tags ?? (rec.usedManualMode ? ['manual-mode'] : []), createdAt: existing?.createdAt ?? now(),
     };

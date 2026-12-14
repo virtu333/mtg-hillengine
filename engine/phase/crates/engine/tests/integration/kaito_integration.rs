@@ -265,6 +265,22 @@ fn kaito_ninjutsu_activation() {
     });
     assert!(result.is_ok(), "Ninjutsu activation should succeed");
 
+    // CR 702.49a + CR 602.2: the costs are paid (the attacker is back in hand)
+    // and the ability is on the stack; Kaito stays in hand, revealed, so the
+    // opponent can respond (Tishana's Tidebinder can counter it).
+    {
+        let state = runner.state();
+        assert_eq!(state.objects[&attacker_id].zone, Zone::Hand);
+        assert_eq!(
+            state.objects[&kaito_id].zone,
+            Zone::Hand,
+            "Kaito enters only when the ninjutsu ability resolves"
+        );
+        assert_eq!(state.stack.len(), 1, "the ninjutsu ability is on the stack");
+        assert!(state.public_revealed_cards.contains(&kaito_id));
+    }
+    runner.resolve_top();
+
     let state = runner.state();
 
     // Attacker should be back in hand
@@ -298,6 +314,113 @@ fn kaito_ninjutsu_activation() {
         !combat.attackers.iter().any(|a| a.object_id == attacker_id),
         "Returned attacker should not be in combat"
     );
+}
+
+/// The Dimir mirror line from the outside review: P0 ninjutsus Kaito in, P1
+/// answers with a flashed-in Tishana's Tidebinder whose trigger counters the
+/// ninjutsu ability (CR 701.6a). Kaito never enters and stays in P0's hand; the
+/// returned attacker stays in hand too, since it was a cost (CR 702.49a).
+#[test]
+fn tidebinder_counters_kaito_ninjutsu() {
+    const TISHANA: &str = "Flash\nWhen this creature enters, counter up to one target activated or triggered ability. If an ability of an artifact, creature, or planeswalker is countered this way, that permanent loses all abilities for as long as this creature remains on the battlefield. (Mana abilities can't be targeted.)";
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::DeclareBlockers);
+    let attacker_id = scenario
+        .add_creature(P0, "Ninja of the Deep Hours", 1, 1)
+        .id();
+    let kaito_id = scenario
+        .add_creature_to_hand(P0, "Kaito, Bane of Nightmares", 0, 0)
+        .id();
+    let tishana = scenario
+        .add_creature_to_hand_from_oracle(P1, "Tishana's Tidebinder", 3, 2, TISHANA)
+        .id();
+    let mut runner = scenario.build();
+    {
+        let state = runner.state_mut();
+        let obj = state.objects.get_mut(&kaito_id).unwrap();
+        let ninjutsu_cost = ManaCost::Cost {
+            shards: vec![ManaCostShard::Blue, ManaCostShard::Black],
+            generic: 1,
+        };
+        obj.keywords.push(Keyword::Ninjutsu(ninjutsu_cost.clone()));
+        obj.base_keywords.push(Keyword::Ninjutsu(ninjutsu_cost));
+        state.combat = Some(CombatState {
+            attackers: vec![AttackerInfo::attacking_player(attacker_id, P1)],
+            ..Default::default()
+        });
+        state.waiting_for = WaitingFor::Priority { player: P0 };
+        state.priority_player = P0;
+    }
+    add_mana(&mut runner, P0, ManaType::Blue, 1);
+    add_mana(&mut runner, P0, ManaType::Black, 1);
+    add_mana(&mut runner, P0, ManaType::Colorless, 1);
+
+    runner
+        .act(GameAction::ActivateNinjutsu {
+            ninjutsu_object_id: kaito_id,
+            creature_to_return: attacker_id,
+        })
+        .expect("ninjutsu activation");
+    let ninjutsu_ability = runner.state().stack.back().expect("ability on the stack").id;
+    runner.act(GameAction::PassPriority).expect("P0 passes");
+    assert!(matches!(
+        runner.state().waiting_for,
+        WaitingFor::Priority { player: P1 }
+    ));
+
+    runner
+        .cast(tishana)
+        .target_object(ninjutsu_ability)
+        .resolve();
+
+    let state = runner.state();
+    assert!(state.stack.is_empty(), "the ninjutsu ability was countered");
+    assert_eq!(state.objects[&kaito_id].zone, Zone::Hand, "Kaito never entered");
+    assert_eq!(state.objects[&attacker_id].zone, Zone::Hand);
+    assert_eq!(state.objects[&tishana].zone, Zone::Battlefield);
+    assert!(!state
+        .combat
+        .as_ref()
+        .is_some_and(|c| c.attackers.iter().any(|a| a.object_id == kaito_id)));
+}
+
+/// CR 511.3: an unblocked attacker is still attacking in the end of combat
+/// step, so ninjutsu can be activated there.
+#[test]
+fn ninjutsu_in_end_of_combat() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::EndCombat);
+    let attacker_id = scenario
+        .add_creature(P0, "Ninja of the Deep Hours", 1, 1)
+        .id();
+    let ninja = scenario.add_creature_to_hand(P0, "Test Ninja", 2, 2).id();
+    let mut runner = scenario.build();
+    {
+        let state = runner.state_mut();
+        let obj = state.objects.get_mut(&ninja).unwrap();
+        let cost = ManaCost::Cost {
+            shards: vec![ManaCostShard::Blue],
+            generic: 0,
+        };
+        obj.keywords.push(Keyword::Ninjutsu(cost.clone()));
+        obj.base_keywords.push(Keyword::Ninjutsu(cost));
+        state.combat = Some(CombatState {
+            attackers: vec![AttackerInfo::attacking_player(attacker_id, P1)],
+            ..Default::default()
+        });
+        state.waiting_for = WaitingFor::Priority { player: P0 };
+        state.priority_player = P0;
+    }
+    add_mana(&mut runner, P0, ManaType::Blue, 1);
+    runner
+        .act(GameAction::ActivateNinjutsu {
+            ninjutsu_object_id: ninja,
+            creature_to_return: attacker_id,
+        })
+        .expect("ninjutsu is legal in end of combat");
+    runner.resolve_top();
+    assert_eq!(runner.state().objects[&ninja].zone, Zone::Battlefield);
+    assert_eq!(runner.state().objects[&attacker_id].zone, Zone::Hand);
 }
 
 // ---------------------------------------------------------------------------

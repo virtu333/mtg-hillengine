@@ -17,6 +17,10 @@ export interface BetweenGamesSideboardModalProps {
   pool: {
     registered_main: DeckPoolEntry[];
     registered_sideboard: DeckPoolEntry[];
+    /** The match registration (game 1's lists), kept through sideboarding.
+     *  Absent in older saves, where `registered_*` is the fallback. */
+    match_registered_main?: DeckPoolEntry[];
+    match_registered_sideboard?: DeckPoolEntry[];
     current_main: DeckPoolEntry[];
     current_sideboard: DeckPoolEntry[];
   };
@@ -79,8 +83,8 @@ function moveOne(
  *
  * This is a **partition UI**, not an add/remove UI. Cards can only be moved
  * between the main deck and sideboard — the combined card pool is invariant,
- * matching the engine's pool-equality check. Reset restores the pre-match
- * registered partition. Submit dispatches the engine action; the engine is
+ * matching the engine's pool-equality check. Reset restores the partition
+ * registered for the match. Submit dispatches the engine action; the engine is
  * the single authority on whether the submission is valid.
  *
  * The submit gate is the engine's own acceptance predicate, delivered on the
@@ -122,12 +126,18 @@ export function BetweenGamesSideboardModal({
     [],
   );
 
+  // Reset returns to the deck as registered for the match, not the previous
+  // game's sideboarding (MTR 2.4).
   const reset = useCallback(() => {
+    const matchMain = pool.match_registered_main ?? [];
+    const matchRegistered = matchMain.length > 0;
     setDrafts({
-      main: poolToEntries(pool.registered_main),
-      side: poolToEntries(pool.registered_sideboard),
+      main: poolToEntries(matchRegistered ? matchMain : pool.registered_main),
+      side: poolToEntries(
+        matchRegistered ? pool.match_registered_sideboard ?? [] : pool.registered_sideboard,
+      ),
     });
-  }, [pool.registered_main, pool.registered_sideboard]);
+  }, [pool.match_registered_main, pool.match_registered_sideboard, pool.registered_main, pool.registered_sideboard]);
 
   const mainTotal = totalCards(drafts.main);
   const sideTotal = totalCards(drafts.side);
