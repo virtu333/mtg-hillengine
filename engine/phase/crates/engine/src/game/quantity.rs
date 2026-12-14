@@ -4927,6 +4927,7 @@ pub(crate) fn measure_object_set(
                 .iter()
                 .filter_map(|id| state.objects.get(id))
                 .flat_map(|obj| obj.card_types.core_types.iter().copied())
+                .map(CoreType::canonical_card_type)
                 .collect();
             usize_to_i32_saturating(types.len())
         }
@@ -6544,7 +6545,7 @@ fn resolve_ref(
                 controller,
                 &mut |_, view, _| {
                     for ct in view.core_types() {
-                        seen.insert(*ct);
+                        seen.insert(ct.canonical_card_type());
                     }
                 },
             );

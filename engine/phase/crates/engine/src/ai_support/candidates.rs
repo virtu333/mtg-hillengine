@@ -6911,7 +6911,7 @@ where
         };
         let mut adds_type = false;
         for core_type in &obj.card_types.core_types {
-            adds_type |= seen.insert(*core_type);
+            adds_type |= seen.insert(core_type.canonical_card_type());
         }
         if adds_type {
             cover.push(id);

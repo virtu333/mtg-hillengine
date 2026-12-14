@@ -3404,8 +3404,9 @@ fn pay_ability_cost_inner(
         }
         // Other cost types require interactive resolution and are intercepted
         // before reaching pay_ability_cost, or are not yet auto-payable.
-        // CR 117.1 + CR 601.2b: `ExileWithAggregate` (Baron Helmut Zemo's Boast)
-        // is paid by the `WaitingFor::PayCost { kind: ExileAggregate }` detour
+        // CR 117.1 + CR 601.2b: `ExileWithAggregate` (Baron Helmut Zemo's Boast;
+        // Nethergoyf's escape on the spell path) is paid by the
+        // `WaitingFor::PayCost { kind: ExileAggregate }` detour
         // before this resume runs; this arm is an idempotent no-op (mirrors the
         // `CollectEvidence`/`ExileMaterials` interactive-cost arms).
         AbilityCost::Exile { .. }
