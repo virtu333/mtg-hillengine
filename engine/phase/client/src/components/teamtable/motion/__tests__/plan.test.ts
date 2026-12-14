@@ -80,7 +80,7 @@ describe("planMotion: cards moving", () => {
   it("flies milled cards from library to graveyard as one group", () => {
     const prev = state([card(30, "Library", ME), card(31, "Library", ME)]);
     const next = state([card(30, "Graveyard", ME), card(31, "Graveyard", ME)]);
-    expect(plan(prev, next).pileFlights).toEqual([{ from: "library:0", to: "graveyard:0", count: 2 }]);
+    expect(plan(prev, next).pileFlights).toEqual([{ from: "library:0", to: "graveyard:0", ids: [30, 31] }]);
   });
 
   it("sends a creature that died to its owner's graveyard", () => {
@@ -128,7 +128,7 @@ describe("planMotion: hidden information", () => {
 
   it("flies an opponent's discard from the middle of their hand", () => {
     const next = hand.map((c) => (c.id === 11 ? card(11, "Graveyard", THEM) : c));
-    expect(plan(state(hand), state(next)).pileFlights).toEqual([{ from: "hand:1", to: "graveyard:1", count: 1 }]);
+    expect(plan(state(hand), state(next)).pileFlights).toEqual([{ from: "hand:1", to: "graveyard:1", ids: [11] }]);
   });
 
   it("keeps move times fixed by distance alone, capped at 200 ms", () => {

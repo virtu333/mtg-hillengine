@@ -29,7 +29,8 @@ export type Place =
 export interface PileFlight {
   from: AnchorKey;
   to: AnchorKey;
-  count: number;
+  /** The cards that made the trip; one flight is drawn for all of them. */
+  ids: ObjectId[];
 }
 
 export interface MotionPlan {
@@ -183,8 +184,8 @@ export function planMotion({ prev, next, events, viewer }: PlanInput): MotionPla
         const to = anchorOf(after.zone, after.owner);
         if (from && to && from !== to) {
           const flightKey = `${from}>${to}`;
-          const flight = flights.get(flightKey) ?? { from, to, count: 0 };
-          flight.count += 1;
+          const flight = flights.get(flightKey) ?? { from, to, ids: [] };
+          flight.ids.push(id);
           flights.set(flightKey, flight);
         }
       }
