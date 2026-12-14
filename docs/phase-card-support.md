@@ -17,7 +17,7 @@ staleness check: `python3 -I harness/card-trust/build_phase.py --check`).
 At v0.145.0, 13 of the 230 cards were not fully supported. After four rounds
 of fixes (PR #12, #19, Q, then the Dec 14 round), all 13 are fixed or cleared,
 and all 16 decks are fully supported. Standard as a whole went from 5,019 to
-5,045 of 5,473 names supported, and no card lost support.
+5,046 of 5,473 names supported (one of them from the Modern round), and no card lost support.
 
 | Card | Copies | Was | Now |
 |---|---|---|---|
@@ -152,7 +152,7 @@ at 5,035 of 5,473 names supported.
 
 ## Last gaps and St. Louis lists (Dec 14)
 
-All 17 seeded decks are now fully supported. Standard is at 5,045 of 5,473
+All 17 seeded decks are now fully supported. Standard is at 5,046 of 5,473
 names, and no card lost support.
 
 - **Petrified Hamlet** (CR 201.4a): "choose a land card name" now accepts only
