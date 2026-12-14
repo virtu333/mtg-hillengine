@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../server/app.ts';
 import { Store } from '../server/store.ts';
 import { cards, izzet } from './fixtures.ts';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from '../server/formats.ts';
 
 // Every match carries one format, from the Play link through ingest to the matchup grid.
@@ -407,6 +410,27 @@ describe('format backfill and the Standard reconciliation', () => {
   it('refuses a simulated study sent again under another format', async () => {
     expect((await call('POST', '/api/ingest/sim', { tool: { name: 'hillsim', version: '1' }, engine: { name: 'antikythera', version: '1' }, studies: [simStudy('s2')], controls: [] }, team)).status).toBe(201);
     expect((await call('POST', '/api/ingest/sim', { tool: { name: 'hillsim', version: '1' }, engine: { name: 'antikythera', version: '1' }, format: 'modern', studies: [simStudy('s2')], controls: [] }, team)).status).toBe(400);
+  });
+
+  it('snapshots the database before an admin writes formats', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'fmt-'));
+    store = new Store(path.join(dir, 'workspace.sqlite'));
+    app = createApp({ store, cards, teamPassword: 'team-secret' });
+    cookie = '';
+    expect((await call('POST', '/api/auth/signup', { name: 'Sam', password: 'long enough', invite: 'team-secret' })).status).toBe(201);
+    await standardStore();
+    const r = await call('POST', '/api/admin/formats/backfill', undefined, team);
+    expect(r.json.plan.matches.toWrite).toHaveLength(6);
+    expect(r.json.reconciliation.ok).toBe(true);
+    expect(readdirSync(dir)).toContain(r.json.snapshot);
+    // The snapshot is the database as it was: no formats written.
+    const before = new Store(path.join(dir, r.json.snapshot));
+    expect(before.all<any>('matches').every((m) => !m.format)).toBe(true);
+    before.close();
+    // Nothing left to write, so a second press takes no snapshot.
+    expect((await call('POST', '/api/admin/formats/backfill', undefined, team)).json.snapshot).toBeUndefined();
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
   });
 
   it('is for admins only', async () => {

@@ -1092,6 +1092,7 @@ pub(crate) fn kind_continuity(kind: GameActionKind) -> KindContinuity {
         | GameActionKind::PlayFaceDown
         | GameActionKind::TurnFaceUp
         | GameActionKind::SubmitSideboard
+        | GameActionKind::WithdrawSideboard
         | GameActionKind::ChoosePlayDraw
         | GameActionKind::ChooseStartingPlayer
         | GameActionKind::ChooseDrawStepPlayer
@@ -2859,10 +2860,10 @@ fn sideboard_projection(
     state: &GameState,
     semantic_owner: PlayerId,
 ) -> Result<Option<SideboardProjection>, InteractionReasonCode> {
-    let WaitingFor::BetweenGamesSideboard { player, .. } = waiting_for else {
+    let WaitingFor::BetweenGamesSideboard { pending, .. } = waiting_for else {
         return Ok(None);
     };
-    if *player != semantic_owner {
+    if !pending.iter().any(|entry| entry.player == semantic_owner) {
         return Err(InteractionReasonCode::InvalidAuthorityState);
     }
     let pool = state
@@ -6581,6 +6582,7 @@ fn project_action_payload(
     match action {
         GameAction::PassPriority
         | GameAction::CancelCast
+        | GameAction::WithdrawSideboard
         | GameAction::BackToManaPayment
         | GameAction::KeepAllCopyTargets
         | GameAction::RollPlanarDie
@@ -7561,6 +7563,7 @@ fn action_code(action: &GameAction) -> InteractionActionCode {
         GameAction::PlayFaceDown { .. } => InteractionActionCode::PlayFaceDown,
         GameAction::TurnFaceUp { .. } => InteractionActionCode::TurnFaceUp,
         GameAction::SubmitSideboard { .. } => InteractionActionCode::SubmitSideboard,
+        GameAction::WithdrawSideboard => InteractionActionCode::WithdrawSideboard,
         GameAction::ChoosePlayDraw { .. } => InteractionActionCode::ChoosePlayDraw,
         GameAction::ChooseStartingPlayer { .. } => InteractionActionCode::ChooseStartingPlayer,
         GameAction::ChooseDrawStepPlayer { .. } => InteractionActionCode::ChooseDrawStepPlayer,
@@ -13803,6 +13806,7 @@ mod continuity_tests {
             | GameActionKind::PlayFaceDown
             | GameActionKind::TurnFaceUp
             | GameActionKind::SubmitSideboard
+            | GameActionKind::WithdrawSideboard
             | GameActionKind::ChoosePlayDraw
             | GameActionKind::ChooseStartingPlayer
             | GameActionKind::ChooseDrawStepPlayer

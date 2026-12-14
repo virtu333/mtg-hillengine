@@ -775,12 +775,13 @@ fn drawn_game_one_returns_the_choice_to_its_chooser() {
     handle_game_over_transition(&mut state);
     assert_eq!(state.match_score.draws, 1);
     for submission in 0..2 {
-        let WaitingFor::BetweenGamesSideboard { player, .. } = state.waiting_for else {
+        let WaitingFor::BetweenGamesSideboard { ref pending, .. } = state.waiting_for else {
             panic!(
                 "submission {submission} waits on a sideboard, got {:?}",
                 state.waiting_for
             );
         };
+        let player = pending[0].player;
         apply(
             &mut state,
             player,

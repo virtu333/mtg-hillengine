@@ -12,7 +12,16 @@ import { FORMATS } from './legality.ts';
 
 export interface Interval { p: number; lo: number; hi: number }
 
-export interface SimDeckIn { name: string; hash: string; pilot: string; list: string; unverified: { name: string; status: string; note?: string }[] }
+export interface SimDeckIn {
+  name: string; hash: string; pilot: string; list: string; unverified: { name: string; status: string; note?: string }[];
+  /** Sideboarding in games 2 and 3: where the plan came from and what it swaps (best of three). */
+  board?: { source: 'guide' | 'default' | 'none'; summary: string; games_play: number; games_draw: number };
+}
+
+/** How the decks sideboarded in a report: frozen guides (default plan where none fits), the default plan, or not at all. */
+export type BoardMode = 'guides' | 'default' | 'none';
+/** Reports from before sideboarding have no mode: nobody sideboarded. */
+export const boardMode = (m: unknown): BoardMode => (m === 'guides' || m === 'default' ? m : 'none');
 
 /** A study as the simulator writes it. */
 export interface SimStudyIn {
@@ -46,6 +55,7 @@ export interface SimReport {
   /** The format every study was played in. Reports without it are Standard (hillsim plays Standard only). */
   format?: string;
   engine: { name: string; version: string };
+  board?: BoardMode;
   studies: SimStudyIn[];
   controls: SimControlIn[];
 }
@@ -85,6 +95,8 @@ export interface SimStudy {
   controls: { a?: boolean; b?: boolean };
   digest: string;
   replayCheck: string;
+  /** Best of three: how each side sideboarded. Unset on studies stored before sideboarding: nobody did. */
+  board?: { mode: BoardMode; a?: string; b?: string };
   receivedAt: string;
 }
 
@@ -114,6 +126,7 @@ export function validateSimReport(r: any): string[] {
     const u = s?.unresolved;
     if (!u || !Number.isInteger(u.unfinished) || !Number.isInteger(u.engine_errors)) p.push(`${at}.unresolved needs unfinished and engine_errors counts.`);
   });
+  if (r.board !== undefined && !['guides', 'default', 'none'].includes(r.board)) p.push('board must be guides, default or none.');
   if (r.controls !== undefined && !(Array.isArray(r.controls) && r.controls.every((c: any) => str(c?.hash) && str(c?.pilot) && typeof c?.pass === 'boolean'))) p.push('controls must be a list of { hash, pilot, pass }.');
   return p;
 }
@@ -141,13 +154,20 @@ export interface SimCell {
   unverified: number;
   oppUnverified: number;
   controls: { me?: boolean; opp?: boolean };
+  /** How each side sideboarded, in a line. */
+  board: { me?: string; opp?: string };
 }
 
 export interface SimMatrix { rows: { deck: Deck; cells: Record<Id, SimCell> }[]; columns: Deck[]; pilots: string[]; pilot: string }
 
-/** The pilot both sides used (or "a / b" when they differ), with the unit when it isn't best of three. */
-export const pilotKey = (s: Pick<SimStudy, 'aPilot' | 'bPilot' | 'unit'>) =>
-  (s.aPilot === s.bPilot ? s.aPilot : [s.aPilot, s.bPilot].sort().join(' / ')) + (s.unit === 'bo3' ? '' : ', game 1');
+const BOARD_LABEL: Record<BoardMode, string> = { guides: '', default: ', default sideboarding', none: ', no sideboarding' };
+
+/**
+ * The pilot both sides used (or "a / b" when they differ), with the unit when it isn't best of three
+ * and the sideboarding when it isn't guides. Results with different sideboarding never share a grid.
+ */
+export const pilotKey = (s: Pick<SimStudy, 'aPilot' | 'bPilot' | 'unit' | 'board'>) =>
+  (s.aPilot === s.bPilot ? s.aPilot : [s.aPilot, s.bPilot].sort().join(' / ')) + (s.unit === 'bo3' ? BOARD_LABEL[boardMode(s.board?.mode)] : ', game 1');
 
 const flip = (r: Record3): Record3 => ({ w: r.l, l: r.w, d: r.d });
 const mp = (r: Record3) => (r.w + r.l + r.d ? (3 * r.w + r.d) / (r.w + r.l + r.d) : undefined);
@@ -190,6 +210,7 @@ export function buildSimMatrix(decks: Deck[], versions: { id: Id; deckId: Id }[]
         unverified: flipped ? s.unverified.b : s.unverified.a,
         oppUnverified: flipped ? s.unverified.a : s.unverified.b,
         controls: flipped ? { me: s.controls.b, opp: s.controls.a } : { me: s.controls.a, opp: s.controls.b },
+        board: flipped ? { me: s.board?.b, opp: s.board?.a } : { me: s.board?.a, opp: s.board?.b },
       };
     };
     put(a, b, false);

@@ -1,247 +1,247 @@
-name	status	team	note	decks
-Abandoned Air Temple	supported	yes		boros-momo selesnya-aggro
-Abrade	supported			izzet-spellementals
-Amalia Benavides Aguirre	supported			lifegain
-Ambitious Augmenter	supported	yes		selesnya-aggro
-Ancestral Anger	supported			izzet-prowess
-Annul	supported	yes		dimir-midrange izzet-mission
-Anthropological Mission	supported			izzet-mission
-Assemble the Players	supported	yes		selesnya-landfall
-Aunt May	supported			lifegain
-Authority of the Consuls	supported			boros-momo
-Avatar's Wrath	supported	yes		azorius-momo
-Ba Sing Se	supported	yes		mono-green-landfall selesnya-landfall
-Balmor, Battlemage Captain	supported			izzet-prowess
-Bejeweled Warg	supported	yes		selesnya-aggro
-Beza, the Bounding Spring	supported			4c-control
-Biotech Specialist	supported			4c-sacrifice jund-sacrifice
-Bitter Triumph	supported	yes		4c-sacrifice dimir-control dimir-midrange dimir-reanimator
-Blazemire Verge	supported			4c-sacrifice jund-sacrifice
-Blood Crypt	supported			4c-sacrifice jund-sacrifice
-Blooming Marsh	supported			4c-sacrifice jund-sacrifice
-Bothersome Noisemaker	supported			izzet-mission izzet-spellementals
-Brightglass Gearhulk	supported	yes		selesnya-aggro
-Burst Lightning	supported			izzet-mission izzet-prowess izzet-spellementals mono-red-aggro
-Bushwhack	supported	yes		mono-green-landfall
-Callous Sell-Sword	supported			izzet-prowess
-Captain James T. Kirk	supported			boros-momo mono-red-aggro
-Captain Marvel, Earth's Protector	fixed		power-up reduction only took off generic mana; colored mana in her cost now reduces colored mana (CR 702.193b, 118.7). team_meta_triage.rs captain_marvel_*	azorius-control
-Carnivorous Cultivator	supported	yes		mono-green-landfall selesnya-landfall
-Case of the Uneaten Feast	fixed		creature cards in the graveyard couldn't be cast after the Case was sacrificed (CR 611.2c). team_meta_triage.rs case_of_the_uneaten_feast_*	lifegain
-Cavern of Souls	supported	yes		dimir-control dimir-reanimator izzet-spellementals
-Clarion Conqueror	supported	yes		boros-momo selesnya-aggro selesnya-landfall
-Colorstorm Stallion	supported			izzet-prowess izzet-spellementals
-Concealed Courtyard	supported			lifegain
-Consult the Star Charts	supported			4c-control azorius-control izzet-mission
-Cori Mountain Monastery	supported			4c-control
-Countersculpt	supported			azorius-control
-Crystal Barricade	supported			lifegain
-Curious Farm Animals	supported	yes		azorius-momo
-Day of Black Sun	supported	yes		dimir-control dimir-midrange dimir-reanimator
-Day of Judgment	supported			4c-control azorius-control lifegain
-Daydream	supported	yes		azorius-momo
-Deadly Cover-Up	supported	yes		dimir-control dimir-midrange dimir-reanimator
-Deadly Precision	supported			jund-sacrifice
-Deathmark	supported			jund-sacrifice
-Deceit	supported	yes		dimir-control dimir-reanimator
-Defend the Rider	supported	yes		mono-green-landfall
-Deserted Beach	supported			azorius-control
-Disdainful Stroke	supported	yes		dimir-control dimir-midrange dimir-reanimator izzet-spellementals
-Doomsday Excruciator	supported			dimir-reanimator
-Doorkeeper Thrull	supported	yes		selesnya-aggro selesnya-landfall
-Drake Hatcher	supported			izzet-prowess
-Dream Beavers	supported	yes		dimir-midrange
-Duress	supported	yes		4c-sacrifice dimir-control dimir-midrange dimir-reanimator jund-sacrifice lifegain
-Earthbender Ascension	supported	yes		mono-green-landfall selesnya-landfall
-Eddymurk Crab	supported			izzet-spellementals
-Elusive Otter	supported			izzet-prowess
-Elven Passage	supported	yes		mono-green-landfall selesnya-landfall
-Emberheart Challenger	supported			mono-red-aggro
-Emeritus of Ideation	supported	yes		4c-control azorius-control dimir-control dimir-reanimator
-Enduring Curiosity	supported	yes		dimir-midrange
-Enduring Innocence	false-alarm		crates/engine/tests/integration/team_meta_triage.rs enduring_innocence_*	lifegain
-Engineered Explosives	supported	yes		dimir-control izzet-mission
-Enlightened Confidant	supported			lifegain
-Erode	supported	yes		azorius-control boros-momo lifegain selesnya-aggro selesnya-landfall
-Escape Tunnel	supported	yes		mono-green-landfall
-Essence Burn	supported			izzet-mission
-Essence Channeler	supported			lifegain
-Exorcise	supported	yes		azorius-momo
-Fabled Passage	supported	yes		mono-green-landfall selesnya-landfall
-Federation Outpost	supported			lifegain
-Fire Magic	supported			4c-control 4c-sacrifice izzet-mission izzet-spellementals jund-sacrifice
-Flashback	supported			4c-control izzet-mission
-Flashfreeze	supported	yes		4c-control dimir-control dimir-midrange dimir-reanimator izzet-mission izzet-spellementals
-Floodfarm Verge	supported	yes		azorius-control azorius-momo
-Floodpits Drowner	supported	yes		dimir-midrange
-Flow State	supported			izzet-spellementals
-Fountainport	supported	yes		azorius-control dimir-midrange
-Full Bore	supported			izzet-prowess
-Gene Pollinator	supported			4c-sacrifice jund-sacrifice
-Georgiou, Terran Emperor	supported			dimir-reanimator
-Get Lost	supported	yes		azorius-control azorius-momo
-Ghost Vacuum	supported			4c-sacrifice dimir-reanimator izzet-mission izzet-spellementals lifegain mono-red-aggro
-Giant Cindermaw	supported			mono-red-aggro
-Gleaming Bastion	supported	yes		azorius-momo
-Gloomlake Verge	supported	yes		4c-control dimir-control dimir-midrange dimir-reanimator
-Godless Shrine	supported			4c-control lifegain
-Great Arashin City	supported			lifegain
-Great Hall of the Biblioplex	supported			4c-control izzet-mission
-Greedy Freebooter	supported			4c-sacrifice jund-sacrifice
-Guerrilla Gorilla	supported			4c-sacrifice jund-sacrifice
-Guiding Hydra	supported	yes		azorius-momo boros-momo selesnya-aggro
-Haliya, Guided by Light	supported			lifegain
-Hallowed Fountain	supported	yes		4c-control azorius-control azorius-momo
-Hard-Hitting Question	supported	yes		mono-green-landfall
-Harvester of Misery	supported	yes		dimir-control dimir-reanimator
-Head of the Hunt	checked	yes	opposing creatures that would die are exiled and make a Wolf; ours still die. team_meta_triage.rs head_of_the_hunt_*	dimir-midrange
-Hearth Elemental	supported			izzet-spellementals
-Hexing Squelcher	supported			mono-red-aggro
-Hidden Lair	supported	yes		dimir-midrange
-Hinterland Sanctifier	supported			lifegain
-Hired Claw	supported			mono-red-aggro
-Hushwood Verge	supported	yes		selesnya-aggro
-Icetill Explorer	supported	yes		mono-green-landfall selesnya-landfall
-Ill-Timed Explosion	supported			izzet-spellementals
-Impractical Joke	supported			izzet-mission izzet-spellementals mono-red-aggro
-Inevitable Defeat	supported			4c-control
-Inspiring Vantage	supported			boros-momo
-Into the Flood Maw	supported			izzet-mission izzet-prowess
-Jace's Machinations	supported			azorius-control
-Jeskai Revelation	supported			4c-control
-Kaito, Bane of Nightmares	supported	yes		dimir-midrange
-Karn, Argent Defender	supported	yes		mono-green-landfall
-Leatherhead, Swamp Stalker	supported	yes		4c-sacrifice jund-sacrifice selesnya-aggro selesnya-landfall
-Liliana the Faultless	supported			lifegain
-Lively Dirge	supported			4c-sacrifice jund-sacrifice
-Llanowar Elves	supported	yes		mono-green-landfall selesnya-aggro selesnya-landfall
-Long River's Pull	supported			izzet-mission
-Lumbering Worldwagon	supported	yes		mono-green-landfall
-Lunar Convocation	supported			lifegain
-M.O.D.O.K.	supported	yes		dimir-control dimir-reanimator
-Maelstrom Pulse	supported			4c-sacrifice
-Magda, the Hoardmaster	supported			4c-sacrifice jund-sacrifice
-Malcolm, Alluring Scoundrel	fixed	yes	'you may cast the discarded card' had no referent, so accepting cast nothing; now casts the card the trigger discarded (CR 608.2c). team_meta_triage.rs malcolm_alluring_scoundrel_*	azorius-momo
-Manifold Mouse	supported			mono-red-aggro
-Master of Barbs	supported			mono-red-aggro
-Meltstrider's Resolve	supported	yes		selesnya-aggro
-Meticulous Archive	supported			azorius-control
-Michelangelo, Weirdness to 11	supported	yes		selesnya-aggro
-Mightform Harmonizer	supported	yes		mono-green-landfall
-Mistrise Village	supported			4c-control
-Momo, Friendly Flier	supported	yes		azorius-momo boros-momo
-Moseo, Vein's New Dean	supported			lifegain
-Mossborn Hydra	supported	yes		mono-green-landfall selesnya-landfall
-Multiversal Passage	supported	yes		4c-control azorius-momo boros-momo dimir-control dimir-midrange izzet-mission izzet-prowess lifegain selesnya-aggro
-Negate	supported	yes		4c-control azorius-control dimir-control izzet-spellementals
-No More Lies	supported	yes		4c-control azorius-control azorius-momo
-Nova Hellkite	supported			boros-momo mono-red-aggro
-Nurturing Pixie	supported	yes		azorius-momo boros-momo
-Obsessive Pursuit	supported			4c-sacrifice jund-sacrifice
-Octopus Form	supported			izzet-prowess
-Opt	supported			izzet-mission izzet-prowess izzet-spellementals
-Ouroboroid	supported	yes		selesnya-aggro
-Outrageous Robbery	supported			4c-control
-Overgrown Tomb	supported			jund-sacrifice
-Overlord of the Balemurk	supported			dimir-reanimator
-Pawpatch Recruit	supported	yes		selesnya-aggro
-Petrified Hamlet	gap		naming isn't limited to land names; any card name is accepted. Plays correctly if a land is named	azorius-control izzet-mission
-Pinnacle Starcage	supported			azorius-control
-Pompous Battlemage	supported			izzet-prowess
-Practiced Offense	supported	yes		azorius-momo boros-momo selesnya-aggro selesnya-landfall
-Prismari Charm	supported			izzet-spellementals
-Professor Dellian Fel	supported			lifegain
-Pyrrhic Strike	fixed		'choose both instead' allowed one mode; blight is now asked before modes, and not offered when both modes can't be chosen (CR 700.2, 601.2b). team_meta_triage.rs pyrrhic_strike_*	lifegain
-Q, Stacking the Deck	fixed		the granted 'create a copy of this card. You may cast the copy' ability wasn't parsed; now it lasts while the card is exiled, can be activated from exile, and casts the copy paying its mana cost (CR 707.12, 113.6b, 611.2a). team_meta_triage.rs q_stacking_the_deck_*	4c-sacrifice jund-sacrifice
-Quantum Riddler	supported	yes		azorius-momo izzet-prowess
-Quark's Bar	supported			mono-red-aggro
-Ral, Crackling Wit	supported			izzet-mission
-Ravenous Cosmozoan	supported			izzet-spellementals
-Requiting Hex	supported	yes		dimir-control dimir-midrange dimir-reanimator
-Rest in Peace	supported	yes		azorius-control azorius-momo boros-momo
-Restless Anchorage	supported			azorius-control
-Restless Reef	supported	yes		dimir-control dimir-midrange dimir-reanimator
-Riverpyre Verge	supported			izzet-mission izzet-prowess izzet-spellementals
-Rockface Village	supported			mono-red-aggro
-Sacred Foundry	supported			4c-control boros-momo
-Sage of the Skies	supported	yes		azorius-momo boros-momo
-Salt Vampire	supported	yes		dimir-control dimir-midrange lifegain
-Sandman, Shifting Scoundrel	supported	yes		mono-green-landfall selesnya-landfall
-Sapling Nursery	supported	yes		mono-green-landfall selesnya-landfall
-Sazh's Chocobo	supported	yes		mono-green-landfall selesnya-landfall
-Seam Rip	supported	yes		azorius-control azorius-momo boros-momo lifegain selesnya-aggro
-Sear	supported			4c-control izzet-mission izzet-prowess mono-red-aggro
-Seasoned Cryomancer	fixed	yes	the reflexive 'tap up to that many target creatures and stun them' after discarding wasn't parsed; 'that many' counts nonland discards (CR 603.12). team_meta_triage.rs seasoned_cryomancer_*	dimir-control dimir-reanimator
-Secret Identity	supported			izzet-prowess
-Settle the Wreckage	supported			azorius-control
-Shattered Acolyte	supported			lifegain
-Shattered Sanctum	supported			4c-control
-Sheltered by Ghosts	supported	yes		boros-momo selesnya-aggro selesnya-landfall
-Shipwreck Marsh	supported	yes		dimir-control dimir-reanimator
-Shoot the Sheriff	supported	yes		dimir-midrange jund-sacrifice
-Skateboard	supported	yes		selesnya-aggro
-Sleight of Hand	supported			izzet-mission izzet-prowess izzet-spellementals
-Slickshot Show-Off	supported			izzet-prowess
-Smaug the Magnificent	supported			4c-sacrifice jund-sacrifice
-Soul-Guide Lantern	supported			izzet-prowess
-Soulstone Sanctuary	supported	yes		dimir-midrange mono-red-aggro
-Spell Pierce	supported			izzet-mission izzet-prowess izzet-spellementals
-Spell Snare	supported	yes		4c-control azorius-control dimir-control dimir-midrange izzet-mission izzet-spellementals
-Sphinx of False Conclusions	supported	yes		azorius-control azorius-momo dimir-control
-Spider-Sense	supported			izzet-spellementals
-Spirebluff Canal	supported			izzet-mission izzet-prowess izzet-spellementals
-Springleaf Drum	supported	yes		azorius-momo boros-momo
-Spyglass Siren	false-alarm	yes	crates/engine/tests/integration/team_meta_triage.rs spyglass_siren_*	dimir-midrange
-Stadium Headliner	supported			mono-red-aggro
-Starfield Shepherd	supported	yes		azorius-momo boros-momo
-Starscape Cleric	supported			lifegain
-Starting Town	supported	yes		4c-sacrifice boros-momo dimir-midrange izzet-prowess jund-sacrifice lifegain selesnya-aggro
-Steam Vents	supported			4c-control izzet-mission izzet-prowess izzet-spellementals
-Steamcore Scholar	supported	yes		azorius-momo
-Stock Up	supported			4c-control izzet-mission izzet-spellementals
-Stomping Ground	supported			4c-sacrifice jund-sacrifice
-Storm, Windrider	false-alarm		crates/engine/tests/integration/team_meta_triage.rs storm_windrider_*	4c-sacrifice
-Stormcarved Coast	supported			4c-control izzet-mission izzet-spellementals
-Strategic Betrayal	supported	yes		4c-control dimir-midrange dimir-reanimator jund-sacrifice
-Sunbillow Verge	supported			4c-control boros-momo
-Sunderflock	supported			izzet-spellementals
-Sundown Pass	supported			4c-control
-Sunspine Lynx	fixed		'Damage can't be prevented' on a permanent was a one-shot effect; now a static (CR 615.12). team_meta_triage.rs sunspine_lynx_*	boros-momo mono-red-aggro
-Superior Spider-Man	supported	yes		dimir-control dimir-reanimator
-Surrak, Elusive Hunter	supported	yes		selesnya-aggro
-Tablet of Discovery	supported			4c-control
-Temple Garden	supported	yes		selesnya-aggro selesnya-landfall
-Terminal Criticism	supported			jund-sacrifice
-Test of Courage	supported	yes		4c-sacrifice jund-sacrifice mono-green-landfall
-The Legend of Roku	supported			mono-red-aggro
-The Misty Mountains Cold	supported			4c-sacrifice
-The Naked Time	supported			boros-momo mono-red-aggro
-The Ooze	fixed		Mutagen count read the Ooze's counters instead of the creature that left. team_meta_triage.rs the_ooze_*	4c-sacrifice jund-sacrifice
-The Sackville-Bagginses	supported			4c-sacrifice jund-sacrifice
-The Theorist, Jace Beleren	false-alarm	yes	crates/engine/tests/integration/team_meta_the_theorist_bounce.rs	azorius-control azorius-momo dimir-control dimir-reanimator
-The Unicomplex	supported	yes		dimir-control
-The Wondrous Wasp	supported	yes		dimir-midrange
-Theorist's Sanctum	supported			azorius-control
-Theorix Charm	supported			dimir-reanimator
-Thor, God of Thunder	supported			4c-control
-Thornspire Verge	supported			4c-sacrifice
-Three Steps Ahead	supported	yes		azorius-control dimir-control
-Tishana's Tidebinder	supported	yes		dimir-midrange
-Together as One	supported			4c-control
-Torch the Tower	supported			4c-sacrifice boros-momo izzet-mission jund-sacrifice mono-red-aggro
-Torpor Orb	supported	yes		azorius-control selesnya-landfall
-Traumatic Critique	supported			izzet-mission izzet-spellementals
-Uldaros Theorix	fixed	yes	'up to one card of each card type' was one card, and the copy cast wasn't parsed; now one per card type and free copies with total mana value 6 or less (CR 707.12, 608.2d). team_meta_triage.rs uldaros_theorix_*	dimir-control dimir-reanimator
-Umbral Collar Zealot	supported			4c-sacrifice jund-sacrifice
-Undercity Sewers	supported	yes		dimir-control dimir-reanimator
-Vengeful Tracker	supported			mono-red-aggro
-Vicious Rivalry	supported			4c-sacrifice jund-sacrifice
-Vraska's Final Mercy	supported	yes		dimir-control
-Wan Shi Tong, Librarian	supported	yes		azorius-control dimir-midrange
-Wastewood Verge	supported			jund-sacrifice
-Watery Grave	supported	yes		dimir-control dimir-midrange dimir-reanimator
-We Say Thee Nay!	supported	yes		dimir-midrange
-Wild Ride	supported			izzet-prowess
-Winternight Stories	supported			dimir-reanimator izzet-spellementals
-Witherbloom Charm	supported			jund-sacrifice
-Wolverine, Fierce Fighter	supported			4c-sacrifice jund-sacrifice
+name	status	team	note	decks	copies	legal	wave	sim
+Abandoned Air Temple	supported	yes		boros-momo selesnya-aggro	3+0	legal		declared
+Abrade	supported			izzet-spellementals	1+1	legal		declared
+Amalia Benavides Aguirre	supported			lifegain	4+0	legal		declared
+Ambitious Augmenter	supported	yes		selesnya-aggro	4+0	legal		declared
+Ancestral Anger	supported			izzet-prowess	4+0	legal		declared
+Annul	supported	yes		dimir-midrange:sb izzet-mission:sb	0+3	legal		declared
+Anthropological Mission	supported			izzet-mission	4+0	legal		declared
+Assemble the Players	supported	yes		selesnya-landfall:sb	0+1	legal		declared
+Aunt May	supported			lifegain	1+0	legal		declared
+Authority of the Consuls	supported			boros-momo:sb	0+2	legal		declared
+Avatar's Wrath	supported	yes		azorius-momo:sb	0+2	legal		declared
+Ba Sing Se	supported	yes		mono-green-landfall selesnya-landfall	6+0	legal		declared
+Balmor, Battlemage Captain	supported			izzet-prowess	1+0	legal		declared
+Bejeweled Warg	supported	yes		selesnya-aggro	4+0	legal		declared
+Beza, the Bounding Spring	supported			4c-control:sb	0+2	legal		declared
+Biotech Specialist	supported			4c-sacrifice jund-sacrifice	8+0	legal		declared
+Bitter Triumph	supported	yes		4c-sacrifice dimir-control dimir-midrange dimir-reanimator	8+1	legal		declared
+Blazemire Verge	supported			4c-sacrifice jund-sacrifice	4+0	legal		declared
+Blood Crypt	supported			4c-sacrifice jund-sacrifice	7+0	legal		declared
+Blooming Marsh	supported			4c-sacrifice jund-sacrifice	8+0	legal		declared
+Bothersome Noisemaker	supported			izzet-mission:sb izzet-spellementals:sb	0+5	legal		declared
+Brightglass Gearhulk	supported	yes		selesnya-aggro	2+1	legal		declared
+Burst Lightning	supported			izzet-mission izzet-prowess:sb izzet-spellementals mono-red-aggro	7+2	legal		declared
+Bushwhack	supported	yes		mono-green-landfall	2+0	legal		declared
+Callous Sell-Sword	supported			izzet-prowess	4+0	legal		declared
+Captain James T. Kirk	supported			boros-momo mono-red-aggro	7+0	legal		declared
+Captain Marvel, Earth's Protector	fixed		power-up reduction only took off generic mana; colored mana in her cost now reduces colored mana (CR 702.193b, 118.7). team_meta_triage.rs captain_marvel_*	azorius-control	1+1	legal		declared
+Carnivorous Cultivator	supported	yes		mono-green-landfall selesnya-landfall	8+0	legal		declared
+Case of the Uneaten Feast	fixed		creature cards in the graveyard couldn't be cast after the Case was sacrificed (CR 611.2c). team_meta_triage.rs case_of_the_uneaten_feast_*	lifegain	4+0	legal		declared
+Cavern of Souls	supported	yes		dimir-control dimir-reanimator izzet-spellementals	5+0	legal		declared
+Clarion Conqueror	supported	yes		boros-momo:sb selesnya-aggro:sb selesnya-landfall:sb	0+10	legal		declared
+Colorstorm Stallion	supported			izzet-prowess:sb izzet-spellementals:sb	0+5	legal		declared
+Concealed Courtyard	supported			lifegain	3+0	legal		declared
+Consult the Star Charts	supported			4c-control azorius-control izzet-mission	8+0	legal		declared
+Cori Mountain Monastery	supported			4c-control	1+0	legal		declared
+Countersculpt	supported			azorius-control	4+0	legal		declared
+Crystal Barricade	supported			lifegain:sb	0+1	legal		declared
+Curious Farm Animals	supported	yes		azorius-momo	1+0	legal		declared
+Day of Black Sun	supported	yes		dimir-control:sb dimir-midrange:sb dimir-reanimator:sb	0+6	legal		declared
+Day of Judgment	supported			4c-control azorius-control lifegain:sb	6+3	legal		declared
+Daydream	supported	yes		azorius-momo	4+0	legal		declared
+Deadly Cover-Up	supported	yes		dimir-control dimir-midrange:sb dimir-reanimator	3+2	legal		declared
+Deadly Precision	supported			jund-sacrifice	1+0	legal		declared
+Deathmark	supported			jund-sacrifice:sb	0+2	legal		declared
+Deceit	supported	yes		dimir-control dimir-reanimator	8+0	legal		declared
+Defend the Rider	supported	yes		mono-green-landfall:sb	0+3	legal		declared
+Deserted Beach	supported			azorius-control	4+0	legal		declared
+Disdainful Stroke	supported	yes		dimir-control:sb dimir-midrange:sb dimir-reanimator:sb izzet-spellementals:sb	0+4	legal		declared
+Doomsday Excruciator	supported			dimir-reanimator:sb	0+2	legal		declared
+Doorkeeper Thrull	supported	yes		selesnya-aggro:sb selesnya-landfall:sb	0+6	legal		declared
+Drake Hatcher	supported			izzet-prowess	2+0	legal		declared
+Dream Beavers	supported	yes		dimir-midrange	4+0	legal		declared
+Duress	supported	yes		4c-sacrifice:sb dimir-control:sb dimir-midrange:sb dimir-reanimator jund-sacrifice:sb lifegain:sb	3+17	legal		declared
+Earthbender Ascension	supported	yes		mono-green-landfall selesnya-landfall	8+0	legal		declared
+Eddymurk Crab	supported			izzet-spellementals	4+0	legal		declared
+Elusive Otter	supported			izzet-prowess	4+0	legal		declared
+Elven Passage	supported	yes		mono-green-landfall selesnya-landfall	8+0	legal		declared
+Emberheart Challenger	supported			mono-red-aggro	3+0	legal		declared
+Emeritus of Ideation	supported	yes		4c-control:sb azorius-control:sb dimir-control dimir-reanimator	2+5	legal		declared
+Enduring Curiosity	supported	yes		dimir-midrange	4+0	legal		declared
+Enduring Innocence	false-alarm		crates/engine/tests/integration/team_meta_triage.rs enduring_innocence_*	lifegain:sb	0+1	legal		declared
+Engineered Explosives	supported	yes		dimir-control:sb izzet-mission	1+1	legal		declared
+Enlightened Confidant	supported			lifegain	4+0	legal		declared
+Erode	supported	yes		azorius-control:sb boros-momo lifegain selesnya-aggro:sb selesnya-landfall:sb	3+4	legal		declared
+Escape Tunnel	supported	yes		mono-green-landfall	1+0	legal		declared
+Essence Burn	supported			izzet-mission:sb	0+2	legal		declared
+Essence Channeler	supported			lifegain:sb	0+1	legal		declared
+Exorcise	supported	yes		azorius-momo:sb	0+2	legal		declared
+Fabled Passage	supported	yes		mono-green-landfall selesnya-landfall	8+0	legal		declared
+Federation Outpost	supported			lifegain	3+0	legal		declared
+Fire Magic	supported			4c-control 4c-sacrifice:sb izzet-mission izzet-spellementals:sb jund-sacrifice:sb	3+6	legal		declared
+Flashback	supported			4c-control izzet-mission	6+0	legal		declared
+Flashfreeze	supported	yes		4c-control:sb dimir-control:sb dimir-midrange:sb dimir-reanimator:sb izzet-mission:sb izzet-spellementals:sb	0+10	legal		declared
+Floodfarm Verge	supported	yes		azorius-control azorius-momo	8+0	legal		declared
+Floodpits Drowner	supported	yes		dimir-midrange	3+0	legal		declared
+Flow State	supported			izzet-spellementals	3+0	legal		declared
+Fountainport	supported	yes		azorius-control dimir-midrange	3+0	legal		declared
+Full Bore	supported			izzet-prowess	4+0	legal		declared
+Gene Pollinator	supported			4c-sacrifice jund-sacrifice	8+0	legal		declared
+Georgiou, Terran Emperor	supported			dimir-reanimator:sb	0+2	legal		declared
+Get Lost	supported	yes		azorius-control azorius-momo	6+0	legal		declared
+Ghost Vacuum	supported			4c-sacrifice:sb dimir-reanimator:sb izzet-mission:sb izzet-spellementals:sb lifegain:sb mono-red-aggro:sb	0+8	legal		declared
+Giant Cindermaw	supported			mono-red-aggro:sb	0+2	legal		declared
+Gleaming Bastion	supported	yes		azorius-momo	2+0	legal		declared
+Gloomlake Verge	supported	yes		4c-control dimir-control dimir-midrange dimir-reanimator	14+0	legal		declared
+Godless Shrine	supported			4c-control lifegain	5+0	legal		declared
+Great Arashin City	supported			lifegain	2+0	legal		declared
+Great Hall of the Biblioplex	supported			4c-control izzet-mission	6+0	legal		declared
+Greedy Freebooter	supported			4c-sacrifice jund-sacrifice	8+0	legal		declared
+Guerrilla Gorilla	supported			4c-sacrifice:sb jund-sacrifice:sb	0+2	legal		declared
+Guiding Hydra	supported	yes		azorius-momo boros-momo selesnya-aggro	3+0	legal		declared
+Haliya, Guided by Light	supported			lifegain	4+0	legal		declared
+Hallowed Fountain	supported	yes		4c-control azorius-control azorius-momo	10+0	legal		declared
+Hard-Hitting Question	supported	yes		mono-green-landfall:sb	0+4	legal		declared
+Harvester of Misery	supported	yes		dimir-control:sb dimir-reanimator	1+1	legal		declared
+Head of the Hunt	checked	yes	opposing creatures that would die are exiled and make a Wolf; ours still die. team_meta_triage.rs head_of_the_hunt_*	dimir-midrange:sb	0+1	legal		declared
+Hearth Elemental	supported			izzet-spellementals	4+0	legal		declared
+Hexing Squelcher	supported			mono-red-aggro:sb	0+2	legal		declared
+Hidden Lair	supported	yes		dimir-midrange	2+0	legal		declared
+Hinterland Sanctifier	supported			lifegain	4+0	legal		declared
+Hired Claw	supported			mono-red-aggro	4+0	legal		declared
+Hushwood Verge	supported	yes		selesnya-aggro	4+0	legal		declared
+Icetill Explorer	supported	yes		mono-green-landfall selesnya-landfall	8+0	legal		declared
+Ill-Timed Explosion	supported			izzet-spellementals:sb	0+1	legal		declared
+Impractical Joke	supported			izzet-mission izzet-spellementals mono-red-aggro:sb	2+2	legal		declared
+Inevitable Defeat	supported			4c-control	4+0	legal		declared
+Inspiring Vantage	supported			boros-momo	3+0	legal		declared
+Into the Flood Maw	supported			izzet-mission izzet-prowess:sb	3+3	legal		declared
+Jace's Machinations	supported			azorius-control	3+0	legal		declared
+Jeskai Revelation	supported			4c-control	4+0	legal		declared
+Kaito, Bane of Nightmares	supported	yes		dimir-midrange	4+0	legal		declared
+Karn, Argent Defender	supported	yes		mono-green-landfall:sb	0+3	legal		declared
+Leatherhead, Swamp Stalker	supported	yes		4c-sacrifice:sb jund-sacrifice:sb selesnya-aggro:sb selesnya-landfall:sb	0+6	legal		declared
+Liliana the Faultless	supported			lifegain	1+0	legal		declared
+Lively Dirge	supported			4c-sacrifice jund-sacrifice	8+0	legal		declared
+Llanowar Elves	supported	yes		mono-green-landfall selesnya-aggro selesnya-landfall	12+0	legal		declared
+Long River's Pull	supported			izzet-mission	2+0	legal		declared
+Lumbering Worldwagon	supported	yes		mono-green-landfall	2+0	legal		declared
+Lunar Convocation	supported			lifegain	4+0	legal		declared
+M.O.D.O.K.	supported	yes		dimir-control dimir-reanimator:sb	1+2	legal		declared
+Maelstrom Pulse	supported			4c-sacrifice:sb	0+1	legal		declared
+Magda, the Hoardmaster	supported			4c-sacrifice jund-sacrifice	3+0	legal		declared
+Malcolm, Alluring Scoundrel	fixed	yes	'you may cast the discarded card' had no referent, so accepting cast nothing; now casts the card the trigger discarded (CR 608.2c). team_meta_triage.rs malcolm_alluring_scoundrel_*	azorius-momo	2+0	legal		declared
+Manifold Mouse	supported			mono-red-aggro	2+0	legal		declared
+Master of Barbs	supported			mono-red-aggro	4+0	legal		declared
+Meltstrider's Resolve	supported	yes		selesnya-aggro	2+0	legal		declared
+Meticulous Archive	supported			azorius-control	2+0	legal		declared
+Michelangelo, Weirdness to 11	supported	yes		selesnya-aggro	4+0	legal		declared
+Mightform Harmonizer	supported	yes		mono-green-landfall	3+0	legal		declared
+Mistrise Village	supported			4c-control	1+0	legal		declared
+Momo, Friendly Flier	supported	yes		azorius-momo boros-momo	8+0	legal		declared
+Moseo, Vein's New Dean	supported			lifegain	3+0	legal		declared
+Mossborn Hydra	supported	yes		mono-green-landfall selesnya-landfall	7+1	legal		declared
+Multiversal Passage	supported	yes		4c-control azorius-momo boros-momo dimir-control dimir-midrange izzet-mission izzet-prowess lifegain selesnya-aggro	19+0	legal		declared
+Negate	supported	yes		4c-control:sb azorius-control:sb dimir-control:sb izzet-spellementals:sb	0+6	legal		declared
+No More Lies	supported	yes		4c-control azorius-control azorius-momo:sb	6+2	legal		declared
+Nova Hellkite	supported			boros-momo mono-red-aggro	7+0	legal		declared
+Nurturing Pixie	supported	yes		azorius-momo boros-momo	5+0	legal		declared
+Obsessive Pursuit	supported			4c-sacrifice jund-sacrifice	8+0	legal		declared
+Octopus Form	supported			izzet-prowess:sb	0+1	legal		declared
+Opt	supported			izzet-mission izzet-prowess izzet-spellementals	11+0	legal		declared
+Ouroboroid	supported	yes		selesnya-aggro	4+0	legal		declared
+Outrageous Robbery	supported			4c-control:sb	0+1	legal		declared
+Overgrown Tomb	supported			jund-sacrifice	3+0	legal		declared
+Overlord of the Balemurk	supported			dimir-reanimator	2+0	legal		declared
+Pawpatch Recruit	supported	yes		selesnya-aggro	4+0	legal		declared
+Petrified Hamlet	gap		naming isn't limited to land names; any card name is accepted. Plays correctly if a land is named	azorius-control izzet-mission:sb	3+1	legal		declared
+Pinnacle Starcage	supported			azorius-control	1+0	legal		declared
+Pompous Battlemage	supported			izzet-prowess	4+0	legal		declared
+Practiced Offense	supported	yes		azorius-momo boros-momo selesnya-aggro selesnya-landfall	13+0	legal		declared
+Prismari Charm	supported			izzet-spellementals	4+0	legal		declared
+Professor Dellian Fel	supported			lifegain:sb	0+1	legal		declared
+Pyrrhic Strike	fixed		'choose both instead' allowed one mode; blight is now asked before modes, and not offered when both modes can't be chosen (CR 700.2, 601.2b). team_meta_triage.rs pyrrhic_strike_*	lifegain:sb	0+2	legal		declared
+Q, Stacking the Deck	fixed		the granted 'create a copy of this card. You may cast the copy' ability wasn't parsed; now it lasts while the card is exiled, can be activated from exile, and casts the copy paying its mana cost (CR 707.12, 113.6b, 611.2a). team_meta_triage.rs q_stacking_the_deck_*	4c-sacrifice:sb jund-sacrifice:sb	0+2	legal		declared
+Quantum Riddler	supported	yes		azorius-momo izzet-prowess:sb	4+3	legal		declared
+Quark's Bar	supported			mono-red-aggro	4+0	legal		declared
+Ral, Crackling Wit	supported			izzet-mission	3+0	legal		declared
+Ravenous Cosmozoan	supported			izzet-spellementals:sb	0+1	legal		declared
+Requiting Hex	supported	yes		dimir-control dimir-midrange dimir-reanimator	11+1	legal		declared
+Rest in Peace	supported	yes		azorius-control:sb azorius-momo:sb boros-momo:sb	0+6	legal		declared
+Restless Anchorage	supported			azorius-control	1+0	legal		declared
+Restless Reef	supported	yes		dimir-control dimir-midrange dimir-reanimator	8+0	legal		declared
+Riverpyre Verge	supported			izzet-mission izzet-prowess izzet-spellementals	12+0	legal		declared
+Rockface Village	supported			mono-red-aggro	4+0	legal		declared
+Sacred Foundry	supported			4c-control boros-momo	7+0	legal		declared
+Sage of the Skies	supported	yes		azorius-momo boros-momo	8+0	legal		declared
+Salt Vampire	supported	yes		dimir-control dimir-midrange lifegain	7+2	legal		declared
+Sandman, Shifting Scoundrel	supported	yes		mono-green-landfall:sb selesnya-landfall:sb	0+4	legal		declared
+Sapling Nursery	supported	yes		mono-green-landfall selesnya-landfall	8+0	legal		declared
+Sazh's Chocobo	supported	yes		mono-green-landfall selesnya-landfall	8+0	legal		declared
+Seam Rip	supported	yes		azorius-control azorius-momo:sb boros-momo:sb lifegain selesnya-aggro	8+6	legal		declared
+Sear	supported			4c-control izzet-mission izzet-prowess:sb mono-red-aggro:sb	3+2	legal		declared
+Seasoned Cryomancer	fixed	yes	the reflexive 'tap up to that many target creatures and stun them' after discarding wasn't parsed; 'that many' counts nonland discards (CR 603.12). team_meta_triage.rs seasoned_cryomancer_*	dimir-control dimir-reanimator	6+0	legal		declared
+Secret Identity	supported			izzet-prowess	3+0	legal		declared
+Settle the Wreckage	supported			azorius-control:sb	0+1	legal		declared
+Shattered Acolyte	supported			lifegain:sb	0+2	legal		declared
+Shattered Sanctum	supported			4c-control	2+0	legal		declared
+Sheltered by Ghosts	supported	yes		boros-momo:sb selesnya-aggro:sb selesnya-landfall	3+5	legal		declared
+Shipwreck Marsh	supported	yes		dimir-control dimir-reanimator	7+0	legal		declared
+Shoot the Sheriff	supported	yes		dimir-midrange jund-sacrifice:sb	2+1	legal		declared
+Skateboard	supported	yes		selesnya-aggro:sb	0+1	legal		declared
+Sleight of Hand	supported			izzet-mission izzet-prowess izzet-spellementals	12+0	legal		declared
+Slickshot Show-Off	supported			izzet-prowess	4+0	legal		declared
+Smaug the Magnificent	supported			4c-sacrifice jund-sacrifice	2+0	legal		declared
+Soul-Guide Lantern	supported			izzet-prowess:sb	0+1	legal		declared
+Soulstone Sanctuary	supported	yes		dimir-midrange mono-red-aggro	3+0	legal		declared
+Spell Pierce	supported			izzet-mission izzet-prowess:sb izzet-spellementals	3+2	legal		declared
+Spell Snare	supported	yes		4c-control azorius-control dimir-control:sb dimir-midrange izzet-mission izzet-spellementals	11+6	legal		declared
+Sphinx of False Conclusions	supported	yes		azorius-control:sb azorius-momo:sb dimir-control	1+4	legal		declared
+Spider-Sense	supported			izzet-spellementals	1+0	legal		declared
+Spirebluff Canal	supported			izzet-mission izzet-prowess izzet-spellementals	12+0	legal		declared
+Springleaf Drum	supported	yes		azorius-momo boros-momo	6+0	legal		declared
+Spyglass Siren	false-alarm	yes	crates/engine/tests/integration/team_meta_triage.rs spyglass_siren_*	dimir-midrange	4+0	legal		declared
+Stadium Headliner	supported			mono-red-aggro	4+0	legal		declared
+Starfield Shepherd	supported	yes		azorius-momo boros-momo	8+0	legal		declared
+Starscape Cleric	supported			lifegain	2+0	legal		declared
+Starting Town	supported	yes		4c-sacrifice boros-momo dimir-midrange izzet-prowess jund-sacrifice lifegain selesnya-aggro	22+0	legal		declared
+Steam Vents	supported			4c-control izzet-mission izzet-prowess izzet-spellementals	16+0	legal		declared
+Steamcore Scholar	supported	yes		azorius-momo	4+0	legal		declared
+Stock Up	supported			4c-control izzet-mission:sb izzet-spellementals	5+2	legal		declared
+Stomping Ground	supported			4c-sacrifice jund-sacrifice	7+0	legal		declared
+Storm, Windrider	false-alarm		crates/engine/tests/integration/team_meta_triage.rs storm_windrider_*	4c-sacrifice:sb	0+1	legal		declared
+Stormcarved Coast	supported			4c-control izzet-mission izzet-spellementals	3+0	legal		declared
+Strategic Betrayal	supported	yes		4c-control:sb dimir-midrange dimir-reanimator jund-sacrifice:sb	2+5	legal		declared
+Sunbillow Verge	supported			4c-control boros-momo	5+0	legal		declared
+Sunderflock	supported			izzet-spellementals	4+0	legal		declared
+Sundown Pass	supported			4c-control	1+0	legal		declared
+Sunspine Lynx	fixed		'Damage can't be prevented' on a permanent was a one-shot effect; now a static (CR 615.12). team_meta_triage.rs sunspine_lynx_*	boros-momo:sb mono-red-aggro	4+3	legal		declared
+Superior Spider-Man	supported	yes		dimir-control dimir-reanimator	8+0	legal		declared
+Surrak, Elusive Hunter	supported	yes		selesnya-aggro	2+1	legal		declared
+Tablet of Discovery	supported			4c-control	4+0	legal		declared
+Temple Garden	supported	yes		selesnya-aggro selesnya-landfall	8+0	legal		declared
+Terminal Criticism	supported			jund-sacrifice:sb	0+1	legal		declared
+Test of Courage	supported	yes		4c-sacrifice:sb jund-sacrifice:sb mono-green-landfall:sb	0+4	legal		declared
+The Legend of Roku	supported			mono-red-aggro:sb	0+2	legal		declared
+The Misty Mountains Cold	supported			4c-sacrifice	2+0	legal		declared
+The Naked Time	supported			boros-momo mono-red-aggro	8+0	legal		declared
+The Ooze	fixed		Mutagen count read the Ooze's counters instead of the creature that left. team_meta_triage.rs the_ooze_*	4c-sacrifice jund-sacrifice:sb	1+1	legal		declared
+The Sackville-Bagginses	supported			4c-sacrifice jund-sacrifice	8+0	legal		declared
+The Theorist, Jace Beleren	false-alarm	yes	crates/engine/tests/integration/team_meta_the_theorist_bounce.rs	azorius-control azorius-momo:sb dimir-control dimir-reanimator	9+2	legal		declared
+The Unicomplex	supported	yes		dimir-control	1+0	legal		declared
+The Wondrous Wasp	supported	yes		dimir-midrange	1+0	legal		declared
+Theorist's Sanctum	supported			azorius-control	2+0	legal		declared
+Theorix Charm	supported			dimir-reanimator	2+0	legal		declared
+Thor, God of Thunder	supported			4c-control:sb	0+1	legal		declared
+Thornspire Verge	supported			4c-sacrifice	1+0	legal		declared
+Three Steps Ahead	supported	yes		azorius-control:sb dimir-control	2+1	legal		declared
+Tishana's Tidebinder	supported	yes		dimir-midrange	1+0	legal		declared
+Together as One	supported			4c-control	2+0	legal		declared
+Torch the Tower	supported			4c-sacrifice boros-momo izzet-mission jund-sacrifice mono-red-aggro	16+2	legal		declared
+Torpor Orb	supported	yes		azorius-control:sb selesnya-landfall:sb	0+4	legal		declared
+Traumatic Critique	supported			izzet-mission izzet-spellementals	3+0	legal		declared
+Uldaros Theorix	fixed	yes	'up to one card of each card type' was one card, and the copy cast wasn't parsed; now one per card type and free copies with total mana value 6 or less (CR 707.12, 608.2d). team_meta_triage.rs uldaros_theorix_*	dimir-control dimir-reanimator	4+0	legal		declared
+Umbral Collar Zealot	supported			4c-sacrifice jund-sacrifice	5+0	legal		declared
+Undercity Sewers	supported	yes		dimir-control dimir-reanimator	5+0	legal		declared
+Vengeful Tracker	supported			mono-red-aggro:sb	0+3	legal		declared
+Vicious Rivalry	supported			4c-sacrifice:sb jund-sacrifice:sb	0+2	legal		declared
+Vraska's Final Mercy	supported	yes		dimir-control	2+0	legal		declared
+Wan Shi Tong, Librarian	supported	yes		azorius-control:sb dimir-midrange	1+1	legal		declared
+Wastewood Verge	supported			jund-sacrifice	1+0	legal		declared
+Watery Grave	supported	yes		dimir-control dimir-midrange dimir-reanimator	12+0	legal		declared
+We Say Thee Nay!	supported	yes		dimir-midrange	2+0	legal		declared
+Wild Ride	supported			izzet-prowess	4+0	legal		declared
+Winternight Stories	supported			dimir-reanimator izzet-spellementals	3+0	legal		declared
+Witherbloom Charm	supported			jund-sacrifice	2+0	legal		declared
+Wolverine, Fierce Fighter	supported			4c-sacrifice jund-sacrifice	2+0	legal		declared

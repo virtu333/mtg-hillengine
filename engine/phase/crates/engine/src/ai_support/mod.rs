@@ -1553,6 +1553,7 @@ fn classify_flat_priority_action(action: &GameAction) -> FlatPriorityActionClass
         | GameAction::PlayFaceDown { .. }
         | GameAction::TurnFaceUp { .. }
         | GameAction::SubmitSideboard { .. }
+        | GameAction::WithdrawSideboard
         | GameAction::ChoosePlayDraw { .. }
         | GameAction::ChooseStartingPlayer { .. }
         | GameAction::ChooseDrawStepPlayer { .. }
@@ -2835,7 +2836,9 @@ pub fn legal_actions_for_viewer(state: &GameState, viewer: PlayerId) -> LegalAct
     // turn's legal actions instead of an empty set (which would freeze the
     // controlled turn for them). Coincides with `acting_players().contains`
     // whenever no turn-control effect is active.
-    if crate::game::turn_control::is_authorized_submitter(state, viewer) {
+    if crate::game::turn_control::is_authorized_submitter(state, viewer)
+        || offers_between_games_sideboard_actions(state, viewer)
+    {
         let (actions, spell_costs, grouped) = legal_actions_full(state);
         (
             with_viewer_actions(state, viewer, actions),
@@ -2852,11 +2855,49 @@ pub fn legal_actions_for_viewer(state: &GameState, viewer: PlayerId) -> LegalAct
 /// reveal) depend on one seat's hand, so no unscoped enumerator carries them:
 /// they are emitted here, from the viewer's own pending entry, and a surface that
 /// skips this call simply lacks them.
+/// CR 100.4 + CR 103.1 (fork): while the seats board between games, a seat
+/// that already submitted (it may withdraw) and the play/draw chooser have
+/// actions even though they are not in the pending set.
+pub fn offers_between_games_sideboard_actions(state: &GameState, viewer: PlayerId) -> bool {
+    match &state.waiting_for {
+        WaitingFor::BetweenGamesSideboard {
+            play_draw_chooser, ..
+        } => state.sideboard_submitted.contains(&viewer) || *play_draw_chooser == Some(viewer),
+        _ => false,
+    }
+}
+
 pub fn with_viewer_actions(
     state: &GameState,
     viewer: PlayerId,
     mut actions: Vec<GameAction>,
 ) -> Vec<GameAction> {
+    // CR 100.4 (fork): the seats board simultaneously, and each seat's
+    // submission candidate spells out its private deck lists. A viewer is
+    // offered only its own; a seat that already submitted may withdraw, and the
+    // play/draw chooser may answer while the step is open (CR 103.1 + MTR 2.2).
+    if let WaitingFor::BetweenGamesSideboard {
+        pending,
+        play_draw_chooser,
+        ..
+    } = &state.waiting_for
+    {
+        actions.retain(|action| !matches!(action, GameAction::SubmitSideboard { .. }));
+        if pending.iter().any(|entry| entry.player == viewer) {
+            actions.extend(
+                candidates::sideboard_submission_candidates(state, viewer)
+                    .into_iter()
+                    .map(|candidate| candidate.action),
+            );
+        } else if state.sideboard_submitted.contains(&viewer) {
+            actions.push(GameAction::WithdrawSideboard);
+        }
+        if *play_draw_chooser == Some(viewer) {
+            actions.push(GameAction::ChoosePlayDraw { play_first: true });
+            actions.push(GameAction::ChoosePlayDraw { play_first: false });
+        }
+        return actions;
+    }
     for object_id in crate::game::mulligan::serum_powders_offered_to(state, viewer) {
         actions.push(GameAction::MulliganDecision {
             choice: MulliganChoice::UseSerumPowder { object_id },

@@ -9569,6 +9569,30 @@ pub(crate) fn check_actor_authorization(
         }
         return Ok(());
     }
+    // CR 100.4 + CR 103.1 (fork): while the seats board between games, a seat
+    // that already submitted may withdraw its submission, and the play/draw
+    // chooser may answer whether or not it is still boarding. Neither is in the
+    // pending set, which holds only the seats still owing a submission.
+    if let WaitingFor::BetweenGamesSideboard {
+        play_draw_chooser, ..
+    } = &state.waiting_for
+    {
+        match action {
+            GameAction::WithdrawSideboard => {
+                return state
+                    .sideboard_submitted
+                    .contains(&actor)
+                    .then_some(())
+                    .ok_or(EngineError::WrongPlayer);
+            }
+            GameAction::ChoosePlayDraw { .. } => {
+                return (*play_draw_chooser == Some(actor))
+                    .then_some(())
+                    .ok_or(EngineError::WrongPlayer);
+            }
+            _ => {}
+        }
+    }
     if authorized.is_empty() {
         return Err(EngineError::WrongPlayer);
     }
@@ -11549,8 +11573,7 @@ fn inspect_stack_resolution_session(
                     // playable card or a held mana window; it passes every window.
                     if !session.representatives.contains(&canonical_holder)
                         && !standing_auto_pass_passes(state, canonical_holder)
-                        && (priority_player_has_meaningful_action(state)
-                            || window_held_for_mana(state, canonical_holder))
+                        && foreign_run_holds_window(state, canonical_holder)
                     {
                         return Some(StackResolutionSessionPriorityDecision::Pause);
                     }
@@ -11777,6 +11800,27 @@ fn standing_auto_pass_passes(state: &GameState, seat: PlayerId) -> bool {
         priority::auto_pass_standing(state, seat),
         Some(priority::StandingAutoPass::Passes)
     )
+}
+
+/// CR 117.3d + CR 117.4: whether another player's stack run (a Committed
+/// Resolve All session, or a request to pass until the stack is empty) stops
+/// at `holder`'s window rather than passing it for them.
+///
+/// Ordinarily the run stops only where `holder` has a meaningful action or a
+/// window held for a mana source. Under fixed stops (a session capability for
+/// matches between people) a window never depends on the holder's hand or
+/// board: an object the holder's standing rungs don't pass (their own object,
+/// a yield) always gets its window, exactly as it does outside a run
+/// (`ai_support::auto_pass_recommended`). Otherwise whether the run paused for
+/// the other player would tell the table whether they hold a response.
+fn foreign_run_holds_window(state: &GameState, holder: PlayerId) -> bool {
+    if state.format_config.fixed_stops {
+        return !matches!(
+            priority::standing_priority_pass(state, holder, state.stack.back()),
+            priority::StandingPriorityPass::Granted
+        );
+    }
+    priority_player_has_meaningful_action(state) || window_held_for_mana(state, holder)
 }
 
 /// CR 117.1d + CR 605.3a + CR 117.3d: whether `player`'s own window over the
@@ -12165,9 +12209,7 @@ fn select_auto_pass_drive(state: &mut GameState, holder: PlayerId) -> AutoPassDr
                         if finish_completed_or_interrupted_until_stack_empty_sessions(state) {
                             return AutoPassDrive::Stop;
                         }
-                        if priority_player_has_meaningful_action(state)
-                            || window_held_for_mana(state, holder)
-                        {
+                        if foreign_run_holds_window(state, holder) {
                             return AutoPassDrive::Stop;
                         }
                     }
@@ -14608,7 +14650,14 @@ fn apply_action(
     // authenticated submitter where it names no single seat. Under turn control
     // the two can differ. The simultaneous mulligan arms below do not read it —
     // they resolve their per-player state from the `actor` parameter.
-    let semantic_actor = state.waiting_for.acting_player().unwrap_or(actor);
+    //
+    // Fork: between-games sideboarding is simultaneous, and a Ready seat or the
+    // play/draw chooser acts outside the pending set, so there the submitter is
+    // the seat (no player control survives a game's end).
+    let semantic_actor = match &state.waiting_for {
+        WaitingFor::BetweenGamesSideboard { .. } => actor,
+        _ => state.waiting_for.acting_player().unwrap_or(actor),
+    };
 
     // Any deliberate player action (not auto-pass-related or a simple pass) cancels their auto-pass.
     // CR 723.1: A Priority-window action belongs to the semantic priority
@@ -19423,11 +19472,24 @@ fn apply_non_priority_pass_action(
                 &mut events,
             )?
         }
+        // CR 100.4: the seats board simultaneously. As in the mulligan arms,
+        // `actor` is the seat: `check_actor_authorization` admitted it as a
+        // pending seat (or, for a withdrawal or an early play/draw choice, as a
+        // Ready seat or the chooser), and no player control survives a game's
+        // end (CR 104.1 + CR 723.1).
         (
-            WaitingFor::BetweenGamesSideboard { player, .. },
+            WaitingFor::BetweenGamesSideboard { .. },
             GameAction::SubmitSideboard { main, sideboard },
-        ) => match_flow::handle_submit_sideboard(state, *player, main, sideboard, &mut events)
+        ) => match_flow::handle_submit_sideboard(state, actor, main, sideboard, &mut events)
             .map_err(EngineError::InvalidAction)?,
+        (WaitingFor::BetweenGamesSideboard { .. }, GameAction::WithdrawSideboard) => {
+            match_flow::handle_withdraw_sideboard(state, actor)
+                .map_err(EngineError::InvalidAction)?
+        }
+        (WaitingFor::BetweenGamesSideboard { .. }, GameAction::ChoosePlayDraw { play_first }) => {
+            match_flow::handle_choose_play_draw_while_sideboarding(state, actor, play_first)
+                .map_err(EngineError::InvalidAction)?
+        }
         (
             WaitingFor::BetweenGamesChoosePlayDraw { player, .. },
             GameAction::ChoosePlayDraw { play_first },

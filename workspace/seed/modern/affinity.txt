@@ -1,0 +1,38 @@
+# affinity: MTGGoldfish Modern archetype page, featured list, fetched 2026-12-14
+# (https://www.mtggoldfish.com/archetype/modern-affinity). Metagame share 8.1% of 1447 decks, 30 days.
+# Modern Challenge 16 2026-12-12, 1st Place, 8-0, 2026-12-12. https://www.mtggoldfish.com/deck/8071063
+3 Claws of Gix
+2 Emry, Lurker of the Loch
+4 Engineered Explosives
+4 Fiery Islet
+1 Island
+4 Kappa Cannoneer
+2 Metallic Rebuke
+4 Mishra's Bauble
+4 Mox Opal
+4 Pinnacle Emissary
+1 Pithing Needle
+2 Preordain
+1 Salvage Titan
+1 Shadowspear
+2 Shivan Reef
+1 Sink into Stupor
+1 Skateboard
+4 Spirebluff Canal
+1 Steam Vents
+4 Tormod's Crypt
+4 Urza's Saga
+4 Weapons Manufacturing
+2 Welding Jar
+
+sideboard
+2 Blood Moon
+2 Consign to Memory
+2 Damping Sphere
+1 Disruptor Flute
+2 Galvanic Blast
+1 Grafdigger's Cage
+1 Metallic Rebuke
+1 Mystical Dispute
+1 Swan Song
+2 Whipflare

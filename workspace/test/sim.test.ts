@@ -78,7 +78,7 @@ describe('simulated results', () => {
   });
 
   it('shows best-of-three studies with match points from both sides', async () => {
-    const r = report('bo3');
+    const r: any = { ...report('bo3'), board: 'guides' };
     Object.assign(r.studies[0], { unit: 'bo3', matches: rec(30, 18, 2), post_board: rec(20, 30), match_points: 1.84 });
     await call('POST', '/api/ingest/sim', r);
     await call('POST', '/api/ingest/sim', report('g1'));

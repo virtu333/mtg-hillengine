@@ -24,6 +24,8 @@ CLASS = {'4c-control':'control','azorius-control':'control','dimir-control':'con
          'mono-green-landfall':'creature','selesnya-landfall':'creature','selesnya-aggro':'creature',
          'mono-red-aggro':'creature','izzet-prowess':'creature'}
 CANDIDATES = ['azorius-momo','dimir-midrange','dimir-control','mono-green-landfall','selesnya-landfall','selesnya-aggro']
+# EXTRA_CANDIDATES=4c-control,izzet-spellementals adds decks to the pick (2026-12-14 rerun).
+CANDIDATES += [d for d in os.environ.get('EXTRA_CANDIDATES', '').split(',') if d and d not in CANDIDATES]
 
 def load_outside(path):
     cols=None; rows={}

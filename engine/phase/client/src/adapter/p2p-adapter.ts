@@ -1449,7 +1449,8 @@ export function aiActorFromWaitingFor(
 ): PlayerId | null {
   if (
     waitingFor.type === "MulliganDecision" ||
-    waitingFor.type === "OpeningHandBottomCards"
+    waitingFor.type === "OpeningHandBottomCards" ||
+    waitingFor.type === "BetweenGamesSideboard"
   ) {
     return (
       waitingFor.data.pending.find((entry) => seats[entry.player]?.type === "Ai")

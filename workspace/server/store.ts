@@ -2,11 +2,14 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 
-export type Collection = 'players' | 'decks' | 'versions' | 'sessions' | 'matches' | 'questions' | 'guides' | 'packets' | 'log' | 'simStudies' | 'voice' | 'seeds' | 'authSessions' | 'invites' | 'decisionLogs' | 'playIntents' | 'reviews' | 'reviewAnswers' | 'outsideStudies';
+export type Collection = 'players' | 'decks' | 'versions' | 'sessions' | 'matches' | 'questions' | 'guides' | 'packets' | 'log' | 'simStudies' | 'voice' | 'seeds' | 'authSessions' | 'invites' | 'decisionLogs' | 'playIntents' | 'reviews' | 'reviewAnswers' | 'outsideStudies' | 'gameNotes';
 
 export class Store {
   private db: DatabaseSync;
+  /** The database file, or ":memory:". */
+  readonly file: string;
   constructor(file: string) {
+    this.file = file;
     this.db = new DatabaseSync(file);
     this.db.exec(`
       PRAGMA journal_mode = WAL;

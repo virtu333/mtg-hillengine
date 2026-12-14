@@ -303,15 +303,15 @@ wrong thing in some case.
   - "Except for tokens you control" assumes two players: it is filled in
     as "nontoken, or controlled by the other player" (Ajani
     Unrelenting).
-  - A granted mana ability with a spend restriction (Clement, the
-    Worrywort's Frogs) isn't used by automatic payment; the player
-    activates it by hand first.
-  - A printed activated mana ability with a spend restriction (Great
-    Hall of the Biblioplex, Tablet of Discovery's {R}{R}, Hydro
-    Channeler) isn't used by automatic payment either: the planner
-    (`mana_made_into`) gives up on `Effect::SpendOnly`, having no spend
-    to check the restriction against. The player activates it by hand
-    first.
+  - Automatic payment activates a mana ability with a spend restriction
+    (`Effect::SpendOnly`: Great Hall of the Biblioplex, Tablet of
+    Discovery's {R}{R}, Clement, the Worrywort's Frogs) only to cast a
+    spell, where the restriction allows it (`ability_mana::PayFor`). For
+    an activated ability, foretelling, or a special action whose
+    restriction would allow it ("Spend this mana only to activate
+    abilities"), the player activates it by hand first. Nor does payment
+    plan one whose source a triggered mana ability adds to (CR 605.1b),
+    or whose mana is only partly restricted.
   - "Card types among spells you've cast this turn" (April O'Neil,
     Hacktivist) reads the cast cards' printed types, not the spells as
     they were on the stack. Only an effect changing a spell's types
@@ -932,6 +932,17 @@ wrong thing in some case.
   graveyard is fixed (Dig Through Time under Lier). A fix costs every
   offer as if the card had left its zone, which is the priority
   listing's hot path.
+- **A graveyard card with its own flashback that a "you may play that
+  card this turn" permission covers** (Think Twice milled by Tablet of
+  Discovery) is offered for its mana cost (the permission) but always
+  cast with flashback (`cast_way_of`), so with only the mana cost
+  payable payment panics ("cast was offered only when payable"). Right:
+  either way, as the player chooses (CR 601.3). Random-agent matches with
+  Tablet of Discovery and Think Twice hit it a few times per 4,000.
+- **Life a spell's costs pay and life its mana abilities pay** are
+  combined in the offer for additional, alternative and warp costs
+  (Bitter Triumph with Great Hall of the Biblioplex or Starting Town at
+  3 life), not for a flashback cost's life or a target's life cost.
 - **A permanent chosen for a cost can also pay its mana by sacrificing
   itself.** Mana is paid before the chosen permanent is sacrificed,
   returned or exiled, and the payment doesn't keep that permanent's

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import type { GameObject, ObjectId, PlayerId } from "../../adapter/types.ts";
+import { useCastableZoneObjects } from "../../hooks/useCastableZoneObjects.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { playFromHand, previewPayment } from "./handPlay.ts";
@@ -9,6 +10,8 @@ import { NO_IDS, useTableStore } from "./tableStore.ts";
 
 const CARD_W = 130;
 const OVERLAP = 34;
+/** Space between the hand and cards castable from graveyard or exile. */
+const EXTRA_GAP = 28;
 
 /** Your hand, fanned along the bottom edge. One click plays a playable card. */
 export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageWidth: number; top: number }) {
@@ -34,6 +37,17 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
       .map((id) => objects?.[id])
       .filter((o): o is GameObject => o != null),
     [hand, objects, pendingCast],
+  );
+  // Cards the engine lets you cast from your graveyard or exile right now
+  // (flashback, adventures, foretell…) sit at the end of the hand, labelled.
+  const fromGraveyard = useCastableZoneObjects("graveyard", playerId);
+  const fromExile = useCastableZoneObjects("exile", playerId);
+  const extras = useMemo(
+    () => [
+      ...fromGraveyard.map((obj) => ({ obj, chip: "Graveyard" })),
+      ...fromExile.map((obj) => ({ obj, chip: "Exile" })),
+    ],
+    [fromGraveyard, fromExile],
   );
   const playable = useMemo(
     () => new Set(priority && canAct ? Object.keys(legalActionsByObject).map(Number) : []),
@@ -81,13 +95,18 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
 
   // Overlap more when the hand is wide, so it never runs under the side columns.
   const available = stageWidth - 600;
-  const natural = cards.length * (CARD_W - OVERLAP) + OVERLAP;
-  const overlap = natural > available && cards.length > 1
-    ? Math.min(CARD_W * 0.8, CARD_W - (available - CARD_W) / (cards.length - 1))
+  const shown = cards.length + extras.length;
+  const natural = shown * (CARD_W - OVERLAP) + OVERLAP + (extras.length ? EXTRA_GAP : 0);
+  const overlap = natural > available && shown > 1
+    ? Math.min(CARD_W * 0.8, CARD_W - (available - CARD_W - (extras.length ? EXTRA_GAP : 0)) / (shown - 1))
     : OVERLAP;
 
   return (
-    <div className="tt-hand" style={{ top, paddingRight: overlap, ["--tt-hand-overlap" as string]: `${-overlap}px` }}>
+    <div
+      className="tt-hand"
+      data-motion-anchor={`hand:${playerId}`}
+      style={{ top, paddingRight: overlap, ["--tt-hand-overlap" as string]: `${-overlap}px` }}
+    >
       {cards.map((obj) => (
         <TableCard
           key={obj.id}
@@ -96,6 +115,22 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
           faceSize="normal"
           bare
           marks={playable.has(obj.id) ? ["can"] : []}
+          onHoverChange={onHoverChange}
+          onClick={(id) => {
+            if (playFromHand(id)) setPayIds(NO_IDS);
+          }}
+        />
+      ))}
+      {extras.map(({ obj, chip }, i) => (
+        <TableCard
+          key={obj.id}
+          obj={obj}
+          size="hd"
+          faceSize="normal"
+          bare
+          chip={chip}
+          marks={playable.has(obj.id) ? ["can"] : []}
+          style={i === 0 && cards.length > 0 ? { marginLeft: EXTRA_GAP } : undefined}
           onHoverChange={onHoverChange}
           onClick={(id) => {
             if (playFromHand(id)) setPayIds(NO_IDS);
@@ -113,11 +148,15 @@ export function listNames(names: string[]): string {
 }
 
 /** The opponent's hand: card backs peeking in from the top edge. */
-export function OpponentHand({ count }: { count: number }) {
+export function OpponentHand({ playerId, count }: { playerId: PlayerId; count: number }) {
+  // Backs are keyed by position, never by card: which card left their hand is not ours to see.
   return (
-    <div style={{ position: "absolute", top: -64, left: 0, right: 0, display: "flex", justifyContent: "center", paddingRight: 44 }}>
+    <div
+      data-motion-anchor={`hand:${playerId}`}
+      style={{ position: "absolute", top: -64, left: 0, right: 0, display: "flex", justifyContent: "center", paddingRight: 44 }}
+    >
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="tt-back" style={{ marginRight: -44 }} />
+        <div key={i} className="tt-back" data-motion-key={`back:${playerId}:${i}`} style={{ marginRight: -44 }} />
       ))}
     </div>
   );

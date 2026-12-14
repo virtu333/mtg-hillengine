@@ -1964,7 +1964,12 @@ pub fn candidate_actions_broad_with_probe(
                 Some(*player),
             )]
         }
-        WaitingFor::BetweenGamesSideboard { player, .. } => sideboard_actions(state, *player),
+        // CR 100.4 (fork): the seats board simultaneously, like the mulligan
+        // family: one submission candidate per pending seat.
+        WaitingFor::BetweenGamesSideboard { pending, .. } => pending
+            .iter()
+            .flat_map(|entry| sideboard_actions(state, entry.player))
+            .collect(),
         WaitingFor::NamedChoice {
             player,
             options,
@@ -6291,6 +6296,14 @@ fn mode_actions_from_available(
     actions
 }
 
+/// The between-games submission candidate for `player`'s own pool.
+pub(crate) fn sideboard_submission_candidates(
+    state: &GameState,
+    player: PlayerId,
+) -> Vec<CandidateAction> {
+    sideboard_actions(state, player)
+}
+
 fn sideboard_actions(state: &GameState, player: PlayerId) -> Vec<CandidateAction> {
     let Some(pool) = state.deck_pools.iter().find(|pool| pool.player == player) else {
         return Vec::new();
@@ -9937,11 +9950,14 @@ mod tests {
             ..Default::default()
         }];
         state.waiting_for = WaitingFor::BetweenGamesSideboard {
-            player: PlayerId(0),
+            pending: vec![crate::types::game_state::SideboardPendingEntry {
+                player: PlayerId(0),
+                min_main_deck_size: 0,
+                max_sideboard_size: None,
+            }],
             game_number: 2,
             score: Default::default(),
-            min_main_deck_size: 0,
-            max_sideboard_size: None,
+            play_draw_chooser: None,
         };
 
         let actions = candidate_actions(&state);

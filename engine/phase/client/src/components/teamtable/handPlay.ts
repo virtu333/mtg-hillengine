@@ -5,6 +5,7 @@ import { getCanActForWaitingState, getPlayerId } from "../../hooks/usePlayerId.t
 import { useGameStore } from "../../stores/gameStore.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
 import { collectObjectActions, resolveSingleActionDispatch } from "../../viewmodel/cardActionChoice.ts";
+import { motionIntent } from "./motion/motionDirector.ts";
 
 type PlayPlan =
   | { kind: "dispatch"; action: GameAction }
@@ -37,6 +38,7 @@ export function playFromHand(objectId: ObjectId): boolean {
   const ui = useUiStore.getState();
   ui.dismissPreview();
   if (plan.kind === "dispatch") {
+    motionIntent("play", objectId);
     void dispatchAction(plan.action);
   } else {
     ui.setPendingAbilityChoice({ objectId, actions: plan.actions });

@@ -23,7 +23,7 @@ The backfill writes those inferred formats down, so the numbers don't change whe
 
 - `npm run formats` is a dry run. It lists what would be written (match and study formats, and Standard on older day sessions), what needs review, and sessions that hold two formats. Then it compares every Matchups grid (each source, current and all versions) and every simulated grid as computed before formats (everything pooled) with the Standard grid now. Today all data is Standard, so they must be identical. Decks of another format with no results are ignored; a study or match that would leave the Standard grid is reported.
 - `npm run formats -- --apply` snapshots the database next to itself (`workspace.sqlite.before-formats-<time>`), writes, then runs the checks again. A second run writes nothing.
-- Admins can do the same through `GET /api/admin/formats` (dry run) and `POST /api/admin/formats/backfill`.
+- Admins can do the same from their profile page: a "Match formats" card shows the dry run and a Write formats button, which snapshots the database first. It shows only while something is left to write or review. The API is `GET /api/admin/formats` (dry run) and `POST /api/admin/formats/backfill`.
 
 The script exits 1 if anything needs review or the reconciliation finds a difference.
 

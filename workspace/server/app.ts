@@ -10,9 +10,9 @@ import { compileGuide, type GuideBranch } from '../shared/guide.ts';
 import { phaseDeckName, phaseSetupUrl, playableInPhase } from '../shared/phase.ts';
 import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, sessionFormat } from '../shared/analytics.ts';
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
-import { buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
+import { boardMode, buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
-import { questionScore, type Game, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent } from '../shared/model.ts';
+import { LOSS_REASONS, questionScore, type Game, type GameNote, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent } from '../shared/model.ts';
 import type { Store } from './store.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
 import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './formats.ts';
@@ -935,6 +935,26 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return c.json(m);
   });
 
+  /**
+   * Every registered version of a format with its newest frozen guide, for the simulator
+   * (`npm run sim:guides`, then `hillsim run --guides FILE`). hillsim finds a deck's guide by its
+   * exact 75 and names opponents by deck name.
+   */
+  app.get('/api/sim/guides', (c) => {
+    const format = formatParam(c.req.query('format'));
+    const guides = store.all<Guide>('guides').filter((g) => g.frozen).sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
+    const decks = store.all<Deck>('decks').filter((d) => d.format === format).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).flatMap((d) =>
+      versionsOf(d.id).map((v) => {
+        const g = guides.filter((x) => x.deckVersionId === v.id).at(-1);
+        return {
+          deck: d.name, kind: d.kind, version: v.number, ...(v.variant ? { variant: v.variant } : {}), version_id: v.id,
+          main: v.main, side: v.side,
+          guide: g ? { id: g.id, frozen: true, updated_at: g.updatedAt, branches: g.branches } : null,
+        };
+      }));
+    return c.json({ schema: 1, source: 'workspace', format, exported_at: now(), decks });
+  });
+
   app.get('/api/analytics/sim-matrix', (c) => c.json(buildSimMatrix(store.all('decks'), store.all('versions'), store.all<SimStudy>('simStudies'), c.req.query('pilot'), formatParam(c.req.query('format')))));
 
   // ---------- format backfill (admins) ----------
@@ -943,9 +963,17 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.get('/api/admin/formats', (c) => { adminOnly(c); return c.json({ plan: planFormatBackfill(store), reconciliation: reconcileStandard(store) }); });
   app.post('/api/admin/formats/backfill', (c) => {
     adminOnly(c);
+    // Snapshot the database next to itself before writing, as `npm run formats -- --apply` does.
+    const pending = planFormatBackfill(store);
+    const writes = pending.matches.toWrite.length + pending.studies.toWrite.length + pending.sessions.toWrite.length;
+    let snapshot: string | undefined;
+    if (writes && store.file !== ':memory:') {
+      snapshot = `${store.file}.before-formats-${now().replace(/[:.]/g, '-')}`;
+      store.backup(snapshot);
+    }
     const plan = applyFormatBackfill(store);
-    store.put('log', { id: store.newId(), at: now(), what: `Format backfill: ${plan.matches.toWrite.length} matches, ${plan.studies.toWrite.length} studies` });
-    return c.json({ plan, reconciliation: reconcileStandard(store) });
+    store.put('log', { id: store.newId(), at: now(), what: `Format backfill: ${plan.matches.toWrite.length} matches, ${plan.studies.toWrite.length} studies, ${plan.sessions.toWrite.length} day sessions${snapshot ? `; snapshot ${path.basename(snapshot)}` : ''}` });
+    return c.json({ plan, reconciliation: reconcileStandard(store), snapshot: snapshot && path.basename(snapshot) });
   });
 
   app.get('/api/analytics/outside', (c) => c.json(buildOutsideMatrix(store.all('decks'), store.all<OutsideStudy>('outsideStudies'), c.req.query('id'), formatParam(c.req.query('format')))));
@@ -958,6 +986,61 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const existing = store.get<OutsideStudy>('outsideStudies', rep.id);
     store.put('outsideStudies', { ...rep, receivedAt: existing?.receivedAt ?? now() });
     return c.json({ id: rep.id, created: !existing }, existing ? 200 : 201);
+  });
+
+  // ---------- notes from the game table ----------
+  // The engine's match key: the record id without the seed ("ABCD-3-9f2c" -> "ABCD-3").
+  const matchKey = (recordId: string) => recordId.slice(0, Math.max(0, recordId.lastIndexOf('-')));
+  /** Copy the table notes for this match into its games: one line per player, and the loser's reason. */
+  function applyGameNotes(m: Match) {
+    const rid = m.engine?.recordId;
+    if (!rid) return;
+    const key = matchKey(rid);
+    for (const n of store.all<GameNote>('gameNotes')) {
+      if (n.key !== key || (n.matchId && n.matchId !== m.id)) continue;
+      const g = m.games.find((x) => x.number === n.game);
+      // Only the two players' own notes are filed.
+      const side = n.player.toLowerCase() === m.aPlayer?.toLowerCase() ? 'a' : n.player.toLowerCase() === m.bPlayer?.toLowerCase() ? 'b' : undefined;
+      if (!g || !side) continue;
+      const prefix = `${n.player}: `;
+      const lines = (g.note ?? '').split('\n').filter((l) => l.trim() && !l.startsWith(prefix));
+      const text = n.note.replace(/\s+/g, ' ').trim();
+      if (text) lines.push(prefix + text);
+      g.note = lines.join('\n') || undefined;
+      if (n.lossReason && g.winner !== side && g.winner !== 'draw') g.lossReason = n.lossReason;
+      if (!n.matchId) store.put('gameNotes', { ...n, matchId: m.id });
+    }
+  }
+  app.get('/api/auth/game-notes', (c) => {
+    const p = c.get('player');
+    if (!p) return c.json({ error: 'Sign in required.' }, 401);
+    const key = c.req.query('key') ?? '';
+    return c.json(store.all<GameNote>('gameNotes').filter((n) => n.key === key && n.player === p.name));
+  });
+  app.put('/api/auth/game-notes', async (c) => {
+    const p = c.get('player');
+    if (!p) return c.json({ error: 'Sign in required.' }, 401);
+    const b = await readJson(c);
+    if (typeof b.key !== 'string' || !/^[A-Za-z0-9_]{1,40}-\d{1,12}$/.test(b.key)) throw bad('key must be the game code and generation, e.g. ABCD-3.');
+    if (!Number.isInteger(b.game) || b.game < 1 || b.game > 9) throw bad('game must be a game number.');
+    if (typeof b.note !== 'string' || b.note.length > 2000) throw bad('note must be text, 2000 characters at most.');
+    if (b.lossReason != null && b.lossReason !== '' && !(LOSS_REASONS as readonly string[]).includes(b.lossReason)) throw bad('Unknown loss reason.');
+    const saved = store.transaction(() => {
+      const existing = store.all<GameNote>('gameNotes').find((n) => n.key === b.key && n.game === b.game && n.player === p.name);
+      const n: GameNote = {
+        id: existing?.id ?? store.newId(), key: b.key, game: b.game, player: p.name, note: b.note.trim(),
+        lossReason: b.lossReason || undefined, matchId: existing?.matchId, createdAt: existing?.createdAt ?? now(), updatedAt: now(),
+      };
+      store.put('gameNotes', n);
+      // The match is already in when the note is written after the last game.
+      const m = store.all<Match>('matches').find((x) => x.source === 'engine' && x.engine?.recordId && matchKey(x.engine.recordId) === b.key);
+      if (m) {
+        applyGameNotes(m);
+        store.put('matches', m);
+      }
+      return { ...n, filed: !!m };
+    });
+    return c.json(saved);
   });
 
   // ---------- engine ingest ----------
@@ -995,6 +1078,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         meanTurns: s.mean_turns, label: s.label, caveats: [...(s.caveats ?? [])],
         unverified: { a: s.a.unverified?.length ?? 0, b: s.b.unverified?.length ?? 0 },
         controls: { a: control(s.a), b: control(s.b) }, digest: s.digest, replayCheck: s.replay_check,
+        ...(s.unit === 'bo3' ? { board: { mode: boardMode(rep.board), a: s.a.board?.summary, b: s.b.board?.summary } } : {}),
         // Re-sending an old report doesn't make it the newest study.
         receivedAt: existing?.receivedAt ?? now(),
       };
@@ -1105,6 +1189,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       m.lossReasons = existing.lossReasons;
     }
     m.bDeckId = b.deckId;
+    applyGameNotes(m);
     store.put('matches', m);
     const s = store.get<Session>('sessions', sessionId)!;
     return { created: !existing, matchId: m.id, sessionId, counts: m.complete && matchMode(m, new Map([[s.id, s]])) !== 'exploration' };

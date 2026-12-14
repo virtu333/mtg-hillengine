@@ -4,6 +4,7 @@
 //! with seat-swapped seed pairs, runs an identical-list control for each
 //! deck, prints a table and writes a JSON report the workspace can ingest.
 
+mod board;
 mod matches;
 mod pilot;
 mod stats;
@@ -65,6 +66,23 @@ enum Cmd {
         /// Worker threads (default: all cores).
         #[arg(long)]
         threads: Option<usize>,
+        /// Sideboarding in games 2 and 3: guides (a frozen workspace guide
+        /// where one fits the list, else the default plan), default (the
+        /// default plan for every deck) or none.
+        #[arg(long, default_value = "guides", value_parser = ["guides", "default", "none"])]
+        board: String,
+        /// Guide file from the workspace (`npm run sim:guides`). Repeatable.
+        #[arg(long = "guides")]
+        guides: Vec<PathBuf>,
+    },
+    /// Print each deck's sideboard plan against each other deck.
+    Board {
+        #[arg(required = true, num_args = 2..)]
+        decks: Vec<PathBuf>,
+        #[arg(long, default_value = "guides", value_parser = ["guides", "default", "none"])]
+        board: String,
+        #[arg(long = "guides")]
+        guides: Vec<PathBuf>,
     },
 }
 
@@ -73,6 +91,8 @@ struct Report {
     tool: Named,
     engine: Named,
     label: &'static str,
+    /// Sideboarding mode: guides, default or none (best of three).
+    board: &'static str,
     studies: Vec<Study>,
     controls: Vec<Control>,
     seconds: f64,
@@ -92,7 +112,20 @@ fn main() {
 }
 
 fn real_main() -> Result<(), String> {
-    let Cmd::Run { decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads } = Cli::parse().cmd;
+    let (decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides) = match Cli::parse().cmd {
+        Cmd::Run { decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides } => {
+            (decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides)
+        }
+        Cmd::Board { decks, board, guides } => return print_boards(&decks, &board, &guides),
+    };
+    let mode = board::Mode::parse(&board).expect("clap checked");
+    let library = board::Library::load(&guides)?;
+    if unit == "bo3" && mode == board::Mode::Guides && guides.is_empty() {
+        eprintln!("hillsim: no --guides file, so every deck uses the default sideboard plan");
+    }
+    if !guides.is_empty() && (unit != "bo3" || mode != board::Mode::Guides) {
+        eprintln!("hillsim: --guides is only used with --unit bo3 and --board guides; ignoring it");
+    }
     if let Some(n) = threads {
         rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
     }
@@ -119,11 +152,14 @@ fn real_main() -> Result<(), String> {
     }
     let sides: Vec<Side> = loaded.iter().zip(&pilots).map(|(deck, pilot)| Side { deck, pilot }).collect();
 
+    let bo3 = unit == "bo3";
+    let plan = |me: usize, opp: usize| bo3.then(|| board::plan(&pool, &library, mode, &loaded[me], &loaded[opp]));
     let mut studies = Vec::new();
     for i in 0..sides.len() {
         for j in i + 1..sides.len() {
-            let s = if unit == "bo3" {
-                matches::run_matchup(&pool, &sides[i], &sides[j], seed, pairs, &trust)
+            let s = if bo3 {
+                let (pi, pj) = (plan(i, j), plan(j, i));
+                matches::run_matchup(&pool, &sides[i], &sides[j], mode, [pi.as_ref(), pj.as_ref()], seed, pairs, &trust)
             } else {
                 study::run_matchup(&pool, &sides[i], &sides[j], seed, pairs, &trust)
             };
@@ -133,9 +169,10 @@ fn real_main() -> Result<(), String> {
     }
     let mut ctl = Vec::new();
     if controls > 0 {
-        for s in &sides {
-            let c = if unit == "bo3" {
-                matches::run_control(&pool, s, seed, controls)
+        for (k, s) in sides.iter().enumerate() {
+            let c = if bo3 {
+                let p = plan(k, k);
+                matches::run_control(&pool, s, p.as_ref(), seed, controls)
             } else {
                 study::run_control(&pool, s, seed, controls)
             };
@@ -172,6 +209,7 @@ fn real_main() -> Result<(), String> {
         tool: Named { name: "hillsim", version: env!("CARGO_PKG_VERSION").into() },
         engine: Named { name: "antikythera", version: ENGINE_REV.into() },
         label: "exploratory simulation",
+        board: if bo3 { mode.label() } else { "none" },
         studies,
         controls: ctl,
         seconds: start.elapsed().as_secs_f64(),
@@ -179,6 +217,21 @@ fn real_main() -> Result<(), String> {
     let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
     std::fs::write(&out, json).map_err(|e| format!("{}: {e}", out.display()))?;
     println!("wrote {} ({:.1}s)", out.display(), report.seconds);
+    Ok(())
+}
+
+fn print_boards(decks: &[PathBuf], board: &str, guides: &[PathBuf]) -> Result<(), String> {
+    let mode = board::Mode::parse(board).expect("clap checked");
+    let pool = antikythera_dsl::builtin_pool();
+    let library = board::Library::load(guides)?;
+    let loaded: Vec<study::DeckIn> = decks.iter().map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
+    for (i, me) in loaded.iter().enumerate() {
+        for (j, opp) in loaded.iter().enumerate() {
+            if i != j {
+                println!("{}", board::describe(&board::plan(&pool, &library, mode, me, opp), &me.name));
+            }
+        }
+    }
     Ok(())
 }
 
@@ -214,6 +267,13 @@ fn print_study(s: &Study) {
             s.unresolved_range.0 * 100.0,
             s.unresolved_range.1 * 100.0
         );
+    }
+    for d in [&s.a, &s.b] {
+        if let Some(b) = &d.board
+            && b.plan.source != "none"
+        {
+            println!("  {} sideboards: {}", d.name, b.summary);
+        }
     }
     if !s.replay_check.starts_with("ok") {
         println!("  {}", s.replay_check);

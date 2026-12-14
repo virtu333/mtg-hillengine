@@ -1,0 +1,79 @@
+# Type-checks the Phase web client and runs its unit tests. The tests run
+# without the WASM engine, as in upstream Phase's frontend job, and are split
+# across four runners to keep the wall time short. Rust-only changes skip it,
+# except the Rust files the client's protocol check reads.
+name: Phase client checks
+
+on:
+  pull_request:
+    paths:
+      - 'engine/phase/**'
+      - '!engine/phase/**/*.rs'
+      - 'engine/phase/crates/lobby-broker/src/lib.rs'
+      - 'engine/phase/crates/lobby-broker/src/protocol.rs'
+      - 'engine/phase/crates/lobby-broker/src/directory.rs'
+      - 'engine/phase/crates/server-core/src/protocol.rs'
+      - 'engine/phase/crates/draft-core/src/types.rs'
+      - '.github/workflows/phase-client-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'engine/phase/**'
+      - '!engine/phase/**/*.rs'
+      - 'engine/phase/crates/lobby-broker/src/lib.rs'
+      - 'engine/phase/crates/lobby-broker/src/protocol.rs'
+      - 'engine/phase/crates/lobby-broker/src/directory.rs'
+      - 'engine/phase/crates/server-core/src/protocol.rs'
+      - 'engine/phase/crates/draft-core/src/types.rs'
+      - '.github/workflows/phase-client-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: engine/phase/client
+
+jobs:
+  type-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: engine/phase/client/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: engine/phase/client/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run type-check
+
+  test:
+    name: test (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: engine/phase/client/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: engine/phase/client/pnpm-lock.yaml
+      # postinstall generates the protocol version module the tests import.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run --shard=${{ matrix.shard }}/4 --coverage.enabled=false

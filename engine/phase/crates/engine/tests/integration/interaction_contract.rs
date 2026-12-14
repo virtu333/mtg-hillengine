@@ -7793,11 +7793,14 @@ fn between_games_sideboard_state() -> GameState {
     // via the same authority `handle_submit_sideboard` uses, so these published
     // copies are the client's display hint, not the gate.
     state.waiting_for = WaitingFor::BetweenGamesSideboard {
-        player: P0,
+        pending: vec![engine::types::game_state::SideboardPendingEntry {
+            player: P0,
+            min_main_deck_size: 60,
+            max_sideboard_size: Some(15),
+        }],
         game_number: 2,
         score: Default::default(),
-        min_main_deck_size: 60,
-        max_sideboard_size: Some(15),
+        play_draw_chooser: None,
     };
     state
 }

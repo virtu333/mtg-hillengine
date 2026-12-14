@@ -1835,4 +1835,7 @@ mod pt_cap_tests {
 mod bandwidth_budget_tests;
 
 #[cfg(test)]
+mod information_symmetry_tests;
+
+#[cfg(test)]
 mod network_tests;

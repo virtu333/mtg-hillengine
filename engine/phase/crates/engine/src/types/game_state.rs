@@ -17808,6 +17808,28 @@ pub struct MulliganDecisionEntry {
     pub phase: MulliganDecisionPhase,
 }
 
+/// CR 100.4: one seat still sideboarding between games, with the submission
+/// bounds `match_flow::handle_submit_sideboard` will check for that seat.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SideboardPendingEntry {
+    pub player: PlayerId,
+    /// CR 100.2a / CR 100.5: fewest cards this player's main deck may hold
+    /// when they submit — `deck_size.min_cards()`, the floor of the
+    /// format's `DeckSizeRule`. Under a `Minimum` rule there is no maximum
+    /// deck size, so sideboarding need not be a one-for-one swap.
+    ///
+    /// Published here (rather than left for the UI to derive) so the
+    /// submit gate is the engine's own acceptance predicate. Computed by
+    /// `match_flow::sideboard_submission_bounds`, the single authority
+    /// `handle_submit_sideboard` also validates against.
+    #[serde(default)]
+    pub min_main_deck_size: u32,
+    /// CR 100.4a: most cards the sideboard may hold, or `None` when the
+    /// format imposes no cap. `Forbidden`-sideboard formats report `0`.
+    #[serde(default)]
+    pub max_sideboard_size: Option<u32>,
+}
+
 /// CR 103.5: Per-player state during the simultaneous bottom-cards phase.
 /// One entry per player who must put cards on the bottom of their library.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -27606,25 +27628,22 @@ pub enum WaitingFor {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         description: Option<String>,
     },
+    /// CR 100.4: between games every match seat may modify its deck with its
+    /// sideboard. Fork change: the seats board at the same time and in private
+    /// (as on MTGO), so this is a simultaneous decision like the mulligan
+    /// family. `pending` holds the seats still boarding; a match seat missing
+    /// from it has submitted (is Ready) and may withdraw with
+    /// `GameAction::WithdrawSideboard` until the last seat submits.
     BetweenGamesSideboard {
-        player: PlayerId,
+        pending: Vec<SideboardPendingEntry>,
         game_number: u8,
         score: MatchScore,
-        /// CR 100.2a / CR 100.5: fewest cards this player's main deck may hold
-        /// when they submit — `deck_size.min_cards()`, the floor of the
-        /// format's `DeckSizeRule`. Under a `Minimum` rule there is no maximum
-        /// deck size, so sideboarding need not be a one-for-one swap.
-        ///
-        /// Published here (rather than left for the UI to derive) so the
-        /// submit gate is the engine's own acceptance predicate. Computed by
-        /// `match_flow::sideboard_submission_bounds`, the single authority
-        /// `handle_submit_sideboard` also validates against.
-        #[serde(default)]
-        min_main_deck_size: u32,
-        /// CR 100.4a: most cards the sideboard may hold, or `None` when the
-        /// format imposes no cap. `Forbidden`-sideboard formats report `0`.
-        #[serde(default)]
-        max_sideboard_size: Option<u32>,
+        /// CR 103.1 + MTR 2.2: the seat that chooses play or draw for the next
+        /// game (the loser of the last one). It may send `ChoosePlayDraw` at any
+        /// point of this step; the choice stays private until the game starts.
+        /// `None` under archenemy, whose starter is fixed (CR 904.6).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        play_draw_chooser: Option<PlayerId>,
     },
     BetweenGamesChoosePlayDraw {
         player: PlayerId,
@@ -30326,6 +30345,9 @@ impl WaitingFor {
             WaitingFor::OpeningHandBottomCards { pending, .. } => {
                 ActingAuthority::Simultaneous(pending.iter().map(|e| e.player).collect())
             }
+            WaitingFor::BetweenGamesSideboard { pending, .. } => {
+                ActingAuthority::Simultaneous(pending.iter().map(|e| e.player).collect())
+            }
             WaitingFor::ResolveAllReady { .. } => {
                 ActingAuthority::None(NoActor::ResolveAllReadyPrefix)
             }
@@ -30388,7 +30410,6 @@ impl WaitingFor {
             | WaitingFor::EffectZoneChoice { player, .. }
             | WaitingFor::DrawnThisTurnTopdeckChoice { player, .. }
             | WaitingFor::TriggerTargetSelection { player, .. }
-            | WaitingFor::BetweenGamesSideboard { player, .. }
             | WaitingFor::BetweenGamesChoosePlayDraw { player, .. }
             | WaitingFor::ChooseStartingPlayer { player, .. }
             | WaitingFor::ChooseDrawStepOrder { player, .. }
@@ -34934,6 +34955,12 @@ declare_game_state! {
     pub outside_game_cards_brought_in: Vec<OutsideGameCardUse>,
     #[serde(default)]
     pub sideboard_submitted: Vec<PlayerId>,
+    /// CR 103.1 + MTR 2.2: the play/draw choice `next_game_chooser` sent while
+    /// the seats were still sideboarding (`Some(true)` = play first). Private to
+    /// the chooser until the next game starts (`visibility.rs`); consumed when
+    /// the last seat submits, and cleared whenever a game ends.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_game_play_first: Option<bool>,
 
     // Trigger constraint tracking keyed by exact source incarnation + occurrence.
     /// CR 603.2: once-each-turn limits spent by triggering
@@ -46577,6 +46604,7 @@ impl GameState {
             deck_pools: Vec::new(),
             outside_game_cards_brought_in: Vec::new(),
             sideboard_submitted: Vec::new(),
+            next_game_play_first: None,
             triggers_fired_this_turn: HashSet::new(),
             trigger_fire_counts_this_turn: HashMap::new(),
             triggers_fired_this_turn_per_opponent: HashSet::new(),
@@ -50901,6 +50929,7 @@ impl GameState {
             deck_pools: _,
             outside_game_cards_brought_in: _,
             sideboard_submitted: _,
+            next_game_play_first: _,
             activated_abilities_this_turn: _,
             activated_abilities_this_game: _,
             // NOT THIS CLASS either: the same activation-budget ledger class
@@ -52565,6 +52594,7 @@ fn _gamestate_partition_is_total(s: &GameState) {
         deck_pools: _,
         outside_game_cards_brought_in: _,
         sideboard_submitted: _,
+        next_game_play_first: _,
         triggers_fired_this_turn: _,
         trigger_fire_counts_this_turn: _,
         triggers_fired_this_turn_per_opponent: _,
@@ -53307,6 +53337,7 @@ impl PartialEq for GameState {
             && self.booster_pack_pool == other.booster_pack_pool
             && self.outside_game_cards_brought_in == other.outside_game_cards_brought_in
             && self.sideboard_submitted == other.sideboard_submitted
+            && self.next_game_play_first == other.next_game_play_first
             && self.triggers_fired_this_turn == other.triggers_fired_this_turn
             && self.trigger_fire_counts_this_turn == other.trigger_fire_counts_this_turn
             && self.triggers_fired_this_turn_per_opponent == other.triggers_fired_this_turn_per_opponent

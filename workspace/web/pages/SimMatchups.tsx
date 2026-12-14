@@ -62,6 +62,9 @@ function Detail({ c, title }: { c: SimCell; title: string }) {
         {c.matchPoints !== undefined && <div><div className="small muted">Match points</div><div className="stat">{c.matchPoints.toFixed(2)}</div></div>}
       </div>
       <div className="small">
+        {s.unit === 'bo3' && (s.board && s.board.mode !== 'none'
+          ? <div>Sideboarding: this deck {c.board.me ?? 'unknown'}; opponent {c.board.opp ?? 'unknown'}.</div>
+          : <div>Nobody sideboarded: games 2 and 3 are main-deck games.</div>)}
         <div>Controls: this deck {control(c.controls.me)}, opponent {control(c.controls.opp)}.</div>
         {!s.replayCheck.startsWith('ok') && <div style={{ color: 'var(--bad)' }}>Replay check {s.replayCheck}.</div>}
         {unresolved > 0 && <div>{unresolved} {s.unit === 'bo3' ? 'matches' : 'games'} ended without a result; the win rate could be {pct(c.flipped ? 1 - s.unresolvedRange[1] : s.unresolvedRange[0])}–{pct(c.flipped ? 1 - s.unresolvedRange[0] : s.unresolvedRange[1])}.</div>}

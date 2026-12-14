@@ -1,0 +1,36 @@
+# grixis-reanimator: MTGGoldfish Modern archetype page, featured list, fetched 2026-12-14
+# (https://www.mtggoldfish.com/archetype/modern-grixis-reanimator). Metagame share 3.1% of 1447 decks, 30 days.
+# Modern Challenge 16 2026-12-01, 1st Place, 7-1, 2026-12-01. https://www.mtggoldfish.com/deck/8061278
+4 Abhorrent Oculus
+4 Archon of Cruelty
+1 Blood Crypt
+4 Bloodstained Mire
+4 Emperor of Bones
+4 Faithless Looting
+4 Fatal Push
+1 Island
+4 Persist
+4 Polluted Delta
+4 Psychic Frog
+1 Quantum Riddler
+1 Raucous Theater
+1 Scalding Tarn
+2 Spell Pierce
+1 Steam Vents
+2 Swamp
+3 Thought Scour
+4 Thoughtseize
+1 Thundering Falls
+1 Undercity Sewers
+4 Unearth
+1 Watery Grave
+
+sideboard
+3 Consign to Memory
+2 Damping Sphere
+2 Meltdown
+2 Mystical Dispute
+2 Pyroclasm
+1 Quantum Riddler
+1 Surgical Extraction
+2 Vexing Bauble

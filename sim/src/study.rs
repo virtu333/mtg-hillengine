@@ -230,6 +230,21 @@ pub struct DeckMeta {
     pub list: String,
     /// Cards in the main deck not marked verified, with their status.
     pub unverified: Vec<CardStatus>,
+    /// Sideboarding in games 2 and 3 (best of three only).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub board: Option<BoardMeta>,
+}
+
+/// A side's sideboard plan and how often each configuration was played.
+#[derive(Clone, Debug, Serialize)]
+pub struct BoardMeta {
+    #[serde(flatten)]
+    pub plan: crate::board::Plan,
+    /// One-line description for people.
+    pub summary: String,
+    /// Post-board games played with the play and the draw configuration.
+    pub games_play: u32,
+    pub games_draw: u32,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -312,9 +327,11 @@ fn errors_of(pool: &Arc<CardPool>, a: &Side, b: &Side, rows: &[GameRow]) -> Vec<
         .collect()
 }
 
-pub fn study_id(a: &Side, b: &Side, base_seed: u64, pairs: u32, unit: &str) -> String {
+/// `board` names the sideboard plans (empty when nobody sideboards, so
+/// older study ids are unchanged in meaning).
+pub fn study_id(a: &Side, b: &Side, base_seed: u64, pairs: u32, unit: &str, board: &str) -> String {
     sha_hex(&format!(
-        "hillsim {} {} engine {ENGINE_REV} cards {} a {} {} b {} {} seed {base_seed} pairs {pairs} unit {unit} cap {MAX_DECISIONS}",
+        "hillsim {} {} engine {ENGINE_REV} cards {} a {} {} b {} {} seed {base_seed} pairs {pairs} unit {unit} cap {MAX_DECISIONS}{board}",
         env!("CARGO_PKG_VERSION"),
         env!("HILLSIM_SOURCE"),
         antikythera_dsl::card_db_hash(),
@@ -395,6 +412,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
         pilot: s.pilot.to_string(),
         list: s.deck.text.clone(),
         unverified: trust.below_verified(&s.deck.names),
+        board: None,
     };
     let (am, bm) = (meta(a), meta(b));
     let mut caveats = vec![
@@ -416,7 +434,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
         ));
     }
     Study {
-        id: study_id(a, b, base_seed, pairs, "game1"),
+        id: study_id(a, b, base_seed, pairs, "game1", ""),
         a: am,
         b: bm,
         base_seed,
@@ -462,6 +480,9 @@ pub struct Control {
     pub unresolved: Unresolved,
     /// Seat 0's interval contains 50%.
     pub pass: bool,
+    /// How both seats sideboarded, best of three.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub board: Option<String>,
     pub digest: String,
 }
 
@@ -529,6 +550,7 @@ pub fn run_control(pool: &Arc<CardPool>, side: &Side, base_seed: u64, games: u32
         on_play,
         on_play_rate: on_play.interval(),
         unresolved,
+        board: None,
         digest: digest(&rows),
     }
 }
@@ -566,7 +588,7 @@ mod tests {
         let (sa, sb) = (Side { deck: &a, pilot: "pilot" }, Side { deck: &b, pilot: "pilot" });
         let pairs = if cfg!(debug_assertions) { 10 } else { 100 };
         let s = run_matchup(&pool, &sa, &sb, 7, pairs, &Trust::default());
-        let m = crate::matches::run_matchup(&pool, &sa, &sb, 7, pairs / 2, &Trust::default());
+        let m = crate::matches::run_matchup(&pool, &sa, &sb, crate::board::Mode::None, [None, None], 7, pairs / 2, &Trust::default());
         assert!(m.replay_check.starts_with("ok"), "{}", m.replay_check);
         assert_eq!(m.rows.iter().filter(|r| r.a_on_play).count() > 0, true);
         let mm = m.matches.unwrap();

@@ -77,7 +77,7 @@ Gleaming Bastion	verified		L35 L36	3	azorius-momo
 Gloomlake Verge	verified		L10	0	dimir-control dimir-midrange dimir-reanimator
 Godless Shrine	verified		L07	1	lifegain
 Great Arashin City	verified		L34	3	lifegain
-Great Hall of the Biblioplex	known-bug	automatic payment skips its restricted any-color ability; activate it by hand first	L62 L62b	1	4c-control dimir-control izzet-mission izzet-prowess
+Great Hall of the Biblioplex	fixed-in-fork	upstream payment skipped its restricted any-color ability (activate by hand); patch 0005	L62 L62b	1	4c-control dimir-control izzet-mission izzet-prowess
 Greedy Freebooter	verified		P04	1	jund-sacrifice
 Guerrilla Gorilla	verified		R54 R55	2	jund-sacrifice
 Guiding Hydra	verified		K37 I15 I31	0	azorius-momo boros-momo selesnya-aggro
@@ -192,7 +192,7 @@ Sunderflock	verified		K85	1	izzet-spellementals
 Sunspine Lynx	verified		K86 I42	1	boros-momo mono-red-aggro
 Superior Spider-Man	verified		K87	2	dimir-reanimator
 Surrak, Elusive Hunter	verified		K88 K89 K89b I26	3	mono-green-landfall selesnya-aggro selesnya-landfall
-Tablet of Discovery	known-bug	automatic payment skips its RR ability (instants and sorceries only); activate it by hand first	K90 K91 K91b	1	4c-control
+Tablet of Discovery	fixed-in-fork	upstream payment skipped its RR ability (instants and sorceries only; activate by hand); patch 0005	K90 K91 K91b	1	4c-control
 Temple Garden	verified		L05	0	selesnya-aggro selesnya-landfall
 Temporal Anomaly	verified		L58	1	mono-green-landfall
 Terminal Criticism	verified		R22 R23	2	dimir-control

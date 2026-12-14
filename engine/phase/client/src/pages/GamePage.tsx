@@ -1804,53 +1804,9 @@ function GamePageContent({
         : null;
   const railNudgeYields = useNudgeYieldsToOpponentRows(railNudge, effectiveMultiplayerBoardLayout);
 
-  return (
-    <div
-      className={`game-no-select flex h-[100dvh] w-full flex-col bg-gray-950 lg:flex-row${showDebugBounds ? " debug-bounds" : ""}`}
-    >
-      <div
-        ref={containerRef}
-        data-log-open={logPanelOpen ? "" : undefined}
-        // Where focus lands when an ability chooser closes and the control that
-        // opened it is gone (a drawer or viewer that closed as it opened it).
-        data-focus-fallback=""
-        tabIndex={-1}
-        data-game-board-column=""
-        className="relative min-h-0 min-w-0 flex-1 overflow-hidden contain-paint outline-none"
-        data-corner-column=""
-        style={gamePageStyle}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        const target = e.target as HTMLElement | null;
-        // Cards, buttons, HUD, and the menu itself "own" their right-clicks.
-        // Anything else is considered the board background.
-        if (
-          target?.closest(
-            "button, a, input, select, textarea, [role='menuitem'], [role='menu'], [data-card-hover], [data-card-preview], [data-context-menu-ignore]",
-          )
-        ) {
-          return;
-        }
-        setBoardContextMenu({ x: e.clientX, y: e.clientY });
-      }}
-    >
-      {teamTable ? (
-        <TeamTable
-          onViewZone={handleViewZone}
-          onConcede={isOnlineMode ? onShowConcedeDialog : undefined}
-          onRequestTakeback={
-            supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver
-              ? handleRequestTakeback
-              : undefined
-          }
-          onOpenSettings={() => openPreferences()}
-        />
-      ) : (
-      <>
-      <SpectatorChrome />
-      <BattlefieldBackground key={`${boardBackground}-${playerId}`} />
-      <StackDisplay effectiveMultiplayerBoardLayout={effectiveMultiplayerBoardLayout} />
-
+  // Session chrome both tables share: sandbox, withheld state, reconnecting, connection lost.
+  const sessionBanners = (
+    <>
       {/* Persistent Sandbox banner — visible to all players whenever the
           game's format_config has debug actions enabled. Not dismissible. */}
       {isSandboxGame && (
@@ -1898,6 +1854,64 @@ function GamePageContent({
           </button>
         </div>
       )}
+    </>
+  );
+
+  return (
+    <div
+      className={`game-no-select flex h-[100dvh] w-full flex-col bg-gray-950 lg:flex-row${showDebugBounds ? " debug-bounds" : ""}`}
+    >
+      <div
+        ref={containerRef}
+        data-log-open={logPanelOpen ? "" : undefined}
+        // Where focus lands when an ability chooser closes and the control that
+        // opened it is gone (a drawer or viewer that closed as it opened it).
+        data-focus-fallback=""
+        tabIndex={-1}
+        data-game-board-column=""
+        className="relative min-h-0 min-w-0 flex-1 overflow-hidden contain-paint outline-none"
+        data-corner-column=""
+        style={gamePageStyle}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        const target = e.target as HTMLElement | null;
+        // Cards, buttons, HUD, and the menu itself "own" their right-clicks.
+        // Anything else is considered the board background.
+        if (
+          target?.closest(
+            "button, a, input, select, textarea, [role='menuitem'], [role='menu'], [data-card-hover], [data-card-preview], [data-context-menu-ignore]",
+          )
+        ) {
+          return;
+        }
+        setBoardContextMenu({ x: e.clientX, y: e.clientY });
+      }}
+    >
+      {teamTable ? (
+        <>
+        {sessionBanners}
+        {/* While the connection is down the table shows the last state; nothing on it may be clicked. */}
+        <div style={{ display: "contents", pointerEvents: isReconnecting ? "none" : undefined }} data-table-frozen={isReconnecting || undefined}>
+        <TeamTable
+          onViewZone={handleViewZone}
+          onConcede={isOnlineMode ? onShowConcedeDialog : undefined}
+          onRequestTakeback={
+            supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver
+              ? handleRequestTakeback
+              : undefined
+          }
+          onOpenSettings={() => openPreferences()}
+          holdOpening={startingContestActive}
+        />
+        </div>
+        </>
+      ) : (
+      <>
+      <SpectatorChrome />
+      <BattlefieldBackground key={`${boardBackground}-${playerId}`} />
+      <StackDisplay effectiveMultiplayerBoardLayout={effectiveMultiplayerBoardLayout} />
+
+      {sessionBanners}
 
       <DebugModeBanner />
       <PhaseTick />
@@ -2657,6 +2671,7 @@ function GamePageContent({
               dice aren't hidden behind this modal. */}
           {waitingFor?.type === "MulliganDecision" &&
             !startingContestActive &&
+            !teamTable &&
             (() => {
               const entry = waitingFor.data.pending.find(
                 (e) => e.player === playerId,
@@ -2692,6 +2707,7 @@ function GamePageContent({
 
           {waitingFor?.type === "MulliganDecision" &&
             !startingContestActive &&
+            !teamTable &&
             !waitingFor.data.pending.some((e) => e.player === playerId) && (
               <div className="fixed inset-0 z-50 flex items-center justify-center">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(31,41,55,0.55),rgba(2,6,23,0.92)_58%,rgba(2,6,23,0.98))]" />
@@ -2704,6 +2720,7 @@ function GamePageContent({
             )}
 
           {waitingFor?.type === "OpeningHandBottomCards" &&
+            !teamTable &&
             (() => {
               const entry = waitingFor.data.pending.find(
                 (e) => e.player === playerId,
@@ -2720,17 +2737,20 @@ function GamePageContent({
             })()}
 
           {waitingFor?.type === "BetweenGamesSideboard" &&
-            waitingFor.data.player === playerId &&
+            !teamTable &&
             (() => {
+              // Both seats board at once: the modal shows while this seat is
+              // still pending, with its own bounds.
+              const own = waitingFor.data.pending.find((entry) => entry.player === playerId);
               const pool = deckPools?.find((p) => p.player === playerId);
-              if (!pool) return null;
+              if (!own || !pool) return null;
               return (
                 <BetweenGamesSideboardModal
                   pool={pool}
                   gameNumber={waitingFor.data.game_number}
                   score={waitingFor.data.score}
-                  minMainDeckSize={waitingFor.data.min_main_deck_size}
-                  maxSideboardSize={waitingFor.data.max_sideboard_size}
+                  minMainDeckSize={own.min_main_deck_size}
+                  maxSideboardSize={own.max_sideboard_size}
                   onSubmit={handleSubmitSideboard}
                 />
               );
@@ -2764,6 +2784,7 @@ function GamePageContent({
               the starting-player contest has finished. */}
           {waitingFor?.type === "ChooseStartingPlayer" &&
             !startingContestActive &&
+            !teamTable &&
             canActForWaitingState && (
               <ChoiceModal
                 title={t("gamePage.startingPlayer.title")}
@@ -2789,6 +2810,7 @@ function GamePageContent({
 
           {waitingFor?.type === "ChooseStartingPlayer" &&
             !startingContestActive &&
+            !teamTable &&
             !canActForWaitingState && (
               <div className="fixed inset-0 z-50 flex items-center justify-center">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(31,41,55,0.55),rgba(2,6,23,0.92)_58%,rgba(2,6,23,0.98))]" />
@@ -2853,7 +2875,7 @@ function GamePageContent({
             </>
           )}
 
-          {gameOver && (
+          {gameOver && !teamTable && (
             <GameOverScreen
               winner={waitingFor.data.winner}
               mode={mode}

@@ -705,7 +705,7 @@ fn concede_into_game_two(runner: &mut GameRunner) {
     runner.act(GameAction::Concede { player_id: P1 }).unwrap();
     assert!(matches!(
         runner.state().waiting_for,
-        WaitingFor::BetweenGamesSideboard { player: P0, .. }
+        WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P0)
     ));
     let count = |name: &str, count| DeckCardCount {
         name: name.into(),
@@ -723,7 +723,7 @@ fn concede_into_game_two(runner: &mut GameRunner) {
         .unwrap();
     assert!(matches!(
         runner.state().waiting_for,
-        WaitingFor::BetweenGamesSideboard { player: P1, .. }
+        WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P1)
     ));
     runner
         .act(GameAction::SubmitSideboard {

@@ -3963,11 +3963,14 @@ mod tests {
             .is_none());
 
         state.waiting_for = WaitingFor::BetweenGamesSideboard {
-            player: PlayerId(0),
+            pending: vec![crate::types::game_state::SideboardPendingEntry {
+                player: PlayerId(0),
+                min_main_deck_size: 1,
+                max_sideboard_size: None,
+            }],
             game_number: 2,
             score: Default::default(),
-            min_main_deck_size: 1,
-            max_sideboard_size: None,
+            play_draw_chooser: None,
         };
         let owner = filter_state_for_viewer(&state, PlayerId(0));
         let display = owner.deck_pools[0].printings.get().as_deref().unwrap();
