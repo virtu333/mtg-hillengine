@@ -2699,17 +2699,19 @@ function GamePageContent({
             })()}
 
           {waitingFor?.type === "BetweenGamesSideboard" &&
-            waitingFor.data.player === playerId &&
             (() => {
+              // Both seats board at once: the modal shows while this seat is
+              // still pending, with its own bounds.
+              const own = waitingFor.data.pending.find((entry) => entry.player === playerId);
               const pool = deckPools?.find((p) => p.player === playerId);
-              if (!pool) return null;
+              if (!own || !pool) return null;
               return (
                 <BetweenGamesSideboardModal
                   pool={pool}
                   gameNumber={waitingFor.data.game_number}
                   score={waitingFor.data.score}
-                  minMainDeckSize={waitingFor.data.min_main_deck_size}
-                  maxSideboardSize={waitingFor.data.max_sideboard_size}
+                  minMainDeckSize={own.min_main_deck_size}
+                  maxSideboardSize={own.max_sideboard_size}
                   onSubmit={handleSubmitSideboard}
                 />
               );

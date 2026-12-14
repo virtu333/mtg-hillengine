@@ -102,6 +102,7 @@ impl CastUndoAction {
             | GameAction::PlayFaceDown { .. }
             | GameAction::TurnFaceUp { .. }
             | GameAction::SubmitSideboard { .. }
+            | GameAction::WithdrawSideboard
             | GameAction::ChoosePlayDraw { .. }
             | GameAction::ChooseStartingPlayer { .. }
             | GameAction::ChooseDrawStepPlayer { .. }

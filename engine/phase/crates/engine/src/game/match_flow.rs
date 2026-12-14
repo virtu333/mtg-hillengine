@@ -6,7 +6,7 @@ use crate::game::deck_loading::{
 };
 use crate::types::events::GameEvent;
 use crate::types::format::{CompanionSlot, SideboardPolicy};
-use crate::types::game_state::{GameState, PlayerDeckPool, WaitingFor};
+use crate::types::game_state::{GameState, PlayerDeckPool, SideboardPendingEntry, WaitingFor};
 use crate::types::match_config::{
     DeckCardCount, MatchForfeitCause, MatchForfeitResult, MatchGameResult, MatchPhase, MatchType,
 };
@@ -28,10 +28,10 @@ fn bo3_sideboard_players(state: &GameState) -> Vec<PlayerId> {
     }
 }
 
-fn next_unsubmitted_sideboard_player(state: &GameState) -> Option<PlayerId> {
-    bo3_sideboard_players(state)
-        .into_iter()
-        .find(|player| !state.sideboard_submitted.contains(player))
+/// Whether `player` is one of the seats that sideboard between games of this
+/// match (CR 100.4).
+pub(crate) fn is_sideboard_seat(state: &GameState, player: PlayerId) -> bool {
+    bo3_sideboard_players(state).contains(&player)
 }
 
 fn total_count(entries: &[DeckEntry]) -> u32 {
@@ -286,6 +286,7 @@ pub fn handle_game_over_transition(state: &mut GameState) {
     state.match_phase = MatchPhase::BetweenGames;
     state.game_number = state.game_number.saturating_add(1);
     state.sideboard_submitted.clear();
+    state.next_game_play_first = None;
     restore_revealed_sideboard_companions(state);
     state.next_game_chooser = if let Some(archenemy) = archenemy {
         Some(archenemy)
@@ -297,7 +298,7 @@ pub fn handle_game_over_transition(state: &mut GameState) {
                 .or(Some(state.current_starting_player)),
         }
     };
-    state.waiting_for = between_games_sideboard_prompt(state, PlayerId(0));
+    state.waiting_for = between_games_sideboard_prompt(state);
 }
 
 /// The game of the match whose position `state` holds: the game in progress,
@@ -360,6 +361,7 @@ pub fn apply_trusted_match_forfeit(
         between_games,
     });
     state.sideboard_submitted.clear();
+    state.next_game_play_first = None;
     state.next_game_chooser = None;
     state.waiting_for = WaitingFor::GameOver {
         winner: Some(winner),
@@ -431,17 +433,37 @@ pub(crate) fn sideboard_submission_bounds(
     (min_main_deck_size, max_sideboard_size)
 }
 
-/// Build the between-games prompt for `player`, stamping the submission bounds
-/// the client gates on.
-fn between_games_sideboard_prompt(state: &GameState, player: PlayerId) -> WaitingFor {
-    let (min_main_deck_size, max_sideboard_size) = sideboard_submission_bounds(state, player);
+/// Build the between-games prompt: every sideboard seat that has not submitted
+/// is pending, each stamped with the submission bounds the client gates on.
+fn between_games_sideboard_prompt(state: &GameState) -> WaitingFor {
+    let pending = bo3_sideboard_players(state)
+        .into_iter()
+        .filter(|player| !state.sideboard_submitted.contains(player))
+        .map(|player| {
+            let (min_main_deck_size, max_sideboard_size) =
+                sideboard_submission_bounds(state, player);
+            SideboardPendingEntry {
+                player,
+                min_main_deck_size,
+                max_sideboard_size,
+            }
+        })
+        .collect();
     WaitingFor::BetweenGamesSideboard {
-        player,
+        pending,
         game_number: state.game_number,
         score: state.match_score,
-        min_main_deck_size,
-        max_sideboard_size,
+        play_draw_chooser: play_draw_chooser(state),
     }
+}
+
+/// CR 103.1 + MTR 2.2: the seat that will choose play or draw for the next
+/// game, or `None` when the format fixes the starter (archenemy, CR 904.6).
+fn play_draw_chooser(state: &GameState) -> Option<PlayerId> {
+    if crate::game::topology::archenemy(state).is_some() {
+        return None;
+    }
+    Some(state.next_game_chooser.unwrap_or(PlayerId(0)))
 }
 
 pub fn handle_submit_sideboard(
@@ -453,6 +475,10 @@ pub fn handle_submit_sideboard(
 ) -> Result<WaitingFor, String> {
     if state.match_phase != MatchPhase::BetweenGames {
         return Err("Cannot submit sideboard outside BetweenGames phase".to_string());
+    }
+    // CR 100.4: each seat submits once; a Ready seat withdraws first to change it.
+    if !is_sideboard_seat(state, player) || state.sideboard_submitted.contains(&player) {
+        return Err("This player has no sideboard submission pending".to_string());
     }
 
     // Resolve the bounds before borrowing `state.deck_pools` mutably below.
@@ -508,28 +534,80 @@ pub fn handle_submit_sideboard(
     pool.current_main = std::sync::Arc::new(counts_to_entries(&main, &face_map)?);
     pool.current_sideboard = std::sync::Arc::new(counts_to_entries(&sideboard, &face_map)?);
 
-    if !state.sideboard_submitted.contains(&player) {
-        state.sideboard_submitted.push(player);
+    state.sideboard_submitted.push(player);
+
+    let everyone_ready = bo3_sideboard_players(state)
+        .iter()
+        .all(|seat| state.sideboard_submitted.contains(seat));
+    if !everyone_ready {
+        let waiting_for = between_games_sideboard_prompt(state);
+        state.waiting_for = waiting_for.clone();
+        return Ok(waiting_for);
     }
 
-    let waiting_for = if next_unsubmitted_sideboard_player(state).is_none() {
-        if let Some(archenemy) = crate::game::topology::archenemy(state) {
-            return restart_between_games_with_starting_player(state, archenemy, archenemy, events);
-        }
-        let chooser = state.next_game_chooser.unwrap_or(PlayerId(0));
-        WaitingFor::BetweenGamesChoosePlayDraw {
-            player: chooser,
-            game_number: state.game_number,
-            score: state.match_score,
-        }
-    } else {
-        between_games_sideboard_prompt(
-            state,
-            next_unsubmitted_sideboard_player(state).unwrap_or_else(|| opponent(player)),
-        )
+    if let Some(archenemy) = crate::game::topology::archenemy(state) {
+        return restart_between_games_with_starting_player(state, archenemy, archenemy, events);
+    }
+    let chooser = state.next_game_chooser.unwrap_or(PlayerId(0));
+    // CR 103.1 + MTR 2.2: a choice the chooser already sent while boarding
+    // starts the next game now; otherwise the chooser is asked, as before.
+    if let Some(play_first) = state.next_game_play_first.take() {
+        let starting_player = if play_first {
+            chooser
+        } else {
+            opponent(chooser)
+        };
+        return restart_between_games_with_starting_player(state, chooser, starting_player, events);
+    }
+    let waiting_for = WaitingFor::BetweenGamesChoosePlayDraw {
+        player: chooser,
+        game_number: state.game_number,
+        score: state.match_score,
     };
     state.waiting_for = waiting_for.clone();
     Ok(waiting_for)
+}
+
+/// CR 100.4: a seat that has submitted takes its submission back while another
+/// seat is still boarding. The submitted lists stay in `current_main` /
+/// `current_sideboard`, so the seat resumes from what it sent.
+pub fn handle_withdraw_sideboard(
+    state: &mut GameState,
+    player: PlayerId,
+) -> Result<WaitingFor, String> {
+    if state.match_phase != MatchPhase::BetweenGames
+        || !matches!(state.waiting_for, WaitingFor::BetweenGamesSideboard { .. })
+    {
+        return Err("Cannot withdraw a sideboard outside sideboarding".to_string());
+    }
+    if !state.sideboard_submitted.contains(&player) {
+        return Err("This player has not submitted a sideboard".to_string());
+    }
+    state.sideboard_submitted.retain(|seat| *seat != player);
+    let waiting_for = between_games_sideboard_prompt(state);
+    state.waiting_for = waiting_for.clone();
+    Ok(waiting_for)
+}
+
+/// CR 103.1 + MTR 2.2: the chooser answers play or draw while the seats are
+/// still boarding. The answer is held (privately) until the last seat submits,
+/// and can be changed until then.
+pub fn handle_choose_play_draw_while_sideboarding(
+    state: &mut GameState,
+    chooser: PlayerId,
+    play_first: bool,
+) -> Result<WaitingFor, String> {
+    let WaitingFor::BetweenGamesSideboard {
+        play_draw_chooser, ..
+    } = &state.waiting_for
+    else {
+        return Err("Cannot choose play/draw outside sideboarding".to_string());
+    };
+    if *play_draw_chooser != Some(chooser) {
+        return Err("Only the designated chooser may choose play/draw".to_string());
+    }
+    state.next_game_play_first = Some(play_first);
+    Ok(state.waiting_for.clone())
 }
 
 fn restart_between_games_with_starting_player(
@@ -1246,6 +1324,283 @@ mod tests {
         }
     }
 
+    // ---- Fork: simultaneous, private sideboarding between games ----
+
+    const P0: PlayerId = PlayerId(0);
+    const P1: PlayerId = PlayerId(1);
+
+    /// A Bo3 whose game 1 `winner` just won: both seats are boarding for game 2.
+    fn bo3_after_game_one(winner: PlayerId) -> GameState {
+        let mut state = GameState::new_two_player(11);
+        state.match_config.match_type = MatchType::Bo3;
+        let payload = DeckPayload {
+            player: PlayerDeckPayload {
+                main_deck: vec![entry("P0", 7)],
+                sideboard: vec![entry("P0SB", 2)],
+                ..Default::default()
+            },
+            opponent: PlayerDeckPayload {
+                main_deck: vec![entry("P1", 7)],
+                sideboard: vec![entry("P1SB", 2)],
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        load_deck_into_state(&mut state, &payload);
+        let _ = start_game_winner_plays_first(&mut state);
+        state.waiting_for = WaitingFor::GameOver {
+            winner: Some(winner),
+        };
+        handle_game_over_transition(&mut state);
+        state
+    }
+
+    fn counts(rows: &[(&str, u32)]) -> Vec<DeckCardCount> {
+        rows.iter()
+            .map(|(name, count)| DeckCardCount {
+                name: (*name).to_string(),
+                count: *count,
+            })
+            .collect()
+    }
+
+    fn submit(main: &[(&str, u32)], sideboard: &[(&str, u32)]) -> GameAction {
+        GameAction::SubmitSideboard {
+            main: counts(main),
+            sideboard: counts(sideboard),
+        }
+    }
+
+    fn keep_p0() -> GameAction {
+        submit(&[("P0", 7)], &[("P0SB", 2)])
+    }
+
+    fn keep_p1() -> GameAction {
+        submit(&[("P1", 7)], &[("P1SB", 2)])
+    }
+
+    fn swap_p0() -> GameAction {
+        submit(&[("P0", 6), ("P0SB", 1)], &[("P0", 1), ("P0SB", 1)])
+    }
+
+    fn pending_seats(state: &GameState) -> Vec<PlayerId> {
+        match &state.waiting_for {
+            WaitingFor::BetweenGamesSideboard { pending, .. } => {
+                pending.iter().map(|entry| entry.player).collect()
+            }
+            other => panic!("expected the sideboarding step, got {other:?}"),
+        }
+    }
+
+    fn pool(state: &GameState, player: PlayerId) -> &PlayerDeckPool {
+        state
+            .deck_pools
+            .iter()
+            .find(|pool| pool.player == player)
+            .unwrap()
+    }
+
+    fn names(entries: &[DeckEntry]) -> Vec<(String, u32)> {
+        let mut rows: Vec<_> = entries
+            .iter()
+            .map(|entry| (entry.card.name.clone(), entry.count))
+            .collect();
+        rows.sort();
+        rows
+    }
+
+    #[test]
+    fn both_seats_board_at_once_in_either_order() {
+        let mut state = bo3_after_game_one(P0);
+        let WaitingFor::BetweenGamesSideboard {
+            pending,
+            play_draw_chooser,
+            game_number,
+            ..
+        } = &state.waiting_for
+        else {
+            panic!(
+                "expected the sideboarding step, got {:?}",
+                state.waiting_for
+            );
+        };
+        assert_eq!(*game_number, 2);
+        assert_eq!(*play_draw_chooser, Some(P1), "CR 103.1: the loser chooses");
+        assert!(pending
+            .iter()
+            .all(|entry| entry.min_main_deck_size == 7 && entry.max_sideboard_size == Some(15)));
+        assert_eq!(pending_seats(&state), vec![P0, P1]);
+
+        // The second seat may go first.
+        apply(&mut state, P1, keep_p1()).unwrap();
+        assert_eq!(pending_seats(&state), vec![P0]);
+        assert!(
+            apply(&mut state, P1, keep_p1()).is_err(),
+            "a Ready seat withdraws before it submits again"
+        );
+
+        apply(&mut state, P0, swap_p0()).unwrap();
+        assert!(matches!(
+            state.waiting_for,
+            WaitingFor::BetweenGamesChoosePlayDraw { player: P1, .. }
+        ));
+        apply(
+            &mut state,
+            P1,
+            GameAction::ChoosePlayDraw { play_first: false },
+        )
+        .unwrap();
+        assert_eq!(state.match_phase, MatchPhase::InGame);
+        assert_eq!(state.game_number, 2);
+        assert_eq!(state.current_starting_player, P0);
+
+        // CR 100.4 + MTR 2.4: the match registration stays game 1's lists while
+        // the game-2 partition follows the swap.
+        let p0 = pool(&state, P0);
+        assert_eq!(names(&p0.match_registered_main), vec![("P0".into(), 7)]);
+        assert_eq!(
+            names(&p0.match_registered_sideboard),
+            vec![("P0SB".into(), 2)]
+        );
+        assert_eq!(
+            names(&p0.registered_main),
+            vec![("P0".into(), 6), ("P0SB".into(), 1)]
+        );
+        assert_eq!(names(&p0.current_main), names(&p0.registered_main));
+    }
+
+    #[test]
+    fn a_play_draw_choice_made_while_boarding_starts_the_game_on_the_last_ready() {
+        let mut state = bo3_after_game_one(P0);
+        assert!(
+            apply(
+                &mut state,
+                P0,
+                GameAction::ChoosePlayDraw { play_first: true }
+            )
+            .is_err(),
+            "only the loser of the last game chooses"
+        );
+        apply(
+            &mut state,
+            P1,
+            GameAction::ChoosePlayDraw { play_first: true },
+        )
+        .unwrap();
+        assert_eq!(
+            pending_seats(&state),
+            vec![P0, P1],
+            "a choice is not a submission"
+        );
+
+        // MTR 2.2: the choice stays the chooser's until the game starts.
+        assert_eq!(
+            crate::game::visibility::filter_state_for_viewer(&state, P0).next_game_play_first,
+            None
+        );
+        assert_eq!(
+            crate::game::visibility::filter_state_for_viewer(&state, P1).next_game_play_first,
+            Some(true)
+        );
+
+        apply(&mut state, P1, keep_p1()).unwrap();
+        // The chooser may still change its mind while Ready.
+        apply(
+            &mut state,
+            P1,
+            GameAction::ChoosePlayDraw { play_first: false },
+        )
+        .unwrap();
+        apply(&mut state, P0, swap_p0()).unwrap();
+
+        assert_eq!(state.match_phase, MatchPhase::InGame);
+        assert_eq!(state.game_number, 2);
+        assert_eq!(state.current_starting_player, P0, "the chooser drew");
+        assert_eq!(state.next_game_play_first, None);
+        assert_eq!(state.waiting_for.variant_name(), "MulliganDecision");
+    }
+
+    #[test]
+    fn a_ready_seat_can_withdraw_until_the_last_seat_submits() {
+        let mut state = bo3_after_game_one(P0);
+        assert!(
+            apply(&mut state, P0, GameAction::WithdrawSideboard).is_err(),
+            "nothing to withdraw before Ready"
+        );
+
+        apply(&mut state, P0, swap_p0()).unwrap();
+        assert_eq!(pending_seats(&state), vec![P1]);
+        assert!(
+            apply(&mut state, P1, GameAction::WithdrawSideboard).is_err(),
+            "a seat withdraws only its own submission"
+        );
+        apply(&mut state, P0, GameAction::WithdrawSideboard).unwrap();
+        assert_eq!(pending_seats(&state), vec![P0, P1]);
+        // The withdrawn seat resumes from what it sent; last game's list is kept apart.
+        let p0 = pool(&state, P0);
+        assert_eq!(
+            names(&p0.current_main),
+            vec![("P0".into(), 6), ("P0SB".into(), 1)]
+        );
+        assert_eq!(names(&p0.registered_main), vec![("P0".into(), 7)]);
+
+        apply(&mut state, P0, keep_p0()).unwrap();
+        apply(&mut state, P1, keep_p1()).unwrap();
+        assert!(
+            apply(&mut state, P0, GameAction::WithdrawSideboard).is_err(),
+            "the step is over once every seat is Ready"
+        );
+        assert_eq!(
+            names(&pool(&state, P0).current_main),
+            vec![("P0".into(), 7)]
+        );
+    }
+
+    #[test]
+    fn each_seat_sees_only_its_own_pool_and_submission() {
+        use crate::ai_support::legal_actions_for_viewer;
+        use crate::game::visibility::filter_state_for_viewer;
+
+        let mut state = bo3_after_game_one(P0);
+        apply(&mut state, P0, swap_p0()).unwrap();
+        apply(
+            &mut state,
+            P1,
+            GameAction::ChoosePlayDraw { play_first: true },
+        )
+        .unwrap();
+
+        let p0_view = filter_state_for_viewer(&state, P0);
+        let p1_view = filter_state_for_viewer(&state, P1);
+        assert!(
+            !pool(&p0_view, P0).current_main.is_empty(),
+            "Ready keeps its own pool"
+        );
+        assert!(pool(&p0_view, P1).current_main.is_empty());
+        assert!(pool(&p1_view, P0).current_main.is_empty());
+        assert!(pool(&p1_view, P0).match_registered_main.is_empty());
+        assert!(!pool(&p1_view, P1).current_main.is_empty());
+
+        let (p0_actions, ..) = legal_actions_for_viewer(&state, P0);
+        assert_eq!(p0_actions, vec![GameAction::WithdrawSideboard]);
+
+        let (p1_actions, ..) = legal_actions_for_viewer(&state, P1);
+        assert!(p1_actions.contains(&GameAction::ChoosePlayDraw { play_first: true }));
+        assert!(p1_actions.contains(&GameAction::ChoosePlayDraw { play_first: false }));
+        let submissions: Vec<_> = p1_actions
+            .iter()
+            .filter_map(|action| match action {
+                GameAction::SubmitSideboard { main, sideboard } => Some((main, sideboard)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(submissions.len(), 1, "only the viewer's own submission");
+        assert!(submissions
+            .iter()
+            .flat_map(|(main, sideboard)| main.iter().chain(sideboard.iter()))
+            .all(|card| card.name.starts_with("P1")));
+    }
+
     #[test]
     fn apply_between_games_actions_restarts_next_game() {
         let mut state = GameState::new_two_player(11);
@@ -1279,11 +1634,14 @@ mod tests {
         state.next_game_chooser = Some(PlayerId(1));
         state.sideboard_submitted.clear();
         state.waiting_for = WaitingFor::BetweenGamesSideboard {
-            player: PlayerId(0),
+            pending: vec![crate::types::game_state::SideboardPendingEntry {
+                player: PlayerId(0),
+                min_main_deck_size: 0,
+                max_sideboard_size: None,
+            }],
             game_number: 2,
             score: state.match_score,
-            min_main_deck_size: 0,
-            max_sideboard_size: None,
+            play_draw_chooser: None,
         };
 
         let submit_p0 = apply_as_current(
@@ -1302,10 +1660,7 @@ mod tests {
         .unwrap();
         assert!(matches!(
             submit_p0.waiting_for,
-            WaitingFor::BetweenGamesSideboard {
-                player: PlayerId(1),
-                ..
-            }
+            WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == PlayerId(1))
         ));
 
         let submit_p1 = apply_as_current(
@@ -1403,11 +1758,14 @@ mod tests {
         state.next_game_chooser = Some(PlayerId(1));
         state.sideboard_submitted.clear();
         state.waiting_for = WaitingFor::BetweenGamesSideboard {
-            player: PlayerId(0),
+            pending: vec![crate::types::game_state::SideboardPendingEntry {
+                player: PlayerId(0),
+                min_main_deck_size: 0,
+                max_sideboard_size: None,
+            }],
             game_number: 2,
             score: state.match_score,
-            min_main_deck_size: 0,
-            max_sideboard_size: None,
+            play_draw_chooser: None,
         };
 
         apply_as_current(
@@ -1511,11 +1869,14 @@ mod tests {
         state.next_game_chooser = Some(PlayerId(1));
         state.sideboard_submitted.clear();
         state.waiting_for = WaitingFor::BetweenGamesSideboard {
-            player: PlayerId(0),
+            pending: vec![crate::types::game_state::SideboardPendingEntry {
+                player: PlayerId(0),
+                min_main_deck_size: 0,
+                max_sideboard_size: None,
+            }],
             game_number: 2,
             score: state.match_score,
-            min_main_deck_size: 0,
-            max_sideboard_size: None,
+            play_draw_chooser: None,
         };
 
         apply_as_current(
@@ -1646,7 +2007,7 @@ mod tests {
         state.game_number = game_number;
         state.next_game_chooser = Some(PlayerId(1));
         state.sideboard_submitted.clear();
-        state.waiting_for = between_games_sideboard_prompt(state, PlayerId(0));
+        state.waiting_for = between_games_sideboard_prompt(state);
         for (main, ..) in &SUPPLEMENTARY_SEATS[..2] {
             apply_as_current(
                 state,
@@ -2359,11 +2720,14 @@ mod tests {
         state.next_game_chooser = Some(PlayerId(1));
         state.sideboard_submitted.clear();
         state.waiting_for = WaitingFor::BetweenGamesSideboard {
-            player: PlayerId(0),
+            pending: vec![crate::types::game_state::SideboardPendingEntry {
+                player: PlayerId(0),
+                min_main_deck_size: 0,
+                max_sideboard_size: None,
+            }],
             game_number: 2,
             score: state.match_score,
-            min_main_deck_size: 0,
-            max_sideboard_size: None,
+            play_draw_chooser: None,
         };
 
         apply_as_current(

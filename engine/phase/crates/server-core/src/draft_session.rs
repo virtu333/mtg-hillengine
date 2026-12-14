@@ -2284,19 +2284,12 @@ mod tests {
             },
         )
         .unwrap();
-        let WaitingFor::BetweenGamesSideboard { player: editor, .. } = result.waiting_for else {
-            panic!("expected the between-games sideboard editor");
-        };
-        if editor != owner {
-            let submission = engine::ai_support::legal_actions(runner.state())
-                .into_iter()
-                .find(|action| matches!(action, GameAction::SubmitSideboard { .. }))
-                .expect("the opponent can keep the published partition");
-            let result = apply(runner.state_mut(), editor, submission).unwrap();
-            assert!(
-                matches!(result.waiting_for, WaitingFor::BetweenGamesSideboard { player, .. } if player == owner)
-            );
-        }
+        // CR 100.4 (fork): both seats board at once, so the owner's editor is
+        // open straight away whatever the other seat does.
+        assert!(
+            matches!(result.waiting_for, WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == owner)),
+            "expected the between-games sideboard editor"
+        );
         let editable = runner
             .state()
             .deck_pools

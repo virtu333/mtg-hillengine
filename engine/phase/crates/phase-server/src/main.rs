@@ -56,6 +56,7 @@ use engine::ai_support::{
     auto_pass_recommended_for_viewer as engine_auto_pass_for_viewer,
     end_continuous_effect_offers as engine_end_continuous_effect_offers,
     mana_payment_shortcut_actions as engine_mana_payment_shortcut_actions,
+    offers_between_games_sideboard_actions as engine_offers_between_games_sideboard_actions,
     with_viewer_actions as engine_with_viewer_actions,
 };
 use engine::database::{CardDatabase, ComboTable};
@@ -780,12 +781,16 @@ fn derive_transport_views(
 
 /// The `legal_actions` payload for one seat: empty unless the seat is acting,
 /// otherwise the all-seat enumeration plus the actions only that seat is offered.
+/// Between games a seat that already submitted its sideboard, or the play/draw
+/// chooser, is offered actions too (fork: simultaneous sideboarding).
 fn legal_actions_for_seat(
     state: &GameState,
     player: PlayerId,
     legal_actions: &[GameAction],
 ) -> Vec<GameAction> {
-    if server_core::is_acting(state, player) {
+    if server_core::is_acting(state, player)
+        || engine_offers_between_games_sideboard_actions(state, player)
+    {
         engine_with_viewer_actions(state, player, legal_actions.to_vec())
     } else {
         Vec::new()

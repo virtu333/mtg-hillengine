@@ -19,7 +19,6 @@ use engine::game::scenario_db::GameScenarioDbExt;
 use engine::game::turn_control::{authorized_submitters, turn_decision_maker};
 use engine::game::turns::advance_phase;
 use engine::game::visibility::filter_state_for_viewer;
-use engine::game::EngineError;
 use engine::types::ability::TargetRef;
 use engine::types::actions::GameAction;
 use engine::types::card::CardFace;
@@ -284,16 +283,19 @@ fn the_former_controller_cannot_answer_the_owners_prompt() {
     let mut by_owner = state.clone();
     apply(&mut by_owner, P0, submit_whole_pool()).expect("the owner submits its own sideboard");
 
+    // CR 100.4 (fork): both seats board at once. The former controller's
+    // submission is its own seat's, never the owner's: the owner stays pending.
     let mut by_controller = state.clone();
-    assert!(
-        matches!(
-            apply(&mut by_controller, P1, submit_whole_pool()),
-            Err(EngineError::WrongPlayer)
-        ),
-        "the CR 723 controller has no say once the game is over"
+    apply(&mut by_controller, P1, submit_whole_pool())
+        .expect("the former controller boards its own seat");
+    assert_eq!(
+        by_controller.sideboard_submitted,
+        vec![P1],
+        "the CR 723 controller has no say over the owner's deck once the game is over"
     );
+    assert_eq!(authorized_submitters(&by_controller), vec![P0]);
 
-    let bound = with_interaction_session(&state);
+    let bound = with_interaction_session(&by_controller);
     // Paired with the owner's populated projection: without it, an empty
     // projection for the controller would read the same whether the prompt is
     // routed correctly or published to nobody at all.
@@ -347,19 +349,18 @@ fn a_format_without_a_sideboard_still_routes_to_the_owner() {
         P0,
     );
 
-    let WaitingFor::BetweenGamesSideboard {
-        max_sideboard_size, ..
-    } = state.waiting_for
-    else {
+    let WaitingFor::BetweenGamesSideboard { ref pending, .. } = state.waiting_for else {
         panic!("reach guard: the draw opened a between-games sideboard prompt");
     };
-    assert_eq!(
-        max_sideboard_size,
-        Some(0),
+    assert!(
+        pending
+            .iter()
+            .all(|entry| entry.max_sideboard_size == Some(0)),
         "reach guard: the row rides on the `Forbidden` bounds arm"
     );
 
-    assert_eq!(authorized_submitters(&state), vec![P0]);
+    // CR 100.4 (fork): both seats board at once, each answering its own prompt.
+    assert_eq!(authorized_submitters(&state), vec![P0, P1]);
     let bound = with_interaction_session(&state);
     let (min_main_total, max_main_total, _) = sideboard_partition(&bound, P0)
         .expect("the owner's prompt publishes a deck partition to answer");
@@ -393,11 +394,13 @@ fn every_seat_answers_its_own_prompt_in_a_multi_seat_match() {
         &state,
         "a CR 104.4b draw that eliminates nobody, four seats",
     );
-    for seat in [P0, P1, P2, PlayerId(3)] {
+    let seats = [P0, P1, P2, PlayerId(3)];
+    for (index, seat) in seats.into_iter().enumerate() {
+        // CR 100.4 (fork): every seat boards at once; each answers only its own prompt.
         assert_eq!(
             authorized_submitters(&state),
-            vec![seat],
-            "each seat in turn answers its own sideboard prompt"
+            seats[index..].to_vec(),
+            "every seat still boarding answers its own sideboard prompt"
         );
         apply(&mut state, seat, submit_whole_pool()).expect("the prompted seat submits");
     }
@@ -584,11 +587,7 @@ fn a_loop_crown_ends_player_control_and_reaches_sideboarding() {
     assert!(
         matches!(
             state.waiting_for,
-            WaitingFor::BetweenGamesSideboard {
-                player: P0,
-                game_number: 2,
-                ..
-            }
+            WaitingFor::BetweenGamesSideboard { ref pending, game_number: 2, .. } if pending.iter().any(|e| e.player == P0)
         ),
         "{:?}",
         state.waiting_for
@@ -601,7 +600,7 @@ fn a_loop_crown_ends_player_control_and_reaches_sideboarding() {
     assert!(
         matches!(
             runner.state().waiting_for,
-            WaitingFor::BetweenGamesSideboard { player: P1, .. }
+            WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P1)
         ),
         "{:?}",
         runner.state().waiting_for

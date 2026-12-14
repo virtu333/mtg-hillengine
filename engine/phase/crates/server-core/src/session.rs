@@ -4310,15 +4310,18 @@ mod tests {
         let mut session = mgr.try_session(&code).unwrap();
         session.state.match_phase = engine::types::match_config::MatchPhase::BetweenGames;
         session.state.waiting_for = WaitingFor::BetweenGamesSideboard {
-            player: PlayerId(0),
+            pending: vec![engine::types::game_state::SideboardPendingEntry {
+                player: PlayerId(0),
+                min_main_deck_size: 0,
+                max_sideboard_size: None,
+            }],
             game_number: 2,
             score: engine::types::match_config::MatchScore {
                 p0_wins: 1,
                 p1_wins: 0,
                 draws: 0,
             },
-            min_main_deck_size: 0,
-            max_sideboard_size: None,
+            play_draw_chooser: None,
         };
 
         drop(session);
@@ -4326,11 +4329,7 @@ mod tests {
         let filtered = handle_reconnect(&mut mgr, &code, &token0).unwrap();
         assert!(matches!(
             filtered.waiting_for,
-            WaitingFor::BetweenGamesSideboard {
-                player: PlayerId(0),
-                game_number: 2,
-                ..
-            }
+            WaitingFor::BetweenGamesSideboard { ref pending, game_number: 2, .. } if pending.iter().any(|e| e.player == PlayerId(0))
         ));
     }
 
@@ -4852,6 +4851,74 @@ mod tests {
             history_before,
             "a rejected engine action must not create a takeback checkpoint"
         );
+    }
+
+    /// Fork: between games both seats board at once and in private. Either
+    /// seat may press Ready first, a Ready seat may withdraw, and the loser's
+    /// play/draw answer, sent while boarding, starts game two on the last Ready.
+    #[test]
+    fn both_seats_board_at_once_through_the_session() {
+        use engine::types::match_config::{DeckCardCount, MatchType};
+
+        let (mgr, code, host, guest) = setup_two_player_game();
+        let mut session = mgr.try_session(&code).unwrap();
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        session.state = scenario.build().state().clone();
+        seed_deck_pools(&mut session);
+        session.state.match_config.match_type = MatchType::Bo3;
+        bind_fresh_interaction_session(&mut session.state, &code);
+
+        session
+            .handle_action(&host, GameAction::Concede { player_id: P0 })
+            .unwrap();
+        let WaitingFor::BetweenGamesSideboard {
+            ref pending,
+            play_draw_chooser,
+            ..
+        } = session.state.waiting_for
+        else {
+            panic!("expected sideboarding, got {:?}", session.state.waiting_for);
+        };
+        assert_eq!(pending.len(), 2);
+        assert_eq!(play_draw_chooser, Some(P0), "the loser chooses");
+
+        let keep = || GameAction::SubmitSideboard {
+            main: vec![DeckCardCount {
+                name: "Forest".into(),
+                count: 10,
+            }],
+            sideboard: vec![],
+        };
+        session.handle_action(&guest, keep()).unwrap();
+        let host_view = filter_state_for_player(&session.state, P0);
+        let guest_pool = host_view
+            .deck_pools
+            .iter()
+            .find(|pool| pool.player == P1)
+            .unwrap();
+        assert!(
+            guest_pool.current_main.is_empty(),
+            "the guest's list is private"
+        );
+
+        session
+            .handle_action(&guest, GameAction::WithdrawSideboard)
+            .unwrap();
+        session.handle_action(&guest, keep()).unwrap();
+
+        session
+            .handle_action(&host, GameAction::ChoosePlayDraw { play_first: false })
+            .unwrap();
+        assert_eq!(
+            filter_state_for_player(&session.state, P1).next_game_play_first,
+            None
+        );
+        session.handle_action(&host, keep()).unwrap();
+
+        assert_eq!(session.state.game_number, 2);
+        assert_eq!(session.state.current_starting_player, P1);
+        assert_eq!(session.state.waiting_for.variant_name(), "MulliganDecision");
     }
 
     #[test]

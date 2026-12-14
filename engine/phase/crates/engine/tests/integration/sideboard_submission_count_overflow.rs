@@ -100,7 +100,7 @@ fn between_games(format: FormatConfig, main: &[(&str, u32)], side: &[(&str, u32)
     assert!(
         matches!(
             state.waiting_for,
-            WaitingFor::BetweenGamesSideboard { player: P0, .. }
+            WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P0)
         ),
         "game 1 must end into P0's sideboard prompt, got {:?}",
         state.waiting_for
@@ -143,7 +143,7 @@ fn assert_accepted(state: &mut GameState, main: &[(&str, u32)], side: &[(&str, u
     assert!(
         matches!(
             state.waiting_for,
-            WaitingFor::BetweenGamesSideboard { player: P1, .. }
+            WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P1)
         ),
         "the prompt must move to P1, got {:?}",
         state.waiting_for

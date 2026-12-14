@@ -189,11 +189,14 @@ fn sideboarding_state(sideboarding: PlayerId) -> GameState {
         })
         .collect();
     state.waiting_for = WaitingFor::BetweenGamesSideboard {
-        player: sideboarding,
+        pending: vec![engine::types::game_state::SideboardPendingEntry {
+            player: sideboarding,
+            min_main_deck_size: 0,
+            max_sideboard_size: Some(15),
+        }],
         game_number: 2,
         score: MatchScore::default(),
-        min_main_deck_size: 0,
-        max_sideboard_size: Some(15),
+        play_draw_chooser: None,
     };
     bind_interaction_authority(
         &mut state,
