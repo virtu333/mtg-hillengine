@@ -231,6 +231,7 @@ mod squirming_emergence_mana_value_target;
 mod squirrel_mob_dynamic_pump;
 mod squirrel_perf_probe;
 mod stack_ability_kind_axis;
+mod stack_ability_self_target;
 mod stack_bulk_token_executor;
 mod stack_entry_declared_targets;
 mod stack_entry_node_reach;

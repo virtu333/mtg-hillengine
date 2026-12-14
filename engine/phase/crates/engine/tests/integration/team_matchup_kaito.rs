@@ -2749,12 +2749,11 @@ fn m31d_mana_abilities_cannot_be_targeted_by_tidebinder() {
 }
 
 /// M31(d), exact target list: in the same position Tidebinder's trigger must
-/// be offered exactly the Passage ability. Phase also offers the trigger
-/// itself (it is already on the stack while its target is chosen).
+/// be offered exactly the Passage ability, not the trigger itself (which is
+/// already on the stack while its target is chosen).
 /// CR 115.5 ("A spell or ability on the stack is an illegal target for
 /// itself") + CR 603.3d + CR 605.3b.
 #[test]
-#[ignore = "engine bug: a triggered ability is offered itself as a target while its targets are chosen (Tishana's Tidebinder; CR 115.5)"]
 fn m31d_tidebinder_trigger_is_offered_only_the_passage_ability() {
     let board = mana_abilities_then_tidebinder();
     assert_eq!(

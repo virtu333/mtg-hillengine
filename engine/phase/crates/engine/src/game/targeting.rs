@@ -4853,6 +4853,9 @@ fn targeting_stack_entry_id(
 ) -> Option<ObjectId> {
     match target_ctx.stack_trigger_context {
         Some(context) => Some(context.entry_id),
+        None if pending_trigger_entry_for_source(state, source_id).is_some() => {
+            pending_trigger_entry_for_source(state, source_id)
+        }
         None if target_ctx.trigger_source.is_none()
             && target_ctx
                 .ability
@@ -4862,6 +4865,26 @@ fn targeting_stack_entry_id(
         }
         None => None,
     }
+}
+
+/// CR 603.3d + CR 115.5: a triggered ability is put on the stack before its
+/// targets are chosen, so its own entry is on the stack while its slots are
+/// built. Only one trigger is under construction at a time
+/// (`GameState::pending_trigger_entry`); the entry is that trigger's when it is
+/// a triggered ability of `source_id`. No other object of that source chooses
+/// targets while the construction is open (no player has priority).
+fn pending_trigger_entry_for_source(state: &GameState, source_id: ObjectId) -> Option<ObjectId> {
+    let entry_id = state.pending_trigger_entry?;
+    state
+        .stack
+        .iter()
+        .rev()
+        .find(|entry| entry.id == entry_id)
+        .filter(|entry| {
+            entry.source_id == source_id
+                && matches!(entry.kind, StackEntryKind::TriggeredAbility { .. })
+        })
+        .map(|entry| entry.id)
 }
 
 /// CR 110.1 + CR 113.6: targeting restrictions for an object that is not a
