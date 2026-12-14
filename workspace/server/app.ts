@@ -896,7 +896,8 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const parsed = typeof seat.deck === 'string' ? (() => { const p = parseDecklist(seat.deck as string); return resolveNames(p, cards); })() : resolveNames({ main: (seat.deck as DeckLists).main, side: (seat.deck as DeckLists).side ?? [], companion: (seat.deck as DeckLists).companion }, cards);
     const lists: DeckLists = { main: parsed.main, side: parsed.side, companion: parsed.companion };
     const hash = deckHash(lists);
-    const hit = store.all<DeckVersion>('versions').find((v) => v.hash === hash);
+    // The newest version with this list: after Make main, games go to the new main version, not the variant it came from.
+    const hit = store.all<DeckVersion>('versions').filter((v) => v.hash === hash).at(-1);
     if (hit) return hit;
     // Unknown list: register it as a gauntlet deck so nothing is lost. The team can rename or merge it.
     const deck: Deck = { id: store.newId(), name: nameForNew ? `${nameForNew} (${hash.slice(0, 6)})` : `Unregistered list from ${engine} (${hash.slice(0, 6)})`, format: 'standard', kind: 'gauntlet', createdAt: now() };
