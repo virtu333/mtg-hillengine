@@ -203,11 +203,24 @@ function setPace(pace: number): void {
   useAnimationStore.getState().setPace(Math.max(0, pace));
 }
 
+let tableOwnsPresentation = false;
+
+/**
+ * mtg-hillengine fork: while the team table is on screen it draws its own
+ * motion after each commit and plays its own sounds. The Director then
+ * queues nothing and plays no SFX, whatever the speed setting, so a commit
+ * never waits on a presentation.
+ */
+export function setTableOwnsPresentation(on: boolean): void {
+  tableOwnsPresentation = on;
+}
+
 async function play(input: DirectorInput): Promise<void> {
   const { steps, snapshotSeq, state } = input;
   if (steps.length === 0) return;
   // A hidden tab queues nothing: no steps, no SFX, no timers.
   if (isDocumentHidden()) return;
+  if (tableOwnsPresentation) return;
 
   const pace = directorPace(
     usePreferencesStore.getState().animationSpeedMultiplier,

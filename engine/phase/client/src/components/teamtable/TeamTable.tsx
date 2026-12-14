@@ -18,6 +18,8 @@ import { useTableCombat } from "./Combat.tsx";
 import { EventLine } from "./EventLine.tsx";
 import { Hand, OpponentHand } from "./Hand.tsx";
 import { LibraryPrompt } from "./LibraryPrompt.tsx";
+import { MotionMenuItems } from "./motion/MotionMenuItems.tsx";
+import { TableMotion } from "./motion/TableMotion.tsx";
 import { OpeningPrompt } from "./OpeningPrompt.tsx";
 import { SearchPrompt } from "./SearchPrompt.tsx";
 import { TableGameOver } from "./TableGameOver.tsx";
@@ -148,7 +150,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
           if (e.target === e.currentTarget && openPanel) setOpenPanel(null);
         }}
       >
-        <OpponentHand count={oppHand} />
+        <OpponentHand playerId={opponent} count={oppHand} />
         <Plate playerId={opponent} name={oppName} sub={`Hand ${oppHand}`} top={16} near={false} hasPriority={acting.includes(opponent)} />
         <Piles playerId={opponent} whose={`${oppName}'s`} top={92} onView={onViewZone} />
         <BattlefieldSide playerId={opponent} near={false} stageWidth={stage.width} sideInset={SIDE} />
@@ -194,6 +196,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
                 Ask for a takeback
               </button>
             )}
+            <MotionMenuItems />
             <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); onOpenSettings(); }}>
               Settings
             </button>
@@ -213,6 +216,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
         <OpeningPrompt opponent={opponent} opponentName={oppName} hold={holdOpening} />
         <TableGameOver opponent={opponent} opponentName={oppName} />
         <TableSideboard opponent={opponent} opponentName={oppName} />
+        <TableMotion />
       </div>
       {combat.picker}
     </div>
