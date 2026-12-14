@@ -26363,6 +26363,11 @@ fn try_parse_verb_and_target<'a>(
         ));
     }
     if let Some((_, rest)) = nom_on_lower(text, lower, |i| value((), tag("destroy ")).parse(i)) {
+        // CR 608.2c + CR 701.8a: "destroy the rest" is a complement, not the
+        // chain's tracked set; see `destroy_object_is_the_rest`.
+        if imperative::destroy_object_is_the_rest(rest) {
+            return None;
+        }
         let (target, rem) = parse_target_with_ctx(rest, ctx);
         // CR 608.2c: mirror of the Entry-35 return-verb guard, scoped to
         // the primary span this arm consumed: a trailing "and <instruction>"

@@ -8905,6 +8905,25 @@ fn filter_inner_for_object(
                 held,
             )
         }),
+        // CR 112.1 + CR 608.2i: a snapshot of an object taken while it was on
+        // the stack (a damage record's source, read after the spell resolved
+        // and left the stack: "whenever an instant or sorcery spell you
+        // control deals damage", Blaze Commando) describes a spell. A spell is
+        // the only object the stack holds: an ability on the stack is not an
+        // object, and damage it deals is recorded for its source permanent.
+        // The live stack no longer has an entry for it, so the snapshot's own
+        // zone answers.
+        TargetFilter::StackSpell | TargetFilter::StackAbility { .. }
+            if matches!(held, HeldObject::Detached)
+                && obj.zone == Zone::Stack
+                && !state.stack.iter().any(|entry| entry.id == object_id)
+                && state
+                    .resolving_stack_entry
+                    .as_ref()
+                    .is_none_or(|entry| entry.id != object_id) =>
+        {
+            matches!(filter, TargetFilter::StackSpell)
+        }
         // CR 405.1 + CR 115.9b: stack-target predicates can be composed inside
         // normal object filters, e.g. "spell or ability that targets ...".
         TargetFilter::StackSpell | TargetFilter::StackAbility { .. } => {

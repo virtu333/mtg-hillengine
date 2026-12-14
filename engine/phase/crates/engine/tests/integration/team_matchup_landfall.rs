@@ -8,6 +8,7 @@
 //! triggers, choose targets, search) and asserts the rules outcome. State is
 //! mutated only for setup (counters already on a permanent, whose turn it is).
 
+use engine::ai_support::legal_actions_full;
 use engine::game::casting::can_cast_object_now;
 use engine::game::combat::AttackTarget;
 use engine::game::game_object::GameObject;
@@ -20,7 +21,7 @@ use engine::types::counter::CounterType;
 use engine::types::game_state::{CastPaymentMode, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::keywords::Keyword;
-use engine::types::mana::{ManaType, ManaUnit};
+use engine::types::mana::{ManaSourceSelection, ManaType, ManaUnit};
 use engine::types::phase::Phase;
 use engine::types::player::PlayerId;
 use engine::types::zones::Zone;
@@ -288,6 +289,32 @@ fn life(runner: &GameRunner, player: PlayerId) -> i32 {
     runner.life(player)
 }
 
+fn pool_count(runner: &GameRunner, player: PlayerId, kind: ManaType) -> usize {
+    runner
+        .state()
+        .players
+        .iter()
+        .find(|p| p.id == player)
+        .unwrap()
+        .mana_pool
+        .count_color(kind)
+}
+
+/// The mana rows (one per color/ability) the engine offers for tapping `land`
+/// right now: the TapLandForMana actions grouped under it.
+fn land_mana_rows(runner: &GameRunner, land: ObjectId) -> Vec<ManaSourceSelection> {
+    legal_actions_full(runner.state())
+        .2
+        .get(&land)
+        .into_iter()
+        .flatten()
+        .filter_map(|action| match action {
+            GameAction::TapLandForMana { selection } => Some(selection.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
 fn is_settled(runner: &GameRunner) -> bool {
     runner.state().stack.is_empty()
         && matches!(runner.state().waiting_for, WaitingFor::Priority { .. })
@@ -303,7 +330,11 @@ fn assert_settled(runner: &GameRunner) {
 }
 
 /// Make it `active`'s turn in its precombat main phase with `active` holding
-/// priority (setup only: the brief allows choosing whose turn it is).
+/// priority (setup only: the brief allows choosing whose turn it is). It bumps
+/// the turn number and resets land plays, but runs no untap step and no
+/// cleanup step: permanents stay tapped and "until end of turn" effects do not
+/// end. No test that uses it has such an effect crossing the change; tests
+/// that need untapped permanents untap them as setup.
 fn give_turn_to(runner: &mut GameRunner, active: PlayerId) {
     let state = runner.state_mut();
     state.active_player = active;
@@ -966,8 +997,7 @@ fn m13_board(quest_counters: u32, with_hydra: bool) -> M13Board {
 fn m13_order_x_ascension_first_hydra_ends_with_six_counters() {
     let mut b = m13_board(3, true);
     play_land(&mut b.runner, b.forest).expect("play Forest");
-    let order = order_to_resolve(&mut b.runner, &[b.ascension, b.hydra]);
-    eprintln!("m13 order X submitted {order:?}");
+    order_to_resolve(&mut b.runner, &[b.ascension, b.hydra]);
 
     // Ascension's trigger resolves (A and B pass).
     let mut answers = Answers::default().target(b.hydra);
@@ -1021,8 +1051,7 @@ fn m13_order_x_ascension_first_hydra_ends_with_six_counters() {
 fn m13_order_y_hydra_first_ends_with_five_counters() {
     let mut b = m13_board(3, true);
     play_land(&mut b.runner, b.forest).expect("play Forest");
-    let order = order_to_resolve(&mut b.runner, &[b.hydra, b.ascension]);
-    eprintln!("m13 order Y submitted {order:?}");
+    order_to_resolve(&mut b.runner, &[b.hydra, b.ascension]);
     let mut answers = Answers::default().target(b.hydra);
     settle(&mut b.runner, &mut answers);
     assert_settled(&b.runner);
@@ -1080,6 +1109,49 @@ fn m13c_no_creature_reflexive_trigger_is_removed() {
     settle(&mut b.runner, &mut answers);
     assert_settled(&b.runner);
     assert_eq!(quest(&b.runner, b.ascension), 5);
+}
+
+/// M13, trample clause: with Llanowar Elves as the only creature, the 4th
+/// quest counter's reflexive trigger puts a +1/+1 counter on the Elves and
+/// they gain trample until end of turn; after the cleanup step the counter
+/// stays and trample is gone. (Mossborn Hydra has printed trample, so the
+/// clause is shown on the Elves.) Earthbender Ascension text; CR 603.12
+/// (reflexive trigger), CR 514.2 (until-end-of-turn effects end in cleanup).
+#[test]
+fn m13_reflexive_trigger_gives_elves_a_counter_and_trample_until_end_of_turn() {
+    let mut s = new_scenario();
+    let ascension = add(&mut s, P0, ASCENSION, Zone::Battlefield);
+    let elves = add(&mut s, P0, ELVES, Zone::Battlefield);
+    add_n(&mut s, P0, FOREST, Zone::Battlefield, 3);
+    let forest = add(&mut s, P0, FOREST, Zone::Hand);
+    library_top_first(&mut s, P1, &[ISLAND; 3]);
+    let mut runner = build(s);
+    set_counters(&mut runner, ascension, quest_kind(), 3);
+    refresh(&mut runner);
+    assert!(
+        !has_keyword(&runner, elves, Keyword::Trample),
+        "reach: Llanowar Elves has no trample of its own"
+    );
+
+    play_land(&mut runner, forest).expect("play Forest");
+    settle_all(&mut runner, Answers::default().target(elves));
+    refresh(&mut runner);
+    assert_eq!(quest(&runner, ascension), 4);
+    assert_eq!(plus(&runner, elves), 1, "the reflexive +1/+1 counter");
+    assert!(
+        has_keyword(&runner, elves, Keyword::Trample),
+        "it gains trample until end of turn"
+    );
+    assert_eq!(pt(&mut runner, elves), (2, 2));
+
+    advance_to_next_turn(&mut runner);
+    assert_eq!(runner.state().active_player, P1);
+    refresh(&mut runner);
+    assert_eq!(plus(&runner, elves), 1, "the counter stays");
+    assert!(
+        !has_keyword(&runner, elves, Keyword::Trample),
+        "trample ended in the cleanup step"
+    );
 }
 
 /// M13(d): cast Ascension with Forest x3. Its ETB earthbend 2 targets a land
@@ -1324,7 +1396,10 @@ struct M15Board {
 
 /// A: Ba Sing Se, Forest x3 (one earthbent through Ba Sing Se on A's turn),
 /// Sapling Nursery, Earthbender Ascension (2 quest counters) and optionally
-/// Sazh's Chocobo (2 counters) / extra creatures. Then it is B's main phase.
+/// Sazh's Chocobo (2 counters) / extra creatures. Then it is B's main phase,
+/// with A's permanents untapped (setup: the earthbend was on an earlier turn of
+/// A's), so the earthbent Forest is untapped when it dies or is exiled and
+/// "returns tapped" is observable.
 fn m15_board(with_chocobo: bool, extra_p0: &[(&str, Zone)], p1_cards: &[(&str, Zone)]) -> M15Board {
     let mut s = new_scenario();
     let ba_sing_se = add(&mut s, P0, BA_SING_SE, Zone::Battlefield);
@@ -1352,6 +1427,11 @@ fn m15_board(with_chocobo: bool, extra_p0: &[(&str, Zone)], p1_cards: &[(&str, Z
     assert!(is_creature(&runner, bent));
     assert_eq!(plus(&runner, bent), 2);
     give_turn_to(&mut runner, P1);
+    untap_all(&mut runner, P0);
+    assert!(
+        !obj(&runner, bent).tapped,
+        "reach: the earthbent Forest is untapped"
+    );
     M15Board {
         runner,
         bent,
@@ -1361,22 +1441,20 @@ fn m15_board(with_chocobo: bool, extra_p0: &[(&str, Zone)], p1_cards: &[(&str, Z
     }
 }
 
-/// The Forest that came back from an earthbend death/exile.
-fn assert_returned_plain_forest(runner: &GameRunner, old: ObjectId) -> ObjectId {
-    let forests: Vec<ObjectId> = battlefield_named(runner, P0, FOREST)
-        .into_iter()
-        .filter(|f| obj(runner, *f).tapped && !is_creature(runner, *f))
-        .collect();
-    assert!(
-        !runner.state().battlefield.contains(&old) || !is_creature(runner, old),
-        "the earthbent object is gone"
-    );
-    let returned: Vec<ObjectId> = forests
-        .into_iter()
-        .filter(|f| plus(runner, *f) == 0)
-        .collect();
-    assert!(!returned.is_empty(), "a tapped plain Forest returned");
-    returned[0]
+/// The earthbent Forest `bent` died or was exiled and earthbend's delayed
+/// trigger returned it: the same object id (ids persist across zone changes)
+/// is on A's battlefield again, tapped, no longer a creature and without the
+/// two +1/+1 counters. The earthbend effect and the counters end when the
+/// land leaves the battlefield, so a plain Forest with no counters can only be
+/// the returned card. CR 701.66a ("return it to the battlefield tapped"),
+/// CR 400.7.
+fn assert_returned_plain_forest(runner: &GameRunner, bent: ObjectId) {
+    let o = obj(runner, bent);
+    assert_eq!(o.zone, Zone::Battlefield, "the earthbent Forest returned");
+    assert_eq!(o.controller, P0, "under A's control");
+    assert!(o.tapped, "CR 701.66a: it returns tapped");
+    assert!(!is_creature(runner, bent), "a plain land again");
+    assert_eq!(plus(runner, bent), 0, "no +1/+1 counters");
 }
 
 /// M15 main: B's Day of Judgment destroys Chocobo and the earthbent Forest;
@@ -1413,8 +1491,7 @@ fn m15_day_of_judgment_earthbent_forest_returns_tapped_with_landfall() {
 
     let chocobo = b.chocobo.unwrap();
     assert_eq!(zone(&b.runner, chocobo), Zone::Graveyard);
-    let returned = assert_returned_plain_forest(&b.runner, b.bent);
-    assert!(obj(&b.runner, returned).tapped);
+    assert_returned_plain_forest(&b.runner, b.bent);
     assert_eq!(treefolk_tokens(&b.runner, P0).len(), 1);
     assert_eq!(quest(&b.runner, b.ascension), 3);
     assert_eq!(zone(&b.runner, b.nursery), Zone::Battlefield);
@@ -1435,6 +1512,7 @@ fn m15b_requiting_hex_on_the_earthbent_forest() {
     b.runner.cast(hex).target_object(b.bent).commit();
     settle_all(&mut b.runner, Answers::default());
     assert_returned_plain_forest(&b.runner, b.bent);
+    assert_eq!(battlefield_named(&b.runner, P0, FOREST).len(), 3);
     let chocobo = b.chocobo.unwrap();
     assert_eq!(plus(&b.runner, chocobo), 3, "Chocobo saw the landfall");
     assert_eq!(treefolk_tokens(&b.runner, P0).len(), 1);
@@ -2010,8 +2088,7 @@ fn m33_order(b: &mut M33Board, hydra_first: bool) -> Vec<usize> {
 fn m33_order_x_hydra_first_is_eight_four() {
     let mut b = m33_board(false);
     play_land(&mut b.runner, b.forest).expect("play Forest");
-    let order = m33_order(&mut b, true);
-    eprintln!("m33 order X {order:?}");
+    m33_order(&mut b, true);
     assert_eq!(plus(&b.runner, b.hydra), 4);
     assert_eq!(pt(&mut b.runner, b.hydra), (8, 4));
 }
@@ -2022,8 +2099,7 @@ fn m33_order_x_hydra_first_is_eight_four() {
 fn m33_order_y_harmonizer_first_is_six_four() {
     let mut b = m33_board(false);
     play_land(&mut b.runner, b.forest).expect("play Forest");
-    let order = m33_order(&mut b, false);
-    eprintln!("m33 order Y {order:?}");
+    m33_order(&mut b, false);
     assert_eq!(plus(&b.runner, b.hydra), 4);
     assert_eq!(pt(&mut b.runner, b.hydra), (6, 4));
 }
@@ -2345,8 +2421,9 @@ fn nursery_ability(runner: &GameRunner, nursery: ObjectId) -> usize {
     ability_index(runner, nursery, "Indestructible")
 }
 
-/// B casts `sweeper` (with `x`), passes; A responds with Nursery's ability.
-fn m34_sweep_with_response(b: &mut M34Board, sweeper: ObjectId, x: Option<u32>) {
+/// B casts `sweeper` (with `x`), passes; A responds with Nursery's ability,
+/// which waits on the stack above the sweeper.
+fn m34_cast_sweeper_and_respond(b: &mut M34Board, sweeper: ObjectId, x: Option<u32>) {
     match x {
         Some(x) => {
             b.runner.cast(sweeper).x(x).commit();
@@ -2362,6 +2439,11 @@ fn m34_sweep_with_response(b: &mut M34Board, sweeper: ObjectId, x: Option<u32>) 
     );
     let idx = nursery_ability(&b.runner, b.nursery);
     activate(&mut b.runner, b.nursery, idx);
+}
+
+/// B casts `sweeper`, A responds with Nursery's ability, and both resolve.
+fn m34_sweep_with_response(b: &mut M34Board, sweeper: ObjectId, x: Option<u32>) {
+    m34_cast_sweeper_and_respond(b, sweeper, x);
     settle_all(&mut b.runner, Answers::default());
 }
 
@@ -2408,13 +2490,24 @@ fn m34c_day_of_black_sun_overrides_nursery_and_the_forest_returns() {
         (SWAMP, Zone::Battlefield),
     ]);
     let dobs = hand(&b.runner, P1)[0];
-    m34_sweep_with_response(&mut b, dobs, Some(1));
+    m34_cast_sweeper_and_respond(&mut b, dobs, Some(1));
+    assert!(
+        !obj(&b.runner, b.bent).tapped,
+        "reach: Nursery's {{1}}{{G}} was paid with other lands, so the earthbent \
+         Forest is untapped when it is destroyed"
+    );
+    settle_all(&mut b.runner, Answers::default());
     assert_eq!(zone(&b.runner, b.elves), Zone::Graveyard);
     assert!(
         treefolk_tokens(&b.runner, P0).is_empty(),
-        "tokens destroyed"
+        "tokens destroyed (and Nursery, now in exile, makes no new Treefolk)"
     );
     assert_returned_plain_forest(&b.runner, b.bent);
+    assert_eq!(
+        battlefield_named(&b.runner, P0, FOREST).len(),
+        4,
+        "Forest x4: the earthbent Forest is back with the other three"
+    );
     assert_eq!(exile_named(&b.runner, NURSERY).len(), 1);
 }
 
@@ -2488,12 +2581,25 @@ fn m35_hamlet_naming_fabled_passage_stops_its_ability() {
         "Fabled Passage's ability can't be activated"
     );
     assert_eq!(zone(&runner, fabled), Zone::Battlefield);
-    assert!(
-        obj(&runner, fabled)
-            .abilities
-            .iter()
-            .any(|a| format!("{a:?}").contains("Mana")),
-        "it has {{T}}: Add {{C}}"
+    // Hamlet gives it "{T}: Add {C}" (a mana ability, so not stopped): A taps
+    // Passage for {C} and keeps it on the battlefield.
+    let rows = land_mana_rows(&runner, fabled);
+    let colorless = rows
+        .iter()
+        .find(|s| s.mana_type == ManaType::Colorless)
+        .cloned()
+        .unwrap_or_else(|| panic!("Fabled Passage offers {{T}}: Add {{C}}: {rows:?}"));
+    runner
+        .act(GameAction::TapLandForMana {
+            selection: colorless,
+        })
+        .expect("tap Fabled Passage for {C}");
+    assert!(obj(&runner, fabled).tapped);
+    assert_eq!(zone(&runner, fabled), Zone::Battlefield);
+    assert_eq!(
+        pool_count(&runner, P0, ManaType::Colorless),
+        1,
+        "A has {{C}}"
     );
     // Elven Passage is unaffected.
     let idx = fetch_ability(&runner, elven);
@@ -2501,7 +2607,8 @@ fn m35_hamlet_naming_fabled_passage_stops_its_ability() {
 }
 
 /// M35(c): naming Ba Sing Se stops the earthbend ability, not its mana
-/// ability. Hamlet rulings 2026-03-20.
+/// ability: "{T}: Add {G}" stays legal and it also has Hamlet's "{T}: Add {C}".
+/// Hamlet rulings 2026-03-20.
 #[test]
 #[ignore = "known gap: Petrified Hamlet accepts any name (tracked by another thread)"]
 fn m35c_hamlet_naming_ba_sing_se_stops_earthbend() {
@@ -2527,6 +2634,27 @@ fn m35c_hamlet_naming_ba_sing_se_stops_earthbend() {
     });
     assert!(result.is_err());
     assert!(forests.iter().all(|f| !obj(&runner, *f).tapped));
+    // Plan M35(c): "{T}: Add {G}" stays legal and Ba Sing Se also has the
+    // granted "{T}: Add {C}"; A taps it for {G}.
+    let rows = land_mana_rows(&runner, ba_sing_se);
+    let colors: Vec<ManaType> = rows.iter().map(|s| s.mana_type).collect();
+    assert!(
+        colors.contains(&ManaType::Green),
+        "{{T}}: Add {{G}} is still offered: {colors:?}"
+    );
+    assert!(
+        colors.contains(&ManaType::Colorless),
+        "Ba Sing Se has {{T}}: Add {{C}}: {colors:?}"
+    );
+    let green = rows
+        .into_iter()
+        .find(|s| s.mana_type == ManaType::Green)
+        .expect("green row");
+    runner
+        .act(GameAction::TapLandForMana { selection: green })
+        .expect("tap Ba Sing Se for {G}");
+    assert!(obj(&runner, ba_sing_se).tapped);
+    assert_eq!(pool_count(&runner, P0, ManaType::Green), 1, "A has {{G}}");
 }
 
 // ---------------------------------------------------------------------------
@@ -2824,6 +2952,10 @@ fn m34c_control_day_of_black_sun_without_response_destroys_them() {
         (SWAMP, Zone::Battlefield),
     ]);
     let dobs = hand(&b.runner, P1)[0];
+    assert!(
+        !obj(&b.runner, b.bent).tapped,
+        "reach: untapped before it dies"
+    );
     b.runner.cast(dobs).x(1).commit();
     settle_all(&mut b.runner, Answers::default());
     assert_eq!(zone(&b.runner, dobs), Zone::Graveyard);
@@ -2839,4 +2971,5 @@ fn m34c_control_day_of_black_sun_without_response_destroys_them() {
         "the returned Forest's landfall made one new Treefolk"
     );
     assert_returned_plain_forest(&b.runner, b.bent);
+    assert_eq!(battlefield_named(&b.runner, P0, FOREST).len(), 4);
 }

@@ -6976,6 +6976,12 @@ pub(super) fn auto_assign_mana_ability_tappers(
 /// a mana source for another source's cost spends its own mana); then one that
 /// couldn't attack or use a `{T}` ability this turn anyway (CR 302.6) before
 /// one that could; then the lower power.
+///
+/// This orders the candidates for a leg the plan already contains. It does not
+/// decide whether the plan uses that source at all: the planner selects mana
+/// rocks before mana creatures, so with a Drum, Llanowar Elves and an untapped
+/// 2/2 that could attack, a cost of {1} is paid by the Drum tapping the 2/2,
+/// not by the Elves' own mana. That is legal but taps a possible attacker.
 fn auto_tapper_preference(state: &GameState, id: ObjectId) -> (bool, bool, i32) {
     let Some(obj) = state.objects.get(&id) else {
         return (true, true, i32::MAX);

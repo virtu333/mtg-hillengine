@@ -13384,6 +13384,32 @@ fn mass_verb_clause_opens_attachment_qualifier(
     mass_object_opens_attachment_qualifier(object_text, after_verb, ctx)
 }
 
+/// CR 608.2c + CR 701.8a: `object` is the whole object of a "destroy" verb;
+/// true when it is the bare complement anaphor "the rest" ("Each player
+/// chooses a creature they control. Destroy the rest.", Divine Reckoning;
+/// "Choose a creature at random, then destroy the rest.", Last One Standing).
+///
+/// After a choice among permanents "the rest" is every permanent of the chosen
+/// kind that was NOT chosen. The general target parser reads "the rest" as the
+/// chain's tracked set, its meaning for a pile of cards ("put the rest on the
+/// bottom"), and the chain's tracked set after a choice is the chosen objects:
+/// `Destroy { TrackedSet }` would destroy exactly the permanents the text
+/// spares. Only the keeper-and-dispose recognizer
+/// (`parse_keeper_dispose_rest_ir`) can build the complement, because it sees
+/// the choice's domain; a "destroy the rest" it declines has no lowering here,
+/// so both destroy arms fail closed and the clause stays a visible gap.
+pub(super) fn destroy_object_is_the_rest(object: &str) -> bool {
+    let lower = object.trim().to_ascii_lowercase();
+    let parsed = (
+        tag::<_, _, OracleError<'_>>("the rest"),
+        opt(tag(".")),
+        nom::combinator::eof,
+    )
+        .parse(lower.as_str())
+        .is_ok();
+    parsed
+}
+
 pub(super) fn parse_destroy_ast(
     text: &str,
     lower: &str,
@@ -13416,6 +13442,9 @@ pub(super) fn parse_destroy_ast(
     if let Some((_, rest)) =
         nom_on_lower(text, lower, |input| value((), tag("destroy ")).parse(input))
     {
+        if destroy_object_is_the_rest(rest) {
+            return None;
+        }
         // CR 608.2k: see comment above — anaphor binding via parse_target_with_ctx.
         let (target, rem) = parse_target_with_ctx(rest, ctx);
         let phrase = &rest[..rest.len() - rem.len()];

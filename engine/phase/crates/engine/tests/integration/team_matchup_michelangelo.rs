@@ -3,8 +3,8 @@
 //! Torpor Orb) and Sunderflock. Plan items M16, M17, M18, M40, M41, M42, M43,
 //! M44, M49, M50 of the team's interaction plan.
 //!
-//! Every card is the real parsed card (`add_real_card`); the only synthetic
-//! objects are neutral filler noted where they are built.
+//! Every card is the real parsed card (`add_real_card`), and every token is
+//! made by a real card's ability.
 
 use engine::database::card_db::CardDatabase;
 use engine::game::combat::AttackTarget;
@@ -195,7 +195,7 @@ fn expect_order_prompt(runner: &GameRunner, player: PlayerId, names: &[&str]) ->
 }
 
 /// Submit an order so that the trigger from `resolves_first` (source name) is
-/// put on the stack last (CR 405.3: last in, first out).
+/// put on the stack last (CR 405.5: the last-added object resolves first).
 fn order_so_first_resolves(runner: &mut GameRunner, listed: &[String], resolves_first: &str) {
     let first = listed
         .iter()
@@ -900,23 +900,54 @@ fn m43b_gearhulk_kills_animated_restless_reef_before_it_strikes() {
 
 /// M43(c): two Treefolk tokens (3/4 reach) block: Gearhulk kills one with 4
 /// first-strike damage and takes 3 from the other in the regular step,
-/// surviving. CR 510.1c, CR 702.7b. The tokens are synthetic 3/4 reach
-/// stand-ins for Sapling Nursery's Treefolk tokens (tokens have no card).
+/// surviving. CR 510.1c, CR 702.7b. The tokens are real: on B's turn B plays a
+/// Forest with two Sapling Nurseries out, and each Nursery's landfall makes a
+/// Treefolk.
 #[test]
 fn m43c_gearhulk_vs_two_treefolk_kills_one_and_survives() {
     let db = db();
     let mut scenario = GameScenario::new();
     scenario.at_phase(Phase::PreCombatMain);
     let hulk = scenario.add_real_card(P0, GEARHULK, Zone::Battlefield, db);
-    let t1 = scenario.add_creature(P1, "Treefolk", 3, 4).reach().id();
-    let t2 = scenario.add_creature(P1, "Treefolk", 3, 4).reach().id();
+    scenario.add_real_card(P1, "Sapling Nursery", Zone::Battlefield, db);
+    scenario.add_real_card(P1, "Sapling Nursery", Zone::Battlefield, db);
+    let forest = scenario.add_real_card(P1, "Forest", Zone::Hand, db);
     let mut runner = scenario.build();
     eval(&mut runner);
 
+    // B's turn: the land drop triggers both Nurseries.
+    make_turn(&mut runner, P1);
+    let card_id = runner.state().objects[&forest].card_id;
+    runner
+        .act(GameAction::PlayLand {
+            object_id: forest,
+            card_id,
+        })
+        .expect("B's land drop");
+    settle(&mut runner);
+    let treefolk = tokens_named(&runner, P1, "Treefolk");
+    assert_eq!(treefolk.len(), 2, "one Treefolk per Nursery");
+    for t in &treefolk {
+        assert_eq!(pt(&mut runner, *t), (3, 4));
+        assert!(
+            runner.state().objects[t]
+                .keywords
+                .iter()
+                .any(|k| matches!(k, engine::types::keywords::Keyword::Reach)),
+            "the Treefolk has reach"
+        );
+    }
+    let (t1, t2) = (treefolk[0], treefolk[1]);
+
+    // A's turn: Gearhulk attacks, both Treefolk block.
+    make_turn(&mut runner, P0);
     assert!(m43_attack_and_block(&mut runner, hulk, &[t1, t2]));
     assign(&mut runner, &[(t1, 4), (t2, 0)], 0).expect("4 to the first Treefolk");
     let _ = runner.combat_damage();
-    assert_eq!(zone(&runner, t1), Zone::Graveyard);
+    assert!(
+        !runner.state().battlefield.contains(&t1),
+        "the first Treefolk died (CR 704.5g; the token then ceases to exist, CR 111.7)"
+    );
     assert_eq!(zone(&runner, t2), Zone::Battlefield);
     assert_eq!(runner.state().objects[&hulk].damage_marked, 3);
     assert_eq!(zone(&runner, hulk), Zone::Battlefield);
@@ -1680,9 +1711,10 @@ fn m18a_thrull_stops_momo_but_not_sage_cast_copy() {
     {
         let _ = runner.cast(sage).commit();
     }
-    assert!(
-        runner.state().stack.len() >= 2,
-        "Sage's cast trigger is on the stack: {:?}",
+    assert_eq!(
+        runner.state().stack.len(),
+        2,
+        "Sage and its cast trigger are on the stack: {:?}",
         runner.stack_names()
     );
     settle(&mut runner);
@@ -1766,11 +1798,15 @@ fn m18c_thrull_stops_shepherd_search_and_pixie_bounce() {
 }
 
 /// M18(d) body: B's Salt Vampire, Spyglass Siren, Dream Beavers and Floodpits
-/// Drowner all enter without their enters abilities triggering.
+/// Drowner all enter without their enters abilities triggering. A also has
+/// Llanowar Elves, so the Drowner's "tap target creature an opponent
+/// controls" would have a target even when the hate card is not a creature
+/// (Torpor Orb).
 fn m18d_dimir_etbs_do_nothing(hate: &str) {
     let db = db();
     let (mut scenario, hate_id) = m18_scenario(hate);
     let a_card = scenario.add_real_card(P0, "Day of Judgment", Zone::Hand, db);
+    let elves = scenario.add_real_card(P0, ELVES, Zone::Battlefield, db);
     let creatures: Vec<ObjectId> = [
         "Salt Vampire",
         "Spyglass Siren",
@@ -1812,11 +1848,11 @@ fn m18d_dimir_etbs_do_nothing(hate: &str) {
     assert!(tokens_named(&runner, P1, "Map").is_empty(), "no Map");
     assert_eq!(life(&runner, P0), 20, "Dream Beavers drained nothing");
     assert_eq!(life(&runner, P1), 20);
-    assert!(
-        !runner.state().objects[&hate_id].tapped,
-        "Drowner tapped nothing"
-    );
-    assert!(runner.state().objects[&hate_id].counters.is_empty());
+    for id in [hate_id, elves] {
+        let o = &runner.state().objects[&id];
+        assert!(!o.tapped, "Drowner tapped nothing ({})", o.name);
+        assert!(o.counters.is_empty(), "no stun counter on {}", o.name);
+    }
 }
 
 /// M18(d) with Doorkeeper Thrull. CR 603.6a; Thrull rulings 2024-02-02.
@@ -1830,6 +1866,14 @@ fn m18d_thrull_stops_dimir_enters_abilities() {
 #[test]
 fn m18d_karn_stops_dimir_enters_abilities() {
     m18d_dimir_etbs_do_nothing(KARN);
+}
+
+/// M18(d) with Torpor Orb ("Creatures entering don't cause abilities to
+/// trigger"): it stops the creatures' own enters abilities too. CR 603.6a;
+/// Torpor Orb rulings 2024-04-12.
+#[test]
+fn m18d_torpor_orb_stops_dimir_enters_abilities() {
+    m18d_dimir_etbs_do_nothing(TORPOR_ORB);
 }
 
 /// M18(e): under Thrull, B casts Superior Spider-Man (paid with UUBB) with
@@ -2189,18 +2233,69 @@ fn m44a_sheltered_by_ghosts_exiles_curiosity_and_grants_ward() {
     );
 }
 
-/// M44(b) part 1: B (2 lands) casts Get Lost on the Chocobo and can't pay ward
-/// {2}: Get Lost is countered. CR 702.21a, CR 118.12.
+/// M44(b) part 1: B (two Plains) casts Get Lost on the Chocobo. Both Plains
+/// pay for Get Lost, so when ward asks for {2} B has nothing to pay with
+/// (CR 118.3): B tries to pay anyway, no mana is spent, and Get Lost is
+/// countered (CR 702.21a, CR 118.12). The Chocobo and its aura stay and
+/// Enduring Curiosity stays exiled.
 #[test]
 fn m44b_get_lost_without_ward_mana_is_countered() {
     let (mut runner, chocobo, aura, curiosity, get_lost) = m44_sheltered_board(2);
+    let b_plains: Vec<ObjectId> = runner
+        .state()
+        .battlefield
+        .iter()
+        .copied()
+        .filter(|id| {
+            let o = &runner.state().objects[id];
+            o.controller == P1 && o.name == "Plains"
+        })
+        .collect();
+    assert_eq!(b_plains.len(), 2);
     give_priority_to_opponent(&mut runner);
     cast_targeting(&mut runner, get_lost, chocobo);
-    settle_with_unless(&mut runner, false);
-    assert_eq!(zone(&runner, get_lost), Zone::Graveyard);
+    let all_tapped =
+        |runner: &GameRunner| b_plains.iter().all(|id| runner.state().objects[id].tapped);
+    assert!(all_tapped(&runner), "both Plains paid for Get Lost");
+
+    pass_until_prompt_or_empty(&mut runner);
+    let WaitingFor::UnlessPayment { player, .. } = runner.state().waiting_for else {
+        panic!(
+            "expected the ward payment prompt, got {:?}",
+            runner.state().waiting_for
+        );
+    };
+    assert_eq!(player, P1, "the targeting opponent decides on ward");
+    assert_eq!(runner.state().players[1].mana_pool.total(), 0);
+    // B answers "pay" with nothing to pay with. The engine accepts the answer
+    // and treats it as declining: the payment fails, nothing is spent and the
+    // prompt closes. An engine that refused the answer instead would leave
+    // the prompt open, and B then declines. Either way the outcome below must
+    // hold.
+    let _ = runner.act(GameAction::PayUnlessCost { pay: true });
+    if matches!(runner.state().waiting_for, WaitingFor::UnlessPayment { .. }) {
+        runner
+            .act(GameAction::PayUnlessCost { pay: false })
+            .expect("B declines");
+    }
+    settle(&mut runner);
+
+    assert!(all_tapped(&runner), "no Plains untapped");
+    assert_eq!(
+        runner.state().players[1].mana_pool.total(),
+        0,
+        "no mana was spent or added"
+    );
+    assert_eq!(
+        zone(&runner, get_lost),
+        Zone::Graveyard,
+        "Get Lost countered"
+    );
     assert_eq!(zone(&runner, chocobo), Zone::Battlefield);
+    assert_eq!(runner.state().objects[&chocobo].damage_marked, 0);
     assert_eq!(zone(&runner, aura), Zone::Battlefield);
     assert_eq!(zone(&runner, curiosity), Zone::Exile);
+    assert!(tokens_named(&runner, P0, "Map").is_empty(), "no Maps for A");
 }
 
 /// M44(b) part 2: B (4 lands) pays ward: the Chocobo is destroyed (A gets two
@@ -2367,9 +2462,6 @@ fn m44d_seam_rip_hydra_returns_as_one_zero_and_dies() {
             .any(|id| runner.state().objects[id].name == GUIDING_HYDRA),
         "the Hydra left exile"
     );
-    for h in on_battlefield_named(&runner, GUIDING_HYDRA) {
-        assert_eq!(p1p1(&runner, h), 0, "X=0: no counters, none added");
-    }
     assert!(on_battlefield_named(&runner, GUIDING_HYDRA).is_empty());
     assert_eq!(
         graveyard_named(&runner, P1, GUIDING_HYDRA).len(),

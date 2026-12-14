@@ -803,11 +803,14 @@ fn run_post_action_pipeline_core(
     // the loss without sending the still-entering permanent to the graveyard.
     // CR 704.3 + CR 610.3: the SBA check is repeated until none apply, and an
     // "until this leaves" return below is part of the same check-before-priority
-    // window. A returned object can itself be in an illegal state (a 1/0 {X}
-    // creature that re-entered with X=0, CR 107.3m + CR 704.5f; a legend-rule
-    // duplicate, CR 704.5j), so once the returns move anything, the SBA/trigger
-    // loop runs again before any player receives priority. Bounded: each return
-    // consumes its exile link, so a pass with no new returns ends the loop.
+    // window. A returned object can itself be in an illegal state: a creature
+    // that "enters with X +1/+1 counters" comes back as a new object that was
+    // never cast, so X is 0 and it has 0 toughness (CR 400.7 + CR 107.3g +
+    // CR 704.5f); a legendary permanent can come back beside another with the
+    // same name (CR 704.5j). So once the returns move anything, the
+    // SBA/trigger loop runs again before any player receives priority.
+    // Bounded: each return consumes its exile link, so a pass with no new
+    // returns ends the loop.
     loop {
         while matches!(state.waiting_for, WaitingFor::Priority { .. }) {
             let events_before = events.len();

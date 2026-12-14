@@ -24,9 +24,10 @@ use engine::types::ability::AbilityCost;
 use engine::types::actions::GameAction;
 use engine::types::card_type::CoreType;
 use engine::types::counter::CounterType;
-use engine::types::game_state::{CastPaymentMode, WaitingFor};
+use engine::types::game_state::{CastPaymentMode, ManaChoice, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::keywords::Keyword;
+use engine::types::mana::ManaType;
 use engine::types::phase::Phase;
 use engine::types::player::PlayerId;
 use engine::types::zones::Zone;
@@ -361,6 +362,51 @@ fn base_loyalty_index(runner: &GameRunner, id: ObjectId, amount: i32) -> usize {
         .iter()
         .position(|a| matches!(&a.cost, Some(AbilityCost::Loyalty { amount: n }) if *n == amount))
         .expect("printed loyalty ability")
+}
+
+/// Kaito (his controller holding priority) has lost his loyalty abilities:
+/// none is offered, and activating each printed one (by its index in the
+/// printed list) is refused because Kaito no longer has it. Phase reports that
+/// as an invalid ability index; a loyalty ability he still had but may not use
+/// now (CR 606.3, once per turn) is refused as "Cannot activate loyalty
+/// ability" instead. Nothing is paid.
+fn assert_loyalty_abilities_gone(r: &mut GameRunner, kaito: ObjectId) {
+    assert_eq!(
+        priority_player(r),
+        Some(o(r, kaito).controller),
+        "Kaito's controller holds priority"
+    );
+    assert!(
+        o(r, kaito).abilities.is_empty(),
+        "Kaito has no abilities: {:?}",
+        o(r, kaito).abilities
+    );
+    let (_, _, grouped) = legal_actions_full(r.state());
+    assert!(
+        !grouped
+            .get(&kaito)
+            .into_iter()
+            .flatten()
+            .any(|a| matches!(a, GameAction::ActivateAbility { .. })),
+        "no ability of Kaito is offered"
+    );
+    let loyalty = counters(r, kaito, CounterType::Loyalty);
+    for amount in [1, 0, -2] {
+        let idx = base_loyalty_index(r, kaito, amount);
+        match activate_raw(r, kaito, idx) {
+            Err(engine::game::engine::EngineError::InvalidAction(message))
+                if message == "Invalid ability index" => {}
+            other => {
+                panic!("[{amount}] must be refused because Kaito no longer has it, got {other:?}")
+            }
+        }
+    }
+    assert_eq!(
+        counters(r, kaito, CounterType::Loyalty),
+        loyalty,
+        "no loyalty paid"
+    );
+    assert!(r.state().stack.is_empty());
 }
 
 fn activate_raw(
@@ -1116,8 +1162,10 @@ fn kaito_minus_two_countered_by_tidebinder() -> TidebinderBoard {
 
 /// M03 main case: the [-2] is countered (Explorer untapped, no stun counters,
 /// Kaito at loyalty 2). On A's turn Kaito is still a 3/4 Ninja creature but
-/// has no hexproof and no loyalty abilities; B's Shoot the Sheriff is a legal
-/// cast on him and destroys him.
+/// has no hexproof and no loyalty abilities: activating any is rejected
+/// because he no longer has it (not only because a loyalty ability was already
+/// activated this turn). B's Shoot the Sheriff is a legal cast on him and
+/// destroys him.
 /// Team judge ruling 2026-12-13. CR 613.1d (layer 4 type change) + CR 613.1f
 /// (layer 6 ability add/remove) + CR 613.7 (timestamp order within layer 6) +
 /// CR 613.6. CR 701.6a (countered ability), CR 701.6b (no refund).
@@ -1133,6 +1181,15 @@ fn m03_kaito_under_tidebinder_stays_a_creature_without_hexproof() {
 
     assert!(is_creature(r, tb.kaito), "still a creature (ruling)");
     assert_eq!(pt(r, tb.kaito), (Some(3), Some(4)));
+    assert!(
+        o(r, tb.kaito)
+            .card_types
+            .subtypes
+            .iter()
+            .any(|s| s == "Ninja"),
+        "a Ninja creature (ruling): {:?}",
+        o(r, tb.kaito).card_types.subtypes
+    );
     assert!(!has_hexproof(r, tb.kaito), "no hexproof (ruling)");
     assert!(
         loyalty_index(r, tb.kaito, 1).is_none()
@@ -1140,6 +1197,7 @@ fn m03_kaito_under_tidebinder_stays_a_creature_without_hexproof() {
             && loyalty_index(r, tb.kaito, -2).is_none(),
         "Kaito lost his loyalty abilities"
     );
+    assert_loyalty_abilities_gone(r, tb.kaito);
 
     give_priority_to(r, P1);
     let outcome = r.cast(tb.sheriff_b).target_object(tb.kaito).resolve();
@@ -1184,16 +1242,9 @@ fn m03c_kaito_under_tidebinder_on_his_controllers_next_turn() {
     assert!(is_creature(r, tb.kaito), "3/4 creature again on A's turn");
     assert_eq!(pt(r, tb.kaito), (Some(3), Some(4)));
     assert!(!has_hexproof(r, tb.kaito));
-    let loyalty_before = counters(r, tb.kaito, CounterType::Loyalty);
-    for amount in [1, 0, -2] {
-        let idx = base_loyalty_index(r, tb.kaito, amount);
-        assert!(
-            activate_raw(r, tb.kaito, idx).is_err(),
-            "loyalty ability {amount} must be rejected"
-        );
-    }
-    assert_eq!(counters(r, tb.kaito, CounterType::Loyalty), loyalty_before);
-    assert!(r.state().stack.is_empty());
+    // A new turn: the once-per-turn loyalty limit is fresh, so the lost
+    // abilities are the only reason for the rejection.
+    assert_loyalty_abilities_gone(r, tb.kaito);
 }
 
 /// M03(d): once Tidebinder leaves the battlefield, Kaito regains every
@@ -1429,10 +1480,12 @@ fn assert_curiosity_is_noncreature_enchantment(r: &GameRunner, curiosity: Object
 }
 
 /// M05: B's Get Lost kills Curiosity; it returns as a noncreature enchantment
-/// and A gets 2 Maps. On A's turn the Siren connects and Curiosity draws. B's
-/// second Get Lost (legal on an enchantment) puts it in the graveyard for good
-/// and A gets 2 more Maps.
-/// Curiosity text; CR 700.4, CR 603.4 (intervening if), CR 603.10a, CR 400.7.
+/// and A gets 2 Maps. In B's combat the returned Curiosity can't block B's
+/// attacking Llanowar Elves (the Siren could). On A's turn it can't attack;
+/// the Siren connects and Curiosity draws. B's second Get Lost (legal on an
+/// enchantment) puts it in the graveyard for good and A gets 2 more Maps.
+/// Curiosity text; CR 700.4, CR 603.4 (intervening if), CR 603.10a, CR 400.7,
+/// CR 508.1a and CR 509.1a (only creatures attack and block).
 /// Ruling 2024-09-20 (no creature types after returning).
 #[test]
 fn m05_curiosity_returns_as_enchantment_and_second_removal_sticks() {
@@ -1440,6 +1493,7 @@ fn m05_curiosity_returns_as_enchantment_and_second_removal_sticks() {
     scenario.at_phase(Phase::PreCombatMain);
     let curiosity = add(&mut scenario, P0, CURIOSITY, Zone::Battlefield);
     let siren = add(&mut scenario, P0, SIREN, Zone::Battlefield);
+    let elves = add(&mut scenario, P1, "Llanowar Elves", Zone::Battlefield);
     let get_lost_1 = add(&mut scenario, P1, "Get Lost", Zone::Hand);
     let get_lost_2 = add(&mut scenario, P1, "Get Lost", Zone::Hand);
     add_n(&mut scenario, P1, "Plains", Zone::Battlefield, 4);
@@ -1454,6 +1508,39 @@ fn m05_curiosity_returns_as_enchantment_and_second_removal_sticks() {
     evaluate_layers(r.state_mut());
     assert_curiosity_is_noncreature_enchantment(&r, curiosity);
     assert_eq!(named_on_battlefield(&r, P0, "Map").len(), 2);
+
+    // B attacks A with the Elves: the returned Curiosity can't block.
+    r.advance_to_combat();
+    r.declare_attackers(&[(elves, AttackTarget::Player(P0))])
+        .expect("the Elves attack A");
+    for _ in 0..6 {
+        if !matches!(r.state().waiting_for, WaitingFor::Priority { .. }) {
+            break;
+        }
+        pass(&mut r);
+    }
+    match r.state().waiting_for.clone() {
+        WaitingFor::DeclareBlockers {
+            player,
+            valid_blocker_ids,
+            ..
+        } => {
+            assert_eq!(player, P0);
+            assert!(valid_blocker_ids.contains(&siren), "reach-guard");
+            assert!(
+                !valid_blocker_ids.contains(&curiosity),
+                "a noncreature can't block"
+            );
+        }
+        other => panic!("expected A's declare blockers, got {other:?}"),
+    }
+    let res = r.act(GameAction::DeclareBlockers {
+        assignments: vec![(curiosity, elves)],
+    });
+    assert!(res.is_err(), "the Curiosity can't be declared as a blocker");
+    r.declare_blockers(&[]).expect("A declares no blockers");
+    pass_until_phase(&mut r, Phase::PostCombatMain);
+    assert_eq!(life(&r, P0), 19, "the unblocked Elves dealt 1");
 
     advance_to(&mut r, P0, Phase::PreCombatMain);
     evaluate_layers(r.state_mut());
@@ -2027,6 +2114,51 @@ fn m26d_drowner_target_gone_drowner_stays() {
     assert!(o(&r, drowner).tapped);
 }
 
+/// M26(d) part 3: the target loses its last stun counter before the ability
+/// resolves (B sacrifices Vampire Hexmage to remove all counters from its
+/// Elves). The Elves are no longer "a creature with a stun counter on it", so
+/// the only target is illegal: the ability doesn't resolve, nothing is
+/// shuffled, and the Drowner stays on the battlefield, tapped.
+/// CR 608.2b (a target whose characteristics changed can become illegal).
+/// Drowner ruling 2024-09-20.
+#[test]
+fn m26d_drowner_target_loses_its_stun_counter_drowner_stays() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let drowner = add(&mut scenario, P0, DROWNER, Zone::Battlefield);
+    add_n(&mut scenario, P0, "Island", Zone::Battlefield, 2);
+    let elves = add(&mut scenario, P1, "Llanowar Elves", Zone::Battlefield);
+    let hexmage = add(&mut scenario, P1, "Vampire Hexmage", Zone::Battlefield);
+    fill_libraries(&mut scenario);
+    let mut r = scenario.build();
+    set_counters(&mut r, elves, CounterType::Stun, 1);
+    let drown = activate_onto_stack(&mut r, drowner, 0, &[elves]);
+    assert!(o(&r, drowner).tapped, "{{T}} paid");
+    give_priority_to(&mut r, P1);
+    activate_onto_stack(&mut r, hexmage, 0, &[elves]);
+    assert_eq!(zone(&r, hexmage), Zone::Graveyard, "sacrificed as a cost");
+    assert_eq!(
+        r.state().stack.len(),
+        2,
+        "Hexmage's ability above the Drowner's"
+    );
+    r.resolve_top();
+    assert_eq!(
+        counters(&r, elves, CounterType::Stun),
+        0,
+        "reach-guard: the stun counter is gone"
+    );
+    assert!(
+        r.state().stack.iter().any(|e| e.id == drown),
+        "the Drowner's ability is still waiting"
+    );
+    r.advance_until_stack_empty();
+    final_priority(&r);
+    assert_eq!(zone(&r, elves), Zone::Battlefield, "not shuffled away");
+    assert_eq!(zone(&r, drowner), Zone::Battlefield, "not shuffled away");
+    assert!(o(&r, drowner).tapped);
+}
+
 /// M26(e): the target is a creature token (B's Illusion from The Theorist's
 /// +1) with a stun counter from the Drowner's ETB: the token is shuffled away
 /// and ceases to exist; the Drowner goes into A's library.
@@ -2459,23 +2591,187 @@ fn m31c_tidebinder_dies_before_trigger_resolves_hydra_keeps_abilities() {
     assert!(!o(r, ht.hydra).trigger_definitions.is_empty());
 }
 
-/// M31(d): mana abilities (Llanowar Elves) never use the stack, so there is
-/// nothing for Tidebinder's trigger to target.
-/// CR 605.3b. Tidebinder reminder text.
-#[test]
-fn m31d_mana_abilities_cannot_be_targeted_by_tidebinder() {
+struct ManaAbilityBoard {
+    runner: GameRunner,
+    tidebinder: ObjectId,
+    /// Fabled Passage's ability on the stack.
+    ability: ObjectId,
+    /// What Tidebinder's trigger offers as targets.
+    offered: Vec<TargetRef>,
+    /// B's library size before the Passage was activated.
+    library_before: usize,
+}
+
+/// B's turn. B activates Fabled Passage (a real ability on the stack), then,
+/// holding priority, activates the mana abilities of Llanowar Elves,
+/// Springleaf Drum (tapping Hired Claw) and a Treasure (made earlier by
+/// Fountainport): each resolves at once and the stack still holds only the
+/// Passage ability (checked after each). A then flashes in Tidebinder; stops
+/// at its trigger's target prompt.
+fn mana_abilities_then_tidebinder() -> ManaAbilityBoard {
     let mut scenario = GameScenario::new();
     scenario.at_phase(Phase::PreCombatMain);
     let tidebinder = add(&mut scenario, P0, TIDEBINDER, Zone::Hand);
     add_n(&mut scenario, P0, "Island", Zone::Battlefield, 3);
+    let passage = add(&mut scenario, P1, "Fabled Passage", Zone::Battlefield);
     let elves = add(&mut scenario, P1, "Llanowar Elves", Zone::Battlefield);
+    let drum = add(&mut scenario, P1, "Springleaf Drum", Zone::Battlefield);
+    let claw = add(&mut scenario, P1, "Hired Claw", Zone::Battlefield);
+    let port = add(&mut scenario, P1, "Fountainport", Zone::Battlefield);
+    add_n(&mut scenario, P1, "Forest", Zone::Battlefield, 4);
     fill_libraries(&mut scenario);
     let mut r = scenario.build();
     set_turn(&mut r, P1, Phase::PreCombatMain);
 
+    // Setup through the real pipeline: Fountainport makes B a Treasure.
+    let make_treasure = o(&r, port)
+        .abilities
+        .iter()
+        .position(|a| format!("{a:?}").contains("Treasure"))
+        .expect("Fountainport's Treasure ability");
+    activate_onto_stack(&mut r, port, make_treasure, &[]);
+    r.advance_until_stack_empty();
+    let treasures = named_on_battlefield(&r, P1, "Treasure");
+    assert_eq!(treasures.len(), 1, "reach-guard: B has a Treasure");
+    let treasure = treasures[0];
+    assert!(
+        [elves, drum, claw].iter().all(|id| !o(&r, *id).tapped),
+        "reach-guard: the Treasure was paid for with the Forests"
+    );
+    assert_eq!(priority_player(&r), Some(P1));
+
+    let library_before = r.state().players[1].library.len();
+    let ability = activate_onto_stack(&mut r, passage, 0, &[]);
+    assert_eq!(zone(&r, passage), Zone::Graveyard, "sacrificed as a cost");
+    assert_eq!(priority_player(&r), Some(P1), "B holds priority");
+    for source in [elves, drum, treasure] {
+        activate_mana_ability(&mut r, source);
+        let stack: Vec<ObjectId> = r.state().stack.iter().map(|e| e.id).collect();
+        assert_eq!(
+            stack,
+            vec![ability],
+            "CR 605.3b: {}'s mana ability resolved without using the stack",
+            o(&r, source).name
+        );
+    }
+    assert!(
+        [elves, drum, claw].iter().all(|id| o(&r, *id).tapped),
+        "the Elves, the Drum and the Claw (the Drum's cost) are tapped"
+    );
+    assert!(
+        !r.state().battlefield.contains(&treasure),
+        "the Treasure was sacrificed"
+    );
+    assert_eq!(r.state().players[1].mana_pool.total(), 3, "three mana made");
+
+    give_priority_to(&mut r, P0);
+    drop(r.cast(tidebinder).commit());
+    for _ in 0..10 {
+        match r.state().waiting_for.clone() {
+            WaitingFor::TriggerTargetSelection {
+                target_slots,
+                selection,
+                ..
+            } => {
+                let offered = target_slots[selection.current_slot].legal_targets.clone();
+                return ManaAbilityBoard {
+                    runner: r,
+                    tidebinder,
+                    ability,
+                    offered,
+                    library_before,
+                };
+            }
+            WaitingFor::Priority { .. } => pass(&mut r),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+    panic!("Tidebinder's trigger never asked for its target (up to one)");
+}
+
+/// M31(d): mana abilities can't be targeted by Tidebinder's trigger: with
+/// three mana abilities activated in response to Fabled Passage, the trigger
+/// is offered the Passage ability and nothing else from B: every offered
+/// target is an ability on the stack, and none of the mana abilities ever
+/// was. Tidebinder then counters the Passage ability.
+/// CR 605.3a + CR 605.3b (a mana ability doesn't go on the stack, so it can't
+/// be targeted). Tidebinder text ("activated or triggered ability"; reminder
+/// "Mana abilities can't be targeted").
+#[test]
+fn m31d_mana_abilities_cannot_be_targeted_by_tidebinder() {
+    let ManaAbilityBoard {
+        runner: mut r,
+        tidebinder,
+        ability,
+        offered,
+        library_before,
+    } = mana_abilities_then_tidebinder();
+    assert!(
+        offered.contains(&TargetRef::Object(ability)),
+        "the Passage ability is offered: {offered:?}"
+    );
+    let on_stack: Vec<TargetRef> = r
+        .state()
+        .stack
+        .iter()
+        .map(|e| TargetRef::Object(e.id))
+        .collect();
+    assert!(
+        offered.iter().all(|t| on_stack.contains(t)),
+        "only abilities on the stack are offered: {offered:?}"
+    );
+    assert!(
+        r.state()
+            .stack
+            .iter()
+            .all(|e| e.id == ability || e.source_id == tidebinder),
+        "the stack holds only the Passage ability and Tidebinder's trigger"
+    );
+    r.act(GameAction::ChooseTarget {
+        target: Some(TargetRef::Object(ability)),
+    })
+    .expect("target the Passage ability");
+    r.advance_until_stack_empty();
+    final_priority(&r);
+    assert_eq!(zone(&r, tidebinder), Zone::Battlefield);
+    assert_eq!(
+        r.state().players[1].library.len(),
+        library_before,
+        "the Passage ability was countered: no land fetched"
+    );
+    assert!(
+        r.state()
+            .transient_continuous_effects
+            .iter()
+            .all(|e| e.source_id != tidebinder),
+        "nothing loses abilities (the countered ability's source is a land)"
+    );
+}
+
+/// M31(d), exact target list: in the same position Tidebinder's trigger must
+/// be offered exactly the Passage ability. Phase also offers the trigger
+/// itself (it is already on the stack while its target is chosen).
+/// CR 115.5 ("A spell or ability on the stack is an illegal target for
+/// itself") + CR 603.3d + CR 605.3b.
+#[test]
+#[ignore = "engine bug: a triggered ability is offered itself as a target while its targets are chosen (Tishana's Tidebinder; CR 115.5)"]
+fn m31d_tidebinder_trigger_is_offered_only_the_passage_ability() {
+    let board = mana_abilities_then_tidebinder();
+    assert_eq!(
+        board.offered,
+        vec![TargetRef::Object(board.ability)],
+        "only the Passage ability can be targeted"
+    );
+}
+
+/// Activate `source`'s mana ability for its controller, who holds priority.
+/// A color choice is answered with green; a "tap an untapped creature" cost
+/// with the first creature offered.
+fn activate_mana_ability(r: &mut GameRunner, source: ObjectId) {
+    let name = o(r, source).name.clone();
     let (_, _, grouped) = legal_actions_full(r.state());
-    let mana_action = grouped
-        .get(&elves)
+    let action = grouped
+        .get(&source)
         .into_iter()
         .flatten()
         .find(|a| {
@@ -2487,39 +2783,27 @@ fn m31d_mana_abilities_cannot_be_targeted_by_tidebinder() {
             )
         })
         .cloned()
-        .expect("the Elves' mana ability is offered");
-    r.act(mana_action).expect("B taps the Elves for mana");
-    assert!(
-        o(&r, elves).tapped,
-        "reach-guard: the mana ability resolved"
-    );
-    assert!(
-        r.state().stack.is_empty(),
-        "CR 605.3b: the mana ability never used the stack"
-    );
-    give_priority_to(&mut r, P0);
-    let commit = r.cast(tidebinder).commit();
-    drop(commit);
-    let mut prompted_targets = None;
-    for _ in 0..10 {
+        .unwrap_or_else(|| panic!("{name}'s mana ability is offered"));
+    r.act(action)
+        .unwrap_or_else(|e| panic!("{name}'s mana ability: {e:?}"));
+    for _ in 0..4 {
         match r.state().waiting_for.clone() {
-            WaitingFor::TriggerTargetSelection {
-                target_slots,
-                selection,
-                ..
-            } => {
-                prompted_targets = Some(target_slots[selection.current_slot].legal_targets.clone());
-                r.act(GameAction::ChooseTarget { target: None })
-                    .expect("up to one: choose none");
+            WaitingFor::ChooseManaColor { .. } => {
+                r.act(GameAction::ChooseManaColor {
+                    choice: ManaChoice::SingleColor(ManaType::Green),
+                    count: 1,
+                })
+                .expect("choose green");
             }
-            WaitingFor::Priority { .. } if r.state().stack.is_empty() => break,
-            WaitingFor::Priority { .. } => pass(&mut r),
-            other => panic!("unexpected {other:?}"),
+            WaitingFor::PayCost { choices, count, .. } => {
+                r.act(GameAction::SelectCards {
+                    cards: choices.into_iter().take(count).collect(),
+                })
+                .expect("pay the cost");
+            }
+            WaitingFor::Priority { .. } => return,
+            other => panic!("{name}'s mana ability stopped at {other:?}"),
         }
     }
-    if let Some(targets) = prompted_targets {
-        assert!(targets.is_empty(), "nothing targetable: {targets:?}");
-    }
-    assert_eq!(zone(&r, tidebinder), Zone::Battlefield);
-    assert!(!o(&r, elves).abilities.is_empty(), "Elves untouched");
+    panic!("{name}'s mana ability did not finish");
 }

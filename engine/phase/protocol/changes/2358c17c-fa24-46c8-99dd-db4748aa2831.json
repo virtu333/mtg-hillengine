@@ -1,0 +1,7 @@
+{
+  "surfaces": [
+    "full",
+    "wire"
+  ],
+  "reason": "PendingForwardedZoneResult gains an optional destination zone (CR 400.7 + CR 608.2c): a paused resolution-time move to a zone other than the battlefield (Deadly Cover-Up: exile a card from an opponent's graveyard, then search for cards with the same name) forwards the object that arrived in that zone. The marker rides in the paused ability context inside GameState; an older full-game or P2P peer drops the field on decode and re-encode, settles the paused move as a battlefield arrival, and silently forwards nothing to the rest of the resolution"
+}

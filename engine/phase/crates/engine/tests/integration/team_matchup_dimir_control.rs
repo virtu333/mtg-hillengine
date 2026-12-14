@@ -5,9 +5,9 @@
 use engine::ai_support::legal_actions_full;
 use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
 use engine::game::scenario_db::GameScenarioDbExt;
-use engine::types::ability::TargetRef;
+use engine::types::ability::{is_mana_ability, Effect, ManaProduction, TargetRef};
 use engine::types::actions::{AlternativeCastDecision, GameAction};
-use engine::types::game_state::{CastPaymentMode, ManaChoice, WaitingFor};
+use engine::types::game_state::{CastPaymentMode, ManaChoice, StackEntryKind, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::mana::{ManaSourceSelection, ManaType};
 use engine::types::phase::Phase;
@@ -75,7 +75,9 @@ fn mana_action(
 
 /// Non-land mana sources (Tablet of Discovery) are offered as plain
 /// `ActivateAbility` actions while paying. Pick the one whose mana ability
-/// produces `mana` with (or without) a spending restriction.
+/// produces `mana` with (or without) a spending restriction. Reads the typed
+/// ability (`Effect::Mana`), so a change to the ability's shape breaks the
+/// build instead of turning every lookup into "no mana action offered".
 fn mana_ability_activation(
     runner: &GameRunner,
     source: ObjectId,
@@ -84,23 +86,41 @@ fn mana_ability_activation(
 ) -> Option<GameAction> {
     let (_, _, grouped) = legal_actions_full(runner.state());
     let obj = &runner.state().objects[&source];
-    let color = format!("\"{mana:?}\"");
     grouped
         .get(&source)
         .into_iter()
         .flatten()
         .find(|a| match a {
             GameAction::ActivateAbility { ability_index, .. } => {
-                let text = format!("{:?}", obj.abilities[*ability_index]);
-                let is_restricted =
-                    text.contains("\"restrictions\":[{") || text.contains("\"restrictions\":[\"");
-                text.contains("\"is_mana_ability\":true")
-                    && text.contains(&color)
-                    && restricted.is_none_or(|r| r == is_restricted)
+                let ability = &obj.abilities[*ability_index];
+                let Effect::Mana {
+                    produced,
+                    restrictions,
+                    ..
+                } = ability.effect.as_ref()
+                else {
+                    return false;
+                };
+                is_mana_ability(ability)
+                    && produces(produced, mana)
+                    && restricted.is_none_or(|r| r == !restrictions.is_empty())
             }
             _ => false,
         })
         .cloned()
+}
+
+/// Whether a mana ability's production includes `mana`.
+fn produces(produced: &ManaProduction, mana: ManaType) -> bool {
+    match produced {
+        ManaProduction::Fixed { colors, .. }
+        | ManaProduction::AnyOneColor {
+            color_options: colors,
+            ..
+        } => colors.iter().any(|c| ManaType::from(*c) == mana),
+        ManaProduction::Colorless { .. } => mana == ManaType::Colorless,
+        _ => false,
+    }
 }
 
 /// Activate one mana ability of `source` for `mana` (answering a colour prompt if one comes).
@@ -259,6 +279,30 @@ fn settle(runner: &mut GameRunner) -> WaitingFor {
         }
     }
     panic!("stack never settled");
+}
+
+/// At an "unless pays" prompt, answer "pay" when the payer can't pay with the
+/// mana it may spend on the cost. Two engine answers are acceptable: refusing
+/// the action (Err, prompt still open; the payer then declines) or taking the
+/// "pay" as not paying (Ok, prompt closed). Phase does the second: the
+/// payment fails inside the resolution and the unless effect happens. The
+/// callers check the strict outcome: no mana spent, no life paid, the effect
+/// happens.
+fn answer_pay_to_unpayable_unless(runner: &mut GameRunner) {
+    assert!(
+        matches!(runner.state().waiting_for, WaitingFor::UnlessPayment { .. }),
+        "{:?}",
+        runner.state().waiting_for
+    );
+    let attempt = runner.act(GameAction::PayUnlessCost { pay: true });
+    if matches!(runner.state().waiting_for, WaitingFor::UnlessPayment { .. }) {
+        assert!(attempt.is_err(), "an accepted payment closes the prompt");
+        runner
+            .act(GameAction::PayUnlessCost { pay: false })
+            .expect("decline");
+    } else {
+        assert!(attempt.is_ok(), "{attempt:?}");
+    }
 }
 
 /// Answers for the prompts that come up while the stack resolves.
@@ -426,6 +470,15 @@ fn zone(runner: &GameRunner, id: ObjectId) -> Zone {
 
 fn life(runner: &GameRunner, p: PlayerId) -> i32 {
     runner.life(p)
+}
+
+/// Units of mana in `p`'s pool.
+fn pool(runner: &GameRunner, p: PlayerId) -> usize {
+    runner.state().players[p.0 as usize].mana_pool.total()
+}
+
+fn hand_size(runner: &GameRunner, p: PlayerId) -> usize {
+    runner.state().players[p.0 as usize].hand.len()
 }
 
 // ---------------------------------------------------------------------------
@@ -716,6 +769,7 @@ fn m19b_spider_man_as_deceit_paid_with_two_colorless_triggers_nothing() {
         ssm,
         deceit,
         hydra,
+        elves_in_hand,
         ..
     } = ssm_board(
         &["Cavern of Souls", "Cavern of Souls", "Island", "Swamp"],
@@ -737,11 +791,14 @@ fn m19b_spider_man_as_deceit_paid_with_two_colorless_triggers_nothing() {
         },
     )
     .expect("Spider-Man is cast");
+    // Targets and picks are offered for both abilities, so a wrongly triggered
+    // bounce would take the Hydra and a wrongly triggered discard the Elves.
     let (trace, end) = drive(
         &mut runner,
         Answers {
             copy: Some(Some(deceit)),
             targets: vec![TargetRef::Object(hydra), TargetRef::Player(P1)],
+            picks: vec![elves_in_hand],
             ..Default::default()
         },
     );
@@ -750,7 +807,8 @@ fn m19b_spider_man_as_deceit_paid_with_two_colorless_triggers_nothing() {
         "ended at {end:?} ({trace:?})"
     );
     assert!(!offered(&trace, UU) && !offered(&trace, BB), "{trace:?}");
-    assert_eq!(zone(&runner, hydra), Zone::Battlefield);
+    assert_eq!(zone(&runner, hydra), Zone::Battlefield, "no bounce");
+    assert_eq!(zone(&runner, elves_in_hand), Zone::Hand, "no discard");
     assert_eq!(
         runner.state().players[1].hand.len(),
         2,
@@ -943,8 +1001,12 @@ fn m19e_spider_man_copies_a_card_in_the_opponents_graveyard() {
 /// M19(f): Three Steps Ahead (copy mode) on a Spider-Man that is a copy of
 /// Deceit makes a token that is also a 4/4 nonlegendary copy of Deceit named
 /// Superior Spider-Man; no Deceit ETB triggers for it (no mana was spent to cast a token).
+/// The original was paid {U}{U}{B}{B} (both ETBs triggered for it), and B still
+/// holds a nonland card, so a wrongly triggered bounce or discard on the token
+/// would show: right after Three Steps Ahead resolves, A has priority with an
+/// empty stack and B's hand is unchanged.
 /// CR 707.9b (the exceptions are part of the copiable values) + CR 707.2;
-/// CR 400.7d + CR 603.4. Rulings: Three Steps Ahead 2024-04-12; Deceit 2025-11-17.
+/// CR 400.7d + CR 603.4 + CR 603.3. Rulings: Three Steps Ahead 2024-04-12; Deceit 2025-11-17.
 #[test]
 fn m19f_three_steps_ahead_copies_spider_man_as_deceit_without_etbs() {
     let SsmBoard {
@@ -953,23 +1015,22 @@ fn m19f_three_steps_ahead_copies_spider_man_as_deceit_without_etbs() {
         ssm,
         deceit,
         hydra,
+        forest,
         elves_in_hand,
-        ..
     } = ssm_board(
         &[
-            "Island", "Swamp", "Swamp", "Swamp", "Island", "Swamp", "Swamp", "Swamp",
+            "Island", "Island", "Swamp", "Swamp", "Island", "Swamp", "Swamp", "Swamp",
         ],
         P0,
     );
-    let db = shared_card_db().expect("card data");
-    let _ = db;
+    let snare = add_card_to_hand_after_build(&mut runner, P1, "Spell Snare");
     cast(
         &mut runner,
         ssm,
         Cast {
             pay: vec![
                 (lands[0], ManaType::Blue, None),
-                (lands[1], ManaType::Black, None),
+                (lands[1], ManaType::Blue, None),
                 (lands[2], ManaType::Black, None),
                 (lands[3], ManaType::Black, None),
             ],
@@ -977,10 +1038,13 @@ fn m19f_three_steps_ahead_copies_spider_man_as_deceit_without_etbs() {
         },
     )
     .expect("Spider-Man is cast");
+    // The original's bounce gets no target (Player(P1) isn't legal for it);
+    // its discard takes the Elves.
     let (trace, end) = drive(
         &mut runner,
         Answers {
             copy: Some(Some(deceit)),
+            resolve_order: vec![UU, BB],
             targets: vec![TargetRef::Player(P1)],
             picks: vec![elves_in_hand],
             ..Default::default()
@@ -990,6 +1054,12 @@ fn m19f_three_steps_ahead_copies_spider_man_as_deceit_without_etbs() {
         matches!(end, WaitingFor::Priority { .. }),
         "ended at {end:?} ({trace:?})"
     );
+    assert!(
+        offered(&trace, UU) && offered(&trace, BB),
+        "reach guard: both ETBs trigger for the original: {trace:?}"
+    );
+    assert_eq!(zone(&runner, hydra), Zone::Battlefield);
+    assert_eq!(zone(&runner, elves_in_hand), Zone::Graveyard);
     let tsa = add_card_to_hand_after_build(&mut runner, P0, "Three Steps Ahead");
     let hand_before = runner.state().players[1].hand.len();
     cast(
@@ -1008,16 +1078,23 @@ fn m19f_three_steps_ahead_copies_spider_man_as_deceit_without_etbs() {
         },
     )
     .expect("Three Steps Ahead (copy mode) is cast");
-    let (trace, end) = drive(
-        &mut runner,
-        Answers {
-            targets: vec![TargetRef::Object(hydra), TargetRef::Player(P1)],
-            ..Default::default()
-        },
+    pass_until_resolved(&mut runner, tsa);
+    assert_eq!(
+        zone(&runner, tsa),
+        Zone::Graveyard,
+        "Three Steps Ahead resolved"
+    );
+    // CR 603.3: a triggered ability is put on the stack (or asks for its
+    // targets) the next time a player would receive priority, i.e. now.
+    assert!(
+        matches!(runner.state().waiting_for, WaitingFor::Priority { player } if player == P0),
+        "no enters trigger for the token asks for anything: {:?}",
+        runner.state().waiting_for
     );
     assert!(
-        matches!(end, WaitingFor::Priority { .. }),
-        "ended at {end:?} ({trace:?})"
+        runner.state().stack.is_empty(),
+        "no Deceit ETB for the token: {:?}",
+        stacked_triggers(&runner)
     );
     let copies: Vec<ObjectId> = battlefield_named(&runner, SSM)
         .into_iter()
@@ -1033,12 +1110,44 @@ fn m19f_three_steps_ahead_copies_spider_man_as_deceit_without_etbs() {
         &["Elemental", "Incarnation", "Spider", "Human", "Hero"]
     ));
     assert!(!is_legendary(&runner, token));
-    assert!(
-        !offered(&trace, UU) && !offered(&trace, BB),
-        "no Deceit ETB for the token: {trace:?}"
-    );
     assert_eq!(zone(&runner, hydra), Zone::Battlefield);
     assert_eq!(runner.state().players[1].hand.len(), hand_before);
+    assert_eq!(
+        (zone(&runner, forest), zone(&runner, snare)),
+        (Zone::Hand, Zone::Hand),
+        "no discard: B keeps the Forest and Spell Snare"
+    );
+}
+
+/// Pass priority until `spell` has left the stack (each player passes in turn).
+fn pass_until_resolved(runner: &mut GameRunner, spell: ObjectId) {
+    for _ in 0..4 {
+        if !on_stack(runner, spell) {
+            return;
+        }
+        runner.act(GameAction::PassPriority).expect("pass priority");
+    }
+    panic!("{spell:?} never resolved: {:?}", runner.state().waiting_for);
+}
+
+/// The triggered abilities on the stack: (source, lowercase description).
+fn stacked_triggers(runner: &GameRunner) -> Vec<(ObjectId, String)> {
+    runner
+        .state()
+        .stack
+        .iter()
+        .filter_map(|e| match &e.kind {
+            StackEntryKind::TriggeredAbility {
+                source_id,
+                description,
+                ..
+            } => Some((
+                *source_id,
+                description.clone().unwrap_or_default().to_lowercase(),
+            )),
+            _ => None,
+        })
+        .collect()
 }
 
 /// M19(g): with Torpor Orb (or Doorkeeper Thrull) on the battlefield,
@@ -1047,16 +1156,15 @@ fn m19f_three_steps_ahead_copies_spider_man_as_deceit_without_etbs() {
 /// happens is a needs-judge question; this test only records it.
 /// CR 614.1c + CR 603.6a; Torpor Orb ruling 2024-04-12; Thrull 2024-02-02.
 fn m19g_case(hate: &str) {
-    let db = shared_card_db().expect("card data");
     let SsmBoard {
         mut runner,
         lands,
         ssm,
         deceit,
         hydra,
+        elves_in_hand,
         ..
     } = ssm_board(&["Island", "Watery Grave", "Watery Grave", "Swamp"], P0);
-    let _ = db;
     let hate_id = add_card_to_hand_after_build(&mut runner, P1, hate);
     hand_to_battlefield(&mut runner, hate_id);
     cast(
@@ -1073,11 +1181,14 @@ fn m19g_case(hate: &str) {
         },
     )
     .expect("Spider-Man is cast");
+    // Targets and picks are offered for both abilities, so a wrongly triggered
+    // bounce would take the Hydra and a wrongly triggered discard the Elves.
     let (trace, end) = drive(
         &mut runner,
         Answers {
             copy: Some(Some(deceit)),
             targets: vec![TargetRef::Object(hydra), TargetRef::Player(P1)],
+            picks: vec![elves_in_hand],
             ..Default::default()
         },
     );
@@ -1093,7 +1204,12 @@ fn m19g_case(hate: &str) {
         !offered(&trace, UU) && !offered(&trace, BB),
         "{hate}: Deceit's ETBs don't trigger: {trace:?}"
     );
-    assert_eq!(zone(&runner, hydra), Zone::Battlefield);
+    assert_eq!(zone(&runner, hydra), Zone::Battlefield, "{hate}: no bounce");
+    assert_eq!(
+        zone(&runner, elves_in_hand),
+        Zone::Hand,
+        "{hate}: no discard"
+    );
     assert_eq!(runner.state().players[1].hand.len(), 2);
     eprintln!(
         "M19(g) needs judge, {hate}: copied Deceit card ends in {:?}",
@@ -1213,6 +1329,7 @@ fn m20_hate_case(hate: &str) {
     );
     assert_eq!(pt(&runner, deceit), (5, 5));
     assert_eq!(zone(&runner, elves), Zone::Battlefield, "no bounce");
+    assert_eq!(zone(&runner, b_card), Zone::Hand, "no discard");
 }
 
 /// M20(a), Selesnya's Doorkeeper Thrull vs Dimir Control: evoked Deceit enters,
@@ -1239,18 +1356,20 @@ fn m20c_evoked_deceit_bounces_then_is_sacrificed() {
         lands,
         deceit,
         elves,
-        ..
+        b_card,
     } = evoke_board(&["Island", "Island"], None);
     evoke(
         &mut runner,
         deceit,
         vec![(lands[0], ManaType::Blue), (lands[1], ManaType::Blue)],
     );
+    // A pick is offered, so a wrongly triggered discard would take B's card.
     let (trace, end) = drive(
         &mut runner,
         Answers {
             resolve_order: vec![UU, EVOKE_SAC],
-            targets: vec![TargetRef::Object(elves)],
+            targets: vec![TargetRef::Object(elves), TargetRef::Player(P1)],
+            picks: vec![b_card],
             ..Default::default()
         },
     );
@@ -1262,6 +1381,7 @@ fn m20c_evoked_deceit_bounces_then_is_sacrificed() {
     assert!(offered(&trace, EVOKE_SAC), "{trace:?}");
     assert!(!offered(&trace, BB), "{trace:?}");
     assert_eq!(zone(&runner, elves), Zone::Hand);
+    assert_eq!(zone(&runner, b_card), Zone::Hand, "no discard");
     assert_eq!(zone(&runner, deceit), Zone::Graveyard);
 }
 
@@ -1345,13 +1465,13 @@ fn m20d_evoke_paid_bb_only_discards_and_is_sacrificed() {
 /// M29, Dimir Control vs all: A evokes Deceit with {U}{U}, orders the bounce
 /// above the evoke sacrifice, and after the bounce resolves (sacrifice still on
 /// the stack) casts Three Steps Ahead (copy mode) on Deceit. The token copy is a
-/// 5/5 with no ETBs (no mana was spent to cast it) and no evoke sacrifice; then
-/// the original is sacrificed.
-/// CR 117.3c, CR 603.3b, CR 702.74a, CR 603.4, CR 400.7d, CR 707.2.
+/// 5/5 with no ETBs (no mana was spent to cast it) and no evoke sacrifice:
+/// right after Three Steps Ahead resolves, the stack holds only the original's
+/// sacrifice trigger. Then the original is sacrificed.
+/// CR 117.3c, CR 603.3, CR 603.3b, CR 702.74a, CR 603.4, CR 400.7d, CR 707.2.
 /// Rulings: Deceit 2025-11-17; Three Steps Ahead 2024-04-12.
 #[test]
 fn m29_three_steps_ahead_copies_evoked_deceit_before_the_sacrifice() {
-    let db = shared_card_db().expect("card data");
     let EvokeBoard {
         mut runner,
         lands,
@@ -1363,7 +1483,6 @@ fn m29_three_steps_ahead_copies_evoked_deceit_before_the_sacrifice() {
         None,
     );
     let tsa = add_card_to_hand_after_build(&mut runner, P0, "Three Steps Ahead");
-    let _ = db;
     evoke(
         &mut runner,
         deceit,
@@ -1419,24 +1538,32 @@ fn m29_three_steps_ahead_copies_evoked_deceit_before_the_sacrifice() {
         },
     )
     .expect("Three Steps Ahead (copy mode) is cast");
-    let (trace, end) = drive(
-        &mut runner,
-        Answers {
-            targets: vec![TargetRef::Player(P1)],
-            ..Default::default()
-        },
+    pass_until_resolved(&mut runner, tsa);
+    assert_eq!(
+        zone(&runner, tsa),
+        Zone::Graveyard,
+        "Three Steps Ahead resolved"
     );
+    // CR 603.3: any enters trigger of the token would be put on the stack (or
+    // ask for its target, the original Deceit being a legal one for the
+    // bounce) now. Only the original's evoke sacrifice is there.
+    assert!(
+        matches!(runner.state().waiting_for, WaitingFor::Priority { player } if player == P0),
+        "no enters trigger for the token asks for anything: {:?}",
+        runner.state().waiting_for
+    );
+    let stack = stacked_triggers(&runner);
+    assert!(
+        runner.state().stack.len() == 1
+            && stack.len() == 1
+            && stack[0].0 == deceit
+            && stack[0].1.contains(EVOKE_SAC),
+        "the token has no mana-spent ETB and no evoke sacrifice: {stack:?}"
+    );
+    let (trace, end) = drive(&mut runner, Answers::default());
     assert!(
         matches!(end, WaitingFor::Priority { .. }),
         "ended at {end:?} ({trace:?})"
-    );
-    assert!(
-        !offered(&trace, UU) && !offered(&trace, BB),
-        "token copy has no mana-spent ETBs: {trace:?}"
-    );
-    assert!(
-        !offered(&trace, EVOKE_SAC),
-        "token copy has no evoke sacrifice: {trace:?}"
     );
     assert_eq!(
         zone(&runner, deceit),
@@ -1661,8 +1788,10 @@ fn m23c_beza_is_refused_up_front_by_auto_payment_without_losing_life() {
     assert!(runner.state().stack.is_empty());
 }
 
-/// M23(c), manual: Great Hall's restricted {W} can't be spent on Beza: the
-/// payment is refused and Beza is not cast.
+/// M23(c), manual: Great Hall's restricted {W} can't be spent on Beza: B may
+/// make the {W} (paying 1 life), but the finished payment is refused and Beza
+/// is not cast. The refusal comes from the engine when B finishes paying, not
+/// from the test helper failing to find a mana ability.
 /// CR 106.6 + CR 118.3 + CR 733.1.
 #[test]
 fn m23c_beza_manual_payment_with_great_halls_white_is_refused() {
@@ -1675,7 +1804,7 @@ fn m23c_beza_manual_payment_with_great_halls_white_is_refused() {
         spell,
         ..
     } = hall_board(&[], "Beza, the Bounding Spring", Zone::Hand);
-    let result = cast(
+    let err = cast(
         &mut runner,
         spell,
         Cast {
@@ -1687,19 +1816,23 @@ fn m23c_beza_manual_payment_with_great_halls_white_is_refused() {
             ],
             ..Default::default()
         },
-    );
+    )
+    .expect_err("the restricted {W} can't pay Beza");
+    // `cast` reports a refused step as "<engine error> at <prompt>"; a mana
+    // ability it couldn't find or activate has no " at ".
     assert!(
-        result.is_err(),
-        "the restricted {{W}} can't pay Beza, got {result:?}"
+        err.contains(" at ManaPayment") && !err.contains("no mana action offered"),
+        "the engine refused the finished payment: {err}"
+    );
+    assert_eq!(
+        life(&runner, P0),
+        19,
+        "Great Hall's {{W}} was made: its mana ability was activated"
     );
     assert!(
         matches!(runner.state().waiting_for, WaitingFor::ManaPayment { .. }),
         "the payment is refused and the cast waits for a legal payment: {:?}",
         runner.state().waiting_for
-    );
-    eprintln!(
-        "M23(c) manual: after the refused payment life={}",
-        life(&runner, P0)
     );
     runner
         .act(GameAction::CancelCast)
@@ -1708,13 +1841,6 @@ fn m23c_beza_manual_payment_with_great_halls_white_is_refused() {
     assert!(runner.state().stack.is_empty());
     // CR 733.1: the player may reverse the mana abilities activated during the
     // illegal play; see the next test for the undo itself.
-    eprintln!(
-        "M23(c) manual: after cancel life={} hall_tapped={} plains_tapped={} pool={:?}",
-        life(&runner, P0),
-        tapped(&runner, hall),
-        tapped(&runner, plains),
-        runner.state().players[0].mana_pool
-    );
 }
 
 /// M23(c), manual, the way back: B's Beza cast can't be completed, so B backs
@@ -1943,14 +2069,27 @@ fn is_creature(runner: &GameRunner, id: ObjectId) -> bool {
         .contains(&engine::types::card_type::CoreType::Creature)
 }
 
-/// M23(f) + (h): the legal way, by automatic payment: Island x3 + Plains +
-/// Tablet's unrestricted {R}. Auto payment must not tap Tablet for its restricted {R}{R}.
+/// M23(f) + (h): the legal way, by automatic payment. Great Hall and the first
+/// Island are already tapped, so exactly five unrestricted mana are left:
+/// Island x3 + Plains + Tablet's unrestricted {R}. The payment needs Tablet's
+/// {R}; taking Tablet's restricted {R}{R} instead would be illegal (and would
+/// leave an Island untapped or an {R} floating).
 /// CR 106.6 + CR 602.2b.
 #[test]
 fn m23f_great_hall_animation_auto_paid_with_unrestricted_mana() {
     let HallBoard {
-        mut runner, hall, ..
+        mut runner,
+        hall,
+        tablet,
+        island,
+        plains,
+        extra,
+        ..
     } = hall_board(&["Island", "Island", "Island"], "Stock Up", Zone::Hand);
+    // The {5} ability has no {T}: a tapped Great Hall can still activate it.
+    for id in [hall, island] {
+        runner.state_mut().objects.get_mut(&id).unwrap().tapped = true;
+    }
     let result = runner.act(GameAction::ActivateAbility {
         source_id: hall,
         ability_index: 2,
@@ -1967,6 +2106,14 @@ fn m23f_great_hall_animation_auto_paid_with_unrestricted_mana() {
         1,
         "the animation ability is on the stack"
     );
+    for &id in extra.iter().chain([&plains, &tablet]) {
+        assert!(
+            tapped(&runner, id),
+            "{} paid for the ability",
+            runner.state().objects[&id].name
+        );
+    }
+    assert_eq!(pool(&runner, P0), 0, "no mana left floating");
     assert_eq!(life(&runner, P0), 20);
     settle(&mut runner);
     assert_eq!(pt(&runner, hall), (2, 4), "Great Hall is a 2/4 Wizard");
@@ -2112,10 +2259,13 @@ fn resolve_to_tax(runner: &mut GameRunner) -> u32 {
 }
 
 /// M45(a), Dimir Midrange vs 4c Control: We Say Thee Nay! with teamwork
-/// (tapping Dream Beavers and Spyglass Siren) makes the tax {4}. B's untapped
-/// Great Hall and Tablet make at most {C}+{R} of unrestricted mana, so B can't pay
-/// and Stock Up is countered. Trying to pay must be refused without B losing life
-/// or tapping anything.
+/// (tapping Dream Beavers and Spyglass Siren) makes the tax {4}. B has Great
+/// Hall, Tablet and one more Island untapped: 4 mana if the spending
+/// restrictions were ignored (Hall 1 + Tablet {R}{R} + Island {U}), but only 3
+/// that may pay a tax (Hall {C}, Tablet {R}, Island {U}). So the restrictions
+/// are what stop the payment: B can't pay and Stock Up is countered, with no
+/// mana spent and no life paid. Phase takes B's "pay" as not paying (see
+/// `answer_pay_to_unpayable_unless`).
 /// CR 702.194a-b (teamwork), CR 118.12a, CR 106.6, CR 118.3.
 #[test]
 fn m45a_teamwork_nay_tax_of_four_cant_be_paid_with_restricted_mana() {
@@ -2127,8 +2277,10 @@ fn m45a_teamwork_nay_tax_of_four_cant_be_paid_with_restricted_mana() {
         nay,
         beavers,
         siren,
-        ..
+        library,
     } = nay_board();
+    let island = add_card_to_hand_after_build(&mut runner, P0, "Island");
+    hand_to_battlefield(&mut runner, island);
     assert!(
         teamwork_offered(&runner, nay),
         "reach guard: teamwork is offered"
@@ -2136,30 +2288,36 @@ fn m45a_teamwork_nay_tax_of_four_cant_be_paid_with_restricted_mana() {
     cast_nay(&mut runner, nay, Some(vec![beavers, siren])).expect("teamwork with total power 2");
     assert!(tapped(&runner, beavers) && tapped(&runner, siren));
     assert_eq!(resolve_to_tax(&mut runner), 4);
-    let attempt = runner.act(GameAction::PayUnlessCost { pay: true });
-    eprintln!(
-        "M45(a) pay attempt: {:?}",
-        attempt.as_ref().map(|r| r.waiting_for.clone())
-    );
-    if matches!(runner.state().waiting_for, WaitingFor::UnlessPayment { .. }) {
-        runner
-            .act(GameAction::PayUnlessCost { pay: false })
-            .expect("decline");
+    let hand_before = hand_size(&runner, P0);
+    answer_pay_to_unpayable_unless(&mut runner);
+    assert_eq!(pool(&runner, P0), 0, "no mana was made for the payment");
+    for source in [hall, tablet, island] {
+        assert!(
+            !tapped(&runner, source),
+            "nothing is tapped for a payment that fails"
+        );
     }
-    settle(&mut runner);
+    assert_eq!(life(&runner, P0), 20, "no life paid to Great Hall");
+    let (trace, end) = drive(
+        &mut runner,
+        Answers {
+            picks: library[..2].to_vec(),
+            ..Default::default()
+        },
+    );
+    assert!(
+        matches!(end, WaitingFor::Priority { .. }) && runner.state().stack.is_empty(),
+        "{end:?} {trace:?}"
+    );
     assert_eq!(
         zone(&runner, stock_up),
         Zone::Graveyard,
         "Stock Up is countered"
     );
-    assert_eq!(life(&runner, P0), 20, "no life paid to Great Hall");
-    assert!(
-        !tapped(&runner, hall),
-        "Great Hall isn't tapped for a payment that fails"
-    );
-    assert!(
-        !tapped(&runner, tablet),
-        "Tablet isn't tapped for a payment that fails"
+    assert_eq!(
+        hand_size(&runner, P0),
+        hand_before,
+        "Stock Up didn't resolve: no cards were put into B's hand"
     );
 }
 
@@ -2240,7 +2398,8 @@ fn m45b_nay_tax_of_two_auto_paid_with_unrestricted_mana() {
 
 /// M45(b): Tablet's restricted {R}{R} can't pay the tax (it isn't spent to cast
 /// an instant or sorcery): with {R}{R} floating, B can't pay {2} from it and
-/// Stock Up is countered. CR 106.6 + CR 118.3.
+/// Stock Up is countered; the {R}{R} stays in B's pool. Phase takes B's "pay"
+/// as not paying (see `answer_pay_to_unpayable_unless`). CR 106.6 + CR 118.3.
 #[test]
 fn m45b_nay_tax_cant_be_paid_with_tablets_restricted_rr() {
     let NayBoard {
@@ -2249,6 +2408,7 @@ fn m45b_nay_tax_cant_be_paid_with_tablets_restricted_rr() {
         tablet,
         stock_up,
         nay,
+        library,
         ..
     } = nay_board();
     // Great Hall is already used up: only Tablet is left.
@@ -2256,21 +2416,35 @@ fn m45b_nay_tax_cant_be_paid_with_tablets_restricted_rr() {
     cast_nay(&mut runner, nay, None).expect("Nay without teamwork");
     assert_eq!(resolve_to_tax(&mut runner), 2);
     tap(&mut runner, tablet, ManaType::Red, Some(true)).expect("B may tap Tablet for {R}{R}");
-    let attempt = runner.act(GameAction::PayUnlessCost { pay: true });
-    eprintln!(
-        "M45(b) RR attempt: {:?}",
-        attempt.as_ref().map(|r| r.waiting_for.clone())
+    assert_eq!(pool(&runner, P0), 2, "reach guard: {{R}}{{R}} floating");
+    let hand_before = hand_size(&runner, P0);
+    answer_pay_to_unpayable_unless(&mut runner);
+    assert_eq!(
+        pool(&runner, P0),
+        2,
+        "the restricted {{R}}{{R}} isn't spent on the tax"
     );
-    if matches!(runner.state().waiting_for, WaitingFor::UnlessPayment { .. }) {
-        runner
-            .act(GameAction::PayUnlessCost { pay: false })
-            .expect("decline");
-    }
-    settle(&mut runner);
+    assert_eq!(life(&runner, P0), 20);
+    let (trace, end) = drive(
+        &mut runner,
+        Answers {
+            picks: library[..2].to_vec(),
+            ..Default::default()
+        },
+    );
+    assert!(
+        matches!(end, WaitingFor::Priority { .. }) && runner.state().stack.is_empty(),
+        "{end:?} {trace:?}"
+    );
     assert_eq!(
         zone(&runner, stock_up),
         Zone::Graveyard,
         "CR 106.6: the restricted {{R}}{{R}} doesn't pay the tax; Stock Up is countered"
+    );
+    assert_eq!(
+        hand_size(&runner, P0),
+        hand_before,
+        "Stock Up didn't resolve: no cards were put into B's hand"
     );
 }
 
@@ -2325,11 +2499,13 @@ fn m45d_teamwork_may_tap_summoning_sick_creatures() {
 }
 
 /// M45(e): on B's turn A's Kaito is not a creature, so he can't be tapped for
-/// teamwork: Kaito + Dream Beavers can't pay teamwork.
-/// CR 702.194a (tap untapped *creatures*); Kaito's text ("During your turn ... he's a 3/4 Ninja creature").
+/// teamwork: Kaito + Dream Beavers can't pay teamwork. Kaito has real loyalty
+/// counters, so his "during your turn" static is the only thing in the way:
+/// the same board with A as the active player makes him a creature (control).
+/// CR 702.194a (tap untapped *creatures*); Kaito's text ("During your turn, as
+/// long as Kaito has one or more loyalty counters on him, he's a 3/4 Ninja creature").
 #[test]
 fn m45e_kaito_on_the_opponents_turn_cant_be_tapped_for_teamwork() {
-    let db = shared_card_db().expect("card data");
     let NayBoard {
         mut runner,
         nay,
@@ -2340,12 +2516,25 @@ fn m45e_kaito_on_the_opponents_turn_cant_be_tapped_for_teamwork() {
     move_to_hand(&mut runner, siren);
     let kaito = add_card_to_hand_after_build(&mut runner, P1, "Kaito, Bane of Nightmares");
     hand_to_battlefield(&mut runner, kaito);
-    runner.state_mut().objects.get_mut(&kaito).unwrap().loyalty = Some(4);
-    let _ = db;
+    let obj = runner.state_mut().objects.get_mut(&kaito).unwrap();
+    obj.loyalty = Some(4);
+    obj.counters
+        .insert(engine::types::counter::CounterType::Loyalty, 4);
     engine::game::layers::evaluate_layers(runner.state_mut());
+    assert_eq!(zone(&runner, kaito), Zone::Battlefield);
+    assert_eq!(runner.state().active_player, P0, "it's B's turn");
     assert!(
         !is_creature(&runner, kaito),
         "Kaito isn't a creature on B's turn"
+    );
+    // Control: on A's turn the same Kaito is a creature.
+    let mut a_turn = GameRunner::from_state(runner.state().clone());
+    a_turn.state_mut().active_player = P1;
+    a_turn.state_mut().layers_dirty.mark_full();
+    engine::game::layers::evaluate_layers(a_turn.state_mut());
+    assert!(
+        is_creature(&a_turn, kaito),
+        "control: Kaito is a creature on A's turn"
     );
     assert!(
         !teamwork_offered(&runner, nay),
@@ -2780,6 +2969,9 @@ fn m46d_cavern_colored_mana_cant_pay_for_requiting_hex() {
 }
 
 /// M46(d): Cavern's colored mana can't pay an activated ability (Great Hall's {5}).
+/// With Cavern's {U}, three Islands and Great Hall's own {C} (the {5} has no {T},
+/// so Great Hall may tap itself for mana) there are exactly five mana, four of
+/// them allowed: the restriction is what stops the payment.
 /// CR 106.6 + CR 602.2b.
 #[test]
 fn m46d_cavern_colored_mana_cant_pay_an_activated_ability() {
@@ -2806,7 +2998,8 @@ fn m46d_cavern_colored_mana_cant_pay_an_activated_ability() {
     for &l in &lands[1..] {
         tap(&mut runner, l, ManaType::Blue, None).unwrap();
     }
-    // Great Hall's own {C} can't pay its own cost here: it would need to tap itself.
+    tap(&mut runner, hall, ManaType::Colorless, Some(false)).expect("Great Hall's own {C}");
+    assert_eq!(pool(&runner, P0), 5, "reach guard: five mana floating");
     let finalize = runner.act(GameAction::PassPriority);
     assert!(
         finalize.is_err() || matches!(runner.state().waiting_for, WaitingFor::ManaPayment { .. }),
@@ -2819,7 +3012,9 @@ fn m46d_cavern_colored_mana_cant_pay_an_activated_ability() {
 }
 
 /// M46(d): Cavern's colored mana can't pay No More Lies' {3}: with only Cavern's
-/// colored mana and two Islands, A can't pay and the spell is exiled.
+/// colored mana and two Islands' mana floating, A can't pay and the spell is
+/// exiled; all three mana stay in A's pool. Phase takes A's "pay" as not
+/// paying (see `answer_pay_to_unpayable_unless`).
 /// CR 106.6 + CR 118.12a + CR 118.3.
 #[test]
 fn m46d_cavern_colored_mana_cant_pay_no_more_lies_tax() {
@@ -2856,18 +3051,18 @@ fn m46d_cavern_colored_mana_cant_pay_no_more_lies_tax() {
     tap(&mut runner, cavern, ManaType::Blue, Some(true)).expect("Cavern may be tapped");
     tap(&mut runner, lands[3], ManaType::Blue, None).unwrap();
     tap(&mut runner, lands[4], ManaType::Blue, None).unwrap();
-    let attempt = runner.act(GameAction::PayUnlessCost { pay: true });
-    eprintln!(
-        "M46(d) NML attempt: {:?}",
-        attempt.as_ref().map(|r| r.waiting_for.clone())
-    );
-    if matches!(runner.state().waiting_for, WaitingFor::UnlessPayment { .. }) {
-        runner
-            .act(GameAction::PayUnlessCost { pay: false })
-            .expect("decline");
-    }
+    assert_eq!(pool(&runner, P0), 3, "reach guard: three {{U}} floating");
+    let hand_before = hand_size(&runner, P0);
+    answer_pay_to_unpayable_unless(&mut runner);
+    assert_eq!(pool(&runner, P0), 3, "none of the mana is spent on the tax");
+    assert_eq!(life(&runner, P0), 20);
     settle(&mut runner);
     assert_eq!(zone(&runner, stock_up), Zone::Exile, "countered and exiled");
+    assert_eq!(
+        hand_size(&runner, P0),
+        hand_before,
+        "Stock Up didn't resolve"
+    );
 }
 
 /// M46(e): Jeskai Revelation may return a Cavern-cast (uncounterable) spell to
@@ -3058,7 +3253,9 @@ fn m22a_inevitable_defeat_ignores_ward_counter() {
 }
 
 /// M22(b): Get Lost with exactly two lands: B can't pay ward {2}; Get Lost is
-/// countered; Emeritus stays; no Map tokens. CR 702.21a + CR 118.3.
+/// countered; Emeritus stays; no Map tokens. Phase takes B's "pay" as not
+/// paying (see `answer_pay_to_unpayable_unless`); B pays no life and makes no
+/// mana. CR 702.21a + CR 118.3.
 #[test]
 fn m22b_get_lost_is_countered_by_ward_when_b_cant_pay() {
     let (mut runner, _, hand, _, _) = board(&["Plains", "Island"], &["Get Lost"], &[], &[]);
@@ -3074,16 +3271,9 @@ fn m22b_get_lost_is_countered_by_ward_when_b_cant_pay() {
     )
     .expect("Get Lost on Emeritus");
     to_ward_prompt(&mut runner, P0);
-    let attempt = runner.act(GameAction::PayUnlessCost { pay: true });
-    eprintln!(
-        "M22(b) pay attempt with no mana: {:?}",
-        attempt.as_ref().map(|r| r.waiting_for.clone())
-    );
-    if matches!(runner.state().waiting_for, WaitingFor::UnlessPayment { .. }) {
-        runner
-            .act(GameAction::PayUnlessCost { pay: false })
-            .expect("decline");
-    }
+    answer_pay_to_unpayable_unless(&mut runner);
+    assert_eq!(pool(&runner, P0), 0);
+    assert_eq!(life(&runner, P0), 20);
     let (trace, end) = drive(&mut runner, Answers::default());
     assert!(
         matches!(end, WaitingFor::Priority { .. }),
@@ -3196,11 +3386,11 @@ fn m22c_kaito_minus_two_with_ward_paid_taps_and_stuns() {
     );
 }
 
-/// M22(c), the rule without the Kaito bug: ward counters a loyalty ability too.
-/// A's The Theorist, Jace Beleren (not a creature) uses [-2] on B's Emeritus of
-/// Ideation (ward {2}) and A doesn't pay: the ability is countered, Emeritus
-/// stays, and Jace's loyalty stays paid (3 -> 1). Supplements the ignored
-/// Kaito tests above.
+/// M22(c), the same rule with a planeswalker that is never a creature: ward
+/// counters a loyalty ability too. A's The Theorist, Jace Beleren uses [-2] on
+/// B's Emeritus of Ideation (ward {2}) and A doesn't pay: the ability is
+/// countered, Emeritus stays, and Jace's loyalty stays paid (3 -> 1).
+/// Supplements the two Kaito tests above.
 /// CR 702.21a + CR 701.6b (no refund) + CR 606.4.
 #[test]
 fn m22c_ward_counters_jaces_minus_two_and_the_loyalty_stays_paid() {
@@ -3382,18 +3572,23 @@ fn finish_ward(runner: &mut GameRunner) {
 }
 
 /// M22(e): ward {2} can't be paid with Tablet's restricted {R}{R} (ward's payment
-/// isn't casting an instant or sorcery): Sear is countered.
+/// isn't casting an instant or sorcery): Sear is countered and the {R}{R}
+/// stays in B's pool. Phase takes B's "pay" as not paying (see
+/// `answer_pay_to_unpayable_unless`).
 /// CR 106.6 + CR 702.21a + CR 118.3.
 #[test]
 fn m22e_ward_cant_be_paid_with_tablets_restricted_rr() {
     let (mut runner, sear, emeritus, hall, tablet) = sear_into_ward();
     runner.state_mut().objects.get_mut(&hall).unwrap().tapped = true;
     tap(&mut runner, tablet, ManaType::Red, Some(true)).expect("Tablet may be tapped for {R}{R}");
-    let attempt = runner.act(GameAction::PayUnlessCost { pay: true });
-    eprintln!(
-        "M22(e) RR attempt: {:?}",
-        attempt.as_ref().map(|r| r.waiting_for.clone())
+    assert_eq!(pool(&runner, P0), 2, "reach guard: {{R}}{{R}} floating");
+    answer_pay_to_unpayable_unless(&mut runner);
+    assert_eq!(
+        pool(&runner, P0),
+        2,
+        "the restricted {{R}}{{R}} isn't spent on ward"
     );
+    assert_eq!(life(&runner, P0), 20);
     finish_ward(&mut runner);
     assert_eq!(zone(&runner, sear), Zone::Graveyard);
     assert_eq!(
@@ -3403,22 +3598,30 @@ fn m22e_ward_cant_be_paid_with_tablets_restricted_rr() {
     );
 }
 
-/// M22(e): nor with Great Hall's restricted colored mana. CR 106.6 + CR 702.21a.
+/// M22(e): nor with Great Hall's restricted colored mana: with Great Hall's {R}
+/// (1 life already paid) and a Mountain's {R} floating, B can't pay ward {2};
+/// both mana stay in B's pool and no more life is paid. Phase takes B's "pay"
+/// as not paying (see `answer_pay_to_unpayable_unless`). CR 106.6 + CR 702.21a.
 #[test]
 fn m22e_ward_cant_be_paid_with_great_halls_restricted_mana() {
-    let (mut runner, _sear, emeritus, hall, tablet) = sear_into_ward();
+    let (mut runner, sear, emeritus, hall, tablet) = sear_into_ward();
     runner.state_mut().objects.get_mut(&tablet).unwrap().tapped = true;
     tap(&mut runner, hall, ManaType::Red, Some(true))
         .expect("Great Hall may be tapped for colored mana");
     let mountain_like = add_card_to_hand_after_build(&mut runner, P0, "Mountain");
     hand_to_battlefield(&mut runner, mountain_like);
     tap(&mut runner, mountain_like, ManaType::Red, None).expect("one more {R}");
-    let attempt = runner.act(GameAction::PayUnlessCost { pay: true });
-    eprintln!(
-        "M22(e) Hall attempt: {:?}",
-        attempt.as_ref().map(|r| r.waiting_for.clone())
+    assert_eq!(pool(&runner, P0), 2, "reach guard: two {{R}} floating");
+    assert_eq!(
+        life(&runner, P0),
+        19,
+        "Great Hall's colored mana cost 1 life"
     );
+    answer_pay_to_unpayable_unless(&mut runner);
+    assert_eq!(pool(&runner, P0), 2, "neither {{R}} is spent on ward");
+    assert_eq!(life(&runner, P0), 19);
     finish_ward(&mut runner);
+    assert_eq!(zone(&runner, sear), Zone::Graveyard);
     assert_eq!(
         runner.state().objects[&emeritus].damage_marked,
         0,
@@ -3691,7 +3894,9 @@ fn m22g_jeskai_revelation_returns_surrak_from_the_stack() {
 
 /// M23(g): No More Lies' {3} can't be paid with Great Hall's or Tablet's
 /// restricted mana: B (Stock Up on the stack, only Great Hall and Tablet
-/// untapped) can't pay; Stock Up is exiled; B loses no life.
+/// untapped: 3 mana with the restricted kinds, 2 without) can't pay; Stock Up
+/// is exiled; B makes no mana and loses no life. Phase takes B's "pay" as not
+/// paying (see `answer_pay_to_unpayable_unless`).
 /// CR 106.6 + CR 118.12a + CR 118.3.
 #[test]
 fn m23g_no_more_lies_tax_cant_be_paid_with_restricted_mana() {
@@ -3729,22 +3934,20 @@ fn m23g_no_more_lies_tax_cant_be_paid_with_restricted_mana() {
         matches!(w, WaitingFor::UnlessPayment { player, .. } if player == P0),
         "{w:?}"
     );
-    let attempt = runner.act(GameAction::PayUnlessCost { pay: true });
-    eprintln!(
-        "M23(g) auto attempt: {:?}",
-        attempt.as_ref().map(|r| r.waiting_for.clone())
-    );
-    if matches!(runner.state().waiting_for, WaitingFor::UnlessPayment { .. }) {
-        runner
-            .act(GameAction::PayUnlessCost { pay: false })
-            .expect("decline");
-    }
-    settle(&mut runner);
-    assert_eq!(zone(&runner, stock_up), Zone::Exile);
+    let hand_before = hand_size(&runner, P0);
+    answer_pay_to_unpayable_unless(&mut runner);
+    assert_eq!(pool(&runner, P0), 0, "no mana was made for the payment");
     assert_eq!(life(&runner, P0), 20);
     assert!(
         !tapped(&runner, hall) && !tapped(&runner, tablet),
         "nothing tapped for a payment that fails"
+    );
+    settle(&mut runner);
+    assert_eq!(zone(&runner, stock_up), Zone::Exile);
+    assert_eq!(
+        hand_size(&runner, P0),
+        hand_before,
+        "Stock Up didn't resolve"
     );
 }
 
@@ -4106,6 +4309,9 @@ fn m28a_hex_cant_target_mossborn_hydra() {
         ..
     } = hex_board(&["Mossborn Hydra"], &[], 1);
     b_passes(&mut runner);
+    // Reach guard: the 0/0 Hydra is alive thanks to its enters-with counter.
+    assert_eq!(zone(&runner, b[0]), Zone::Battlefield);
+    assert_eq!(plus_counters(&runner, b[0]), 1);
     assert!(!hex_may_target(&runner, hexes[0], b[0]));
 }
 
@@ -4266,6 +4472,8 @@ fn m28a_hex_cant_target_a_sage_of_the_skies_token_copy() {
     assert_eq!(token.len(), 1);
     assert_eq!(mana_value(&runner, token[0]), 3);
     b_passes(&mut runner);
+    assert_eq!(zone(&runner, sage), Zone::Battlefield, "reach guard");
+    assert_eq!(zone(&runner, token[0]), Zone::Battlefield, "reach guard");
     assert!(!hex_may_target(&runner, hexes[0], token[0]));
     assert!(!hex_may_target(&runner, hexes[0], sage));
 }
@@ -4612,22 +4820,55 @@ fn snare_board(a: &[&str], a_hand: &[&str]) -> SnareBoard {
     }
 }
 
-/// A passes priority with `spell` on the stack. Returns whether B's Spell Snare
-/// and Disdainful Stroke may target it (each probed on a copy of the game).
+/// With `spell` on the stack, A also casts a mana-value-2 spell (Consult the
+/// Star Charts, unkicked, from two new Islands) and passes priority. Returns
+/// whether B's Spell Snare and Disdainful Stroke may target `spell` (each
+/// probed on a copy of the game). Control: Spell Snare may target the Consult,
+/// so a `false` means "can't target this spell", not "B can't cast at all".
 fn snare_and_stroke(board: &mut SnareBoard, spell: ObjectId) -> (bool, bool) {
     let (snare, stroke) = (board.snare, board.stroke);
     let runner = &mut board.runner;
     assert!(on_stack(runner, spell), "the spell is on the stack");
+    let control = cast_mana_value_two_control(runner);
     runner.act(GameAction::PassPriority).expect("A passes");
     assert!(matches!(runner.state().waiting_for, WaitingFor::Priority { player } if player == P1));
+    assert_eq!(
+        may_target(runner, snare, TargetRef::Object(control)),
+        Ok(true),
+        "control: B may cast Spell Snare at the mana-value-2 Consult the Star Charts"
+    );
     let answer = |counter: ObjectId| match may_target(runner, counter, TargetRef::Object(spell)) {
         Ok(legal) => legal,
-        Err(e) => {
-            eprintln!("M21: B's counterspell can't be cast: {e}");
-            false
-        }
+        // Nothing on the stack that this counterspell may target: it can't be cast.
+        Err(e) if e.contains("No legal targets") => false,
+        Err(e) => panic!("B's counterspell is refused for another reason: {e}"),
     };
     (answer(snare), answer(stroke))
+}
+
+/// A casts Consult the Star Charts ({1}{U}, no target, mana value 2) from two
+/// new Islands and keeps priority.
+fn cast_mana_value_two_control(runner: &mut GameRunner) -> ObjectId {
+    let islands: Vec<ObjectId> = (0..2)
+        .map(|_| {
+            let island = add_card_to_hand_after_build(runner, P0, "Island");
+            hand_to_battlefield(runner, island)
+        })
+        .collect();
+    let control = add_card_to_hand_after_build(runner, P0, "Consult the Star Charts");
+    cast(
+        runner,
+        control,
+        Cast {
+            optional_costs: vec![false],
+            pay: islands.iter().map(|&i| (i, ManaType::Blue, None)).collect(),
+            ..Default::default()
+        },
+    )
+    .expect("A casts Consult the Star Charts unkicked");
+    assert_eq!(mana_value(runner, control), 2);
+    assert!(on_stack(runner, control));
+    control
 }
 
 fn cast_and_probe(a: &[&str], card: &str, how: Cast) -> (bool, bool) {

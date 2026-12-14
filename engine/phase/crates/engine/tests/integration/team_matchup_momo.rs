@@ -12,6 +12,7 @@ use engine::game::casting::{can_cast_object_now, spell_objects_available_to_cast
 use engine::game::combat::AttackTarget;
 use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
 use engine::game::scenario_db::GameScenarioDbExt;
+use engine::types::ability::{CastingPermission, TargetRef};
 use engine::types::actions::{AlternativeCastDecision, GameAction};
 use engine::types::counter::CounterType;
 use engine::types::game_state::{CastPaymentMode, ManaChoice, StackEntryKind, WaitingFor};
@@ -77,13 +78,12 @@ fn library_top_first(
     player: PlayerId,
     names: &[&str],
 ) -> Vec<ObjectId> {
-    // add_real_card appends to the library; insert at the front in reverse so
-    // the first name ends on top.
-    let ids: Vec<ObjectId> = names
+    // add_real_card appends each card to the bottom of the library, so adding
+    // the names in order leaves the first one on top.
+    names
         .iter()
         .map(|name| add(scenario, player, name, Zone::Library))
-        .collect();
-    ids
+        .collect()
 }
 
 fn obj(runner: &GameRunner, id: ObjectId) -> &engine::game::game_object::GameObject {
@@ -192,9 +192,16 @@ fn cast_action(runner: &GameRunner, spell: ObjectId, mode: CastPaymentMode) -> G
 }
 
 /// Resolve everything on the stack (both players pass), answering trigger
-/// ordering by identity.
+/// ordering by identity. Fails if a prompt is left pending: the stack must be
+/// empty and a player must hold priority.
 fn settle(runner: &mut GameRunner) {
     runner.advance_until_stack_empty();
+    assert!(
+        is_priority(runner) && runner.state().stack.is_empty(),
+        "expected an empty stack and a priority window, got {:?} with stack {:?}",
+        runner.state().waiting_for,
+        stack_desc(runner)
+    );
 }
 
 /// A cast the rules forbid: the engine must not offer it, the CastSpell action
@@ -772,6 +779,34 @@ fn m08e_spell_snare_cannot_target_a_reduced_sage() {
     assert_eq!(zone(&b.runner, snare), Zone::Hand);
 }
 
+/// M08(e) control: the same B side (Plains + Island untapped, Spell Snare in
+/// hand, priority with A's spell on the stack) casts Spell Snare when that
+/// spell has mana value 2 (Malcolm, {1}{U}), so the refusal above comes from
+/// Sage's mana value. Spell Snare text, CR 202.3.
+#[test]
+fn m08e_control_spell_snare_counters_a_mana_value_two_spell() {
+    let mut s = new_scenario();
+    add_n(&mut s, P0, "Island", Zone::Battlefield, 2);
+    let malcolm = add(&mut s, P0, MALCOLM, Zone::Hand);
+    add(&mut s, P1, "Plains", Zone::Battlefield);
+    add(&mut s, P1, "Island", Zone::Battlefield);
+    let snare = add(&mut s, P1, SPELL_SNARE, Zone::Hand);
+    let mut runner = build(s);
+
+    let mut commit = runner.cast(malcolm).commit();
+    commit.act(GameAction::PassPriority).expect("A passes");
+    drop(commit);
+    assert_eq!(priority_holder(&runner), Some(P1));
+    assert!(
+        can_cast_object_now(runner.state(), P1, snare),
+        "Spell Snare is offered against a mana value 2 spell"
+    );
+    runner.cast(snare).target_object(malcolm).resolve();
+    settle(&mut runner);
+    assert_eq!(zone(&runner, snare), Zone::Graveyard);
+    assert_eq!(zone(&runner, malcolm), Zone::Graveyard, "Malcolm countered");
+}
+
 /// M08(f) [needs judge] No More Lies exiles the original Sage in response to
 /// its own cast trigger. Plan expectation: the trigger still copies the spell
 /// from last known information (CR 608.2h, CR 707.10), so A gets a token.
@@ -1139,18 +1174,28 @@ fn warped_riddler_exiled(lands: usize) -> (GameRunner, ObjectId) {
     (runner, exiled[0])
 }
 
-/// M09(b) Without Daydream the warped Riddler is exiled at end step and can't
-/// be cast from exile in the same turn (it may be cast only after the turn
-/// has ended). Note: in the end step a creature without flash can't be cast
-/// anyway, so this half is a sanity check.
+/// M09(b) Without Daydream the warped Riddler is exiled at end step, and its
+/// owner may cast it only after the current turn has ended (CR 702.185a): the
+/// card in exile carries the warp permission keyed to this turn. A cast
+/// attempt can't show this, since no card in these decks gives the Riddler
+/// flash and the end step forbids a sorcery-speed cast anyway; the two tests
+/// below show the cast on A's next turn.
 #[test]
 fn m09b_warped_riddler_is_exiled_and_not_castable_that_turn() {
-    let (mut runner, exiled) = warped_riddler_exiled(3);
+    let (runner, exiled) = warped_riddler_exiled(3);
+    let turn = runner.state().turn_number;
+    let permissions = &obj(&runner, exiled).casting_permissions;
+    assert!(
+        permissions.iter().any(|p| matches!(
+            p,
+            CastingPermission::WarpExile { castable_after_turn } if *castable_after_turn == turn
+        )),
+        "the warp permission starts after this turn, got {permissions:?}"
+    );
     assert!(
         !spell_objects_available_to_cast(runner.state(), P0).contains(&exiled),
         "not castable from exile in the same turn"
     );
-    let _ = &mut runner;
 }
 
 /// M09(b) On A's next turn the warped card in exile can't be cast for its
@@ -1317,9 +1362,8 @@ fn m10d_two_riddlers_make_one_draw_three() {
     library_top_first(&mut s, P0, &["Island", "Island", "Island", "Island"]);
     let mut runner = build(s);
 
-    let outcome = runner.cast(opt).replacement_choice(0).resolve();
+    runner.cast(opt).replacement_choice(0).resolve();
     settle(&mut runner);
-    eprintln!("final: {:?}", outcome.final_waiting_for());
     assert_eq!(hand(&runner, P0).len(), 3);
 }
 
@@ -1515,12 +1559,12 @@ fn m36c_sage_destroyed_in_response_rest_still_happens() {
         .pay_cost_with(&[discard])
         .decline_optional()
         .resolve();
-    // Bitter Triumph resolved; Practiced Offense now resolves.
+    // Bitter Triumph resolved; Practiced Offense now resolves. The engine
+    // still asks A for the keyword although the creature target is gone; the
+    // choice then does nothing (CR 608.2b).
+    b.runner.advance_until_stack_empty();
+    answer_keyword_choice(&mut b.runner, "DoubleStrike");
     settle(&mut b.runner);
-    if !is_priority(&b.runner) {
-        answer_keyword_choice(&mut b.runner, "DoubleStrike");
-        settle(&mut b.runner);
-    }
     assert_eq!(zone(&b.runner, sage), Zone::Graveyard);
     assert_eq!(plus_counters(&b.runner, b.momo), 1, "Momo gets the counter");
     assert!(!obj(&b.runner, b.momo)
@@ -1828,6 +1872,23 @@ fn is_creature(runner: &GameRunner, id: ObjectId) -> bool {
         .contains(&engine::types::card_type::CoreType::Creature)
 }
 
+/// The lands `player` controls on the battlefield.
+fn lands_of(runner: &GameRunner, player: PlayerId) -> Vec<ObjectId> {
+    runner
+        .state()
+        .battlefield
+        .iter()
+        .copied()
+        .filter(|id| {
+            let o = obj(runner, *id);
+            o.controller == player
+                && o.card_types
+                    .core_types
+                    .contains(&engine::types::card_type::CoreType::Land)
+        })
+        .collect()
+}
+
 // ---------------------------------------------------------------------------
 // M38 Avatar's Wrath
 // ---------------------------------------------------------------------------
@@ -1968,7 +2029,8 @@ fn m38b_lock_stops_b_casting_from_exile() {
 
 /// M38(c) After A's next turn has begun the lock is over: on B's following
 /// turn Elves is castable from exile for {2}, and the Hydra cast for {2}
-/// enters with its one counter.
+/// enters with its one counter. The land counts tell {2} apart from the mana
+/// costs ({G}, {2}{G}). CR 701.65a.
 #[test]
 fn m38c_after_the_lock_b_recasts_for_two() {
     let mut b = wrath_board();
@@ -1976,12 +2038,21 @@ fn m38c_after_the_lock_b_recasts_for_two() {
     advance_to_next_main_of(&mut b.runner, P0);
     advance_to_next_main_of(&mut b.runner, P1);
     let (elves, mossborn) = (b.elves, b.mossborn);
+    let lands = lands_of(&b.runner, P1);
+    assert_eq!(
+        untapped(&b.runner, &lands),
+        lands.len(),
+        "B's lands untapped"
+    );
+    let tapped = |runner: &GameRunner| lands.len() - untapped(runner, &lands);
     assert!(can_cast_object_now(b.runner.state(), P1, elves));
     b.runner.cast(elves).resolve();
     settle(&mut b.runner);
     assert_eq!(zone(&b.runner, elves), Zone::Battlefield);
+    assert_eq!(tapped(&b.runner), 2, "Elves cost {{2}}, not {{G}}");
     b.runner.cast(mossborn).resolve();
     settle(&mut b.runner);
+    assert_eq!(tapped(&b.runner), 4, "the Hydra cost {{2}}, not {{2}}{{G}}");
     let hydras = on_battlefield(&b.runner, MOSSBORN);
     assert_eq!(hydras.len(), 1);
     assert_eq!(plus_counters(&b.runner, hydras[0]), 1);
@@ -2114,6 +2185,131 @@ fn m38f_lock_stops_warp_and_flashback_casts() {
     assert!(
         can_cast_object_now(runner.state(), P1, shepherd),
         "reach: the warped card is castable after the lock"
+    );
+}
+
+const CULTIVATOR: &str = "Carnivorous Cultivator";
+
+fn is_prepared(runner: &GameRunner, id: ObjectId) -> bool {
+    obj(runner, id).prepared.is_some()
+}
+
+/// The copy of `source`'s prepare spell waiting in exile (CR 722.3c).
+fn prepared_copies(runner: &GameRunner, source: ObjectId) -> Vec<ObjectId> {
+    runner
+        .state()
+        .exile
+        .iter()
+        .copied()
+        .filter(|id| obj(runner, *id).prepared_copy_source == Some(source))
+        .collect()
+}
+
+/// Whether the engine offers casting `source`'s prepared copy right now.
+fn prepared_copy_offered(runner: &GameRunner, source: ObjectId) -> bool {
+    legal_actions_full(runner.state())
+        .0
+        .iter()
+        .any(|a| matches!(a, GameAction::CastPreparedCopy { source: s } if *s == source))
+}
+
+/// M38(f) The lock also stops the prepared copy of Enroot. B's Carnivorous
+/// Cultivator enters prepared, so a copy of Enroot waits in exile and B may
+/// cast it from there (CR 722.3a, CR 722.3c). A's Avatar's Wrath chooses the
+/// Cultivator, so it stays prepared. On B's next turn the copy is not offered
+/// and CastPreparedCopy is refused with nothing changed ("can't cast spells
+/// from anywhere other than their hands"; CR 101.2). Once A's next turn has
+/// begun, B casts it and the Cultivator becomes unprepared.
+#[test]
+fn m38f_lock_stops_casting_the_prepared_enroot_copy() {
+    let mut s = new_scenario();
+    add_n(&mut s, P0, "Plains", Zone::Battlefield, 4);
+    let wrath = add(&mut s, P0, WRATH, Zone::Hand);
+    let forests = add_n(&mut s, P1, "Forest", Zone::Battlefield, 3);
+    let card = add(&mut s, P1, CULTIVATOR, Zone::Hand);
+    library_top_first(&mut s, P0, &["Plains", "Plains", "Plains", "Plains"]);
+    library_top_first(&mut s, P1, &["Forest", "Forest", "Forest", "Forest"]);
+    let mut runner = build(s);
+    set_turn(&mut runner, P1, Phase::PreCombatMain, P1);
+
+    runner.cast(card).resolve();
+    settle(&mut runner);
+    let cultivators = on_battlefield(&runner, CULTIVATOR);
+    assert_eq!(cultivators.len(), 1);
+    let cultivator = cultivators[0];
+    assert!(is_prepared(&runner, cultivator), "enters prepared");
+    let copies = prepared_copies(&runner, cultivator);
+    assert_eq!(copies.len(), 1, "a copy of Enroot in exile");
+    assert!(
+        prepared_copy_offered(&runner, cultivator),
+        "reach: Enroot is offered before the Wrath"
+    );
+
+    advance_to_next_main_of(&mut runner, P0);
+    runner.cast(wrath).target_object(cultivator).resolve();
+    settle(&mut runner);
+    assert_eq!(zone(&runner, wrath), Zone::Exile, "reach: Wrath resolved");
+    assert_eq!(
+        zone(&runner, cultivator),
+        Zone::Battlefield,
+        "the chosen creature stays"
+    );
+    assert!(is_prepared(&runner, cultivator));
+
+    advance_to_next_main_of(&mut runner, P1);
+    assert_eq!(untapped(&runner, &forests), 3, "B has {{G}} for Enroot");
+    assert!(
+        !prepared_copy_offered(&runner, cultivator),
+        "the lock: Enroot is not offered"
+    );
+    let result = runner.act(GameAction::CastPreparedCopy { source: cultivator });
+    assert!(
+        result.is_err(),
+        "the lock: CastPreparedCopy must be refused, engine went to {:?}",
+        runner.state().waiting_for
+    );
+    assert!(runner.state().stack.is_empty(), "nothing was cast");
+    assert!(is_prepared(&runner, cultivator), "still prepared");
+    assert_eq!(
+        prepared_copies(&runner, cultivator),
+        copies,
+        "the copy is still in exile"
+    );
+    assert_eq!(untapped(&runner, &forests), 3, "nothing was paid");
+
+    advance_to_next_main_of(&mut runner, P0);
+    advance_to_next_main_of(&mut runner, P1);
+    assert!(
+        prepared_copy_offered(&runner, cultivator),
+        "reach: Enroot is offered after the lock"
+    );
+    runner
+        .act(GameAction::CastPreparedCopy { source: cultivator })
+        .expect("reach: B casts Enroot after the lock");
+    assert!(
+        !is_prepared(&runner, cultivator),
+        "CR 722.3c: unprepared as Enroot is cast"
+    );
+    runner.advance_until_stack_empty();
+    match runner.state().waiting_for.clone() {
+        WaitingFor::SearchChoice { cards, .. } => {
+            assert!(!cards.is_empty(), "Enroot finds a land card");
+            runner
+                .act(GameAction::SelectCards {
+                    cards: vec![cards[0]],
+                })
+                .expect("choose a land card");
+        }
+        other => panic!("expected Enroot's library search, got {other:?}"),
+    }
+    settle(&mut runner);
+    let forests_in_graveyard = graveyard(&runner, P1)
+        .into_iter()
+        .filter(|id| obj(&runner, *id).name == "Forest")
+        .count();
+    assert_eq!(
+        forests_in_graveyard, 1,
+        "Enroot put a Forest into the graveyard"
     );
 }
 
@@ -2382,32 +2578,100 @@ fn m39e_sphinx_makes_no_token_copy() {
     assert!(on_battlefield(&runner, "Sphinx of False Conclusions").is_empty());
 }
 
-/// M39(f) Superior Spider-Man under Rest in Peace: no creature card in any
-/// graveyard (the dead creature was exiled), so he enters as himself, 4/4.
+/// M39(f) Superior Spider-Man under Rest in Peace. A's Get Lost destroys a
+/// creature (B's Sage of the Skies, which has no enters ability, so the copy
+/// in the control run adds no prompts). Rest in Peace exiles it instead
+/// (CR 614.6), so no graveyard holds a creature card: Spider-Man is not
+/// offered a copy and enters as himself, a 4/4 without flying. Control run
+/// without Rest in Peace: the Sage card is in the graveyard, the Mind Swap
+/// copy is offered with it as a choice, and Spider-Man enters as a copy of it
+/// (flying). CR 614.1c, CR 707.9.
 #[test]
 fn m39f_spider_man_enters_as_himself() {
-    let mut s = new_scenario();
-    add(&mut s, P0, RIP, Zone::Battlefield);
-    let exiled_body = add(&mut s, P0, SAGE, Zone::Exile);
-    add_n(&mut s, P1, "Island", Zone::Battlefield, 2);
-    add_n(&mut s, P1, "Swamp", Zone::Battlefield, 2);
-    let spidey = add(&mut s, P1, "Superior Spider-Man", Zone::Hand);
-    let mut runner = build(s);
-    set_turn(&mut runner, P1, Phase::PreCombatMain, P1);
+    for with_rip in [true, false] {
+        let mut s = new_scenario();
+        if with_rip {
+            add(&mut s, P0, RIP, Zone::Battlefield);
+        }
+        add_n(&mut s, P0, "Plains", Zone::Battlefield, 2);
+        let get_lost = add(&mut s, P0, "Get Lost", Zone::Hand);
+        let sage = add(&mut s, P1, SAGE, Zone::Battlefield);
+        add_n(&mut s, P1, "Island", Zone::Battlefield, 2);
+        add_n(&mut s, P1, "Swamp", Zone::Battlefield, 2);
+        let spidey = add(&mut s, P1, "Superior Spider-Man", Zone::Hand);
+        let mut runner = build(s);
 
-    let outcome = runner.cast(spidey).resolve();
-    settle(&mut runner);
-    assert!(
-        !matches!(
-            outcome.final_waiting_for(),
-            WaitingFor::CopyTargetChoice { .. }
-        ),
-        "nothing to copy"
-    );
-    assert_eq!(zone(&runner, spidey), Zone::Battlefield);
-    assert_eq!(obj(&runner, spidey).name, "Superior Spider-Man");
-    assert_eq!(pt(&runner, spidey), (4, 4));
-    assert_eq!(zone(&runner, exiled_body), Zone::Exile);
+        runner.cast(get_lost).target_object(sage).resolve();
+        settle(&mut runner);
+        let expected = if with_rip {
+            Zone::Exile
+        } else {
+            Zone::Graveyard
+        };
+        assert_eq!(
+            zone(&runner, sage),
+            expected,
+            "rip={with_rip}: the Sage card"
+        );
+
+        set_turn(&mut runner, P1, Phase::PreCombatMain, P1);
+        let outcome = runner.cast(spidey).resolve();
+        if with_rip {
+            assert!(
+                matches!(outcome.final_waiting_for(), WaitingFor::Priority { .. }),
+                "nothing to copy, so no Mind Swap prompt, got {:?}",
+                outcome.final_waiting_for()
+            );
+        } else {
+            assert!(
+                matches!(
+                    outcome.final_waiting_for(),
+                    WaitingFor::ReplacementChoice { .. }
+                ),
+                "control: the Mind Swap copy is offered, got {:?}",
+                outcome.final_waiting_for()
+            );
+            let mut sage_offered = false;
+            for _ in 0..20 {
+                match runner.state().waiting_for.clone() {
+                    WaitingFor::Priority { .. } if runner.state().stack.is_empty() => break,
+                    WaitingFor::Priority { .. } => {
+                        runner.pass_holding_team().expect("pass priority");
+                    }
+                    WaitingFor::ReplacementChoice { candidates, .. } => {
+                        let index = candidates
+                            .iter()
+                            .position(|c| c.description != "Decline")
+                            .expect("copy offer");
+                        runner
+                            .act(GameAction::ChooseReplacement { index })
+                            .expect("enter as a copy");
+                    }
+                    WaitingFor::CopyTargetChoice { valid_targets, .. } => {
+                        sage_offered = valid_targets.contains(&sage);
+                        assert!(sage_offered, "the Sage card is a choice: {valid_targets:?}");
+                        runner
+                            .act(GameAction::ChooseTarget {
+                                target: Some(TargetRef::Object(sage)),
+                            })
+                            .expect("copy the Sage card");
+                    }
+                    other => panic!("unexpected prompt: {other:?}"),
+                }
+            }
+            assert!(sage_offered, "control: the copy choice was asked");
+        }
+        settle(&mut runner);
+        engine::game::layers::evaluate_layers(runner.state_mut());
+        assert_eq!(zone(&runner, spidey), Zone::Battlefield);
+        assert_eq!(obj(&runner, spidey).name, "Superior Spider-Man");
+        assert_eq!(pt(&runner, spidey), (4, 4));
+        assert_eq!(
+            obj(&runner, spidey).keywords.contains(&Keyword::Flying),
+            !with_rip,
+            "rip={with_rip}: flying only as a copy of the Sage"
+        );
+    }
 }
 
 /// M39(g) A's own Daydream is exiled on resolution (not the graveyard), so it
@@ -2872,14 +3136,16 @@ fn m47_cryomancer_graveyard_ability_works_under_conqueror() {
 }
 
 /// M47 Clarion Conqueror doesn't stop static or triggered abilities: Momo's
-/// cost reduction and enters trigger, and Mossborn Hydra's landfall.
+/// cost reduction and enters trigger, and Mossborn Hydra's landfall. With the
+/// Forest played there are three lands; Sage ({2}{W}) taps only two of them,
+/// so the reduction applied.
 #[test]
 fn m47_static_and_triggered_abilities_still_work() {
     let mut s = conqueror_scenario();
     let momo = add(&mut s, P0, MOMO, Zone::Battlefield);
     let hydra = add(&mut s, P0, MOSSBORN, Zone::Battlefield);
-    add(&mut s, P0, "Plains", Zone::Battlefield);
-    add(&mut s, P0, "Island", Zone::Battlefield);
+    let plains = add(&mut s, P0, "Plains", Zone::Battlefield);
+    let island = add(&mut s, P0, "Island", Zone::Battlefield);
     let forest = add(&mut s, P0, "Forest", Zone::Hand);
     let sage = add(&mut s, P0, SAGE, Zone::Hand);
     let mut runner = build(s);
@@ -2901,10 +3167,11 @@ fn m47_static_and_triggered_abilities_still_work() {
     );
     runner.cast(sage).resolve();
     settle(&mut runner);
+    assert_eq!(zone(&runner, sage), Zone::Battlefield);
     assert_eq!(
-        zone(&runner, sage),
-        Zone::Battlefield,
-        "Sage cost {{1}}{{W}}"
+        untapped(&runner, &[plains, island, forest]),
+        1,
+        "Sage cost {{1}}{{W}}: two of the three lands"
     );
     assert_eq!(pt(&runner, momo), (2, 2), "Momo's trigger");
 }

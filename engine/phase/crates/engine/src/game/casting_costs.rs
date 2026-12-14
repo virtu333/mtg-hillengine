@@ -21062,6 +21062,13 @@ fn auto_tap_mana_sources_inner(
         .iter()
         .find(|p| p.id == player)
         .is_some_and(|p| p.mana_pool.total() > 0);
+    // CR 118.3: permanents this payment needs untapped whatever the plan: the
+    // in-flight ancestors of a nested payment and the object being paid for.
+    let tapper_reserved: HashSet<ObjectId> = excluded_sources
+        .iter()
+        .copied()
+        .chain(deprioritize_source)
+        .collect();
     // One immutable source/context snapshot owns these exact-cost results.
     // Keep unsuccessful plans too: the partial fallback must not repeat them.
     let residual_plans: std::cell::RefCell<Vec<(ManaCost, (AutoTapPlan, AutoTapRowPolicy))>> =
@@ -21085,8 +21092,10 @@ fn auto_tap_mana_sources_inner(
         {
             return plan.covers_cost;
         }
-        let plan = choose_auto_tap_plan(
+        let plan = choose_auto_tap_plan_with_tappers(
             state,
+            player,
+            &tapper_reserved,
             &snapshot.mana_trigger_sources,
             available,
             &requirements,
@@ -21184,8 +21193,10 @@ fn auto_tap_mana_sources_inner(
             plan
         })
         .unwrap_or_else(|| {
-            let plan = choose_auto_tap_plan(
+            let plan = choose_auto_tap_plan_with_tappers(
                 state,
+                player,
+                &tapper_reserved,
                 &snapshot.mana_trigger_sources,
                 available,
                 &requirements,
@@ -21246,48 +21257,14 @@ fn auto_tap_mana_sources_inner(
     // settles. A later indexed producer can enter nested payment or pause.
     let mut unsettled_start = events.len();
     let mut completed_sources = HashSet::new();
-    // CR 601.2h + CR 118.3: choose, for the whole plan at once, the permanents
-    // that pay its "Tap an untapped creature you control" legs, never one the
-    // plan still needs untapped (a planned source, an in-flight ancestor, or
-    // the object being paid for). The chosen permanents join `used_sources`,
-    // so a nested sub-cost payment leaves them untapped too.
-    let mut planned_tappers: Vec<Option<Vec<ObjectId>>> = vec![None; to_tap.len()];
-    {
-        let view: &GameState = state;
-        let tap_leg_rows: Vec<(usize, ObjectId, &crate::types::ability::AbilityDefinition)> =
-            to_tap
-                .iter()
-                .enumerate()
-                .filter_map(|(row, option)| {
-                    let ability = view
-                        .objects
-                        .get(&option.object_id)?
-                        .abilities
-                        .get(option.ability_index?)?;
-                    super::casting::find_tap_creatures_cost(ability.cost.as_ref()?)?;
-                    Some((row, option.object_id, ability))
-                })
-                .collect();
-        if !tap_leg_rows.is_empty() {
-            let mut reserved: HashSet<ObjectId> =
-                excluded_sources.union(&used_sources).copied().collect();
-            reserved.extend(deprioritize_source);
-            let activations: Vec<_> = tap_leg_rows
-                .iter()
-                .map(|&(_, source, ability)| (source, ability))
-                .collect();
-            let assigned = mana_abilities::auto_assign_mana_ability_tappers(
-                view,
-                player,
-                &activations,
-                &reserved,
-            );
-            for (&(row, ..), tappers) in tap_leg_rows.iter().zip(assigned) {
-                used_sources.extend(tappers.iter().flatten().copied());
-                planned_tappers[row] = tappers;
-            }
-        }
-    }
+    // CR 601.2h + CR 118.3: the permanents that pay the plan's "Tap an untapped
+    // creature you control" legs (`assign_plan_tappers`). The plan was chosen
+    // so that every such leg has one (`choose_auto_tap_plan_with_tappers`). The
+    // chosen permanents join `used_sources`, so a nested sub-cost payment
+    // leaves them untapped too.
+    let planned_tappers =
+        assign_plan_tappers(state, player, &to_tap, &used_sources, &tapper_reserved);
+    used_sources.extend(planned_tappers.iter().flatten().flatten().copied());
     let mut planned_tappers = planned_tappers.into_iter();
     for option in to_tap {
         let chosen_tappers = planned_tappers.next().flatten();
@@ -22482,6 +22459,27 @@ fn plan_auto_tap_rows_with_bundle_order(
             3
         }
     };
+    // CR 107.4b + CR 106.6: the generic mana a row pays in this payment: one
+    // eligible scalar is width one, and only projected/atomic output needs a
+    // materialized per-producer view. Units a spending restriction forbids
+    // here are not counted.
+    let generic_width = |option: &ManaSourceOption| -> (usize, bool) {
+        let scalar = option.atomic_combination.is_none()
+            && projected_mana_output(option, output_projection).is_none();
+        let width = if scalar {
+            usize::from(option_satisfies(
+                option,
+                &[],
+                false,
+                None,
+                output_projection,
+                payment_context,
+            ))
+        } else {
+            option_units_for_context(option, payment_context, output_projection).len()
+        };
+        (width, scalar)
+    };
     // CR 118.3: a tapped permanent can't be tapped to pay a cost, so a `{T}`
     // source activates only one of its mana abilities and keeps one row. The
     // rows this pass selected for generic demand alone, by source: (index in
@@ -22498,28 +22496,13 @@ fn plan_auto_tap_rows_with_bundle_order(
             if generic_priority(option) != class {
                 continue;
             }
-            // CR 107.4b + CR 106.6: one eligible scalar is width one. Only
-            // projected/atomic output needs a materialized per-producer view.
-            let scalar = option.atomic_combination.is_none()
-                && projected_mana_output(option, output_projection).is_none();
-            let eligible_width = if scalar {
-                usize::from(option_satisfies(
-                    option,
-                    &[],
-                    false,
-                    None,
-                    output_projection,
-                    payment_context,
-                ))
-            } else {
-                option_units_for_context(option, payment_context, output_projection).len()
-            };
+            let (eligible_width, _scalar) = generic_width(option);
             if eligible_width == 0 {
                 continue;
             }
             if used_sources.insert(option.object_id) {
                 #[cfg(test)]
-                if scalar {
+                if _scalar {
                     record_auto_tap_row_work(option, output_projection, "generic width");
                 }
                 // CR 118.10: a costed source selected for generic demand can
@@ -22534,20 +22517,65 @@ fn plan_auto_tap_rows_with_bundle_order(
                 generic_only_rows.insert(option.object_id, (to_tap.len(), eligible_width));
                 to_tap.push(option.clone());
                 remaining_generic = remaining_generic.saturating_sub(eligible_width);
-            } else if let Some((index, width)) = generic_only_rows.get_mut(&option.object_id) {
-                // CR 601.2g + CR 601.2h + CR 106.6: generic demand is still
-                // unpaid after every narrower source was spent, and this
-                // source's selected row pays only generic. The player would
-                // activate its wider mana ability instead (Tablet of
-                // Discovery's `{R}{R}` beside its `{R}`), whose mana this
-                // payment may spend (`eligible_width` already excludes units a
-                // spending restriction forbids here). A row with a mana
-                // sub-cost spends another source's mana to widen, so it never
-                // replaces one.
-                if eligible_width > *width && !mana_source_has_mana_sub_cost(state, option) {
-                    remaining_generic = remaining_generic.saturating_sub(eligible_width - *width);
-                    to_tap[*index] = option.clone();
-                    *width = eligible_width;
+            }
+        }
+    }
+
+    // CR 601.2g + CR 601.2h + CR 106.6: generic demand is still unpaid after
+    // every class above was spent, so no unused source is left to pay it. A
+    // source selected for generic demand alone may have a wider mana ability
+    // (Tablet of Discovery's `{R}{R}` beside its `{R}`); the player would
+    // activate that one instead. A row with a mana sub-cost spends another
+    // source's mana to widen, so it never replaces one.
+    //
+    // A wider row that costs or does more than the row it replaces (Crystal
+    // Vein's `{T}, Sacrifice: Add {C}{C}` beside its `{T}: Add {C}`) is the
+    // last resort: such rows are tried after every other swap, and only when
+    // together they finish the payment. A plan that stays short never
+    // sacrifices a permanent or pays life for the extra mana.
+    if remaining_generic > 0 && !generic_only_rows.is_empty() {
+        for option in available {
+            if remaining_generic == 0 {
+                break;
+            }
+            let Some(&(index, width)) = generic_only_rows.get(&option.object_id) else {
+                continue;
+            };
+            let (eligible_width, _) = generic_width(option);
+            if eligible_width > width
+                && !mana_source_has_mana_sub_cost(state, option)
+                && !(mana_sources::mana_source_option_has_drawback(state, option)
+                    && !mana_sources::mana_source_option_has_drawback(state, &to_tap[index]))
+            {
+                remaining_generic = remaining_generic.saturating_sub(eligible_width - width);
+                to_tap[index] = option.clone();
+                generic_only_rows.insert(option.object_id, (index, eligible_width));
+            }
+        }
+        if remaining_generic > 0 && unfilled_shards == 0 {
+            let mut still_unpaid = remaining_generic;
+            let mut swaps: Vec<(usize, &ManaSourceOption, usize)> = Vec::new();
+            for option in available {
+                if still_unpaid == 0 {
+                    break;
+                }
+                let Some(&(index, width)) = generic_only_rows.get(&option.object_id) else {
+                    continue;
+                };
+                let (eligible_width, _) = generic_width(option);
+                if eligible_width > width
+                    && !mana_source_has_mana_sub_cost(state, option)
+                    && !swaps.iter().any(|&(swapped, ..)| swapped == index)
+                {
+                    still_unpaid = still_unpaid.saturating_sub(eligible_width - width);
+                    swaps.push((index, option, eligible_width));
+                }
+            }
+            if still_unpaid == 0 {
+                remaining_generic = 0;
+                for (index, option, width) in swaps {
+                    to_tap[index] = option.clone();
+                    generic_only_rows.insert(option.object_id, (index, width));
                 }
             }
         }
@@ -22704,6 +22732,126 @@ fn choose_auto_tap_plan(
                 all_rows()
             }
         }
+    }
+}
+
+/// CR 601.2h + CR 118.3: choose, for a whole plan at once, the permanents that
+/// pay its "Tap an untapped creature you control" legs (Springleaf Drum class),
+/// never one the payment still needs untapped: a planned source
+/// (`used_sources`), or an in-flight ancestor or the object being paid for
+/// (`reserved`). One entry per row of `to_tap`: `None` for a row without such a
+/// leg, and for a row whose leg has no permanent left to tap.
+fn assign_plan_tappers(
+    state: &GameState,
+    player: PlayerId,
+    to_tap: &[ManaSourceOption],
+    used_sources: &HashSet<ObjectId>,
+    reserved: &HashSet<ObjectId>,
+) -> Vec<Option<Vec<ObjectId>>> {
+    let mut planned = vec![None; to_tap.len()];
+    let tap_leg_rows = plan_tap_leg_rows(state, to_tap);
+    if tap_leg_rows.is_empty() {
+        return planned;
+    }
+    let reserved: HashSet<ObjectId> = reserved.union(used_sources).copied().collect();
+    let activations: Vec<_> = tap_leg_rows
+        .iter()
+        .map(|&(_, source, ability)| (source, ability))
+        .collect();
+    let assigned =
+        mana_abilities::auto_assign_mana_ability_tappers(state, player, &activations, &reserved);
+    for (&(row, ..), tappers) in tap_leg_rows.iter().zip(assigned) {
+        planned[row] = tappers;
+    }
+    planned
+}
+
+/// The rows of a plan whose mana ability has a fixed "Tap an untapped creature
+/// you control" cost leg, the legs automatic payment chooses permanents for:
+/// (index in `to_tap`, source, ability).
+fn plan_tap_leg_rows<'a>(
+    state: &'a GameState,
+    to_tap: &[ManaSourceOption],
+) -> Vec<(
+    usize,
+    ObjectId,
+    &'a crate::types::ability::AbilityDefinition,
+)> {
+    to_tap
+        .iter()
+        .enumerate()
+        .filter_map(|(row, option)| {
+            let ability = state
+                .objects
+                .get(&option.object_id)?
+                .abilities
+                .get(option.ability_index?)?;
+            let (requirement, _) = super::casting::find_tap_creatures_cost(ability.cost.as_ref()?)?;
+            (requirement.fixed_count()? > 0).then_some((row, option.object_id, ability))
+        })
+        .collect()
+}
+
+/// CR 601.2g + CR 601.2h + CR 118.3: [`choose_auto_tap_plan`], restricted to
+/// plans whose every row can be activated.
+///
+/// The planner counts a "Tap an untapped creature you control" row (Springleaf
+/// Drum) as a source without knowing whether a permanent will be left to pay
+/// its leg; the permanents are assigned to the finished plan
+/// ([`assign_plan_tappers`]). When the plan also taps every candidate for its
+/// own mana (Drum, Llanowar Elves and a Treasure paying {1}{G}: Elves for {G},
+/// Drum for {1}), the Drum cannot be activated and the payment would end a mana
+/// short although another source could pay. Such a row is withheld and the
+/// cost planned again, until every selected leg has its permanent. Each pass
+/// withholds at least one row, so the loop ends.
+#[allow(clippy::too_many_arguments)]
+fn choose_auto_tap_plan_with_tappers(
+    state: &GameState,
+    player: PlayerId,
+    reserved: &HashSet<ObjectId>,
+    mana_trigger_sources: &[ObjectId],
+    available: &[ManaSourceOption],
+    requirements: &AutoTapRequirements<'_>,
+    payment_context: Option<&PaymentContext<'_>>,
+    policy: AutoTapRowPolicy,
+    floating_mana: bool,
+    output_projection: Option<&AutoTapOutput>,
+) -> (AutoTapPlan, AutoTapRowPolicy) {
+    let plan_with = |rows: &[ManaSourceOption]| {
+        choose_auto_tap_plan(
+            state,
+            mana_trigger_sources,
+            rows,
+            requirements,
+            payment_context,
+            policy,
+            floating_mana,
+            output_projection,
+        )
+    };
+    let mut chosen = plan_with(available);
+    let mut rows: Option<Vec<ManaSourceOption>> = None;
+    loop {
+        let plan = &chosen.0;
+        let tappers =
+            assign_plan_tappers(state, player, &plan.to_tap, &plan.used_sources, reserved);
+        let unpayable: Vec<(ObjectId, Option<usize>)> = plan_tap_leg_rows(state, &plan.to_tap)
+            .into_iter()
+            .filter(|&(row, ..)| tappers[row].is_none())
+            .map(|(row, ..)| (plan.to_tap[row].object_id, plan.to_tap[row].ability_index))
+            .collect();
+        if unpayable.is_empty() {
+            return chosen;
+        }
+        let narrowed: Vec<ManaSourceOption> = rows
+            .as_deref()
+            .unwrap_or(available)
+            .iter()
+            .filter(|option| !unpayable.contains(&(option.object_id, option.ability_index)))
+            .cloned()
+            .collect();
+        chosen = plan_with(&narrowed);
+        rows = Some(narrowed);
     }
 }
 
