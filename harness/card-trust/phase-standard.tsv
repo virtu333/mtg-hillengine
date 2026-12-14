@@ -1,231 +1,247 @@
-name	status	note	decks
-Abandoned Air Temple	supported		boros-momo selesnya-aggro
-Abrade	supported		izzet-spellementals
-Amalia Benavides Aguirre	supported		lifegain
-Annul	supported		azorius-control dimir-control dimir-midrange izzet-mission
-Anthropological Mission	supported		izzet-mission izzet-prowess
-Arachne, Psionic Weaver	gap	'look at an opponent's hand' is done as a reveal; same result in two-player games	selesnya-aggro
-Aunt May	supported		lifegain
-Authority of the Consuls	supported		boros-momo
-Avengers Disassembled	supported		4c-control
-Ba Sing Se	supported		mono-green-landfall selesnya-landfall
-Bejeweled Warg	supported		selesnya-aggro
-Biotech Specialist	supported		jund-sacrifice
-Bitter Triumph	supported		dimir-control dimir-midrange dimir-reanimator jund-sacrifice
-Blazemire Verge	supported		jund-sacrifice
-Blood Crypt	supported		jund-sacrifice
-Blooming Marsh	supported		jund-sacrifice
-Bothersome Noisemaker	supported		izzet-mission izzet-spellementals
-Break Under Pressure	supported		dimir-control
-Brightglass Gearhulk	supported		selesnya-aggro
-Burst Lightning	supported		izzet-mission izzet-prowess izzet-spellementals mono-red-aggro
-Captain James T. Kirk	supported		boros-momo mono-red-aggro
-Captain Marvel, Earth's Protector	fixed	power-up reduction only took off generic mana; colored mana in her cost now reduces colored mana (CR 702.193b, 118.7). team_meta_triage.rs captain_marvel_*	azorius-control
-Carnivorous Cultivator	supported		mono-green-landfall selesnya-landfall
-Case of the Uneaten Feast	fixed	creature cards in the graveyard couldn't be cast after the Case was sacrificed (CR 611.2c). team_meta_triage.rs case_of_the_uneaten_feast_*	lifegain
-Cathar Commando	supported		lifegain
-Cavern of Souls	supported		azorius-control dimir-reanimator izzet-spellementals mono-green-landfall
-Chandra, Spark Hunter	supported		jund-sacrifice
-Clarion Conqueror	supported		azorius-momo boros-momo selesnya-aggro selesnya-landfall
-Colorstorm Stallion	supported		izzet-spellementals
-Concealed Courtyard	supported		lifegain
-Consult the Star Charts	supported		4c-control azorius-control dimir-control izzet-mission
-Cori Mountain Monastery	supported		4c-control
-Countersculpt	supported		azorius-control dimir-control
-Curious Farm Animals	supported		lifegain
-Day of Black Sun	supported		dimir-midrange dimir-reanimator
-Day of Judgment	supported		4c-control azorius-control
-Daydream	supported		azorius-momo
-Deadly Cover-Up	supported		dimir-control dimir-reanimator
-Deceit	supported		dimir-reanimator
-Demolition Field	supported		mono-green-landfall
-Deserted Beach	supported		azorius-control
-Disdainful Stroke	supported		dimir-midrange dimir-reanimator izzet-spellementals
-Doomsday Excruciator	supported		dimir-reanimator
-Doorkeeper Thrull	supported		azorius-control selesnya-aggro selesnya-landfall
-Dream Beavers	supported		dimir-midrange
-Duress	supported		dimir-control dimir-midrange dimir-reanimator jund-sacrifice lifegain
-Earthbender Ascension	supported		mono-green-landfall selesnya-landfall
-Eddymurk Crab	supported		izzet-spellementals
-Elusive Otter	supported		izzet-prowess
-Elven Passage	supported		mono-green-landfall selesnya-landfall
-Emberheart Challenger	supported		mono-red-aggro
-Emeritus of Ideation	supported		4c-control azorius-control dimir-control dimir-reanimator
-Enduring Curiosity	supported		dimir-midrange
-Engineered Explosives	supported		dimir-control izzet-mission jund-sacrifice mono-green-landfall
-Enlightened Confidant	supported		lifegain
-Erode	supported		azorius-control azorius-momo boros-momo lifegain selesnya-aggro selesnya-landfall
-Escape Tunnel	supported		selesnya-landfall
-Esper Origins	supported		mono-green-landfall selesnya-landfall
-Essence Burn	supported		izzet-mission
-Fabled Passage	supported		mono-green-landfall selesnya-landfall
-Faebloom Trick	supported		dimir-midrange
-Feed the Cycle	supported		dimir-control
-Fire Magic	supported		4c-control izzet-mission izzet-prowess izzet-spellementals jund-sacrifice
-Flashback	supported		4c-control izzet-mission
-Flashfreeze	supported		4c-control azorius-control dimir-midrange dimir-reanimator izzet-mission izzet-spellementals
-Floodfarm Verge	supported		azorius-control azorius-momo
-Floodpits Drowner	supported		dimir-midrange
-Flow State	supported		izzet-prowess izzet-spellementals
-Fountainport	supported		lifegain
-Gene Pollinator	supported		jund-sacrifice selesnya-aggro
-Georgiou, Terran Emperor	supported		dimir-control dimir-reanimator
-Get Lost	supported		4c-control azorius-control
-Ghost Vacuum	supported		azorius-momo dimir-control dimir-reanimator izzet-mission izzet-prowess izzet-spellementals mono-red-aggro
-Giant Cindermaw	supported		mono-red-aggro
-Gleaming Bastion	supported		azorius-momo
-Gloomlake Verge	supported		dimir-control dimir-midrange dimir-reanimator
-Godless Shrine	supported		lifegain
-Great Arashin City	supported		lifegain
-Great Hall of the Biblioplex	supported		4c-control dimir-control izzet-mission izzet-prowess
-Greedy Freebooter	supported		jund-sacrifice
-Guerrilla Gorilla	supported		jund-sacrifice
-Guiding Hydra	supported		azorius-momo boros-momo selesnya-aggro
-Haliya, Guided by Light	supported		lifegain
-Hallowed Fountain	supported		4c-control azorius-control azorius-momo
-Hard-Hitting Question	supported		mono-green-landfall
-Harvester of Misery	supported		dimir-reanimator
-Hearth Elemental	supported		izzet-spellementals
-Hexing Squelcher	supported		mono-red-aggro
-Hidden Lair	supported		dimir-midrange
-Hinterland Sanctifier	supported		lifegain
-Hired Claw	supported		mono-red-aggro
-Hushwood Verge	supported		selesnya-aggro
-Icetill Explorer	supported		mono-green-landfall selesnya-landfall
-Ill-Timed Explosion	supported		izzet-spellementals
-Impractical Joke	supported		izzet-mission izzet-prowess izzet-spellementals mono-red-aggro
-Inevitable Defeat	supported		4c-control
-Inspiring Vantage	supported		boros-momo
-Into the Flood Maw	supported		izzet-mission izzet-prowess
-Jace's Machinations	supported		azorius-control dimir-control
-Jeskai Revelation	supported		4c-control
-Kaito, Bane of Nightmares	supported		dimir-midrange
-Karn, Argent Defender	supported		izzet-prowess
-Leatherhead, Swamp Stalker	supported		selesnya-aggro
-Liliana the Faultless	supported		lifegain
-Lively Dirge	supported		jund-sacrifice
-Llanowar Elves	supported		mono-green-landfall selesnya-aggro selesnya-landfall
-Long River's Pull	supported		izzet-mission
-Lunar Convocation	supported		lifegain
-M.O.D.O.K.	supported		dimir-midrange dimir-reanimator
-Manifold Mouse	supported		mono-red-aggro
-Master of Barbs	supported		mono-red-aggro
-Meltstrider's Resolve	supported		mono-green-landfall selesnya-aggro
-Meticulous Archive	supported		azorius-control
-Michelangelo, Weirdness to 11	supported		selesnya-aggro
-Mightform Harmonizer	supported		mono-green-landfall selesnya-landfall
-Mistrise Village	supported		4c-control
-Momo, Friendly Flier	supported		azorius-momo boros-momo
-Moseo, Vein's New Dean	supported		lifegain
-Mossborn Hydra	supported		mono-green-landfall selesnya-landfall
-Multiversal Passage	supported		4c-control azorius-control azorius-momo boros-momo izzet-mission lifegain selesnya-aggro
-Negate	supported		dimir-midrange izzet-spellementals
-Ni'Var Science Academy	supported		dimir-control
-No More Lies	supported		4c-control azorius-control azorius-momo
-Nova Hellkite	supported		boros-momo mono-red-aggro
-Nowhere to Run	false-alarm	crates/engine/tests/integration/team_meta_triage.rs nowhere_to_run_*	dimir-control
-Nurturing Pixie	supported		azorius-momo boros-momo
-Obsessive Pursuit	supported		jund-sacrifice
-Opt	supported		izzet-mission izzet-prowess izzet-spellementals
-Ouroboroid	supported		selesnya-aggro
-Outrageous Robbery	supported		4c-control
-Overlord of the Balemurk	supported		dimir-reanimator
-Pawpatch Recruit	supported		selesnya-aggro
-Petrified Hamlet	gap	naming isn't limited to land names; any card name is accepted. Plays correctly if a land is named	4c-control azorius-control dimir-control izzet-mission
-Pinnacle Starcage	supported		azorius-control
-Pit of Offerings	supported		4c-control
-Pompous Battlemage	supported		izzet-prowess
-Practiced Offense	supported		azorius-momo boros-momo selesnya-aggro
-Prismari Charm	supported		izzet-spellementals
-Pyrrhic Strike	fixed	'choose both instead' allowed one mode; blight is now asked before modes, and not offered when both modes can't be chosen (CR 700.2, 601.2b). team_meta_triage.rs pyrrhic_strike_*	azorius-momo lifegain
-Q, Stacking the Deck	fixed	the granted 'create a copy of this card. You may cast the copy' ability wasn't parsed; now it lasts while the card is exiled, can be activated from exile, and casts the copy paying its mana cost (CR 707.12, 113.6b, 611.2a). team_meta_triage.rs q_stacking_the_deck_*	jund-sacrifice
-Quantum Riddler	supported		azorius-momo
-Quark's Bar	supported		mono-red-aggro
-Ral, Crackling Wit	supported		izzet-mission izzet-prowess
-Ravenous Cosmozoan	supported		izzet-prowess izzet-spellementals
-Requiting Hex	supported		dimir-control dimir-midrange dimir-reanimator
-Rest in Peace	supported		azorius-control boros-momo
-Restless Anchorage	supported		azorius-control
-Restless Reef	supported		dimir-control dimir-midrange dimir-reanimator
-Riverpyre Verge	supported		4c-control izzet-mission izzet-prowess izzet-spellementals
-Rockface Village	supported		mono-red-aggro
-Royal Treatment	supported		mono-green-landfall
-Sacred Foundry	supported		4c-control boros-momo
-Sage of the Skies	supported		azorius-momo boros-momo
-Salt Vampire	supported		lifegain
-Sandman, Shifting Scoundrel	supported		mono-green-landfall
-Sapling Nursery	supported		mono-green-landfall selesnya-landfall
-Sazh's Chocobo	supported		mono-green-landfall selesnya-landfall
-Seam Rip	supported		azorius-control azorius-momo boros-momo lifegain selesnya-aggro selesnya-landfall
-Sear	supported		4c-control izzet-mission mono-red-aggro
-Seasoned Cryomancer	fixed	the reflexive 'tap up to that many target creatures and stun them' after discarding wasn't parsed; 'that many' counts nonland discards (CR 603.12). team_meta_triage.rs seasoned_cryomancer_*	dimir-reanimator
-Secret Identity	supported		izzet-prowess
-Shattered Sanctum	supported		4c-control
-Sheltered by Ghosts	supported		boros-momo lifegain selesnya-aggro selesnya-landfall
-Shipwreck Marsh	supported		dimir-control dimir-midrange dimir-reanimator
-Shoot the Sheriff	supported		dimir-control dimir-midrange
-Skateboard	supported		selesnya-aggro
-Sleight of Hand	supported		izzet-mission izzet-prowess izzet-spellementals
-Slickshot Show-Off	supported		izzet-prowess
-Smaug the Magnificent	supported		jund-sacrifice
-Soulstone Sanctuary	supported		dimir-midrange mono-red-aggro
-Space-Time Anomaly	supported		lifegain
-Spell Pierce	supported		azorius-momo izzet-mission izzet-prowess izzet-spellementals
-Spell Snare	supported		4c-control azorius-control dimir-control dimir-midrange izzet-mission izzet-prowess izzet-spellementals
-Sphinx of False Conclusions	supported		azorius-control
-Spider-Sense	supported		azorius-momo izzet-spellementals
-Spirebluff Canal	supported		izzet-mission izzet-prowess izzet-spellementals
-Springleaf Drum	supported		azorius-momo boros-momo
-Spyglass Siren	false-alarm	crates/engine/tests/integration/team_meta_triage.rs spyglass_siren_*	dimir-midrange
-Stadium Headliner	supported		mono-red-aggro
-Starfield Shepherd	supported		azorius-momo boros-momo
-Starscape Cleric	supported		lifegain
-Starting Town	supported		4c-control boros-momo izzet-prowess jund-sacrifice lifegain selesnya-aggro
-Steam Vents	supported		4c-control izzet-mission izzet-prowess izzet-spellementals
-Steamcore Scholar	supported		azorius-momo
-Stock Up	supported		4c-control izzet-mission izzet-spellementals
-Stomping Ground	supported		jund-sacrifice
-Stormcarved Coast	supported		4c-control izzet-mission izzet-spellementals
-Strategic Betrayal	supported		4c-control dimir-midrange dimir-reanimator
-Sunbillow Verge	supported		boros-momo
-Sunderflock	supported		izzet-spellementals
-Sunspine Lynx	fixed	'Damage can't be prevented' on a permanent was a one-shot effect; now a static (CR 615.12). team_meta_triage.rs sunspine_lynx_*	boros-momo mono-red-aggro
-Superior Spider-Man	supported		dimir-reanimator
-Surrak, Elusive Hunter	supported		mono-green-landfall selesnya-aggro selesnya-landfall
-Tablet of Discovery	supported		4c-control
-Temple Garden	supported		selesnya-aggro selesnya-landfall
-Temporal Anomaly	supported		mono-green-landfall
-Terminal Criticism	supported		dimir-control
-Test of Courage	supported		jund-sacrifice mono-green-landfall
-The Legend of Roku	supported		mono-red-aggro
-The Naked Time	supported		boros-momo mono-red-aggro
-The Ooze	fixed	Mutagen count read the Ooze's counters instead of the creature that left. team_meta_triage.rs the_ooze_*	jund-sacrifice
-The Sackville-Bagginses	supported		jund-sacrifice
-The Theorist, Jace Beleren	false-alarm	crates/engine/tests/integration/team_meta_the_theorist_bounce.rs	azorius-control azorius-momo dimir-control dimir-reanimator
-The Wondrous Wasp	supported		azorius-momo dimir-midrange
-Theorist's Sanctum	supported		azorius-control dimir-control
-Theorix Charm	supported		dimir-reanimator
-Thor, God of Thunder	supported		4c-control
-Thornspire Verge	supported		jund-sacrifice
-Three Steps Ahead	supported		dimir-control
-Tishana's Tidebinder	supported		dimir-midrange
-Together as One	supported		4c-control
-Torch the Tower	supported		boros-momo izzet-mission jund-sacrifice mono-red-aggro
-Torpor Orb	supported		dimir-control
-Traumatic Critique	supported		izzet-mission izzet-spellementals
-Uldaros Theorix	fixed	'up to one card of each card type' was one card, and the copy cast wasn't parsed; now one per card type and free copies with total mana value 6 or less (CR 707.12, 608.2d). team_meta_triage.rs uldaros_theorix_*	dimir-reanimator
-Umbral Collar Zealot	supported		jund-sacrifice
-Undercity Sewers	supported		dimir-control dimir-reanimator
-Vengeful Tracker	supported		mono-red-aggro
-Vibrant Outburst	supported		izzet-prowess
-Vicious Rivalry	supported		lifegain
-Voice of Victory	supported		azorius-control
-Volatile Fault	supported		mono-green-landfall
-Wan Shi Tong, Librarian	supported		azorius-control dimir-control dimir-midrange
-Wastewood Verge	supported		jund-sacrifice
-Watery Grave	supported		4c-control dimir-control dimir-midrange dimir-reanimator
-We Say Thee Nay!	supported		dimir-midrange
-Wild Ride	supported		izzet-prowess
-Winternight Stories	supported		dimir-reanimator izzet-spellementals
-Witherbloom Charm	supported		jund-sacrifice
-Wolverine, Fierce Fighter	supported		jund-sacrifice
+name	status	team	note	decks
+Abandoned Air Temple	supported	yes		boros-momo selesnya-aggro
+Abrade	supported			izzet-spellementals
+Amalia Benavides Aguirre	supported			lifegain
+Ambitious Augmenter	supported	yes		selesnya-aggro
+Ancestral Anger	supported			izzet-prowess
+Annul	supported	yes		dimir-midrange izzet-mission
+Anthropological Mission	supported			izzet-mission
+Assemble the Players	supported	yes		selesnya-landfall
+Aunt May	supported			lifegain
+Authority of the Consuls	supported			boros-momo
+Avatar's Wrath	supported	yes		azorius-momo
+Ba Sing Se	supported	yes		mono-green-landfall selesnya-landfall
+Balmor, Battlemage Captain	supported			izzet-prowess
+Bejeweled Warg	supported	yes		selesnya-aggro
+Beza, the Bounding Spring	supported			4c-control
+Biotech Specialist	supported			4c-sacrifice jund-sacrifice
+Bitter Triumph	supported	yes		4c-sacrifice dimir-control dimir-midrange dimir-reanimator
+Blazemire Verge	supported			4c-sacrifice jund-sacrifice
+Blood Crypt	supported			4c-sacrifice jund-sacrifice
+Blooming Marsh	supported			4c-sacrifice jund-sacrifice
+Bothersome Noisemaker	supported			izzet-mission izzet-spellementals
+Brightglass Gearhulk	supported	yes		selesnya-aggro
+Burst Lightning	supported			izzet-mission izzet-prowess izzet-spellementals mono-red-aggro
+Bushwhack	supported	yes		mono-green-landfall
+Callous Sell-Sword	supported			izzet-prowess
+Captain James T. Kirk	supported			boros-momo mono-red-aggro
+Captain Marvel, Earth's Protector	fixed		power-up reduction only took off generic mana; colored mana in her cost now reduces colored mana (CR 702.193b, 118.7). team_meta_triage.rs captain_marvel_*	azorius-control
+Carnivorous Cultivator	supported	yes		mono-green-landfall selesnya-landfall
+Case of the Uneaten Feast	fixed		creature cards in the graveyard couldn't be cast after the Case was sacrificed (CR 611.2c). team_meta_triage.rs case_of_the_uneaten_feast_*	lifegain
+Cavern of Souls	supported	yes		dimir-control dimir-reanimator izzet-spellementals
+Clarion Conqueror	supported	yes		boros-momo selesnya-aggro selesnya-landfall
+Colorstorm Stallion	supported			izzet-prowess izzet-spellementals
+Concealed Courtyard	supported			lifegain
+Consult the Star Charts	supported			4c-control azorius-control izzet-mission
+Cori Mountain Monastery	supported			4c-control
+Countersculpt	supported			azorius-control
+Crystal Barricade	supported			lifegain
+Curious Farm Animals	supported	yes		azorius-momo
+Day of Black Sun	supported	yes		dimir-control dimir-midrange dimir-reanimator
+Day of Judgment	supported			4c-control azorius-control lifegain
+Daydream	supported	yes		azorius-momo
+Deadly Cover-Up	supported	yes		dimir-control dimir-midrange dimir-reanimator
+Deadly Precision	supported			jund-sacrifice
+Deathmark	supported			jund-sacrifice
+Deceit	supported	yes		dimir-control dimir-reanimator
+Defend the Rider	supported	yes		mono-green-landfall
+Deserted Beach	supported			azorius-control
+Disdainful Stroke	supported	yes		dimir-control dimir-midrange dimir-reanimator izzet-spellementals
+Doomsday Excruciator	supported			dimir-reanimator
+Doorkeeper Thrull	supported	yes		selesnya-aggro selesnya-landfall
+Drake Hatcher	supported			izzet-prowess
+Dream Beavers	supported	yes		dimir-midrange
+Duress	supported	yes		4c-sacrifice dimir-control dimir-midrange dimir-reanimator jund-sacrifice lifegain
+Earthbender Ascension	supported	yes		mono-green-landfall selesnya-landfall
+Eddymurk Crab	supported			izzet-spellementals
+Elusive Otter	supported			izzet-prowess
+Elven Passage	supported	yes		mono-green-landfall selesnya-landfall
+Emberheart Challenger	supported			mono-red-aggro
+Emeritus of Ideation	supported	yes		4c-control azorius-control dimir-control dimir-reanimator
+Enduring Curiosity	supported	yes		dimir-midrange
+Enduring Innocence	false-alarm		crates/engine/tests/integration/team_meta_triage.rs enduring_innocence_*	lifegain
+Engineered Explosives	supported	yes		dimir-control izzet-mission
+Enlightened Confidant	supported			lifegain
+Erode	supported	yes		azorius-control boros-momo lifegain selesnya-aggro selesnya-landfall
+Escape Tunnel	supported	yes		mono-green-landfall
+Essence Burn	supported			izzet-mission
+Essence Channeler	supported			lifegain
+Exorcise	supported	yes		azorius-momo
+Fabled Passage	supported	yes		mono-green-landfall selesnya-landfall
+Federation Outpost	supported			lifegain
+Fire Magic	supported			4c-control 4c-sacrifice izzet-mission izzet-spellementals jund-sacrifice
+Flashback	supported			4c-control izzet-mission
+Flashfreeze	supported	yes		4c-control dimir-control dimir-midrange dimir-reanimator izzet-mission izzet-spellementals
+Floodfarm Verge	supported	yes		azorius-control azorius-momo
+Floodpits Drowner	supported	yes		dimir-midrange
+Flow State	supported			izzet-spellementals
+Fountainport	supported	yes		azorius-control dimir-midrange
+Full Bore	supported			izzet-prowess
+Gene Pollinator	supported			4c-sacrifice jund-sacrifice
+Georgiou, Terran Emperor	supported			dimir-reanimator
+Get Lost	supported	yes		azorius-control azorius-momo
+Ghost Vacuum	supported			4c-sacrifice dimir-reanimator izzet-mission izzet-spellementals lifegain mono-red-aggro
+Giant Cindermaw	supported			mono-red-aggro
+Gleaming Bastion	supported	yes		azorius-momo
+Gloomlake Verge	supported	yes		4c-control dimir-control dimir-midrange dimir-reanimator
+Godless Shrine	supported			4c-control lifegain
+Great Arashin City	supported			lifegain
+Great Hall of the Biblioplex	supported			4c-control izzet-mission
+Greedy Freebooter	supported			4c-sacrifice jund-sacrifice
+Guerrilla Gorilla	supported			4c-sacrifice jund-sacrifice
+Guiding Hydra	supported	yes		azorius-momo boros-momo selesnya-aggro
+Haliya, Guided by Light	supported			lifegain
+Hallowed Fountain	supported	yes		4c-control azorius-control azorius-momo
+Hard-Hitting Question	supported	yes		mono-green-landfall
+Harvester of Misery	supported	yes		dimir-control dimir-reanimator
+Head of the Hunt	checked	yes	opposing creatures that would die are exiled and make a Wolf; ours still die. team_meta_triage.rs head_of_the_hunt_*	dimir-midrange
+Hearth Elemental	supported			izzet-spellementals
+Hexing Squelcher	supported			mono-red-aggro
+Hidden Lair	supported	yes		dimir-midrange
+Hinterland Sanctifier	supported			lifegain
+Hired Claw	supported			mono-red-aggro
+Hushwood Verge	supported	yes		selesnya-aggro
+Icetill Explorer	supported	yes		mono-green-landfall selesnya-landfall
+Ill-Timed Explosion	supported			izzet-spellementals
+Impractical Joke	supported			izzet-mission izzet-spellementals mono-red-aggro
+Inevitable Defeat	supported			4c-control
+Inspiring Vantage	supported			boros-momo
+Into the Flood Maw	supported			izzet-mission izzet-prowess
+Jace's Machinations	supported			azorius-control
+Jeskai Revelation	supported			4c-control
+Kaito, Bane of Nightmares	supported	yes		dimir-midrange
+Karn, Argent Defender	supported	yes		mono-green-landfall
+Leatherhead, Swamp Stalker	supported	yes		4c-sacrifice jund-sacrifice selesnya-aggro selesnya-landfall
+Liliana the Faultless	supported			lifegain
+Lively Dirge	supported			4c-sacrifice jund-sacrifice
+Llanowar Elves	supported	yes		mono-green-landfall selesnya-aggro selesnya-landfall
+Long River's Pull	supported			izzet-mission
+Lumbering Worldwagon	supported	yes		mono-green-landfall
+Lunar Convocation	supported			lifegain
+M.O.D.O.K.	supported	yes		dimir-control dimir-reanimator
+Maelstrom Pulse	supported			4c-sacrifice
+Magda, the Hoardmaster	supported			4c-sacrifice jund-sacrifice
+Malcolm, Alluring Scoundrel	fixed	yes	'you may cast the discarded card' had no referent, so accepting cast nothing; now casts the card the trigger discarded (CR 608.2c). team_meta_triage.rs malcolm_alluring_scoundrel_*	azorius-momo
+Manifold Mouse	supported			mono-red-aggro
+Master of Barbs	supported			mono-red-aggro
+Meltstrider's Resolve	supported	yes		selesnya-aggro
+Meticulous Archive	supported			azorius-control
+Michelangelo, Weirdness to 11	supported	yes		selesnya-aggro
+Mightform Harmonizer	supported	yes		mono-green-landfall
+Mistrise Village	supported			4c-control
+Momo, Friendly Flier	supported	yes		azorius-momo boros-momo
+Moseo, Vein's New Dean	supported			lifegain
+Mossborn Hydra	supported	yes		mono-green-landfall selesnya-landfall
+Multiversal Passage	supported	yes		4c-control azorius-momo boros-momo dimir-control dimir-midrange izzet-mission izzet-prowess lifegain selesnya-aggro
+Negate	supported	yes		4c-control azorius-control dimir-control izzet-spellementals
+No More Lies	supported	yes		4c-control azorius-control azorius-momo
+Nova Hellkite	supported			boros-momo mono-red-aggro
+Nurturing Pixie	supported	yes		azorius-momo boros-momo
+Obsessive Pursuit	supported			4c-sacrifice jund-sacrifice
+Octopus Form	supported			izzet-prowess
+Opt	supported			izzet-mission izzet-prowess izzet-spellementals
+Ouroboroid	supported	yes		selesnya-aggro
+Outrageous Robbery	supported			4c-control
+Overgrown Tomb	supported			jund-sacrifice
+Overlord of the Balemurk	supported			dimir-reanimator
+Pawpatch Recruit	supported	yes		selesnya-aggro
+Petrified Hamlet	gap		naming isn't limited to land names; any card name is accepted. Plays correctly if a land is named	azorius-control izzet-mission
+Pinnacle Starcage	supported			azorius-control
+Pompous Battlemage	supported			izzet-prowess
+Practiced Offense	supported	yes		azorius-momo boros-momo selesnya-aggro selesnya-landfall
+Prismari Charm	supported			izzet-spellementals
+Professor Dellian Fel	supported			lifegain
+Pyrrhic Strike	fixed		'choose both instead' allowed one mode; blight is now asked before modes, and not offered when both modes can't be chosen (CR 700.2, 601.2b). team_meta_triage.rs pyrrhic_strike_*	lifegain
+Q, Stacking the Deck	fixed		the granted 'create a copy of this card. You may cast the copy' ability wasn't parsed; now it lasts while the card is exiled, can be activated from exile, and casts the copy paying its mana cost (CR 707.12, 113.6b, 611.2a). team_meta_triage.rs q_stacking_the_deck_*	4c-sacrifice jund-sacrifice
+Quantum Riddler	supported	yes		azorius-momo izzet-prowess
+Quark's Bar	supported			mono-red-aggro
+Ral, Crackling Wit	supported			izzet-mission
+Ravenous Cosmozoan	supported			izzet-spellementals
+Requiting Hex	supported	yes		dimir-control dimir-midrange dimir-reanimator
+Rest in Peace	supported	yes		azorius-control azorius-momo boros-momo
+Restless Anchorage	supported			azorius-control
+Restless Reef	supported	yes		dimir-control dimir-midrange dimir-reanimator
+Riverpyre Verge	supported			izzet-mission izzet-prowess izzet-spellementals
+Rockface Village	supported			mono-red-aggro
+Sacred Foundry	supported			4c-control boros-momo
+Sage of the Skies	supported	yes		azorius-momo boros-momo
+Salt Vampire	supported	yes		dimir-control dimir-midrange lifegain
+Sandman, Shifting Scoundrel	supported	yes		mono-green-landfall selesnya-landfall
+Sapling Nursery	supported	yes		mono-green-landfall selesnya-landfall
+Sazh's Chocobo	supported	yes		mono-green-landfall selesnya-landfall
+Seam Rip	supported	yes		azorius-control azorius-momo boros-momo lifegain selesnya-aggro
+Sear	supported			4c-control izzet-mission izzet-prowess mono-red-aggro
+Seasoned Cryomancer	fixed	yes	the reflexive 'tap up to that many target creatures and stun them' after discarding wasn't parsed; 'that many' counts nonland discards (CR 603.12). team_meta_triage.rs seasoned_cryomancer_*	dimir-control dimir-reanimator
+Secret Identity	supported			izzet-prowess
+Settle the Wreckage	supported			azorius-control
+Shattered Acolyte	supported			lifegain
+Shattered Sanctum	supported			4c-control
+Sheltered by Ghosts	supported	yes		boros-momo selesnya-aggro selesnya-landfall
+Shipwreck Marsh	supported	yes		dimir-control dimir-reanimator
+Shoot the Sheriff	supported	yes		dimir-midrange jund-sacrifice
+Skateboard	supported	yes		selesnya-aggro
+Sleight of Hand	supported			izzet-mission izzet-prowess izzet-spellementals
+Slickshot Show-Off	supported			izzet-prowess
+Smaug the Magnificent	supported			4c-sacrifice jund-sacrifice
+Soul-Guide Lantern	supported			izzet-prowess
+Soulstone Sanctuary	supported	yes		dimir-midrange mono-red-aggro
+Spell Pierce	supported			izzet-mission izzet-prowess izzet-spellementals
+Spell Snare	supported	yes		4c-control azorius-control dimir-control dimir-midrange izzet-mission izzet-spellementals
+Sphinx of False Conclusions	supported	yes		azorius-control azorius-momo dimir-control
+Spider-Sense	supported			izzet-spellementals
+Spirebluff Canal	supported			izzet-mission izzet-prowess izzet-spellementals
+Springleaf Drum	supported	yes		azorius-momo boros-momo
+Spyglass Siren	false-alarm	yes	crates/engine/tests/integration/team_meta_triage.rs spyglass_siren_*	dimir-midrange
+Stadium Headliner	supported			mono-red-aggro
+Starfield Shepherd	supported	yes		azorius-momo boros-momo
+Starscape Cleric	supported			lifegain
+Starting Town	supported	yes		4c-sacrifice boros-momo dimir-midrange izzet-prowess jund-sacrifice lifegain selesnya-aggro
+Steam Vents	supported			4c-control izzet-mission izzet-prowess izzet-spellementals
+Steamcore Scholar	supported	yes		azorius-momo
+Stock Up	supported			4c-control izzet-mission izzet-spellementals
+Stomping Ground	supported			4c-sacrifice jund-sacrifice
+Storm, Windrider	false-alarm		crates/engine/tests/integration/team_meta_triage.rs storm_windrider_*	4c-sacrifice
+Stormcarved Coast	supported			4c-control izzet-mission izzet-spellementals
+Strategic Betrayal	supported	yes		4c-control dimir-midrange dimir-reanimator jund-sacrifice
+Sunbillow Verge	supported			4c-control boros-momo
+Sunderflock	supported			izzet-spellementals
+Sundown Pass	supported			4c-control
+Sunspine Lynx	fixed		'Damage can't be prevented' on a permanent was a one-shot effect; now a static (CR 615.12). team_meta_triage.rs sunspine_lynx_*	boros-momo mono-red-aggro
+Superior Spider-Man	supported	yes		dimir-control dimir-reanimator
+Surrak, Elusive Hunter	supported	yes		selesnya-aggro
+Tablet of Discovery	supported			4c-control
+Temple Garden	supported	yes		selesnya-aggro selesnya-landfall
+Terminal Criticism	supported			jund-sacrifice
+Test of Courage	supported	yes		4c-sacrifice jund-sacrifice mono-green-landfall
+The Legend of Roku	supported			mono-red-aggro
+The Misty Mountains Cold	supported			4c-sacrifice
+The Naked Time	supported			boros-momo mono-red-aggro
+The Ooze	fixed		Mutagen count read the Ooze's counters instead of the creature that left. team_meta_triage.rs the_ooze_*	4c-sacrifice jund-sacrifice
+The Sackville-Bagginses	supported			4c-sacrifice jund-sacrifice
+The Theorist, Jace Beleren	false-alarm	yes	crates/engine/tests/integration/team_meta_the_theorist_bounce.rs	azorius-control azorius-momo dimir-control dimir-reanimator
+The Unicomplex	supported	yes		dimir-control
+The Wondrous Wasp	supported	yes		dimir-midrange
+Theorist's Sanctum	supported			azorius-control
+Theorix Charm	supported			dimir-reanimator
+Thor, God of Thunder	supported			4c-control
+Thornspire Verge	supported			4c-sacrifice
+Three Steps Ahead	supported	yes		azorius-control dimir-control
+Tishana's Tidebinder	supported	yes		dimir-midrange
+Together as One	supported			4c-control
+Torch the Tower	supported			4c-sacrifice boros-momo izzet-mission jund-sacrifice mono-red-aggro
+Torpor Orb	supported	yes		azorius-control selesnya-landfall
+Traumatic Critique	supported			izzet-mission izzet-spellementals
+Uldaros Theorix	fixed	yes	'up to one card of each card type' was one card, and the copy cast wasn't parsed; now one per card type and free copies with total mana value 6 or less (CR 707.12, 608.2d). team_meta_triage.rs uldaros_theorix_*	dimir-control dimir-reanimator
+Umbral Collar Zealot	supported			4c-sacrifice jund-sacrifice
+Undercity Sewers	supported	yes		dimir-control dimir-reanimator
+Vengeful Tracker	supported			mono-red-aggro
+Vicious Rivalry	supported			4c-sacrifice jund-sacrifice
+Vraska's Final Mercy	supported	yes		dimir-control
+Wan Shi Tong, Librarian	supported	yes		azorius-control dimir-midrange
+Wastewood Verge	supported			jund-sacrifice
+Watery Grave	supported	yes		dimir-control dimir-midrange dimir-reanimator
+We Say Thee Nay!	supported	yes		dimir-midrange
+Wild Ride	supported			izzet-prowess
+Winternight Stories	supported			dimir-reanimator izzet-spellementals
+Witherbloom Charm	supported			jund-sacrifice
+Wolverine, Fierce Fighter	supported			4c-sacrifice jund-sacrifice
