@@ -4,7 +4,7 @@ import type { GameEvent, GameObject, GameState, StackEntry } from "../../../../a
 import { buildGameObject, buildObjectMap } from "../../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayers } from "../../../../test/factories/gameStateFactory.ts";
 import { movedCount, planMotion } from "../plan.ts";
-import { MOVE_MAX_MS, moveDuration, STAGGER_TOTAL_MS, staggerDelay } from "../timing.ts";
+import { MOVE_MAX_MS, moveDuration, STAGGER_TOTAL_MS, staggerDelay, withinGroup } from "../timing.ts";
 
 const ME = 0;
 const THEM = 1;
@@ -143,6 +143,17 @@ describe("planMotion: hidden information", () => {
     for (const count of [2, 3, 7, 40]) {
       expect(staggerDelay(count - 1, count)).toBeLessThanOrEqual(STAGGER_TOTAL_MS);
     }
+  });
+
+  it("lands every card of a staggered group within 200 ms", () => {
+    for (const count of [2, 7, 40]) {
+      for (let i = 0; i < count; i++) {
+        const delay = staggerDelay(i, count);
+        expect(delay + withinGroup(moveDuration(5000), delay)).toBeLessThanOrEqual(MOVE_MAX_MS);
+        expect(withinGroup(moveDuration(5000), delay)).toBeGreaterThanOrEqual(MOVE_MAX_MS - STAGGER_TOTAL_MS);
+      }
+    }
+    expect(withinGroup(160, 0)).toBe(160);
   });
 });
 

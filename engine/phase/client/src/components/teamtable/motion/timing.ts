@@ -52,3 +52,11 @@ export function staggerDelay(index: number, count: number): number {
   const step = Math.min(STAGGER_MAX_MS, STAGGER_TOTAL_MS / (count - 1));
   return Math.round(index * step);
 }
+
+/**
+ * A late card in a staggered group moves a little faster, so the whole group
+ * has landed by MOVE_MAX_MS after the update, like a single card would.
+ */
+export function withinGroup(duration: number, delay: number): number {
+  return Math.max(0, Math.min(duration, MOVE_MAX_MS - delay));
+}

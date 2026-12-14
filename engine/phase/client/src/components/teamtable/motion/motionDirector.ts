@@ -14,6 +14,7 @@ import {
   SOURCE_MS,
   moveDuration,
   staggerDelay,
+  withinGroup,
   type MotionLevel,
 } from "./timing.ts";
 
@@ -273,7 +274,7 @@ export class MotionDirector {
           this.appear(c.el, delay);
           return;
         }
-        this.move(c, from.box, moveDuration(distance(from.box, c.box)), delay, from.fromAnchor);
+        this.move(c, from.box, withinGroup(moveDuration(distance(from.box, c.box)), delay), delay, from.fromAnchor);
       });
     }
 
@@ -442,14 +443,17 @@ export class MotionDirector {
   }
 
   private fadeIn(el: HTMLElement, delay: number): void {
-    this.track(el.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: REDUCED_FADE_MS, delay, easing: "ease-out", fill: "backwards" }));
+    this.track(el.animate(
+      [{ opacity: 0.35 }, { opacity: 1 }],
+      { duration: withinGroup(REDUCED_FADE_MS, delay), delay, easing: "ease-out", fill: "backwards" },
+    ));
   }
 
   /** Full motion, nowhere to come from: settle in place. */
   private appear(el: HTMLElement, delay: number): void {
     this.track(el.animate(
       [{ opacity: 0, scale: "0.92" }, { opacity: 1, scale: "1" }],
-      { duration: FADE_MS, delay, easing: EASE_OUT, fill: "backwards" },
+      { duration: withinGroup(FADE_MS, delay), delay, easing: EASE_OUT, fill: "backwards" },
     ));
   }
 
