@@ -15,7 +15,10 @@ export function DecksPage({ id }: { id?: string }) {
   const [q, setQ] = useState('');
   const [importing, setImporting] = useState(false);
   const list = (decks.data ?? []).filter((d) => !d.archived && d.name.toLowerCase().includes(q.toLowerCase()));
-  const selected = id ?? list[0]?.id;
+  const ours = list.filter((d) => d.kind === 'ours');
+  const gauntlet = list.filter((d) => d.kind === 'gauntlet').sort((a, b) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0) || a.name.localeCompare(b.name));
+  // With no deck in the address, open the first one the list shows.
+  const selected = id ?? (ours[0] ?? gauntlet[0])?.id;
 
   return (
     <>
@@ -30,9 +33,9 @@ export function DecksPage({ id }: { id?: string }) {
       ) : (
         <div className="row">
           <nav className="list" aria-label="Decks">
-            {list.filter((d) => d.kind === 'ours').map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
-            {list.some((d) => d.kind === 'gauntlet') && <div className="group" style={{ display: 'flex', justifyContent: 'space-between' }}><span>Gauntlet</span><span>Field</span></div>}
-            {list.filter((d) => d.kind === 'gauntlet').sort((a, b) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0) || a.name.localeCompare(b.name)).map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
+            {ours.map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
+            {gauntlet.length > 0 && <div className="group" style={{ display: 'flex', justifyContent: 'space-between' }}><span>Gauntlet</span><span>Field</span></div>}
+            {gauntlet.map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
           </nav>
           {selected && <DeckView key={selected} id={selected} onChange={decks.reload} />}
         </div>
