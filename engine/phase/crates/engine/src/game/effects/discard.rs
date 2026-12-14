@@ -710,7 +710,15 @@ pub fn resolve(
             }
         } else if hand_cards.is_empty() {
             // up_to=true with empty hand — choosing 0 is the only option, skip interaction.
-        } else if !up_to && hand_cards.len() <= count {
+        } else if !up_to
+            && hand_cards.len() <= count
+            && !forced_discard_shows_how_many_match(
+                state,
+                &ability.effect,
+                discard_player,
+                hand_cards.len(),
+            )
+        {
             // Forced discard — no choice needed, discard all eligible cards.
             // When up_to=true, always present the choice (player may discard fewer).
             for (i, obj_id) in hand_cards.iter().enumerate() {
@@ -801,6 +809,39 @@ pub fn resolve(
     });
 
     Ok(())
+}
+
+/// CR 701.9b + CR 400.2 + CR 402.3: whether paying a filtered discard without
+/// a prompt would tell the table how many hidden cards match. The hand is
+/// hidden but its size is public, and whether a prompt appears is visible to
+/// every player. A discard is forced when its eligible cards are no more than
+/// it asks for. With a filter and a fixed count ("discard a creature card")
+/// that happens only when few enough hand cards match, so under fixed stops (a
+/// session capability for matches between people) such a discard still asks,
+/// unless every card in the hand is eligible. This is the rule the cost path
+/// follows (issue #11684). A count that is itself a census ("discard all
+/// nonland cards") always equals the eligible cards, so it stays forced. The
+/// prompt's count is how many cards will be discarded, which the discard
+/// itself makes public.
+fn forced_discard_shows_how_many_match(
+    state: &GameState,
+    effect: &Effect,
+    discard_player: PlayerId,
+    eligible: usize,
+) -> bool {
+    state.format_config.fixed_stops
+        && matches!(
+            effect,
+            Effect::Discard {
+                count: crate::types::ability::QuantityExpr::Fixed { .. },
+                filter: Some(_),
+                ..
+            }
+        )
+        && state
+            .players
+            .get(discard_player.0 as usize)
+            .is_some_and(|player| eligible < player.hand.len())
 }
 
 /// The cards a specific-card discard names: `Some` exactly when [`resolve`]
@@ -3960,6 +4001,106 @@ mod tests {
         assert!(state.players[1].graveyard.contains(&p1_shock));
         assert!(state.players[1].hand.contains(&p1_opt));
         assert!(state.players[0].hand.contains(&p0_shock));
+    }
+
+    /// CR 701.9b + CR 400.2: under fixed stops a filtered discard with a fixed
+    /// count asks even when only one hand card matches, unless the whole hand is
+    /// eligible, so whether a prompt appears never shows how many hidden cards
+    /// match. Outside fixed stops the lone match is discarded at once.
+    #[test]
+    fn fixed_stops_filtered_discard_asks_however_many_cards_match() {
+        use crate::types::card_type::CoreType;
+
+        let discard_a_creature = ResolvedAbility::new(
+            Effect::Discard {
+                count: QuantityExpr::Fixed { value: 1 },
+                target: TargetFilter::Controller,
+                selection: CardSelectionMode::Chosen,
+                unless_filter: None,
+                filter: Some(TargetFilter::Typed(TypedFilter::creature())),
+            },
+            vec![],
+            ObjectId(100),
+            PlayerId(1),
+        );
+        // One creature card in P1's hand, beside `lands` land cards.
+        let board = |fixed_stops: bool, lands: u64| {
+            let mut state = GameState::new_two_player(42);
+            state.format_config.fixed_stops = fixed_stops;
+            let creature = create_object(
+                &mut state,
+                CardId(1),
+                PlayerId(1),
+                "Grizzly Bears".into(),
+                Zone::Hand,
+            );
+            state
+                .objects
+                .get_mut(&creature)
+                .unwrap()
+                .card_types
+                .core_types
+                .push(CoreType::Creature);
+            for card in 0..lands {
+                let land = create_object(
+                    &mut state,
+                    CardId(10 + card),
+                    PlayerId(1),
+                    "Forest".into(),
+                    Zone::Hand,
+                );
+                state
+                    .objects
+                    .get_mut(&land)
+                    .unwrap()
+                    .card_types
+                    .core_types
+                    .push(CoreType::Land);
+            }
+            (state, creature)
+        };
+        let mut events = Vec::new();
+
+        let (mut state, creature) = board(false, 1);
+        resolve(&mut state, &discard_a_creature, &mut events).unwrap();
+        assert!(!matches!(
+            state.waiting_for,
+            WaitingFor::DiscardChoice { .. }
+        ));
+        assert!(state.players[1].graveyard.contains(&creature));
+
+        let (mut state, creature) = board(true, 1);
+        resolve(&mut state, &discard_a_creature, &mut events).unwrap();
+        match &state.waiting_for {
+            WaitingFor::DiscardChoice {
+                player,
+                count,
+                cards,
+                ..
+            } => {
+                assert_eq!(*player, PlayerId(1));
+                assert_eq!(*count, 1);
+                assert_eq!(cards, &vec![creature]);
+            }
+            other => panic!("expected DiscardChoice, got {other:?}"),
+        }
+        apply_as_current(
+            &mut state,
+            GameAction::SelectCards {
+                cards: vec![creature],
+            },
+        )
+        .unwrap();
+        assert!(state.players[1].graveyard.contains(&creature));
+
+        // Every card in the hand is eligible: discarding it shows nothing more.
+        let (mut state, creature) = board(true, 0);
+        resolve(&mut state, &discard_a_creature, &mut events).unwrap();
+        assert!(!matches!(
+            state.waiting_for,
+            WaitingFor::DiscardChoice { .. }
+        ));
+        assert!(state.players[1].graveyard.contains(&creature));
     }
 
     /// CR 701.9a + CR 608.2c: "discards all nonland cards" requires exactly the

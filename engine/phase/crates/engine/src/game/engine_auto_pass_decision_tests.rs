@@ -2464,6 +2464,150 @@ fn until_stack_empty_stops_on_non_requester_meaningful_action() {
     );
 }
 
+/// P0 holds priority over two of its own stack entries; P1 can respond to them
+/// (a ready activated ability, standing in for an instant in hand) or can't.
+fn resolve_all_state(fixed_stops: bool, opponent_can_respond: bool) -> GameState {
+    let mut state = priority_state();
+    state.format_config.fixed_stops = fixed_stops;
+    push_simple_stack_entry(&mut state, 20_010, PlayerId(0));
+    push_simple_stack_entry(&mut state, 20_011, PlayerId(0));
+    if opponent_can_respond {
+        add_non_mana_activated_artifact(&mut state, PlayerId(1));
+    }
+    state
+}
+
+/// CR 117.3d + CR 117.4: outside fixed stops a Resolve All run passes the
+/// other player's windows unless they can respond. This is the behaviour that
+/// fixed stops must not show: whether the run stopped tells the table whether
+/// the other player holds a response.
+#[test]
+fn resolve_all_run_pauses_for_the_opponent_only_when_they_can_respond() {
+    for opponent_can_respond in [false, true] {
+        let mut state = resolve_all_state(false, opponent_can_respond);
+        apply(
+            &mut state,
+            PlayerId(0),
+            GameAction::SetAutoPass {
+                mode: AutoPassRequest::UntilStackEmpty,
+            },
+        )
+        .unwrap();
+        let expected_stack = if opponent_can_respond { 2 } else { 0 };
+        assert_eq!(state.stack.len(), expected_stack, "{opponent_can_respond}");
+    }
+}
+
+/// CR 117.3d + CR 117.4: under fixed stops another player's Resolve All run
+/// stops at the opponent's window over each object it didn't put there,
+/// whether or not the opponent can respond, so the pause shows nothing about
+/// what they hold.
+#[test]
+fn fixed_stops_resolve_all_run_stops_for_the_opponent_whatever_they_hold() {
+    for opponent_can_respond in [false, true] {
+        let mut state = resolve_all_state(true, opponent_can_respond);
+        apply(
+            &mut state,
+            PlayerId(0),
+            GameAction::SetAutoPass {
+                mode: AutoPassRequest::UntilStackEmpty,
+            },
+        )
+        .unwrap();
+        assert_eq!(state.stack.len(), 2, "{opponent_can_respond}");
+        assert!(
+            matches!(
+                state.waiting_for,
+                WaitingFor::Priority {
+                    player: PlayerId(1)
+                }
+            ),
+            "{opponent_can_respond}: {:?}",
+            state.waiting_for
+        );
+        assert!(state.stack_resolution_session.is_some());
+
+        // P1 passes: the top resolves and the run stops again at P1's window
+        // over the next object, never skipping it.
+        apply(&mut state, PlayerId(1), GameAction::PassPriority).unwrap();
+        assert_eq!(state.stack.len(), 1, "{opponent_can_respond}");
+        assert!(
+            matches!(
+                state.waiting_for,
+                WaitingFor::Priority {
+                    player: PlayerId(1)
+                }
+            ),
+            "{opponent_can_respond}: {:?}",
+            state.waiting_for
+        );
+    }
+}
+
+/// CR 117.3d: the opponent's own standing rungs still pass its window during
+/// the run under fixed stops; a yield is chosen in advance, not read from the
+/// hand.
+#[test]
+fn fixed_stops_resolve_all_run_honours_the_opponents_own_object_on_top() {
+    let mut state = priority_state();
+    state.format_config.fixed_stops = true;
+    push_simple_stack_entry(&mut state, 20_012, PlayerId(1));
+    add_non_mana_activated_artifact(&mut state, PlayerId(1));
+    apply(
+        &mut state,
+        PlayerId(0),
+        GameAction::SetAutoPass {
+            mode: AutoPassRequest::UntilStackEmpty,
+        },
+    )
+    .unwrap();
+    assert!(
+        state.stack.is_empty(),
+        "an object the opponent controls is passed by their own standing rung"
+    );
+}
+
+/// CR 117.3d + CR 117.4: a pass-until-empty request with no live session
+/// (`AutoPassDecision::Exit` for the other seat) follows the same rule under
+/// fixed stops: it stops at the other player's window whatever they hold.
+#[test]
+fn fixed_stops_sessionless_stack_request_stops_for_the_opponent_whatever_they_hold() {
+    for (fixed_stops, opponent_can_respond, expected_stack) in [
+        (false, false, 0),
+        (false, true, 2),
+        (true, false, 2),
+        (true, true, 2),
+    ] {
+        let mut state = resolve_all_state(fixed_stops, opponent_can_respond);
+        state.auto_pass.insert(
+            PlayerId(0),
+            AutoPassMode::UntilStackEmpty {
+                initial_stack_len: 2,
+                policy: StackResolutionPolicy::Committed,
+            },
+        );
+        assert!(state.stack_resolution_session.is_none());
+        apply(&mut state, PlayerId(0), GameAction::PassPriority).unwrap();
+        assert_eq!(
+            state.stack.len(),
+            expected_stack,
+            "fixed_stops {fixed_stops}, can respond {opponent_can_respond}"
+        );
+        if expected_stack == 2 {
+            assert!(
+                matches!(
+                    state.waiting_for,
+                    WaitingFor::Priority {
+                        player: PlayerId(1)
+                    }
+                ),
+                "fixed_stops {fixed_stops}, can respond {opponent_can_respond}: {:?}",
+                state.waiting_for
+            );
+        }
+    }
+}
+
 /// Item A (revert-failing perf): the auto-pass meaningful-action probe takes
 /// the flat priority-action path, which skips the `legal_actions_full`
 /// spell-cost object-walk entirely. Pre-fix the probe called
