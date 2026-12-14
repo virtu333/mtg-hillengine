@@ -90,6 +90,7 @@ impl SpectatorTickets {
     }
 
     /// The ticket the workspace would issue: the format's reference, for tests.
+    #[cfg(test)]
     pub fn issue(&self, game_code: &str, name: &str, expiry_ms: u64) -> String {
         let tag = self.mac(game_code, expiry_ms, name).finalize().into_bytes();
         let hex: String = tag.iter().map(|byte| format!("{byte:02x}")).collect();

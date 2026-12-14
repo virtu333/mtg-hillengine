@@ -13829,9 +13829,9 @@ mod tests {
             .iter()
             .all(|player| player.library.iter().all(|id| is_slot_id(*id))));
         assert!(view.players[actor].hand.iter().all(|id| !is_slot_id(*id)));
-        if let Some(
+        if let Ok(
             GameAction::PlayLand { object_id, .. } | GameAction::CastSpell { object_id, .. },
-        ) = serde_json::from_value::<GameAction>(row["action"].clone()).ok()
+        ) = serde_json::from_value::<GameAction>(row["action"].clone())
         {
             assert!(
                 view.objects.contains_key(&object_id),
