@@ -1,11 +1,13 @@
 import { useMemo } from "react";
 
-import type { GameObject, ObjectId, PlayerId } from "../../adapter/types.ts";
+import type { GameObject, ManaType, ManaUnit, ObjectId, PlayerId } from "../../adapter/types.ts";
 import { dispatchAction } from "../../game/dispatch.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { getWaitingForObjectChoiceIds, getWaitingForPlayerChoiceIds } from "../../viewmodel/gameStateView.ts";
-import { ManaPoolSummary } from "../hud/ManaPoolSummary.tsx";
+import { usePlayerDesignations } from "../../hooks/usePlayerDesignations.ts";
+import { groupManaPoolUnits } from "../../viewmodel/manaPoolGroups.ts";
+import { ManaSymbol } from "../mana/ManaSymbol.tsx";
 import { descriptionOf } from "../zone/CommandZone.tsx";
 import { CardFace } from "./CardFace.tsx";
 import { clickObject } from "./objectClick.ts";
@@ -29,13 +31,21 @@ export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProp
   const poison = useGameStore((s) => s.gameState?.players[playerId]?.poison_counters ?? 0);
   const energy = useGameStore((s) => s.gameState?.players[playerId]?.energy ?? 0);
   const playerCounters = useGameStore((s) => s.gameState?.players[playerId]?.player_counters);
-  // Poison, energy and any other counters a player has, as "3 poison · 5 energy".
+  const speed = useGameStore((s) => s.gameState?.players[playerId]?.speed ?? 0);
+  const { isMonarch, hasInitiative, hasCityBlessing } = usePlayerDesignations(playerId);
+  // Poison, energy and any other counters a player has, as "3 poison · 5 energy",
+  // then speed (CR 702.179) and the designations the player holds (monarch,
+  // initiative, the city's blessing), all as the engine reports them.
   const counters = [
     ...(poison > 0 ? [`${poison} poison`] : []),
     ...(energy > 0 ? [`${energy} energy`] : []),
     ...Object.entries(playerCounters ?? {})
       .filter(([kind, n]) => n > 0 && kind !== "poison" && kind !== "energy")
       .map(([kind, n]) => `${n} ${kind.toLowerCase()}`),
+    ...(speed > 0 ? [`speed ${speed}`] : []),
+    ...(isMonarch ? ["monarch"] : []),
+    ...(hasInitiative ? ["initiative"] : []),
+    ...(hasCityBlessing ? ["city's blessing"] : []),
   ];
   const waitingFor = useGameStore((s) => s.waitingFor);
   const canAct = useCanActForWaitingState();
@@ -64,12 +74,35 @@ export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProp
       </div>
       <PlayerMarks playerId={playerId} />
       {/* Floating mana, so a pool kept between spells or triggers stays in view. */}
-      <ManaPoolSummary playerId={playerId} size="sm" />
+      <FloatingMana playerId={playerId} />
     </div>
   );
 }
 
 const NO_OBJECTS: ObjectId[] = [];
+const NO_MANA: ManaUnit[] = [];
+
+const SHARD: Record<ManaType, string> = { White: "W", Blue: "U", Black: "B", Red: "R", Green: "G", Colorless: "C" };
+
+/**
+ * Mana in the player's pool, as mana symbols with a count. Mana that can
+ * only be spent on some things gets a dotted ring; hover says what on.
+ */
+function FloatingMana({ playerId }: { playerId: PlayerId }) {
+  const units = useGameStore((s) => s.gameState?.players[playerId]?.mana_pool.mana ?? NO_MANA);
+  const groups = useMemo(() => groupManaPoolUnits(units), [units]);
+  if (groups.length === 0) return null;
+  return (
+    <div className="tt-pool" aria-label="Floating mana">
+      {groups.map((g, i) => (
+        <span key={i} className={g.special ? "tt-pool-g special" : "tt-pool-g"} title={g.special ? "Restricted mana" : undefined}>
+          <ManaSymbol shard={SHARD[g.color]} size="sm" />
+          {g.pipIds.length > 1 && <b>{g.pipIds.length}</b>}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 /**
  * Things that sit on a player rather than on the battlefield rows: emblems

@@ -10,6 +10,7 @@ import { CardFace } from "./CardFace.tsx";
 import { TableCard } from "./TableCard.tsx";
 import { stackEntrySource } from "./stackHighlights.ts";
 import { useTableStore } from "./tableStore.ts";
+import { RichLabel } from "../mana/RichLabel.tsx";
 
 /** Room kept clear under the stack for the action button and its pills. */
 const BOTTOM_CLEAR = 170;
@@ -115,7 +116,7 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
                 </span>
               </button>
             )}
-            <span className={`tt-sline${isTop ? " top" : ""}`}>{line}</span>
+            <RichLabel text={line} size="xs" className={`tt-sline${isTop ? " top" : ""}`} />
           </div>
         );
       })}

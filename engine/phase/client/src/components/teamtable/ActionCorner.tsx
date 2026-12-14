@@ -14,18 +14,36 @@ import { useTableStore } from "./tableStore.ts";
 
 /**
  * Full control is a per-turn switch on this table: turning it on remembers
- * the mode it replaced, and the next turn puts that mode back.
+ * the mode it replaced, and the next turn puts that mode back. The mode is
+ * kept in session storage, so a reload mid-turn still knows it.
  */
-let modeBeforeFullControl: ReturnType<typeof usePreferencesStore.getState>["priorityPassingMode"] | null = null;
+type PassingMode = ReturnType<typeof usePreferencesStore.getState>["priorityPassingMode"];
+const BEFORE_FULL_CONTROL_KEY = "hill-table-mode-before-full-control";
 
-function setFullControl(on: boolean): void {
+function readModeBefore(): PassingMode | null {
+  try {
+    return (sessionStorage.getItem(BEFORE_FULL_CONTROL_KEY) as PassingMode | null) ?? null;
+  } catch {
+    return null;
+  }
+}
+function writeModeBefore(mode: PassingMode | null): void {
+  try {
+    if (mode) sessionStorage.setItem(BEFORE_FULL_CONTROL_KEY, mode);
+    else sessionStorage.removeItem(BEFORE_FULL_CONTROL_KEY);
+  } catch {
+    // Private browsing: the mode is only lost on reload.
+  }
+}
+
+export function setFullControl(on: boolean): void {
   const prefs = usePreferencesStore.getState();
   if (on) {
-    if (!holdsFullControl(prefs)) modeBeforeFullControl = prefs.priorityPassingMode;
+    if (!holdsFullControl(prefs)) writeModeBefore(prefs.priorityPassingMode);
     prefs.setPriorityPassingMode("FullControl");
   } else {
-    prefs.setPriorityPassingMode(modeBeforeFullControl ?? "Standard");
-    modeBeforeFullControl = null;
+    prefs.setPriorityPassingMode(readModeBefore() ?? "Standard");
+    writeModeBefore(null);
   }
 }
 

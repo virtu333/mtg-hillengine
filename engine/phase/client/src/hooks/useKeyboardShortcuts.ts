@@ -18,6 +18,7 @@ import {
   copyGameStateDebugSnapshot,
   exportAuthoritativeGameStateZip,
 } from "../services/gameStateExport";
+import { setFullControl } from "../components/teamtable/ActionCorner.tsx";
 
 function isActivationKey(key: string): boolean {
   return key === "Enter" || key === " " || key === "Spacebar";
@@ -200,6 +201,12 @@ export function useKeyboardShortcuts({
           break;
 
         case " ":
+          // mtg-hillengine fork: a held Space repeats; only the press passes,
+          // so holding it never passes each new priority window as it arrives.
+          if (e.repeat) {
+            e.preventDefault();
+            break;
+          }
           if (waitingFor?.type === "Priority" && getCanActForWaitingState()) {
             // Space stays claimed so it cannot activate a focused button instead.
             e.preventDefault();
@@ -231,6 +238,12 @@ export function useKeyboardShortcuts({
           e.preventDefault();
           // The selected priority mode is the single source: F flips between
           // Full Control and Standard (the engine is told through the sync).
+          // mtg-hillengine fork: on the team table, F is the table's per-turn
+          // switch, which keeps the mode it replaced.
+          if (document.documentElement.hasAttribute("data-team-table")) {
+            setFullControl(!holdsFullControl(usePreferencesStore.getState()));
+            break;
+          }
           usePreferencesStore.getState().setPriorityPassingMode(
             holdsFullControl(usePreferencesStore.getState()) ? "Standard" : "FullControl",
           );

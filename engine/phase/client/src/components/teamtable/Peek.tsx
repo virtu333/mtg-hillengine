@@ -1,6 +1,7 @@
 import { useGameStore } from "../../stores/gameStore.ts";
 import { CardFace } from "./CardFace.tsx";
 import { useTableStore } from "./tableStore.ts";
+import { RichLabel } from "../mana/RichLabel.tsx";
 
 /** The hovered card, large, on the left, with what the face doesn't say under it. */
 export function Peek({ top }: { top: number }) {
@@ -17,7 +18,7 @@ export function Peek({ top }: { top: number }) {
       {lines.length > 0 && (
         <div className="tt-note" style={{ top: top + 357 }}>
           {lines.map((line) => (
-            <span key={line}>{line}</span>
+            <RichLabel key={line} text={line} size="xs" />
           ))}
         </div>
       )}

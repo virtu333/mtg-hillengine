@@ -6,6 +6,7 @@ import { useGameStore } from "../../stores/gameStore.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
 import { agreeWithYou } from "../../viewmodel/agreeWithYou.ts";
 import { logPresentation } from "../../viewmodel/logFormatting.ts";
+import { RichLabel } from "../mana/RichLabel.tsx";
 
 function entryText(entry: GameLogEntry, viewer: PlayerId): string {
   let out = "";
@@ -61,7 +62,7 @@ export function EventLine({ viewer, top }: { viewer: PlayerId; top: number }) {
       onClick={toggleLog}
       title="Open the log"
     >
-      {text}
+      <RichLabel text={text} size="xs" />
     </button>
   );
 }
