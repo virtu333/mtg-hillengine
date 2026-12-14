@@ -81,6 +81,7 @@ To rebuild the TSV after a new run: `python3 harness/card-trust/build.py`.
    - Harmonize with {X} (Nature's Rhythm tapping Troyan, Gutsy Explorer) offered an X that counted the tapped creature's own mana.
    - Ninjutsu putting Kaito, Bane of Nightmares onto the battlefield beside another Kaito asked the legend rule's question with no snapshot to replay, and the game crashed.
    - The patch adds 9 engine scenarios. In 40,000 matches over the reviewer's five deck pairings (random and greedy agents), faults dropped from 10 to 0. In 204,000 matches over the 17 decks in `harness/decks/meta-2026-12-14/` (each deck against the next three, 2,000 matches per pairing for each agent), faults dropped from 477 (all the Kaito crash, random agents) to 0.
+   - Patch 0008, from review: a card cast by such a permission no longer uses up another graveyard permission that covers it too (Muldrotha, the Gravetide; The Tomb of Aclazotz). In the scenario runner, `from graveyard flashback` on a card a permission covers now always means the flashback choice.
 
 ## Known gaps left open
 
