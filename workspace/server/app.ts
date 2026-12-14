@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { cardMatchers, findMentions } from '../shared/mentions.ts';
@@ -12,11 +12,14 @@ import { entryProblems, validateGameRecord, type GameRecord } from '../shared/en
 import { buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { questionScore, type Game, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode } from '../shared/model.ts';
 import type { Store } from './store.ts';
+import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
 
 export interface AppOptions {
   store: Store;
   cards: CardIndex;
   teamPassword?: string;
+  /** Discord sign-in, the public URLs, cookie settings. See server/auth.ts. */
+  auth?: Omit<AuthOptions, 'store' | 'teamPassword'>;
   /** Where voice note audio is kept. Voice notes are off without it. */
   voiceDir?: string;
 }
@@ -37,31 +40,19 @@ class HttpError extends Error { constructor(public status: number, message: stri
 const bad = (msg: string) => new HttpError(400, msg);
 const notFound = (what: string) => new HttpError(404, `${what} not found.`);
 
-export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) {
+export function createApp({ store, cards, teamPassword, auth, voiceDir }: AppOptions) {
   const app = new Hono();
   if (voiceDir) mkdirSync(voiceDir, { recursive: true });
 
   app.onError((err, c) => {
-    if (err instanceof HttpError) return c.json({ error: err.message }, err.status as 400);
+    if (err instanceof HttpError || err instanceof AuthError) return c.json({ error: err.message }, err.status as 400);
     console.error(err);
     return c.json({ error: 'Server error.' }, 500);
   });
 
-  app.get('/api/meta', (c) => c.json({ cardsUpdatedAt: cards.db.updatedAt, cardCount: cards.db.cards.length, authRequired: !!teamPassword, formats: Object.values(FORMATS), voice: !!voiceDir }));
-
-  if (teamPassword) {
-    const want = Buffer.from(teamPassword);
-    app.use('/api/*', async (c, next) => {
-      // Bearer <password> from the workspace client and the engine; Basic (any user) from browsers
-      // signed in to the Phase site, whose server passes their header through for the team-deck feed.
-      const header = c.req.header('authorization') ?? '';
-      const basic = /^Basic\s+(.+)$/i.exec(header);
-      const decoded = basic ? Buffer.from(basic[1], 'base64').toString() : '';
-      const got = Buffer.from(basic ? decoded.slice(decoded.indexOf(':') + 1) : header.replace(/^Bearer\s+/i, ''));
-      if (got.length !== want.length || !timingSafeEqual(got, want)) return c.json({ error: 'Team password required.' }, 401);
-      await next();
-    });
-  }
+  const { guard, authRequired } = mountAuth(app, { ...auth, store, teamPassword });
+  app.get('/api/meta', (c) => c.json({ cardsUpdatedAt: cards.db.updatedAt, cardCount: cards.db.cards.length, authRequired: authRequired(), discord: !!auth?.discord, game: auth?.gameUrl ?? null, formats: Object.values(FORMATS), voice: !!voiceDir }));
+  app.use('/api/*', guard);
 
   // ---------- helpers ----------
   const minMainOf = (deck?: Deck) => FORMATS[deck?.format ?? 'standard']?.minMain ?? 60;
@@ -144,13 +135,47 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
   app.get('/api/cards/search', (c) => c.json(cards.search(c.req.query('q') ?? '', 12)));
 
   // ---------- players ----------
-  app.get('/api/players', (c) => c.json(store.all<Player>('players')));
+  app.get('/api/players', (c) => c.json(store.all<Player>('players').map(publicPlayer)));
   app.post('/api/players', async (c) => {
     const { name } = await readJson(c);
     if (!name?.trim()) throw bad('Name is required.');
     const existing = store.all<Player>('players').find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
-    if (existing) return c.json(existing);
-    return c.json(store.put('players', { id: store.newId(), name: name.trim(), createdAt: now() }), 201);
+    if (existing) return c.json(publicPlayer(existing));
+    return c.json(publicPlayer(store.put('players', { id: store.newId(), name: name.trim(), createdAt: now() })), 201);
+  });
+
+  /** A player's own record: every complete match they played, from their side. */
+  app.get('/api/players/:id/stats', (c) => {
+    const p = mustGet<Player>('players', c.req.param('id'), 'Player');
+    const lc = p.name.toLowerCase();
+    const sessions = new Map(store.all<Session>('sessions').map((s) => [s.id, s]));
+    const versions = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
+    const decks = new Map(store.all<Deck>('decks').map((d) => [d.id, d]));
+    const rec = () => ({ w: 0, l: 0, d: 0 });
+    const all = rec(), counted = rec(), games = rec();
+    const byDeck = new Map<string, { deckId: string; name: string; matches: ReturnType<typeof rec> }>();
+    const recent: { id: string; date: string; deck?: string; opponent?: string; opponentPlayer?: string; result: 'w' | 'l' | 'd'; score: string; mode: SessionMode }[] = [];
+    const mine = store.all<Match>('matches').filter((m) => m.complete && (m.aPlayer?.toLowerCase() === lc || m.bPlayer?.toLowerCase() === lc));
+    for (const m of mine) {
+      const side = m.aPlayer?.toLowerCase() === lc ? 'a' : 'b';
+      const winner = matchResult(m);
+      const r: 'w' | 'l' | 'd' = winner === 'draw' ? 'd' : winner === side ? 'w' : 'l';
+      const mode = matchMode(m, sessions);
+      all[r]++;
+      if (mode !== 'exploration') counted[r]++;
+      for (const g of m.games) games[g.winner === 'draw' ? 'd' : g.winner === side ? 'w' : 'l']++;
+      const myDeckId = side === 'a' ? versions.get(m.aVersionId)?.deckId : (m.bVersionId && versions.get(m.bVersionId)?.deckId) || m.bDeckId;
+      const oppDeckId = side === 'a' ? opponentDeckId(m, versions) : versions.get(m.aVersionId)?.deckId;
+      if (myDeckId) {
+        const e = byDeck.get(myDeckId) ?? { deckId: myDeckId, name: decks.get(myDeckId)?.name ?? 'Unknown deck', matches: rec() };
+        e.matches[r]++;
+        byDeck.set(myDeckId, e);
+      }
+      const won = m.games.filter((g) => g.winner === side).length, lost = m.games.filter((g) => g.winner !== side && g.winner !== 'draw').length;
+      recent.push({ id: m.id, date: (sessions.get(m.sessionId)?.date ?? m.createdAt).slice(0, 10), deck: myDeckId && decks.get(myDeckId)?.name, opponent: oppDeckId && decks.get(oppDeckId)?.name, opponentPlayer: side === 'a' ? m.bPlayer : m.aPlayer, result: r, score: `${won}-${lost}`, mode });
+    }
+    recent.sort((x, y) => y.date.localeCompare(x.date));
+    return c.json({ player: publicPlayer(p), matches: all, counted, games, byDeck: [...byDeck.values()].sort((x, y) => (y.matches.w + y.matches.l + y.matches.d) - (x.matches.w + x.matches.l + x.matches.d)), recent: recent.slice(0, 20) });
   });
 
   // ---------- decks ----------
@@ -180,7 +205,7 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
     const { lists, source } = listsFromBody(body);
     if (!lists.main.length) throw bad('No cards found in that list.');
     const deck: Deck = { id: store.newId(), name: body.name.trim(), format, kind: body.kind === 'gauntlet' ? 'gauntlet' : 'ours', fieldShare: typeof body.fieldShare === 'number' ? body.fieldShare : undefined, createdAt: now() };
-    const v = store.transaction(() => { store.put('decks', deck); return addVersion(deck, lists, body.notes ?? '', source, body.createdBy); });
+    const v = store.transaction(() => { store.put('decks', deck); return addVersion(deck, lists, body.notes ?? '', source, body.createdBy ?? c.get('player')?.name); });
     return c.json({ deck, version: versionView(v, deck) }, 201);
   });
 
@@ -206,7 +231,7 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
     const body = await readJson(c);
     const { lists, source } = listsFromBody(body);
     if (!lists.main.length) throw bad('No cards found in that list.');
-    return c.json(versionView(addVersion(deck, lists, body.notes ?? '', source, body.createdBy), deck), 201);
+    return c.json(versionView(addVersion(deck, lists, body.notes ?? '', source, body.createdBy ?? c.get('player')?.name), deck), 201);
   });
 
   app.get('/api/versions', (c) => {
@@ -227,7 +252,7 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
   });
 
   // Phase reads the team's decks as one of its deck feeds (engine/phase client/src/types/feed.ts):
-  // the latest list of every active deck in a format. Phase's web server proxies this with the team password.
+  // the latest list of every active deck in a format. Phase's web server proxies this with the player's cookie or the team password.
   app.get('/api/phase/feed', (c) => {
     const format = c.req.query('format') ?? 'standard';
     if (!Object.hasOwn(FORMATS, format)) throw bad(`Unknown format "${format}".`);

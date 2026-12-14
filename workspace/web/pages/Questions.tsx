@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../api.ts';
 import { Modal, useApi, useToast } from '../ui.tsx';
 import type { Question } from '../types.ts';
+import { useMe } from '../auth.tsx';
 
 type Q = Question & { score: number };
 const STATUS: Record<Question['status'], string> = { open: 'Open', testing: 'Testing', answered: 'Answered', dropped: 'Dropped' };
@@ -38,8 +39,9 @@ export function QuestionsPage() {
 }
 
 function QuestionForm({ q, onClose, onDone }: { q?: Q; onClose: () => void; onDone: () => void }) {
+  const me = useMe();
   const [f, setF] = useState({
-    title: q?.title ?? '', decision: q?.decision ?? '', owner: q?.owner ?? '',
+    title: q?.title ?? '', decision: q?.decision ?? '', owner: q?.owner ?? (q ? '' : me?.name ?? ''),
     pChange: String(Math.round((q?.pChange ?? 0.3) * 100)), cost: q?.cost ?? 3, hours: String(q?.hours ?? 2),
     status: q?.status ?? 'open', answer: q?.answer ?? '', pinned: q?.captainRank !== undefined, captainReason: q?.captainReason ?? '',
   });

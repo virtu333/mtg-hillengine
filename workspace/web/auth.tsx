@@ -1,0 +1,196 @@
+import { createContext, useContext, useEffect, useState } from 'react';
+import { api } from './api.ts';
+import { fmtDate, rec, useApi, useToast } from './ui.tsx';
+
+export interface Me { id?: string; name?: string; admin?: boolean; discord?: string | null; password?: boolean; legacy?: boolean }
+export interface AuthMeta { authRequired: boolean; discord: boolean; game: string | null }
+
+export const MeCtx = createContext<{ me: Me | null; meta: AuthMeta | null; refresh: () => void }>({ me: null, meta: null, refresh: () => {} });
+export const useMe = () => useContext(MeCtx).me;
+
+const params = () => new URLSearchParams(window.location.search);
+
+/** After signing in: back to the game client hand-off, or into the workspace. */
+function leave(onDone: () => void) {
+  const next = params().get('next');
+  if (next && /^\/(?![/\\])/.test(next) && !/[\x00-\x1f\x7f]/.test(next)) { window.location.href = next; return; }
+  if (window.location.search) window.history.replaceState(null, '', '/' + window.location.hash);
+  onDone();
+}
+
+export function Login({ meta, onDone }: { meta: AuthMeta | null; onDone: () => void }) {
+  const [mode, setMode] = useState<'in' | 'up' | 'discord'>(params().get('signup') === 'discord' ? 'discord' : 'in');
+  const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
+  const [invite, setInvite] = useState('');
+  const [pending, setPending] = useState<{ discordName: string; needsInvite: boolean } | null>(null);
+  const urlError = params().get('error');
+  const [err, setErr] = useState(urlError === 'disabled' ? 'This profile is turned off.' : urlError ? 'Discord sign-in did not work. Try again.' : '');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (mode !== 'discord') return;
+    api<{ discordName: string; name: string; needsInvite: boolean }>('/auth/pending')
+      .then((p) => { setPending(p); setName(p.name); })
+      .catch(() => { setMode('in'); setErr('Discord sign-in timed out. Try again.'); });
+  }, [mode]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr(''); setBusy(true);
+    try {
+      if (mode === 'in') await api('/auth/login', { body: { name, password } });
+      else await api('/auth/signup', { body: { name, invite, ...(mode === 'up' ? { password } : {}) } });
+      leave(onDone);
+    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  };
+  const next = params().get('next');
+  const discordHref = `/api/auth/discord${next ? `?next=${encodeURIComponent(next)}` : ''}`;
+  const swap = (m: typeof mode) => { setMode(m); setErr(''); };
+
+  return (
+    <form onSubmit={submit} style={{ maxWidth: 320, margin: '18vh auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <h1>Clayton's Wizards</h1>
+      {mode === 'discord' && pending && <div className="small muted">Discord: {pending.discordName}</div>}
+      <input className="input" aria-label="Name" placeholder="Name" autoComplete="username" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} autoFocus />
+      {mode !== 'discord' && <input className="input" type="password" aria-label="Password" placeholder="Password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={password} onChange={(e) => setPassword(e.target.value)} />}
+      {(mode === 'up' || (mode === 'discord' && pending?.needsInvite)) && <input className="input" aria-label="Invite code" placeholder="Invite code" value={invite} onChange={(e) => setInvite(e.target.value)} />}
+      {err && <div className="bad small">{err}</div>}
+      <button className="btn primary" disabled={busy}>{mode === 'in' ? 'Sign in' : 'Make profile'}</button>
+      {mode === 'in' && meta?.discord && <a className="btn" href={discordHref} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', color: 'inherit' }}>Sign in with Discord</a>}
+      <div className="small">
+        {mode === 'in' ? <button type="button" className="link" onClick={() => swap('up')}>New here? Make a profile</button>
+          : <button type="button" className="link" onClick={() => swap('in')}>Back to sign in</button>}
+      </div>
+    </form>
+  );
+}
+
+interface Stats {
+  matches: { w: number; l: number; d: number }; counted: { w: number; l: number; d: number }; games: { w: number; l: number; d: number };
+  byDeck: { deckId: string; name: string; matches: { w: number; l: number; d: number } }[];
+  recent: { id: string; date: string; deck?: string; opponent?: string; opponentPlayer?: string; result: 'w' | 'l' | 'd'; score: string; mode: string }[];
+}
+
+export function ProfilePage() {
+  const { me, meta, refresh } = useContext(MeCtx);
+  if (!me?.id) {
+    return (
+      <>
+        <h1>Profile</h1>
+        <div className="card" style={{ maxWidth: 520 }}>
+          <p>You're in with the team password. Make a profile so your stops and results follow you.</p>
+          <button className="btn primary" onClick={async () => { await api('/auth/logout', { method: 'POST' }).catch(() => {}); localStorage.removeItem('cw.token'); window.location.reload(); }}>Make a profile</button>
+        </div>
+        {me?.legacy && <Admin />}
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="bar"><h1>{me.name}</h1><div className="grow" />
+        <button className="btn" onClick={async () => { await api('/auth/logout', { method: 'POST' }); localStorage.removeItem('cw.token'); window.location.href = '/'; }}>Sign out</button>
+      </div>
+      <div className="row">
+        <Record id={me.id} />
+        <SignIn me={me} meta={meta} refresh={refresh} />
+      </div>
+      {me.admin && <Admin />}
+    </>
+  );
+}
+
+function Record({ id }: { id: string }) {
+  const { data } = useApi<Stats>(`/players/${id}/stats`);
+  if (!data) return null;
+  const RES = { w: 'Won', l: 'Lost', d: 'Drew' };
+  return (
+    <div className="card" style={{ flex: '2 1 420px' }}>
+      <h2>Record</h2>
+      {!data.recent.length ? <div className="muted">No matches yet.</div> : (
+        <>
+          <div className="bar" style={{ gap: 32, marginBottom: 16 }}>
+            <div><div className="small muted">Matches</div>{rec(data.matches)}</div>
+            <div><div className="small muted">Counted</div>{rec(data.counted)}</div>
+            <div><div className="small muted">Games</div>{rec(data.games)}</div>
+          </div>
+          <table className="t">
+            <thead><tr><th>Deck</th><th>Matches</th></tr></thead>
+            <tbody>{data.byDeck.map((d) => <tr key={d.deckId}><td>{d.name}</td><td>{rec(d.matches)}</td></tr>)}</tbody>
+          </table>
+          <table className="t" style={{ marginTop: 16 }}>
+            <thead><tr><th>Date</th><th>Deck</th><th>Opponent</th><th>Result</th></tr></thead>
+            <tbody>{data.recent.map((m) => (
+              <tr key={m.id}><td>{fmtDate(m.date)}</td><td>{m.deck ?? ''}</td><td>{m.opponent ?? ''}{m.opponentPlayer ? <span className="muted"> · {m.opponentPlayer}</span> : null}</td><td>{RES[m.result]} {m.score}</td></tr>
+            ))}</tbody>
+          </table>
+        </>
+      )}
+    </div>
+  );
+}
+
+function SignIn({ me, meta, refresh }: { me: Me; meta: AuthMeta | null; refresh: () => void }) {
+  const [current, setCurrent] = useState('');
+  const [pw, setPw] = useState('');
+  const [err, setErr] = useState(params().get('error') === 'discord-taken' ? 'That Discord account is on another profile.' : '');
+  const toast = useToast();
+  const savePw = async (e: React.FormEvent) => {
+    e.preventDefault(); setErr('');
+    try { await api('/auth/me/password', { body: { current, password: pw } }); setCurrent(''); setPw(''); toast('Password saved'); refresh(); } catch (e: any) { setErr(e.message); }
+  };
+  const unlink = async () => { try { await api('/auth/me/discord/unlink', { method: 'POST' }); refresh(); } catch (e: any) { setErr(e.message); } };
+  return (
+    <div className="card" style={{ flex: '1 1 280px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <h2>Sign-in</h2>
+      {meta?.discord && (
+        <div className="bar">
+          <span>Discord{me.discord ? `: ${me.discord}` : ''}</span><div className="grow" />
+          {me.discord ? <button className="btn small" onClick={unlink}>Unlink</button> : <a className="btn small" href="/api/auth/discord?link=1" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>Link</a>}
+        </div>
+      )}
+      <form onSubmit={savePw} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {me.password && <input className="input" type="password" aria-label="Current password" placeholder="Current password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />}
+        <input className="input" type="password" aria-label="New password" placeholder={me.password ? 'New password' : 'Password'} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <button className="btn" disabled={!pw}>{me.password ? 'Change password' : 'Set password'}</button>
+      </form>
+      {err && <div className="bad small">{err}</div>}
+    </div>
+  );
+}
+
+function Admin() {
+  const invites = useApi<{ id: string; createdBy: string; expiresAt: string }[]>('/auth/invites');
+  const people = useApi<{ id: string; name: string; admin: boolean; disabled: boolean; discord: string | null }[]>('/auth/accounts');
+  const me = useMe();
+  const [err, setErr] = useState('');
+  const act = (fn: () => Promise<unknown>, reload: () => void) => async () => { setErr(''); try { await fn(); reload(); } catch (e: any) { setErr(e.message); } };
+  return (
+    <div className="row" style={{ marginTop: 24 }}>
+      <div className="card" style={{ flex: '1 1 280px' }}>
+        <div className="bar"><h2>Invites</h2><div className="grow" /><button className="btn small" onClick={act(() => api('/auth/invites', { method: 'POST' }), invites.reload)}>New invite</button></div>
+        {!invites.data?.length ? <div className="muted small">No open invites. Each code works once, for 14 days.</div> : (
+          <table className="t"><tbody>{invites.data.map((i) => (
+            <tr key={i.id}><td style={{ fontFamily: 'monospace', userSelect: 'all' }}>{i.id}</td><td className="muted small">until {fmtDate(i.expiresAt)}</td>
+              <td style={{ textAlign: 'right' }}><button className="link small" onClick={act(() => api(`/auth/invites/${i.id}`, { method: 'DELETE' }), invites.reload)}>Revoke</button></td></tr>
+          ))}</tbody></table>
+        )}
+      </div>
+      <div className="card" style={{ flex: '2 1 420px' }}>
+        <h2>People</h2>
+        <table className="t"><tbody>{people.data?.map((p) => (
+          <tr key={p.id} style={p.disabled ? { color: 'var(--muted)' } : undefined}>
+            <td>{p.name}</td><td className="small muted">{p.discord ? `Discord: ${p.discord}` : ''}</td>
+            <td style={{ textAlign: 'right' }}>{p.id !== me?.id && (
+              <span className="bar" style={{ gap: 12, justifyContent: 'flex-end' }}>
+                <button className="link small" onClick={act(() => api(`/auth/accounts/${p.id}`, { method: 'PATCH', body: { admin: !p.admin } }), people.reload)}>{p.admin ? 'Remove admin' : 'Make admin'}</button>
+                <button className="link small" onClick={act(() => api(`/auth/accounts/${p.id}`, { method: 'PATCH', body: { disabled: !p.disabled } }), people.reload)}>{p.disabled ? 'Turn on' : 'Turn off'}</button>
+              </span>
+            )}{p.id === me?.id && <span className="small muted">{p.admin ? 'Admin' : ''}</span>}</td>
+          </tr>
+        ))}</tbody></table>
+        {err && <div className="bad small">{err}</div>}
+      </div>
+    </div>
+  );
+}

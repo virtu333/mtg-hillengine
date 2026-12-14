@@ -4,6 +4,7 @@ import { matchResult } from '../../shared/analytics.ts';
 import { LOSS_REASONS, MODE_INFO, type Game, type Match, type Session, type SessionMode, type VoiceNote } from '../../shared/model.ts';
 import { fmtDate, go, Modal, today, useApi, useToast } from '../ui.tsx';
 import { Mic, Playback, useMeta } from '../voice.tsx';
+import { useMe } from '../auth.tsx';
 import type { DeckSummary, Player, Question, VersionRef } from '../types.ts';
 
 type SessionRow = Session & { matchCount: number; completeCount: number };
@@ -164,9 +165,10 @@ export function MatchForm({ sessionId, match, versions, last, onClose, onDone }:
   const players = useApi<Player[]>('/players');
   const decks = useApi<DeckSummary[]>('/decks');
   const meta = useMeta();
+  const me = useMe();
   const ours = versions.filter((v) => v.kind === 'ours').sort((x, y) => Number(y.latest) - Number(x.latest) || x.deckName.localeCompare(y.deckName) || y.number - x.number);
   const [a, setA] = useState(match?.aVersionId ?? last?.aVersionId ?? ours[0]?.id ?? '');
-  const [aPlayer, setAPlayer] = useState(match?.aPlayer ?? (match ? '' : last?.aPlayer ?? localStorage.getItem(PILOT_KEY) ?? ''));
+  const [aPlayer, setAPlayer] = useState(match?.aPlayer ?? (match ? '' : last?.aPlayer ?? me?.name ?? localStorage.getItem(PILOT_KEY) ?? ''));
   const [bDeck, setBDeck] = useState('');
   const [bPlayer, setBPlayer] = useState(match?.bPlayer ?? '');
   const [venue, setVenue] = useState(match?.venue ?? (match ? '' : localStorage.getItem(VENUE_KEY) ?? (sessionId ? '' : 'MTGO')));
