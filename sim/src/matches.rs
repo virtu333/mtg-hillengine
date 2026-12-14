@@ -215,6 +215,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, mode: Mode, plans: 
     let (mut on_play, mut on_draw) = (Record3::default(), Record3::default());
     let mut unresolved = Unresolved::default();
     let mut pair_scores = Vec::new();
+    let mut by_pair = Vec::new();
     let mut half_pairs = 0u32;
     let mut turns = (0u64, 0u64);
     let mut rows = Vec::new();
@@ -272,6 +273,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, mode: Mode, plans: 
                 }
             }
         }
+        by_pair.push((scores.len() == 2).then(|| (scores[0] + scores[1]) / 2.0));
         if scores.len() == 2 {
             pair_scores.push((scores[0] + scores[1]) / 2.0);
         } else if !scores.is_empty() {
@@ -349,6 +351,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, mode: Mode, plans: 
         replay_check,
         seconds,
         rows,
+        by_pair,
     }
 }
 

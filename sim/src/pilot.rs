@@ -14,6 +14,7 @@
 //! Sideboarding is in `board` and `matches`.
 
 use antikythera_agents::{Agent, GreedyAgent};
+use antikythera_core::card::CardPool;
 use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind};
 use antikythera_core::ids::{ObjId, PlayerId};
 use antikythera_core::state::GameState;
@@ -113,6 +114,22 @@ pub fn by_name(name: &str, seed: u64) -> Option<Box<dyn Agent>> {
         "pilot-aggro" => Some(Box::new(Pilot::new(Style::Aggro))),
         other => antikythera_agents::by_name(other, seed).map(|a| a as Box<dyn Agent>),
     }
+}
+
+/// Whether `name` is a pilot that can play: a known name, and for
+/// `@FILE` a file of weights that reads. Checked before any game, because a
+/// pilot that fell back to the hand-set evaluation would still be reported
+/// under the file's name.
+pub fn check(name: &str, pool: &CardPool) -> Result<(), String> {
+    if by_name(name, 0).is_none() {
+        return Err(format!("unknown pilot {name}; use one of {NAMES}"));
+    }
+    if name.starts_with("skilled")
+        && let Some(Scoring::File(path)) = skilled(name).map(|cfg| cfg.scoring)
+    {
+        crate::value::check_file(path, pool).map_err(|e| format!("pilot {name}: {e}"))?;
+    }
+    Ok(())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

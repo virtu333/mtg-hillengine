@@ -37,25 +37,55 @@ const REPLAY_PAIRS: usize = 50;
 
 pub const ENGINE_REV: &str = env!("ENGINE_REV");
 
+#[derive(Clone)]
 pub struct DeckIn {
     pub name: String,
     /// The deck with its sideboard, for matches.
     pub md: antikythera_match::MatchDeck,
     pub text: String,
     pub main: Vec<CardRef>,
+    /// The cards and their counts, whatever order the list names them in.
     pub hash: String,
+    /// The order the cards go into the library in before the shuffle. The
+    /// engine shuffles by position, so the same cards in another order
+    /// draw other hands from the same seed: part of the study id.
+    pub order: String,
     /// Distinct main-deck card names.
     pub names: Vec<String>,
 }
 
+impl DeckIn {
+    /// The same deck with its main deck in another order (`compare` lays
+    /// lists out slot by slot).
+    pub fn laid_out(&self, pool: &CardPool, main: Vec<CardRef>) -> DeckIn {
+        let mut d = self.clone();
+        d.md.main.clone_from(&main);
+        d.main = main;
+        d.order = order_of(pool, &d.main, &d.md.sideboard);
+        d
+    }
+}
+
+/// Hash of the cards in the order they are played in.
+pub fn order_of(pool: &CardPool, main: &[CardRef], side: &[CardRef]) -> String {
+    let names = |cs: &[CardRef]| cs.iter().map(|c| pool.get(*c).name.as_str()).collect::<Vec<_>>().join("\n");
+    sha_hex(&format!("{}\nsideboard\n{}", names(main), names(side)))[..12].to_string()
+}
+
 /// Read a deck file (Arena/MTGO text with an optional Sideboard section).
 pub fn load_deck(pool: &CardPool, path: &std::path::Path) -> Result<DeckIn, String> {
-    use antikythera_formats::{Deck, LegalityTable, resolve};
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let deck = Deck::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    let name = path.file_stem().map_or_else(|| "deck".into(), |s| s.to_string_lossy().into_owned());
+    deck_from_text(pool, &name, &text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// A deck from the text of a list.
+pub fn deck_from_text(pool: &CardPool, name: &str, text: &str) -> Result<DeckIn, String> {
+    use antikythera_formats::{Deck, LegalityTable, resolve};
+    let deck = Deck::parse(text).map_err(|e| e.to_string())?;
     let resolved = resolve(&deck, pool, Some(LegalityTable::builtin())).map_err(|problems| {
         let list: Vec<String> = problems.iter().map(ToString::to_string).collect();
-        format!("{}: {}", path.display(), list.join("; "))
+        list.join("; ")
     })?;
     let mut canon: Vec<String> = deck.main.iter().map(|e| format!("{} {}", e.count, e.name)).collect();
     canon.sort();
@@ -65,9 +95,9 @@ pub fn load_deck(pool: &CardPool, path: &std::path::Path) -> Result<DeckIn, Stri
     let mut names: Vec<String> = deck.main.iter().map(|e| e.name.clone()).collect();
     names.sort();
     names.dedup();
-    let name = path.file_stem().map_or_else(|| "deck".into(), |s| s.to_string_lossy().into_owned());
-    let md = antikythera_match::MatchDeck::parse(&name, &text, pool).map_err(|e| format!("{}: {e}", path.display()))?;
-    Ok(DeckIn { name, md, text, main: resolved.main, hash, names })
+    let md = antikythera_match::MatchDeck::parse(name, text, pool)?;
+    let order = order_of(pool, &md.main, &md.sideboard);
+    Ok(DeckIn { name: name.to_string(), md, text: text.to_string(), main: resolved.main, hash, order, names })
 }
 
 pub(crate) fn sha_hex(s: &str) -> String {
@@ -283,6 +313,10 @@ pub struct Study {
     pub seconds: f64,
     #[serde(skip)]
     pub rows: Vec<GameRow>,
+    /// A's score in each seed pair, in seed order: the mean of its two
+    /// games or matches, `None` when either had no result.
+    #[serde(skip)]
+    pub by_pair: Vec<Option<f64>>,
 }
 
 /// Said of every study until a pilot passes `analysis/calibrate.py` on
@@ -335,13 +369,15 @@ fn errors_of(pool: &Arc<CardPool>, a: &Side, b: &Side, rows: &[GameRow]) -> Vec<
 /// older study ids are unchanged in meaning).
 pub fn study_id(a: &Side, b: &Side, base_seed: u64, pairs: u32, unit: &str, board: &str) -> String {
     sha_hex(&format!(
-        "hillsim {} {} engine {ENGINE_REV} cards {} a {} {} b {} {} seed {base_seed} pairs {pairs} unit {unit} cap {MAX_DECISIONS}{board}",
+        "hillsim {} {} engine {ENGINE_REV} cards {} a {} {} {} b {} {} {} seed {base_seed} pairs {pairs} unit {unit} cap {MAX_DECISIONS}{board}",
         env!("CARGO_PKG_VERSION"),
         env!("HILLSIM_SOURCE"),
         antikythera_dsl::card_db_hash(),
         a.deck.hash,
+        a.deck.order,
         a.pilot,
         b.deck.hash,
+        b.deck.order,
         b.pilot
     ))[..16]
         .to_string()
@@ -371,6 +407,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
     let (mut on_play, mut on_draw) = (Record3::default(), Record3::default());
     let mut unresolved = Unresolved::default();
     let mut pair_scores = Vec::with_capacity(pairs as usize);
+    let mut by_pair = Vec::with_capacity(pairs as usize);
     let mut half_pairs = 0u32;
     for pair in rows.chunks(2) {
         let mut s = 0.0;
@@ -392,6 +429,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
         // Only whole pairs: a pair missing one game would measure only the
         // play or only the draw. Its resolved game still counts in the
         // records, and the unresolved range covers the rest.
+        by_pair.push((n == 2.0).then_some(s / n));
         if n == 2.0 {
             pair_scores.push(s / n);
         } else if n > 0.0 {
@@ -461,6 +499,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
         replay_check,
         seconds,
         rows,
+        by_pair,
     }
 }
 
