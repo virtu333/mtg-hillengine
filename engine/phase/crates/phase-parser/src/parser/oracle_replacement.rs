@@ -48,9 +48,9 @@ use super::oracle_nom::target::{
 };
 use super::oracle_quantity::capitalize_first;
 use super::oracle_target::{
-    parse_declared_damage_source_target, parse_target, parse_target_with_ctx,
-    parse_type_phrase_folding, parse_type_phrase_folding_with_ctx, parse_type_phrase_union,
-    scope_target_spell_phrase, split_source_is_blocking_relative,
+    parse_color_disjunction, parse_declared_damage_source_target, parse_target,
+    parse_target_with_ctx, parse_type_phrase_folding, parse_type_phrase_folding_with_ctx,
+    parse_type_phrase_union, scope_target_spell_phrase, split_source_is_blocking_relative,
 };
 use super::oracle_trigger::self_recursion_trigger_zone;
 use super::oracle_util::{
@@ -9153,6 +9153,9 @@ fn graveyard_replacement_subject_filter(subject: &str) -> Option<TargetFilter> {
         .parse(subject)
         .map_or(subject, |(rest, _)| rest)
         .trim();
+    if let Ok((_, filter)) = parse_object_kind_list_subject(subject) {
+        return Some(filter);
+    }
     let (filter, rest) = parse_type_phrase_folding(subject);
     if !rest.trim().is_empty() || !filter_constrains_beyond_token_axis(&filter) {
         return None;
@@ -9167,6 +9170,88 @@ fn graveyard_replacement_subject_filter(subject: &str) -> Option<TargetFilter> {
         return Some(attach_zone_to_filter(filter, Zone::Battlefield));
     }
     Some(filter)
+}
+
+/// CR 109.1 + CR 110.1 + CR 112.1 + CR 108.2: a subject that lists object
+/// kinds by where they are, with an optional color qualifier shared by every
+/// kind: "a black or red permanent, spell, or card not on the battlefield"
+/// (Sanctifier en-Vec). Each kind names its own zone:
+/// * "permanent" — a card or token on the battlefield (CR 110.1);
+/// * "spell" — an object on the stack (CR 112.1);
+/// * "card not on the battlefield" — a card (CR 108.2) in any other zone.
+///
+/// CR 105.2: the color adjective distributes over the elided nouns, so each
+/// kind carries it. The color is read where the object is moving from: the
+/// replacement's valid-card check runs against the object while it is still
+/// in that zone (CR 614.1). The whole subject must be consumed.
+fn parse_object_kind_list_subject(input: &str) -> OracleResult<'_, TargetFilter> {
+    let (input, colors) = opt(terminated(parse_color_disjunction, tag(" "))).parse(input)?;
+    let (input, kinds) = separated_list1(
+        alt((tag(", or "), tag(", "), tag(" or "))),
+        parse_object_kind_leg,
+    )
+    .parse(input)?;
+    let (input, _) = eof.parse(input)?;
+    // A single bare kind says nothing beyond what the type-phrase reader
+    // already handles ("a permanent", "a card"); this reader owns the lists.
+    if kinds.len() < 2 {
+        return Err(oracle_err(input));
+    }
+    let color_prop = colors.map(|colors| match colors.as_slice() {
+        [color] => FilterProp::HasColor { color: *color },
+        _ => FilterProp::AnyOf {
+            props: colors
+                .iter()
+                .map(|color| FilterProp::HasColor { color: *color })
+                .collect(),
+        },
+    });
+    let filters = kinds
+        .into_iter()
+        .map(|mut kind| {
+            if let Some(prop) = &color_prop {
+                kind.properties.push(prop.clone());
+            }
+            TargetFilter::Typed(kind)
+        })
+        .collect();
+    Ok((input, TargetFilter::Or { filters }))
+}
+
+/// One object kind of [`parse_object_kind_list_subject`], with its zone.
+fn parse_object_kind_leg(input: &str) -> OracleResult<'_, TypedFilter> {
+    alt((
+        // CR 108.2 + CR 400.1: a card anywhere but the battlefield.
+        map(
+            terminated(tag("card"), parse_not_on_the_battlefield),
+            |_| {
+                TypedFilter::card().properties(vec![
+                    FilterProp::RepresentedByCard,
+                    FilterProp::Not {
+                        prop: Box::new(FilterProp::InZone {
+                            zone: Zone::Battlefield,
+                        }),
+                    },
+                ])
+            },
+        ),
+        // CR 110.1: a permanent is a card or token on the battlefield.
+        map(tag("permanent"), |_| {
+            TypedFilter::permanent().properties(vec![FilterProp::InZone {
+                zone: Zone::Battlefield,
+            }])
+        }),
+        // CR 112.1: a spell is an object on the stack.
+        map(tag("spell"), |_| {
+            TypedFilter::default().properties(vec![FilterProp::InZone { zone: Zone::Stack }])
+        }),
+    ))
+    .parse(input)
+}
+
+/// CR 400.1: the " not on the battlefield" postmodifier of a card noun.
+fn parse_not_on_the_battlefield(input: &str) -> OracleResult<'_, ()> {
+    value((), tag(" not on the battlefield")).parse(input)
 }
 
 /// CR 108.2b + CR 111.1: does this folded subject filter say anything the
@@ -22583,6 +22668,77 @@ mod tests {
         )
         .expect("Nexus of Fate shuffle-back must parse");
         assert_eq!(def.valid_card, Some(TargetFilter::SelfRef));
+    }
+
+    /// CR 614.1 + CR 105.2 + CR 110.1 + CR 112.1: Sanctifier en-Vec's subject
+    /// lists three object kinds with one shared color qualifier. Each kind
+    /// keeps its zone and the color; dropping the subject would make the
+    /// redirect claim every card headed to any graveyard.
+    #[test]
+    fn graveyard_redirect_object_kind_list_subject_keeps_color_and_zones() {
+        let def = parse_replacement_line(
+            "If a black or red permanent, spell, or card not on the battlefield would be put \
+             into a graveyard, exile it instead.",
+            "Sanctifier en-Vec",
+        )
+        .expect("Sanctifier en-Vec's redirect must parse");
+        assert_eq!(def.destination_zone, Some(Zone::Graveyard));
+        let color = FilterProp::AnyOf {
+            props: vec![
+                FilterProp::HasColor {
+                    color: ManaColor::Black,
+                },
+                FilterProp::HasColor {
+                    color: ManaColor::Red,
+                },
+            ],
+        };
+        let Some(TargetFilter::Or { filters }) = &def.valid_card else {
+            panic!(
+                "expected one filter per object kind, got {:?}",
+                def.valid_card
+            );
+        };
+        assert_eq!(filters.len(), 3);
+        let zones: Vec<_> = filters
+            .iter()
+            .map(|f| match f {
+                TargetFilter::Typed(t) => {
+                    assert!(t.properties.contains(&color), "{t:?} lost the color");
+                    t.properties
+                        .iter()
+                        .find_map(|p| match p {
+                            FilterProp::InZone { zone } => Some(Some(*zone)),
+                            FilterProp::Not { prop } => match prop.as_ref() {
+                                FilterProp::InZone { zone } => {
+                                    Some(None).filter(|_| *zone == Zone::Battlefield)
+                                }
+                                _ => None,
+                            },
+                            _ => None,
+                        })
+                        .expect("each kind states its zone")
+                }
+                other => panic!("unexpected leg {other:?}"),
+            })
+            .collect();
+        assert_eq!(
+            zones,
+            vec![Some(Zone::Battlefield), Some(Zone::Stack), None]
+        );
+    }
+
+    /// A single color and a two-kind list, and a bare kind left to the type
+    /// reader.
+    #[test]
+    fn object_kind_list_subject_shapes() {
+        let (_, filter) = parse_object_kind_list_subject("green permanent or spell").unwrap();
+        assert!(matches!(filter, TargetFilter::Or { ref filters } if filters.len() == 2));
+        assert!(parse_object_kind_list_subject("permanent").is_err());
+        assert!(parse_object_kind_list_subject("black or red creature or spell").is_err());
+        assert!(
+            parse_object_kind_list_subject("permanent, spell, or card in a graveyard").is_err()
+        );
     }
 
     #[test]

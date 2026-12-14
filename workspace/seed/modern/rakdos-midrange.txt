@@ -1,0 +1,36 @@
+# rakdos-midrange: MTGGoldfish Modern archetype page, featured list, fetched 2026-12-14
+# (https://www.mtggoldfish.com/archetype/modern-rakdos-midrange). Metagame share 6.0% of 1447 decks, 30 days.
+# Modern Challenge 32 2026-12-02, 1st Place, 8-1, 2026-12-02. https://www.mtggoldfish.com/deck/8062134
+1 Arid Mesa
+1 Blackcleave Cliffs
+3 Blood Crypt
+1 Blood Moon
+4 Bloodstained Mire
+4 Dark Matter Manipulator
+4 Detective's Phoenix
+1 Fatal Push
+4 Fear of Missing Out
+4 Lightning Bolt
+4 Marsh Flats
+4 Mishra's Bauble
+4 Moonshadow
+1 Mountain
+4 Nethergoyf
+1 Nihil Spellbomb
+1 Raucous Theater
+4 Street Wraith
+2 Swamp
+4 Thoughtseize
+2 Troll of Khazad-dum
+2 Unholy Heat
+
+sideboard
+1 Blood Moon
+2 Fatal Push
+2 Glistening Deluge
+1 Ingot Chewer
+1 Inquisition of Kozilek
+2 Meltdown
+1 Nihil Spellbomb
+2 Ob Nixilis, the Adversary
+3 Obsidian Charmaw

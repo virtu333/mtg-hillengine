@@ -1,0 +1,33 @@
+{
+  "format": "modern",
+  "manifest": "workspace/seed/modern-meta.json",
+  "manifest_id": "modern-meta-2026-12-14",
+  "deck_digest": "7bdfc5761bca78e229d895d924a2b7a683889897f02d57e5c4e45c18d5fc6bc1",
+  "phase_version": "0.145.0",
+  "phase_tree": "4d68f0669217932e1b58cb0620d6ad4011d478ac",
+  "mtgjson_version": "5.3.0+20261213",
+  "card_data_sha256": "37ee35318ab8d371471c614d081206a060db403557a183f7b1af8fb0c1e842bb",
+  "coverage_data_sha256": "1c881ea9bee95c2ac21a803438b3c481e81c2226eed11f04ea3e3c5001173362",
+  "cards": 272,
+  "status_counts": {
+    "false-alarm": 2,
+    "fixed": 4,
+    "gap": 10,
+    "supported": 256
+  },
+  "team_status_counts": {},
+  "not_legal": [],
+  "sim_missing": [
+    "Damping Sphere",
+    "Detective's Phoenix",
+    "Drown in the Loch",
+    "Endurance",
+    "Ensnaring Bridge",
+    "Fatal Push",
+    "Nethergoyf",
+    "Nourishing Shoal",
+    "Ob Nixilis, the Adversary",
+    "Sanctifier en-Vec",
+    "Veil of Summer"
+  ]
+}

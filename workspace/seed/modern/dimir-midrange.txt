@@ -1,0 +1,38 @@
+# dimir-midrange: MTGGoldfish Modern archetype page, featured list, fetched 2026-12-14
+# (https://www.mtggoldfish.com/archetype/modern-dimir-midrange). Metagame share 4.6% of 1447 decks, 30 days.
+# Modern Challenge 32 2026-12-05, 1st Place, 9-0, 2026-12-05. https://www.mtggoldfish.com/deck/8064690
+3 Bloodstained Mire
+1 Cling to Dust
+3 Counterspell
+1 Drown in the Loch
+4 Fatal Push
+4 Force of Negation
+2 Harbinger of the Seas
+2 Island
+1 Kaito, Bane of Nightmares
+1 Misty Rainforest
+1 Murktide Regent
+2 Orcish Bowmasters
+1 Otawara, Soaring City
+4 Polluted Delta
+4 Psychic Frog
+4 Quantum Riddler
+2 Sink into Stupor
+2 Spell Snare
+3 Subtlety
+1 Swamp
+2 Tamiyo, Inquisitive Student
+1 Theorist's Sanctum
+4 Thoughtseize
+2 Undercity Sewers
+1 Verdant Catacombs
+4 Watery Grave
+
+sideboard
+4 Consign to Memory
+1 Engineered Explosives
+1 Harbinger of the Seas
+4 Leyline of the Void
+3 Mystical Dispute
+1 Stern Scolding
+1 Toxic Deluge
