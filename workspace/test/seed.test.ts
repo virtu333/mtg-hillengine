@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -37,7 +37,7 @@ describe('starting decks', () => {
     await app.request(`/api/decks/${izz.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Izzet v2' }) });
     store.delete('decks', decks.find((d: any) => d.name === 'Golgari').id);
     const again = seedDecks(store, cards, file)!;
-    expect(again).toMatchObject({ added: [], listed: [], skipped: [] });
+    expect(again).toMatchObject({ added: [], listed: [], skipped: [], moved: [] });
     expect(store.all<any>('decks').map((d) => d.name)).toEqual(['Izzet v2']);
   });
 
@@ -58,5 +58,20 @@ describe('starting decks', () => {
     expect(seedDecks(store, new CardIndex({ updatedAt: '', cards: [] }), manifest())).toBeUndefined();
     expect(store.all('decks')).toEqual([]);
     expect(seedDecks(store, cards, manifest())!.added).toHaveLength(2);
+  });
+
+  it('moves a seeded deck to ours once, and leaves a later choice alone', () => {
+    const store = new Store(':memory:');
+    const file = manifest();
+    seedDecks(store, cards, file);
+    const m = JSON.parse(readFileSync(file, 'utf8'));
+    m.kindChanges = [{ id: 'golgari-ours', name: 'golgari', kind: 'ours' }];
+    writeFileSync(file, JSON.stringify(m));
+    expect(seedDecks(store, cards, file)!.moved).toEqual(['golgari']);
+    const g = store.all<any>('decks').find((d) => d.name === 'Golgari');
+    expect(g.kind).toBe('ours');
+    store.put('decks', { ...g, kind: 'gauntlet' });
+    expect(seedDecks(store, cards, file)!.moved).toEqual([]);
+    expect(store.get<any>('decks', g.id).kind).toBe('gauntlet');
   });
 });

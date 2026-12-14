@@ -1,10 +1,13 @@
 {
   "id": "standard-meta-2026-12-14",
   "source": "MTGGoldfish Standard metagame (paper), featured list per archetype, fetched 2026-12-14",
+  "kindChanges": [
+    { "id": "4c-control-ours-2026-12-14", "name": "4c Control", "kind": "ours" }
+  ],
   "decks": [
     {
       "name": "4c Control",
-      "kind": "gauntlet",
+      "kind": "ours",
       "fieldShare": 0.098,
       "file": "decks/4c-control.txt",
       "url": "https://www.mtggoldfish.com/archetype/standard-4c-control-woe"
