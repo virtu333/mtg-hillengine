@@ -102,6 +102,7 @@ function Row({ slots, size, top, width, left, align, marksFor, attachmentsOf, pe
             obj={slot.obj}
             size={size}
             count={slot.count}
+            members={slot.memberIds}
             marks={marks}
             chip={chip}
             onClick={() => {

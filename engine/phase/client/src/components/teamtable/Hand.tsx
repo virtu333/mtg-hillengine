@@ -87,7 +87,11 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
     : OVERLAP;
 
   return (
-    <div className="tt-hand" style={{ top, paddingRight: overlap, ["--tt-hand-overlap" as string]: `${-overlap}px` }}>
+    <div
+      className="tt-hand"
+      data-motion-anchor={`hand:${playerId}`}
+      style={{ top, paddingRight: overlap, ["--tt-hand-overlap" as string]: `${-overlap}px` }}
+    >
       {cards.map((obj) => (
         <TableCard
           key={obj.id}
@@ -113,11 +117,15 @@ export function listNames(names: string[]): string {
 }
 
 /** The opponent's hand: card backs peeking in from the top edge. */
-export function OpponentHand({ count }: { count: number }) {
+export function OpponentHand({ playerId, count }: { playerId: PlayerId; count: number }) {
+  // Backs are keyed by position, never by card: which card left their hand is not ours to see.
   return (
-    <div style={{ position: "absolute", top: -64, left: 0, right: 0, display: "flex", justifyContent: "center", paddingRight: 44 }}>
+    <div
+      data-motion-anchor={`hand:${playerId}`}
+      style={{ position: "absolute", top: -64, left: 0, right: 0, display: "flex", justifyContent: "center", paddingRight: 44 }}
+    >
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="tt-back" style={{ marginRight: -44 }} />
+        <div key={i} className="tt-back" data-motion-key={`back:${playerId}:${i}`} style={{ marginRight: -44 }} />
       ))}
     </div>
   );
