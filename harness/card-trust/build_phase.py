@@ -1,39 +1,68 @@
 #!/usr/bin/env python3
-"""Build harness/card-trust/phase-standard.tsv: Phase's support for every
-nonbasic card in the decks the workspace seeds (workspace/seed/standard-meta.json).
+"""Build the Phase card reports: Phase's support for every nonbasic card in a
+format's deck manifest.
 
 Usage (from the repo root):
-  python3 -I harness/card-trust/build_phase.py PHASE_DIR   rebuild the report
-  python3 -I harness/card-trust/build_phase.py --check     fail if it is stale
+  python3 -I harness/card-trust/build_phase.py PHASE_DIR                  rebuild every format
+  python3 -I harness/card-trust/build_phase.py --format modern PHASE_DIR  rebuild one format
+  python3 -I harness/card-trust/build_phase.py --check [--format F]       fail if a report is stale
 PHASE_DIR is a Phase checkout matching engine/phase where
-./scripts/gen-card-data.sh has written client/public/coverage-data.json.
+./scripts/gen-card-data.sh has written client/public/card-data.json and
+coverage-data.json.
 
-The report records what it was built from in phase-standard.json: the
-manifest id, a digest of the seeded deck files, the Phase version and a digest
-of coverage-data.json. --check needs no Phase build: it re-reads the manifest
-and fails when the deck digest has changed or a seeded card has no row.
+Formats (FORMATS below) each name a manifest in the workspace seed shape
+({"id", "decks": [{"name", "kind", "file", ...}]}, deck files relative to the
+manifest) and a report name. Standard reads workspace/seed/standard-meta.json,
+the decks the workspace seeds. Modern reads workspace/seed/modern-meta.json,
+the gauntlet that harness/gauntlet/fetch_modern.py refreshes (the workspace
+does not seed it yet).
 
-Statuses:
-  supported    Phase reports the card fully supported; we have not tested it
-  checked      Phase reports it supported and our game test agrees
-  fixed        we changed engine/phase for it; the note names the test
-  false-alarm  Phase's census flagged it, a game test shows it works, and we
-               removed the census row
-  gap          still not fully supported; the note says what is missing
-checked, fixed, false-alarm and gap notes come from OVERRIDES below. A card
-Phase reports unsupported with no override is listed as gap with Phase's own
-reason. The team column is "yes" when the card is in one of our decks (kind
-"ours" in the manifest).
+Each report is a TSV (phase-<format>.tsv) and a JSON record of what it was
+built from (phase-<format>.json): the manifest id, a digest of its deck files,
+the Phase version, the engine/phase git tree it was built from, the MTGJSON
+version, and digests of card-data.json and coverage-data.json. --check needs no
+Phase build: it re-reads the manifests and fails when a deck digest has
+changed, a deck file no longer matches the manifest's listSha256 (when the
+manifest records one), a manifest card has no row, or a status is unknown. It warns (without
+failing) when engine/phase has changed since the report was built.
+
+TSV columns:
+  name     the card as the deck lists it
+  status   supported    Phase reports every face supported; we have not tested it
+           checked      Phase reports it supported and our game test agrees
+           fixed        we changed engine/phase for it; the note names the test
+           false-alarm  Phase's census flagged it, a game test shows it works,
+                        and we removed the census row
+           gap          not fully supported; the note says what is missing
+           unknown      Phase has no definition for a face
+  team     "yes" when the card is in one of our decks (kind "ours")
+  note     for checked/fixed/false-alarm/gap from OVERRIDES; otherwise Phase's
+           own gap handlers, prefixed "census <class>:" when the face has a row
+           in crates/phase-ast/data/confirmed-misparses.toml
+  decks    deck file stems; ":sb" marks a deck that has it only in the sideboard
+  copies   main+sideboard copies across the manifest
+  legal    the card's legality in the format, from Phase's card data
+  wave     the earliest manifest wave that uses the card (blank if unset)
+  sim      Antikythera (simulation engine): "declared" when
+           engine/antikythera/cards has the card, else "missing". Shown for
+           visibility only; it does not change status.
 """
-import collections, hashlib, json, pathlib, re, sys
+import collections, hashlib, json, pathlib, re, subprocess, sys, unicodedata
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-MANIFEST = ROOT / "workspace" / "seed" / "standard-meta.json"
-OUT = ROOT / "harness" / "card-trust" / "phase-standard.tsv"
-META = ROOT / "harness" / "card-trust" / "phase-standard.json"
-BASICS = {"Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"}
+HERE = ROOT / "harness" / "card-trust"
+BASICS = {"Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes",
+          "Snow-Covered Plains", "Snow-Covered Island", "Snow-Covered Swamp",
+          "Snow-Covered Mountain", "Snow-Covered Forest", "Snow-Covered Wastes"}
+STATUSES = {"supported", "checked", "fixed", "false-alarm", "gap", "unknown"}
 T = "crates/engine/tests/integration/"
 
+FORMATS = {
+    "standard": {"manifest": "workspace/seed/standard-meta.json", "report": "phase-standard"},
+    "modern": {"manifest": "workspace/seed/modern-meta.json", "report": "phase-modern"},
+}
+
+# One table for every format: an engine fix or a test holds wherever the card is legal.
 OVERRIDES = {
     "The Theorist, Jace Beleren": ("false-alarm", T + "team_meta_the_theorist_bounce.rs"),
     "Spyglass Siren": ("false-alarm", T + "team_meta_triage.rs spyglass_siren_*"),
@@ -55,35 +84,73 @@ OVERRIDES = {
 }
 
 
+def fold(name):
+    """lower case without accents: deck sites write "Khazad-dum" for "Khazad-dûm"."""
+    return "".join(ch for ch in unicodedata.normalize("NFKD", name.lower()) if not unicodedata.combining(ch))
 
 
-def load_manifest():
-    manifest = json.loads(MANIFEST.read_text())
+def report_paths(fmt):
+    name = FORMATS[fmt]["report"]
+    return HERE / f"{name}.tsv", HERE / f"{name}.json"
+
+
+def load_manifest(fmt):
+    """-> (manifest id, deck digest, [(stem, ours, wave, text)])"""
+    path = ROOT / FORMATS[fmt]["manifest"]
+    manifest = json.loads(path.read_text())
+    if manifest.get("format", fmt) != fmt:
+        sys.exit(f"{path}: format is {manifest['format']!r}, expected {fmt!r}")
     digest = hashlib.sha256()
     decks = []
     for deck in sorted(manifest["decks"], key=lambda d: d["file"]):
-        path = MANIFEST.parent / deck["file"]
-        text = path.read_bytes()
+        deck_path = path.parent / deck["file"]
+        text = deck_path.read_bytes()
         digest.update(deck["file"].encode() + b"\0" + deck["kind"].encode() + b"\0" + text + b"\0")
-        decks.append((path.stem, deck["kind"] == "ours", text.decode()))
+        decks.append((deck_path.stem, deck["kind"] == "ours", deck.get("wave"), text.decode()))
     return manifest["id"], digest.hexdigest(), decks
 
 
 def deck_cards(decks):
-    """name -> (deck stems, in a team deck)"""
-    cards = collections.defaultdict(lambda: [set(), False])
-    for stem, ours, text in decks:
+    """name -> {"stems": {stem: in main}, "ours", "main", "side", "wave"}"""
+    cards = {}
+    for stem, ours, wave, text in decks:
+        side = False
         for line in text.splitlines():
             line = line.strip()
             if not line or line.startswith("#"):
                 continue
-            if line.lower().rstrip(":") in ("deck", "main", "maindeck", "sideboard"):
+            head = line.lower().rstrip(":")
+            if head in ("deck", "main", "maindeck", "sideboard"):
+                side = head == "sideboard"
                 continue
-            _, name = line.split(" ", 1)
-            if name not in BASICS:
-                cards[name][0].add(stem)
-                cards[name][1] |= ours
+            n, name = line.split(" ", 1)
+            if name in BASICS:
+                continue
+            c = cards.setdefault(name, {"stems": {}, "ours": False, "main": 0, "side": 0, "wave": None})
+            c["stems"][stem] = c["stems"].get(stem, False) or not side
+            c["ours"] |= ours
+            c["side" if side else "main"] += int(n.rstrip("xX"))
+            if wave is not None and (c["wave"] is None or wave < c["wave"]):
+                c["wave"] = wave
     return cards
+
+
+def census(phase):
+    """face key (lower case) -> census class, from confirmed-misparses.toml"""
+    text = (phase / "crates/phase-ast/data/confirmed-misparses.toml").read_text()
+    return {m.group(1).replace('\\"', '"'): m.group(2)
+            for m in re.finditer(r'\{ key = "((?:[^"\\]|\\.)*)", class = "(\w+)"', text)}
+
+
+def antikythera_names():
+    names = set()
+    for path in (ROOT / "engine/antikythera/cards").rglob("*.card"):
+        with path.open() as f:
+            m = re.match(r'card "(.*)" \{', f.readline())
+        if m:
+            names.add(fold(m.group(1)))
+            names.update(fold(m.group(1)).split(" // "))
+    return names
 
 
 def phase_version(phase):
@@ -91,91 +158,169 @@ def phase_version(phase):
     return m.group(1) if m else "unknown"
 
 
-def build(phase):
-    manifest_id, deck_digest, decks = load_manifest()
-    cov_path = phase / "client/public/coverage-data.json"
-    cov_bytes = cov_path.read_bytes()
-    cov = json.loads(cov_bytes)
-    sup, why = {}, {}
-    for c in cov["cards"]:
-        n = c["card_name"].lower()
-        sup[n] = sup.get(n, False) or c["supported"]
-        if not c["supported"]:
-            why[n] = "; ".join(g["handler"] for g in c.get("gap_details", []))
+def phase_tree():
+    """git tree id of engine/phase at HEAD, with "-dirty" if the work tree differs."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
+    tree = git("rev-parse", "HEAD:engine/phase")
+    if tree.returncode:
+        return None
+    dirty = git("status", "--porcelain", "--untracked-files=no", "--", "engine/phase").stdout.strip()
+    return tree.stdout.strip() + ("-dirty" if dirty else "")
 
-    def look(name):
-        faces = name.lower().split(" // ")
-        vals = [sup.get(f) for f in faces]
+
+def mtgjson_version(phase):
+    try:
+        meta = json.loads((phase / "data/mtgjson/Meta.json").read_text())
+        return meta.get("data", meta).get("version")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+class PhaseData:
+    """What Phase's generated data says about each face."""
+
+    def __init__(self, phase):
+        self.cov_bytes = (phase / "client/public/coverage-data.json").read_bytes()
+        self.card_bytes = (phase / "client/public/card-data.json").read_bytes()
+        self.sup, self.why = {}, {}
+        for c in json.loads(self.cov_bytes)["cards"]:
+            n = fold(c["card_name"])
+            self.sup[n] = self.sup.get(n, False) or c["supported"]
+            if not c["supported"]:
+                self.why[n] = "; ".join(g["handler"] for g in c.get("gap_details", []))
+        # every face of a card, keyed by any face name, and legality by face
+        self.faces, self.legal = {}, {}
+        for key, card in json.loads(self.card_bytes).items():
+            names = [fold(f["name"]) for f in card.get("faces", [])] or [fold(card["name"])]
+            for n in names + [fold(key)]:
+                self.faces.setdefault(n, names)
+                self.legal.setdefault(n, card.get("legalities", {}))
+        self.census = {fold(k): v for k, v in census(phase).items()}
+
+    def look(self, name):
+        """-> (supported True/False/None, Phase's reason, legality dict)"""
+        lname = fold(name)
+        faces = self.faces.get(lname) or self.faces.get(lname.split(" // ")[0]) or lname.split(" // ")
+        vals = [self.sup.get(f) for f in faces]
+        legal = self.legal.get(lname) or self.legal.get(faces[0]) or {}
         if any(v is None for v in vals):
-            return None, "no definition"
-        return all(vals), "; ".join(why.get(f, "") for f in faces if why.get(f))
+            return None, "no definition", legal
+        notes = []
+        for f in faces:
+            if f in self.census:
+                notes.append(f"census {self.census[f]}: {self.why.get(f, '')}".rstrip(": "))
+            elif self.why.get(f):
+                notes.append(self.why[f])
+        return all(vals), "; ".join(notes), legal
 
+
+def build(fmt, phase, data, sim_names):
+    manifest_id, deck_digest, decks = load_manifest(fmt)
+    out, meta_path = report_paths(fmt)
     rows, counts, team_counts = [], collections.Counter(), collections.Counter()
-    for name, (stems, ours) in sorted(deck_cards(decks).items()):
-        ok, reason = look(name)
+    for name, c in sorted(deck_cards(decks).items()):
+        ok, reason, legal = data.look(name)
         if name in OVERRIDES:
             status, note = OVERRIDES[name]
             if status in ("checked", "fixed", "false-alarm") and not ok:
                 status, note = "gap", f"expected supported after {status}, Phase says: {reason}"
+        elif ok is None:
+            status, note = "unknown", reason
         elif ok:
             status, note = "supported", ""
         else:
             status, note = "gap", reason
         counts[status] += 1
-        if ours:
+        if c["ours"]:
             team_counts[status] += 1
-        rows.append((name, status, "yes" if ours else "", note, " ".join(sorted(stems))))
-    with OUT.open("w") as f:
-        f.write("name\tstatus\tteam\tnote\tdecks\n")
+        stems = " ".join(s if main else s + ":sb" for s, main in sorted(c["stems"].items()))
+        sim = "declared" if all(f in sim_names for f in fold(name).split(" // ")) or fold(name) in sim_names else "missing"
+        rows.append((name, status, "yes" if c["ours"] else "", note, stems,
+                     f"{c['main']}+{c['side']}", legal.get(fmt, "unknown").lower(),
+                     "" if c["wave"] is None else str(c["wave"]), sim))
+    with out.open("w") as f:
+        f.write("name\tstatus\tteam\tnote\tdecks\tcopies\tlegal\twave\tsim\n")
         for r in rows:
             f.write("\t".join(r) + "\n")
     meta = {
-        "manifest": str(MANIFEST.relative_to(ROOT)),
+        "format": fmt,
+        "manifest": FORMATS[fmt]["manifest"],
         "manifest_id": manifest_id,
         "deck_digest": deck_digest,
         "phase_version": phase_version(phase),
-        "coverage_data_sha256": hashlib.sha256(cov_bytes).hexdigest(),
+        "phase_tree": phase_tree(),
+        "mtgjson_version": mtgjson_version(phase),
+        "card_data_sha256": hashlib.sha256(data.card_bytes).hexdigest(),
+        "coverage_data_sha256": hashlib.sha256(data.cov_bytes).hexdigest(),
         "cards": len(rows),
         "status_counts": dict(sorted(counts.items())),
         "team_status_counts": dict(sorted(team_counts.items())),
+        "not_legal": sorted(r[0] for r in rows if r[6] != "legal"),
+        "sim_missing": sorted(r[0] for r in rows if r[8] == "missing"),
     }
-    META.write_text(json.dumps(meta, indent=2) + "\n")
-    print(f"{OUT.relative_to(ROOT)}: {len(rows)} cards; " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+    meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
+    print(f"{out.relative_to(ROOT)}: {len(rows)} cards; " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
 
 
-def check():
-    """Exit 1 when the report no longer matches the seeded decks."""
-    manifest_id, deck_digest, decks = load_manifest()
+def check(fmt):
+    """-> list of problems with fmt's report"""
+    manifest_id, deck_digest, decks = load_manifest(fmt)
+    out, meta_path = report_paths(fmt)
+    if not meta_path.exists() or not out.exists():
+        return ["no report; run build_phase.py PHASE_DIR"]
     problems = []
-    if not META.exists() or not OUT.exists():
-        problems.append("no report; run build_phase.py PHASE_DIR")
-    else:
-        meta = json.loads(META.read_text())
-        if meta.get("manifest_id") != manifest_id or meta.get("deck_digest") != deck_digest:
-            problems.append(
-                f"seeded decks changed since the report was built "
-                f"(report {meta.get('manifest_id')}, manifest {manifest_id})"
-            )
-        have = {line.split("\t", 1)[0] for line in OUT.read_text().splitlines()[1:]}
-        missing = sorted(set(deck_cards(decks)) - have)
-        if missing:
-            problems.append(f"{len(missing)} seeded cards have no row: " + ", ".join(missing))
-        unknown = [line.split("\t", 2)[1] for line in OUT.read_text().splitlines()[1:]]
-        bad = sorted(set(unknown) - {"supported", "checked", "fixed", "false-alarm", "gap"})
-        if bad:
-            problems.append("unknown statuses: " + ", ".join(bad))
-    if problems:
-        print("phase-standard.tsv is stale:\n  " + "\n  ".join(problems), file=sys.stderr)
-        print("Rebuild: python3 -I harness/card-trust/build_phase.py PHASE_DIR", file=sys.stderr)
-        sys.exit(1)
-    print(f"phase-standard.tsv matches {manifest_id}")
+    manifest_path = ROOT / FORMATS[fmt]["manifest"]
+    for deck in json.loads(manifest_path.read_text())["decks"]:
+        want = deck.get("listSha256")
+        if want and hashlib.sha256((manifest_path.parent / deck["file"]).read_bytes()).hexdigest() != want:
+            problems.append(f"{deck['file']} no longer matches its listSha256 in the manifest")
+    meta = json.loads(meta_path.read_text())
+    if meta.get("manifest_id") != manifest_id or meta.get("deck_digest") != deck_digest:
+        problems.append(f"decks changed since the report was built "
+                        f"(report {meta.get('manifest_id')}, manifest {manifest_id})")
+    lines = out.read_text().splitlines()[1:]
+    have = {line.split("\t", 1)[0] for line in lines}
+    missing = sorted(set(deck_cards(decks)) - have)
+    if missing:
+        problems.append(f"{len(missing)} cards have no row: " + ", ".join(missing))
+    bad = sorted({line.split("\t", 2)[1] for line in lines} - STATUSES)
+    if bad:
+        problems.append("unknown statuses: " + ", ".join(bad))
+    tree = phase_tree()
+    if tree and meta.get("phase_tree") and tree != meta["phase_tree"]:
+        print(f"note: {out.name} was built from engine/phase tree {meta['phase_tree']}, "
+              f"now {tree}; rebuild if the change touches card behavior", file=sys.stderr)
+    return problems
 
 
 def main():
-    if sys.argv[1:] == ["--check"]:
-        check()
-    elif len(sys.argv) == 2:
-        build(pathlib.Path(sys.argv[1]))
+    args = sys.argv[1:]
+    fmts = list(FORMATS)
+    if "--format" in args:
+        i = args.index("--format")
+        fmts = [args[i + 1]]
+        if fmts[0] not in FORMATS:
+            sys.exit(f"unknown format {fmts[0]!r}; known: {', '.join(FORMATS)}")
+        del args[i:i + 2]
+    if args == ["--check"]:
+        failed = False
+        for fmt in fmts:
+            problems = check(fmt)
+            out = report_paths(fmt)[0].name
+            if problems:
+                failed = True
+                print(f"{out} is stale:\n  " + "\n  ".join(problems), file=sys.stderr)
+            else:
+                print(f"{out} matches {load_manifest(fmt)[0]}")
+        if failed:
+            print("Rebuild: python3 -I harness/card-trust/build_phase.py PHASE_DIR", file=sys.stderr)
+            sys.exit(1)
+    elif len(args) == 1 and not args[0].startswith("-"):
+        phase = pathlib.Path(args[0])
+        data, sim_names = PhaseData(phase), antikythera_names()
+        for fmt in fmts:
+            build(fmt, phase, data, sim_names)
     else:
         sys.exit(__doc__)
 

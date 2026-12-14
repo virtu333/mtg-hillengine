@@ -1,0 +1,273 @@
+name	status	team	note	decks	copies	legal	wave	sim
+Abhorrent Oculus	supported			grixis-reanimator	4+0	legal	4	declared
+Abstergo Entertainment	supported			eldrazi-tron	1+0	legal	3	declared
+Aether Spellbomb	supported			goryo-s-vengeance	1+0	legal	4	declared
+Aftermath Analyst	supported			amulet-titan	1+0	legal	3	declared
+Agatha's Soul Cauldron	supported			goryo-s-vengeance	2+0	legal	4	declared
+Ajani, Nacatl Pariah	supported			boros-energy	4+0	legal	1	declared
+All Is Dust	supported			eldrazi-tron	1+0	legal	3	declared
+Allosaurus Rider	supported			neobrand	4+0	legal	4	declared
+Amulet of Vigor	supported			amulet-titan	4+0	legal	3	declared
+Anthropological Mission	supported			goryo-s-vengeance	2+0	legal	4	declared
+Arboreal Grazer	supported			amulet-titan	4+0	legal	3	declared
+Archon of Cruelty	supported			grixis-reanimator	4+0	legal	4	declared
+Arena of Glory	supported			boros-energy	3+0	legal	1	declared
+Arid Mesa	supported			boros-energy izzet-prowess jeskai-energy rakdos-midrange ruby-storm	15+0	legal	1	declared
+Artist's Talent	supported			ruby-storm	1+0	legal	3	declared
+Atraxa, Grand Unifier	gap		census wrong_object: Misparse:wrong_object	neobrand	1+0	legal	4	declared
+Ba Sing Se	supported			amulet-titan:sb	0+1	legal	3	declared
+Blackcleave Cliffs	supported			rakdos-midrange	1+0	legal	2	declared
+Blood Crypt	supported			grixis-reanimator rakdos-midrange ruby-storm	5+0	legal	2	declared
+Blood Moon	supported			affinity:sb boros-energy rakdos-midrange	2+5	legal	1	declared
+Bloodstained Mire	supported			dimir-midrange grixis-reanimator izzet-prowess rakdos-midrange ruby-storm	17+0	legal	2	declared
+Boggart Trawler	supported			esper-blink	1+0	legal	4	declared
+Bojuka Bog	supported			amulet-titan:sb	0+1	legal	3	declared
+Boseiju, Who Endures	supported			amulet-titan neobrand	4+0	legal	3	declared
+Breeding Pool	supported			goryo-s-vengeance living-end neobrand	3+0	legal	4	declared
+Bridgeworks Battle	supported			neobrand	1+0	legal	4	declared
+Brotherhood's End	supported			living-end:sb ruby-storm:sb	0+2	legal	3	declared
+Captain James T. Kirk	supported			boros-energy	3+0	legal	1	declared
+Captain Marvel, Earth's Protector	fixed		power-up reduction only took off generic mana; colored mana in her cost now reduces colored mana (CR 702.193b, 118.7). team_meta_triage.rs captain_marvel_*	jeskai-energy:sb	0+2	legal	4	declared
+Castle Garenbrig	supported			amulet-titan	1+0	legal	3	declared
+Celestial Colonnade	supported			jeskai-energy	1+0	legal	4	declared
+Celestial Purge	supported			boros-energy:sb	0+1	legal	1	declared
+Chalice of the Void	supported			eldrazi-tron	3+0	legal	3	declared
+Cityscape Leveler	supported			eldrazi-tron:sb	0+1	legal	3	declared
+Clarion Conqueror	supported			living-end:sb	0+3	legal	4	declared
+Claws of Gix	supported			affinity	3+0	legal	1	declared
+Cling to Dust	supported			dimir-midrange	1+0	legal	3	declared
+Colossal Skyturtle	supported			living-end	1+0	legal	4	declared
+Commercial District	supported			living-end	1+0	legal	4	declared
+Consign to Memory	supported			affinity:sb dimir-midrange:sb esper-blink:sb grixis-reanimator:sb izzet-prowess:sb jeskai-energy:sb neobrand	4+19	legal	1	declared
+Cori-Steel Cutter	supported			izzet-prowess	4+0	legal	2	declared
+Counterspell	supported			dimir-midrange	3+0	legal	3	declared
+Crumbling Vestige	supported			amulet-titan	4+0	legal	3	declared
+Cultivator Colossus	supported			amulet-titan	1+0	legal	3	declared
+Damping Sphere	gap		Effect:effect_structure	affinity:sb esper-blink:sb grixis-reanimator:sb	0+6	legal	1	missing
+Dark Matter Manipulator	supported			rakdos-midrange	4+0	legal	2	declared
+Day's Undoing	supported			jeskai-energy	4+0	legal	4	declared
+Desperate Ritual	supported			ruby-storm	4+0	legal	3	declared
+Detective's Phoenix	supported			rakdos-midrange	4+0	legal	2	missing
+Devourer of Destiny	supported			eldrazi-tron	4+0	legal	3	declared
+Disciple of Freyalise	supported			neobrand	4+0	legal	4	declared
+Dismember	supported			amulet-titan:sb eldrazi-tron	2+2	legal	3	declared
+Disruptor Flute	supported			affinity:sb eldrazi-tron	1+2	legal	1	declared
+Dragon's Rage Channeler	supported			izzet-prowess	4+0	legal	2	declared
+Drown in the Loch	supported			dimir-midrange	1+0	legal	3	missing
+Dryad Arbor	supported			amulet-titan	1+0	legal	3	declared
+Echoing Deeps	supported			amulet-titan	1+0	legal	3	declared
+Eldrazi Temple	supported			eldrazi-tron	4+0	legal	3	declared
+Eldritch Evolution	supported			neobrand	4+0	legal	4	declared
+Elegant Parlor	supported			boros-energy jeskai-energy ruby-storm	4+0	legal	1	declared
+Elesh Norn, Grand Cenobite	supported			neobrand:sb	0+1	legal	4	declared
+Elvish Reclaimer	supported			amulet-titan:sb	0+1	legal	3	declared
+Emperor of Bones	supported			esper-blink grixis-reanimator	7+0	legal	4	declared
+Empty the Warrens	supported			ruby-storm:sb	0+1	legal	3	declared
+Emry, Lurker of the Loch	supported			affinity goryo-s-vengeance	6+0	legal	1	declared
+Endurance	supported			amulet-titan:sb living-end neobrand	5+1	legal	3	missing
+Engineered Explosives	supported			affinity dimir-midrange:sb	4+1	legal	1	declared
+Ensnaring Bridge	supported			eldrazi-tron:sb	0+1	legal	3	missing
+Ephemerate	supported			esper-blink	2+0	legal	4	declared
+Expedition Map	supported			eldrazi-tron	4+0	legal	3	declared
+Expressive Iteration	supported			izzet-prowess	3+0	legal	2	declared
+Extinguisher Battleship	supported			eldrazi-tron:sb	0+1	legal	3	declared
+Faithless Looting	supported			grixis-reanimator	4+0	legal	4	declared
+Famished Worldsire	supported			amulet-titan	1+0	legal	3	declared
+Fatal Push	supported			dimir-midrange esper-blink goryo-s-vengeance:sb grixis-reanimator rakdos-midrange	13+5	legal	2	missing
+Fear of Missing Out	supported			rakdos-midrange	4+0	legal	2	declared
+Fiery Islet	supported			affinity izzet-prowess	6+0	legal	1	declared
+Flickerwisp	supported			esper-blink	3+0	legal	4	declared
+Flooded Strand	supported			boros-energy esper-blink jeskai-energy neobrand	12+0	legal	1	declared
+Force of Negation	supported			dimir-midrange goryo-s-vengeance:sb living-end	8+2	legal	3	declared
+Force of Vigor	supported			amulet-titan:sb living-end:sb	0+5	legal	3	declared
+Galvanic Blast	supported			affinity:sb	0+2	legal	1	declared
+Galvanic Discharge	gap		census wrong_object: Misparse:wrong_object	boros-energy jeskai-energy	8+0	legal	1	declared
+Geier Reach Sanitarium	supported			jeskai-energy	1+0	legal	4	declared
+Generous Ent	supported			living-end neobrand	5+0	legal	4	declared
+Genesis Device	supported			amulet-titan	3+0	legal	3	declared
+Ghalta, Stampede Tyrant	supported			neobrand	3+0	legal	4	declared
+Glaring Fleshraker	supported			eldrazi-tron	3+0	legal	3	declared
+Glistening Deluge	supported			rakdos-midrange:sb	0+2	legal	2	declared
+Goblin Bombardment	supported			boros-energy	3+0	legal	1	declared
+Godless Shrine	supported			esper-blink	2+0	legal	4	declared
+Goryo's Vengeance	supported			goryo-s-vengeance	4+0	legal	4	declared
+Grafdigger's Cage	supported			affinity:sb eldrazi-tron:sb	0+2	legal	1	declared
+Grapeshot	supported			ruby-storm:sb	0+1	legal	3	declared
+Green Sun's Zenith	supported			amulet-titan	3+0	legal	3	declared
+Grinding Station	supported			goryo-s-vengeance	2+0	legal	4	declared
+Griselbrand	supported			goryo-s-vengeance neobrand	5+0	legal	4	declared
+Gruul Turf	supported			amulet-titan	4+0	legal	3	declared
+Guide of Souls	supported			boros-energy	4+0	legal	1	declared
+Hallowed Fountain	supported			esper-blink jeskai-energy	3+0	legal	4	declared
+Hanweir Battlements	supported			amulet-titan	1+0	legal	3	declared
+Harbinger of the Seas	supported			dimir-midrange goryo-s-vengeance:sb	2+3	legal	3	declared
+Haywire Mite	supported			goryo-s-vengeance:sb	0+1	legal	4	declared
+Hedge Maze	supported			living-end neobrand	4+0	legal	4	declared
+Hex Magic	supported			ruby-storm	4+0	legal	3	declared
+High Noon	supported			boros-energy:sb esper-blink:sb	0+5	legal	1	declared
+Hooting Mandrills	supported			neobrand	1+2	legal	4	declared
+Inevitable Betrayal	supported			living-end:sb	0+2	legal	4	declared
+Ingot Chewer	supported			rakdos-midrange:sb	0+1	legal	2	declared
+Inquisition of Kozilek	supported			rakdos-midrange:sb	0+1	legal	2	declared
+Insidious Fungus	supported			amulet-titan:sb	0+1	legal	3	declared
+Into the Flood Maw	supported			izzet-prowess:sb neobrand:sb	0+3	legal	2	declared
+Jace, the Mind Sculptor	supported			jeskai-energy	1+0	legal	4	declared
+Kaito, Bane of Nightmares	supported			dimir-midrange	1+0	legal	3	declared
+Kappa Cannoneer	supported			affinity	4+0	legal	1	declared
+Karn, Argent Defender	supported			eldrazi-tron:sb	0+2	legal	3	declared
+Karn, the Great Creator	supported			eldrazi-tron	4+0	legal	3	declared
+Kozilek's Command	supported			eldrazi-tron	4+0	legal	3	declared
+Lava Dart	supported			izzet-prowess	4+0	legal	2	declared
+Leyline of the Void	supported			dimir-midrange:sb	0+4	legal	3	declared
+Lightning Bolt	supported			boros-energy izzet-prowess rakdos-midrange	10+0	legal	1	declared
+Liquimetal Coating	supported			eldrazi-tron:sb	0+1	legal	3	declared
+Living End	supported			living-end	3+0	legal	4	declared
+Manamorphose	supported			ruby-storm	4+0	legal	3	declared
+Marsh Flats	supported			boros-energy esper-blink rakdos-midrange	12+0	legal	1	declared
+Meltdown	supported			grixis-reanimator:sb izzet-prowess:sb rakdos-midrange:sb	0+5	legal	2	declared
+Metallic Rebuke	supported			affinity goryo-s-vengeance:sb	2+3	legal	1	declared
+Meticulous Archive	supported			esper-blink jeskai-energy	2+0	legal	4	declared
+Minamo, School at Water's Edge	supported			goryo-s-vengeance	1+0	legal	4	declared
+Mind Stone	supported			eldrazi-tron	4+0	legal	3	declared
+Mirrorpool	supported			amulet-titan	1+0	legal	3	declared
+Mishra's Bauble	supported			affinity goryo-s-vengeance izzet-prowess rakdos-midrange	16+0	legal	1	declared
+Misty Rainforest	supported			dimir-midrange goryo-s-vengeance living-end neobrand	10+0	legal	3	declared
+Monastery Swiftspear	supported			izzet-prowess	4+0	legal	2	declared
+Monumental Henge	supported			jeskai-energy	1+0	legal	4	declared
+Moonshadow	supported			rakdos-midrange	4+0	legal	2	declared
+Mox Amber	supported			goryo-s-vengeance	3+0	legal	4	declared
+Mox Opal	supported			affinity goryo-s-vengeance	8+0	legal	1	declared
+Murktide Regent	supported			dimir-midrange	1+0	legal	3	declared
+Mutagenic Growth	supported			izzet-prowess	4+0	legal	2	declared
+Mystical Dispute	supported			affinity:sb dimir-midrange:sb goryo-s-vengeance:sb grixis-reanimator:sb izzet-prowess:sb jeskai-energy:sb living-end:sb neobrand:sb	0+20	legal	1	declared
+Narset, Parter of Veils	supported			jeskai-energy	4+0	legal	4	declared
+Natural State	supported			neobrand:sb	0+2	legal	4	declared
+Nature's Claim	supported			neobrand:sb	0+2	legal	4	declared
+Neoform	gap		census missing_effect: Misparse:missing_effect	neobrand	4+0	legal	4	declared
+Nethergoyf	gap		census cost_wrong: Effect:unknown; Misparse:cost_wrong	rakdos-midrange	4+0	legal	2	missing
+Nihil Spellbomb	supported			rakdos-midrange	1+1	legal	2	declared
+Nourishing Shoal	supported			neobrand	1+0	legal	4	missing
+Ob Nixilis, the Adversary	gap		census cost_wrong: Misparse:cost_wrong	rakdos-midrange:sb	0+2	legal	2	missing
+Obsidian Charmaw	gap		census dropped_qualifier: Effect:static_structure; Misparse:dropped_qualifier	boros-energy:sb rakdos-midrange:sb	0+5	legal	1	declared
+Ocelot Pride	supported			boros-energy	4+0	legal	1	declared
+Oliphaunt	supported			living-end	4+0	legal	4	declared
+Orcish Bowmasters	supported			dimir-midrange	2+0	legal	3	declared
+Orim's Chant	supported			jeskai-energy	4+0	legal	4	declared
+Otawara, Soaring City	supported			amulet-titan:sb dimir-midrange goryo-s-vengeance	2+1	legal	3	declared
+Overlord of the Balemurk	supported			esper-blink	4+0	legal	4	declared
+Pact of Negation	supported			neobrand	3+0	legal	4	declared
+Past in Flames	supported			ruby-storm	3+1	legal	3	declared
+Persist	supported			grixis-reanimator	4+0	legal	4	declared
+Pest Control	supported			esper-blink	2+0	legal	4	declared
+Phelia, Exuberant Shepherd	supported			esper-blink	4+0	legal	4	declared
+Pinnacle Emissary	supported			affinity	4+0	legal	1	declared
+Pithing Needle	supported			affinity goryo-s-vengeance:sb	1+1	legal	1	declared
+Planar Genesis	gap		census missing_effect: Effect:dig_conditional_second_keep_unsupported_shape; Misparse:missing_effect	neobrand	4+0	legal	4	declared
+Polluted Delta	supported			dimir-midrange esper-blink goryo-s-vengeance grixis-reanimator neobrand	14+0	legal	3	declared
+Preordain	supported			affinity izzet-prowess	6+0	legal	1	declared
+Primeval Titan	supported			amulet-titan	3+0	legal	3	declared
+Prismatic Ending	supported			boros-energy:sb jeskai-energy ruby-storm:sb	1+5	legal	1	declared
+Psychic Frog	supported			dimir-midrange goryo-s-vengeance grixis-reanimator	12+0	legal	3	declared
+Pyretic Ritual	supported			ruby-storm	4+0	legal	3	declared
+Pyroclasm	supported			grixis-reanimator:sb	0+2	legal	4	declared
+Quantum Riddler	supported			dimir-midrange esper-blink grixis-reanimator	9+1	legal	3	declared
+Ragavan, Nimble Pilferer	supported			boros-energy	4+0	legal	1	declared
+Ral, Monsoon Mage	supported			ruby-storm	4+0	legal	3	declared
+Raucous Theater	supported			grixis-reanimator rakdos-midrange ruby-storm	3+0	legal	2	declared
+Reckless Impulse	supported			ruby-storm	4+0	legal	3	declared
+Rest in Peace	supported			boros-energy:sb	0+1	legal	1	declared
+Roiling Canopy	supported			amulet-titan	1+0	legal	3	declared
+Ruby Medallion	supported			ruby-storm	4+0	legal	3	declared
+Sacred Foundry	supported			boros-energy jeskai-energy living-end ruby-storm	6+0	legal	1	declared
+Salvage Titan	supported			affinity	1+0	legal	1	declared
+Sanctifier en-Vec	gap		census dropped_qualifier: Misparse:dropped_qualifier	boros-energy:sb esper-blink:sb jeskai-energy:sb	0+6	legal	1	missing
+Sanctum Prelate	gap		Swallow:DynamicQty	jeskai-energy:sb	0+2	legal	4	declared
+Scalding Tarn	supported			goryo-s-vengeance grixis-reanimator izzet-prowess jeskai-energy neobrand ruby-storm	10+0	legal	2	declared
+Scapeshift	supported			amulet-titan	4+0	legal	3	declared
+Seasoned Cryomancer	fixed		the reflexive 'tap up to that many target creatures and stun them' after discarding wasn't parsed; 'that many' counts nonland discards (CR 603.12). team_meta_triage.rs seasoned_cryomancer_*	living-end	2+0	legal	4	declared
+Seasoned Pyromancer	supported			boros-energy	3+0	legal	1	declared
+Sewer-veillance Cam	supported			goryo-s-vengeance	2+0	legal	4	declared
+Shadowspear	supported			affinity	1+0	legal	1	declared
+Shadowy Backstreet	supported			esper-blink	1+0	legal	4	declared
+Shardless Agent	supported			living-end	4+0	legal	4	declared
+Shifting Woodland	supported			amulet-titan	1+0	legal	3	declared
+Shivan Reef	supported			affinity	2+0	legal	1	declared
+Silence	supported			jeskai-energy	3+0	legal	4	declared
+Simic Growth Chamber	supported			amulet-titan	3+0	legal	3	declared
+Sink into Stupor	supported			affinity dimir-midrange living-end	4+0	legal	1	declared
+Skateboard	supported			affinity goryo-s-vengeance	2+0	legal	1	declared
+Slickshot Show-Off	supported			izzet-prowess	4+0	legal	2	declared
+Solitude	supported			esper-blink jeskai-energy	6+0	legal	4	declared
+Soul-Guide Lantern	supported			goryo-s-vengeance:sb	0+1	legal	4	declared
+Spell Pierce	supported			grixis-reanimator izzet-prowess:sb	2+2	legal	2	declared
+Spell Snare	supported			dimir-midrange	2+0	legal	3	declared
+Spelunking	supported			amulet-titan	4+0	legal	3	declared
+Spirebluff Canal	supported			affinity	4+0	legal	1	declared
+Steam Vents	supported			affinity grixis-reanimator izzet-prowess jeskai-energy living-end	7+0	legal	1	declared
+Stern Scolding	supported			dimir-midrange:sb	0+1	legal	3	declared
+Stock Up	supported			jeskai-energy	1+0	legal	4	declared
+Stomping Ground	supported			living-end	1+0	legal	4	declared
+Street Wraith	supported			living-end rakdos-midrange	8+0	legal	2	declared
+Striped Riverwinder	supported			living-end	2+0	legal	4	declared
+Subtlety	supported			dimir-midrange living-end	7+0	legal	3	declared
+Summoner's Pact	supported			amulet-titan neobrand	6+0	legal	3	declared
+Surgical Extraction	gap		census target_wrong: Misparse:target_wrong; ParseWarning:target-fallback	grixis-reanimator:sb	0+1	legal	4	declared
+Swan Song	supported			affinity:sb	0+1	legal	1	declared
+Tamiyo, Inquisitive Student	supported			dimir-midrange goryo-s-vengeance	6+0	legal	3	declared
+Teferi, Hero of Dominaria	supported			jeskai-energy	1+0	legal	4	declared
+Teferi, Time Raveler	supported			esper-blink jeskai-energy living-end:sb	6+3	legal	4	declared
+Temple Garden	supported			living-end	1+0	legal	4	declared
+The Filigree Sylex	supported			eldrazi-tron:sb	0+1	legal	3	declared
+The Mind Stone	supported			jeskai-energy	1+0	legal	4	declared
+The Stone Brain	supported			eldrazi-tron:sb	0+1	legal	3	declared
+The Underworld Cookbook	supported			goryo-s-vengeance	1+0	legal	4	declared
+The Wandering Emperor	supported			jeskai-energy:sb	0+1	legal	4	declared
+The Wandering Minstrel	gap		census wrong_object: Misparse:wrong_object	amulet-titan:sb	0+1	legal	3	declared
+Theorist's Sanctum	supported			dimir-midrange	1+0	legal	3	declared
+Thought Scour	supported			grixis-reanimator	3+0	legal	4	declared
+Thought-Knot Seer	supported			eldrazi-tron	2+0	legal	3	declared
+Thoughtseize	supported			dimir-midrange esper-blink goryo-s-vengeance:sb grixis-reanimator rakdos-midrange ruby-storm:sb	16+6	legal	2	declared
+Thraben Charm	supported			boros-energy	1+0	legal	1	declared
+Thundering Falls	supported			grixis-reanimator izzet-prowess jeskai-energy living-end	4+0	legal	2	declared
+Tolaria West	supported			amulet-titan	1+0	legal	3	declared
+Tormod's Crypt	supported			affinity eldrazi-tron:sb izzet-prowess:sb	4+3	legal	1	declared
+Torpor Orb	supported			eldrazi-tron:sb	0+2	legal	3	declared
+Toxic Deluge	supported			dimir-midrange:sb	0+1	legal	3	declared
+Trinisphere	supported			amulet-titan:sb eldrazi-tron:sb	0+4	legal	3	declared
+Troll of Khazad-dum	supported			rakdos-midrange	2+0	legal	2	declared
+Tune the Narrative	supported			jeskai-energy	3+0	legal	4	declared
+Twinned Vision	supported			ruby-storm	2+0	legal	3	declared
+Ugin's Labyrinth	supported			eldrazi-tron	4+0	legal	3	declared
+Ugin, Eye of the Storms	supported			eldrazi-tron	4+0	legal	3	declared
+Undercity Sewers	supported			dimir-midrange esper-blink goryo-s-vengeance grixis-reanimator	5+0	legal	3	declared
+Unearth	supported			grixis-reanimator	4+0	legal	4	declared
+Unholy Heat	supported			izzet-prowess:sb rakdos-midrange	2+4	legal	2	declared
+Ureni, the Song Unending	supported			neobrand	1+0	legal	4	declared
+Urza's Mine	supported			eldrazi-tron	4+0	legal	3	declared
+Urza's Power Plant	supported			eldrazi-tron	4+0	legal	3	declared
+Urza's Saga	supported			affinity amulet-titan goryo-s-vengeance	12+0	legal	1	declared
+Urza's Tower	supported			eldrazi-tron	4+0	legal	3	declared
+Valakut Awakening	supported			living-end ruby-storm	3+0	legal	3	declared
+Veil of Summer	supported			neobrand	1+3	legal	4	missing
+Verdant Catacombs	supported			dimir-midrange	1+0	legal	3	declared
+Vesuva	supported			amulet-titan	1+0	legal	3	declared
+Vexing Bauble	supported			amulet-titan:sb grixis-reanimator:sb	0+3	legal	3	declared
+Violent Outburst	supported			living-end	4+0	legal	4	declared
+Violent Urge	gap		census condition_wrong: Misparse:condition_wrong	izzet-prowess	3+0	legal	2	declared
+Voice of Victory	supported			boros-energy	4+0	legal	1	declared
+Waker of Waves	supported			living-end	1+0	legal	4	declared
+Walking Ballista	supported			eldrazi-tron:sb	0+1	legal	3	declared
+Warping Wail	supported			eldrazi-tron	2+0	legal	3	declared
+Watery Grave	supported			dimir-midrange esper-blink goryo-s-vengeance grixis-reanimator	8+0	legal	3	declared
+Weapons Manufacturing	supported			affinity	4+0	legal	1	declared
+Wear // Tear	supported			boros-energy:sb ruby-storm:sb	0+4	legal	1	declared
+Welding Jar	supported			affinity	2+0	legal	1	declared
+Whipflare	supported			affinity:sb	0+2	legal	1	declared
+Wish	gap		census missing_effect: Misparse:missing_effect	ruby-storm	2+0	legal	3	declared
+Wistfulness	supported			living-end	4+0	legal	4	declared
+Witch Enchanter	supported			esper-blink	4+0	legal	4	declared
+Wooded Foothills	supported			neobrand ruby-storm	4+0	legal	3	declared
+Wrath of the Skies	supported			boros-energy:sb esper-blink:sb jeskai-energy	3+6	legal	1	declared
+Wrenn's Resolve	supported			ruby-storm	4+0	legal	3	declared
+Xenagos, God of Revels	supported			neobrand	1+0	legal	4	declared
+Yavimaya, Cradle of Growth	supported			amulet-titan	1+0	legal	3	declared

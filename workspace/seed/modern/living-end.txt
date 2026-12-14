@@ -1,0 +1,38 @@
+# living-end: MTGGoldfish Modern archetype page, featured list, fetched 2026-12-14
+# (https://www.mtggoldfish.com/archetype/modern-living-end). Metagame share 3.0% of 1447 decks, 30 days.
+# Modern Challenge 32 2026-12-12, 1st Place, 8-1, 2026-12-12. https://www.mtggoldfish.com/deck/8071001
+1 Breeding Pool
+1 Colossal Skyturtle
+1 Commercial District
+4 Endurance
+4 Force of Negation
+1 Forest
+3 Generous Ent
+1 Hedge Maze
+1 Island
+3 Living End
+4 Misty Rainforest
+4 Oliphaunt
+1 Sacred Foundry
+2 Seasoned Cryomancer
+4 Shardless Agent
+1 Sink into Stupor
+1 Steam Vents
+1 Stomping Ground
+4 Street Wraith
+2 Striped Riverwinder
+4 Subtlety
+1 Temple Garden
+1 Thundering Falls
+1 Valakut Awakening
+4 Violent Outburst
+1 Waker of Waves
+4 Wistfulness
+
+sideboard
+1 Brotherhood's End
+3 Clarion Conqueror
+3 Force of Vigor
+2 Inevitable Betrayal
+4 Mystical Dispute
+2 Teferi, Time Raveler
