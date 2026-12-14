@@ -141,6 +141,26 @@ export interface Match {
   createdAt: string;
 }
 
+/**
+ * A player's note on one game, written on the game table's result screen. Games are reported
+ * when the match ends, so a note can arrive before its match exists: it waits here, keyed by
+ * the engine's match key (the record id without its seed, e.g. "ABCD-3"), and is copied into
+ * the match's game when both are there. The game keeps one line per player ("Sam: ...").
+ */
+export interface GameNote {
+  id: Id;
+  /** The engine's record id up to the seed: game code and generation. */
+  key: string;
+  game: number;
+  player: string;
+  note: string;
+  /** The writer's own loss reason for a game they lost. See LOSS_REASONS. */
+  lossReason?: string;
+  matchId?: Id;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** A recorded voice note about a match or one of its games. Audio lives in DATA_DIR/voice. */
 export interface VoiceNote {
   id: Id;
