@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
 import { Store } from './store.ts';
 import { loadCards } from './cards.ts';
+import { seedDecks } from './seed.ts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = process.env.DATA_DIR ?? path.join(root, 'data');
@@ -13,6 +14,10 @@ mkdirSync(dataDir, { recursive: true });
 
 const store = new Store(path.join(dataDir, 'workspace.sqlite'));
 const cards = loadCards(process.env.CARDS_FILE ?? path.join(dataDir, 'cards.json'));
+// Starting decks, added once. A failure here should not keep the workspace down.
+if (process.env.SEED_DECKS !== '0') {
+  try { seedDecks(store, cards, path.join(root, 'seed', 'standard-meta.json')); } catch (e) { console.error('Starting decks not loaded:', e); }
+}
 const app = createApp({ store, cards, teamPassword: process.env.TEAM_PASSWORD || undefined, voiceDir: path.join(dataDir, 'voice') });
 
 if (process.env.NODE_ENV === 'production') {

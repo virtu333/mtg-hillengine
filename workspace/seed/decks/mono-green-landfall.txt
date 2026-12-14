@@ -1,0 +1,26 @@
+# mono-green-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14
+# (https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe). Metagame share 6.1%.
+# The site's featured list for the archetype, not a specific player's.
+3 Ba Sing Se
+2 Bushwhack
+4 Carnivorous Cultivator
+4 Earthbender Ascension
+4 Elven Passage
+1 Escape Tunnel
+4 Fabled Passage
+14 Forest
+4 Icetill Explorer
+4 Llanowar Elves
+2 Lumbering Worldwagon
+3 Mightform Harmonizer
+3 Mossborn Hydra
+4 Sapling Nursery
+4 Sazh's Chocobo
+
+sideboard
+3 Defend the Rider
+4 Hard-Hitting Question
+3 Karn, Argent Defender
+1 Mossborn Hydra
+2 Sandman, Shifting Scoundrel
+2 Test of Courage

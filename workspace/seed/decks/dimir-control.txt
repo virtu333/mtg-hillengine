@@ -1,0 +1,38 @@
+# dimir-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14
+# (https://www.mtggoldfish.com/archetype/standard-dimir-control-woe). Metagame share 4.8%.
+# The site's featured list for the archetype, not a specific player's.
+2 Bitter Triumph
+2 Cavern of Souls
+2 Deadly Cover-Up
+4 Deceit
+1 Emeritus of Ideation
+4 Gloomlake Verge
+1 M.O.D.O.K.
+3 Multiversal Passage
+4 Requiting Hex
+3 Restless Reef
+3 Salt Vampire
+3 Seasoned Cryomancer
+3 Shipwreck Marsh
+1 Sphinx of False Conclusions
+4 Superior Spider-Man
+3 Swamp
+3 The Theorist, Jace Beleren
+1 The Unicomplex
+2 Three Steps Ahead
+2 Uldaros Theorix
+3 Undercity Sewers
+2 Vraska's Final Mercy
+4 Watery Grave
+
+sideboard
+2 Day of Black Sun
+1 Disdainful Stroke
+2 Duress
+1 Emeritus of Ideation
+1 Engineered Explosives
+2 Flashfreeze
+1 Harvester of Misery
+1 M.O.D.O.K.
+1 Negate
+3 Spell Snare
