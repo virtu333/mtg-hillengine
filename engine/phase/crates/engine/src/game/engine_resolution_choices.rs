@@ -10522,7 +10522,9 @@ pub(super) fn handle_resolution_choice(
             // authority here, and this is the seam that enforces it (the client's
             // `allow_arbitrary` projection is a hint, not a check).
             if let ChoiceType::CardName {
-                options: domain, ..
+                options: domain,
+                characteristic,
+                ..
             } = &choice_type
             {
                 if domain.is_empty() {
@@ -10536,6 +10538,19 @@ pub(super) fn handle_resolution_choice(
                             "Invalid card name '{}'",
                             choice
                         )));
+                    }
+                    // CR 201.4a: "choose a land card name" accepts only the name
+                    // of a land card (Petrified Hamlet).
+                    if let Some(characteristic) = characteristic {
+                        if !crate::game::effects::choose::card_name_has_characteristic(
+                            state,
+                            &choice,
+                            characteristic,
+                        ) {
+                            return Err(EngineError::InvalidAction(format!(
+                                "'{choice}' is not the name of a card of the required type"
+                            )));
+                        }
                     }
                 } else if !options.contains(&choice) {
                     return Err(EngineError::InvalidAction(format!(

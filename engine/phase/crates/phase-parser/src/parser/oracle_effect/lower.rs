@@ -8255,7 +8255,7 @@ pub(super) fn strip_each_scope_who_does_subject(text: &str) -> Option<(PlayerFil
 /// card prints that construction.
 pub(super) fn strip_each_scope_who_didnt_verb_filter_this_way_subject(
     text: &str,
-) -> Option<(PlayerFilter, TargetFilter, String)> {
+) -> Option<(PlayerFilter, TargetFilter, u32, String)> {
     let lower = text.to_lowercase();
     nom_on_lower(text, &lower, |i| {
         let (i, scope) = alt((
@@ -8270,28 +8270,96 @@ pub(super) fn strip_each_scope_who_didnt_verb_filter_this_way_subject(
             value(PlayerFilter::All, tag("each player who ")),
         ))
         .parse(i)?;
-        let (i, _) = alt((tag("didn't "), tag("did not "))).parse(i)?;
-        let (i, _) = alt((tag("discard "), tag("sacrifice "))).parse(i)?;
-        let (i, _) = alt((tag("a "), tag("an "))).parse(i)?;
-        let (filter, after_filter) = parse_type_phrase_folding(i);
-        if matches!(filter, TargetFilter::Any) {
-            return Err(oracle_err(i));
-        }
-        let (i, _) = opt(preceded(multispace0, tag("this way"))).parse(after_filter)?;
-        let (i, _) = preceded(opt(tag(",")), opt(multispace1)).parse(i)?;
-        let (_, _) = not(alt((
-            tag("this turn"),
-            tag("this way"),
-            tag("or "),
-            tag("and "),
-        )))
-        .parse(i)?;
-        if i.is_empty() {
-            return Err(oracle_err(i));
-        }
-        Ok((i, (scope, filter)))
+        let (i, (filter, count)) = parse_didnt_verb_filter_this_way(i)?;
+        Ok((i, (scope, filter, count)))
     })
-    .map(|((scope, filter), rest)| (scope, filter, rest.to_string()))
+    .map(|((scope, filter, count), rest)| (scope, filter, count, rest.to_string()))
+}
+
+/// CR 608.2c + CR 109.5: Prepositional sibling of
+/// [`strip_each_scope_who_didnt_verb_filter_this_way_subject`]: "For each
+/// opponent who didn't discard two nonland cards this way, you draw a card."
+/// (Garruk, Veiled Butcher). The body is a full clause whose "you" is the
+/// ability's controller, run once per scoped player whose own discard or
+/// sacrifice moved fewer than `count` objects matching the filter.
+pub(super) fn strip_for_each_scope_who_didnt_verb_filter_this_way(
+    text: &str,
+) -> Option<(PlayerFilter, TargetFilter, u32, String)> {
+    let lower = text.to_lowercase();
+    nom_on_lower(text, &lower, |i| {
+        let (i, scope) = alt((
+            value(PlayerFilter::Opponent, tag("for each opponent who ")),
+            value(PlayerFilter::All, tag("for each player who ")),
+        ))
+        .parse(i)?;
+        let (i, (filter, count)) = parse_didnt_verb_filter_this_way(i)?;
+        Ok((i, (scope, filter, count)))
+    })
+    .map(|((scope, filter, count), rest)| (scope, filter, count, rest.to_string()))
+}
+
+/// "didn't / did not <discard|sacrifice> <a|an|N> <filter> [this way][,] "
+/// followed by a non-empty body. Returns the filter and the count the scoped
+/// player had to move ("a" is one). The body guard rejects the adjacent
+/// grammar the anaphor used to exclude: a trailing "this turn" window, a
+/// leaked second "this way", and "or"/"and" coordinations.
+fn parse_didnt_verb_filter_this_way(i: &str) -> OracleResult<'_, (TargetFilter, u32)> {
+    let (i, _) = alt((tag("didn't "), tag("did not "))).parse(i)?;
+    let (i, _) = alt((tag("discard "), tag("sacrifice "))).parse(i)?;
+    let (i, count) = alt((
+        value(1u32, alt((tag("a "), tag("an ")))),
+        terminated(nom_primitives::parse_number, tag(" ")),
+    ))
+    .parse(i)?;
+    if count == 0 {
+        return Err(oracle_err(i));
+    }
+    let (filter, after_filter) = parse_type_phrase_folding(i);
+    if matches!(filter, TargetFilter::Any) {
+        return Err(oracle_err(i));
+    }
+    let (i, _) = opt(preceded(multispace0, tag("this way"))).parse(after_filter)?;
+    let (i, _) = preceded(opt(tag(",")), opt(multispace1)).parse(i)?;
+    let (_, _) = not(alt((
+        tag("this turn"),
+        tag("this way"),
+        tag("or "),
+        tag("and "),
+    )))
+    .parse(i)?;
+    if i.is_empty() {
+        return Err(oracle_err(i));
+    }
+    Ok((i, (filter, count)))
+}
+
+/// CR 608.2c: the gate for "who didn't <verb> <count> <filter> this way" —
+/// true when the scoped player's own zone change moved fewer than `count`
+/// objects matching `filter`. One object keeps the `ZoneChangedThisWay` reading
+/// (Kroxa); a larger count compares the number of matching moved objects.
+pub(super) fn didnt_move_this_way_condition(filter: TargetFilter, count: u32) -> AbilityCondition {
+    if count == 1 {
+        return AbilityCondition::Not {
+            condition: Box::new(AbilityCondition::ZoneChangedThisWay {
+                filter,
+                destination: None,
+                arrival_controller: None,
+            }),
+        };
+    }
+    AbilityCondition::QuantityCheck {
+        lhs: QuantityExpr::Ref {
+            qty: QuantityRef::ObjectCount {
+                filter: TargetFilter::And {
+                    filters: vec![TargetFilter::LastZoneChanged, filter],
+                },
+            },
+        },
+        comparator: Comparator::LT,
+        rhs: QuantityExpr::Fixed {
+            value: count as i32,
+        },
+    }
 }
 
 /// CR 608.2e + CR 608.2c + CR 101.3: Strip a leading "For each opponent who

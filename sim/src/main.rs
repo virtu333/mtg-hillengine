@@ -74,6 +74,10 @@ enum Cmd {
         /// Guide file from the workspace (`npm run sim:guides`). Repeatable.
         #[arg(long = "guides")]
         guides: Vec<PathBuf>,
+        /// Threat and engine copies the default plan may take out (0: only
+        /// situational cards go out).
+        #[arg(long = "core-outs", default_value_t = board::DEFAULT_CORE_OUTS)]
+        core_outs: usize,
     },
     /// Print each deck's sideboard plan against each other deck.
     Board {
@@ -83,6 +87,8 @@ enum Cmd {
         board: String,
         #[arg(long = "guides")]
         guides: Vec<PathBuf>,
+        #[arg(long = "core-outs", default_value_t = board::DEFAULT_CORE_OUTS)]
+        core_outs: usize,
     },
 }
 
@@ -112,11 +118,11 @@ fn main() {
 }
 
 fn real_main() -> Result<(), String> {
-    let (decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides) = match Cli::parse().cmd {
-        Cmd::Run { decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides } => {
-            (decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides)
+    let (decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides, core_outs) = match Cli::parse().cmd {
+        Cmd::Run { decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides, core_outs } => {
+            (decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides, core_outs)
         }
-        Cmd::Board { decks, board, guides } => return print_boards(&decks, &board, &guides),
+        Cmd::Board { decks, board, guides, core_outs } => return print_boards(&decks, &board, &guides, core_outs),
     };
     let mode = board::Mode::parse(&board).expect("clap checked");
     let library = board::Library::load(&guides)?;
@@ -153,7 +159,7 @@ fn real_main() -> Result<(), String> {
     let sides: Vec<Side> = loaded.iter().zip(&pilots).map(|(deck, pilot)| Side { deck, pilot }).collect();
 
     let bo3 = unit == "bo3";
-    let plan = |me: usize, opp: usize| bo3.then(|| board::plan(&pool, &library, mode, &loaded[me], &loaded[opp]));
+    let plan = |me: usize, opp: usize| bo3.then(|| board::plan(&pool, &library, mode, core_outs, &loaded[me], &loaded[opp]));
     let mut studies = Vec::new();
     for i in 0..sides.len() {
         for j in i + 1..sides.len() {
@@ -220,7 +226,7 @@ fn real_main() -> Result<(), String> {
     Ok(())
 }
 
-fn print_boards(decks: &[PathBuf], board: &str, guides: &[PathBuf]) -> Result<(), String> {
+fn print_boards(decks: &[PathBuf], board: &str, guides: &[PathBuf], core_outs: usize) -> Result<(), String> {
     let mode = board::Mode::parse(board).expect("clap checked");
     let pool = antikythera_dsl::builtin_pool();
     let library = board::Library::load(guides)?;
@@ -228,7 +234,7 @@ fn print_boards(decks: &[PathBuf], board: &str, guides: &[PathBuf]) -> Result<()
     for (i, me) in loaded.iter().enumerate() {
         for (j, opp) in loaded.iter().enumerate() {
             if i != j {
-                println!("{}", board::describe(&board::plan(&pool, &library, mode, me, opp), &me.name));
+                println!("{}", board::describe(&board::plan(&pool, &library, mode, core_outs, me, opp), &me.name));
             }
         }
     }

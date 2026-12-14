@@ -2559,6 +2559,7 @@
       "fallback": "選択する"
     },
     "searchSubtitle": "入力してすべてのカードを検索",
+    "searchSubtitleTyped": "入力してすべてのカードを検索。{{kind}}カードの名前のみ指定できます",
     "secretAgendaTitle": "カード名を秘密裏に選ぶ（{{current}}/{{total}}）",
     "secretAgendaSubtitle": "この策略を表向きにするまで非公開です",
     "searchPlaceholder": "名前で検索…",

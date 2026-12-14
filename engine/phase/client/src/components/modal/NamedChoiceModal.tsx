@@ -54,6 +54,23 @@ function getChoiceTypeKey(choiceType: string | Record<string, unknown>): string 
 
 const MAX_RESULTS = 10;
 
+/** CR 201.4a: "choose a land card name" carries its characteristic; say it in
+ *  the prompt. The engine refuses a name of the wrong type. */
+function characteristicLabel(filter: unknown): string | null {
+  if (typeof filter === "string") return filter.toLowerCase();
+  if (filter && typeof filter === "object" && "Non" in filter) {
+    const inner = characteristicLabel((filter as { Non: unknown }).Non);
+    return inner ? `non${inner}` : null;
+  }
+  return null;
+}
+
+function cardNameCharacteristic(choiceType: string | Record<string, unknown>): string | null {
+  if (typeof choiceType === "string") return null;
+  const data = choiceType.CardName as { characteristic?: unknown } | undefined;
+  return characteristicLabel(data?.characteristic);
+}
+
 type SecretAgendaChoice = Extract<WaitingFor, { type: "SecretAgendaChoice" }>;
 
 /** CR 702.106a / CR 702.106f: collects every name the engine asks for and sends
@@ -88,12 +105,18 @@ export function SecretAgendaModal({ data }: { data: SecretAgendaChoice["data"] }
 }
 
 export function NamedChoiceModal({ data }: { data: OptionChoice["data"] }) {
+  const { t } = useTranslation("game");
   const typeKey = getChoiceTypeKey(data.choice_type);
   // CR 201.4: the open card-name prompt publishes no options (any card name may
   // be typed). A closed card-name domain (Garth One-Eye) publishes exactly its
   // legal names, so it renders them like any other enumerated choice.
   if (typeKey === "CardName" && data.options.length === 0) {
-    return <CardNameSearch />;
+    const kind = cardNameCharacteristic(data.choice_type);
+    return (
+      <CardNameSearch
+        subtitle={kind ? t("namedChoice.searchSubtitleTyped", { kind }) : undefined}
+      />
+    );
   }
   // CR 107.1a/b: the engine publishes a free-entry contract when the answer is
   // typed rather than picked from `options`. Its PRESENCE — not any reading of

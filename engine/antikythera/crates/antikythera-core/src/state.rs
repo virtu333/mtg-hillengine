@@ -5825,6 +5825,7 @@ impl GameState {
             }
             Some(
                 Choice::Cast(_)
+                | Choice::CastGraveyardWay(_)
                 | Choice::CastEvoke(_)
                 | Choice::CastDash(_)
                 | Choice::CastFree(_)

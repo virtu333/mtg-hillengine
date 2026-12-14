@@ -13653,7 +13653,10 @@ fn split_or_event_compound(cond_lower: &str, condition: &str) -> Option<Vec<Stri
             // the second half's mode AND `valid_card` are both corrupted.
             let keyword_and_subject = extract_keyword_and_subject(first_half);
             let second_event = second_half.original.trim();
-            let second = format!("{keyword_and_subject} {second_event}");
+            let second = format!(
+                "{keyword_and_subject} {}",
+                exile_leg_after_dies(first_half.lower.trim(), second_event)
+            );
             // `second_half.lower` is trimmed to match `second_event` (the trimmed
             // ORIGINAL): `extract_shared_object` derives the object offset as
             // `original.len() - rest_lower.len()`, which is only meaningful when both
@@ -13674,6 +13677,40 @@ fn split_or_event_compound(cond_lower: &str, condition: &str) -> Option<Vec<Stri
         search_start = pos + OR_SEP.len();
     }
     None
+}
+
+/// CR 700.4 + CR 603.6c + CR 603.10a: "dies or is put into exile" (Syr Vondam,
+/// Sunstar Exemplar) names two ways of leaving the battlefield — "dies" is
+/// battlefield to graveyard — so a bare exile leg paired with it is put into
+/// exile FROM THE BATTLEFIELD. Without the origin, a card exiled from a
+/// graveyard would also trigger it. Returns the second event with the origin
+/// made explicit, or unchanged when the first leg isn't "dies" or the exile leg
+/// already names its origin.
+fn exile_leg_after_dies(first_lower: &str, second_event: &str) -> String {
+    let first_is_dies = scan_preceded(first_lower, |i| {
+        all_consuming(alt((parse_event_word("dies"), parse_event_word("die")))).parse(i)
+    })
+    .is_some();
+    let second_lower = second_event.to_lowercase();
+    let bare_exile = terminated(
+        alt((
+            tag::<_, _, OracleError<'_>>("is put into exile"),
+            tag("are put into exile"),
+        )),
+        not(tag(" from")),
+    )
+    .parse(second_lower.as_str());
+    match bare_exile {
+        Ok((rest, _)) if first_is_dies => {
+            let head_len = second_lower.len() - rest.len();
+            format!(
+                "{} from the battlefield{}",
+                &second_event[..head_len],
+                &second_event[head_len..]
+            )
+        }
+        _ => second_event.to_string(),
+    }
 }
 
 fn parse_event_boundary(input: &str) -> OracleResult<'_, ()> {

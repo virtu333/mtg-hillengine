@@ -5130,10 +5130,13 @@ fn parse_search_outside_game_ast(
         // CR 701.20 / CR 701.23j vs CR 305.1 + CR 601.2a: The verb determines
         // whether the chosen card is revealed. "reveal" makes it public;
         // "play"/"cast" bring it into the game to be played without revealing.
-        let (rest, reveal) = alt((
-            value(true, tag("reveal ")),
-            value(false, tag("play ")),
-            value(false, tag("cast ")),
+        // CR 400.11b: "put a card you own from outside the game into your
+        // hand" (North Wind Avatar) brings the card in without revealing it.
+        let (rest, (reveal, is_put)) = alt((
+            value((true, false), tag("reveal ")),
+            value((false, false), tag("play ")),
+            value((false, false), tag("cast ")),
+            value((false, true), tag("put ")),
         ))
         .parse(input)?;
         // Article: "a "/"an " — varies by filter head noun (artifact → an).
@@ -5158,11 +5161,17 @@ fn parse_search_outside_game_ast(
         // Optional inline destination clause. When absent, the destination
         // arrives as a follow-up "Put that card into your hand." chunk
         // routed through the chain splitter into a ChangeZone sub-ability.
-        let (rest, destination) = opt(alt((
-            value(Zone::Hand, tag(" and put it into your hand")),
-            value(Zone::Hand, tag(" and put that card into your hand")),
-        )))
-        .parse(rest)?;
+        let (rest, destination) = if is_put {
+            // The put form names its destination directly, and only the hand.
+            let (rest, zone) = value(Zone::Hand, tag(" into your hand")).parse(rest)?;
+            (rest, Some(zone))
+        } else {
+            opt(alt((
+                value(Zone::Hand, tag(" and put it into your hand")),
+                value(Zone::Hand, tag(" and put that card into your hand")),
+            )))
+            .parse(rest)?
+        };
         // CR 611.2a: The play/cast forms carry a trailing "this turn" window.
         // The card is brought to hand (CR 400.11b) where it can be played; the
         // window is consumed here so the clause parses to EOF cleanly rather
@@ -17179,6 +17188,13 @@ pub(super) fn parse_imperative_family_ast(
     }
 
     if nom_on_lower(first_word, first_word, |i| value((), tag("put")).parse(i)).is_some() {
+        // CR 400.11 + CR 400.11b: "put a card you own from outside the game
+        // into your hand" (North Wind Avatar) draws from the sideboard pool.
+        if let Some(ast) = parse_search_outside_game_ast(lower, ctx) {
+            return Some(ImperativeFamilyAst::Structured(
+                ImperativeAst::SearchCreation(ast),
+            ));
+        }
         return try_parse_put_sticker_effect(lower, ctx)
             .map(ImperativeFamilyAst::GainKeyword)
             .or_else(|| {

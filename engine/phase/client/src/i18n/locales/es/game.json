@@ -2518,6 +2518,7 @@
       "fallback": "Toma una decisión"
     },
     "searchSubtitle": "Escribe para buscar en todas las cartas",
+    "searchSubtitleTyped": "Escribe para buscar entre todas las cartas. Solo se acepta el nombre de una carta de {{kind}}",
     "secretAgendaTitle": "Nombra una carta en secreto ({{current}} de {{total}})",
     "secretAgendaSubtitle": "Oculto hasta que pongas esta conspiración boca arriba",
     "searchPlaceholder": "Buscar por nombre...",
