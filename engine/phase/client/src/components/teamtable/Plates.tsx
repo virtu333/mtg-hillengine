@@ -3,6 +3,7 @@ import { dispatchAction } from "../../game/dispatch.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { getWaitingForPlayerChoiceIds } from "../../viewmodel/gameStateView.ts";
+import { ManaPoolSummary } from "../hud/ManaPoolSummary.tsx";
 import { CardFace } from "./CardFace.tsx";
 import { useStackHighlights } from "./stackHighlights.ts";
 
@@ -21,6 +22,16 @@ interface PlateProps {
 export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProps) {
   const life = useGameStore((s) => s.gameState?.players[playerId]?.life);
   const poison = useGameStore((s) => s.gameState?.players[playerId]?.poison_counters ?? 0);
+  const energy = useGameStore((s) => s.gameState?.players[playerId]?.energy ?? 0);
+  const playerCounters = useGameStore((s) => s.gameState?.players[playerId]?.player_counters);
+  // Poison, energy and any other counters a player has, as "3 poison · 5 energy".
+  const counters = [
+    ...(poison > 0 ? [`${poison} poison`] : []),
+    ...(energy > 0 ? [`${energy} energy`] : []),
+    ...Object.entries(playerCounters ?? {})
+      .filter(([kind, n]) => n > 0 && kind !== "poison" && kind !== "energy")
+      .map(([kind, n]) => `${n} ${kind.toLowerCase()}`),
+  ];
   const waitingFor = useGameStore((s) => s.waitingFor);
   const canAct = useCanActForWaitingState();
   const targetable = canAct && getWaitingForPlayerChoiceIds(waitingFor).includes(playerId);
@@ -42,10 +53,11 @@ export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProp
       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <span className="tt-name">{name}</span>
         <span className="tt-sub">
-          {sub}
-          {poison > 0 ? ` · ${poison} poison` : ""}
+          {[sub, ...counters].filter(Boolean).join(" · ")}
         </span>
       </div>
+      {/* Floating mana, so a pool kept between spells or triggers stays in view. */}
+      <ManaPoolSummary playerId={playerId} size="sm" />
     </div>
   );
 }
