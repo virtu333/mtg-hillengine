@@ -13,7 +13,7 @@
  * Run with `npm run formats` (dry run) or `npm run formats -- --apply` (snapshot, then write),
  * or as an admin through GET /api/admin/formats and POST /api/admin/formats/backfill.
  */
-import { buildMatrix, inferFormat, resolveFormats, type Matrix } from '../shared/analytics.ts';
+import { buildMatrix, inferFormat, isDaySession, resolveFormats, type Matrix } from '../shared/analytics.ts';
 import type { Deck, DeckVersion, Match, Session, SessionMode } from '../shared/model.ts';
 import { buildSimMatrix, type SimStudy } from '../shared/sim.ts';
 import type { Store } from './store.ts';
@@ -21,6 +21,8 @@ import type { Store } from './store.ts';
 export interface FormatPlan {
   matches: { total: number; stored: number; toWrite: { id: string; format: string }[]; review: { id: string; reason: string }[] };
   studies: { total: number; stored: number; toWrite: { id: string; format: string }[]; review: { id: string; reason: string }[] };
+  /** Day sessions the workspace made (team games, engine games, ladder): each holds one format. Older ones are Standard's. */
+  sessions: { toWrite: { id: string; format: string }[]; review: { id: string; reason: string }[] };
   /** Matches per format once every inferable format is written. */
   byFormat: Record<string, number>;
   /** Sessions holding matches of more than one format. Each match keeps its own; listed so someone can split them. */
@@ -34,6 +36,7 @@ export function planFormatBackfill(store: Store): FormatPlan {
   const plan: FormatPlan = {
     matches: { total: matches.length, stored: 0, toWrite: [], review: [] },
     studies: { total: 0, stored: 0, toWrite: [], review: [] },
+    sessions: { toWrite: [], review: [] },
     byFormat: {},
     mixedSessions: [],
   };
@@ -51,6 +54,12 @@ export function planFormatBackfill(store: Store): FormatPlan {
     const set = sessionFormats.get(m.sessionId) ?? new Set();
     set.add(format);
     sessionFormats.set(m.sessionId, set);
+  }
+  for (const s of store.all<Session>('sessions')) {
+    if (s.format || !isDaySession(s)) continue;
+    const fs = [...(sessionFormats.get(s.id) ?? [])];
+    if (fs.every((f) => f === 'standard')) plan.sessions.toWrite.push({ id: s.id, format: 'standard' });
+    else plan.sessions.review.push({ id: s.id, reason: `A day session from before formats holds ${fs.sort().join(' and ')} matches.` });
   }
   for (const [id, set] of sessionFormats) {
     if (set.size < 2) continue;
@@ -76,6 +85,10 @@ export function applyFormatBackfill(store: Store): FormatPlan {
       const m = store.get<Match>('matches', id);
       if (m && !m.format) store.put('matches', { ...m, format });
     }
+    for (const { id, format } of plan.sessions.toWrite) {
+      const s = store.get<Session>('sessions', id);
+      if (s && !s.format) store.put('sessions', { ...s, format });
+    }
     for (const { id, format } of plan.studies.toWrite) {
       const s = store.get<SimStudy>('simStudies', id);
       if (s && !s.format) store.put('simStudies', { ...s, format });
@@ -99,7 +112,8 @@ export interface Reconciliation {
 }
 
 const cellKey = (m: Matrix) => JSON.stringify({
-  rows: m.rows.map((r) => ({ deck: r.deck.id, field: r.field ?? null, cells: Object.keys(r.cells).sort().map((k) => [k, r.cells[k]]) })),
+  // A row of a deck from another format with no results didn't exist as Standard data: skip it.
+  rows: m.rows.filter((r) => r.deck.format === 'standard' || Object.keys(r.cells).length).map((r) => ({ deck: r.deck.id, field: r.field ?? null, cells: Object.keys(r.cells).sort().map((k) => [k, r.cells[k]]) })),
   columns: m.columns.map((c) => c.id),
 });
 
@@ -119,11 +133,13 @@ export function reconcileStandard(store: Store): Reconciliation {
     if (cellKey(before) !== cellKey(now)) out.differences.push(`Grid ${g.modes.join('+')}${g.currentOnly ? '' : ' (all versions)'} differs.`);
   }
   const studies = store.all<SimStudy>('simStudies');
-  const pilots = buildSimMatrix(decks, versions, studies.map((s) => ({ ...s, format: 'standard' })), undefined, 'standard').pilots;
-  for (const pilot of pilots) {
+  // Before formats, every study was in the one grid: "before" treats every deck and study as Standard.
+  const asBefore = { decks: decks.map((d) => ({ ...d, format: 'standard' })), studies: studies.map((s) => ({ ...s, format: 'standard' })) };
+  const pooled = buildSimMatrix(asBefore.decks, versions, asBefore.studies, undefined, 'standard');
+  if (pooled.pilot !== buildSimMatrix(decks, versions, studies, undefined, 'standard').pilot) out.differences.push('The simulated grid opens on a different pilot.');
+  for (const pilot of pooled.pilots) {
     out.simGrids++;
-    // Before formats, every study was in the one grid: compare with every study treated as Standard.
-    const before = buildSimMatrix(decks.map((d) => ({ ...d, format: 'standard' })), versions, studies.map((s) => ({ ...s, format: 'standard' })), pilot, 'standard');
+    const before = buildSimMatrix(asBefore.decks, versions, asBefore.studies, pilot, 'standard');
     const now = buildSimMatrix(decks, versions, studies, pilot, 'standard');
     const key = (m: typeof now) => JSON.stringify(m.rows.map((r) => [r.deck.id, Object.keys(r.cells).sort().map((k) => [k, r.cells[k].study.id, r.cells[k].games, r.cells[k].winRate, r.cells[k].matches ?? null])]));
     if (key(before) !== key(now)) out.differences.push(`Simulated grid for ${pilot} differs.`);

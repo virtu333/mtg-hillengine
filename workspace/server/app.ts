@@ -8,7 +8,7 @@ import { canonicalDeck, diffDecks, exportArena, exportMtgo, parseDecklist, resol
 import { checkDeck, FORMATS } from '../shared/legality.ts';
 import { compileGuide, type GuideBranch } from '../shared/guide.ts';
 import { phaseDeckName, phaseSetupUrl, playableInPhase } from '../shared/phase.ts';
-import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats } from '../shared/analytics.ts';
+import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, sessionFormat } from '../shared/analytics.ts';
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { questionScore, type Game, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent } from '../shared/model.ts';
@@ -386,6 +386,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const mode = b.mode === 'practice' || b.mode === 'question' ? b.mode : 'counted';
     const q = mode === 'question' ? mustGet<Question>('questions', b.questionId, 'Question') : undefined;
     // The game client plays Standard only. Refuse other formats rather than open a Standard deck that shares the name.
+    if (deck.archived) throw bad(`${deck.name} is archived.`);
     if (!playableInPhase(deck, true)) throw bad(`The game client plays Standard only, so ${formatLabel(deck.format)} decks can't be launched from here yet.`);
     const entry = feedEntries(deck.format).find((e) => e.v.id === v.id);
     if (!entry) throw bad(`v${v.number} isn't the newest list of ${v.variant ?? deck.name}, so the game client doesn't offer it.`);
@@ -500,18 +501,29 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     }
   };
 
-  const checkMatch = (m: Partial<Match>) => {
+  /** A match can only go into a session of its own format (day sessions hold one format; sessions made by hand hold any). */
+  const checkSessionFormat = (sessionId: string, format?: string) => {
+    const s = store.get<Session>('sessions', sessionId);
+    const sf = s && sessionFormat(s);
+    if (s && sf && sf !== format) throw bad(`"${s.title}" is a ${formatLabel(sf)} session and this is a ${formatLabel(format)} match.`);
+  };
+  /**
+   * Check a match before saving. `skipFormat` is only for an older match whose decks disagree,
+   * edited without touching its decks or session: it stays unsettled and counts nowhere.
+   */
+  const checkMatch = (m: Partial<Match>, skipFormat = false) => {
     if (!m.sessionId || !store.get('sessions', m.sessionId)) throw bad('Pick a session.');
     if (!m.aVersionId || !store.get('versions', m.aVersionId)) throw bad('Pick our deck version.');
     if (!m.bDeckId || !store.get('decks', m.bDeckId)) throw bad("Name the opponent's deck.");
     if (m.bVersionId && !store.get('versions', m.bVersionId)) throw bad("Pick the opponent's deck version.");
     // One format per match: both decks belong to the format the match was played in.
-    if (!m.format || !Object.hasOwn(FORMATS, m.format)) throw bad('The match needs a format.');
-    for (const d of [store.get<Deck>('decks', store.get<DeckVersion>('versions', m.aVersionId)!.deckId), store.get<Deck>('decks', m.bDeckId)]) {
-      if (d && d.format !== m.format) throw bad(`${d.name} is a ${formatLabel(d.format)} deck and this is a ${formatLabel(m.format)} match. Both decks must be from the match's format.`);
+    if (!skipFormat) {
+      if (!m.format || !Object.hasOwn(FORMATS, m.format)) throw bad('The match needs a format.');
+      for (const d of [store.get<Deck>('decks', store.get<DeckVersion>('versions', m.aVersionId)!.deckId), store.get<Deck>('decks', m.bDeckId)]) {
+        if (d && d.format !== m.format) throw bad(`${d.name} is a ${formatLabel(d.format)} deck and this is a ${formatLabel(m.format)} match. Both decks must be from the match's format.`);
+      }
+      checkSessionFormat(m.sessionId, m.format);
     }
-    const s = store.get<Session>('sessions', m.sessionId)!;
-    if (s.format && s.format !== m.format) throw bad(`"${s.title}" is a ${formatLabel(s.format)} session and this is a ${formatLabel(m.format)} match.`);
     if (!Array.isArray(m.games)) throw bad('Games must be a list.');
     if (m.complete && !m.games.length) throw bad('A finished match needs at least one game.');
     m.games.forEach((g, i) => {
@@ -549,6 +561,10 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
     m.format ??= formatOfMatch(m);
     const b = await readJson(c);
+    // An older match whose decks disagree has no format. Notes, results and exclusions can still be
+    // edited; changing a deck or the session settles it in our deck's format.
+    const unsettled = !m.format;
+    const settles = ['aVersionId', 'bDeck', 'bDeckId', 'bVersionId', 'sessionId'].some((k) => b[k] !== undefined);
     for (const k of ['aVersionId', 'aPlayer', 'bPlayer', 'complete', 'venue', 'notes', 'tags', 'sessionId'] as const) if (b[k] !== undefined) (m as any)[k] = b[k];
     if (b.lossReasons !== undefined) m.lossReasons = cleanReasons(b.lossReasons);
     if (b.modeOverride !== undefined) m.modeOverride = b.modeOverride || undefined;
@@ -558,13 +574,14 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     // A hand-logged match follows our deck into another format (its opponent must move with it).
     // An engine match stays in the format the game was played in.
     const format = formatOfVersion(m.aVersionId);
-    if (format && format !== m.format) {
+    if (unsettled && settles) m.format = format;
+    else if (format && m.format && format !== m.format) {
       if (m.source === 'engine') throw bad(`This match was played in ${formatLabel(m.format)}. Pick one of our ${formatLabel(m.format)} decks.`);
       m.format = format;
     }
     const saved = store.transaction(() => {
       applyOpponent(m, b);
-      checkMatch(m);
+      checkMatch(m, unsettled && !settles);
       store.put('matches', m);
       attachVoice(m, b.voiceIds);
       return m;
@@ -943,6 +960,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const format = rep.format ?? 'standard';
     const result = store.transaction(() => rep.studies.map((s) => {
       const existing = store.all<SimStudy>('simStudies').find((x) => x.studyId === s.id);
+      if (existing && (existing.format ?? 'standard') !== format) throw bad(`Study ${s.id} was sent as ${formatLabel(existing.format ?? 'standard')}, not ${formatLabel(format)}.`);
       const a = versionForSeat({ player: 'sim', deck: s.a.list }, rep.engine.name, format, s.a.name);
       const b = versionForSeat({ player: 'sim', deck: s.b.list }, rep.engine.name, format, s.b.name);
       const control = (side: typeof s.a) => rep.controls?.find((x) => x.hash === side.hash && x.pilot === side.pilot)?.pass;
@@ -1036,6 +1054,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const b = versionForSeat(rec.seats[1], rec.engine.name, format);
     let sessionId = rec.sessionId;
     if (sessionId && !store.get('sessions', sessionId)) throw bad('Unknown sessionId.');
+    if (sessionId) checkSessionFormat(sessionId, format);
     let pickTag: string | undefined;
     if (!sessionId && !existing) {
       const date = (rec.startedAt ?? now()).slice(0, 10);

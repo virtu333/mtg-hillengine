@@ -55,6 +55,14 @@ describe('format identity: the outside reviewer\'s checks', () => {
     expect(store.all<any>('playIntents').map((i) => i.versionId)).toEqual([std.version.id]);
   });
 
+  it('1b. an archived deck is refused as archived', async () => {
+    const std = await deck('Izzet Prowess', 'standard', izzet);
+    await call('PATCH', `/api/decks/${std.deck.id}`, { archived: true });
+    const r = await call('POST', '/api/play', { versionId: std.version.id });
+    expect(r.status).toBe(400);
+    expect(r.json.error).toBe('Izzet Prowess is archived.');
+  });
+
   it('2. Log match finds the opponent by name in our deck\'s format', async () => {
     await deck('Energy', 'standard', otherList, 'gauntlet');
     const mod = await deck('Izzet Prowess', 'modern', modernList);
@@ -343,6 +351,50 @@ describe('format backfill and the Standard reconciliation', () => {
     expect(planFormatBackfill(store).mixedSessions).toEqual([{ id: s.id, title: 'S', date: s.date, formats: ['modern', 'standard'] }]);
   });
 
+  it('keeps older day sessions for Standard and writes that down', async () => {
+    const mod = await deck('Izzet Prowess', 'modern', modernList);
+    const old = store.put('sessions', { id: 'old-ladder', title: 'Leagues and ladder', date: '2026-12-01', mode: 'ladder', notes: '', createdAt: '2026-12-01T00:00:00Z' });
+    const m = (await call('POST', '/api/matches', { ladder: true, date: '2026-12-01', aVersionId: mod.version.id, bDeck: 'Energy', games: [{ aOnPlay: true, winner: 'a' }] })).json;
+    expect(m.sessionId).not.toBe(old.id);
+    expect((await call('PATCH', `/api/matches/${m.id}`, { sessionId: old.id })).status).toBe(400);
+    expect((await call('POST', '/api/ingest/match', record({ format: 'modern', sessionId: old.id }), team)).status).toBe(400);
+    expect(planFormatBackfill(store).sessions.toWrite).toEqual([{ id: old.id, format: 'standard' }]);
+    applyFormatBackfill(store);
+    expect(store.get<any>('sessions', old.id).format).toBe('standard');
+    expect(applyFormatBackfill(store).sessions.toWrite).toEqual([]);
+  });
+
+  it('lets an unsettled older match be edited, and settles it when a deck changes', async () => {
+    const std = await deck('Izzet Prowess', 'standard', izzet);
+    const stdOpp = await deck('Golgari', 'standard', otherList, 'gauntlet');
+    const modOpp = await deck('Energy', 'modern', modernList, 'gauntlet');
+    const s = await session('counted');
+    legacy('u1', s.id, std.version.id, { bVersionId: modOpp.version.id, bDeckId: modOpp.deck.id }, 'a', { source: 'engine', engine: { name: 'phase-rs', version: '0.145.0', recordId: 'u1' } });
+    expect((await call('PATCH', '/api/matches/u1', { notes: 'hi' })).status).toBe(200);
+    expect((await call('PATCH', '/api/matches/u1', { modeOverride: 'exploration' })).status).toBe(200);
+    expect(store.get<any>('matches', 'u1')).toMatchObject({ notes: 'hi', modeOverride: 'exploration' });
+    expect(store.get<any>('matches', 'u1').format).toBeUndefined();
+    expect((await call('PATCH', '/api/matches/u1', { bVersionId: stdOpp.version.id })).json).toMatchObject({ format: 'standard', bDeckId: stdOpp.deck.id });
+  });
+
+  it('flags a study the Standard grid would lose, and ignores a Modern deck with no results', async () => {
+    await deck('Izzet Prowess', 'standard', izzet);
+    await deck('Izzet Prowess', 'modern', modernList);
+    expect(reconcileStandard(store)).toMatchObject({ ok: true, differences: [] });
+    const a = await deck('Burn', 'modern', izzet.replace('4 Opt', '4 Negate'), 'gauntlet');
+    const b = await deck('Energy', 'modern', otherList.replace('4 Opt', '4 Abrade'), 'gauntlet');
+    const { aVersionId, bVersionId, ...rest } = { aVersionId: a.version.id, bVersionId: b.version.id, ...simDoc() };
+    store.put('simStudies', { ...rest, aVersionId, bVersionId });
+    const rec = reconcileStandard(store);
+    expect(rec.ok).toBe(false);
+    expect(planFormatBackfill(store).studies.toWrite).toEqual([{ id: 'legacy-study', format: 'modern' }]);
+  });
+
+  it('refuses a simulated study sent again under another format', async () => {
+    expect((await call('POST', '/api/ingest/sim', { tool: { name: 'hillsim', version: '1' }, engine: { name: 'antikythera', version: '1' }, studies: [simStudy('s2')], controls: [] }, team)).status).toBe(201);
+    expect((await call('POST', '/api/ingest/sim', { tool: { name: 'hillsim', version: '1' }, engine: { name: 'antikythera', version: '1' }, format: 'modern', studies: [simStudy('s2')], controls: [] }, team)).status).toBe(400);
+  });
+
   it('is for admins only', async () => {
     // Sam, the first profile, is an admin; Ana is not.
     expect((await call('POST', '/api/auth/signup', { name: 'Ana', password: 'long enough', invite: 'team-secret' })).status).toBe(201);
@@ -350,6 +402,12 @@ describe('format backfill and the Standard reconciliation', () => {
     expect((await call('POST', '/api/admin/formats/backfill')).status).toBe(403);
   });
 });
+
+/** A stored study, as it looked before studies carried a format. */
+function simDoc() {
+  const r = { w: 6, l: 4, d: 0 };
+  return { id: 'legacy-study', studyId: 'legacy-study', tool: { name: 'hillsim', version: '1' }, engine: { name: 'antikythera', version: '1' }, aPilot: 'heuristic', bPilot: 'heuristic', unit: 'bo3', pairs: 10, baseSeed: 1, games: r, winRate: { p: 0.6, lo: 0.3, hi: 0.8 }, unresolvedRange: [0.6, 0.6], onPlay: r, onDraw: r, game1: r, unresolved: { unfinished: 0, engineErrors: 0 }, meanTurns: 8, label: 'x', caveats: [], unverified: { a: 0, b: 0 }, controls: {}, digest: 'd', replayCheck: 'ok', receivedAt: '2026-12-01T00:00:00Z' };
+}
 
 function simStudy(id: string) {
   const side = (list: string, name: string) => ({ name, hash: name, pilot: 'heuristic', list, unverified: [] });

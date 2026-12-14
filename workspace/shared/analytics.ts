@@ -53,6 +53,20 @@ export function resolveFormats<M extends Match>(matches: M[], versions: DeckVers
   return matches.map((m) => (m.format ? m : { ...m, format: inferFormat(m, vById, dById).format }));
 }
 
+/**
+ * Whether the workspace made this session to file games into: the day's team games, engine
+ * games or ladder session. Question days are left out: older ones can't be told from sessions
+ * made by hand.
+ */
+export function isDaySession(s: Pick<Session, 'title' | 'mode'>): boolean {
+  return (s.mode === 'ladder' && s.title === 'Leagues and ladder') || (s.mode === 'counted' && s.title === 'Team games') || (s.mode === 'exploration' && s.title.startsWith('Engine games '));
+}
+
+/** The one format a session holds, if it holds one: its own, or Standard for an older day session. Sessions made by hand hold any. */
+export function sessionFormat(s: Pick<Session, 'title' | 'mode' | 'format'>): string | undefined {
+  return s.format ?? (isDaySession(s) ? 'standard' : undefined);
+}
+
 /** The day a match was played: its session's date. */
 export function matchDate(m: Pick<Match, 'sessionId' | 'createdAt'>, sessions: Map<string, Session>): string {
   return sessions.get(m.sessionId)?.date ?? m.createdAt.slice(0, 10);

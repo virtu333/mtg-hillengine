@@ -26,7 +26,8 @@ const show = (label: string, plan: FormatPlan, rec: Reconciliation) => {
   console.log(`  Matches: ${plan.matches.total} (format stored on ${plan.matches.stored}, to write ${plan.matches.toWrite.length}, to review ${plan.matches.review.length})`);
   console.log(`  By format: ${Object.entries(plan.byFormat).map(([f, n]) => `${f} ${n}`).join(', ') || 'none'}`);
   console.log(`  Simulated studies: ${plan.studies.total} (stored ${plan.studies.stored}, to write ${plan.studies.toWrite.length}, to review ${plan.studies.review.length})`);
-  for (const r of [...plan.matches.review, ...plan.studies.review]) console.log(`  Review ${r.id}: ${r.reason}`);
+  console.log(`  Day sessions: to write ${plan.sessions.toWrite.length}, to review ${plan.sessions.review.length}`);
+  for (const r of [...plan.matches.review, ...plan.studies.review, ...plan.sessions.review]) console.log(`  Review ${r.id}: ${r.reason}`);
   for (const s of plan.mixedSessions) console.log(`  Session "${s.title}" ${s.date} holds ${s.formats.join(' and ')} matches (${s.id})`);
   console.log(`  Standard reconciliation: ${rec.ok ? 'no differences' : 'DIFFERENCES'} over ${rec.grids} grids (${rec.counted.before} pooled match results vs ${rec.counted.standard} Standard) and ${rec.simGrids} simulated grids`);
   for (const d of rec.differences) console.log(`  ${d}`);
@@ -38,9 +39,9 @@ if (apply) {
   store.backup(snapshot);
   console.log(`\nSnapshot: ${snapshot}`);
   const done = applyFormatBackfill(store);
-  console.log(`Wrote ${done.matches.toWrite.length} match formats and ${done.studies.toWrite.length} study formats.`);
+  console.log(`Wrote ${done.matches.toWrite.length} match formats, ${done.studies.toWrite.length} study formats and ${done.sessions.toWrite.length} day session formats.`);
 }
 const after = planFormatBackfill(store), rec = reconcileStandard(store);
 if (apply) show('After', after, rec);
 store.close();
-process.exit(rec.ok && !after.matches.review.length && !after.studies.review.length ? 0 : 1);
+process.exit(rec.ok && !after.matches.review.length && !after.studies.review.length && !after.sessions.review.length ? 0 : 1);
