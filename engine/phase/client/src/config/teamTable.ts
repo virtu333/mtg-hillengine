@@ -58,3 +58,13 @@ export function subscribeTeamTable(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+/**
+ * Prompts the team table draws itself. Phase's dialog for these stays hidden
+ * while the table is on; every other prompt keeps Phase's dialog.
+ */
+const TABLE_PROMPTS: ReadonlySet<string> = new Set(["ScryChoice", "SurveilChoice"]);
+
+export function tableOwnsPrompt(waitingForType: string | undefined): boolean {
+  return waitingForType != null && TABLE_PROMPTS.has(waitingForType) && isTeamTableEnabled();
+}
