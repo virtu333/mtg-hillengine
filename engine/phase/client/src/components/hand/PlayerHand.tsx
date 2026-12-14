@@ -56,6 +56,10 @@ import { useHandScrubPreview } from "./useHandScrubPreview.ts";
 import { MobileHeldHandCard } from "./MobileHeldHandCard.tsx";
 import { StormCopyBadge } from "./StormCopyBadge.tsx";
 import { GAME_Z } from "../../constants/ui.ts";
+import { isTeamMode } from "../../config/teamMode.ts";
+
+// Team build plays a hand card on one click instead of a double-click.
+const teamSingleClick = isTeamMode();
 
 // Stable empty lookup so an undefined `objects` (pre-game) never busts the
 // organizer's filter memo with a fresh `{}` each render.
@@ -533,16 +537,26 @@ export function PlayerHand({ interactionDisabled = false, slimBar = false }: Pla
       }
       if (!hasPriority) return;
 
+      // Team build: one click plays a playable card (hovering still previews
+      // it). Only the first click of a double-click counts, so it can't play twice.
+      if (teamSingleClick && playableObjectIds.has(objectId)) {
+        if (e && e.detail > 1) return;
+        playCard(objectId);
+        setSelectedCardId(null);
+        return;
+      }
+
       setSelectedCardId(objectId);
       requestInspect(objectId, undefined, "hover", "cursor", "playerHand");
     },
-    [isMobile, hasPriority, requestInspect, setMobileHandOpen],
+    [isMobile, hasPriority, requestInspect, setMobileHandOpen, playableObjectIds, playCard],
   );
 
   const handleCardDoubleClick = useCallback(
     (objectId: number) => {
       if (useUiStore.getState().debugInteractionMode) return;
       if (!hasPriority) return;
+      if (teamSingleClick) return;
       playCard(objectId);
       setSelectedCardId(null);
     },
