@@ -26,6 +26,7 @@ import type { LobbyGame } from "./GameListItem";
 import { ServerFlag } from "./ServerFlag";
 import { ServerPicker } from "./ServerPicker";
 import { MenuSelect } from "../ui/MenuSelect";
+import { isTeamMode } from "../../config/teamMode";
 
 interface LobbyViewProps {
   /** Open Host Game. The P2P / Official Server choice is made there, not here:
@@ -485,7 +486,8 @@ export function LobbyView({
           bar width) so the long format roster never covers the lobby form.
           Desktop keeps the anchored dropdown. min-h-44px + text-base meet the
           44/48px touch-target rule and prevent iOS focus-zoom. */}
-      <div className="flex min-h-[44px] w-full items-center gap-2 self-stretch rounded-[10px] border border-white/10 bg-black/25 px-3 py-1 shadow-[0_8px_22px_rgba(0,0,0,0.18)] backdrop-blur-sm sm:w-auto sm:self-start">
+      {/* Team build: every table is Standard, so no format filter. */}
+      {!isTeamMode() && <div className="flex min-h-[44px] w-full items-center gap-2 self-stretch rounded-[10px] border border-white/10 bg-black/25 px-3 py-1 shadow-[0_8px_22px_rgba(0,0,0,0.18)] backdrop-blur-sm sm:w-auto sm:self-start">
         <span className="shrink-0 text-[0.62rem] font-medium uppercase tracking-[0.18em] text-gray-500">
           {t("lobbyView.format")}
         </span>
@@ -503,7 +505,7 @@ export function LobbyView({
           wrapperClassName="min-w-0 flex-1 sm:min-w-[10rem]"
           className="min-h-[44px] rounded-none border-0 bg-transparent px-0 py-1.5 text-base font-medium text-white shadow-none hover:bg-transparent focus-visible:ring-white/20"
         />
-      </div>
+      </div>}
 
       {showRoomTypeFilter && (
         <div className="grid grid-cols-2 rounded-[10px] border border-white/10 bg-black/25 p-1 shadow-[0_8px_22px_rgba(0,0,0,0.18)] backdrop-blur-sm sm:flex">

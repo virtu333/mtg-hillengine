@@ -16,6 +16,7 @@ import { SocialBar } from "./SocialBar";
 import { StatusBanner } from "./StatusBanner";
 import { TabBar } from "./TabBar";
 import { HomeIcon } from "./navIcons";
+import { isTeamMode } from "../../config/teamMode";
 
 /**
  * The modern app shell — a React Router layout route wrapping every out-of-match
@@ -58,7 +59,9 @@ export function AppShell() {
   // builder shell is sized with a hard calc(100dvh - …) that a block-level
   // banner would silently overflow — so widening it is not free.
   const { pathname } = useLocation();
-  const showStatusBanner = pathname === "/" || pathname === "/multiplayer";
+  // Team build: the upstream operator banner and social strip don't apply.
+  const team = isTeamMode();
+  const showStatusBanner = !team && (pathname === "/" || pathname === "/multiplayer");
   const openWhatsNew = () => {
     setWhatsNewOpen(true);
     changelog.openAndLoad();
@@ -162,7 +165,7 @@ export function AppShell() {
                     flow={draftChromeConfig.progressVariant}
                   />
                 </div>
-              ) : !responsiveDraftChrome ? (
+              ) : !responsiveDraftChrome && !team ? (
                 <div className="pointer-events-auto"><SocialBar /></div>
               ) : null}
             </div>

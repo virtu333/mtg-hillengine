@@ -63,6 +63,7 @@ import { menuButtonClass } from "../menu/buttonStyles";
 import { PileSourceChoice } from "../menu/PileSourceChoice";
 import { DEFAULT_PILE_CHOICE, pileSourceParam, suppliedAiDeckChoice, type PileChoice } from "../../services/pileSource";
 import { ConnectionModeSwitch } from "./ConnectionModeSwitch";
+import { isTeamMode, TEAM_FORMAT } from "../../config/teamMode";
 import { IntegerField } from "../ui/IntegerField";
 import { MenuSelect, type MenuSelectGroup } from "../ui/MenuSelect";
 
@@ -404,10 +405,15 @@ export function HostSetup({
       && isServerCompatible(status.serverInfo);
   });
   const dedicatedAvailable = selectableCandidates.length > 0;
+  const team = isTeamMode();
   // A Discord link fixes the mode: a `server` param means a dedicated game.
+  // Team games always use the team server when it is reachable, so results
+  // are reported and the sandbox stays off.
   const isP2P = seed
     ? seed.serverUrl === null
-    : connectionMode === "p2p" || !dedicatedAvailable;
+    : team
+      ? !dedicatedAvailable
+      : connectionMode === "p2p" || !dedicatedAvailable;
 
   // Host setup is also a direct entry point. Discover and connect here as
   // well as in LobbyView, using the store's shared sockets and directory TTL.
@@ -433,10 +439,10 @@ export function HostSetup({
   // Persist the fallback so recovery never switches the form back underneath
   // the player. A submitted action separately retains its chosen transport.
   useEffect(() => {
-    if (connectionMode === "server" && !dedicatedAvailable) {
+    if (!team && connectionMode === "server" && !dedicatedAvailable) {
       onConnectionModeChange("p2p");
     }
-  }, [connectionMode, dedicatedAvailable, onConnectionModeChange]);
+  }, [team, connectionMode, dedicatedAvailable, onConnectionModeChange]);
 
   // Restore the player's last host-setup choices across sessions — but only
   // when they're still hostable in this connection mode. A remembered format
@@ -452,9 +458,11 @@ export function HostSetup({
   // which for a custom format is the only source of truth for these fields.
   // A Discord seed's format and count apply only when this mode can host them;
   // otherwise they fall back to the defaults and the form says so.
+  // Team build: Standard only; a Discord seed for another format is ignored (and the form says so).
   const seedFormat: FormatConfig | null =
     seed?.format != null
     && isKnownFormat(seed.format)
+    && (!team || seed.format === TEAM_FORMAT)
     && (!isP2P || FORMAT_DEFAULTS[seed.format].min_players <= P2P_MAX_PEERS)
       ? FORMAT_DEFAULTS[seed.format]
       : null;
@@ -476,15 +484,19 @@ export function HostSetup({
         ? FORMAT_DEFAULTS[lastHostConfig.format].min_players
         : lastHostConfig.formatConfig.min_players;
   // A Discord game must not inherit remembered AI seats, visibility or count.
+  // Team build: only a remembered Standard table, so no seats or settings carry over from another format.
   const remembered =
     seed === undefined
     && lastHostConfig != null
+    && (!team || lastHostConfig.format === TEAM_FORMAT)
     && rememberedMinPlayers != null
     && (!isP2P || rememberedMinPlayers <= P2P_MAX_PEERS)
       ? lastHostConfig
       : null;
-  const initialFormatConfig =
-    seedFormat ?? remembered?.formatConfig ?? storeFormatConfig ?? FORMAT_DEFAULTS.Commander;
+  // Team build: Bo3 unless the host last chose otherwise.
+  const initialFormatConfig = team
+    ? seedFormat ?? remembered?.formatConfig ?? FORMAT_DEFAULTS[TEAM_FORMAT]
+    : seedFormat ?? remembered?.formatConfig ?? storeFormatConfig ?? FORMAT_DEFAULTS.Commander;
   // Clamp a remembered player count to what this mode/format can actually seat.
   const seatCeiling = isP2P
     ? Math.min(initialFormatConfig.max_players, P2P_MAX_PEERS)
@@ -505,7 +517,7 @@ export function HostSetup({
   const [playerCount, setPlayerCount] = useState(
     seedPlayers ?? Math.min(Math.max(remembered?.playerCount ?? initialMinPlayers, initialMinPlayers), seatCeiling),
   );
-  const [matchType, setMatchType] = useState<MatchType>(remembered?.matchType ?? "Bo1");
+  const [matchType, setMatchType] = useState<MatchType>(remembered?.matchType ?? (team ? "Bo3" : "Bo1"));
   // CR 732.2a: combo (infinite-loop) detector opt-in, chosen at match creation and
   // immutable during play. Available at every player count (Commander infinites).
   const [loopDetection, setLoopDetection] = useState<LoopDetectionMode>(
@@ -837,7 +849,7 @@ export function HostSetup({
     // Deleting the active selection falls back to a built-in, so the form is
     // never left pointing at a definition that no longer exists.
     if (savedCustomFormatId === id) {
-      handleFormatSelect("Commander");
+      handleFormatSelect(team ? TEAM_FORMAT : "Commander");
     }
   };
 
@@ -1191,6 +1203,16 @@ export function HostSetup({
             <p role="status" className="text-amber-200">{t("hostSetup.botSeedIgnored")}</p>
           )}
         </div>
+      ) : team ? (
+        // Team games always go through the team server; only say when it is down.
+        !dedicatedAvailable && (
+          <div className="flex flex-wrap items-center gap-x-3 text-sm text-slate-400">
+            <p role="status">{t("hostSetup.dedicatedUnavailable")}</p>
+            <button type="button" onClick={checkConnections} className="min-h-11 px-2 text-slate-200 underline underline-offset-4 hover:text-white">
+              {t("connectionToast.retry")}
+            </button>
+          </div>
+        )
       ) : (
         <>
           <Field label={t("connectionMode.label")}>
@@ -1215,12 +1237,14 @@ export function HostSetup({
         </>
       )}
 
-      <p className="max-w-2xl text-sm leading-6 text-slate-400">
-        {/* A Discord game is listed by its post, so its copy drops the lobby sentence. */}
-        {t(seed
-          ? (isP2P ? "hostSetup.botP2PNotice" : "hostSetup.botServerNotice")
-          : (isP2P ? "hostSetup.p2pNotice" : "hostSetup.hostServerHelp"))}
-      </p>
+      {!(team && !seed && !isP2P) && (
+        <p className="max-w-2xl text-sm leading-6 text-slate-400">
+          {/* A Discord game is listed by its post, so its copy drops the lobby sentence. */}
+          {t(seed
+            ? (isP2P ? "hostSetup.botP2PNotice" : "hostSetup.botServerNotice")
+            : (isP2P ? "hostSetup.p2pNotice" : "hostSetup.hostServerHelp"))}
+        </p>
+      )}
 
       {/* Two-column table-setup grammar (design mockup HostScreen): form panel
           beside a sticky seat panel + primary CTA. Stacks to one column below lg. */}
@@ -1254,7 +1278,7 @@ export function HostSetup({
             {/* Format — grouped MenuSelect mirrors the engine's FormatGroup
                 taxonomy. fitContainer keeps the trigger inside the grid column;
                 menuLayout="dropdown" anchors below the trigger on all widths. */}
-            <Field label={t("hostSetup.format")} hint={formatDescription}>
+            {!team && <Field label={t("hostSetup.format")} hint={formatDescription}>
               <MenuSelect
                 ariaLabel={t("hostSetup.format")}
                 label={isResolvingFormat ? t("hostSetup.loadingCustomFormat") : formatLabel}
@@ -1266,7 +1290,7 @@ export function HostSetup({
                 wrapperClassName="w-full min-w-0"
                 className={`${inp} min-h-[44px] w-full cursor-pointer font-medium`}
               />
-            </Field>
+            </Field>}
 
             {customFormatHostUnavailable && (
               <p role="status" className="text-xs text-amber-300 sm:col-span-2">
@@ -1282,7 +1306,7 @@ export function HostSetup({
               />
             </div>
 
-            <Field label={t("hostSetup.startingLife")} htmlFor="host-setup-life">
+            {!team && <Field label={t("hostSetup.startingLife")} htmlFor="host-setup-life">
               <IntegerField
                 id="host-setup-life"
                 value={formatConfig.starting_life}
@@ -1292,7 +1316,7 @@ export function HostSetup({
                 }
                 className={inp}
               />
-            </Field>
+            </Field>}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1417,7 +1441,7 @@ export function HostSetup({
           )}
 
           {/* Individual poison-loss threshold (CR 704.5c; absent in Two-Headed Giant) */}
-          {formatConfig.poison_counter_threshold != null && (
+          {!team && formatConfig.poison_counter_threshold != null && (
             <Field label={t("hostSetup.poisonCounters")} htmlFor="host-setup-poison">
               <IntegerField
                 id="host-setup-poison"
@@ -1435,12 +1459,13 @@ export function HostSetup({
             </Field>
           )}
 
-          <div className="border-t border-hairline-strong" />
+          {!team && <div className="border-t border-hairline-strong" />}
 
           {/* Axis A — save the current setup as a reusable custom format, and
               pick from previously saved ones. Definitions are built by the
               ENGINE and persisted client-side; there is no server registry. */}
-          <div className="flex flex-col gap-2.5">
+          {/* Team build: Standard only, so no saved custom formats. */}
+          {!team && <div className="flex flex-col gap-2.5">
             <Field
               label={t("hostSetup.savedFormats")}
               htmlFor="host-setup-custom-format-name"
@@ -1519,7 +1544,7 @@ export function HostSetup({
                 ))}
               </ul>
             )}
-          </div>
+          </div>}
 
           <div className="border-t border-hairline-strong" />
 
