@@ -2,7 +2,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 
-export type Collection = 'players' | 'decks' | 'versions' | 'sessions' | 'matches' | 'questions' | 'guides' | 'packets' | 'log' | 'simStudies' | 'voice' | 'seeds' | 'authSessions' | 'invites' | 'decisionLogs';
+export type Collection = 'players' | 'decks' | 'versions' | 'sessions' | 'matches' | 'questions' | 'guides' | 'packets' | 'log' | 'simStudies' | 'voice' | 'seeds' | 'authSessions' | 'invites' | 'decisionLogs' | 'playIntents';
 
 export class Store {
   private db: DatabaseSync;

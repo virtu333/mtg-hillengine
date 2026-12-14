@@ -1,31 +1,43 @@
 import { useState } from 'react';
 import { api } from '../api.ts';
-import { Modal, useApi, useToast } from '../ui.tsx';
+import { Explainer, Modal, useApi, useToast } from '../ui.tsx';
+import { usePlay } from '../play.tsx';
 import type { Question } from '../types.ts';
 import { useMe } from '../auth.tsx';
 
-type Q = Question & { score: number };
+type Q = Question & { score: number; matchCount?: number };
 const STATUS: Record<Question['status'], string> = { open: 'Open', testing: 'Testing', answered: 'Answered', dropped: 'Dropped' };
 const COST: [number, string][] = [[1, 'Low'], [3, 'Medium'], [10, 'High']];
 
 export function QuestionsPage() {
   const { data, reload } = useApi<Q[]>('/questions');
   const [edit, setEdit] = useState<Q | 'new' | null>(null);
+  const play = usePlay();
+  const game = useApi<{ game?: string | null }>('/meta').data?.game;
   return (
     <>
-      <div className="bar"><h1>Questions</h1><div className="grow" /><button className="btn primary" onClick={() => setEdit('new')}>Ask</button></div>
-      {data && !data.length && <div className="card empty">No questions yet. Every test should start from one.</div>}
+      <div className="bar"><h1>Questions</h1><div className="grow" /><button className="btn primary" onClick={() => setEdit('new')}>Ask a question</button></div>
+      {data && !data.length && (
+        <Explainer title="What the team is trying to find out.">
+          Each question names the decision it feeds, like "Duress or Spell Snare in the main for St. Louis?". The ones most likely to change a decision, for the fewest hours of testing, go first. When you press Play you can say a match counts toward one.
+        </Explainer>
+      )}
       {!!data?.length && (
-        <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 900 }}>
-          <table className="t" style={{ minWidth: 560 }}>
-            <thead><tr><th>Question</th><th style={{ width: '14%' }}>Owner</th><th style={{ width: '12%' }}>Priority</th><th style={{ width: '14%' }}>Status</th></tr></thead>
+        <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 960 }}>
+          <table className="t" style={{ minWidth: 620 }}>
+            <thead><tr><th>Question</th><th style={{ width: '13%' }}>Owner</th><th style={{ width: '12%' }}>Matches</th><th style={{ width: '10%' }}>Priority</th><th style={{ width: '12%' }}>Status</th><th style={{ width: 70 }} /></tr></thead>
             <tbody>
               {data.map((q) => {
                 const done = q.status === 'answered' || q.status === 'dropped';
                 return (
                   <tr key={q.id} className="click" onClick={() => setEdit(q)} style={done ? { color: 'var(--muted)' } : undefined}>
-                    <td>{q.title}{done && q.answer ? ` ${q.answer}` : ''}{q.captainRank !== undefined && !done && <div className="small muted">Moved up: {q.captainReason}</div>}</td>
-                    <td>{q.owner}</td><td>{done ? '' : q.score.toFixed(1)}</td><td>{STATUS[q.status]}</td>
+                    <td>
+                      <div style={{ fontWeight: done ? 400 : 500 }}>{q.title}</div>
+                      {done ? q.answer && <div className="small">{q.answer}</div> : q.decision && <div className="small muted">Decides: {q.decision}</div>}
+                      {q.captainRank !== undefined && !done && <div className="small muted">Moved up: {q.captainReason}</div>}
+                    </td>
+                    <td>{q.owner}</td><td>{q.matchCount || ''}</td><td>{done ? '' : q.score.toFixed(1)}</td><td>{STATUS[q.status]}</td>
+                    <td>{!done && game && <button className="btn small" onClick={(e) => { e.stopPropagation(); play({ questionId: q.id }); }}>Play</button>}</td>
                   </tr>
                 );
               })}
