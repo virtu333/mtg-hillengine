@@ -1,8 +1,9 @@
-import { memo, useCallback, useEffect, useRef } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 
-import type { GameObject, ObjectId } from "../../adapter/types.ts";
+import type { GameObject, Keyword, ObjectId } from "../../adapter/types.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { computePTDisplay, formatCounterType } from "../../viewmodel/cardProps.ts";
+import { getKeywordDisplayText, isGrantedKeyword, sortKeywords } from "../../viewmodel/keywordProps.ts";
 import { CardFace } from "./CardFace.tsx";
 import { useTableStore } from "./tableStore.ts";
 
@@ -39,6 +40,19 @@ export function statNote(obj: GameObject): string[] {
     lines.push(counters.map(([type, n]) => `${n} ${formatCounterType(type)}`).join(", ") + (counters.length === 1 && counters[0][1] === 1 ? " counter." : " counters."));
   }
   return lines;
+}
+
+const NO_KEYWORDS: Keyword[] = [];
+
+/**
+ * Keywords the permanent has now but wasn't printed with (an Aura's flying, a
+ * lord's menace), from the engine's live badge list. Printed ones are on the
+ * card image already.
+ */
+export function grantedKeywords(badges: readonly Keyword[], base: readonly Keyword[]): string[] {
+  return sortKeywords([...badges])
+    .filter((kw) => isGrantedKeyword(kw, [...base]))
+    .map(getKeywordDisplayText);
 }
 
 function counterChips(obj: GameObject): string[] {
@@ -102,11 +116,16 @@ export const TableCard = memo(function TableCard({
   const pt = bare ? null : computePTDisplay(obj);
   const loyalty = !bare && pt == null && obj.loyalty != null ? obj.loyalty : null;
   const chips = bare ? [] : counterChips(obj);
+  const badges = useGameStore((s) =>
+    bare ? NO_KEYWORDS : (s.gameState?.derived?.battlefield_keyword_badges?.[String(obj.id)] ?? NO_KEYWORDS),
+  );
+  const gained = useMemo(() => grantedKeywords(badges, obj.base_keywords ?? NO_KEYWORDS), [badges, obj.base_keywords]);
 
   const onEnter = useCallback(() => {
-    peek(obj.id, [...statNote(obj), ...(note ?? [])]);
+    const gainedLine = gained.length ? [`Has ${gained.join(", ")} (not printed on the card).`] : [];
+    peek(obj.id, [...statNote(obj), ...gainedLine, ...(note ?? [])]);
     onHoverChange?.(obj.id, true);
-  }, [peek, obj, note, onHoverChange]);
+  }, [peek, obj, note, gained, onHoverChange]);
   const onLeave = useCallback(() => {
     unpeek(obj.id);
     onHoverChange?.(obj.id, false);
@@ -162,6 +181,7 @@ export const TableCard = memo(function TableCard({
       {chips.map((c, i) => (
         <span key={c} className="tt-ctr" style={i > 0 ? { top: 22 + i * 20 } : undefined}>{c}</span>
       ))}
+      {gained.length > 0 && <span className="tt-kw">{gained.join(" · ")}</span>}
       {chip && <span className="tt-chip">{chip}</span>}
       {count > 1 && <span className="tt-cnt">×{count}</span>}
     </button>

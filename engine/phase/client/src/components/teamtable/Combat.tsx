@@ -262,6 +262,10 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
         } else if ((waitingFor.data.valid_attacker_ids ?? []).includes(id)) {
           marks.push("can");
         }
+        // CR 508.1c + CR 508.1d: restrictions and requirements the engine reports for this creature.
+        const rule = waitingFor.data.attacker_constraints?.[String(id)];
+        if (!chip && rule?.kind === "MustAttack") chip = "Must attack";
+        if (!chip && rule?.kind === "CantAttack") chip = "Can't attack";
         return { marks, chip };
       }
 
@@ -283,8 +287,14 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
         if (attacker) {
           if (!marks.includes("tgt")) marks.push("atk");
           marks.push(toward);
-          chip = chip ?? `Attacking ${targetName(gameState, attacker.attack_target, viewer, playerName)}`;
+          const need = waitingFor.data.block_requirements?.[String(id)]?.count ?? 0;
+          // CR 509.1b: "can't be blocked except by N or more" (menace and the like).
+          chip = chip ?? (need >= 2 ? `Needs ${need} blockers` : `Attacking ${targetName(gameState, attacker.attack_target, viewer, playerName)}`);
         }
+        // CR 509.1b + CR 509.1c: restrictions and requirements the engine reports for this blocker.
+        const rule = waitingFor.data.blocker_constraints?.[String(id)];
+        if (!chip && rule?.kind === "MustBlock") chip = "Must block";
+        if (!chip && rule?.kind === "CantBlock") chip = "Can't block";
         return { marks, chip };
       }
 
