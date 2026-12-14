@@ -13094,7 +13094,11 @@ mod tests {
 
         assert_eq!(measure(&[]), 0);
         assert_eq!(measure(&[bear, other_bear]), 1, "a shared type counts once");
-        assert_eq!(measure(&[golem]), 2, "each type of a multi-type card counts");
+        assert_eq!(
+            measure(&[golem]),
+            2,
+            "each type of a multi-type card counts"
+        );
         assert_eq!(measure(&[bear, golem, bolt]), 3);
         // An id with no object contributes nothing.
         assert_eq!(measure(&[bolt, ObjectId(9_999_999)]), 1);

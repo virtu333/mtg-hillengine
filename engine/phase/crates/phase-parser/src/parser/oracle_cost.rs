@@ -38,9 +38,8 @@ use crate::types::ability::{
     Comparator, ControllerRef, CostObjectCount, CostReduction, CounterCostSelection, FilterProp,
     ObjectProperty, PlayerFilter, PlayerRelation, PlayerScope, QuantityExpr, QuantityRef,
     SacrificeCost, SacrificeRequirement, SetMeasure, TapCreaturesRequirement, TargetFilter,
-    TypedFilter,
-    EXILE_COST_ANY_NUMBER, EXILE_COST_X, REMOVE_COUNTER_COST_ALL, REMOVE_COUNTER_COST_ANY_NUMBER,
-    REMOVE_COUNTER_COST_X,
+    TypedFilter, EXILE_COST_ANY_NUMBER, EXILE_COST_X, REMOVE_COUNTER_COST_ALL,
+    REMOVE_COUNTER_COST_ANY_NUMBER, REMOVE_COUNTER_COST_X,
 };
 use crate::types::counter::parse_counter_match;
 use crate::types::zones::Zone;

@@ -26203,8 +26203,7 @@ mod tests {
             ("{c}", ManaType::Colorless),
         ] {
             let clause = format!(" that could produce {symbol}");
-            let (props, consumed) =
-                parse_that_clause_suffix(&clause, None).expect("should parse");
+            let (props, consumed) = parse_that_clause_suffix(&clause, None).expect("should parse");
             assert_eq!(consumed, clause.len(), "clause: {clause}");
             assert_eq!(props, vec![FilterProp::CouldProduce { mana_type }]);
         }

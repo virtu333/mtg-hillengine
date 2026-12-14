@@ -718,6 +718,8 @@ Wolf or a Werewolf deals damage equal to its power to that creature.",
     assert_eq!(runner.state().objects[&wurm].damage_marked, 5);
     assert_eq!(runner.state().objects[&wolf].damage_marked, 0);
     assert_eq!(runner.state().objects[&werewolf].damage_marked, 0);
+}
+
 // ---------------------------------------------------------------------------
 // Nethergoyf (Golgari Yawgmoth, Dimir Murktide)
 // ---------------------------------------------------------------------------
@@ -831,8 +833,15 @@ fn nethergoyf_escapes_by_exiling_four_card_types() {
     for card in chosen {
         assert_eq!(zone(&runner, *card), Zone::Exile);
     }
-    assert_eq!(zone(&runner, kept[0]), Zone::Graveyard, "the land was not chosen");
-    assert!(runner.state().players[0].mana_pool.is_empty(), "{{2}}{{B}} paid");
+    assert_eq!(
+        zone(&runner, kept[0]),
+        Zone::Graveyard,
+        "the land was not chosen"
+    );
+    assert!(
+        runner.state().players[0].mana_pool.is_empty(),
+        "{{2}}{{B}} paid"
+    );
     let obj = &runner.state().objects[&goyf];
     assert_eq!((obj.power, obj.toughness), (Some(1), Some(2)));
 }
@@ -913,8 +922,18 @@ fn nethergoyf_refuses_a_chosen_set_with_three_card_types() {
     for card in &four_types {
         assert_eq!(zone(&runner, *card), Zone::Exile);
     }
-    assert_eq!(zone(&runner, fodder[3]), Zone::Graveyard, "the sorcery stays");
-    assert_eq!(zone(&runner, fodder[5]), Zone::Graveyard, "the second creature stays");
+    assert_eq!(
+        zone(&runner, fodder[3]),
+        Zone::Graveyard,
+        "the sorcery stays"
+    );
+    assert_eq!(
+        zone(&runner, fodder[5]),
+        Zone::Graveyard,
+        "the second creature stays"
+    );
+}
+
 // ---------------------------------------------------------------------------
 // Obsidian Charmaw (Boros Energy SB, Rakdos Midrange SB) and Break the Ice
 // ---------------------------------------------------------------------------
@@ -1004,6 +1023,17 @@ fn obsidian_charmaw_costs_full_without_colorless_lands() {
 fn obsidian_charmaw_ignores_its_controllers_colorless_lands() {
     let (mut runner, charmaw, _) =
         charmaw_board(0, 2, &[(ManaType::Red, 2), (ManaType::Colorless, 1)]);
+    // Tap our own lands so they can't simply pay the full cost.
+    let own: Vec<ObjectId> = runner
+        .state()
+        .battlefield
+        .iter()
+        .copied()
+        .filter(|id| runner.state().objects[id].controller == P0)
+        .collect();
+    for id in own {
+        runner.state_mut().objects.get_mut(&id).unwrap().tapped = true;
+    }
     cast(&mut runner, charmaw, &Answers::default());
     assert_ne!(zone(&runner, charmaw), Zone::Battlefield);
 }

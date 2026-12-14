@@ -12951,8 +12951,7 @@ fn matches_filter_prop(
         // CR 106.7 authority.
         FilterProp::CouldProduce { mana_type } => {
             obj.zone == Zone::Battlefield
-                && crate::game::could_produce::could_produce(state, object_id)
-                    .contains(mana_type)
+                && crate::game::could_produce::could_produce(state, object_id).contains(mana_type)
         }
         // CR 113.1 + CR 113.3: "no abilities" means no keyword abilities and
         // no activated, triggered, replacement, or static abilities.
