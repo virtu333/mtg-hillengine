@@ -23,7 +23,9 @@ CLASS = {'4c-control':'control','azorius-control':'control','dimir-control':'con
          '4c-sacrifice':'midrange','lifegain':'midrange','azorius-momo':'creature','boros-momo':'creature',
          'mono-green-landfall':'creature','selesnya-landfall':'creature','selesnya-aggro':'creature',
          'mono-red-aggro':'creature','izzet-prowess':'creature'}
-CANDIDATES = ['azorius-momo','dimir-midrange','dimir-control','mono-green-landfall','selesnya-landfall','selesnya-aggro']
+# The team's decks (kind "ours" in the workspace). 4c Control added 2026-12-14 (Dave); the section 2 runs in
+# sim/results/2026-12-14-stlouis.md used the first six.
+CANDIDATES = ['azorius-momo','dimir-midrange','dimir-control','mono-green-landfall','selesnya-landfall','selesnya-aggro','4c-control']
 # EXTRA_CANDIDATES=4c-control,izzet-spellementals adds decks to the pick (2026-12-14 rerun).
 CANDIDATES += [d for d in os.environ.get('EXTRA_CANDIDATES', '').split(',') if d and d not in CANDIDATES]
 

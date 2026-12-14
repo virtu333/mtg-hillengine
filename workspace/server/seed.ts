@@ -5,6 +5,9 @@
  * later edits, renames, archives or deletes is never touched or re-added. If a deck with the same name already
  * exists, for example one registered without a list when a match against it was logged, the seed adds the list
  * as its first version and leaves it alone otherwise.
+ *
+ * `kindChanges` move a named deck between "ours" and "gauntlet" once, for decks seeded before the team's choice
+ * changed. Each change is recorded by id, so moving the deck back later is never undone by a restart.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -18,11 +21,12 @@ export interface SeedManifest {
   id: string;
   source: string;
   decks: { name: string; kind: Deck['kind']; fieldShare?: number; file: string; url?: string }[];
+  kindChanges?: { id: string; name: string; kind: Deck['kind'] }[];
 }
 
-interface SeedRecord { id: string; seeded: string[]; updatedAt: string }
+interface SeedRecord { id: string; seeded: string[]; changes?: string[]; updatedAt: string }
 
-export interface SeedResult { added: string[]; listed: string[]; skipped: string[]; unknownCards: Record<string, string[]> }
+export interface SeedResult { added: string[]; listed: string[]; skipped: string[]; moved: string[]; unknownCards: Record<string, string[]> }
 
 export function seedDecks(store: Store, cards: CardIndex, manifestFile: string): SeedResult | undefined {
   if (!existsSync(manifestFile)) return undefined;
@@ -35,7 +39,7 @@ export function seedDecks(store: Store, cards: CardIndex, manifestFile: string):
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as SeedManifest;
   const dir = path.dirname(manifestFile);
   const now = new Date().toISOString();
-  const result: SeedResult = { added: [], listed: [], skipped: [], unknownCards: {} };
+  const result: SeedResult = { added: [], listed: [], skipped: [], moved: [], unknownCards: {} };
 
   store.transaction(() => {
     const record = store.get<SeedRecord>('seeds', manifest.id) ?? { id: manifest.id, seeded: [], updatedAt: now };
@@ -74,6 +78,20 @@ export function seedDecks(store: Store, cards: CardIndex, manifestFile: string):
       record.seeded.push(s.name);
       done.add(key);
     }
+
+    const applied = new Set(record.changes ?? []);
+    for (const c of manifest.kindChanges ?? []) {
+      if (applied.has(c.id)) continue;
+      const key = c.name.trim().toLowerCase();
+      const matches = store.all<Deck>('decks').filter((d) => d.name.trim().toLowerCase() === key && (d.format ?? 'standard') === 'standard');
+      // Only an unambiguous match moves; either way the change is spent, so the team's later choice stands.
+      if (matches.length === 1 && matches[0].kind !== c.kind) {
+        store.put('decks', { ...matches[0], kind: c.kind });
+        result.moved.push(c.name);
+      }
+      record.changes = [...(record.changes ?? []), c.id];
+      applied.add(c.id);
+    }
     record.updatedAt = now;
     store.put('seeds', record);
   });
@@ -82,6 +100,7 @@ export function seedDecks(store: Store, cards: CardIndex, manifestFile: string):
     result.added.length && `added ${result.added.length}`,
     result.listed.length && `listed ${result.listed.length} existing`,
     result.skipped.length && `kept ${result.skipped.length} existing (${result.skipped.join(', ')})`,
+    result.moved.length && `moved ${result.moved.join(', ')}`,
   ].filter(Boolean);
   if (parts.length) console.log(`Starting decks: ${parts.join('; ')}.`);
   for (const [deck, names] of Object.entries(result.unknownCards)) console.warn(`Starting deck ${deck}: cards not in the card database: ${names.join(', ')}`);
