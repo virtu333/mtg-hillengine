@@ -28,13 +28,13 @@ OVERRIDES = {
     "Nowhere to Run": ("false-alarm", T + "team_meta_triage.rs nowhere_to_run_*"),
     "Sunspine Lynx": ("fixed", "'Damage can't be prevented' on a permanent was a one-shot effect; now a static (CR 615.12). team_meta_triage.rs sunspine_lynx_*"),
     "The Ooze": ("fixed", "Mutagen count read the Ooze's counters instead of the creature that left. team_meta_triage.rs the_ooze_*"),
-    "Pyrrhic Strike": ("fixed", "'choose both instead' allowed one mode; blight is now asked before modes (CR 700.2, 601.2b). team_meta_triage.rs pyrrhic_strike_*"),
+    "Pyrrhic Strike": ("fixed", "'choose both instead' allowed one mode; blight is now asked before modes, and not offered when both modes can't be chosen (CR 700.2, 601.2b). team_meta_triage.rs pyrrhic_strike_*"),
     "Captain Marvel, Earth's Protector": ("fixed", "power-up reduction only took off generic mana; colored mana in her cost now reduces colored mana (CR 702.193b, 118.7). team_meta_triage.rs captain_marvel_*"),
     "Case of the Uneaten Feast": ("fixed", "creature cards in the graveyard couldn't be cast after the Case was sacrificed (CR 611.2c). team_meta_triage.rs case_of_the_uneaten_feast_*"),
     "Petrified Hamlet": ("gap", "naming isn't limited to land names; any card name is accepted. Plays correctly if a land is named"),
     "Arachne, Psionic Weaver": ("gap", "'look at an opponent's hand' is done as a reveal; same result in two-player games"),
-    "Seasoned Cryomancer": ("gap", "the reflexive 'tap up to that many target creatures and stun them' after discarding isn't parsed"),
-    "Uldaros Theorix": ("gap", "'up to one card of each card type' is read as one card, and from any graveyard"),
+    "Seasoned Cryomancer": ("fixed", "the reflexive 'tap up to that many target creatures and stun them' after discarding wasn't parsed; 'that many' counts nonland discards (CR 603.12). team_meta_triage.rs seasoned_cryomancer_*"),
+    "Uldaros Theorix": ("fixed", "'up to one card of each card type' was one card, and the copy cast wasn't parsed; now one per card type and free copies with total mana value 6 or less (CR 707.12, 608.2d). team_meta_triage.rs uldaros_theorix_*"),
     "Q, Stacking the Deck": ("gap", "the granted 'create a copy of this card. You may cast the copy' ability isn't parsed"),
 }
 
