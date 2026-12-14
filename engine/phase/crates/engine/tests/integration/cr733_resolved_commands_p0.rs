@@ -62,6 +62,16 @@ fn authority_matrix() -> Value {
             "classification": "out_of_reachable_closure",
             "reason": "Serde-skipped presentation counter written only by the action boundary (advance_priority_window), the concession departure, takeback, the between-games carry and the payment-recovery shadow hydration; no ability-cost, mana-ability or replacement-resolution writer."
         }));
+    // Fork addition: the finished-game record for workspace reporting. Written
+    // only at the game-over transition and copied by the between-games carry.
+    matrix["fields"]
+        .as_array_mut()
+        .expect("CR733 authority matrix must contain a fields array")
+        .push(serde_json::json!({
+            "field": "match_games",
+            "classification": "out_of_reachable_closure",
+            "reason": "Match report record appended at the game-over transition and copied by the between-games carry; no ability-cost, mana-ability or replacement-resolution writer."
+        }));
     matrix["fields"]
         .as_array_mut()
         .expect("CR733 authority matrix must contain a fields array")

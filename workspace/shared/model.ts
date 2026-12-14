@@ -80,6 +80,8 @@ export interface Match {
   aPlayer?: string;
   bPlayer?: string;
   games: Game[];
+  /** Who won the match when it wasn't decided by games, e.g. a concession between games. */
+  winner?: 'a' | 'b';
   /** Set false while the match is still being played. Only complete matches count. */
   complete: boolean;
   /** A takeback or revealed hand downgrades a match to exploration. */

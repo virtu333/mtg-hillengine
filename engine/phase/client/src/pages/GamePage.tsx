@@ -171,6 +171,7 @@ import {
   type SettingsTabId,
 } from "../components/settings/PreferencesModal.tsx";
 import { DebugPanel } from "../components/chrome/DebugPanel.tsx";
+import { GOLDFISH_DIFFICULTY } from "../constants/ai.ts";
 import { AiDecisionOverlay } from "../components/chrome/AiDecisionOverlay.tsx";
 import { GameMenu } from "../components/chrome/GameMenu.tsx";
 import { ConcedeDialog } from "../components/multiplayer/ConcedeDialog.tsx";
@@ -3624,6 +3625,11 @@ export function GameOverScreen({
   const outcomeUnknown = winner != null && !seatKnown;
 
   const turnCount = gameState?.turn_number ?? 0;
+  // Goldfishing asks one thing: on which of your own turns did the deck win.
+  const goldfishWinTurn =
+    mode === "ai" && difficulty === GOLDFISH_DIFFICULTY && isVictory
+      ? players?.find((p) => p.id === activePlayerId)?.turns_taken ?? null
+      : null;
   const gameDuration = gameStartedAt
     ? Math.floor((endedAt - gameStartedAt) / 1000)
     : null;
@@ -3808,7 +3814,13 @@ export function GameOverScreen({
             )}
             {(turnCount > 0 || gameDuration !== null) && (
               <p className="mt-2 text-xs text-gray-400 sm:text-sm">
-                {turnCount > 0 && <span>{t("gamePage.gameOver.turns", { count: turnCount })}</span>}
+                {turnCount > 0 && (
+                  <span>
+                    {goldfishWinTurn != null
+                      ? t("gamePage.gameOver.wonOnTurn", { count: goldfishWinTurn })
+                      : t("gamePage.gameOver.turns", { count: turnCount })}
+                  </span>
+                )}
                 {turnCount > 0 && gameDuration !== null && (
                   <span className="mx-2 text-gray-600">|</span>
                 )}

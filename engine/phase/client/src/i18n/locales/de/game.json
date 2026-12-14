@@ -1268,6 +1268,7 @@
       "complete": "SPIEL VORBEI",
       "lifeSummary": "Du: <player>{{playerLife}}</player> <sep>/</sep> Gegner: <opponent>{{opponentLife}}</opponent>",
       "turns": "Züge: {{count}}",
+      "wonOnTurn": "Gewonnen in deinem Zug {{count}}",
       "duration": "Dauer: {{time}}",
       "backToDraft": "Zurück zum Draft",
       "continueRun": "Run fortsetzen",

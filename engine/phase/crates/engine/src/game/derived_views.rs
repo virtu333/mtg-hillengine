@@ -4084,6 +4084,7 @@ fn keyword_action_label(action: &KeywordAction) -> String {
         KeywordAction::Crew { .. } => "Crew".to_string(),
         KeywordAction::Saddle { .. } => "Saddle".to_string(),
         KeywordAction::Station { .. } => "Station".to_string(),
+        KeywordAction::Ninjutsu { .. } => "Ninjutsu".to_string(),
     }
 }
 

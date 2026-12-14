@@ -1,7 +1,9 @@
 import { useCallback, useId, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { PriorityPassingMode } from "../../adapter/types.ts";
 import { useSpectatorMode } from "../../hooks/useSpectatorMode.ts";
+import { useGameStore } from "../../stores/gameStore.ts";
 import { PRIORITY_PASSING_MODES, usePreferencesStore } from "../../stores/preferencesStore.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
 import { PopoverMenu } from "../menu/PopoverMenu.tsx";
@@ -47,6 +49,16 @@ function focusReplacementTrigger(): void {
   requestAnimationFrame(() => visibleModeTrigger()?.focus());
 }
 
+/**
+ * In a fixed-stops game (a team match server) the engine stops at the same
+ * places whatever you hold, so Normal is shown as "Fixed stops" with what it
+ * really does, and Fewer stops, which the engine treats the same way there,
+ * is left out.
+ */
+function modeKey(mode: PriorityPassingMode, fixedStops: boolean): string {
+  return fixedStops && (mode === "Standard" || mode === "SkipLowUseWindows") ? "FixedStops" : mode;
+}
+
 /** The local client's standing preference, using PriorityControl's existing
  * preference-sync authority (not the rendered/perspective seat). Manual mana
  * remains a per-game override, never a change to the saved payment preference. */
@@ -57,6 +69,7 @@ export function PriorityModeChip() {
   const setMode = usePreferencesStore((s) => s.setPriorityPassingMode);
   const manual = useUiStore((s) => s.manualManaOverride);
   const toggleManual = useUiStore((s) => s.toggleManualManaOverride);
+  const fixedStops = useGameStore((s) => s.gameState?.format_config?.fixed_stops === true);
   const descriptionId = useId();
   const manualDescriptionId = useId();
   const focusSelected = useCallback((node: HTMLButtonElement | null) => {
@@ -65,9 +78,14 @@ export function PriorityModeChip() {
 
   if (spectating) return null;
 
-  const Icon = PRIORITY_MODE_ICONS[mode];
-  const current = t(`priorityControl.${mode}`);
+  const key = modeKey(mode, fixedStops);
+  const Icon = PRIORITY_MODE_ICONS[key === "FixedStops" ? "Standard" : mode];
+  const current = t(`priorityControl.${key}` as "priorityControl.Standard");
+  const currentDescription = t(`priorityControl.description.${key}` as "priorityControl.description.Standard");
   const label = `${t("priorityControl.label")}: ${current}`;
+  const options = fixedStops
+    ? PRIORITY_PASSING_MODES.filter((option) => option !== "SkipLowUseWindows")
+    : PRIORITY_PASSING_MODES;
 
   return (
     <div data-testid="priority-mode-chips" className="flex shrink-0 items-center">
@@ -87,7 +105,7 @@ export function PriorityModeChip() {
             aria-describedby={descriptionId}
             aria-haspopup="menu"
             aria-expanded={open}
-            title={`${current}: ${t(`priorityControl.description.${mode}`)}`}
+            title={`${current}: ${currentDescription}`}
             onClick={toggle}
             onKeyDown={(event) => {
               keepActivationKeys(event);
@@ -122,9 +140,10 @@ export function PriorityModeChip() {
             }}
           >
             <div className="px-3 pb-1 pt-1.5 text-[11px] font-semibold text-slate-400">{t("priorityControl.label")}</div>
-            {PRIORITY_PASSING_MODES.map((option) => {
+            {options.map((option) => {
               const ModeIcon = PRIORITY_MODE_ICONS[option];
-              const selected = option === mode;
+              const optionKey = modeKey(option, fixedStops);
+              const selected = optionKey === key;
               const optionDescriptionId = `${descriptionId}-${option}`;
               return (
                 <button
@@ -132,7 +151,7 @@ export function PriorityModeChip() {
                   ref={selected ? focusSelected : undefined}
                   type="button"
                   role="menuitemradio"
-                  aria-label={t(`priorityControl.${option}`)}
+                  aria-label={t(`priorityControl.${optionKey}` as "priorityControl.Standard")}
                   aria-describedby={optionDescriptionId}
                   aria-checked={selected}
                   tabIndex={selected ? 0 : -1}
@@ -145,8 +164,8 @@ export function PriorityModeChip() {
                 >
                   <ModeIcon className="mt-0.5 h-4 w-4 shrink-0 text-slate-300" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[12px] font-bold text-white">{t(`priorityControl.${option}`)}</span>
-                    <span id={optionDescriptionId} className="block text-[11px] leading-snug text-slate-300">{t(`priorityControl.description.${option}`)}</span>
+                    <span className="block text-[12px] font-bold text-white">{t(`priorityControl.${optionKey}` as "priorityControl.Standard")}</span>
+                    <span id={optionDescriptionId} className="block text-[11px] leading-snug text-slate-300">{t(`priorityControl.description.${optionKey}` as "priorityControl.description.Standard")}</span>
                   </span>
                   <span aria-hidden className={`mt-0.5 text-xs font-bold text-cyan-200 ${selected ? "" : "invisible"}`}>✓</span>
                 </button>
@@ -155,7 +174,7 @@ export function PriorityModeChip() {
           </div>
         )}
       </PopoverMenu>
-      <p id={descriptionId} aria-live="polite" className="sr-only">{t(`priorityControl.description.${mode}`)}</p>
+      <p id={descriptionId} aria-live="polite" className="sr-only">{currentDescription}</p>
       <button
         type="button"
         data-testid="bar-manual"

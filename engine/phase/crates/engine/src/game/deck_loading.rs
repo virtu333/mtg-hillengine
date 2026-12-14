@@ -2783,8 +2783,19 @@ fn load_decks(state: &mut GameState, payload: &DeckPayload, registration: Regist
         let signature = Arc::new(signature_spell_for(&deck.signature_spell));
         let scheme = Arc::new(deck.scheme_deck.clone());
         let commander_chosen_colors = commander_chosen_colors_for(&commander, &main, &companion);
+        // CR 100.4 + MTR 2.4: the match registration is fixed by game 1 and kept
+        // through sideboarding.
+        let (match_registered_main, match_registered_sideboard) = match previous {
+            Some(pool) => (
+                Arc::clone(pool.match_main()),
+                Arc::clone(pool.match_sideboard()),
+            ),
+            None => (Arc::clone(&main), Arc::clone(&sideboard)),
+        };
         state.deck_pools.push(PlayerDeckPool {
             player,
+            match_registered_main,
+            match_registered_sideboard,
             registered_main: Arc::clone(&main),
             current_main: main,
             registered_sideboard: Arc::clone(&sideboard),

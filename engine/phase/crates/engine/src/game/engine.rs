@@ -23472,7 +23472,7 @@ fn handle_crew_activation(
 /// priority. Called by the *_announcement handlers after costs have been paid
 /// and targets selected. The payload is resolved via `stack::resolve_top`
 /// once all players pass priority.
-fn push_keyword_action(
+pub(crate) fn push_keyword_action(
     state: &mut GameState,
     player: PlayerId,
     source_id: ObjectId,

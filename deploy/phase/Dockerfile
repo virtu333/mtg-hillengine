@@ -57,6 +57,8 @@ RUN sed -i 's#^    index index.html;#    index index.html;\n    include /tmp/pha
  && grep -q 'auth.conf' /etc/nginx/nginx.conf
 COPY --chmod=0755 client/deploy/phase-web/40-phase-web-config.sh /docker-entrypoint.d/
 COPY --chmod=0755 --from=deploy 30-team-auth.sh /docker-entrypoint.d/
+# The team-deck feed 30-team-auth.sh serves when PHASE_WORKSPACE_URL is set.
+ENV PHASE_TEAM_DECKS_URL=/feeds/team.json
 COPY --from=build /src/client/dist/ /usr/share/nginx/html/
 # Trimmed team client (client/src/config/teamMode.ts): Standard, Bo3, team decks.
 ENV PHASE_TEAM_MODE=1

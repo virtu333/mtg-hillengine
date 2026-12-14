@@ -1334,6 +1334,7 @@ fn v8_keyword_activation_gates_crew_and_ninjutsu_runtime_and_candidates() {
             ninjutsu_runner
                 .act(ninjutsu_action)
                 .expect("positive reach-guard: Ninjutsu succeeds without Yuriko");
+            resolve_all(&mut ninjutsu_runner);
             assert_eq!(
                 ninjutsu_runner.state().objects[&shinobi].zone,
                 Zone::Battlefield

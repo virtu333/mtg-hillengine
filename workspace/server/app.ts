@@ -52,7 +52,12 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
   if (teamPassword) {
     const want = Buffer.from(teamPassword);
     app.use('/api/*', async (c, next) => {
-      const got = Buffer.from((c.req.header('authorization') ?? '').replace(/^Bearer\s+/i, ''));
+      // Bearer <password> from the workspace client and the engine; Basic (any user) from browsers
+      // signed in to the Phase site, whose server passes their header through for the team-deck feed.
+      const header = c.req.header('authorization') ?? '';
+      const basic = /^Basic\s+(.+)$/i.exec(header);
+      const decoded = basic ? Buffer.from(basic[1], 'base64').toString() : '';
+      const got = Buffer.from(basic ? decoded.slice(decoded.indexOf(':') + 1) : header.replace(/^Bearer\s+/i, ''));
       if (got.length !== want.length || !timingSafeEqual(got, want)) return c.json({ error: 'Team password required.' }, 401);
       await next();
     });
@@ -221,6 +226,35 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
     return c.text(fmt === 'mtgo' ? exportMtgo(v) : exportArena(v, cards));
   });
 
+  // Phase reads the team's decks as one of its deck feeds (engine/phase client/src/types/feed.ts):
+  // the latest list of every active deck in a format. Phase's web server proxies this with the team password.
+  app.get('/api/phase/feed', (c) => {
+    const format = c.req.query('format') ?? 'standard';
+    if (!Object.hasOwn(FORMATS, format)) throw bad(`Unknown format "${format}".`);
+    const wubrg = ['W', 'U', 'B', 'R', 'G'];
+    // Phase keys its deck list by name, so two decks sharing a name would overwrite each other.
+    const taken = new Map<string, number>();
+    let updated = '';
+    const decks = store.all<Deck>('decks').filter((d) => !d.archived && d.format === format).flatMap((d) => {
+      const v = latestOf(d.id);
+      if (!v?.main.length) return [];
+      if (v.createdAt > updated) updated = v.createdAt;
+      const colors = new Set(v.main.flatMap((e) => cards.get(e.name)?.colors ?? []));
+      const base = `${d.name} (${d.kind === 'gauntlet' ? 'gauntlet' : 'team'})`;
+      const seen = (taken.get(base) ?? 0) + 1;
+      taken.set(base, seen);
+      return [{
+        name: seen === 1 ? base : `${base} ${seen}`,
+        description: `v${v.number}`,
+        colors: wubrg.filter((x) => colors.has(x)),
+        main: v.main.map((e) => ({ count: e.qty, name: e.name })),
+        sideboard: v.side.map((e) => ({ count: e.qty, name: e.name })),
+        ...(v.companion ? { companion: v.companion } : {}),
+      }];
+    });
+    return c.json({ id: 'team-decks', name: 'Team Decks', format, version: 1, updated: updated || now(), decks });
+  });
+
   // ---------- sessions and matches ----------
   app.get('/api/sessions', (c) => {
     const matches = store.all<Match>('matches');
@@ -332,6 +366,7 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
       if (typeof g.aOnPlay !== 'boolean') throw bad(`Game ${i + 1}: who was on the play?`);
     });
     if (m.modeOverride !== undefined && m.modeOverride !== null && !MODES.includes(m.modeOverride)) throw bad('Unknown mode override.');
+    if (m.winner !== undefined && m.winner !== 'a' && m.winner !== 'b') throw bad('The match winner must be a or b.');
   };
   app.get('/api/matches', (c) => {
     const sid = c.req.query('sessionId');
@@ -364,6 +399,8 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
     if (b.lossReasons !== undefined) m.lossReasons = cleanReasons(b.lossReasons);
     if (b.modeOverride !== undefined) m.modeOverride = b.modeOverride || undefined;
     if (b.games !== undefined) m.games = cleanGames(b.games, m.games);
+    // A conceded match's winner; null clears it so the games decide again.
+    if (b.winner !== undefined) m.winner = b.winner || undefined;
     const saved = store.transaction(() => {
       applyOpponent(m, b);
       checkMatch(m);
@@ -704,7 +741,8 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
     const downgrade: SessionMode | undefined = rec.usedManualMode || rec.downgradeTo === 'exploration' ? 'exploration' : undefined;
     const m: Match = {
       id: existing?.id ?? store.newId(), sessionId, aVersionId: a.id, bVersionId: b.id, aPlayer: rec.seats[0].player, bPlayer: rec.seats[1].player,
-      games, complete: rec.complete, modeOverride: downgrade ?? existing?.modeOverride, source: 'engine',
+      games, winner: rec.matchWinner === undefined ? undefined : rec.matchWinner === 0 ? 'a' : 'b',
+      complete: rec.complete, modeOverride: downgrade ?? existing?.modeOverride, source: 'engine',
       engine: { name: rec.engine.name, version: rec.engine.version, recordId: rec.recordId, seed: rec.games[0]?.seed },
       notes: existing?.notes ?? '', tags: existing?.tags ?? (rec.usedManualMode ? ['manual-mode'] : []), createdAt: existing?.createdAt ?? now(),
     };

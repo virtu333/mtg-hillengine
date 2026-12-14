@@ -47,6 +47,12 @@ export interface GameRecord {
   games: GameRecordGame[];
   /** True once the match is over. Partial records may be sent and updated with the same recordId. */
   complete: boolean;
+  /**
+   * Seat index of the match winner when a concession, kick or disconnect decided it. Without it
+   * the winner is whoever won more games. A player who wins game 1 and then concedes during
+   * sideboarding loses the match 1-0 in games.
+   */
+  matchWinner?: 0 | 1;
   /** Attach to this session. Without it, the match goes to the day's "Engine games" exploration session. */
   sessionId?: string;
   /**
@@ -88,6 +94,7 @@ export function validateGameRecord(r: any): string[] {
   if (typeof r.complete !== 'boolean') p.push('complete must be true or false.');
   if (r.complete === true && Array.isArray(r.games) && r.games.length === 0) p.push('A complete match needs at least one game.');
   if (r.downgradeTo !== undefined && r.downgradeTo !== 'exploration') p.push('downgradeTo can only be "exploration".');
+  if (r.matchWinner !== undefined && ![0, 1].includes(r.matchWinner)) p.push('matchWinner must be 0 or 1.');
   return p;
 }
 

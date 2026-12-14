@@ -37,6 +37,23 @@ describe('decks', () => {
     const list = (await call('GET', '/api/decks')).json;
     expect(list[0].latest.number).toBe(2);
   });
+  it('serves the latest lists as a Phase deck feed', async () => {
+    const { ours } = await setup();
+    await call('POST', `/api/decks/${ours.deck.id}/versions`, { text: izzet.replace('4 Play with Fire', '2 Play with Fire\n2 Negate') });
+    const feed = (await call('GET', '/api/phase/feed')).json;
+    expect(feed).toMatchObject({ id: 'team-decks', format: 'standard', version: 1 });
+    expect(feed.decks.map((d: any) => d.name).sort()).toEqual(['Golgari (gauntlet)', 'Izzet (team)']);
+    const izz = feed.decks.find((d: any) => d.name === 'Izzet (team)');
+    expect(izz.description).toBe('v2');
+    expect(izz.main).toContainEqual({ count: 2, name: 'Negate' });
+    expect(izz.colors).toEqual([]);
+    await call('POST', '/api/decks', { name: 'Izzet', text: izzet });
+    expect((await call('GET', '/api/phase/feed')).json.decks.map((d: any) => d.name)).toContain('Izzet (team) 2');
+    expect((await call('GET', '/api/phase/feed?format=__proto__')).status).toBe(400);
+    await call('PATCH', `/api/decks/${ours.deck.id}`, { archived: true });
+    expect((await call('GET', '/api/phase/feed')).json.decks.map((d: any) => d.name).sort()).toEqual(['Golgari (gauntlet)', 'Izzet (team)']);
+    expect((await call('GET', '/api/phase/feed?format=vintage')).status).toBe(400);
+  });
   it('previews a paste with unknown cards and legality', async () => {
     const r = (await call('POST', '/api/parse', { text: '4 Opt\n4 Bogus Card\nnonsense' })).json;
     expect(r.unknown).toEqual(['Bogus Card']);
@@ -137,6 +154,23 @@ describe('engine ingest', () => {
     expect((await call('POST', '/api/ingest/match', { ...base, recordId: 'x' })).json.counts).toBe(true);
     expect((await call('POST', '/api/ingest/match', { ...base, recordId: 'y', usedManualMode: true })).json.counts).toBe(false);
   });
+  it('a concession between games decides the match, not the game score', async () => {
+    const { ours, theirs, controlled } = await setup();
+    // Sam wins game 1, then concedes the match while sideboarding.
+    const rec = { engine: { name: 'phase-rs', version: '0.1' }, recordId: 'c1', complete: true, sessionId: controlled.id, seats: [{ player: 'Sam', deckVersionId: ours.version.id }, { player: 'Ana', deckVersionId: theirs.version.id }], games: [{ onPlay: 0, winner: 0 }], matchWinner: 1 };
+    const r = await call('POST', '/api/ingest/match', rec);
+    expect(r.status).toBe(201);
+    const m = (await call('GET', `/api/matches?sessionId=${controlled.id}`)).json.find((x: any) => x.id === r.json.matchId);
+    expect(m.winner).toBe('b');
+    expect(m.games).toHaveLength(1);
+    const matrix = (await call('GET', '/api/analytics/matrix')).json;
+    const cell = matrix.rows.find((row: any) => row.deck.id === ours.deck.id).cells[theirs.deck.id];
+    expect(cell.matches).toEqual({ w: 0, l: 1, d: 0 });
+    expect((await call('POST', '/api/ingest/match', { ...rec, recordId: 'c2', matchWinner: 2 })).status).toBe(400);
+    // Someone corrects the record: clearing the winner lets the games decide.
+    expect((await call('PATCH', `/api/matches/${m.id}`, { winner: 'x' })).status).toBe(400);
+    expect((await call('PATCH', `/api/matches/${m.id}`, { winner: null })).json.winner).toBeUndefined();
+  });
   it('rejects malformed records with reasons', async () => {
     const r = await call('POST', '/api/ingest/match', { engine: {}, seats: [] });
     expect(r.status).toBe(400);
@@ -158,5 +192,9 @@ describe('auth', () => {
     expect((await call('GET', '/api/meta')).status).toBe(200);
     const ok = await app.request('/api/decks', { headers: { authorization: 'Bearer secret' } });
     expect(ok.status).toBe(200);
+    const basic = (cred: string) => app.request('/api/phase/feed', { headers: { authorization: `Basic ${Buffer.from(cred).toString('base64')}` } });
+    expect((await basic('team:secret')).status).toBe(200);
+    expect((await basic('team:wrong')).status).toBe(401);
+    expect((await basic('secret:')).status).toBe(401);
   });
 });

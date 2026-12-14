@@ -203,7 +203,7 @@ function PhaseDot({
   side,
 }: {
   phase: Phase;
-  density?: "row" | "bar";
+  density?: "row" | "bar" | "editor";
   /** The side this tile's stop is for. Omitted, it follows the turn in
    *  progress: on your turn the tiles set your stops, on an opponent's turn
    *  theirs. */
@@ -240,7 +240,13 @@ function PhaseDot({
 
   // The slim bar uses 28px tiles (mock-up `.tile`); the row density stays the
   // landscape phone's larger, tap-friendlier size.
-  const sizing = density === "bar"
+  const sizing = density === "editor"
+    // The stop editor's rows: the drawn tile stays 28px and never widens, and
+    // each tap area reaches only halfway into the gap beside it (2px of the 4px
+    // mouse gap, 6px of the 12px touch-tablet gap), so neighbouring tiles'
+    // targets never overlap and a tap near an edge can't set the next stop.
+    ? "h-7 w-7 rounded-[7px] p-0 before:absolute before:-inset-x-[2px] before:-inset-y-[3px] before:content-[''] touch-tablet:before:-inset-x-[6px] touch-tablet:before:-inset-y-[9px]"
+    : density === "bar"
     // On a touch tablet the tap area is 44px both ways: the tiles spread to give
     // each its own half of the gap beside it, and the drawn tile stays 28px.
     // The lit tile is one width for every step name, so the bar does not move
@@ -261,7 +267,7 @@ function PhaseDot({
     : isActive ? "border-cyan-300/45" : "border-transparent";
   const dimmed = isLater && !hasStop ? "opacity-55" : "";
   const iconClass =
-    density === "bar"
+    density !== "row"
       ? "h-3.5 w-3.5 shrink-0"
       : "h-3 w-3 shrink-0 lg:h-4 lg:w-4";
 
@@ -283,7 +289,7 @@ function PhaseDot({
       style={flash ? { animationDuration: `${PHASE_FLASH_MS * speed}ms` } : undefined}
     >
       <PhaseIconFor phase={phase} className={iconClass} />
-      {isActive && (
+      {isActive && density !== "editor" && (
         <span
           aria-hidden
           className={
@@ -367,8 +373,8 @@ export function PhaseBarTiles({ className = "" }: { className?: string } = {}) {
   );
 }
 
-/** Room for one row of the editor: ten 28px tiles, the lit one at 6.5rem,
- *  the gaps and group breaks, and the popover's padding. */
+/** Room for one row of the editor: eleven 28px tiles, the gaps (12px on a touch
+ *  tablet) and group breaks, and the popover's padding. */
 export const PHASE_STOP_EDITOR_WIDTH_PX = 472;
 
 /**
@@ -384,11 +390,11 @@ export function PhaseStopEditor() {
           <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
             {t(side === "mine" ? "phaseStop.rowMine" : "phaseStop.rowTheirs")}
           </span>
-          <div className="flex items-center gap-1 pb-1">
+          <div className="flex items-center gap-1 pb-1 touch-tablet:gap-[12px]">
             {PHASE_TILE_ORDER.map((phase) => (
               <Fragment key={phase}>
                 {PHASE_GROUP_BREAK_BEFORE[phase] && <span aria-hidden className="w-[5px]" />}
-                <PhaseDot phase={phase} density="bar" side={side} />
+                <PhaseDot phase={phase} density="editor" side={side} />
               </Fragment>
             ))}
           </div>

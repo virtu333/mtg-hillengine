@@ -1268,6 +1268,7 @@
       "complete": "PARTITA FINITA",
       "lifeSummary": "Tu: <player>{{playerLife}}</player> <sep>/</sep> Avversario: <opponent>{{opponentLife}}</opponent>",
       "turns": "Turni: {{count}}",
+      "wonOnTurn": "Vinta al tuo turno {{count}}",
       "duration": "Durata: {{time}}",
       "backToDraft": "Torna al Draft",
       "continueRun": "Continua la run",

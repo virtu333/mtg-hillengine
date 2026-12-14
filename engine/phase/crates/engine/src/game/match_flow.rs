@@ -351,11 +351,13 @@ pub fn apply_trusted_match_forfeit(
     } else {
         state.match_score.p1_wins = state.match_score.p1_wins.max(2);
     }
+    let between_games = state.match_phase == MatchPhase::BetweenGames;
     state.match_phase = MatchPhase::Completed;
     state.match_forfeit_result = Some(MatchForfeitResult {
         winner,
         forfeiting_player,
         cause,
+        between_games,
     });
     state.sideboard_submitted.clear();
     state.next_game_chooser = None;
@@ -880,6 +882,7 @@ mod tests {
                 winner: PlayerId(1),
                 forfeiting_player: PlayerId(0),
                 cause: MatchForfeitCause::MatchConcede,
+                between_games: false,
             })
         );
         assert_eq!(

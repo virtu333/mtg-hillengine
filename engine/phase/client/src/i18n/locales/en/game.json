@@ -1313,6 +1313,7 @@
       "complete": "GAME OVER",
       "lifeSummary": "You: <player>{{playerLife}}</player> <sep>/</sep> Opponent: <opponent>{{opponentLife}}</opponent>",
       "turns": "Turns: {{count}}",
+      "wonOnTurn": "Won on your turn {{count}}",
       "duration": "Duration: {{time}}",
       "backToDraft": "Back to Draft",
       "continueRun": "Continue Run",
@@ -3206,11 +3207,13 @@
     "Standard": "Normal",
     "SkipLowUseWindows": "Fewer stops",
     "AutoPass": "Auto-pass",
+    "FixedStops": "Fixed stops",
     "description": {
       "FullControl": "Stops every time you receive priority.",
       "Standard": "Stops when you can act and at your phase stops.",
       "SkipLowUseWindows": "Also skips empty-stack upkeep, draw and end steps on every turn, even with an instant or ability to use. Phase stops still apply.",
-      "AutoPass": "Passes every priority window, including responses to your opponents’ spells and abilities. It stops only for decisions the game requires of you, or until you switch it off."
+      "AutoPass": "Passes every priority window, including responses to your opponents’ spells and abilities. It stops only for decisions the game requires of you, or until you switch it off.",
+      "FixedStops": "Stops at your phase stops, in your main phases, and when an opponent adds to the stack, whether or not you can act."
     }
   },
   "playerBar": {

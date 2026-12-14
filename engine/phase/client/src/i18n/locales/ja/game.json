@@ -1304,6 +1304,7 @@
       "complete": "ゲーム終了",
       "lifeSummary": "あなた：<player>{{playerLife}}</player> <sep>/</sep> 対戦相手：<opponent>{{opponentLife}}</opponent>",
       "turns": "ターン数：{{count}}",
+      "wonOnTurn": "あなたの{{count}}ターン目に勝利",
       "duration": "対戦時間：{{time}}",
       "backToDraft": "ドラフトに戻る",
       "continueRun": "連戦を続ける",

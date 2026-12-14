@@ -1,6 +1,6 @@
 # hillsim: simulated matchups
 
-Plays the team's decks against each other in best-of-three matches on the team's fork of [Antikythera](https://github.com/Epistemic-Technology/Antikythera) (`engine/antikythera`), many times, with seeded determinism, and reports match win rates and match points with intervals, with game 1, post-board, play and draw splits. Results go to the workspace's Matchups page under "Simulated", apart from matches people played.
+Plays the team's decks against each other in best-of-three matches on the team's fork of [Antikythera](https://github.com/Epistemic-Technology/Antikythera) (`engine/antikythera`), many times, with seeded determinism, and reports match win rates and match points with intervals, with game 1, games 2–3, play and draw splits. Results go to the workspace's Matchups page under "Simulated", apart from matches people played.
 
 ## Run
 

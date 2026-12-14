@@ -73,6 +73,24 @@ describe("PriorityModeChip", () => {
     }
   });
 
+  it("names Normal for what it does in a fixed-stops game and leaves out Fewer stops", () => {
+    const base = buildGameState();
+    useGameStore.setState({ gameState: { ...base, format_config: { ...base.format_config!, fixed_stops: true } } });
+    const fixed =
+      "Stops at your phase stops, in your main phases, and when an opponent adds to the stack, whether or not you can act.";
+    for (const mode of ["Standard", "SkipLowUseWindows"] as const) {
+      usePreferencesStore.setState({ priorityPassingMode: mode });
+      render(<PriorityModeChip />);
+      expect(trigger()).toHaveAccessibleName("Priority control: Fixed stops");
+      expect(trigger()).toHaveAccessibleDescription(fixed);
+      fireEvent.click(trigger());
+      const rows = within(screen.getByRole("menu", { name: "Priority control" })).getAllByRole("menuitemradio");
+      expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual(["Full control", "Fixed stops", "Auto-pass"]);
+      expect(rows.map((row) => row.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
+      cleanup();
+    }
+  });
+
   it("shows one icon-only mode trigger and one Manual chip; opening it never changes the mode", () => {
     render(<PriorityModeChip />);
     expect(within(screen.getByTestId("priority-mode-chips")).getAllByRole("button")).toHaveLength(2);

@@ -6,6 +6,7 @@
     "label": "Poziom trudności AI",
     "ariaLabel": "Poziom trudności AI: {{difficulty}}",
     "levels": {
+      "Goldfish": "Złota rybka (nic nie robi)",
       "VeryEasy": "Bardzo łatwy",
       "Easy": "Łatwy",
       "Medium": "Średni",

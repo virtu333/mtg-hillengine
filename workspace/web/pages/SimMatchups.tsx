@@ -56,7 +56,7 @@ function Detail({ c, title }: { c: SimCell; title: string }) {
       <h2>{title}</h2>
       <div className="small muted">{s.label === 'exploratory simulation' ? 'Exploratory simulation' : s.label}, {s.unit === 'game1' ? 'game 1 only' : 'best of three'}. {c.pilot} vs {c.oppPilot}. {fmtDate(s.receivedAt)}.</div>
       <div className="bar" style={{ gap: 32 }}>
-        {([...(c.matches ? [['Matches', c.matches], ['Game 1', c.game1], ['Post-board', c.postBoard]] : [['Games', c.games]]), ['Play', c.onPlay], ['Draw', c.onDraw]] as [string, SimCell['games'] | undefined][]).map(([l, r]) => r && (
+        {([...(c.matches ? [['Matches', c.matches], ['Game 1', c.game1], ['Games 2–3', c.postBoard]] : [['Games', c.games]]), ['Play', c.onPlay], ['Draw', c.onDraw]] as [string, SimCell['games'] | undefined][]).map(([l, r]) => r && (
           <div key={l}><div className="small muted">{l}</div><div className="stat">{rec(r)}</div></div>
         ))}
         {c.matchPoints !== undefined && <div><div className="small muted">Match points</div><div className="stat">{c.matchPoints.toFixed(2)}</div></div>}
