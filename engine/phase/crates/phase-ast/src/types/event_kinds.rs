@@ -98,6 +98,16 @@ pub enum PlayerActionKind {
     /// action per mode-choice announcement, not per mode. CR 700.2a, CR 700.2b,
     /// and CR 700.2e govern who chooses the modes.
     FaceDilemma,
+    /// CR 702.37e + CR 701.40b: A player turned a face-down permanent face up.
+    /// Recorded once per permanent turned up, for "you turned a permanent face
+    /// up this turn" (Oblivious Bookworm).
+    TurnedFaceUp,
+    /// CR 708.3: A permanent entered the battlefield face down under this
+    /// player's control (a face-down spell resolving, manifest, cloak, manifest
+    /// dread). Keyed to the entering permanent's controller, for "a permanent
+    /// entered the battlefield face down under your control this turn"
+    /// (Oblivious Bookworm).
+    PermanentEnteredFaceDown,
 }
 
 /// CR 701.30d: Result of a clash — whether the controller won, lost, or tied.

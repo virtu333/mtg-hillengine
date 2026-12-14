@@ -1722,3 +1722,184 @@ fn bringer_of_the_last_gift_swaps_boards_with_graveyards() {
     assert_eq!(runner.state().objects[&ours[0]].controller, P0);
     assert_eq!(runner.state().objects[&theirs[0]].controller, P1);
 }
+
+const OBLIVIOUS_BOOKWORM: &str = "At the beginning of your end step, you may draw a card. If you \
+do, discard a card unless a permanent entered the battlefield face down under your control this \
+turn or you turned a permanent face up this turn.";
+
+/// Oblivious Bookworm at P0's end step, after `setup` runs in the main phase.
+/// Returns (cards in hand at the end, cards in graveyard).
+fn bookworm_end_step(
+    setup: impl FnOnce(&mut engine::game::scenario::GameRunner, ObjectId),
+) -> (usize, usize) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PostCombatMain);
+    scenario.add_creature_from_oracle(P0, "Oblivious Bookworm", 2, 3, OBLIVIOUS_BOOKWORM);
+    let manifest = scenario
+        .add_spell_to_hand_from_oracle(
+            P0,
+            "Reveal Nothing",
+            false,
+            "Manifest the top card of your library.",
+        )
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    scenario.add_card_to_library_top(P0, "Draw A");
+    let hidden = scenario.add_card_to_library_top(P0, "Hidden Bear");
+    let mut runner = scenario.build();
+    {
+        // A creature card with no mana cost, so it can be turned face up for free
+        // (CR 701.40b).
+        let obj = runner.state_mut().objects.get_mut(&hidden).unwrap();
+        obj.card_types.core_types = vec![engine::types::card_type::CoreType::Creature];
+        obj.base_card_types = obj.card_types.clone();
+        obj.power = Some(2);
+        obj.toughness = Some(2);
+        obj.base_power = Some(2);
+        obj.base_toughness = Some(2);
+        obj.mana_cost = ManaCost::generic(0);
+    }
+    setup(&mut runner, manifest);
+    let hand_before = runner.state().players[0].hand.len();
+    runner.advance_to_end_step();
+    for _ in 0..12 {
+        match runner.state().waiting_for.clone() {
+            WaitingFor::OptionalEffectChoice { .. } => {
+                runner
+                    .act(GameAction::DecideOptionalEffect { accept: true })
+                    .expect("draw");
+            }
+            WaitingFor::DiscardChoice { cards, .. } => {
+                runner
+                    .act(GameAction::SelectCards {
+                        cards: vec![cards[0]],
+                    })
+                    .expect("discard");
+            }
+            WaitingFor::Priority { .. } if !runner.state().stack.is_empty() => {
+                runner.act(GameAction::PassPriority).expect("pass");
+            }
+            _ => break,
+        }
+    }
+    let _ = hand_before;
+    (
+        runner.state().players[0].hand.len(),
+        runner.state().players[0].graveyard.len(),
+    )
+}
+
+#[test]
+fn oblivious_bookworm_draws_then_discards_on_a_plain_turn() {
+    // Hand: the manifest spell, kept. Draw one, discard one.
+    let (hand, graveyard) = bookworm_end_step(|_, _| {});
+    assert_eq!(hand, 1);
+    assert_eq!(graveyard, 1);
+}
+
+#[test]
+fn oblivious_bookworm_keeps_the_card_after_a_face_down_entry() {
+    let (hand, graveyard) = bookworm_end_step(|runner, manifest| {
+        runner.cast(manifest).resolve();
+        runner.advance_until_stack_empty();
+    });
+    // The manifest spell left the hand; the draw is kept.
+    assert_eq!(hand, 1);
+    assert_eq!(graveyard, 1, "only the resolved manifest spell");
+}
+
+#[test]
+fn oblivious_bookworm_keeps_the_card_after_turning_a_permanent_face_up() {
+    let (hand, graveyard) = bookworm_end_step(|runner, manifest| {
+        runner.cast(manifest).resolve();
+        runner.advance_until_stack_empty();
+        // The face-down permanent entered on an earlier turn: drop this turn's
+        // entry from the ledger so only the turn-up below can satisfy the clause.
+        runner.state_mut().player_actions_this_turn.clear();
+        let face_down = runner
+            .state()
+            .battlefield
+            .iter()
+            .copied()
+            .find(|id| runner.state().objects[id].face_down)
+            .expect("manifested permanent");
+        runner
+            .act(GameAction::TurnFaceUp {
+                object_id: face_down,
+                x: 0,
+            })
+            .expect("turn the manifested creature face up");
+        runner.advance_until_stack_empty();
+        assert!(!runner.state().objects[&face_down].face_down);
+    });
+    assert_eq!(hand, 1);
+    assert_eq!(graveyard, 1, "only the resolved manifest spell");
+}
+
+const RAL_ZAREK_GUEST_LECTURER: &str =
+    "[+1]: Surveil 2.\n[\u{2212}1]: Any number of target players \
+each discard a card.\n[\u{2212}2]: Return target creature card with mana value 3 or less from your \
+graveyard to the battlefield.\n[\u{2212}7]: Flip five coins. Target opponent skips their next X \
+turns, where X is the number of coins that came up heads.";
+
+/// CR 705 + CR 500.7: Ral's ultimate makes the opponent skip one turn per heads.
+#[test]
+fn ral_zarek_guest_lecturer_ultimate_skips_one_turn_per_heads() {
+    use engine::types::events::GameEvent;
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let ral = scenario
+        .add_planeswalker_from_oracle(
+            P0,
+            "Ral Zarek, Guest Lecturer",
+            "Ral",
+            7,
+            RAL_ZAREK_GUEST_LECTURER,
+        )
+        .id();
+    let mut runner = scenario.build();
+    let result = runner
+        .act(GameAction::ActivateAbility {
+            source_id: ral,
+            ability_index: 3,
+            payment_mode: CastPaymentMode::Auto,
+        })
+        .expect("ultimate");
+    let mut heads = 0;
+    let mut flips = 0;
+    let mut count = |events: &[GameEvent]| {
+        for event in events {
+            if let GameEvent::CoinFlipped { won, .. } = event {
+                flips += 1;
+                if *won {
+                    heads += 1;
+                }
+            }
+        }
+    };
+    count(&result.events);
+    for _ in 0..10 {
+        match runner.state().waiting_for.clone() {
+            WaitingFor::TargetSelection { .. } => {
+                let r = runner
+                    .act(GameAction::SelectTargets {
+                        targets: vec![engine::types::ability::TargetRef::Player(P1)],
+                    })
+                    .expect("target the opponent");
+                count(&r.events);
+            }
+            WaitingFor::Priority { .. } if !runner.state().stack.is_empty() => {
+                let r = runner.act(GameAction::PassPriority).expect("pass");
+                count(&r.events);
+            }
+            _ => break,
+        }
+    }
+    assert_eq!(flips, 5, "five coins flipped");
+    assert_eq!(
+        runner.state().turns_to_skip[1],
+        heads,
+        "one skipped turn per heads ({heads} heads)"
+    );
+    assert_eq!(runner.state().turns_to_skip[0], 0);
+}
