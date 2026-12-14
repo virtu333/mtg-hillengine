@@ -1,0 +1,339 @@
+/*
+ * Team table (mtg-hillengine fork). Visual language from the table redesign
+ * boards: felt, plain cards, one gold accent for "you / now / chosen".
+ * Everything is scoped under .tt so Phase's own styles are untouched.
+ */
+.tt {
+  --tt-felt-0: #24362c;
+  --tt-felt-1: #1a271f;
+  --tt-felt-2: #16211b;
+  --tt-panel: #0f1713;
+  --tt-panel-2: #131c17;
+  --tt-line: #2c4438;
+  --tt-line-2: #3e5a4c;
+  --tt-text: #e9e8e4;
+  --tt-text-2: #b5c3ba;
+  --tt-muted: #93a79c;
+  --tt-gold: #f2c14e;
+  --tt-blue: #6fa8ff;
+  --tt-teal: #7dd3c0;
+  --tt-red: #c8442f;
+  --tt-orange: #ff8a5b;
+  --tt-violet: #8a7fb8;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--tt-text);
+  background: radial-gradient(ellipse at 50% 48%, var(--tt-felt-0) 0%, var(--tt-felt-1) 70%, var(--tt-felt-2) 100%);
+  user-select: none;
+}
+.tt button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.tt-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+/* ── Cards ─────────────────────────────────────────────── */
+.tt-card {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: #111;
+  border-radius: 5px;
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out, opacity 0.12s ease-out;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+.tt-card .tt-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tt-card .tt-face > * {
+  width: 100% !important;
+  height: 100% !important;
+}
+.tt-card .tt-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tt-sm { width: 78px; height: 109px; }
+.tt-md { width: 100px; height: 140px; }
+.tt-hd { width: 130px; height: 182px; }
+.tt-lg { width: 168px; height: 235px; }
+.tt-sm.tt-tapped { transform: rotate(90deg); margin: 0 15px; }
+.tt-md.tt-tapped { transform: rotate(90deg); margin: 0 20px; }
+.tt-tapped .tt-chip { top: 50%; transform: translate(-50%, -50%) rotate(-90deg); }
+.tt-tapped .tt-cnt { bottom: auto; top: 50%; left: -14px; transform: translateY(-50%) rotate(-90deg); }
+
+.tt-can { box-shadow: 0 0 0 2px var(--tt-blue), 0 2px 5px rgba(0, 0, 0, 0.5); }
+.tt-tgt { box-shadow: 0 0 0 3px var(--tt-gold), 0 0 18px rgba(242, 193, 78, 0.45); }
+.tt-pick { box-shadow: 0 0 0 3px var(--tt-gold); }
+.tt-pay { box-shadow: 0 0 0 3px var(--tt-teal); }
+.tt-src { box-shadow: 0 0 0 3px var(--tt-gold); }
+.tt-atk { box-shadow: 0 0 0 3px var(--tt-orange); }
+.tt-dim { opacity: 0.38; }
+.tt-ghost {
+  opacity: 0.22;
+  filter: grayscale(1);
+  box-shadow: none;
+  outline: 1px dashed var(--tt-muted);
+  outline-offset: 2px;
+  cursor: default;
+}
+.tt-stk { box-shadow: 4px -4px 0 -1px #0d0d0d, 4px -4px 0 0 #454545, 0 2px 5px rgba(0, 0, 0, 0.5); }
+
+.tt-pt {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  background: #ede8dc;
+  color: #17181c;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid #1b1b1b;
+  z-index: 2;
+}
+.tt-pt .up { color: #1f7a3a; }
+.tt-pt .down { color: #b3261e; }
+.tt-ctr {
+  position: absolute;
+  left: -4px;
+  top: 22px;
+  background: #2f6b3e;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 9px;
+  z-index: 2;
+  white-space: nowrap;
+}
+.tt-ctr + .tt-ctr { top: 42px; }
+.tt-chip {
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #17181c;
+  color: var(--tt-gold);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 9px;
+  border: 1px solid #3a3a3a;
+  z-index: 3;
+}
+.tt-dmg {
+  position: absolute;
+  right: -8px;
+  top: -8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--tt-red);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+}
+.tt-cnt {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  background: #17181c;
+  color: var(--tt-text);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 9px;
+  border: 1px solid #3a3a3a;
+  white-space: nowrap;
+  z-index: 3;
+}
+.tt-back {
+  width: 90px;
+  height: 126px;
+  border-radius: 6px;
+  background: #3a2a1c;
+  border: 5px solid #17120d;
+  box-sizing: border-box;
+  flex: none;
+}
+
+/* ── Rows ──────────────────────────────────────────────── */
+.tt-row {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.tt-row > * + * { margin-left: var(--tt-gap, 10px); }
+
+/* ── Hand ──────────────────────────────────────────────── */
+.tt-hand {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+}
+.tt-hand .tt-card { margin-right: var(--tt-hand-overlap, -34px); }
+.tt-hand .tt-card:hover,
+.tt-hand .tt-card:focus-visible { transform: translateY(-120px); z-index: 5; }
+.tt-hand .tt-card.tt-sel { transform: translateY(-150px); z-index: 6; }
+
+/* ── Plates and piles ─────────────────────────────────── */
+.tt-plate { position: absolute; left: 24px; display: flex; align-items: center; gap: 12px; }
+.tt-life {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 700;
+  border: 0;
+  padding: 0;
+}
+.tt-life.tt-ring { box-shadow: 0 0 0 3px var(--tt-gold); }
+.tt-life.tt-tgt { cursor: pointer; }
+.tt-name { font-size: 15px; font-weight: 600; }
+.tt-sub { font-size: 12px; color: var(--tt-muted); }
+.tt-piles { position: absolute; left: 24px; display: flex; gap: 10px; }
+.tt-lib {
+  width: 58px;
+  height: 81px;
+  border-radius: 5px;
+  background: #3a2a1c;
+  border: 4px solid #17120d;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tt-gy {
+  position: relative;
+  width: 58px;
+  height: 81px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid var(--tt-line-2);
+  background: #16221c;
+  overflow: hidden;
+}
+.tt-gy .tt-face { opacity: 0.55; }
+.tt-gy.tt-ex { border: 1px dashed var(--tt-violet); background: #1a1726; }
+.tt-gy.tt-ex .tt-face { opacity: 0.4; filter: grayscale(0.5); }
+.tt-gy > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow: 0 1px 3px #000;
+}
+.tt-gy > span i { font-style: normal; font-size: 10px; font-weight: 500; color: #c9c2e8; letter-spacing: 0.04em; }
+
+/* ── Step strip ───────────────────────────────────────── */
+.tt-strip { display: flex; gap: 2px; background: var(--tt-panel-2); border: 1px solid var(--tt-line); border-radius: 99px; padding: 3px; }
+.tt-stp { position: relative; font-size: 12px; padding: 5px 10px; color: #8fa398; border-radius: 99px; }
+.tt-stp.cur { background: var(--tt-text); color: #17181c; font-weight: 600; }
+.tt-dot { position: absolute; left: 50%; bottom: -9px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--tt-gold); }
+
+/* ── Buttons, pills, menus ────────────────────────────── */
+.tt-btn { height: 52px; min-width: 170px; padding: 0 26px; border-radius: 26px; border: 0; font-size: 16px; font-weight: 600; }
+.tt-go { background: var(--tt-gold); color: #17181c; }
+.tt-idle { background: #2b3a32; color: var(--tt-muted); cursor: default !important; }
+.tt-quiet { background: transparent; color: #c9d3cd; border: 1px solid var(--tt-line-2); }
+.tt-caret { height: 52px; width: 40px; border-radius: 26px; border: 1px solid var(--tt-line-2); background: var(--tt-panel-2); color: #c9d3cd; font-size: 14px; padding: 0; }
+.tt-auto { height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--tt-gold); background: #2a2513; color: var(--tt-gold); font-size: 12px; font-weight: 600; }
+.tt-pill { height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--tt-line); background: var(--tt-panel-2); font-size: 13px; color: var(--tt-text-2); }
+.tt-pill.on { background: var(--tt-gold); color: #17181c; border-color: var(--tt-gold); font-weight: 600; }
+.tt-menu {
+  position: absolute;
+  background: var(--tt-panel);
+  border: 1px solid var(--tt-line);
+  border-radius: 12px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  min-width: 300px;
+  z-index: 40;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+.tt-mi { display: flex; justify-content: space-between; gap: 16px; height: 38px; align-items: center; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; font-size: 14px; color: var(--tt-text); text-align: left; }
+.tt-mi:hover, .tt-mi:focus-visible { background: #1b2822; outline: none; }
+.tt-mk { font-size: 12px; color: #6e8278; }
+.tt-tg { width: 64px; height: 44px; border-radius: 8px; border: 1px solid var(--tt-line); background: #16221c; font-size: 12px; color: #8fa398; padding: 0; }
+.tt-tg.on { background: var(--tt-gold); color: #17181c; border-color: var(--tt-gold); font-weight: 600; }
+
+/* ── Prompt pill ──────────────────────────────────────── */
+.tt-prompt {
+  background: var(--tt-panel);
+  border: 1px solid var(--tt-line);
+  border-radius: 99px;
+  padding: 6px 8px 6px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.tt-prompt .tt-pbtn { height: 30px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--tt-line-2); background: transparent; font-size: 13px; color: var(--tt-text-2); }
+.tt-prompt .tt-pbtn.go { background: var(--tt-gold); border-color: var(--tt-gold); color: #17181c; font-weight: 600; }
+
+/* ── Peek ─────────────────────────────────────────────── */
+.tt-peek { position: absolute; left: 24px; width: 250px; height: 349px; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); pointer-events: none; z-index: 30; }
+.tt-peek > * { width: 100% !important; height: 100% !important; }
+.tt-note { position: absolute; left: 24px; width: 250px; box-sizing: border-box; background: var(--tt-panel); border: 1px solid var(--tt-line); border-radius: 10px; padding: 9px 12px; display: flex; flex-direction: column; gap: 4px; pointer-events: none; z-index: 30; font-size: 12px; line-height: 16px; color: #d5ddd8; }
+
+/* ── Stack ────────────────────────────────────────────── */
+.tt-stack { position: absolute; right: 28px; width: 236px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.tt-sitem { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tt-sline { font-size: 12px; text-align: center; color: var(--tt-text-2); max-width: 236px; }
+.tt-sline.top { color: var(--tt-text); font-weight: 500; }
+.tt-strip-art {
+  position: relative;
+  width: 220px;
+  height: 46px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--tt-line-2);
+  padding: 0;
+  background: #111;
+}
+.tt-strip-art .tt-face { position: absolute; inset: 0; opacity: 0.55; }
+.tt-strip-art .tt-face > * { width: 100% !important; height: 300% !important; transform: translateY(-14%); }
+.tt-strip-art > span { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 10px; font-size: 12px; font-weight: 600; text-shadow: 0 1px 3px #000; text-align: left; }
+
+/* ── Event line, side panels ──────────────────────────── */
+.tt-event { position: absolute; left: 24px; width: 240px; font-size: 13px; line-height: 18px; color: var(--tt-text-2); }
+.tt-event b { color: var(--tt-text); font-weight: 600; }
+.tt-sheet { position: absolute; background: var(--tt-panel); border: 1px solid var(--tt-line); border-radius: 14px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); z-index: 35; }
+.tt-scrim { position: absolute; inset: 0; background: rgba(8, 12, 10, 0.7); display: flex; align-items: center; justify-content: center; z-index: 34; }
+.tt-x { width: 32px; height: 32px; border-radius: 50%; border: 0; background: #1e2a24; font-size: 16px; padding: 0; }

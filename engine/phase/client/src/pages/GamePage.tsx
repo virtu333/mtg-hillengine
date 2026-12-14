@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
@@ -250,6 +251,8 @@ import {
 import { gameButtonClass } from "../components/ui/buttonStyles.ts";
 import { GAME_Z, GAME_Z_LAYER } from "../constants/ui.ts";
 import { isTeamMode } from "../config/teamMode.ts";
+import { isTeamTableEnabled, subscribeTeamTable } from "../config/teamTable.ts";
+import { TeamTable } from "../components/teamtable/TeamTable.tsx";
 
 type ZoneRailStyle = CSSProperties & {
   "--card-w": string;
@@ -1148,6 +1151,9 @@ function GamePageContent({
   const playerId = usePlayerId();
   const perspectivePlayerId = usePerspectivePlayerId();
   const isSpectatorMode = useSpectatorMode();
+  // Team build: the redesigned table replaces Phase's board, hand and action
+  // rail; Phase's dialogs below still answer every prompt it doesn't draw.
+  const teamTable = useSyncExternalStore(subscribeTeamTable, isTeamTableEnabled) && !isSpectatorMode;
   // Card-report picker is valid in a live, participating game (never spectate).
   // Team build: card reports go upstream, so the flag and its nudge are off.
   const canReportCard = gameState != null && !isSpectatorMode && !isTeamMode();
@@ -1828,6 +1834,19 @@ function GamePageContent({
         setBoardContextMenu({ x: e.clientX, y: e.clientY });
       }}
     >
+      {teamTable ? (
+        <TeamTable
+          onViewZone={handleViewZone}
+          onConcede={isOnlineMode ? onShowConcedeDialog : undefined}
+          onRequestTakeback={
+            supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver
+              ? handleRequestTakeback
+              : undefined
+          }
+          onOpenSettings={() => openPreferences()}
+        />
+      ) : (
+      <>
       <SpectatorChrome />
       <BattlefieldBackground key={`${boardBackground}-${playerId}`} />
       <StackDisplay effectiveMultiplayerBoardLayout={effectiveMultiplayerBoardLayout} />
@@ -2254,6 +2273,8 @@ function GamePageContent({
         showReportCard={canReportCard}
         onReportCardClick={() => useUiStore.getState().openCardReportDialog()}
       />
+      </>
+      )}
       {/* Share the viewport stacking order with arrow portals while keeping
           the board's paint containment and the overlay subtree mounted. */}
       {createPortal(
@@ -2431,30 +2452,30 @@ function GamePageContent({
           <DebugLibraryViewer returnFocusRef={gameMenuTriggerRef} />
 
           {/* Animation overlay (above board, below modals) */}
-          <AnimationOverlay containerRef={containerRef} />
+          {!teamTable && <AnimationOverlay containerRef={containerRef} />}
           {/* Committed triggered-ability tags on their battlefield sources */}
-          <TriggerTagLayer />
+          {!teamTable && <TriggerTagLayer />}
           {/* Multi-card top-of-library reveal (CR 701.20b), e.g. Lead the Stampede */}
           <RevealOverlay />
-          <TurnBanner />
+          {!teamTable && <TurnBanner />}
           <DiceRollOverlay boardRef={containerRef} />
           <ScryOutcomeOverlay />
           <UnActionsHost />
 
           {/* Combat SVG overlays: blocker assignments + attack target arrows */}
-          <BlockAssignmentLines effectiveMultiplayerBoardLayout={effectiveMultiplayerBoardLayout} />
-          <AttackTargetLines effectiveMultiplayerBoardLayout={effectiveMultiplayerBoardLayout} />
+          {!teamTable && <BlockAssignmentLines effectiveMultiplayerBoardLayout={effectiveMultiplayerBoardLayout} />}
+          {!teamTable && <AttackTargetLines effectiveMultiplayerBoardLayout={effectiveMultiplayerBoardLayout} />}
           {/* Per-attacker "needs N blockers" badges (menace / "blocked by N or more").
               Self-gates: renders nothing unless the local player is assigning blockers
               to attackers that carry a minimum-blocker requirement. */}
-          <BlockRequirementBadges />
+          {!teamTable && <BlockRequirementBadges />}
 
           {/* Per-creature must-attack / can't-attack and must-block / can't-block
               badges (CR 508.1c/d, CR 509.1b/c). Each self-gates: renders nothing
               unless the local player is at the matching declare step and the engine
               supplied constraints. Display-only. */}
-          <AttackRequirementBadges />
-          <BlockerConstraintBadges />
+          {!teamTable && <AttackRequirementBadges />}
+          {!teamTable && <BlockerConstraintBadges />}
 
           {/* WaitingFor-driven prompt overlays (only for human player).
               Wrapped in DialogHost so any active dialog can be peeked away to
