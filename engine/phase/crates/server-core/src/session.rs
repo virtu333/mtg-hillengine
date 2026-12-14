@@ -560,6 +560,9 @@ pub struct GameSession {
     /// Where this session's decision log stands. Not persisted: after a
     /// restart the next action writes a fresh snapshot.
     pub decision_cursor: DecisionCursor,
+    /// When the current opposing priority window opened, for the hidden pass
+    /// hold (`pass_hold`). Runtime only, like `decision_cursor`.
+    pub pass_window: crate::pass_hold::PassWindow,
     /// Server-issued durable identity for a Full session lifetime. This is
     /// stamped by phase-server after persistence binds the newly-created
     /// session; it is not trusted from the serialized game blob.
@@ -1805,6 +1808,7 @@ impl GameSession {
             game_log: Arc::default(),
             decisions: Arc::default(),
             decision_cursor: DecisionCursor::default(),
+            pass_window: crate::pass_hold::PassWindow::default(),
             // Least-privilege placeholder. `hosting` is a property of THIS
             // process, not of the persisted blob, and is re-stamped by
             // `SessionManager::restore_session`. Between here and that stamp
@@ -2927,6 +2931,7 @@ impl SessionManager {
             game_log: Arc::clone(&self.game_log),
             decisions: Arc::clone(&self.decisions),
             decision_cursor: DecisionCursor::default(),
+            pass_window: crate::pass_hold::PassWindow::default(),
             player_count,
             ai_seats: HashSet::new(),
             ai_configs: HashMap::new(),
@@ -8678,6 +8683,7 @@ mod tests {
             game_log: Arc::default(),
             decisions: Arc::default(),
             decision_cursor: DecisionCursor::default(),
+            pass_window: crate::pass_hold::PassWindow::default(),
             full_runtime: None,
             state_revision: 0,
             ai_driver_fault: None,

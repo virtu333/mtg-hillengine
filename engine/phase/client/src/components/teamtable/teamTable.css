@@ -454,7 +454,7 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-sb-notes { width: 380px; flex: none; background: var(--tt-panel-2); border: 1px solid var(--tt-line); border-radius: 12px; padding: 12px 14px; }
 .tt-sb-notes textarea { height: 64px; }
 .tt-sb-cols { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 4px 32px 12px; overflow-y: auto; }
-.tt-sb-col { width: 200px; flex: none; display: flex; flex-direction: column; gap: 4px; }
+.tt-sb-col { width: 216px; flex: none; display: flex; flex-direction: column; gap: 4px; }
 .tt-sb-bar { display: flex; align-items: center; gap: 0; height: 32px; flex: none; padding-right: 6px; border-radius: 6px; border: 1px solid var(--tt-line); background: #16221c; font-size: 13px; overflow: hidden; }
 .tt-sb-bar:hover { background: #1e2d25; }
 .tt-sb-bar i { width: 5px; align-self: stretch; flex: none; }

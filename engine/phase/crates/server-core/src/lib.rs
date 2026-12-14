@@ -24,6 +24,7 @@ pub mod legacy_join_guard;
 pub mod lobby;
 pub mod lobby_subscriber_wire_guard;
 pub mod p2p_backup_guard;
+pub mod pass_hold;
 pub mod persist;
 pub mod protocol;
 pub mod reconnect;
