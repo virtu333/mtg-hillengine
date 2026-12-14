@@ -301,3 +301,31 @@ scenario "saddle: saddled until end of turn" {
   run_to turn 3 postcombat_main
   assert life B 16
 }
+
+# CR 702.49a, 704.5j: a legendary Ninja put onto the battlefield by
+# ninjutsu meets its namesake; the legend rule asks which to keep as the
+# ability resolves (it panicked: the question was met with no snapshot to
+# replay from).
+scenario "ninjutsu: a second Kaito, Bane of Nightmares meets the legend rule, the newest kept" {
+  battlefield A: "Kaito, Bane of Nightmares", "Grizzly Bears", "Island", 2 "Swamp"
+  hand A: "Kaito, Bane of Nightmares"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Kaito, Bane of Nightmares" sacrificing "Grizzly Bears"
+  turn 1 A: keep newest "Kaito, Bane of Nightmares"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Kaito, Bane of Nightmares"
+  assert battlefield A contains "Kaito, Bane of Nightmares"
+  assert tapped "Kaito, Bane of Nightmares"
+}
+
+scenario "ninjutsu: a second Kaito, Bane of Nightmares meets the legend rule, the oldest kept" {
+  battlefield A: "Kaito, Bane of Nightmares", "Grizzly Bears", "Island", 2 "Swamp"
+  hand A: "Kaito, Bane of Nightmares"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Kaito, Bane of Nightmares" sacrificing "Grizzly Bears"
+  turn 1 A: keep oldest "Kaito, Bane of Nightmares"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kaito, Bane of Nightmares"
+  assert untapped "Kaito, Bane of Nightmares"
+}
