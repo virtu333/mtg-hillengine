@@ -684,6 +684,12 @@ pub struct GameSession {
 }
 
 impl GameSession {
+    /// Records the opposing priority window the game is in now, for the
+    /// hidden pass hold (`pass_hold`). Call after every applied transition.
+    pub fn observe_pass_window(&mut self, now: std::time::Instant) {
+        self.pass_window.observe(&self.state, now);
+    }
+
     pub fn ai_driver_fault(&self) -> Option<&AiDriverFault> {
         self.ai_driver_fault.as_ref()
     }
