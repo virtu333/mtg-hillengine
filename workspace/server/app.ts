@@ -332,6 +332,7 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
       if (typeof g.aOnPlay !== 'boolean') throw bad(`Game ${i + 1}: who was on the play?`);
     });
     if (m.modeOverride !== undefined && m.modeOverride !== null && !MODES.includes(m.modeOverride)) throw bad('Unknown mode override.');
+    if (m.winner !== undefined && m.winner !== 'a' && m.winner !== 'b') throw bad('The match winner must be a or b.');
   };
   app.get('/api/matches', (c) => {
     const sid = c.req.query('sessionId');
@@ -364,6 +365,8 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
     if (b.lossReasons !== undefined) m.lossReasons = cleanReasons(b.lossReasons);
     if (b.modeOverride !== undefined) m.modeOverride = b.modeOverride || undefined;
     if (b.games !== undefined) m.games = cleanGames(b.games, m.games);
+    // A conceded match's winner; null clears it so the games decide again.
+    if (b.winner !== undefined) m.winner = b.winner || undefined;
     const saved = store.transaction(() => {
       applyOpponent(m, b);
       checkMatch(m);

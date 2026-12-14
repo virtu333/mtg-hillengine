@@ -150,6 +150,9 @@ describe('engine ingest', () => {
     const cell = matrix.rows.find((row: any) => row.deck.id === ours.deck.id).cells[theirs.deck.id];
     expect(cell.matches).toEqual({ w: 0, l: 1, d: 0 });
     expect((await call('POST', '/api/ingest/match', { ...rec, recordId: 'c2', matchWinner: 2 })).status).toBe(400);
+    // Someone corrects the record: clearing the winner lets the games decide.
+    expect((await call('PATCH', `/api/matches/${m.id}`, { winner: 'x' })).status).toBe(400);
+    expect((await call('PATCH', `/api/matches/${m.id}`, { winner: null })).json.winner).toBeUndefined();
   });
   it('rejects malformed records with reasons', async () => {
     const r = await call('POST', '/api/ingest/match', { engine: {}, seats: [] });

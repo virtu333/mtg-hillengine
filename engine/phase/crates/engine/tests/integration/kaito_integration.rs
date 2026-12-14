@@ -277,7 +277,7 @@ fn kaito_ninjutsu_activation() {
             "Kaito enters only when the ninjutsu ability resolves"
         );
         assert_eq!(state.stack.len(), 1, "the ninjutsu ability is on the stack");
-        assert!(state.public_revealed_cards.contains(&kaito_id));
+        assert!(state.holds_stack_bound_reveal(kaito_id), "revealed while on the stack");
     }
     runner.resolve_top();
 
@@ -376,12 +376,72 @@ fn tidebinder_counters_kaito_ninjutsu() {
     let state = runner.state();
     assert!(state.stack.is_empty(), "the ninjutsu ability was countered");
     assert_eq!(state.objects[&kaito_id].zone, Zone::Hand, "Kaito never entered");
+    assert!(
+        !state.holds_stack_bound_reveal(kaito_id),
+        "CR 702.49b: no longer revealed once the ability left the stack"
+    );
     assert_eq!(state.objects[&attacker_id].zone, Zone::Hand);
     assert_eq!(state.objects[&tishana].zone, Zone::Battlefield);
     assert!(!state
         .combat
         .as_ref()
         .is_some_and(|c| c.attackers.iter().any(|a| a.object_id == kaito_id)));
+}
+
+/// CR 508.4a: the attacked planeswalker leaves in response to the ninjutsu
+/// ability, so the ninja enters tapped but not attacking.
+#[test]
+fn ninjutsu_whose_planeswalker_left_enters_tapped_not_attacking() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::DeclareBlockers);
+    let attacker_id = scenario
+        .add_creature(P0, "Ninja of the Deep Hours", 1, 1)
+        .id();
+    let walker = scenario
+        .add_planeswalker_from_oracle(P1, "Test Walker", "Jace", 3, "+1: You gain 1 life.")
+        .id();
+    let ninja = scenario.add_creature_to_hand(P0, "Test Ninja", 2, 2).id();
+    let mut runner = scenario.build();
+    {
+        let state = runner.state_mut();
+        let obj = state.objects.get_mut(&ninja).unwrap();
+        let cost = ManaCost::Cost {
+            shards: vec![ManaCostShard::Blue],
+            generic: 0,
+        };
+        obj.keywords.push(Keyword::Ninjutsu(cost.clone()));
+        obj.base_keywords.push(Keyword::Ninjutsu(cost));
+        state.combat = Some(CombatState {
+            attackers: vec![AttackerInfo::new(
+                attacker_id,
+                AttackTarget::Planeswalker(walker),
+                P1,
+            )],
+            ..Default::default()
+        });
+        state.waiting_for = WaitingFor::Priority { player: P0 };
+        state.priority_player = P0;
+    }
+    add_mana(&mut runner, P0, ManaType::Blue, 1);
+    runner
+        .act(GameAction::ActivateNinjutsu {
+            ninjutsu_object_id: ninja,
+            creature_to_return: attacker_id,
+        })
+        .expect("ninjutsu activation");
+    {
+        let state = runner.state_mut();
+        let mut events = Vec::new();
+        zones::move_to_zone(state, walker, Zone::Graveyard, &mut events);
+    }
+    runner.resolve_top();
+    let state = runner.state();
+    assert_eq!(state.objects[&ninja].zone, Zone::Battlefield);
+    assert!(state.objects[&ninja].tapped);
+    assert!(!state
+        .combat
+        .as_ref()
+        .is_some_and(|c| c.attackers.iter().any(|a| a.object_id == ninja)));
 }
 
 /// CR 511.3: an unblocked attacker is still attacking in the end of combat

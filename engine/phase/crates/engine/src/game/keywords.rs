@@ -2254,8 +2254,6 @@ pub fn activate_ninjutsu(
     // the stack and the ninja card stays revealed in its zone until the ability
     // leaves the stack. Players get priority before it resolves, so it can be
     // responded to (CR 117.3c) or countered (Tishana's Tidebinder, Stifle).
-    state.revealed_cards.insert(ninjutsu_obj_id);
-    state.public_revealed_cards.insert(ninjutsu_obj_id);
     let ninja = {
         use crate::game::game_object::ObjectIncarnationRefExt;
         let obj = state
@@ -2270,6 +2268,9 @@ pub fn activate_ninjutsu(
         player_id: player,
         source_id: ninjutsu_obj_id,
     });
+    // CR 702.49b: revealed until the ability leaves the stack (resolved or
+    // countered); the stack-bound lease is released when the entry leaves.
+    let entry_id = ObjectId(state.next_object_id);
     super::engine::push_keyword_action(
         state,
         player,
@@ -2282,6 +2283,8 @@ pub fn activate_ninjutsu(
         },
         events,
     );
+    debug_assert_eq!(state.stack.back().map(|entry| entry.id), Some(entry_id));
+    state.grant_stack_bound_reveal(entry_id, &[ninjutsu_obj_id]);
 
     Ok(())
 }
@@ -2301,7 +2304,6 @@ pub(crate) fn resolve_ninjutsu(
 ) {
     use crate::game::game_object::ObjectIncarnationRefExt;
     let ninjutsu_obj_id = ninja.object_id;
-    state.revealed_cards.remove(&ninjutsu_obj_id);
     let in_place = ninja.is_current(state)
         && state.objects.get(&ninjutsu_obj_id).is_some_and(|obj| {
             obj.owner == player && matches!(obj.zone, Zone::Hand | Zone::Command)
@@ -2425,13 +2427,29 @@ pub(crate) fn finish_ninjutsu_entry(
 
         // CR 702.49c: Place onto combat.attackers alongside the returned creature's
         // defender WITHOUT firing AttackersDeclared (no "whenever ~ attacks" triggers).
-        super::combat::place_attacking_alongside(
-            state,
-            ninjutsu_obj_id,
-            defending_player,
-            attack_target,
-            events,
-        );
+        // CR 508.4a: the ability can be responded to, so the planeswalker or
+        // battle the returned creature attacked may be gone (or no longer a
+        // legal destination) by resolution: then the ninja enters tapped but is
+        // never an attacking creature.
+        match super::combat::entry_attack_target_defender(state, player, attack_target) {
+            Some(defender) => super::combat::place_attacking_alongside(
+                state,
+                ninjutsu_obj_id,
+                defender,
+                attack_target,
+                events,
+            ),
+            None => {
+                let _ = defending_player;
+                crate::game::object_state::resolve_and_apply_object_edit(
+                    state,
+                    ninjutsu_obj_id,
+                    crate::types::resolved_commands::ResolvedObjectStatus::Tapped,
+                    true,
+                )
+                .expect("the entered ninja must satisfy the resolved tap precondition");
+            }
+        }
     }
 
     // CR 702.49a: the "whenever you activate a ninjutsu ability" event was
@@ -3992,7 +4010,7 @@ mod tests {
 
         assert_eq!(state.objects[&attacker_id].zone, Zone::Hand);
         assert_eq!(state.objects[&ninja_id].zone, Zone::Hand);
-        assert!(state.public_revealed_cards.contains(&ninja_id));
+        assert!(state.holds_stack_bound_reveal(ninja_id));
         assert_eq!(state.stack.len(), 1);
         assert!(matches!(
             state.stack[0].kind,
