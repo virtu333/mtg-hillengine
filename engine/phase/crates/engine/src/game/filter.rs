@@ -4975,7 +4975,17 @@ pub(crate) fn filter_implies_battlefield_permanent(filter: &TargetFilter) -> boo
         // The terms of one `Typed` filter are conjunctive ("artifact creature"),
         // so one battlefield-only term settles it.
         TargetFilter::Typed(tf) => tf.type_filters.iter().any(type_implies_battlefield),
-        TargetFilter::And { filters } => filters.iter().any(filter_implies_battlefield_permanent),
+        // CR 109.2 + CR 109.2b: a conjunct that scopes the object to the stack
+        // ("a creature spell" = `And[StackSpell, Typed{Creature}]`) describes a
+        // spell or ability on the stack, never a permanent, whatever its types.
+        TargetFilter::And { filters } => {
+            !filters.iter().any(|f| {
+                matches!(
+                    f,
+                    TargetFilter::StackSpell | TargetFilter::StackAbility { .. }
+                )
+            }) && filters.iter().any(filter_implies_battlefield_permanent)
+        }
         TargetFilter::Or { filters } => {
             !filters.is_empty() && filters.iter().all(filter_implies_battlefield_permanent)
         }
@@ -8910,6 +8920,25 @@ fn filter_inner_for_object(
                 held,
             )
         }),
+        // CR 112.1 + CR 608.2i: a snapshot of an object taken while it was on
+        // the stack (a damage record's source, read after the spell resolved
+        // and left the stack: "whenever an instant or sorcery spell you
+        // control deals damage", Blaze Commando) describes a spell. A spell is
+        // the only object the stack holds: an ability on the stack is not an
+        // object, and damage it deals is recorded for its source permanent.
+        // The live stack no longer has an entry for it, so the snapshot's own
+        // zone answers.
+        TargetFilter::StackSpell | TargetFilter::StackAbility { .. }
+            if matches!(held, HeldObject::Detached)
+                && obj.zone == Zone::Stack
+                && !state.stack.iter().any(|entry| entry.id == object_id)
+                && state
+                    .resolving_stack_entry
+                    .as_ref()
+                    .is_none_or(|entry| entry.id != object_id) =>
+        {
+            matches!(filter, TargetFilter::StackSpell)
+        }
         // CR 405.1 + CR 115.9b: stack-target predicates can be composed inside
         // normal object filters, e.g. "spell or ability that targets ...".
         TargetFilter::StackSpell | TargetFilter::StackAbility { .. } => {
@@ -13721,10 +13750,27 @@ pub(crate) fn matches_stack_entry_object_target(
     filter: &TargetFilter,
     ctx: &FilterContext<'_>,
 ) -> bool {
+    matches_object_in_current_zone(state, object_id, filter, ctx)
+}
+
+/// CR 109.2: Match `object_id` against a rules-text description of objects in
+/// the zone the object is in now. A description that names a permanent card
+/// type or subtype but no zone (and not "card", "spell" or "source") "means a
+/// permanent of that card type or subtype on the battlefield", so it admits
+/// only a battlefield object; an explicitly zoned, "card", "source"
+/// (`HasChosenName`, CR 109.2c) or self-referential description matches in any
+/// zone its own props allow. Each `Or` alternative is read independently, so
+/// "creatures and creature cards in graveyards" keeps both halves.
+pub(crate) fn matches_object_in_current_zone(
+    state: &GameState,
+    object_id: ObjectId,
+    filter: &TargetFilter,
+    ctx: &FilterContext<'_>,
+) -> bool {
     if let TargetFilter::Or { filters } = filter {
         return filters
             .iter()
-            .any(|filter| matches_stack_entry_object_target(state, object_id, filter, ctx));
+            .any(|filter| matches_object_in_current_zone(state, object_id, filter, ctx));
     }
     let on_battlefield = state
         .objects

@@ -33,8 +33,9 @@ use engine::types::game_state::{
     BattlefieldEntryRecord, CastPaymentMode, FaceState, GameState, WaitingFor,
 };
 use engine::types::identifiers::ObjectId;
-use engine::types::mana::ManaCost;
+use engine::types::mana::{ManaCost, ManaCostShard, ManaType, ManaUnit};
 use engine::types::phase::Phase;
+use engine::types::zones::Zone;
 
 /// Every tracked set, id-ordered, each as a sorted list of raw object ids.
 fn tracked_sets(state: &GameState) -> Vec<Vec<u64>> {
@@ -2005,5 +2006,114 @@ fn two_publishing_modes_each_bind_their_own_population() {
     assert!(
         !tapped(runner.state(), mine),
         "CR 701.26b: mode 1's own \"Untap them\" binds mode 1's own population"
+    );
+}
+
+// ===========================================================================
+// `GenericEffect` broadcast head — "<mass grant>. <verb> those creatures."
+// ===========================================================================
+
+/// Tenacity — a `GenericEffect` broadcast grant (P/T and a keyword) followed by
+/// "Untap those creatures". CR 611.2c freezes the granted population when the
+/// effect begins; CR 608.2c binds "those creatures" to it; CR 701.26b untaps.
+/// The opponent's tapped creature is outside the head filter and stays tapped.
+#[test]
+fn tenacity_untaps_the_creatures_its_broadcast_grant_froze() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let a = scenario.add_creature(P0, "Mine A", 2, 2).id();
+    let b = scenario.add_creature(P0, "Mine B", 2, 2).id();
+    let theirs = scenario.add_creature(P1, "Theirs", 2, 2).id();
+    let spell = scenario
+        .add_spell_to_hand_from_oracle(
+            P0,
+            "Tenacity",
+            false,
+            "Creatures you control get +1/+1 and gain lifelink until end of turn. Untap those creatures.",
+        )
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let mut runner: GameRunner = scenario.build();
+    for id in [a, b, theirs] {
+        runner.state_mut().objects.get_mut(&id).unwrap().tapped = true;
+    }
+    runner.cast(spell).resolve();
+    evaluate_layers(runner.state_mut());
+
+    assert_eq!(runner.state().objects[&a].power, Some(3), "grant applied");
+    assert_eq!(published_set(runner.state()), ids(&[a, b]));
+    assert!(!tapped(runner.state(), a) && !tapped(runner.state(), b));
+    assert!(
+        tapped(runner.state(), theirs),
+        "the opponent's creature is not one of 'those creatures'"
+    );
+}
+
+/// Day of Black Sun — "Each creature with mana value X or less loses all
+/// abilities until end of turn. Destroy those creatures." The ability loss is a
+/// `GenericEffect` broadcast over a filter that reads the announced X
+/// (CR 107.3a); "those creatures" (CR 608.2c) is the population that effect
+/// froze when it began (CR 611.2c), so Destroy (CR 701.8a) moves exactly those
+/// creatures. The abilities are gone before the destruction, so a dies trigger
+/// of an affected creature does not trigger (CR 603.10a looks back to the
+/// creature as it last existed, without the ability; card ruling 2025-10-02).
+#[test]
+fn day_of_black_sun_destroys_exactly_the_creatures_it_stripped() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let one = scenario
+        .add_creature(P1, "Mana Value One", 1, 1)
+        .with_mana_cost(ManaCost::generic(1))
+        .id();
+    let two = scenario
+        .add_creature_from_oracle(
+            P1,
+            "Mana Value Two Dies Draw",
+            2,
+            2,
+            "When this creature dies, draw a card.",
+        )
+        .with_mana_cost(ManaCost::generic(2))
+        .id();
+    let three = scenario
+        .add_creature(P1, "Mana Value Three", 3, 3)
+        .with_mana_cost(ManaCost::generic(3))
+        .id();
+    let spell = scenario
+        .add_spell_to_hand_from_oracle(
+            P0,
+            "Day of Black Sun",
+            false,
+            "Each creature with mana value X or less loses all abilities until end of turn. Destroy those creatures.",
+        )
+        .with_mana_cost(ManaCost::Cost {
+            shards: vec![ManaCostShard::X],
+            generic: 0,
+        })
+        .id();
+    scenario.with_mana_pool(
+        P0,
+        [ManaType::Colorless, ManaType::Colorless]
+            .iter()
+            .map(|&kind| ManaUnit::new(kind, ObjectId(0), false, vec![]))
+            .collect(),
+    );
+    let mut runner: GameRunner = scenario.build();
+    let hand_before = runner.state().players[P1.0 as usize].hand.len();
+    runner.cast(spell).x(2).resolve();
+    runner.advance_until_stack_empty();
+
+    assert_eq!(published_set(runner.state()), ids(&[one, two]));
+    assert_eq!(runner.state().objects[&one].zone, Zone::Graveyard);
+    assert_eq!(runner.state().objects[&two].zone, Zone::Graveyard);
+    assert_eq!(
+        runner.state().objects[&three].zone,
+        Zone::Battlefield,
+        "mana value 3 is above X = 2"
+    );
+    assert_eq!(
+        runner.state().players[P1.0 as usize].hand.len(),
+        hand_before,
+        "CR 603.10a: the dies trigger was removed before the creature died"
     );
 }

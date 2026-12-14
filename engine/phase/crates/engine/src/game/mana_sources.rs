@@ -3525,8 +3525,8 @@ pub(crate) enum ManualManaAbilityScope {
 /// activatable mana ability that auto-tap cannot activate for the player: a
 /// non-tap ability (Treasure/Spawn/KCI-style sacrifice mana, unrestricted
 /// discard mana, pay-life mana abilities, etc.), or a `{T}` ability whose cost
-/// asks the player to choose an object (Phyrexian Tower's sacrifice, Holdout
-/// Settlement's tapped creature). `scope` narrows the set to reveal-then-mana
+/// asks the player to choose an object auto-tap doesn't choose (Phyrexian
+/// Tower's sacrifice; `mana_abilities::cost_requires_object_choice`). `scope` narrows the set to reveal-then-mana
 /// abilities (CR 107.1c), which read hand cards without moving them.
 pub(crate) fn has_activatable_player_choice_mana_ability_for_payment(
     state: &GameState,

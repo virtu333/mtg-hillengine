@@ -801,50 +801,112 @@ fn run_post_action_pipeline_core(
     // exemption: it returns before the object-destroying SBAs whenever
     // `pending_replacement` is set, so the mid-choice player-loss net processes
     // the loss without sending the still-entering permanent to the graveyard.
-    while matches!(state.waiting_for, WaitingFor::Priority { .. }) {
-        let events_before = events.len();
-        // CR 702.145c + CR 702.145f: a permanent whose face disagrees with day or night
-        // transforms (not a state-based action). Run here, after this action's triggers were
-        // scanned above: CR 603.10 checks an entry's triggers against the objects immediately
-        // after it, so an entering token's own enters triggers see the face it entered with.
-        // CR 603.10: its Transformed events are checked against the objects as they exist
-        // immediately after the transform, so they are collected before this iteration's SBA
-        // check can remove a transformed permanent or an observer (CR 704.5f + CR 111.7: a
-        // token that dies has ceased to exist when the SBA batch is collected). They are
-        // placed with this iteration's SBA batch below (CR 603.3b + CR 117.5). This
-        // iteration's SBA check sees the face it turned to.
-        super::day_night::keep_faces_in_agreement(state, events);
-        let mut iteration_contexts = Vec::new();
-        if events.len() > events_before {
-            consumed_trigger_events.extend(std::mem::take(
-                &mut state.consumed_before_priority_trigger_events,
-            ));
-            let transform_events = triggers::filter_already_collected_trigger_events_from(
-                state,
-                events,
-                events_before,
-                &consumed_trigger_events,
-            );
-            iteration_contexts = triggers::collect_pending_triggers(state, &transform_events);
-        }
-        let sba_events_start = events.len();
-        let departure_queued = sba::check_state_based_actions_in_pass(state, events);
-        let departure_first_queued = state
-            .deferred_triggers
-            .len()
-            .saturating_sub(departure_queued);
-        if !matches!(state.waiting_for, WaitingFor::Priority { .. }) {
-            // CR 603.3b + CR 903.9a: an SBA batch can open a resumable
-            // non-priority choice (for example, a commander-zone return choice)
-            // before the ordinary priority-path collector runs. Preserve every
-            // trigger from the completed SBA batch until that choice is
-            // answered; otherwise its ZoneChanged events are never scanned.
-            // CR 104.1: GameOver is terminal, so elimination's cleanup must not
-            // be repopulated from the events that ended the game.
-            let origin = parked_batch_origin(&state.waiting_for);
-            if !matches!(state.waiting_for, WaitingFor::GameOver { .. })
-                && events.len() > events_before
-            {
+    // CR 704.3 + CR 610.3: the SBA check is repeated until none apply, and an
+    // "until this leaves" return below is part of the same check-before-priority
+    // window. A returned object can itself be in an illegal state: a creature
+    // that "enters with X +1/+1 counters" comes back as a new object that was
+    // never cast, so X is 0 and it has 0 toughness (CR 400.7 + CR 107.3g +
+    // CR 704.5f); a legendary permanent can come back beside another with the
+    // same name (CR 704.5j). So once the returns move anything, the
+    // SBA/trigger loop runs again before any player receives priority.
+    // Bounded: each return consumes its exile link, so a pass with no new
+    // returns ends the loop.
+    loop {
+        while matches!(state.waiting_for, WaitingFor::Priority { .. }) {
+            let events_before = events.len();
+            // CR 702.145c + CR 702.145f: a permanent whose face disagrees with day or night
+            // transforms (not a state-based action). Run here, after this action's triggers were
+            // scanned above: CR 603.10 checks an entry's triggers against the objects immediately
+            // after it, so an entering token's own enters triggers see the face it entered with.
+            // CR 603.10: its Transformed events are checked against the objects as they exist
+            // immediately after the transform, so they are collected before this iteration's SBA
+            // check can remove a transformed permanent or an observer (CR 704.5f + CR 111.7: a
+            // token that dies has ceased to exist when the SBA batch is collected). They are
+            // placed with this iteration's SBA batch below (CR 603.3b + CR 117.5). This
+            // iteration's SBA check sees the face it turned to.
+            super::day_night::keep_faces_in_agreement(state, events);
+            let mut iteration_contexts = Vec::new();
+            if events.len() > events_before {
+                consumed_trigger_events.extend(std::mem::take(
+                    &mut state.consumed_before_priority_trigger_events,
+                ));
+                let transform_events = triggers::filter_already_collected_trigger_events_from(
+                    state,
+                    events,
+                    events_before,
+                    &consumed_trigger_events,
+                );
+                iteration_contexts = triggers::collect_pending_triggers(state, &transform_events);
+            }
+            let sba_events_start = events.len();
+            let departure_queued = sba::check_state_based_actions_in_pass(state, events);
+            let departure_first_queued = state
+                .deferred_triggers
+                .len()
+                .saturating_sub(departure_queued);
+            if !matches!(state.waiting_for, WaitingFor::Priority { .. }) {
+                // CR 603.3b + CR 903.9a: an SBA batch can open a resumable
+                // non-priority choice (for example, a commander-zone return choice)
+                // before the ordinary priority-path collector runs. Preserve every
+                // trigger from the completed SBA batch until that choice is
+                // answered; otherwise its ZoneChanged events are never scanned.
+                // CR 104.1: GameOver is terminal, so elimination's cleanup must not
+                // be repopulated from the events that ended the game.
+                let origin = parked_batch_origin(&state.waiting_for);
+                if !matches!(state.waiting_for, WaitingFor::GameOver { .. })
+                    && events.len() > events_before
+                {
+                    // CR 800.4d: a triggered ability that would be controlled by a player who has
+                    // left the game isn't put on the stack. The transform contexts were held
+                    // outside the queue, so this check's elimination prune didn't reach them.
+                    iteration_contexts =
+                        triggers::retire_departed_controller_contexts(state, iteration_contexts);
+                    consumed_trigger_events.extend(std::mem::take(
+                        &mut state.consumed_before_priority_trigger_events,
+                    ));
+                    let sba_events = triggers::filter_already_collected_trigger_events_from(
+                        state,
+                        events,
+                        sba_events_start,
+                        &consumed_trigger_events,
+                    );
+                    // A player's departure in that batch queued its own triggers
+                    // (CR 603.10a); they wait behind the choice under the batch's origin.
+                    triggers::stamp_deferred_triggers_from(state, departure_first_queued, origin);
+                    iteration_contexts
+                        .extend(triggers::collect_pending_triggers(state, &sba_events));
+                    triggers::queue_parked_trigger_contexts(state, iteration_contexts, origin);
+                    // CR 603.2c: occurrences a collector claimed for every collector
+                    // (a player's departure, collected once against the observers
+                    // latched before it) are not offered to the delayed scan again.
+                    // Ordinary-only zone-change claims leave occurrences eligible
+                    // for delayed collection. Preserve their full-buffer ordinals.
+                    let unclaimed_sba = triggers::unclaimed_trigger_events_from(
+                        events,
+                        events_before,
+                        triggers::TriggerCollectionRequester::Delayed,
+                        &consumed_trigger_events,
+                    );
+                    let first_sba_delayed = state.deferred_triggers.len();
+                    triggers::collect_unclaimed_delayed_triggers_into_deferred(
+                        state,
+                        events,
+                        &unclaimed_sba,
+                    );
+                    // Fold the SBA delayed claims into the pass-local accumulator now so an
+                    // intervening `check_exile_returns` pass cannot drop them before the
+                    // `paused_exit_owns_delayed` scan below runs (CR 603.2c).
+                    consumed_trigger_events.extend(std::mem::take(
+                        &mut state.consumed_before_priority_trigger_events,
+                    ));
+                    triggers::stamp_deferred_triggers_from(state, first_sba_delayed, origin);
+                }
+                // CR 117.5 + CR 603.3b: the boundary's queued batch waits behind the
+                // choice with the SBA batch, under the same origin.
+                triggers::stamp_priority_boundary_batch(state, origin);
+                break;
+            }
+            if events.len() > events_before {
                 // CR 800.4d: a triggered ability that would be controlled by a player who has
                 // left the game isn't put on the stack. The transform contexts were held
                 // outside the queue, so this check's elimination prune didn't reach them.
@@ -859,140 +921,99 @@ fn run_post_action_pipeline_core(
                     sba_events_start,
                     &consumed_trigger_events,
                 );
-                // A player's departure in that batch queued its own triggers
-                // (CR 603.10a); they wait behind the choice under the batch's origin.
-                triggers::stamp_deferred_triggers_from(state, departure_first_queued, origin);
                 iteration_contexts.extend(triggers::collect_pending_triggers(state, &sba_events));
+                // CR 603.3b: SBA-generated triggers join the terminal batch rather
+                // than being ordered before its final cast trigger is collected.
+                // CR 117.5 + CR 603.3b: in the pass that ran a spell's final part,
+                // they join that resolution's batch the same way.
+                let origin = if state.pending_resolution_completion.is_some()
+                    || announced_cast_batch
+                    || final_part_ran
+                    || payment_owned
+                    || completed_resolution_batch
+                {
+                    triggers::DeferredTriggerBatchOrigin::Ordinary
+                } else {
+                    pass_hold_origin(state)
+                };
+                // A player's departure in that batch queued its own triggers
+                // (CR 603.10a); they join the batch like the rest.
+                triggers::stamp_deferred_triggers_from(state, departure_first_queued, origin);
                 triggers::queue_parked_trigger_contexts(state, iteration_contexts, origin);
-                // CR 603.2c: occurrences a collector claimed for every collector
-                // (a player's departure, collected once against the observers
-                // latched before it) are not offered to the delayed scan again.
-                // Ordinary-only zone-change claims leave occurrences eligible
-                // for delayed collection. Preserve their full-buffer ordinals.
-                let unclaimed_sba = triggers::unclaimed_trigger_events_from(
-                    events,
-                    events_before,
-                    triggers::TriggerCollectionRequester::Delayed,
-                    &consumed_trigger_events,
-                );
-                let first_sba_delayed = state.deferred_triggers.len();
-                triggers::collect_unclaimed_delayed_triggers_into_deferred(
-                    state,
-                    events,
-                    &unclaimed_sba,
-                );
-                // Fold the SBA delayed claims into the pass-local accumulator now so an
-                // intervening `check_exile_returns` pass cannot drop them before the
-                // `paused_exit_owns_delayed` scan below runs (CR 603.2c).
-                consumed_trigger_events.extend(std::mem::take(
-                    &mut state.consumed_before_priority_trigger_events,
-                ));
-                triggers::stamp_deferred_triggers_from(state, first_sba_delayed, origin);
-            }
-            // CR 117.5 + CR 603.3b: the boundary's queued batch waits behind the
-            // choice with the SBA batch, under the same origin.
-            triggers::stamp_priority_boundary_batch(state, origin);
-            break;
-        }
-        if events.len() > events_before {
-            // CR 800.4d: a triggered ability that would be controlled by a player who has
-            // left the game isn't put on the stack. The transform contexts were held
-            // outside the queue, so this check's elimination prune didn't reach them.
-            iteration_contexts =
-                triggers::retire_departed_controller_contexts(state, iteration_contexts);
-            consumed_trigger_events.extend(std::mem::take(
-                &mut state.consumed_before_priority_trigger_events,
-            ));
-            let sba_events = triggers::filter_already_collected_trigger_events_from(
-                state,
-                events,
-                sba_events_start,
-                &consumed_trigger_events,
-            );
-            iteration_contexts.extend(triggers::collect_pending_triggers(state, &sba_events));
-            // CR 603.3b: SBA-generated triggers join the terminal batch rather
-            // than being ordered before its final cast trigger is collected.
-            // CR 117.5 + CR 603.3b: in the pass that ran a spell's final part,
-            // they join that resolution's batch the same way.
-            let origin = if state.pending_resolution_completion.is_some()
-                || announced_cast_batch
-                || final_part_ran
-                || payment_owned
-                || completed_resolution_batch
-            {
-                triggers::DeferredTriggerBatchOrigin::Ordinary
+                if !matches!(state.waiting_for, WaitingFor::Priority { .. }) {
+                    break;
+                }
             } else {
-                pass_hold_origin(state)
-            };
-            // A player's departure in that batch queued its own triggers
-            // (CR 603.10a); they join the batch like the rest.
-            triggers::stamp_deferred_triggers_from(state, departure_first_queued, origin);
-            triggers::queue_parked_trigger_contexts(state, iteration_contexts, origin);
-            if !matches!(state.waiting_for, WaitingFor::Priority { .. }) {
                 break;
             }
-        } else {
-            break;
         }
-    }
 
-    // CR 610.3: "until this leaves" returns are immediate one-shot effects.
-    // A resolving effect can remove the source and then pause for a later
-    // SearchChoice (Boseiju) or other resolution choice. Process the return
-    // before that choice is surfaced; otherwise the source's ZoneChanged
-    // event is lost with this pipeline pass and its exiled card never returns.
-    let events_before_exile_returns = events.len();
-    let deferred_trigger_count_before_exile_returns = state.deferred_triggers.len();
-    // CR 104.1: only while the game is still going. Once this action has recorded
-    // a result on `GameState::game_end`, the game has already ended, so a source
-    // that left the battlefield must not move its linked exiled card back through
-    // the zone-change pipeline. The reachable case is the game-ending elimination
-    // itself: CR 800.4a sweeps every object the losing player owns off the
-    // battlefield BEFORE `end_game` records the result, so the source's
-    // `ZoneChanged` is already sitting in this batch when the pass runs.
-    // `game_end` is the authority here, not `waiting_for`: a later step of the
-    // same action can overwrite the wait (a CR 616.1 replacement-order prompt on
-    // the resolving spell's own zone move), and only
-    // `engine::reconcile_terminal_result` restores it at the action boundary. The
-    // collection block below is keyed on the events this call appends, so it goes
-    // inert with it rather than needing a second guard.
-    if state.game_end.is_none() {
-        check_exile_returns(state, events);
-        // CR 117.5 + CR 603.2: a control change derived since the scan above
-        // (an exile return re-attaching an Aura) joins this boundary's batch
-        // through the collection below, before placement. Under any other wait
-        // the action-return drain collects it.
-        if matches!(state.waiting_for, WaitingFor::Priority { .. }) {
-            super::layers::publish_layer_control_changes(state, events);
+        // CR 610.3: "until this leaves" returns are immediate one-shot effects.
+        // A resolving effect can remove the source and then pause for a later
+        // SearchChoice (Boseiju) or other resolution choice. Process the return
+        // before that choice is surfaced; otherwise the source's ZoneChanged
+        // event is lost with this pipeline pass and its exiled card never returns.
+        let events_before_exile_returns = events.len();
+        let deferred_trigger_count_before_exile_returns = state.deferred_triggers.len();
+        // CR 104.1: only while the game is still going. Once this action has recorded
+        // a result on `GameState::game_end`, the game has already ended, so a source
+        // that left the battlefield must not move its linked exiled card back through
+        // the zone-change pipeline. The reachable case is the game-ending elimination
+        // itself: CR 800.4a sweeps every object the losing player owns off the
+        // battlefield BEFORE `end_game` records the result, so the source's
+        // `ZoneChanged` is already sitting in this batch when the pass runs.
+        // `game_end` is the authority here, not `waiting_for`: a later step of the
+        // same action can overwrite the wait (a CR 616.1 replacement-order prompt on
+        // the resolving spell's own zone move), and only
+        // `engine::reconcile_terminal_result` restores it at the action boundary. The
+        // collection block below is keyed on the events this call appends, so it goes
+        // inert with it rather than needing a second guard.
+        if state.game_end.is_none() {
+            check_exile_returns(state, events);
+            // CR 117.5 + CR 603.2: a control change derived since the scan above
+            // (an exile return re-attaching an Aura) joins this boundary's batch
+            // through the collection below, before placement. Under any other wait
+            // the action-return drain collects it.
+            if matches!(state.waiting_for, WaitingFor::Priority { .. }) {
+                super::layers::publish_layer_control_changes(state, events);
+            }
         }
-    }
-    if events.len() > events_before_exile_returns {
-        let exile_return_events: Vec<_> = events[events_before_exile_returns..].to_vec();
-        let consumed_exile_return_events =
-            std::mem::take(&mut state.consumed_before_priority_trigger_events);
-        let unconsumed_exile_return_events = triggers::filter_consumed_trigger_events(
-            &exile_return_events,
-            triggers::TriggerCollectionRequester::Ordinary,
-            &consumed_exile_return_events,
-        );
-        // CR 603.3b: Exile-return triggers also join a terminal batch so they
-        // cannot be ordered before the final cast trigger is collected, and
-        // join the batch of a resolution whose final part ran in this pass.
-        triggers::collect_triggers_into_deferred(state, &unconsumed_exile_return_events);
-        // CR 117.5 + CR 603.3b: at a priority boundary they, with whatever the
-        // returns queued, are that boundary's batch.
-        if matches!(state.waiting_for, WaitingFor::Priority { .. })
-            && state.pending_resolution_completion.is_none()
-            && !announced_cast_batch
-            && !final_part_ran
-            && !payment_owned
-            && !completed_resolution_batch
-        {
-            triggers::stamp_deferred_triggers_from(
-                state,
-                deferred_trigger_count_before_exile_returns,
-                triggers::DeferredTriggerBatchOrigin::PriorityBoundary,
+        if events.len() > events_before_exile_returns {
+            let exile_return_events: Vec<_> = events[events_before_exile_returns..].to_vec();
+            let consumed_exile_return_events =
+                std::mem::take(&mut state.consumed_before_priority_trigger_events);
+            let unconsumed_exile_return_events = triggers::filter_consumed_trigger_events(
+                &exile_return_events,
+                triggers::TriggerCollectionRequester::Ordinary,
+                &consumed_exile_return_events,
             );
+            // CR 603.3b: Exile-return triggers also join a terminal batch so they
+            // cannot be ordered before the final cast trigger is collected, and
+            // join the batch of a resolution whose final part ran in this pass.
+            triggers::collect_triggers_into_deferred(state, &unconsumed_exile_return_events);
+            // CR 117.5 + CR 603.3b: at a priority boundary they, with whatever the
+            // returns queued, are that boundary's batch.
+            if matches!(state.waiting_for, WaitingFor::Priority { .. })
+                && state.pending_resolution_completion.is_none()
+                && !announced_cast_batch
+                && !final_part_ran
+                && !payment_owned
+                && !completed_resolution_batch
+            {
+                triggers::stamp_deferred_triggers_from(
+                    state,
+                    deferred_trigger_count_before_exile_returns,
+                    triggers::DeferredTriggerBatchOrigin::PriorityBoundary,
+                );
+            }
+        }
+        // CR 704.3: a return that moved an object re-runs the SBA check on the
+        // resulting state; otherwise the check-before-priority window is done.
+        if events.len() == events_before_exile_returns
+            || state.game_end.is_some()
+            || !matches!(state.waiting_for, WaitingFor::Priority { .. })
+        {
+            break;
         }
     }
 

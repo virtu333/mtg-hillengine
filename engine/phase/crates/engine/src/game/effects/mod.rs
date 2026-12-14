@@ -1058,6 +1058,7 @@ pub(crate) fn settle_forwarded_zone_result(
         forwarded_zone_result_from_events(
             state,
             marker.selected.as_deref(),
+            marker.destination,
             group
                 .all_origin_occurrences
                 .iter()
@@ -1183,37 +1184,66 @@ fn pending_forwarded_zone_result(
         .then_some(EffectKind::ChangeZoneAll),
         selected,
         group,
+        destination: off_battlefield_forwarded_destination(ability),
     }
 }
 
+/// CR 400.7 + CR 608.2c + CR 608.2d: the destination of a `forward_result`
+/// single move to a zone other than the battlefield. Its card may be chosen
+/// while the move resolves ("exile a card from an opponent's graveyard"), so
+/// no target was announced and the following instruction ("search its owner's
+/// graveyard ... for cards with that name") can read that card only as the
+/// move's result.
+fn off_battlefield_forwarded_destination(ability: &ResolvedAbility) -> Option<Zone> {
+    match ability.effect {
+        Effect::ChangeZone { destination, .. }
+            if ability.forward_result && destination != Zone::Battlefield =>
+        {
+            Some(destination)
+        }
+        _ => None,
+    }
+}
+
+/// CR 400.7 + CR 608.2c: the objects a move produced, read from its own events.
+/// `destination: None` reads battlefield arrivals (each pinned to the
+/// incarnation it entered as); `Some(zone)` reads a move to another zone, whose
+/// result is the object now in that zone.
 fn forwarded_zone_result_from_events<'a>(
     state: &GameState,
     selected: Option<&[crate::types::identifiers::ObjectIncarnationRef]>,
+    destination: Option<Zone>,
     events: impl Iterator<Item = &'a GameEvent>,
 ) -> ForwardedResultContext {
     let arrivals: Vec<_> = events
         .filter_map(|event| {
             let GameEvent::ZoneChanged {
                 object_id,
-                to: Zone::Battlefield,
+                to,
                 record,
                 ..
             } = event
             else {
                 return None;
             };
+            if *to != destination.unwrap_or(Zone::Battlefield) {
+                return None;
+            }
             if let Some(selected) = selected {
                 let source = record.trigger_source_context()?.identity.reference;
                 if !selected.contains(&source) {
                     return None;
                 }
             }
-            let entered = crate::types::identifiers::ObjectIncarnationRef::of(
-                *object_id,
-                record.entered_incarnation?,
-            );
-            (entered.is_current(state) && state.objects[object_id].zone == Zone::Battlefield)
-                .then_some(entered)
+            let object = state.objects.get(object_id)?;
+            let arrived = match destination {
+                None => crate::types::identifiers::ObjectIncarnationRef::of(
+                    *object_id,
+                    record.entered_incarnation?,
+                ),
+                Some(_) => crate::types::identifiers::ObjectIncarnationRef::from_object(object),
+            };
+            (arrived.is_current(state) && object.zone == *to).then_some(arrived)
         })
         .collect();
     ForwardedResultContext {
@@ -1788,7 +1818,7 @@ fn park_forwarded_zone_result_on_active_continuation(
         bind_forwarded_generic_self_ref(&mut frame.pending.chain);
     }
     let marker = pending_forwarded_zone_result(state, ability, None);
-    let result = forwarded_zone_result_from_events(state, None, producer_events.iter());
+    let result = forwarded_zone_result_from_events(state, None, None, producer_events.iter());
     if marker.group.is_some()
         || (result.object_incarnations.is_empty()
             && waits_for_resolution_choice(&state.waiting_for))
@@ -1812,7 +1842,7 @@ pub(crate) fn settle_replaced_forwarded_zone_delivery(
     member: crate::types::identifiers::ObjectIncarnationRef,
     delivery_events: &[GameEvent],
 ) {
-    let owns_delivery = state
+    let owned_destination = state
         .ability_continuation_at_top_or_parent()
         .and_then(|frame| {
             frame
@@ -1822,10 +1852,11 @@ pub(crate) fn settle_replaced_forwarded_zone_delivery(
                 .pending_forwarded_zone_result
                 .as_ref()
         })
-        .is_some_and(|marker| {
+        .filter(|marker| {
             marker.group.is_none() && marker.selected.as_deref() == Some(&[member][..])
-        });
-    if owns_delivery {
+        })
+        .map(|marker| marker.destination);
+    if let Some(destination) = owned_destination {
         let result = if state
             .ability_continuation_at_top_or_parent()
             .is_some_and(|frame| reads_arrival_population(&frame.pending.chain))
@@ -1850,7 +1881,12 @@ pub(crate) fn settle_replaced_forwarded_zone_delivery(
                     .collect(),
             )
         } else {
-            forwarded_zone_result_from_events(state, Some(&[member]), delivery_events.iter())
+            forwarded_zone_result_from_events(
+                state,
+                Some(&[member]),
+                destination,
+                delivery_events.iter(),
+            )
         };
         bind_completed_forwarded_zone_result(state, result);
     }
@@ -6829,11 +6865,33 @@ fn bind_one_sided_fight_subject(child: &mut ResolvedAbility, subject: OneSidedFi
 // `TriggeringSource` grant look like it had declared targets. Only fill an
 // empty child that actually references the parent, so a child-specific target
 // selection continues to take precedence.
+/// CR 608.2c + CR 701.23a: a name-hate search ("search its owner's graveyard,
+/// hand, and library for any number of cards with that name") reads the
+/// object an earlier instruction produced through its searched player and its
+/// same-name filter. Neither is a declared slot (`Effect::target_filter`
+/// surfaces no slot for the object-relative searched player), so the search
+/// receives that object only as its first object target.
+fn search_reads_parent_object(effect: &Effect) -> bool {
+    let Effect::SearchLibrary {
+        filter,
+        target_player,
+        ..
+    } = effect
+    else {
+        return false;
+    };
+    crate::types::ability::filter_contains_filter_prop(filter, &|prop| {
+        matches!(prop, FilterProp::SameNameAsParentTarget)
+    }) || target_player
+        .as_ref()
+        .is_some_and(filter_refs_parent_target)
+}
+
 fn bind_forwarded_result_targets_for_legacy_effect(child: &mut ResolvedAbility) {
     if !matches!(&child.effect, Effect::GenericEffect { .. })
         && child.reads_chosen_group.is_none()
         && child.targets.is_empty()
-        && effect_refs_parent_target(&child.effect)
+        && (effect_refs_parent_target(&child.effect) || search_reads_parent_object(&child.effect))
     {
         if let Some(context) = &child.context.forwarded_result_context {
             let targets = context.targets.clone();
@@ -35229,8 +35287,36 @@ fn resolve_chain_body(
             {
                 bind_forwarded_generic_self_ref(&mut sub_clone);
                 let marker = pending_forwarded_zone_result(state, ability, parked_zone_group);
-                let result =
-                    forwarded_zone_result_from_events(state, None, events[events_before..].iter());
+                let result = forwarded_zone_result_from_events(
+                    state,
+                    None,
+                    None,
+                    events[events_before..].iter(),
+                );
+                if marker.group.is_some() || result.object_incarnations.is_empty() {
+                    sub_clone.context.pending_forwarded_zone_result = Some(marker);
+                } else {
+                    bind_moved_objects_to_child(
+                        state,
+                        &mut sub_clone,
+                        ability.source_id,
+                        &ability.target_occurrences(),
+                        result,
+                    );
+                }
+            } else if off_battlefield_forwarded_destination(ability).is_some() {
+                // CR 400.7 + CR 608.2c + CR 608.2d: the move paused for its
+                // resolution-time pick, so nothing has moved yet. The dependent
+                // instruction waits for the answer (`settle_forwarded_zone_result`
+                // binds it to the card the pick moved) instead of inheriting the
+                // parent's (empty) announced targets.
+                let marker = pending_forwarded_zone_result(state, ability, parked_zone_group);
+                let result = forwarded_zone_result_from_events(
+                    state,
+                    None,
+                    marker.destination,
+                    events[events_before..].iter(),
+                );
                 if marker.group.is_some() || result.object_incarnations.is_empty() {
                     sub_clone.context.pending_forwarded_zone_result = Some(marker);
                 } else {
@@ -36182,7 +36268,11 @@ fn resolve_chain_body(
             progress = resolve_ability_chain_step(state, &sub_with_referent, events, depth + 1)?;
         } else if sub.targets.is_empty()
             && ability.targets.is_empty()
-            && effect_refs_parent_target(&sub.effect)
+            // CR 115.6 + CR 608.2c: only a reader that NEEDS the referent is
+            // skipped. A pure exclusion of the parent ("airbend all OTHER
+            // creatures") excludes nothing when nothing was chosen, so it falls
+            // through and affects the whole population.
+            && crate::types::ability::effect_needs_parent_referent(&sub.effect)
             && optional_head_declined_all_object_targets(ability)
             // CR 608.2b + CR 608.2c: an empty optional node does not erase
             // a legal numbered referent declared elsewhere in the chain.

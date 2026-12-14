@@ -12336,6 +12336,72 @@ pub fn filter_refs_parent_target(filter: &TargetFilter) -> bool {
     }
 }
 
+/// CR 115.6 + CR 608.2c: does `filter` need the parent's chosen object to name
+/// anything? True for every parent reference [`filter_refs_parent_target`]
+/// sees EXCEPT a pure exclusion of the parent — `Not { ParentTarget }` /
+/// `Not { ParentTargetSlot }` ("all OTHER creatures") or a
+/// `DistinctFrom { reference: ParentTarget }` property ("each other ...").
+///
+/// An "up to one target" head may legally choose nothing (CR 115.6). A reader
+/// that needs the referent ("return it", "that creature's controller") then has
+/// no antecedent and does nothing, but an exclusion of no object excludes
+/// nothing: "Choose up to one target creature, then airbend all other
+/// creatures" with no target chosen still affects every creature. The runtime
+/// filter readers already give an empty exclusion that meaning
+/// (`normalize_contextual_filter_with_liveness` maps an empty
+/// `Not { ParentTarget }` to `Any`; `DistinctFrom { ParentTarget }` excludes
+/// nothing with no object targets), so this is the question a declined-head
+/// skip must ask instead of "does it mention the parent at all".
+///
+/// A reference nested deeper under a `Not` (not the direct exclusion form) is
+/// answered conservatively as needing the referent, mirroring
+/// [`filter_refs_parent_target`].
+pub fn filter_needs_parent_referent(filter: &TargetFilter) -> bool {
+    match filter {
+        TargetFilter::Not { filter: inner }
+            if matches!(
+                inner.as_ref(),
+                TargetFilter::ParentTarget | TargetFilter::ParentTargetSlot { .. }
+            ) =>
+        {
+            false
+        }
+        TargetFilter::Typed(typed) => {
+            matches!(
+                typed.controller,
+                Some(ControllerRef::ParentTargetController | ControllerRef::ParentTargetOwner)
+            ) || typed.properties.iter().any(|prop| match prop {
+                FilterProp::DistinctFrom { reference }
+                    if matches!(reference.as_ref(), TargetFilter::ParentTarget) =>
+                {
+                    false
+                }
+                // CR 608.2c: "that shares a color with it" compares against the
+                // referent's quality, so it has nothing to compare against
+                // without one (the reference walk above does not list it).
+                FilterProp::SharesQuality {
+                    reference: Some(reference),
+                    ..
+                } => filter_refs_parent_target(reference),
+                other => filter_prop_refs_parent_target(other),
+            })
+        }
+        TargetFilter::Or { filters } | TargetFilter::And { filters } => {
+            filters.iter().any(filter_needs_parent_referent)
+        }
+        TargetFilter::TrackedSetFiltered { filter, .. } => filter_needs_parent_referent(filter),
+        other => filter_refs_parent_target(other),
+    }
+}
+
+/// Effect-level form of [`filter_needs_parent_referent`], over the same slots
+/// [`effect_refs_parent_target`] scans.
+pub fn effect_needs_parent_referent(effect: &Effect) -> bool {
+    effect_parent_ref_slots(effect)
+        .iter()
+        .any(|filter| filter_needs_parent_referent(filter))
+}
+
 /// The property half of [`filter_refs_parent_target`]: whether `prop`, or a
 /// property its `Not`/`AnyOf` combinators nest, names the parent's target.
 fn filter_prop_refs_parent_target(prop: &FilterProp) -> bool {
@@ -56950,6 +57016,72 @@ mod tests {
                 assert_eq!(read, prop, "{written}");
             }
         }
+    }
+
+    /// CR 115.6 + CR 608.2c: a pure exclusion of the parent ("all OTHER
+    /// creatures", "each other creature") reads the parent but does not need a
+    /// referent, so a declined "up to one" head still runs it; every positive
+    /// read (the object, its controller, a shared quality) needs one.
+    #[test]
+    fn needs_parent_referent_exempts_only_pure_exclusions() {
+        let creature = || TargetFilter::Typed(TypedFilter::creature());
+        let not = |inner| TargetFilter::Not {
+            filter: Box::new(inner),
+        };
+        let all_other = TargetFilter::And {
+            filters: vec![creature(), not(TargetFilter::ParentTarget)],
+        };
+        assert!(filter_refs_parent_target(&all_other));
+        assert!(!filter_needs_parent_referent(&all_other));
+        assert!(!filter_needs_parent_referent(&not(
+            TargetFilter::ParentTargetSlot { index: 0 }
+        )));
+        let distinct = TargetFilter::Typed(TypedFilter::creature().properties(vec![
+            FilterProp::DistinctFrom {
+                reference: Box::new(TargetFilter::ParentTarget),
+            },
+        ]));
+        assert!(filter_refs_parent_target(&distinct));
+        assert!(!filter_needs_parent_referent(&distinct));
+
+        // Positive reads need the referent.
+        assert!(filter_needs_parent_referent(&TargetFilter::ParentTarget));
+        assert!(filter_needs_parent_referent(
+            &TargetFilter::ParentTargetController
+        ));
+        assert!(filter_needs_parent_referent(&TargetFilter::Typed(
+            TypedFilter::creature().controller(ControllerRef::ParentTargetController)
+        )));
+        assert!(filter_needs_parent_referent(&TargetFilter::Or {
+            filters: vec![creature(), TargetFilter::ParentTarget],
+        }));
+        // A shared-quality read next to the exclusion still needs the referent.
+        let radiance = TargetFilter::Typed(TypedFilter::creature().properties(vec![
+            FilterProp::DistinctFrom {
+                reference: Box::new(TargetFilter::ParentTarget),
+            },
+            FilterProp::SharesQuality {
+                quality: SharedQuality::Color,
+                reference: Some(Box::new(TargetFilter::ParentTarget)),
+                relation: SharedQualityRelation::Shares,
+            },
+        ]));
+        assert!(filter_needs_parent_referent(&radiance));
+        // A reference nested deeper under `Not` stays conservative.
+        assert!(filter_needs_parent_referent(&not(TargetFilter::And {
+            filters: vec![creature(), TargetFilter::ParentTarget],
+        })));
+        // No parent reference at all.
+        assert!(!filter_needs_parent_referent(&creature()));
+
+        let destroy_all = |target| Effect::DestroyAll {
+            target,
+            cant_regenerate: false,
+        };
+        assert!(!effect_needs_parent_referent(&destroy_all(all_other)));
+        assert!(effect_needs_parent_referent(&destroy_all(
+            TargetFilter::ParentTarget
+        )));
     }
 
     /// CR 608.2c + CR 115.10a: `AnaphoricTarget` names an earlier instruction's

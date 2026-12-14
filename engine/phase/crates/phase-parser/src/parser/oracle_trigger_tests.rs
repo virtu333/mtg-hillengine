@@ -1722,6 +1722,45 @@ fn pawpatch_recruit_rebinds_structural_distinct_from_to_event_target() {
     );
 }
 
+/// CR 109.2 + CR 109.2b: in a "becomes the target" subject, "a creature spell
+/// you control" names a spell on the stack, while the zone-less "a creature
+/// you control" stays a battlefield permanent (Surrak, Elusive Hunter).
+#[test]
+fn becomes_target_subject_creature_spell_leg_is_scoped_to_the_stack() {
+    let parsed = parse_oracle_text(
+        "This spell can't be countered.\nTrample\nWhenever a creature you control or a creature spell you control becomes the target of a spell or ability an opponent controls, draw a card.",
+        "Surrak, Elusive Hunter",
+        &["Trample".to_string()],
+        &["Creature".to_string()],
+        &["Human".to_string(), "Warrior".to_string()],
+    );
+    let trigger = parsed
+        .triggers
+        .iter()
+        .find(|trigger| trigger.mode == TriggerMode::BecomesTarget)
+        .expect("Surrak's becomes-target trigger");
+    let creature_you_control =
+        TargetFilter::Typed(TypedFilter::creature().controller(ControllerRef::You));
+    assert_eq!(
+        trigger.valid_card,
+        Some(TargetFilter::Or {
+            filters: vec![
+                creature_you_control.clone(),
+                TargetFilter::And {
+                    filters: vec![TargetFilter::StackSpell, creature_you_control],
+                },
+            ],
+        })
+    );
+    assert!(
+        parsed
+            .statics
+            .iter()
+            .any(|def| def.mode == StaticMode::CantBeCountered),
+        "\"This spell can't be countered\" is unaffected"
+    );
+}
+
 #[test]
 fn becomes_target_stops_rebinding_after_a_fresh_object_choice() {
     let trigger = parse_trigger_line(

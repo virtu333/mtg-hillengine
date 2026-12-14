@@ -9244,7 +9244,20 @@ pub(super) fn handle_resolution_choice(
                     let enter_attached_to =
                         effects::change_zone::take_paused_pick_attach_host(state, source_id);
                     let chosen_ids: Vec<_> = chosen.to_vec();
-                    if dest_zone == Zone::Battlefield {
+                    // CR 400.7 + CR 608.2c: a parked dependent instruction reads
+                    // what this pick moves: a battlefield arrival, or (for a
+                    // marker naming this other destination) the card now there.
+                    let forwards_this_move = dest_zone == Zone::Battlefield
+                        || state
+                            .active_ability_continuation()
+                            .and_then(|pending| {
+                                pending.chain.context.pending_forwarded_zone_result.as_ref()
+                            })
+                            .is_some_and(|marker| {
+                                marker.producer == source_id
+                                    && marker.destination == Some(dest_zone)
+                            });
+                    if forwards_this_move {
                         let selected = chosen_ids
                             .iter()
                             .filter_map(|id| {

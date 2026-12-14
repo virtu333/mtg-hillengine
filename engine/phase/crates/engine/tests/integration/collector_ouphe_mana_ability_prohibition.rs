@@ -237,3 +237,89 @@ fn collector_ouphe_allows_basic_forest_auto_tap() {
     let mut f = setup(Producer::Forest, true);
     f.assert_cast_succeeds_tapping_source("Forest (Ouphe)");
 }
+
+// ---------------------------------------------------------------------------
+// CR 109.2: a zone-less type description names only battlefield permanents
+// ---------------------------------------------------------------------------
+
+const CLARION_CONQUEROR_ORACLE: &str =
+    "Flying\nActivated abilities of artifacts, creatures, and planeswalkers can't be activated.";
+const GRAVEYARD_DRAW_ORACLE: &str = "{1}, Exile this card from your graveyard: Draw a card.";
+const BATTLEFIELD_DRAW_ORACLE: &str = "{1}: Draw a card.";
+
+/// The activating object for the CR 109.2 rows below.
+#[derive(Copy, Clone, Debug)]
+enum GraveyardOrBattlefield {
+    CreatureCardInGraveyard,
+    ArtifactCardInGraveyard,
+    CreatureOnBattlefield,
+}
+
+/// Activate the staged object's ability 0 (paid from one Island), with or
+/// without a Clarion Conqueror on the opponent's side.
+fn activate_under_conqueror(object: GraveyardOrBattlefield, with_conqueror: bool) -> bool {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    if with_conqueror {
+        scenario.add_creature_from_oracle(
+            engine::game::scenario::P1,
+            "Clarion Conqueror",
+            3,
+            3,
+            CLARION_CONQUEROR_ORACLE,
+        );
+    }
+    scenario.add_basic_land(P0, ManaColor::Blue);
+    let source = match object {
+        GraveyardOrBattlefield::CreatureCardInGraveyard => scenario
+            .add_creature_to_graveyard(P0, "Graveyard Creature", 2, 2)
+            .from_oracle_text(GRAVEYARD_DRAW_ORACLE)
+            .id(),
+        GraveyardOrBattlefield::ArtifactCardInGraveyard => scenario
+            .add_artifact_to_graveyard(P0, "Graveyard Artifact")
+            .from_oracle_text(GRAVEYARD_DRAW_ORACLE)
+            .id(),
+        GraveyardOrBattlefield::CreatureOnBattlefield => scenario
+            .add_creature_from_oracle(P0, "Battlefield Creature", 2, 2, BATTLEFIELD_DRAW_ORACLE)
+            .id(),
+    };
+    let mut runner = scenario.build();
+    runner
+        .act(GameAction::ActivateAbility {
+            source_id: source,
+            ability_index: 0,
+            payment_mode: CastPaymentMode::Auto,
+        })
+        .is_ok()
+}
+
+/// CR 109.2 + CR 602.5: "Activated abilities of artifacts, creatures, and
+/// planeswalkers" names no zone and doesn't say "card", so it means permanents
+/// on the battlefield. A creature or artifact CARD's graveyard ability is not
+/// prohibited; the same static still stops a battlefield creature's ability.
+/// Each row is paired with the same board without the static.
+#[test]
+fn type_described_cant_be_activated_static_spares_graveyard_cards() {
+    for object in [
+        GraveyardOrBattlefield::CreatureCardInGraveyard,
+        GraveyardOrBattlefield::ArtifactCardInGraveyard,
+        GraveyardOrBattlefield::CreatureOnBattlefield,
+    ] {
+        assert!(
+            activate_under_conqueror(object, false),
+            "{object:?}: reach-guard, activation works without the static"
+        );
+    }
+    assert!(activate_under_conqueror(
+        GraveyardOrBattlefield::CreatureCardInGraveyard,
+        true
+    ));
+    assert!(activate_under_conqueror(
+        GraveyardOrBattlefield::ArtifactCardInGraveyard,
+        true
+    ));
+    assert!(
+        !activate_under_conqueror(GraveyardOrBattlefield::CreatureOnBattlefield, true),
+        "a battlefield creature's ability is still prohibited"
+    );
+}

@@ -12,12 +12,14 @@
 //! when the target is a card in a graveyard.
 
 use engine::game::scenario::{GameScenario, P0, P1};
+use engine::types::actions::GameAction;
 use engine::types::events::GameEvent;
-use engine::types::game_state::WaitingFor;
+use engine::types::game_state::{CastPaymentMode, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::keywords::Keyword;
 use engine::types::mana::{ManaCost, ManaCostShard, ManaType, ManaUnit};
 use engine::types::phase::Phase;
+use engine::types::player::PlayerId;
 use engine::types::zones::Zone;
 
 const HOROBI: &str =
@@ -553,4 +555,158 @@ fn mutate_targeting_sacrificed_blood_pet_triggers_horobi() {
         outcome.final_waiting_for(),
         WaitingFor::Priority { .. }
     ));
+}
+
+// ---------------------------------------------------------------------------
+// "A creature you control or a creature spell you control" (Surrak, Elusive
+// Hunter): CR 109.2 + CR 109.2b + CR 115.1 + CR 603.2. The subject is a union
+// of a creature permanent and a creature spell on the stack. The spell leg
+// fires for a spell on the stack; the permanent leg still fires for a creature
+// on the battlefield and still refuses a creature card in a graveyard.
+// ---------------------------------------------------------------------------
+
+const SURRAK: &str = "This spell can't be countered.\nTrample\nWhenever a creature you control or a creature spell you control becomes the target of a spell or ability an opponent controls, draw a card.";
+const ESSENCE_SCATTER: &str = "Counter target creature spell.";
+const SHOCK: &str = "Shock deals 2 damage to any target.";
+
+fn colorless(n: usize) -> Vec<ManaUnit> {
+    pool(0, n)
+}
+
+fn hand_len(runner: &engine::game::scenario::GameRunner, player: PlayerId) -> usize {
+    runner.state().players[player.0 as usize].hand.len()
+}
+
+/// Surrak under P0's control, with a library to draw from.
+fn surrak_board(scenario: &mut GameScenario) -> ObjectId {
+    scenario.at_phase(Phase::PreCombatMain);
+    for _ in 0..3 {
+        scenario.add_card_to_library_top(P0, "Forest");
+    }
+    scenario
+        .add_creature_from_oracle(P0, "Surrak, Elusive Hunter", 4, 3, SURRAK)
+        .id()
+}
+
+fn make_turn(runner: &mut engine::game::scenario::GameRunner, player: PlayerId) {
+    let state = runner.state_mut();
+    state.active_player = player;
+    state.priority_player = player;
+    state.waiting_for = WaitingFor::Priority { player };
+}
+
+/// The spell leg: an opponent's spell targeting P0's creature spell on the
+/// stack triggers Surrak, so P0 draws while the creature spell is countered.
+#[test]
+fn opponent_targeting_creature_spell_triggers_surrak() {
+    let mut scenario = GameScenario::new();
+    let surrak = surrak_board(&mut scenario);
+    let bears = scenario
+        .add_creature_to_hand_from_oracle(P0, "Grizzly Bears", 2, 2, "")
+        .with_mana_cost(ManaCost::Cost {
+            shards: vec![],
+            generic: 2,
+        })
+        .id();
+    let scatter = scenario
+        .add_spell_to_hand_from_oracle(P1, "Essence Scatter", true, ESSENCE_SCATTER)
+        .with_mana_cost(ManaCost::Cost {
+            shards: vec![],
+            generic: 2,
+        })
+        .id();
+    scenario.with_mana_pool(P0, colorless(2));
+    scenario.with_mana_pool(P1, colorless(2));
+    let mut runner = scenario.build();
+
+    let cast = |runner: &mut engine::game::scenario::GameRunner, spell: ObjectId| {
+        let card_id = runner.state().objects[&spell].card_id;
+        runner
+            .act(GameAction::CastSpell {
+                object_id: spell,
+                card_id,
+                targets: vec![],
+                payment_mode: CastPaymentMode::Auto,
+            })
+            .unwrap_or_else(|e| panic!("cast {spell:?} rejected: {e:?}"));
+    };
+    cast(&mut runner, bears);
+    assert_eq!(runner.state().objects[&bears].zone, Zone::Stack);
+    runner
+        .act(GameAction::PassPriority)
+        .expect("P0 passes with Bears on the stack");
+    assert!(matches!(
+        runner.state().waiting_for,
+        WaitingFor::Priority { player } if player == P1
+    ));
+    let hand0 = hand_len(&runner, P0);
+    // Bears is the only creature spell, so Essence Scatter targets it unprompted.
+    cast(&mut runner, scatter);
+    assert!(
+        runner.state().stack.iter().any(|e| e.source_id == surrak),
+        "Surrak triggers when the opponent targets P0's creature spell; stack: {:?}",
+        runner.stack_names()
+    );
+    runner.advance_until_stack_empty();
+
+    assert_eq!(hand_len(&runner, P0), hand0 + 1, "Surrak drew a card");
+    assert_eq!(runner.state().objects[&bears].zone, Zone::Graveyard);
+}
+
+/// The permanent leg: an opponent's spell targeting P0's creature on the
+/// battlefield still triggers Surrak.
+#[test]
+fn opponent_targeting_creature_permanent_triggers_surrak() {
+    let mut scenario = GameScenario::new();
+    surrak_board(&mut scenario);
+    let bears = scenario.add_creature(P0, "Grizzly Bears", 2, 2).id();
+    let shock = scenario
+        .add_spell_to_hand_from_oracle(P1, "Shock", true, SHOCK)
+        .id();
+    scenario.with_mana_pool(P1, colorless(1));
+    let mut runner = scenario.build();
+    make_turn(&mut runner, P1);
+    let hand0 = hand_len(&runner, P0);
+
+    let outcome = runner.cast(shock).target_object(bears).resolve();
+
+    assert_eq!(
+        stack_pushes(outcome.events()),
+        2,
+        "Shock and Surrak's trigger both go on the stack"
+    );
+    assert_eq!(outcome.zone_of(bears), Zone::Graveyard);
+    assert_eq!(hand_len(&runner, P0), hand0 + 1, "Surrak drew a card");
+}
+
+/// CR 109.2: a creature card P0 owns in a graveyard is neither "a creature
+/// you control" nor "a creature spell you control", so an opponent targeting
+/// it does not trigger Surrak, though the card has the creature type.
+#[test]
+fn opponent_targeting_creature_card_in_graveyard_does_not_trigger_surrak() {
+    let mut scenario = GameScenario::new();
+    surrak_board(&mut scenario);
+    let corpse = scenario
+        .add_creature_to_graveyard(P0, "Grizzly Bears", 2, 2)
+        .id();
+    let nighteyes = scenario
+        .add_creature_from_oracle(P1, "Nighteyes the Desecrator", 4, 2, NIGHTEYES)
+        .id();
+    scenario.with_mana_pool(P1, pool(1, 4));
+    let mut runner = scenario.build();
+    make_turn(&mut runner, P1);
+    let hand0 = hand_len(&runner, P0);
+
+    let outcome = runner
+        .activate(nighteyes, 0)
+        .target_object(corpse)
+        .resolve();
+
+    assert_eq!(
+        stack_pushes(outcome.events()),
+        1,
+        "only the reanimation ability goes on the stack; Surrak must not trigger"
+    );
+    assert_eq!(outcome.zone_of(corpse), Zone::Battlefield);
+    assert_eq!(hand_len(&runner, P0), hand0, "Surrak drew nothing");
 }

@@ -1,8 +1,10 @@
 //! phase-rs/phase#9812: a targeted Auto cast payable only with the help of a
 //! mana ability the Auto payer doesn't activate (Treasonous Ogre's "Pay 3
-//! life: Add {R}", Skirge Familiar's "Discard a card: Add {B}", a Citanul
-//! Stalwart's helper tap) is offered exactly when the real reducer can carry
-//! the announced cast to completion.
+//! life: Add {R}", Skirge Familiar's "Discard a card: Add {B}") is offered
+//! exactly when the real reducer can carry the announced cast to completion.
+//! Citanul Stalwart is not such a source: auto payment activates it and
+//! chooses the permanent its "Tap an untapped artifact or creature you
+//! control" taps (the R3-A tests).
 //!
 //! The offer seam (`ai_support::filter`, after
 //! `post_origin_auto_payment_verdict` refuses) consults
@@ -50,6 +52,7 @@ const DISFIGURE: &str = "Target creature gets -2/-2 until end of turn.";
 const VICTIM_OF_NIGHT: &str = "Destroy target non-Vampire, non-Werewolf, non-Zombie creature.";
 const ARC_TRAIL: &str = "Arc Trail deals 2 damage to any target and 1 damage to any other target.";
 const FIREBOLT: &str = "Firebolt deals 2 damage to any target.";
+const SEARING_BARRAGE: &str = "Searing Barrage deals 5 damage to target creature.\nAdamant — If at least three red mana was spent to cast this spell, Searing Barrage deals 3 damage to that creature's controller.";
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -114,7 +117,7 @@ fn announce_and_target(
 }
 
 /// Announce and target, then require the mana-payment step: the reducer's
-/// route for an Auto cast the Auto payer can't finish.
+/// route for an Auto cast the Auto payer can't finish, and for a manual one.
 fn announce_to_payment(runner: &mut GameRunner, action: GameAction, targets: Vec<TargetRef>) {
     announce_and_target(runner, action, targets).expect("the targets are accepted");
     assert!(
@@ -737,17 +740,38 @@ fn twin_stalwart_board(helpers: usize) -> (GameRunner, ObjectId, [ObjectId; 2], 
 }
 
 /// R3-A (CR 118.3): with one helper, two Stalwarts can't both tap an untapped
-/// artifact or creature, so only one {B} is reachable. Cast anyway: the
-/// second Stalwart has no helper left.
+/// artifact or creature, so only one {B} is reachable. Auto payment chooses
+/// the helpers itself and finds none for the second Stalwart, so the
+/// castability gate doesn't generate the cast. Cast anyway, the target is
+/// refused because the cast can't be paid. Paid by hand (manual payment), the
+/// second Stalwart has no helper left. The witness, announcing the Auto cast,
+/// finds every target refused: `NotFound`.
 #[test]
 fn r3a_two_tap_helper_sources_share_one_helper() {
     let (runner, spell, stalwarts, target) = twin_stalwart_board(1);
     let action = auto_cast(&runner, spell);
-    assert_generated_not_offered(&runner, &action);
+    assert!(
+        !generated(&runner, &action),
+        "the castability gate doesn't generate the cast"
+    );
+    assert!(!offered(&runner, &action));
     let mut announced = GameRunner::from_state(runner.state().clone());
-    announce_to_payment(&mut announced, action, vec![TargetRef::Object(target)]);
+    let refused = announce_and_target(&mut announced, action, vec![TargetRef::Object(target)]);
+    assert!(
+        refused.is_err(),
+        "the cast can't be paid once targeted: {:?}",
+        announced.state().waiting_for
+    );
+    let mut by_hand = GameRunner::from_state(runner.state().clone());
+    let manual = GameAction::CastSpell {
+        object_id: spell,
+        card_id: runner.state().objects[&spell].card_id,
+        targets: vec![],
+        payment_mode: CastPaymentMode::Manual,
+    };
+    announce_to_payment(&mut by_hand, manual, vec![TargetRef::Object(target)]);
     activate_paying(
-        &mut announced,
+        &mut by_hand,
         stalwarts[0],
         |id| !stalwarts.contains(id),
         ManaType::Black,
@@ -755,7 +779,7 @@ fn r3a_two_tap_helper_sources_share_one_helper() {
     .expect("the first Stalwart taps the helper");
     assert!(
         activate_paying(
-            &mut announced,
+            &mut by_hand,
             stalwarts[1],
             |id| !stalwarts.contains(id),
             ManaType::Black
@@ -763,36 +787,58 @@ fn r3a_two_tap_helper_sources_share_one_helper() {
         .is_err(),
         "no untapped helper is left"
     );
-    assert!(announced.act(GameAction::PassPriority).is_err());
+    assert!(by_hand.act(GameAction::PassPriority).is_err());
     assert_eq!(verdict(&runner, spell, 64), TargetedCastVerdict::NotFound);
 }
 
-/// The bound decides R3-A's positive: two helpers make it payable, but the
-/// "any color" prompts need more than the per-cast bound. Refused at 64
-/// (no claim), completed at 256; cast by hand it completes.
+/// R3-A's positive (CR 118.3): with two helpers, auto payment taps a
+/// different Grizzly Bears for each Stalwart. The cast is offered without
+/// consulting the witness, and the Auto cast is paid as soon as its target is
+/// chosen. Called directly, the witness's run finishes the cast at that same
+/// step.
 #[test]
-fn r3a_two_helpers_is_the_bound_discriminator() {
-    let (mut runner, spell, stalwarts, target) = twin_stalwart_board(2);
-    assert_eq!(TARGETED_CAST_OFFER_MAX_REDUCER_ATTEMPTS, 64);
+fn r3a_two_helpers_are_assigned_by_auto_payment() {
+    let (mut runner, spell, _, target) = twin_stalwart_board(2);
     let action = auto_cast(&runner, spell);
-    assert!(!offered(&runner, &action), "not witnessed within the bound");
+    perf_counters::reset_targeted_offer_witness_counters();
+    assert!(offered(&runner, &action));
     assert_eq!(
-        verdict(&runner, spell, 64),
-        TargetedCastVerdict::Indeterminate
+        perf_counters::targeted_offer_witness_snapshot().calls,
+        0,
+        "auto payment pays it, so the offer doesn't consult the witness"
     );
-    assert_eq!(verdict(&runner, spell, 256), TargetedCastVerdict::Completed);
-    announce_to_payment(&mut runner, action, vec![TargetRef::Object(target)]);
-    for stalwart in stalwarts {
-        let used = runner
-            .state()
-            .objects
-            .values()
-            .find(|o| o.name == "Grizzly Bears" && o.controller == P0 && !o.tapped);
-        let helper = used.map(|o| o.id).expect("an untapped helper");
-        activate_paying(&mut runner, stalwart, |id| *id == helper, ManaType::Black)
-            .expect("a Stalwart taps a helper");
-    }
-    pay_and_resolve(&mut runner, spell);
+    let witness = witness_targeted_cast_offer(
+        runner.state(),
+        P0,
+        P0,
+        &action,
+        TARGETED_CAST_OFFER_MAX_REDUCER_ATTEMPTS,
+    );
+    assert_eq!(witness.verdict, TargetedCastVerdict::Completed);
+    assert_eq!(
+        witness.reducer_attempts, 2,
+        "the announcement and the target; auto payment finishes the cast"
+    );
+    announce_and_target(&mut runner, action, vec![TargetRef::Object(target)])
+        .expect("auto payment pays {B}{B}");
+    let s = runner.state();
+    assert!(
+        s.stack.iter().any(|entry| entry.id == spell),
+        "CR 601.2i: the spell became cast"
+    );
+    assert!(
+        matches!(s.waiting_for, WaitingFor::Priority { .. }),
+        "the cast is complete: {:?}",
+        s.waiting_for
+    );
+    assert!(
+        s.battlefield
+            .iter()
+            .filter(|id| s.objects[*id].controller == P0)
+            .all(|id| s.objects[id].tapped),
+        "both Stalwarts and both helpers are tapped"
+    );
+    runner.advance_until_stack_empty();
     assert_eq!(runner.state().objects[&target].zone, Zone::Graveyard);
 }
 
@@ -1281,17 +1327,84 @@ fn r16_activation_prohibition_reached_mid_payment() {
 // Expenditure: per cast and per filter pass
 // ---------------------------------------------------------------------------
 
+fn treasonous_ogre(sc: &mut GameScenario) -> ObjectId {
+    sc.add_creature(P0, "Treasonous Ogre", 2, 3)
+        .from_oracle_text_with_keywords(&["Dethrone"], TREASONOUS_OGRE)
+        .with_mana_cost(cost(vec![ManaCostShard::Red], 3))
+        .id()
+}
+
+fn searing_barrage(sc: &mut GameScenario) -> ObjectId {
+    sc.add_spell_to_hand_from_oracle(P0, "Searing Barrage", true, SEARING_BARRAGE)
+        .with_mana_cost(cost(vec![ManaCostShard::Red], 4))
+        .id()
+}
+
+/// P0 at 20 life with five Treasonous Ogres and no other mana; Searing
+/// Barrage ({4}{R}) in hand; P1's Grizzly Bears.
+fn five_ogre_board() -> (GameRunner, ObjectId, Vec<ObjectId>, ObjectId) {
+    let mut sc = GameScenario::new();
+    sc.at_phase(Phase::PreCombatMain);
+    let ogres = (0..5).map(|_| treasonous_ogre(&mut sc)).collect();
+    let bear = sc.add_creature(P1, "Grizzly Bears", 2, 2).id();
+    let spell = searing_barrage(&mut sc);
+    (sc.build(), spell, ogres, bear)
+}
+
+/// The bound decides this board. Auto payment never activates "Pay 3 life",
+/// and a player pays {4}{R} by activating each Ogre once (15 life, CR 119.4).
+/// Five Ogres, because the castability gate credits one activation per
+/// permanent. At every payment step the witness may activate any of the five,
+/// so reaching five activations takes more than the per-cast bound: refused
+/// at 64 (no claim), completed at 256. Cast by hand it completes, and adamant
+/// (CR 207.2c) sees the five red mana spent.
+#[test]
+fn five_ogres_is_the_bound_discriminator() {
+    let (mut runner, spell, ogres, bear) = five_ogre_board();
+    assert_eq!(TARGETED_CAST_OFFER_MAX_REDUCER_ATTEMPTS, 64);
+    let action = auto_cast(&runner, spell);
+    assert!(
+        generated(&runner, &action),
+        "reach: the castability gate generates the cast"
+    );
+    assert!(
+        !offer_with_witness_reach(&runner, &action),
+        "not witnessed within the bound"
+    );
+    assert_eq!(
+        verdict(&runner, spell, 64),
+        TargetedCastVerdict::Indeterminate
+    );
+    assert_eq!(verdict(&runner, spell, 256), TargetedCastVerdict::Completed);
+    announce_to_payment(&mut runner, action, vec![TargetRef::Object(bear)]);
+    for ogre in ogres {
+        activate_paying(&mut runner, ogre, |_| true, ManaType::Red).expect("an Ogre pays");
+    }
+    pay_and_resolve(&mut runner, spell);
+    let s = runner.state();
+    assert_eq!(s.players[0].life, 5, "the five Ogres paid 15 life");
+    assert_eq!(
+        s.objects[&bear].zone,
+        Zone::Graveyard,
+        "5 damage killed the 2/2"
+    );
+    assert_eq!(
+        s.players[1].life, 17,
+        "adamant: at least three red mana was spent"
+    );
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum CopiesBoard {
-    /// Two Skirge Familiars; the other copies are discard fodder, so each
-    /// cast completes.
+    /// Two Skirge Familiars and Victim of Night; the other copies are discard
+    /// fodder, so each cast completes.
     Completable,
-    /// Two Citanul Stalwarts and two helpers: payable, but beyond the
-    /// per-cast bound (see `r3a_two_helpers_is_the_bound_discriminator`).
+    /// Five Treasonous Ogres and Searing Barrage: payable, but beyond the
+    /// per-cast bound (see `five_ogres_is_the_bound_discriminator`).
     BeyondTheBound,
 }
 
-/// `copies` Victim of Night in hand, a 30-creature target domain for P1.
+/// `copies` of the board's spell in hand, a 30-creature target domain for P1.
 fn copies_board(copies: usize, kind: CopiesBoard) -> (GameRunner, Vec<ObjectId>) {
     let mut sc = GameScenario::new();
     sc.at_phase(Phase::PreCombatMain);
@@ -1304,18 +1417,20 @@ fn copies_board(copies: usize, kind: CopiesBoard) -> (GameRunner, Vec<ObjectId>)
             }
         }
         CopiesBoard::BeyondTheBound => {
-            for _ in 0..2 {
-                sc.add_creature(P0, "Citanul Stalwart", 1, 1)
-                    .from_oracle_text(CITANUL_STALWART)
-                    .with_mana_cost(cost(vec![ManaCostShard::Green], 0));
-                sc.add_creature(P0, "Grizzly Bears", 2, 2);
+            for _ in 0..5 {
+                treasonous_ogre(&mut sc);
             }
         }
     }
     for i in 0..30 {
         sc.add_creature(P1, &format!("Target {i}"), 2, 2);
     }
-    let spells = (0..copies).map(|_| victim_of_night(&mut sc)).collect();
+    let spells = (0..copies)
+        .map(|_| match kind {
+            CopiesBoard::Completable => victim_of_night(&mut sc),
+            CopiesBoard::BeyondTheBound => searing_barrage(&mut sc),
+        })
+        .collect();
     (sc.build(), spells)
 }
 
@@ -1361,6 +1476,12 @@ fn offer_witness_expenditure_is_bounded_per_cast_and_per_pass() {
                 CopiesBoard::BeyondTheBound => {
                     assert_eq!(offered_count, 0, "exhaustion never offers");
                     assert_eq!(counters.completed, 0);
+                    assert_eq!(
+                        counters.reducer_attempts,
+                        (counters.calls * TARGETED_CAST_OFFER_MAX_REDUCER_ATTEMPTS as u64)
+                            .min(PAYMENT_CONTINUATION_MAX_REDUCER_ATTEMPTS as u64),
+                        "reach: every run spends all it is allowed"
+                    );
                 }
             }
         }

@@ -572,6 +572,7 @@ pub(super) fn resolve_mana_ability_excluding(
         events,
         color_override,
         Vec::new(),
+        None,
         excluded_sources,
         sub_cost_demand,
         resume,
@@ -609,6 +610,7 @@ pub(super) fn prepare_mana_ability_excluding(
     events: &[GameEvent],
     color_override: Option<ProductionOverride>,
     selected_taps_for_mana: Vec<TapsForManaSelection>,
+    chosen_tappers: Option<Vec<ObjectId>>,
     excluded_sources: &HashSet<ObjectId>,
     sub_cost_demand: Option<&mana_payment::ColorDemand>,
     resume: Option<&ManaAbilityResume>,
@@ -674,7 +676,9 @@ pub(super) fn prepare_mana_ability_excluding(
         resume: ManaAbilityResume::Priority,
         cost_move_resume: resume.cloned(),
         selected_taps_for_mana,
-        chosen_tappers: None,
+        // CR 601.2h: the automatic payment's pick for a "Tap an untapped
+        // creature you control" leg (`auto_assign_mana_ability_tappers`).
+        chosen_tappers,
         chosen_discards: Vec::new(),
         chosen_mana_payment: None,
         payment_mode: CastPaymentMode::Auto,
@@ -6865,6 +6869,142 @@ fn tap_creature_cost_choice(
     Some((count, count, creatures, TapCreaturesSelectionMode::Fixed))
 }
 
+/// CR 601.2g + CR 601.2h + CR 605.3a + CR 118.3: an automatic payment's choice
+/// of the permanents that pay the fixed "Tap an untapped [creature] you
+/// control" legs of the mana abilities it activates (Springleaf Drum, Gene
+/// Pollinator, Holdout Settlement). The player would choose them while paying
+/// (`tap_creature_cost_choice` is the eligibility authority shared with that
+/// prompt); automatic payment chooses for them.
+///
+/// `activations` are the selected sources with their mana abilities, in plan
+/// order. `reserved` holds every permanent the same payment still needs
+/// untapped: the sources the plan activates for their own `{T}` mana abilities,
+/// the in-flight ancestors of a nested payment, and the object being paid for.
+/// Tapping one of those as a cost would leave the plan short (CR 118.3: a
+/// tapped permanent can't be tapped to pay a cost).
+///
+/// The legs are assigned together (maximum bipartite matching), so two such
+/// sources paying one cost never compete for the same permanent while another
+/// would do (CR 601.2h: each permanent can pay only one tap cost). Candidates
+/// are tried in [`auto_tapper_preference`] order. Returns, per activation, the
+/// chosen permanents in the order the cost cursor consumes them, or `None` when
+/// the ability has no fixed tap leg or its leg can't be fully paid; such an
+/// activation is refused by the cost payer, exactly as an unanswered prompt is.
+pub(super) fn auto_assign_mana_ability_tappers(
+    state: &GameState,
+    player: PlayerId,
+    activations: &[(ObjectId, &AbilityDefinition)],
+    reserved: &HashSet<ObjectId>,
+) -> Vec<Option<Vec<ObjectId>>> {
+    // One slot per permanent each leg taps, with its candidates in preference order.
+    let mut slots: Vec<(usize, Vec<ObjectId>)> = Vec::new();
+    let mut slot_counts = vec![0usize; activations.len()];
+    for (activation, (source_id, ability)) in activations.iter().enumerate() {
+        let Some((count, _, eligible, _)) = tap_creature_cost_choice(
+            state,
+            player,
+            *source_id,
+            ability.granting_object,
+            &ability.cost,
+            &[],
+        ) else {
+            continue;
+        };
+        let mut candidates: Vec<ObjectId> = eligible
+            .into_iter()
+            .filter(|id| {
+                !reserved.contains(id)
+                    && !activations.iter().any(|(source, _)| source == id)
+                    && !ManaActivationPurpose::Planning.excludes_held(state, *id)
+                    && !crate::game::restrictions::object_cant_tap(state, *id)
+            })
+            .collect();
+        // Stable: equal preferences keep battlefield order.
+        candidates.sort_by_key(|id| auto_tapper_preference(state, *id));
+        slot_counts[activation] = count;
+        slots.extend((0..count).map(|_| (activation, candidates.clone())));
+    }
+    if slots.is_empty() {
+        return vec![None; activations.len()];
+    }
+
+    // Kuhn's augmenting paths: `owner[candidate]` is the slot tapping it.
+    fn augment(
+        slot: usize,
+        slots: &[(usize, Vec<ObjectId>)],
+        owner: &mut std::collections::HashMap<ObjectId, usize>,
+        visited: &mut HashSet<ObjectId>,
+    ) -> bool {
+        for &candidate in &slots[slot].1 {
+            if !visited.insert(candidate) {
+                continue;
+            }
+            let free = match owner.get(&candidate).copied() {
+                None => true,
+                Some(other) => augment(other, slots, owner, visited),
+            };
+            if free {
+                owner.insert(candidate, slot);
+                return true;
+            }
+        }
+        false
+    }
+    let mut owner = std::collections::HashMap::new();
+    for slot in 0..slots.len() {
+        augment(slot, &slots, &mut owner, &mut HashSet::new());
+    }
+
+    let mut chosen: Vec<Vec<ObjectId>> = vec![Vec::new(); activations.len()];
+    for (slot, (activation, _)) in slots.iter().enumerate() {
+        // Each slot owns at most one permanent, so this read is order-free.
+        if let Some((&candidate, _)) = owner.iter().find(|(_, &owned)| owned == slot) {
+            chosen[*activation].push(candidate);
+        }
+    }
+    chosen
+        .into_iter()
+        .zip(slot_counts)
+        .map(|(picked, count)| (count > 0 && picked.len() == count).then_some(picked))
+        .collect()
+}
+
+/// Which untapped permanents an automatic payment taps first for a mana
+/// ability's "Tap an untapped [creature] you control" leg (no CR rule orders
+/// this; it is the player's choice, CR 601.2h). Lower sorts first:
+/// a permanent without a `{T}` mana ability of its own before one with (tapping
+/// a mana source for another source's cost spends its own mana); then one that
+/// couldn't attack or use a `{T}` ability this turn anyway (CR 302.6) before
+/// one that could; then the lower power.
+///
+/// This orders the candidates for a leg the plan already contains. It does not
+/// decide whether the plan uses that source at all: the planner selects mana
+/// rocks before mana creatures, so with a Drum, Llanowar Elves and an untapped
+/// 2/2 that could attack, a cost of {1} is paid by the Drum tapping the 2/2,
+/// not by the Elves' own mana. That is legal but taps a possible attacker.
+fn auto_tapper_preference(state: &GameState, id: ObjectId) -> (bool, bool, i32) {
+    let Some(obj) = state.objects.get(&id) else {
+        return (true, true, i32::MAX);
+    };
+    let has_tap_mana_ability = obj.abilities.iter().any(|ability| {
+        ability.kind == crate::types::ability::AbilityKind::Activated
+            && is_mana_ability(ability)
+            && mana_sources::has_tap_component(&ability.cost)
+    });
+    let is_creature = obj
+        .card_types
+        .core_types
+        .contains(&crate::types::card_type::CoreType::Creature);
+    let ready_creature =
+        is_creature && !super::restrictions::summoning_sick_for_tap_ability(state, obj);
+    let power = if is_creature {
+        obj.power.unwrap_or(0)
+    } else {
+        0
+    };
+    (has_tap_mana_ability, ready_creature, power)
+}
+
 fn discard_cost_choice(
     state: &GameState,
     player: PlayerId,
@@ -7028,10 +7168,14 @@ pub(crate) fn sacrifice_cost_choice(
 }
 
 /// CR 601.2g + CR 605.3a: Whether paying this mana ability's cost asks the
-/// player to choose an object (a card to discard, a creature to tap, a card to
-/// exile, a permanent to sacrifice, evidence to collect): the object choices
+/// player to choose an object auto-tap does not choose (a card to discard, a
+/// card to exile, a permanent to sacrifice, evidence to collect, an announced
+/// number of creatures to tap): the object choices
 /// `advance_mana_ability_activation` makes, a forced discard included. Auto-tap
-/// never makes these choices, so it never spends a card.
+/// never makes these choices, so it never spends a card. A fixed "Tap an
+/// untapped creature you control" leg is not one of them: auto-tap chooses
+/// those permanents itself (`auto_assign_mana_ability_tappers`), so its
+/// payability belongs to the exact auto-tap probe.
 pub(crate) fn cost_requires_object_choice(
     state: &GameState,
     player: PlayerId,
@@ -7039,13 +7183,6 @@ pub(crate) fn cost_requires_object_choice(
     ability: &AbilityDefinition,
 ) -> bool {
     discard_cost_choice(state, player, source_id, ability).is_some()
-        || ability
-            .cost
-            .as_ref()
-            .and_then(super::casting::find_tap_creatures_cost)
-            .is_some_and(|(requirement, _)| {
-                requirement.fixed_count().is_some_and(|count| count > 0)
-            })
         || ability
             .cost
             .as_ref()

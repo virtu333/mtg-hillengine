@@ -38040,6 +38040,73 @@ Flashback {5}{W}{W} (You may cast this card from your graveyard for its flashbac
     );
 }
 
+/// CR 608.2c + CR 701.8a: "destroy the rest" after a choice destroys the
+/// permanents that were NOT chosen. Outside the keeper-and-dispose recognizer
+/// no lowering builds that complement, so the clause must be an
+/// `Unimplemented` gap and never `Destroy { TrackedSet }`: after a choice the
+/// chain's tracked set holds the chosen objects, the ones the text spares.
+/// Divine Reckoning and Last One Standing, verbatim.
+///
+/// Paired positive: Duneblast, which the recognizer accepts, keeps its
+/// complement `DestroyAll`.
+#[test]
+fn destroy_the_rest_is_never_the_chosen_set() {
+    fn chain(def: &AbilityDefinition) -> Vec<&Effect> {
+        let mut effects = Vec::new();
+        let mut node = Some(def);
+        while let Some(current) = node {
+            effects.push(current.effect.as_ref());
+            node = current.sub_ability.as_deref();
+        }
+        effects
+    }
+    for (name, oracle) in [
+        (
+            "Divine Reckoning",
+            "Each player chooses a creature they control. Destroy the rest.",
+        ),
+        (
+            "Last One Standing",
+            "Choose a creature at random, then destroy the rest.",
+        ),
+    ] {
+        let parsed = parse_oracle_text(oracle, name, &[], &["Sorcery".to_string()], &[]);
+        assert_eq!(parsed.abilities.len(), 1, "{name}");
+        let effects = chain(&parsed.abilities[0]);
+        assert!(
+            !effects
+                .iter()
+                .any(|effect| matches!(effect, Effect::Destroy { .. } | Effect::DestroyAll { .. })),
+            "{name}: no destroy may be built without the complement: {effects:?}"
+        );
+        assert!(
+            effects.last().is_some_and(|effect| effect
+                .unimplemented_description()
+                .is_some_and(|text| text.eq_ignore_ascii_case("destroy the rest"))),
+            "{name}: the clause must stay a visible gap: {effects:?}"
+        );
+    }
+
+    let duneblast = parse_oracle_text(
+        "Choose up to one creature. Destroy the rest.",
+        "Duneblast",
+        &[],
+        &["Sorcery".to_string()],
+        &[],
+    );
+    let effects = chain(&duneblast.abilities[0]);
+    assert!(
+        matches!(
+            effects.as_slice(),
+            [
+                Effect::ChooseObjectsIntoTrackedSet { .. },
+                Effect::DestroyAll { .. }
+            ]
+        ),
+        "Duneblast keeps its complement sweep: {effects:?}"
+    );
+}
+
 /// CR 101.4 + CR 701.21a: Covetous Elegy's per-player "chooses up to two …
 /// then sacrifices the rest" is admitted by the keeper gate, so the routing
 /// predicate defers the spell to the effect-chain parser and the full card

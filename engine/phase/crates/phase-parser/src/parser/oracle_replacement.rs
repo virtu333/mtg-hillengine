@@ -22698,7 +22698,7 @@ mod tests {
                             FilterProp::InZone { zone } => Some(Some(*zone)),
                             FilterProp::Not { prop } => match prop.as_ref() {
                                 FilterProp::InZone { zone } => {
-                                    Some(None).filter(|_| *zone == Zone::Battlefield)
+                                    (*zone == Zone::Battlefield).then_some(None)
                                 }
                                 _ => None,
                             },

@@ -594,6 +594,59 @@ fn kaito_emblem_creation() {
     );
 }
 
+/// CR 606.2 + CR 606.3: a loyalty ability is defined by its loyalty-symbol
+/// cost, and CR 606.3 lets a player activate "a loyalty ability of a permanent
+/// they control" — the permanent need not be a planeswalker. With layers
+/// evaluated, Kaito is a creature and not a planeswalker on his controller's
+/// turn (CR 205.1a), yet his loyalty abilities are offered and activatable
+/// (Kaito ruling 2024-09-20), and CR 606.3's once-per-permanent limit still
+/// applies across all of them.
+#[test]
+fn loyalty_abilities_of_a_non_planeswalker_permanent_activate_once_per_turn() {
+    let (mut runner, kaito_id) = setup_kaito_on_battlefield(Phase::PreCombatMain);
+    layers::evaluate_layers(runner.state_mut());
+    {
+        let kaito = &runner.state().objects[&kaito_id];
+        assert_eq!(
+            kaito.card_types.core_types,
+            vec![CoreType::Creature],
+            "reach-guard: Kaito is a creature, not a planeswalker"
+        );
+    }
+
+    let offered = |runner: &GameRunner, index: usize| {
+        let (flat, _, _) = engine::ai_support::legal_actions_full(runner.state());
+        flat.iter().any(|action| {
+            matches!(action, GameAction::ActivateAbility { source_id, ability_index, .. }
+                if *source_id == kaito_id && *ability_index == index)
+        })
+    };
+    for index in 0..2 {
+        assert!(offered(&runner, index), "loyalty ability {index} offered");
+    }
+
+    // +1 (index 0) is activated and resolves.
+    runner.activate(kaito_id, 0).resolve();
+    assert_eq!(runner.state().objects[&kaito_id].loyalty, Some(5));
+    assert_eq!(runner.state().command_zone.len(), 1, "emblem created");
+
+    // CR 606.3: no second loyalty ability of the same permanent this turn.
+    for index in 0..2 {
+        assert!(
+            !offered(&runner, index),
+            "loyalty ability {index} not offered again"
+        );
+    }
+    let second = runner.act(GameAction::ActivateAbility {
+        source_id: kaito_id,
+        ability_index: 1,
+        payment_mode: engine::types::game_state::CastPaymentMode::Auto,
+    });
+    assert!(second.is_err(), "second loyalty activation is refused");
+    assert_eq!(runner.state().objects[&kaito_id].loyalty, Some(5));
+    assert!(runner.state().stack.is_empty());
+}
+
 // ---------------------------------------------------------------------------
 // Test: Planeswalker-to-creature animation
 // ---------------------------------------------------------------------------

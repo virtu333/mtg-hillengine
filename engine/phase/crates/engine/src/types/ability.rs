@@ -2003,6 +2003,12 @@ pub struct PendingForwardedZoneResult {
     pub producer_effect: Option<EffectKind>,
     pub selected: Option<Vec<ObjectIncarnationRef>>,
     pub group: Option<crate::types::identifiers::LogicalZoneChangeGroupId>,
+    /// CR 400.7 + CR 608.2c: present for a paused single move to a zone other
+    /// than the battlefield (a resolution-time pick: "exile a card from an
+    /// opponent's graveyard"). Its result is the object now in this zone.
+    /// `None` keeps the battlefield-arrival reading.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub destination: Option<Zone>,
 }
 
 /// CR 608.2f + CR 700.1: what a printed damage guard read when its simultaneous batch
