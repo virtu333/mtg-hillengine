@@ -2,9 +2,10 @@ import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 
 import type { GameObject, Keyword, ObjectId } from "../../adapter/types.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
-import { computePTDisplay, formatCounterType } from "../../viewmodel/cardProps.ts";
+import { computePTDisplay, formatCounterType, shouldRenderCardBack } from "../../viewmodel/cardProps.ts";
 import { getKeywordDisplayText, isGrantedKeyword, sortKeywords } from "../../viewmodel/keywordProps.ts";
 import { CardFace } from "./CardFace.tsx";
+import { movedTooRecently } from "./settle.ts";
 import { useTableStore } from "./tableStore.ts";
 
 export type CardSize = "sm" | "md" | "hd" | "lg" | "xl";
@@ -57,6 +58,10 @@ export function grantedKeywords(badges: readonly Keyword[], base: readonly Keywo
 
 function counterChips(obj: GameObject): string[] {
   const chips: string[] = [];
+  // CR 716.3: a Class's level. CR 708.2: your own face-down permanent is drawn
+  // face up for you; the mark says the opponent sees a 2/2 back.
+  if (obj.class_level != null) chips.push(`Level ${obj.class_level}`);
+  if (obj.face_down && !shouldRenderCardBack(obj)) chips.push("Face down");
   for (const [type, n] of Object.entries(obj.counters)) {
     if (!n || n <= 0 || type === "loyalty") continue;
     if (type === "P1P1") chips.push(`+${n}`);
@@ -84,12 +89,26 @@ interface TableCardProps {
   onClick?: (objectId: ObjectId, event: React.MouseEvent<HTMLButtonElement>) => void;
   onHoverChange?: (objectId: ObjectId, hovering: boolean) => void;
   style?: React.CSSProperties;
+  /** When this card last moved in its row (performance.now()); a press soon after is dropped. */
+  movedAt?: number;
+  /** A pile takes clicks in quick succession (tap three lands by clicking one spot). */
+  repeatable?: boolean;
+}
+
+/** A dropped click shows as a short shake, so the player knows to click again. */
+function refuse(el: HTMLElement): void {
+  el.classList.remove("tt-nope");
+  void el.offsetWidth;
+  el.classList.add("tt-nope");
+  window.setTimeout(() => el.classList.remove("tt-nope"), 260);
 }
 
 /**
  * One card on the team table. The click handler receives the card it was bound
- * to; a click whose press began on a different card (the row reflowed under
- * the pointer) is dropped, so a click never lands on the card that slid in.
+ * to. A click is dropped when the card moved in the last moment before the
+ * press (the row reflowed under a pointer that was already on its way), when
+ * the press began on a different card, or when the prompt changed mid-click,
+ * so a click never lands on the card that slid in.
  */
 export const TableCard = memo(function TableCard({
   obj,
@@ -105,6 +124,8 @@ export const TableCard = memo(function TableCard({
   onClick,
   onHoverChange,
   style,
+  movedAt,
+  repeatable = false,
 }: TableCardProps) {
   const peek = useTableStore((s) => s.peek);
   const unpeek = useTableStore((s) => s.unpeek);
@@ -151,7 +172,12 @@ export const TableCard = memo(function TableCard({
       aria-label={obj.name}
       data-object-id={obj.id}
       data-motion-members={members && members.length > 1 ? members.join(" ") : undefined}
-      onPointerDown={() => {
+      onPointerDown={(event) => {
+        if (movedTooRecently(movedAt, performance.now())) {
+          pressedOn.current = null;
+          refuse(event.currentTarget);
+          return;
+        }
         pressedOn.current = { id: obj.id, waitingFor: useGameStore.getState().waitingFor };
       }}
       onClick={(event) => {
@@ -159,9 +185,13 @@ export const TableCard = memo(function TableCard({
         pressedOn.current = null;
         // Keyboard activation has no press; it acts on the focused card.
         const keyboard = event.detail === 0;
-        if (!keyboard && (pressed?.id !== obj.id || pressed.waitingFor !== useGameStore.getState().waitingFor)) return;
-        // Only the first click of a double-click acts.
-        if (event.detail > 1) return;
+        if (!keyboard && (pressed?.id !== obj.id || pressed.waitingFor !== useGameStore.getState().waitingFor)) {
+          if (pressed) refuse(event.currentTarget);
+          return;
+        }
+        // Only the first click of a double-click acts, except on a pile,
+        // where each click takes the next card.
+        if (event.detail > 1 && !repeatable) return;
         onClick?.(obj.id, event);
       }}
       onMouseEnter={onEnter}

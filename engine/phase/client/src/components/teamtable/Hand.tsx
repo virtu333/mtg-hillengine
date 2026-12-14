@@ -6,6 +6,7 @@ import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { playFromHand, previewPayment } from "./handPlay.ts";
 import { TableCard } from "./TableCard.tsx";
+import { type Placed, useMovedAt } from "./settle.ts";
 import { NO_IDS, useTableStore } from "./tableStore.ts";
 
 const CARD_W = 130;
@@ -101,6 +102,15 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
     ? Math.min(CARD_W * 0.8, CARD_W - (available - CARD_W - (extras.length ? EXTRA_GAP : 0)) / (shown - 1))
     : OVERLAP;
 
+  // The hand is centred, so a play or a draw moves every other card.
+  const step = CARD_W - overlap;
+  const startX = -((shown - 1) * step + CARD_W + (extras.length && cards.length ? EXTRA_GAP : 0)) / 2;
+  const placed: Placed[] = [...cards, ...extras.map((e) => e.obj)].map((obj, i) => ({
+    key: `id:${obj.id}`,
+    x: startX + i * step + (i >= cards.length && cards.length > 0 ? EXTRA_GAP : 0),
+  }));
+  const movedAt = useMovedAt(placed);
+
   return (
     <div
       className="tt-hand"
@@ -115,6 +125,7 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
           faceSize="normal"
           bare
           marks={playable.has(obj.id) ? ["can"] : []}
+          movedAt={movedAt.get(`id:${obj.id}`)}
           onHoverChange={onHoverChange}
           onClick={(id) => {
             if (playFromHand(id)) setPayIds(NO_IDS);
@@ -130,6 +141,7 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
           bare
           chip={chip}
           marks={playable.has(obj.id) ? ["can"] : []}
+          movedAt={movedAt.get(`id:${obj.id}`)}
           style={i === 0 && cards.length > 0 ? { marginLeft: EXTRA_GAP } : undefined}
           onHoverChange={onHoverChange}
           onClick={(id) => {

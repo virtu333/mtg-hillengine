@@ -107,14 +107,18 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
   const combat = useTableCombat();
   useEffect(() => resetTable, [resetTable]);
 
-  // Escape closes whatever small panel is open.
+  // Escape closes whatever small panel is open, and only that: it is caught
+  // before the game's own shortcuts, which would also cancel a cast or an
+  // armed pass.
   useEffect(() => {
     if (!openPanel) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenPanel(null);
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setOpenPanel(null);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [openPanel, setOpenPanel]);
 
   const opponent = getBoardOpponentIds(gameState, me)[0] ?? (me === 0 ? 1 : 0);

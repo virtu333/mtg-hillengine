@@ -454,7 +454,7 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-sb-notes { width: 380px; flex: none; background: var(--tt-panel-2); border: 1px solid var(--tt-line); border-radius: 12px; padding: 12px 14px; }
 .tt-sb-notes textarea { height: 64px; }
 .tt-sb-cols { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 4px 32px 12px; overflow-y: auto; }
-.tt-sb-col { width: 200px; flex: none; display: flex; flex-direction: column; gap: 4px; }
+.tt-sb-col { width: 216px; flex: none; display: flex; flex-direction: column; gap: 4px; }
 .tt-sb-bar { display: flex; align-items: center; gap: 0; height: 32px; flex: none; padding-right: 6px; border-radius: 6px; border: 1px solid var(--tt-line); background: #16221c; font-size: 13px; overflow: hidden; }
 .tt-sb-bar:hover { background: #1e2d25; }
 .tt-sb-bar i { width: 5px; align-self: stretch; flex: none; }
@@ -472,11 +472,28 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-sb-sum > div:first-child { display: flex; align-items: baseline; gap: 14px; }
 .tt-sb-total { font-size: 15px; font-weight: 600; }
 .tt-sb-total.bad { color: #e9a38f; }
-.tt-sb-swaps { display: flex; gap: 18px; font-size: 13px; white-space: nowrap; overflow: hidden; }
-.tt-sb-swaps > span { overflow: hidden; text-overflow: ellipsis; }
-.tt-sb-swaps b { font-weight: 600; color: var(--tt-muted); margin-right: 7px; }
-.tt-sb-swaps .in { color: var(--tt-gold); }
+.tt-sb-changes { margin-left: auto; width: 220px; }
+.tt-sb-chg { display: flex; align-items: center; gap: 8px; height: 30px; flex: none; padding: 0 10px 0 0; border: 0; border-radius: 6px; background: transparent; color: var(--tt-text); font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-sb-chg:hover:not(:disabled) { background: #1e2d25; }
+.tt-sb-chg:disabled { cursor: default; }
+.tt-sb-chg b { width: 30px; flex: none; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tt-sb-chg.in b { color: var(--tt-gold); }
+.tt-sb-chg.out b { color: var(--tt-muted); }
 .tt-sb-private { font-size: 13px; color: #6e8278; white-space: nowrap; }
 .tt-sb-foot .tt-btn { min-width: 0; }
 .tt-sb-peek { position: absolute; width: 250px; height: 349px; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); pointer-events: none; z-index: 2; }
 .tt-sb-peek img { width: 100%; height: 100%; display: block; }
+
+/* A click dropped because the card had just moved under the pointer: a short
+   flash, not a shake (translate belongs to combat offsets and the motion layer). */
+@keyframes tt-nope {
+  0% { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55); }
+  100% { box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5); }
+}
+.tt-card.tt-nope { animation: tt-nope 0.26s ease-out; }
+
+/* Floating mana on a plate: real mana symbols with a count. */
+.tt-pool { display: flex; align-items: center; gap: 6px; }
+.tt-pool-g { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tt-text); }
+.tt-pool-g.special img, .tt-pool-g.special svg { outline: 1px dashed rgba(255, 255, 255, 0.7); outline-offset: 1px; border-radius: 99px; }
+.tt-sb-cost { display: inline-flex; gap: 1px; flex: none; padding-right: 6px; }

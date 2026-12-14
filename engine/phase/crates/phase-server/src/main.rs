@@ -1362,6 +1362,13 @@ struct Cli {
     #[arg(long, env = "PHASE_FIXED_STOPS", value_parser = clap::builder::BoolishValueParser::new())]
     fixed_stops: bool,
 
+    /// Under fixed stops, the earliest a player's answer to an opposing spell
+    /// or ability is applied, in milliseconds after their window opened, so
+    /// the speed of a pass tells the opponent nothing (`server_core::pass_hold`).
+    /// 0 turns the hold off.
+    #[arg(long, env = "PHASE_PASS_FLOOR_MS", default_value_t = 1000)]
+    pass_floor_ms: u64,
+
     /// Concurrent game-compute jobs. Defaults to max(1, available CPUs - 1),
     /// honoring affinity/cgroup limits. An override may consume I/O headroom.
     #[arg(long, env = "PHASE_GAME_CPU_PERMITS")]
@@ -3443,6 +3450,7 @@ async fn serve() {
     // Decision logs for training data (PHASE_DECISIONS_DIR); off by default.
     session_manager.decisions = decision_upload::start_from_env();
     session_manager.fixed_stops = cli.fixed_stops;
+    let _ = PASS_FLOOR.set(Duration::from_millis(cli.pass_floor_ms));
     let state: SharedState = Arc::new(Mutex::new(session_manager));
     let draft_sessions: SharedDraftState = Arc::new(Mutex::new(
         DraftSessionManager::new().with_card_db(db.clone()),
@@ -11880,6 +11888,24 @@ async fn handle_full_concession(
     }
 }
 
+/// The hidden pass hold's floor, set once at startup from `PHASE_PASS_FLOOR_MS`.
+static PASS_FLOOR: std::sync::OnceLock<Duration> = std::sync::OnceLock::new();
+
+/// How long this seat's submission waits before it is applied: the hidden
+/// pass hold (`server_core::pass_hold`). The session lock is released while
+/// waiting, so the opponent and spectators are never held up by it.
+async fn pass_hold(state: &SharedState, game_code: &str, seat: Option<PlayerId>) -> Duration {
+    let (Some(seat), Some(floor)) = (seat, PASS_FLOOR.get().copied()) else {
+        return Duration::ZERO;
+    };
+    match lock_session(state, game_code).await {
+        Ok(session) => session
+            .pass_window
+            .hold_for(&session.state, seat, Instant::now(), floor),
+        Err(_) => Duration::ZERO,
+    }
+}
+
 /// Apply one authenticated game submission from a Full-mode game socket, then
 /// broadcast the resulting state to every participant and spectator.
 ///
@@ -11921,6 +11947,10 @@ async fn handle_full_game_submission(
     if let Err(message) = submission.payload_rejection() {
         let _ = reply.send(*message);
         return;
+    }
+    let hold = pass_hold(state, &game_code, identity.player_id).await;
+    if !hold.is_zero() {
+        tokio::time::sleep(hold).await;
     }
     let lock_start = Instant::now();
     let session = lock_session(state, &game_code).await.ok();
@@ -11992,6 +12022,7 @@ async fn handle_full_game_submission(
                 return Ok(None);
             }
             let revision = session.advance_state_revision();
+            session.observe_pass_window(Instant::now());
             let ai = session.begin_ai_run();
             let mut publisher = publisher.expect("a non-noop submission captures its routes");
             let (takeback_before, takeback_after) = concession_takeback_notices(takeback, seat);

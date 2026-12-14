@@ -6,6 +6,7 @@ import { usePlayerId } from "../../hooks/usePlayerId.ts";
 import { fetchCardData, type ScryfallCard } from "../../services/scryfall.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { CardImage } from "../card/CardImage.tsx";
+import { RichLabel } from "../mana/RichLabel.tsx";
 import { GameNotes, gameNotesKey } from "./GameNotes.tsx";
 
 type Counts = ReadonlyMap<string, number>;
@@ -66,6 +67,40 @@ function useCardInfo(names: readonly string[]): ReadonlyMap<string, ScryfallCard
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by the set of names
   }, [key]);
   return info;
+}
+
+export interface Swap {
+  name: string;
+  n: number;
+}
+
+/**
+ * Cards brought in and taken out against game 1's main deck, each list by
+ * mana value then name (lands first), so the summary reads like a decklist.
+ */
+export function swapsAgainst(
+  base: Counts,
+  now: Counts,
+  info: ReadonlyMap<string, ScryfallCard> = new Map(),
+): { ins: Swap[]; outs: Swap[]; nIn: number; nOut: number } {
+  const ins: Swap[] = [];
+  const outs: Swap[] = [];
+  for (const name of new Set([...base.keys(), ...now.keys()])) {
+    const d = (now.get(name) ?? 0) - (base.get(name) ?? 0);
+    if (d > 0) ins.push({ name, n: d });
+    else if (d < 0) outs.push({ name, n: -d });
+  }
+  const order = (a: Swap, b: Swap) => {
+    const ca = info.get(a.name);
+    const cb = info.get(b.name);
+    const va = ca ? (isLand(ca) ? -1 : ca.cmc) : 99;
+    const vb = cb ? (isLand(cb) ? -1 : cb.cmc) : 99;
+    return va - vb || a.name.localeCompare(b.name);
+  };
+  ins.sort(order);
+  outs.sort(order);
+  const sum = (l: Swap[]) => l.reduce((a, s) => a + s.n, 0);
+  return { ins, outs, nIn: sum(ins), nOut: sum(outs) };
 }
 
 function scoreLine(score: MatchScore, me: PlayerId, opponentName: string): string {
@@ -206,20 +241,7 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
   const needChoice = chooser === "me" && playFirst == null;
   const legal = mainN >= minMain && (maxSide == null || sideN <= maxSide);
 
-  const ins: string[] = [];
-  const outs: string[] = [];
-  let nIn = 0;
-  let nOut = 0;
-  for (const n of names) {
-    const d = (main.get(n) ?? 0) - (baseMain.get(n) ?? 0);
-    if (d > 0) {
-      ins.push(d > 1 ? `${n} ×${d}` : n);
-      nIn += d;
-    } else if (d < 0) {
-      outs.push(-d > 1 ? `${n} ×${-d}` : n);
-      nOut -= d;
-    }
-  }
+  const { ins, outs, nIn, nOut } = swapsAgainst(baseMain, main, info);
   const count = (f: (c: ScryfallCard) => boolean) => [...main].reduce((a, [n, k]) => a + (info.get(n) && f(info.get(n)!) ? k : 0), 0);
   const lands = count(isLand);
   const creatures = count((c) => !isLand(c) && isCreature(c));
@@ -323,6 +345,9 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
                 <div key={n} className={cls} onMouseEnter={(e) => showPeek(n, e.currentTarget)} onMouseLeave={() => setPeek(null)}>
                   <i style={{ background: stripe(info.get(n)) }} />
                   <span className="tt-sb-name">{n}</span>
+                  {info.get(n)?.mana_cost ? (
+                    <RichLabel text={info.get(n)!.mana_cost.split(" // ")[0]} size="xs" className="tt-sb-cost" />
+                  ) : null}
                   {!ready && (
                     <>
                       <button type="button" aria-label={`Move one ${n} to the sideboard`} disabled={now === 0} onClick={() => move(n, false)}>
@@ -339,6 +364,43 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
             })}
           </div>
         ))}
+        {(ins.length > 0 || outs.length > 0) && (
+          <div className="tt-sb-col tt-sb-changes" aria-label="Changes from game 1">
+            <span className="tt-sb-label">
+              Changes · +{nIn} −{nOut}
+            </span>
+            {ins.map(({ name, n }) => (
+              <button
+                key={`in:${name}`}
+                type="button"
+                className="tt-sb-chg in"
+                aria-label={`Take out one ${name}`}
+                disabled={ready}
+                onClick={() => move(name, false)}
+                onMouseEnter={(e) => showPeek(name, e.currentTarget)}
+                onMouseLeave={() => setPeek(null)}
+              >
+                <b>+{n}</b>
+                {name}
+              </button>
+            ))}
+            {outs.map(({ name, n }) => (
+              <button
+                key={`out:${name}`}
+                type="button"
+                className="tt-sb-chg out"
+                aria-label={`Put back one ${name}`}
+                disabled={ready}
+                onClick={() => move(name, true)}
+                onMouseEnter={(e) => showPeek(name, e.currentTarget)}
+                onMouseLeave={() => setPeek(null)}
+              >
+                <b>−{n}</b>
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="tt-sb-foot">
@@ -347,22 +409,6 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
             <span className={legal ? "tt-sb-total" : "tt-sb-total bad"}>{totalLine}</span>
             <span className="tt-dig-sub">{nIn + nOut > 0 ? `+${nIn} −${nOut}` : "Same deck as game 1"}</span>
           </div>
-          {(ins.length > 0 || outs.length > 0) && (
-            <div className="tt-sb-swaps">
-              {ins.length > 0 && (
-                <span>
-                  <b>In</b>
-                  <span className="in">{ins.join(" · ")}</span>
-                </span>
-              )}
-              {outs.length > 0 && (
-                <span>
-                  <b>Out</b>
-                  {outs.join(" · ")}
-                </span>
-              )}
-            </div>
-          )}
         </div>
         <span className="tt-sb-private">Only you see this</span>
         {ready ? (

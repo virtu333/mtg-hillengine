@@ -12,6 +12,7 @@ import { clickObject } from "./objectClick.ts";
 import { type CardMark, type CardSize, GhostSlot, TableCard, cardLayoutWidth } from "./TableCard.tsx";
 import { useTableStore } from "./tableStore.ts";
 import { useStackHighlights } from "./stackHighlights.ts";
+import { type Placed, useMovedAt } from "./settle.ts";
 
 const GAP = 10;
 
@@ -32,44 +33,89 @@ type Slot =
 /**
  * Keeps an empty outline where a permanent stood when it leaves the
  * battlefield, until the turn ends, so the cards around it don't shift.
+ * A permanent that only left the row (it became attached, or a land) leaves
+ * no outline; one that comes back with the same id takes its old spot.
  * Presentation only: what left, and where, comes from the engine's state.
  */
-function useGhostSlots(live: GameObject[], turnKey: string): Slot[] {
-  const memory = useRef<{ turnKey: string; order: (ObjectId | { ghost: GameObject })[]; seen: Map<ObjectId, GameObject> }>({
-    turnKey,
-    order: [],
-    seen: new Map(),
-  });
-  return useMemo(() => {
-    const m = memory.current;
-    if (m.turnKey !== turnKey) {
-      m.turnKey = turnKey;
-      m.order = m.order.filter((entry) => typeof entry === "number");
-    }
-    const liveIds = new Set(live.map((o) => o.id));
-    const next: (ObjectId | { ghost: GameObject })[] = [];
-    for (const entry of m.order) {
-      if (typeof entry === "number") {
-        if (liveIds.has(entry)) next.push(entry);
-        else {
-          const last = m.seen.get(entry);
-          if (last) next.push({ ghost: last });
-        }
-      } else {
-        next.push(entry);
+export function placeGhostSlots(
+  memory: GhostMemory,
+  live: readonly GameObject[],
+  onBattlefield: ReadonlySet<ObjectId>,
+  turnKey: string,
+): Slot[] {
+  const m = memory;
+  if (m.turnKey !== turnKey) {
+    m.turnKey = turnKey;
+    m.order = m.order.filter((entry) => typeof entry === "number");
+  }
+  const liveIds = new Set(live.map((o) => o.id));
+  const next: (ObjectId | { ghost: GameObject })[] = [];
+  for (const entry of m.order) {
+    if (typeof entry === "number") {
+      if (liveIds.has(entry)) next.push(entry);
+      else if (!onBattlefield.has(entry)) {
+        const last = m.seen.get(entry);
+        if (last) next.push({ ghost: last });
       }
+    } else if (liveIds.has(entry.ghost.id)) {
+      // Back on the battlefield this turn: into its own spot.
+      next.push(entry.ghost.id);
+    } else {
+      next.push(entry);
     }
-    const placed = new Set(next.filter((e): e is ObjectId => typeof e === "number"));
-    for (const obj of live) if (!placed.has(obj.id)) next.push(obj.id);
-    m.order = next;
-    for (const obj of live) m.seen.set(obj.id, obj);
-    const byId = new Map(live.map((o) => [o.id, o]));
-    return next.map((entry) =>
-      typeof entry === "number"
-        ? { kind: "card" as const, obj: byId.get(entry)!, count: 1, memberIds: [entry] }
-        : { kind: "ghost" as const, obj: entry.ghost },
-    );
-  }, [live, turnKey]);
+  }
+  const placed = new Set(next.filter((e): e is ObjectId => typeof e === "number"));
+  for (const obj of live) {
+    if (!placed.has(obj.id)) {
+      next.push(obj.id);
+      placed.add(obj.id);
+    }
+  }
+  m.order = next;
+  for (const obj of live) m.seen.set(obj.id, obj);
+  const byId = new Map(live.map((o) => [o.id, o]));
+  return next.map((entry) =>
+    typeof entry === "number"
+      ? { kind: "card" as const, obj: byId.get(entry)!, count: 1, memberIds: [entry] }
+      : { kind: "ghost" as const, obj: entry.ghost },
+  );
+}
+
+export interface GhostMemory {
+  turnKey: string;
+  order: (ObjectId | { ghost: GameObject })[];
+  seen: Map<ObjectId, GameObject>;
+}
+
+function useGhostSlots(live: GameObject[], onBattlefield: ReadonlySet<ObjectId>, turnKey: string): Slot[] {
+  const memory = useRef<GhostMemory>({ turnKey, order: [], seen: new Map() });
+  return useMemo(() => placeGhostSlots(memory.current, live, onBattlefield, turnKey), [live, onBattlefield, turnKey]);
+}
+
+/**
+ * Land piles in the order the player expects to click them: grouped by name
+ * in the order the names arrived, untapped before tapped. Tapping a land from
+ * a pile leaves the untapped pile where it was, so the next click on the same
+ * spot taps the next land instead of untapping the one just tapped.
+ */
+export function orderLandPiles<T extends { name: string; tapped: boolean }>(piles: readonly T[]): T[] {
+  const firstSeen = new Map<string, number>();
+  piles.forEach((p, i) => {
+    if (!firstSeen.has(p.name)) firstSeen.set(p.name, i);
+  });
+  return piles
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) =>
+      (firstSeen.get(a.p.name)! - firstSeen.get(b.p.name)!)
+      || (Number(a.p.tapped) - Number(b.p.tapped))
+      || (a.i - b.i))
+    .map(({ p }) => p);
+}
+
+/** What a click on a slot aims at: one card, or a pile by name and tapped state. */
+function aimKey(slot: Slot): string {
+  if (slot.kind === "card" && slot.count > 1) return `pile:${slot.obj.name}:${slot.obj.tapped ? 1 : 0}`;
+  return `id:${slot.obj.id}`;
 }
 
 interface RowProps {
@@ -90,6 +136,13 @@ const ATTACH_PEEK = 18;
 function Row({ slots, size, top, width, left, align, marksFor, attachmentsOf, peekDown }: RowProps) {
   const widths = slots.map((s) => cardLayoutWidth(size, s.obj.tapped && s.kind === "card"));
   const gap = fittedGap(widths, width);
+  const placed: Placed[] = [];
+  let x = 0;
+  slots.forEach((slot, i) => {
+    placed.push({ key: aimKey(slot), x });
+    x += widths[i] + gap;
+  });
+  const movedAt = useMovedAt(placed);
   return (
     <div className="tt-row" style={{ top, left, width, alignItems: align, ["--tt-gap" as string]: `${gap}px` }}>
       {slots.map((slot) => {
@@ -105,6 +158,8 @@ function Row({ slots, size, top, width, left, align, marksFor, attachmentsOf, pe
             members={slot.memberIds}
             marks={marks}
             chip={chip}
+            movedAt={movedAt.get(aimKey(slot))}
+            repeatable={slot.count > 1}
             onClick={() => {
               // A pile acts through the first member the prompt accepts.
               const store = useGameStore.getState();
@@ -134,6 +189,7 @@ function Row({ slots, size, top, width, left, align, marksFor, attachmentsOf, pe
                   size={size}
                   marks={m.marks}
                   chip={m.chip}
+                  movedAt={movedAt.get(aimKey(slot))}
                   style={{ position: "absolute", left: 0, top: peekDown ? offset : -offset, zIndex: 0 }}
                   onClick={() => clickObject(att.id)}
                 />
@@ -186,18 +242,21 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
   }, [gameState, view]);
 
   const turnKey = `${gameState?.game_number ?? 1}:${gameState?.turn_number ?? 0}`;
-  const nonlandSlots = useGhostSlots(nonlands, turnKey);
+  const battlefieldIds = useMemo(() => new Set<ObjectId>(gameState?.battlefield ?? []), [gameState?.battlefield]);
+  const nonlandSlots = useGhostSlots(nonlands, battlefieldIds, turnKey);
 
   const landSlots = useMemo<Slot[]>(() => {
     if (!gameState) return [];
-    return view.lands
+    const piles = view.lands
       .map((group) => {
         const members = group.ids.map((id) => gameState.objects[id]).filter((o): o is GameObject => o != null && o.attached_to == null);
         return members.length
           ? { kind: "card" as const, obj: members[0], count: members.length, memberIds: members.map((m) => m.id) }
           : null;
       })
-      .filter((s): s is NonNullable<typeof s> => s != null);
+      .filter((s): s is NonNullable<typeof s> => s != null)
+      .map((slot) => ({ slot, name: slot.obj.name, tapped: slot.obj.tapped }));
+    return orderLandPiles(piles).map(({ slot }) => slot);
   }, [gameState, view]);
 
   const board = useMemo(
