@@ -8419,8 +8419,10 @@ mod tests {
         assert!(!is_mana_ability(&mana_ability_with_cost(
             AbilityCost::ExileWithAggregate {
                 filter: TargetFilter::SelfRef,
-                function: crate::types::ability::AggregateFunction::Sum,
-                property: crate::types::ability::ObjectProperty::ManaValue,
+                measure: crate::types::ability::SetMeasure::PropertyAggregate {
+                    function: crate::types::ability::AggregateFunction::Sum,
+                    property: crate::types::ability::ObjectProperty::ManaValue,
+                },
                 comparator: Comparator::GE,
                 value: 1,
                 zone: Zone::Library,
@@ -8460,8 +8462,10 @@ mod tests {
         assert!(is_mana_ability(&mana_ability_with_cost(
             AbilityCost::ExileWithAggregate {
                 filter: TargetFilter::SelfRef,
-                function: crate::types::ability::AggregateFunction::Sum,
-                property: crate::types::ability::ObjectProperty::ManaValue,
+                measure: crate::types::ability::SetMeasure::PropertyAggregate {
+                    function: crate::types::ability::AggregateFunction::Sum,
+                    property: crate::types::ability::ObjectProperty::ManaValue,
+                },
                 comparator: Comparator::GE,
                 value: 1,
                 zone: Zone::Graveyard,

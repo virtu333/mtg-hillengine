@@ -5897,6 +5897,39 @@ mod tests {
         ));
     }
 
+    /// CR 702.138a + CR 205.2a: Nethergoyf's escape cost — the exile leg is a
+    /// set threshold ("four or more card types among them"), not a count.
+    #[test]
+    fn parse_granted_keyword_fragment_escape_card_type_threshold() {
+        use crate::types::ability::{Comparator, SetMeasure};
+        use crate::types::keywords::EscapeCost;
+        let kw = parse_granted_keyword_fragment(
+            "escape\u{2014}{2}{b}, exile any number of other cards from your graveyard with four or more card types among them",
+        )
+        .expect("escape em-dash keyword must parse");
+        match kw {
+            Keyword::Escape(EscapeCost::NonMana(AbilityCost::Composite { costs })) => {
+                assert!(
+                    matches!(
+                        costs.as_slice(),
+                        [
+                            AbilityCost::Mana { .. },
+                            AbilityCost::ExileWithAggregate {
+                                measure: SetMeasure::DistinctCardTypes,
+                                comparator: Comparator::GE,
+                                value: 4,
+                                zone: Zone::Graveyard,
+                                ..
+                            }
+                        ]
+                    ),
+                    "unexpected escape composite cost: {costs:?}"
+                );
+            }
+            other => panic!("expected Keyword::Escape(NonMana(Composite)), got {other:?}"),
+        }
+    }
+
     #[test]
     fn parse_granted_keyword_fragment_escape_em_dash() {
         // CR 702.138a: Escape joins the em-dash alt-cost keyword family.

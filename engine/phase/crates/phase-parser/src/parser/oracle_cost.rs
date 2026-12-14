@@ -37,7 +37,8 @@ use crate::types::ability::{
     AbilityCost, AggregateFunction, AttachmentReferent, BeholdCostAction, BlightCount, ChoiceType,
     Comparator, ControllerRef, CostObjectCount, CostReduction, CounterCostSelection, FilterProp,
     ObjectProperty, PlayerFilter, PlayerRelation, PlayerScope, QuantityExpr, QuantityRef,
-    SacrificeCost, SacrificeRequirement, TapCreaturesRequirement, TargetFilter, TypedFilter,
+    SacrificeCost, SacrificeRequirement, SetMeasure, TapCreaturesRequirement, TargetFilter,
+    TypedFilter,
     EXILE_COST_ANY_NUMBER, EXILE_COST_X, REMOVE_COUNTER_COST_ALL, REMOVE_COUNTER_COST_ANY_NUMBER,
     REMOVE_COUNTER_COST_X,
 };
@@ -1428,9 +1429,18 @@ pub(crate) fn parse_single_cost_in(text: &str, channel: CostChannel) -> AbilityC
         // fell through to the EffectCost fallback and the engine had to
         // re-derive "any number" from the ChangeZone shape. Ordered before
         // the generic typed arm, whose fold cannot consume the "any number
-        // of" prefix. The aggregate-threshold sibling below
-        // (`try_parse_exile_with_aggregate_cost`) still wins its own shape:
-        // its trailing threshold clause leaves a non-empty remainder here.
+        // of" prefix.
+        //
+        // CR 118.3 + CR 601.2b: the set-threshold sibling ("… with fifteen or
+        // more black mana symbols among their mana costs", "… with four or
+        // more card types among them") is tried FIRST. Its threshold clause
+        // constrains the chosen SET, not each card, so the per-card type fold
+        // below must never be handed it: a fold that swallowed or dropped the
+        // clause would lower to an unconstrained any-number exile, payable
+        // with nothing.
+        if let Some(cost) = try_parse_exile_with_aggregate_cost(&rest_lower) {
+            return cost;
+        }
         if let Some(((), rest_after_any)) = nom_on_lower(rest, &rest_lower, |i| {
             value((), tag("any number of ")).parse(i)
         }) {
@@ -1940,15 +1950,6 @@ pub(crate) fn parse_single_cost_in(text: &str, channel: CostChannel) -> AbilityC
                 return AbilityCost::Mana { cost };
             }
         }
-    }
-
-    // CR 117.1 + CR 601.2b + CR 107.4a/107.4e/202.1: "Exile any number of
-    // [color] cards from your graveyard with [N] or more/greater [color] mana
-    // symbols among their mana costs" — Baron Helmut Zemo's Boast cost. Must run
-    // before the EffectCost fallback, which would otherwise wrap the exile as a
-    // non-functional `ChangeZone` effect-cost.
-    if let Some(cost) = try_parse_exile_with_aggregate_cost(&lower) {
-        return cost;
     }
 
     // CR 113.6m + CR 118.3: an explicit-origin self-to-library cost (Daniels,
@@ -2667,71 +2668,163 @@ pub(crate) fn fold_attached_to_source_rider(
     )
 }
 
-/// CR 117.1 + CR 601.2b + CR 107.4a/107.4e/202.1: Parse Baron Helmut Zemo's
-/// Boast cost — "Exile any number of [color] cards from your graveyard with [N]
-/// or more [color] mana symbols among their mana costs" — into a standalone
-/// `AbilityCost::ExileWithAggregate` (the aggregate-threshold sibling of
-/// `CollectEvidence`). `lower` is the already-lowercased cost text.
+/// CR 118.3 + CR 601.2b: Parse the body of an "Exile any number of [cards] from
+/// your graveyard with [set threshold]" cost — everything after the leading
+/// "exile " — into `AbilityCost::ExileWithAggregate`. `rest_lower` is the
+/// already-lowercased text.
 ///
-/// Composed from nom combinators (no string-dispatch): each grammar axis (the
-/// any-number prefix, the filter color + card noun, the graveyard zone, the
-/// threshold number, the comparator words, the aggregated color + symbol noun) is
-/// a single `tag`/`alt`/`parse_color`/`parse_number` step. Hybrid symbols count
-/// for each of their colors at resolution time (CR 107.4e) via the
-/// `ObjectProperty::ManaSymbolCount` resolver.
-fn try_parse_exile_with_aggregate_cost(lower: &str) -> Option<AbilityCost> {
-    type E<'a> = super::oracle_nom::error::OracleError<'a>;
-    let (i, _) = tag::<_, _, E<'_>>("exile any number of ")
-        .parse(lower)
+/// The class, by threshold:
+/// - Baron Helmut Zemo's Boast — "any number of black cards from your graveyard
+///   with fifteen or more black mana symbols among their mana costs"
+///   (CR 107.4a + CR 202.1).
+/// - Nethergoyf's escape — "any number of other cards from your graveyard with
+///   four or more card types among them" (CR 702.138a + CR 205.2a).
+/// - "any number of historic cards from your graveyard with total mana value 30
+///   or greater" (CR 202.3).
+///
+/// Composed from nom combinators, one step per grammar axis: the any-number
+/// prefix, the population ([`parse_exile_aggregate_population`]), and the
+/// threshold ([`parse_set_threshold`]). The whole phrase must be consumed: a
+/// trailing remainder is a different shape and must not silently match.
+fn try_parse_exile_with_aggregate_cost(rest_lower: &str) -> Option<AbilityCost> {
+    type E<'a> = OracleError<'a>;
+    let (i, _) = tag::<_, _, E<'_>>("any number of ")
+        .parse(rest_lower)
         .ok()?;
-    // Filter: "[color] card(s)".
-    let (i, filter_color) = nom_primitives::parse_color(i).ok()?;
-    let (i, _) = alt((tag::<_, _, E<'_>>(" cards"), tag(" card")))
-        .parse(i)
-        .ok()?;
-    // Zone: "from your graveyard" — owned by you, in the graveyard.
-    let (i, _) = tag::<_, _, E<'_>>(" from your graveyard with ")
-        .parse(i)
-        .ok()?;
-    // Threshold: "[N] or more/greater".
-    let (i, n) = nom_primitives::parse_number(i).ok()?;
-    let (i, _) = alt((tag::<_, _, E<'_>>(" or more "), tag(" or greater ")))
-        .parse(i)
-        .ok()?;
-    // Aggregated property: "[color] mana symbols among their mana costs".
-    let (i, agg_color) = nom_primitives::parse_color(i).ok()?;
-    let (i, _) = alt((
-        tag::<_, _, E<'_>>(" mana symbols among their mana costs"),
-        tag(" mana symbols among their costs"),
-    ))
+    // The population runs up to the " with " that opens the threshold clause.
+    let (threshold, population) = terminated(
+        take_until::<_, _, E<'_>>(" with "),
+        tag::<_, _, E<'_>>(" with "),
+    )
     .parse(i)
     .ok()?;
-    // The whole cost phrase must have been consumed — a trailing remainder means
-    // this is a different (unsupported) shape that must not silently match.
-    if !i.trim().is_empty() {
+    let (after, (measure, comparator, value)) = parse_set_threshold(threshold).ok()?;
+    // A keyword cost line can arrive with its sentence terminator attached.
+    let (after, _) = opt(tag::<_, _, E<'_>>(".")).parse(after).ok()?;
+    if !after.trim().is_empty() {
         return None;
     }
-
-    let filter = TargetFilter::Typed(
-        TypedFilter::card()
-            .controller(ControllerRef::You)
-            .properties(vec![
-                FilterProp::HasColor {
-                    color: filter_color,
-                },
-                FilterProp::InZone {
-                    zone: Zone::Graveyard,
-                },
-            ]),
-    );
+    let filter = parse_exile_aggregate_population(population)?;
     Some(AbilityCost::ExileWithAggregate {
         filter,
-        function: AggregateFunction::Sum,
-        property: ObjectProperty::ManaSymbolCount(agg_color),
-        comparator: Comparator::GE,
-        value: n as i32,
+        measure,
+        comparator,
+        value,
         zone: Zone::Graveyard,
     })
+}
+
+/// The population of a set-threshold exile cost: "[other] [color] card(s) from
+/// your graveyard", or any typed card phrase the shared type-phrase reader
+/// places in a graveyard ("historic cards from your graveyard").
+///
+/// "other" (the Oracle word — not a numbered rule) excludes the cost's own
+/// source. It carries no filter property here because the payment's
+/// eligibility authority always excludes the source of an
+/// `ExileWithAggregate` cost, for every card in the class.
+///
+/// The color/bare form is read first and lowers to cards you own in your
+/// graveyard (CR 400.3 — a graveyard holds only its owner's cards, so
+/// `controller: You` there names the owner).
+fn parse_exile_aggregate_population(population: &str) -> Option<TargetFilter> {
+    type E<'a> = OracleError<'a>;
+    let simple = all_consuming((
+        opt(tag::<_, _, E<'_>>("other ")),
+        opt(terminated(nom_primitives::parse_color, tag(" "))),
+        alt((tag::<_, _, E<'_>>("cards"), tag("card"))),
+        tag(" from your graveyard"),
+    ))
+    .parse(population);
+    if let Ok((_, (_other, color, _noun, _zone))) = simple {
+        let mut properties = Vec::new();
+        if let Some(color) = color {
+            properties.push(FilterProp::HasColor { color });
+        }
+        properties.push(FilterProp::InZone {
+            zone: Zone::Graveyard,
+        });
+        return Some(TargetFilter::Typed(
+            TypedFilter::card()
+                .controller(ControllerRef::You)
+                .properties(properties),
+        ));
+    }
+    // Any other quality ("historic cards from your graveyard") goes through the
+    // shared type-phrase reader. It is infallible, so decline unless it consumed
+    // the whole population and placed it in a graveyard.
+    let (filter, remainder) = parse_type_phrase_folding(population);
+    (remainder.trim().is_empty() && extract_filter_zone(&filter) == Some(Zone::Graveyard))
+        .then_some(filter)
+}
+
+/// CR 118.3: The threshold clause of a set-threshold cost — how the chosen set
+/// is measured, and what the measure is compared against. One `alt` per
+/// measure family; each branch is a sequence over that family's own axes
+/// (number, comparator words, measured noun).
+///
+/// - "[N] or more|greater [color] mana symbols among their [mana] costs" —
+///   `Sum` of `ManaSymbolCount(color)` (CR 107.4a + CR 202.1).
+/// - "[N] or more card types among them" — `DistinctCardTypes` (CR 205.2a).
+/// - "total mana value [N] or greater|more" — `Sum` of `ManaValue` (CR 202.3).
+fn parse_set_threshold(input: &str) -> OracleResult<'_, (SetMeasure, Comparator, i32)> {
+    type E<'a> = OracleError<'a>;
+    // "[N] or more" / "[N] or greater" — the only comparator the class prints.
+    fn at_least(input: &str) -> OracleResult<'_, i32> {
+        map(
+            terminated(
+                nom_primitives::parse_number,
+                alt((tag::<_, _, E<'_>>(" or more"), tag(" or greater"))),
+            ),
+            |n| i32::try_from(n).unwrap_or(i32::MAX),
+        )
+        .parse(input)
+    }
+    alt((
+        // "[N] or more <measured noun>"
+        map(
+            pair(
+                at_least,
+                preceded(
+                    tag::<_, _, E<'_>>(" "),
+                    alt((
+                        value(
+                            SetMeasure::DistinctCardTypes,
+                            tag::<_, _, E<'_>>("card types among them"),
+                        ),
+                        map(
+                            terminated(
+                                nom_primitives::parse_color,
+                                alt((
+                                    tag::<_, _, E<'_>>(" mana symbols among their mana costs"),
+                                    tag(" mana symbols among their costs"),
+                                )),
+                            ),
+                            |color| SetMeasure::PropertyAggregate {
+                                function: AggregateFunction::Sum,
+                                property: ObjectProperty::ManaSymbolCount(color),
+                            },
+                        ),
+                    )),
+                ),
+            ),
+            |(n, measure)| (measure, Comparator::GE, n),
+        ),
+        // "total mana value [N] or greater"
+        map(
+            preceded(tag::<_, _, E<'_>>("total mana value "), at_least),
+            |n| {
+                (
+                    SetMeasure::PropertyAggregate {
+                        function: AggregateFunction::Sum,
+                        property: ObjectProperty::ManaValue,
+                    },
+                    Comparator::GE,
+                    n,
+                )
+            },
+        ),
+    ))
+    .parse(input)
 }
 
 /// CR 701.13a: Parse self-exile cost patterns like "this card from
@@ -7506,6 +7599,172 @@ mod tests {
                 count: 1,
                 filter: Some(TargetFilter::Typed(_)),
                 ..
+            }
+        ));
+    }
+}
+
+#[cfg(test)]
+mod exile_set_threshold_cost_tests {
+    use super::*;
+    use crate::types::mana::ManaColor;
+
+    fn graveyard_cards(color: Option<ManaColor>) -> TargetFilter {
+        let mut properties = Vec::new();
+        if let Some(color) = color {
+            properties.push(FilterProp::HasColor { color });
+        }
+        properties.push(FilterProp::InZone {
+            zone: Zone::Graveyard,
+        });
+        TargetFilter::Typed(
+            TypedFilter::card()
+                .controller(ControllerRef::You)
+                .properties(properties),
+        )
+    }
+
+    /// The threshold clause is its own building block: one measure family per
+    /// branch, each carrying its number and comparator.
+    #[test]
+    fn set_threshold_reads_each_measure_family() {
+        assert_eq!(
+            parse_set_threshold("fifteen or more black mana symbols among their mana costs"),
+            Ok((
+                "",
+                (
+                    SetMeasure::PropertyAggregate {
+                        function: AggregateFunction::Sum,
+                        property: ObjectProperty::ManaSymbolCount(ManaColor::Black),
+                    },
+                    Comparator::GE,
+                    15
+                )
+            ))
+        );
+        // CR 205.2a: a card-type count is a measure of the set, not a per-card sum.
+        assert_eq!(
+            parse_set_threshold("four or more card types among them"),
+            Ok(("", (SetMeasure::DistinctCardTypes, Comparator::GE, 4)))
+        );
+        // CR 202.3: "total mana value N or greater".
+        assert_eq!(
+            parse_set_threshold("total mana value 30 or greater"),
+            Ok((
+                "",
+                (
+                    SetMeasure::PropertyAggregate {
+                        function: AggregateFunction::Sum,
+                        property: ObjectProperty::ManaValue,
+                    },
+                    Comparator::GE,
+                    30
+                )
+            ))
+        );
+    }
+
+    /// A per-card qualifier is not a set threshold: "mana value 3 or less"
+    /// restricts each card and must be left to the typed exile arm.
+    #[test]
+    fn set_threshold_declines_per_card_qualifiers() {
+        assert!(parse_set_threshold("mana value 3 or less").is_err());
+        assert!(parse_set_threshold("four or fewer card types among them").is_err());
+        assert!(try_parse_exile_with_aggregate_cost(
+            "any number of creature cards from your graveyard with mana value 3 or less"
+        )
+        .is_none());
+    }
+
+    /// Baron Helmut Zemo's Boast: a summed mana-symbol threshold over black
+    /// cards in your graveyard.
+    #[test]
+    fn mana_symbol_threshold_exile_cost() {
+        assert_eq!(
+            parse_single_cost(
+                "Exile any number of black cards from your graveyard with fifteen or more \
+                 black mana symbols among their mana costs"
+            ),
+            AbilityCost::ExileWithAggregate {
+                filter: graveyard_cards(Some(ManaColor::Black)),
+                measure: SetMeasure::PropertyAggregate {
+                    function: AggregateFunction::Sum,
+                    property: ObjectProperty::ManaSymbolCount(ManaColor::Black),
+                },
+                comparator: Comparator::GE,
+                value: 15,
+                zone: Zone::Graveyard,
+            }
+        );
+    }
+
+    /// Nethergoyf's escape residual: any cards in your graveyard, four or more
+    /// card types among the chosen set. Before this shape was typed, the
+    /// threshold clause was lost and the cost was payable with any cards.
+    #[test]
+    fn card_type_threshold_exile_cost() {
+        let expected = AbilityCost::ExileWithAggregate {
+            filter: graveyard_cards(None),
+            measure: SetMeasure::DistinctCardTypes,
+            comparator: Comparator::GE,
+            value: 4,
+            zone: Zone::Graveyard,
+        };
+        assert_eq!(
+            parse_single_cost(
+                "Exile any number of other cards from your graveyard with four or more card \
+                 types among them"
+            ),
+            expected
+        );
+        // The sentence terminator a keyword cost line can carry is not a remainder.
+        assert_eq!(
+            parse_single_cost(
+                "Exile any number of other cards from your graveyard with four or more card \
+                 types among them."
+            ),
+            expected
+        );
+    }
+
+    /// CR 702.138a: the whole escape cost is the mana sub-cost plus the
+    /// set-threshold exile, composed — neither leg absorbs the other.
+    #[test]
+    fn escape_cost_composes_mana_and_card_type_threshold_exile() {
+        let cost = parse_oracle_cost(
+            "{2}{B}, Exile any number of other cards from your graveyard with four or more \
+             card types among them",
+        );
+        let AbilityCost::Composite { costs } = &cost else {
+            panic!("expected a composite escape cost, got {cost:?}");
+        };
+        assert!(
+            matches!(
+                costs.as_slice(),
+                [
+                    AbilityCost::Mana { .. },
+                    AbilityCost::ExileWithAggregate {
+                        measure: SetMeasure::DistinctCardTypes,
+                        comparator: Comparator::GE,
+                        value: 4,
+                        zone: Zone::Graveyard,
+                        ..
+                    }
+                ]
+            ),
+            "unexpected escape composite cost: {costs:?}"
+        );
+    }
+
+    /// An unconstrained "any number" exile keeps its own typed shape.
+    #[test]
+    fn unconstrained_any_number_exile_is_not_a_threshold_cost() {
+        assert!(matches!(
+            parse_single_cost("Exile any number of cards from your graveyard"),
+            AbilityCost::Exile {
+                count: EXILE_COST_ANY_NUMBER,
+                zone: Some(Zone::Graveyard),
+                filter: None,
             }
         ));
     }

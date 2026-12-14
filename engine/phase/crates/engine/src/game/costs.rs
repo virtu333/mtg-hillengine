@@ -5264,10 +5264,12 @@ mod tests {
             AbilityCost::CollectEvidence { .. } => AbilityCost::CollectEvidence { amount: 1 },
             AbilityCost::ExileWithAggregate { .. } => AbilityCost::ExileWithAggregate {
                 filter: TargetFilter::Any,
-                function: crate::types::ability::AggregateFunction::Sum,
-                property: crate::types::ability::ObjectProperty::ManaSymbolCount(
-                    crate::types::mana::ManaColor::Black,
-                ),
+                measure: crate::types::ability::SetMeasure::PropertyAggregate {
+                    function: crate::types::ability::AggregateFunction::Sum,
+                    property: crate::types::ability::ObjectProperty::ManaSymbolCount(
+                        crate::types::mana::ManaColor::Black,
+                    ),
+                },
                 comparator: crate::types::ability::Comparator::GE,
                 value: 1,
                 zone: Zone::Graveyard,
@@ -5391,10 +5393,12 @@ mod tests {
             AbilityCost::CollectEvidence { amount: 0 },
             AbilityCost::ExileWithAggregate {
                 filter: TargetFilter::Any,
-                function: crate::types::ability::AggregateFunction::Sum,
-                property: crate::types::ability::ObjectProperty::ManaSymbolCount(
-                    crate::types::mana::ManaColor::Black,
-                ),
+                measure: crate::types::ability::SetMeasure::PropertyAggregate {
+                    function: crate::types::ability::AggregateFunction::Sum,
+                    property: crate::types::ability::ObjectProperty::ManaSymbolCount(
+                        crate::types::mana::ManaColor::Black,
+                    ),
+                },
                 comparator: crate::types::ability::Comparator::GE,
                 value: 0,
                 zone: Zone::Graveyard,

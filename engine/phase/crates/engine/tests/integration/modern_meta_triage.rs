@@ -718,4 +718,201 @@ Wolf or a Werewolf deals damage equal to its power to that creature.",
     assert_eq!(runner.state().objects[&wurm].damage_marked, 5);
     assert_eq!(runner.state().objects[&wolf].damage_marked, 0);
     assert_eq!(runner.state().objects[&werewolf].damage_marked, 0);
+// ---------------------------------------------------------------------------
+// Nethergoyf (Golgari Yawgmoth, Dimir Murktide)
+// ---------------------------------------------------------------------------
+
+const NETHERGOYF: &str = "Nethergoyf's power is equal to the number of card types among cards \
+in your graveyard and its toughness is equal to that number plus 1.\nEscape\u{2014}{2}{B}, Exile \
+any number of other cards from your graveyard with four or more card types among them. (You may \
+cast this card from your graveyard for its escape cost.)";
+
+/// Nethergoyf in its owner's graveyard with {B}{B}{B} floating, beside the
+/// first `types` of: an artifact, a creature, an instant, a sorcery, a land —
+/// and, when `second_creature`, one more creature card (a card that adds no new
+/// card type). Returns the fodder in that order (the second creature last).
+fn nethergoyf_board(types: usize, second_creature: bool) -> (GameRunner, ObjectId, Vec<ObjectId>) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let goyf = scenario
+        .add_creature_to_graveyard(P0, "Nethergoyf", 0, 1)
+        .with_subtypes(vec!["Lhurgoyf"])
+        .with_mana_cost(cost(0, &[ManaCostShard::Black]))
+        .from_oracle_text(NETHERGOYF)
+        .id();
+    let graveyard: [&dyn Fn(&mut GameScenario) -> ObjectId; 5] = [
+        &|s| s.add_artifact_to_graveyard(P0, "Mishra's Bauble").id(),
+        &|s| s.add_creature_to_graveyard(P0, "Dead Bear", 2, 2).id(),
+        &|s| s.add_spell_to_graveyard(P0, "Lightning Bolt", true).id(),
+        &|s| s.add_spell_to_graveyard(P0, "Preordain", false).id(),
+        &|s| s.add_land_to_graveyard(P0, "Fiery Islet").id(),
+    ];
+    let mut fodder: Vec<ObjectId> = graveyard
+        .iter()
+        .take(types)
+        .map(|add| add(&mut scenario))
+        .collect();
+    if second_creature {
+        fodder.push(
+            scenario
+                .add_creature_to_graveyard(P0, "Other Dead Bear", 2, 2)
+                .id(),
+        );
+    }
+    scenario.with_mana_pool(P0, mana(&[(ManaType::Black, 3)]));
+    (scenario.build(), goyf, fodder)
+}
+
+/// Announce Nethergoyf's escape cast, answering a casting-variant menu if one
+/// is raised. `Err` when the engine refuses the cast.
+fn announce_escape(runner: &mut GameRunner, goyf: ObjectId) -> Result<(), ()> {
+    let first = GameAction::CastSpell {
+        object_id: goyf,
+        card_id: runner.state().objects[&goyf].card_id,
+        targets: vec![],
+        payment_mode: CastPaymentMode::Auto,
+    };
+    runner.act(first).map_err(|_| ())?;
+    if let WaitingFor::CastingVariantChoice { options, .. } = runner.state().waiting_for.clone() {
+        let index = options
+            .iter()
+            .position(|o| o.variant == CastingVariant::Escape)
+            .expect("escape is offered");
+        runner
+            .act(GameAction::ChooseCastingVariant { index })
+            .map_err(|_| ())?;
+    }
+    Ok(())
+}
+
+/// The cards the escape exile prompt offers. Panics unless the engine is asking
+/// for the card-type-threshold exile.
+fn escape_exile_choices(runner: &GameRunner) -> Vec<ObjectId> {
+    match &runner.state().waiting_for {
+        WaitingFor::PayCost {
+            kind:
+                engine::types::game_state::PayCostKind::ExileAggregate {
+                    measure: engine::types::ability::SetMeasure::DistinctCardTypes,
+                    value: 4,
+                    ..
+                },
+            choices,
+            ..
+        } => choices.clone(),
+        other => panic!("expected the escape exile prompt, got {other:?}"),
+    }
+}
+
+/// CR 702.138a + CR 205.2a: Nethergoyf escapes by exiling cards with four card
+/// types among them. "Any number": four of the five other cards are enough, and
+/// only the chosen ones leave. It resolves onto the battlefield, and its
+/// power/toughness read what is left in the graveyard (one land card: 1/2).
+#[test]
+fn nethergoyf_escapes_by_exiling_four_card_types() {
+    let (mut runner, goyf, fodder) = nethergoyf_board(5, false);
+    announce_escape(&mut runner, goyf).expect("escape is castable with five card types");
+
+    let choices = escape_exile_choices(&runner);
+    assert!(!choices.contains(&goyf), "\"other cards\": never itself");
+    for card in &fodder {
+        assert!(choices.contains(card));
+    }
+
+    let (chosen, kept) = fodder.split_at(4); // artifact, creature, instant, sorcery | land
+    runner
+        .act(GameAction::SelectCards {
+            cards: chosen.to_vec(),
+        })
+        .expect("four card types among the chosen cards pays the cost");
+    let (_, refused) = drive(&mut runner, &Answers::default());
+    assert!(!refused);
+
+    assert_eq!(zone(&runner, goyf), Zone::Battlefield);
+    for card in chosen {
+        assert_eq!(zone(&runner, *card), Zone::Exile);
+    }
+    assert_eq!(zone(&runner, kept[0]), Zone::Graveyard, "the land was not chosen");
+    assert!(runner.state().players[0].mana_pool.is_empty(), "{{2}}{{B}} paid");
+    let obj = &runner.state().objects[&goyf];
+    assert_eq!((obj.power, obj.toughness), (Some(1), Some(2)));
+}
+
+/// CR 118.3: with only three card types among the other cards in the graveyard
+/// the escape cost can't be paid, so the cast is refused — even though there
+/// are four other cards.
+#[test]
+fn nethergoyf_cannot_escape_with_three_card_types() {
+    let (mut runner, goyf, fodder) = nethergoyf_board(3, true);
+    assert_eq!(fodder.len(), 4, "four other cards, three card types");
+
+    assert!(announce_escape(&mut runner, goyf).is_err());
+
+    assert_eq!(zone(&runner, goyf), Zone::Graveyard);
+    for card in &fodder {
+        assert_eq!(zone(&runner, *card), Zone::Graveyard);
+    }
+}
+
+/// Nethergoyf's own card type doesn't count: it is not one of the "other
+/// cards". An artifact, an instant and a sorcery beside it are three types.
+#[test]
+fn nethergoyf_does_not_count_its_own_card_type() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let goyf = scenario
+        .add_creature_to_graveyard(P0, "Nethergoyf", 0, 1)
+        .with_mana_cost(cost(0, &[ManaCostShard::Black]))
+        .from_oracle_text(NETHERGOYF)
+        .id();
+    scenario.add_artifact_to_graveyard(P0, "Mishra's Bauble");
+    scenario.add_spell_to_graveyard(P0, "Lightning Bolt", true);
+    scenario.add_spell_to_graveyard(P0, "Preordain", false);
+    scenario.with_mana_pool(P0, mana(&[(ManaType::Black, 3)]));
+    let mut runner = scenario.build();
+
+    assert!(announce_escape(&mut runner, goyf).is_err());
+    assert_eq!(zone(&runner, goyf), Zone::Graveyard);
+}
+
+/// CR 118.3 + CR 601.2h: the threshold binds the CHOSEN cards, not the
+/// graveyard. With five types available, two creatures, an artifact and an
+/// instant are only three types: that selection is refused and nothing moves.
+/// A selection that does reach four types then pays.
+#[test]
+fn nethergoyf_refuses_a_chosen_set_with_three_card_types() {
+    let (mut runner, goyf, fodder) = nethergoyf_board(5, true);
+    announce_escape(&mut runner, goyf).expect("escape is castable with five card types");
+    escape_exile_choices(&runner);
+
+    // artifact, creature, instant, second creature.
+    let three_types = vec![fodder[0], fodder[1], fodder[2], fodder[5]];
+    assert!(
+        runner
+            .act(GameAction::SelectCards {
+                cards: three_types.clone(),
+            })
+            .is_err(),
+        "four cards with three card types among them don't pay the cost"
+    );
+    for card in &three_types {
+        assert_eq!(zone(&runner, *card), Zone::Graveyard);
+    }
+    assert_ne!(zone(&runner, goyf), Zone::Battlefield);
+
+    // Still being asked; artifact, creature, instant, land is four types.
+    escape_exile_choices(&runner);
+    let four_types = vec![fodder[0], fodder[1], fodder[2], fodder[4]];
+    runner
+        .act(GameAction::SelectCards {
+            cards: four_types.clone(),
+        })
+        .expect("four card types among the chosen cards pays the cost");
+    let (_, refused) = drive(&mut runner, &Answers::default());
+    assert!(!refused);
+    assert_eq!(zone(&runner, goyf), Zone::Battlefield);
+    for card in &four_types {
+        assert_eq!(zone(&runner, *card), Zone::Exile);
+    }
+    assert_eq!(zone(&runner, fodder[3]), Zone::Graveyard, "the sorcery stays");
+    assert_eq!(zone(&runner, fodder[5]), Zone::Graveyard, "the second creature stays");
 }

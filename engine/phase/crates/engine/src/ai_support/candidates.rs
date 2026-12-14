@@ -2605,8 +2605,11 @@ pub fn candidate_actions_broad_with_probe(
             player,
             kind:
                 PayCostKind::ExileAggregate {
-                    function: crate::types::ability::AggregateFunction::Sum,
-                    property,
+                    measure:
+                        crate::types::ability::SetMeasure::PropertyAggregate {
+                            function: crate::types::ability::AggregateFunction::Sum,
+                            property,
+                        },
                     comparator,
                     value,
                     ..
@@ -2631,6 +2634,31 @@ pub fn candidate_actions_broad_with_probe(
                 |cards| GameAction::SelectCards { cards },
             )
         }
+        // CR 205.2a + CR 601.2b: Distinct-card-type "exile any number" cost
+        // (Nethergoyf's escape). A fixed-cardinality enumeration would offer
+        // mostly selections the payment validator refuses, so offer covers the
+        // validator accepts.
+        WaitingFor::PayCost {
+            player,
+            kind:
+                PayCostKind::ExileAggregate {
+                    measure: crate::types::ability::SetMeasure::DistinctCardTypes,
+                    comparator,
+                    value,
+                    ..
+                },
+            choices,
+            ..
+        } => distinct_card_type_cover_candidates(state, *player, choices, |cards| {
+            comparator.evaluate(
+                crate::game::quantity::measure_object_set(
+                    state,
+                    cards,
+                    crate::types::ability::SetMeasure::DistinctCardTypes,
+                ),
+                *value,
+            )
+        }),
         // CR 701.20a: A shared-quality reveal ("two cards that share a color")
         // offers only selections the payment validator accepts.
         // CR 701.20a: The AI must consider the full eligible pool, not just the
@@ -6837,6 +6865,58 @@ where
         }
     }
     actions
+}
+
+/// CR 205.2a + CR 601.2b: Candidate selections for a distinct-card-type
+/// threshold cost. Offers the greedy cover — walk the eligible cards in id
+/// order, keeping a card only when it adds a card type the kept set lacks, and
+/// stop as soon as `satisfies` accepts the set — so the AI does not exile more
+/// of its graveyard than the cost asks for. Falls back to the whole eligible
+/// set (the payability ceiling's witness) when the greedy walk never satisfies
+/// the constraint. `satisfies` is the payment validator's own measure, so every
+/// offered selection is one the handler accepts.
+fn distinct_card_type_cover_candidates<S>(
+    state: &GameState,
+    player: PlayerId,
+    eligible: &[crate::types::identifiers::ObjectId],
+    satisfies: S,
+) -> Vec<CandidateAction>
+where
+    S: Fn(&[crate::types::identifiers::ObjectId]) -> bool,
+{
+    let mut ordered: Vec<crate::types::identifiers::ObjectId> = eligible.to_vec();
+    ordered.sort_by_key(|id| id.0);
+
+    let mut seen = std::collections::BTreeSet::new();
+    let mut cover: Vec<crate::types::identifiers::ObjectId> = Vec::new();
+    for id in ordered {
+        if satisfies(&cover) {
+            break;
+        }
+        let Some(obj) = state.objects.get(&id) else {
+            continue;
+        };
+        let mut adds_type = false;
+        for core_type in &obj.card_types.core_types {
+            adds_type |= seen.insert(*core_type);
+        }
+        if adds_type {
+            cover.push(id);
+        }
+    }
+
+    let chosen = if satisfies(&cover) {
+        cover
+    } else if satisfies(eligible) {
+        eligible.to_vec()
+    } else {
+        return Vec::new();
+    };
+    vec![candidate(
+        GameAction::SelectCards { cards: chosen },
+        TacticalClass::Utility,
+        Some(player),
+    )]
 }
 
 /// CR 702.184a: Offer each eligible creature as the creature tapped to station.

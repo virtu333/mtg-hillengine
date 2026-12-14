@@ -16789,6 +16789,36 @@ pub enum ObjectProperty {
     ManaSymbolCount(ManaColor),
 }
 
+/// How a chosen SET of objects is measured against a threshold — the measure
+/// axis of [`AbilityCost::ExileWithAggregate`]. The Comprehensive Rules define
+/// no standalone "set measure" rule; each variant cites the rule that defines
+/// the quantity it reads.
+///
+/// Two families exist because they do not reduce the same way: a
+/// `PropertyAggregate` folds one number per object (CR 202.3 mana value,
+/// CR 107.4a mana symbols), while `DistinctCardTypes` is a property of the set
+/// as a whole — the size of the union of its members' card types — and has no
+/// per-object summand (two creature cards contribute one type, not two).
+///
+/// Externally tagged on purpose: the nearest enclosing `type` tag of a nested
+/// `ObjectProperty` stays the carrying variant's (see `text_word_carriers`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum SetMeasure {
+    /// Reduce `property` over the set with `function` — "fifteen or more black
+    /// mana symbols among their mana costs" is `Sum` of `ManaSymbolCount(Black)`
+    /// (CR 107.4a + CR 202.1); "total mana value 30 or greater" is `Sum` of
+    /// `ManaValue` (CR 202.3).
+    PropertyAggregate {
+        function: AggregateFunction,
+        property: ObjectProperty,
+    },
+    /// CR 205.2a: the number of distinct card types among the set's members —
+    /// "with four or more card types among them" (Nethergoyf's escape cost).
+    /// An object with several card types (an artifact creature) contributes
+    /// each of them; supertypes and subtypes are not card types.
+    DistinctCardTypes,
+}
+
 /// CR 701.13a + CR 608.2c: Termination predicate for an iterative exile-from-top
 /// loop. The loop exiles one card at a time off the top of a library and checks
 /// the predicate after each exile; the loop ends as soon as the predicate is
@@ -21497,12 +21527,17 @@ pub enum AbilityCost {
         amount: u32,
     },
     /// CR 117.1 + CR 118.3 + CR 601.2b: Exile *any number* of cards matching
-    /// `filter` from `zone` as a cost, where the aggregate `function` of
-    /// `property` over the chosen cards must satisfy `comparator` against
-    /// `value`. Baron Helmut Zemo's Boast — "Exile any number of black cards
-    /// from your graveyard with fifteen or more black mana symbols among their
-    /// mana costs" — is `{ Sum, ManaSymbolCount(Black), GE, 15 }` over
+    /// `filter` from `zone` as a cost, where `measure` taken over the chosen
+    /// cards must satisfy `comparator` against `value`. Baron Helmut Zemo's
+    /// Boast — "Exile any number of black cards from your graveyard with
+    /// fifteen or more black mana symbols among their mana costs" — is
+    /// `{ PropertyAggregate { Sum, ManaSymbolCount(Black) }, GE, 15 }` over
     /// `Typed(Card, You, [HasColor:Black, InZone:Graveyard])` from `Graveyard`.
+    /// Nethergoyf's escape cost — "Exile any number of other cards from your
+    /// graveyard with four or more card types among them" (CR 702.138a +
+    /// CR 205.2a) — is `{ DistinctCardTypes, GE, 4 }` over
+    /// `Typed(Card, You, [InZone:Graveyard])`; "other" is the source exclusion
+    /// every payment of this cost already applies.
     ///
     /// CR 601.2b/602.2b: "any number" is a count choice made as the ability is
     /// activated; the chosen set is constrained only by the aggregate threshold,
@@ -21513,8 +21548,7 @@ pub enum AbilityCost {
     /// symbols count for each of their colors via `ObjectProperty::ManaSymbolCount`.
     ExileWithAggregate {
         filter: TargetFilter,
-        function: AggregateFunction,
-        property: ObjectProperty,
+        measure: SetMeasure,
         comparator: Comparator,
         value: i32,
         zone: Zone,
@@ -21832,9 +21866,10 @@ pub fn supported_at_resolution(cost: &AbilityCost) -> bool {
         | AbilityCost::Exile { .. }
         | AbilityCost::ExileMaterials { .. }
         | AbilityCost::CollectEvidence { .. }
-        // CR 117.1 + CR 601.2b: `ExileWithAggregate` is an activation-only cost
-        // (paid by the interactive `PayCost { ExileAggregate }` detour); it has
-        // no resolution-time payment path.
+        // CR 117.1 + CR 601.2b: `ExileWithAggregate` is paid as an ability is
+        // activated or a spell is cast (the interactive
+        // `PayCost { ExileAggregate }` prompt); it has no resolution-time
+        // payment path.
         | AbilityCost::ExileWithAggregate { .. }
         | AbilityCost::RemoveCounter { .. }
         | AbilityCost::ReturnToHand { .. }

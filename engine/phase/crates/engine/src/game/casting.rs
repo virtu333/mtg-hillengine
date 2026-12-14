@@ -32021,8 +32021,7 @@ pub(super) fn find_exile_with_aggregate_cost(
     cost: &AbilityCost,
 ) -> Option<(
     &TargetFilter,
-    crate::types::ability::AggregateFunction,
-    crate::types::ability::ObjectProperty,
+    crate::types::ability::SetMeasure,
     crate::types::ability::Comparator,
     i32,
     Zone,
@@ -32030,12 +32029,11 @@ pub(super) fn find_exile_with_aggregate_cost(
     match cost {
         AbilityCost::ExileWithAggregate {
             filter,
-            function,
-            property,
+            measure,
             comparator,
             value,
             zone,
-        } => Some((filter, *function, *property, *comparator, *value, *zone)),
+        } => Some((filter, *measure, *comparator, *value, *zone)),
         AbilityCost::Composite { costs } => costs.iter().find_map(find_exile_with_aggregate_cost),
         _ => None,
     }
@@ -37175,7 +37173,7 @@ fn activate_with_cost_carrier(
             // `CastCopyOfCard` effect consumes. The effect target is `TrackedSet`
             // (resolution-time), not a declared target, so no target-selection
             // detour is needed.
-            if let Some((filter, function, property, comparator, value, zone)) =
+            if let Some((filter, measure, comparator, value, zone)) =
                 find_exile_with_aggregate_cost(cost)
             {
                 let eligible = super::cost_payability::eligible_exile_with_aggregate_objects(
@@ -37183,8 +37181,7 @@ fn activate_with_cost_carrier(
                 );
                 // CR 118.3: payability was pre-checked above; re-derive the maximal
                 // aggregate (exile-all) here so an unsatisfiable threshold fails fast.
-                let total =
-                    super::quantity::aggregate_property_over(state, &eligible, function, property);
+                let total = super::quantity::measure_object_set(state, &eligible, measure);
                 if !comparator.evaluate(total, value) {
                     return Err(EngineError::ActionNotAllowed(
                         "Not enough eligible cards to reach the exile threshold".into(),
@@ -37205,8 +37202,7 @@ fn activate_with_cost_carrier(
                     player,
                     kind: PayCostKind::ExileAggregate {
                         zone,
-                        function,
-                        property,
+                        measure,
                         comparator,
                         value,
                         filter: filter.clone(),

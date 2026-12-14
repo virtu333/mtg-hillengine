@@ -1865,22 +1865,22 @@ impl AbilityCostLegPayability for AbilityCost {
                 )
             }
             // CR 118.3 + CR 601.2b: An "exile any number of [filter] with
-            // [aggregate] [cmp] N" cost is payable iff the aggregate over EVERY
+            // [measure] [cmp] N" cost is payable iff the measure over EVERY
             // eligible object (the maximal chosen set) satisfies the comparator.
-            // For a `Sum`/`GE` threshold (Baron Helmut Zemo: ≥15 black symbols),
-            // "exile all" is the maximal value, so this is the correct ceiling.
+            // For a `Sum`/`GE` threshold (Baron Helmut Zemo: ≥15 black symbols)
+            // and for a distinct-card-type `GE` threshold (CR 205.2a — Nethergoyf:
+            // ≥4 card types; the union only grows with the set), "exile all" is
+            // the maximal value, so this is the correct ceiling.
             AbilityCost::ExileWithAggregate {
                 filter,
-                function,
-                property,
+                measure,
                 comparator,
                 value,
                 zone,
             } => {
                 let ids =
                     eligible_exile_with_aggregate_objects(state, player, source, filter, *zone);
-                let total =
-                    super::quantity::aggregate_property_over(state, &ids, *function, *property);
+                let total = super::quantity::measure_object_set(state, &ids, *measure);
                 comparator.evaluate(total, *value)
             }
             // CR 601.2b: Tapping N creatures requires N untapped creatures
