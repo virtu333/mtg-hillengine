@@ -469,9 +469,9 @@ scenario "K90 Tablet of Discovery: play the milled land this turn" {
   assert battlefield A contains "Island"
 }
 
-# K91: same known gap as L62 (restricted activated mana). K91b: by hand.
+# K91: automatic payment activates the restricted RR ability for an
+# instant (fixed in patch 0005, as L62). K91b: activated by hand.
 scenario "K91 Tablet of Discovery's RR pays for an instant" {
-  skip "known bug: automatic payment skips restricted activated mana (Tablet's RR)"
   battlefield A: "Tablet of Discovery"
   hand A: "Sear"
   battlefield B: "Icetill Explorer"
