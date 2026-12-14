@@ -543,7 +543,16 @@
     "scopeShortOff": "オフ",
     "scopeShortAllTurns": "すべてのターン",
     "scopeShortOwnTurn": "自分のターン",
-    "scopeShortOpponentsTurns": "対戦相手のターン"
+    "scopeShortOpponentsTurns": "対戦相手のターン",
+    "sideOnMine": "自分のターンに停止。",
+    "sideOffMine": "自分のターンはパス。クリックでここで停止。",
+    "sideOnTheirs": "対戦相手のターンに停止。",
+    "sideOffTheirs": "対戦相手のターンはパス。クリックでここで停止。",
+    "sideShortMine": "自分",
+    "sideShortTheirs": "相手",
+    "rowMine": "自分のターン",
+    "rowTheirs": "対戦相手のターン",
+    "editorAria": "両方のターンの停止"
   },
   "phaseTracker": {
     "turn": "{{number}}ターン目"
@@ -2550,6 +2559,7 @@
       "fallback": "選択する"
     },
     "searchSubtitle": "入力してすべてのカードを検索",
+    "searchSubtitleTyped": "入力してすべてのカードを検索。{{kind}}カードの名前のみ指定できます",
     "secretAgendaTitle": "カード名を秘密裏に選ぶ（{{current}}/{{total}}）",
     "secretAgendaSubtitle": "この策略を表向きにするまで非公開です",
     "searchPlaceholder": "名前で検索…",
@@ -2977,6 +2987,7 @@
   },
   "sandboxTools": {
     "permissionDenied": "この席ではデバッグ操作が無効です。ホストのデバッグパネルから権限を付与できます。",
+    "offInThisGame": "このゲームではサンドボックスツールはオフです。",
     "actionsTitle": "デバッグ操作",
     "clickModeDescription": "有効にすると、盤面・手札・領域ビューのカードをクリックして、領域移動・P/T変更・カウンター追加・削除などのデバッグ操作を選べます。有効な間は画面上部に表示されます。",
     "clickModeOn": "● クリック操作モード有効",
@@ -3197,11 +3208,13 @@
     "Standard": "通常",
     "SkipLowUseWindows": "停止を減らす",
     "AutoPass": "自動パス",
+    "FixedStops": "固定停止",
     "description": {
       "FullControl": "優先権を得るたびに停止します。",
       "Standard": "行動できるときと、指定したステップで停止します。",
       "SkipLowUseWindows": "スタックが空なら、どのターンでもアップキープ、ドロー、終了ステップをパスします。使えるインスタントや能力があっても同様です。指定した停止位置は有効です。",
-      "AutoPass": "優先権を得るたびにパスします。対戦相手の呪文や能力への応答も含みます。ゲームがあなたに求める選択でのみ止まり、設定を解除するまで続きます。"
+      "AutoPass": "優先権を得るたびにパスします。対戦相手の呪文や能力への応答も含みます。ゲームがあなたに求める選択でのみ止まり、設定を解除するまで続きます。",
+      "FixedStops": "行動できるかどうかにかかわらず、フェイズ停止、自分のメイン・フェイズ、対戦相手がスタックに何かを加えたときに停止します。"
     }
   },
   "playerBar": {

@@ -145,7 +145,7 @@ Outrageous Robbery	supported			4c-control:sb	0+1	legal		declared
 Overgrown Tomb	supported			jund-sacrifice	3+0	legal		declared
 Overlord of the Balemurk	supported			dimir-reanimator	2+0	legal		declared
 Pawpatch Recruit	supported	yes		selesnya-aggro	4+0	legal		declared
-Petrified Hamlet	gap		naming isn't limited to land names; any card name is accepted. Plays correctly if a land is named	azorius-control izzet-mission:sb	3+1	legal		declared
+Petrified Hamlet	fixed		naming accepted any card name; it now takes only a land card's name, the AI names lands, and the prompt says so (CR 201.4a). team_meta_triage.rs petrified_hamlet_*	azorius-control izzet-mission:sb	3+1	legal		declared
 Pinnacle Starcage	supported			azorius-control	1+0	legal		declared
 Pompous Battlemage	supported			izzet-prowess	4+0	legal		declared
 Practiced Offense	supported	yes		azorius-momo boros-momo selesnya-aggro selesnya-landfall	13+0	legal		declared

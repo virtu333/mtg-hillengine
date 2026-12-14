@@ -507,7 +507,16 @@
     "scopeShortOff": "Disattivato",
     "scopeShortAllTurns": "Tutti i turni",
     "scopeShortOwnTurn": "I tuoi turni",
-    "scopeShortOpponentsTurns": "Turni avversari"
+    "scopeShortOpponentsTurns": "Turni avversari",
+    "sideOnMine": "Si ferma nei tuoi turni.",
+    "sideOffMine": "Passa nei tuoi turni. Clicca per fermarti qui.",
+    "sideOnTheirs": "Si ferma nei turni degli avversari.",
+    "sideOffTheirs": "Passa nei turni degli avversari. Clicca per fermarti qui.",
+    "sideShortMine": "Miei",
+    "sideShortTheirs": "Loro",
+    "rowMine": "I tuoi turni",
+    "rowTheirs": "Turni avversari",
+    "editorAria": "Stop per entrambi i turni"
   },
   "phaseTracker": {
     "turn": "Turno {{number}}"
@@ -2509,6 +2518,7 @@
       "fallback": "Fai una scelta"
     },
     "searchSubtitle": "Digita per cercare tra tutte le carte",
+    "searchSubtitleTyped": "Digita per cercare tra tutte le carte. È accettato solo il nome di una carta {{kind}}",
     "secretAgendaTitle": "Nomina segretamente una carta ({{current}} di {{total}})",
     "secretAgendaSubtitle": "Nascosto finché non giri a faccia in su questa cospirazione",
     "searchPlaceholder": "Cerca per nome...",
@@ -2977,6 +2987,7 @@
   },
   "sandboxTools": {
     "permissionDenied": "Debug actions are disabled for this seat. The host can grant permission from their own Debug panel.",
+    "offInThisGame": "Gli strumenti sandbox sono disattivati in questa partita.",
     "actionsTitle": "Debug Actions",
     "clickModeDescription": "Click Mode: when ON, click any card on the board, in a hand, or in a zone viewer to open a debug menu for it (move zones, modify P/T, add counters, remove) instead of playing it normally. A banner appears at the top while it's active.",
     "clickModeOn": "● Click Mode ON",
@@ -3197,11 +3208,13 @@
     "Standard": "Normale",
     "SkipLowUseWindows": "Meno soste",
     "AutoPass": "Passa in auto",
+    "FixedStops": "Stop fissi",
     "description": {
       "FullControl": "Si ferma ogni volta che ricevi la priorità.",
       "Standard": "Si ferma quando puoi agire e alle soste che hai impostato.",
       "SkipLowUseWindows": "Salta anche mantenimento, acquisizione e sottofase finale con la pila vuota, in ogni turno, anche con un istantaneo o un'abilità da usare. Le tue soste restano valide.",
-      "AutoPass": "Passa in ogni finestra di priorità, comprese le risposte a magie e abilità degli avversari. Si ferma solo per le decisioni che il gioco richiede a te, o finché non lo disattivi."
+      "AutoPass": "Passa in ogni finestra di priorità, comprese le risposte a magie e abilità degli avversari. Si ferma solo per le decisioni che il gioco richiede a te, o finché non lo disattivi.",
+      "FixedStops": "Si ferma ai tuoi stop di fase, nelle tue fasi principali e quando un avversario aggiunge qualcosa alla pila, che tu possa agire o no."
     }
   },
   "playerBar": {

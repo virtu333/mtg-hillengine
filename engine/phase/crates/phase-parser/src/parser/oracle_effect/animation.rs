@@ -292,8 +292,9 @@ pub(in crate::parser) fn replace_added_card_types(
 /// `AddSubtype`.
 ///
 /// CR 205.1a: A nonadditive grant of Artifact as the sole core type together
-/// with an artifact subtype replaces the permanent's card types with Artifact.
-/// Other core-type grants in this wrapper use `AddType`.
+/// with an artifact subtype replaces the permanent's card types with Artifact,
+/// and a nonadditive grant of Land as the sole core type replaces them with
+/// Land. Other core-type grants in this wrapper use `AddType`.
 pub(crate) fn animation_modifications_with_replacement(
     spec: &AnimationSpec,
     is_additive: bool,
@@ -305,11 +306,15 @@ pub(crate) fn animation_modifications_with_replacement(
         return base;
     }
 
-    let replaces_card_types = added_card_types(&base).eq([CoreType::Artifact])
+    // CR 205.1a: "becomes a land" (Hydro-Man, Fluid Felon) with no "in
+    // addition to its other types" also replaces the card types — the
+    // permanent stops being a creature.
+    let replaces_card_types = (added_card_types(&base).eq([CoreType::Artifact])
         && base.iter().any(|modification| {
             matches!(modification, ContinuousModification::AddSubtype { subtype }
                 if noncreature_subtype_set(subtype) == Some(SubtypeSet::Artifact))
-        });
+        }))
+        || added_card_types(&base).eq([CoreType::Land]);
 
     let mut out = Vec::with_capacity(base.len() + 1);
     let mut removed_sets: Vec<SubtypeSet> = Vec::new();
@@ -325,10 +330,10 @@ pub(crate) fn animation_modifications_with_replacement(
         }
         out.push(modification);
     }
-    let artifact_slot = out
+    let type_slot = out
         .iter()
         .position(|modification| matches!(modification, ContinuousModification::AddType { .. }));
-    match artifact_slot {
+    match type_slot {
         Some(index) if replaces_card_types => replace_added_card_types(out, index),
         _ => out,
     }
@@ -1509,6 +1514,35 @@ mod test_den_bugbear {
                 .any(|m| matches!(m, CM::AddSubtype { subtype } if subtype == "Frog")),
             "expected AddSubtype(Frog), got {mods:?}"
         );
+    }
+
+    #[test]
+    fn become_land_replaces_card_types_unless_additive() {
+        // CR 205.1a: "he becomes a land" (Hydro-Man, Fluid Felon) sets the card
+        // types to Land; with "in addition to its other types" it adds Land.
+        use crate::types::ability::ContinuousModification as CM;
+        use crate::types::card_type::CoreType;
+
+        let spec = parse_animation_spec("a land", &mut ParseContext::default())
+            .expect("land animation should parse");
+        let replaced = animation_modifications_with_replacement(&spec, false);
+        assert!(
+            replaced.iter().any(|m| matches!(
+                m,
+                CM::SetCardTypes { core_types } if core_types == &vec![CoreType::Land]
+            )),
+            "non-additive become a land must set the card types, got {replaced:?}"
+        );
+        assert!(!replaced.iter().any(|m| matches!(m, CM::AddType { .. })));
+
+        let added = animation_modifications_with_replacement(&spec, true);
+        assert!(added.iter().any(|m| matches!(
+            m,
+            CM::AddType {
+                core_type: CoreType::Land
+            }
+        )));
+        assert!(!added.iter().any(|m| matches!(m, CM::SetCardTypes { .. })));
     }
 
     #[test]

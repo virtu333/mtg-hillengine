@@ -1135,6 +1135,7 @@ describe("owner printing remaining carrier surfaces (group 2)", () => {
       "components/modal/cardChoice/SelectableCardGrid.tsx": 1, "components/modal/RetargetChoiceModal.tsx": 1,
       "components/modal/SeparatePilesModal.tsx": 2, "components/chrome/DebugLibraryViewer.tsx": 1,
       "components/modal/ReplacementDecisionOrderModal.tsx": 1, "pages/GamePage.tsx": 2,
+      "components/teamtable/CardFace.tsx": 1,
     };
     const expectedHelpers: Record<string, number> = {
       "components/animation/ResolvedAnimationImage.tsx": 1, "components/stack/StackEntry.tsx": 1,
@@ -1236,8 +1237,12 @@ describe("owner printing remaining carrier surfaces (group 2)", () => {
             if (file === "pages/GamePage.tsx" && tag === "ChoiceModal" && enclosing(node) === "AbilityChoiceModal" && !attr("previewObjectId"))
               failures.push(`missing ability subject at ${location}`);
             if (matches(node.tagName, "CardImage")) {
+              // Cards drawn by name with no game object behind them carry no owner printing:
+              // booster contents, the companion reveal, and the team table's sideboarding
+              // board (deck pool entries are a name and a count).
               const excluded = file === "components/modal/BoosterPackModal.tsx"
-                || file === "pages/GamePage.tsx" && enclosing(node) === "CompanionRevealPrompt";
+                || file === "pages/GamePage.tsx" && enclosing(node) === "CompanionRevealPrompt"
+                || file === "components/teamtable/TableSideboard.tsx";
               if (excluded) exclusions[file] = (exclusions[file] ?? 0) + 1;
               else {
                 images[file] = (images[file] ?? 0) + 1;
@@ -1270,11 +1275,13 @@ describe("owner printing remaining carrier surfaces (group 2)", () => {
     expect(draftCarriers).toEqual(expectedDraftCarriers);
     expect(Object.values(objectHooks).reduce((sum, count) => sum + count, 0)).toBe(18);
     expect(images).toEqual(expectedImages);
-    expect(Object.values(images).reduce((sum, count) => sum + count, 0)).toBe(49);
+    expect(Object.values(images).reduce((sum, count) => sum + count, 0)).toBe(50);
     expect(helpers).toEqual(expectedHelpers);
     expect(Object.values(helpers).reduce((sum, count) => sum + count, 0)).toBe(39);
     expect(Object.keys(helpers)).toHaveLength(12);
-    expect(exclusions).toEqual({ "components/modal/BoosterPackModal.tsx": 1, "pages/GamePage.tsx": 1 });
+    expect(exclusions).toEqual({
+      "components/modal/BoosterPackModal.tsx": 1, "pages/GamePage.tsx": 1, "components/teamtable/TableSideboard.tsx": 2,
+    });
     expect(intermediates).toEqual({ HandCard: 1, ZoneFanCard: 2, DrawerCard: 1, CardTextboxPreview: 4 });
   }, V15_CENSUS_TIMEOUT_MS);
 });

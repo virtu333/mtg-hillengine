@@ -507,7 +507,16 @@
     "scopeShortOff": "Desativado",
     "scopeShortAllTurns": "Todos os turnos",
     "scopeShortOwnTurn": "Seus turnos",
-    "scopeShortOpponentsTurns": "Turnos dos oponentes"
+    "scopeShortOpponentsTurns": "Turnos dos oponentes",
+    "sideOnMine": "Para nos seus turnos.",
+    "sideOffMine": "Passa nos seus turnos. Clique para parar aqui.",
+    "sideOnTheirs": "Para nos turnos dos oponentes.",
+    "sideOffTheirs": "Passa nos turnos dos oponentes. Clique para parar aqui.",
+    "sideShortMine": "Meus",
+    "sideShortTheirs": "Deles",
+    "rowMine": "Seus turnos",
+    "rowTheirs": "Turnos dos oponentes",
+    "editorAria": "Paradas para os dois turnos"
   },
   "phaseTracker": {
     "turn": "Turno {{number}}"
@@ -2509,6 +2518,7 @@
       "fallback": "Faça uma Escolha"
     },
     "searchSubtitle": "Digite para buscar em todas as cartas",
+    "searchSubtitleTyped": "Digite para pesquisar todas as cartas. Apenas o nome de uma carta de {{kind}} é aceito",
     "secretAgendaTitle": "Nomeie uma carta em segredo ({{current}} de {{total}})",
     "secretAgendaSubtitle": "Oculto até você virar esta conspiração para cima",
     "searchPlaceholder": "Buscar por nome...",
@@ -2977,6 +2987,7 @@
   },
   "sandboxTools": {
     "permissionDenied": "Debug actions are disabled for this seat. The host can grant permission from their own Debug panel.",
+    "offInThisGame": "As ferramentas de sandbox estão desativadas nesta partida.",
     "actionsTitle": "Debug Actions",
     "clickModeDescription": "Click Mode: when ON, click any card on the board, in a hand, or in a zone viewer to open a debug menu for it (move zones, modify P/T, add counters, remove) instead of playing it normally. A banner appears at the top while it's active.",
     "clickModeOn": "● Click Mode ON",
@@ -3197,11 +3208,13 @@
     "Standard": "Normal",
     "SkipLowUseWindows": "Menos paradas",
     "AutoPass": "Passe automático",
+    "FixedStops": "Paradas fixas",
     "description": {
       "FullControl": "Para sempre que você recebe prioridade.",
       "Standard": "Para quando você pode agir e nas paradas que marcou.",
       "SkipLowUseWindows": "Também passa manutenção, compra e etapa final com a pilha vazia em todo turno, mesmo com uma mágica instantânea ou habilidade para usar. Suas paradas continuam valendo.",
-      "AutoPass": "Passa em todas as janelas de prioridade, inclusive em resposta a mágicas e habilidades dos oponentes. Só para em decisões que o jogo exige de você ou até você desativar este modo."
+      "AutoPass": "Passa em todas as janelas de prioridade, inclusive em resposta a mágicas e habilidades dos oponentes. Só para em decisões que o jogo exige de você ou até você desativar este modo.",
+      "FixedStops": "Para nas suas paradas de fase, nas suas fases principais e quando um oponente adiciona algo à pilha, possa você agir ou não."
     }
   },
   "playerBar": {

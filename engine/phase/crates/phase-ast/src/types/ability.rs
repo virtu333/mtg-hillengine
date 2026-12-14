@@ -1435,6 +1435,11 @@ pub enum ChoiceType {
         /// CR 608.2d: distinctness requirement, parse-detected from "that hasn't
         /// been chosen". Default `Repeatable` for every pre-existing card.
         distinctness: NameDistinctness,
+        /// CR 201.4a: the characteristic an open domain prints ("choose a LAND
+        /// card name" — Petrified Hamlet; "a nonland card name" — Meddling
+        /// Mage). The answer must be the name of a card with that
+        /// characteristic. `None` for "a card name" / "any card name".
+        characteristic: Option<Box<TypeFilter>>,
     },
     /// "Choose a number between X and Y" — generates string options "0", "1", ..., "Y".
     /// CR 107.1a/b + CR 608.2d: choose a number from `min` up to `max`.
@@ -1624,6 +1629,17 @@ impl ChoiceType {
         Self::CardName {
             options: Vec::new(),
             distinctness: NameDistinctness::Repeatable,
+            characteristic: None,
+        }
+    }
+
+    /// CR 201.4a: the open card-name choice restricted to names of cards with
+    /// `characteristic` ("choose a land card name").
+    pub fn card_name_with_characteristic(characteristic: Option<TypeFilter>) -> Self {
+        Self::CardName {
+            options: Vec::new(),
+            distinctness: NameDistinctness::Repeatable,
+            characteristic: characteristic.map(Box::new),
         }
     }
 
@@ -1633,6 +1649,7 @@ impl ChoiceType {
         Self::CardName {
             options,
             distinctness,
+            characteristic: None,
         }
     }
 
@@ -1876,12 +1893,15 @@ impl Serialize for ChoiceType {
             Self::CardName {
                 options,
                 distinctness,
+                characteristic,
             } => {
                 let non_default_distinctness = *distinctness != NameDistinctness::Repeatable;
-                if options.is_empty() && !non_default_distinctness {
+                if options.is_empty() && !non_default_distinctness && characteristic.is_none() {
                     serializer.serialize_unit_variant("ChoiceType", 5, "CardName")
                 } else {
-                    let field_count = 1 + usize::from(non_default_distinctness);
+                    let field_count = 1
+                        + usize::from(non_default_distinctness)
+                        + usize::from(characteristic.is_some());
                     let mut variant = serializer.serialize_struct_variant(
                         "ChoiceType",
                         5,
@@ -1891,6 +1911,9 @@ impl Serialize for ChoiceType {
                     variant.serialize_field("options", options)?;
                     if non_default_distinctness {
                         variant.serialize_field("distinctness", distinctness)?;
+                    }
+                    if let Some(characteristic) = characteristic {
+                        variant.serialize_field("characteristic", characteristic)?;
                     }
                     variant.end()
                 }
@@ -2059,6 +2082,8 @@ impl<'de> Deserialize<'de> for ChoiceType {
                 options: Vec<String>,
                 #[serde(default)]
                 distinctness: NameDistinctness,
+                #[serde(default)]
+                characteristic: Option<Box<TypeFilter>>,
             },
             NumberRange {
                 min: u32,
@@ -2143,7 +2168,12 @@ impl<'de> Deserialize<'de> for ChoiceType {
                 ChoiceTypeData::CardName {
                     options,
                     distinctness,
-                } => Ok(Self::card_name_from(options, distinctness)),
+                    characteristic,
+                } => Ok(Self::CardName {
+                    options,
+                    distinctness,
+                    characteristic,
+                }),
                 ChoiceTypeData::Color { excluded } => Ok(Self::Color { excluded }),
                 ChoiceTypeData::CardType { options, excluded } => {
                     if !options.is_empty() && !excluded.is_empty() {

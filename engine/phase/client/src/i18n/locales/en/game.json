@@ -2559,6 +2559,7 @@
       "fallback": "Make a Choice"
     },
     "searchSubtitle": "Type to search all cards",
+    "searchSubtitleTyped": "Type to search all cards. Only a {{kind}} card's name is accepted",
     "secretAgendaTitle": "Secretly Name a Card ({{current}} of {{total}})",
     "secretAgendaSubtitle": "Hidden until you turn this conspiracy face up",
     "searchPlaceholder": "Search by name...",

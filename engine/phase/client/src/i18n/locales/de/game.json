@@ -507,7 +507,16 @@
     "scopeShortOff": "Aus",
     "scopeShortAllTurns": "Alle Züge",
     "scopeShortOwnTurn": "Deine Züge",
-    "scopeShortOpponentsTurns": "Gegnerzüge"
+    "scopeShortOpponentsTurns": "Gegnerzüge",
+    "sideOnMine": "Stoppt in deinen Zügen.",
+    "sideOffMine": "Passt in deinen Zügen. Klicken, um hier zu stoppen.",
+    "sideOnTheirs": "Stoppt in den Zügen der Gegner.",
+    "sideOffTheirs": "Passt in den Zügen der Gegner. Klicken, um hier zu stoppen.",
+    "sideShortMine": "Meine",
+    "sideShortTheirs": "Gegner",
+    "rowMine": "Deine Züge",
+    "rowTheirs": "Gegnerzüge",
+    "editorAria": "Stopps für beide Züge"
   },
   "phaseTracker": {
     "turn": "Zug {{number}}"
@@ -2509,6 +2518,7 @@
       "fallback": "Triff eine Wahl"
     },
     "searchSubtitle": "Tippe, um alle Karten zu durchsuchen",
+    "searchSubtitleTyped": "Tippe, um alle Karten zu durchsuchen. Nur der Name einer {{kind}}-Karte wird akzeptiert",
     "secretAgendaTitle": "Nenne heimlich eine Karte ({{current}} von {{total}})",
     "secretAgendaSubtitle": "Verborgen, bis du diese Verschwörung aufdeckst",
     "searchPlaceholder": "Nach Name suchen...",
@@ -2977,6 +2987,7 @@
   },
   "sandboxTools": {
     "permissionDenied": "Debug actions are disabled for this seat. The host can grant permission from their own Debug panel.",
+    "offInThisGame": "Sandbox-Werkzeuge sind in diesem Spiel aus.",
     "actionsTitle": "Debug Actions",
     "clickModeDescription": "Click Mode: when ON, click any card on the board, in a hand, or in a zone viewer to open a debug menu for it (move zones, modify P/T, add counters, remove) instead of playing it normally. A banner appears at the top while it's active.",
     "clickModeOn": "● Click Mode ON",
@@ -3197,11 +3208,13 @@
     "Standard": "Normal",
     "SkipLowUseWindows": "Weniger Stopps",
     "AutoPass": "Auto-Passen",
+    "FixedStops": "Feste Stopps",
     "description": {
       "FullControl": "Hält jedes Mal an, wenn du Priorität erhältst.",
       "Standard": "Hält an, wenn du handeln kannst, und an deinen gesetzten Stopps.",
       "SkipLowUseWindows": "Passt zusätzlich bei leerem Stapel im Versorgungs-, Zieh- und Endsegment in jedem Zug, auch mit einem Spontanzauber oder einer Fähigkeit. Deine Stopps gelten weiterhin.",
-      "AutoPass": "Passt in jedem Zeitfenster mit Priorität, auch bei Sprüchen und Fähigkeiten deiner Gegner. Hält nur bei Entscheidungen an, die das Spiel von dir verlangt, oder bis du den Modus ausschaltest."
+      "AutoPass": "Passt in jedem Zeitfenster mit Priorität, auch bei Sprüchen und Fähigkeiten deiner Gegner. Hält nur bei Entscheidungen an, die das Spiel von dir verlangt, oder bis du den Modus ausschaltest.",
+      "FixedStops": "Hält an deinen Phasenstopps, in deinen Hauptphasen und wenn ein Gegner etwas auf den Stapel legt, egal ob du handeln kannst."
     }
   },
   "playerBar": {

@@ -849,6 +849,20 @@ pub(crate) fn prepare_effective_search(
     }))
 }
 
+/// CR 701.23b + CR 401.2: whether a search that found no matching card still
+/// asks the searcher to choose. Under fixed stops (a session capability for
+/// matches between people) a library search for a stated quality always opens
+/// its choice, so the table cannot tell "nothing matched" from "chose to find
+/// nothing": how many library cards match is private to the searcher, and a
+/// search that resolved without a prompt exactly when nothing matched would
+/// show it. A search with no stated quality matches every card, so its empty
+/// result only follows from an empty library, which is public. Scoped searches
+/// (`scoped_library_search`) already keep a stated-quality choice open with no
+/// candidates in every session.
+fn prompts_when_nothing_matches(state: &GameState, prepared: &PreparedEffectiveSearch) -> bool {
+    state.format_config.fixed_stops && prepared.allows_partial_find
+}
+
 /// CR 701.23a + CR 401.2: Search a library — look through it, find card(s) matching criteria, then shuffle.
 /// CR 401.2: Libraries are normally face-down; searching is an exception that lets a player look through cards.
 pub fn resolve(
@@ -888,7 +902,7 @@ pub fn resolve(
     if let Some(event) = prepared.hidden_event.clone() {
         events.push(event);
     }
-    if prepared.candidates.is_empty() {
+    if prepared.candidates.is_empty() && !prompts_when_nothing_matches(state, &prepared) {
         // CR 701.23a + CR 701.23b + CR 608.2c: The completed search supplied
         // no card for a following "it" / "that card" instruction.
         state.last_parent_target_missing_reason = Some(ParentTargetMissingReason::SearchLibrary);
@@ -1947,6 +1961,101 @@ mod tests {
             !matches!(state.waiting_for, WaitingFor::SearchChoice { .. }),
             "Should not set SearchChoice when no cards match"
         );
+    }
+
+    /// CR 701.23b + CR 401.2: under fixed stops (matches between people) a
+    /// stated-quality library search that matches nothing still opens its
+    /// choice, with no candidates, so the table can't tell "nothing matched"
+    /// from "chose to find nothing". Finding nothing then finishes the search
+    /// as the instant path does.
+    #[test]
+    fn fixed_stops_search_with_no_matches_still_opens_its_choice() {
+        use crate::game::engine::apply;
+        use crate::types::actions::GameAction;
+
+        let lands_only = |fixed_stops: bool| {
+            let mut state = GameState::new_two_player(42);
+            state.format_config.fixed_stops = fixed_stops;
+            add_library_land(&mut state, 1, PlayerId(0), "Forest", true);
+            add_library_land(&mut state, 2, PlayerId(0), "Plains", true);
+            state
+        };
+        let ability = make_search_ability(TargetFilter::Typed(TypedFilter::creature()), 1);
+        let searched = |events: &[GameEvent]| {
+            events.iter().any(|event| {
+                matches!(
+                    event,
+                    GameEvent::PlayerPerformedAction {
+                        player_id: PlayerId(0),
+                        action: PlayerActionKind::SearchedLibrary,
+                        ..
+                    }
+                )
+            }) && events.iter().any(|event| {
+                matches!(
+                    event,
+                    GameEvent::EffectResolved {
+                        kind: EffectKind::SearchLibrary,
+                        ..
+                    }
+                )
+            })
+        };
+
+        let mut instant = lands_only(false);
+        let mut instant_events = Vec::new();
+        resolve(&mut instant, &ability, &mut instant_events).unwrap();
+        assert!(!matches!(
+            instant.waiting_for,
+            WaitingFor::SearchChoice { .. }
+        ));
+        assert!(searched(&instant_events));
+
+        let mut held = lands_only(true);
+        let mut held_events = Vec::new();
+        resolve(&mut held, &ability, &mut held_events).unwrap();
+        match &held.waiting_for {
+            WaitingFor::SearchChoice {
+                player,
+                cards,
+                count,
+                allows_partial_find,
+                ..
+            } => {
+                assert_eq!(*player, PlayerId(0));
+                assert!(cards.is_empty());
+                assert_eq!(*count, 0);
+                assert!(*allows_partial_find);
+            }
+            other => panic!("expected SearchChoice, got {other:?}"),
+        }
+        let result = apply(
+            &mut held,
+            PlayerId(0),
+            GameAction::SelectCards { cards: vec![] },
+        )
+        .unwrap();
+        held_events.extend(result.events);
+        assert!(!matches!(held.waiting_for, WaitingFor::SearchChoice { .. }));
+        assert!(searched(&held_events));
+        assert_eq!(held.players[0].library, instant.players[0].library);
+
+        // A search with no stated quality matches every card, so an empty
+        // result only follows from an empty library, which is public: it still
+        // resolves at once.
+        let mut empty = GameState::new_two_player(42);
+        empty.format_config.fixed_stops = true;
+        let mut empty_events = Vec::new();
+        resolve(
+            &mut empty,
+            &make_search_ability(TargetFilter::Any, 1),
+            &mut empty_events,
+        )
+        .unwrap();
+        assert!(!matches!(
+            empty.waiting_for,
+            WaitingFor::SearchChoice { .. }
+        ));
     }
 
     /// CR 701.23b + CR 701.20a: End-to-end Ranging Raptors / Rampant Growth shape —

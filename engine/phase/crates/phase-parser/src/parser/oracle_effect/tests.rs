@@ -41429,8 +41429,29 @@ fn strip_each_scope_who_cant_subject_rejects_non_matches() {
 }
 
 #[test]
+fn strip_for_each_opponent_who_didnt_discard_two_nonland_cards() {
+    // Garruk, Veiled Butcher's -3 (verbatim tail): prepositional form with a
+    // count of two.
+    let (scope, filter, count, body) =
+        super::lower::strip_for_each_scope_who_didnt_verb_filter_this_way(
+            "For each opponent who didn't discard two nonland cards this way, you draw a card.",
+        )
+        .expect("Garruk-class prepositional decline tail");
+    assert_eq!(scope, PlayerFilter::Opponent);
+    assert_eq!(count, 2);
+    assert!(matches!(filter, TargetFilter::Typed(_)), "{filter:?}");
+    assert_eq!(body, "you draw a card.");
+
+    let (_, _, count, _) = strip_each_scope_who_didnt_verb_filter_this_way_subject(
+        "each opponent who didn't discard a nonland card this way loses 3 life",
+    )
+    .expect("Kroxa keeps parsing");
+    assert_eq!(count, 1);
+}
+
+#[test]
 fn strip_each_scope_who_didnt_discard_filter_this_way_is_exact() {
-    let (scope, filter, body) = strip_each_scope_who_didnt_verb_filter_this_way_subject(
+    let (scope, filter, _count, body) = strip_each_scope_who_didnt_verb_filter_this_way_subject(
         "each opponent who didn't discard a nonland card this way loses 3 life",
     )
     .expect("Kroxa-class decline tail");
@@ -41439,7 +41460,7 @@ fn strip_each_scope_who_didnt_discard_filter_this_way_is_exact() {
     assert_eq!(body, "loses 3 life");
 
     // Distract the Hydra's third sentence (verbatim): the anaphor is implicit.
-    let (scope, filter, body) = strip_each_scope_who_didnt_verb_filter_this_way_subject(
+    let (scope, filter, _count, body) = strip_each_scope_who_didnt_verb_filter_this_way_subject(
         "each player who didn't sacrifice a creature loses 3 life",
     )
     .expect("Distract-class decline tail without 'this way'");
@@ -41456,7 +41477,7 @@ fn strip_each_scope_who_didnt_discard_filter_this_way_is_exact() {
     assert_eq!(body, "loses 3 life");
 
     // Only Blood Ends Your Nightmares' tail (verbatim): implicit anaphor.
-    let (scope, filter, body) = strip_each_scope_who_didnt_verb_filter_this_way_subject(
+    let (scope, filter, _count, body) = strip_each_scope_who_didnt_verb_filter_this_way_subject(
         "each opponent who didn't sacrifice a creature discards two cards",
     )
     .expect("Only-Blood-class decline tail without 'this way'");
@@ -60095,7 +60116,9 @@ fn parse_next_spell_has_improvise() {
 fn named_choice_accepts_land_card_name() {
     assert_eq!(
         super::try_parse_named_choice("choose a land card name"),
-        Some(ChoiceType::card_name())
+        Some(ChoiceType::card_name_with_characteristic(Some(
+            TypeFilter::Land
+        )))
     );
     assert_eq!(
         super::try_parse_named_choice("choose a card name"),
@@ -60103,11 +60126,15 @@ fn named_choice_accepts_land_card_name() {
     );
     assert_eq!(
         super::try_parse_named_choice("choose a nonland card name"),
-        Some(ChoiceType::card_name())
+        Some(ChoiceType::card_name_with_characteristic(Some(
+            TypeFilter::Non(Box::new(TypeFilter::Land))
+        )))
     );
     assert_eq!(
         super::try_parse_named_choice("choose a creature card name"),
-        Some(ChoiceType::card_name())
+        Some(ChoiceType::card_name_with_characteristic(Some(
+            TypeFilter::Creature
+        )))
     );
 }
 
@@ -76357,7 +76384,9 @@ fn named_choice_accepts_any_card_name() {
     );
     assert_eq!(
         super::try_parse_named_choice("choose a nonland card name"),
-        Some(ChoiceType::card_name())
+        Some(ChoiceType::card_name_with_characteristic(Some(
+            TypeFilter::Non(Box::new(TypeFilter::Land))
+        )))
     );
     // Negatives: no "name" head → not a CardName choice.
     assert_ne!(
@@ -114025,10 +114054,8 @@ fn discard_all_after_a_characteristic_card_name_choice_is_fenced() {
 /// that record AND on the filter binding the chosen name.
 #[test]
 fn card_name_characteristic_record_gates_the_all_discard() {
-    // (i) The combinator reads the characteristic; the serialized choice shape is
-    // unchanged for all five phrases. This invariant is only behavior-neutrality
-    // for card data: the qualifier is still lost on `ChoiceType::CardName`
-    // (CR 201.4a), which is the out-of-scope follow-up, not a correct reading.
+    // (i) The combinator reads the characteristic, and `ChoiceType::CardName`
+    // now carries it (CR 201.4a), so the answer seam can hold the name to it.
     let phrases: &[(&str, Option<TypeFilter>)] = &[
         ("a card name", None),
         ("any card name", None),
@@ -114045,7 +114072,7 @@ fn card_name_characteristic_record_gates_the_all_discard() {
         assert_eq!(characteristic, *expected, "{phrase}");
         assert_eq!(
             parse_named_choice_object(phrase),
-            Some(ChoiceType::card_name()),
+            Some(ChoiceType::card_name_with_characteristic(expected.clone())),
             "{phrase}"
         );
         assert_eq!(

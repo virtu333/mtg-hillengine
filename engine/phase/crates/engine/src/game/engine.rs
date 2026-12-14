@@ -11573,8 +11573,7 @@ fn inspect_stack_resolution_session(
                     // playable card or a held mana window; it passes every window.
                     if !session.representatives.contains(&canonical_holder)
                         && !standing_auto_pass_passes(state, canonical_holder)
-                        && (priority_player_has_meaningful_action(state)
-                            || window_held_for_mana(state, canonical_holder))
+                        && foreign_run_holds_window(state, canonical_holder)
                     {
                         return Some(StackResolutionSessionPriorityDecision::Pause);
                     }
@@ -11801,6 +11800,27 @@ fn standing_auto_pass_passes(state: &GameState, seat: PlayerId) -> bool {
         priority::auto_pass_standing(state, seat),
         Some(priority::StandingAutoPass::Passes)
     )
+}
+
+/// CR 117.3d + CR 117.4: whether another player's stack run (a Committed
+/// Resolve All session, or a request to pass until the stack is empty) stops
+/// at `holder`'s window rather than passing it for them.
+///
+/// Ordinarily the run stops only where `holder` has a meaningful action or a
+/// window held for a mana source. Under fixed stops (a session capability for
+/// matches between people) a window never depends on the holder's hand or
+/// board: an object the holder's standing rungs don't pass (their own object,
+/// a yield) always gets its window, exactly as it does outside a run
+/// (`ai_support::auto_pass_recommended`). Otherwise whether the run paused for
+/// the other player would tell the table whether they hold a response.
+fn foreign_run_holds_window(state: &GameState, holder: PlayerId) -> bool {
+    if state.format_config.fixed_stops {
+        return !matches!(
+            priority::standing_priority_pass(state, holder, state.stack.back()),
+            priority::StandingPriorityPass::Granted
+        );
+    }
+    priority_player_has_meaningful_action(state) || window_held_for_mana(state, holder)
 }
 
 /// CR 117.1d + CR 605.3a + CR 117.3d: whether `player`'s own window over the
@@ -12189,9 +12209,7 @@ fn select_auto_pass_drive(state: &mut GameState, holder: PlayerId) -> AutoPassDr
                         if finish_completed_or_interrupted_until_stack_empty_sessions(state) {
                             return AutoPassDrive::Stop;
                         }
-                        if priority_player_has_meaningful_action(state)
-                            || window_held_for_mana(state, holder)
-                        {
+                        if foreign_run_holds_window(state, holder) {
                             return AutoPassDrive::Stop;
                         }
                     }

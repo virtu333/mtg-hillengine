@@ -1378,6 +1378,11 @@ describe("GamePage — shared modal return targets", () => {
   });
 
   it("closes the higher debug panel before opening its library viewer", async () => {
+    // The panel lists its actions only in a sandbox game, which the engine
+    // marks with `debug_mode`; in any other game it says the tools are off.
+    const gameState = gameStateFactory.build({ debug_mode: true });
+    storeOverrides.gameState = gameState;
+    storeOverrides.waitingFor = gameState.waiting_for;
     renderGamePage();
     act(() => useUiStore.getState().openSandboxTools());
     expect(useUiStore.getState().debugPanelOpen).toBe(true);

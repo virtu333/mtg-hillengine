@@ -507,7 +507,16 @@
     "scopeShortOff": "Wył.",
     "scopeShortAllTurns": "Wszystkie tury",
     "scopeShortOwnTurn": "Twoje tury",
-    "scopeShortOpponentsTurns": "Tury przeciwników"
+    "scopeShortOpponentsTurns": "Tury przeciwników",
+    "sideOnMine": "Zatrzymuje się w twoich turach.",
+    "sideOffMine": "Przekazuje w twoich turach. Kliknij, aby zatrzymać się tutaj.",
+    "sideOnTheirs": "Zatrzymuje się w turach przeciwników.",
+    "sideOffTheirs": "Przekazuje w turach przeciwników. Kliknij, aby zatrzymać się tutaj.",
+    "sideShortMine": "Moje",
+    "sideShortTheirs": "Ich",
+    "rowMine": "Twoje tury",
+    "rowTheirs": "Tury przeciwników",
+    "editorAria": "Zatrzymania dla obu tur"
   },
   "phaseTracker": {
     "turn": "Tura {{number}}"
@@ -2509,6 +2518,7 @@
       "fallback": "Dokonaj wyboru"
     },
     "searchSubtitle": "Pisz, aby przeszukać wszystkie karty",
+    "searchSubtitleTyped": "Wpisz, aby przeszukać wszystkie karty. Akceptowana jest tylko nazwa karty typu {{kind}}",
     "secretAgendaTitle": "Potajemnie nazwij kartę ({{current}} z {{total}})",
     "secretAgendaSubtitle": "Ukryte, dopóki nie odwrócisz tego spisku awersem do góry",
     "searchPlaceholder": "Szukaj po nazwie...",
@@ -2977,6 +2987,7 @@
   },
   "sandboxTools": {
     "permissionDenied": "Debug actions are disabled for this seat. The host can grant permission from their own Debug panel.",
+    "offInThisGame": "Narzędzia piaskownicy są wyłączone w tej grze.",
     "actionsTitle": "Debug Actions",
     "clickModeDescription": "Click Mode: when ON, click any card on the board, in a hand, or in a zone viewer to open a debug menu for it (move zones, modify P/T, add counters, remove) instead of playing it normally. A banner appears at the top while it's active.",
     "clickModeOn": "● Click Mode ON",
@@ -3197,11 +3208,13 @@
     "Standard": "Normalnie",
     "SkipLowUseWindows": "Mniej zatrzymań",
     "AutoPass": "Automatycznie",
+    "FixedStops": "Stałe zatrzymania",
     "description": {
       "FullControl": "Zatrzymuje grę za każdym razem, gdy otrzymujesz priorytet.",
       "Standard": "Zatrzymuje grę, gdy możesz coś zrobić, oraz w wybranych przez ciebie krokach.",
       "SkipLowUseWindows": "Dodatkowo pomija przy pustym stosie krok utrzymania, dobierania i końcowy w każdej turze, nawet gdy masz natychmiastowy czar lub zdolność do użycia. Twoje zatrzymania nadal działają.",
-      "AutoPass": "Przekazuje priorytet w każdym oknie, także w odpowiedzi na czary i zdolności przeciwników. Zatrzymuje się tylko przy decyzjach, których gra wymaga od ciebie, albo do wyłączenia trybu."
+      "AutoPass": "Przekazuje priorytet w każdym oknie, także w odpowiedzi na czary i zdolności przeciwników. Zatrzymuje się tylko przy decyzjach, których gra wymaga od ciebie, albo do wyłączenia trybu.",
+      "FixedStops": "Zatrzymuje się na twoich zatrzymaniach faz, w twoich fazach głównych i gdy przeciwnik dodaje coś na stos, niezależnie od tego, czy możesz działać."
     }
   },
   "playerBar": {

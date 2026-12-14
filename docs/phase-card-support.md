@@ -14,11 +14,10 @@ staleness check: `python3 -I harness/card-trust/build_phase.py --check`).
 
 ## Result
 
-At v0.145.0, 13 of the 230 cards were not fully supported. After three rounds
-of fixes (PR #12, #19, then Q), 11 are fixed or cleared and 2 are left as known
-gaps. 11 of 16 decks are now fully supported; the other 5 each have one gap
-card (Petrified Hamlet in 4, Arachne in 1). Standard as a whole went from 5,019
-to 5,033 of 5,473 names supported, and no card lost support.
+At v0.145.0, 13 of the 230 cards were not fully supported. After four rounds
+of fixes (PR #12, #19, Q, then the Dec 14 round), all 13 are fixed or cleared,
+and all 16 decks are fully supported. Standard as a whole went from 5,019 to
+5,046 of 5,473 names supported (one of them from the Modern round), and no card lost support.
 
 | Card | Copies | Was | Now |
 |---|---|---|---|
@@ -30,18 +29,17 @@ to 5,033 of 5,473 names supported, and no card lost support.
 | Pyrrhic Strike | 3 SB | "choose both instead" still allowed one mode; modes were asked before blight; blight was offered even when both modes couldn't be chosen | fixed |
 | Captain Marvel, Earth's Protector | 2 | power-up reduction ignored colored mana in her cost | fixed |
 | Case of the Uneaten Feast | 4 | graveyard creatures couldn't be cast after sacrificing the Case | fixed |
-| Petrified Hamlet | 8 | any card name can be chosen, not only land names | gap |
+| Petrified Hamlet | 8 | any card name can be chosen, not only land names | fixed (Dec 14) |
 | Seasoned Cryomancer | 3 | the stun part after discarding wasn't parsed | fixed (follow-up) |
 | Uldaros Theorix | 2 | "one card of each card type" became one card, and the copy cast wasn't parsed | fixed (follow-up) |
-| Arachne, Psionic Weaver | 1 SB | "look at" a hand is done as a reveal (same in two-player) | gap |
+| Arachne, Psionic Weaver | 1 SB | flagged ("look at" read as a reveal) | false alarm, test added (Dec 14) |
 | Q, Stacking the Deck | 1 | the granted copy-and-cast ability wasn't parsed or usable | fixed (Q PR) |
 
 "Flagged" means Phase's census file (`crates/phase-ast/data/confirmed-misparses.toml`,
 a model-made list, not human review) marked the card, and a runtime test showed
 it plays correctly. We removed those rows.
 
-Petrified Hamlet plays correctly as long as the player names a land. Arachne
-plays the same in two-player games.
+Both earlier gaps are closed; see "Last gaps and St. Louis lists" below.
 
 ## Engine changes
 
@@ -148,10 +146,62 @@ Statuses in the report: `supported` (Phase says so, we haven't tested it),
 `checked` (Phase says so and our game test agrees), `fixed`, `false-alarm`,
 `gap`. The `team` column marks cards in our six decks.
 
-Result: 15 of the 17 seeded decks are fully supported, including all six of
-ours. The one gap left is Petrified Hamlet (Azorius Control main, Izzet Mission
-sideboard). Standard as a whole is at 5,035 of 5,473 names supported (Storm and
-Enduring Innocence added), and no card lost support.
+Result at that point: 15 of the 17 seeded decks were fully supported, including
+all six of ours. The one gap left was Petrified Hamlet. Standard as a whole was
+at 5,035 of 5,473 names supported.
+
+## Last gaps and St. Louis lists (Dec 14)
+
+All 17 seeded decks are now fully supported. Standard is at 5,046 of 5,473
+names, and no card lost support.
+
+- **Petrified Hamlet** (CR 201.4a): "choose a land card name" now accepts only
+  the name of a land card. `ChoiceType::CardName` carries an optional
+  `characteristic` filter read from the choice phrase; the engine rejects other
+  names, the AI only offers matching names, and the naming prompt says what
+  kind of name it takes. The same filter now applies to the other "choose a
+  nonland card name" / "name a creature card" cards (Meddling Mage, Phyrexian
+  Revoker, Cabal Therapy, Memoricide, Slaughter Games, Kaya the Inexorable,
+  Tamiyo, about 25 in all).
+- **Arachne**: the census flag was stale; a game test shows she looks at the
+  hand privately and chooses a noncreature type.
+
+To find cards likely to show up in St. Louis, we pulled every MTGGoldfish
+Standard event from Nov 20 to Dec 14 (40 events): all control and four-color
+lists plus each event's top 8, 657 lists and 742 nonbasic names. The cards that
+didn't work and showed up in more than a handful of lists:
+
+| Card | Lists | Problem | Now |
+|---|---|---|---|
+| Petrified Hamlet | 117 | any card name accepted | fixed (above) |
+| Hydro-Man, Fluid Felon | 13 | stayed a creature while "a land" until your next turn | fixed |
+| North Wind Avatar | 12 | the wish ("put a card you own from outside the game into your hand") wasn't parsed | fixed |
+| Garruk, Veiled Butcher | 9 | −3 drew a card per discarded card (2) instead of one per opponent who didn't discard two nonland cards | fixed |
+| Syr Vondam, Sunstar Exemplar | 6 | grew when a creature card was exiled from a graveyard | fixed |
+| Cut Propulsion | 5 | dealt no damage ("twice that much instead" replaced the base damage) | fixed |
+| Bringer of the Last Gift, Magebane Lizard, Deep-Cavern Bat | 11-14 | flagged | false alarms, tests added |
+
+Engine and parser changes behind these, each built for the rule:
+
+- "Becomes a land" without "in addition to its other types" sets the card
+  types to Land (CR 205.1a), like the existing artifact case.
+- "Put a card you own from outside the game into your hand" is a wish, like
+  "reveal" and "play" forms (also fixes Death Wish, Mastermind's Acquisition).
+- "For each opponent who didn't discard two nonland cards this way" is a
+  per-opponent gate that counts what that opponent's discard moved; the
+  one-card form (Kroxa) is unchanged.
+- A "dies or is put into exile" trigger's exile half means exile from the
+  battlefield (CR 700.4, 603.6c). Also fixes Athreos, Shroud-Veiled,
+  Kaya's Ghostform and Kaya the Inexorable's ghostform ability.
+- "If that creature has flying, it deals twice that much damage instead" now
+  replaces the damage of the instruction a target announcement introduces,
+  instead of dropping it.
+
+Still open from the wider lists: **Oblivious Bookworm** (14 lists) draws but
+never discards, because Phase doesn't track permanents entering face down or
+being turned face up this turn. **Ral Zarek, Guest Lecturer** (6 lists) works
+except his −7. Everything else that doesn't fully work appears in three lists or
+fewer.
 
 ## Keeping up with upstream
 
