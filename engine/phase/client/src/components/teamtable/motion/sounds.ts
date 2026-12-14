@@ -127,8 +127,16 @@ export function playCue(cue: Cue): void {
     }
     src.onended = () => out.disconnect();
   };
-  if (ac.state === "running") play();
-  else void ac.resume().then(play).catch(() => {});
+  if (ac.state === "running") {
+    play();
+    return;
+  }
+  // A context made before the player clicked anything starts suspended. Resume
+  // it, but drop this cue if that takes long: a late sound is worse than none.
+  const asked = performance.now();
+  void ac.resume().then(() => {
+    if (performance.now() - asked < 150) play();
+  }).catch(() => {});
 }
 
 /**

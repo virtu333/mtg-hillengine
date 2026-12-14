@@ -1,4 +1,5 @@
 import { useMotionLevel, useMotionPrefs } from "./prefs.ts";
+import { playCue } from "./sounds.ts";
 import type { MotionLevel } from "./timing.ts";
 
 const LEVELS: { level: MotionLevel; label: string }[] = [
@@ -36,7 +37,11 @@ export function MotionMenuItems() {
         role="menuitemcheckbox"
         aria-checked={sounds}
         className="tt-mi"
-        onClick={() => setSounds(!sounds)}
+        onClick={() => {
+          setSounds(!sounds);
+          // Turning sounds on is a click, so the browser lets audio start; play one to show what they sound like.
+          if (!sounds) playCue("place");
+        }}
       >
         <span>Sounds</span>
         <span className="tt-mk">{sounds ? "On" : "Off"}</span>
