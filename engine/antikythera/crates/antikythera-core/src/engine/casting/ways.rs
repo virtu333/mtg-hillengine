@@ -794,6 +794,28 @@ impl GameState {
         Some(all)
     }
 
+    /// Life `b`'s spell's costs other than mana pay ("As an additional
+    /// cost ..., pay 3 life", "Warp—{B}, Pay 2 life."), which comes from
+    /// the same life total as a mana ability's life (Great Hall of the
+    /// Biblioplex, Starting Town; CR 119.4, 601.2h). Two additional costs
+    /// to choose from count theirs in `cost_option_payable`.
+    fn other_cost_life(&self, b: &CostBasis) -> u32 {
+        let def = b.def;
+        let mut life = if def.additional_or.is_none() {
+            def.additional.life
+        } else {
+            0
+        };
+        if b.alt == AltCast::AltCost
+            && let Some(alt) = self.card_def(b).alt_cost.as_deref()
+        {
+            life += alt.cost.life;
+        } else if b.alt == AltCast::Warp {
+            life += u32::from(def.warp_life);
+        }
+        life
+    }
+
     /// CR 601.2f-h: whether `p` could pay for casting `b`'s way now, from
     /// `sources` (`mana_sources`) as payment would: its total cost
     /// (`cost_of`) with either of two additional costs ("sacrifice a
@@ -828,9 +850,14 @@ impl GameState {
             Some(c) => Some(PayFor::Known(Spend::Spell(c, id))),
             None => Some(PayFor::Spell(id)),
         };
+        // CR 119.4, 601.2h: the spell's other costs and its mana abilities
+        // (Great Hall of the Biblioplex) pay life from one life total.
+        let life = ps
+            .life
+            .saturating_sub(i32::try_from(self.other_cost_life(b)).unwrap_or(i32::MAX));
         let pays = |r: &ManaRequirement| match b.tapped {
             Some(c) => self.payable_tapping(p, srcs, r, None, &[c], spend),
-            None => self.payable_spending(p, srcs, &ps.mana_pool, r, ps.life, None, spend),
+            None => self.payable_spending(p, srcs, &ps.mana_pool, r, life, None, spend),
         };
         // CR 106.6: "Spend only mana produced by basic lands to cast this
         // spell." Only those sources, and none of the pool.

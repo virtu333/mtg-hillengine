@@ -7714,7 +7714,13 @@ impl GameState {
             };
             return self.payable_tapping(p, &without(sources, &picks), &req, None, &picks, spend);
         }
-        self.payable_spending(p, sources, &ps.mana_pool, &req, ps.life, None, spend)
+        // CR 119.4, 601.2h: the cost's own life and the life a mana
+        // ability's cost pays (Great Hall of the Biblioplex, Starting Town)
+        // come from one life total.
+        let life = ps
+            .life
+            .saturating_sub(i32::try_from(c.life).unwrap_or(i32::MAX));
+        self.payable_spending(p, sources, &ps.mana_pool, &req, life, None, spend)
     }
 
     /// The permanents a "tap two untapped creatures you control" cost of
@@ -8229,6 +8235,12 @@ impl GameState {
     /// on kicked spells ("Spend this mana only to cast kicked spells.")
     /// counts toward a kicker not yet chosen (CR 601.2b, 702.33d).
     fn kicked_payable(&self, p: PlayerId, spell: ObjId, req: &ManaRequirement) -> bool {
+        let Some(c) = self.characteristics(spell) else {
+            return false;
+        };
+        // The kicker being weighed (`Spend::Kicking`) either way, so what
+        // restricted mana abilities may pay doesn't depend on whether
+        // other restricted mana is around.
         if !self.restricted_mana_possible() {
             let ps = self.player(p);
             return self.payable_spending(
@@ -8238,12 +8250,9 @@ impl GameState {
                 req,
                 ps.life,
                 None,
-                Some(PayFor::Spell(spell)),
+                Some(PayFor::Known(Spend::Kicking(&c, spell))),
             );
         }
-        let Some(c) = self.characteristics(spell) else {
-            return false;
-        };
         self.payable_for(p, &self.mana_sources(p), req, Spend::Kicking(&c, spell))
     }
 
@@ -9383,7 +9392,7 @@ impl GameState {
                 // A source tapped as a cost cannot also tap for mana.
                 let payable = if ab.cost.tap {
                     let rest: Sources = sources.iter().filter(|(s, _)| *s != id).copied().collect();
-                    self.payable(p, &rest, &pool, &req, life, Some(id))
+                    self.payable_spending_gone(p, &rest, &pool, &req, life, Some(id), &[id], None)
                 } else {
                     self.payable(p, sources, &pool, &req, life, Some(id))
                 };
@@ -12546,6 +12555,27 @@ impl GameState {
         exclude: Option<ObjId>,
         spend: Option<PayFor>,
     ) -> bool {
+        self.payable_spending_gone(p, sources, pool, req, life, exclude, &[], spend)
+    }
+
+    /// `payable_spending` once the permanents `gone` are tapped for the
+    /// cost too (`ability_plan_tapping`): an ability's source whose {T} is
+    /// part of its cost can't also be tapped by another mana ability's
+    /// "Tap an untapped creature you control" (Springleaf Drum tapping
+    /// Anaba Shaman to pay for the Shaman's own "{R}, {T}").
+    #[allow(clippy::inline_always, clippy::too_many_arguments)] // as `payable`
+    #[inline(always)]
+    pub(super) fn payable_spending_gone(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        pool: &crate::mana::ManaPool,
+        req: &ManaRequirement,
+        life: i32,
+        exclude: Option<ObjId>,
+        gone: &[ObjId],
+        spend: Option<PayFor>,
+    ) -> bool {
         // "Your life total can't change." (CR 119.8): no Phyrexian symbol
         // paid with life.
         let life = if (self.player_static_sources > 0 || !self.player_rules.is_empty())
@@ -12563,7 +12593,7 @@ impl GameState {
         payment_plan_from(sources, pool, req, life).is_some()
             || (self.ability_mana_possible()
                 && self
-                    .ability_plan(p, sources, pool, req, life, exclude, spend)
+                    .ability_plan_tapping(p, sources, pool, req, life, exclude, gone, spend)
                     .is_some())
     }
 
@@ -12694,7 +12724,7 @@ impl GameState {
                 if ways.0 == 0 && r.x_spells.is_none() {
                     return self.restriction_allows_spell(r, sc, id, kicking);
                 }
-                let mut how = self.spell_ways(id);
+                let mut how = self.spell_ways(sc, id);
                 if self.pool.is_face_down(sc.def) {
                     how.0 |= SpendWays::FACE_DOWN;
                 }
@@ -12712,7 +12742,7 @@ impl GameState {
                 spell_ok
                     || (how.has(SpendWays::COST_X)
                         && r.x_spells.as_ref().is_some_and(|f| {
-                            f.matches_characteristics(sc) && self.spell_mana_value_ok(f, id)
+                            f.matches_characteristics(sc) && self.spell_mana_value_ok(f, sc, id)
                         }))
                     || how.0 & ways.0 & SpendWays::COSTS != 0
             }
@@ -12741,7 +12771,7 @@ impl GameState {
                 return self.kicked_spell_filter(f, sc, id, kicking);
             }
             f.matches_characteristics(sc)
-                && self.spell_mana_value_ok(f, id)
+                && self.spell_mana_value_ok(f, sc, id)
                 // "without {X} in its mana cost" (Titans' Nest).
                 && (!f.status.no_x_cost || !self.pool.get(sc.def).mana_cost.has_x())
         });
@@ -12772,7 +12802,7 @@ impl GameState {
             let mut g = g.clone();
             let kicked = std::mem::take(&mut g.status.kicked);
             g.matches_characteristics(sc)
-                && self.spell_mana_value_ok(&g, id)
+                && self.spell_mana_value_ok(&g, sc, id)
                 && (!kicked
                     || self.objects.get(id).is_some_and(|o| {
                         let def = self.pool.get(o.def);
@@ -12786,16 +12816,28 @@ impl GameState {
         side(&base) || alt.as_deref().is_some_and(side)
     }
 
-    /// Whether the spell `id` (or the card, before it is cast) has the
-    /// mana value `f` asks for: its mana cost's, with X as chosen on the
-    /// stack (CR 202.3e) and 0 before.
-    fn spell_mana_value_ok(&self, f: &crate::card::ObjFilter, id: ObjId) -> bool {
+    /// Whether the spell `id` (or the card, before it is cast as `sc`'s
+    /// face) has the mana value `f` asks for: its mana cost's, with X as
+    /// chosen on the stack (CR 202.3e) and 0 before. A card not yet cast
+    /// is judged by the face it is to be cast as (`spell_def`): an
+    /// adventure's or a split card's half's own mana value (CR 715.3b,
+    /// 709.3a), 0 face down (CR 708.2).
+    fn spell_mana_value_ok(
+        &self,
+        f: &crate::card::ObjFilter,
+        sc: &crate::state::Characteristics,
+        id: ObjId,
+    ) -> bool {
         let Some((cmp, n)) = f.mana_value else {
             return true;
         };
         let Some(o) = self.objects.get(id) else {
             return false;
         };
+        let def = Self::spell_def(sc, o);
+        if def != o.def {
+            return cmp.holds(self.cast_face_mana_value(o, def), u32::from(n));
+        }
         let cost = &self.pool.get(o.def).mana_cost;
         let mut mv = self.mana_value(o);
         if o.zone == Zone::Stack && cost.has_x() {
@@ -12814,13 +12856,16 @@ impl GameState {
     /// and its mana cost's {X} and {C}.
     #[cold]
     #[inline(never)]
-    fn spell_ways(&self, id: ObjId) -> crate::card::SpendWays {
+    fn spell_ways(&self, sc: &crate::state::Characteristics, id: ObjId) -> crate::card::SpendWays {
         use crate::card::SpendWays;
         let Some(o) = self.objects.get(id) else {
             return SpendWays::default();
         };
+        // The face being cast (`spell_def`): Hooded Hydra cast face down
+        // has no {X}.
+        let face = Self::spell_def(sc, o);
         let def = self.pool.get(o.def);
-        let mut w = SpendWays::of_cost(&def.mana_cost);
+        let mut w = SpendWays::of_cost(&self.pool.get(face).mana_cost);
         let from = if o.zone == Zone::Stack {
             o.cast.cast_from()
         } else {
@@ -12837,10 +12882,31 @@ impl GameState {
             Some(Zone::Exile) => w.0 |= SpendWays::FROM_EXILE | SpendWays::NOT_FROM_HAND,
             _ => w.0 |= SpendWays::NOT_FROM_HAND,
         }
-        if self.pool.is_face_down(o.def) {
+        if self.pool.is_face_down(face) {
             w.0 |= SpendWays::FACE_DOWN;
         }
         w
+    }
+
+    /// The definition a restriction judges the spell `o` by (CR 106.6):
+    /// on the stack, the spell's own; a card not yet cast, the face it is
+    /// to be cast as (`sc`, as the offer passes it: an adventure, a split
+    /// card's half, the face-down 2/2), not the card's.
+    fn spell_def(sc: &crate::state::Characteristics, o: &GameObject) -> crate::card::CardRef {
+        if o.zone == Zone::Stack { o.def } else { sc.def }
+    }
+
+    /// The mana value of the card `o` cast as its face `def` (CR 202.3):
+    /// that face's mana cost, X as 0; the back face of a transforming
+    /// double-faced card has its front face's (CR 712.8e); face down, 0
+    /// (CR 708.2: no mana cost).
+    #[cold]
+    fn cast_face_mana_value(&self, o: &GameObject, def: crate::card::CardRef) -> u32 {
+        let d = self.pool.get(def);
+        if d.layout == crate::card::Layout::Transform && d.faces.first() == Some(&o.card) {
+            return self.pool.get(o.card).mana_cost.mana_value();
+        }
+        d.mana_cost.mana_value()
     }
 
     /// `p`'s restricted mana in the pool that may be spent on `spend`, as
@@ -12940,15 +13006,18 @@ impl GameState {
 
     /// The chosen values in `r` filled in from `source` ("a creature spell
     /// of the chosen type").
-    pub(super) fn filled_restriction(
+    pub(super) fn filled_restriction<'r>(
         &self,
-        r: &crate::card::ManaRestriction,
+        r: &'r crate::card::ManaRestriction,
         source: ObjId,
-    ) -> crate::card::ManaRestriction {
+    ) -> std::borrow::Cow<'r, crate::card::ManaRestriction> {
         let chosen = r.spells.as_ref().is_some_and(|f| f.chosen)
             || r.ability_source.as_ref().is_some_and(|f| f.chosen);
+        if !chosen {
+            return std::borrow::Cow::Borrowed(r);
+        }
         let mut out = r.clone();
-        if chosen {
+        {
             let c = self
                 .objects
                 .get(source)
@@ -12964,7 +13033,7 @@ impl GameState {
             out.spells = r.spells.as_ref().map(fill);
             out.ability_source = r.ability_source.as_ref().map(fill);
         }
-        out
+        std::borrow::Cow::Owned(out)
     }
 
     /// `sources` with the restricted sources whose mana may be spent on
@@ -14590,7 +14659,7 @@ impl GameState {
                     self.restricted_pool.push(crate::state::RestrictedMana {
                         player: p,
                         mana,
-                        restriction: r.clone(),
+                        restriction: Box::new(crate::card::ManaRestriction::clone(r)),
                         rider: None,
                         turn: false,
                     });
@@ -28885,7 +28954,10 @@ impl GameState {
                 for e in effects {
                     self.apply_effect(ctx, e);
                 }
-                let r = Box::new(self.filled_restriction(restriction, ctx.source));
+                let r = Box::new(
+                    self.filled_restriction(restriction, ctx.source)
+                        .into_owned(),
+                );
                 let after = self.player(p).mana_pool;
                 let mut made: SmallVec<[Mana; 8]> = SmallVec::new();
                 for (c, color) in Color::ALL.into_iter().enumerate() {

@@ -212,7 +212,7 @@ pub(super) struct AbilityMana {
     /// Hall of the Biblioplex): its mana's restriction, chosen values
     /// filled in. The payment allows it; its mana pays only the cost
     /// being paid, never another activation's.
-    restriction: Option<Box<ManaRestriction>>,
+    restriction: Option<std::sync::Arc<ManaRestriction>>,
     /// How many times it may be activated now.
     times: u8,
     /// The kinds each mana it adds may be.
@@ -248,7 +248,7 @@ pub(super) struct Activation {
     /// plan spends.
     pub mana: SmallVec<[Mana; 4]>,
     /// Its mana's restriction (`AbilityMana::restriction`).
-    pub restriction: Option<Box<ManaRestriction>>,
+    pub restriction: Option<std::sync::Arc<ManaRestriction>>,
     /// Restricted mana it adds that the plan doesn't spend: it goes into
     /// the restricted pool (`GameState::restricted_pool`).
     pub spare: SmallVec<[Mana; 2]>,
@@ -286,6 +286,16 @@ impl GameState {
         spend: Option<PayFor>,
     ) -> Vec<AbilityMana> {
         let grants = self.grants_exist();
+        // The spell's characteristics once, not once for each restricted
+        // ability (`pay_for_allowed`).
+        let cast;
+        let spend = match spend {
+            Some(PayFor::Spell(s)) if grants || self.restricted_mana_sources != 0 => {
+                cast = self.characteristics(s);
+                cast.as_ref().map(|c| PayFor::Known(Spend::Spell(c, s)))
+            }
+            other => other,
+        };
         let mut out = Vec::new();
         for id in self.permanents_of(p) {
             if Some(id) == exclude {
@@ -927,7 +937,7 @@ impl GameState {
                 if !self.pay_for_allowed(&r, spend?) {
                     return None;
                 }
-                Some(Box::new(r))
+                Some(std::sync::Arc::new(r.into_owned()))
             }
         };
         // CR 605.1b: tapping it for mana triggers mana abilities that add

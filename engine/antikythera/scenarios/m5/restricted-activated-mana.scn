@@ -118,3 +118,119 @@ scenario "a granted restricted mana ability can't pay for an instant" {
   illegal turn 1 A: cast "Opt"
   run_to turn 1 postcombat_main
 }
+
+# The restriction judges the spell as it is cast, not the card: a face
+# cast face down (mana value 0, no {X}: CR 708.2), an adventure or a split
+# card's half (its own mana value: CR 715.3b, 709.3a). Offering it on the
+# card's mana value or {X} left payment without a plan.
+scenario "Troyan's mana can't pay for Hooded Hydra cast face down" {
+  battlefield A: "Troyan, Gutsy Explorer", "Island"
+  hand A: "Hooded Hydra"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Hooded Hydra" face_down
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hooded Hydra"
+}
+
+scenario "Troyan's mana pays for Hooded Hydra's {X}" {
+  battlefield A: "Troyan, Gutsy Explorer", "Forest"
+  hand A: "Hooded Hydra"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hooded Hydra" x 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hooded Hydra"
+  assert tapped "Troyan, Gutsy Explorer"
+}
+
+scenario "Troyan's mana can't pay for Fertile Footsteps, Beanstalk Giant's mana value 3 adventure" {
+  battlefield A: "Troyan, Gutsy Explorer", "Forest"
+  hand A: "Beanstalk Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Fertile Footsteps"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Beanstalk Giant"
+}
+
+scenario "Troyan's mana pays for Beanstalk Giant itself, mana value 7" {
+  battlefield A: "Troyan, Gutsy Explorer", 5 "Forest"
+  hand A: "Beanstalk Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Beanstalk Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Beanstalk Giant"
+}
+
+scenario "Troyan's mana can't pay for Commit, mana value 4 (the card's is 10)" {
+  battlefield A: "Troyan, Gutsy Explorer", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Commit // Memory"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Commit" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# CR 119.4, 601.2h: a mana ability's life and the spell's own life cost
+# come from one life total.
+scenario "Bitter Triumph at 3 life: Great Hall's 1 life and 3 life aren't payable" {
+  life A 3
+  battlefield A: "Great Hall of the Biblioplex", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Bitter Triumph"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Bitter Triumph" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 3
+}
+
+scenario "Bitter Triumph at 3 life: Starting Town's 1 life and 3 life aren't payable" {
+  life A 3
+  battlefield A: "Starting Town", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Bitter Triumph"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Bitter Triumph" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 3
+}
+
+scenario "Bitter Triumph at 5 life: Great Hall's 1 life and 3 life" {
+  life A 5
+  battlefield A: "Great Hall of the Biblioplex", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Bitter Triumph"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bitter Triumph" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 1
+}
+
+# The kicker is judged as the kicker being paid whether or not other
+# restricted mana is around.
+scenario "Elfhame Druid's mana pays for a kicked Burst Lightning" {
+  battlefield A: "Elfhame Druid", 3 "Mountain"
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Elfhame Druid's mana pays for a kicked Burst Lightning beside Cavern of Souls" {
+  battlefield A: "Elfhame Druid", 3 "Mountain", "Cavern of Souls"
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Elfhame Druid's mana pays for a kicked Burst Lightning beside a tapped Cavern of Souls" {
+  battlefield A: "Elfhame Druid", 3 "Mountain", "Cavern of Souls" tapped
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
