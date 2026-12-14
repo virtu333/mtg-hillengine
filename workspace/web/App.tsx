@@ -8,6 +8,7 @@ import { MatchupsPage } from './pages/Matchups.tsx';
 import { GuidesPage } from './pages/Guides.tsx';
 import { QuestionsPage } from './pages/Questions.tsx';
 import { PacketsPage } from './pages/Packets.tsx';
+import { ReviewPage } from './pages/Review.tsx';
 
 const PAGES = [
   ['decks', 'Decks'],
@@ -16,6 +17,7 @@ const PAGES = [
   ['sideboarding', 'Sideboarding'],
   ['questions', 'Questions'],
   ['packets', 'Packets'],
+  ['review', 'Review'],
 ] as const;
 
 export function App() {
@@ -54,6 +56,7 @@ export function App() {
             {page === 'sideboarding' && <GuidesPage id={id} />}
             {page === 'questions' && <QuestionsPage />}
             {page === 'packets' && <PacketsPage id={id} />}
+            {page === 'review' && <ReviewPage id={id} />}
             {page === 'profile' && (me ? <ProfilePage /> : <Login meta={meta} onDone={refresh} />)}
           </main>
         </div>

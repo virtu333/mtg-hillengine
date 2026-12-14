@@ -50,7 +50,7 @@ export function ManaCost({ cost }: { cost?: string }) {
 export const imageUrl = (c: CardInfo | undefined, size: 'normal' | 'large' = 'normal') => c?.image?.replace('/small/', `/${size}/`);
 
 /** Follows the pointer over a card name and shows the card. */
-function useCardPreview(cards: Cards) {
+export function useCardPreview(cards: Cards) {
   const [p, setP] = useState<{ name: string; x: number; y: number } | null>(null);
   // Scrolling moves the row out from under a still pointer without a mouseleave.
   useEffect(() => {

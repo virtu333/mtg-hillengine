@@ -25,6 +25,8 @@ const discord = env('DISCORD_CLIENT_ID') && env('DISCORD_CLIENT_SECRET')
 const app = createApp({
   store, cards, teamPassword: env('TEAM_PASSWORD'), voiceDir: path.join(dataDir, 'voice'), decisionsDir: path.join(dataDir, 'decisions'),
   auth: { discord, publicUrl: env('PUBLIC_URL'), gameUrl: env('GAME_URL'), secureCookies: process.env.NODE_ENV === 'production' },
+  // Blind review asks the Phase server to replay logs. Its PHASE_WORKSPACE_TOKEN is the team password.
+  phase: { url: env('PHASE_SERVER_URL'), token: env('PHASE_SERVER_TOKEN') ?? env('TEAM_PASSWORD') },
 });
 
 if (process.env.NODE_ENV === 'production') {
