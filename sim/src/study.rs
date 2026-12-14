@@ -480,6 +480,9 @@ pub struct Control {
     pub unresolved: Unresolved,
     /// Seat 0's interval contains 50%.
     pub pass: bool,
+    /// How both seats sideboarded, best of three.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub board: Option<String>,
     pub digest: String,
 }
 
@@ -547,6 +550,7 @@ pub fn run_control(pool: &Arc<CardPool>, side: &Side, base_seed: u64, games: u32
         on_play,
         on_play_rate: on_play.interval(),
         unresolved,
+        board: None,
         digest: digest(&rows),
     }
 }
@@ -584,7 +588,7 @@ mod tests {
         let (sa, sb) = (Side { deck: &a, pilot: "pilot" }, Side { deck: &b, pilot: "pilot" });
         let pairs = if cfg!(debug_assertions) { 10 } else { 100 };
         let s = run_matchup(&pool, &sa, &sb, 7, pairs, &Trust::default());
-        let m = crate::matches::run_matchup(&pool, &sa, &sb, [None, None], 7, pairs / 2, &Trust::default());
+        let m = crate::matches::run_matchup(&pool, &sa, &sb, crate::board::Mode::None, [None, None], 7, pairs / 2, &Trust::default());
         assert!(m.replay_check.starts_with("ok"), "{}", m.replay_check);
         assert_eq!(m.rows.iter().filter(|r| r.a_on_play).count() > 0, true);
         let mm = m.matches.unwrap();

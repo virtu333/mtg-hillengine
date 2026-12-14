@@ -23,7 +23,7 @@ use antikythera_match::{GameEnd, MatchConfig, MatchDeck, MatchEnd, MatchRecord, 
 use rayon::prelude::*;
 use sha2::{Digest, Sha256};
 
-use crate::board::{self, Plan};
+use crate::board::{self, Mode, Plan};
 use crate::pilot;
 use crate::stats::{Interval, mean_interval};
 use crate::study::{BoardMeta, Control, DeckMeta, End3, GameRow, MAX_DECISIONS, Record3, Side, Study, Unresolved, study_id};
@@ -150,8 +150,9 @@ fn digest_of(ms: &[(u64, Result<MatchRecord, String>)]) -> String {
                 h.update(format!("{seed} {:?} {:?}\n", m.game1_on_play, m.end).as_bytes());
                 for g in &m.games {
                     h.update(format!(" {} {} {:?} {} {}", g.number, g.on_play, g.end, g.turns, g.decisions).as_bytes());
-                    // Which configuration each seat played, from game 2 on.
-                    if g.number > 1 {
+                    // Which seats sideboarded (left out when neither did, so
+                    // unsideboarded studies keep their old digests).
+                    if g.sideboarded.iter().any(|x| *x) {
                         h.update(format!(" sb {:?}", g.sideboarded).as_bytes());
                     }
                     h.update(b"\n");
@@ -195,7 +196,8 @@ fn board_counts(ms: &[(u64, Result<MatchRecord, String>)]) -> ([[u32; 2]; 2], u3
 
 /// Best of three between `a` and `b`. `plans` are each side's sideboard
 /// plans against the other; `None` for no sideboarding.
-pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, plans: [Option<&Plan>; 2], base_seed: u64, pairs: u32, trust: &Trust) -> Study {
+#[allow(clippy::too_many_arguments)]
+pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, mode: Mode, plans: [Option<&Plan>; 2], base_seed: u64, pairs: u32, trust: &Trust) -> Study {
     let start = Instant::now();
     let ms = play_pairs(pool, a, b, plans, base_seed, u64::from(pairs));
     let seconds = start.elapsed().as_secs_f64();
@@ -324,7 +326,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, plans: [Option<&Pla
     }
     let win_rate: Interval = mean_interval(&pair_scores);
     Study {
-        id: study_id(a, b, base_seed, pairs, "bo3", &board_key(plans)),
+        id: study_id(a, b, base_seed, pairs, "bo3", &board_key(mode, plans)),
         a: am,
         b: bm,
         base_seed,
@@ -401,17 +403,21 @@ pub fn run_control(pool: &Arc<CardPool>, side: &Side, plan: Option<&Plan>, base_
         on_play,
         on_play_rate: on_play.interval(),
         unresolved,
+        board: plan.map(Plan::summary),
         digest: digest_of(&ms),
     }
 }
 
-/// The plans' part of a study id: empty when nobody sideboards.
-fn board_key(plans: [Option<&Plan>; 2]) -> String {
-    if plans.iter().all(|p| p.is_none_or(|p| p.source == "none")) {
+/// The plans' part of a study id: empty when nobody sideboards, else the
+/// mode and both plans. The mode is in it because the workspace files a
+/// study under its mode: `--board guides` without a fitting guide plays the
+/// same games as `--board default`, but they are different studies.
+fn board_key(mode: Mode, plans: [Option<&Plan>; 2]) -> String {
+    if mode == Mode::None || plans.iter().all(|p| p.is_none_or(|p| p.source == "none")) {
         return String::new();
     }
     let h = |p: Option<&Plan>| p.map_or("-".to_string(), |p| p.hash.clone());
-    format!(" board {} {}", h(plans[0]), h(plans[1]))
+    format!(" board {} {} {}", mode.label(), h(plans[0]), h(plans[1]))
 }
 
 /// What the report says about sideboarding.
@@ -437,7 +443,7 @@ fn board_caveats(a: &DeckMeta, b: &DeckMeta) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::board::{Mode, plan, tests::{library, meta}};
+    use crate::board::{plan, tests::{library, meta}};
 
     /// Every post-board game is played with the configuration for the side
     /// the seat ended up on, and the records say which.
@@ -472,14 +478,16 @@ mod tests {
         }
         assert!(post >= 12);
         // The study reports the plans and the games each one was played in.
-        let s = run_matchup(&pool, &sa, &sb, [Some(&pa), Some(&pb)], 1, 6, &Trust::default());
+        let s = run_matchup(&pool, &sa, &sb, Mode::Guides, [Some(&pa), Some(&pb)], 1, 6, &Trust::default());
         let b = s.a.board.as_ref().unwrap();
         assert_eq!(b.plan.source, "guide");
         assert!(b.games_play + b.games_draw > 0);
         assert!(s.replay_check.starts_with("ok"), "{}", s.replay_check);
         assert!(s.caveats.iter().any(|c| c.starts_with("Sideboarding: dimir-midrange guide Dimir Midrange v3")), "{:?}", s.caveats);
         assert!(!s.caveats.iter().any(|c| c.contains("other side's configuration")));
-        let plain = run_matchup(&pool, &sa, &sb, [None, None], 1, 6, &Trust::default());
+        let plain = run_matchup(&pool, &sa, &sb, Mode::None, [None, None], 1, 6, &Trust::default());
         assert_ne!(s.id, plain.id);
+        let default = run_matchup(&pool, &sa, &sb, Mode::Default, [Some(&pa), Some(&pb)], 1, 6, &Trust::default());
+        assert_ne!(s.id, default.id);
     }
 }

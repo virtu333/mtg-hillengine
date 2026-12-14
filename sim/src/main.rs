@@ -120,8 +120,11 @@ fn real_main() -> Result<(), String> {
     };
     let mode = board::Mode::parse(&board).expect("clap checked");
     let library = board::Library::load(&guides)?;
-    if mode == board::Mode::Guides && guides.is_empty() {
+    if unit == "bo3" && mode == board::Mode::Guides && guides.is_empty() {
         eprintln!("hillsim: no --guides file, so every deck uses the default sideboard plan");
+    }
+    if !guides.is_empty() && (unit != "bo3" || mode != board::Mode::Guides) {
+        eprintln!("hillsim: --guides is only used with --unit bo3 and --board guides; ignoring it");
     }
     if let Some(n) = threads {
         rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
@@ -156,7 +159,7 @@ fn real_main() -> Result<(), String> {
         for j in i + 1..sides.len() {
             let s = if bo3 {
                 let (pi, pj) = (plan(i, j), plan(j, i));
-                matches::run_matchup(&pool, &sides[i], &sides[j], [pi.as_ref(), pj.as_ref()], seed, pairs, &trust)
+                matches::run_matchup(&pool, &sides[i], &sides[j], mode, [pi.as_ref(), pj.as_ref()], seed, pairs, &trust)
             } else {
                 study::run_matchup(&pool, &sides[i], &sides[j], seed, pairs, &trust)
             };

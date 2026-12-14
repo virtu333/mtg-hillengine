@@ -10,13 +10,15 @@
 //!    unknown-opponent branch. Branches with a condition ("saw Glissa")
 //!    are skipped: the simulator can't tell, and the guide compiler
 //!    guarantees a plain fallback.
-//! 2. Otherwise a default plan (`default-v1`): each card is given a role
-//!    from its Oracle text (creature removal, sweeper, counterspell,
-//!    discard, artifact and enchantment removal, graveyard hate,
-//!    lifegain) and scored against the opponent's registered main deck.
+//! 2. Otherwise a default plan (`default-v2`): each card is given a role
+//!    from its Oracle text (creature removal, sweeper, counterspell scaled
+//!    by what it can counter, discard, artifact and enchantment removal,
+//!    graveyard hate, lifegain spells) and scored against the opponent's
+//!    registered main deck.
 //!    The best sideboard cards replace the weakest situational main-deck
-//!    cards (never threats or cards with no role) one for one while the
-//!    gain is clear, eight swaps at most.
+//!    cards one for one while the gain is clear, eight swaps at most.
+//!    Situational: an instant or sorcery with a role, or a noncreature
+//!    permanent all of whose abilities have one. Threats and engines stay.
 //!
 //! A configuration is checked like the match crate checks it (the
 //! registered 75, at least 60 in the main deck) and, for guides, the
@@ -132,14 +134,22 @@ pub struct Library {
     decks: Vec<GuideDeck>,
 }
 
-/// Card name as the lists compare it: lowercase, front face only.
+/// Card name as the lists compare it: the workspace's `cardKey` (accents
+/// stripped, lowercase, curly apostrophes straight, spaces collapsed),
+/// front face only.
 pub fn norm_card(name: &str) -> String {
-    name.split(" // ").next().unwrap_or(name).trim().to_lowercase()
+    use unicode_normalization::UnicodeNormalization;
+    use unicode_normalization::char::is_combining_mark;
+    let plain: String = name.nfd().filter(|c| !is_combining_mark(*c)).collect::<String>().to_lowercase().replace(['\u{2019}', '\u{2018}'], "'");
+    let front = FACES.split(&plain).next().unwrap_or(&plain).to_string();
+    front.split_whitespace().collect::<Vec<_>>().join(" ")
 }
+
+static FACES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*/{2,3}\s*").expect("static regex"));
 
 /// Archetype name as branches compare it: letters and digits only.
 fn norm_name(name: &str) -> String {
-    name.chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_ascii_lowercase()
+    name.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect()
 }
 
 type Counts = BTreeMap<String, u32>;
@@ -177,8 +187,8 @@ impl Library {
 
 
     /// The registered version with exactly this 75. Several can match (the
-    /// same list in two decks, or a variant made main): prefer one with a
-    /// frozen guide, then the last in the file.
+    /// same list in two decks, or a variant made main): prefer the one with
+    /// the most recently frozen guide, then the last in the file.
     pub fn find(&self, deck: &DeckIn, pool: &CardPool) -> Option<&GuideDeck> {
         let main = counts_of_cards(&deck.md.main, pool);
         let side = counts_of_cards(&deck.md.sideboard, pool);
@@ -187,7 +197,13 @@ impl Library {
             .iter()
             .filter(|d| counts_of_entries(&d.main) == main && counts_of_entries(&d.side) == side)
             .collect();
-        hits.iter().rev().find(|d| d.guide.as_ref().is_some_and(|g| g.frozen)).or(hits.last()).copied()
+        let frozen = |d: &&&GuideDeck| d.guide.as_ref().is_some_and(|g| g.frozen);
+        // max_by_key keeps the last of equals, so file order breaks ties.
+        hits.iter()
+            .filter(frozen)
+            .max_by_key(|d| d.guide.as_ref().and_then(|g| g.updated_at.clone()).unwrap_or_default())
+            .or(hits.last())
+            .copied()
     }
 }
 
@@ -197,7 +213,7 @@ impl Library {
 #[derive(Clone, Debug, Serialize)]
 pub struct Config {
     /// What it came from: a guide branch ("vs Dimir Midrange on the play",
-    /// "Unknown opponent"), "default-v1", or "main deck".
+    /// "Unknown opponent"), the default plan's name, or "main deck".
     pub branch: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub branch_id: Option<String>,
@@ -341,7 +357,9 @@ fn pick_branch<'g>(g: &'g GuideIn, opp_names: &[String], on_play: bool) -> Optio
     for_opp(opp_names).or_else(|| for_opp(&["unknown".to_string()]))
 }
 
-/// Plan for `me` against `opp`.
+/// Plan for `me` against `opp`. With `Mode::Guides`, an opponent name
+/// that matches branches under both its file name and its workspace deck
+/// name uses the file name's.
 pub fn plan(pool: &CardPool, lib: &Library, mode: Mode, me: &DeckIn, opp: &DeckIn) -> Plan {
     let reg = &me.md;
     let opp_ws = lib.find(opp, pool);
@@ -390,28 +408,44 @@ pub fn plan(pool: &CardPool, lib: &Library, mode: Mode, me: &DeckIn, opp: &DeckI
 
 // ---------- the default plan ----------
 
+/// Plan name in reports; bump when the rules below change.
+const DEFAULT_NAME: &str = "default-v2";
+
 #[derive(Clone, Copy, Debug, Default)]
 struct Roles {
     sweeper: bool,
     removal: bool,
-    counter: bool,
+    /// A counterspell: the share of the opponent's nonland cards it can
+    /// counter (1.0 for "counter target spell").
+    counter: Option<f64>,
     discard: bool,
     art_ench: bool,
     graveyard: bool,
     lifegain: bool,
 }
 
+impl Roles {
+    fn any(&self) -> bool {
+        self.sweeper || self.removal || self.counter.is_some() || self.discard || self.art_ench || self.graveyard || self.lifegain
+    }
+}
+
 fn re(s: &str) -> Regex {
     Regex::new(s).expect("static regex")
 }
 
+/// Targets of the card's own side, which are never removal or hate:
+/// "target creature you control", "target card you own".
+static OWN_TARGET: LazyLock<Regex> = LazyLock::new(|| re(r"target [a-z ,\-]*? you (control|own)"));
+/// Additional costs ("As an additional cost to cast this spell, sacrifice a creature").
+static COST_LINE: LazyLock<Regex> = LazyLock::new(|| re(r"as an additional cost to cast this spell, [^.]*\."));
 static SWEEPER: LazyLock<Regex> = LazyLock::new(|| {
     re(r"(destroy|exile) all (other )?(nonland )?(creatures|permanents)|damage to each (other )?creature|all (other )?creatures get -|each creature gets -|each creature your opponents control gets -")
 });
 static REMOVAL: LazyLock<Regex> = LazyLock::new(|| {
-    re(r"(destroy|exile) target (nonland permanent|creature|[a-z ,]*creature)|damage to (any target|target creature|target attacking|target [a-z ]*creature)|target creature [a-z ]*gets -\d+/-\d+|fights? (target|up to one target)|sacrifices? a creature")
+    re(r"(destroy|exile) target ([a-z ,]* )?(nonland permanent|creature\b)|damage to (any target|target ([a-z ]* )?creature\b)|target ([a-z ]* )?creature\b[a-z ]* gets -\d+/-\d+|fights? (target|up to one target)|(each opponent|target opponent|target player) sacrifices")
 });
-static COUNTER: LazyLock<Regex> = LazyLock::new(|| re(r"counter target"));
+static COUNTER: LazyLock<Regex> = LazyLock::new(|| re(r"counter target ([^.]*?)spell([^.]*)"));
 static DISCARD: LazyLock<Regex> = LazyLock::new(|| re(r"target (player|opponent) reveals|target (player|opponent) discards|each opponent discards|look at target (player|opponent)'s hand"));
 static ART_ENCH: LazyLock<Regex> =
     LazyLock::new(|| re(r"(destroy|exile) (target|up to one target|each|all) [a-z ,]*(artifact|enchantment|noncreature permanent)"));
@@ -420,39 +454,116 @@ static GRAVEYARD: LazyLock<Regex> = LazyLock::new(|| {
 });
 static LIFEGAIN: LazyLock<Regex> = LazyLock::new(|| re(r"you gain \d+ life"));
 static USES_GRAVEYARD: LazyLock<Regex> = LazyLock::new(|| re(r"from your graveyard|\bescape\b|\bflashback\b|\bunearth\b|\bdisturb\b|\bharmonize\b|\bdelve\b|\bmill\b"));
+static MANA_VALUE: LazyLock<Regex> = LazyLock::new(|| re(r"mana value (\d+)( or less| or greater)?"));
 
-fn roles(text: &str) -> Roles {
+/// Card text as the roles read it: lowercase, the card's own targets and
+/// additional costs taken out.
+fn clean(text: &str) -> String {
     let t = text.to_lowercase();
+    let t = COST_LINE.replace_all(&t, "");
+    OWN_TARGET.replace_all(&t, "own target").into_owned()
+}
+
+/// What a counterspell's words allow it to counter, as a share of the
+/// opponent's nonland cards. `qual` is the text between "counter target"
+/// and "spell", `rest` the text after it.
+fn counter_share(qual: &str, rest: &str, opp: &[&antikythera_core::card::CardDef]) -> f64 {
+    use antikythera_core::mana::Color;
+    if opp.is_empty() {
+        return 0.0;
+    }
+    let colors: Vec<Color> = [("white", Color::White), ("blue", Color::Blue), ("black", Color::Black), ("red", Color::Red), ("green", Color::Green)]
+        .into_iter()
+        .filter(|(w, _)| qual.contains(w))
+        .map(|(_, c)| c)
+        .collect();
+    let mv = MANA_VALUE.captures(rest).or_else(|| MANA_VALUE.captures(qual)).map(|c| {
+        let n: u32 = c[1].parse().unwrap_or(0);
+        (n, c.get(2).map_or("", |m| m.as_str().trim()).to_string())
+    });
+    let types = |d: &antikythera_core::card::CardDef| -> bool {
+        let creature = d.types.contains(CardType::Creature);
+        let spell = d.types.contains(CardType::Instant) || d.types.contains(CardType::Sorcery);
+        if qual.contains("noncreature") {
+            !creature
+        } else if qual.contains("creature") {
+            creature
+        } else if qual.contains("instant") || qual.contains("sorcery") {
+            spell
+        } else if qual.contains("artifact") || qual.contains("enchantment") {
+            d.types.contains(CardType::Artifact) || d.types.contains(CardType::Enchantment)
+        } else {
+            true
+        }
+    };
+    let hit = opp
+        .iter()
+        .filter(|d| types(d))
+        .filter(|d| colors.is_empty() || colors.iter().any(|c| d.colors().contains(*c)))
+        .filter(|d| match &mv {
+            None => true,
+            Some((n, how)) => {
+                let v = d.mana_cost.mana_value();
+                match how.as_str() {
+                    "or less" => v <= *n,
+                    "or greater" => v >= *n,
+                    _ => v == *n,
+                }
+            }
+        })
+        .count();
+    hit as f64 / opp.len() as f64
+}
+
+/// Roles of a card's text (or one line of it).
+fn roles(text: &str, instant_or_sorcery: bool, opp: &[&antikythera_core::card::CardDef]) -> Roles {
+    let t = clean(text);
     Roles {
         sweeper: SWEEPER.is_match(&t),
         removal: REMOVAL.is_match(&t),
-        counter: COUNTER.is_match(&t),
+        counter: COUNTER.captures(&t).map(|c| counter_share(&c[1], &c[2], opp)),
         discard: DISCARD.is_match(&t),
         art_ench: ART_ENCH.is_match(&t),
         graveyard: GRAVEYARD.is_match(&t),
-        lifegain: LIFEGAIN.is_match(&t),
+        // Lifegain spells, not permanents that gain life as they work.
+        lifegain: instant_or_sorcery && LIFEGAIN.is_match(&t),
     }
 }
 
+/// Whether a card is there for one kind of opponent, so it may go out: an
+/// instant or sorcery with a role, or a noncreature permanent all of whose
+/// abilities have one (Rest in Peace, not The Ooze or a Case).
+fn situational(d: &antikythera_core::card::CardDef, opp: &[&antikythera_core::card::CardDef]) -> bool {
+    if d.types.contains(CardType::Creature) || d.types.contains(CardType::Planeswalker) || d.types.contains(CardType::Battle) {
+        return false;
+    }
+    if d.types.contains(CardType::Instant) || d.types.contains(CardType::Sorcery) {
+        return roles(&d.oracle_text, true, opp).any();
+    }
+    let mut lines = d.oracle_text.lines().map(str::trim).filter(|l| !l.is_empty()).peekable();
+    lines.peek().is_some() && lines.all(|l| roles(l, false, opp).any())
+}
+
 /// What the opponent's registered main deck looks like.
-#[derive(Clone, Copy, Debug, Default)]
-struct Profile {
+#[derive(Clone, Debug, Default)]
+struct Profile<'p> {
     creatures: f64,
     spells: f64,
     art_ench: f64,
     graveyard: f64,
     mean_mv: f64,
+    nonland: Vec<&'p antikythera_core::card::CardDef>,
 }
 
-fn profile(deck: &MatchDeck, pool: &CardPool) -> Profile {
+fn profile<'p>(deck: &MatchDeck, pool: &'p CardPool) -> Profile<'p> {
     let mut p = Profile::default();
-    let (mut mv, mut nonland) = (0.0, 0.0);
+    let mut mv = 0.0;
     for c in &deck.main {
         let d = pool.get(*c);
         if d.types.contains(CardType::Land) {
             continue;
         }
-        nonland += 1.0;
+        p.nonland.push(d);
         mv += f64::from(d.mana_cost.mana_value());
         if d.types.contains(CardType::Creature) {
             p.creatures += 1.0;
@@ -467,7 +578,7 @@ fn profile(deck: &MatchDeck, pool: &CardPool) -> Profile {
             p.graveyard += 1.0;
         }
     }
-    p.mean_mv = if nonland > 0.0 { mv / nonland } else { 0.0 };
+    p.mean_mv = if p.nonland.is_empty() { 0.0 } else { mv / p.nonland.len() as f64 };
     p
 }
 
@@ -475,12 +586,11 @@ fn profile(deck: &MatchDeck, pool: &CardPool) -> Profile {
 const BASELINE: f64 = 0.7;
 
 /// How much a card is worth in this matchup, on a rough 0-2 scale, and
-/// whether it is situational: a noncreature card with one of the roles.
-/// Threats (creatures, planeswalkers, battles) are never worth less than
-/// a card with no role.
+/// whether it may go out (`situational`). Threats (creatures,
+/// planeswalkers, battles) are never worth less than a card with no role.
 fn score(pool: &CardPool, c: CardRef, opp: &Profile, on_play: bool) -> (f64, bool) {
     let d = pool.get(c);
-    let r = roles(&d.oracle_text);
+    let r = roles(&d.oracle_text, d.types.contains(CardType::Instant) || d.types.contains(CardType::Sorcery), &opp.nonland);
     let threat = d.types.contains(CardType::Creature) || d.types.contains(CardType::Planeswalker) || d.types.contains(CardType::Battle);
     let aggro = opp.creatures >= 16.0 && opp.mean_mv <= 2.8;
     let mut vals: Vec<f64> = Vec::new();
@@ -490,8 +600,8 @@ fn score(pool: &CardPool, c: CardRef, opp: &Profile, on_play: bool) -> (f64, boo
     if r.removal {
         vals.push(0.3 + opp.creatures / 20.0);
     }
-    if r.counter {
-        vals.push(0.2 + opp.spells / 15.0);
+    if let Some(share) = r.counter {
+        vals.push((0.2 + opp.spells / 15.0) * share);
     }
     if r.discard {
         vals.push(0.2 + opp.spells / 18.0);
@@ -505,7 +615,6 @@ fn score(pool: &CardPool, c: CardRef, opp: &Profile, on_play: bool) -> (f64, boo
     if r.lifegain && vals.is_empty() {
         vals.push(0.2 + opp.creatures / 25.0);
     }
-    let situational = !vals.is_empty() && !threat;
     let mut s = vals.into_iter().fold(None, |m: Option<f64>, v| Some(m.map_or(v, |m| m.max(v)))).unwrap_or(BASELINE);
     if threat {
         s = s.max(BASELINE);
@@ -517,7 +626,7 @@ fn score(pool: &CardPool, c: CardRef, opp: &Profile, on_play: bool) -> (f64, boo
     if aggro && !on_play && mv <= 2 {
         s += 0.1;
     }
-    (s, situational)
+    (s, situational(d, &opp.nonland))
 }
 
 fn default_config(pool: &CardPool, reg: &MatchDeck, opp: &MatchDeck, on_play: bool) -> Config {
@@ -550,9 +659,9 @@ fn default_config(pool: &CardPool, reg: &MatchDeck, opp: &MatchDeck, on_play: bo
     let ins: Vec<(String, u32)> = ins.into_iter().collect();
     let outs: Vec<(String, u32)> = outs.into_iter().collect();
     if ins.is_empty() {
-        return main_config(reg, "default-v1");
+        return main_config(reg, DEFAULT_NAME);
     }
-    materialize(reg, pool, &ins, &outs, "default-v1".into(), None, false).expect("default swaps are one for one from the deck itself")
+    materialize(reg, pool, &ins, &outs, DEFAULT_NAME.into(), None, false).expect("default swaps are one for one from the deck itself")
 }
 
 // ---------- in a match ----------
@@ -667,6 +776,33 @@ pub(crate) mod tests {
         let p = plan(&pool, &lib, Mode::Guides, &dm, &red);
         assert_eq!(p.source, "default");
         assert!(p.note.as_deref().unwrap().contains("Lightning Bolt"), "{:?}", p.note);
+    }
+
+    #[test]
+    fn names_compare_like_the_workspace() {
+        assert_eq!(norm_card("Tishana\u{2019}s Tidebinder"), norm_card("Tishana's Tidebinder"));
+        assert_eq!(norm_card("J\u{f6}tun Grunt"), "jotun grunt");
+        assert_eq!(norm_card("Fire//Ice"), norm_card("Fire // Ice"));
+        assert_eq!(norm_name("Dimir Midrange"), norm_name("dimir-midrange"));
+    }
+
+    /// The review's cases: restricted counters, the card's own targets,
+    /// engines that happen to gain life or exile from graveyards.
+    #[test]
+    fn default_roles_read_the_card_not_just_a_phrase() {
+        let pool = antikythera_dsl::builtin_pool();
+        let ac = meta(&pool, "azorius-control");
+        let red = meta(&pool, "mono-red-aggro");
+        let card = |n: &str| pool.get(pool.lookup(n).unwrap());
+        let (pa, pr) = (profile(&ac.md, &pool), profile(&red.md, &pool));
+        let ff = card("Flashfreeze");
+        assert_eq!(roles(&ff.oracle_text, true, &pa.nonland).counter, Some(0.0), "Flashfreeze can't counter Azorius spells");
+        assert!(roles(&ff.oracle_text, true, &pr.nonland).counter.unwrap() > 0.9);
+        let dd = card("Daydream");
+        assert!(!roles(&dd.oracle_text, true, &pa.nonland).removal, "{}", dd.oracle_text);
+        assert!(!situational(card("The Ooze"), &pa.nonland));
+        assert!(!situational(card("Case of the Uneaten Feast"), &pa.nonland));
+        assert!(situational(card("Requiting Hex"), &pa.nonland));
     }
 
     #[test]
