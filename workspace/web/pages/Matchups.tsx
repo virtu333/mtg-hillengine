@@ -5,14 +5,21 @@ import { fmtDate, pct, rec, useApi } from '../ui.tsx';
 import { Playback } from '../voice.tsx';
 import { MODE_INFO, type Match, type SessionMode, type VoiceNote } from '../../shared/model.ts';
 import { SimGrid } from './SimMatchups.tsx';
+import { OutsideGrid } from './OutsideMatchups.tsx';
+import type { DeckSummary } from '../types.ts';
+import { FORMATS } from '../../shared/legality.ts';
 
-const SOURCES: [string, string][] = [['counted', 'Team games'], ['controlled', 'Question tests'], ['ladder', 'Leagues and ladder'], ['rehearsal', 'Rehearsals'], ['counted,controlled,ladder,rehearsal', 'All counted'], ['sim', 'Simulated']];
+const SOURCES: [string, string][] = [['counted', 'Team games'], ['controlled', 'Question tests'], ['ladder', 'Leagues and ladder'], ['rehearsal', 'Rehearsals'], ['counted,controlled,ladder,rehearsal', 'All counted'], ['sim', 'Simulated'], ['outside', 'Outside data']];
 
 export function MatchupsPage() {
   const [modes, setModes] = useState('counted,controlled,ladder,rehearsal');
   const [allVersions, setAllVersions] = useState(false);
-  const sim = modes === 'sim';
-  const { data } = useApi<Matrix>(sim ? null : `/analytics/matrix?modes=${modes}&current=${allVersions ? 0 : 1}`, [modes, allVersions]);
+  const [format, setFormat] = useState('standard');
+  // Each format has its own grid. The picker shows only once decks exist in more than one format.
+  const decks = useApi<DeckSummary[]>('/decks');
+  const formats = [...new Set(['standard', ...(decks.data ?? []).filter((d) => !d.archived).map((d) => d.format)])];
+  const sim = modes === 'sim' || modes === 'outside';
+  const { data } = useApi<Matrix>(sim ? null : `/analytics/matrix?modes=${modes}&current=${allVersions ? 0 : 1}&format=${format}`, [modes, allVersions, format]);
   const [sel, setSel] = useState<{ row: string; col: string } | null>(null);
   const cell = sel && data?.rows.find((r) => r.deck.id === sel.row)?.cells[sel.col];
 
@@ -21,10 +28,12 @@ export function MatchupsPage() {
       <div className="bar">
         <h1>Matchups</h1>
         <div className="grow" />
+        {formats.length > 1 && <select className="select" aria-label="Format" value={format} onChange={(e) => { setFormat(e.target.value); setSel(null); }}>{formats.map((f) => <option key={f} value={f}>{FORMATS[f]?.label ?? f}</option>)}</select>}
         {!sim && <label className="small bar" style={{ gap: 6 }}><input type="checkbox" checked={allVersions} onChange={(e) => setAllVersions(e.target.checked)} />All versions</label>}
         <select className="select" aria-label="Results from" value={modes} onChange={(e) => setModes(e.target.value)}>{SOURCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
       </div>
-      {sim && <SimGrid />}
+      {modes === 'sim' && <SimGrid format={format} />}
+      {modes === 'outside' && <OutsideGrid format={format} />}
       {!sim && data && (!data.rows.length || !data.columns.length) ? (
         <div className="card empty">No counted matches yet.</div>
       ) : !sim && data && (

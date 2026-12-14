@@ -77,6 +77,7 @@ import {
   LibraryTopArrangementModal,
   SurveilModal,
 } from "./cardChoice/libraryModals.tsx";
+import { tableOwnsPrompt } from "../../config/teamTable.ts";
 import {
   CHOICE_CARD_IMAGE_CLASS,
   CostActionFooter,
@@ -185,6 +186,8 @@ export function CardChoiceModal() {
   const promptIdentity = useGameStore((s) => s.gameState?.derived?.waiting_for_identity);
 
   if (!waitingFor) return null;
+  // Team table (fork): it draws these prompts on the table itself.
+  if (tableOwnsPrompt(waitingFor)) return null;
 
   switch (waitingFor.type) {
     case "LibraryTopArrangement":

@@ -23,6 +23,7 @@ import { useCloudSyncStore } from "./stores/cloudSyncStore";
 import { useEffectiveOffline } from "./stores/connectivityStore";
 import { MenuPage } from "./pages/MenuPage";
 import { applyDeckQueryParam } from "./config/teamMode";
+import { applyTableQueryParam } from "./config/teamTable";
 
 const GamePage = lazy(() =>
   import("./pages/GamePage").then((m) => ({ default: m.GamePage })),
@@ -70,6 +71,7 @@ function GameRouteElement() {
 export function App() {
   // Team build: before the router reads the address and any page reads the active deck.
   useState(applyDeckQueryParam);
+  useState(applyTableQueryParam);
   return (
     <BrowserRouter useTransitions={false}>
       <AppContent />

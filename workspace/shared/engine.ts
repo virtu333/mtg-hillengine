@@ -11,6 +11,7 @@
  */
 import type { DeckLists } from './decklist.ts';
 import type { SessionMode } from './model.ts';
+import { FORMATS } from './legality.ts';
 
 export interface EngineInfo {
   /** e.g. "phase-rs", "xmage", "forge". */
@@ -43,6 +44,13 @@ export interface GameRecord {
   engine: EngineInfo;
   /** The engine's id for this match, used to dedupe and to link replays. */
   recordId: string;
+  /**
+   * The format the game was played in, as the workspace names it ("standard", "modern").
+   * The match is filed in this format only: both seats' lists are looked up among decks of
+   * this format, and an unknown list becomes a gauntlet deck of this format. Records without
+   * it come from engines that predate it and are filed as Standard, tagged format-not-reported.
+   */
+  format?: string;
   seats: [SeatRecord, SeatRecord];
   games: GameRecordGame[];
   /** True once the match is over. Partial records may be sent and updated with the same recordId. */
@@ -80,6 +88,7 @@ export function validateGameRecord(r: any): string[] {
   if (!r || typeof r !== 'object') return ['Body must be a JSON object.'];
   if (!r.engine?.name || !r.engine?.version) p.push('engine.name and engine.version are required.');
   if (!r.recordId || typeof r.recordId !== 'string') p.push('recordId is required.');
+  if (r.format !== undefined && (typeof r.format !== 'string' || !Object.hasOwn(FORMATS, r.format))) p.push(`format must be one of ${Object.keys(FORMATS).join(', ')}.`);
   if (!Array.isArray(r.seats) || r.seats.length !== 2) p.push('seats must have exactly two entries.');
   else r.seats.forEach((s: any, i: number) => {
     if (!s?.player) p.push(`seats[${i}].player is required.`);

@@ -476,6 +476,12 @@ fn cmp_payload(a: &GameAction, b: &GameAction) -> Ordering {
             };
             cmp_val(a0, b0).then_with(|| cmp_val(a1, b1))
         }
+        GameAction::WithdrawSideboard => {
+            let GameAction::WithdrawSideboard = b else {
+                unreachable!("cmp_payload: same-variant invariant");
+            };
+            Ordering::Equal
+        }
         GameAction::ChoosePlayDraw { play_first: a0 } => {
             let GameAction::ChoosePlayDraw { play_first: b0 } = b else {
                 unreachable!("cmp_payload: same-variant invariant");

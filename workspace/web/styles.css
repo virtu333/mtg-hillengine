@@ -102,6 +102,31 @@ table.t { border-collapse: separate; border-spacing: 0; width: 100%; }
 .dl-badge { position: absolute; top: 25px; right: 6px; background: rgba(23,24,28,.85); color: #fff; font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 10px; }
 .dl-name:focus-visible, .dl-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* Blind review board: a static table, opponent on top */
+.rv-board { background: #23262B; color: #E9E7E1; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; position: relative; }
+.rv-board .link { color: #9DB8F5; }
+.rv-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 13px; color: #B9B7B0; }
+.rv-strip b { color: #fff; font-weight: 600; }
+.rv-life { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600; color: #fff; }
+.rv-side { display: flex; flex-direction: column; gap: 8px; min-height: 96px; }
+.rv-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.rv-mid { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 13px; color: #B9B7B0; border-top: 1px solid #3A3D44; border-bottom: 1px solid #3A3D44; padding: 6px 0; }
+.rv-mid b { color: #fff; }
+.rv-card { position: relative; width: 78px; aspect-ratio: 488 / 680; border-radius: 5px; overflow: hidden; background: #3A3D44; flex-shrink: 0; transition: transform .1s; }
+.rv-card img { width: 100%; height: 100%; display: block; }
+.rv-card.tapped { transform: rotate(90deg); margin: 0 18px; }
+.rv-card.attacking { outline: 2px solid #E8A33C; transform: translateY(-6px); }
+.rv-card.tapped.attacking { transform: rotate(90deg) translateX(-6px); }
+.rv-noimg { padding: 6px; font-size: 11px; line-height: 1.2; color: #E9E7E1; }
+.rv-pt { position: absolute; right: 3px; bottom: 3px; background: rgba(23,24,28,.88); color: #fff; font-size: 11px; font-weight: 600; padding: 0 5px; border-radius: 4px; }
+.rv-note { position: absolute; left: 3px; top: 3px; right: 3px; background: rgba(23,24,28,.88); color: #fff; font-size: 10px; padding: 1px 4px; border-radius: 4px; }
+.rv-hand .rv-card { width: 92px; }
+.rv-known { align-items: center; color: #B9B7B0; }
+.rv-stack { gap: 14px; }
+.rv-stack-item { display: flex; gap: 8px; align-items: center; max-width: 260px; }
+.rv-zone { position: relative; }
+.rv-zone-list { display: flex; flex-direction: column; gap: 2px; position: absolute; top: 20px; left: 0; z-index: 5; background: #2E3137; border-radius: 6px; padding: 8px 10px; min-width: 160px; color: #fff; }
+.rv-history { max-height: 640px; overflow-y: auto; }
 /* Deck colors */
 .pips { display: inline-flex; gap: 2px; align-items: center; flex-shrink: 0; }
 .list .pips-col { width: 62px; display: inline-flex; flex-shrink: 0; }

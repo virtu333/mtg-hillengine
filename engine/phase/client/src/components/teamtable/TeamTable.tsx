@@ -1,0 +1,218 @@
+import "./teamTable.css";
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+import type { PlayerId } from "../../adapter/types.ts";
+import { setTeamTableChoice } from "../../config/teamTable.ts";
+import { usePerspectivePlayerId } from "../../hooks/usePlayerId.ts";
+import { useStateDisplay } from "../../hooks/useStateDisplay.ts";
+import { useGameStore } from "../../stores/gameStore.ts";
+import { usePreferencesStore } from "../../stores/preferencesStore.ts";
+import { getPlayerDisplayName, useMultiplayerStore } from "../../stores/multiplayerStore.ts";
+import { teamProfileName } from "../../stores/teamIdentity.ts";
+import { useUiStore } from "../../stores/uiStore.ts";
+import { getBoardOpponentIds } from "../../viewmodel/gameStateView.ts";
+import { ActionCorner, useFullControlPerTurn } from "./ActionCorner.tsx";
+import { BattlefieldSide } from "./Battlefield.tsx";
+import { useTableCombat } from "./Combat.tsx";
+import { EventLine } from "./EventLine.tsx";
+import { Hand, OpponentHand } from "./Hand.tsx";
+import { LibraryPrompt } from "./LibraryPrompt.tsx";
+import { OpeningPrompt } from "./OpeningPrompt.tsx";
+import { SearchPrompt } from "./SearchPrompt.tsx";
+import { TableGameOver } from "./TableGameOver.tsx";
+import { Peek } from "./Peek.tsx";
+import { Piles, Plate, type ZoneName } from "./Plates.tsx";
+import { StackColumn } from "./StackColumn.tsx";
+import { StepStrip, StopsEditor } from "./StepStrip.tsx";
+import { useTableStore } from "./tableStore.ts";
+
+/** The boards were drawn at 1440×900; the table scales to fit and widens on wide screens. */
+const DESIGN_H = 900;
+const MIN_W = 1280;
+/** Space kept clear on each side of the battlefield rows: plates and peek on the left, stack on the right. */
+const SIDE = 290;
+
+function useStage(ref: React.RefObject<HTMLDivElement | null>) {
+  const [box, setBox] = useState({ w: 1440, h: 900 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setBox({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  // Fit the height; if that would make the stage narrower than MIN_W, fit the width.
+  let scale = box.h / DESIGN_H;
+  if (box.w / scale < MIN_W) scale = box.w / MIN_W;
+  return { scale, width: box.w / scale, height: box.h / scale };
+}
+
+const LOG_DEFAULT_KEY = "phase-team-table-log-default";
+
+/**
+ * Phase opens the log beside the board unless the player closed it. The
+ * table keeps it closed until asked for, once: after that, the player's own
+ * open/closed choice is remembered as usual.
+ */
+function useLogClosedByDefault(): void {
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(LOG_DEFAULT_KEY)) return;
+      localStorage.setItem(LOG_DEFAULT_KEY, "closed");
+    } catch {
+      return;
+    }
+    usePreferencesStore.getState().setLogPanelLastChoice("closed");
+    useUiStore.getState().setLogPanelOpen(false);
+  }, []);
+}
+
+export interface TeamTableProps {
+  onViewZone: (zone: ZoneName, playerId: PlayerId, launcher: HTMLButtonElement) => void;
+  onConcede?: () => void;
+  onRequestTakeback?: () => void;
+  onOpenSettings: () => void;
+  /** The starting-player roll is still on screen; the opening prompts wait for it. */
+  holdOpening?: boolean;
+}
+
+/**
+ * The team table: the redesigned board for team Standard matches. It draws
+ * the board, hand, stack and pass controls; every prompt it doesn't draw yet
+ * is answered in Phase's own dialogs, which GamePage keeps mounted above it.
+ */
+export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSettings, holdOpening = false }: TeamTableProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const stage = useStage(ref);
+  const gameState = useGameStore((s) => s.gameState);
+  const me = usePerspectivePlayerId();
+  const display = useStateDisplay();
+  const openPanel = useTableStore((s) => s.openPanel);
+  const setOpenPanel = useTableStore((s) => s.setOpenPanel);
+  const resetTable = useTableStore((s) => s.reset);
+  const toggleLog = useUiStore((s) => s.toggleLogPanel);
+  useFullControlPerTurn();
+  useLogClosedByDefault();
+  // Lets the table's stylesheet dress Phase's prompts that draw outside it.
+  useEffect(() => {
+    document.documentElement.setAttribute("data-team-table", "");
+    return () => document.documentElement.removeAttribute("data-team-table");
+  }, []);
+  const combat = useTableCombat();
+  useEffect(() => resetTable, [resetTable]);
+
+  // Escape closes whatever small panel is open.
+  useEffect(() => {
+    if (!openPanel) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenPanel(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openPanel, setOpenPanel]);
+
+  const opponent = getBoardOpponentIds(gameState, me)[0] ?? (me === 0 ? 1 : 0);
+  // Subscribe so names arriving from the server redraw the plates.
+  useMultiplayerStore((s) => s.playerNames);
+  const myName = useMultiplayerStore.getState().playerNames.get(me) ?? teamProfileName() ?? "You";
+  const oppName = getPlayerDisplayName(opponent, me, "seat");
+  const nameOf = (p: PlayerId) => (p === me ? "You" : getPlayerDisplayName(p, me, "seat"));
+  const myTurn = gameState?.active_player === me;
+  const turnLabel = gameState
+    ? `${myTurn ? "Your" : `${oppName}'s`} turn ${gameState.turn_number}`
+    : "";
+  const oppHand = gameState?.players[opponent]?.hand.length ?? 0;
+  const score = gameState?.match_score;
+  const gameNumber = gameState?.game_number ?? 1;
+  const scoreLine = (() => {
+    if (!score || gameState?.match_config?.match_type !== "Bo3") return "";
+    const mine = me === 0 ? score.p0_wins : score.p1_wins;
+    const theirs = me === 0 ? score.p1_wins : score.p0_wins;
+    const lead = mine === theirs ? `${mine}–${theirs}` : mine > theirs ? `You lead ${mine}–${theirs}` : `${oppName} leads ${theirs}–${mine}`;
+    return `Game ${gameNumber} · ${lead}`;
+  })();
+  const acting = display.actors;
+
+  if (!gameState) return <div ref={ref} className="tt" />;
+
+  return (
+    <div ref={ref} className="tt" data-team-table="">
+      <div
+        className="tt-stage"
+        style={{ width: stage.width, height: stage.height, transform: `scale(${stage.scale})` }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget && openPanel) setOpenPanel(null);
+        }}
+      >
+        <OpponentHand count={oppHand} />
+        <Plate playerId={opponent} name={oppName} sub={`Hand ${oppHand}`} top={16} near={false} hasPriority={acting.includes(opponent)} />
+        <Piles playerId={opponent} whose={`${oppName}'s`} top={92} onView={onViewZone} />
+        <BattlefieldSide playerId={opponent} near={false} stageWidth={stage.width} sideInset={SIDE} />
+
+        <EventLine viewer={me} top={360} />
+        <StepStrip myTurn={myTurn} turnLabel={turnLabel} top={350} left={SIDE} right={SIDE} />
+
+        <BattlefieldSide playerId={me} near stageWidth={stage.width} sideInset={SIDE} />
+        <Piles playerId={me} whose="Your" top={716} onView={onViewZone} />
+        <Plate playerId={me} name={myName} sub={scoreLine} top={816} near hasPriority={acting.includes(me)} />
+
+        <StackColumn top={150} nameOf={nameOf} />
+        <Hand playerId={me} stageWidth={stage.width} top={722} />
+        <ActionCorner opponentName={oppName} combat={combat.prompt} />
+        {combat.prompt && (
+          <div style={{ position: "absolute", top: 684, left: SIDE, right: SIDE, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 15 }}>
+            <div className="tt-prompt" style={{ paddingRight: 16 }}>
+              {combat.prompt.prompt}
+              {combat.prompt.preview && <span style={{ color: "var(--tt-muted)", fontWeight: 400 }}>· {combat.prompt.preview}</span>}
+            </div>
+          </div>
+        )}
+        <Peek top={170} />
+
+        <div style={{ position: "absolute", top: 16, right: 28, display: "flex", gap: 8, zIndex: 20 }}>
+          <button type="button" className="tt-pill" onClick={toggleLog}>
+            Log
+          </button>
+          <button
+            type="button"
+            className="tt-pill"
+            aria-label="Game menu"
+            aria-expanded={openPanel === "more"}
+            onClick={() => setOpenPanel(openPanel === "more" ? null : "more")}
+          >
+            ⋯
+          </button>
+        </div>
+        {openPanel === "more" && (
+          <div className="tt-menu" style={{ top: 60, right: 28 }} role="menu">
+            {onRequestTakeback && (
+              <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); onRequestTakeback(); }}>
+                Ask for a takeback
+              </button>
+            )}
+            <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); onOpenSettings(); }}>
+              Settings
+            </button>
+            <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); setTeamTableChoice("phase"); }}>
+              Use Phase's table
+            </button>
+            {onConcede && (
+              <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); onConcede(); }}>
+                Concede
+              </button>
+            )}
+          </div>
+        )}
+        {openPanel === "stops" && <StopsEditor opponentName={oppName} top={394} />}
+        <LibraryPrompt />
+        <SearchPrompt />
+        <OpeningPrompt opponent={opponent} opponentName={oppName} hold={holdOpening} />
+        <TableGameOver opponent={opponent} opponentName={oppName} />
+      </div>
+      {combat.picker}
+    </div>
+  );
+}

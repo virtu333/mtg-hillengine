@@ -1,0 +1,1671 @@
+{
+ "id": "mtgdecks-standard-60d-2026-12-14",
+ "source": "MTGDecks",
+ "url": "https://mtgdecks.net/Standard/winrates",
+ "window": "all events, 2026-10-15 to 2026-12-14",
+ "fetchedAt": "2026-12-14T05:22:00Z",
+ "label": "Outside data, average pilots and lists. Exploratory",
+ "note": "Shares in the Field column are MTGGoldfish's, 2026-12-14. Cells are read off MTGDecks' rounded percentages. Jund Sacrifice and 4c Sacrifice both read as Jund Biotech; Dimir Reanimator as Dimir Uldaros; Selesnya Michelangelo as Selesnya Gearhulk (521 matches), since MTGDecks' own Selesnya Michelangelo has only 78.\nSt. Louis pick: 600 draws. Each cell is a beta draw from the counts at half weight, shrunk toward 50% by 10 pseudo-matches; the field is drawn around today's shares, the 18% not listed plays like MTGDecks' smaller decks. A 1,024-player Swiss event is played for each draw to find the day-two field. Day two = 6 wins in 9 rounds; 11 wins in 15 is roughly the Pro Tour invite line (top 32), assuming St. Louis copies the 2026 SCG Regional Championship structure. Draws ignored. Ranges are 10th to 90th percentile. 'Best' = share of draws where the deck had the highest chance of 11 wins.",
+ "archetypes": {
+  "4c Control": "4 Color Control",
+  "4c Sacrifice": "Jund Biotech",
+  "Azorius Control": "Azorius Control",
+  "Azorius Momo": "Azorius Momo",
+  "Boros Pixie": "Boros Pixie",
+  "Dimir Control": "Dimir Control",
+  "Dimir Midrange": "Dimir Midrange",
+  "Dimir Reanimator": "Dimir Uldaros",
+  "Izzet Mission": "Izzet Mission",
+  "Izzet Prowess": "Izzet Prowess",
+  "Izzet Spellementals": "Izzet Spellementals",
+  "Jund Sacrifice": "Jund Biotech",
+  "Lifegain": "Orzhov Lifegain",
+  "Mono-Green Landfall": "Mono Green Landfall",
+  "Mono-Red Aggro": "Mono-Red Aggro",
+  "Selesnya Michelangelo": "Selesnya Gearhulk",
+  "Selesnya Landfall": "Selesnya Landfall"
+ },
+ "cells": [
+  {
+   "a": "4c Control",
+   "b": "4c Sacrifice",
+   "wins": 67,
+   "n": 173
+  },
+  {
+   "a": "4c Control",
+   "b": "Azorius Control",
+   "wins": 47,
+   "n": 78
+  },
+  {
+   "a": "4c Control",
+   "b": "Azorius Momo",
+   "wins": 57,
+   "n": 94
+  },
+  {
+   "a": "4c Control",
+   "b": "Boros Pixie",
+   "wins": 8,
+   "n": 12
+  },
+  {
+   "a": "4c Control",
+   "b": "Dimir Control",
+   "wins": 12,
+   "n": 26
+  },
+  {
+   "a": "4c Control",
+   "b": "Dimir Midrange",
+   "wins": 72,
+   "n": 134
+  },
+  {
+   "a": "4c Control",
+   "b": "Dimir Reanimator",
+   "wins": 59,
+   "n": 131
+  },
+  {
+   "a": "4c Control",
+   "b": "Izzet Mission",
+   "wins": 7,
+   "n": 14
+  },
+  {
+   "a": "4c Control",
+   "b": "Izzet Prowess",
+   "wins": 12,
+   "n": 38
+  },
+  {
+   "a": "4c Control",
+   "b": "Izzet Spellementals",
+   "wins": 72,
+   "n": 106
+  },
+  {
+   "a": "4c Control",
+   "b": "Jund Sacrifice",
+   "wins": 67,
+   "n": 173
+  },
+  {
+   "a": "4c Control",
+   "b": "Lifegain",
+   "wins": 52,
+   "n": 89
+  },
+  {
+   "a": "4c Control",
+   "b": "Mono-Green Landfall",
+   "wins": 69,
+   "n": 164
+  },
+  {
+   "a": "4c Control",
+   "b": "Mono-Red Aggro",
+   "wins": 13,
+   "n": 24
+  },
+  {
+   "a": "4c Control",
+   "b": "Selesnya Michelangelo",
+   "wins": 24,
+   "n": 42
+  },
+  {
+   "a": "4c Control",
+   "b": "Selesnya Landfall",
+   "wins": 8,
+   "n": 13
+  },
+  {
+   "a": "4c Sacrifice",
+   "b": "Azorius Control",
+   "wins": 79,
+   "n": 143
+  },
+  {
+   "a": "4c Sacrifice",
+   "b": "Azorius Momo",
+   "wins": 35,
+   "n": 120
+  },
+  {
+   "a": "4c Sacrifice",
+   "b": "Boros Pixie",
+   "wins": 4,
+   "n": 19
+  },
+  {
+   "a": "4c Sacrifice",
+   "b": "Dimir Control",
+   "wins": 26,
+   "n": 44
+  },
+  {
+   "a": "4c Sacrifice",
+   "b": "Dimir Midrange",
+   "wins": 144,
+   "n": 276
+  },
+  {
+   "a": "4c Sacrifice",
+   "b": "Dimir Reanimator",
+   "wins": 111,
+   "n": 201
+  },
+  {
+   "a": "4c Sacrifice",
+   "b": "Izzet Mission",
+   "wins": 13,
+   "n": 23
+  },
+  {
+   "a": "4c Sacrifice",
+   "b": "Izzet Prowess",
+   "wins": 27,
+   "n": 64
+  },
+  {
+   "a": "4c Sacrifice",
+   "b": "Izzet Spellementals",
+   "wins": 85,
+   "n": 152
+  },
+  {
+   "a": "4c Sacrifice",
+   "b": "Lifegain",
+   "wins": 89,
+   "n": 182
+  },
+  {
+   "a": "4c Sacrifice",
+   "b": "Mono-Green Landfall",
+   "wins": 194,
+   "n": 359
+  },
+  {
+   "a": "4c Sacrifice",
+   "b": "Mono-Red Aggro",
+   "wins": 18,
+   "n": 27
+  },
+  {
+   "a": "4c Sacrifice",
+   "b": "Selesnya Michelangelo",
+   "wins": 16,
+   "n": 41
+  },
+  {
+   "a": "4c Sacrifice",
+   "b": "Selesnya Landfall",
+   "wins": 13,
+   "n": 35
+  },
+  {
+   "a": "Azorius Control",
+   "b": "Azorius Momo",
+   "wins": 32,
+   "n": 56
+  },
+  {
+   "a": "Azorius Control",
+   "b": "Boros Pixie",
+   "wins": 22,
+   "n": 29
+  },
+  {
+   "a": "Azorius Control",
+   "b": "Dimir Control",
+   "wins": 12,
+   "n": 24
+  },
+  {
+   "a": "Azorius Control",
+   "b": "Dimir Midrange",
+   "wins": 44,
+   "n": 145
+  },
+  {
+   "a": "Azorius Control",
+   "b": "Dimir Reanimator",
+   "wins": 37,
+   "n": 133
+  },
+  {
+   "a": "Azorius Control",
+   "b": "Izzet Mission",
+   "wins": 8,
+   "n": 15
+  },
+  {
+   "a": "Azorius Control",
+   "b": "Izzet Prowess",
+   "wins": 18,
+   "n": 40
+  },
+  {
+   "a": "Azorius Control",
+   "b": "Izzet Spellementals",
+   "wins": 44,
+   "n": 81
+  },
+  {
+   "a": "Azorius Control",
+   "b": "Jund Sacrifice",
+   "wins": 64,
+   "n": 143
+  },
+  {
+   "a": "Azorius Control",
+   "b": "Lifegain",
+   "wins": 71,
+   "n": 113
+  },
+  {
+   "a": "Azorius Control",
+   "b": "Mono-Green Landfall",
+   "wins": 88,
+   "n": 175
+  },
+  {
+   "a": "Azorius Control",
+   "b": "Mono-Red Aggro",
+   "wins": 11,
+   "n": 23
+  },
+  {
+   "a": "Azorius Control",
+   "b": "Selesnya Michelangelo",
+   "wins": 30,
+   "n": 45
+  },
+  {
+   "a": "Azorius Control",
+   "b": "Selesnya Landfall",
+   "wins": 10,
+   "n": 17
+  },
+  {
+   "a": "Azorius Momo",
+   "b": "Boros Pixie",
+   "wins": 15,
+   "n": 21
+  },
+  {
+   "a": "Azorius Momo",
+   "b": "Dimir Control",
+   "wins": 12,
+   "n": 29
+  },
+  {
+   "a": "Azorius Momo",
+   "b": "Dimir Midrange",
+   "wins": 63,
+   "n": 95
+  },
+  {
+   "a": "Azorius Momo",
+   "b": "Dimir Reanimator",
+   "wins": 36,
+   "n": 91
+  },
+  {
+   "a": "Azorius Momo",
+   "b": "Izzet Mission",
+   "wins": 10,
+   "n": 20
+  },
+  {
+   "a": "Azorius Momo",
+   "b": "Izzet Prowess",
+   "wins": 27,
+   "n": 37
+  },
+  {
+   "a": "Azorius Momo",
+   "b": "Izzet Spellementals",
+   "wins": 23,
+   "n": 56
+  },
+  {
+   "a": "Azorius Momo",
+   "b": "Jund Sacrifice",
+   "wins": 85,
+   "n": 120
+  },
+  {
+   "a": "Azorius Momo",
+   "b": "Lifegain",
+   "wins": 29,
+   "n": 80
+  },
+  {
+   "a": "Azorius Momo",
+   "b": "Mono-Green Landfall",
+   "wins": 56,
+   "n": 127
+  },
+  {
+   "a": "Azorius Momo",
+   "b": "Mono-Red Aggro",
+   "wins": 15,
+   "n": 23
+  },
+  {
+   "a": "Azorius Momo",
+   "b": "Selesnya Michelangelo",
+   "wins": 22,
+   "n": 33
+  },
+  {
+   "a": "Azorius Momo",
+   "b": "Selesnya Landfall",
+   "wins": 7,
+   "n": 16
+  },
+  {
+   "a": "Boros Pixie",
+   "b": "Dimir Control",
+   "wins": 10,
+   "n": 26
+  },
+  {
+   "a": "Boros Pixie",
+   "b": "Dimir Midrange",
+   "wins": 13,
+   "n": 24
+  },
+  {
+   "a": "Boros Pixie",
+   "b": "Dimir Reanimator",
+   "wins": 7,
+   "n": 19
+  },
+  {
+   "a": "Boros Pixie",
+   "b": "Izzet Mission",
+   "wins": 9,
+   "n": 25
+  },
+  {
+   "a": "Boros Pixie",
+   "b": "Izzet Prowess",
+   "wins": 12,
+   "n": 20
+  },
+  {
+   "a": "Boros Pixie",
+   "b": "Izzet Spellementals",
+   "wins": 1,
+   "n": 8
+  },
+  {
+   "a": "Boros Pixie",
+   "b": "Jund Sacrifice",
+   "wins": 15,
+   "n": 19
+  },
+  {
+   "a": "Boros Pixie",
+   "b": "Lifegain",
+   "wins": 3,
+   "n": 6
+  },
+  {
+   "a": "Boros Pixie",
+   "b": "Mono-Green Landfall",
+   "wins": 9,
+   "n": 15
+  },
+  {
+   "a": "Boros Pixie",
+   "b": "Selesnya Michelangelo",
+   "wins": 5,
+   "n": 18
+  },
+  {
+   "a": "Boros Pixie",
+   "b": "Selesnya Landfall",
+   "wins": 10,
+   "n": 18
+  },
+  {
+   "a": "Dimir Control",
+   "b": "Dimir Midrange",
+   "wins": 16,
+   "n": 44
+  },
+  {
+   "a": "Dimir Control",
+   "b": "Dimir Reanimator",
+   "wins": 15,
+   "n": 42
+  },
+  {
+   "a": "Dimir Control",
+   "b": "Izzet Mission",
+   "wins": 1,
+   "n": 10
+  },
+  {
+   "a": "Dimir Control",
+   "b": "Izzet Prowess",
+   "wins": 10,
+   "n": 13
+  },
+  {
+   "a": "Dimir Control",
+   "b": "Izzet Spellementals",
+   "wins": 13,
+   "n": 16
+  },
+  {
+   "a": "Dimir Control",
+   "b": "Jund Sacrifice",
+   "wins": 18,
+   "n": 44
+  },
+  {
+   "a": "Dimir Control",
+   "b": "Lifegain",
+   "wins": 20,
+   "n": 32
+  },
+  {
+   "a": "Dimir Control",
+   "b": "Mono-Green Landfall",
+   "wins": 26,
+   "n": 44
+  },
+  {
+   "a": "Dimir Control",
+   "b": "Mono-Red Aggro",
+   "wins": 2,
+   "n": 5
+  },
+  {
+   "a": "Dimir Control",
+   "b": "Selesnya Michelangelo",
+   "wins": 13,
+   "n": 19
+  },
+  {
+   "a": "Dimir Control",
+   "b": "Selesnya Landfall",
+   "wins": 10,
+   "n": 14
+  },
+  {
+   "a": "Dimir Midrange",
+   "b": "Dimir Reanimator",
+   "wins": 117,
+   "n": 212
+  },
+  {
+   "a": "Dimir Midrange",
+   "b": "Izzet Mission",
+   "wins": 9,
+   "n": 12
+  },
+  {
+   "a": "Dimir Midrange",
+   "b": "Izzet Prowess",
+   "wins": 44,
+   "n": 71
+  },
+  {
+   "a": "Dimir Midrange",
+   "b": "Izzet Spellementals",
+   "wins": 77,
+   "n": 146
+  },
+  {
+   "a": "Dimir Midrange",
+   "b": "Jund Sacrifice",
+   "wins": 132,
+   "n": 276
+  },
+  {
+   "a": "Dimir Midrange",
+   "b": "Lifegain",
+   "wins": 100,
+   "n": 201
+  },
+  {
+   "a": "Dimir Midrange",
+   "b": "Mono-Green Landfall",
+   "wins": 146,
+   "n": 304
+  },
+  {
+   "a": "Dimir Midrange",
+   "b": "Mono-Red Aggro",
+   "wins": 14,
+   "n": 19
+  },
+  {
+   "a": "Dimir Midrange",
+   "b": "Selesnya Michelangelo",
+   "wins": 16,
+   "n": 34
+  },
+  {
+   "a": "Dimir Midrange",
+   "b": "Selesnya Landfall",
+   "wins": 22,
+   "n": 34
+  },
+  {
+   "a": "Dimir Reanimator",
+   "b": "Izzet Mission",
+   "wins": 18,
+   "n": 26
+  },
+  {
+   "a": "Dimir Reanimator",
+   "b": "Izzet Prowess",
+   "wins": 28,
+   "n": 44
+  },
+  {
+   "a": "Dimir Reanimator",
+   "b": "Izzet Spellementals",
+   "wins": 77,
+   "n": 118
+  },
+  {
+   "a": "Dimir Reanimator",
+   "b": "Jund Sacrifice",
+   "wins": 90,
+   "n": 201
+  },
+  {
+   "a": "Dimir Reanimator",
+   "b": "Lifegain",
+   "wins": 75,
+   "n": 174
+  },
+  {
+   "a": "Dimir Reanimator",
+   "b": "Mono-Green Landfall",
+   "wins": 106,
+   "n": 272
+  },
+  {
+   "a": "Dimir Reanimator",
+   "b": "Mono-Red Aggro",
+   "wins": 18,
+   "n": 30
+  },
+  {
+   "a": "Dimir Reanimator",
+   "b": "Selesnya Michelangelo",
+   "wins": 17,
+   "n": 35
+  },
+  {
+   "a": "Dimir Reanimator",
+   "b": "Selesnya Landfall",
+   "wins": 11,
+   "n": 16
+  },
+  {
+   "a": "Izzet Mission",
+   "b": "Izzet Prowess",
+   "wins": 4,
+   "n": 7
+  },
+  {
+   "a": "Izzet Mission",
+   "b": "Izzet Spellementals",
+   "wins": 2,
+   "n": 8
+  },
+  {
+   "a": "Izzet Mission",
+   "b": "Jund Sacrifice",
+   "wins": 10,
+   "n": 23
+  },
+  {
+   "a": "Izzet Mission",
+   "b": "Lifegain",
+   "wins": 1,
+   "n": 7
+  },
+  {
+   "a": "Izzet Mission",
+   "b": "Mono-Green Landfall",
+   "wins": 6,
+   "n": 13
+  },
+  {
+   "a": "Izzet Mission",
+   "b": "Mono-Red Aggro",
+   "wins": 2,
+   "n": 4
+  },
+  {
+   "a": "Izzet Mission",
+   "b": "Selesnya Michelangelo",
+   "wins": 12,
+   "n": 23
+  },
+  {
+   "a": "Izzet Mission",
+   "b": "Selesnya Landfall",
+   "wins": 6,
+   "n": 9
+  },
+  {
+   "a": "Izzet Prowess",
+   "b": "Izzet Spellementals",
+   "wins": 19,
+   "n": 45
+  },
+  {
+   "a": "Izzet Prowess",
+   "b": "Jund Sacrifice",
+   "wins": 37,
+   "n": 64
+  },
+  {
+   "a": "Izzet Prowess",
+   "b": "Lifegain",
+   "wins": 29,
+   "n": 58
+  },
+  {
+   "a": "Izzet Prowess",
+   "b": "Mono-Green Landfall",
+   "wins": 46,
+   "n": 69
+  },
+  {
+   "a": "Izzet Prowess",
+   "b": "Mono-Red Aggro",
+   "wins": 1,
+   "n": 5
+  },
+  {
+   "a": "Izzet Prowess",
+   "b": "Selesnya Michelangelo",
+   "wins": 4,
+   "n": 8
+  },
+  {
+   "a": "Izzet Prowess",
+   "b": "Selesnya Landfall",
+   "wins": 7,
+   "n": 12
+  },
+  {
+   "a": "Izzet Spellementals",
+   "b": "Jund Sacrifice",
+   "wins": 67,
+   "n": 152
+  },
+  {
+   "a": "Izzet Spellementals",
+   "b": "Lifegain",
+   "wins": 52,
+   "n": 116
+  },
+  {
+   "a": "Izzet Spellementals",
+   "b": "Mono-Green Landfall",
+   "wins": 111,
+   "n": 218
+  },
+  {
+   "a": "Izzet Spellementals",
+   "b": "Mono-Red Aggro",
+   "wins": 13,
+   "n": 16
+  },
+  {
+   "a": "Izzet Spellementals",
+   "b": "Selesnya Michelangelo",
+   "wins": 10,
+   "n": 24
+  },
+  {
+   "a": "Izzet Spellementals",
+   "b": "Selesnya Landfall",
+   "wins": 1,
+   "n": 4
+  },
+  {
+   "a": "Jund Sacrifice",
+   "b": "Lifegain",
+   "wins": 89,
+   "n": 182
+  },
+  {
+   "a": "Jund Sacrifice",
+   "b": "Mono-Green Landfall",
+   "wins": 194,
+   "n": 359
+  },
+  {
+   "a": "Jund Sacrifice",
+   "b": "Mono-Red Aggro",
+   "wins": 18,
+   "n": 27
+  },
+  {
+   "a": "Jund Sacrifice",
+   "b": "Selesnya Michelangelo",
+   "wins": 16,
+   "n": 41
+  },
+  {
+   "a": "Jund Sacrifice",
+   "b": "Selesnya Landfall",
+   "wins": 13,
+   "n": 35
+  },
+  {
+   "a": "Lifegain",
+   "b": "Mono-Green Landfall",
+   "wins": 124,
+   "n": 254
+  },
+  {
+   "a": "Lifegain",
+   "b": "Mono-Red Aggro",
+   "wins": 5,
+   "n": 16
+  },
+  {
+   "a": "Lifegain",
+   "b": "Selesnya Michelangelo",
+   "wins": 16,
+   "n": 25
+  },
+  {
+   "a": "Lifegain",
+   "b": "Selesnya Landfall",
+   "wins": 12,
+   "n": 26
+  },
+  {
+   "a": "Mono-Green Landfall",
+   "b": "Mono-Red Aggro",
+   "wins": 23,
+   "n": 33
+  },
+  {
+   "a": "Mono-Green Landfall",
+   "b": "Selesnya Michelangelo",
+   "wins": 25,
+   "n": 49
+  },
+  {
+   "a": "Mono-Green Landfall",
+   "b": "Selesnya Landfall",
+   "wins": 19,
+   "n": 35
+  },
+  {
+   "a": "Mono-Red Aggro",
+   "b": "Selesnya Michelangelo",
+   "wins": 1,
+   "n": 7
+  },
+  {
+   "a": "Mono-Red Aggro",
+   "b": "Selesnya Landfall",
+   "wins": 1,
+   "n": 1
+  },
+  {
+   "a": "Selesnya Michelangelo",
+   "b": "Selesnya Landfall",
+   "wins": 3,
+   "n": 3
+  }
+ ],
+ "overall": [
+  {
+   "deck": "4c Control",
+   "wins": 873,
+   "n": 1678
+  },
+  {
+   "deck": "4c Sacrifice",
+   "wins": 1492,
+   "n": 2816
+  },
+  {
+   "deck": "Azorius Control",
+   "wins": 801,
+   "n": 1634
+  },
+  {
+   "deck": "Azorius Momo",
+   "wins": 687,
+   "n": 1272
+  },
+  {
+   "deck": "Boros Pixie",
+   "wins": 185,
+   "n": 394
+  },
+  {
+   "deck": "Dimir Control",
+   "wins": 274,
+   "n": 537
+  },
+  {
+   "deck": "Dimir Midrange",
+   "wins": 1468,
+   "n": 2770
+  },
+  {
+   "deck": "Dimir Reanimator",
+   "wins": 1269,
+   "n": 2441
+  },
+  {
+   "deck": "Izzet Mission",
+   "wins": 134,
+   "n": 273
+  },
+  {
+   "deck": "Izzet Prowess",
+   "wins": 400,
+   "n": 799
+  },
+  {
+   "deck": "Izzet Spellementals",
+   "wins": 840,
+   "n": 1749
+  },
+  {
+   "deck": "Jund Sacrifice",
+   "wins": 1492,
+   "n": 2816
+  },
+  {
+   "deck": "Lifegain",
+   "wins": 1078,
+   "n": 2113
+  },
+  {
+   "deck": "Mono-Green Landfall",
+   "wins": 1879,
+   "n": 3545
+  },
+  {
+   "deck": "Mono-Red Aggro",
+   "wins": 125,
+   "n": 297
+  },
+  {
+   "deck": "Selesnya Michelangelo",
+   "wins": 255,
+   "n": 521
+  },
+  {
+   "deck": "Selesnya Landfall",
+   "wins": 181,
+   "n": 385
+  }
+ ],
+ "pick": {
+  "title": "St. Louis pick",
+  "scenarios": [
+   {
+    "name": "Today's field",
+    "rows": [
+     {
+      "deck": "Azorius Momo",
+      "room": [
+       0.5053661769455192,
+       0.5324714986623327,
+       0.5581784581290876
+      ],
+      "bracket": [
+       0.4944128463457223,
+       0.5231692927571789,
+       0.5484834041319999
+      ],
+      "day2": [
+       0.26089344300446654,
+       0.31576136390849874,
+       0.3764372871029634
+      ],
+      "r11": [
+       0.05282703196685426,
+       0.08033227920989827,
+       0.11278532695253643
+      ],
+      "bestShare": 0.43833333333333335
+     },
+     {
+      "deck": "Dimir Midrange",
+      "room": [
+       0.4924035989196864,
+       0.5126533230581668,
+       0.5342975075707218
+      ],
+      "bracket": [
+       0.4835757621743034,
+       0.5054421331684436,
+       0.5276788398210421
+      ],
+      "day2": [
+       0.23517344834741127,
+       0.27592731999325865,
+       0.3225051525076953
+      ],
+      "r11": [
+       0.04389726786439665,
+       0.06166695183838759,
+       0.08497699477741853
+      ],
+      "bestShare": 0.09833333333333333
+     },
+     {
+      "deck": "Dimir Control",
+      "room": [
+       0.46928357779069435,
+       0.5008806737863878,
+       0.5357845218713158
+      ],
+      "bracket": [
+       0.4629750920048211,
+       0.4978011382269345,
+       0.535593766145951
+      ],
+      "day2": [
+       0.19340736783840692,
+       0.2534069560144724,
+       0.3304062465790831
+      ],
+      "r11": [
+       0.03139983105494414,
+       0.054178219096898,
+       0.09080309051847306
+      ],
+      "bestShare": 0.13666666666666666
+     },
+     {
+      "deck": "Mono-Green Landfall",
+      "room": [
+       0.5012266218618607,
+       0.5198892444356296,
+       0.5399255196294879
+      ],
+      "bracket": [
+       0.49733928527303645,
+       0.5191145383673569,
+       0.5392250284648474
+      ],
+      "day2": [
+       0.25327795536621023,
+       0.29392556769777434,
+       0.3364502702568612
+      ],
+      "r11": [
+       0.05433899733002651,
+       0.07416547478534424,
+       0.09851111481515691
+      ],
+      "bestShare": 0.235
+     },
+     {
+      "deck": "Selesnya Landfall",
+      "room": [
+       0.44433980024015524,
+       0.48586304624380117,
+       0.5272792049786598
+      ],
+      "bracket": [
+       0.4427976076648406,
+       0.48481547645099965,
+       0.5239996492377405
+      ],
+      "day2": [
+       0.15704402470323964,
+       0.22601258511821093,
+       0.307168479460019
+      ],
+      "r11": [
+       0.02119547491908927,
+       0.04373309258701684,
+       0.0790918881665318
+      ],
+      "bestShare": 0.06166666666666667
+     },
+     {
+      "deck": "Selesnya Michelangelo",
+      "room": [
+       0.44838673067282775,
+       0.48248298399271816,
+       0.5178241536690077
+      ],
+      "bracket": [
+       0.4404050629081529,
+       0.4763409933702436,
+       0.5135926880400108
+      ],
+      "day2": [
+       0.16260254432126378,
+       0.21942077843295693,
+       0.2864630363441424
+      ],
+      "r11": [
+       0.020793157555641883,
+       0.038634932936728233,
+       0.07015712111199879
+      ],
+      "bestShare": 0.03
+     }
+    ]
+   },
+   {
+    "name": "15% of the room moves to the best three decks",
+    "rows": [
+     {
+      "deck": "Azorius Momo",
+      "room": [
+       0.49573756092250426,
+       0.5254922652231204,
+       0.5510912399496322
+      ],
+      "bracket": [
+       0.4827281550131177,
+       0.5116401048492784,
+       0.5399391475575588
+      ],
+      "day2": [
+       0.23625810969528546,
+       0.29731171032561965,
+       0.35775569877650665
+      ],
+      "r11": [
+       0.04401115886557559,
+       0.0698000336670307,
+       0.101593103473878
+      ],
+      "bestShare": 0.305
+     },
+     {
+      "deck": "Dimir Midrange",
+      "room": [
+       0.4859743189457056,
+       0.5080925737291038,
+       0.531471377936341
+      ],
+      "bracket": [
+       0.4750284812423473,
+       0.5009055122870809,
+       0.525328593767393
+      ],
+      "day2": [
+       0.22054356360905875,
+       0.2656922598944041,
+       0.3155469130741878
+      ],
+      "r11": [
+       0.03902742604936374,
+       0.057837332288631374,
+       0.08229701819084873
+      ],
+      "bestShare": 0.10666666666666667
+     },
+     {
+      "deck": "Dimir Control",
+      "room": [
+       0.4613979805778663,
+       0.4973277269745619,
+       0.5338197373784571
+      ],
+      "bracket": [
+       0.45618271867927485,
+       0.49416539246284824,
+       0.5325497256100646
+      ],
+      "day2": [
+       0.1824423316191134,
+       0.2474062160992711,
+       0.3238398463055069
+      ],
+      "r11": [
+       0.027155154651907296,
+       0.051002021597528625,
+       0.08895614963942504
+      ],
+      "bestShare": 0.14166666666666666
+     },
+     {
+      "deck": "Mono-Green Landfall",
+      "room": [
+       0.49759127868078684,
+       0.5199665958723994,
+       0.540243945160753
+      ],
+      "bracket": [
+       0.495314578954362,
+       0.5184581723658568,
+       0.539598794649659
+      ],
+      "day2": [
+       0.24839570049882378,
+       0.29427950765621325,
+       0.3386123860313966
+      ],
+      "r11": [
+       0.052433667481487575,
+       0.07397937176412821,
+       0.09870935799325117
+      ],
+      "bestShare": 0.37
+     },
+     {
+      "deck": "Selesnya Landfall",
+      "room": [
+       0.443647404512744,
+       0.4811758639530032,
+       0.5214597469120241
+      ],
+      "bracket": [
+       0.43627393923132884,
+       0.4784818978154728,
+       0.5211568567232013
+      ],
+      "day2": [
+       0.15232658195045842,
+       0.21766164651544265,
+       0.30041890105965363
+      ],
+      "r11": [
+       0.018549401039203436,
+       0.04030628776872139,
+       0.07611511835112222
+      ],
+      "bestShare": 0.043333333333333335
+     },
+     {
+      "deck": "Selesnya Michelangelo",
+      "room": [
+       0.44477719128206555,
+       0.48137859444099074,
+       0.5160415448865932
+      ],
+      "bracket": [
+       0.4338743249096469,
+       0.472980394958176,
+       0.5092337581776359
+      ],
+      "day2": [
+       0.15509788190813453,
+       0.2133466366482929,
+       0.2832798106807715
+      ],
+      "r11": [
+       0.01841748562471906,
+       0.036708692273178856,
+       0.06639632403318989
+      ],
+      "bestShare": 0.03333333333333333
+     }
+    ]
+   },
+   {
+    "name": "30% of the room moves to the best three decks",
+    "rows": [
+     {
+      "deck": "Azorius Momo",
+      "room": [
+       0.48335440989086803,
+       0.5159302026903421,
+       0.5461811188569905
+      ],
+      "bracket": [
+       0.4652229385738044,
+       0.5030154045146068,
+       0.5358044297502724
+      ],
+      "day2": [
+       0.21479993179537696,
+       0.27773103472653216,
+       0.34485207468315754
+      ],
+      "r11": [
+       0.034049967455767875,
+       0.06047062961189434,
+       0.09705713638193246
+      ],
+      "bestShare": 0.23
+     },
+     {
+      "deck": "Dimir Midrange",
+      "room": [
+       0.4780966817325871,
+       0.5033178647425918,
+       0.530105119577833
+      ],
+      "bracket": [
+       0.4664555575205045,
+       0.49831342975138415,
+       0.5272555843123554
+      ],
+      "day2": [
+       0.20780042675542315,
+       0.25727328521145854,
+       0.3151822556551107
+      ],
+      "r11": [
+       0.03386694129950984,
+       0.05547590502504532,
+       0.08459524853101828
+      ],
+      "bestShare": 0.10333333333333333
+     },
+     {
+      "deck": "Dimir Control",
+      "room": [
+       0.45062742617259444,
+       0.48951942278925403,
+       0.5291988671193532
+      ],
+      "bracket": [
+       0.4421079904023093,
+       0.4881111717494946,
+       0.5308614604556688
+      ],
+      "day2": [
+       0.1637048930294588,
+       0.23438763876716304,
+       0.31869944187494903
+      ],
+      "r11": [
+       0.021687455153702583,
+       0.04666513004086627,
+       0.08600459459052485
+      ],
+      "bestShare": 0.12833333333333333
+     },
+     {
+      "deck": "Mono-Green Landfall",
+      "room": [
+       0.4935519937428518,
+       0.5201953893977627,
+       0.5419602243679833
+      ],
+      "bracket": [
+       0.48970818341208056,
+       0.5196788937926209,
+       0.5429267290633067
+      ],
+      "day2": [
+       0.23855882202215148,
+       0.2943739145037336,
+       0.34350589500160833
+      ],
+      "r11": [
+       0.0480200228286916,
+       0.07460816856002972,
+       0.1016058559620437
+      ],
+      "bestShare": 0.41
+     },
+     {
+      "deck": "Selesnya Landfall",
+      "room": [
+       0.43609554387722466,
+       0.47988779942009907,
+       0.5224265361694762
+      ],
+      "bracket": [
+       0.427647839349925,
+       0.47662699332751635,
+       0.5248137086318386
+      ],
+      "day2": [
+       0.1412197519368122,
+       0.21378942049338134,
+       0.3030281460800308
+      ],
+      "r11": [
+       0.015673568119658626,
+       0.03777566248230989,
+       0.0791361836950928
+      ],
+      "bestShare": 0.08666666666666667
+     },
+     {
+      "deck": "Selesnya Michelangelo",
+      "room": [
+       0.43040169985634863,
+       0.4742850074687987,
+       0.5173714478237948
+      ],
+      "bracket": [
+       0.4189355607214083,
+       0.47016265990049255,
+       0.5147355227857612
+      ],
+      "day2": [
+       0.1313485184496294,
+       0.20329046380311086,
+       0.2881283447604185
+      ],
+      "r11": [
+       0.013767072579686668,
+       0.0347490209389229,
+       0.07001397960050067
+      ],
+      "bestShare": 0.041666666666666664
+     }
+    ]
+   },
+   {
+    "name": "Smaller decks (18% of the room) treated as even",
+    "rows": [
+     {
+      "deck": "Azorius Momo",
+      "room": [
+       0.46480024270542114,
+       0.5088383644035936,
+       0.5540687295569987
+      ],
+      "bracket": [
+       0.45541409246049885,
+       0.5003179102357433,
+       0.541641635514051
+      ],
+      "day2": [
+       0.18316073015771417,
+       0.26702947130478827,
+       0.3628443205404773
+      ],
+      "r11": [
+       0.027233734952142517,
+       0.05737397115324038,
+       0.10670544617966662
+      ],
+      "bestShare": 0.2
+     },
+     {
+      "deck": "Dimir Midrange",
+      "room": [
+       0.4696892606650344,
+       0.510825718510141,
+       0.5469939394088073
+      ],
+      "bracket": [
+       0.4659644030846608,
+       0.5060182118048961,
+       0.5443127868876102
+      ],
+      "day2": [
+       0.1956005356609154,
+       0.27123459249317433,
+       0.3565255726370077
+      ],
+      "r11": [
+       0.03178091580637601,
+       0.06240504840871438,
+       0.10365903826925263
+      ],
+      "bestShare": 0.19
+     },
+     {
+      "deck": "Dimir Control",
+      "room": [
+       0.4658878668136757,
+       0.5115452266476825,
+       0.5582629207549165
+      ],
+      "bracket": [
+       0.46004992155807517,
+       0.5047294394839609,
+       0.5504154457804187
+      ],
+      "day2": [
+       0.18998824728037667,
+       0.2705696073119962,
+       0.3745224072716629
+      ],
+      "r11": [
+       0.029975223725798125,
+       0.06083929611820012,
+       0.11753622053444983
+      ],
+      "bestShare": 0.225
+     },
+     {
+      "deck": "Mono-Green Landfall",
+      "room": [
+       0.4731866675968709,
+       0.5096269460654409,
+       0.5501266052228059
+      ],
+      "bracket": [
+       0.46902745735282336,
+       0.5088711529093857,
+       0.5460399013616504
+      ],
+      "day2": [
+       0.20243695741695325,
+       0.2710577137742324,
+       0.36219062150338094
+      ],
+      "r11": [
+       0.03465192285412042,
+       0.06413871774595009,
+       0.10986779139846391
+      ],
+      "bestShare": 0.20333333333333334
+     },
+     {
+      "deck": "Selesnya Landfall",
+      "room": [
+       0.4381789911248797,
+       0.4835344600177525,
+       0.5347688425871654
+      ],
+      "bracket": [
+       0.4344035645369019,
+       0.48209238791639764,
+       0.5340861967655952
+      ],
+      "day2": [
+       0.14582160962106788,
+       0.2203061484762157,
+       0.3250486305182043
+      ],
+      "r11": [
+       0.018088557739700434,
+       0.04162911006320686,
+       0.08877139358992266
+      ],
+      "bestShare": 0.09833333333333333
+     },
+     {
+      "deck": "Selesnya Michelangelo",
+      "room": [
+       0.4449076797787949,
+       0.48760152742620544,
+       0.5316698914649896
+      ],
+      "bracket": [
+       0.4348456601773096,
+       0.4819459893141621,
+       0.5267407477045754
+      ],
+      "day2": [
+       0.1548419395073583,
+       0.22797225034509905,
+       0.31667298029092344
+      ],
+      "r11": [
+       0.018570305555182555,
+       0.042238406481160506,
+       0.08442269098135059
+      ],
+      "bestShare": 0.08333333333333333
+     }
+    ]
+   },
+   {
+    "name": "Selesnya Michelangelo from its own 78 matches",
+    "rows": [
+     {
+      "deck": "Azorius Momo",
+      "room": [
+       0.5006218470918478,
+       0.5279885148244814,
+       0.5532836879740037
+      ],
+      "bracket": [
+       0.48613401675517304,
+       0.5176251120320451,
+       0.5430271020927457
+      ],
+      "day2": [
+       0.24816550440292875,
+       0.3056187697538306,
+       0.3620976875603316
+      ],
+      "r11": [
+       0.047748978790443465,
+       0.07602337720659261,
+       0.10645175137332781
+      ],
+      "bestShare": 0.285
+     },
+     {
+      "deck": "Dimir Midrange",
+      "room": [
+       0.4922974680757203,
+       0.5129909534854826,
+       0.5345832039021677
+      ],
+      "bracket": [
+       0.48204536214301114,
+       0.507074582404221,
+       0.5297044234724202
+      ],
+      "day2": [
+       0.23473127109685588,
+       0.27607051825478557,
+       0.32363905730669906
+      ],
+      "r11": [
+       0.043109675445562316,
+       0.06326302055269534,
+       0.08677796689171985
+      ],
+      "bestShare": 0.11
+     },
+     {
+      "deck": "Dimir Control",
+      "room": [
+       0.4704313906806356,
+       0.5044875243634791,
+       0.5402792014392702
+      ],
+      "bracket": [
+       0.46450501390150734,
+       0.5000191922453422,
+       0.5359530471540433
+      ],
+      "day2": [
+       0.1977458830786469,
+       0.2602720282961658,
+       0.33510289870072096
+      ],
+      "r11": [
+       0.030792715843009494,
+       0.056401225923128885,
+       0.09460401631391942
+      ],
+      "bestShare": 0.14166666666666666
+     },
+     {
+      "deck": "Mono-Green Landfall",
+      "room": [
+       0.49538423464957004,
+       0.5174458741346831,
+       0.539440058832971
+      ],
+      "bracket": [
+       0.4924467080490158,
+       0.5170741860305055,
+       0.5390939841190849
+      ],
+      "day2": [
+       0.24398211989165294,
+       0.2895080102562847,
+       0.3375995704522097
+      ],
+      "r11": [
+       0.04930284943874273,
+       0.07228818797017522,
+       0.09837281171765676
+      ],
+      "bestShare": 0.22166666666666668
+     },
+     {
+      "deck": "Selesnya Landfall",
+      "room": [
+       0.444375817596001,
+       0.48457537230042,
+       0.5268724510026145
+      ],
+      "bracket": [
+       0.4435003690275698,
+       0.48269356356621396,
+       0.5253939514559459
+      ],
+      "day2": [
+       0.157571256678275,
+       0.22429727058087742,
+       0.3080790561646921
+      ],
+      "r11": [
+       0.021365032831751226,
+       0.04157246285270518,
+       0.08149477701529892
+      ],
+      "bestShare": 0.058333333333333334
+     },
+     {
+      "deck": "Selesnya Michelangelo",
+      "room": [
+       0.4521500324408137,
+       0.5053335410131131,
+       0.5532233651078694
+      ],
+      "bracket": [
+       0.4403172245686027,
+       0.4951194540512267,
+       0.5441052072008387
+      ],
+      "day2": [
+       0.16621434252267847,
+       0.2586978884023099,
+       0.3664037375366274
+      ],
+      "r11": [
+       0.02093591766187034,
+       0.05344111178990481,
+       0.10674928926491775
+      ],
+      "bestShare": 0.18333333333333332
+     }
+    ]
+   }
+  ]
+ }
+}

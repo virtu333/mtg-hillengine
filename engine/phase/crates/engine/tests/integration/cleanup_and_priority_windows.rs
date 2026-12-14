@@ -2733,11 +2733,14 @@ fn terminal_concessions_retire_cleanup_without_delivery_or_resurrection() {
             between.pending_cleanup_discards = None;
             between.match_phase = MatchPhase::BetweenGames;
             between.waiting_for = WaitingFor::BetweenGamesSideboard {
-                player: P0,
+                pending: vec![engine::types::game_state::SideboardPendingEntry {
+                    player: P0,
+                    min_main_deck_size: 0,
+                    max_sideboard_size: None,
+                }],
                 game_number: 2,
                 score: Default::default(),
-                min_main_deck_size: 0,
-                max_sideboard_size: None,
+                play_draw_chooser: None,
             };
             let restored = checked(&between);
             assert_eq!(restored.match_phase, MatchPhase::BetweenGames);

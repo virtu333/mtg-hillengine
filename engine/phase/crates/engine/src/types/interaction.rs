@@ -570,6 +570,7 @@ pub enum InteractionActionCode {
     PlayFaceDown,
     TurnFaceUp,
     SubmitSideboard,
+    WithdrawSideboard,
     ChoosePlayDraw,
     ChooseStartingPlayer,
     ChooseDrawStepPlayer,

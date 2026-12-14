@@ -84,7 +84,7 @@ describe('Play sheet', () => {
   it('files a Counted game into the day\'s team games session', async () => {
     const d = await newDeck();
     const p = await call('POST', '/api/play', { versionId: d.version.id, mode: 'counted' });
-    expect(p.json).toMatchObject({ url: 'https://game.test/setup?deck=Izzet+%28team%29', recorded: true });
+    expect(p.json).toMatchObject({ url: `https://game.test/setup?deck=Izzet+%28team%29&format=Standard&version=${d.version.id}`, recorded: true });
     const r = (await call('POST', '/api/ingest/match', rec('m1', { deck: izzet }), team)).json;
     expect(r.counts).toBe(true);
     const s = (await call('GET', `/api/sessions/${r.sessionId}`)).json;

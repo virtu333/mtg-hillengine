@@ -464,6 +464,9 @@ pub enum GameAction {
         main: Vec<DeckCardCount>,
         sideboard: Vec<DeckCardCount>,
     },
+    /// CR 100.4 (fork): take back this seat's between-games sideboard
+    /// submission while another seat is still boarding.
+    WithdrawSideboard,
     ChoosePlayDraw {
         play_first: bool,
     },
@@ -2207,6 +2210,7 @@ impl GameAction {
             | Self::OrderCostReductions { .. }
             | Self::CancelCast
             | Self::SubmitSideboard { .. }
+            | Self::WithdrawSideboard
             | Self::ChoosePlayDraw { .. }
             | Self::ChooseStartingPlayer { .. }
             | Self::ChooseDrawStepPlayer { .. }
@@ -2566,6 +2570,7 @@ impl GameAction {
             | GameAction::CancelCast
             | GameAction::BackToManaPayment
             | GameAction::SubmitSideboard { .. }
+            | GameAction::WithdrawSideboard
             | GameAction::ChoosePlayDraw { .. }
             | GameAction::ChooseStartingPlayer { .. }
             | GameAction::ChooseDrawStepPlayer { .. }

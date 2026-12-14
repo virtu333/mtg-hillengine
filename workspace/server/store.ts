@@ -2,11 +2,14 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 
-export type Collection = 'players' | 'decks' | 'versions' | 'sessions' | 'matches' | 'questions' | 'guides' | 'packets' | 'log' | 'simStudies' | 'voice' | 'seeds' | 'authSessions' | 'invites' | 'decisionLogs' | 'playIntents';
+export type Collection = 'players' | 'decks' | 'versions' | 'sessions' | 'matches' | 'questions' | 'guides' | 'packets' | 'log' | 'simStudies' | 'voice' | 'seeds' | 'authSessions' | 'invites' | 'decisionLogs' | 'playIntents' | 'reviews' | 'reviewAnswers' | 'outsideStudies' | 'gameNotes';
 
 export class Store {
   private db: DatabaseSync;
+  /** The database file, or ":memory:". */
+  readonly file: string;
   constructor(file: string) {
+    this.file = file;
     this.db = new DatabaseSync(file);
     this.db.exec(`
       PRAGMA journal_mode = WAL;
@@ -38,6 +41,8 @@ export class Store {
     this.db.exec('BEGIN');
     try { const out = fn(); this.db.exec('COMMIT'); return out; } catch (e) { this.db.exec('ROLLBACK'); throw e; }
   }
+  /** Copy the whole database to a new file (SQLite VACUUM INTO). The file must not exist. */
+  backup(file: string) { this.db.prepare('VACUUM INTO ?').run(file); }
   newId(): string { return randomUUID(); }
   close() { this.db.close(); }
 }

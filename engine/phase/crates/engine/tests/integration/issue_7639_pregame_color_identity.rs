@@ -1484,7 +1484,7 @@ fn the_next_game_of_a_match_latches_the_same_choice() {
     assert!(
         matches!(
             state.waiting_for,
-            WaitingFor::BetweenGamesSideboard { player: P0, .. }
+            WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P0)
         ),
         "{:?}",
         state.waiting_for

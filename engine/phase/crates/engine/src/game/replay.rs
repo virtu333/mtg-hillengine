@@ -1718,7 +1718,8 @@ mod tests {
             },
         );
         for _ in 0..2 {
-            let seat = live.waiting_for.acting_player().unwrap();
+            // Both seats board at once (fork); take them in seat order.
+            let seat = live.waiting_for.acting_players()[0];
             let action = GameAction::SubmitSideboard {
                 main: vec![DeckCardCount {
                     name: if seat == PlayerId(0) {
@@ -1810,7 +1811,7 @@ mod tests {
                 },
             );
             for (seat, land) in [(PlayerId(0), "Plains"), (PlayerId(1), "Island")] {
-                assert_eq!(live.waiting_for.acting_player(), Some(seat));
+                assert_eq!(live.waiting_for.acting_players().first(), Some(&seat));
                 record_choice(
                     &mut live,
                     &mut log,

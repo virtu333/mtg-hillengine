@@ -8,6 +8,7 @@
  */
 import type { Deck, Id } from './model.ts';
 import type { Record3 } from './stats.ts';
+import { FORMATS } from './legality.ts';
 
 export interface Interval { p: number; lo: number; hi: number }
 
@@ -42,6 +43,8 @@ export interface SimControlIn { deck: string; hash: string; pilot: string; games
 
 export interface SimReport {
   tool: { name: string; version: string };
+  /** The format every study was played in. Reports without it are Standard (hillsim plays Standard only). */
+  format?: string;
   engine: { name: string; version: string };
   studies: SimStudyIn[];
   controls: SimControlIn[];
@@ -52,6 +55,8 @@ export interface SimStudy {
   id: Id;
   /** The simulator's study id: a hash of decks, pilots, seeds and engine version. */
   studyId: string;
+  /** Both lists are decks of this format. Unset on studies stored before formats were recorded: Standard. */
+  format?: string;
   tool: { name: string; version: string };
   engine: { name: string; version: string };
   aVersionId: Id;
@@ -87,6 +92,7 @@ export function validateSimReport(r: any): string[] {
   const p: string[] = [];
   if (!r || typeof r !== 'object') return ['Body must be a JSON object.'];
   if (!str(r.engine?.name) || !str(r.engine?.version)) p.push('engine.name and engine.version are required.');
+  if (r.format !== undefined && !(typeof r.format === 'string' && Object.hasOwn(FORMATS, r.format))) p.push(`format must be one of ${Object.keys(FORMATS).join(', ')}.`);
   if (!Array.isArray(r.studies) || !r.studies.length) p.push('studies must be a non-empty array.');
   else r.studies.forEach((s: any, i: number) => {
     const at = `studies[${i}]`;
@@ -151,14 +157,16 @@ const mp = (r: Record3) => (r.w + r.l + r.d ? (3 * r.w + r.d) / (r.w + r.l + r.d
  * in a shown study is a row. Pilot setups are never mixed in one grid; `pilot` picks one, and the
  * default is the one with the most studies.
  */
-export function buildSimMatrix(decks: Deck[], versions: { id: Id; deckId: Id }[], all: SimStudy[], pilot?: string): SimMatrix {
+export function buildSimMatrix(decks: Deck[], versions: { id: Id; deckId: Id }[], studiesAll: SimStudy[], pilot?: string, format = 'standard'): SimMatrix {
+  const deckOf = new Map(versions.map((v) => [v.id, v.deckId]));
+  const dById = new Map(decks.map((d) => [d.id, d]));
+  const inFormat = (versionId: Id) => dById.get(deckOf.get(versionId) ?? '')?.format === format;
+  const all = studiesAll.filter((s) => (s.format ?? 'standard') === format && inFormat(s.aVersionId) && inFormat(s.bVersionId));
   const counts = new Map<string, number>();
   for (const s of all) counts.set(pilotKey(s), (counts.get(pilotKey(s)) ?? 0) + 1);
   const pilots = [...counts.keys()].sort((x, y) => counts.get(y)! - counts.get(x)! || x.localeCompare(y));
   const chosen = pilot && counts.has(pilot) ? pilot : pilots[0] ?? '';
   const studies = all.filter((s) => pilotKey(s) === chosen);
-  const deckOf = new Map(versions.map((v) => [v.id, v.deckId]));
-  const dById = new Map(decks.map((d) => [d.id, d]));
   const rows = new Map<Id, Record<Id, SimCell>>();
   const sorted = [...studies].sort((x, y) => x.receivedAt.localeCompare(y.receivedAt));
   for (const s of sorted) {

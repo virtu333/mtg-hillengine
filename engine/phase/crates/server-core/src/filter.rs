@@ -295,11 +295,14 @@ mod tests {
         // live, their pool survives the projection — it is what the prompt is
         // answered from — and every other seat's stays blank.
         state.waiting_for = WaitingFor::BetweenGamesSideboard {
-            player: PlayerId(0),
+            pending: vec![engine::types::game_state::SideboardPendingEntry {
+                player: PlayerId(0),
+                min_main_deck_size: 0,
+                max_sideboard_size: Some(15),
+            }],
             game_number: 2,
             score: MatchScore::default(),
-            min_main_deck_size: 0,
-            max_sideboard_size: Some(15),
+            play_draw_chooser: None,
         };
         let filtered = filter_state_for_player(&state, PlayerId(0));
         let own = filtered
