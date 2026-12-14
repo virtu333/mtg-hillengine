@@ -114,6 +114,9 @@ impl AiDifficulty {
     pub fn from_label(label: &str) -> AiDifficulty {
         // Trim first: transport boundaries (config files, CLI args via ai_duel)
         // may carry surrounding whitespace.
+        // Fork: options after a `+` (hand reading, see
+        // `crate::hand_reading::LabelOptions`) do not change the difficulty.
+        let label = label.split('+').next().unwrap_or(label);
         match label.trim().to_lowercase().as_str() {
             "veryeasy" => AiDifficulty::VeryEasy,
             // A goldfish seat (see `goldfish`) answers its few remaining
@@ -1430,8 +1433,27 @@ pub struct AiConfig {
     pub archetype_multipliers: ArchetypeMultipliers,
     pub policy_penalties: PolicyPenalties,
     pub execution_mode: ExecutionMode,
+    /// Fork: `None` is upstream's perfect-information play. `Some` makes the
+    /// AI decide inside sampled worlds built from public information and the
+    /// opponents' decklists (`crate::hand_reading`).
+    pub hand_reading: Option<crate::hand_reading::HandReading>,
+    /// Fork: the belief built for the decision in progress. Set by the chooser
+    /// at the start of each decision when `hand_reading` is on; never set by
+    /// callers.
+    pub belief: Option<std::sync::Arc<crate::hand_reading::Belief>>,
     /// Number of players in the game (used for search budget scaling).
     pub player_count: u8,
+}
+
+impl AiConfig {
+    /// Fork: turn perfect information off and read hands at `strength`
+    /// (0.0 to 1.0). `samples` is the number of sampled worlds the search
+    /// averages over; 0 decides in one sampled world.
+    pub fn with_hand_reading(mut self, strength: f32, samples: u32) -> Self {
+        self.hand_reading = Some(crate::hand_reading::HandReading::new(strength));
+        self.search.determinization_samples = samples;
+        self
+    }
 }
 
 impl Default for AiConfig {
@@ -1643,6 +1665,8 @@ pub fn create_config(difficulty: AiDifficulty, platform: Platform) -> AiConfig {
         policy_penalties: PolicyPenalties::default(),
         execution_mode: ExecutionMode::Interactive,
         player_count: 2,
+        hand_reading: None,
+        belief: None,
     };
 
     // WASM platform constraints: reduce search budgets. AI computation runs in

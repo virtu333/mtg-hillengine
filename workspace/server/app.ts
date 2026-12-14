@@ -7,7 +7,7 @@ import type { CardIndex, CardInfo } from '../shared/cards.ts';
 import { canonicalDeck, diffDecks, exportArena, exportMtgo, parseDecklist, resolveNames, count, type DeckLists } from '../shared/decklist.ts';
 import { checkDeck, FORMATS } from '../shared/legality.ts';
 import { compileGuide, type GuideBranch } from '../shared/guide.ts';
-import { phaseDeckName, phaseStartUrl, playableInPhase } from '../shared/phase.ts';
+import { PLAY_READS, phaseDeckName, phaseStartUrl, playableInPhase } from '../shared/phase.ts';
 import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, sessionFormat } from '../shared/analytics.ts';
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { boardMode, buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
@@ -390,6 +390,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const mode = b.mode === 'practice' || b.mode === 'question' ? b.mode : 'counted';
     const opponent = b.opponent === 'bot' || b.opponent === 'goldfish' ? b.opponent : 'teammate';
     const match = b.match === 'bo1' ? 'bo1' : 'bo3';
+    const read = PLAY_READS.find((r) => r === b.read);
     const q = mode === 'question' ? mustGet<Question>('questions', b.questionId, 'Question') : undefined;
     // The game client plays Standard only. Refuse other formats rather than open a Standard deck that shares the name.
     if (deck.archived) throw bad(`${deck.name} is archived.`);
@@ -399,7 +400,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const player = c.get('player')?.name as string | undefined;
     // Games against the bot are never reported, so only a teammate game leaves an intent to file by.
     if (player && opponent === 'teammate') store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), createdAt: now() } satisfies PlayIntent);
-    return c.json({ url: auth?.gameUrl ? phaseStartUrl(auth.gameUrl, entry.name, { format: deck.format, versionId: v.id, opponent, match }) : null, deckName: entry.name, recorded: !!player && opponent === 'teammate' });
+    return c.json({ url: auth?.gameUrl ? phaseStartUrl(auth.gameUrl, entry.name, { format: deck.format, versionId: v.id, opponent, match, read }) : null, deckName: entry.name, recorded: !!player && opponent === 'teammate' });
   });
 
   // ---------- sessions and matches ----------

@@ -1,0 +1,1114 @@
+//! Fork: hand reading — a belief over an opponent's hidden hand built from
+//! public observations only.
+//!
+//! Upstream Phase searches with perfect information (`determinization_samples`
+//! is 0 in every preset), so its AI reads the human's real hand and library.
+//! With [`HandReading`] set on an `AiConfig`, the AI instead decides inside a
+//! *sampled world*: the real state with every card the AI cannot know replaced
+//! by a draw from the opponent's known decklist (`determinize`), weighted by
+//! what the opponent's play so far says about their hand.
+//!
+//! What is read, and only this (all public, CR 400.2 / CR 402.1 / CR 401.3):
+//! the active player's step, hand and library sizes, land drops, which lands
+//! they control and whether those are tapped, and what is in public zones.
+//! The log never stores an identity from a hidden zone.
+//!
+//! Evidence, per completed turn of an opponent seen through its end step:
+//!
+//! * **No land drop.** A player who skipped a land drop probably holds no land.
+//! * **Unspent mana.** Mana left untapped at end of turn, with a sorcery-speed
+//!   card in the deck it could have cast (cost and colours fit), is evidence the
+//!   player does not hold that card. "Mono-Green played a Forest and passed"
+//!   lowers the chance they hold a one-drop elf. Instants and flash cards give
+//!   no evidence here: holding mana up for them is normal.
+//! * **Tapped land drop.** Playing a land that enters tapped on a turn where an
+//!   untapped land would have let a one-mana-more play happen is weaker
+//!   evidence against those plays, and against instants they would have wanted
+//!   mana open for.
+//! * **Keep.** The opponent's kept opening hand probably had a playable land
+//!   count; applied for the first few turns only.
+//!
+//! Each piece of evidence applies only to the hand cards that were already in
+//! hand at that time: hand size now minus cards that have left the library
+//! since (a conservative count, so evidence fades as the hand turns over). The
+//! hand is exchangeable from the observer's view, so the evidence is applied to
+//! the oldest slots of a sampled hand, which gives the right distribution over
+//! hand contents.
+//!
+//! [`HandReading::strength`] scales every likelihood: 0 samples hands from the
+//! decklist alone, 1 applies the full model. Likelihoods are never zero, since
+//! players misplay and hold cards for reasons the model cannot see.
+
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
+
+use rand::Rng;
+use rand_chacha::ChaCha20Rng;
+
+use engine::game::deck_loading::DeckEntry;
+use engine::types::card::CardFace;
+use engine::types::card_type::CoreType;
+use engine::types::game_state::GameState;
+use engine::types::keywords::Keyword;
+use engine::types::mana::{ManaCost, ManaCostShard, ManaType};
+use engine::types::phase::Phase;
+use engine::types::player::PlayerId;
+use engine::types::zones::Zone;
+
+use crate::mana_colors::land_produced_color_types;
+use crate::policies::land_sequencing::object_enters_tapped_unconditionally;
+
+/// How strongly the AI reads its opponents' hands. Set on `AiConfig` to turn
+/// perfect-information play off. Named levels: [`HandReading::COUNTS`] (deck
+/// and card counts only), [`HandReading::STANDARD`] (behaviour at a
+/// square-root discount), [`HandReading::FULL`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandReading {
+    /// 0.0 (decklist only, no inference) to 1.0 (full model).
+    pub strength: f32,
+    /// What the AI knows about its opponents' decklists.
+    pub decklists: DecklistKnowledge,
+}
+
+/// Open or closed decklists (tournament setting). Either way the AI never sees
+/// an opponent's sideboarding choices.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub enum DecklistKnowledge {
+    /// Open decklists: the opponent's registered main deck is known (game 1's
+    /// list; cards seen later that are not in it are allowed for).
+    #[default]
+    Open,
+    /// Closed decklists: the opponent is on one of these lists, weighted by
+    /// each list's prior and by how well it explains the cards seen so far.
+    Closed(Arc<Vec<CandidateList>>),
+}
+
+/// One possible opponent list under closed decklists (a gauntlet or meta deck).
+#[derive(Debug, Clone, PartialEq)]
+pub struct CandidateList {
+    pub name: String,
+    pub main: Vec<DeckEntry>,
+    /// Prior weight (for example metagame share). Need not sum to one.
+    pub weight: f64,
+}
+
+impl HandReading {
+    pub const COUNTS: f32 = 0.0;
+    pub const STANDARD: f32 = 0.5;
+    pub const FULL: f32 = 1.0;
+
+    pub fn new(strength: f32) -> Self {
+        Self {
+            strength: if strength.is_finite() {
+                strength.clamp(0.0, 1.0)
+            } else {
+                0.0
+            },
+            decklists: DecklistKnowledge::Open,
+        }
+    }
+
+    pub fn with_decklists(mut self, decklists: DecklistKnowledge) -> Self {
+        self.decklists = decklists;
+        self
+    }
+}
+
+/// Fork: hand-reading options carried on an AI difficulty label, so every
+/// transport that passes the label (the WASM bridge and its scoring workers)
+/// carries them too. Format: `Medium+read=0.5+k=2+lists=closed`.
+/// `read` is the strength (`counts`, `standard`, `full` or a number), `k` the
+/// sampled worlds the search averages over, `lists` open or closed decklists.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct LabelOptions {
+    pub strength: Option<f32>,
+    pub samples: u32,
+    pub closed_lists: bool,
+}
+
+impl LabelOptions {
+    pub fn parse(label: &str) -> Self {
+        let mut options = Self::default();
+        for part in label.split('+').skip(1) {
+            let Some((key, value)) = part.split_once('=') else {
+                continue;
+            };
+            match key.trim() {
+                "read" => {
+                    options.strength = match value.trim() {
+                        "counts" => Some(HandReading::COUNTS),
+                        "standard" => Some(HandReading::STANDARD),
+                        "full" => Some(HandReading::FULL),
+                        other => other.parse().ok(),
+                    }
+                }
+                "k" => options.samples = value.trim().parse().unwrap_or(0),
+                "lists" => options.closed_lists = value.trim() == "closed",
+                _ => {}
+            }
+        }
+        options
+    }
+
+    /// Apply to `config`; `closed` supplies the candidate lists when the label
+    /// asks for closed decklists (none known: the AI falls back to open).
+    pub fn apply(
+        self,
+        config: crate::config::AiConfig,
+        closed: Option<Arc<Vec<CandidateList>>>,
+    ) -> crate::config::AiConfig {
+        let Some(strength) = self.strength else {
+            return config;
+        };
+        let mut config = config.with_hand_reading(strength, self.samples);
+        if let (true, Some(lists), Some(reading)) =
+            (self.closed_lists, closed, config.hand_reading.as_mut())
+        {
+            reading.decklists = DecklistKnowledge::Closed(lists);
+        }
+        config
+    }
+}
+
+/// Smallest likelihood any one piece of evidence can assign to a card.
+const LIKELIHOOD_FLOOR: f64 = 0.03;
+/// Chance a player holding a land makes their land drop.
+const LAND_DROP_RATE: f64 = 0.92;
+/// Chance a player casts a castable sorcery-speed permanent rather than pass.
+const PERMANENT_PLAY_RATE: f64 = 0.8;
+/// The same for a sorcery, which often waits for a target or a better turn.
+const SORCERY_PLAY_RATE: f64 = 0.4;
+/// Discount for evidence read off a tapped land drop (two cards are involved:
+/// the play and the untapped land that would have enabled it).
+const TAPPED_LAND_DISCOUNT: f64 = 0.5;
+/// Chance an instant the player wanted mana open for would have changed a
+/// tapped land drop.
+const TAPPED_LAND_INSTANT_RATE: f64 = 0.25;
+/// Keep evidence is read only through this turn.
+const KEEP_EVIDENCE_LAST_TURN: u32 = 5;
+/// Candidate hands drawn per sample when the keep check reweights them.
+const KEEP_RESAMPLE_CANDIDATES: usize = 8;
+
+/// Colours as a bit set (W U B R G).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Colors(u8);
+
+impl Colors {
+    const ALL: Colors = Colors(0b1_1111);
+
+    fn bit(mana: ManaType) -> u8 {
+        match mana {
+            ManaType::White => 1,
+            ManaType::Blue => 2,
+            ManaType::Black => 4,
+            ManaType::Red => 8,
+            ManaType::Green => 16,
+            ManaType::Colorless => 0,
+        }
+    }
+
+    fn insert(&mut self, mana: ManaType) {
+        self.0 |= Self::bit(mana);
+    }
+
+    fn has(self, mana: ManaType) -> bool {
+        self.0 & Self::bit(mana) != 0
+    }
+
+    fn union(self, other: Colors) -> Colors {
+        Colors(self.0 | other.0)
+    }
+}
+
+/// The latest public snapshot of one player's own turn.
+#[derive(Debug, Clone)]
+struct TurnSnapshot {
+    phase: Phase,
+    hand_size: usize,
+    library_size: usize,
+    lands_played: u8,
+    untapped_lands: u32,
+    untapped_colors: Colors,
+    tapped_land_drop: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Opening {
+    kept: usize,
+    library_size: usize,
+}
+
+#[derive(Debug, Clone, Default)]
+struct PlayerLog {
+    turns: BTreeMap<u32, TurnSnapshot>,
+    opening: Option<Opening>,
+}
+
+/// Public observations of every player's turns, kept on the `AiSession` and
+/// updated at each decision of a hand-reading AI.
+#[derive(Debug, Clone, Default)]
+pub struct ObservationLog {
+    game: Option<(u8, u64)>,
+    players: HashMap<PlayerId, PlayerLog>,
+}
+
+impl ObservationLog {
+    /// Record what `state` shows publicly. Snapshots of the active player's
+    /// current turn are replaced by later ones; a takeback (the turn number
+    /// going back) or a new game drops what no longer happened.
+    pub fn observe(&mut self, state: &GameState) {
+        let game = (state.game_number, state.rng_seed);
+        if self.game != Some(game) {
+            self.game = Some(game);
+            self.players.clear();
+        }
+        let turn = state.turn_number;
+        for log in self.players.values_mut() {
+            log.turns.retain(|&t, _| t <= turn);
+        }
+
+        // CR 103.5: the kept hand size, read on turn 1 from public counts: every
+        // card a player owns outside the library and hand came from the opening
+        // hand or this turn's draw.
+        if turn <= 1 {
+            for player in &state.players {
+                let log = self.players.entry(player.id).or_default();
+                if log.opening.is_none() {
+                    let left_hand = public_cards_owned(state, player.id);
+                    let kept = (player.hand.len() + left_hand)
+                        .saturating_sub(player.cards_drawn_this_turn as usize);
+                    log.opening = Some(Opening {
+                        kept,
+                        library_size: state.library_of(player.id).len()
+                            + player.cards_drawn_this_turn as usize,
+                    });
+                }
+            }
+        }
+
+        let active = state.active_player;
+        let Some(player) = state.players.iter().find(|p| p.id == active) else {
+            return;
+        };
+        let mut untapped_lands = 0;
+        let mut untapped_colors = Colors::default();
+        let mut tapped_land_drop = false;
+        for id in state.battlefield.iter() {
+            let Some(obj) = state.objects.get(id) else {
+                continue;
+            };
+            if obj.controller != active
+                || obj.face_down
+                || !obj.card_types.core_types.contains(&CoreType::Land)
+            {
+                continue;
+            }
+            if obj.tapped {
+                // CR 305.1 + CR 614.12: this turn's land drop entered tapped.
+                if obj.entered_battlefield_turn == Some(turn)
+                    && object_enters_tapped_unconditionally(obj)
+                {
+                    tapped_land_drop = true;
+                }
+                continue;
+            }
+            untapped_lands += 1;
+            for mana in land_produced_color_types(&obj.card_types.subtypes, &obj.abilities) {
+                untapped_colors.insert(mana);
+            }
+        }
+        let snapshot = TurnSnapshot {
+            phase: state.phase,
+            hand_size: player.hand.len(),
+            library_size: state.library_of(active).len(),
+            lands_played: player.lands_played_this_turn,
+            untapped_lands,
+            untapped_colors,
+            tapped_land_drop,
+        };
+        self.players
+            .entry(active)
+            .or_default()
+            .turns
+            .insert(turn, snapshot);
+    }
+
+    /// The evidence this log holds about `player`'s current hand, as seen from
+    /// `state` (which must be the state the log was last updated with).
+    pub fn evidence_for(&self, state: &GameState, player: PlayerId) -> PlayerEvidence {
+        let mut evidence = PlayerEvidence::default();
+        let Some(log) = self.players.get(&player) else {
+            return evidence;
+        };
+        let Some(seat) = state.players.iter().find(|p| p.id == player) else {
+            return evidence;
+        };
+        let hand_now = seat.hand.len();
+        let library_now = state.library_of(player).len();
+        // Cards in hand now that were already in hand when the library held
+        // `library_then`: a lower bound, since every card that left the library
+        // since may have gone to the hand.
+        let old_slots = |hand_then: usize, library_then: usize| {
+            hand_now
+                .saturating_sub(library_then.saturating_sub(library_now))
+                .min(hand_then)
+        };
+
+        for (&turn, snap) in &log.turns {
+            // Only completed turns seen through the end step: a snapshot taken
+            // earlier cannot tell a non-play from a play still to come.
+            if turn >= state.turn_number || !matches!(snap.phase, Phase::End | Phase::Cleanup)
+            {
+                continue;
+            }
+            let slots = old_slots(snap.hand_size, snap.library_size);
+            if slots == 0 {
+                continue;
+            }
+            if snap.lands_played == 0 {
+                evidence.items.push(Evidence {
+                    old_slots: slots,
+                    kind: EvidenceKind::NoLandDrop,
+                });
+            }
+            evidence.items.push(Evidence {
+                old_slots: slots,
+                kind: EvidenceKind::UnspentMana {
+                    mana: snap.untapped_lands,
+                    colors: snap.untapped_colors,
+                },
+            });
+            if snap.tapped_land_drop {
+                evidence.items.push(Evidence {
+                    old_slots: slots,
+                    kind: EvidenceKind::TappedLandDrop {
+                        mana: snap.untapped_lands + 1,
+                        colors: snap.untapped_colors,
+                    },
+                });
+            }
+        }
+
+        if state.turn_number <= KEEP_EVIDENCE_LAST_TURN {
+            if let Some(opening) = log.opening {
+                let slots = old_slots(opening.kept, opening.library_size);
+                if slots > 0 && opening.kept > 0 {
+                    evidence.keep = Some(KeepEvidence {
+                        old_slots: slots,
+                        kept: opening.kept,
+                        lands_played: lands_owned_in_play(state, player),
+                    });
+                }
+            }
+        }
+        evidence
+    }
+}
+
+/// Non-token cards `player` owns on the battlefield, in graveyards, in exile
+/// or on the stack (CR 400.2: all public zones).
+fn public_cards_owned(state: &GameState, player: PlayerId) -> usize {
+    state
+        .objects
+        .values()
+        .filter(|obj| {
+            obj.owner == player
+                && !obj.is_token
+                && matches!(
+                    obj.zone,
+                    Zone::Battlefield | Zone::Graveyard | Zone::Exile | Zone::Stack
+                )
+        })
+        .count()
+}
+
+fn lands_owned_in_play(state: &GameState, player: PlayerId) -> usize {
+    state
+        .battlefield
+        .iter()
+        .filter_map(|id| state.objects.get(id))
+        .filter(|obj| {
+            obj.owner == player
+                && !obj.is_token
+                && !obj.face_down
+                && obj.card_types.core_types.contains(&CoreType::Land)
+        })
+        .count()
+}
+
+#[derive(Debug, Clone)]
+enum EvidenceKind {
+    NoLandDrop,
+    UnspentMana { mana: u32, colors: Colors },
+    TappedLandDrop { mana: u32, colors: Colors },
+}
+
+#[derive(Debug, Clone)]
+struct Evidence {
+    /// How many of the oldest hand slots were in hand when this was seen.
+    old_slots: usize,
+    kind: EvidenceKind,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct KeepEvidence {
+    old_slots: usize,
+    kept: usize,
+    lands_played: usize,
+}
+
+/// Everything read about one opponent's hand, ready for sampling.
+#[derive(Debug, Clone, Default)]
+pub struct PlayerEvidence {
+    items: Vec<Evidence>,
+    keep: Option<KeepEvidence>,
+}
+
+impl PlayerEvidence {
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty() && self.keep.is_none()
+    }
+
+    pub fn len(&self) -> usize {
+        self.items.len() + usize::from(self.keep.is_some())
+    }
+
+    /// The evidence as it applies to the unknown slots once `known` of the
+    /// oldest hand cards are known exactly.
+    fn minus_known(&self, known: usize) -> PlayerEvidence {
+        let items = self
+            .items
+            .iter()
+            .filter(|item| item.old_slots > known)
+            .map(|item| Evidence {
+                old_slots: item.old_slots - known,
+                kind: item.kind.clone(),
+            })
+            .collect();
+        let keep = self.keep.filter(|keep| keep.old_slots > known).map(|keep| KeepEvidence {
+            old_slots: keep.old_slots - known,
+            ..keep
+        });
+        PlayerEvidence { items, keep }
+    }
+}
+
+/// The belief the AI decides under: evidence per opponent and the strength it
+/// is read at.
+#[derive(Debug, Clone, Default)]
+pub struct Belief {
+    pub strength: f64,
+    players: HashMap<PlayerId, PlayerEvidence>,
+    /// Closed decklists: posterior over candidate lists per opponent.
+    decks: HashMap<PlayerId, Vec<(Arc<CandidateList>, f64)>>,
+}
+
+/// Chance a card seen in play is a flex or sideboard card the candidate list
+/// does not contain, per copy beyond the list's count.
+const OFF_LIST_COPY_RATE: f64 = 0.02;
+
+/// ln C(n, k).
+fn ln_choose(n: u32, k: u32) -> f64 {
+    (0..k).map(|i| f64::from(n - i).ln() - f64::from(i + 1).ln()).sum()
+}
+
+/// Posterior over `candidates` given the card names seen from the opponent's
+/// deck: prior × multivariate hypergeometric chance of the seen cards, with a
+/// small rate for copies a list does not contain.
+fn deck_posterior(candidates: &[CandidateList], seen: &[String]) -> Vec<(Arc<CandidateList>, f64)> {
+    let mut seen_counts: HashMap<&str, u32> = HashMap::new();
+    for name in seen {
+        *seen_counts.entry(name.as_str()).or_default() += 1;
+    }
+    let total_seen: u32 = seen_counts.values().sum();
+    let logs: Vec<f64> = candidates
+        .iter()
+        .map(|list| {
+            let size: u32 = list.main.iter().map(|e| e.count).sum();
+            let mut ln = list.weight.max(1e-9).ln();
+            for (name, &k) in &seen_counts {
+                let n: u32 = list
+                    .main
+                    .iter()
+                    .filter(|e| e.card.name == *name)
+                    .map(|e| e.count)
+                    .sum();
+                let fits = k.min(n);
+                ln += ln_choose(n, fits);
+                ln += f64::from(k - fits) * OFF_LIST_COPY_RATE.ln();
+            }
+            ln - ln_choose(size.max(total_seen), total_seen)
+        })
+        .collect();
+    let max = logs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let weights: Vec<f64> = logs.iter().map(|l| (l - max).exp()).collect();
+    let sum: f64 = weights.iter().sum();
+    candidates
+        .iter()
+        .zip(weights)
+        .map(|(list, w)| (Arc::new(list.clone()), if sum > 0.0 { w / sum } else { 0.0 }))
+        .collect()
+}
+
+impl Belief {
+    /// Build the belief for `observer` from the session's log.
+    pub fn build(
+        log: &ObservationLog,
+        state: &GameState,
+        observer: PlayerId,
+        reading: &HandReading,
+    ) -> Self {
+        let opponents: Vec<PlayerId> = state
+            .players
+            .iter()
+            .map(|p| p.id)
+            .filter(|&p| p != observer)
+            .collect();
+        let players = opponents
+            .iter()
+            .map(|&p| (p, log.evidence_for(state, p)))
+            .collect();
+        let decks = match &reading.decklists {
+            DecklistKnowledge::Open => HashMap::new(),
+            DecklistKnowledge::Closed(candidates) if candidates.is_empty() => HashMap::new(),
+            DecklistKnowledge::Closed(candidates) => {
+                let known = crate::determinize::known_ids_for(state, observer);
+                opponents
+                    .iter()
+                    .map(|&p| {
+                        let seen = crate::deck_knowledge::public_card_names(state, p, &known);
+                        (p, deck_posterior(candidates, &seen))
+                    })
+                    .collect()
+            }
+        };
+        Self {
+            strength: f64::from(reading.strength),
+            players,
+            decks,
+        }
+    }
+
+    /// The posterior over candidate lists for `player` under closed
+    /// decklists, most likely first; empty under open decklists.
+    pub fn deck_posterior(&self, player: PlayerId) -> Vec<(&str, f64)> {
+        let mut out: Vec<(&str, f64)> = self
+            .decks
+            .get(&player)
+            .map(|d| d.iter().map(|(l, w)| (l.name.as_str(), *w)).collect())
+            .unwrap_or_default();
+        out.sort_by(|a, b| b.1.total_cmp(&a.1));
+        out
+    }
+
+    /// The decklist to build `player`'s unknown cards from in one sampled
+    /// world: a draw from the closed-list posterior, or `None` to use the
+    /// registered list (open decklists).
+    pub fn sample_decklist(
+        &self,
+        player: PlayerId,
+        rng: &mut ChaCha20Rng,
+    ) -> Option<Arc<CandidateList>> {
+        let decks = self.decks.get(&player).filter(|d| !d.is_empty())?;
+        let mut target = rng.random::<f64>();
+        for (list, weight) in decks {
+            if target < *weight {
+                return Some(Arc::clone(list));
+            }
+            target -= weight;
+        }
+        decks.last().map(|(list, _)| Arc::clone(list))
+    }
+
+    pub fn evidence(&self, player: PlayerId) -> Option<&PlayerEvidence> {
+        self.players.get(&player)
+    }
+
+    /// Choose `hand_slots` cards out of `pool` for an opponent's unknown hand
+    /// slots (oldest slot first), removing them from `pool`. Without evidence
+    /// (or at strength 0) this is a uniform draw, as plain determinization.
+    /// `known_in_hand` counts the opponent's hand cards the AI already knows
+    /// (revealed by Thoughtseize, Duress and the like; CR 701.20a). Those are
+    /// kept exactly and are the oldest cards in hand, so each piece of evidence
+    /// covers that many fewer unknown slots: a read made before a reveal never
+    /// lands on a card drawn after it.
+    pub fn sample_hand(
+        &self,
+        player: PlayerId,
+        pool: &mut Vec<CardFace>,
+        hand_slots: usize,
+        known_in_hand: usize,
+        rng: &mut ChaCha20Rng,
+    ) -> Vec<CardFace> {
+        let hand_slots = hand_slots.min(pool.len());
+        let evidence = self.players.get(&player).map(|e| e.minus_known(known_in_hand));
+        let Some(evidence) = evidence.filter(|e| !e.is_empty() && self.strength > 0.0) else {
+            return draw_uniform(pool, hand_slots, rng);
+        };
+        // Per-card likelihood under each piece of evidence, computed once.
+        let likelihoods: Vec<Vec<f64>> = evidence
+            .items
+            .iter()
+            .map(|item| {
+                pool.iter()
+                    .map(|face| likelihood(face, &item.kind, self.strength))
+                    .collect()
+            })
+            .collect();
+
+        let Some(keep) = evidence.keep else {
+            return draw_weighted(pool, hand_slots, &evidence.items, &likelihoods, rng);
+        };
+        // Sampling-importance-resampling for the keep check, which depends on
+        // the hand's land count as a whole rather than on single cards.
+        let mut best: Option<(Vec<usize>, f64)> = None;
+        let mut total = 0.0;
+        for _ in 0..KEEP_RESAMPLE_CANDIDATES {
+            let picks = pick_weighted(pool.len(), hand_slots, &evidence.items, &likelihoods, rng);
+            let lands = picks
+                .iter()
+                .take(keep.old_slots)
+                .filter(|&&i| is_land(&pool[i]))
+                .count();
+            let weight = keep_weight(lands + keep.lands_played, keep.kept, self.strength);
+            total += weight;
+            if best.is_none() || rng.random::<f64>() * total < weight {
+                best = Some((picks, weight));
+            }
+        }
+        let picks = best.map(|(picks, _)| picks).unwrap_or_default();
+        take_picks(pool, picks)
+    }
+}
+
+fn draw_uniform(pool: &mut Vec<CardFace>, n: usize, rng: &mut ChaCha20Rng) -> Vec<CardFace> {
+    let mut picks = Vec::with_capacity(n);
+    let mut remaining: Vec<usize> = (0..pool.len()).collect();
+    for _ in 0..n {
+        let at = rng.random_range(0..remaining.len());
+        picks.push(remaining.swap_remove(at));
+    }
+    take_picks(pool, picks)
+}
+
+fn draw_weighted(
+    pool: &mut Vec<CardFace>,
+    n: usize,
+    items: &[Evidence],
+    likelihoods: &[Vec<f64>],
+    rng: &mut ChaCha20Rng,
+) -> Vec<CardFace> {
+    let picks = pick_weighted(pool.len(), n, items, likelihoods, rng);
+    take_picks(pool, picks)
+}
+
+/// Sequential weighted draw without replacement: slot `j` weighs each card by
+/// the evidence seen while slot `j` was in hand.
+fn pick_weighted(
+    pool_len: usize,
+    n: usize,
+    items: &[Evidence],
+    likelihoods: &[Vec<f64>],
+    rng: &mut ChaCha20Rng,
+) -> Vec<usize> {
+    let mut taken = vec![false; pool_len];
+    let mut picks = Vec::with_capacity(n);
+    let mut weights = vec![0.0; pool_len];
+    for slot in 0..n {
+        let mut total = 0.0;
+        for (i, weight) in weights.iter_mut().enumerate() {
+            *weight = if taken[i] {
+                0.0
+            } else {
+                items
+                    .iter()
+                    .zip(likelihoods)
+                    .filter(|(item, _)| slot < item.old_slots)
+                    .map(|(_, lik)| lik[i])
+                    .product()
+            };
+            total += *weight;
+        }
+        if total <= 0.0 {
+            break;
+        }
+        let mut target = rng.random::<f64>() * total;
+        let mut chosen = None;
+        for (i, &weight) in weights.iter().enumerate() {
+            if weight <= 0.0 {
+                continue;
+            }
+            chosen = Some(i);
+            if target < weight {
+                break;
+            }
+            target -= weight;
+        }
+        let Some(chosen) = chosen else { break };
+        taken[chosen] = true;
+        picks.push(chosen);
+    }
+    picks
+}
+
+/// Remove `picks` from `pool`, returning those faces in pick order.
+fn take_picks(pool: &mut Vec<CardFace>, picks: Vec<usize>) -> Vec<CardFace> {
+    let mut slots: Vec<Option<CardFace>> = std::mem::take(pool).into_iter().map(Some).collect();
+    let hand = picks.iter().filter_map(|&i| slots[i].take()).collect();
+    *pool = slots.into_iter().flatten().collect();
+    hand
+}
+
+fn is_land(face: &CardFace) -> bool {
+    face.card_type.core_types.contains(&CoreType::Land)
+}
+
+/// CR 307.1 + CR 702.8a: cast only at sorcery speed (main phase, empty stack).
+fn is_sorcery_speed(face: &CardFace) -> bool {
+    !face.card_type.core_types.contains(&CoreType::Instant)
+        && !face.keywords.iter().any(|k| matches!(k, Keyword::Flash))
+}
+
+fn is_permanent_spell(face: &CardFace) -> bool {
+    face.card_type.core_types.iter().any(|t| {
+        matches!(
+            t,
+            CoreType::Creature
+                | CoreType::Artifact
+                | CoreType::Enchantment
+                | CoreType::Planeswalker
+                | CoreType::Battle
+        )
+    })
+}
+
+/// Whether `cost` could be paid from `mana` untapped lands of `colors`
+/// (CR 202.1). Hybrid shards need either colour; Phyrexian shards can be paid
+/// with life; X counts as zero.
+fn castable_with(cost: &ManaCost, mana: u32, colors: Colors) -> bool {
+    let ManaCost::Cost { shards, generic } = cost else {
+        // No printed cost (or a cost defined elsewhere): not a normal cast.
+        return false;
+    };
+    let mut needed = *generic;
+    for shard in shards {
+        use ManaCostShard as S;
+        use ManaType as M;
+        let ok = match shard {
+            S::White => colors.has(M::White),
+            S::Blue => colors.has(M::Blue),
+            S::Black => colors.has(M::Black),
+            S::Red => colors.has(M::Red),
+            S::Green => colors.has(M::Green),
+            S::WhiteBlue | S::ColorlessWhite => colors.has(M::White) || colors.has(M::Blue),
+            S::WhiteBlack => colors.has(M::White) || colors.has(M::Black),
+            S::BlueBlack => colors.has(M::Blue) || colors.has(M::Black),
+            S::BlueRed => colors.has(M::Blue) || colors.has(M::Red),
+            S::BlackRed => colors.has(M::Black) || colors.has(M::Red),
+            S::BlackGreen => colors.has(M::Black) || colors.has(M::Green),
+            S::RedWhite => colors.has(M::Red) || colors.has(M::White),
+            S::RedGreen => colors.has(M::Red) || colors.has(M::Green),
+            S::GreenWhite => colors.has(M::Green) || colors.has(M::White),
+            S::GreenBlue => colors.has(M::Green) || colors.has(M::Blue),
+            S::X => continue,
+            _ => true,
+        };
+        if !ok {
+            return false;
+        }
+        needed += match shard {
+            S::TwoWhite | S::TwoBlue | S::TwoBlack | S::TwoRed | S::TwoGreen => 1,
+            S::PhyrexianWhite
+            | S::PhyrexianBlue
+            | S::PhyrexianBlack
+            | S::PhyrexianRed
+            | S::PhyrexianGreen => 0,
+            _ => 1,
+        };
+    }
+    needed <= mana
+}
+
+fn has_x(cost: &ManaCost) -> bool {
+    matches!(cost, ManaCost::Cost { shards, .. } if shards.contains(&ManaCostShard::X))
+}
+
+/// P(observation | the player held `face` then), scaled by `strength`.
+fn likelihood(face: &CardFace, kind: &EvidenceKind, strength: f64) -> f64 {
+    let rate = match kind {
+        EvidenceKind::NoLandDrop => {
+            if is_land(face) {
+                LAND_DROP_RATE
+            } else {
+                0.0
+            }
+        }
+        EvidenceKind::UnspentMana { mana, colors } => {
+            if is_land(face) || !is_sorcery_speed(face) || !castable_with(&face.mana_cost, *mana, *colors)
+            {
+                0.0
+            } else {
+                spell_play_rate(face)
+            }
+        }
+        EvidenceKind::TappedLandDrop { mana, colors } => {
+            // Only plays the extra (untapped) land would have enabled; the
+            // unspent-mana evidence already covers cheaper ones. The missing
+            // land could have made any colour the deck plays.
+            let widened = colors.union(Colors::ALL);
+            if is_land(face) || !castable_with(&face.mana_cost, *mana, widened) {
+                0.0
+            } else if !is_sorcery_speed(face) {
+                TAPPED_LAND_INSTANT_RATE
+            } else if face.mana_cost.mana_value() == *mana {
+                spell_play_rate(face) * TAPPED_LAND_DISCOUNT
+            } else {
+                0.0
+            }
+        }
+    };
+    // Behavioural evidence is tempered by raising it to `strength` (β): 0
+    // ignores it, 0.5 is a square-root discount, 1 applies it in full.
+    (1.0 - rate).max(LIKELIHOOD_FLOOR).powf(strength)
+}
+
+fn spell_play_rate(face: &CardFace) -> f64 {
+    let base = if is_permanent_spell(face) {
+        PERMANENT_PLAY_RATE
+    } else {
+        SORCERY_PLAY_RATE
+    };
+    if has_x(&face.mana_cost) {
+        base * 0.5
+    } else {
+        base
+    }
+}
+
+/// P(keep | the kept hand had `lands` lands of `kept` cards), scaled by
+/// `strength`. Players keep two to four lands in seven, and a little wider
+/// after a mulligan (CR 103.5).
+fn keep_weight(lands: usize, kept: usize, strength: f64) -> f64 {
+    let lands = lands.min(kept);
+    let raw = match (kept >= 7, lands) {
+        (_, 2..=4) => 1.0,
+        (true, 1) | (true, 5) => 0.35,
+        (false, 1) | (false, 5) => 0.6,
+        (_, 0) => 0.05,
+        _ => 0.12,
+    };
+    f64::powf(raw, strength)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rand::SeedableRng;
+
+    fn face(name: &str, types: &[CoreType], shards: Vec<ManaCostShard>, generic: u32) -> CardFace {
+        CardFace {
+            name: name.to_string(),
+            mana_cost: ManaCost::Cost { shards, generic },
+            card_type: engine::types::card_type::CardType {
+                core_types: types.to_vec(),
+                ..Default::default()
+            },
+            ..Default::default()
+        }
+    }
+
+    fn forest() -> CardFace {
+        let mut f = face("Forest", &[CoreType::Land], vec![], 0);
+        f.mana_cost = ManaCost::NoCost;
+        f.card_type.subtypes = vec!["Forest".to_string()];
+        f
+    }
+
+    fn elf() -> CardFace {
+        face("Elf", &[CoreType::Creature], vec![ManaCostShard::Green], 0)
+    }
+
+    fn bear() -> CardFace {
+        face("Bear", &[CoreType::Creature], vec![ManaCostShard::Green], 1)
+    }
+
+    fn green() -> Colors {
+        let mut c = Colors::default();
+        c.insert(ManaType::Green);
+        c
+    }
+
+    #[test]
+    fn unspent_mana_marks_down_only_castable_sorcery_speed_cards() {
+        let kind = EvidenceKind::UnspentMana {
+            mana: 1,
+            colors: green(),
+        };
+        assert!(likelihood(&elf(), &kind, 1.0) < 0.25);
+        assert_eq!(likelihood(&bear(), &kind, 1.0), 1.0);
+        assert_eq!(likelihood(&forest(), &kind, 1.0), 1.0);
+        let mut flash_elf = elf();
+        flash_elf.keywords.push(Keyword::Flash);
+        assert_eq!(likelihood(&flash_elf, &kind, 1.0), 1.0);
+        // Strength 0 reads nothing.
+        assert_eq!(likelihood(&elf(), &kind, 0.0), 1.0);
+        // A colour the lands cannot make blocks the inference.
+        let blue = face("Sprite", &[CoreType::Creature], vec![ManaCostShard::Blue], 0);
+        assert_eq!(likelihood(&blue, &kind, 1.0), 1.0);
+    }
+
+    #[test]
+    fn no_land_drop_marks_down_lands() {
+        let kind = EvidenceKind::NoLandDrop;
+        assert!(likelihood(&forest(), &kind, 1.0) < 0.1);
+        assert_eq!(likelihood(&elf(), &kind, 1.0), 1.0);
+    }
+
+    #[test]
+    fn evidence_shifts_sampled_hands_away_from_unplayed_one_drops() {
+        // 4 elves, 4 bears, 12 forests; the opponent kept 1 card through a turn
+        // where it left a Forest untapped.
+        let mut base = Vec::new();
+        for _ in 0..4 {
+            base.push(elf());
+            base.push(bear());
+        }
+        for _ in 0..12 {
+            base.push(forest());
+        }
+        let mut belief = Belief {
+            strength: 1.0,
+            players: HashMap::new(),
+        };
+        belief.players.insert(
+            PlayerId(1),
+            PlayerEvidence {
+                items: vec![Evidence {
+                    old_slots: 1,
+                    kind: EvidenceKind::UnspentMana {
+                        mana: 1,
+                        colors: green(),
+                    },
+                }],
+                keep: None,
+            },
+        );
+        let mut rng = ChaCha20Rng::seed_from_u64(9);
+        let (mut elves_read, mut elves_uniform) = (0, 0);
+        for _ in 0..2000 {
+            let mut pool = base.clone();
+            let hand = belief.sample_hand(PlayerId(1), &mut pool, 1, 0, &mut rng);
+            assert_eq!(pool.len(), base.len() - 1);
+            elves_read += usize::from(hand[0].name == "Elf");
+            let mut pool = base.clone();
+            let hand = draw_uniform(&mut pool, 1, &mut rng);
+            elves_uniform += usize::from(hand[0].name == "Elf");
+        }
+        // Uniform: 4/20 = 20%. Read: 4*0.2 / (4*0.2 + 16) ~ 4.8%.
+        assert!(elves_uniform > 300, "{elves_uniform}");
+        assert!(elves_read < 160, "{elves_read}");
+    }
+
+    #[test]
+    fn evidence_applies_only_to_old_slots() {
+        let mut base = vec![elf(); 10];
+        base.extend(vec![forest(); 10]);
+        let mut belief = Belief {
+            strength: 1.0,
+            players: HashMap::new(),
+        };
+        belief.players.insert(
+            PlayerId(1),
+            PlayerEvidence {
+                items: vec![Evidence {
+                    old_slots: 1,
+                    kind: EvidenceKind::NoLandDrop,
+                }],
+                keep: None,
+            },
+        );
+        let mut rng = ChaCha20Rng::seed_from_u64(3);
+        let (mut old_lands, mut new_lands) = (0, 0);
+        for _ in 0..1000 {
+            let mut pool = base.clone();
+            let hand = belief.sample_hand(PlayerId(1), &mut pool, 2, 0, &mut rng);
+            old_lands += usize::from(is_land(&hand[0]));
+            new_lands += usize::from(is_land(&hand[1]));
+        }
+        assert!(old_lands < 150, "{old_lands}");
+        assert!(new_lands > 400, "{new_lands}");
+    }
+
+    #[test]
+    fn label_options_parse() {
+        let o = LabelOptions::parse("Medium+read=standard+k=2+lists=closed");
+        assert_eq!(o.strength, Some(0.5));
+        assert_eq!(o.samples, 2);
+        assert!(o.closed_lists);
+        assert_eq!(LabelOptions::parse("Medium").strength, None);
+        assert_eq!(
+            crate::config::AiDifficulty::from_label("Hard+read=full"),
+            crate::config::AiDifficulty::Hard
+        );
+    }
+
+    #[test]
+    fn closed_list_posterior_follows_seen_cards() {
+        let list = |name: &str, cards: &[(&str, u32)]| CandidateList {
+            name: name.to_string(),
+            main: cards
+                .iter()
+                .map(|(n, c)| DeckEntry {
+                    card: face(n, &[CoreType::Creature], vec![], 1),
+                    count: *c,
+                })
+                .collect(),
+            weight: 1.0,
+        };
+        let lists = vec![
+            list("Prowess", &[("Otter", 4), ("Island", 20), ("Bolt", 4)]),
+            list("Green", &[("Elf", 4), ("Forest", 24)]),
+        ];
+        let post = deck_posterior(&lists, &["Otter".to_string()]);
+        assert!(post[0].1 > 0.95, "{post:?}");
+        let none = deck_posterior(&lists, &[]);
+        assert!((none[0].1 - 0.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn revealed_cards_absorb_old_evidence() {
+        // The opponent's whole 2-card hand was revealed after a no-land-drop
+        // turn, then they drew one card: the read must not touch the new card.
+        let evidence = PlayerEvidence {
+            items: vec![Evidence {
+                old_slots: 2,
+                kind: EvidenceKind::NoLandDrop,
+            }],
+            keep: None,
+        };
+        assert!(evidence.minus_known(2).is_empty());
+        assert_eq!(evidence.minus_known(1).items[0].old_slots, 1);
+    }
+
+    #[test]
+    fn keep_weight_prefers_playable_land_counts() {
+        assert_eq!(keep_weight(3, 7, 1.0), 1.0);
+        assert!(keep_weight(0, 7, 1.0) < 0.1);
+        assert_eq!(keep_weight(0, 7, 0.0), 1.0);
+    }
+
+    #[test]
+    fn castable_with_handles_hybrid_and_phyrexian() {
+        let hybrid = ManaCost::Cost {
+            shards: vec![ManaCostShard::RedGreen],
+            generic: 0,
+        };
+        assert!(castable_with(&hybrid, 1, green()));
+        let phyrexian = ManaCost::Cost {
+            shards: vec![ManaCostShard::PhyrexianBlue],
+            generic: 1,
+        };
+        assert!(castable_with(&phyrexian, 1, green()));
+        assert!(!castable_with(&ManaCost::NoCost, 5, Colors::ALL));
+    }
+}

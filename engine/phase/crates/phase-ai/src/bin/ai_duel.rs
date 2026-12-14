@@ -632,7 +632,23 @@ fn run_game(
     // max_nodes only, so duel outcomes don't observe wall-clock variance
     // across hardware. Production code leaves this off to use time budgets.
     let config = create_config_for_players(difficulty, Platform::Native, 2).into_measurement(seed);
-    let ai_configs: HashMap<PlayerId, _> = [(PlayerId(0), config.clone()), (PlayerId(1), config)]
+    // Fork: hand-reading measurement. PHASE_AI_P{0,1}_READING=<strength 0..1>
+    // turns perfect information off for that seat; PHASE_AI_READING_SAMPLES
+    // sets how many sampled worlds its search averages over (default 0: one).
+    let seat_config = |seat: u8| {
+        let reading = std::env::var(format!("PHASE_AI_P{seat}_READING"))
+            .ok()
+            .and_then(|value| value.parse::<f32>().ok());
+        let samples = std::env::var("PHASE_AI_READING_SAMPLES")
+            .ok()
+            .and_then(|value| value.parse::<u32>().ok())
+            .unwrap_or(0);
+        match reading {
+            Some(strength) => config.clone().with_hand_reading(strength, samples),
+            None => config.clone(),
+        }
+    };
+    let ai_configs: HashMap<PlayerId, _> = [(PlayerId(0), seat_config(0)), (PlayerId(1), seat_config(1))]
         .into_iter()
         .collect();
 
