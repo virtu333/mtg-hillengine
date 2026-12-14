@@ -57,6 +57,8 @@ interface TableCardProps {
   size: CardSize;
   /** Members of a stacked group (identical lands), shown as ×N. */
   count?: number;
+  /** Every card a stacked group stands for, for the motion layer. */
+  members?: readonly ObjectId[];
   marks?: readonly CardMark[];
   chip?: string | null;
   /** Extra preview lines (how auto-pay would pay, why it can't be cast…). */
@@ -79,6 +81,7 @@ export const TableCard = memo(function TableCard({
   obj,
   size,
   count = 1,
+  members,
   marks = [],
   chip,
   note,
@@ -128,6 +131,7 @@ export const TableCard = memo(function TableCard({
       style={style}
       aria-label={obj.name}
       data-object-id={obj.id}
+      data-motion-members={members && members.length > 1 ? members.join(" ") : undefined}
       onPointerDown={() => {
         pressedOn.current = { id: obj.id, waitingFor: useGameStore.getState().waitingFor };
       }}

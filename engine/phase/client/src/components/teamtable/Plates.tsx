@@ -42,6 +42,7 @@ export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProp
       <button
         type="button"
         className={`tt-life ${ring}`}
+        data-motion-anchor={`life:${playerId}`}
         style={{ background: near ? "#1e2c4a" : "#3a2a1c", cursor: targetable ? "pointer" : "default" }}
         aria-label={targetable ? `Target ${name}` : `${name}: ${life} life`}
         onClick={() => {
@@ -84,6 +85,7 @@ export function Piles({ playerId, whose, top, onView }: PilesProps) {
       <button
         type="button"
         className="tt-lib"
+        data-motion-anchor={`library:${playerId}`}
         aria-label={`${whose} library, ${library} cards`}
         onClick={(e) => onView("library", playerId, e.currentTarget)}
       >
@@ -92,6 +94,7 @@ export function Piles({ playerId, whose, top, onView }: PilesProps) {
       <button
         type="button"
         className="tt-gy"
+        data-motion-anchor={`graveyard:${playerId}`}
         aria-label={`${whose} graveyard, ${gy.length} cards`}
         onClick={(e) => onView("graveyard", playerId, e.currentTarget)}
       >
@@ -102,6 +105,7 @@ export function Piles({ playerId, whose, top, onView }: PilesProps) {
         <button
           type="button"
           className="tt-gy tt-ex"
+          data-motion-anchor={`exile:${playerId}`}
           aria-label={`${whose} exile, ${ex.length} cards`}
           onClick={(e) => onView("exile", playerId, e.currentTarget)}
         >

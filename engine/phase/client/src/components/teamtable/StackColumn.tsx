@@ -71,6 +71,8 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
               <button
                 type="button"
                 className="tt-strip-art"
+                data-motion-key={`ability:${entry.id}`}
+                data-motion-from={source ?? undefined}
                 aria-label={detail?.source_name ?? "Ability"}
                 onMouseEnter={() => face && peek(face.id, [description ?? ""].filter(Boolean))}
                 onMouseLeave={() => face && unpeek(face.id)}
