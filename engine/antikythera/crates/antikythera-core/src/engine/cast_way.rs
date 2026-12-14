@@ -458,8 +458,13 @@ impl GameState {
         };
         // CR 601.3: the rider of the permission it is cast by (its added
         // cost, a finality counter), kept for payment and resolution.
+        // A cast by a play permission ("you may play that card this turn",
+        // `grave_play_way`) is by that permission, not by another one that
+        // also covers the card (Muldrotha): it uses none of theirs.
+        let by_play_permission = matches!(*choice, Choice::Cast(_)) && self.grave_play_way(player, way.card).is_some();
         let rider = if way.alt == AltCast::None
             && !way.flashback
+            && !by_play_permission
             && way.face.is_none()
             && self.objects[way.card].zone == Zone::Graveyard
             && self.card_grants_live()

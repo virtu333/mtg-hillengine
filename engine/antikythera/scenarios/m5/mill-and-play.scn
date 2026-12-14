@@ -123,3 +123,32 @@ scenario "A Think Twice not milled by Tablet of Discovery is cast with flashback
   assert exile A contains "Think Twice"
   assert hand A count 1
 }
+
+scenario "Tablet: flashback unpayable is illegal while the permission cast is legal" {
+  battlefield A: 3 "Mountain", 2 "Island"
+  hand A: "Tablet of Discovery", "Shock"
+  library A: "Think Twice", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tablet of Discovery"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: cast "Think Twice" from graveyard flashback
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Think Twice"
+}
+
+scenario "Mill-and-play cast by the Ark permission leaves Muldrotha's use free" {
+  battlefield A: "Muldrotha, the Gravetide", "Ark of Hunger", 3 "Forest"
+  graveyard A: "Llanowar Elves"
+  library A: "Grizzly Bears", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ark of Hunger"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains "Grizzly Bears"
+}

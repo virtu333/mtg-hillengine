@@ -1550,7 +1550,14 @@ impl Runner {
                             // `from graveyard flashback`: its own way, where
                             // a permission to play it makes `Cast` the cast
                             // for its mana cost.
-                            if *flashback && d.options.contains(&Choice::CastGraveyardWay(id)) {
+                            // With a permission on the card, `Cast` is the
+                            // permission's cast, so `flashback` must mean
+                            // the other option even when it isn't offered
+                            // (an `illegal` line asserts exactly that).
+                            let permitted = self.state().exile_casts.as_ref().is_some_and(|e| {
+                                e.playable.iter().any(|pe| pe.card == id && pe.player == d.player)
+                            });
+                            if *flashback && (permitted || d.options.contains(&Choice::CastGraveyardWay(id))) {
                                 Choice::CastGraveyardWay(id)
                             } else {
                                 Choice::Cast(id)
