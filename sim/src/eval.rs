@@ -41,8 +41,14 @@ fn mana_value(sources: f64) -> f64 {
 /// Worth of a creature on the battlefield from its current size and
 /// keywords.
 pub fn creature_stats_value(c: &Characteristics) -> f64 {
-    let p = f64::from(c.power().max(0));
-    let t = f64::from(c.toughness().max(0));
+    // Past 12 a point of power or toughness adds little: a 128/128 is not
+    // worth ten 12/12s, and no board may outweigh losing the game.
+    let soft = |x: i32| {
+        let x = f64::from(x.max(0));
+        if x <= 12.0 { x } else { 12.0 + 4.0 * (1.0 + (x - 12.0) / 4.0).ln() }
+    };
+    let p = soft(c.power());
+    let t = soft(c.toughness());
     let mut v = 0.8 + 1.2 * p + 0.6 * t;
     if c.has(Keyword::Flying) {
         v += 0.5 + 0.25 * p;
@@ -113,7 +119,9 @@ fn permanent_value_of(state: &GameState, o: &GameObject, c: &Characteristics) ->
     let mv = if token { 0 } else { state.pool.get(o.card).mana_cost.mana_value() };
     if c.is_creature() {
         let stats = creature_stats_value(c);
-        if token { stats } else { 0.7 * stats + 0.3 * cost_value(mv) }
+        // An engine is worth more than its size: it has to be answered.
+        let engine = 0.1 * f64::from(profile::of(&state.pool, o.def).engine);
+        if token { stats } else { 0.7 * stats + 0.3 * cost_value(mv) + engine }
     } else if c.is_land() {
         0.0
     } else if c.is_planeswalker() {
@@ -131,7 +139,7 @@ pub fn printed_value(state: &GameState, def: CardRef) -> f64 {
     let card = state.pool.get(def);
     let mv = card.mana_cost.mana_value();
     if card.is_creature() {
-        0.7 * creature_stats_value(&state.printed(def)) + 0.3 * cost_value(mv)
+        0.7 * creature_stats_value(&state.printed(def)) + 0.3 * cost_value(mv) + 0.1 * f64::from(profile::of(&state.pool, def).engine)
     } else if card.is_land() {
         0.0
     } else if card.loyalty > 0 {
@@ -146,7 +154,7 @@ pub fn printed_value(state: &GameState, def: CardRef) -> f64 {
 /// spell is worth more the more it costs, less the further it is from
 /// castable.
 fn hand_value(state: &GameState, me: PlayerId, hand: &[ObjId], lands: u32) -> f64 {
-    let cost = |id: ObjId, def: &antikythera_core::card::CardDef| state.objects.get(id).map_or(def.mana_cost.mana_value(), |o| profile::cost_now(state, me, o.def));
+    let cost = |id: ObjId, def: &antikythera_core::card::CardDef| state.objects.get(id).map_or(def.mana_cost.mana_value(), |o| profile::cost_soon(state, me, o.def));
     let mut hand_lands = 0u32;
     let mut top = 4u32;
     for id in hand {
@@ -303,5 +311,6 @@ pub fn evaluate(state: &GameState, me: PlayerId) -> f64 {
     }
     let pressure = |dmg: i32, life: i32| (f64::from(dmg) / f64::from(life.max(1))).min(1.0);
     v += 3.0 * pressure(mine, b.life) - 3.0 * pressure(theirs, a.life);
-    v
+    // A game still going is never as good as a win or as bad as a loss.
+    v.clamp(-0.9 * WIN, 0.9 * WIN)
 }

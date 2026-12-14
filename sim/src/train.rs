@@ -125,7 +125,9 @@ pub fn run(pool: &Arc<CardPool>, decks: &[DeckIn], o: &Options) -> (String, Stri
             // Seats swap from game to game, so neither deck is always seat 0.
             let pair = if g % 2 == 0 { [&decks[*i], &decks[*j]] } else { [&decks[*j], &decks[*i]] };
             let board = mix(seed ^ 7) % 100 < u64::from(o.boarded);
-            (g % 10 == 9, game(pool, pair, o.pilot, seed, board))
+            // One game in ten is held back, chosen by the seed so that the
+            // held-back games have either deck in either seat.
+            (mix(seed ^ 0x4845_4c44).is_multiple_of(10), game(pool, pair, o.pilot, seed, board))
         })
         .collect();
     let played = games.iter().filter(|(_, s)| !s.is_empty()).count();

@@ -4,7 +4,8 @@
 For each pairing A vs B it runs game 1s with pilot X on A and pilot Y on B,
 then with Y on A and X on B, on the same seeds. X's edge on the pairing is
 the average of "A's win rate under X" and "B's win rate under X": the decks'
-own strength cancels. Prints each pairing and the mean with a 95% range.
+own strength cancels. Prints each pairing and the mean with a 95% range (on
+the wide side: it counts games as independent, and the two runs share deals).
 
     python3 versus.py X Y DECK DECK [DECK...] [--pairs N] [--seed S] [--all]
 
@@ -35,7 +36,8 @@ def run(a, b, pilot_a, pilot_b, pairs, seed):
     os.unlink(out)
     g = study["games"]
     n = g["w"] + g["l"] + g["d"]
-    return (g["w"] + 0.5 * g["d"]) / n, n, study["unresolved"]["unfinished"] + study["unresolved"]["engine_errors"]
+    unresolved = study["unresolved"]["unfinished"] + study["unresolved"]["engine_errors"]
+    return ((g["w"] + 0.5 * g["d"]) / n if n else None), n, unresolved
 
 
 def main():
@@ -59,14 +61,21 @@ def main():
             continue
         p1, n1, u1 = run(a, b, args.x, args.y, args.pairs, args.seed)
         p2, n2, u2 = run(a, b, args.y, args.x, args.pairs, args.seed)
+        if p1 is None or p2 is None:
+            print(f"{os.path.basename(a)} {os.path.basename(b)}: no game resolved, left out", flush=True)
+            continue
         edge = (p1 + (1 - p2)) / 2
         edges.append(edge)
         games += n1 + n2
         name = lambda p: os.path.splitext(os.path.basename(p))[0]
         note = f"  ({u1 + u2} unresolved)" if u1 + u2 else ""
         print(f"{name(a):22s} {name(b):22s} {args.x} wins {edge * 100:5.1f}%  (as {name(a)} {p1 * 100:.0f}%, as {name(b)} {(1 - p2) * 100:.0f}%){note}", flush=True)
+    if not edges:
+        sys.exit("no pairing resolved a game")
     mean = sum(edges) / len(edges)
-    se = math.sqrt(mean * (1 - mean) / games) if games else 0
+    # Games counted as independent. The two runs of a pairing share their
+    # deals, which makes the true range somewhat narrower than this one.
+    se = math.sqrt(mean * (1 - mean) / games)
     print(f"{args.x} against {args.y}: {mean * 100:.1f}% over {games} games (95% range {100 * (mean - 1.96 * se):.1f} to {100 * (mean + 1.96 * se):.1f})")
 
 

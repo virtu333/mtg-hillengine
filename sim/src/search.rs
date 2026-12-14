@@ -16,8 +16,11 @@
 //! how the pilot comes to hold up a counterspell instead of tapping out.
 //!
 //! The pilot never sees hidden cards: every copy is determinized first
-//! (`Engine::determinize`), except in the rare decision met in the middle
-//! of an event, which the engine can't determinize.
+//! (`Engine::determinize`). A decision met in the middle of an event (a
+//! "you may" as a land enters, a card to pick while a spell resolves) is
+//! one the engine can't determinize, so the pilot doesn't look ahead
+//! there and the policy answers alone. That is about one decision in ten
+//! of those it would otherwise look ahead at.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
@@ -250,11 +253,11 @@ impl Skilled {
         let mut sums = vec![0.0f64; cands.len()];
         let mut counts = vec![0u32; cands.len()];
         for _ in 0..samples {
+            // `searched` lets no decision in the middle of an event through,
+            // so the copy can always be dealt afresh.
             let mut base = engine.clone();
-            if !engine.mid_decision() {
-                let seed = self.next_seed();
-                base.determinize(me, seed);
-            }
+            let seed = self.next_seed();
+            base.determinize(me, seed);
             for (k, cand) in cands.iter().enumerate() {
                 let mut sim = base.clone();
                 if !Self::apply(&mut sim, root, me, cand) {
@@ -442,17 +445,22 @@ impl Skilled {
                 _ => vec![0, 1, 2, n - 3, n - 2, n - 1],
             }
         };
-        if !idx.contains(&(liked as usize)) {
-            idx.push(liked as usize);
-        }
-        // Options that read the same are one option.
-        let mut names: Vec<String> = Vec::new();
+        // The policy's pick first, so it stands for the options like it.
+        idx.retain(|i| *i != liked as usize);
+        idx.insert(0, liked as usize);
+        // Options that read the same are one option, unless they are
+        // permanents of different players.
+        let mut seen: Vec<(String, Option<PlayerId>)> = Vec::new();
         idx.retain(|i| {
-            let name = d.describe_option(*i, state);
-            if names.contains(&name) {
+            let whose = match &d.options[*i] {
+                Choice::Target(Target::Object(id)) => state.objects.get(*id).map(|o| o.controller),
+                _ => None,
+            };
+            let key = (d.describe_option(*i, state), whose);
+            if seen.contains(&key) {
                 false
             } else {
-                names.push(name);
+                seen.push(key);
                 true
             }
         });
@@ -639,6 +647,11 @@ impl Skilled {
     }
 
     fn searched(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
+        // The engine can't deal the hidden cards afresh in the middle of
+        // an event, and a lookahead on the real ones would read them.
+        if engine.mid_decision() {
+            return None;
+        }
         match d.kind {
             DecisionKind::PriorityAction => self.priority(engine, d),
             DecisionKind::DeclareAttackers => self.attackers(engine, d),

@@ -12,7 +12,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use antikythera_core::card::{CardDef, CardPool, CardRef, Keyword};
+use antikythera_core::card::{AbilityId, CardDef, CardPool, CardRef, Keyword};
 use antikythera_core::ids::PlayerId;
 use antikythera_core::state::GameState;
 
@@ -74,6 +74,9 @@ pub struct Profile {
     pub pump: (i8, i8),
     /// What makes the card cheaper to cast than it reads (see `cost_now`).
     pub cheaper: Cheaper,
+    /// What a permanent is worth beyond its size, in tenths of a point: it
+    /// has abilities that pay again and again (see `engine_of`).
+    pub engine: u8,
 }
 
 /// A cost reduction a card gives itself.
@@ -100,7 +103,7 @@ impl Profile {
 
 thread_local! {
     static CARDS: RefCell<Vec<Option<Profile>>> = const { RefCell::new(Vec::new()) };
-    static MODES: RefCell<HashMap<(u32, u8), Profile>> = RefCell::new(HashMap::new());
+    static MODES: RefCell<HashMap<(u32, u32), Profile>> = RefCell::new(HashMap::new());
 }
 
 /// The profile of a card definition. Cached per thread by card reference:
@@ -123,13 +126,22 @@ pub fn of(pool: &CardPool, card: CardRef) -> Profile {
 
 /// The profile of one mode of a modal spell, from the mode's own text.
 pub fn of_mode(card: CardRef, mode: usize, text: &str) -> Profile {
-    let key = (card.0, u8::try_from(mode).unwrap_or(u8::MAX));
+    of_text((card.0, u32::try_from(mode).unwrap_or(u32::MAX)), text)
+}
+
+/// The profile of an activated ability, from the ability's own text. An
+/// ability id names one ability of the card pool, whichever object has it.
+pub fn of_ability(ability: AbilityId, text: &str) -> Profile {
+    of_text((u32::MAX, ability.0), text)
+}
+
+fn of_text(key: (u32, u32), text: &str) -> Profile {
     MODES.with(|m| {
         *m.borrow_mut().entry(key).or_insert_with(|| {
             let text = text.to_lowercase();
             let (flags, damage) = classify(&text);
             let pump = if flags & PUMP != 0 { pump_of(&text) } else { (0, 0) };
-            Profile { flags, mv: 0, damage, pump, cheaper: Cheaper::No }
+            Profile { flags, mv: 0, damage, pump, cheaper: Cheaper::No, engine: 0 }
         })
     })
 }
@@ -170,7 +182,69 @@ fn build(def: &CardDef) -> Profile {
     // ability is still cast as a permanent; the roles below steer spells.
     let mv = u8::try_from(def.mana_cost.mana_value().min(20)).unwrap_or(20);
     let pump = if flags & PUMP != 0 { pump_of(&text) } else { (0, 0) };
-    Profile { flags, mv, damage, pump, cheaper: cheaper_of(&text) }
+    let engine = if def.is_permanent_card() && !def.is_land() { engine_of(&text) } else { 0 };
+    Profile { flags, mv, damage, pump, cheaper: cheaper_of(&text), engine }
+}
+
+/// What a permanent's repeating abilities add to its worth, in tenths. A
+/// line that triggers again and again ("whenever", "at the beginning of",
+/// landfall) counts 3.5 points when it makes creatures bigger for good
+/// (about the difference between a 0/1 and a 3/3), 1.5 when it pays in
+/// cards, tokens, life or damage, and 0.7 otherwise or when it needs the
+/// creature to connect or die first. A creature read by its size alone
+/// looks harmless on the turn it should be killed: Sazh's Chocobo is a
+/// 0/1.
+fn engine_of(text: &str) -> u8 {
+    let mut total = 0u32;
+    for line in text.lines() {
+        let line = line.trim();
+        if line.contains("additional land on each of your turns") {
+            total += 20;
+            continue;
+        }
+        let repeats = any(line, &["whenever ", "at the beginning of ", "landfall"]) || line == "increment";
+        if !repeats {
+            continue;
+        }
+        let waits = any(line, &["deals combat damage to a player", " dies", "becomes the target"]);
+        let grows = line == "increment" || (any(line, &["+1/+1 counter", "explores"]) && !line.contains("until end of turn"));
+        let pays = any(line, &["draw", "create", "you gain", "loses", "return", "search your library", "damage", "double", "amass", "+1/+1"]);
+        total += if waits {
+            7
+        } else if grows {
+            35
+        } else if pays {
+            15
+        } else {
+            7
+        };
+    }
+    u8::try_from(total.min(50)).unwrap_or(50)
+}
+
+/// What a sweeper's (lowercase) text does to each creature: the damage or
+/// the toughness it takes off, or `None` when size doesn't matter (destroy
+/// all, return all). A size the text leaves open counts as 3.
+pub fn sweep_size(text: &str) -> Option<i32> {
+    if let Some(at) = text.find("damage to each creature") {
+        let before = &text[..at];
+        let n = before.rfind("deals ").and_then(|d| number_after(&before[d..], "deals "));
+        return Some(n.map_or(3, i32::from));
+    }
+    for key in ["creatures get -", "creature gets -"] {
+        if text.contains(key) {
+            return Some(number_after(text, key).map_or(3, i32::from));
+        }
+    }
+    None
+}
+
+/// The creature type a sweeper's (lowercase) text spares: "return all
+/// non-Elemental creatures" spares Elementals.
+pub fn sweep_spares(text: &str) -> Option<&str> {
+    let at = text.find("all non-")? + "all non-".len();
+    let word = text[at..].split(|c: char| !c.is_ascii_alphabetic()).next()?;
+    (!word.is_empty() && word != "land" && word != "creature").then_some(word)
 }
 
 fn cheaper_of(text: &str) -> Cheaper {
@@ -206,6 +280,30 @@ pub fn cost_now(state: &GameState, me: PlayerId, card: CardRef) -> u32 {
         Cheaper::Somehow => 2,
     };
     def.mana_cost.less_generic(u32::try_from(off).unwrap_or(u32::MAX)).mana_value()
+}
+
+/// What a card `me` holds or is about to hold will cost before long:
+/// `cost_now`, except that a card made cheaper by the biggest Elemental
+/// its caster controls also counts the Elementals in hand beside it, at
+/// two mana short of one already in play. For the pilot's own cards only:
+/// it reads the hand.
+pub fn cost_soon(state: &GameState, me: PlayerId, card: CardRef) -> u32 {
+    let now = cost_now(state, me, card);
+    if of(&state.pool, card).cheaper != Cheaper::BiggestElemental {
+        return now;
+    }
+    let held = state
+        .player(me)
+        .hand
+        .iter()
+        .filter_map(|id| state.objects.get(*id))
+        .filter(|o| o.def != card && of(&state.pool, o.def).cheaper != Cheaper::BiggestElemental)
+        .map(|o| state.pool.get(o.def))
+        .filter(|d| d.is_creature() && d.subtypes.iter().any(|t| t == "Elemental"))
+        .map(|d| d.mana_cost.mana_value())
+        .max()
+        .unwrap_or(0);
+    now.min(state.pool.get(card).mana_cost.less_generic(held.saturating_sub(2)).mana_value())
 }
 
 /// What a pump's text adds: "gets +3/+2" is (3, 2). An amount the text
@@ -495,6 +593,29 @@ pub fn land_entry(def: &CardDef) -> Entry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn engines_from_text() {
+        // Sazh's Chocobo, Mossborn Hydra: they grow.
+        assert_eq!(engine_of("landfall — whenever a land you control enters, put a +1/+1 counter on this creature."), 35);
+        assert_eq!(engine_of("trample\nthis creature enters with a +1/+1 counter on it.\nlandfall — whenever a land you control enters, double the number of +1/+1 counters on this creature."), 35);
+        // Pays in life, cards or damage.
+        assert_eq!(engine_of("whenever another creature you control enters, you gain 1 life."), 15);
+        // Needs to connect first; a one-shot is no engine.
+        assert_eq!(engine_of("trample\nwhenever this creature deals combat damage to a player, create a treasure token."), 7);
+        assert_eq!(engine_of("flying\nwhen this creature enters, draw a card."), 0);
+        // Icetill Explorer: the extra land drop and a landfall trigger.
+        assert_eq!(engine_of("you may play an additional land on each of your turns.\nyou may play lands from your graveyard.\nlandfall — whenever a land you control enters, mill a card."), 27);
+    }
+
+    #[test]
+    fn sweeper_sizes_from_text() {
+        assert_eq!(sweep_size("fire — fire magic deals 1 damage to each creature"), Some(1));
+        assert_eq!(sweep_size("draw two cards. then you may discard two cards. when you do, ill-timed explosion deals x damage to each creature, where x is the greatest mana value among cards discarded this way."), Some(3));
+        assert_eq!(sweep_size("destroy all creatures."), None);
+        assert_eq!(sweep_spares("when this creature enters, if you cast it, return all non-elemental creatures to their owners' hands."), Some("elemental"));
+        assert_eq!(sweep_spares("destroy all creatures."), None);
+    }
 
     #[test]
     fn cost_reductions_from_text() {

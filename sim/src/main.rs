@@ -24,6 +24,7 @@ use std::time::Instant;
 
 use clap::{Parser, Subcommand};
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 
 use study::{Control, ENGINE_REV, Side, Study};
 use trust::Trust;
@@ -50,7 +51,9 @@ enum Cmd {
         /// 1,200 about plus or minus 2.
         #[arg(long, default_value_t = 200)]
         pairs: u32,
-        /// First seed; pairs use seed, seed+1, ...
+        /// The run's seed. Each pairing's pairs use its own run of seeds, the
+        /// first one this seed plus an offset from the two deck names (the
+        /// study's base_seed); controls use seed, seed+1, ...
         #[arg(long, default_value_t = 1)]
         seed: u64,
         /// Pilot for every deck: skilled (lookahead on a rule policy, about
@@ -99,6 +102,10 @@ enum Cmd {
         pilot_for: Vec<String>,
         #[arg(long, default_value_t = 1)]
         seed: u64,
+        /// Print the second game of the study pair with this seed: the decks
+        /// swap seats (the second deck named is P1).
+        #[arg(long)]
+        second: bool,
         /// Seat on the play (0 or 1); the engine flips from the seed otherwise.
         #[arg(long)]
         on_play: Option<usize>,
@@ -198,6 +205,18 @@ struct Named {
     version: String,
 }
 
+/// The first seed of one pairing: the run's seed plus an offset from the two
+/// deck names. Pairings that shared seeds would share deals (a deck drew the
+/// same hands against every opponent), which ties a deck's results across
+/// its pairings together. The same two decks get the same seeds whatever
+/// else is in the run and in whichever order they are named.
+fn pairing_seed(seed: u64, a: &str, b: &str) -> u64 {
+    let (x, y) = if a <= b { (a, b) } else { (b, a) };
+    let h = Sha256::digest(format!("{x}\n{y}").as_bytes());
+    // Below 2^48, so a seed stays exact in JSON; pairings are 2^24 seeds apart.
+    seed.wrapping_add(u64::from(u32::from_be_bytes([0, h[0], h[1], h[2]])) << 24)
+}
+
 fn main() {
     if let Err(e) = real_main() {
         eprintln!("hillsim: {e}");
@@ -211,10 +230,10 @@ fn real_main() -> Result<(), String> {
             (decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides, core_outs)
         }
         Cmd::Board { decks, board, guides, core_outs } => return print_boards(&decks, &board, &guides, core_outs),
-        Cmd::Trace { decks, pilot, pilot_for, seed, on_play, verbose, explain } => {
+        Cmd::Trace { decks, pilot, pilot_for, seed, second, on_play, verbose, explain } => {
             search::EXPLAIN.store(explain, std::sync::atomic::Ordering::Relaxed);
             let (pool, loaded, pilots) = diag_setup(&decks, &pilot, &pilot_for)?;
-            diag::trace(&pool, [&loaded[0], &loaded[1]], [&pilots[0], &pilots[1]], seed, on_play, verbose);
+            diag::trace(&pool, [&loaded[0], &loaded[1]], [&pilots[0], &pilots[1]], seed, second, on_play, verbose);
             return Ok(());
         }
         Cmd::Bench { decks, seed } => {
@@ -294,11 +313,12 @@ fn real_main() -> Result<(), String> {
     let mut studies = Vec::new();
     for i in 0..sides.len() {
         for j in i + 1..sides.len() {
+            let first = pairing_seed(seed, &sides[i].deck.name, &sides[j].deck.name);
             let s = if bo3 {
                 let (pi, pj) = (plan(i, j), plan(j, i));
-                matches::run_matchup(&pool, &sides[i], &sides[j], mode, [pi.as_ref(), pj.as_ref()], seed, pairs, &trust)
+                matches::run_matchup(&pool, &sides[i], &sides[j], mode, [pi.as_ref(), pj.as_ref()], first, pairs, &trust)
             } else {
-                study::run_matchup(&pool, &sides[i], &sides[j], seed, pairs, &trust)
+                study::run_matchup(&pool, &sides[i], &sides[j], first, pairs, &trust)
             };
             print_study(&s);
             studies.push(s);
@@ -405,7 +425,7 @@ fn print_study(s: &Study) {
         if r.n() == 0 { "-".to_string() } else { format!("{:.1}%", i.p * 100.0) }
     };
     println!(
-        "{} ({}) vs {} ({}): {:.1}% [{:.1}-{:.1}] {}; games on the play {}, on the draw {}; {:.1} turns; {:.1}s",
+        "{} ({}) vs {} ({}): {:.1}% [{:.1}-{:.1}] {}; games on the play {}, on the draw {}; {:.1} turns; seeds from {}; {:.1}s",
         s.a.name,
         s.a.pilot,
         s.b.name,
@@ -420,6 +440,7 @@ fn print_study(s: &Study) {
         pct(&s.on_play),
         pct(&s.on_draw),
         s.mean_turns,
+        s.base_seed,
         s.seconds
     );
     if s.unresolved.total() > 0 {

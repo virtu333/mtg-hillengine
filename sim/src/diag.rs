@@ -81,7 +81,17 @@ fn shown(kind: DecisionKind) -> bool {
 }
 
 /// Play one game 1 with logging and print it.
-pub fn trace(pool: &Arc<CardPool>, decks: [&DeckIn; 2], pilots: [&str; 2], seed: u64, on_play: Option<usize>, verbose: bool) {
+///
+/// `second` prints the second game of the study pair with this seed: the
+/// decks swap seats and each keeps its pilot's seed, as in `study::pair_rows`.
+pub fn trace(pool: &Arc<CardPool>, decks: [&DeckIn; 2], pilots: [&str; 2], seed: u64, second: bool, on_play: Option<usize>, verbose: bool) {
+    let mut agent_seeds = [seed.wrapping_mul(31).wrapping_add(1), seed.wrapping_mul(31).wrapping_add(2)];
+    let (decks, pilots) = if second {
+        agent_seeds.swap(0, 1);
+        ([decks[1], decks[0]], [pilots[1], pilots[0]])
+    } else {
+        (decks, pilots)
+    };
     let config = GameConfig {
         decks: vec![decks[0].md.main.clone(), decks[1].md.main.clone()],
         starting_life: 20,
@@ -93,8 +103,8 @@ pub fn trace(pool: &Arc<CardPool>, decks: [&DeckIn; 2], pilots: [&str; 2], seed:
     let labels = [decks[0].name.as_str(), decks[1].name.as_str()];
     let mut engine = Engine::new(pool.clone(), &config);
     let mut agents: [Box<dyn Agent>; 2] = [
-        pilot::by_name(pilots[0], seed.wrapping_mul(31).wrapping_add(1)).expect("pilot checked"),
-        pilot::by_name(pilots[1], seed.wrapping_mul(31).wrapping_add(2)).expect("pilot checked"),
+        pilot::by_name(pilots[0], agent_seeds[0]).expect("pilot checked"),
+        pilot::by_name(pilots[1], agent_seeds[1]).expect("pilot checked"),
     ];
     println!("P1 = {} ({}), P2 = {} ({}), seed {seed}", labels[0], pilots[0], labels[1], pilots[1]);
     let mut from = 0usize;
