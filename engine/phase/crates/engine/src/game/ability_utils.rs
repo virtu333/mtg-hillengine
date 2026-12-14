@@ -2487,7 +2487,8 @@ fn constraint_can_prune_prefix(constraint: &TargetSelectionConstraint) -> bool {
         }
         TargetSelectionConstraint::DifferentTargetPlayers
         | TargetSelectionConstraint::ObjectControllers { .. }
-        | TargetSelectionConstraint::SameZoneOwner { .. } => true,
+        | TargetSelectionConstraint::SameZoneOwner { .. }
+        | TargetSelectionConstraint::OnePerCardType => true,
     }
 }
 
@@ -13896,6 +13897,61 @@ fn validate_target_constraints(
     validate_occurrence_constraints(state, &occurrences, constraints, ability)
 }
 
+/// CR 205.2a: the card types an object has, with the legacy Tribal type read
+/// as Kindred (CR 308.2), each once.
+fn distinct_card_types(
+    types: &[crate::types::card_type::CoreType],
+) -> Vec<crate::types::card_type::CoreType> {
+    use crate::types::card_type::CoreType;
+    let mut out: Vec<CoreType> = Vec::new();
+    for ty in types {
+        let ty = match ty {
+            CoreType::Tribal => CoreType::Kindred,
+            other => *other,
+        };
+        if !out.contains(&ty) {
+            out.push(ty);
+        }
+    }
+    out
+}
+
+/// CR 115.1 + CR 601.2c: whether each member can stand for a different card
+/// type it has ("one of each card type"). A bipartite matching of members to
+/// types by augmenting paths; there are at most nine card types.
+fn assign_distinct_card_types(type_sets: &[Vec<crate::types::card_type::CoreType>]) -> bool {
+    use crate::types::card_type::CoreType;
+    fn augment(
+        member: usize,
+        type_sets: &[Vec<CoreType>],
+        owner: &mut Vec<(CoreType, usize)>,
+        seen: &mut Vec<CoreType>,
+    ) -> bool {
+        for ty in &type_sets[member] {
+            if seen.contains(ty) {
+                continue;
+            }
+            seen.push(*ty);
+            match owner.iter().position(|(owned, _)| owned == ty) {
+                None => {
+                    owner.push((*ty, member));
+                    return true;
+                }
+                Some(slot) => {
+                    let holder = owner[slot].1;
+                    if augment(holder, type_sets, owner, seen) {
+                        owner[slot].1 = member;
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
+    let mut owner: Vec<(CoreType, usize)> = Vec::new();
+    (0..type_sets.len()).all(|member| augment(member, type_sets, &mut owner, &mut Vec::new()))
+}
+
 /// CR 115.3 + CR 601.2c: the group restrictions over a list of target
 /// occurrences. Every object read goes through [`constraint_member`].
 fn validate_occurrence_constraints(
@@ -13944,6 +14000,27 @@ fn validate_occurrence_constraints(
                         ));
                     }
                     SharedQualityRelation::DoesNotShare | SharedQualityRelation::Shares => {}
+                }
+            }
+            TargetSelectionConstraint::OnePerCardType => {
+                let Some(state) = state else {
+                    continue;
+                };
+                let members = constraint_members(state, occurrences)?;
+                let type_sets: Vec<Vec<crate::types::card_type::CoreType>> = members
+                    .iter()
+                    .map(|member| {
+                        member
+                            .characteristics
+                            .as_ref()
+                            .map(|view| distinct_card_types(view.core_types()))
+                            .unwrap_or_default()
+                    })
+                    .collect();
+                if !assign_distinct_card_types(&type_sets) {
+                    return Err(EngineError::InvalidAction(
+                        "Each target must be of a different card type".to_string(),
+                    ));
                 }
             }
             TargetSelectionConstraint::SameZoneOwner { zone } => {

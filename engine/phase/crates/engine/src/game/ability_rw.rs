@@ -2011,7 +2011,8 @@ fn legacy_target_constraint(c: &TargetSelectionConstraint) -> bool {
         TargetSelectionConstraint::Total { value, .. } => legacy_quantity_expr(value),
         TargetSelectionConstraint::DifferentTargetPlayers
         | TargetSelectionConstraint::ObjectControllers { relation: _ }
-        | TargetSelectionConstraint::SameZoneOwner { .. } => false,
+        | TargetSelectionConstraint::SameZoneOwner { .. }
+        | TargetSelectionConstraint::OnePerCardType => false,
     }
 }
 
@@ -5189,6 +5190,7 @@ fn rw_target_constraint(c: &TargetSelectionConstraint) -> RwProfile {
         TargetSelectionConstraint::DifferentTargetPlayers => RwProfile::empty(),
         TargetSelectionConstraint::ObjectControllers { relation: _ } => RwProfile::empty(),
         TargetSelectionConstraint::SameZoneOwner { zone: _ } => RwProfile::empty(),
+        TargetSelectionConstraint::OnePerCardType => RwProfile::empty(),
         TargetSelectionConstraint::Total {
             property,
             value,
@@ -6675,6 +6677,8 @@ fn rw_effect(
             target: _,
             count,
             cost: _,
+            // Only bounds which copies the player picks; no state write.
+            constraint: _,
         } => {
             let mut p = ext_write(StateKind::StackShape);
             p.writes_external.set(StateKind::SetMembership);

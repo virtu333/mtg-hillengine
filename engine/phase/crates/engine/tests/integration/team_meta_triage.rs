@@ -390,6 +390,48 @@ fn pyrrhic_strike_without_blight_is_choose_one() {
     assert_eq!(runner.state().objects[&artifact].zone, Zone::Battlefield);
 }
 
+/// CR 601.2b-c + CR 700.2: with no artifact or enchantment to destroy, paying
+/// the blight would force "choose both" with one mode unchoosable, so the
+/// blight isn't offered and the spell goes straight to "choose one".
+#[test]
+fn pyrrhic_strike_skips_blight_when_both_modes_cant_be_chosen() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let fodder = scenario.add_creature(P0, "Fodder", 3, 3).id();
+    let big = scenario
+        .add_creature(P1, "Big", 4, 4)
+        .with_mana_cost(ManaCost::generic(4))
+        .id();
+    let strike = scenario
+        .add_spell_to_hand_from_oracle(P0, "Pyrrhic Strike", true, PYRRHIC_STRIKE)
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let mut runner = scenario.build();
+    let card_id = runner.state().objects[&strike].card_id;
+    runner
+        .act(GameAction::CastSpell {
+            object_id: strike,
+            card_id,
+            targets: vec![],
+            payment_mode: CastPaymentMode::Auto,
+        })
+        .expect("cast Pyrrhic Strike");
+    assert!(
+        matches!(runner.state().waiting_for, WaitingFor::ModeChoice { .. }),
+        "blight is not offered, got {:?}",
+        runner.state().waiting_for
+    );
+    runner
+        .act(GameAction::SelectModes { indices: vec![1] })
+        .expect("choose the creature mode");
+    runner.advance_until_stack_empty();
+    assert_eq!(runner.state().objects[&big].zone, Zone::Graveyard);
+    assert!(
+        runner.state().objects[&fodder].counters.is_empty(),
+        "no blight counters"
+    );
+}
+
 const CASE_OF_THE_UNEATEN_FEAST: &str = "Whenever a creature you control enters, you gain 1 life.\n\
 To solve \u{2014} You've gained 5 or more life this turn. (If unsolved, solve at the beginning of \
 your end step.)\nSolved \u{2014} Sacrifice this Case: Creature cards in your graveyard gain \"You may \
@@ -448,4 +490,291 @@ fn case_of_the_uneaten_feast_solved_lets_graveyard_creatures_be_cast() {
         .expect("cast the creature from the graveyard");
     runner.advance_until_stack_empty();
     assert_eq!(runner.state().objects[&bear].zone, Zone::Battlefield);
+}
+
+const SEASONED_CRYOMANCER: &str = "When this creature enters, draw two cards, then discard two \
+cards. When you discard one or more nonland cards this way, tap up to that many target creatures \
+and put a stun counter on each of them.\n{3}{U}{U}, Exile this card from your graveyard: Draw two \
+cards.";
+
+/// Casts the Cryomancer with two nonland cards in hand and two lands on top of
+/// the library, discards `nonland_discards` nonland cards (the rest lands), and
+/// returns the runner where the announcement stopped.
+fn cryomancer_discarding(
+    nonland_discards: usize,
+) -> (engine::game::scenario::GameRunner, [ObjectId; 2]) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let cryomancer = scenario
+        .add_creature_to_hand_from_oracle(P0, "Seasoned Cryomancer", 3, 3, SEASONED_CRYOMANCER)
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let spells = [
+        scenario.add_card_to_hand(P0, "Spell A"),
+        scenario.add_card_to_hand(P0, "Spell B"),
+    ];
+    scenario.add_land_to_library_top(P0, "Island");
+    scenario.add_land_to_library_top(P0, "Swamp");
+    let foes = [
+        scenario.add_creature(P1, "Foe A", 2, 2).id(),
+        scenario.add_creature(P1, "Foe B", 2, 2).id(),
+    ];
+    let mut runner = scenario.build();
+    runner.cast(cryomancer).resolve();
+    for _ in 0..10 {
+        match runner.state().waiting_for.clone() {
+            WaitingFor::DiscardChoice { cards, .. } => {
+                // Discard `nonland_discards` spells; fill the rest with lands.
+                let mut chosen: Vec<ObjectId> = spells[..nonland_discards].to_vec();
+                for id in cards {
+                    if chosen.len() == 2 {
+                        break;
+                    }
+                    if !spells.contains(&id) && !chosen.contains(&id) {
+                        chosen.push(id);
+                    }
+                }
+                runner
+                    .act(GameAction::SelectCards { cards: chosen })
+                    .expect("discard two");
+            }
+            WaitingFor::Priority { .. } if !runner.state().stack.is_empty() => {
+                runner.act(GameAction::PassPriority).expect("pass");
+            }
+            _ => break,
+        }
+    }
+    (runner, foes)
+}
+
+/// CR 603.12 + CR 122.1b: discarding two nonland cards lets the reflexive
+/// trigger tap up to two target creatures and stun each of them.
+#[test]
+fn seasoned_cryomancer_stuns_up_to_the_number_of_nonland_discards() {
+    let (mut runner, foes) = cryomancer_discarding(2);
+    assert!(
+        matches!(
+            runner.state().waiting_for,
+            WaitingFor::TriggerTargetSelection { .. }
+        ),
+        "expected the reflexive trigger's targets, got {:?}",
+        runner.state().waiting_for
+    );
+    for foe in foes {
+        runner
+            .act(GameAction::ChooseTarget {
+                target: Some(engine::types::ability::TargetRef::Object(foe)),
+            })
+            .expect("target a creature");
+    }
+    runner.advance_until_stack_empty();
+    for foe in foes {
+        let object = &runner.state().objects[&foe];
+        assert!(object.tapped, "tapped");
+        assert_eq!(
+            object
+                .counters
+                .get(&engine::types::counter::CounterType::Stun)
+                .copied(),
+            Some(1),
+            "one stun counter"
+        );
+    }
+}
+
+/// CR 603.12: discarding only lands creates no reflexive trigger.
+#[test]
+fn seasoned_cryomancer_discarding_only_lands_stuns_nothing() {
+    let (mut runner, foes) = cryomancer_discarding(0);
+    runner.advance_until_stack_empty();
+    for foe in foes {
+        assert!(!runner.state().objects[&foe].tapped);
+    }
+}
+
+/// CR 603.12: "that many" is the number of nonland cards discarded: with one,
+/// only one creature can be targeted.
+#[test]
+fn seasoned_cryomancer_one_nonland_discard_allows_one_target() {
+    let (mut runner, foes) = cryomancer_discarding(1);
+    assert!(matches!(
+        runner.state().waiting_for,
+        WaitingFor::TriggerTargetSelection { .. }
+    ));
+    runner
+        .act(GameAction::ChooseTarget {
+            target: Some(engine::types::ability::TargetRef::Object(foes[0])),
+        })
+        .expect("target one creature");
+    let _ = runner.act(GameAction::ChooseTarget {
+        target: Some(engine::types::ability::TargetRef::Object(foes[1])),
+    });
+    runner.advance_until_stack_empty();
+    assert!(runner.state().objects[&foes[0]].tapped);
+    assert!(
+        !runner.state().objects[&foes[1]].tapped,
+        "a second target is not allowed"
+    );
+}
+
+const ULDAROS_THEORIX: &str = "Flying\nWhen Uldaros Theorix enters, if you cast him, exile up to \
+one target nonland card of each card type from your graveyard. Copy those cards. You may cast any \
+number of spells with total mana value 6 or less from among the copies without paying their mana \
+costs. (Permanent spells cast this way become tokens.)";
+
+struct UldarosBoard {
+    runner: engine::game::scenario::GameRunner,
+    bear: ObjectId,
+    second_bear: ObjectId,
+    relic: ObjectId,
+    rite: ObjectId,
+}
+
+/// Casts Uldaros with a 2-mana creature, a second creature, a 3-mana
+/// artifact, and a 4-mana sorcery ("Draw a card.") in the graveyard, and
+/// stops at the enters trigger's targets.
+fn uldaros_board() -> UldarosBoard {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let uldaros = scenario
+        .add_creature_to_hand_from_oracle(P0, "Uldaros Theorix", 5, 5, ULDAROS_THEORIX)
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let bear = scenario
+        .add_creature_to_graveyard(P0, "Grave Bear", 2, 2)
+        .with_mana_cost(ManaCost::generic(2))
+        .id();
+    let second_bear = scenario
+        .add_creature_to_graveyard(P0, "Grave Ox", 3, 3)
+        .with_mana_cost(ManaCost::generic(1))
+        .id();
+    let relic = scenario
+        .add_artifact_to_graveyard(P0, "Grave Relic")
+        .with_mana_cost(ManaCost::generic(3))
+        .id();
+    let rite = {
+        let mut builder = scenario.add_spell_to_graveyard(P0, "Grave Rite", false);
+        builder.with_mana_cost(ManaCost::generic(4));
+        builder.from_oracle_text("Draw a card.");
+        builder.id()
+    };
+    scenario.add_land_to_graveyard(P0, "Grave Island");
+    scenario.add_land_to_library_top(P0, "Island");
+    let mut runner = scenario.build();
+    // Commit only: the resolve driver would answer the trigger's targets.
+    runner.cast(uldaros).commit();
+    for _ in 0..5 {
+        match runner.state().waiting_for {
+            WaitingFor::Priority { .. } if !runner.state().stack.is_empty() => {
+                runner.act(GameAction::PassPriority).expect("pass");
+            }
+            _ => break,
+        }
+    }
+    assert!(
+        matches!(
+            runner.state().waiting_for,
+            WaitingFor::TriggerTargetSelection { .. }
+        ),
+        "expected the enters trigger's targets, got {:?}",
+        runner.state().waiting_for
+    );
+    UldarosBoard {
+        runner,
+        bear,
+        second_bear,
+        relic,
+        rite,
+    }
+}
+
+fn choose(runner: &mut engine::game::scenario::GameRunner, id: ObjectId) -> bool {
+    runner
+        .act(GameAction::ChooseTarget {
+            target: Some(engine::types::ability::TargetRef::Object(id)),
+        })
+        .is_ok()
+}
+
+/// CR 115.1 + CR 601.2c: "one target card of each card type": two creature
+/// cards can't both be chosen.
+#[test]
+fn uldaros_theorix_rejects_two_cards_of_one_type() {
+    let UldarosBoard {
+        mut runner,
+        bear,
+        second_bear,
+        ..
+    } = uldaros_board();
+    assert!(choose(&mut runner, bear));
+    assert!(
+        !choose(&mut runner, second_bear),
+        "a second creature card was accepted"
+    );
+}
+
+/// CR 707.12 + CR 608.2d + CR 202.3: Uldaros exiles one card of each type,
+/// casts copies with total mana value 6 or less for free, and permanent
+/// copies become tokens (CR 111.12... via CR 608.3f).
+#[test]
+fn uldaros_theorix_casts_copies_up_to_total_mana_value_six() {
+    let UldarosBoard {
+        mut runner,
+        bear,
+        relic,
+        rite,
+        ..
+    } = uldaros_board();
+    for id in [bear, relic, rite] {
+        assert!(choose(&mut runner, id), "choose {id:?}");
+    }
+    if matches!(
+        runner.state().waiting_for,
+        WaitingFor::TriggerTargetSelection { .. }
+    ) {
+        runner
+            .act(GameAction::ChooseTarget { target: None })
+            .expect("stop choosing");
+    }
+    for _ in 0..5 {
+        match runner.state().waiting_for.clone() {
+            WaitingFor::ChooseFromZoneChoice { cards, .. } => {
+                assert_eq!(cards.len(), 3, "all three exiled cards are offered");
+                // 2 + 3 + 4 = 9 is over the bound.
+                assert!(runner
+                    .act(GameAction::SelectCards {
+                        cards: vec![bear, relic, rite],
+                    })
+                    .is_err());
+                // 2 + 4 = 6 is allowed.
+                runner
+                    .act(GameAction::SelectCards {
+                        cards: vec![bear, rite],
+                    })
+                    .expect("total mana value 6");
+                break;
+            }
+            WaitingFor::Priority { .. } if !runner.state().stack.is_empty() => {
+                runner.act(GameAction::PassPriority).expect("pass");
+            }
+            other => panic!("expected the copy choice, got {other:?}"),
+        }
+    }
+    runner.advance_until_stack_empty();
+    for id in [bear, relic, rite] {
+        assert_eq!(
+            runner.state().objects[&id].zone,
+            Zone::Exile,
+            "original exiled"
+        );
+    }
+    let bears = named_on_battlefield(&runner, "Grave Bear");
+    assert_eq!(bears.len(), 1, "the creature copy resolved");
+    assert!(runner.state().objects[&bears[0]].is_token, "it's a token");
+    assert!(named_on_battlefield(&runner, "Grave Relic").is_empty());
+    assert_eq!(
+        runner.state().players[0].hand.len(),
+        1,
+        "the sorcery copy drew a card"
+    );
 }

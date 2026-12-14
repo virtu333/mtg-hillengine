@@ -2295,7 +2295,6 @@ face = [
   { key = "ugin, the spirit dragon", class = "cost_wrong", clauses = ["[−X]: Exile each permanent with mana value X or less that's one or more colors."] },
   { key = "ulamog's nullifier", class = "wrong_count", clauses = ["When this creature enters, you may put two cards your opponents own from exile into their owners' graveyards."] },
   { key = "ulasht, the hate seed", class = "wrong_count", clauses = ["Ulasht enters with a +1/+1 counter on it for each other red creature you control and a +1/+1 counter on it for each other green creature you control."] },
-  { key = "uldaros theorix", class = "dropped_qualifier", clauses = ["When Uldaros Theorix enters, if you cast him, exile up to one target nonland card of each card type from your graveyard."] },
   { key = "ultimate spider-man", class = "missing_effect", clauses = ["He gains hexproof and becomes colorless until end of turn."] },
   { key = "umbilicus", class = "wrong_player", clauses = ["At the beginning of each player's upkeep, that player may pay 2 life."] },
   { key = "unable to scream", class = "missing_effect", clauses = ["As long as enchanted creature is face down, it can't be turned face up."] },

@@ -9,11 +9,11 @@ Per-card status: `harness/card-trust/phase-standard.tsv`
 
 ## Result
 
-At v0.145.0, 13 of the 230 cards were not fully supported. After this change, 8
-are fixed or cleared and 5 are left as known gaps. 9 of 16 decks are now fully
-supported; the other 7 each have one or two gap cards (Petrified Hamlet alone
-accounts for 4 of them). Standard as a whole went
-from 5,019 to 5,030 of 5,473 names supported, and no card lost support.
+At v0.145.0, 13 of the 230 cards were not fully supported. After two rounds of
+fixes (PR #12, then the follow-up), 10 are fixed or cleared and 3 are left as
+known gaps. 11 of 16 decks are now fully supported; the other 5 each have one
+gap card (Petrified Hamlet accounts for 4 of them). Standard as a whole went
+from 5,019 to 5,032 of 5,473 names supported, and no card lost support.
 
 | Card | Copies | Was | Now |
 |---|---|---|---|
@@ -22,12 +22,12 @@ from 5,019 to 5,030 of 5,473 names supported, and no card lost support.
 | Nowhere to Run | 1 | flagged | false alarm, test added |
 | Sunspine Lynx | 7 | "Damage can't be prevented" only lasted the turn it resolved | fixed |
 | The Ooze | 2 | Mutagens counted the Ooze's counters, not the creature that left | fixed |
-| Pyrrhic Strike | 3 SB | "choose both instead" still allowed one mode; modes were asked before blight | fixed |
+| Pyrrhic Strike | 3 SB | "choose both instead" still allowed one mode; modes were asked before blight; blight was offered even when both modes couldn't be chosen | fixed |
 | Captain Marvel, Earth's Protector | 2 | power-up reduction ignored colored mana in her cost | fixed |
 | Case of the Uneaten Feast | 4 | graveyard creatures couldn't be cast after sacrificing the Case | fixed |
 | Petrified Hamlet | 8 | any card name can be chosen, not only land names | gap |
-| Seasoned Cryomancer | 3 | the stun part after discarding isn't parsed | gap |
-| Uldaros Theorix | 2 | "one card of each card type" becomes one card, from any graveyard | gap |
+| Seasoned Cryomancer | 3 | the stun part after discarding wasn't parsed | fixed (follow-up) |
+| Uldaros Theorix | 2 | "one card of each card type" became one card, and the copy cast wasn't parsed | fixed (follow-up) |
 | Arachne, Psionic Weaver | 1 SB | "look at" a hand is done as a reveal (same in two-player) | gap |
 | Q, Stacking the Deck | 1 | the granted copy-and-cast ability isn't parsed | gap |
 
@@ -35,8 +35,9 @@ from 5,019 to 5,030 of 5,473 names supported, and no card lost support.
 a model-made list, not human review) marked the card, and a runtime test showed
 it plays correctly. We removed those rows.
 
-Petrified Hamlet plays correctly as long as the player names a land. The other
-four gaps are parser work.
+Petrified Hamlet plays correctly as long as the player names a land. Arachne
+plays the same in two-player games. Q needs engine work (see the end of the
+follow-up section).
 
 ## Engine changes
 
@@ -70,6 +71,38 @@ tests in `resolved_restriction_ability_removal.rs` and
 Checks run: phase-parser unit tests (13,985 pass), engine integration shards
 (about 24,400 pass). The engine's own unit-test binary needs more than 15 GB of
 RAM to link and was not run here.
+
+## Follow-up: Cryomancer, Uldaros, Pyrrhic Strike
+
+- **"When you discard one or more nonland cards this way, tap up to that many
+  target creatures ..."** (Seasoned Cryomancer, CR 603.12): the reflexive clause
+  keeps its own target, and "that many" counts only the cards matching the
+  gate (the nonland discards), not every discard.
+- **"Up to one target card of each card type"** (Uldaros Theorix, CR 115.1,
+  601.2c): new target-set rule `TargetSelectionConstraint::OnePerCardType`. The
+  chosen cards must be assignable to distinct card types (a card with two types
+  covers either). Up to one per card type, so the count is no longer capped at
+  one.
+- **"You may cast any number of spells with total mana value N or less from
+  among the copies"** (Uldaros, CR 707.12, 608.2d): `CastCopyOfCard` takes an
+  optional whole-set `constraint`, used by the choice of which copies to cast.
+  Permanent copies resolve as tokens.
+- **Optional cost that forces "choose both"** (Pyrrhic Strike, CR 601.2b-c,
+  700.2): the blight isn't offered when paying it would leave no legal mode
+  selection (for example, no artifact or enchantment to destroy). Found by the
+  outside review.
+
+Grime Gorger ("exile up to one card of each card type from defending player's
+graveyard", not in Standard) also gets the one-per-type rule, but its count is
+still one card; widening the untargeted form is left for later.
+
+**Q, Stacking the Deck** is still a gap. Its granted ability ("Exile a card from
+your hand: Create a copy of this card. You may cast the copy. Activate only
+during your turn and only if this card is exiled.") needs three engine pieces
+Phase lacks: a grant that lasts while the card stays in exile (Phase ends
+undated grants at end of turn, its known task #129), activated abilities
+granted to a card in exile, and casting a copy of a card while paying its mana
+cost (Phase's copy casts are always free).
 
 ## Keeping up with upstream
 
