@@ -337,8 +337,7 @@ fn supplementary_registration_visibility_on_the_client_wire() {
                     fixtures.iter().copied().enumerate()
                 {
                     // Each match seat keeps its own pool for the whole step.
-                    let has_private_pool =
-                        sideboarding && viewer == Some(PlayerId(seat as u8));
+                    let has_private_pool = sideboarding && viewer == Some(PlayerId(seat as u8));
                     let pool = &wire["state"]["deck_pools"][seat];
                     for (field, name) in [
                         ("registered_attraction_deck", attraction),
