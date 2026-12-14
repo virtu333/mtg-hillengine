@@ -6,7 +6,7 @@
  * exists, for example one registered without a list when a match against it was logged, the seed adds the list
  * as its first version and leaves it alone otherwise.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { CardIndex } from '../shared/cards.ts';
 import { parseDecklist, resolveNames, type DeckLists } from '../shared/decklist.ts';
@@ -86,4 +86,34 @@ export function seedDecks(store: Store, cards: CardIndex, manifestFile: string):
   if (parts.length) console.log(`Starting decks: ${parts.join('; ')}.`);
   for (const [deck, names] of Object.entries(result.unknownCards)) console.warn(`Starting deck ${deck}: cards not in the card database: ${names.join(', ')}`);
   return result;
+}
+
+/**
+ * Starting results: simulator reports and outside matchup data in seed/results/, each sent once through the
+ * same ingest endpoints a person would use. A file is recorded by name when it goes in, so deleting what it
+ * created is never undone by a restart. Runs after the starting decks so the reports find their lists.
+ */
+export async function seedResults(app: { request: (path: string, init: RequestInit) => Response | Promise<Response> }, store: Store, cards: CardIndex, dir: string, teamPassword?: string): Promise<string[]> {
+  if (!existsSync(dir)) return [];
+  // Sim reports match decks by list hash, which needs card names resolved the same way the seed did.
+  if (!cards.db.cards.length) return [];
+  const record = store.get<SeedRecord>('seeds', 'results') ?? { id: 'results', seeded: [], updatedAt: new Date().toISOString() };
+  const sent: string[] = [];
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
+    if (record.seeded.includes(file)) continue;
+    const body = readFileSync(path.join(dir, file), 'utf8');
+    const kind = 'studies' in JSON.parse(body) ? 'sim' : 'outside';
+    const headers: Record<string, string> = { 'content-type': 'application/json' };
+    if (teamPassword) headers.authorization = `Bearer ${teamPassword}`;
+    const res = await app.request(`/api/ingest/${kind}`, { method: 'POST', headers, body });
+    if (!res.ok) { console.warn(`Starting results ${file}: ${res.status} ${JSON.stringify(await res.json().catch(() => ({})))}`); continue; }
+    record.seeded.push(file);
+    sent.push(file);
+  }
+  if (sent.length) {
+    record.updatedAt = new Date().toISOString();
+    store.put('seeds', record);
+    console.log(`Starting results: ${sent.join(', ')}.`);
+  }
+  return sent;
 }

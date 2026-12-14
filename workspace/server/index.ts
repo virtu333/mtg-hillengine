@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
 import { Store } from './store.ts';
 import { loadCards } from './cards.ts';
-import { seedDecks } from './seed.ts';
+import { seedDecks, seedResults } from './seed.ts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = process.env.DATA_DIR ?? path.join(root, 'data');
@@ -31,6 +31,11 @@ if (process.env.NODE_ENV === 'production') {
   const dist = path.relative(process.cwd(), path.join(root, 'dist'));
   app.use('/*', serveStatic({ root: dist }));
   app.get('*', serveStatic({ path: path.join(dist, 'index.html') }));
+}
+
+// After every route is registered: a request builds the router, and no route can be added after that.
+if (process.env.SEED_DECKS !== '0') {
+  seedResults(app, store, cards, path.join(root, 'seed', 'results'), env('TEAM_PASSWORD')).catch((e) => console.error('Starting results not loaded:', e));
 }
 
 const port = Number(process.env.PORT ?? 8787);
