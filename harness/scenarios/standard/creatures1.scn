@@ -551,6 +551,20 @@ scenario "K45 Kaito ninjutsu, then 0: surveil 2 and draw one" {
   assert hand A count 2
 }
 
+scenario "K45b A second Kaito by ninjutsu meets the legend rule" {
+  battlefield A: "Kaito, Bane of Nightmares" with 4 loyalty, "Llanowar Elves", "Island", "Swamp", "Forest"
+  hand A: "Kaito, Bane of Nightmares"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Llanowar Elves"
+  turn 1 declare_blockers A: activate "Kaito, Bane of Nightmares" sacrificing "Llanowar Elves"
+  turn 1 A: keep newest "Kaito, Bane of Nightmares"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Kaito, Bane of Nightmares"
+  assert graveyard A contains "Kaito, Bane of Nightmares"
+  assert hand A contains "Llanowar Elves"
+}
+
 scenario "K46 Kaito -2 stuns" {
   battlefield A: "Kaito, Bane of Nightmares" with 4 loyalty
   battlefield B: "Icetill Explorer"
