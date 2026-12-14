@@ -124,18 +124,27 @@ scenario "A Think Twice not milled by Tablet of Discovery is cast with flashback
   assert hand A count 1
 }
 
+# Two Shocks, so that the Tablet is tapped for the second whichever lands
+# paid for the Tablet (payment keeps a Mountain for a Shock in hand): two
+# Islands are left, enough for {1}{U} and not for {2}{U}.
 scenario "Tablet: flashback unpayable is illegal while the permission cast is legal" {
-  battlefield A: 3 "Mountain", 2 "Island"
-  hand A: "Tablet of Discovery", "Shock"
+  battlefield A: 4 "Mountain", 2 "Island"
+  hand A: "Tablet of Discovery", 2 "Shock"
   library A: "Think Twice", 10 "Island"
   start turn 1 A precombat_main
   turn 1 A: cast "Tablet of Discovery"
   turn 1 A: wait
   turn 1 A: cast "Shock" targeting player B
   turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
   illegal turn 1 A: cast "Think Twice" from graveyard flashback
+  turn 1 A: cast "Think Twice" from graveyard
   run_to turn 1 postcombat_main
   assert graveyard A contains "Think Twice"
+  assert tapped "Tablet of Discovery"
+  assert life B 16
+  assert hand A count 1
 }
 
 scenario "Mill-and-play cast by the Ark permission leaves Muldrotha's use free" {

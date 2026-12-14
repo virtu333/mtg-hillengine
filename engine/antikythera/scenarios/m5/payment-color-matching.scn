@@ -1,0 +1,335 @@
+# Automatic payment matches lands to coloured symbols exactly: a spell is
+# castable whenever some assignment of the untapped sources pays it, and
+# the order the lands came down in doesn't matter. Where generic mana
+# would come from a plain land, it comes from the plain land the rest of
+# the hand needs least.
+
+scenario "{W}{U} from Hallowed Fountain and Sacred Foundry" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hallowed Fountain", "Sacred Foundry"
+  hand A: "Curious Farm Animals"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Farm Animals"
+  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Curious Farm Animals"
+}
+
+scenario "{W}{U} from Sacred Foundry and Hallowed Fountain" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Sacred Foundry", "Hallowed Fountain"
+  hand A: "Curious Farm Animals"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Farm Animals"
+  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Curious Farm Animals"
+}
+
+scenario "{W}{U} from a Plains and an Island" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Plains", "Island"
+  hand A: "Curious Farm Animals"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Farm Animals"
+  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Curious Farm Animals"
+}
+
+scenario "{W}{U} from Hallowed Fountain and an Island" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hallowed Fountain", "Island"
+  hand A: "Curious Farm Animals"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Farm Animals"
+  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Curious Farm Animals"
+}
+
+scenario "{W}{U} from two Hallowed Fountains" {
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Hallowed Fountain"
+  hand A: "Curious Farm Animals"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Farm Animals"
+  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Curious Farm Animals"
+}
+
+scenario "{W}{U} is not payable from Sacred Foundry and a Mountain" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Sacred Foundry", "Mountain"
+  hand A: "Curious Farm Animals"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Farm Animals"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Curious Farm Animals"
+  assert hand B contains "No More Lies"
+}
+
+scenario "generic mana comes from the land the hand needs least" {
+  battlefield A: "Island", "Plains", "Swamp"
+  hand A: "Assemble the Players", "Opt"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Assemble the Players"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Assemble the Players"
+  assert graveyard A contains "Opt"
+}
+
+scenario "generic mana comes from the land the hand needs least, lands in another order" {
+  battlefield A: "Swamp", "Island", "Plains"
+  hand A: "Assemble the Players", "Opt"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Assemble the Players"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Assemble the Players"
+  assert graveyard A contains "Opt"
+}
+
+scenario "a dual land is kept for the second colour when a basic can pay" {
+  battlefield A: "Hallowed Fountain", "Plains"
+  hand A: "Aunt May", "Opt"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aunt May"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Aunt May"
+  assert graveyard A contains "Opt"
+}
+
+# The preference for what the hand needs only chooses among plain lands,
+# where the plan would tap a plain land anyway. Restricted mana, mana
+# creatures, Treasures and the cards that help pay keep their places.
+
+scenario "restricted mana is spent first: Cavern of Souls is not kept for a card it can't pay for" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Cavern of Souls", "Luminarch Aspirant", "Opt", "Swords to Plowshares"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Human
+  turn 1 A: cast "Luminarch Aspirant"
+  turn 1 A: wait
+  turn 1 A: cast "Swords to Plowshares" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Luminarch Aspirant"
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "restricted mana is spent first: Ancient Ziggurat is not kept for Lightning Bolt" {
+  battlefield A: "Ancient Ziggurat", 2 "Forest"
+  hand A: "Grizzly Bears", "Lightning Bolt", "Short Sword"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Short Sword"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Short Sword"
+}
+
+scenario "restricted mana floating in the pool is spent before a land is tapped" {
+  battlefield A: "Chandra, Chill of Compliance" with 3 loyalty, "Mountain"
+  hand A: "Short Sword", "Delver of Secrets"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Chill of Compliance" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Short Sword"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Short Sword"
+  assert untapped "Mountain"
+}
+
+scenario "a mana creature is not tapped to keep a land for the hand" {
+  battlefield A: "Island", "Mountain", "Llanowar Elves"
+  battlefield B: "Grizzly Bears"
+  hand A: "Think Twice", "Monastery Swiftspear"
+  library A: 5 "Plains"
+  library B: 5 "Plains"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: cast "Think Twice"
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert tapped "Mountain"
+}
+
+scenario "a creature is not tapped for convoke to keep a land for the hand" {
+  battlefield A: 3 "Mountain", "Forest", "Savannah Lions"
+  battlefield B: "Grizzly Bears"
+  hand A: "Stoke the Flames", "Llanowar Elves"
+  library A: 5 "Plains"
+  library B: 5 "Plains"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: cast "Stoke the Flames" targeting player B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Savannah Lions"
+  run_to turn 2 postcombat_main
+  assert life B 16
+  assert life A 20
+}
+
+scenario "convoke helpers are used last on the caster's own turn too" {
+  battlefield A: 3 "Plains", "Mountain", "Savannah Lions"
+  battlefield B: "Grizzly Bears"
+  hand A: "Conclave Tribunal", "Lightning Bolt"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Conclave Tribunal"
+  turn 1 A: trigger "Conclave Tribunal" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Conclave Tribunal"
+  assert untapped "Savannah Lions"
+  assert tapped "Mountain"
+}
+
+scenario "delve exiles no more cards to keep a land for the hand" {
+  battlefield A: 2 "Swamp", "Island"
+  graveyard A: 5 "Grizzly Bears"
+  hand A: "Gurmag Angler", "Opt"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gurmag Angler"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Gurmag Angler"
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert tapped "Island"
+}
+
+scenario "mana from a Treasure is still spent for Hired Hexblade with another color wanted in hand" {
+  battlefield A: "Treasure", "Swamp", "Forest"
+  hand A: "Hired Hexblade", "Lightning Bolt"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hired Hexblade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hired Hexblade"
+  assert life A 19
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "snow mana is still spent for Berg Strider with another color wanted in hand" {
+  battlefield A: "Snow-Covered Forest", 5 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Berg Strider", "Llanowar Elves"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Berg Strider"
+  turn 1 A: trigger "Berg Strider" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Berg Strider"
+  assert tapped "Grizzly Bears"
+}
+
+scenario "a Mountain under Chromatic Lantern pays generic mana with red" {
+  battlefield A: "Mountain", "Chromatic Lantern" tapped, "Mirari's Wake"
+  hand A: "Short Sword", "Lightning Bolt"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Short Sword"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Short Sword"
+  assert life B 17
+}
+
+scenario "a colored symbol takes the first free source: the second Sacred Foundry stays for the hand" {
+  battlefield A: "Sacred Foundry", "Island", "Island", "Steam Vents", "Sacred Foundry"
+  hand A: "Skyknight Legionnaire", "Savannah Lions"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skyknight Legionnaire"
+  turn 1 A: wait
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Skyknight Legionnaire"
+  assert battlefield A contains "Savannah Lions"
+}
+
+# Generic mana with a Plains, a Swamp and a Hallowed Fountain while the hand
+# holds a {W}{U} card: the Swamp pays, in every order the lands can be listed.
+scenario "generic mana leaves both colors of a gold card: Plains, Swamp, Fountain" {
+  battlefield A: "Plains", "Swamp", "Hallowed Fountain"
+  hand A: "Short Sword", "Meddling Mage"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Short Sword"
+  turn 1 A: wait
+  turn 1 A: cast "Meddling Mage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Short Sword"
+  assert battlefield A contains "Meddling Mage"
+}
+
+scenario "generic mana leaves both colors of a gold card: Swamp, Plains, Fountain" {
+  battlefield A: "Swamp", "Plains", "Hallowed Fountain"
+  hand A: "Short Sword", "Meddling Mage"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Short Sword"
+  turn 1 A: wait
+  turn 1 A: cast "Meddling Mage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Short Sword"
+  assert battlefield A contains "Meddling Mage"
+}
+
+scenario "generic mana leaves both colors of a gold card: Fountain, Plains, Swamp" {
+  battlefield A: "Hallowed Fountain", "Plains", "Swamp"
+  hand A: "Short Sword", "Meddling Mage"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Short Sword"
+  turn 1 A: wait
+  turn 1 A: cast "Meddling Mage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Short Sword"
+  assert battlefield A contains "Meddling Mage"
+}
+
+scenario "generic mana leaves both colors of a gold card: Fountain, Swamp, Plains" {
+  battlefield A: "Hallowed Fountain", "Swamp", "Plains"
+  hand A: "Short Sword", "Meddling Mage"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Short Sword"
+  turn 1 A: wait
+  turn 1 A: cast "Meddling Mage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Short Sword"
+  assert battlefield A contains "Meddling Mage"
+}
+
+# A colored symbol that two dual lands can pay takes the one the hand does not
+# need: {W} from Sacred Foundry, so Hallowed Fountain still casts Opt.
+scenario "a colored symbol is paid by the dual land the hand does not need" {
+  battlefield A: "Hallowed Fountain", "Sacred Foundry"
+  hand A: "Aunt May", "Opt"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aunt May"
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Opt"
+}

@@ -1,11 +1,14 @@
 //! Pilots: who makes the in-game decisions.
 //!
-//! Level 1 of the spec's ladder. `pilot` is Antikythera's one-ply greedy
-//! agent with two things it lacks: a mulligan rule and a choice of what
-//! to put on the bottom after a London mulligan. `pilot-aggro` also
-//! races: it attacks with everything when its clock beats the
-//! opponent's. The stock agents (`greedy`, `random`, `mcts:N`) stay
-//! available so a finding can be checked across pilots.
+//! `skilled` is the default: a rule policy that answers every decision
+//! (`policy`), with a one-step lookahead on top of it (`search`).
+//!
+//! `pilot` is the first pilot, level 1 of the spec's ladder: Antikythera's
+//! one-ply greedy agent with two things it lacks, a mulligan rule and a
+//! choice of what to put on the bottom after a London mulligan.
+//! `pilot-aggro` also races: it attacks with everything when its clock
+//! beats the opponent's. The stock agents (`greedy`, `random`, `mcts:N`)
+//! stay available so a finding can be checked across pilots.
 //!
 //! Match decisions (best of three): the loser of a game chooses to play.
 //! Sideboarding is in `board` and `matches`.
@@ -15,11 +18,56 @@ use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind};
 use antikythera_core::ids::{ObjId, PlayerId};
 use antikythera_core::state::GameState;
 
+use crate::search::{Config, Scoring, Skilled};
+
 /// The pilot names a study accepts.
-pub const NAMES: &str = "pilot, pilot-aggro, greedy, random, mcts:N";
+pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N";
+
+/// The skilled pilot's settings from its name: `skilled`, then any of
+/// `-hand`, `-fast`, `-deep`, then `:N`, then `@FILE`.
+fn skilled(name: &str) -> Option<Config> {
+    let mut rest = name.strip_prefix("skilled")?;
+    let mut cfg = Config::default();
+    loop {
+        if let Some(r) = rest.strip_prefix("-hand") {
+            cfg.scoring = Scoring::Hand;
+            rest = r;
+        } else if let Some(r) = rest.strip_prefix("-fast") {
+            cfg.search = false;
+            rest = r;
+        } else if let Some(r) = rest.strip_prefix("-deep") {
+            cfg.turns = 2;
+            cfg.cap = 2 * Config::default().cap;
+            rest = r;
+        } else {
+            break;
+        }
+    }
+    if let Some(r) = rest.strip_prefix(':') {
+        let digits = r.chars().take_while(char::is_ascii_digit).count();
+        cfg.samples = r[..digits].parse().ok().filter(|k| *k >= 1)?;
+        rest = &r[digits..];
+    }
+    if let Some(path) = rest.strip_prefix('@') {
+        cfg.scoring = Scoring::File(crate::value::intern(path));
+        rest = "";
+    }
+    rest.is_empty().then_some(cfg)
+}
 
 /// A fresh pilot for one game. `None` for an unknown name.
+///
+/// `skilled` looks ahead to its own next turn and scores what it finds
+/// with the fitted model shipped with hillsim (the hand-set evaluation
+/// when none is shipped). `skilled-hand` always scores with the hand-set
+/// evaluation; `skilled-deep` looks a turn further; `skilled-fast` is the
+/// rule policy alone, with no lookahead. `:N` tries N deals of the hidden
+/// cards per option instead of 4, and `@FILE` scores with fitted weights
+/// read from FILE: `skilled-deep:6@weights.tsv`.
 pub fn by_name(name: &str, seed: u64) -> Option<Box<dyn Agent>> {
+    if name.starts_with("skilled") {
+        return skilled(name).map(|cfg| Box::new(Skilled::new(seed, cfg)) as Box<dyn Agent>);
+    }
     match name {
         "pilot" => Some(Box::new(Pilot::new(Style::Midrange))),
         "pilot-aggro" => Some(Box::new(Pilot::new(Style::Aggro))),

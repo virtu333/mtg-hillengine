@@ -1,0 +1,928 @@
+From 17a6d9318b398ac2b10abc838596801eed5a9431 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 14 Dec 2026 12:53:01 +0000
+Subject: [PATCH] Payment matches mana sources to colored symbols and keeps
+ lands the hand needs
+
+Automatic payment took sources first come, first served: a dual land
+could pay a symbol a basic could have paid and leave the second colour
+unpayable ({W}{U} from Hallowed Fountain and Sacred Foundry was refused),
+and generic mana could tap the one land a card in hand needed.
+
+Coloured symbols are now matched to sources exactly (augmenting paths; a
+free source first, so the plan is the old one whenever that paid), the
+least flexible source pays first, and among plain non-creature lands with
+unrestricted mana the payment leaves the ones the hand's other cards
+need, by an exact test of which of them stay castable. Restricted
+sources and floating mana, creatures, convoke and delve helpers and
+"mana spent" riders are paid as before.
+
+25 scenarios in scenarios/m5/payment-color-matching.scn. One scenario in
+mill-and-play.scn depended on the old order and has a setup that holds
+under either. KNOWN-ISSUES: the legend rule after a face-down legend is
+turned face up (an older panic found in review).
+---
+ KNOWN-ISSUES.md                               |   8 +
+ crates/antikythera-core/src/engine/casting.rs | 432 ++++++++++++++++--
+ scenarios/m5/mill-and-play.scn                |  13 +-
+ scenarios/m5/payment-color-matching.scn       | 335 ++++++++++++++
+ 4 files changed, 741 insertions(+), 47 deletions(-)
+ create mode 100644 engine/antikythera/scenarios/m5/payment-color-matching.scn
+
+diff --git a/KNOWN-ISSUES.md b/KNOWN-ISSUES.md
+index 77e1e859..8d1ae6d4 100644
+--- a/KNOWN-ISSUES.md
++++ b/KNOWN-ISSUES.md
+@@ -1200,6 +1200,14 @@ wrong thing in some case.
+     has no record of earlier turn ends ("entered since your last turn
+     ended", Premature Burial); `choose done` isn't asked after every
+     candidate of a `tap any number ... chosen` is picked.
++- **The legend rule after a face-down legend is turned face up panics.**
++  Turning a face-down legendary creature face up (a special action with
++  nothing on the stack) while its controller has another permanent of
++  that name asks which to keep from the priority flow, which can't take
++  the answer ("choice KeepLegend does not fit flow Priority"). Repro:
++  Akroma, Angel of Fury on the battlefield, a second one cast face down
++  and unmorphed. The same question after a cast, ninjutsu, craft, meld,
++  flicker or graveyard return is handled.
+ 
+ ## 2. Forms that pass the gate with the wrong meaning
+ 
+diff --git a/crates/antikythera-core/src/engine/casting.rs b/crates/antikythera-core/src/engine/casting.rs
+index 493b9a45..05d9b31e 100644
+--- a/crates/antikythera-core/src/engine/casting.rs
++++ b/crates/antikythera-core/src/engine/casting.rs
+@@ -12494,6 +12494,8 @@ impl GameState {
+             }
+         }
+         drop(chars);
++        least_flexible_first(&mut out);
++        least_flexible_first(&mut later);
+         out.extend(later);
+         if any_sacrificed {
+             for id in self.permanents_of(p) {
+@@ -14052,6 +14054,95 @@ impl GameState {
+         self.pay_from_spending(p, req, sources, exclude, None);
+     }
+ 
++    /// What this payment should spare for `p`'s other cards: the colored
++    /// mana each card in hand asks for, and the lands a plan may choose
++    /// among to keep it (`plain_payment_plan_keeping`), as a player taps
++    /// the land their other spells don't need. A spell being cast is on
++    /// the stack by the time it is paid for, so it isn't counted. `None`:
++    /// no preference.
++    ///
++    /// Only plain lands are chosen among. Restricted mana (which the list
++    /// puts first so that it is spent first), mana creatures, Treasures
++    /// and the cards that help pay (convoke, improvise, delve) keep the
++    /// places the source list gives them, and restricted mana is not
++    /// counted as mana the other cards could use.
++    fn hand_demand(
++        &self,
++        p: PlayerId,
++        sources: &[(ObjId, Mana)],
++        req: &ManaRequirement,
++    ) -> Option<Keep> {
++        // The mana spent is being recorded for the spell's own text
++        // (`pay_recorded`): the sources are in the order it wants them.
++        if self.spending.is_some() {
++            return None;
++        }
++        let ps = self.player(p);
++        if ps.hand.is_empty() {
++            return None;
++        }
++        // The ordinary mana sources among `sources`: every entry of the
++        // source is one `mana_sources` lists (Cavern of Souls' any-color
++        // mana is not, nor a creature tapped for convoke).
++        let ordinary = self.mana_sources_ref(p);
++        let mut usable: SmallVec<[ObjId; 16]> = SmallVec::new();
++        let mut not: SmallVec<[ObjId; 8]> = SmallVec::new();
++        for e in sources {
++            if !ordinary.contains(e) && !not.contains(&e.0) {
++                not.push(e.0);
++            }
++        }
++        for (id, _) in sources {
++            if !not.contains(id) && !usable.contains(id) {
++                usable.push(*id);
++            }
++        }
++        drop(ordinary);
++        let lands: SmallVec<[ObjId; 16]> = usable
++            .iter()
++            .copied()
++            .filter(|id| {
++                self.characteristics(*id)
++                    .is_some_and(|c| c.is_land() && !c.is_creature())
++            })
++            .collect();
++        if lands.len() < 2 {
++            return None;
++        }
++        // Mana left once this is paid: only a card it could pay for is
++        // worth keeping a color for.
++        let have = u32::try_from(usable.len()).unwrap_or(u32::MAX) + ps.mana_pool.total();
++        let left = have.saturating_sub(req.total());
++        if left == 0 {
++            return None;
++        }
++        let mut cards: SmallVec<[[u8; 5]; 8]> = SmallVec::new();
++        for id in &ps.hand {
++            let Some(o) = self.objects.get(*id) else {
++                continue;
++            };
++            let def = self.pool.get(o.def);
++            if def.is_land() || def.mana_req.total() > left {
++                continue;
++            }
++            let mut need = [0u8; 5];
++            for (c, k) in need.iter_mut().enumerate() {
++                *k = u8::try_from(def.mana_req.colored[c]).unwrap_or(u8::MAX);
++            }
++            if need != [0; 5] && !cards.contains(&need) {
++                cards.push(need);
++            }
++        }
++        if cards.is_empty() {
++            return None;
++        }
++        Some(Keep {
++            cards,
++            lands,
++            usable,
++        })
++    }
++
+     /// `pay_from` for a payment that is for `spend`, as `payable_spending`
+     /// judged it: restricted mana abilities may pay where it allows them.
+     pub(super) fn pay_from_spending(
+@@ -14076,7 +14167,10 @@ impl GameState {
+             self.finish_payment(p, &req, life);
+             return;
+         }
+-        let Some((plan, req, life)) = resolve_payment(sources, &ps.mana_pool, req, ps.life) else {
++        let keep = self.hand_demand(p, sources, req);
++        let Some((plan, req, life)) =
++            resolve_payment_keeping(sources, &ps.mana_pool, req, ps.life, keep.as_ref())
++        else {
+             let plan = self
+                 .ability_plan(p, sources, &ps.mana_pool, req, ps.life, exclude, spend)
+                 .expect("cast was offered only when payable");
+@@ -32559,6 +32653,36 @@ fn cost_pick_choice(c: ObjId, sacrifice: bool) -> Choice {
+     }
+ }
+ 
++/// Order mana sources so the canonical payment taps the least flexible
++/// first: sources of one kind of mana, then two-color ones and so on,
++/// each group in the order it had. A player keeps the dual land for the
++/// spell that needs it. Entries of one source stay together.
++fn least_flexible_first(list: &mut Sources) {
++    if list.len() < 2 {
++        return;
++    }
++    let key = |i: usize| -> (u32, usize) {
++        let id = list[i].0;
++        let mut kinds = 0u8;
++        let mut first = i;
++        for (j, (other, m)) in list.iter().enumerate() {
++            if *other == id {
++                kinds |= pay_kinds(*m);
++                first = first.min(j);
++            }
++        }
++        (kinds.count_ones(), first)
++    };
++    let keys: SmallVec<[(u32, usize); 16]> = (0..list.len()).map(key).collect();
++    if keys.windows(2).all(|w| w[0] <= w[1]) {
++        return;
++    }
++    let mut order: SmallVec<[usize; 16]> = (0..list.len()).collect();
++    order.sort_by_key(|i| keys[*i]);
++    let sorted: Sources = order.iter().map(|i| list[*i]).collect();
++    *list = sorted;
++}
++
+ pub(super) fn without(sources: &Sources, gone: &[ObjId]) -> Sources {
+     sources
+         .iter()
+@@ -32648,9 +32772,63 @@ pub(super) fn resolve_payment(
+     pool: &crate::mana::ManaPool,
+     req: &ManaRequirement,
+     life: i32,
++) -> Option<(Sources, ManaRequirement, u32)> {
++    resolve_payment_keeping(sources, pool, req, life, None)
++}
++
++/// What a payment about to be made spares for the player's other cards
++/// (`GameState::hand_demand`).
++pub(super) struct Keep {
++    /// The colored mana each of those cards asks for, by color.
++    cards: SmallVec<[[u8; 5]; 8]>,
++    /// The sources a plan may choose among: plain lands.
++    lands: SmallVec<[ObjId; 16]>,
++    /// The sources whose mana those cards could be paid with.
++    usable: SmallVec<[ObjId; 16]>,
++}
++
++/// How many of the cards `keep` speaks for could not have their colored
++/// mana paid from the units of `free` (indexes into `units`) that are
++/// usable for them.
++fn stranded(units: &[PayUnit], free: &[usize], keep: &Keep) -> u32 {
++    let rest: SmallVec<[PayUnit; 16]> = free
++        .iter()
++        .map(|u| units[*u])
++        .filter(|u| keep.usable.contains(&u.id))
++        .collect();
++    let mut n = 0;
++    for need in &keep.cards {
++        let mut symbols: SmallVec<[u8; 12]> = SmallVec::new();
++        for (c, k) in need.iter().enumerate() {
++            for _ in 0..*k {
++                symbols.push(u8::try_from(c).unwrap_or(0));
++            }
++        }
++        let mut owner: SmallVec<[Option<usize>; 16]> = smallvec::smallvec![None; rest.len()];
++        let paid = rest.len() >= symbols.len()
++            && (0..symbols.len()).all(|s| {
++                let mut seen: SmallVec<[bool; 16]> = smallvec::smallvec![false; rest.len()];
++                pay_augment(s, &symbols, &rest, &mut seen, &mut owner)
++            });
++        if !paid {
++            n += 1;
++        }
++    }
++    n
++}
++
++/// `resolve_payment` for a payment about to be made: generic mana is
++/// paid so that the lands left can still make what `keep` asks for (see
++/// `plain_payment_plan_keeping`).
++pub(super) fn resolve_payment_keeping(
++    sources: &[(ObjId, Mana)],
++    pool: &crate::mana::ManaPool,
++    req: &ManaRequirement,
++    life: i32,
++    keep: Option<&Keep>,
+ ) -> Option<(Sources, ManaRequirement, u32)> {
+     if req.is_plain() {
+-        return plain_payment_plan(sources, pool, req).map(|p| (p, *req, 0));
++        return plain_payment_plan_keeping(sources, pool, req, keep).map(|p| (p, *req, 0));
+     }
+     // `{S}` needs to know which sources are snow: `snow_payment`.
+     if req.snow > 0 {
+@@ -32660,7 +32838,7 @@ pub(super) fn resolve_payment(
+         if i64::from(l) > i64::from(life) {
+             return None;
+         }
+-        plain_payment_plan(sources, pool, &r).map(|p| (p, r, l))
++        plain_payment_plan_keeping(sources, pool, &r, keep).map(|p| (p, r, l))
+     })
+ }
+ 
+@@ -32669,61 +32847,225 @@ fn plain_payment_plan(
+     pool: &crate::mana::ManaPool,
+     req: &ManaRequirement,
+ ) -> Option<Sources> {
+-    let mut pool = *pool;
+-    let mut sources: Sources = SmallVec::from_slice(sources);
+-    let mut tapped = Sources::new();
+-    let take = |sources: &mut Sources, pos: usize| -> (ObjId, Mana) {
+-        let (id, mana) = sources[pos];
+-        sources.retain(|(s, _)| *s != id);
+-        (id, mana)
++    plain_payment_plan_keeping(sources, pool, req, None)
++}
++
++/// One mana source of a payment plan: a permanent (or a unit of restricted
++/// pool mana) with every kind of mana it can make.
++#[derive(Copy, Clone)]
++struct PayUnit {
++    id: ObjId,
++    /// The kinds it is listed for by name. Bits 0-4: the colors (`Color
++    /// as u8`); bit 5: colorless.
++    named: u8,
++    /// The mana it is listed for first: what it makes for generic mana.
++    first: Mana,
++    /// It makes one mana of any color (named as it is spent).
++    any: bool,
++}
++
++const KIND_COLORLESS: u8 = 1 << 5;
++
++/// The kinds a listed mana names (none for any-color mana).
++fn named_kinds(m: Mana) -> u8 {
++    match m {
++        Mana::Colored(c) => 1 << (c as u8),
++        Mana::Colorless => KIND_COLORLESS,
++        Mana::Any | Mana::Chosen => 0,
++    }
++}
++
++fn pay_kinds(m: Mana) -> u8 {
++    if m == Mana::Any { 0b1_1111 } else { named_kinds(m) }
++}
++
++/// Give symbol `s` a unit of its kind: a free one if there is one, else
++/// by moving other symbols to other units where that frees one (Kuhn's
++/// augmenting path). Units are tried in list order, so the sources
++/// listed first are spent first, and while free units do the plan is the
++/// first-come one: each symbol takes the first source that makes it.
++fn pay_augment(
++    s: usize,
++    symbols: &[u8],
++    units: &[PayUnit],
++    seen: &mut [bool],
++    owner: &mut [Option<usize>],
++) -> bool {
++    let bit = 1u8 << symbols[s];
++    // A source listed for the color itself before one of any color.
++    let fits = |u: &PayUnit, any: bool| {
++        if any {
++            u.any && u.named & bit == 0 && bit != KIND_COLORLESS
++        } else {
++            u.named & bit != 0
++        }
+     };
++    for any in [false, true] {
++        let free = (0..units.len()).find(|u| owner[*u].is_none() && !seen[*u] && fits(&units[*u], any));
++        if let Some(u) = free {
++            seen[u] = true;
++            owner[u] = Some(s);
++            return true;
++        }
++    }
++    for any in [false, true] {
++        for u in 0..units.len() {
++            if seen[u] || !fits(&units[u], any) {
++                continue;
++            }
++            seen[u] = true;
++            if owner[u].is_none_or(|t| pay_augment(t, symbols, units, seen, owner)) {
++                owner[u] = Some(s);
++                return true;
++            }
++        }
++    }
++    false
++}
++
++/// `plain_payment_plan`, for a payment about to be made when `keep` is
++/// given: where the plan would tap a plain land, it taps the plain land
++/// that leaves the most of the player's other cards castable (`Keep`).
++/// Whether the cost is payable doesn't depend on `keep`, nor does how
++/// many sources are tapped or what any source but a plain land pays.
++///
++/// Each source pays one symbol. A source that can make several kinds of
++/// mana (a dual land) is given to whichever colored symbol needs it, so
++/// {W}{U} is payable from a white-blue land and a white-red land in
++/// either order (a matching, not first come first served). Sources are
++/// used in list order: `mana_sources` lists the least flexible first.
++fn plain_payment_plan_keeping(
++    sources: &[(ObjId, Mana)],
++    pool: &crate::mana::ManaPool,
++    req: &ManaRequirement,
++    keep: Option<&Keep>,
++) -> Option<Sources> {
++    let mut pool = *pool;
++    // The colored and colorless symbols the pool doesn't cover, as kind
++    // indexes (0-4 colors, 5 colorless), in the order they are paid.
++    let mut symbols: SmallVec<[u8; 12]> = SmallVec::new();
+     for (ci, need) in req.colored.iter().enumerate() {
+-        let mut need = *need;
+-        let from_pool = need.min(pool.colored[ci]);
++        let from_pool = (*need).min(pool.colored[ci]);
+         pool.colored[ci] -= from_pool;
+-        need -= from_pool;
+-        while need > 0 {
+-            let pos = sources
+-                .iter()
+-                .position(|(_, m)| matches!(m, Mana::Colored(c) if *c as usize == ci))
+-                .or_else(|| sources.iter().position(|(_, m)| *m == Mana::Any))?;
+-            let (id, mana) = take(&mut sources, pos);
+-            // An any-color source pays as the color needed.
+-            let mana = if mana == Mana::Any {
+-                Mana::Colored(crate::mana::Color::ALL[ci])
+-            } else {
+-                mana
+-            };
+-            tapped.push((id, mana));
+-            need -= 1;
++        for _ in from_pool..*need {
++            symbols.push(u8::try_from(ci).unwrap_or(0));
+         }
+     }
+-    let mut need = req.colorless;
+-    let from_pool = need.min(pool.colorless);
++    let from_pool = req.colorless.min(pool.colorless);
+     pool.colorless -= from_pool;
+-    need -= from_pool;
+-    while need > 0 {
+-        let pos = sources.iter().position(|(_, m)| *m == Mana::Colorless)?;
+-        tapped.push(take(&mut sources, pos));
+-        need -= 1;
+-    }
+-    let mut generic = req.generic;
+-    let from_pool = generic.min(pool.total());
+-    generic -= from_pool;
+-    while generic > 0 {
+-        if sources.is_empty() {
++    for _ in from_pool..req.colorless {
++        symbols.push(5);
++    }
++    let generic = req.generic.saturating_sub(pool.total()) as usize;
++    if symbols.is_empty() && generic == 0 {
++        return Some(Sources::new());
++    }
++    let mut units: SmallVec<[PayUnit; 16]> = SmallVec::new();
++    for &(id, m) in sources {
++        match units.iter_mut().find(|u| u.id == id) {
++            Some(u) => {
++                u.named |= named_kinds(m);
++                u.any |= m == Mana::Any;
++            }
++            None => units.push(PayUnit {
++                id,
++                named: named_kinds(m),
++                first: m,
++                any: m == Mana::Any,
++            }),
++        }
++    }
++    if units.len() < symbols.len() + generic {
++        return None;
++    }
++    let mut owner: SmallVec<[Option<usize>; 16]> = smallvec::smallvec![None; units.len()];
++    for s in 0..symbols.len() {
++        let mut seen: SmallVec<[bool; 16]> = smallvec::smallvec![false; units.len()];
++        if !pay_augment(s, &symbols, &units, &mut seen, &mut owner) {
+             return None;
+         }
+-        let (id, mana) = take(&mut sources, 0);
++    }
++    let mut free: SmallVec<[usize; 16]> =
++        (0..units.len()).filter(|u| owner[*u].is_none()).collect();
++    // A colored symbol paid by a plain land moves to another plain land
++    // that makes the color, where that leaves more of the player's other
++    // cards castable (a {W} spell from Sacred Foundry, not Hallowed
++    // Fountain, with a blue card in hand).
++    if let Some(keep) = keep {
++        for (s, kind) in symbols.iter().enumerate() {
++            let Some(u) = owner.iter().position(|o| *o == Some(s)) else {
++                continue;
++            };
++            if !keep.lands.contains(&units[u].id) {
++                continue;
++            }
++            let mut least = stranded(&units, &free, keep);
++            let mut swap = None;
++            for (i, v) in free.iter().enumerate() {
++                if least == 0 {
++                    break;
++                }
++                if units[*v].named & (1 << *kind) == 0 || !keep.lands.contains(&units[*v].id) {
++                    continue;
++                }
++                let mut alt = free.clone();
++                alt[i] = u;
++                let n = stranded(&units, &alt, keep);
++                if n < least {
++                    least = n;
++                    swap = Some(i);
++                }
++            }
++            if let Some(i) = swap {
++                owner[free[i]] = Some(s);
++                owner[u] = None;
++                free[i] = u;
++                free.sort_unstable();
++            }
++        }
++    }
++    let mut tapped = Sources::new();
++    for (s, kind) in symbols.iter().enumerate() {
++        let u = owner.iter().position(|o| *o == Some(s))?;
++        let mana = if *kind == 5 {
++            Mana::Colorless
++        } else {
++            Mana::Colored(crate::mana::Color::ALL[usize::from(*kind)])
++        };
++        tapped.push((units[u].id, mana));
++    }
++    // Generic mana: the free sources in list order. Where that is a plain
++    // land, the plain land whose loss leaves the most of the player's
++    // other cards castable instead.
++    for _ in 0..generic {
++        let mut pick = 0;
++        if let Some(keep) = keep.filter(|k| k.lands.contains(&units[free[0]].id)) {
++            let mut least = u32::MAX;
++            for (i, u) in free.iter().enumerate() {
++                if !keep.lands.contains(&units[*u].id) {
++                    continue;
++                }
++                let mut rest = free.clone();
++                rest.remove(i);
++                let n = stranded(&units, &rest, keep);
++                if n < least {
++                    least = n;
++                    pick = i;
++                }
++            }
++        }
++        let u = free.remove(pick);
++        let unit = units[u];
++        // What it is listed for first; any-color mana pays generic as
++        // colorless.
+         tapped.push((
+-            id,
+-            if mana == Mana::Any {
++            unit.id,
++            if unit.first == Mana::Any {
+                 Mana::Colorless
+             } else {
+-                mana
++                unit.first
+             },
+         ));
+-        generic -= 1;
+     }
+     Some(tapped)
+ }
+diff --git a/scenarios/m5/mill-and-play.scn b/scenarios/m5/mill-and-play.scn
+index 74d6bc43..168ca253 100644
+--- a/scenarios/m5/mill-and-play.scn
++++ b/scenarios/m5/mill-and-play.scn
+@@ -124,18 +124,27 @@ scenario "A Think Twice not milled by Tablet of Discovery is cast with flashback
+   assert hand A count 1
+ }
+ 
++# Two Shocks, so that the Tablet is tapped for the second whichever lands
++# paid for the Tablet (payment keeps a Mountain for a Shock in hand): two
++# Islands are left, enough for {1}{U} and not for {2}{U}.
+ scenario "Tablet: flashback unpayable is illegal while the permission cast is legal" {
+-  battlefield A: 3 "Mountain", 2 "Island"
+-  hand A: "Tablet of Discovery", "Shock"
++  battlefield A: 4 "Mountain", 2 "Island"
++  hand A: "Tablet of Discovery", 2 "Shock"
+   library A: "Think Twice", 10 "Island"
+   start turn 1 A precombat_main
+   turn 1 A: cast "Tablet of Discovery"
+   turn 1 A: wait
+   turn 1 A: cast "Shock" targeting player B
+   turn 1 A: wait
++  turn 1 A: cast "Shock" targeting player B
++  turn 1 A: wait
+   illegal turn 1 A: cast "Think Twice" from graveyard flashback
++  turn 1 A: cast "Think Twice" from graveyard
+   run_to turn 1 postcombat_main
+   assert graveyard A contains "Think Twice"
++  assert tapped "Tablet of Discovery"
++  assert life B 16
++  assert hand A count 1
+ }
+ 
+ scenario "Mill-and-play cast by the Ark permission leaves Muldrotha's use free" {
+diff --git a/scenarios/m5/payment-color-matching.scn b/scenarios/m5/payment-color-matching.scn
+new file mode 100644
+index 00000000..98f93510
+--- /dev/null
++++ b/scenarios/m5/payment-color-matching.scn
+@@ -0,0 +1,335 @@
++# Automatic payment matches lands to coloured symbols exactly: a spell is
++# castable whenever some assignment of the untapped sources pays it, and
++# the order the lands came down in doesn't matter. Where generic mana
++# would come from a plain land, it comes from the plain land the rest of
++# the hand needs least.
++
++scenario "{W}{U} from Hallowed Fountain and Sacred Foundry" {
++  battlefield A: 2 "Plains"
++  battlefield B: "Hallowed Fountain", "Sacred Foundry"
++  hand A: "Curious Farm Animals"
++  hand B: "No More Lies"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Curious Farm Animals"
++  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
++  run_to turn 1 postcombat_main
++  assert battlefield A lacks "Curious Farm Animals"
++}
++
++scenario "{W}{U} from Sacred Foundry and Hallowed Fountain" {
++  battlefield A: 2 "Plains"
++  battlefield B: "Sacred Foundry", "Hallowed Fountain"
++  hand A: "Curious Farm Animals"
++  hand B: "No More Lies"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Curious Farm Animals"
++  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
++  run_to turn 1 postcombat_main
++  assert battlefield A lacks "Curious Farm Animals"
++}
++
++scenario "{W}{U} from a Plains and an Island" {
++  battlefield A: 2 "Plains"
++  battlefield B: "Plains", "Island"
++  hand A: "Curious Farm Animals"
++  hand B: "No More Lies"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Curious Farm Animals"
++  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
++  run_to turn 1 postcombat_main
++  assert battlefield A lacks "Curious Farm Animals"
++}
++
++scenario "{W}{U} from Hallowed Fountain and an Island" {
++  battlefield A: 2 "Plains"
++  battlefield B: "Hallowed Fountain", "Island"
++  hand A: "Curious Farm Animals"
++  hand B: "No More Lies"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Curious Farm Animals"
++  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
++  run_to turn 1 postcombat_main
++  assert battlefield A lacks "Curious Farm Animals"
++}
++
++scenario "{W}{U} from two Hallowed Fountains" {
++  battlefield A: 2 "Plains"
++  battlefield B: 2 "Hallowed Fountain"
++  hand A: "Curious Farm Animals"
++  hand B: "No More Lies"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Curious Farm Animals"
++  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
++  run_to turn 1 postcombat_main
++  assert battlefield A lacks "Curious Farm Animals"
++}
++
++scenario "{W}{U} is not payable from Sacred Foundry and a Mountain" {
++  battlefield A: 2 "Plains"
++  battlefield B: "Sacred Foundry", "Mountain"
++  hand A: "Curious Farm Animals"
++  hand B: "No More Lies"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Curious Farm Animals"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Curious Farm Animals"
++  assert hand B contains "No More Lies"
++}
++
++scenario "generic mana comes from the land the hand needs least" {
++  battlefield A: "Island", "Plains", "Swamp"
++  hand A: "Assemble the Players", "Opt"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Assemble the Players"
++  turn 1 A: cast "Opt"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Assemble the Players"
++  assert graveyard A contains "Opt"
++}
++
++scenario "generic mana comes from the land the hand needs least, lands in another order" {
++  battlefield A: "Swamp", "Island", "Plains"
++  hand A: "Assemble the Players", "Opt"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Assemble the Players"
++  turn 1 A: cast "Opt"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Assemble the Players"
++  assert graveyard A contains "Opt"
++}
++
++scenario "a dual land is kept for the second colour when a basic can pay" {
++  battlefield A: "Hallowed Fountain", "Plains"
++  hand A: "Aunt May", "Opt"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Aunt May"
++  turn 1 A: cast "Opt"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Aunt May"
++  assert graveyard A contains "Opt"
++}
++
++# The preference for what the hand needs only chooses among plain lands,
++# where the plan would tap a plain land anyway. Restricted mana, mana
++# creatures, Treasures and the cards that help pay keep their places.
++
++scenario "restricted mana is spent first: Cavern of Souls is not kept for a card it can't pay for" {
++  battlefield A: 2 "Plains"
++  battlefield B: "Grizzly Bears"
++  hand A: "Cavern of Souls", "Luminarch Aspirant", "Opt", "Swords to Plowshares"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: play "Cavern of Souls"
++  turn 1 A: choose Human
++  turn 1 A: cast "Luminarch Aspirant"
++  turn 1 A: wait
++  turn 1 A: cast "Swords to Plowshares" targeting "Grizzly Bears"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Luminarch Aspirant"
++  assert exile B contains "Grizzly Bears"
++}
++
++scenario "restricted mana is spent first: Ancient Ziggurat is not kept for Lightning Bolt" {
++  battlefield A: "Ancient Ziggurat", 2 "Forest"
++  hand A: "Grizzly Bears", "Lightning Bolt", "Short Sword"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Grizzly Bears"
++  turn 1 A: wait
++  turn 1 A: cast "Short Sword"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Grizzly Bears"
++  assert battlefield A contains "Short Sword"
++}
++
++scenario "restricted mana floating in the pool is spent before a land is tapped" {
++  battlefield A: "Chandra, Chill of Compliance" with 3 loyalty, "Mountain"
++  hand A: "Short Sword", "Delver of Secrets"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: activate "Chandra, Chill of Compliance" ability 2
++  turn 1 A: wait
++  turn 1 A: cast "Short Sword"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Short Sword"
++  assert untapped "Mountain"
++}
++
++scenario "a mana creature is not tapped to keep a land for the hand" {
++  battlefield A: "Island", "Mountain", "Llanowar Elves"
++  battlefield B: "Grizzly Bears"
++  hand A: "Think Twice", "Monastery Swiftspear"
++  library A: 5 "Plains"
++  library B: 5 "Plains"
++  start turn 2 B precombat_main
++  turn 2 begin_combat A: cast "Think Twice"
++  turn 2 B: attack "Grizzly Bears"
++  turn 2 A: block "Grizzly Bears" with "Llanowar Elves"
++  run_to turn 2 postcombat_main
++  assert life A 20
++  assert tapped "Mountain"
++}
++
++scenario "a creature is not tapped for convoke to keep a land for the hand" {
++  battlefield A: 3 "Mountain", "Forest", "Savannah Lions"
++  battlefield B: "Grizzly Bears"
++  hand A: "Stoke the Flames", "Llanowar Elves"
++  library A: 5 "Plains"
++  library B: 5 "Plains"
++  start turn 2 B precombat_main
++  turn 2 begin_combat A: cast "Stoke the Flames" targeting player B
++  turn 2 B: attack "Grizzly Bears"
++  turn 2 A: block "Grizzly Bears" with "Savannah Lions"
++  run_to turn 2 postcombat_main
++  assert life B 16
++  assert life A 20
++}
++
++scenario "convoke helpers are used last on the caster's own turn too" {
++  battlefield A: 3 "Plains", "Mountain", "Savannah Lions"
++  battlefield B: "Grizzly Bears"
++  hand A: "Conclave Tribunal", "Lightning Bolt"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Conclave Tribunal"
++  turn 1 A: trigger "Conclave Tribunal" targeting "Grizzly Bears"
++  run_to turn 1 begin_combat
++  assert battlefield A contains "Conclave Tribunal"
++  assert untapped "Savannah Lions"
++  assert tapped "Mountain"
++}
++
++scenario "delve exiles no more cards to keep a land for the hand" {
++  battlefield A: 2 "Swamp", "Island"
++  graveyard A: 5 "Grizzly Bears"
++  hand A: "Gurmag Angler", "Opt"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Gurmag Angler"
++  run_to turn 1 begin_combat
++  assert battlefield A contains "Gurmag Angler"
++  assert graveyard A contains 1 "Grizzly Bears"
++  assert tapped "Island"
++}
++
++scenario "mana from a Treasure is still spent for Hired Hexblade with another color wanted in hand" {
++  battlefield A: "Treasure", "Swamp", "Forest"
++  hand A: "Hired Hexblade", "Lightning Bolt"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Hired Hexblade"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Hired Hexblade"
++  assert life A 19
++  assert battlefield A lacks "Treasure"
++}
++
++scenario "snow mana is still spent for Berg Strider with another color wanted in hand" {
++  battlefield A: "Snow-Covered Forest", 5 "Island"
++  battlefield B: "Grizzly Bears"
++  hand A: "Berg Strider", "Llanowar Elves"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Berg Strider"
++  turn 1 A: trigger "Berg Strider" targeting "Grizzly Bears"
++  run_to turn 2 upkeep
++  assert battlefield A contains "Berg Strider"
++  assert tapped "Grizzly Bears"
++}
++
++scenario "a Mountain under Chromatic Lantern pays generic mana with red" {
++  battlefield A: "Mountain", "Chromatic Lantern" tapped, "Mirari's Wake"
++  hand A: "Short Sword", "Lightning Bolt"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Short Sword"
++  turn 1 A: wait
++  turn 1 A: cast "Lightning Bolt" targeting player B
++  run_to turn 1 begin_combat
++  assert battlefield A contains "Short Sword"
++  assert life B 17
++}
++
++scenario "a colored symbol takes the first free source: the second Sacred Foundry stays for the hand" {
++  battlefield A: "Sacred Foundry", "Island", "Island", "Steam Vents", "Sacred Foundry"
++  hand A: "Skyknight Legionnaire", "Savannah Lions"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Skyknight Legionnaire"
++  turn 1 A: wait
++  turn 1 A: cast "Savannah Lions"
++  run_to turn 1 begin_combat
++  assert battlefield A contains "Skyknight Legionnaire"
++  assert battlefield A contains "Savannah Lions"
++}
++
++# Generic mana with a Plains, a Swamp and a Hallowed Fountain while the hand
++# holds a {W}{U} card: the Swamp pays, in every order the lands can be listed.
++scenario "generic mana leaves both colors of a gold card: Plains, Swamp, Fountain" {
++  battlefield A: "Plains", "Swamp", "Hallowed Fountain"
++  hand A: "Short Sword", "Meddling Mage"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Short Sword"
++  turn 1 A: wait
++  turn 1 A: cast "Meddling Mage"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Short Sword"
++  assert battlefield A contains "Meddling Mage"
++}
++
++scenario "generic mana leaves both colors of a gold card: Swamp, Plains, Fountain" {
++  battlefield A: "Swamp", "Plains", "Hallowed Fountain"
++  hand A: "Short Sword", "Meddling Mage"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Short Sword"
++  turn 1 A: wait
++  turn 1 A: cast "Meddling Mage"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Short Sword"
++  assert battlefield A contains "Meddling Mage"
++}
++
++scenario "generic mana leaves both colors of a gold card: Fountain, Plains, Swamp" {
++  battlefield A: "Hallowed Fountain", "Plains", "Swamp"
++  hand A: "Short Sword", "Meddling Mage"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Short Sword"
++  turn 1 A: wait
++  turn 1 A: cast "Meddling Mage"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Short Sword"
++  assert battlefield A contains "Meddling Mage"
++}
++
++scenario "generic mana leaves both colors of a gold card: Fountain, Swamp, Plains" {
++  battlefield A: "Hallowed Fountain", "Swamp", "Plains"
++  hand A: "Short Sword", "Meddling Mage"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Short Sword"
++  turn 1 A: wait
++  turn 1 A: cast "Meddling Mage"
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Short Sword"
++  assert battlefield A contains "Meddling Mage"
++}
++
++# A colored symbol that two dual lands can pay takes the one the hand does not
++# need: {W} from Sacred Foundry, so Hallowed Fountain still casts Opt.
++scenario "a colored symbol is paid by the dual land the hand does not need" {
++  battlefield A: "Hallowed Fountain", "Sacred Foundry"
++  hand A: "Aunt May", "Opt"
++  library A: 5 "Plains"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Aunt May"
++  turn 1 A: wait
++  turn 1 A: cast "Opt"
++  run_to turn 1 postcombat_main
++  assert graveyard A contains "Opt"
++}
+-- 
+2.43.0
+

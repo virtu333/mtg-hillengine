@@ -18,11 +18,11 @@ cd ../workspace && npm run sim:push -- ../sim/report.json http://localhost:8787
 | Option | Default | Meaning |
 |---|---|---|
 | `--unit U` | `bo3` | `bo3` for best-of-three matches, `game1` for single games. |
-| `--pairs N` | 1200 | Seed pairs per pairing (two matches or games each). 1,200 pairs give about ±2 points. |
-| `--seed S` | 1 | First seed. |
-| `--pilot P` | `pilot` | Pilot for every deck: `pilot`, `pilot-aggro`, `greedy`, `random`, `mcts:N`. |
+| `--pairs N` | 200 | Seed pairs per pairing (two matches or games each). 200 pairs give about ±5 points, 1,200 about ±2. |
+| `--seed S` | 1 | The run's seed. Each pairing plays its own run of seeds, starting at this seed plus an offset from the two deck names (the study's `base_seed`, also printed as "seeds from"); controls use S, S+1, ... |
+| `--pilot P` | `skilled` | Pilot for every deck: `skilled` and its variants, `pilot`, `pilot-aggro`, `greedy`, `random`, `mcts:N` (see Pilots). |
 | `--pilot-for NAME=P` | | Pilot for one deck (NAME is the file name without `.txt`). |
-| `--controls N` | 1000 | Matches (or games) in each identical-list control. 0 skips them. |
+| `--controls N` | 400 | Matches (or games) in each identical-list control. 0 skips them. |
 | `--trust FILE` | | Card trust file, `harness/card-trust/standard.tsv`: tab-separated `name`, `status`, `note`. `verified` and `fixed-in-fork` count as trusted. |
 | `--board M` | `guides` | Sideboarding in games 2 and 3: `guides` (a frozen guide where one fits, else the default plan), `default` (the default plan for every deck) or `none`. |
 | `--guides FILE` | | Guide file from `npm run sim:guides`. Repeatable. Without one, `guides` means the default plan everywhere. |
@@ -32,7 +32,7 @@ cd ../workspace && npm run sim:push -- ../sim/report.json http://localhost:8787
 
 With the team password set on the server, `export TEAM_PASSWORD=...` before `sim:guides` and `sim:push`.
 
-On a 4-core cloud box, four decks in best of three (six pairings, 14,400 matches) plus four 2,000-match controls take about 35 seconds with `pilot`. `mcts:50` costs about 4 to 6 core-seconds a game, so keep it to small checks.
+The skilled pilot costs about 0.4 core-seconds a game, so close to a core-second a best-of-three match. On a 4-core cloud box, four decks at the defaults (six pairings of 400 matches and four 400-match controls) take about 15 minutes. All 17 meta decks as single games at 50 pairs with 400-game controls took 40 minutes (13,600 games and 6,800 control games; control decks against themselves are the slowest), and as best-of-three matches at 30 pairs without controls 47 minutes (8,160 matches). The one-step `pilot` plays the same four decks at 1,200 pairs in about 35 seconds. `mcts:50` costs about 4 to 6 core-seconds a game, so keep it to small checks.
 
 ## How a study is built
 
@@ -46,21 +46,68 @@ On a 4-core cloud box, four decks in best of three (six pairings, 14,400 matches
   - In the workspace, results with different sideboarding (guides, default, none) are separate grids, like different pilots. Each cell says how both sides sideboarded.
   - The identical-list control sideboards both seats with the deck's plan against itself; the control says how.
 - **Single games** (`--unit game1`). Each seed is played twice with the decks' seats swapped; the engine flips for the play from the seed, so each deck is on the play in one game of the pair.
+- **Seeds.** Each pairing has its own seeds, derived from `--seed` and the two deck names, the same whatever else is in the run and in whichever order the decks are named. (Before, every pairing used the same seeds, so a deck drew the same hands against every opponent and its results across pairings moved together. No cell was biased, but a deck's average over its opponents was about 1.8 times less certain than its cells suggested.) A change of pilot on the same pairing still plays the same seeds.
 - **Identical-list control.** Each deck plays itself with seats fixed. Seat 0 should win half. A failed control points to a pipeline, engine or pilot bug. With a 95% interval, about one control in twenty fails by chance, so rerun a failure on fresh seeds (`--seed`) with more matches before hunting a bug.
 - **Accounting.** Every match or game ends with a result or as unresolved: a game that hit 50,000 decisions (the match crate counts it as a drawn game; hillsim counts the match as unresolved, never as a draw) or an engine or pilot fault. Seeds and messages are kept to reproduce. Pairs with one unresolved member are left out of the interval, and the report gives the range the win rate could take if every unresolved one went one way.
 - **Replay check.** The first tenth of the pairs (at most 20 in best of three, 50 for single games) are played again and must match game for game. Each study also has a digest over every game, which a rerun must reproduce on any thread count.
 - **Study id.** A hash of the deck lists, pilots, unit, seeds, game cap, hillsim sources, engine commit and card database hash.
 - **Card trust.** Each side lists its main-deck cards not marked verified. Without a trust file every card counts as unchecked.
 
-Every result is labeled exploratory simulation: the pilots haven't been measured against people.
+Every result is labeled exploratory simulation: no pilot passes the calibration check below yet.
 
 ## Pilots
 
-`pilot` is Antikythera's one-ply greedy agent plus a mulligan rule (keep 2 to 5 lands at seven and six, keep any five) and a bottom choice (a land if more than half the hand is land, else the most expensive spell). `pilot-aggro` also attacks with everything when its creatures kill in two swings and its clock beats the opponent's. `greedy`, `random` and `mcts:N` are the engine's stock agents, there to check that a finding holds across pilots.
+`skilled` is the default. It has four parts:
 
-The first controls found a seat bias in greedy (helpful player-targeted spells such as Practiced Offense were aimed at player 0 from both seats). It is fixed in the fork.
+- **Card roles** (`src/profile.rs`): what each card does, read from its Oracle text. Removal, counterspells, sweepers, pump spells and their size, card draw, ramp, cost reductions ("costs {1} less for each Forest"), and lands that make a colour only beside another land type.
+- **A rule policy** (`src/policy.rs`) that answers every kind of decision the engine asks: mulligans and what to bottom, which land to play by the colours the hand still needs, what to cast and in what order, targets, attacks and blocks including two blockers on one attacker and blocks made only to stay alive, how combat damage is divided, the legend rule, what to take with a search or a look at the top cards, what to discard, what to take from an opponent's revealed hand, when a sweeper kills enough to be worth it and in which size, and when to answer a spell.
+- **An evaluation** (`src/eval.rs`) of a position from one side: life, creatures by what they threaten, cards in hand by whether they can be cast soon, lands up to what the hand needs. A permanent with an ability that pays again and again (a creature that grows with every land, a lifegain trigger) is worth more than its size, so removal goes to it while it is small.
+- **A lookahead** (`src/search.rs`). At a decision that matters, each sensible option is tried in a copy of the game: the policy plays both seats until the pilot's next turn begins, and the evaluation scores where that leaves it. Each option is tried on four deals of the cards the pilot can't see, the same four for every option. "Keep the mana open" is one of the options in a main phase, which is how the pilot comes to hold up a counterspell. A pilot looks ahead at about 30 decisions a game.
+
+The pilot never reads hidden cards: every copy is dealt afresh from what could be in the opponent's hand and the libraries (`Engine::determinize`). A decision in the middle of an event can't be dealt afresh, so there the rule policy answers without a lookahead (about one decision in ten of those the lookahead would have taken).
+
+Variants, for checks: `skilled-fast` is the policy alone (about 100 times faster), `skilled:N` tries N deals instead of 4, `skilled-deep` looks ahead to the pilot's second turn, `skilled-hand` and `skilled@FILE` choose the evaluation (see the fitted model below).
+
+`pilot` is the first pilot: Antikythera's one-ply greedy agent plus a mulligan rule (keep 2 to 5 lands at seven and six, keep any five) and a bottom choice (a land if more than half the hand is land, else the most expensive spell). `pilot-aggro` also attacks with everything when its creatures kill in two swings and its clock beats the opponent's. `greedy`, `random` and `mcts:N` are the engine's stock agents, there to check that a finding holds across pilots.
+
+Two findings about the older pilots that change how to read their results:
+
+- **Combat damage.** When an attacker's damage has to be divided, the engine's first option gives all of it to the first blocker. `pilot`, `pilot-aggro` and `greedy` take the first option, so in every earlier study a blocked trampler dealt nothing to the player and a double-blocked attacker hit one blocker. The skilled pilot divides damage itself.
+- **Seat bias.** The first controls found a seat bias in greedy (helpful player-targeted spells such as Practiced Offense were aimed at player 0 from both seats). It is fixed in the fork.
+
+### What was tried and left off
+
+- **A fitted position model** (`src/value.rs`, `hillsim value-fit DECK...`). A logistic model of who wins from a position, fitted on self-play: counts for each side, what is in play, in hand and in the graveyard card by card, and the hand-set evaluation as one input. It uses game results only. On 66,000 games it predicts the winner of a held-back position 74% of the time, but a pilot that scores its lookahead with it was level with the hand-set evaluation head to head (50.3% over 1,320 games, range 47.6 to 53.0), so no weights are shipped (`src/value_weights.tsv` is empty) and `skilled` uses the hand-set evaluation. `skilled@FILE` plays with a weights file.
+- **A longer lookahead.** `skilled-deep` won 47.4% against `skilled` over 880 games (range 44.1 to 50.7) at about twice the cost. The policy's mistakes for both seats add up over the extra turn.
+
+## Calibration
+
+`analysis/calibrate.py OUTSIDE REPORT... [--set dev|held|all]` scores a report against the public matchup matrix in `data/` (several reports of the same pilots on different seeds are pooled). It reports, over the cells with at least 20 public matches:
+
+- **gap**: the match-weighted mean difference between simulated and public win rate, beside the gap sampling noise alone would give;
+- **extra error**: what is left of the gap once sampling noise is taken out, in points;
+- **r**: the correlation of the two win rates around 50%, beside what a perfect simulator would get from these sample sizes;
+- **slope**: public results against simulated ones on the logit scale, through even odds (1 is calibrated, 0 is no signal). The simulator's own sampling noise pulls the slope toward zero, so it is given corrected for that noise and raw, the raw one beside what a perfect simulator would show;
+- **favourite**: how often the simulator names the same favourite where the public cell is clearly not even.
+
+A report passes with extra error of 7 points or less, a corrected slope of at least 0.5 and the favourite right in at least 70% of clear cells. A game-1 report is turned into match win rates with p²(3 − 2p). r and the slope count every cell from both decks' sides, so they don't depend on which deck is listed first, and two decks that share a public archetype (4c Sacrifice and Jund Sacrifice) are averaged into one cell. The simulator's sampling error is taken from the report's own interval for each pairing.
+
+A second block scores the same cells with each deck's overall strength in the simulator taken out: the simulated log-odds of a pairing minus the difference of the two decks' average log-odds against every other deck in the report. What is left is how much better or worse the pairing goes than the two decks' averages say. It separates two kinds of error: a deck that is too strong or too weak against everyone (mostly how well the pilot plays that deck) and a pairing that goes wrong on its own. It is a diagnostic; a report passes or fails on the first block. The first line also gives the gap of calling every cell even, the bar any estimate has to beat, and each block ends with the best the simulated numbers could do as they stand: scaled by one factor fitted on the other cells, with the gap measured on the cell left out.
+
+The thresholds were set before any tuning. The way r and the slope are computed was corrected after an independent review and before any held-out result was read: the first version depended on the order of the deck names and compared the slope with a reference that left out the simulator's noise.
+
+The decks were split once, before any tuning. Six are held out: `azorius-control`, `dimir-control`, `izzet-mission`, `jund-sacrifice`, `4c-sacrifice`, `mono-red-aggro`. A cell is held out if either deck is. Pilot work looks only at the other eleven: no traces, card usage or matchup numbers of the held-out decks. The held-out cells are scored once a round, as summary numbers. Whoever tunes on a held-out result has to say so, and from then on those cells are development cells.
+
+Results so far are in `results/2026-12-14-skilled-pilot.md`. No pilot passes.
+
+## Diagnostics
+
+- `hillsim trace A B --seed S` prints one game turn by turn. `--explain` adds what each lookahead weighed, `--verbose` adds passes and taps, `--on-play 0|1` fixes who starts. S is a game's own seed (`game_seed` in the games CSV, or a study's `base_seed` plus the pair's number); `--second` prints the second game of that pair, where B has the first seat.
+- `hillsim usage A B --games N` plays game 1s and prints, per deck, its win rate, mulligans, attacks, blocks and damage a game, and for each card how often it was seen and cast, on which turn, how often on the opponent's turn, and how often it was stuck in hand at the end. A card cast under another name (the second half of a split card) shows as cast without being seen, and lands that left play are undercounted.
+- `hillsim cards DECK...` prints every distinct card with its rules text, and `hillsim bench A B` times engine copies and short play-outs.
+- `analysis/versus.py X Y DECK DECK...` compares two pilots: each pairing is played twice on the same seeds with the pilots swapped, so the decks' own strength cancels.
 
 ## Not yet
 
-- **Pilots that use sideboard cards well.** The one-ply pilots tap out rather than hold up counterspells, so a plan that brings in counters can look worse in sims than it is.
+- **Pilots that pass calibration.** What is known to be missing is in `results/2026-12-14-skilled-pilot.md`.
 - **Unverified-card exposure per game** (share of games where an unverified card was actually played) needs the event log; today a card counts if it is in the deck.

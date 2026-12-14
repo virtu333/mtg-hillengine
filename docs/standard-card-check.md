@@ -16,7 +16,7 @@ This check tests Antikythera's rules for every card in the current top Standard 
 - **Expected results.** Each scenario's expected result comes from the card's Oracle text, its Scryfall rulings, and the Comprehensive Rules (2025-09-25 text, shipped with Antikythera). When a scenario failed, I checked my expectation against those sources before I counted the failure as an engine bug.
 - **Engine versions.** I ran the scenarios, together with the 35 pilot scenarios, on two builds:
   - upstream Antikythera at ee7b1e9a0;
-  - the fork, which is upstream plus the seven patches in `harness/patches/`.
+  - the fork, which is upstream plus the nine patches in `harness/patches/`.
 
   The outputs are in `harness/results/standard-scenarios-*.txt`.
 
@@ -25,13 +25,13 @@ This check tests Antikythera's rules for every card in the current top Standard 
 | Build | Passed | Failed | Skipped |
 |---|---|---|---|
 | Upstream ee7b1e9a0 | 365 | 5 | 3 |
-| Fork (with patches) | 373 | 0 | 0 |
+| Fork (with patches) | 376 | 0 | 0 |
 
-The 5 upstream failures come from two engine bugs, and the patches fix both. In the upstream run I35b was still skipped as a disputed ruling; upstream fails it once the judge's ruling is the expected result, and patch 0003 fixes that. The 2 upstream skips (L62, K91) are for a third bug, restricted activated mana; patch 0005 fixes it (0006 fixes problems review found in 0005) and the fork now runs and passes both.
+The fork row has three scenarios added after the upstream run (L68, L68b and K45b, for bugs 5 and 6 below). The 5 upstream failures come from two engine bugs, and the patches fix both. In the upstream run I35b was still skipped as a disputed ruling; upstream fails it once the judge's ruling is the expected result, and patch 0003 fixes that. The 2 upstream skips (L62, K91) are for a third bug, restricted activated mana; patch 0005 fixes it (0006 fixes problems review found in 0005) and the fork now runs and passes both.
 
 The patches don't break anything else in the fork:
 
-- Antikythera's own scenario corpus passes in full: 26,824 passed, 0 failed, 1 skipped (including the 45 engine scenarios the patches add) (that skip comes from upstream).
+- Antikythera's own scenario corpus passes in full: 26,851 passed, 0 failed, 1 skipped, including the engine scenarios the patches add (that skip comes from upstream).
 - The Oracle round-trip gate gives 25,506 matches and 0 mismatches.
 - `cargo test` for antikythera-core and antikythera-scenario passes.
 
@@ -83,7 +83,15 @@ To rebuild the TSV after a new run: `python3 harness/card-trust/build.py`.
    - The patch adds 9 engine scenarios. In 40,000 matches over the reviewer's five deck pairings (random and greedy agents), faults dropped from 10 to 0. In 204,000 matches over the 17 decks in `harness/decks/meta-2026-12-14/` (each deck against the next three, 2,000 matches per pairing for each agent), faults dropped from 477 (all the Kaito crash, random agents) to 0.
    - Patch 0008, from review: a card cast by such a permission no longer uses up another graveyard permission that covers it too (Muldrotha, the Gravetide; The Tomb of Aclazotz). In the scenario runner, `from graveyard flashback` on a card a permission covers now always means the flashback choice.
 
+6. **Payment took mana sources first come, first served** (fixed in patch 0009).
+   - The first source that could pay a symbol took it. {W}{U} for No More Lies from Hallowed Fountain and Sacred Foundry was refused in one land order, because Hallowed Fountain paid {W} and Sacred Foundry can't pay {U} (L68; L68b is the order that worked). Generic mana could also tap the one land a card in hand needed. The simulator's pilots ran into this often: after paying for one spell they could no longer cast the instant they were holding.
+   - Coloured symbols are now matched to sources exactly. Among plain lands the payment then leaves the ones the other cards in hand need, by an exact test of which of them stay castable.
+   - An independent review found that the first version of the hand preference reached too far, and those cases are fixed and are scenarios now: restricted sources and restricted floating mana (Cavern of Souls, Ancient Ziggurat), creatures and convoke or delve helpers, "mana spent" riders (Treasure for Hired Hexblade, snow mana for Berg Strider), and a land under Chromatic Lantern.
+   - The patch adds 25 engine scenarios in `scenarios/m5/payment-color-matching.scn`; 7 fail without it and the rest guard the old behaviour. One scenario of patch 0007 (`mill-and-play.scn`, "Tablet: flashback unpayable ...") depended on the old order tapping the last Mountain and has a setup that holds under either order.
+
 ## Known gaps left open
+
+- Turning a face-down legendary creature face up beside another permanent of that name panics in the legend rule (found in review of patch 0009; listed in the engine's `KNOWN-ISSUES.md`). No morph cards are in these decks.
 
 - Kaito on his turn keeps the planeswalker subtype Kaito while he is a creature. CR 205.1a says it should go with the planeswalker type. Nothing in these decks cares about it.
 - The tap-another payment picks a creature that makes no mana before one that does, so it may tap a good attacker before a mana Elf.
@@ -118,7 +126,8 @@ This session can't open issues outside our repository. These are ready to file o
 3. **An effect that has started in an earlier layer shouldn't depend on a later "loses all abilities" (CR 613.6).** Kaito, Bane of Nightmares keeps hexproof under Tishana's Tidebinder on his turn. A fix is in `harness/patches/0003-*.patch`.
 4. **Automatic payment doesn't use restricted activated mana** (Great Hall of the Biblioplex, Tablet of Discovery, Hydro Channeler). A fix is in `harness/patches/0005-*.patch` and `0006-*.patch`.
 5. **Crashes: a graveyard card with flashback cast by a play permission, harmonize with {X}, and ninjutsu meeting the legend rule.** A fix is in `harness/patches/0007-*.patch`.
+6. **Automatic payment takes mana sources in battlefield order.** {W}{U} from Hallowed Fountain and Sacred Foundry is refused when Hallowed Fountain is listed first, and generic mana can tap the only land that makes a colour the hand needs. A fix is in `harness/patches/0009-*.patch`.
 
 ## Where the fixes land
 
-The patches apply to the vendored engine on the match-structure branch with `git am --directory=engine/antikythera harness/patches/*.patch`. Patches 0001-0004 are applied to `engine/antikythera` in this PR, after the vendoring PR merged. Patches 0005, 0006 and 0007 are applied to `engine/antikythera` too.
+The patches apply to the vendored engine on the match-structure branch with `git am --directory=engine/antikythera harness/patches/*.patch`. Patches 0001-0004 are applied to `engine/antikythera` in this PR, after the vendoring PR merged. Patches 0005 to 0009 are applied to `engine/antikythera` too.

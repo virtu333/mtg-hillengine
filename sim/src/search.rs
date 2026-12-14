@@ -1,0 +1,709 @@
+//! The skilled pilot: the fast policy, checked by looking ahead.
+//!
+//! At a decision that matters (what to cast, what to aim at, whether to
+//! attack or block, whether to answer the opponent's spell) the pilot
+//! tries each sensible option in a copy of the game, lets the fast policy
+//! play both seats until its own next turn begins, and scores where that
+//! leaves it (`eval`). It does this a few times per option, each time
+//! with the cards it can't see (the opponent's hand, both libraries)
+//! dealt afresh from what could be there, and takes the option with the
+//! best average. Every option meets the same deals, so the comparison is
+//! between the options and not between lucky and unlucky draws.
+//!
+//! "Keep the mana open" is an option like any other in a main phase: the
+//! copy passes without casting anything at sorcery speed, and the policy
+//! then answers the opponent's turn with the instants in hand. That is
+//! how the pilot comes to hold up a counterspell instead of tapping out.
+//!
+//! The pilot never sees hidden cards: every copy is determinized first
+//! (`Engine::determinize`). A decision met in the middle of an event (a
+//! "you may" as a land enters, a card to pick while a spell resolves) is
+//! one the engine can't determinize, so the pilot doesn't look ahead
+//! there and the policy answers alone. That is about one decision in ten
+//! of those it would otherwise look ahead at.
+
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+
+use antikythera_agents::Agent;
+use antikythera_core::card::{AbilityDef, Keyword};
+use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind, StepResult};
+use antikythera_core::engine::Engine;
+use antikythera_core::ids::{ObjId, PlayerId};
+use antikythera_core::state::{GameResult, GameState, Target};
+
+use crate::eval;
+use crate::policy::{Policy, Timing, timing};
+use crate::profile as pf;
+use crate::value::{self, Model};
+
+#[derive(Clone, Copy, Debug)]
+pub struct Config {
+    /// Lookahead on; off leaves the fast policy alone.
+    pub search: bool,
+    /// Deals of the hidden cards tried per option.
+    pub samples: u32,
+    /// Options tried at a priority decision, beyond passing.
+    pub max_options: usize,
+    /// Decisions a lookahead may take before it is scored where it stands.
+    pub cap: u32,
+    /// Decisions per game the pilot looks ahead at. Past that it plays the
+    /// fast policy alone, so a game that goes on for thousands of decisions
+    /// (a loop, a board of forty tokens) still ends in reasonable time.
+    pub budget: u32,
+    /// How the end of a lookahead is scored.
+    pub scoring: Scoring,
+    /// How far a lookahead plays: to the start of the pilot's own next
+    /// turn (1), or of the one after (2).
+    pub turns: u32,
+}
+
+/// What reads the position a lookahead ends in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scoring {
+    /// The fitted model shipped with hillsim (`value`), or the hand-set
+    /// evaluation when none is shipped.
+    Fitted,
+    /// The hand-set evaluation (`eval`).
+    Hand,
+    /// A fitted model read from this file.
+    File(&'static str),
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Config { search: true, samples: 4, max_options: 5, cap: 220, budget: 1500, scoring: Scoring::Fitted, turns: 1 }
+    }
+}
+
+/// Lookahead use over the process, for the run summary: pilots finished,
+/// decisions looked ahead at, the most by one pilot in one game, and
+/// pilots that ran out of budget.
+static PILOTS: AtomicU64 = AtomicU64::new(0);
+static LOOKS: AtomicU64 = AtomicU64::new(0);
+static MOST: AtomicU64 = AtomicU64::new(0);
+static SPENT: AtomicU64 = AtomicU64::new(0);
+
+/// Set by `hillsim trace --explain`: print each lookahead's options and
+/// their scores.
+pub static EXPLAIN: AtomicBool = AtomicBool::new(false);
+
+/// (pilots, decisions looked ahead at, most in one game, pilots out of budget)
+pub fn lookahead_use() -> (u64, u64, u64, u64) {
+    (PILOTS.load(Ordering::Relaxed), LOOKS.load(Ordering::Relaxed), MOST.load(Ordering::Relaxed), SPENT.load(Ordering::Relaxed))
+}
+
+/// One thing the pilot could do at the decision in front of it.
+#[derive(Clone, Debug)]
+enum Cand {
+    /// The option at this index.
+    Option(usize),
+    /// Pass (the option at this index) and cast nothing at sorcery speed
+    /// for the rest of the turn.
+    Hold(usize),
+    Attack(Vec<ObjId>),
+    Block(Vec<(ObjId, ObjId)>),
+}
+
+pub struct Skilled {
+    policy: Policy,
+    cfg: Config,
+    seed: u64,
+    /// An attack being declared one creature at a time: the turn and the
+    /// whole set.
+    attack_plan: Option<(u32, Vec<ObjId>)>,
+    block_plan: Option<(u32, Vec<(ObjId, ObjId)>)>,
+    /// Decisions looked ahead at so far this game.
+    looks: u32,
+    /// The fitted model, once looked up (None inside: the hand-set
+    /// evaluation).
+    model: Option<Option<&'static Model>>,
+}
+
+impl Drop for Skilled {
+    fn drop(&mut self) {
+        if !self.cfg.search {
+            return;
+        }
+        let n = u64::from(self.looks);
+        PILOTS.fetch_add(1, Ordering::Relaxed);
+        LOOKS.fetch_add(n, Ordering::Relaxed);
+        MOST.fetch_max(n, Ordering::Relaxed);
+        if self.looks >= self.cfg.budget {
+            SPENT.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+}
+
+/// Scores this close are a tie, settled by the policy's own preference:
+/// in the hand-set evaluation's units, and as a chance of winning.
+const TIE_HAND: f64 = 0.15;
+const TIE_FITTED: f64 = 0.01;
+
+fn same_set<T: PartialEq>(a: &[T], b: &[T]) -> bool {
+    a.len() == b.len() && a.iter().all(|x| b.contains(x))
+}
+
+impl Skilled {
+    pub fn new(seed: u64, cfg: Config) -> Self {
+        Skilled { policy: Policy::new(), cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, looks: 0, model: None }
+    }
+
+    fn next_seed(&mut self) -> u64 {
+        // SplitMix64.
+        self.seed = self.seed.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = self.seed;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^ (z >> 31)
+    }
+
+    /// Play `sim` on with the fast policy in both seats until `me`'s turn
+    /// `stop_turn` begins, and score it.
+    fn rollout(&self, mut sim: Engine, me: PlayerId, stop_turn: u32, mut policies: [Policy; 2]) -> f64 {
+        let model = self.model.flatten();
+        let score = |state: &GameState| match model {
+            Some(m) => m.win_probability(state, me),
+            None => eval::evaluate(state, me),
+        };
+        let (win, draw, loss) = if model.is_some() { (1.0, 0.5, 0.0) } else { (eval::WIN, 0.0, -eval::WIN) };
+        let mut steps = 0u32;
+        loop {
+            let choice = match sim.current() {
+                StepResult::Over(GameResult::Win { winner }) => return if *winner == me { win } else { loss },
+                StepResult::Over(GameResult::Draw) => return draw,
+                StepResult::Decision(d) => {
+                    if sim.state().turn_number >= stop_turn || steps >= self.cfg.cap {
+                        return score(sim.state());
+                    }
+                    policies[d.player.index()].choose(sim.state(), d)
+                }
+            };
+            steps += 1;
+            if sim.step(choice).is_err() {
+                return score(sim.state());
+            }
+        }
+    }
+
+    /// Scores within this of the best are a tie.
+    fn tie(&self) -> f64 {
+        if self.model.flatten().is_some() { TIE_FITTED } else { TIE_HAND }
+    }
+
+    /// Do `cand` in `sim`, which stands at (a determinized copy of) the
+    /// decision `root`. False if it can't be done there.
+    fn apply(sim: &mut Engine, root: &Decision, me: PlayerId, cand: &Cand) -> bool {
+        match cand {
+            Cand::Option(i) | Cand::Hold(i) => {
+                let want = &root.options[*i];
+                let at = match sim.current() {
+                    StepResult::Decision(d) if d.options.get(*i) == Some(want) => Some(*i),
+                    StepResult::Decision(d) => d.options.iter().position(|c| c == want),
+                    StepResult::Over(_) => None,
+                };
+                at.and_then(|k| u32::try_from(k).ok()).is_some_and(|k| sim.step(k).is_ok())
+            }
+            Cand::Attack(set) => {
+                for _ in 0..set.len() + 2 {
+                    let (c, last) = match sim.current() {
+                        StepResult::Decision(d) if d.player == me && matches!(d.kind, DecisionKind::DeclareAttackers) => {
+                            let c = Policy::attack_choice(d, set);
+                            (c, !matches!(d.options[c as usize], Choice::AddAttacker(_)))
+                        }
+                        _ => return true,
+                    };
+                    if sim.step(c).is_err() {
+                        return false;
+                    }
+                    if last {
+                        break;
+                    }
+                }
+                true
+            }
+            Cand::Block(set) => {
+                for _ in 0..set.len() + 2 {
+                    let (c, last) = match sim.current() {
+                        StepResult::Decision(d) if d.player == me && matches!(d.kind, DecisionKind::DeclareBlockers) => {
+                            let c = Policy::block_choice(d, set);
+                            (c, !matches!(d.options[c as usize], Choice::AddBlock { .. }))
+                        }
+                        _ => return true,
+                    };
+                    if sim.step(c).is_err() {
+                        return false;
+                    }
+                    if last {
+                        break;
+                    }
+                }
+                true
+            }
+        }
+    }
+
+    /// The average score of each candidate over `samples` deals of the
+    /// hidden cards.
+    fn evaluate(&mut self, engine: &Engine, root: &Decision, cands: &[Cand], samples: u32) -> Vec<f64> {
+        let me = root.player;
+        let state = engine.state();
+        let turn = state.turn_number;
+        let stop_turn = if state.active_player == me { turn + 2 } else { turn + 1 } + 2 * self.cfg.turns.saturating_sub(1);
+        self.looks += 1;
+        let mut sums = vec![0.0f64; cands.len()];
+        let mut counts = vec![0u32; cands.len()];
+        for _ in 0..samples {
+            // `searched` lets no decision in the middle of an event through,
+            // so the copy can always be dealt afresh.
+            let mut base = engine.clone();
+            let seed = self.next_seed();
+            base.determinize(me, seed);
+            for (k, cand) in cands.iter().enumerate() {
+                let mut sim = base.clone();
+                if !Self::apply(&mut sim, root, me, cand) {
+                    continue;
+                }
+                let hold = if matches!(cand, Cand::Hold(_)) { turn } else { self.policy.hold_turn };
+                let mut policies = [Policy::fresh(0), Policy::fresh(0)];
+                policies[me.index()] = Policy::fresh(hold);
+                sums[k] += self.rollout(sim, me, stop_turn, policies);
+                counts[k] += 1;
+            }
+        }
+        sums.iter().zip(&counts).map(|(s, n)| if *n > 0 { s / f64::from(*n) } else { f64::NEG_INFINITY }).collect()
+    }
+
+    /// The best candidate; among those within a tie of it, the one the
+    /// policy likes most (`prefer`, higher first).
+    fn best(&self, values: &[f64], prefer: &[f64]) -> usize {
+        let tie = self.tie();
+        let top = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let mut pick = 0usize;
+        let mut pick_pref = f64::NEG_INFINITY;
+        for (i, v) in values.iter().enumerate() {
+            if *v >= top - tie && prefer[i] > pick_pref {
+                pick = i;
+                pick_pref = prefer[i];
+            }
+        }
+        pick
+    }
+
+    /// Print what a lookahead weighed (`hillsim trace --explain`).
+    #[allow(clippy::too_many_arguments)]
+    fn explain(&self, state: &GameState, d: &Decision, what: &str, cands: &[Cand], values: &[f64], prefer: &[f64], pick: usize) {
+        if !EXPLAIN.load(Ordering::Relaxed) {
+            return;
+        }
+        // A fitted score is a chance of winning: shown in percent.
+        let scale = if self.model.flatten().is_some() { 100.0 } else { 1.0 };
+        let name = |ids: &[ObjId]| ids.iter().map(|id| state.name_of(*id).to_string()).collect::<Vec<_>>().join(", ");
+        println!("      P{} weighs {what} ({:?}):", d.player.0 + 1, state.step);
+        for (i, c) in cands.iter().enumerate() {
+            let text = match c {
+                Cand::Option(k) => d.describe_option(*k, state),
+                Cand::Hold(_) => "keep the mana open this turn".to_string(),
+                Cand::Attack(set) => if set.is_empty() { "no attack".to_string() } else { format!("attack with {}", name(set)) },
+                Cand::Block(set) => {
+                    if set.is_empty() {
+                        "no blocks".to_string()
+                    } else {
+                        set.iter().map(|(b, a)| format!("{} blocks {}", state.name_of(*b), state.name_of(*a))).collect::<Vec<_>>().join(", ")
+                    }
+                }
+            };
+            let short: String = text.chars().take(70).collect();
+            println!("        {} {:>8.2}  (policy {:>6.1})  {short}", if i == pick { ">" } else { " " }, values[i] * scale, prefer[i]);
+        }
+    }
+
+    fn priority(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
+        let state = engine.state();
+        let me = d.player;
+        let when = timing(state, me);
+        let pass = d.options.iter().position(|c| *c == Choice::Pass)?;
+        if when == Timing::Other {
+            return None;
+        }
+        let holding = self.policy.hold_turn == state.turn_number && state.active_player == me;
+        if when == Timing::Main && d.options.iter().any(|c| matches!(c, Choice::PlayLand(_))) {
+            return self.land(engine, d);
+        }
+        if when == Timing::Main && holding {
+            // A held turn stays held.
+            return None;
+        }
+        let mut scored: Vec<(usize, f64, String)> = Vec::new();
+        for (i, c) in d.options.iter().enumerate() {
+            if i == pass {
+                continue;
+            }
+            if let Choice::Activate { ability, .. } = c
+                && matches!(state.pool.ability(*ability), AbilityDef::Activated(a) if a.is_mana_ability()) {
+                    continue;
+                }
+            let s = self.policy.option_score(state, me, when, c);
+            if s <= -50.0 {
+                continue;
+            }
+            // Two copies of a card are one option.
+            let name = c.describe(state);
+            if scored.iter().any(|(_, _, n)| *n == name) {
+                continue;
+            }
+            scored.push((i, s, name));
+        }
+        if scored.is_empty() {
+            return None;
+        }
+        scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+        scored.truncate(self.cfg.max_options);
+        let mut cands = vec![Cand::Option(pass)];
+        let mut prefer = vec![0.0];
+        for (i, s, _) in &scored {
+            cands.push(Cand::Option(*i));
+            prefer.push(*s);
+        }
+        let fast_in_hand = state.player(me).hand.iter().any(|id| {
+            let p = state.objects.get(*id).map(|o| pf::of(&state.pool, o.def)).unwrap_or_default();
+            p.is(pf::FAST) && !p.is(pf::LAND)
+        });
+        if when == Timing::Main && fast_in_hand {
+            cands.push(Cand::Hold(pass));
+            prefer.push(-0.5);
+        }
+        let values = self.evaluate(engine, d, &cands, self.cfg.samples);
+        let k = self.best(&values, &prefer);
+        self.explain(state, d, "what to do", &cands, &values, &prefer, k);
+        match &cands[k] {
+            Cand::Hold(i) => {
+                self.policy.hold_turn = state.turn_number;
+                u32::try_from(*i).ok()
+            }
+            Cand::Option(i) => u32::try_from(*i).ok(),
+            _ => None,
+        }
+    }
+
+    /// Which land to play, when the hand offers different ones and the
+    /// policy means to play one now: each is tried.
+    fn land(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
+        let state = engine.state();
+        let me = d.player;
+        let liked = self.policy_pick(state, d) as usize;
+        if !matches!(d.options.get(liked), Some(Choice::PlayLand(_))) {
+            return None;
+        }
+        let mut lands: Vec<(usize, f64, String)> = Vec::new();
+        for (i, c) in d.options.iter().enumerate() {
+            if !matches!(c, Choice::PlayLand(_)) {
+                continue;
+            }
+            let name = c.describe(state);
+            if lands.iter().any(|(_, _, n)| *n == name) {
+                continue;
+            }
+            let s = self.policy.option_score(state, me, Timing::Main, c);
+            lands.push((i, s, name));
+        }
+        if lands.len() < 2 {
+            return None;
+        }
+        lands.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+        lands.truncate(4);
+        let top = lands[0].1;
+        let cands: Vec<Cand> = lands.iter().map(|(i, _, _)| Cand::Option(*i)).collect();
+        let prefer: Vec<f64> = lands.iter().map(|(_, s, _)| s - top).collect();
+        let samples = self.cfg.samples.saturating_sub(1).max(2);
+        let values = self.evaluate(engine, d, &cands, samples);
+        let k = self.best(&values, &prefer);
+        self.explain(state, d, "which land", &cands, &values, &prefer, k);
+        u32::try_from(lands[k].0).ok()
+    }
+
+    /// A decision inside an action (a target, a mode, a yes or no): try
+    /// each option, or the likeliest few of many.
+    fn inner(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
+        let state = engine.state();
+        let liked = self.policy_pick(state, d);
+        let n = d.options.len();
+        let mut idx: Vec<usize> = if n <= 6 {
+            (0..n).collect()
+        } else {
+            match d.kind {
+                DecisionKind::ChooseTarget { spell, index } | DecisionKind::CopyTarget { spell, index } => {
+                    let scores = Policy::target_scores(state, d, spell, index);
+                    let mut order: Vec<usize> = (0..n).collect();
+                    order.sort_by(|a, b| scores[*b].partial_cmp(&scores[*a]).unwrap_or(std::cmp::Ordering::Equal));
+                    order.truncate(5);
+                    if let Some(done) = d.options.iter().position(|c| *c == Choice::Done)
+                        && !order.contains(&done) {
+                            order.push(done);
+                        }
+                    order
+                }
+                _ => vec![0, 1, 2, n - 3, n - 2, n - 1],
+            }
+        };
+        // The policy's pick first, so it stands for the options like it.
+        idx.retain(|i| *i != liked as usize);
+        idx.insert(0, liked as usize);
+        // Options that read the same are one option, unless they are
+        // permanents of different players.
+        let mut seen: Vec<(String, Option<PlayerId>)> = Vec::new();
+        idx.retain(|i| {
+            let whose = match &d.options[*i] {
+                Choice::Target(Target::Object(id)) => state.objects.get(*id).map(|o| o.controller),
+                _ => None,
+            };
+            let key = (d.describe_option(*i, state), whose);
+            if seen.contains(&key) {
+                false
+            } else {
+                seen.push(key);
+                true
+            }
+        });
+        if idx.len() <= 1 {
+            return None;
+        }
+        let cands: Vec<Cand> = idx.iter().map(|i| Cand::Option(*i)).collect();
+        let prefer: Vec<f64> = idx.iter().map(|i| if *i == liked as usize { 1.0 } else { 0.0 }).collect();
+        let samples = self.cfg.samples.saturating_sub(1).max(2);
+        let values = self.evaluate(engine, d, &cands, samples);
+        let k = self.best(&values, &prefer);
+        self.explain(state, d, "a choice", &cands, &values, &prefer, k);
+        u32::try_from(idx[k]).ok()
+    }
+
+    /// What the fast policy would choose, without recording it.
+    fn policy_pick(&self, state: &GameState, d: &Decision) -> ChoiceId {
+        Policy::fresh(self.policy.hold_turn).choose(state, d)
+    }
+
+    fn attackers(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
+        let state = engine.state();
+        let me = d.player;
+        let turn = state.turn_number;
+        if let Some((t, set)) = &self.attack_plan {
+            if *t == turn {
+                let c = Policy::attack_choice(d, set);
+                if !matches!(d.options[c as usize], Choice::AddAttacker(_)) {
+                    self.attack_plan = None;
+                }
+                return Some(c);
+            }
+            self.attack_plan = None;
+        }
+        let eligible = Policy::eligible_attackers(d);
+        if eligible.is_empty() {
+            return None;
+        }
+        let base = Policy::attack_set(state, me, &eligible);
+        let opp = state.opponent(me);
+        let blockers: Vec<_> = state.creatures_of(opp).filter(|id| !state.objects[*id].tapped).filter_map(|id| state.characteristics(id)).collect();
+        let evasive: Vec<ObjId> = eligible
+            .iter()
+            .copied()
+            .filter(|id| {
+                state.characteristics(*id).is_some_and(|a| {
+                    a.power() > 0 && blockers.iter().all(|b| a.has(Keyword::Unblockable) || (a.has(Keyword::Flying) && !(b.has(Keyword::Flying) || b.has(Keyword::Reach))))
+                })
+            })
+            .collect();
+        let mut by_value: Vec<ObjId> = eligible.clone();
+        by_value.sort_by(|a, b| eval::permanent_value(state, *b).partial_cmp(&eval::permanent_value(state, *a)).unwrap_or(std::cmp::Ordering::Equal));
+        let mut sets: Vec<Vec<ObjId>> = vec![base.clone(), Vec::new(), eligible.clone(), evasive];
+        // Everything but one creature kept home, for the two best.
+        for keep in by_value.iter().take(2) {
+            sets.push(eligible.iter().copied().filter(|x| x != keep).collect());
+        }
+        // The policy's attack with one more creature.
+        for extra in by_value.iter().filter(|x| !base.contains(x)).take(2) {
+            let mut s = base.clone();
+            s.push(*extra);
+            sets.push(s);
+        }
+        let full = d.options.iter().any(|c| matches!(c, Choice::Attackers(_)));
+        let mut unique: Vec<Vec<ObjId>> = Vec::new();
+        for s in sets {
+            let legal = !full || d.options.iter().any(|c| matches!(c, Choice::Attackers(o) if same_set(o, &s)));
+            if legal && !unique.iter().any(|u| same_set(u, &s)) {
+                unique.push(s);
+            }
+        }
+        unique.truncate(7);
+        if unique.is_empty() {
+            return None;
+        }
+        let pick = if unique.len() == 1 {
+            0
+        } else {
+            let cands: Vec<Cand> = unique.iter().map(|s| Cand::Attack(s.clone())).collect();
+            let prefer: Vec<f64> = unique.iter().map(|s| if same_set(s, &base) { 1.0 } else { 0.0 }).collect();
+            let values = self.evaluate(engine, d, &cands, self.cfg.samples);
+            let k = self.best(&values, &prefer);
+            self.explain(state, d, "attacks", &cands, &values, &prefer, k);
+            k
+        };
+        let set = unique.swap_remove(pick);
+        let c = Policy::attack_choice(d, &set);
+        if matches!(d.options[c as usize], Choice::AddAttacker(_)) {
+            self.attack_plan = Some((turn, set));
+        }
+        Some(c)
+    }
+
+    fn blockers(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
+        let state = engine.state();
+        let me = d.player;
+        let turn = state.turn_number;
+        if let Some((t, set)) = &self.block_plan {
+            if *t == turn {
+                let c = Policy::block_choice(d, set);
+                if !matches!(d.options[c as usize], Choice::AddBlock { .. }) {
+                    self.block_plan = None;
+                }
+                return Some(c);
+            }
+            self.block_plan = None;
+        }
+        let legal = Policy::legal_blocks(d);
+        if legal.is_empty() {
+            return None;
+        }
+        let base = Policy::block_set(state, me, &legal);
+        let combat = state.combat.as_ref()?;
+        let mut attackers: Vec<(ObjId, i32)> = combat
+            .attackers
+            .iter()
+            .filter(|a| matches!(a.attacking, Target::Player(p) if p == me))
+            .filter_map(|a| state.characteristics(a.id).map(|c| (a.id, c.power())))
+            .collect();
+        attackers.sort_by_key(|(_, p)| -p);
+        let value = |id: ObjId| eval::permanent_value(state, id);
+        let mut sets: Vec<Vec<(ObjId, ObjId)>> = vec![base.clone(), Vec::new()];
+        // Everything blocked that can be, cheapest bodies first.
+        let mut all: Vec<(ObjId, ObjId)> = Vec::new();
+        for (a, _) in &attackers {
+            let b = legal
+                .iter()
+                .filter(|(b, at)| at == a && !all.iter().any(|(used, _)| used == b))
+                .min_by(|x, y| value(x.0).partial_cmp(&value(y.0)).unwrap_or(std::cmp::Ordering::Equal));
+            if let Some(pair) = b {
+                all.push(*pair);
+            }
+        }
+        sets.push(all);
+        // The two biggest attackers, each met alone by the cheapest
+        // blocker, by the biggest, and by two at once.
+        for (a, _) in attackers.iter().take(2) {
+            let mut mine: Vec<ObjId> = legal.iter().filter(|(_, at)| at == a).map(|(b, _)| *b).collect();
+            mine.sort_by(|x, y| value(*x).partial_cmp(&value(*y)).unwrap_or(std::cmp::Ordering::Equal));
+            if let Some(cheap) = mine.first() {
+                sets.push(vec![(*cheap, *a)]);
+                let mut with = base.clone();
+                if !with.iter().any(|(b, at)| b == cheap || at == a) {
+                    with.push((*cheap, *a));
+                    sets.push(with);
+                }
+            }
+            if let Some(big) = mine.last() {
+                sets.push(vec![(*big, *a)]);
+            }
+            if mine.len() >= 2 {
+                sets.push(vec![(mine[mine.len() - 1], *a), (mine[mine.len() - 2], *a)]);
+            }
+        }
+        let full = d.options.iter().any(|c| matches!(c, Choice::Blocks(_)));
+        let mut unique: Vec<Vec<(ObjId, ObjId)>> = Vec::new();
+        for s in sets {
+            let ok = !full || d.options.iter().any(|c| matches!(c, Choice::Blocks(o) if same_set(o, &s)));
+            if ok && !unique.iter().any(|u| same_set(u, &s)) {
+                unique.push(s);
+            }
+        }
+        unique.truncate(8);
+        if unique.is_empty() {
+            return None;
+        }
+        let pick = if unique.len() == 1 {
+            0
+        } else {
+            let cands: Vec<Cand> = unique.iter().map(|s| Cand::Block(s.clone())).collect();
+            let prefer: Vec<f64> = unique.iter().map(|s| if same_set(s, &base) { 1.0 } else { 0.0 }).collect();
+            let samples = self.cfg.samples.saturating_sub(1).max(2);
+            let values = self.evaluate(engine, d, &cands, samples);
+            let k = self.best(&values, &prefer);
+            self.explain(state, d, "blocks", &cands, &values, &prefer, k);
+            k
+        };
+        let set = unique.swap_remove(pick);
+        let c = Policy::block_choice(d, &set);
+        if matches!(d.options[c as usize], Choice::AddBlock { .. }) {
+            self.block_plan = Some((turn, set));
+        }
+        Some(c)
+    }
+
+    fn searched(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
+        // The engine can't deal the hidden cards afresh in the middle of
+        // an event, and a lookahead on the real ones would read them.
+        if engine.mid_decision() {
+            return None;
+        }
+        match d.kind {
+            DecisionKind::PriorityAction => self.priority(engine, d),
+            DecisionKind::DeclareAttackers => self.attackers(engine, d),
+            DecisionKind::DeclareBlockers => self.blockers(engine, d),
+            DecisionKind::ChooseTarget { .. }
+            | DecisionKind::CopyTarget { .. }
+            | DecisionKind::ChooseMode { .. }
+            | DecisionKind::YouMay { .. }
+            | DecisionKind::ChooseX { .. }
+            | DecisionKind::Kicker { .. }
+            | DecisionKind::OptionalCost { .. }
+            | DecisionKind::Bargain { .. }
+            | DecisionKind::Offspring { .. }
+            | DecisionKind::Gift { .. }
+            | DecisionKind::Teamwork { .. }
+            | DecisionKind::ChooseAdditionalCost { .. }
+            | DecisionKind::ChooseOption { .. }
+            | DecisionKind::ChooseCard
+            | DecisionKind::ChooseSacrifice { .. }
+            | DecisionKind::Edict
+            | DecisionKind::PutFromHand
+            | DecisionKind::CastFromExile { .. }
+            | DecisionKind::ChooseCopy
+            | DecisionKind::Divide { .. } => self.inner(engine, d),
+            _ => None,
+        }
+    }
+}
+
+impl Agent for Skilled {
+    fn choose(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
+        self.policy.choose(state, d)
+    }
+
+    fn choose_in(&mut self, engine: &Engine, d: &Decision) -> ChoiceId {
+        if d.options.len() <= 1 {
+            return 0;
+        }
+        if self.model.is_none() {
+            let pool = &engine.state().pool;
+            self.model = Some(match self.cfg.scoring {
+                Scoring::Fitted => value::shipped(pool),
+                Scoring::Hand => None,
+                Scoring::File(path) => value::from_file(path, pool),
+            });
+        }
+        if self.cfg.search && self.looks < self.cfg.budget
+            && let Some(c) = self.searched(engine, d)
+                && (c as usize) < d.options.len() && self.policy.allows(engine.state(), &d.options[c as usize]) {
+                    self.policy.note(d, c);
+                    return c;
+                }
+        self.policy.choose(engine.state(), d)
+    }
+}
