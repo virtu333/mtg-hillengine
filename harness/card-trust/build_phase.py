@@ -35,7 +35,7 @@ OVERRIDES = {
     "Arachne, Psionic Weaver": ("gap", "'look at an opponent's hand' is done as a reveal; same result in two-player games"),
     "Seasoned Cryomancer": ("fixed", "the reflexive 'tap up to that many target creatures and stun them' after discarding wasn't parsed; 'that many' counts nonland discards (CR 603.12). team_meta_triage.rs seasoned_cryomancer_*"),
     "Uldaros Theorix": ("fixed", "'up to one card of each card type' was one card, and the copy cast wasn't parsed; now one per card type and free copies with total mana value 6 or less (CR 707.12, 608.2d). team_meta_triage.rs uldaros_theorix_*"),
-    "Q, Stacking the Deck": ("gap", "the granted 'create a copy of this card. You may cast the copy' ability isn't parsed"),
+    "Q, Stacking the Deck": ("fixed", "the granted 'create a copy of this card. You may cast the copy' ability wasn't parsed; now it lasts while the card is exiled, can be activated from exile, and casts the copy paying its mana cost (CR 707.12, 113.6b, 611.2a). team_meta_triage.rs q_stacking_the_deck_*"),
 }
 
 

@@ -48546,11 +48546,10 @@ fn q_stacking_the_deck_trigger_reads_self_etb_and_grants_to_the_found_card() {
 }
 
 /// Q, Stacking the Deck: the granted ability's body ("Create a copy of this
-/// card. You may cast the copy.") still parses as `Effect::Unimplemented`.
-/// This pins that gap so coverage keeps the card unsupported until the body is
-/// actually implemented; when it is, update this test with the real effect.
+/// card. You may cast the copy.") is a copy cast of the card itself that pays
+/// the copy's mana cost (CR 707.12, 601.2f).
 #[test]
-fn q_stacking_the_deck_granted_ability_body_stays_unimplemented() {
+fn q_stacking_the_deck_granted_ability_casts_a_paid_copy_of_itself() {
     let text = "When Q enters, shuffle your library, then exile cards from the top of your library until you exile a nonland card. That nonland card gains \"Exile a card from your hand: Create a copy of this card. You may cast the copy. Activate only during your turn and only if this card is exiled.\"";
     let owned = |items: &[&str]| items.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     let parsed = parse_oracle_text(
@@ -48581,10 +48580,19 @@ fn q_stacking_the_deck_granted_ability_body_stays_unimplemented() {
         })
         .expect("granted activated ability");
     assert!(
-        matches!(*granted.effect, Effect::Unimplemented { .. }),
-        "the granted body must stay Unimplemented so Q remains unsupported, got {:?}",
+        matches!(
+            &*granted.effect,
+            Effect::CastCopyOfCard {
+                target: TargetFilter::SelfRef,
+                cost: ManaCost::SelfManaCost,
+                count: None,
+                constraint: None,
+            }
+        ),
+        "the granted body casts a paid copy of the card, got {:?}",
         granted.effect
     );
+    assert!(granted.sub_ability.is_none(), "the cast half is fused");
 }
 
 /// Niambi, Beloved Protector (verbatim Scryfall Oracle text). CR 113.1a +

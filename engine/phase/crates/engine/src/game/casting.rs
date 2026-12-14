@@ -630,6 +630,61 @@ fn runtime_granted_top_of_library_plot_abilities(
     )]
 }
 
+/// CR 113.6 + CR 113.6b: whether an activated ability says it functions while
+/// its object is in exile ("Activate only if this card is exiled" — Q,
+/// Stacking the Deck), by its activation zone or its own zone restriction.
+pub(crate) fn activated_ability_functions_in_exile(ability: &AbilityDefinition) -> bool {
+    ability.kind == AbilityKind::Activated
+        && (ability.activation_zone == Some(Zone::Exile)
+            || ability.activation_restrictions.iter().any(|restriction| {
+                matches!(
+                    restriction,
+                    crate::types::ability::ActivationRestriction::RequiresCondition {
+                        condition: Some(crate::types::ability::ParsedCondition::SourceInZone {
+                            zone: Zone::Exile,
+                        }),
+                    }
+                )
+            }))
+}
+
+/// CR 611.2c + CR 113.6b: activated abilities a resolved effect granted to this
+/// card in exile ("That nonland card gains '…Activate only if this card is
+/// exiled.'" — Q, Stacking the Deck). Layer 6 isn't applied to cards in exile,
+/// so the grant is read off the live effect that names this object. Only an
+/// ability that says it works in exile is offered (CR 113.6: other abilities of
+/// a card in exile don't function).
+fn runtime_granted_exile_activated_abilities(
+    state: &GameState,
+    source_id: ObjectId,
+) -> Vec<AbilityDefinition> {
+    let Some(obj) = state.objects.get(&source_id) else {
+        return Vec::new();
+    };
+    if obj.zone != Zone::Exile {
+        return Vec::new();
+    }
+    state
+        .transient_continuous_effects
+        .iter()
+        .filter(|tce| {
+            matches!(tce.affected, TargetFilter::SpecificObject { id } if id == source_id)
+                && super::layers::transient_effect_is_live(state, tce)
+        })
+        .flat_map(|tce| tce.modifications.iter())
+        .filter_map(|modification| match modification {
+            crate::types::ability::ContinuousModification::GrantAbility { definition }
+                if activated_ability_functions_in_exile(definition) =>
+            {
+                let mut ability = (**definition).clone();
+                ability.activation_zone = Some(Zone::Exile);
+                Some(ability)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
 /// CR 406.3a: a face-down card in exile has no printed characteristics.
 /// Abilities granted independently to that object retain their own provenance.
 fn printed_activation_is_hidden(obj: &GameObject, ability: &AbilityDefinition) -> bool {
@@ -668,6 +723,9 @@ pub fn activated_ability_definitions(
             // LAST — the identical append order is REQUIRED in
             // `activation_ability_definition` so `ability_index` stays consistent.
             .chain(runtime_granted_equip_abilities(state, source_id))
+            // CR 113.6b: abilities granted to a card in exile, chained LAST in
+            // both this and `activation_ability_definition`.
+            .chain(runtime_granted_exile_activated_abilities(state, source_id))
             .enumerate()
             .map(|(offset, ability)| (printed_len + offset, ability)),
     );
@@ -690,7 +748,7 @@ pub(crate) fn activation_ability_definition(
         // Must match the append order in `activated_ability_definitions`: printed
         // abilities first, then runtime-granted cycling, then runtime-granted
         // graveyard activated (Unearth/Encore/Scavenge/Embalm), then runtime-granted
-        // plot-from-library (Fblthp), then equip.
+        // plot-from-library (Fblthp), then equip, then abilities granted in exile.
         // Identical order is REQUIRED for `ability_index` consistency.
         runtime_granted_cycling_abilities(state, source_id)
             .into_iter()
@@ -701,6 +759,7 @@ pub(crate) fn activation_ability_definition(
                 state, source_id,
             ))
             .chain(runtime_granted_equip_abilities(state, source_id))
+            .chain(runtime_granted_exile_activated_abilities(state, source_id))
             .nth(offset)?
     };
     if let Some(ref cost) = ability.cost {

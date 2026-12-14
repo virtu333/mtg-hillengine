@@ -778,3 +778,135 @@ fn uldaros_theorix_casts_copies_up_to_total_mana_value_six() {
         "the sorcery copy drew a card"
     );
 }
+
+const Q_STACKING_THE_DECK: &str = "When Q enters, shuffle your library, then exile cards from the \
+top of your library until you exile a nonland card. That nonland card gains \"Exile a card from \
+your hand: Create a copy of this card. You may cast the copy. Activate only during your turn and \
+only if this card is exiled.\"";
+
+/// Casts Q with a library of one land and a 1-mana sorcery ("You gain 3
+/// life."), and a spare card in hand. Returns the runner, the sorcery and the
+/// spare card.
+fn q_board() -> (engine::game::scenario::GameRunner, ObjectId, ObjectId) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let q = scenario
+        .add_creature_to_hand_from_oracle(P0, "Q, Stacking the Deck", 4, 4, Q_STACKING_THE_DECK)
+        .with_mana_cost(ManaCost::generic(0))
+        .id();
+    let rite = {
+        let mut builder = scenario.add_spell_to_library_top(P0, "Grave Rite", false);
+        builder.with_mana_cost(ManaCost::generic(1));
+        builder.from_oracle_text("You gain 3 life.");
+        builder.id()
+    };
+    scenario.add_land_to_library_top(P0, "Island");
+    let spare = scenario.add_card_to_hand(P0, "Spare Card");
+    let mut runner = scenario.build();
+    runner.cast(q).resolve();
+    runner.advance_until_stack_empty();
+    assert_eq!(
+        runner.state().objects[&rite].zone,
+        Zone::Exile,
+        "the nonland card is exiled"
+    );
+    (runner, rite, spare)
+}
+
+fn granted_exile_ability(
+    runner: &engine::game::scenario::GameRunner,
+    card: ObjectId,
+) -> Option<usize> {
+    engine::game::casting::activated_ability_definitions(runner.state(), card)
+        .into_iter()
+        .find(|(_, def)| def.kind == engine::types::ability::AbilityKind::Activated)
+        .map(|(index, _)| index)
+}
+
+/// CR 707.12 + CR 601.2f + CR 113.6b: the exiled card keeps Q's granted
+/// ability past the turn; exiling a card from hand copies it, and the copy is
+/// cast by paying its mana cost. The card itself stays in exile.
+#[test]
+fn q_stacking_the_deck_casts_a_paid_copy_from_exile() {
+    let (mut runner, rite, spare) = q_board();
+    let index = granted_exile_ability(&runner, rite).expect("the exiled card has the ability");
+    let life = runner.state().players[0].life;
+    runner
+        .state_mut()
+        .add_mana_to_pool(P0, mana(ManaType::Colorless, 1).remove(0));
+    runner
+        .act(GameAction::ActivateAbility {
+            source_id: rite,
+            ability_index: index,
+            payment_mode: CastPaymentMode::Auto,
+        })
+        .expect("activate from exile");
+    let mut offered = false;
+    for _ in 0..24 {
+        let action = match runner.state().waiting_for.clone() {
+            WaitingFor::Priority { .. } if runner.state().stack.is_empty() => break,
+            WaitingFor::Priority { .. } | WaitingFor::ManaPayment { .. } => {
+                GameAction::PassPriority
+            }
+            WaitingFor::CastOffer { .. } => {
+                offered = true;
+                GameAction::GraveyardPaidCastChoice {
+                    choice: engine::types::actions::CastChoice::Cast,
+                }
+            }
+            // The exile-a-card cost picks the spare card.
+            _ => GameAction::SelectCards { cards: vec![spare] },
+        };
+        let prompt = format!("{:?}", runner.state().waiting_for);
+        runner
+            .act(action)
+            .unwrap_or_else(|error| panic!("prompt {prompt}: {error:?}"));
+    }
+    assert!(offered, "the copy was offered");
+    assert_eq!(
+        runner.state().objects[&spare].zone,
+        Zone::Exile,
+        "cost paid"
+    );
+    assert_eq!(
+        runner.state().players[0].life,
+        life + 3,
+        "the copy resolved"
+    );
+    assert_eq!(
+        runner.state().objects[&rite].zone,
+        Zone::Exile,
+        "the card stays exiled"
+    );
+    let rites = runner
+        .state()
+        .objects
+        .values()
+        .filter(|object| object.name == "Grave Rite")
+        .count();
+    assert_eq!(rites, 1, "the resolved copy ceased to exist");
+    assert!(
+        runner.state().players[0].mana_pool.total() == 0,
+        "the copy's mana cost was paid"
+    );
+}
+
+/// CR 611.2a: the grant has no stated duration, so it is still there next turn.
+#[test]
+fn q_stacking_the_deck_grant_outlasts_the_turn() {
+    let (mut runner, rite, _) = q_board();
+    for _ in 0..200 {
+        if runner.state().turn_number >= 3 && runner.state().active_player == P0 {
+            break;
+        }
+        runner.act(GameAction::PassPriority).ok();
+        if !matches!(runner.state().waiting_for, WaitingFor::Priority { .. }) {
+            break;
+        }
+    }
+    assert!(runner.state().turn_number >= 3, "reach guard: a later turn");
+    assert!(
+        granted_exile_ability(&runner, rite).is_some(),
+        "still has the ability"
+    );
+}

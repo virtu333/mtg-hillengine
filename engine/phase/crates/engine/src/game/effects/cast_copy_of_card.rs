@@ -51,6 +51,22 @@ pub fn resolve(
         .map(|(position, _)| position)
         .collect();
 
+    // CR 707.12: "create a copy of this card" copies the resolving ability's
+    // own source (Q, Stacking the Deck's granted ability).
+    if source_ids.is_empty() && matches!(target_filter, TargetFilter::SelfRef) {
+        source_ids.extend(
+            state
+                .objects
+                .get(&ability.source_id)
+                .map(|source| source.id),
+        );
+    }
+
+    // CR 707.12 + CR 601.2f: a copy cast that pays the copy's own mana cost.
+    if matches!(cost, crate::types::mana::ManaCost::SelfManaCost) {
+        return offer_paid_copy_cast(state, ability, &source_ids, events);
+    }
+
     if source_ids.is_empty() && references_tracked_set(target_filter) {
         source_positions.clear();
         let ctx = FilterContext::from_ability(ability);
@@ -187,6 +203,77 @@ pub fn resolve(
         subject: None,
     });
     Ok(())
+}
+
+/// CR 707.12 + CR 601.2f + CR 608.2g: "Create a copy of this card. You may cast
+/// the copy." without a free-cast rider. The copy is created in the card's zone
+/// (CR 707.12) and its controller is offered a cast that pays its mana cost,
+/// during resolution. A copy that isn't cast ceases to exist (CR 704.5e). Only
+/// the first source is copied: the printed shape names one card.
+fn offer_paid_copy_cast(
+    state: &mut GameState,
+    ability: &ResolvedAbility,
+    source_ids: &[ObjectId],
+    events: &mut Vec<GameEvent>,
+) -> Result<(), EffectError> {
+    let Some(copy_id) = source_ids
+        .first()
+        .and_then(|&source_id| create_card_copy_in_zone(state, source_id, ability.controller))
+    else {
+        events.push(GameEvent::EffectResolved {
+            kind: EffectKind::CastCopyOfCard,
+            source_id: ability.source_id,
+            subject: None,
+        });
+        return Ok(());
+    };
+    let offer = ResolvedAbility::new(
+        Effect::CastFromZone {
+            target: TargetFilter::SpecificObject { id: copy_id },
+            without_paying_mana_cost: false,
+            mode: crate::types::ability::CardPlayMode::Cast,
+            cast_transformed: false,
+            alt_ability_cost: None,
+            constraint: None,
+            duration: None,
+            driver: crate::types::ability::CastFromZoneDriver::DuringResolution,
+            mana_spend_permission: None,
+            additional_cost: None,
+            cast_cost_modifier: None,
+        },
+        vec![TargetRef::Object(copy_id)],
+        ability.source_id,
+        ability.controller,
+    );
+    super::cast_from_zone::resolve(state, &offer, events)
+}
+
+/// CR 707.12 + CR 707.2: a copy of a card, created in that card's zone, with
+/// only its copiable values. Owned and controlled by `controller`.
+fn create_card_copy_in_zone(
+    state: &mut GameState,
+    source_id: ObjectId,
+    controller: crate::types::player::PlayerId,
+) -> Option<ObjectId> {
+    let mut copy = state.objects.get(&source_id)?.clone();
+    let zone = copy.zone;
+    let copy_id = ObjectId(state.next_object_id);
+    state.next_object_id += 1;
+    copy.id = copy_id;
+    copy.controller = controller;
+    copy.owner = controller;
+    super::prepare::strip_non_copiable_state(&mut copy);
+    copy.is_token = false;
+    copy.is_copy = true;
+    copy.prepared = None;
+    copy.prepared_copy_source = None;
+    copy.casting_permissions.clear();
+    // allow-raw-zone: CR 707.12 copy birth in the card's zone; no source-zone move.
+    copy.zone = zone;
+    state.objects.insert(copy_id, copy);
+    // allow-raw-zone: registers the CR 707.12 copy in its zone.
+    crate::game::zones::add_to_zone(state, copy_id, zone, controller);
+    Some(copy_id)
 }
 
 /// CR 707.12 + CR 601.3 + CR 113.6f: the copy is created in the original's

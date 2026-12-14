@@ -138,7 +138,7 @@ Pompous Battlemage	supported		izzet-prowess
 Practiced Offense	supported		azorius-momo boros-momo selesnya-aggro
 Prismari Charm	supported		izzet-spellementals
 Pyrrhic Strike	fixed	'choose both instead' allowed one mode; blight is now asked before modes, and not offered when both modes can't be chosen (CR 700.2, 601.2b). team_meta_triage.rs pyrrhic_strike_*	azorius-momo lifegain
-Q, Stacking the Deck	gap	the granted 'create a copy of this card. You may cast the copy' ability isn't parsed	jund-sacrifice
+Q, Stacking the Deck	fixed	the granted 'create a copy of this card. You may cast the copy' ability wasn't parsed; now it lasts while the card is exiled, can be activated from exile, and casts the copy paying its mana cost (CR 707.12, 113.6b, 611.2a). team_meta_triage.rs q_stacking_the_deck_*	jund-sacrifice
 Quantum Riddler	supported		azorius-momo
 Quark's Bar	supported		mono-red-aggro
 Ral, Crackling Wit	supported		izzet-mission izzet-prowess

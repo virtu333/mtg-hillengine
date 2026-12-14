@@ -9,11 +9,11 @@ Per-card status: `harness/card-trust/phase-standard.tsv`
 
 ## Result
 
-At v0.145.0, 13 of the 230 cards were not fully supported. After two rounds of
-fixes (PR #12, then the follow-up), 10 are fixed or cleared and 3 are left as
-known gaps. 11 of 16 decks are now fully supported; the other 5 each have one
-gap card (Petrified Hamlet accounts for 4 of them). Standard as a whole went
-from 5,019 to 5,032 of 5,473 names supported, and no card lost support.
+At v0.145.0, 13 of the 230 cards were not fully supported. After three rounds
+of fixes (PR #12, #19, then Q), 11 are fixed or cleared and 2 are left as known
+gaps. 11 of 16 decks are now fully supported; the other 5 each have one gap
+card (Petrified Hamlet in 4, Arachne in 1). Standard as a whole went from 5,019
+to 5,033 of 5,473 names supported, and no card lost support.
 
 | Card | Copies | Was | Now |
 |---|---|---|---|
@@ -29,15 +29,14 @@ from 5,019 to 5,032 of 5,473 names supported, and no card lost support.
 | Seasoned Cryomancer | 3 | the stun part after discarding wasn't parsed | fixed (follow-up) |
 | Uldaros Theorix | 2 | "one card of each card type" became one card, and the copy cast wasn't parsed | fixed (follow-up) |
 | Arachne, Psionic Weaver | 1 SB | "look at" a hand is done as a reveal (same in two-player) | gap |
-| Q, Stacking the Deck | 1 | the granted copy-and-cast ability isn't parsed | gap |
+| Q, Stacking the Deck | 1 | the granted copy-and-cast ability wasn't parsed or usable | fixed (Q PR) |
 
 "Flagged" means Phase's census file (`crates/phase-ast/data/confirmed-misparses.toml`,
 a model-made list, not human review) marked the card, and a runtime test showed
 it plays correctly. We removed those rows.
 
 Petrified Hamlet plays correctly as long as the player names a land. Arachne
-plays the same in two-player games. Q needs engine work (see the end of the
-follow-up section).
+plays the same in two-player games.
 
 ## Engine changes
 
@@ -96,13 +95,25 @@ Grime Gorger ("exile up to one card of each card type from defending player's
 graveyard", not in Standard) also gets the one-per-type rule, but its count is
 still one card; widening the untargeted form is left for later.
 
-**Q, Stacking the Deck** is still a gap. Its granted ability ("Exile a card from
-your hand: Create a copy of this card. You may cast the copy. Activate only
-during your turn and only if this card is exiled.") needs three engine pieces
-Phase lacks: a grant that lasts while the card stays in exile (Phase ends
-undated grants at end of turn, its known task #129), activated abilities
-granted to a card in exile, and casting a copy of a card while paying its mana
-cost (Phase's copy casts are always free).
+## Q, Stacking the Deck
+
+Q's exiled card gains "Exile a card from your hand: Create a copy of this card.
+You may cast the copy. Activate only during your turn and only if this card is
+exiled." Three engine pieces were added:
+
+- **The grant lasts** (CR 611.2a): Phase ends grants with no stated duration at
+  end of turn (its known task #129). A grant of activated abilities that only
+  work in exile is now permanent; it ends when the card leaves exile (CR 400.7).
+- **Abilities granted to a card in exile can be activated** (CR 113.6b): read
+  from the live effect that names the card, offered from exile, only if the
+  ability says it works there.
+- **Paid copy cast** (CR 707.12, 601.2f): "Create a copy of this card. You may
+  cast the copy." becomes `CastCopyOfCard { cost: SelfManaCost }`. The copy is
+  made in exile and offered as a cast that pays its mana cost; a copy not cast
+  ceases to exist (CR 704.5e). Phase's other copy casts are still free.
+
+Two coverage checks (the "activate only during" and "you may" detectors) now
+look inside granted abilities, so Q is counted as supported.
 
 ## Keeping up with upstream
 
