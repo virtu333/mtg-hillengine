@@ -1,4 +1,5 @@
 import type { WaitingFor } from "../adapter/types.ts";
+import { promptOwner } from "./promptOwner.ts";
 import { isTeamMode } from "./teamMode";
 
 /**
@@ -61,20 +62,11 @@ export function subscribeTeamTable(listener: () => void): () => void {
 }
 
 /**
- * Prompts the team table draws itself. Phase's dialog for these stays hidden
- * while the table is on; every other prompt keeps Phase's dialog. A library
- * search is the table's only in its plain form (no shared-quality or total
- * constraint, no split between two zones); the rest stay with Phase.
+ * Prompts the team table draws itself (see `promptOwner.ts`). Phase's dialog
+ * for these stays hidden while the table is on; every other prompt keeps
+ * Phase's dialog.
  */
 export function tableOwnsPrompt(waitingFor: WaitingFor | null | undefined): boolean {
   if (waitingFor == null || !isTeamTableEnabled()) return false;
-  switch (waitingFor.type) {
-    case "ScryChoice":
-    case "SurveilChoice":
-      return true;
-    case "SearchChoice":
-      return (waitingFor.data.constraint == null || waitingFor.data.constraint.type === "None") && waitingFor.data.split == null;
-    default:
-      return false;
-  }
+  return promptOwner(waitingFor) === "table";
 }
