@@ -20,14 +20,29 @@
 use smallvec::SmallVec;
 
 use crate::card::{
-    AbilityDef, AbilityId, ActivatedAbility, CounterKind, Effect, EffectCond, Keyword, SacCost, Who,
+    AbilityDef, AbilityId, ActivatedAbility, CounterKind, Effect, EffectCond, Keyword,
+    ManaRestriction, SacCost, Who,
 };
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ManaPool, ManaRequirement};
 use crate::mana::{ColorSet, Mana};
 use crate::state::{Chosen, GameState};
 
-use super::casting::{EffectCtx, Sources};
+use super::casting::{EffectCtx, Sources, Spend};
+
+/// What a payment is for, so that the planner may activate a mana ability
+/// whose mana is restricted ("Spend this mana only to cast an instant or
+/// sorcery spell.", `Effect::SpendOnly`) where the restriction allows it
+/// (CR 106.6). Payment with none never activates one.
+#[derive(Copy, Clone)]
+pub(in crate::engine) enum PayFor<'a> {
+    /// What the mana is spent on, as `restricted_sources` judges it.
+    Known(Spend<'a>),
+    /// Casting the spell `id` (on the stack, or the card about to be
+    /// cast): its current characteristics, worked out only if a
+    /// restricted ability could pay.
+    Spell(ObjId),
+}
 
 /// The kinds of mana a unit may be, as bits: one per color in `Color`
 /// order, then colorless.
@@ -91,10 +106,15 @@ fn some_mana(k: Kinds) -> Mana {
 }
 
 /// What `GameState::mana_made` has found so far.
-struct Made {
+struct Made<'e> {
     out: Outs,
     tie: Tie,
     rest: bool,
+    /// "Spend this mana only to ..." (`Effect::SpendOnly`): every mana
+    /// made is restricted so.
+    restriction: Option<&'e ManaRestriction>,
+    /// How much mana had been made once the restricted mana was.
+    restricted_out: usize,
 }
 
 /// Whether payment may apply `e`, an effect of a mana ability besides its
@@ -188,6 +208,11 @@ pub(super) struct AbilityMana {
     /// "Tap an untapped creature you control" (Springleaf Drum, Gene
     /// Pollinator): the permanent payment taps for the cost.
     tap_other: Option<ObjId>,
+    /// "Spend this mana only to cast an instant or sorcery spell." (Great
+    /// Hall of the Biblioplex): its mana's restriction, chosen values
+    /// filled in. The payment allows it; its mana pays only the cost
+    /// being paid, never another activation's.
+    restriction: Option<Box<ManaRestriction>>,
     /// How many times it may be activated now.
     times: u8,
     /// The kinds each mana it adds may be.
@@ -219,8 +244,14 @@ pub(super) struct Activation {
     /// The other permanent tapped for its cost (`AbilityMana::tap_other`).
     pub tap_other: Option<ObjId>,
     /// The mana it adds, colors chosen (CR 106.1b), triggered mana
-    /// abilities' included.
+    /// abilities' included. Of a restricted ability, only the mana the
+    /// plan spends.
     pub mana: SmallVec<[Mana; 4]>,
+    /// Its mana's restriction (`AbilityMana::restriction`).
+    pub restriction: Option<Box<ManaRestriction>>,
+    /// Restricted mana it adds that the plan doesn't spend: it goes into
+    /// the restricted pool (`GameState::restricted_pool`).
+    pub spare: SmallVec<[Mana; 2]>,
 }
 
 /// A payment that activates mana abilities: tap `taps` (as in the plain
@@ -246,8 +277,14 @@ impl GameState {
 
     /// The activated mana abilities of `p`'s permanents (other than
     /// `exclude`, the source of an ability being paid for) that payment
-    /// may activate now.
-    pub(super) fn ability_mana(&self, p: PlayerId, exclude: Option<ObjId>) -> Vec<AbilityMana> {
+    /// may activate now; those whose mana is restricted only where
+    /// `spend` allows it.
+    pub(super) fn ability_mana(
+        &self,
+        p: PlayerId,
+        exclude: Option<ObjId>,
+        spend: Option<PayFor>,
+    ) -> Vec<AbilityMana> {
         let grants = self.grants_exist();
         let mut out = Vec::new();
         for id in self.permanents_of(p) {
@@ -274,7 +311,7 @@ impl GameState {
                 if ab.cost.tap && (o.tapped || sick) || ab.cost.untap {
                     continue;
                 }
-                if let Some(m) = self.usable_mana_ability(p, id, *a, ab) {
+                if let Some(m) = self.usable_mana_ability(p, id, *a, ab, spend) {
                     if Self::taps_other_for_mana(&ab.cost) {
                         self.push_tap_other(p, id, m, &ab.cost, &mut out);
                     } else {
@@ -368,6 +405,7 @@ impl GameState {
                 exile: false,
                 mill: 0,
                 tap_other: None,
+                restriction: None,
                 times: 1,
                 out: made,
                 tie,
@@ -617,8 +655,12 @@ impl GameState {
                 out.push(all);
                 continue;
             }
-            let (made, made_tie, rest) = self.mana_made(p, b.source, effects)?;
-            if (made_tie != Tie::Free && made.len() > 1) || rest || tie == Tie::Same {
+            let (made, made_tie, rest, restricted) = self.mana_made(p, b.source, effects)?;
+            if (made_tie != Tie::Free && made.len() > 1)
+                || rest
+                || tie == Tie::Same
+                || restricted.is_some()
+            {
                 return None;
             }
             out.extend(made);
@@ -773,7 +815,8 @@ impl GameState {
 
     /// `ab` as an `AbilityMana`, if it is a mana ability whose costs the
     /// planner can pay (mana, {T}, sacrificing its source, life) and that
-    /// may be activated now.
+    /// may be activated now: one whose mana is restricted only if `spend`
+    /// allows it (CR 106.6).
     #[allow(clippy::too_many_lines)] // one check per reason a mana ability can't be planned
     fn usable_mana_ability(
         &self,
@@ -781,6 +824,7 @@ impl GameState {
         id: ObjId,
         a: AbilityId,
         ab: &ActivatedAbility,
+        spend: Option<PayFor>,
     ) -> Option<AbilityMana> {
         let cost = &ab.cost;
         if !ab.is_mana_ability()
@@ -874,14 +918,27 @@ impl GameState {
             }
             _ => times,
         };
-        let (mut out, tie, rest) = self.mana_made(p, id, &ab.effects)?;
+        let (mut out, tie, rest, restricted) = self.mana_made(p, id, &ab.effects)?;
+        // CR 106.6: restricted mana only for a payment it may be spent on.
+        let restriction = match restricted {
+            None => None,
+            Some(r) => {
+                let r = self.filled_restriction(r, id);
+                if !self.pay_for_allowed(&r, spend?) {
+                    return None;
+                }
+                Some(Box::new(r))
+            }
+        };
         // CR 605.1b: tapping it for mana triggers mana abilities that add
         // to what it makes.
         if cost.tap
             && self.mana_trigger_sources > 0
             && let Some((extra, extra_tie)) = self.boost_outs(p, id, &out)
         {
-            if tie != Tie::Free || extra_tie != Tie::Free {
+            // The triggered mana isn't restricted: not planned with
+            // restricted mana.
+            if tie != Tie::Free || extra_tie != Tie::Free || restriction.is_some() {
                 return None;
             }
             out.extend(extra);
@@ -907,6 +964,7 @@ impl GameState {
             exile: cost.exile_cards.is_some(),
             mill: cost.mill,
             tap_other: None,
+            restriction,
             times,
             out,
             tie,
@@ -915,16 +973,18 @@ impl GameState {
     }
 
     /// The mana these effects add, as `apply_effect` would (one entry per
-    /// mana, the kinds it may be), how the entries relate, and whether the
-    /// effects do more than add mana (applied after, see `rest_ok`);
-    /// `None` if they add none, mix ties, or do something payment can't
-    /// do on the way.
-    fn mana_made(
+    /// mana, the kinds it may be), how the entries relate, whether the
+    /// effects do more than add mana (applied after, see `rest_ok`), and
+    /// the restriction on all of that mana ("Spend this mana only to
+    /// ...", CR 106.6); `None` if they add none, mix ties, restrict only
+    /// some of it, or do something payment can't do on the way.
+    #[allow(clippy::type_complexity)]
+    fn mana_made<'e>(
         &self,
         p: PlayerId,
         id: ObjId,
-        effects: &[Effect],
-    ) -> Option<(SmallVec<[Kinds; 4]>, Tie, bool)> {
+        effects: &'e [Effect],
+    ) -> Option<(SmallVec<[Kinds; 4]>, Tie, bool, Option<&'e ManaRestriction>)> {
         let ctx = EffectCtx {
             source: id,
             controller: p,
@@ -949,16 +1009,26 @@ impl GameState {
             out: SmallVec::new(),
             tie: Tie::Free,
             rest: false,
+            restriction: None,
+            restricted_out: 0,
         };
         self.mana_made_into(&ctx, effects, &mut made)?;
-        if made.out.is_empty() {
+        // Unrestricted mana after the restricted mana: not planned.
+        if made.out.is_empty()
+            || (made.restriction.is_some() && made.out.len() != made.restricted_out)
+        {
             return None;
         }
-        Some((made.out, made.tie, made.rest))
+        Some((made.out, made.tie, made.rest, made.restriction))
     }
 
     #[allow(clippy::too_many_lines)] // one arm per way to add mana
-    fn mana_made_into(&self, ctx: &EffectCtx, effects: &[Effect], made: &mut Made) -> Option<()> {
+    fn mana_made_into<'e>(
+        &self,
+        ctx: &EffectCtx,
+        effects: &'e [Effect],
+        made: &mut Made<'e>,
+    ) -> Option<()> {
         let id = ctx.source;
         let chosen = self.chosen_color_of(id).map_or(0, |c| 1 << (c as u8));
         let set_tie = |t: Tie, tie: &mut Tie| {
@@ -1144,6 +1214,17 @@ impl GameState {
                     };
                     self.mana_made_into(ctx, branch, made)?;
                 }
+                // "Add {R}{R}. Spend this mana only to cast an instant or
+                // sorcery spell." (CR 106.6): all of the ability's mana
+                // restricted alike, or it isn't planned.
+                Effect::SpendOnly {
+                    effects,
+                    restriction,
+                } if made.out.is_empty() && made.restriction.is_none() => {
+                    made.restriction = Some(restriction);
+                    self.mana_made_into(ctx, effects, made)?;
+                    made.restricted_out = made.out.len();
+                }
                 e if rest_ok(e) => made.rest = true,
                 _ => return None,
             }
@@ -1156,6 +1237,7 @@ impl GameState {
     /// the plain plan on boards without them.
     #[cold]
     #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn ability_plan(
         &self,
         p: PlayerId,
@@ -1164,8 +1246,9 @@ impl GameState {
         req: &ManaRequirement,
         life: i32,
         exclude: Option<ObjId>,
+        spend: Option<PayFor>,
     ) -> Option<AbilityPlan> {
-        self.ability_plan_tapping(p, sources, pool, req, life, exclude, &[])
+        self.ability_plan_tapping(p, sources, pool, req, life, exclude, &[], spend)
     }
 
     /// `ability_plan` once the permanents `gone` are tapped for a cost
@@ -1181,13 +1264,14 @@ impl GameState {
         life: i32,
         exclude: Option<ObjId>,
         gone: &[ObjId],
+        spend: Option<PayFor>,
     ) -> Option<AbilityPlan> {
         // `{S}` (CR 107.4h) is paid only by tapping snow sources, in the
         // plain plan (`snow_payment`).
         if req.snow > 0 {
             return None;
         }
-        let mut abilities = self.ability_mana(p, exclude);
+        let mut abilities = self.ability_mana(p, exclude, spend);
         if !gone.is_empty() {
             abilities.retain(|a| {
                 !(a.tap && gone.contains(&a.id)) && !a.tap_other.is_some_and(|o| gone.contains(&o))
@@ -1658,31 +1742,85 @@ fn matching(
             mill: a.mill,
             tap_other: a.tap_other,
             mana: out.iter().map(|k| some_mana(*k)).collect(),
+            restriction: a.restriction.clone(),
+            spare: SmallVec::new(),
         })
         .collect();
+    let mut req = *req;
+    let mut unspent: SmallVec<[(usize, usize); 4]> = SmallVec::new();
     for (ui, u) in units.iter().enumerate() {
         let Some(si) = owner[ui] else {
+            if let From::Out(ai, k) = u.from
+                && acts[ai].restriction.is_some()
+            {
+                unspent.push((ai, k));
+            }
             continue;
         };
         let s = &syms[si];
         let m = made(u, s);
         match u.from {
             From::Plain(i) => taps.push((plain[i].id, m)),
-            From::Out(ai, k) => plan_acts[ai].mana[k] = m,
+            From::Out(ai, k) => {
+                plan_acts[ai].mana[k] = m;
+                // CR 106.6: restricted mana pays the very symbol it was
+                // matched to, so the pool keeps the other mana: generic
+                // and hybrid symbols it pays become its kind.
+                if acts[ai].restriction.is_some() && s.need.is_none_or(|n| n.count_ones() > 1) {
+                    pin_symbol(&mut req, s.need, m);
+                }
+            }
             From::Pool => {}
         }
         if let Some(ai) = s.act {
             plan_acts[ai].spend.add(m);
         }
     }
+    // Restricted mana the plan doesn't spend stays restricted; an
+    // activation none of whose mana is spent isn't worth its costs.
+    unspent.sort_by_key(|(_, k)| std::cmp::Reverse(*k));
+    for (ai, k) in unspent {
+        let m = plan_acts[ai].mana.remove(k);
+        plan_acts[ai].spare.push(m);
+    }
+    if plan_acts
+        .iter()
+        .any(|a| a.restriction.is_some() && a.mana.is_empty())
+    {
+        return None;
+    }
     // Plain sources in their canonical order.
     taps.sort_by_key(|(id, _)| plain.iter().position(|p| p.id == *id));
     Some(AbilityPlan {
         taps,
         acts: plan_acts,
-        req: *req,
+        req,
         life,
     })
+}
+
+/// Turn one generic (`need` `None`) or hybrid symbol of `req` into a
+/// symbol for `m`, the mana that pays it.
+fn pin_symbol(req: &mut ManaRequirement, need: Option<Kinds>, m: Mana) {
+    match need {
+        None => req.generic = req.generic.saturating_sub(1),
+        Some(n) => {
+            let Some(i) = crate::mana::HYBRID_PAIRS
+                .iter()
+                .position(|(a, b)| n == (1 << (*a as u8)) | (1 << (*b as u8)))
+            else {
+                return;
+            };
+            if req.hybrid[i] == 0 {
+                return;
+            }
+            req.hybrid[i] -= 1;
+        }
+    }
+    match m {
+        Mana::Colored(c) => req.colored[c as usize] += 1,
+        _ => req.colorless += 1,
+    }
 }
 
 fn augment(

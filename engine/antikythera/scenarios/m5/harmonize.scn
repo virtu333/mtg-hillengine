@@ -151,3 +151,15 @@ scenario "harmonize: Synchronized Charge, counters and then vigilance and trampl
   assert has "Raging Goblin" vigilance
   assert has not "Hill Giant" trample
 }
+
+# The creature tapped for harmonize can't also pay with a mana ability
+# payment would activate ({T}: Add {C}{C}).
+scenario "harmonize: the tapped creature's own mana ability doesn't pay" {
+  battlefield A: 2 "Island", "Palladium Myr"
+  graveyard A: "Unending Whisper"
+  illegal turn 1 A: cast "Unending Whisper" harmonized tapping "Palladium Myr"
+  illegal turn 1 A: cast "Unending Whisper" harmonized
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Unending Whisper"
+  assert untapped "Palladium Myr"
+}

@@ -3355,7 +3355,14 @@ impl GameState {
         let p = self.objects[spell].controller;
         let sources = self.spell_sources(spell);
         let req = self.spell_requirements(spell, 0);
-        self.payable_tapping(p, &sources, &req, None, &[])
+        self.payable_tapping(
+            p,
+            &sources,
+            &req,
+            None,
+            &[],
+            Some(ability_mana::PayFor::Spell(spell)),
+        )
     }
 
     fn linked_cost_options(&self, spell: ObjId) -> Vec<Choice> {
@@ -3478,7 +3485,14 @@ impl GameState {
         if let Some(c) = def.optional_cost.as_deref() {
             req.add(&c.mana.requirements(0));
         }
-        self.payable_tapping(o.controller, &sources, &req, None, &[])
+        self.payable_tapping(
+            o.controller,
+            &sources,
+            &req,
+            None,
+            &[],
+            Some(ability_mana::PayFor::Spell(spell)),
+        )
     }
 
     fn after_optional_cost(&self, spell: ObjId) -> Flow {
