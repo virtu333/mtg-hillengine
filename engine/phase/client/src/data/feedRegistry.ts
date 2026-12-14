@@ -1,6 +1,41 @@
+import { runtimeConfigValue } from "../config/runtimeConfig";
 import type { FeedSource } from "../types/feed";
 
+/** A same-origin path or an absolute http(s) URL. */
+function isFeedUrl(value: string): boolean {
+  if (value.startsWith("/") && !value.startsWith("//")) return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The deployment's own team decks, when its `/config.js` names a feed for them.
+ * Listed as "bundled" so it is fetched on every start, like the deployment's
+ * other feeds, and a deck the team edits shows up without waiting a day. Served
+ * under /feeds/ so the service worker treats it like them (network first).
+ */
+function teamDecksSource(): FeedSource[] {
+  const url = runtimeConfigValue("teamDecksUrl", isFeedUrl);
+  if (!url) return [];
+  return [{
+    id: "team-decks",
+    name: "Team Decks",
+    description: "Decks registered in the team workspace",
+    icon: "T",
+    format: "standard",
+    type: "bundled",
+    url,
+    // Archiving the team's last Standard deck must clear it from every list.
+    mayBeEmpty: true,
+  }];
+}
+
 export const FEED_REGISTRY: FeedSource[] = [
+  ...teamDecksSource(),
   {
     id: "starter-decks",
     name: "Starter Decks",

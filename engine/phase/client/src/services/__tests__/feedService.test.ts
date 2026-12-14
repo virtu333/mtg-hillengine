@@ -168,6 +168,10 @@ describe("validateFeed", () => {
     expect(validateFeed({ ...VALID_FEED, decks: [] })).toBeNull();
   });
 
+  it("accepts an empty feed from a source that may be empty", () => {
+    expect(validateFeed({ ...VALID_FEED, decks: [] }, { allowEmpty: true })?.decks).toEqual([]);
+  });
+
   it("rejects deck with missing name", () => {
     const bad = {
       ...VALID_FEED,

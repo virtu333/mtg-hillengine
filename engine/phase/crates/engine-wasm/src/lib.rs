@@ -1169,6 +1169,19 @@ fn ai_semantic_owner(state: &GameState, requested_ai: PlayerId) -> Option<Player
         .map(|binding| binding.semantic_owner)
 }
 
+/// A goldfish seat's passive answer (keep, pass, no attackers, no blockers),
+/// or `None` to let the ordinary AI answer. See [`phase_ai::goldfish`].
+fn goldfish_answer(
+    difficulty: &str,
+    state: &GameState,
+    contract: &AiDecisionContract,
+) -> Option<GameAction> {
+    if !phase_ai::goldfish::is_goldfish_label(difficulty) {
+        return None;
+    }
+    phase_ai::goldfish::goldfish_action(state, contract)
+}
+
 /// Mint an opaque proposal only after the engine's current decision contract
 /// accepts the selected action.
 fn mint_ai_action_proposal(
@@ -10554,6 +10567,14 @@ pub fn get_ai_action_proposal(difficulty: &str, player_id: u8) -> Result<JsValue
             return Ok(JsValue::NULL);
         };
         let contract = AiDecisionContract::issue(state, semantic_owner);
+        if let Some(action) = goldfish_answer(difficulty, state, &contract) {
+            return Ok(mint_ai_action_proposal(
+                state,
+                semantic_owner,
+                contract,
+                action,
+            ));
+        }
         let config =
             create_config_for_players(ai_difficulty, Platform::Wasm, state.players.len() as u8);
         let mut rng = rand::rng();
@@ -10588,6 +10609,14 @@ pub fn get_ai_tactical_action_proposal(
             return Ok(JsValue::NULL);
         };
         let contract = AiDecisionContract::issue(state, semantic_owner);
+        if let Some(action) = goldfish_answer(difficulty, state, &contract) {
+            return Ok(mint_ai_action_proposal(
+                state,
+                semantic_owner,
+                contract,
+                action,
+            ));
+        }
         let mut config =
             create_config_for_players(ai_difficulty, Platform::Wasm, state.players.len() as u8);
         // A pre-expired search deadline selects the established tactical floor
@@ -10628,8 +10657,18 @@ pub fn get_ai_action_proposal_with_diagnostics(
             create_config_for_players(ai_difficulty, Platform::Wasm, state.players.len() as u8);
         let mut rng = rand::rng();
         let session = ai_session_for(state);
-        let selection =
-            choose_action_with_session_diagnostic(state, &config, &mut rng, &session, &contract);
+        let selection = match goldfish_answer(difficulty, state, &contract) {
+            Some(action) => phase_ai::search::AiDecisionSelection {
+                receipt: Some(phase_ai::decision_receipt::direct_receipt(
+                    &contract,
+                    action.clone(),
+                )),
+                action: Some(action),
+            },
+            None => {
+                choose_action_with_session_diagnostic(state, &config, &mut rng, &session, &contract)
+            }
+        };
         let Some(action) = selection.action else {
             return Ok(JsValue::NULL);
         };
@@ -10669,8 +10708,18 @@ pub fn get_ai_tactical_action_proposal_with_diagnostics(
         config.search.time_budget_ms = Some(0);
         let mut rng = rand::rng();
         let session = ai_session_for(state);
-        let selection =
-            choose_action_with_session_diagnostic(state, &config, &mut rng, &session, &contract);
+        let selection = match goldfish_answer(difficulty, state, &contract) {
+            Some(action) => phase_ai::search::AiDecisionSelection {
+                receipt: Some(phase_ai::decision_receipt::direct_receipt(
+                    &contract,
+                    action.clone(),
+                )),
+                action: Some(action),
+            },
+            None => {
+                choose_action_with_session_diagnostic(state, &config, &mut rng, &session, &contract)
+            }
+        };
         let Some(action) = selection.action else {
             return Ok(JsValue::NULL);
         };

@@ -18,12 +18,20 @@ export const AI_DIFFICULTIES = [
 /** The user-selectable per-seat difficulty levels (excludes table-wide cEDH). */
 export type SelectableAiDifficulty = (typeof AI_DIFFICULTIES)[number]["id"];
 
-/** Engine difficulty contract: the selectable levels plus the table-wide "CEDH"
- *  value every seat receives when cEDH mode is enabled. */
-export type AIDifficulty = SelectableAiDifficulty | "CEDH";
+/** A seat that keeps, always passes, and never attacks or blocks, for playing
+ *  a deck on its own (the engine's `phase_ai::goldfish`). Local games only: the
+ *  server's AI seats don't accept it, so it is not in `AI_DIFFICULTIES`. */
+export const GOLDFISH_DIFFICULTY = "Goldfish";
+
+/** The opponent levels a local game offers: the goldfish, then the AI levels. */
+export const LOCAL_AI_DIFFICULTIES = [{ id: GOLDFISH_DIFFICULTY }, ...AI_DIFFICULTIES] as const;
+
+/** Engine difficulty contract: the selectable levels, the local-only goldfish,
+ *  and the table-wide "CEDH" value every seat receives when cEDH mode is enabled. */
+export type AIDifficulty = SelectableAiDifficulty | typeof GOLDFISH_DIFFICULTY | "CEDH";
 
 export const DEFAULT_AI_DIFFICULTY: AIDifficulty = "Medium";
 
 export function isAiDifficulty(value: string): value is AIDifficulty {
-  return value === "CEDH" || AI_DIFFICULTIES.some(({ id }) => id === value);
+  return value === "CEDH" || LOCAL_AI_DIFFICULTIES.some(({ id }) => id === value);
 }
