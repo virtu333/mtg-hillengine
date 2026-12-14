@@ -1200,6 +1200,14 @@ wrong thing in some case.
     has no record of earlier turn ends ("entered since your last turn
     ended", Premature Burial); `choose done` isn't asked after every
     candidate of a `tap any number ... chosen` is picked.
+- **The legend rule after a face-down legend is turned face up panics.**
+  Turning a face-down legendary creature face up (a special action with
+  nothing on the stack) while its controller has another permanent of
+  that name asks which to keep from the priority flow, which can't take
+  the answer ("choice KeepLegend does not fit flow Priority"). Repro:
+  Akroma, Angel of Fury on the battlefield, a second one cast face down
+  and unmorphed. The same question after a cast, ninjutsu, craft, meld,
+  flicker or graveyard return is handled.
 
 ## 2. Forms that pass the gate with the wrong meaning
 
