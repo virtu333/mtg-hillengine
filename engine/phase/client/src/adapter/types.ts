@@ -2592,7 +2592,8 @@ export type KeywordAction =
   | { type: "Equip"; data: { equipment: EquipPin; target_creature: EquipPin } }
   | { type: "Crew"; data: { vehicle_id: ObjectId; paid_creature_ids: ObjectId[] } }
   | { type: "Saddle"; data: { mount_id: ObjectId; paid_creature_ids: ObjectId[] } }
-  | { type: "Station"; data: { spacecraft_id: ObjectId; paid_creature_id: ObjectId; snapshot_power: number } };
+  | { type: "Station"; data: { spacecraft_id: ObjectId; paid_creature_id: ObjectId; snapshot_power: number } }
+  | { type: "Ninjutsu"; data: { ninja: ObjectIncarnationRef; cast_variant: unknown; defending_player: PlayerId; attack_target: AttackTarget } };
 
 export type StackEntryKind =
   | { type: "Spell"; data: { card_id: CardId; ability?: ResolvedAbility; actual_mana_spent?: number } }
@@ -5485,6 +5486,9 @@ export interface GameState {
     player: PlayerId;
     registered_main: DeckPoolEntry[];
     registered_sideboard: DeckPoolEntry[];
+    /** The match registration, unchanged by sideboarding; absent in older saves. */
+    match_registered_main?: DeckPoolEntry[];
+    match_registered_sideboard?: DeckPoolEntry[];
     current_main: DeckPoolEntry[];
     current_sideboard: DeckPoolEntry[];
   }>;

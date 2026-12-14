@@ -4245,6 +4245,8 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
             // other viewer's filter.
             pool.registered_main = Arc::new(Vec::new());
             pool.registered_sideboard = Arc::new(Vec::new());
+            pool.match_registered_main = Arc::new(Vec::new());
+            pool.match_registered_sideboard = Arc::new(Vec::new());
             pool.current_main = Arc::new(Vec::new());
             pool.current_sideboard = Arc::new(Vec::new());
             pool.registered_companion = Arc::new(Vec::new());

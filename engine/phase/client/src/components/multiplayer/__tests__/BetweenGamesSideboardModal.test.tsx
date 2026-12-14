@@ -245,6 +245,50 @@ describe("BetweenGamesSideboardModal", () => {
     }
   });
 
+  it("reset before game 3 restores the match registration, not game 2's boarding", () => {
+    // Game 2 was played with 2 Bolt out for 2 Pyroblast: the engine's per-game
+    // registered_* now hold that partition, and match_registered_* hold game 1's.
+    const game2 = [
+      entry("Lightning Bolt", 2),
+      entry("Counterspell", 3),
+      entry("Mountain", 10),
+      entry("Pyroblast", 2),
+    ];
+    const game2Side = [entry("Lightning Bolt", 2), entry("Chalice", 1)];
+    const pool = {
+      ...basePool,
+      registered_main: game2,
+      registered_sideboard: game2Side,
+      current_main: game2,
+      current_sideboard: game2Side,
+      match_registered_main: basePool.registered_main,
+      match_registered_sideboard: basePool.registered_sideboard,
+    };
+    const onSubmit = vi.fn();
+    render(
+      <BetweenGamesSideboardModal
+        pool={pool}
+        gameNumber={3}
+        score={{ p0_wins: 1, p1_wins: 1, draws: 0 }}
+        {...bounds}
+        onSubmit={onSubmit}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /reset to registered deck/i }));
+    fireEvent.click(screen.getByRole("button", { name: /submit deck for next game/i }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      [
+        { name: "Lightning Bolt", count: 4 },
+        { name: "Counterspell", count: 3 },
+        { name: "Mountain", count: 10 },
+      ],
+      [
+        { name: "Pyroblast", count: 2 },
+        { name: "Chalice", count: 1 },
+      ],
+    );
+  });
+
   it("does not render a remove button (partition-only UI)", () => {
     render(
       <BetweenGamesSideboardModal

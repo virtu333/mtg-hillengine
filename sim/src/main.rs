@@ -197,7 +197,7 @@ fn print_study(s: &Study) {
         s.win_rate.lo * 100.0,
         s.win_rate.hi * 100.0,
         match s.matches {
-            Some(m) => format!("of {} matches ({:.2} match points), game 1 {}, post-board {}", m.n(), s.match_points.unwrap_or(f64::NAN), pct(&s.game1), s.post_board.as_ref().map_or("-".into(), |r| pct(r))),
+            Some(m) => format!("of {} matches ({:.2} match points), game 1 {}, games 2-3 {}", m.n(), s.match_points.unwrap_or(f64::NAN), pct(&s.game1), s.post_board.as_ref().map_or("-".into(), |r| pct(r))),
             None => format!("of {} games", s.games.n()),
         },
         pct(&s.on_play),

@@ -356,6 +356,8 @@ fn permanent_ninjutsu_attack(battle: bool) -> (GameRunner, ObjectId, ObjectId, u
             creature_to_return: returned,
         })
         .expect("activate the printed Ninjutsu ability through apply");
+    // CR 702.49a: the ninja enters when the ability resolves.
+    runner.resolve_top();
     assert_eq!(runner.state().objects[&returned].zone, Zone::Hand);
     assert_eq!(runner.state().objects[&ninja].zone, Zone::Battlefield);
     assert!(runner.state().objects[&ninja].tapped);

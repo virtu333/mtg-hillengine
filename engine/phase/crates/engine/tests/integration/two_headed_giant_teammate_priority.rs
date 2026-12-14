@@ -397,6 +397,8 @@ fn teammate_ninjutsu_offered_and_applies_on_team_priority() {
         },
     )
     .expect("teammate ninjutsu activation must be accepted on team priority");
+    // CR 702.49a: the ninja enters when the ability resolves.
+    runner.resolve_top();
     assert_eq!(
         runner.state().objects[&attacker].zone,
         Zone::Hand,

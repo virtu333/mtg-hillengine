@@ -3133,6 +3133,18 @@ pub enum KeywordAction {
         paid_creature_id: ObjectId,
         snapshot_power: i32,
     },
+    /// CR 702.49a + CR 702.49c: put the revealed ninja card onto the battlefield
+    /// tapped and attacking what the returned creature attacked. The costs (mana
+    /// and returning the unblocked attacker) were paid at activation; the card
+    /// is pinned to the incarnation that was revealed, so a card that left the
+    /// hand (or command zone) and came back is a new object and stays put
+    /// (CR 400.7).
+    Ninjutsu {
+        ninja: ObjectIncarnationRef,
+        cast_variant: CastVariantPaid,
+        defending_player: PlayerId,
+        attack_target: crate::types::attack_target::AttackTarget,
+    },
 }
 
 // Keep historical Equip ids bare when re-exporting a checkpoint. JavaScript
@@ -3179,6 +3191,8 @@ impl KeywordAction {
             // CR 702.122a / CR 702.171a / CR 702.184a: crew, saddle and
             // station tap creatures as a cost and name no target.
             Self::Crew { .. } | Self::Saddle { .. } | Self::Station { .. } => Vec::new(),
+            // CR 702.49a: ninjutsu returns a creature as a cost and targets nothing.
+            Self::Ninjutsu { .. } => Vec::new(),
         }
     }
 

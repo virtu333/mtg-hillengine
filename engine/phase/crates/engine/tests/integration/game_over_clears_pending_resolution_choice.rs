@@ -1088,6 +1088,7 @@ fn trusted_match_forfeit_retires_an_optional_spell_for_every_seat_and_cause() {
                 winner,
                 forfeiting_player,
                 cause,
+                between_games: false,
             };
             let score = MatchScore {
                 p0_wins: if winner == P0 { 2 } else { 1 },
@@ -1151,6 +1152,7 @@ fn trusted_match_forfeit_retires_a_cipher_offer_without_encoding_or_moving_cards
             winner: P0,
             forfeiting_player: P1,
             cause: MatchForfeitCause::HostKick,
+            between_games: false,
         },
         MatchScore {
             p0_wins: 2,
@@ -1204,6 +1206,7 @@ fn trusted_match_forfeit_retires_a_library_search_without_finding_a_card() {
             winner: P0,
             forfeiting_player: P1,
             cause: MatchForfeitCause::DisconnectedForfeit,
+            between_games: false,
         },
         MatchScore {
             p0_wins: 2,
@@ -1410,6 +1413,7 @@ fn a_trusted_match_forfeit_preserves_the_different_earned_game_result() {
             winner: P1,
             forfeiting_player: P0,
             cause: MatchForfeitCause::MatchConcede,
+            between_games: true,
         },
         MatchScore {
             p0_wins: 1,
@@ -3361,6 +3365,7 @@ fn trusted_match_forfeit_retires_a_choose_all_then_act_poll() {
             winner: P0,
             forfeiting_player: P1,
             cause: MatchForfeitCause::HostKick,
+            between_games: false,
         },
         MatchScore {
             p0_wins: 2,
@@ -3466,6 +3471,7 @@ fn trusted_match_forfeit_during_a_paused_delivery_retires_it() {
             winner: P0,
             forfeiting_player: P1,
             cause: MatchForfeitCause::HostKick,
+            between_games: false,
         },
         MatchScore {
             p0_wins: 2,
