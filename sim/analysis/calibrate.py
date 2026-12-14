@@ -1,6 +1,9 @@
 """Calibration of a sim report against the public matchup matrix, on development or held-out cells.
 
-    python3 calibrate.py OUTSIDE SIM_REPORT [--set dev|held|all] [--min-n 20] [--json] [--cells]
+    python3 calibrate.py OUTSIDE SIM_REPORT... [--set dev|held|all] [--min-n 20] [--json] [--cells]
+
+Several reports of the same pilots on different seeds are pooled: a pairing's win rate is the mean
+over the reports that played it.
 
 The decks are split once, before any tuning: the held-out decks' matchup numbers are not looked at
 while the pilot is being worked on. A cell is held out if either deck is. 4c Sacrifice and Jund
@@ -22,11 +25,22 @@ are perfect, so each is shown beside what a perfect simulator would get from the
 and the slope is also given corrected for that noise (the sim's spread minus its sampling
 variance in the denominator). "no spread" means the sim's cells differ by no more than its noise.
 
+The last line of a block is the best the sim's numbers could do as they stand: its log-odds are
+scaled by one factor fitted on the other cells, and the gap is measured on the cell left out. The
+first line gives the gap of calling every cell even, which is what that has to beat.
+
 PASS means all of: extra <= 7 points, corrected slope >= 0.5, favourite agreement >= 70%.
 A game-1 report is turned into match win rates with p^2 (3 - 2p), which ignores sideboarding.
 The sim's sampling error comes from the report's own interval for each pairing.
+
+A second block scores the same cells with each deck's overall strength in the sim taken out: the
+sim's logit for a pairing minus the difference of the two decks' average logits against every
+other deck in the report. What is left is how much better or worse a pairing goes than the two
+decks' averages say. It shows how much of the error is a deck being too strong or too weak in the
+sim against everyone (which is mostly how well the pilot plays that deck) and how much is the
+pairing itself. It is a diagnostic: PASS is judged on the first block only.
 """
-import argparse, json, math
+import argparse, json, math, signal
 import numpy as np
 from common import MAP, CLASS, load_outside, outside_cell
 
@@ -56,6 +70,38 @@ def load_sim(path):
             se = max(se if se is not None else 2 * floor, floor)
         m[(a, b)] = (pm, se); m[(b, a)] = (1 - pm, se)
     return r, m
+
+
+def pool(sims):
+    """Pairings averaged over the reports that have them (independent seeds)."""
+    out = {}
+    for k in {k for m in sims for k in m}:
+        got = [m[k] for m in sims if k in m]
+        out[k] = (sum(g[0] for g in got) / len(got), math.sqrt(sum(g[1] ** 2 for g in got)) / len(got))
+    return out
+
+
+def strengths(sim):
+    """Each deck's average logit against every other deck in the report (least squares, sum zero)."""
+    names = sorted({k[0] for k in sim}); idx = {d: i for i, d in enumerate(names)}
+    X, y = [], []
+    for (a, b), (p, _) in sim.items():
+        if a < b:
+            row = np.zeros(len(names)); row[idx[a]], row[idx[b]] = 1, -1
+            X.append(row); y.append(float(logit(np.array([p]))[0]))
+    X.append(np.ones(len(names))); y.append(0.0)
+    s = np.linalg.lstsq(np.array(X), np.array(y), rcond=None)[0]
+    return {d: float(s[idx[d]]) for d in names}
+
+
+def without_strengths(sim):
+    """The sim with each deck's overall strength taken out, and the strengths."""
+    st = strengths(sim); out = {}
+    for (a, b), (p, se) in sim.items():
+        pc = min(max(p, CLIP), 1 - CLIP)
+        q = 1 / (1 + math.exp(-(math.log(pc / (1 - pc)) - (st[a] - st[b]))))
+        out[(a, b)] = (q, se * q * (1 - q) / (pc * (1 - pc)))
+    return out, st
 
 
 def cells(rows, sim, which, min_n, held, merge=True):
@@ -136,6 +182,21 @@ def summary(ps, draws=4000, seed=7):
                 clear=len(clear), agree=agree, passed=bool(ok))
 
 
+def shrunk_gap(ps):
+    """The gap when the sim's log-odds are scaled to fit the other cells and tested on the one left out."""
+    if len(ps) < 4:
+        return float('nan')
+    x = logit(np.array([p['sim'] for p in ps])); real = np.array([p['real'] for p in ps])
+    y = logit(real); n = np.array([p['n'] for p in ps], float)
+    w = n * np.clip(real, 0.2, 0.8) * (1 - np.clip(real, 0.2, 0.8))
+    num, den = w * x * y, w * x * x
+    pred = np.zeros(len(ps))
+    for i in range(len(ps)):
+        d = den.sum() - den[i]
+        pred[i] = 1 / (1 + math.exp(-((num.sum() - num[i]) / d if d > 0 else 0.0) * x[i]))
+    return float(np.average(np.abs(pred - real), weights=n))
+
+
 def decks(ps):
     """Each deck against the same opponents in both sources, match-weighted."""
     out = {}
@@ -149,33 +210,46 @@ def decks(ps):
 
 
 def main():
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # quiet under `| head`
     ap = argparse.ArgumentParser()
-    ap.add_argument('outside'); ap.add_argument('sim')
+    ap.add_argument('outside'); ap.add_argument('sim', nargs='+')
     ap.add_argument('--set', default='dev', choices=['dev', 'held', 'all'])
     ap.add_argument('--min-n', type=int, default=20)
     ap.add_argument('--json', action='store_true')
     ap.add_argument('--cells', action='store_true', help='list every cell')
     a = ap.parse_args()
     _, rows = load_outside(a.outside)
-    rep, sim = load_sim(a.sim)
+    sim = pool([load_sim(f)[1] for f in a.sim])
     ps = cells(rows, sim, a.set, a.min_n, HELD_OUT)
     s = summary(ps)
     dk = decks(cells(rows, sim, a.set, a.min_n, HELD_OUT, merge=False))
+    flat, st = without_strengths(sim)
+    ps2 = cells(rows, flat, a.set, a.min_n, HELD_OUT)
+    s2 = summary(ps2)
+    even = float(np.average([abs(p['real'] - 0.5) for p in ps], weights=[p['n'] for p in ps])) if ps else float('nan')
     if a.json:
-        print(json.dumps(dict(set=a.set, min_n=a.min_n, summary=s, decks=dk, cells=ps), indent=1)); return
+        print(json.dumps(dict(set=a.set, min_n=a.min_n, summary=s, decks=dk, cells=ps, even_gap=even, scaled_gap=shrunk_gap(ps),
+                              without_strengths=dict(summary=s2, cells=ps2, strengths=st, scaled_gap=shrunk_gap(ps2))), indent=1)); return
     if not s:
         print(f'{a.set}: fewer than 3 cells with {a.min_n}+ public matches'); return
     f = lambda v: 'no spread' if v != v else f'{v:.2f}'
-    rl, rm, rh = s['pearson_if_perfect']; sl, sm, sh = s['slope_raw_if_perfect']
-    print(f"{a.set} cells: {s['cells']} with {a.min_n}+ public matches ({s['matches']} matches)")
-    print(f"  gap {100*s['gap']:.1f} points (noise alone {100*s['noise']:.1f}); extra error {100*s['extra']:.1f} points; rms z {s['rms_z']:.2f}")
-    print(f"  r {f(s['pearson'])} (a perfect sim: {rm:.2f}, 90% range {rl:.2f} to {rh:.2f}); slope {f(s['slope'])} corrected, {f(s['slope_raw'])} raw "
-          f"(a perfect sim raw: {sm:.2f}, {sl:.2f} to {sh:.2f}); favourite {s['agree']} of {s['clear']} clear cells")
+
+    def lines(s, cs):
+        rl, rm, rh = s['pearson_if_perfect']; sl, sm, sh = s['slope_raw_if_perfect']
+        print(f"  gap {100*s['gap']:.1f} points (noise alone {100*s['noise']:.1f}); extra error {100*s['extra']:.1f} points; rms z {s['rms_z']:.2f}")
+        print(f"  r {f(s['pearson'])} (a perfect sim: {rm:.2f}, 90% range {rl:.2f} to {rh:.2f}); slope {f(s['slope'])} corrected, {f(s['slope_raw'])} raw "
+              f"(a perfect sim raw: {sm:.2f}, {sl:.2f} to {sh:.2f}); favourite {s['agree']} of {s['clear']} clear cells")
+        print(f"  scaled to fit the other cells, each cell left out in turn: gap {100*shrunk_gap(cs):.1f}")
+
+    print(f"{a.set} cells: {s['cells']} with {a.min_n}+ public matches ({s['matches']} matches); calling every cell even has a gap of {100*even:.1f}")
+    lines(s, ps)
     print(f"  {'PASS' if s['passed'] else 'not passing'} (needs extra <= {100*PASS_EXTRA:.0f}, corrected slope >= {PASS_SLOPE}, favourite >= {100*PASS_FAV:.0f}%)")
-    print('  deck                   public   sim   diff   matches')
+    print("  with each deck's overall sim strength taken out (diagnostic):")
+    lines(s2, ps2)
+    print('  deck                   public   sim   diff   matches   sim strength (logit)')
     for d in sorted(dk, key=lambda d: dk[d]['sim'] - dk[d]['real']):
         e = dk[d]
-        print(f"  {d:22} {100*e['real']:5.1f} {100*e['sim']:6.1f} {100*(e['sim']-e['real']):+6.1f} {e['n']:8d}")
+        print(f"  {d:22} {100*e['real']:5.1f} {100*e['sim']:6.1f} {100*(e['sim']-e['real']):+6.1f} {e['n']:8d}   {st[d]:+.2f}")
     if a.cells:
         print('  cell                                      public     n    sim   z')
         zs = lambda p: (p['sim'] - p['real']) / math.sqrt(max(p['sim'] * (1 - p['sim']), CLIP) / p['n'] + p['sim_se'] ** 2)
