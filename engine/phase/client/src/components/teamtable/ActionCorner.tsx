@@ -9,6 +9,7 @@ import { useMultiplayerStore } from "../../stores/multiplayerStore.ts";
 import { holdsFullControl, usePreferencesStore } from "../../stores/preferencesStore.ts";
 import { isPassWithheld } from "../../viewmodel/passAdmission.ts";
 import { ActionButton } from "../board/ActionButton.tsx";
+import type { CombatPrompt } from "./Combat.tsx";
 import { useTableStore } from "./tableStore.ts";
 
 /**
@@ -41,15 +42,18 @@ export function useFullControlPerTurn(): void {
 
 interface ActionCornerProps {
   opponentName: string;
+  /** Set while the viewer declares attackers or blockers. */
+  combat: CombatPrompt | null;
 }
 
 /**
  * Bottom right: one button that says what it does, and a small arrow for the
  * other ways to pass. Anything switched on shows as a gold pill above, and a
- * click on the pill turns it off. Prompts this table doesn't draw itself
- * (combat declarations, rare stack windows) use Phase's own action panel.
+ * click on the pill turns it off. Rare stack windows this table doesn't draw
+ * itself (a paused Resolve All run, ending a continuous effect, a companion)
+ * use Phase's own action panel.
  */
-export function ActionCorner({ opponentName }: ActionCornerProps) {
+export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const waitingFor = useGameStore((s) => s.waitingFor);
   const stackLength = useGameStore((s) => s.gameState?.stack.length ?? 0);
   const stackRunPause = useGameStore((s) => s.gameState?.derived?.stack_run_pause);
@@ -65,9 +69,8 @@ export function ActionCorner({ opponentName }: ActionCornerProps) {
   const openPanel = useTableStore((s) => s.openPanel);
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
 
-  const combat = canAct && (waitingFor?.type === "DeclareAttackers" || waitingFor?.type === "DeclareBlockers");
   const unusualPriority = canAct && waitingFor?.type === "Priority" && (stackRunPause != null || endOffers > 0 || companion);
-  if (combat || unusualPriority) {
+  if (unusualPriority) {
     return (
       <div style={{ position: "absolute", bottom: 28, right: 28, zIndex: 20 }}>
         <ActionButton />
@@ -90,7 +93,9 @@ export function ActionCorner({ opponentName }: ActionCornerProps) {
   }
 
   let button: { text: string; go: boolean; onClick?: () => void } | null = null;
-  if (myPriority) {
+  if (combat) {
+    button = { text: combat.button.text, go: true, onClick: () => { if (!actionPending) combat.button.onClick(); } };
+  } else if (myPriority) {
     button = {
       text: stackLength > 0 ? "Resolve" : "Pass",
       go: true,
@@ -103,6 +108,7 @@ export function ActionCorner({ opponentName }: ActionCornerProps) {
   }
 
   const menu = [
+    ...(combat?.menu.map((m) => ({ ...m, key: "" })) ?? []),
     {
       text: fullControl ? "Turn off full control" : "Full control this turn",
       key: "F",

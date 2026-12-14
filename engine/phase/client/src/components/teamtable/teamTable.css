@@ -48,7 +48,7 @@
   border: 0;
   background: #111;
   border-radius: 5px;
-  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out, opacity 0.12s ease-out;
+  transition: transform 0.12s ease-out, translate 0.12s ease-out, box-shadow 0.12s ease-out, opacity 0.12s ease-out;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
 }
 .tt-card .tt-face {
@@ -82,6 +82,8 @@
 .tt-pay { box-shadow: 0 0 0 3px var(--tt-teal); }
 .tt-src { box-shadow: 0 0 0 3px var(--tt-gold); }
 .tt-atk { box-shadow: 0 0 0 3px var(--tt-orange); }
+.tt-up { translate: 0 -30px; }
+.tt-down { translate: 0 30px; }
 .tt-dim { opacity: 0.38; }
 .tt-ghost {
   opacity: 0.22;

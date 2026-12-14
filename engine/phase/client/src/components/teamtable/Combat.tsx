@@ -1,0 +1,275 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import type { AttackTarget, GameState, ObjectId, PlayerId } from "../../adapter/types.ts";
+import { dispatchAction } from "../../game/dispatch.ts";
+import { useCanActForWaitingState, usePerspectivePlayerId } from "../../hooks/usePlayerId.ts";
+import { useGameStore } from "../../stores/gameStore.ts";
+import { getPlayerDisplayName, useMultiplayerStore } from "../../stores/multiplayerStore.ts";
+import { blockerAssignmentPairs, useUiStore } from "../../stores/uiStore.ts";
+import {
+  buildAttacks,
+  getValidAttackTargets,
+  getValidAttackTargetsByAttacker,
+  hasMultipleAttackTargets,
+} from "../../utils/combat.ts";
+import { AttackTargetPicker } from "../controls/AttackTargetPicker.tsx";
+import type { CardMark } from "./TableCard.tsx";
+
+/** What the table shows while the viewer declares attackers or blockers. */
+export interface CombatPrompt {
+  prompt: string;
+  preview: string | null;
+  button: { text: string; onClick: () => void };
+  menu: { text: string; onClick: () => void }[];
+}
+
+function objectName(state: GameState | null, id: ObjectId): string {
+  return state?.objects[id]?.name ?? "it";
+}
+
+function targetName(state: GameState | null, target: AttackTarget, viewer: PlayerId, names: (p: PlayerId) => string): string {
+  if (target.type === "Player") return target.data === viewer ? "you" : names(target.data);
+  return objectName(state, target.data);
+}
+
+/**
+ * Drives attack and block declarations on the table. Mounted once by the
+ * table: it puts the board into Phase's combat selection mode (so clicks on
+ * creatures select attackers or blockers), handles blocker clicks, and
+ * returns the prompt, the button and the menu for the action corner.
+ * Legality is the engine's: valid attackers, blockers and each blocker's
+ * attackers come from the prompt, and the engine checks the declaration.
+ */
+export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.ReactNode } {
+  const canAct = useCanActForWaitingState();
+  const waitingFor = useGameStore((s) => s.waitingFor);
+  const gameState = useGameStore((s) => s.gameState);
+  const selectedAttackers = useUiStore((s) => s.selectedAttackers);
+  const blockerAssignments = useUiStore((s) => s.blockerAssignments);
+  const pendingBlocker = useUiStore((s) => s.pendingBlocker);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+
+  const mode = !canAct
+    ? null
+    : waitingFor?.type === "DeclareAttackers"
+      ? "attackers"
+      : waitingFor?.type === "DeclareBlockers"
+        ? "blockers"
+        : null;
+
+  // Enter and leave Phase's combat selection mode with the prompt.
+  useEffect(() => {
+    if (!mode) return;
+    const ui = useUiStore.getState();
+    ui.setCombatMode(mode);
+    return () => useUiStore.getState().clearCombatSelection();
+  }, [mode]);
+
+  // A new blockers prompt drops a half-made pick from the last one.
+  const blockerPrompt = waitingFor?.type === "DeclareBlockers" ? waitingFor : null;
+  useEffect(() => {
+    useUiStore.getState().setPendingBlocker(null);
+  }, [blockerPrompt]);
+
+  const validBlockerIds = useMemo(
+    () => (blockerPrompt ? (blockerPrompt.data.valid_blocker_ids ?? []) : []),
+    [blockerPrompt],
+  );
+  const validBlockTargets = useMemo(
+    () => (blockerPrompt ? (blockerPrompt.data.valid_block_targets ?? {}) : {}),
+    [blockerPrompt],
+  );
+
+  // Blockers: click one of yours, then the attacker it blocks. Clicking a
+  // blocker that already blocks takes its blocks back.
+  const onBlockerClick = useCallback(
+    (id: ObjectId) => {
+      const ui = useUiStore.getState();
+      if (validBlockerIds.includes(id) && (validBlockTargets[id]?.length ?? 0) > 0) {
+        if (ui.blockerAssignments.get(id)?.size) {
+          ui.removeBlockerAssignment(id);
+          ui.setPendingBlocker(null);
+          return;
+        }
+        ui.setPendingBlocker(ui.pendingBlocker === id ? null : id);
+        return;
+      }
+      const blocker = ui.pendingBlocker;
+      if (blocker != null && (validBlockTargets[blocker] ?? []).includes(id)) {
+        if (ui.blockerAssignments.get(blocker)?.has(id)) ui.removeBlockerAssignment(blocker, id);
+        else ui.assignBlocker(blocker, id);
+        ui.setPendingBlocker(null);
+      }
+    },
+    [validBlockerIds, validBlockTargets],
+  );
+
+  useEffect(() => {
+    if (mode !== "blockers") return;
+    useUiStore.getState().setCombatClickHandler(onBlockerClick);
+    return () => useUiStore.getState().setCombatClickHandler(null);
+  }, [mode, onBlockerClick]);
+
+  useEffect(() => {
+    if (mode !== "attackers") setPickerOpen(false);
+  }, [mode]);
+
+  const attackPreview = useMemo(() => {
+    const previews = gameState?.derived?.unblocked_attack_previews;
+    if (!previews || selectedAttackers.length === 0) return null;
+    let damage = 0;
+    for (const id of selectedAttackers) damage += previews[String(id)]?.damage ?? 0;
+    return damage > 0 ? `${damage} damage if unblocked` : null;
+  }, [gameState, selectedAttackers]);
+
+  let prompt: CombatPrompt | null = null;
+  if (mode === "attackers" && waitingFor?.type === "DeclareAttackers") {
+    const valid = waitingFor.data.valid_attacker_ids ?? [];
+    const n = selectedAttackers.length;
+    prompt = {
+      prompt: "Choose attackers",
+      preview: attackPreview,
+      button: {
+        text: n ? `Attack with ${n}` : "No attacks",
+        onClick: () => {
+          if (n === 0) {
+            void dispatchAction({ type: "DeclareAttackers", data: { attacks: [] } });
+            return;
+          }
+          const state = useGameStore.getState().gameState;
+          if (hasMultipleAttackTargets(state)) {
+            setPickerOpen(true);
+            return;
+          }
+          const attacks = buildAttacks(
+            selectedAttackers,
+            getValidAttackTargetsByAttacker(state),
+            getValidAttackTargets(state),
+          );
+          if (attacks == null) {
+            setPickerOpen(true);
+            return;
+          }
+          void dispatchAction({ type: "DeclareAttackers", data: { attacks } });
+        },
+      },
+      menu: [
+        ...(valid.length > n ? [{ text: "Attack with everything", onClick: () => useUiStore.getState().selectAllAttackers(valid) }] : []),
+        ...(n > 0 ? [{ text: "Clear attackers", onClick: () => useUiStore.getState().selectAllAttackers([]) }] : []),
+      ],
+    };
+  } else if (mode === "blockers") {
+    const pairs = blockerAssignmentPairs(blockerAssignments);
+    prompt = {
+      prompt: pendingBlocker != null ? `Now choose what ${objectName(gameState, pendingBlocker)} blocks` : "Choose blockers",
+      preview: null,
+      button: {
+        text: pairs.length ? "Block" : "No blocks",
+        onClick: () => void dispatchAction({ type: "DeclareBlockers", data: { assignments: pairs } }),
+      },
+      menu: pairs.length
+        ? [{ text: "Clear blocks", onClick: () => {
+          const ui = useUiStore.getState();
+          for (const blocker of Array.from(ui.blockerAssignments.keys())) ui.removeBlockerAssignment(blocker);
+          ui.setPendingBlocker(null);
+        } }]
+        : [],
+    };
+  }
+
+  const picker = pickerOpen && mode === "attackers" ? (
+    <AttackTargetPicker
+      validTargets={getValidAttackTargets(gameState)}
+      validTargetsByAttacker={getValidAttackTargetsByAttacker(gameState)}
+      selectedAttackers={selectedAttackers}
+      openerRef={confirmRef}
+      onConfirm={(attacks) => {
+        setPickerOpen(false);
+        void dispatchAction({ type: "DeclareAttackers", data: { attacks } });
+      }}
+      onCancel={() => setPickerOpen(false)}
+    />
+  ) : null;
+
+  return { prompt, picker };
+}
+
+/**
+ * Combat marks for one permanent: attackers and blockers slide toward the
+ * middle of the table with an orange ring, and say what they attack or block
+ * when that isn't obvious. During a declaration the candidates are outlined.
+ */
+export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: CardMark[]; chip: string | null } {
+  const canAct = useCanActForWaitingState();
+  const waitingFor = useGameStore((s) => s.waitingFor);
+  const gameState = useGameStore((s) => s.gameState);
+  const viewer = usePerspectivePlayerId();
+  const combatMode = useUiStore((s) => s.combatMode);
+  const selectedAttackers = useUiStore((s) => s.selectedAttackers);
+  const blockerAssignments = useUiStore((s) => s.blockerAssignments);
+  const pendingBlocker = useUiStore((s) => s.pendingBlocker);
+  const names = useMultiplayerStore((s) => s.playerNames);
+
+  return useCallback(
+    (id, near) => {
+      const marks: CardMark[] = [];
+      let chip: string | null = null;
+      const toward: CardMark = near ? "up" : "down";
+      const combat = gameState?.combat;
+      const playerName = (p: PlayerId) => getPlayerDisplayName(p, viewer, "seat");
+
+      // Declaring attackers.
+      if (canAct && combatMode === "attackers" && waitingFor?.type === "DeclareAttackers") {
+        if (selectedAttackers.includes(id)) {
+          marks.push("atk", toward);
+          chip = "Attacking";
+        } else if ((waitingFor.data.valid_attacker_ids ?? []).includes(id)) {
+          marks.push("can");
+        }
+        return { marks, chip };
+      }
+
+      // Declaring blockers.
+      if (canAct && combatMode === "blockers" && waitingFor?.type === "DeclareBlockers") {
+        const blocks = blockerAssignments.get(id);
+        const targets = waitingFor.data.valid_block_targets ?? {};
+        if (blocks?.size) {
+          marks.push("atk", toward);
+          chip = `Blocks ${Array.from(blocks).map((a) => objectName(gameState, a)).join(", ")}`;
+        } else if (pendingBlocker === id) {
+          marks.push("pick");
+        } else if (pendingBlocker != null && (targets[pendingBlocker] ?? []).includes(id)) {
+          marks.push("tgt");
+        } else if ((waitingFor.data.valid_blocker_ids ?? []).includes(id) && (targets[id]?.length ?? 0) > 0) {
+          marks.push("can");
+        }
+        const attacker = combat?.attackers.find((a) => a.object_id === id);
+        if (attacker) {
+          if (!marks.includes("tgt")) marks.push("atk");
+          marks.push(toward);
+          chip = chip ?? `Attacking ${targetName(gameState, attacker.attack_target, viewer, playerName)}`;
+        }
+        return { marks, chip };
+      }
+
+      // Combat under way.
+      if (!combat) return { marks, chip };
+      const attacker = combat.attackers.find((a) => a.object_id === id);
+      if (attacker) {
+        marks.push("atk", toward);
+        const blocked = (combat.blocker_assignments[String(id)] ?? []).length > 0;
+        if (blocked) chip = "Blocked";
+        else if (attacker.attack_target.type !== "Player") chip = `Attacking ${targetName(gameState, attacker.attack_target, viewer, playerName)}`;
+        return { marks, chip };
+      }
+      const blocking = combat.blocker_to_attacker[String(id)];
+      if (blocking?.length) {
+        marks.push("atk", toward);
+        chip = `Blocks ${blocking.map((a) => objectName(gameState, a)).join(", ")}`;
+      }
+      return { marks, chip };
+    },
+    [canAct, combatMode, waitingFor, gameState, viewer, selectedAttackers, blockerAssignments, pendingBlocker, names],
+  );
+}

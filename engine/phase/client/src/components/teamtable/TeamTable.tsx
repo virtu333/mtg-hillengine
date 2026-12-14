@@ -13,6 +13,7 @@ import { useUiStore } from "../../stores/uiStore.ts";
 import { getBoardOpponentIds } from "../../viewmodel/gameStateView.ts";
 import { ActionCorner, useFullControlPerTurn } from "./ActionCorner.tsx";
 import { BattlefieldSide } from "./Battlefield.tsx";
+import { useTableCombat } from "./Combat.tsx";
 import { EventLine } from "./EventLine.tsx";
 import { Hand, OpponentHand } from "./Hand.tsx";
 import { Peek } from "./Peek.tsx";
@@ -67,6 +68,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
   const resetTable = useTableStore((s) => s.reset);
   const toggleLog = useUiStore((s) => s.toggleLogPanel);
   useFullControlPerTurn();
+  const combat = useTableCombat();
   useEffect(() => resetTable, [resetTable]);
 
   // Escape closes whatever small panel is open.
@@ -126,7 +128,15 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
 
         <StackColumn top={150} nameOf={nameOf} />
         <Hand playerId={me} stageWidth={stage.width} top={722} />
-        <ActionCorner opponentName={oppName} />
+        <ActionCorner opponentName={oppName} combat={combat.prompt} />
+        {combat.prompt && (
+          <div style={{ position: "absolute", top: 684, left: SIDE, right: SIDE, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 15 }}>
+            <div className="tt-prompt" style={{ paddingRight: 16 }}>
+              {combat.prompt.prompt}
+              {combat.prompt.preview && <span style={{ color: "var(--tt-muted)", fontWeight: 400 }}>· {combat.prompt.preview}</span>}
+            </div>
+          </div>
+        )}
         <Peek top={170} />
 
         <div style={{ position: "absolute", top: 16, right: 28, display: "flex", gap: 8, zIndex: 20 }}>
@@ -165,6 +175,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
         )}
         {openPanel === "stops" && <StopsEditor opponentName={oppName} top={394} />}
       </div>
+      {combat.picker}
     </div>
   );
 }

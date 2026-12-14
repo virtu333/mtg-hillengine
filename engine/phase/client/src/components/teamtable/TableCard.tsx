@@ -7,7 +7,8 @@ import { CardFace } from "./CardFace.tsx";
 import { useTableStore } from "./tableStore.ts";
 
 export type CardSize = "sm" | "md" | "hd" | "lg";
-export type CardMark = "tgt" | "pick" | "pay" | "can" | "dim" | "atk" | "src";
+/** Highlights and positions; "up" and "down" slide a card toward the middle (attacking, blocking). */
+export type CardMark = "tgt" | "pick" | "pay" | "can" | "dim" | "atk" | "src" | "up" | "down";
 
 /** Layout width a card takes in a row, tapped or not (tapped cards rotate in place). */
 export function cardLayoutWidth(size: CardSize, tapped: boolean): number {

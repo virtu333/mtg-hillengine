@@ -7,6 +7,7 @@ import { usePreferencesStore } from "../../stores/preferencesStore.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
 import { buildPlayerBattlefieldView } from "../../viewmodel/gameStateView.ts";
 import { buildBoardInteractionState } from "../board/BoardInteractionContext.tsx";
+import { useCombatMarks } from "./Combat.tsx";
 import { clickObject } from "./objectClick.ts";
 import { type CardMark, type CardSize, GhostSlot, TableCard, cardLayoutWidth } from "./TableCard.tsx";
 import { useTableStore } from "./tableStore.ts";
@@ -161,8 +162,7 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
   const canAct = useCanActForWaitingState();
   const showOwnerPrintings = usePreferencesStore((s) => s.showOwnerPrintings);
   const selectedCardIds = useUiStore((s) => s.selectedCardIds);
-  const selectedAttackers = useUiStore((s) => s.selectedAttackers);
-  const combatMode = useUiStore((s) => s.combatMode);
+  const combatMarks = useCombatMarks();
   const payIds = useTableStore((s) => s.payIds);
   const stackMarks = useStackHighlights().objects;
 
@@ -204,21 +204,16 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
     [gameState, waitingFor, legalActionsByObject, canAct],
   );
 
-  const attacking = useMemo(
-    () => new Set((gameState?.combat?.attackers ?? []).map((a) => a.object_id)),
-    [gameState?.combat?.attackers],
-  );
-
   const marksFor = (ids: ObjectId[]) => {
     const marks: CardMark[] = [];
     let chip: string | null = null;
     const any = (set: ReadonlySet<ObjectId>) => ids.some((id) => set.has(id));
-    if (any(board.validTargetObjectIds) || any(board.boardChoiceObjectIds) || any(board.selectableManaCostCreatureIds)) {
-      marks.push(ids.some((id) => selectedCardIds.includes(id)) ? "pick" : "tgt");
-    } else if (combatMode === "attackers" && any(board.validAttackerIds)) {
-      marks.push(ids.some((id) => selectedAttackers.includes(id)) ? "atk" : "can");
-    } else if (any(attacking)) {
-      marks.push("atk");
+    const targeted = any(board.validTargetObjectIds) || any(board.boardChoiceObjectIds) || any(board.selectableManaCostCreatureIds);
+    if (targeted) marks.push(ids.some((id) => selectedCardIds.includes(id)) ? "pick" : "tgt");
+    for (const id of ids) {
+      const c = combatMarks(id, near);
+      for (const m of c.marks) if (!(targeted && (m === "can" || m === "tgt")) && !marks.includes(m)) marks.push(m);
+      chip = chip ?? c.chip;
     }
     if (any(payIds)) marks.push("pay");
     for (const id of ids) {
