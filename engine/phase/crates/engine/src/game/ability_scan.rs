@@ -7849,6 +7849,9 @@ fn ability_definition_axes(def: &AbilityDefinition, mode: ScanMode) -> Axes<'_> 
         unless_pay,
         distribute,
         cost_reduction,
+        // CR 702.193b: a power-up ability's tag carries the keyword's own
+        // cost reduction, gated on its permanent entering this turn.
+        ability_tag,
         // ---- read-free: cost is a payment-time read (see the doc above),
         //      announce-time metadata, flags, and tags — none express a
         //      resolution-time dynamic read ----
@@ -7870,7 +7873,6 @@ fn ability_definition_axes(def: &AbilityDefinition, mode: ScanMode) -> Axes<'_> 
         activated_ability_grant: _,
         activator_filter: _,
         activation_zone: _,
-        ability_tag: _,
         optional_targeting: _,
         optional: _,
         optional_player,
@@ -7997,6 +7999,15 @@ fn ability_definition_axes(def: &AbilityDefinition, mode: ScanMode) -> Axes<'_> 
         if let Some(condition) = condition {
             acc = acc.or(scan_parsed_condition(condition, mode));
         }
+    }
+    // CR 702.193b + CR 602.2b: power-up reduces its cost by its permanent's mana
+    // cost if that permanent entered this turn. The keyword defines that
+    // reduction, so it is applied from the tag
+    // (`casting::collect_activation_cost_modifiers`) rather than parsed into
+    // `cost_reduction`, and its gate is read here as a parsed gate would be.
+    if *ability_tag == Some(crate::types::ability::AbilityTag::PowerUp) {
+        static POWER_UP_GATE: ParsedCondition = ParsedCondition::SourceEnteredThisTurn;
+        acc = acc.or(scan_parsed_condition(&POWER_UP_GATE, mode));
     }
     acc
 }
@@ -10971,14 +10982,12 @@ mod tests {
             ability_definition_history(&counted),
             HistoryReads::of(HistoryMember::CardsDiscardedThisTurnByPlayer)
         );
+        // CR 702.193b: the Power-up's reduction, gated on his entering this turn,
+        // is the keyword's own, carried by the ability's tag.
         let torch = human_torch_power_up();
-        assert_eq!(
-            torch
-                .cost_reduction
-                .as_ref()
-                .and_then(|reduction| reduction.condition.as_ref()),
-            Some(&ParsedCondition::SourceEnteredThisTurn),
-            "reach: the Power-up's reduction is gated on his entering this turn"
+        assert!(
+            torch.cost_reduction.is_none(),
+            "reach: the keyword's reduction is not parsed per card"
         );
         assert_eq!(
             ability_definition_history(&torch),
@@ -11006,8 +11015,8 @@ mod tests {
         )
         .abilities
         .into_iter()
-        .find(|ability| ability.cost_reduction.is_some())
-        .expect("reach: the Power-up's reduction")
+        .find(|ability| ability.ability_tag == Some(crate::types::ability::AbilityTag::PowerUp))
+        .expect("reach: the Power-up")
     }
 
     /// The four axes, comparable.
@@ -11020,15 +11029,20 @@ mod tests {
         )
     }
 
-    /// What `gate` reads, hosted as the Power-up's cost-reduction gate. The host reads nothing
-    /// else, so the gate's reads are the host's.
+    /// What `gate` reads, hosted as the gate of a reduction by the source's mana value on the
+    /// Power-up's ability, with the keyword's own gate taken off. The host reads nothing else,
+    /// so the gate's reads are the host's.
     fn gate_reads(gate: ParsedCondition) -> (bool, bool, bool, HistoryReads) {
         let mut host = human_torch_power_up();
-        let reduction = host
-            .cost_reduction
-            .as_mut()
-            .expect("the Power-up's reduction");
-        reduction.condition = None;
+        host.ability_tag = None;
+        host.cost_reduction = Some(crate::types::ability::CostReduction {
+            mode: crate::types::statics::CostModifyMode::Reduce,
+            amount_per: 1,
+            count: QuantityExpr::Ref {
+                qty: QuantityRef::SelfManaValue,
+            },
+            condition: None,
+        });
         assert_eq!(
             reads(ability_definition_axes(&host, ScanMode::LoopFirewall)),
             reads(Axes::NONE),
@@ -11036,7 +11050,7 @@ mod tests {
         );
         host.cost_reduction
             .as_mut()
-            .expect("the Power-up's reduction")
+            .expect("the host's reduction")
             .condition = Some(gate);
         reads(ability_definition_axes(&host, ScanMode::LoopFirewall))
     }

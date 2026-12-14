@@ -1,0 +1,35 @@
+# Type-checks the team workspace app and runs its tests.
+name: Workspace checks
+
+on:
+  pull_request:
+    paths: ['workspace/**', '.github/workflows/workspace-checks.yml']
+  push:
+    branches: [main]
+    paths: ['workspace/**', '.github/workflows/workspace-checks.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: workspace
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: workspace/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test

@@ -507,7 +507,16 @@
     "scopeShortOff": "Désactivé",
     "scopeShortAllTurns": "Tous les tours",
     "scopeShortOwnTurn": "Vos tours",
-    "scopeShortOpponentsTurns": "Tours adverses"
+    "scopeShortOpponentsTurns": "Tours adverses",
+    "sideOnMine": "S'arrête lors de vos tours.",
+    "sideOffMine": "Passe lors de vos tours. Cliquez pour vous arrêter ici.",
+    "sideOnTheirs": "S'arrête lors des tours des adversaires.",
+    "sideOffTheirs": "Passe lors des tours des adversaires. Cliquez pour vous arrêter ici.",
+    "sideShortMine": "Les miens",
+    "sideShortTheirs": "Les leurs",
+    "rowMine": "Vos tours",
+    "rowTheirs": "Tours adverses",
+    "editorAria": "Arrêts pour les deux tours"
   },
   "phaseTracker": {
     "turn": "Tour {{number}}"
@@ -2977,6 +2986,7 @@
   },
   "sandboxTools": {
     "permissionDenied": "Debug actions are disabled for this seat. The host can grant permission from their own Debug panel.",
+    "offInThisGame": "Les outils de bac à sable sont désactivés dans cette partie.",
     "actionsTitle": "Debug Actions",
     "clickModeDescription": "Click Mode: when ON, click any card on the board, in a hand, or in a zone viewer to open a debug menu for it (move zones, modify P/T, add counters, remove) instead of playing it normally. A banner appears at the top while it's active.",
     "clickModeOn": "● Click Mode ON",
@@ -3197,11 +3207,13 @@
     "Standard": "Normal",
     "SkipLowUseWindows": "Moins d’arrêts",
     "AutoPass": "Passe auto",
+    "FixedStops": "Arrêts fixes",
     "description": {
       "FullControl": "S’arrête chaque fois que vous recevez la priorité.",
       "Standard": "S’arrête quand vous pouvez agir et aux étapes que vous avez choisies.",
       "SkipLowUseWindows": "Passe aussi l'entretien, la pioche et la fin de tour avec une pile vide, à chaque tour, même avec un éphémère ou une capacité à utiliser. Vos arrêts s'appliquent toujours.",
-      "AutoPass": "Passe dans toutes les fenêtres de priorité, y compris en réponse aux sorts et capacités de vos adversaires. Ne s’arrête que pour les décisions que le jeu exige de vous, ou jusqu’à ce que vous désactiviez ce mode."
+      "AutoPass": "Passe dans toutes les fenêtres de priorité, y compris en réponse aux sorts et capacités de vos adversaires. Ne s’arrête que pour les décisions que le jeu exige de vous, ou jusqu’à ce que vous désactiviez ce mode.",
+      "FixedStops": "S'arrête à vos arrêts de phase, dans vos phases principales et quand un adversaire ajoute quelque chose à la pile, que vous puissiez agir ou non."
     }
   },
   "playerBar": {
