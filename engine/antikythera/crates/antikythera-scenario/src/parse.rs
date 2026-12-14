@@ -564,6 +564,12 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
             } else {
                 false
             };
+            let flashback = if from_graveyard && line.peek_ident("flashback") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
             let evoked = if line.peek_ident("evoked") {
                 line.pos += 1;
                 true
@@ -775,6 +781,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                 Action::Cast {
                     name,
                     from_graveyard,
+                    flashback,
                     evoked,
                     dashed,
                     warped,

@@ -2764,6 +2764,7 @@ impl GameState {
                 | Choice::CastAlt(_)
                 | Choice::CastFaceDown(_)
                 | Choice::CastFace { .. }
+                | Choice::CastGraveyardWay(_)
                 | Choice::Cast(_)),
             ) => {
                 self.cast_choice(player, &choice);

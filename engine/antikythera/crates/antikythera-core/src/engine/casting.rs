@@ -383,45 +383,7 @@ impl GameState {
                 let Some(o) = self.objects.get(pe.card) else {
                     continue;
                 };
-                // CR 702.185a: a warped card, not until a later turn.
-                // A graveyard card a target permission names ("You may
-                // cast target ... card from your graveyard this turn").
-                if pe.player != p
-                    || !matches!(o.zone, Zone::Exile | Zone::Graveyard)
-                    || pe.own_ends == crate::state::WARP_LATER
-                {
-                    continue;
-                }
-                // "for as long as you control Lightning".
-                if pe.until == crate::card::PlayUntil::WhileYouControlSource
-                    && !self
-                        .objects
-                        .get(pe.source)
-                        .is_some_and(|s| s.zone == Zone::Battlefield && s.controller == p)
-                {
-                    continue;
-                }
-                // "... during your turn".
-                if pe.rider.your_turn && self.active_player != p {
-                    continue;
-                }
-                // "During your next turn, you may play that card.".
-                if pe.until == crate::card::PlayUntil::DuringYourNextTurn
-                    && (self.active_player != p || pe.own_ends != 1)
-                {
-                    continue;
-                }
-                // "During any turn you put a lore counter on this Saga".
-                if pe.until == crate::card::PlayUntil::LoreCounterTurns
-                    && !self.lore_put_this_turn.contains(&pe.source)
-                {
-                    continue;
-                }
-                // "you may play it if you control a Kavu": judged now; "if
-                // it's an instant or sorcery spell" is about the card.
-                if let Some(c) = pe.cond
-                    && !self.condition_for(self.pool.condition(c), p, pe.source, Some(pe.card))
-                {
+                if !self.playable_open(p, pe) {
                     continue;
                 }
                 let def = self.pool.get(o.def);
@@ -647,7 +609,10 @@ impl GameState {
             let Some(o) = self.objects.get(*id) else {
                 continue;
             };
-            if o.zone != Zone::Graveyard || o.owner != p || options.contains(&Choice::Cast(*id)) {
+            // `CastGraveyardWay` where a permission to play it offers
+            // `Cast` for its mana cost.
+            let choice = self.grave_way_choice(p, *id);
+            if o.zone != Zone::Graveyard || o.owner != p || options.contains(&choice) {
                 continue;
             }
             let def = self.pool.get(o.def);
@@ -659,7 +624,7 @@ impl GameState {
                     self.castable(p, def, *id, sorcery_timing, &sources, &changers)
                 }
             {
-                options.push(Choice::Cast(*id));
+                options.push(choice);
             }
         }
         // "Creature cards in your graveyard gain \"You may cast this card
@@ -833,7 +798,7 @@ impl GameState {
                     if (def.escape.is_some() && self.escape_castable(p, *id, sorcery_timing))
                         || (def.mayhem.is_some() && self.mayhem_castable(p, *id, sorcery_timing))
                     {
-                        options.push(Choice::Cast(*id));
+                        options.push(self.grave_way_choice(p, *id));
                     }
                     continue;
                 }
@@ -901,7 +866,7 @@ impl GameState {
                     None => self.spell_targets_available(p, def, *id),
                 };
                 if targets_ok {
-                    options.push(Choice::Cast(*id));
+                    options.push(self.grave_way_choice(p, *id));
                 }
             }
         }
@@ -916,6 +881,7 @@ impl GameState {
             options.retain(|c| match c {
                 Choice::PlayLand(id)
                 | Choice::Cast(id)
+                | Choice::CastGraveyardWay(id)
                 | Choice::CastEvoke(id)
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
@@ -970,6 +936,7 @@ impl GameState {
                         .is_some_and(|f| banned(*f))
                 }),
                 Choice::Cast(id)
+                | Choice::CastGraveyardWay(id)
                 | Choice::CastEvoke(id)
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
@@ -1022,6 +989,7 @@ impl GameState {
                         !(hand && objects.get(*card).is_some_and(|o| o.zone == Zone::Hand))
                     }
                     Choice::Cast(id)
+                    | Choice::CastGraveyardWay(id)
                     | Choice::CastEvoke(id)
                     | Choice::CastDash(id)
                     | Choice::CastFree(id)
@@ -1048,6 +1016,7 @@ impl GameState {
             options.retain(|c| match c {
                 Choice::CastFace { card, face } => self.land_face(*card, *face).is_some(),
                 Choice::Cast(_)
+                | Choice::CastGraveyardWay(_)
                 | Choice::CastEvoke(_)
                 | Choice::CastDash(_)
                 | Choice::CastFree(_)
@@ -1120,6 +1089,7 @@ impl GameState {
             Choice::PlayLand(_) => !lands,
             Choice::CastFace { card, face } if self.land_face(*card, *face).is_some() => !lands,
             Choice::Cast(id)
+            | Choice::CastGraveyardWay(id)
             | Choice::CastEvoke(id)
             | Choice::CastDash(id)
             | Choice::CastFree(id)
@@ -8794,6 +8764,58 @@ impl GameState {
             )
     }
 
+    /// Whether the permission `pe` ("You may play that card this turn")
+    /// lets `p` play its card now: theirs, the card in exile or a
+    /// graveyard, and its duration and condition holding. The offer
+    /// (`priority_options`) and the cast (`grave_play_way`) both ask.
+    pub(super) fn playable_open(&self, p: PlayerId, pe: &crate::state::PlayableExile) -> bool {
+        let Some(o) = self.objects.get(pe.card) else {
+            return false;
+        };
+        // CR 702.185a: a warped card, not until a later turn.
+        // A graveyard card a target permission names ("You may
+        // cast target ... card from your graveyard this turn").
+        if pe.player != p
+            || !matches!(o.zone, Zone::Exile | Zone::Graveyard)
+            || pe.own_ends == crate::state::WARP_LATER
+        {
+            return false;
+        }
+        // "for as long as you control Lightning".
+        if pe.until == crate::card::PlayUntil::WhileYouControlSource
+            && !self
+                .objects
+                .get(pe.source)
+                .is_some_and(|s| s.zone == Zone::Battlefield && s.controller == p)
+        {
+            return false;
+        }
+        // "... during your turn".
+        if pe.rider.your_turn && self.active_player != p {
+            return false;
+        }
+        // "During your next turn, you may play that card.".
+        if pe.until == crate::card::PlayUntil::DuringYourNextTurn
+            && (self.active_player != p || pe.own_ends != 1)
+        {
+            return false;
+        }
+        // "During any turn you put a lore counter on this Saga".
+        if pe.until == crate::card::PlayUntil::LoreCounterTurns
+            && !self.lore_put_this_turn.contains(&pe.source)
+        {
+            return false;
+        }
+        // "you may play it if you control a Kavu": judged now; "if
+        // it's an instant or sorcery spell" is about the card.
+        if let Some(c) = pe.cond
+            && !self.condition_for(self.pool.condition(c), p, pe.source, Some(pe.card))
+        {
+            return false;
+        }
+        true
+    }
+
     /// Remove up to `limit` counters from the permanent `id`, one at a
     /// time, each of a kind its controller (`ctx.controller`) chooses
     /// among those on it (only `only`, if given) (CR 122.8); with
@@ -10818,6 +10840,17 @@ impl GameState {
         // A spell's payment may activate restricted mana abilities
         // (`payable_spending`).
         let spend = ability.is_none().then_some(PayFor::Spell(spell));
+        // CR 702.180b: the creature chosen for harmonize is tapped before
+        // the mana is paid, so its mana abilities (Troyan, Gutsy
+        // Explorer's) can't pay for X; `spell_sources` leaves it out of
+        // the sources, and the abilities payment may activate leave it out
+        // too.
+        let harmonize_tapped: SmallVec<[ObjId; 1]> = self
+            .harmonized
+            .iter()
+            .filter(|(s, ..)| *s == spell)
+            .map(|h| h.1)
+            .collect();
         let pays_at = |x: u32| {
             let req = match ability {
                 Some((source, a)) => self.activation_mana_x(source, a, x, caster),
@@ -10857,13 +10890,14 @@ impl GameState {
                     .tap_picks_where(caster, f, src, skip, x as usize, None, &sources, pays)
                     .is_some_and(|picks| picks.len() == x as usize && pays(&picks));
             }
-            self.payable_spending(
+            self.payable_spending_gone(
                 caster,
                 &sources,
                 &pool,
                 &req,
                 self.player(caster).life,
                 exclude,
+                &harmonize_tapped,
                 spend,
             )
         };

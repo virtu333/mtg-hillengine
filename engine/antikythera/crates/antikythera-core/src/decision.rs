@@ -281,6 +281,12 @@ pub enum Choice {
     /// Cast a card transformed from the graveyard for its disturb cost
     /// (CR 702.146a).
     CastDisturb(ObjId),
+    /// Cast a card from the graveyard by a way of its own (flashback,
+    /// escape, mayhem, or one a permanent gives it; CR 702.34a, 702.138a)
+    /// where a permission to play the card ("You may play that card this
+    /// turn.") makes `Cast` the cast for its mana cost (CR 601.3).
+    /// Otherwise `Cast` is that way.
+    CastGraveyardWay(ObjId),
     /// Suspend a card from hand (CR 702.62a), a special action.
     Suspend(ObjId),
     /// Foretell a card from hand (CR 702.143a), a special action.
@@ -440,6 +446,9 @@ impl Choice {
             Choice::CastOverload(id) => format!("cast {} for its overload cost", name(id)),
             Choice::CastAwaken(id) => format!("cast {} for its awaken cost", name(id)),
             Choice::CastDisturb(id) => format!("cast {} for its disturb cost", name(id)),
+            Choice::CastGraveyardWay(id) => {
+                format!("cast {} by its own way from the graveyard", name(id))
+            }
             Choice::Suspend(id) => format!("suspend {}", name(id)),
             Choice::Foretell(id) => format!("foretell {}", name(id)),
             Choice::Plot(id) => format!("plot {}", name(id)),
