@@ -32,9 +32,15 @@ function visible(el: Element): boolean {
   return box.width > 0 && box.height > 0;
 }
 
-/** True when the page shows something that can answer the current prompt. */
+/**
+ * True when the page shows something that can answer the current prompt:
+ * one of the controls above, or any enabled button outside the table. Phase
+ * draws several prompts as plain panels next to the table (pay-or-be-countered,
+ * for one), so a button outside `.tt` counts as an answer.
+ */
 export function hasPromptControl(root: ParentNode = document): boolean {
-  return [...root.querySelectorAll(CONTROL_SELECTOR)].some(visible);
+  if ([...root.querySelectorAll(CONTROL_SELECTOR)].some(visible)) return true;
+  return [...root.querySelectorAll("button:not([disabled])")].some((b) => !b.closest(".tt, .tt-stuck") && visible(b));
 }
 
 /** Prompts the watchdog looks at: one the player must answer that isn't a board prompt. */
