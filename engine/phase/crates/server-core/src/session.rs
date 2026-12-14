@@ -1944,13 +1944,11 @@ impl GameSession {
         ))
     }
 
-    /// Handle a game action from a player.
-    /// Returns (filtered_states_per_player, events, legal_actions_for_next_actor) on success.
-    #[allow(clippy::type_complexity)]
     /// Whether this session's human decisions go to the decision log: the sink
-    /// is on and every seat is a person (AI games are not training data here).
+    /// is on and this is a two-player game between people (AI games are not
+    /// training data here, and match records cover two seats).
     pub fn records_decisions(&self) -> bool {
-        self.decisions.is_enabled() && self.ai_seats.is_empty()
+        self.decisions.is_enabled() && self.ai_seats.is_empty() && self.player_count == 2
     }
 
     fn begin_decision(&mut self) -> Option<decision_log::PendingDecision> {
@@ -1986,15 +1984,22 @@ impl GameSession {
         );
     }
 
-    /// Note an approved takeback. `requester` is the seat whose action was
-    /// undone, when known.
-    pub(crate) fn mark_decision_takeback(&mut self, requester: Option<PlayerId>) {
+    /// Note an approved takeback: who asked, and how far back it went when
+    /// known (`None` is the default, the requester's last action).
+    pub(crate) fn mark_decision_takeback(
+        &mut self,
+        requester: Option<PlayerId>,
+        target: Option<&crate::takeback::RewindTarget>,
+    ) {
         if !self.records_decisions() {
             return;
         }
         let mut line = serde_json::json!({ "t": "takeback" });
         if let Some(requester) = requester {
             line["requester"] = serde_json::json!(requester.0);
+        }
+        if let Some(crate::takeback::RewindTarget::TurnStart { turn_number }) = target {
+            line["toTurn"] = serde_json::json!(turn_number);
         }
         decision_log::mark(
             &self.decisions,
@@ -2004,6 +2009,9 @@ impl GameSession {
         );
     }
 
+    /// Handle a game action from a player.
+    /// Returns (filtered_states_per_player, events, legal_actions_for_next_actor) on success.
+    #[allow(clippy::type_complexity)]
     pub fn handle_action(
         &mut self,
         player_token: &str,
@@ -2141,6 +2149,11 @@ impl GameSession {
         .then(|| self.begin_decision())
         .flatten();
 
+        // A vote this action could settle names who asked for the takeback.
+        let takeback_requester = self
+            .takeback
+            .pending_vote(&self.state, &self.ai_seat_list())
+            .map(|vote| vote.requester);
         let capture = TakebackLedger::capture(&self.state, Some(&action));
 
         // Set player names for log resolution.
@@ -2210,7 +2223,7 @@ impl GameSession {
             // The batches describe the discarded branch, not the restored state.
             result.events.clear();
             result.log_entries.clear();
-            self.mark_decision_takeback(None);
+            self.mark_decision_takeback(takeback_requester, None);
         } else if let Some(pending) = pending_decision {
             self.record_decision(pending, player, &action, None);
         }
@@ -3123,6 +3136,7 @@ impl SessionManager {
         self.token_to_game.retain(|_, code| code != game_code);
         self.reconnect.remove_game(game_code);
         self.game_log.close(game_code);
+        self.decisions.close_unfinished(game_code);
         true
     }
 

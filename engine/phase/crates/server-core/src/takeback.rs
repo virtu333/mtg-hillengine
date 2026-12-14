@@ -117,7 +117,7 @@ impl GameSession {
             .request(&mut self.state, player, target, &ai_seats)?;
         if outcome == TakebackOutcome::Resolved(TakebackResolution::Approved) {
             self.after_takeback_approved();
-            self.mark_decision_takeback(Some(player));
+            self.mark_decision_takeback(Some(player), Some(&target));
         }
         Ok(outcome)
     }
@@ -139,7 +139,7 @@ impl GameSession {
             .respond(&mut self.state, player, approve, &ai_seats)?;
         if outcome == TakebackOutcome::Resolved(TakebackResolution::Approved) {
             self.after_takeback_approved();
-            self.mark_decision_takeback(requester);
+            self.mark_decision_takeback(requester, None);
         }
         Ok(outcome)
     }

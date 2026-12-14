@@ -4,7 +4,7 @@ Games between people on the team Phase server record every decision a player mak
 
 ## What is recorded
 
-Only games where every seat is a person. AI games are not recorded.
+Only two-player games where both seats are people. AI games are not recorded. A game abandoned before a result is set aside on the server as `*.unfinished.jsonl` and not sent.
 
 On the server (`PHASE_DECISIONS_DIR`, `/data/decisions` on Railway), each match gets one JSON-lines file:
 
@@ -13,7 +13,7 @@ On the server (`PHASE_DECISIONS_DIR`, `/data/decisions` on Railway), each match 
 | `start` | Log format version, engine version, `build` (git commit of the image), game code |
 | `snap` | The full game state, written before the first decision and again whenever the state changed without a recorded decision (a takeback, a server restart, a sandbox edit). Replay always starts from the latest snapshot. |
 | `act` | One accepted action: `actor` seat, `action` (Phase's `GameAction`), game number, turn, step, `ms` (time since the position last changed), and two checks for replay (`revs`, `fp`) |
-| `takeback`, `concede` | Markers. A takeback marks the requester's last decision as taken back. |
+| `takeback`, `concede` | Markers. The exporter flags the decisions a takeback undid: the requester's last game action and everything after it (or, for a rewind to a turn, everything from that turn on). |
 | `end` | `recordId` (same id as the workspace match), seats with names and 75s, game results |
 
 Snapshots contain hidden information (both hands, library order). That is what makes exact replay possible. The exporter below turns a file into rows that carry only what the acting player could see.
@@ -47,7 +47,7 @@ Each row has:
 | `legal` | The engine's legal actions for that player at that point. Some action classes (attacks, mana payment) are combinatorial, so `chosenListed` says whether the chosen action is in the list. |
 | `action` | What the player did |
 | `winner`, `won` | Result of that game, filled in once it ended |
-| `takenBack` | The player asked to undo this decision (a useful signal for preference learning) |
+| `takenBack` | A takeback undid this decision (the requester's undone action is a useful signal for preference learning) |
 
 `--no-view` and `--no-legal` make much smaller rows. A full row is about 130 KB, almost all of it `view`.
 

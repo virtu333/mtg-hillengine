@@ -124,6 +124,30 @@ impl DecisionLog {
     }
 }
 
+impl DecisionLog {
+    /// Close a game's log that will never get a match record (abandoned, or
+    /// the game left this server): drop its handle and set the file aside as
+    /// `{game_code}-{unix seconds}.unfinished.jsonl`, so a later game with the
+    /// same code starts a file of its own. Kept on disk, never uploaded.
+    pub fn close_unfinished(&self, game_code: &str) -> Option<PathBuf> {
+        let dir = self.dir.as_ref()?;
+        self.files
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(game_code);
+        let live = Self::live_path(dir, game_code);
+        if !live.exists() {
+            return None;
+        }
+        let secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let aside = dir.join(format!("{}-{secs}.unfinished.jsonl", safe_name(game_code)));
+        std::fs::rename(&live, &aside).ok()?;
+        Some(aside)
+    }
+}
+
 /// File-name-safe form of an id.
 pub fn safe_name(id: &str) -> String {
     id.chars()
@@ -169,6 +193,8 @@ pub fn begin(
     let now = Instant::now();
     if cursor.last_revision != Some(state.state_revision) {
         log.write(game_code, &snapshot_line(state));
+        // Written once per position, even if this action is then rejected.
+        cursor.last_revision = Some(state.state_revision);
         // We don't know when an unrecorded change happened; don't guess.
         cursor.last_change = None;
     }
@@ -367,16 +393,7 @@ pub fn export_decisions(
                 state = Some(restore_snapshot(entry["state"].clone(), db)?);
             }
             Some("takeback") => {
-                // A takeback undoes the requester's last action.
-                if let Some(requester) = entry["requester"].as_u64() {
-                    if let Some(row) = rows
-                        .iter_mut()
-                        .rev()
-                        .find(|r| r["actor"].as_u64() == Some(requester))
-                    {
-                        row["takenBack"] = json!(true);
-                    }
-                }
+                mark_taken_back(&mut rows, &entry);
                 state = None;
             }
             Some("concede") => state = None,
@@ -478,6 +495,33 @@ pub fn export_decisions(
     Ok(summary)
 }
 
+/// Flag the rows a takeback undid. To a turn's start: every row of the game in
+/// progress from that turn on. Otherwise (the default, and the only kind a
+/// shared server offers): the requester's last action that changed the game,
+/// and everything after it.
+fn mark_taken_back(rows: &mut [Value], marker: &Value) {
+    let Some(current_game) = rows.last().map(|r| r["g"].clone()) else {
+        return;
+    };
+    let from = if let Some(turn) = marker["toTurn"].as_u64() {
+        rows.iter()
+            .position(|r| r["g"] == current_game && r["turn"].as_u64() >= Some(turn))
+    } else if let Some(requester) = marker["requester"].as_u64() {
+        rows.iter().rposition(|r| {
+            r["actor"].as_u64() == Some(requester)
+                && !serde_json::from_value::<GameAction>(r["action"].clone())
+                    .is_ok_and(|a| a.is_actor_scoped_preference())
+        })
+    } else {
+        None
+    };
+    if let Some(from) = from {
+        for row in &mut rows[from..] {
+            row["takenBack"] = json!(true);
+        }
+    }
+}
+
 fn flush_rows(
     rows: &mut Vec<Value>,
     game_number: u8,
@@ -496,4 +540,60 @@ fn flush_rows(
         writeln!(out, "{row}").map_err(|e| e.to_string())?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(actor: u8, turn: u32, action: GameAction) -> Value {
+        json!({ "g": 1, "actor": actor, "turn": turn, "action": action })
+    }
+
+    #[test]
+    fn a_takeback_flags_the_undone_action_and_everything_after_it() {
+        let preference = GameAction::CancelAutoPass;
+        assert!(preference.is_actor_scoped_preference());
+        let mut rows = vec![
+            row(0, 3, GameAction::PassPriority),
+            row(1, 3, GameAction::PassPriority),
+            row(0, 4, GameAction::PassPriority),
+            row(1, 4, GameAction::PassPriority),
+            row(0, 4, preference),
+        ];
+        mark_taken_back(&mut rows, &json!({ "t": "takeback", "requester": 0 }));
+        let flagged: Vec<bool> = rows.iter().map(|r| r["takenBack"] == true).collect();
+        // Seat 0's last game action is row 2; the preference after it doesn't count
+        // as the undone action, but is after it.
+        assert_eq!(flagged, [false, false, true, true, true]);
+
+        let mut rows: Vec<Value> = (1..=5)
+            .map(|t| row(t as u8 % 2, t, GameAction::PassPriority))
+            .collect();
+        mark_taken_back(
+            &mut rows,
+            &json!({ "t": "takeback", "requester": 1, "toTurn": 4 }),
+        );
+        let flagged: Vec<bool> = rows.iter().map(|r| r["takenBack"] == true).collect();
+        assert_eq!(flagged, [false, false, false, true, true]);
+    }
+
+    #[test]
+    fn an_unfinished_log_is_set_aside_and_the_code_starts_fresh() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = DecisionLog::new(dir.path().to_path_buf()).unwrap();
+        log.write("ABCD", &json!({ "t": "act" }));
+        let aside = log
+            .close_unfinished("ABCD")
+            .expect("the live file is set aside");
+        assert!(aside.to_string_lossy().ends_with(".unfinished.jsonl"));
+        assert!(log.files.lock().unwrap().is_empty());
+        log.write("ABCD", &json!({ "t": "act" }));
+        let fresh = std::fs::read_to_string(dir.path().join("ABCD.jsonl")).unwrap();
+        assert!(
+            fresh.lines().next().unwrap().contains("\"t\":\"start\""),
+            "a reused code gets its own header"
+        );
+        assert!(log.close_unfinished("NOPE").is_none());
+    }
 }

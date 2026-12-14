@@ -48,6 +48,8 @@ describe('decision logs', () => {
   it('refuses uncompressed logs and missing record ids', async () => {
     expect((await upload('x', new TextEncoder().encode('{"t":"start"}'))).status).toBe(400);
     expect((await upload('', gzipSync('x'))).status).toBe(400);
+    expect((await upload('../etc', gzipSync('x'))).status).toBe(400);
+    expect((await upload('A/B', gzipSync('x'))).status).toBe(400);
     expect((await app.request('/api/decisions/nope/log')).status).toBe(404);
   });
 });

@@ -521,12 +521,15 @@ export function createApp({ store, cards, teamPassword, voiceDir, decisionsDir }
   // the match ends, keyed by the same recordId as the match record. Rows for training come from
   // the engine's exporter (phase-decisions); this keeps the files and pairs them with our notes.
   type DecisionLog = { id: string; recordId: string; bytes: number; receivedAt: string };
-  const decisionPath = (recordId: string) => path.join(decisionsDir!, `${recordId.replace(/[^A-Za-z0-9_-]/g, '_')}.jsonl.gz`);
+  // Phase record ids are game code, generation and seed joined by dashes; anything else is refused
+  // rather than rewritten, so two ids can never share a file.
+  const RECORD_ID = /^[A-Za-z0-9_-]{1,200}$/;
+  const decisionPath = (recordId: string) => path.join(decisionsDir!, `${recordId}.jsonl.gz`);
   const decisionLogId = (recordId: string) => createHash('sha256').update(recordId).digest('hex').slice(0, 32);
   app.post('/api/ingest/decisions', async (c) => {
     if (!decisionsDir) throw new HttpError(503, 'Decision logs are not set up on this server.');
     const recordId = c.req.query('recordId') ?? '';
-    if (!recordId || recordId.length > 200) throw bad('recordId is required.');
+    if (!RECORD_ID.test(recordId)) throw bad('recordId is required: letters, digits, - and _ only.');
     if (Number(c.req.header('content-length') ?? 0) > MAX_DECISION_LOG) throw new HttpError(413, 'That log is too large.');
     const buf = await readLimited(c.req.raw, MAX_DECISION_LOG, 'That log is too large.');
     // gzip magic number: the log must arrive compressed.
@@ -538,11 +541,10 @@ export function createApp({ store, cards, teamPassword, voiceDir, decisionsDir }
   });
   app.get('/api/decisions/:recordId/log', (c) => {
     const recordId = c.req.param('recordId');
-    if (!decisionsDir || !store.get('decisionLogs', decisionLogId(recordId))) throw notFound('Decision log');
+    if (!decisionsDir || !RECORD_ID.test(recordId) || !store.get('decisionLogs', decisionLogId(recordId))) throw notFound('Decision log');
     let buf: Buffer;
     try { buf = readFileSync(decisionPath(recordId)); } catch { throw notFound('Decision log'); }
-    const name = `${recordId.replace(/[^A-Za-z0-9_-]/g, '_')}.jsonl.gz`;
-    return c.body(new Uint8Array(buf), 200, { 'content-type': 'application/gzip', 'content-disposition': `attachment; filename="${name}"` });
+    return c.body(new Uint8Array(buf), 200, { 'content-type': 'application/gzip', 'content-disposition': `attachment; filename="${recordId}.jsonl.gz"` });
   });
   /**
    * One line per decision log with what the team wrote about that match, so training code can

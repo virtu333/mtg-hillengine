@@ -82,9 +82,12 @@ pub fn finish_match(session: &GameSession) {
         &session.display_names,
         ai_seat,
     ) else {
+        // Abandoned before a result: set the file aside, unsent.
+        session.decisions.close_unfinished(&session.game_code);
         return;
     };
     let Some(record_id) = record["recordId"].as_str().map(str::to_string) else {
+        session.decisions.close_unfinished(&session.game_code);
         return;
     };
     let end = json!({
@@ -101,17 +104,20 @@ pub fn finish_match(session: &GameSession) {
     else {
         return;
     };
-    let gz = match gzip_in_place(&path) {
-        Ok(gz) => gz,
-        Err(error) => {
-            warn!(record = %record_id, %error, "could not compress decision log");
-            return;
+    // Compress off the game's thread: this runs while the match is being closed.
+    tokio::task::spawn_blocking(move || {
+        let gz = match gzip_in_place(&path) {
+            Ok(gz) => gz,
+            Err(error) => {
+                warn!(record = %record_id, %error, "could not compress decision log");
+                return;
+            }
+        };
+        info!(record = %record_id, path = %gz.display(), "decision log closed");
+        if let Some(queue) = QUEUE.get() {
+            let _ = queue.send((record_id, gz));
         }
-    };
-    info!(record = %record_id, path = %gz.display(), "decision log closed");
-    if let Some(queue) = QUEUE.get() {
-        let _ = queue.send((record_id, gz));
-    }
+    });
 }
 
 /// Compress `path` to `path.gz` and remove the original.
