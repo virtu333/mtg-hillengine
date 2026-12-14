@@ -146,9 +146,10 @@ pub(crate) fn match_record(
     let mut games: Vec<Value> = finished.iter().map(game_json).collect();
     // A match forfeit (match concede, kick, disconnect) ends the game in
     // progress without a game result; record that game for the forfeit winner.
+    // Between games there is no game in progress, so none is added.
     if let Some(forfeit) = &state.match_forfeit_result {
         let in_progress_recorded = finished.iter().any(|g| g.game_number == state.game_number);
-        if !in_progress_recorded {
+        if !in_progress_recorded && !forfeit.between_games {
             let mut game = game_json(&MatchGameResult {
                 game_number: state.game_number,
                 starting_player: state.current_starting_player,
@@ -188,6 +189,10 @@ pub(crate) fn match_record(
         "games": games,
         "complete": true,
     });
+    // A forfeit decides the match whatever the game score says.
+    if let Some(forfeit) = &state.match_forfeit_result {
+        record["matchWinner"] = json!(forfeit.winner.0);
+    }
     // Sandbox tools could change the game state by hand: never count it.
     if state.debug_mode {
         record["downgradeTo"] = json!("exploration");
@@ -204,7 +209,8 @@ fn game_json(game: &MatchGameResult) -> Value {
     })
 }
 
-/// The seat's registered 75: main deck, and sideboard with any companion.
+/// The seat's registered 75 as it was for game 1 (sideboarding doesn't change
+/// it): main deck, and sideboard with any companion.
 fn deck_json(pool: &PlayerDeckPool) -> Value {
     let entries = |lists: &[&[DeckEntry]]| -> Vec<Value> {
         let mut out: Vec<(String, u32)> = Vec::new();
@@ -220,8 +226,8 @@ fn deck_json(pool: &PlayerDeckPool) -> Value {
             .collect()
     };
     json!({
-        "main": entries(&[&pool.registered_main]),
-        "side": entries(&[&pool.registered_sideboard, &pool.registered_companion]),
+        "main": entries(&[pool.match_main()]),
+        "side": entries(&[pool.match_sideboard(), &pool.registered_companion]),
     })
 }
 
@@ -292,11 +298,60 @@ mod tests {
             winner: PlayerId(0),
             forfeiting_player: PlayerId(1),
             cause: MatchForfeitCause::MatchConcede,
+            between_games: false,
         });
         let record = match_record(&state, "A", None, &names(), |_| false).unwrap();
         let games = record["games"].as_array().unwrap();
         assert_eq!(games.len(), 2);
         assert_eq!(games[1]["winner"], 0);
         assert_eq!(games[1]["endReason"], "forfeit");
+        assert_eq!(record["matchWinner"], 0);
+    }
+
+    /// Seat 0 wins game 1, then concedes the match while sideboarding: seat 1
+    /// wins the match and only game 1 was played.
+    #[test]
+    fn concede_between_games_adds_no_game_and_names_the_match_winner() {
+        let mut state = finished_bo3();
+        let games = std::sync::Arc::make_mut(state.match_games.as_mut().unwrap());
+        games.truncate(1);
+        games[0].winner = Some(PlayerId(0));
+        state.match_forfeit_result = Some(MatchForfeitResult {
+            winner: PlayerId(1),
+            forfeiting_player: PlayerId(0),
+            cause: MatchForfeitCause::MatchConcede,
+            between_games: true,
+        });
+        let record = match_record(&state, "A", None, &names(), |_| false).unwrap();
+        let games = record["games"].as_array().unwrap();
+        assert_eq!(games.len(), 1);
+        assert_eq!(games[0]["winner"], 0);
+        assert_eq!(record["matchWinner"], 1);
+    }
+
+    #[test]
+    fn record_reports_the_match_registration_not_the_last_games_boarding() {
+        use engine::types::card::CardFace;
+        let entry = |name: &str, count: u32| DeckEntry {
+            card: CardFace {
+                name: name.to_string(),
+                ..Default::default()
+            },
+            count,
+        };
+        let mut state = finished_bo3();
+        let registered = PlayerDeckPool {
+            player: PlayerId(0),
+            // Game 2's starting partition: Shock boarded in for Bolt.
+            registered_main: std::sync::Arc::new(vec![entry("Shock", 1)]),
+            registered_sideboard: std::sync::Arc::new(vec![entry("Bolt", 1)]),
+            match_registered_main: std::sync::Arc::new(vec![entry("Bolt", 1)]),
+            match_registered_sideboard: std::sync::Arc::new(vec![entry("Shock", 1)]),
+            ..Default::default()
+        };
+        state.deck_pools = vec![registered];
+        let record = match_record(&state, "A", None, &names(), |_| false).unwrap();
+        assert_eq!(record["seats"][0]["deck"]["main"][0]["name"], "Bolt");
+        assert_eq!(record["seats"][0]["deck"]["side"][0]["name"], "Shock");
     }
 }

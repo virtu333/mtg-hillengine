@@ -1294,11 +1294,13 @@ fn reflexive_whose_event_is_not_the_preceding_instruction_fails_closed() {
     }
 }
 
-/// CR 603.3d: a reflexive created by a zone change has no announced parent
-/// target, so a body whose recipient was rebound to the parent's target can
-/// never choose one. Not claimed.
+/// CR 603.3d + CR 115.1: a reflexive created by a zone change has no announced
+/// parent target. When its head instruction announces its own target ("tap up
+/// to that many target creatures and put a stun counter on each of them"), the
+/// trailing anaphor reads those targets, so the head keeps its typed target and
+/// the body is claimed (Seasoned Cryomancer).
 #[test]
-fn reflexive_with_an_unbound_recipient_fails_closed() {
+fn reflexive_head_with_its_own_target_keeps_it() {
     let parsed = parse_oracle_text(
         "When this creature enters, draw two cards, then discard two cards. When you discard one or more nonland cards this way, tap up to that many target creatures and put a stun counter on each of them.",
         "Seasoned Cryomancer",
@@ -1311,10 +1313,7 @@ fn reflexive_with_an_unbound_recipient_fails_closed() {
         matches!(execute.effect.as_ref(), Effect::Draw { .. }),
         "reach guard: the printed ETB body"
     );
-    assert_eq!(
-        unimplemented_name(execute).as_deref(),
-        Some("zone_change_reflexive_unbound_referent")
-    );
+    assert_eq!(unimplemented_name(execute), None, "{execute:?}");
 }
 
 /// CR 603.12 + CR 603.4: a zone-change intervening "if" on a reflexive would

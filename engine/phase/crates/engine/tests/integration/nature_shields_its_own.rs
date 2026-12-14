@@ -545,6 +545,8 @@ fn ninjutsu_returned_attacker_not_blocked_as_earlier_incarnation() {
             creature_to_return: ninja,
         })
         .expect("Mistblade ninjutsu returns the Ninja");
+    // CR 702.49a: the ninjutsu ability resolves before Mistblade enters.
+    runner.resolve_top();
     assert_eq!(runner.state().objects[&ninja].zone, Zone::Hand);
     assert_eq!(runner.state().objects[&mistblade].zone, Zone::Battlefield);
     runner
@@ -553,6 +555,7 @@ fn ninjutsu_returned_attacker_not_blocked_as_earlier_incarnation() {
             creature_to_return: mistblade,
         })
         .expect("Ninja ninjutsu returns Mistblade");
+    runner.resolve_top();
     assert_eq!(runner.state().objects[&mistblade].zone, Zone::Hand);
     assert_eq!(runner.state().objects[&ninja].zone, Zone::Battlefield);
 

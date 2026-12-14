@@ -24,7 +24,11 @@ TEAM_PASSWORD=... npm start   # serves the app and API on :8787
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `TEAM_PASSWORD` | unset | Shared password for the app and API. Unset means no login; only do that on a private machine. |
+| `TEAM_PASSWORD` | unset | Old shared password. Still works as an API token (`Authorization: Bearer`) for scripts and the game server, and as an invite code. Without it and before the first profile exists, the app is open; only do that on a private machine. |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | unset | Turns on "Sign in with Discord". Redirect URL: `<PUBLIC_URL>/api/auth/discord/callback`. |
+| `DISCORD_GUILD_ID` | unset | Members of this Discord server can make a profile without an invite code. |
+| `PUBLIC_URL` | from the request | This site's https origin. Needed for the game sign-in; also keeps the Discord redirect URL off proxy headers. |
+| `GAME_URL` | unset | The game client's https origin. Turns on the Play link and the sign-in hand-off to the game. |
 | `PORT` | 8787 | |
 | `DATA_DIR` | `./data` | Where `workspace.sqlite` and `cards.json` live. Back this folder up. |
 | `SEED_DECKS` | on | `0` skips the starting decks. |
@@ -37,13 +41,21 @@ On start the server adds the decks in `seed/standard-meta.json`: MTGGoldfish's f
 
 Each name is added once. A seeded deck that is later edited, renamed, archived or deleted is never touched or brought back. A deck with the same name that already has a list is left alone; one without a list (registered by match logging) gets the seed list as v1 and keeps its type. Seeding waits for a start that has card data. To add archetypes from a later snapshot, update the manifest and give it a new `id`; existing decks keep their lists.
 
+## Profiles and sign-in
+
+Everyone signs in with their own profile: a name and password, Discord, or both. A profile is the player of that name, so matches already logged under that name stay theirs. Making a profile needs an invite code (admins make them on their profile page; each works once, for 14 days), the old team password, or membership of the team's Discord server when `DISCORD_GUILD_ID` is set. The first profile is an admin. Admins can make other admins and turn profiles off.
+
+The profile page shows the player's record. The game client takes its player name and stops from the profile and saves stop changes back to it, so they follow the player between devices.
+
+The game client lives on its own domain, so it can't read this site's cookie. Its nginx asks `/api/auth/check` (through `/api/auth/` on its own domain, proxied here) and sends signed-out visitors through `/api/auth/sso/start` to `/api/auth/sso` here, which passes back a one-time ticket that only works in the same browser. Setup is in `deploy/phase/README.md`.
+
 ## Host it on Railway
 
 `Dockerfile` and `railway.json` in this folder are the deploy config. In the Railway service:
 
 - Settings → Source: this repo, branch `main`, Root Directory `/workspace`.
 - Add a volume mounted at `/data`. The database and card file live there; without it every deploy starts empty.
-- Variables: `TEAM_PASSWORD`. Railway sets `PORT`.
+- Variables: `TEAM_PASSWORD`, and for profiles `PUBLIC_URL`, `GAME_URL`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_GUILD_ID` (see above). Railway sets `PORT`.
 - Settings → Networking: Generate Domain.
 
 On start the container downloads Scryfall's cards into `/data/cards.json` if the file is missing or more than 7 days old, so a redeploy refreshes cards after a set release. A failed download keeps the old file. The health check is `/api/meta`.

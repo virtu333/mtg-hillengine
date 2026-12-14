@@ -4795,6 +4795,25 @@ fn resolve_keyword_action(
                 subject: None,
             });
         }
+        // CR 702.49a + CR 702.49c: the revealed ninja card enters tapped and
+        // attacking. A pause on a battlefield-entry choice is picked up by
+        // `resolution_is_paused` below.
+        KeywordAction::Ninjutsu {
+            ninja,
+            cast_variant,
+            defending_player,
+            attack_target,
+        } => {
+            super::keywords::resolve_ninjutsu(
+                state,
+                controller,
+                ninja,
+                cast_variant,
+                defending_player,
+                attack_target,
+                events,
+            );
+        }
     }
     if resolution_is_paused(state) {
         None

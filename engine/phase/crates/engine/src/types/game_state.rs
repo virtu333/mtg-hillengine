@@ -17402,6 +17402,38 @@ pub struct PlayerDeckPool {
     /// (`visibility.rs`, CR 400.2 + CR 100.4).
     #[serde(default, skip_serializing_if = "DisplayOnly::is_none")]
     pub printings: DisplayOnly<Option<Arc<DeckPrintingRecord>>>,
+    /// CR 100.4 + MTR 2.4: the main deck and sideboard as registered for the
+    /// match, kept unchanged across games. `registered_main` and
+    /// `registered_sideboard` are each game's starting partition (they follow
+    /// the previous game's sideboarding); these are what "reset" between games
+    /// returns to and what a match record reports. Empty in saves made before
+    /// they existed: read through [`Self::match_main`] and
+    /// [`Self::match_sideboard`].
+    #[serde(default, skip_serializing_if = "<[DeckEntry]>::is_empty")]
+    pub match_registered_main: Arc<Vec<DeckEntry>>,
+    #[serde(default, skip_serializing_if = "<[DeckEntry]>::is_empty")]
+    pub match_registered_sideboard: Arc<Vec<DeckEntry>>,
+}
+
+impl PlayerDeckPool {
+    /// The main deck registered for the match (falls back to this game's
+    /// registration for saves without one).
+    pub fn match_main(&self) -> &Arc<Vec<DeckEntry>> {
+        if self.match_registered_main.is_empty() {
+            &self.registered_main
+        } else {
+            &self.match_registered_main
+        }
+    }
+
+    /// The sideboard registered for the match; see [`Self::match_main`].
+    pub fn match_sideboard(&self) -> &Arc<Vec<DeckEntry>> {
+        if self.match_registered_main.is_empty() {
+            &self.registered_sideboard
+        } else {
+            &self.match_registered_sideboard
+        }
+    }
 }
 
 impl PlayerDeckPool {
@@ -17444,11 +17476,18 @@ impl PlayerDeckPool {
             estimated_bracket_tier,
             commander_chosen_colors,
             printings,
+            match_registered_main,
+            match_registered_sideboard,
         } = self;
         // Named rather than written inline: `clippy::type_complexity` rejects the
         // inline array-of-pairs type, and the alias is the lint's own suggested remedy.
         type DeckList = Arc<Vec<DeckEntry>>;
-        let lists: [(&DeckList, &DeckList); 15] = [
+        let lists: [(&DeckList, &DeckList); 17] = [
+            (match_registered_main, &other.match_registered_main),
+            (
+                match_registered_sideboard,
+                &other.match_registered_sideboard,
+            ),
             (registered_main, &other.registered_main),
             (registered_sideboard, &other.registered_sideboard),
             (current_main, &other.current_main),

@@ -25,8 +25,9 @@ function emptyCell(): CellStats {
   return { matches: emptyRecord(), games: emptyRecord(), game1: emptyRecord(), postBoard: emptyRecord(), onPlay: emptyRecord(), onDraw: emptyRecord(), interval: { lo: 0, hi: 1, p: NaN }, lossReasons: {} };
 }
 
-/** Who won a match from its games: more game wins; equal is a draw. */
+/** Who won a match: the recorded winner of a conceded match, otherwise more game wins; equal is a draw. */
 export function matchResult(m: Match): 'a' | 'b' | 'draw' {
+  if (m.winner) return m.winner;
   const a = m.games.filter((g) => g.winner === 'a').length;
   const b = m.games.filter((g) => g.winner === 'b').length;
   return a > b ? 'a' : b > a ? 'b' : 'draw';

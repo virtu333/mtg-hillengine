@@ -689,7 +689,9 @@ impl<'s> RetargetSearch<'s> {
             // creatures and declare no targets.
             KeywordAction::Crew { .. }
             | KeywordAction::Saddle { .. }
-            | KeywordAction::Station { .. } => None,
+            | KeywordAction::Station { .. }
+            // CR 702.49a: ninjutsu declares no targets.
+            | KeywordAction::Ninjutsu { .. } => None,
         }
     }
 

@@ -78,6 +78,10 @@ pub struct MatchForfeitResult {
     pub winner: PlayerId,
     pub forfeiting_player: PlayerId,
     pub cause: MatchForfeitCause,
+    /// True when the match was forfeited between games (during sideboarding or
+    /// the play/draw choice), so no game was in progress to lose.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub between_games: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { teamProfileName } from "./teamIdentity";
 import { persist } from "zustand/middleware";
 import i18n from "i18next";
 
@@ -3284,7 +3285,8 @@ export const useMultiplayerStore = create<MultiplayerState & MultiplayerActions>
       serverInfo: null,
 
       setServerInfo: (info) => set({ serverInfo: info }),
-      setDisplayName: (name) => set({ displayName: name }),
+      // Behind the team sign-in the profile's name wins (see teamIdentity).
+      setDisplayName: (name) => set({ displayName: teamProfileName() ?? name }),
       setHostingServer: (url) => {
         if (url !== null && !isValidWebSocketUrl(url)) return;
         if (url === get().hostingServer) return;

@@ -34,4 +34,20 @@ describe("seedTeamStops", () => {
     seedTeamStops(game(true), 3);
     expect(usePreferencesStore.getState().phaseStops).toEqual([]);
   });
+
+  it("stops on your own declare attackers step, before blocks", () => {
+    expect(TEAM_STOPS).toContainEqual({ phase: "DeclareAttackers", scope: "AllTurns" });
+  });
+
+  it("moves a player still on the first preset to the current one", () => {
+    usePreferencesStore.getState().setPhaseStops([
+      { phase: "Upkeep", scope: "OpponentsTurns" },
+      { phase: "BeginCombat", scope: "OpponentsTurns" },
+      { phase: "DeclareAttackers", scope: "OpponentsTurns" },
+      { phase: "DeclareBlockers", scope: "AllTurns" },
+      { phase: "End", scope: "OpponentsTurns" },
+    ]);
+    seedTeamStops(game(true), 4);
+    expect(usePreferencesStore.getState().phaseStops).toEqual(TEAM_STOPS);
+  });
 });

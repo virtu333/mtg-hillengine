@@ -55,6 +55,11 @@ pub enum TargetSelectionConstraint {
         comparator: Comparator,
         value: QuantityExpr,
     },
+    /// CR 115.1 + CR 205.2a + CR 601.2c: "up to one target card of each card
+    /// type" (Uldaros Theorix): each object target stands for a different card
+    /// type it has, so the targets admit a one-to-one assignment to distinct
+    /// card types. A card with several types may stand for any one of them.
+    OnePerCardType,
 }
 
 #[derive(Deserialize)]
@@ -78,6 +83,7 @@ enum TargetSelectionConstraintWire {
         comparator: Comparator,
         value: QuantityExpr,
     },
+    OnePerCardType,
 }
 
 impl From<TargetSelectionConstraintWire> for TargetSelectionConstraint {
@@ -102,6 +108,7 @@ impl From<TargetSelectionConstraintWire> for TargetSelectionConstraint {
                 comparator,
                 value,
             },
+            TargetSelectionConstraintWire::OnePerCardType => Self::OnePerCardType,
         }
     }
 }

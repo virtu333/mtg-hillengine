@@ -137,7 +137,7 @@ Pit of Offerings	supported		4c-control
 Pompous Battlemage	supported		izzet-prowess
 Practiced Offense	supported		azorius-momo boros-momo selesnya-aggro
 Prismari Charm	supported		izzet-spellementals
-Pyrrhic Strike	fixed	'choose both instead' allowed one mode; blight is now asked before modes (CR 700.2, 601.2b). team_meta_triage.rs pyrrhic_strike_*	azorius-momo lifegain
+Pyrrhic Strike	fixed	'choose both instead' allowed one mode; blight is now asked before modes, and not offered when both modes can't be chosen (CR 700.2, 601.2b). team_meta_triage.rs pyrrhic_strike_*	azorius-momo lifegain
 Q, Stacking the Deck	gap	the granted 'create a copy of this card. You may cast the copy' ability isn't parsed	jund-sacrifice
 Quantum Riddler	supported		azorius-momo
 Quark's Bar	supported		mono-red-aggro
@@ -158,7 +158,7 @@ Sapling Nursery	supported		mono-green-landfall selesnya-landfall
 Sazh's Chocobo	supported		mono-green-landfall selesnya-landfall
 Seam Rip	supported		azorius-control azorius-momo boros-momo lifegain selesnya-aggro selesnya-landfall
 Sear	supported		4c-control izzet-mission mono-red-aggro
-Seasoned Cryomancer	gap	the reflexive 'tap up to that many target creatures and stun them' after discarding isn't parsed	dimir-reanimator
+Seasoned Cryomancer	fixed	the reflexive 'tap up to that many target creatures and stun them' after discarding wasn't parsed; 'that many' counts nonland discards (CR 603.12). team_meta_triage.rs seasoned_cryomancer_*	dimir-reanimator
 Secret Identity	supported		izzet-prowess
 Shattered Sanctum	supported		4c-control
 Sheltered by Ghosts	supported		boros-momo lifegain selesnya-aggro selesnya-landfall
@@ -213,7 +213,7 @@ Together as One	supported		4c-control
 Torch the Tower	supported		boros-momo izzet-mission jund-sacrifice mono-red-aggro
 Torpor Orb	supported		dimir-control
 Traumatic Critique	supported		izzet-mission izzet-spellementals
-Uldaros Theorix	gap	'up to one card of each card type' is read as one card, and from any graveyard	dimir-reanimator
+Uldaros Theorix	fixed	'up to one card of each card type' was one card, and the copy cast wasn't parsed; now one per card type and free copies with total mana value 6 or less (CR 707.12, 608.2d). team_meta_triage.rs uldaros_theorix_*	dimir-reanimator
 Umbral Collar Zealot	supported		jund-sacrifice
 Undercity Sewers	supported		dimir-control dimir-reanimator
 Vengeful Tracker	supported		mono-red-aggro

@@ -67,10 +67,10 @@ use super::lower::{
     normalize_exile_until_hit_bottom_cleanup, normalize_linked_exile_cast_bottom_cleanup,
     order_source_damage_prevention_disabled_before_its_damage,
     parse_controlled_by_different_players_target_constraint,
-    parse_controlled_by_same_player_target_constraint, parse_same_zone_owner_target_constraint,
-    parse_total_target_constraint, patch_choose_from_zone_counter_continuation_target,
-    patch_population_head_tap_anaphor, patch_self_ref_head_tap_anaphor,
-    rebind_revealed_card_type_pronoun_to_moved_object,
+    parse_controlled_by_same_player_target_constraint, parse_one_per_card_type_target_constraint,
+    parse_same_zone_owner_target_constraint, parse_total_target_constraint,
+    patch_choose_from_zone_counter_continuation_target, patch_population_head_tap_anaphor,
+    patch_self_ref_head_tap_anaphor, rebind_revealed_card_type_pronoun_to_moved_object,
     rebind_zone_changed_this_way_pronoun_to_moved_object, relink_gated_token_referent_consumers,
     relink_gated_tracked_set_consumers, resolve_populated_token_anaphors,
     resolve_populated_unsuspect_anaphors, resolve_those_tokens_anaphors,
@@ -4353,9 +4353,17 @@ pub(crate) fn assemble_effect_chain_with_provenance(
                     ..
                 }
         ) {
-            if let Some(spec) =
-                extract_exact_target_multi_target(clause_ir.source.fragment().unwrap_or_default())
-            {
+            let fragment = clause_ir.source.fragment().unwrap_or_default();
+            // CR 115.1 + CR 601.2c: "up to one target ... of each card type" is
+            // one slot per card type; the clause pass already widened the
+            // count, so the text's "up to one" must not narrow it back.
+            let per_card_type_spec = clause_ir
+                .multi_target
+                .as_ref()
+                .filter(|_| parse_one_per_card_type_target_constraint(fragment).is_some());
+            if let Some(spec) = per_card_type_spec {
+                def = def.multi_target(spec.clone());
+            } else if let Some(spec) = extract_exact_target_multi_target(fragment) {
                 def = def.multi_target(spec);
             } else if let Some(spec) =
                 extract_bounded_target_multi_target(clause_ir.source.fragment().unwrap_or_default())
@@ -4423,9 +4431,24 @@ pub(crate) fn assemble_effect_chain_with_provenance(
         {
             def = def.target_constraint(constraint);
         }
+        // A copy cast that owns its total-mana-value bound chooses at
+        // resolution (CR 608.2d); it has no targets to constrain.
+        let total_bound_is_resolution_choice = matches!(
+            &*def.effect,
+            Effect::CastCopyOfCard {
+                constraint: Some(_),
+                ..
+            }
+        );
         if let Some(constraint) =
             parse_total_target_constraint(clause_ir.source.fragment().unwrap_or_default())
+                .filter(|_| !total_bound_is_resolution_choice)
         {
+            def = def.target_constraint(constraint);
+        }
+        if let Some(constraint) = parse_one_per_card_type_target_constraint(
+            clause_ir.source.fragment().unwrap_or_default(),
+        ) {
             def = def.target_constraint(constraint);
         }
         // CR 601.2d: Propagate distribute flag.

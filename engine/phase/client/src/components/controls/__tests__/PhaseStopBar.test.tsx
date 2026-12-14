@@ -107,6 +107,25 @@ describe("PhaseStopBar", () => {
     ).toBeInTheDocument();
   });
 
+  it("gives the editor's tiles tap areas that never overlap a neighbour's", () => {
+    // A tap 3px inside Declare attackers once set the Declare blockers stop on a
+    // touch tablet: the 9px-per-side tap areas sat 4px apart. Each tap area may
+    // reach at most halfway into the gap beside it, and the current tile keeps
+    // its width so the gaps don't shift.
+    useGameStore.setState({ gameState: buildGameState({ phase: "DeclareAttackers" }) });
+    render(<PhaseStopEditor />);
+    const tiles = screen.getAllByRole("button", { name: /^Phase stop:/ });
+    expect(tiles).toHaveLength(22);
+    for (const tile of tiles) {
+      expect(tile).toHaveClass("w-7", "before:-inset-x-[2px]", "touch-tablet:before:-inset-x-[6px]");
+      expect(tile.className).not.toMatch(/(^|\s)(touch-tablet:)?before:-inset-\[/);
+      expect(tile.textContent).toBe("");
+    }
+    for (const row of new Set(tiles.map((tile) => tile.parentElement!))) {
+      expect(row).toHaveClass("gap-1", "touch-tablet:gap-[12px]");
+    }
+  });
+
   it("names only the current step and widens only its tile", () => {
     // Layout B: the current tile carries its short step name; every other tile
     // keeps the 32px box. `data-phase-current` is still the single marker the

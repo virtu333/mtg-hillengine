@@ -154,6 +154,23 @@ describe('engine ingest', () => {
     expect((await call('POST', '/api/ingest/match', { ...base, recordId: 'x' })).json.counts).toBe(true);
     expect((await call('POST', '/api/ingest/match', { ...base, recordId: 'y', usedManualMode: true })).json.counts).toBe(false);
   });
+  it('a concession between games decides the match, not the game score', async () => {
+    const { ours, theirs, controlled } = await setup();
+    // Sam wins game 1, then concedes the match while sideboarding.
+    const rec = { engine: { name: 'phase-rs', version: '0.1' }, recordId: 'c1', complete: true, sessionId: controlled.id, seats: [{ player: 'Sam', deckVersionId: ours.version.id }, { player: 'Ana', deckVersionId: theirs.version.id }], games: [{ onPlay: 0, winner: 0 }], matchWinner: 1 };
+    const r = await call('POST', '/api/ingest/match', rec);
+    expect(r.status).toBe(201);
+    const m = (await call('GET', `/api/matches?sessionId=${controlled.id}`)).json.find((x: any) => x.id === r.json.matchId);
+    expect(m.winner).toBe('b');
+    expect(m.games).toHaveLength(1);
+    const matrix = (await call('GET', '/api/analytics/matrix')).json;
+    const cell = matrix.rows.find((row: any) => row.deck.id === ours.deck.id).cells[theirs.deck.id];
+    expect(cell.matches).toEqual({ w: 0, l: 1, d: 0 });
+    expect((await call('POST', '/api/ingest/match', { ...rec, recordId: 'c2', matchWinner: 2 })).status).toBe(400);
+    // Someone corrects the record: clearing the winner lets the games decide.
+    expect((await call('PATCH', `/api/matches/${m.id}`, { winner: 'x' })).status).toBe(400);
+    expect((await call('PATCH', `/api/matches/${m.id}`, { winner: null })).json.winner).toBeUndefined();
+  });
   it('rejects malformed records with reasons', async () => {
     const r = await call('POST', '/api/ingest/match', { engine: {}, seats: [] });
     expect(r.status).toBe(400);
