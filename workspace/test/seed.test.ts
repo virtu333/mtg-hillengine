@@ -43,12 +43,12 @@ describe('starting decks', () => {
 
   it('fills a list-less deck registered by match logging, and keeps a deck that already has a list', () => {
     const store = new Store(':memory:');
-    store.put('decks', { id: 'g', name: 'golgari', format: 'standard', kind: 'gauntlet', createdAt: '' });
+    store.put('decks', { id: 'g', name: 'golgari', format: 'standard', kind: 'ours', createdAt: '' });
     store.put('decks', { id: 'i', name: 'Izzet Tempo', format: 'standard', kind: 'ours', createdAt: '' });
     store.put('versions', { id: 'v', deckId: 'i', number: 1, hash: 'x', main: [], side: [], notes: '', source: 'edit', createdAt: '' });
     const r = seedDecks(store, cards, manifest())!;
     expect(r).toMatchObject({ added: [], listed: ['Golgari'], skipped: ['Izzet Tempo'] });
-    expect(store.get<any>('decks', 'g')).toMatchObject({ name: 'golgari', fieldShare: 0.1 });
+    expect(store.get<any>('decks', 'g')).toMatchObject({ name: 'golgari', kind: 'ours', fieldShare: 0.1 });
     expect(store.all<any>('versions').filter((v) => v.deckId === 'g')).toHaveLength(1);
     expect(store.all<any>('versions').filter((v) => v.deckId === 'i')).toHaveLength(1);
   });

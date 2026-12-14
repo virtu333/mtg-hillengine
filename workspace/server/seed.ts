@@ -58,8 +58,8 @@ export function seedDecks(store: Store, cards: CardIndex, manifestFile: string):
       if (existing.length) {
         const empty = existing.length === 1 && !versions.some((v) => v.deckId === existing[0].id) ? existing[0] : undefined;
         if (empty) {
-          // A placeholder from match logging: give it the list, and the seed's type and share if it had none.
-          store.put('decks', { ...empty, kind: s.kind, fieldShare: empty.fieldShare ?? s.fieldShare });
+          // A placeholder from match logging: give it the list, and the seed's share if it had none. Its type stays.
+          if (empty.fieldShare === undefined) store.put('decks', { ...empty, fieldShare: s.fieldShare });
           store.put('versions', version(empty.id));
           result.listed.push(s.name);
         } else {
