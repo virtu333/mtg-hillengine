@@ -1,0 +1,31 @@
+# Ninjutsu puts its own card onto the battlefield as the ability resolves
+# (CR 702.49c), so a legendary permanent with ninjutsu can meet its namesake
+# there and the legend rule asks which to keep (CR 704.5j).
+
+scenario "a second Kaito by ninjutsu meets the legend rule: keep the new one" {
+  battlefield A: "Kaito, Bane of Nightmares" with 4 loyalty, "Llanowar Elves", "Island", "Swamp", "Forest"
+  hand A: "Kaito, Bane of Nightmares"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Llanowar Elves"
+  turn 1 declare_blockers A: activate "Kaito, Bane of Nightmares" sacrificing "Llanowar Elves"
+  turn 1 A: keep newest "Kaito, Bane of Nightmares"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Kaito, Bane of Nightmares"
+  assert graveyard A contains "Kaito, Bane of Nightmares"
+  assert hand A contains "Llanowar Elves"
+}
+
+scenario "a second Kaito by ninjutsu meets the legend rule: keep the old one" {
+  battlefield A: "Kaito, Bane of Nightmares" with 4 loyalty, "Llanowar Elves", "Island", "Swamp", "Forest"
+  hand A: "Kaito, Bane of Nightmares"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Llanowar Elves"
+  turn 1 declare_blockers A: activate "Kaito, Bane of Nightmares" sacrificing "Llanowar Elves"
+  turn 1 A: keep oldest "Kaito, Bane of Nightmares"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Kaito, Bane of Nightmares"
+  assert graveyard A contains "Kaito, Bane of Nightmares"
+  assert counters "Kaito, Bane of Nightmares" loyalty 4
+}

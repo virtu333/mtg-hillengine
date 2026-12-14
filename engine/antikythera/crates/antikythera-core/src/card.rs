@@ -19057,6 +19057,10 @@ impl CardPool {
                 Effect::ReturnToBattlefield { .. }
                 | Effect::CreateTokenCopy { .. }
                 | Effect::BecomeCopy { .. } => true,
+                // Ninjutsu puts its own card onto the battlefield as the
+                // ability resolves (CR 702.49c): a legendary Ninja can meet
+                // its namesake there (Kaito, Bane of Nightmares).
+                Effect::EnterAttacking => true,
                 // A legendary token can meet its namesake (CR 704.5j).
                 Effect::CreateToken { token, .. } => self
                     .defs
