@@ -123,8 +123,14 @@ pub enum Action {
     Play(String),
     Cast {
         name: String,
-        /// `from graveyard`: cast with flashback (CR 702.34).
+        /// `from graveyard`: cast with flashback (CR 702.34), or by a
+        /// permission to play the card ("You may play that card this
+        /// turn.") where one lets it be cast for its mana cost.
         from_graveyard: bool,
+        /// `from graveyard flashback`: with flashback (or escape) even
+        /// where such a permission lets it be cast for its mana cost
+        /// (`Choice::CastGraveyardWay`).
+        flashback: bool,
         /// `kicked`: pay the kicker (CR 702.33).
         kicked: bool,
         /// `mode N` (1-based) for a modal spell.

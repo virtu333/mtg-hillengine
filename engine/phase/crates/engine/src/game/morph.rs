@@ -1273,6 +1273,12 @@ pub fn turn_face_up(
         incarnation,
         zone: Some(Zone::Battlefield),
     });
+    // CR 702.37e + CR 603.4: "you turned a permanent face up this turn".
+    crate::game::effects::record_player_action_this_turn(
+        state,
+        player,
+        crate::types::events::PlayerActionKind::TurnedFaceUp,
+    );
 
     Ok(())
 }

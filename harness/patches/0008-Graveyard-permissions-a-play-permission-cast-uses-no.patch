@@ -1,0 +1,104 @@
+From 7694834a240948472bacd36f2c7905774561d685 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 14 Dec 2026 10:18:28 +0000
+Subject: [PATCH] Graveyard permissions: a play-permission cast uses no other
+ permission; runner flashback
+
+- cast_way.rs: a Choice::Cast by a "play that card this turn"
+  permission (grave_play_way) no longer takes the rider or the
+  once-per-turn use of another graveyard permission that also covers
+  the card (Muldrotha, Tomb of Aclazotz), CR 601.3.
+- Scenario runner: `from graveyard flashback` on a card a play
+  permission covers always means CastGraveyardWay, so an `illegal`
+  line can assert that flashback is unpayable while the permission
+  cast is legal.
+- Two scenarios in mill-and-play.scn.
+
+Found by independent review of PR 48.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Cq2DnpCQkpmdH8cmV1L94q
+---
+ .../antikythera-core/src/engine/cast_way.rs   |  5 ++++
+ crates/antikythera-scenario/src/run.rs        |  9 +++++-
+ scenarios/m5/mill-and-play.scn                | 29 +++++++++++++++++++
+ 3 files changed, 42 insertions(+), 1 deletion(-)
+
+diff --git a/crates/antikythera-core/src/engine/cast_way.rs b/crates/antikythera-core/src/engine/cast_way.rs
+index 22551ee0..b4cb9781 100644
+--- a/crates/antikythera-core/src/engine/cast_way.rs
++++ b/crates/antikythera-core/src/engine/cast_way.rs
+@@ -458,8 +458,13 @@ impl GameState {
+         };
+         // CR 601.3: the rider of the permission it is cast by (its added
+         // cost, a finality counter), kept for payment and resolution.
++        // A cast by a play permission ("you may play that card this turn",
++        // `grave_play_way`) is by that permission, not by another one that
++        // also covers the card (Muldrotha): it uses none of theirs.
++        let by_play_permission = matches!(*choice, Choice::Cast(_)) && self.grave_play_way(player, way.card).is_some();
+         let rider = if way.alt == AltCast::None
+             && !way.flashback
++            && !by_play_permission
+             && way.face.is_none()
+             && self.objects[way.card].zone == Zone::Graveyard
+             && self.card_grants_live()
+diff --git a/crates/antikythera-scenario/src/run.rs b/crates/antikythera-scenario/src/run.rs
+index 9a843b51..c36e8081 100644
+--- a/crates/antikythera-scenario/src/run.rs
++++ b/crates/antikythera-scenario/src/run.rs
+@@ -1550,7 +1550,14 @@ impl Runner {
+                             // `from graveyard flashback`: its own way, where
+                             // a permission to play it makes `Cast` the cast
+                             // for its mana cost.
+-                            if *flashback && d.options.contains(&Choice::CastGraveyardWay(id)) {
++                            // With a permission on the card, `Cast` is the
++                            // permission's cast, so `flashback` must mean
++                            // the other option even when it isn't offered
++                            // (an `illegal` line asserts exactly that).
++                            let permitted = self.state().exile_casts.as_ref().is_some_and(|e| {
++                                e.playable.iter().any(|pe| pe.card == id && pe.player == d.player)
++                            });
++                            if *flashback && (permitted || d.options.contains(&Choice::CastGraveyardWay(id))) {
+                                 Choice::CastGraveyardWay(id)
+                             } else {
+                                 Choice::Cast(id)
+diff --git a/scenarios/m5/mill-and-play.scn b/scenarios/m5/mill-and-play.scn
+index e8a584dc..74d6bc43 100644
+--- a/scenarios/m5/mill-and-play.scn
++++ b/scenarios/m5/mill-and-play.scn
+@@ -123,3 +123,32 @@ scenario "A Think Twice not milled by Tablet of Discovery is cast with flashback
+   assert exile A contains "Think Twice"
+   assert hand A count 1
+ }
++
++scenario "Tablet: flashback unpayable is illegal while the permission cast is legal" {
++  battlefield A: 3 "Mountain", 2 "Island"
++  hand A: "Tablet of Discovery", "Shock"
++  library A: "Think Twice", 10 "Island"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Tablet of Discovery"
++  turn 1 A: wait
++  turn 1 A: cast "Shock" targeting player B
++  turn 1 A: wait
++  illegal turn 1 A: cast "Think Twice" from graveyard flashback
++  run_to turn 1 postcombat_main
++  assert graveyard A contains "Think Twice"
++}
++
++scenario "Mill-and-play cast by the Ark permission leaves Muldrotha's use free" {
++  battlefield A: "Muldrotha, the Gravetide", "Ark of Hunger", 3 "Forest"
++  graveyard A: "Llanowar Elves"
++  library A: "Grizzly Bears", 5 "Island"
++  start turn 1 A precombat_main
++  turn 1 A: activate "Ark of Hunger"
++  turn 1 A: wait
++  turn 1 A: cast "Grizzly Bears" from graveyard
++  turn 1 A: wait
++  turn 1 A: cast "Llanowar Elves" from graveyard
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Llanowar Elves"
++  assert battlefield A contains "Grizzly Bears"
++}
+-- 
+2.43.0
+
