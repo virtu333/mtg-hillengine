@@ -1,0 +1,827 @@
+From b6559cefa63e52993d84df8c61965136547b904b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 14 Dec 2026 09:25:43 +0000
+Subject: [PATCH] Graveyard play permissions, harmonize X, ninjutsu legends:
+ fix crashes
+
+Three faults random and greedy agents hit ("cast was offered only when
+payable", "choice KeepLegend does not fit flow Priority"):
+
+- A graveyard card with its own flashback that a "you may play that
+  card this turn" permission covers (Think Twice milled by Tablet of
+  Discovery) was offered for its mana cost but always cast with
+  flashback, so payment panicked when only the mana cost was payable.
+  CR 601.3 and 702.34a: cast by the permission it goes to the graveyard
+  as it resolves; flashback is the player's choice. `Choice::Cast` of
+  such a card is now the permission's cast (`grave_play_way`: its mana
+  cost, or free, life or waterbending as the permission says), and its
+  own way from the graveyard (flashback, escape, mayhem, a granted
+  flashback or jump-start) is a new `Choice::CastGraveyardWay`, offered
+  beside it when payable. Without a permission `Choice::Cast` is that
+  way as before. The offer and the cast share `playable_open` (the
+  permission's duration and condition). A milled card without flashback
+  is no longer cast as `AltCast::Escape`.
+- Harmonize with {X} (Nature's Rhythm tapping Troyan, Gutsy Explorer):
+  `x_options` let payment activate the tapped creature's restricted
+  mana ability, so X was offered too high. The creature is now gone
+  for the plan (`payable_spending_gone`), as in the offer.
+- Ninjutsu putting a legend onto the battlefield beside its namesake
+  (Kaito, Bane of Nightmares): `EnterAttacking` wasn't counted as
+  putting a permanent onto the battlefield, so no snapshot was taken
+  and the legend rule's question came back as a priority choice.
+  Ninjutsu, a whole graveyard returned, flicker, craft, meld and the
+  like now count (`CardPool::ability_enters`).
+
+Scenarios: `from graveyard flashback` picks `CastGraveyardWay`. Adds 5
+scenarios to scenarios/m5/mill-and-play.scn, 2 to harmonize.scn and 2
+to keywords3.scn. KNOWN-ISSUES loses the Think Twice entry.
+
+Claude-Session: https://claude.ai/code/session_01Cq2DnpCQkpmdH8cmV1L94q
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ KNOWN-ISSUES.md                               |   7 -
+ crates/antikythera-core/src/card.rs           |  13 +-
+ crates/antikythera-core/src/decision.rs       |   9 ++
+ .../antikythera-core/src/engine/cast_way.rs   |  78 ++++++++++-
+ crates/antikythera-core/src/engine/casting.rs | 122 +++++++++++-------
+ .../src/engine/casting/grants.rs              |  13 +-
+ crates/antikythera-core/src/engine/mod.rs     |   1 +
+ crates/antikythera-core/src/state.rs          |   1 +
+ crates/antikythera-py/src/encode.rs           |   2 +
+ crates/antikythera-scenario/SYNTAX.md         |   2 +-
+ crates/antikythera-scenario/src/ast.rs        |   8 +-
+ crates/antikythera-scenario/src/parse.rs      |   7 +
+ crates/antikythera-scenario/src/run.rs        |  24 +++-
+ scenarios/m5/harmonize.scn                    |  22 ++++
+ scenarios/m5/keywords3.scn                    |  28 ++++
+ scenarios/m5/mill-and-play.scn                |  76 +++++++++++
+ 16 files changed, 349 insertions(+), 64 deletions(-)
+
+diff --git a/KNOWN-ISSUES.md b/KNOWN-ISSUES.md
+index 9f3c7595..77e1e859 100644
+--- a/KNOWN-ISSUES.md
++++ b/KNOWN-ISSUES.md
+@@ -932,13 +932,6 @@ wrong thing in some case.
+   graveyard is fixed (Dig Through Time under Lier). A fix costs every
+   offer as if the card had left its zone, which is the priority
+   listing's hot path.
+-- **A graveyard card with its own flashback that a "you may play that
+-  card this turn" permission covers** (Think Twice milled by Tablet of
+-  Discovery) is offered for its mana cost (the permission) but always
+-  cast with flashback (`cast_way_of`), so with only the mana cost
+-  payable payment panics ("cast was offered only when payable"). Right:
+-  either way, as the player chooses (CR 601.3). Random-agent matches with
+-  Tablet of Discovery and Think Twice hit it a few times per 4,000.
+ - **Life a spell's costs pay and life its mana abilities pay** are
+   combined in the offer for additional, alternative and warp costs
+   (Bitter Triumph with Great Hall of the Biblioplex or Starting Town at
+diff --git a/crates/antikythera-core/src/card.rs b/crates/antikythera-core/src/card.rs
+index 3f67999b..71a1ec8f 100644
+--- a/crates/antikythera-core/src/card.rs
++++ b/crates/antikythera-core/src/card.rs
+@@ -19054,9 +19054,20 @@ impl CardPool {
+             match e {
+                 // What a permanent becomes a copy of may be legendary too
+                 // (Mirage Mirror copying a legend its controller has).
++                // A card put onto the battlefield without a choice to ask
++                // (ninjutsu's, CR 702.49a; a whole graveyard's; a flicker,
++                // craft, meld) can meet its namesake (CR 704.5j) or a
++                // replacement as it enters.
+                 Effect::ReturnToBattlefield { .. }
+                 | Effect::CreateTokenCopy { .. }
+-                | Effect::BecomeCopy { .. } => true,
++                | Effect::BecomeCopy { .. }
++                | Effect::EnterAttacking
++                | Effect::GraveyardToBattlefield { .. }
++                | Effect::FlickerWith { .. }
++                | Effect::ReturnTransformed
++                | Effect::ReturnFaceDownTurnUp { .. }
++                | Effect::RevealPutCreature { .. }
++                | Effect::Meld { .. } => true,
+                 // A legendary token can meet its namesake (CR 704.5j).
+                 Effect::CreateToken { token, .. } => self
+                     .defs
+diff --git a/crates/antikythera-core/src/decision.rs b/crates/antikythera-core/src/decision.rs
+index 3455a6bf..75af0b8a 100644
+--- a/crates/antikythera-core/src/decision.rs
++++ b/crates/antikythera-core/src/decision.rs
+@@ -281,6 +281,12 @@ pub enum Choice {
+     /// Cast a card transformed from the graveyard for its disturb cost
+     /// (CR 702.146a).
+     CastDisturb(ObjId),
++    /// Cast a card from the graveyard by a way of its own (flashback,
++    /// escape, mayhem, or one a permanent gives it; CR 702.34a, 702.138a)
++    /// where a permission to play the card ("You may play that card this
++    /// turn.") makes `Cast` the cast for its mana cost (CR 601.3).
++    /// Otherwise `Cast` is that way.
++    CastGraveyardWay(ObjId),
+     /// Suspend a card from hand (CR 702.62a), a special action.
+     Suspend(ObjId),
+     /// Foretell a card from hand (CR 702.143a), a special action.
+@@ -440,6 +446,9 @@ impl Choice {
+             Choice::CastOverload(id) => format!("cast {} for its overload cost", name(id)),
+             Choice::CastAwaken(id) => format!("cast {} for its awaken cost", name(id)),
+             Choice::CastDisturb(id) => format!("cast {} for its disturb cost", name(id)),
++            Choice::CastGraveyardWay(id) => {
++                format!("cast {} by its own way from the graveyard", name(id))
++            }
+             Choice::Suspend(id) => format!("suspend {}", name(id)),
+             Choice::Foretell(id) => format!("foretell {}", name(id)),
+             Choice::Plot(id) => format!("plot {}", name(id)),
+diff --git a/crates/antikythera-core/src/engine/cast_way.rs b/crates/antikythera-core/src/engine/cast_way.rs
+index 5a76c576..22551ee0 100644
+--- a/crates/antikythera-core/src/engine/cast_way.rs
++++ b/crates/antikythera-core/src/engine/cast_way.rs
+@@ -126,7 +126,8 @@ impl GameState {
+                 }
+                 .face(main.faces.get(usize::from(face)).copied())
+             }
+-            Choice::Cast(id) => self.cast_way_of(player, id),
++            Choice::Cast(id) => self.cast_way_of(player, id, false),
++            Choice::CastGraveyardWay(id) => self.cast_way_of(player, id, true),
+             _ => return None,
+         })
+     }
+@@ -137,9 +138,69 @@ impl GameState {
+         def.flashback.is_none() && self.granted_flashback_free.contains(&id)
+     }
+ 
+-    /// The way `Choice::Cast` casts `id`, from where it is.
++    /// The alternative a permission to play the graveyard card `id`
++    /// ("Mill a card. You may play that card this turn.", CR 601.3) casts
++    /// it with: its mana cost (`AltCast::None`), or none, or life, as the
++    /// permission says. `None` if no such permission lets `player` cast
++    /// it as the whole card now (`Choice::Cast` is then its own way from
++    /// the graveyard: flashback, escape, mayhem).
++    pub(super) fn grave_play_way(&self, player: PlayerId, id: ObjId) -> Option<AltCast> {
++        let e = self.exile_casts.as_ref()?;
++        let o = self.objects.get(id)?;
++        if o.zone != Zone::Graveyard {
++            return None;
++        }
++        let def = self.pool.get(o.def);
++        // A land is played; a split card is cast as a half
++        // (`Choice::CastFace`).
++        if def.is_land() || def.layout == crate::card::Layout::Split {
++            return None;
++        }
++        let open: smallvec::SmallVec<[&crate::state::PlayableExile; 2]> = e
++            .playable
++            .iter()
++            // "you may cast it from your graveyard as an Adventure": only
++            // that half.
++            .filter(|pe| pe.card == id && !pe.adventure && self.playable_open(player, pe))
++            .collect();
++        if open.is_empty() {
++            return None;
++        }
++        // As from exile (`cast_way_of`): without paying its mana cost if
++        // any permission says so, then for life, then by waterbending.
++        Some(
++            if open
++                .iter()
++                .any(|pe| pe.free || (pe.rider.free_equipment && def.is_equipment()))
++            {
++                AltCast::Free
++            } else if open.iter().any(|pe| pe.rider.life) {
++                AltCast::PayLife
++            } else if open.iter().any(|pe| pe.rider.waterbend) {
++                AltCast::Waterbend
++            } else {
++                AltCast::None
++            },
++        )
++    }
++
++    /// The option casting the graveyard card `id` by a way of its own
++    /// (flashback, escape, mayhem, one a permanent gives it): `Cast`,
++    /// unless a permission to play the card makes `Cast` the cast for its
++    /// mana cost (`grave_play_way`, CR 702.34a: flashback is a choice).
++    pub(super) fn grave_way_choice(&self, player: PlayerId, id: ObjId) -> Choice {
++        if self.exile_casts.is_some() && self.grave_play_way(player, id).is_some() {
++            Choice::CastGraveyardWay(id)
++        } else {
++            Choice::Cast(id)
++        }
++    }
++
++    /// The way `Choice::Cast` casts `id`, from where it is;
++    /// `Choice::CastGraveyardWay` (`own`) the graveyard card by its own
++    /// way, though a permission lets it be played.
+     #[allow(clippy::too_many_lines)] // one arm per way
+-    fn cast_way_of(&self, player: PlayerId, id: ObjId) -> CastWay {
++    fn cast_way_of(&self, player: PlayerId, id: ObjId, own: bool) -> CastWay {
+         let o = &self.objects[id];
+         // CR 702.127a: a split card in the graveyard is cast as its
+         // aftermath half, and exiled as it leaves the stack (as with
+@@ -153,6 +214,17 @@ impl GameState {
+             }
+             .face(self.pool.get(o.def).faces.get(usize::from(i)).copied());
+         }
++        // CR 601.3, 702.34a: a card a permission lets its player play
++        // ("You may play that card this turn.") is cast as the permission
++        // says, put into the graveyard as it resolves; flashback, escape,
++        // and the like are the player's choice (`CastGraveyardWay`).
++        if !own
++            && o.zone == Zone::Graveyard
++            && self.exile_casts.is_some()
++            && let Some(alt) = self.grave_play_way(player, id)
++        {
++            return CastWay::new(id, alt);
++        }
+         // "If you cast a spell this way, pay life equal to its mana value
+         // rather than pay its mana cost." (CR 118.9): only when no
+         // permission to play the top card lets it be cast for its mana cost.
+diff --git a/crates/antikythera-core/src/engine/casting.rs b/crates/antikythera-core/src/engine/casting.rs
+index a7ec5396..493b9a45 100644
+--- a/crates/antikythera-core/src/engine/casting.rs
++++ b/crates/antikythera-core/src/engine/casting.rs
+@@ -383,45 +383,7 @@ impl GameState {
+                 let Some(o) = self.objects.get(pe.card) else {
+                     continue;
+                 };
+-                // CR 702.185a: a warped card, not until a later turn.
+-                // A graveyard card a target permission names ("You may
+-                // cast target ... card from your graveyard this turn").
+-                if pe.player != p
+-                    || !matches!(o.zone, Zone::Exile | Zone::Graveyard)
+-                    || pe.own_ends == crate::state::WARP_LATER
+-                {
+-                    continue;
+-                }
+-                // "for as long as you control Lightning".
+-                if pe.until == crate::card::PlayUntil::WhileYouControlSource
+-                    && !self
+-                        .objects
+-                        .get(pe.source)
+-                        .is_some_and(|s| s.zone == Zone::Battlefield && s.controller == p)
+-                {
+-                    continue;
+-                }
+-                // "... during your turn".
+-                if pe.rider.your_turn && self.active_player != p {
+-                    continue;
+-                }
+-                // "During your next turn, you may play that card.".
+-                if pe.until == crate::card::PlayUntil::DuringYourNextTurn
+-                    && (self.active_player != p || pe.own_ends != 1)
+-                {
+-                    continue;
+-                }
+-                // "During any turn you put a lore counter on this Saga".
+-                if pe.until == crate::card::PlayUntil::LoreCounterTurns
+-                    && !self.lore_put_this_turn.contains(&pe.source)
+-                {
+-                    continue;
+-                }
+-                // "you may play it if you control a Kavu": judged now; "if
+-                // it's an instant or sorcery spell" is about the card.
+-                if let Some(c) = pe.cond
+-                    && !self.condition_for(self.pool.condition(c), p, pe.source, Some(pe.card))
+-                {
++                if !self.playable_open(p, pe) {
+                     continue;
+                 }
+                 let def = self.pool.get(o.def);
+@@ -647,7 +609,10 @@ impl GameState {
+             let Some(o) = self.objects.get(*id) else {
+                 continue;
+             };
+-            if o.zone != Zone::Graveyard || o.owner != p || options.contains(&Choice::Cast(*id)) {
++            // `CastGraveyardWay` where a permission to play it offers
++            // `Cast` for its mana cost.
++            let choice = self.grave_way_choice(p, *id);
++            if o.zone != Zone::Graveyard || o.owner != p || options.contains(&choice) {
+                 continue;
+             }
+             let def = self.pool.get(o.def);
+@@ -659,7 +624,7 @@ impl GameState {
+                     self.castable(p, def, *id, sorcery_timing, &sources, &changers)
+                 }
+             {
+-                options.push(Choice::Cast(*id));
++                options.push(choice);
+             }
+         }
+         // "Creature cards in your graveyard gain \"You may cast this card
+@@ -833,7 +798,7 @@ impl GameState {
+                     if (def.escape.is_some() && self.escape_castable(p, *id, sorcery_timing))
+                         || (def.mayhem.is_some() && self.mayhem_castable(p, *id, sorcery_timing))
+                     {
+-                        options.push(Choice::Cast(*id));
++                        options.push(self.grave_way_choice(p, *id));
+                     }
+                     continue;
+                 }
+@@ -901,7 +866,7 @@ impl GameState {
+                     None => self.spell_targets_available(p, def, *id),
+                 };
+                 if targets_ok {
+-                    options.push(Choice::Cast(*id));
++                    options.push(self.grave_way_choice(p, *id));
+                 }
+             }
+         }
+@@ -916,6 +881,7 @@ impl GameState {
+             options.retain(|c| match c {
+                 Choice::PlayLand(id)
+                 | Choice::Cast(id)
++                | Choice::CastGraveyardWay(id)
+                 | Choice::CastEvoke(id)
+                 | Choice::CastDash(id)
+                 | Choice::CastFree(id)
+@@ -970,6 +936,7 @@ impl GameState {
+                         .is_some_and(|f| banned(*f))
+                 }),
+                 Choice::Cast(id)
++                | Choice::CastGraveyardWay(id)
+                 | Choice::CastEvoke(id)
+                 | Choice::CastDash(id)
+                 | Choice::CastFree(id)
+@@ -1022,6 +989,7 @@ impl GameState {
+                         !(hand && objects.get(*card).is_some_and(|o| o.zone == Zone::Hand))
+                     }
+                     Choice::Cast(id)
++                    | Choice::CastGraveyardWay(id)
+                     | Choice::CastEvoke(id)
+                     | Choice::CastDash(id)
+                     | Choice::CastFree(id)
+@@ -1048,6 +1016,7 @@ impl GameState {
+             options.retain(|c| match c {
+                 Choice::CastFace { card, face } => self.land_face(*card, *face).is_some(),
+                 Choice::Cast(_)
++                | Choice::CastGraveyardWay(_)
+                 | Choice::CastEvoke(_)
+                 | Choice::CastDash(_)
+                 | Choice::CastFree(_)
+@@ -1120,6 +1089,7 @@ impl GameState {
+             Choice::PlayLand(_) => !lands,
+             Choice::CastFace { card, face } if self.land_face(*card, *face).is_some() => !lands,
+             Choice::Cast(id)
++            | Choice::CastGraveyardWay(id)
+             | Choice::CastEvoke(id)
+             | Choice::CastDash(id)
+             | Choice::CastFree(id)
+@@ -8794,6 +8764,58 @@ impl GameState {
+             )
+     }
+ 
++    /// Whether the permission `pe` ("You may play that card this turn")
++    /// lets `p` play its card now: theirs, the card in exile or a
++    /// graveyard, and its duration and condition holding. The offer
++    /// (`priority_options`) and the cast (`grave_play_way`) both ask.
++    pub(super) fn playable_open(&self, p: PlayerId, pe: &crate::state::PlayableExile) -> bool {
++        let Some(o) = self.objects.get(pe.card) else {
++            return false;
++        };
++        // CR 702.185a: a warped card, not until a later turn.
++        // A graveyard card a target permission names ("You may
++        // cast target ... card from your graveyard this turn").
++        if pe.player != p
++            || !matches!(o.zone, Zone::Exile | Zone::Graveyard)
++            || pe.own_ends == crate::state::WARP_LATER
++        {
++            return false;
++        }
++        // "for as long as you control Lightning".
++        if pe.until == crate::card::PlayUntil::WhileYouControlSource
++            && !self
++                .objects
++                .get(pe.source)
++                .is_some_and(|s| s.zone == Zone::Battlefield && s.controller == p)
++        {
++            return false;
++        }
++        // "... during your turn".
++        if pe.rider.your_turn && self.active_player != p {
++            return false;
++        }
++        // "During your next turn, you may play that card.".
++        if pe.until == crate::card::PlayUntil::DuringYourNextTurn
++            && (self.active_player != p || pe.own_ends != 1)
++        {
++            return false;
++        }
++        // "During any turn you put a lore counter on this Saga".
++        if pe.until == crate::card::PlayUntil::LoreCounterTurns
++            && !self.lore_put_this_turn.contains(&pe.source)
++        {
++            return false;
++        }
++        // "you may play it if you control a Kavu": judged now; "if
++        // it's an instant or sorcery spell" is about the card.
++        if let Some(c) = pe.cond
++            && !self.condition_for(self.pool.condition(c), p, pe.source, Some(pe.card))
++        {
++            return false;
++        }
++        true
++    }
++
+     /// Remove up to `limit` counters from the permanent `id`, one at a
+     /// time, each of a kind its controller (`ctx.controller`) chooses
+     /// among those on it (only `only`, if given) (CR 122.8); with
+@@ -10818,6 +10840,17 @@ impl GameState {
+         // A spell's payment may activate restricted mana abilities
+         // (`payable_spending`).
+         let spend = ability.is_none().then_some(PayFor::Spell(spell));
++        // CR 702.180b: the creature chosen for harmonize is tapped before
++        // the mana is paid, so its mana abilities (Troyan, Gutsy
++        // Explorer's) can't pay for X; `spell_sources` leaves it out of
++        // the sources, and the abilities payment may activate leave it out
++        // too.
++        let harmonize_tapped: SmallVec<[ObjId; 1]> = self
++            .harmonized
++            .iter()
++            .filter(|(s, ..)| *s == spell)
++            .map(|h| h.1)
++            .collect();
+         let pays_at = |x: u32| {
+             let req = match ability {
+                 Some((source, a)) => self.activation_mana_x(source, a, x, caster),
+@@ -10857,13 +10890,14 @@ impl GameState {
+                     .tap_picks_where(caster, f, src, skip, x as usize, None, &sources, pays)
+                     .is_some_and(|picks| picks.len() == x as usize && pays(&picks));
+             }
+-            self.payable_spending(
++            self.payable_spending_gone(
+                 caster,
+                 &sources,
+                 &pool,
+                 &req,
+                 self.player(caster).life,
+                 exclude,
++                &harmonize_tapped,
+                 spend,
+             )
+         };
+diff --git a/crates/antikythera-core/src/engine/casting/grants.rs b/crates/antikythera-core/src/engine/casting/grants.rs
+index 62a122bc..242c7695 100644
+--- a/crates/antikythera-core/src/engine/casting/grants.rs
++++ b/crates/antikythera-core/src/engine/casting/grants.rs
+@@ -480,7 +480,11 @@ impl GameState {
+                 }
+                 continue;
+             }
+-            if options.contains(&Choice::Cast(id)) {
++            // A card a permission lets its player play (`Cast` for its
++            // mana cost) may still be cast by a way given to it
++            // (`CastGraveyardWay`).
++            let own = self.grave_way_choice(p, id);
++            if options.contains(&own) {
+                 continue;
+             }
+             // CR 702.190a: "You may cast creature spells from your
+@@ -506,7 +510,7 @@ impl GameState {
+                     changers,
+                 )
+             {
+-                options.push(Choice::Cast(id));
++                options.push(own);
+                 continue;
+             }
+             // CR 702.133a, 702.81a: jump-start or retrace, for its mana
+@@ -536,7 +540,7 @@ impl GameState {
+                     sources,
+                     changers,
+                 ) {
+-                    options.push(Choice::Cast(id));
++                    options.push(own);
+                 }
+                 continue;
+             }
+@@ -553,7 +557,7 @@ impl GameState {
+                     changers,
+                 )
+             {
+-                options.push(Choice::Cast(id));
++                options.push(own);
+                 continue;
+             }
+             // CR 601.3: "You may cast artifact spells from your graveyard
+@@ -571,6 +575,7 @@ impl GameState {
+                     sources,
+                     changers,
+                 )
++                && !options.contains(&Choice::Cast(id))
+             {
+                 options.push(Choice::Cast(id));
+             }
+diff --git a/crates/antikythera-core/src/engine/mod.rs b/crates/antikythera-core/src/engine/mod.rs
+index 028721a4..4f9b757b 100644
+--- a/crates/antikythera-core/src/engine/mod.rs
++++ b/crates/antikythera-core/src/engine/mod.rs
+@@ -2764,6 +2764,7 @@ impl GameState {
+                 | Choice::CastAlt(_)
+                 | Choice::CastFaceDown(_)
+                 | Choice::CastFace { .. }
++                | Choice::CastGraveyardWay(_)
+                 | Choice::Cast(_)),
+             ) => {
+                 self.cast_choice(player, &choice);
+diff --git a/crates/antikythera-core/src/state.rs b/crates/antikythera-core/src/state.rs
+index 89123096..e4ed2e9b 100644
+--- a/crates/antikythera-core/src/state.rs
++++ b/crates/antikythera-core/src/state.rs
+@@ -5825,6 +5825,7 @@ impl GameState {
+             }
+             Some(
+                 Choice::Cast(_)
++                | Choice::CastGraveyardWay(_)
+                 | Choice::CastEvoke(_)
+                 | Choice::CastDash(_)
+                 | Choice::CastFree(_)
+diff --git a/crates/antikythera-py/src/encode.rs b/crates/antikythera-py/src/encode.rs
+index 8ba3536e..c5f8fd5b 100644
+--- a/crates/antikythera-py/src/encode.rs
++++ b/crates/antikythera-py/src/encode.rs
+@@ -208,6 +208,7 @@ pub const fn choice_kind_index(c: &Choice) -> usize {
+         | Choice::CastOverload(_)
+         | Choice::CastAwaken(_)
+         | Choice::CastDisturb(_)
++        | Choice::CastGraveyardWay(_)
+         | Choice::CastMutate(_)
+         | Choice::CastHarmonize { .. } => 38,
+         Choice::CastBestow(_) => 39,
+@@ -432,6 +433,7 @@ pub fn option_features(state: &GameState, decision: &Decision, max: usize) -> (V
+             | Choice::CastOverload(id)
+             | Choice::CastAwaken(id)
+             | Choice::CastDisturb(id)
++            | Choice::CastGraveyardWay(id)
+             | Choice::CastHarmonize { card: id, .. }
+             | Choice::Suspend(id)
+             | Choice::Unlock { obj: id, .. }
+diff --git a/crates/antikythera-scenario/SYNTAX.md b/crates/antikythera-scenario/SYNTAX.md
+index 26478660..d9a91b58 100644
+--- a/crates/antikythera-scenario/SYNTAX.md
++++ b/crates/antikythera-scenario/SYNTAX.md
+@@ -75,7 +75,7 @@ game, with the scripted X).
+ | `unlock "Widow's Walk"` | `precombat_main` | Special action: unlock that locked door of a Room the player controls by paying its half's mana cost (CR 709.5e). |
+ | `suspend "X"`, `foretell "X"`, `plot "X"` | Special actions: suspend, foretell, or plot (CR 702.170a; as a sorcery, so it defaults to `precombat_main`) card X from the hand. `suspend "Fungal Behemoth" x 3` chooses X for "Suspend X" (CR 702.62a; unscripted, 1). A foretold or plotted card is then cast with `cast "X"` on a later turn. |
+ | `turn 3 upkeep A: cast "X" targeting ...` | A card cast by a trigger as it resolves (suspend, rebound, madness, cascade) is always cast when the trigger offers it; a scripted `cast "X"` there supplies its targets. A card in the graveyard that nothing offers to cast at priority waits for the effect that casts it ("you may cast target instant card from your graveyard without paying its mana cost"); a card chosen from the hand for such an effect is `choose "X"`. |
+-| `cast "Firebolt" from graveyard targeting player B` | `precombat_main` | Cast with flashback (CR 702.34) from the player's graveyard, for the flashback cost; the card is exiled as it leaves the stack. An Adventure half's name (`cast "Dread Whispers" from graveyard`) casts that half of the graveyard card, as a permission like "you may cast it from your graveyard as an Adventure" allows. |
++| `cast "Firebolt" from graveyard targeting player B` | `precombat_main` | Cast with flashback (CR 702.34) from the player's graveyard, for the flashback cost; the card is exiled as it leaves the stack. An Adventure half's name (`cast "Dread Whispers" from graveyard`) casts that half of the graveyard card, as a permission like "you may cast it from your graveyard as an Adventure" allows. A card a permission lets the player play ("Mill a card. You may play that card this turn.", Tablet of Discovery) is cast as the permission allows, for its mana cost, and goes to the graveyard (CR 601.3); `from graveyard flashback` casts it with flashback (or escape) instead (`Choice::CastGraveyardWay`). |
+ | `attack "X", "Y"` | `declare_attackers` | Several `attack` lines for the same turn combine into one declaration. `attack "X" at "Jace Beleren"` (or `at player B`) says what the creature attacks when the defender controls a planeswalker (CR 508.1a); unscripted, the player. `illegal attack "X" at "Jace Beleren"` attacks with X and checks it can't attack that planeswalker (a goaded creature, CR 701.15b). |
+ | `choose "Grizzly Bears"` (step `declare_attackers`) | `declare_attackers` | With banding (CR 702.22c), after attackers are declared each attacker with banding in turn leads a band: each `choose` adds the named attacker to the band being formed; unscripted (or `choose done`), the band is closed. A creature blocking one creature of a band blocks the band. |
+ | `block "Attacker" with "Blocker"` | `declare_blockers` | Several lines combine. The same attacker may be named twice to double-block it, and the same blocker twice for a creature that can block several attackers (CR 509.1a). |
+diff --git a/crates/antikythera-scenario/src/ast.rs b/crates/antikythera-scenario/src/ast.rs
+index 360d3439..9c8bff96 100644
+--- a/crates/antikythera-scenario/src/ast.rs
++++ b/crates/antikythera-scenario/src/ast.rs
+@@ -123,8 +123,14 @@ pub enum Action {
+     Play(String),
+     Cast {
+         name: String,
+-        /// `from graveyard`: cast with flashback (CR 702.34).
++        /// `from graveyard`: cast with flashback (CR 702.34), or by a
++        /// permission to play the card ("You may play that card this
++        /// turn.") where one lets it be cast for its mana cost.
+         from_graveyard: bool,
++        /// `from graveyard flashback`: with flashback (or escape) even
++        /// where such a permission lets it be cast for its mana cost
++        /// (`Choice::CastGraveyardWay`).
++        flashback: bool,
+         /// `kicked`: pay the kicker (CR 702.33).
+         kicked: bool,
+         /// `mode N` (1-based) for a modal spell.
+diff --git a/crates/antikythera-scenario/src/parse.rs b/crates/antikythera-scenario/src/parse.rs
+index d69afe73..21d067ab 100644
+--- a/crates/antikythera-scenario/src/parse.rs
++++ b/crates/antikythera-scenario/src/parse.rs
+@@ -564,6 +564,12 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
+             } else {
+                 false
+             };
++            let flashback = if from_graveyard && line.peek_ident("flashback") {
++                line.pos += 1;
++                true
++            } else {
++                false
++            };
+             let evoked = if line.peek_ident("evoked") {
+                 line.pos += 1;
+                 true
+@@ -775,6 +781,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
+                 Action::Cast {
+                     name,
+                     from_graveyard,
++                    flashback,
+                     evoked,
+                     dashed,
+                     warped,
+diff --git a/crates/antikythera-scenario/src/run.rs b/crates/antikythera-scenario/src/run.rs
+index 6a97dce4..9a843b51 100644
+--- a/crates/antikythera-scenario/src/run.rs
++++ b/crates/antikythera-scenario/src/run.rs
+@@ -1454,6 +1454,7 @@ impl Runner {
+                 Action::Cast {
+                     name,
+                     from_graveyard,
++                    flashback,
+                     kicked,
+                     targets,
+                     mode,
+@@ -1542,9 +1543,18 @@ impl Runner {
+                     } else if *from_graveyard {
+                         // An Adventure half named from the graveyard ("you
+                         // may cast it from your graveyard as an Adventure").
+-                        match self.face_in_graveyard(d.player, name) {
+-                            Some(c) => c,
+-                            None => Choice::Cast(self.in_graveyard(a.line, d.player, name)?),
++                        if let Some(c) = self.face_in_graveyard(d.player, name) {
++                            c
++                        } else {
++                            let id = self.in_graveyard(a.line, d.player, name)?;
++                            // `from graveyard flashback`: its own way, where
++                            // a permission to play it makes `Cast` the cast
++                            // for its mana cost.
++                            if *flashback && d.options.contains(&Choice::CastGraveyardWay(id)) {
++                                Choice::CastGraveyardWay(id)
++                            } else {
++                                Choice::Cast(id)
++                            }
+                         }
+                     } else if let Some(c) = self.face_in_hand(d.player, name) {
+                         c
+@@ -1576,6 +1586,7 @@ impl Runner {
+             };
+             let (Choice::PlayLand(id)
+             | Choice::Cast(id)
++            | Choice::CastGraveyardWay(id)
+             | Choice::CastFace { card: id, .. }
+             | Choice::CastFaceDown(id)
+             | Choice::CastEvoke(id)
+@@ -2170,6 +2181,7 @@ impl Runner {
+         let offered = |pred: &dyn Fn(ObjId) -> bool| {
+             d.options.iter().any(|c| match c {
+                 Choice::Cast(id)
++                | Choice::CastGraveyardWay(id)
+                 | Choice::CastFace { card: id, .. }
+                 | Choice::CastAlt(id)
+                 | Choice::CastDisturb(id)
+@@ -3322,6 +3334,12 @@ impl Runner {
+             }
+             Choice::CastAwaken(id) => format!("cast {} awakened", self.describe_ids(&[*id])),
+             Choice::CastDisturb(id) => format!("cast {} disturbed", self.describe_ids(&[*id])),
++            Choice::CastGraveyardWay(id) => {
++                format!(
++                    "cast {} from graveyard flashback",
++                    self.describe_ids(&[*id])
++                )
++            }
+             Choice::CastHarmonize { card, tap } => match tap {
+                 Some(c) => format!(
+                     "cast {} harmonized tapping {}",
+diff --git a/scenarios/m5/harmonize.scn b/scenarios/m5/harmonize.scn
+index 700ce4ba..9fd2d2ee 100644
+--- a/scenarios/m5/harmonize.scn
++++ b/scenarios/m5/harmonize.scn
+@@ -163,3 +163,25 @@ scenario "harmonize: the tapped creature's own mana ability doesn't pay" {
+   assert graveyard A contains "Unending Whisper"
+   assert untapped "Palladium Myr"
+ }
++
++# CR 702.180b: the creature tapped for harmonize is tapped before the mana
++# is paid, so its own mana ability (here a restricted one payment may
++# activate) can't pay for X.
++scenario "harmonize: X isn't offered on the tapped creature's mana" {
++  battlefield A: 4 "Forest", "Troyan, Gutsy Explorer"
++  graveyard A: "Nature's Rhythm"
++  library A: "Grizzly Bears"
++  illegal turn 1 A: cast "Nature's Rhythm" harmonized tapping "Troyan, Gutsy Explorer" x 2
++  run_to turn 1 postcombat_main
++  assert graveyard A contains "Nature's Rhythm"
++}
++
++scenario "harmonize: X paid without the tapped creature's mana" {
++  battlefield A: 4 "Forest", "Troyan, Gutsy Explorer"
++  graveyard A: "Nature's Rhythm"
++  library A: "Llanowar Elves"
++  turn 1 A: cast "Nature's Rhythm" harmonized tapping "Troyan, Gutsy Explorer" x 1
++  run_to turn 1 postcombat_main
++  assert battlefield A contains "Llanowar Elves"
++  assert exile A contains "Nature's Rhythm"
++}
+diff --git a/scenarios/m5/keywords3.scn b/scenarios/m5/keywords3.scn
+index 4076bf47..68aefa8a 100644
+--- a/scenarios/m5/keywords3.scn
++++ b/scenarios/m5/keywords3.scn
+@@ -301,3 +301,31 @@ scenario "saddle: saddled until end of turn" {
+   run_to turn 3 postcombat_main
+   assert life B 16
+ }
++
++# CR 702.49a, 704.5j: a legendary Ninja put onto the battlefield by
++# ninjutsu meets its namesake; the legend rule asks which to keep as the
++# ability resolves (it panicked: the question was met with no snapshot to
++# replay from).
++scenario "ninjutsu: a second Kaito, Bane of Nightmares meets the legend rule, the newest kept" {
++  battlefield A: "Kaito, Bane of Nightmares", "Grizzly Bears", "Island", 2 "Swamp"
++  hand A: "Kaito, Bane of Nightmares"
++  turn 1 A: attack "Grizzly Bears"
++  turn 1 declare_blockers A: activate "Kaito, Bane of Nightmares" sacrificing "Grizzly Bears"
++  turn 1 A: keep newest "Kaito, Bane of Nightmares"
++  run_to turn 1 postcombat_main
++  assert hand A contains "Grizzly Bears"
++  assert graveyard A contains "Kaito, Bane of Nightmares"
++  assert battlefield A contains "Kaito, Bane of Nightmares"
++  assert tapped "Kaito, Bane of Nightmares"
++}
++
++scenario "ninjutsu: a second Kaito, Bane of Nightmares meets the legend rule, the oldest kept" {
++  battlefield A: "Kaito, Bane of Nightmares", "Grizzly Bears", "Island", 2 "Swamp"
++  hand A: "Kaito, Bane of Nightmares"
++  turn 1 A: attack "Grizzly Bears"
++  turn 1 declare_blockers A: activate "Kaito, Bane of Nightmares" sacrificing "Grizzly Bears"
++  turn 1 A: keep oldest "Kaito, Bane of Nightmares"
++  run_to turn 1 postcombat_main
++  assert graveyard A contains "Kaito, Bane of Nightmares"
++  assert untapped "Kaito, Bane of Nightmares"
++}
+diff --git a/scenarios/m5/mill-and-play.scn b/scenarios/m5/mill-and-play.scn
+index fd147da4..e8a584dc 100644
+--- a/scenarios/m5/mill-and-play.scn
++++ b/scenarios/m5/mill-and-play.scn
+@@ -47,3 +47,79 @@ scenario "mill and play: Tablet of Discovery's milled card, and not another grav
+   run_to turn 1 postcombat_main
+   assert life B 17
+ }
++
++# CR 601.3, 702.34a: a card a permission lets its player play from the
++# graveyard is cast for its mana cost and put into the graveyard as it
++# resolves; its own flashback is an alternative the player may choose
++# instead (`Choice::CastGraveyardWay`), exiling it. Each way is offered
++# only when the cost payment charges for it can be paid.
++scenario "Tablet of Discovery's milled Think Twice: cast for its mana cost when only that is payable" {
++  battlefield A: 3 "Mountain", 2 "Island"
++  hand A: "Tablet of Discovery", "Shock"
++  library A: "Think Twice", 10 "Island"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Tablet of Discovery"
++  turn 1 A: wait
++  turn 1 A: cast "Shock" targeting player B
++  turn 1 A: wait
++  turn 1 A: cast "Think Twice" from graveyard
++  run_to turn 1 postcombat_main
++  assert graveyard A contains "Think Twice"
++  assert exile A lacks "Think Twice"
++  assert hand A count 1
++  assert life B 18
++}
++
++scenario "Tablet of Discovery's milled Think Twice: for its mana cost, then with flashback" {
++  battlefield A: 3 "Mountain", 5 "Island"
++  hand A: "Tablet of Discovery"
++  library A: "Think Twice", 10 "Island"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Tablet of Discovery"
++  turn 1 A: wait
++  turn 1 A: cast "Think Twice" from graveyard
++  turn 1 A: wait
++  turn 1 A: cast "Think Twice" from graveyard flashback
++  run_to turn 1 postcombat_main
++  assert exile A contains "Think Twice"
++  assert graveyard A lacks "Think Twice"
++  assert hand A count 2
++}
++
++scenario "Tablet of Discovery's milled Think Twice: flashback chosen though its mana cost is payable" {
++  battlefield A: 3 "Mountain", 3 "Island"
++  hand A: "Tablet of Discovery"
++  library A: "Think Twice", 10 "Island"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Tablet of Discovery"
++  turn 1 A: wait
++  turn 1 A: cast "Think Twice" from graveyard flashback
++  run_to turn 1 postcombat_main
++  assert exile A contains "Think Twice"
++  assert hand A count 1
++}
++
++scenario "Tablet of Discovery's milled Deep Analysis: only flashback is payable" {
++  battlefield A: 3 "Mountain", 2 "Island"
++  hand A: "Tablet of Discovery"
++  library A: "Deep Analysis", 10 "Island"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Tablet of Discovery"
++  turn 1 A: wait
++  turn 1 A: cast "Deep Analysis" from graveyard flashback targeting player A
++  run_to turn 1 postcombat_main
++  assert exile A contains "Deep Analysis"
++  assert hand A count 2
++  assert life A 17
++}
++
++scenario "A Think Twice not milled by Tablet of Discovery is cast with flashback" {
++  battlefield A: 3 "Island"
++  graveyard A: "Think Twice"
++  library A: 10 "Island"
++  start turn 1 A precombat_main
++  turn 1 A: cast "Think Twice" from graveyard
++  run_to turn 1 postcombat_main
++  assert exile A contains "Think Twice"
++  assert hand A count 1
++}
+-- 
+2.43.0
+
