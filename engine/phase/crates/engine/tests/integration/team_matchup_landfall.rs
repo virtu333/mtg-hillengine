@@ -2542,14 +2542,13 @@ fn m34d_later_treefolk_and_forest_are_not_indestructible() {
 }
 
 // ---------------------------------------------------------------------------
-// M35 Petrified Hamlet naming a fetch land (known gap)
+// M35 Petrified Hamlet naming a fetch land
 // ---------------------------------------------------------------------------
 
 /// M35 main: B plays Petrified Hamlet naming Fabled Passage: A's Passage
 /// can't be sacrificed for its ability but can tap for {C}.
 /// Hamlet text; CR 605.1a; rulings 2026-03-20.
 #[test]
-#[ignore = "known gap: Petrified Hamlet accepts any name (tracked by another thread)"]
 fn m35_hamlet_naming_fabled_passage_stops_its_ability() {
     let mut s = new_scenario();
     let fabled = add(&mut s, P0, FABLED, Zone::Battlefield);
@@ -2610,7 +2609,6 @@ fn m35_hamlet_naming_fabled_passage_stops_its_ability() {
 /// ability: "{T}: Add {G}" stays legal and it also has Hamlet's "{T}: Add {C}".
 /// Hamlet rulings 2026-03-20.
 #[test]
-#[ignore = "known gap: Petrified Hamlet accepts any name (tracked by another thread)"]
 fn m35c_hamlet_naming_ba_sing_se_stops_earthbend() {
     let mut s = new_scenario();
     let ba_sing_se = add(&mut s, P0, BA_SING_SE, Zone::Battlefield);
