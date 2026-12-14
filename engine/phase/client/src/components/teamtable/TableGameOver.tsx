@@ -46,7 +46,8 @@ export function TableGameOver({ opponent, opponentName }: TableGameOverProps) {
     : won
       ? bo3 ? `You won the match ${result}` : "You won"
       : bo3 ? `${opponentName} won the match ${result}` : `${opponentName} won`;
-  const sub = `Game ${gameState.game_number ?? 1} · ${gameState.turn_number} turns`;
+  const turns = gameState.turn_number;
+  const sub = `Game ${gameState.game_number ?? 1} · ${turns} ${turns === 1 ? "turn" : "turns"}`;
 
   const mode = searchParams.get("mode");
   const againstAi = mode === "ai";

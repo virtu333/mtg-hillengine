@@ -41,8 +41,8 @@ export function OpeningPrompt({ opponent, opponentName, hold }: OpeningPromptPro
     }
     case "MulliganDecision": {
       const entry = waitingFor.data.pending.find((e) => e.player === me);
-      const oppPending = waitingFor.data.pending.some((e) => e.player === opponent);
-      const oppLine = oppPending ? `${opponentName} is deciding` : `${opponentName} kept`;
+      // Mulligans are simultaneous: what the opponent did stays hidden until you've kept.
+      const oppLine = "";
       if (!entry) return <Waiting text={`Waiting for ${opponentName}`} />;
       if (entry.phase.type === "BottomCards") {
         const excluded = entry.phase.then.type === "UseSerumPowder" ? entry.phase.then.object_id : undefined;

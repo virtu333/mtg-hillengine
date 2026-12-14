@@ -2724,6 +2724,7 @@ function GamePageContent({
             })()}
 
           {waitingFor?.type === "BetweenGamesSideboard" &&
+            !teamTable &&
             (() => {
               // Both seats board at once: the modal shows while this seat is
               // still pending, with its own bounds.
