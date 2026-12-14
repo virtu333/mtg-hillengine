@@ -16,6 +16,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "sim:push": "tsx scripts/push-sim.ts",
+    "sim:guides": "tsx scripts/sim-guides.ts",
     "formats": "tsx scripts/formats.ts"
   },
   "dependencies": {
