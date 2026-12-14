@@ -6,10 +6,10 @@ import { Playback } from '../voice.tsx';
 import { MODE_INFO, type Match, type SessionMode, type VoiceNote } from '../../shared/model.ts';
 import { SimGrid } from './SimMatchups.tsx';
 
-const SOURCES: [string, string][] = [['controlled', 'Controlled tests'], ['ladder', 'Leagues and ladder'], ['rehearsal', 'Rehearsals'], ['controlled,ladder,rehearsal', 'All counted'], ['sim', 'Simulated']];
+const SOURCES: [string, string][] = [['counted', 'Team games'], ['controlled', 'Question tests'], ['ladder', 'Leagues and ladder'], ['rehearsal', 'Rehearsals'], ['counted,controlled,ladder,rehearsal', 'All counted'], ['sim', 'Simulated']];
 
 export function MatchupsPage() {
-  const [modes, setModes] = useState('controlled,ladder,rehearsal');
+  const [modes, setModes] = useState('counted,controlled,ladder,rehearsal');
   const [allVersions, setAllVersions] = useState(false);
   const sim = modes === 'sim';
   const { data } = useApi<Matrix>(sim ? null : `/analytics/matrix?modes=${modes}&current=${allVersions ? 0 : 1}`, [modes, allVersions]);

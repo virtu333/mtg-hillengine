@@ -43,15 +43,29 @@ export interface DeckVersion extends DeckLists {
   hash: string;
   notes: string;
   source: 'arena' | 'mtgo' | 'text' | 'edit' | 'engine';
+  /** Name of the variant this version belongs to. Unset for the deck's main line. */
+  variant?: string;
   createdBy?: string;
   createdAt: string;
 }
 
+/** What a player picked in the workspace's Play sheet. Ingest uses it to file the match. */
+export interface PlayIntent {
+  id: Id;
+  /** Profile name, as the game client reports it. */
+  player: string;
+  versionId: Id;
+  mode: 'practice' | 'counted' | 'question';
+  questionId?: Id;
+  createdAt: string;
+}
+
 /** How a session's results may be used. See the spec's "Session modes and evidence labels". */
-export type SessionMode = 'exploration' | 'controlled' | 'rehearsal' | 'ladder';
+export type SessionMode = 'exploration' | 'counted' | 'controlled' | 'rehearsal' | 'ladder';
 
 export const MODE_INFO: Record<SessionMode, { label: string; allows: string; counts: string; isData: boolean }> = {
-  exploration: { label: 'Exploration', allows: 'Open hands, coaching, takebacks, forced draws', counts: 'Ideas and drills. Never a win-rate sample.', isData: false },
+  exploration: { label: 'Practice', allows: 'Open hands, coaching, takebacks, forced draws', counts: 'Ideas and drills. Never a win-rate sample.', isData: false },
+  counted: { label: 'Counted', allows: 'Normal play, no coaching or takebacks', counts: 'Team games that count toward win rates without a set question', isData: true },
   controlled: { label: 'Controlled test', allows: 'Frozen lists and guides, normal information, no coaching, every assigned match counted', counts: 'Human comparative evidence', isData: true },
   rehearsal: { label: 'Tournament rehearsal', allows: 'Event clock, paper procedure, no assistance', counts: 'Readiness: pace and execution', isData: true },
   ladder: { label: 'Leagues and ladder', allows: 'Real opponents on MTGO or Arena', counts: 'Field evidence: real opponents, unknown lists', isData: true },
