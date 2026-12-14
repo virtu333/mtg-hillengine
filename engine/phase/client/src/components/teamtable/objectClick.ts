@@ -11,6 +11,7 @@ import {
   isBoardChoiceImmediate,
 } from "../../viewmodel/gameStateView.ts";
 import { buildBoardInteractionState } from "../board/BoardInteractionContext.tsx";
+import { motionIntent } from "./motion/motionDirector.ts";
 
 /** What a click on a battlefield permanent would do right now. */
 export type ObjectClickIntent =
@@ -104,6 +105,7 @@ export function clickObject(objectId: ObjectId): ObjectClickIntent {
     );
     switch (verdict.kind) {
       case "dispatch":
+        if (verdict.action.type === "TapLandForMana") motionIntent("tap", objectId);
         dispatchAction(verdict.action);
         break;
       case "choose":

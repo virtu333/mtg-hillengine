@@ -71,6 +71,17 @@ describe('notes from the game table', () => {
     expect((await sam('GET', '/api/auth/game-notes?key=WXYZ-1')).json).toEqual([expect.objectContaining({ game: 3, note: 'Saga and Kaito.' })]);
   });
 
+  it('files only the two players\' notes', async () => {
+    const { app, sam } = await setup();
+    const kim = browser(app);
+    await kim('POST', '/api/auth/signup', { name: 'Kim', password: 'long enough', invite: 'team-secret' });
+    await kim('PUT', '/api/auth/game-notes', { key: 'QRST-2', game: 1, note: 'Not my match.' });
+    await sam('PUT', '/api/auth/game-notes', { key: 'QRST-2', game: 1, note: 'Mine.' });
+    const { matchId } = await engine(app, '/api/ingest/match', record('QRST-2-bb'));
+    const m = (await sam('GET', '/api/matches')).json.find((x: any) => x.id === matchId);
+    expect(m.games[0].note).toBe('Sam: Mine.');
+  });
+
   it('needs a signed-in player and a well-formed key', async () => {
     const { app, sam } = await setup();
     const legacy = await app.request('/api/auth/game-notes', { method: 'PUT', headers: { 'content-type': 'application/json', authorization: 'Bearer team-secret' }, body: JSON.stringify({ key: 'ABCD-3', game: 1, note: 'x' }) });

@@ -44,7 +44,7 @@ describe("team table game start", () => {
     });
     render(<OpeningPrompt {...props} />);
     expect(screen.getByText("Opening hand")).toBeInTheDocument();
-    expect(screen.getByText("Ana is deciding")).toBeInTheDocument();
+    expect(screen.queryByText(/Ana/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Keep" }));
     expect(dispatchMock).toHaveBeenCalledWith({ type: "MulliganDecision", data: { choice: { type: "Keep" } } });
   });

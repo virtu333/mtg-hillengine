@@ -1804,54 +1804,9 @@ function GamePageContent({
         : null;
   const railNudgeYields = useNudgeYieldsToOpponentRows(railNudge, effectiveMultiplayerBoardLayout);
 
-  return (
-    <div
-      className={`game-no-select flex h-[100dvh] w-full flex-col bg-gray-950 lg:flex-row${showDebugBounds ? " debug-bounds" : ""}`}
-    >
-      <div
-        ref={containerRef}
-        data-log-open={logPanelOpen ? "" : undefined}
-        // Where focus lands when an ability chooser closes and the control that
-        // opened it is gone (a drawer or viewer that closed as it opened it).
-        data-focus-fallback=""
-        tabIndex={-1}
-        data-game-board-column=""
-        className="relative min-h-0 min-w-0 flex-1 overflow-hidden contain-paint outline-none"
-        data-corner-column=""
-        style={gamePageStyle}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        const target = e.target as HTMLElement | null;
-        // Cards, buttons, HUD, and the menu itself "own" their right-clicks.
-        // Anything else is considered the board background.
-        if (
-          target?.closest(
-            "button, a, input, select, textarea, [role='menuitem'], [role='menu'], [data-card-hover], [data-card-preview], [data-context-menu-ignore]",
-          )
-        ) {
-          return;
-        }
-        setBoardContextMenu({ x: e.clientX, y: e.clientY });
-      }}
-    >
-      {teamTable ? (
-        <TeamTable
-          onViewZone={handleViewZone}
-          onConcede={isOnlineMode ? onShowConcedeDialog : undefined}
-          onRequestTakeback={
-            supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver
-              ? handleRequestTakeback
-              : undefined
-          }
-          onOpenSettings={() => openPreferences()}
-          holdOpening={startingContestActive}
-        />
-      ) : (
-      <>
-      <SpectatorChrome />
-      <BattlefieldBackground key={`${boardBackground}-${playerId}`} />
-      <StackDisplay effectiveMultiplayerBoardLayout={effectiveMultiplayerBoardLayout} />
-
+  // Session chrome both tables share: sandbox, withheld state, reconnecting, connection lost.
+  const sessionBanners = (
+    <>
       {/* Persistent Sandbox banner — visible to all players whenever the
           game's format_config has debug actions enabled. Not dismissible. */}
       {isSandboxGame && (
@@ -1899,6 +1854,64 @@ function GamePageContent({
           </button>
         </div>
       )}
+    </>
+  );
+
+  return (
+    <div
+      className={`game-no-select flex h-[100dvh] w-full flex-col bg-gray-950 lg:flex-row${showDebugBounds ? " debug-bounds" : ""}`}
+    >
+      <div
+        ref={containerRef}
+        data-log-open={logPanelOpen ? "" : undefined}
+        // Where focus lands when an ability chooser closes and the control that
+        // opened it is gone (a drawer or viewer that closed as it opened it).
+        data-focus-fallback=""
+        tabIndex={-1}
+        data-game-board-column=""
+        className="relative min-h-0 min-w-0 flex-1 overflow-hidden contain-paint outline-none"
+        data-corner-column=""
+        style={gamePageStyle}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        const target = e.target as HTMLElement | null;
+        // Cards, buttons, HUD, and the menu itself "own" their right-clicks.
+        // Anything else is considered the board background.
+        if (
+          target?.closest(
+            "button, a, input, select, textarea, [role='menuitem'], [role='menu'], [data-card-hover], [data-card-preview], [data-context-menu-ignore]",
+          )
+        ) {
+          return;
+        }
+        setBoardContextMenu({ x: e.clientX, y: e.clientY });
+      }}
+    >
+      {teamTable ? (
+        <>
+        {sessionBanners}
+        {/* While the connection is down the table shows the last state; nothing on it may be clicked. */}
+        <div style={{ display: "contents", pointerEvents: isReconnecting ? "none" : undefined }} data-table-frozen={isReconnecting || undefined}>
+        <TeamTable
+          onViewZone={handleViewZone}
+          onConcede={isOnlineMode ? onShowConcedeDialog : undefined}
+          onRequestTakeback={
+            supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver
+              ? handleRequestTakeback
+              : undefined
+          }
+          onOpenSettings={() => openPreferences()}
+          holdOpening={startingContestActive}
+        />
+        </div>
+        </>
+      ) : (
+      <>
+      <SpectatorChrome />
+      <BattlefieldBackground key={`${boardBackground}-${playerId}`} />
+      <StackDisplay effectiveMultiplayerBoardLayout={effectiveMultiplayerBoardLayout} />
+
+      {sessionBanners}
 
       <DebugModeBanner />
       <PhaseTick />
@@ -2724,6 +2737,7 @@ function GamePageContent({
             })()}
 
           {waitingFor?.type === "BetweenGamesSideboard" &&
+            !teamTable &&
             (() => {
               // Both seats board at once: the modal shows while this seat is
               // still pending, with its own bounds.

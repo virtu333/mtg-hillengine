@@ -338,7 +338,8 @@ function buildDefaultPreferences(): PreferencesState {
     phaseStops: [],
     priorityPassingMode: "Standard",
     priorityAlertVisual: true,
-    priorityAlertSound: true,
+    // Team games are quiet unless a player turns sound on.
+    priorityAlertSound: !isTeamMode(),
     priorityAlertTitle: true,
     unCardActionsEnabled: false,
     confirmActivations: false,
@@ -347,7 +348,7 @@ function buildDefaultPreferences(): PreferencesState {
     sfxVolume: 70,
     musicVolume: 40,
     sfxMuted: false,
-    musicMuted: false,
+    musicMuted: isTeamMode(),
     masterMuted: false,
     audioThemeId: "planeswalker",
     customThemeUrls: [],
@@ -1368,5 +1369,22 @@ if (isTeamMode()) {
     }
   } catch {
     // Storage unavailable: the default above still applies to new players.
+  }
+}
+
+// Team build: games are quiet. Switch players who still have Phase's music and
+// priority chime on to off, once; the team table's own sounds are off until a
+// player turns them on in its menu. Settings can turn either back on.
+const TEAM_QUIET_AUDIO_KEY = "phase-team-quiet-audio";
+if (isTeamMode()) {
+  try {
+    if (localStorage.getItem(TEAM_QUIET_AUDIO_KEY) === null) {
+      localStorage.setItem(TEAM_QUIET_AUDIO_KEY, "1");
+      const prefs = usePreferencesStore.getState();
+      if (!prefs.musicMuted) prefs.setMusicMuted(true);
+      if (prefs.priorityAlertSound) prefs.setPriorityAlertSound(false);
+    }
+  } catch {
+    // Storage unavailable: the defaults above still apply to new players.
   }
 }
