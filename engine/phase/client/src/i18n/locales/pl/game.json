@@ -1268,6 +1268,7 @@
       "complete": "KONIEC GRY",
       "lifeSummary": "Ty: <player>{{playerLife}}</player> <sep>/</sep> Przeciwnik: <opponent>{{opponentLife}}</opponent>",
       "turns": "Tury: {{count}}",
+      "wonOnTurn": "Wygrana w twojej turze {{count}}",
       "duration": "Czas trwania: {{time}}",
       "backToDraft": "Powrót do draftu",
       "continueRun": "Kontynuuj rozgrywkę",

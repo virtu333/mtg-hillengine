@@ -25,6 +25,7 @@ pub mod draft_profile;
 pub mod duel_suite;
 pub mod eval;
 pub mod features;
+pub mod goldfish;
 pub mod harness_combo_table;
 pub mod mana_colors;
 pub(crate) mod manland;

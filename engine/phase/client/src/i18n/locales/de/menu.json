@@ -6,6 +6,7 @@
     "label": "KI-Schwierigkeit",
     "ariaLabel": "KI-Schwierigkeit: {{difficulty}}",
     "levels": {
+      "Goldfish": "Goldfisch (macht nichts)",
       "VeryEasy": "Sehr leicht",
       "Easy": "Leicht",
       "Medium": "Mittel",

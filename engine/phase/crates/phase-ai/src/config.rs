@@ -116,6 +116,9 @@ impl AiDifficulty {
         // may carry surrounding whitespace.
         match label.trim().to_lowercase().as_str() {
             "veryeasy" => AiDifficulty::VeryEasy,
+            // A goldfish seat (see `goldfish`) answers its few remaining
+            // prompts, such as discarding to hand size, as the easiest AI.
+            "goldfish" => AiDifficulty::VeryEasy,
             "easy" => AiDifficulty::Easy,
             "medium" => AiDifficulty::Medium,
             "hard" => AiDifficulty::Hard,
