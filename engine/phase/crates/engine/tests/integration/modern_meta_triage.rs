@@ -915,4 +915,199 @@ fn nethergoyf_refuses_a_chosen_set_with_three_card_types() {
     }
     assert_eq!(zone(&runner, fodder[3]), Zone::Graveyard, "the sorcery stays");
     assert_eq!(zone(&runner, fodder[5]), Zone::Graveyard, "the second creature stays");
+// ---------------------------------------------------------------------------
+// Obsidian Charmaw (Boros Energy SB, Rakdos Midrange SB) and Break the Ice
+// ---------------------------------------------------------------------------
+
+const OBSIDIAN_CHARMAW: &str = "This spell costs {1} less to cast for each land your opponents \
+control that could produce {C}.\nFlying\nWhen this creature enters, destroy target nonbasic land \
+an opponent controls.";
+
+const COLORLESS_LAND: &str = "{T}: Add {C}.";
+
+/// Charmaw ({3}{R}{R}) in P0's hand with `pool` floating. P1 controls
+/// `opposing_colorless` lands with "{T}: Add {C}." and one Mountain; P0
+/// controls `own_colorless` such lands. Returns the opposing colorless lands.
+fn charmaw_board(
+    opposing_colorless: usize,
+    own_colorless: usize,
+    pool: &[(ManaType, usize)],
+) -> (GameRunner, ObjectId, Vec<ObjectId>) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let charmaw = scenario
+        .add_creature_to_hand_from_oracle(P0, "Obsidian Charmaw", 4, 4, OBSIDIAN_CHARMAW)
+        .with_mana_cost(cost(3, &[ManaCostShard::Red, ManaCostShard::Red]))
+        .id();
+    let lands = (0..opposing_colorless)
+        .map(|_| {
+            scenario
+                .add_land_from_oracle(P1, "Blasted Flat", COLORLESS_LAND)
+                .id()
+        })
+        .collect();
+    for _ in 0..own_colorless {
+        scenario
+            .add_land_from_oracle(P0, "Blasted Flat", COLORLESS_LAND)
+            .id();
+    }
+    scenario.add_basic_land(P1, ManaColor::Red);
+    scenario.with_mana_pool(P0, mana(pool));
+    (scenario.build(), charmaw, lands)
+}
+
+fn pool_total(runner: &GameRunner, player: usize) -> usize {
+    runner.state().players[player].mana_pool.total()
+}
+
+/// CR 106.7 + CR 601.2f: two opposing lands that could produce {C} make
+/// Charmaw cost {1}{R}{R}. The opposing Mountain could produce only {R} and
+/// doesn't count, so {R}{R} alone is not enough.
+#[test]
+fn obsidian_charmaw_costs_one_less_per_opposing_colorless_land() {
+    let (mut runner, charmaw, _) =
+        charmaw_board(2, 0, &[(ManaType::Red, 2), (ManaType::Colorless, 1)]);
+    let (_, refused) = cast(&mut runner, charmaw, &Answers::default());
+    assert!(!refused);
+    assert_eq!(zone(&runner, charmaw), Zone::Battlefield);
+    assert_eq!(pool_total(&runner, 0), 0, "{{1}}{{R}}{{R}} was paid");
+
+    let (mut runner, charmaw, _) = charmaw_board(2, 0, &[(ManaType::Red, 2)]);
+    cast(&mut runner, charmaw, &Answers::default());
+    assert_ne!(
+        zone(&runner, charmaw),
+        Zone::Battlefield,
+        "the Mountain is not a third reduction"
+    );
+}
+
+/// With no opposing land that could produce {C}, Charmaw costs its full
+/// {3}{R}{R}: three mana can't cast it, five can.
+#[test]
+fn obsidian_charmaw_costs_full_without_colorless_lands() {
+    let (mut runner, charmaw, _) =
+        charmaw_board(0, 0, &[(ManaType::Red, 2), (ManaType::Colorless, 1)]);
+    cast(&mut runner, charmaw, &Answers::default());
+    assert_ne!(zone(&runner, charmaw), Zone::Battlefield);
+
+    let (mut runner, charmaw, _) =
+        charmaw_board(0, 0, &[(ManaType::Red, 2), (ManaType::Colorless, 3)]);
+    let (_, refused) = cast(&mut runner, charmaw, &Answers::default());
+    assert!(!refused);
+    assert_eq!(zone(&runner, charmaw), Zone::Battlefield);
+    assert_eq!(pool_total(&runner, 0), 0);
+}
+
+/// "your opponents control": the caster's own colorless lands give no
+/// reduction.
+#[test]
+fn obsidian_charmaw_ignores_its_controllers_colorless_lands() {
+    let (mut runner, charmaw, _) =
+        charmaw_board(0, 2, &[(ManaType::Red, 2), (ManaType::Colorless, 1)]);
+    cast(&mut runner, charmaw, &Answers::default());
+    assert_ne!(zone(&runner, charmaw), Zone::Battlefield);
+}
+
+/// Ruling (2021-06-18): "It doesn't matter whether that land's controller
+/// could currently activate the ability or not." CR 106.7 ignores whether an
+/// ability's costs could be paid, so tapped lands still count.
+#[test]
+fn obsidian_charmaw_counts_tapped_colorless_lands() {
+    let (mut runner, charmaw, lands) =
+        charmaw_board(2, 0, &[(ManaType::Red, 2), (ManaType::Colorless, 1)]);
+    for land in &lands {
+        runner.state_mut().objects.get_mut(land).unwrap().tapped = true;
+    }
+    let (_, refused) = cast(&mut runner, charmaw, &Answers::default());
+    assert!(!refused);
+    assert_eq!(zone(&runner, charmaw), Zone::Battlefield);
+    assert_eq!(pool_total(&runner, 0), 0);
+}
+
+/// CR 601.2f: the reduction applies to generic mana only. Four opposing
+/// colorless lands reduce {3}{R}{R} to {R}{R}, not below.
+#[test]
+fn obsidian_charmaw_reduction_stops_at_its_colored_cost() {
+    let (mut runner, charmaw, _) = charmaw_board(4, 0, &[(ManaType::Red, 2)]);
+    let (_, refused) = cast(&mut runner, charmaw, &Answers::default());
+    assert!(!refused);
+    assert_eq!(zone(&runner, charmaw), Zone::Battlefield);
+
+    let (mut runner, charmaw, _) = charmaw_board(4, 0, &[(ManaType::Red, 1)]);
+    cast(&mut runner, charmaw, &Answers::default());
+    assert_ne!(zone(&runner, charmaw), Zone::Battlefield);
+}
+
+const BREAK_THE_ICE: &str = "Destroy target land that is snow or could produce {C}.";
+
+/// Break the Ice ({B}{B}) in P0's hand; P1 controls a land that could produce
+/// {C}, a snow land that could produce only {G}, and a Mountain.
+fn break_the_ice_board() -> (GameRunner, ObjectId, [ObjectId; 3]) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let spell = scenario
+        .add_spell_to_hand_from_oracle(P0, "Break the Ice", false, BREAK_THE_ICE)
+        .with_mana_cost(cost(0, &[ManaCostShard::Black, ManaCostShard::Black]))
+        .id();
+    let colorless = scenario
+        .add_land_from_oracle(P1, "Blasted Flat", COLORLESS_LAND)
+        .id();
+    let snow = scenario
+        .add_land_from_oracle(P1, "Frozen Glade", "{T}: Add {G}.")
+        .as_snow()
+        .id();
+    let mountain = scenario.add_basic_land(P1, ManaColor::Red);
+    scenario.with_mana_pool(P0, mana(&[(ManaType::Black, 2)]));
+    (scenario.build(), spell, [colorless, snow, mountain])
+}
+
+/// CR 106.7: a land that could produce {C} is a legal target, snow or not.
+#[test]
+fn break_the_ice_destroys_a_land_that_could_produce_colorless() {
+    let (mut runner, spell, [colorless, snow, mountain]) = break_the_ice_board();
+    let (_, refused) = cast(
+        &mut runner,
+        spell,
+        &Answers {
+            targets: vec![colorless],
+            ..Answers::default()
+        },
+    );
+    assert!(!refused);
+    assert_eq!(zone(&runner, colorless), Zone::Graveyard);
+    assert_eq!(zone(&runner, snow), Zone::Battlefield);
+    assert_eq!(zone(&runner, mountain), Zone::Battlefield);
+}
+
+/// CR 205.4a: a snow land is a legal target even though it couldn't produce
+/// {C}.
+#[test]
+fn break_the_ice_destroys_a_snow_land() {
+    let (mut runner, spell, [colorless, snow, _]) = break_the_ice_board();
+    let (_, refused) = cast(
+        &mut runner,
+        spell,
+        &Answers {
+            targets: vec![snow],
+            ..Answers::default()
+        },
+    );
+    assert!(!refused);
+    assert_eq!(zone(&runner, snow), Zone::Graveyard);
+    assert_eq!(zone(&runner, colorless), Zone::Battlefield);
+}
+
+/// A nonsnow land that could produce only colored mana is not a legal target.
+#[test]
+fn break_the_ice_cannot_target_a_plain_mountain() {
+    let (mut runner, spell, [_, _, mountain]) = break_the_ice_board();
+    cast(
+        &mut runner,
+        spell,
+        &Answers {
+            targets: vec![mountain],
+            ..Answers::default()
+        },
+    );
+    assert_eq!(zone(&runner, mountain), Zone::Battlefield);
 }

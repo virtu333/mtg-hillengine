@@ -8720,6 +8720,17 @@ pub enum FilterProp {
     /// mana ability by the engine's authoritative mana-ability classifier.
     /// Used for library filters such as "artifact card with a mana ability".
     HasManaAbility,
+    /// CR 106.7: Matches permanents that "could produce" mana of `mana_type`
+    /// — the type is one an ability of the permanent would produce if it
+    /// resolved now, replacement effects included, ignoring whether the
+    /// ability's costs could be paid. Used for "land ... that could produce
+    /// {C}" (Obsidian Charmaw's cost reduction, Break the Ice's target).
+    /// Distinct from `HasManaAbility` (CR 605.1), which asks only whether a
+    /// mana ability exists, not which type of mana it yields. Evaluated by the
+    /// single CR 106.7 authority `game::could_produce::could_produce`.
+    CouldProduce {
+        mana_type: ManaType,
+    },
     /// CR 113.1 + CR 113.3: Matches objects that currently have no abilities:
     /// no keyword, activated, triggered, replacement, or static abilities.
     /// Used for library filters such as "creature card with no abilities".
@@ -8939,6 +8950,7 @@ impl FilterProp {
             | FilterProp::HasXInActivationCost
             | FilterProp::WasKicked
             | FilterProp::HasManaAbility
+            | FilterProp::CouldProduce { .. }
             | FilterProp::HasNoAbilities
             | FilterProp::Named { .. }
             | FilterProp::SameName
@@ -10224,6 +10236,7 @@ fn filter_prop_binds_prior_target(prop: &FilterProp) -> bool {
         | FilterProp::HasXInActivationCost
         | FilterProp::WasKicked
         | FilterProp::HasManaAbility
+        | FilterProp::CouldProduce { .. }
         | FilterProp::HasNoAbilities
         | FilterProp::Named { .. }
         | FilterProp::SameName
@@ -10486,6 +10499,7 @@ pub fn filter_prop_contains(prop: &FilterProp, leaf: &dyn Fn(&TargetFilter) -> b
         | FilterProp::HasXInActivationCost
         | FilterProp::WasKicked
         | FilterProp::HasManaAbility
+        | FilterProp::CouldProduce { .. }
         | FilterProp::HasNoAbilities
         | FilterProp::Named { .. }
         | FilterProp::SameName
@@ -10791,6 +10805,7 @@ pub fn filter_prop_grammar_any(
             | FilterProp::HasXInActivationCost
             | FilterProp::WasKicked
             | FilterProp::HasManaAbility
+            | FilterProp::CouldProduce { .. }
             | FilterProp::HasNoAbilities
             | FilterProp::Named { .. }
             | FilterProp::SameName
@@ -11470,6 +11485,7 @@ pub fn rewrite_filter_prop<C>(
         | FilterProp::HasXInActivationCost
         | FilterProp::WasKicked
         | FilterProp::HasManaAbility
+        | FilterProp::CouldProduce { .. }
         | FilterProp::HasNoAbilities
         | FilterProp::Named { .. }
         | FilterProp::SameName
@@ -14070,6 +14086,7 @@ fn filter_prop_has_unsupported_selected_ref(prop: &FilterProp, nested: bool) -> 
         | FilterProp::HasXInActivationCost
         | FilterProp::WasKicked
         | FilterProp::HasManaAbility
+        | FilterProp::CouldProduce { .. }
         | FilterProp::HasNoAbilities
         | FilterProp::Named { .. }
         | FilterProp::SameName
@@ -31791,6 +31808,7 @@ fn filter_prop_recipient_read(prop: &FilterProp) -> RecipientRead {
         | FilterProp::HasXInActivationCost
         | FilterProp::WasKicked
         | FilterProp::HasManaAbility
+        | FilterProp::CouldProduce { .. }
         | FilterProp::HasNoAbilities
         | FilterProp::Named { .. }
         | FilterProp::SameName
@@ -32046,6 +32064,7 @@ fn filter_prop_protection_read(prop: &FilterProp) -> ProtectionSourceRead {
         | FilterProp::HasXInActivationCost
         | FilterProp::WasKicked
         | FilterProp::HasManaAbility
+        | FilterProp::CouldProduce { .. }
         | FilterProp::HasNoAbilities
         | FilterProp::Named { .. }
         | FilterProp::SameName

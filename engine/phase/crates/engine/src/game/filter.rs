@@ -286,6 +286,10 @@ fn filter_prop_uses_object_population(prop: &FilterProp) -> bool {
         // CR 701.15b: A functioning printed source elsewhere on the board can
         // designate an existing permanent, so entry/exit can change this prop.
         FilterProp::Goaded => true,
+        // CR 106.7: what a permanent could produce takes replacement effects
+        // into account and can itself survey other permanents (Reflecting Pool,
+        // Exotic Orchard), so another object's entry/exit can change it.
+        FilterProp::CouldProduce { .. } => true,
         // CR 603.4: "shares a quality with" a reference set is population
         // dependent ONLY when a reference filter is present — the reference set
         // is battlefield-derived. The multi-target group-share form
@@ -839,6 +843,10 @@ fn filter_prop_characteristic_reads_at(
         | FilterProp::HasNoAbilities
         // CR 602.1: activation costs live on the object's abilities.
         | FilterProp::HasXInActivationCost => CharacteristicKinds::ABILITIES,
+        // CR 106.7: "could produce" walks the permanent's abilities as they
+        // would resolve — gates, counts and replacement effects that can read
+        // any characteristic of any object — so no kind is provably unread.
+        FilterProp::CouldProduce { .. } => CharacteristicKinds::ALL,
         // CR 303.4 + CR 702.5: "could enchant" reads the source's own Enchant
         // ability (layer 6) and the referenced object through the inner filter.
         FilterProp::CanEnchant { target } => CharacteristicKinds::ABILITIES
@@ -1209,6 +1217,9 @@ fn entered_object_perturbs_filter_prop(
         // CR 701.15b: An entering printed source can goad a pre-existing
         // creature; conservatively refresh the live designation query.
         FilterProp::Goaded => true,
+        // CR 106.7: an entering replacement effect or surveyed land can change
+        // what a pre-existing permanent could produce; escalate unconditionally.
+        FilterProp::CouldProduce { .. } => true,
         // The entered object's name joins the comparison set, so any entry
         // matching the inner filter changes the "different name than each X"
         // membership for pre-existing objects. No inner filter ⇒ conservatively
@@ -3438,6 +3449,7 @@ fn filter_prop_contains_input(
             | FilterProp::HasXInActivationCost
             | FilterProp::WasKicked
             | FilterProp::HasManaAbility
+            | FilterProp::CouldProduce { .. }
             | FilterProp::HasNoAbilities
             | FilterProp::Named { .. }
             | FilterProp::SameName
@@ -4240,6 +4252,7 @@ fn declared_group_controller(prop: &mut FilterProp) -> Option<&mut ControllerRef
         | FilterProp::HasXInActivationCost
         | FilterProp::WasKicked
         | FilterProp::HasManaAbility
+        | FilterProp::CouldProduce { .. }
         | FilterProp::HasNoAbilities
         | FilterProp::Named { .. }
         | FilterProp::SameName
@@ -4839,6 +4852,7 @@ fn absent_search_property_truth(prop: &FilterProp) -> Option<bool> {
         | FilterProp::HasXInActivationCost
         | FilterProp::WasKicked
         | FilterProp::HasManaAbility
+        | FilterProp::CouldProduce { .. }
         | FilterProp::HasNoAbilities
         | FilterProp::Named { .. }
         | FilterProp::SameName
@@ -7562,6 +7576,7 @@ fn record_property_threshold_reads_candidate(prop: &FilterProp) -> bool {
         | FilterProp::HasXInActivationCost
         | FilterProp::WasKicked
         | FilterProp::HasManaAbility
+        | FilterProp::CouldProduce { .. }
         | FilterProp::HasNoAbilities
         | FilterProp::Named { .. }
         | FilterProp::SameName
@@ -10797,6 +10812,7 @@ pub(super) fn filter_reads_pt(filter: &TargetFilter) -> bool {
             | FilterProp::HasXInActivationCost
             | FilterProp::WasKicked
             | FilterProp::HasManaAbility
+            | FilterProp::CouldProduce { .. }
             | FilterProp::HasNoAbilities
             | FilterProp::Named { .. }
             | FilterProp::SameName
@@ -11230,6 +11246,9 @@ fn spell_record_matches_property(record: &SpellCastRecord, prop: &FilterProp) ->
         // CR 605.1: Spell-cast records snapshot the spell object, not the
         // object's ability list. Fail closed for history predicates.
         FilterProp::HasManaAbility
+        // CR 106.7: "could produce" is defined for permanents; a spell-cast
+        // record names a spell. Fail closed.
+        | FilterProp::CouldProduce { .. }
         // CR 113.1 + CR 113.3: Spell-cast records snapshot keywords but not
         // all ability lists, so "no abilities" cannot be proven here.
         | FilterProp::HasNoAbilities => false,
@@ -12923,6 +12942,18 @@ fn matches_filter_prop(
                     )
                 })
         }
+        // CR 106.7: "The type of mana a permanent could produce at any time
+        // includes any type of mana that an ability of that permanent would
+        // produce if the ability were to resolve at that time ... Ignore
+        // whether any costs of the ability could or could not be paid." The
+        // rule is defined for permanents (CR 110.1), so an object outside the
+        // battlefield could produce nothing; the reading itself is the single
+        // CR 106.7 authority.
+        FilterProp::CouldProduce { mana_type } => {
+            obj.zone == Zone::Battlefield
+                && crate::game::could_produce::could_produce(state, object_id)
+                    .contains(mana_type)
+        }
         // CR 113.1 + CR 113.3: "no abilities" means no keyword abilities and
         // no activated, triggered, replacement, or static abilities.
         FilterProp::HasNoAbilities => object_has_no_abilities(obj),
@@ -14470,6 +14501,7 @@ fn zone_change_record_matches_property(
         | FilterProp::HasXInActivationCost
         // CR 605.1: Zone-change records do not snapshot ability lists.
         | FilterProp::HasManaAbility
+        | FilterProp::CouldProduce { .. }
         // CR 113.1 + CR 113.3: Zone-change records do not snapshot all
         // ability lists, so "no abilities" cannot be proven here.
         | FilterProp::HasNoAbilities
@@ -31292,6 +31324,7 @@ mod characteristic_read_classification_tests {
             | FilterProp::HasXInActivationCost
             | FilterProp::WasKicked
             | FilterProp::HasManaAbility
+            | FilterProp::CouldProduce { .. }
             | FilterProp::HasNoAbilities
             | FilterProp::Named { .. }
             | FilterProp::SameName
