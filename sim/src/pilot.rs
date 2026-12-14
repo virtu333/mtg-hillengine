@@ -14,6 +14,7 @@
 //! Sideboarding is in `board` and `matches`.
 
 use antikythera_agents::{Agent, GreedyAgent};
+use antikythera_core::card::CardPool;
 use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind};
 use antikythera_core::ids::{ObjId, PlayerId};
 use antikythera_core::state::GameState;
@@ -113,6 +114,22 @@ pub fn by_name(name: &str, seed: u64) -> Option<Box<dyn Agent>> {
         "pilot-aggro" => Some(Box::new(Pilot::new(Style::Aggro))),
         other => antikythera_agents::by_name(other, seed).map(|a| a as Box<dyn Agent>),
     }
+}
+
+/// Whether `name` is a pilot that can play: a known name, and for
+/// `@FILE` a file of weights that reads. Checked before any game, because a
+/// pilot that fell back to the hand-set evaluation would still be reported
+/// under the file's name.
+pub fn check(name: &str, pool: &CardPool) -> Result<(), String> {
+    if by_name(name, 0).is_none() {
+        return Err(format!("unknown pilot {name}; use one of {NAMES}"));
+    }
+    if name.starts_with("skilled")
+        && let Some(Scoring::File(path)) = skilled(name).map(|cfg| cfg.scoring)
+    {
+        crate::value::check_file(path, pool).map_err(|e| format!("pilot {name}: {e}"))?;
+    }
+    Ok(())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -258,6 +275,25 @@ impl Agent for Pilot {
 mod tests {
     use super::*;
     use crate::search::{SKIP_ATTACKS, SKIP_BLOCKS, SKIP_INNER, SKIP_LANDS, SKIP_PRIORITY};
+
+    /// A pilot is refused before any game when its name is unknown or its
+    /// weights don't read: it would play by the hand-set evaluation under
+    /// the file's name.
+    #[test]
+    fn a_pilot_that_cannot_play_as_named_is_refused() {
+        let pool = antikythera_dsl::builtin_pool();
+        for ok in ["skilled", "skilled-fast", "pilot", "greedy"] {
+            assert_eq!(check(ok, &pool), Ok(()), "{ok}");
+        }
+        assert!(check("skilful", &pool).unwrap_err().contains("unknown pilot"));
+        let missing = check("skilled@/no/such/weights.txt", &pool).unwrap_err();
+        assert!(missing.contains("/no/such/weights.txt"), "{missing}");
+        let path = std::env::temp_dir().join(format!("hillsim-bad-weights-{}.txt", std::process::id()));
+        std::fs::write(&path, "these are not weights\n").unwrap();
+        let bad = check(&format!("skilled@{}", path.display()), &pool);
+        std::fs::remove_file(&path).unwrap();
+        assert!(bad.is_err(), "{bad:?}");
+    }
 
     #[test]
     fn skilled_names() {

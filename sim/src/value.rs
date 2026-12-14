@@ -336,6 +336,11 @@ pub fn from_file(path: &'static str, pool: &CardPool) -> Option<&'static Model> 
     model
 }
 
+/// Whether the weights at `path` read, and why not.
+pub fn check_file(path: &str, pool: &CardPool) -> Result<(), String> {
+    std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}")).and_then(|t| Model::parse(&t, pool)).map(|_| ())
+}
+
 /// One shared copy of a path given in a pilot's name.
 pub fn intern(path: &str) -> &'static str {
     static NAMES: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());

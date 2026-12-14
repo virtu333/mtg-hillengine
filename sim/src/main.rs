@@ -5,6 +5,7 @@
 //! deck, prints a table and writes a JSON report the workspace can ingest.
 
 mod board;
+mod compare;
 mod diag;
 mod eval;
 mod policy;
@@ -178,6 +179,55 @@ enum Cmd {
         #[arg(long, default_value_t = 1)]
         seed: u64,
     },
+    /// Compare lists of one deck against the same opponents on the same
+    /// deals. The first list is the base; each other list is judged by its
+    /// difference from the base seed by seed.
+    Compare {
+        /// The base list, then one or more variants of it (same main-deck size).
+        #[arg(required = true, num_args = 2..)]
+        lists: Vec<PathBuf>,
+        /// The opponents' deck files.
+        #[arg(long = "vs", required = true, num_args = 1..)]
+        vs: Vec<PathBuf>,
+        /// game1 (single games on the main decks) or bo3 (matches with
+        /// sideboarding, about 2.4 times the cost).
+        #[arg(long, default_value = "game1", value_parser = ["bo3", "game1"])]
+        unit: String,
+        /// Seed pairs per opponent, each played by every list.
+        #[arg(long, default_value_t = 400)]
+        pairs: u32,
+        /// The run's seed. Each opponent's seeds come from it and the
+        /// opponent's main deck; no file name goes in. Another number gives
+        /// other deals.
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Pilot of the lists.
+        #[arg(long, default_value = "skilled")]
+        pilot: String,
+        /// Pilot of the opponents (default: the lists' pilot).
+        #[arg(long = "vs-pilot")]
+        vs_pilot: Option<String>,
+        #[arg(long)]
+        trust: Option<PathBuf>,
+        #[arg(long, default_value = "hillsim-compare.json")]
+        out: PathBuf,
+        /// Also write every list and opponent as it was laid out for game 1
+        /// into this folder, as layout files (one card a line in library
+        /// order), so `trace` and `usage` can replay a seed of the
+        /// comparison. Not the folder the lists themselves are in.
+        #[arg(long = "lists-out")]
+        lists_out: Option<PathBuf>,
+        #[arg(long)]
+        threads: Option<usize>,
+        /// Sideboarding with --unit bo3: guides, default or none. Game 1
+        /// reads none of the three sideboard options.
+        #[arg(long, default_value = "guides", value_parser = ["guides", "default", "none"])]
+        board: String,
+        #[arg(long = "guides")]
+        guides: Vec<PathBuf>,
+        #[arg(long = "core-outs", default_value_t = board::DEFAULT_CORE_OUTS)]
+        core_outs: usize,
+    },
     /// Print each deck's sideboard plan against each other deck.
     Board {
         #[arg(required = true, num_args = 2..)]
@@ -234,6 +284,71 @@ fn real_main() -> Result<(), String> {
             (decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides, core_outs)
         }
         Cmd::Board { decks, board, guides, core_outs } => return print_boards(&decks, &board, &guides, core_outs),
+        Cmd::Compare { lists, vs, unit, pairs, seed, pilot, vs_pilot, trust, out, lists_out, threads, board, guides, core_outs } => {
+            if let Some(n) = threads {
+                rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
+            }
+            std::panic::set_hook(Box::new(|_| {}));
+            let pool = Arc::new(antikythera_dsl::builtin_pool());
+            let vs_pilot = vs_pilot.unwrap_or_else(|| pilot.clone());
+            for p in [&pilot, &vs_pilot] {
+                pilot::check(p, &pool)?;
+            }
+            let load = |paths: &[PathBuf]| paths.iter().map(|p| study::load_deck(&pool, p)).collect::<Result<Vec<study::DeckIn>, String>>();
+            let (paths, lists, vs) = ([lists.as_slice(), vs.as_slice()].concat(), load(&lists)?, load(&vs)?);
+            compare::check(&pool, &lists, &vs, seed, pairs)?;
+            // A written layout must never land on the list it was read from.
+            let written = |dir: &std::path::Path, name: &str| dir.join(format!("{name}.txt"));
+            if let Some(dir) = &lists_out {
+                for (d, from) in lists.iter().chain(&vs).zip(&paths) {
+                    let to = written(dir, &d.name);
+                    if let (Ok(x), Ok(y)) = (std::fs::canonicalize(&to), std::fs::canonicalize(from))
+                        && x == y
+                    {
+                        return Err(format!("--lists-out {} would overwrite {}: name another folder", dir.display(), from.display()));
+                    }
+                }
+            }
+            let trust = match &trust {
+                Some(p) => Trust::load(p)?,
+                None => Trust::default(),
+            };
+            let bo3 = unit == "bo3";
+            let library = board::Library::load(if bo3 { &guides } else { &[] })?;
+            let o = compare::Options {
+                bo3,
+                pairs,
+                seed,
+                pilot: &pilot,
+                vs_pilot: &vs_pilot,
+                mode: board::Mode::parse(&board).expect("clap checked"),
+                core_outs,
+                library: &library,
+                trust: &trust,
+            };
+            let unit: &str = &unit;
+            println!("{}", compare::describe_lists(&compare::lay(&pool, &lists, &trust)?.1, &o));
+            let report = compare::run(&pool, &lists, &vs, &o, |v| println!("{}", compare::describe(v, unit)))?;
+            let overall = compare::describe_overall(&report);
+            if !overall.is_empty() {
+                println!("{overall}");
+            }
+            for c in &report.caveats {
+                println!("note: {c}");
+            }
+            let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+            std::fs::write(&out, json).map_err(|e| format!("{}: {e}", out.display()))?;
+            if let Some(dir) = &lists_out {
+                std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+                let laid = report.lists.iter().map(|l| (&l.name, &l.layout)).chain(report.opponents.iter().map(|v| (&v.opponent, &v.layout)));
+                for (name, text) in laid {
+                    let path = written(dir, name);
+                    std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
+                }
+            }
+            println!("wrote {} ({:.1}s)", out.display(), report.seconds);
+            return Ok(());
+        }
         Cmd::Trace { decks, pilot, pilot_for, seed, second, on_play, verbose, explain } => {
             search::EXPLAIN.store(explain, std::sync::atomic::Ordering::Relaxed);
             let (pool, loaded, pilots) = diag_setup(&decks, &pilot, &pilot_for)?;
@@ -250,10 +365,8 @@ fn real_main() -> Result<(), String> {
                 rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
             }
             std::panic::set_hook(Box::new(|_| {}));
-            if pilot::by_name(&pilot, 0).is_none() {
-                return Err(format!("unknown pilot {pilot}; use one of {}", pilot::NAMES));
-            }
             let pool = Arc::new(antikythera_dsl::builtin_pool());
+            pilot::check(&pilot, &pool)?;
             let loaded: Vec<study::DeckIn> = decks.iter().map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
             let start = Instant::now();
             let (text, summary) = train::run(&pool, &loaded, &train::Options { pilot: &pilot, games, seed, l2, epochs, min_seen, boarded });
@@ -306,9 +419,7 @@ fn real_main() -> Result<(), String> {
         pilots[i] = p.to_string();
     }
     for p in &pilots {
-        if pilot::by_name(p, 0).is_none() {
-            return Err(format!("unknown pilot {p}; use one of {}", pilot::NAMES));
-        }
+        pilot::check(p, &pool)?;
     }
     let sides: Vec<Side> = loaded.iter().zip(&pilots).map(|(deck, pilot)| Side { deck, pilot }).collect();
 
@@ -401,9 +512,7 @@ fn diag_setup(decks: &[PathBuf], pilot: &str, pilot_for: &[String]) -> Result<Di
         pilots[i] = p.to_string();
     }
     for p in &pilots {
-        if pilot::by_name(p, 0).is_none() {
-            return Err(format!("unknown pilot {p}; use one of {}", pilot::NAMES));
-        }
+        pilot::check(p, &pool)?;
     }
     Ok((pool, loaded, pilots))
 }
