@@ -1,6 +1,8 @@
 import type { ParseKeys } from "i18next";
 import type { ComponentType } from "react";
 
+import { isTeamMode } from "../../config/teamMode";
+
 import {
   DecksNavIcon,
   DraftNavIcon,
@@ -45,6 +47,8 @@ export const NAV_ITEMS: NavItem[] = PRIMARY_NAV_ITEMS;
  * The routes remain available for testers using a direct tournament link.
  */
 export function navItemsFor(experimentalTournamentsEnabled: boolean): NavItem[] {
+  // Team build: no draft or tournaments.
+  if (isTeamMode()) return PRIMARY_NAV_ITEMS.filter((item) => item.key !== "draft");
   return experimentalTournamentsEnabled
     ? [...PRIMARY_NAV_ITEMS, TOURNAMENT_NAV_ITEM]
     : PRIMARY_NAV_ITEMS;

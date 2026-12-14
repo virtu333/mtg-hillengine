@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.ts';
 import { exportArena } from '../../shared/decklist.ts';
+import { phaseSetupUrl, playableInPhase } from '../../shared/phase.ts';
 import { fmtDate, go, Modal, useApi, useDebounced, useToast } from '../ui.tsx';
 import { Decklist } from '../decklist.tsx';
 import type { DeckDetail, DeckSummary, Issue } from '../types.ts';
@@ -51,6 +52,8 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
   const [vn, setVn] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const [exporting, setExporting] = useState(false);
+  // The game client's address, once the workspace knows it (GAME_URL).
+  const game = useApi<{ game?: string | null }>('/meta').data?.game;
   if (error) return <div className="card bad">{error}</div>;
   if (!data) return null;
   if (!data.versions.length) return <NoList data={data} onChange={() => { reload(); onChange(); }} />;
@@ -69,6 +72,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
           <button key={x.id} className={`btn small ${x.number === v.number ? 'seg-on' : 'ghost'}`} style={x.number === v.number ? undefined : { color: 'var(--muted)' }} onClick={() => setVn(x.number)}>v{x.number}</button>
         ))}
         <div className="grow" />
+        {game && v.id === latest.id && playableInPhase(data.deck, true) && <a className="btn small" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }} href={phaseSetupUrl(game, data.deck)} target="_blank" rel="noreferrer">Play</a>}
         <button className="btn small" onClick={() => setExporting(true)}>Export</button>
         <button className="btn small" onClick={() => setEditing(true)}>Edit</button>
       </div>

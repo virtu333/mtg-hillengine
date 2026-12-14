@@ -39,6 +39,11 @@ interface PhaseRuntimeConfig {
   supabaseUrl?: string;
   supabaseAnonKey?: string;
   /**
+   * "1" turns on the team build (config/teamMode.ts): Standard only, Bo3 by
+   * default, team decks, and none of the Commander, draft, feed or report chrome.
+   */
+  teamMode?: string;
+  /**
    * Where this deployment serves its team's Standard decks as a deck feed (a
    * same-origin path or an `http://`/`https://` URL). When set, the decks
    * appear in every player's deck list and refresh on each start.

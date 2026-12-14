@@ -28,6 +28,7 @@ import {
 import type { AIDifficulty } from "../constants/ai";
 import { DEFAULT_AI_DIFFICULTY } from "../constants/ai";
 import { isMemoryConstrainedDevice } from "../utils/device";
+import { isTeamMode } from "../config/teamMode";
 import {
   emptyPoolSelection,
   normalizePoolSelection,
@@ -292,6 +293,12 @@ function clamp(value: number, min: number, max: number): number {
 
 /** Map the v1 AnimationSpeed enum to its numeric multiplier. Used by the
  *  v1→v2 persist migration so existing users don't lose their setting. */
+// Team build: animations are instant by default. Each action waits for its
+// animation before the board updates and the next click is taken, so in
+// testing the default speed costs close to a second per action.
+const defaultAnimationSpeed = (): number =>
+  isTeamMode() ? ANIMATION_SPEED_MIN : ANIMATION_SPEED_DEFAULT;
+
 const LEGACY_ANIMATION_SPEED_MULTIPLIERS: Record<string, number> = {
   slow: 1.5,
   normal: 1.0,
@@ -319,13 +326,14 @@ function buildDefaultPreferences(): PreferencesState {
     hudLayout: "inline",
     followActiveOpponent: true,
     logPanelLastChoice: "open",
-    boardBackground: "auto-wubrg",
+    // Team build: a plain table by default (players can still pick art in Settings).
+    boardBackground: isTeamMode() ? "plain_slate" : "auto-wubrg",
     customBackgroundUrl: "",
     vfxQuality: "full",
     // The WebGL card overlay adds GPU contexts and textures on top of an engine
     // that already sits near iOS Safari's memory ceiling.
     cardAnimationStyle: isMemoryConstrainedDevice() ? "classic" : "webgl",
-    animationSpeedMultiplier: ANIMATION_SPEED_DEFAULT,
+    animationSpeedMultiplier: defaultAnimationSpeed(),
     pacingMultipliers: defaultPacingMultipliers(),
     phaseStops: [],
     priorityPassingMode: "Standard",
@@ -738,7 +746,7 @@ export const usePreferencesStore = create<PreferencesState & PreferencesActions>
         })),
       resetPacing: () =>
         set({
-          animationSpeedMultiplier: ANIMATION_SPEED_DEFAULT,
+          animationSpeedMultiplier: defaultAnimationSpeed(),
           pacingMultipliers: defaultPacingMultipliers(),
         }),
       resetAllPreferences: () => set(buildDefaultPreferences()),
@@ -1346,3 +1354,19 @@ export const usePreferencesStore = create<PreferencesState & PreferencesActions>
     },
   ),
 );
+
+// Team build: switch players who still have the old default speed to instant,
+// once. Anyone who changes it in Settings afterwards keeps their choice.
+const TEAM_INSTANT_ANIMATIONS_KEY = "phase-team-instant-animations";
+if (isTeamMode()) {
+  try {
+    if (localStorage.getItem(TEAM_INSTANT_ANIMATIONS_KEY) === null) {
+      localStorage.setItem(TEAM_INSTANT_ANIMATIONS_KEY, "1");
+      if (usePreferencesStore.getState().animationSpeedMultiplier === ANIMATION_SPEED_DEFAULT) {
+        usePreferencesStore.getState().setAnimationSpeedMultiplier(ANIMATION_SPEED_MIN);
+      }
+    }
+  } catch {
+    // Storage unavailable: the default above still applies to new players.
+  }
+}

@@ -81,6 +81,7 @@ import { useCardDataStore } from "../stores/cardDataStore";
 import { AI_DECK_RANDOM } from "../stores/preferencesStore";
 import { useEffectiveOffline } from "../stores/connectivityStore";
 import type { HostSettings } from "../components/lobby/HostSetup";
+import { isTeamMode } from "../config/teamMode";
 
 import { runtimeConfigValue } from "../config/runtimeConfig";
 
@@ -1369,7 +1370,7 @@ function MultiplayerPageContent({
               setHostSeed(null);
               setView("host-setup");
             }}
-            onHostDraft={handleHostDraft}
+            onHostDraft={isTeamMode() ? undefined : handleHostDraft}
             onJoinGame={handleJoinGame}
             onSpectate={handleSpectate}
             onServerOffline={handleServerOffline}

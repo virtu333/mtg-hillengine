@@ -7,7 +7,7 @@ import type { FeedDeck } from "../../types/feed";
 import {
   ACTIVE_DECK_KEY,
   RANDOM_DECK_SELECTION,
-  listSavedDeckNames,
+  listSavedDeckNames as listAllSavedDeckNames,
   getDeckMeta,
   captureSavedDeck,
   deleteDeck,
@@ -89,6 +89,17 @@ import { MenuSelect } from "../ui/MenuSelect";
 import { TextPromptDialog } from "../ui/TextPromptDialog";
 import { useBracketEstimate } from "../../hooks/useBracketEstimate";
 import { isCommanderFamilyFormat, type CommanderBracket } from "../../types/bracket";
+import { isTeamMode, TEAM_DECKS_FEED_ID } from "../../config/teamMode";
+
+/** Saved deck names; the team build lists the player's own decks and the team feed's, no other feeds. */
+function listSavedDeckNames(): string[] {
+  const names = listAllSavedDeckNames();
+  if (!isTeamMode()) return names;
+  return names.filter((name) => {
+    const origin = getDeckFeedOrigin(name);
+    return origin == null || origin === TEAM_DECKS_FEED_ID;
+  });
+}
 const PRECON_PREFIX = "[Pre-built] ";
 const PRECON_PAGE_SIZE = 12;
 /** Sentinel section ids for the virtual/system folders in the collapse set. */
@@ -424,7 +435,7 @@ const DeckTile = memo(function DeckTile({ deckName, isActive, compatibility, onC
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           <span className="font-display text-xs text-slate-400 tabular-nums">{t("deckTile.cardCount", { count })}</span>
-          {feedBadge && (
+          {feedBadge && !isTeamMode() && (
             <span
               className="max-w-[9rem] truncate rounded bg-white/[0.06] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-slate-400"
               title={feedBadge}
@@ -442,10 +453,10 @@ const DeckTile = memo(function DeckTile({ deckName, isActive, compatibility, onC
             {isPrecon && !preconDeckOverride && !feedDeckOverride?.tags?.length && (
               <StatusBadge label={t("deckTile.preconBadge")} active />
             )}
-            {/* Engine compatibility badges */}
-            {compatibility?.standard.compatible && <StatusBadge label="STD" active />}
-            {!preconDeckOverride && compatibility?.commander.compatible && <StatusBadge label="CMD" active />}
-            {compatibility?.bo3_ready && <StatusBadge label="BO3" active />}
+            {/* Engine compatibility badges (team build: every deck is Standard, so none) */}
+            {!isTeamMode() && compatibility?.standard.compatible && <StatusBadge label="STD" active />}
+            {!isTeamMode() && !preconDeckOverride && compatibility?.commander.compatible && <StatusBadge label="CMD" active />}
+            {!isTeamMode() && compatibility?.bo3_ready && <StatusBadge label="BO3" active />}
             {compatibility && compatibility.unknown_cards.length > 0 && (
               <span
                 className="rounded bg-amber-500/80 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-black"
@@ -683,6 +694,8 @@ export function MyDecks({
   aiCatalog,
 }: MyDecksProps) {
   const { t } = useTranslation(["menu", "common"]);
+  // Team build: no random/precon tiles, random pool, feed management or source filters.
+  const team = isTeamMode();
   const effectiveOffline = useEffectiveOffline();
   const [activeTab, setActiveTab] = useState<MyDecksTab>("decks");
   const [deckNames, setDeckNames] = useState<string[]>([]);
@@ -867,6 +880,12 @@ export function MyDecks({
   useEffect(() => {
     setDeckNames(listSavedDeckNames());
   }, [selectedFormat]);
+
+  // Team build: the team feed often lands after this mounts (and a ?deck= link
+  // names one of its decks), so re-list whenever a feed sync publishes.
+  useEffect(() => {
+    if (team) setDeckNames(listSavedDeckNames());
+  }, [team, feedCache]);
 
   // Cloud sync's applyRemote() overwrites the user-owned localStorage keys
   // in place (no page reload). Subscribe to the broadcast so the deck list
@@ -1611,8 +1630,9 @@ export function MyDecks({
     t,
   ]);
 
-  const handleImported = (name: string, names: string[], session: ImportSession) => {
-    setDeckNames(names);
+  const handleImported = (name: string, _names: string[], session: ImportSession) => {
+    // Re-list through the team filter rather than the modal's unfiltered list.
+    setDeckNames(listSavedDeckNames());
     if (mode === "select" && session === "open") {
       selectionRequest.current += 1;
       onSelectDeck?.(name);
@@ -1768,7 +1788,7 @@ export function MyDecks({
       }
     />
   );
-  const deckEntryTiles = <>{importDeckTile}{preconstructedDeckTile}</>;
+  const deckEntryTiles = <>{importDeckTile}{!team && preconstructedDeckTile}</>;
 
   return (
     <Wrapper className={wrapperClass}>
@@ -1778,7 +1798,7 @@ export function MyDecks({
           <h2 className="menu-display text-[1.9rem] leading-tight text-white">
             {mode === "manage" ? t("myDecks.headingManage") : t("myDecks.headingSelect")}
           </h2>
-          {mode === "manage" && (
+          {mode === "manage" && !team && (
             <div
               role="group"
               aria-label={t("myDecks.headingManage")}
@@ -1931,7 +1951,7 @@ export function MyDecks({
         </div>
         )}
 
-        {mode === "select" && (
+        {mode === "select" && !team && (
           <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             <MenuSelect
               ariaLabel={t("myDecks.sourceFilterLabel")}
@@ -1967,7 +1987,7 @@ export function MyDecks({
           (host pre-chosen format on host-setup, or the host's format on join),
           the deck list is filtered to only legal decks. Without this banner the
           filtering is silent — users see a shorter list with no explanation. */}
-      {mode === "select" && selectedFormat && (
+      {mode === "select" && selectedFormat && !team && (
         <div className="flex w-full items-center justify-between gap-3 rounded-xl border border-indigo-400/25 bg-indigo-500/[0.08] px-4 py-2.5">
           <div className="flex items-center gap-2 text-sm">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="h-3.5 w-3.5 text-indigo-300">
@@ -2079,7 +2099,7 @@ export function MyDecks({
               </div>
             )}
             <div className={DECK_GRID_CLASS}>
-              {mode === "select" && (
+              {mode === "select" && !team && (
                 <AddDeckTile
                   label={isPickingRandomDeck ? t("myDecks.randomDeckTileBusy") : t("myDecks.randomDeckTile")}
                   onClick={() => void handleRandomDeckClick()}
@@ -2092,7 +2112,7 @@ export function MyDecks({
               )}
               {deckEntryTiles}
             </div>
-            {mode === "select" && poolTreeItems.length > 0 && (
+            {mode === "select" && !team && poolTreeItems.length > 0 && (
               <RandomPoolTree
                 pool="human"
                 items={poolTreeItems}
@@ -2171,12 +2191,12 @@ export function MyDecks({
           {/* Starter decks — an immutable system folder. */}
           {bundledDecks.length > 0 && (
             <DeckSection
-              title={t("myDecks.sectionStarterDecks")}
+              title={team ? t("myDecks.sectionTeamDecks") : t("myDecks.sectionStarterDecks")}
               count={bundledDecks.length}
               icon={<SectionLockIcon />}
               collapsed={isSectionCollapsed(STARTER_SECTION_ID, bundledDecks)}
               onToggleCollapsed={() => handleToggleSection(STARTER_SECTION_ID)}
-              headerAction={
+              headerAction={team ? undefined :
                 <button
                   onClick={() => setShowFeedManager(true)}
                   className="text-[11px] text-slate-500 transition-colors hover:text-slate-300"
@@ -2204,7 +2224,7 @@ export function MyDecks({
           )}
 
           {/* Legal precons — an immutable system folder. */}
-          {preconDeckNames.length > 0 && (
+          {!team && preconDeckNames.length > 0 && (
             <DeckSection
               title={t("myDecks.sectionLegalPrecons")}
               count={preconDeckNames.length}

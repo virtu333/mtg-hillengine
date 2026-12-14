@@ -5,6 +5,7 @@ import { BuildBadge } from "./BuildBadge";
 import { activeNavKey, navItemsFor } from "./navItems";
 import { SparkleIcon } from "./SparkleIcon";
 import { usePreferencesStore } from "../../stores/preferencesStore";
+import { isTeamMode } from "../../config/teamMode";
 
 /**
  * Desktop navigation rail (≥820px). Logo → the five primary destinations, and a
@@ -25,6 +26,7 @@ export function Rail({ onSettings, onWhatsNew, hasUnread }: RailProps) {
   const experimentalTournamentsEnabled = usePreferencesStore((s) => s.experimentalTournamentsEnabled);
   const navItems = navItemsFor(experimentalTournamentsEnabled);
   const active = activeNavKey(useLocation().pathname, navItems);
+  const team = isTeamMode();
 
   return (
     <nav
@@ -78,7 +80,7 @@ export function Rail({ onSettings, onWhatsNew, hasUnread }: RailProps) {
       </div>
 
       <div className="mt-auto flex w-full flex-col items-center gap-2 border-t border-white/[0.07] pt-2.5 [@media(max-height:540px)]:gap-1 [@media(max-height:540px)]:pt-1.5">
-        <button
+        {!team && <button
           onClick={onWhatsNew}
           className="relative flex w-full flex-col items-center gap-1 rounded-[9px] border border-transparent px-1 py-2 text-fg-meta transition-colors hover:border-white/[0.08] hover:bg-white/[0.035] hover:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/35 [@media(max-height:540px)]:py-1"
         >
@@ -91,7 +93,7 @@ export function Rail({ onSettings, onWhatsNew, hasUnread }: RailProps) {
             )}
           </span>
           <span className="text-[10.5px] font-semibold tracking-[0.02em]">{t("nav.whatsNew")}</span>
-        </button>
+        </button>}
 
         <button
           onClick={(event) => onSettings(event.currentTarget)}
@@ -103,9 +105,11 @@ export function Rail({ onSettings, onWhatsNew, hasUnread }: RailProps) {
 
         {/* Version/update chip is non-essential during landscape play; hide it at
             short heights to keep the rail fully visible without scrolling. */}
-        <div className="[@media(max-height:540px)]:hidden">
-          <BuildBadge compact />
-        </div>
+        {!team && (
+          <div className="[@media(max-height:540px)]:hidden">
+            <BuildBadge compact />
+          </div>
+        )}
       </div>
     </nav>
   );

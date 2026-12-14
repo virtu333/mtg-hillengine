@@ -7,6 +7,7 @@
 #   PHASE_MULTIPLAYER_SERVER_URL   -> multiplayerServerUrl  (wss://host/ws)
 #   PHASE_PREVIEW_SITE_URL         -> previewSiteUrl        (https://preview.host/)
 #   PHASE_RECORDING_NOTICE         -> recordingNotice       (one line on the lobby)
+#   PHASE_TEAM_MODE                -> teamMode              (1: trimmed team client)
 #   PHASE_TEAM_DECKS_URL           -> teamDecksUrl          (/feeds/team.json)
 #
 # Every variable is optional. An unset or empty one leaves its key out, as the
@@ -64,6 +65,7 @@ set_keys=
 multiplayerServerUrl PHASE_MULTIPLAYER_SERVER_URL
 previewSiteUrl PHASE_PREVIEW_SITE_URL
 recordingNotice PHASE_RECORDING_NOTICE
+teamMode PHASE_TEAM_MODE
 teamDecksUrl PHASE_TEAM_DECKS_URL
 EOF
   echo "};"
