@@ -63,6 +63,9 @@ describe('variants', () => {
     expect(main.json.variant).toBeUndefined();
     expect((await call('GET', '/api/decks')).json[0].latest.id).toBe(main.json.id);
     expect((await call('POST', `/api/versions/${main.json.id}/make-main`)).status).toBe(400);
+    // The adopted variant no longer shows as its own build: main carries its list.
+    expect((await call('GET', '/api/decks')).json[0].variants).toEqual([]);
+    expect((await call('GET', '/api/phase/feed')).json.decks.map((x: any) => x.name)).toEqual(['Izzet (team)']);
     // A game with that list now belongs to the new main version.
     const r = (await call('POST', '/api/ingest/match', { engine: { name: 'phase-rs', version: '1' }, recordId: 'mm', complete: true, seats: [{ player: 'Sam', deck: negate }, { player: 'Ana', deck: izzet }], games: [{ onPlay: 0, winner: 0 }] }, team)).json;
     expect((await call('GET', '/api/matches')).json.find((m: any) => m.id === r.matchId).aVersionId).toBe(main.json.id);
@@ -115,5 +118,21 @@ describe('Play sheet', () => {
     expect((await call('POST', '/api/ingest/match', rec('m5', { deck: izzet }, later), team)).json.counts).toBe(false);
     await call('POST', `/api/decks/${d.deck.id}/versions`, { text: negate });
     expect((await call('POST', '/api/play', { versionId: d.version.id, mode: 'counted' })).status).toBe(400);
+  });
+});
+
+describe('review fixes', () => {
+  it('answers 404, not a server error, when a body leaves out the id', async () => {
+    expect((await call('POST', '/api/play', {})).status).toBe(404);
+    expect((await call('POST', '/api/packets', { event: 'RC', pilot: 'Sam' })).status).toBe(404);
+  });
+
+  it('names the variant in a session\'s match rows', async () => {
+    const d = await newDeck();
+    const nv = (await call('POST', `/api/decks/${d.deck.id}/versions`, { text: negate, variant: 'Negate', parentId: d.version.id, newVariant: true })).json;
+    const s = (await call('POST', '/api/sessions', { mode: 'counted' })).json;
+    expect((await call('POST', '/api/matches', { sessionId: s.id, aVersionId: nv.id, bDeck: 'Mono-Red', games: [{ aOnPlay: true, winner: 'a' }, { aOnPlay: false, winner: 'a' }] })).status).toBe(201);
+    const view = (await call('GET', `/api/sessions/${s.id}`)).json;
+    expect(view.matches[0].aDeckName).toBe('Izzet · Negate v2');
   });
 });

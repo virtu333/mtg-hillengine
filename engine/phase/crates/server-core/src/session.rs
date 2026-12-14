@@ -13766,4 +13766,292 @@ mod tests {
         assert!(summary.desynced >= 1, "{summary:?}");
         assert!(summary.decisions < recorded);
     }
+
+    /// A recorded two-person game for blind review: both seats pick at random
+    /// (fixed seed) from their legal actions, and one change lands outside the
+    /// log at `unrecorded_at`, so the log carries a second snapshot.
+    fn recorded_game_for_review(db: &Arc<CardDatabase>, unrecorded_at: usize) -> String {
+        use crate::decision_log::DecisionLog;
+        let mut main_deck = Vec::new();
+        for (name, count) in [
+            ("Mountain", 12),
+            ("Forest", 12),
+            ("Grizzly Bears", 6),
+            ("Llanowar Elves", 6),
+            ("Raging Goblin", 6),
+            ("Lightning Bolt", 6),
+            ("Shock", 6),
+            ("Giant Growth", 6),
+        ] {
+            main_deck.extend(std::iter::repeat_n(name.to_string(), count));
+        }
+        let data = crate::starter_decks::DeckData {
+            main_deck,
+            ..Default::default()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let mut mgr = SessionManager::new();
+        mgr.decisions = Arc::new(DecisionLog::new(dir.path().to_path_buf()).unwrap());
+        let code = seat_room_in(&mut mgr, db, &data);
+        let mut session = mgr.try_session(&code).unwrap();
+        session.start_game(db).unwrap();
+        let tokens = session.player_tokens.clone();
+        let mut seed: u64 = 0xb11d;
+        let mut next = move || {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            seed >> 33
+        };
+        for step in 0..500 {
+            if session.state.match_phase == engine::types::match_config::MatchPhase::Completed {
+                break;
+            }
+            let Some(&actor) = acting_players(&session.state).first() else {
+                break;
+            };
+            if step == unrecorded_at {
+                let legal = engine::ai_support::legal_actions(&session.state);
+                apply(&mut session.state, actor, legal[0].clone()).unwrap();
+                continue;
+            }
+            let (legal, _, _) = legal_actions_for_viewer(&session.state, actor);
+            let legal: Vec<GameAction> = legal
+                .into_iter()
+                .filter(|a| !a.variant_name().contains("Concede"))
+                .collect();
+            let token = &tokens[usize::from(actor.0)];
+            let accepted = (0..legal.len()).any(|attempt| {
+                let pick = &legal[(next() as usize + attempt) % legal.len()];
+                session.handle_action(token, pick.clone()).is_ok()
+            });
+            assert!(accepted, "nothing accepted at step {step}");
+        }
+        let game_code = session.game_code.clone();
+        drop(session);
+        let path = mgr
+            .decisions
+            .finish(
+                &game_code,
+                "REC-R",
+                serde_json::json!({ "t": "end", "games": [] }),
+            )
+            .expect("a log was written");
+        std::fs::read_to_string(path).unwrap()
+    }
+
+    /// Blind review end to end: every recorded decision is indexed by its
+    /// place in the file, a position shows only its seat's information, and a
+    /// replay failure makes positions unavailable only until the next snapshot.
+    #[test]
+    fn review_positions_come_from_one_seat_and_survive_a_bad_segment() {
+        use crate::review::{index_log, review_position, PositionError};
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let text = recorded_game_for_review(&db, 120);
+        let acts = text.lines().filter(|l| l.contains("\"t\":\"act\"")).count();
+        assert!(acts > 150, "game too short: {acts}");
+
+        let index = index_log(&text, &db).unwrap();
+        assert_eq!(index.decisions.len(), acts);
+        assert!(
+            index.decisions.iter().all(|d| d.verified),
+            "clean log replays"
+        );
+        assert!(index
+            .decisions
+            .iter()
+            .enumerate()
+            .all(|(i, d)| d.ordinal == i));
+        assert!(index
+            .decisions
+            .iter()
+            .any(|d| d.label.contains("casts") || d.label.contains("cast")));
+
+        // Positions from both seats, through the game.
+        let mut checked = 0;
+        for entry in index.decisions.iter().step_by(13) {
+            let position = review_position(&text, &db, entry.ordinal, Some(entry.line))
+                .unwrap_or_else(|e| panic!("ordinal {}: {e:?}", entry.ordinal));
+            let prompt = serde_json::to_value(&position.prompt).unwrap();
+            let board = &prompt["board"];
+            assert_eq!(position.seat, entry.actor);
+            // No reveal effects in these decks: the opponent's hand is a count.
+            assert_eq!(board["opponent"]["hand"], serde_json::json!([]));
+            assert!(
+                board["you"]["hand"].as_array().unwrap().len() as u64
+                    == board["you"]["hand_count"].as_u64().unwrap()
+            );
+            // Nothing in the prompt is an engine id or a raw action.
+            let raw = prompt.to_string();
+            assert!(
+                !raw.contains("object_id") && !raw.contains("card_id"),
+                "{raw}"
+            );
+            assert!(!raw.contains("Hidden Card"));
+            for line in prompt["history"].as_array().unwrap() {
+                let text = line["text"].as_str().unwrap();
+                assert!(
+                    !(text.starts_with("Opponent draws") && !text.contains("a card")),
+                    "{text}"
+                );
+            }
+            checked += 1;
+        }
+        assert!(checked > 10);
+
+        // Picked with the wrong line: the log changed.
+        let first = &index.decisions[3];
+        assert_eq!(
+            review_position(&text, &db, first.ordinal, Some(first.line + 1)),
+            Err(PositionError::Unavailable(
+                "The log changed since this decision was picked.".into()
+            ))
+        );
+
+        // Corrupt one recorded action early: positions from there to the next
+        // snapshot are unavailable, later ones open exactly as before.
+        let second_snapshot_line = text
+            .lines()
+            .enumerate()
+            .filter(|(_, l)| l.contains("\"t\":\"snap\""))
+            .nth(1)
+            .map(|(i, _)| i + 1)
+            .expect("the unrecorded change wrote a second snapshot");
+        let bad = &index.decisions[10];
+        let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+        let original = lines[bad.line - 1].clone();
+        lines[bad.line - 1] = original.replacen("\"fp\":\"", "\"fp\":\"x", 1);
+        assert_ne!(lines[bad.line - 1], original);
+        let tampered = lines.join("\n");
+        assert!(matches!(
+            review_position(&tampered, &db, bad.ordinal, Some(bad.line)),
+            Err(PositionError::Unavailable(_))
+        ));
+        let between = index
+            .decisions
+            .iter()
+            .find(|d| d.ordinal > bad.ordinal && d.line < second_snapshot_line)
+            .unwrap();
+        assert!(matches!(
+            review_position(&tampered, &db, between.ordinal, Some(between.line)),
+            Err(PositionError::Unavailable(_))
+        ));
+        let later = index
+            .decisions
+            .iter()
+            .find(|d| d.line > second_snapshot_line + 5)
+            .unwrap();
+        let clean = review_position(&text, &db, later.ordinal, Some(later.line)).unwrap();
+        let after = review_position(&tampered, &db, later.ordinal, Some(later.line)).unwrap();
+        assert_eq!(clean.prompt.board, after.prompt.board);
+        assert_eq!(clean.reveal, after.reveal);
+        let tampered_index = index_log(&tampered, &db).unwrap();
+        assert!(!tampered_index.decisions[bad.ordinal].verified);
+        assert_eq!(
+            tampered_index.decisions.len(),
+            acts,
+            "ordinals do not shift"
+        );
+        assert_eq!(tampered_index.decisions[later.ordinal].line, later.line);
+    }
+
+    /// Information symmetry: rewrite the log's mid-game snapshot so seat 0's
+    /// opponent holds a different unseen card and the bottom of their library
+    /// is in another order. Every later position from seat 0 must give the
+    /// same prompt, history included.
+    #[test]
+    fn review_prompts_do_not_depend_on_unseen_cards() {
+        use crate::decision_log::{restore_snapshot, snapshot_line};
+        use crate::review::{index_log, review_position};
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let full = recorded_game_for_review(&db, 30);
+        let mut lines: Vec<String> = full.lines().map(str::to_string).collect();
+        let snap_at = lines
+            .iter()
+            .enumerate()
+            .filter(|(_, l)| l.contains("\"t\":\"snap\""))
+            .nth(1)
+            .map(|(i, _)| i)
+            .expect("a mid-game snapshot");
+        // Review works on any prefix of a log; keep a stretch of play after the
+        // snapshot, short enough that some card stays in hand throughout.
+        lines.truncate(snap_at + 41);
+        let text = lines.join("\n");
+        let later_actions = lines[snap_at + 1..].join("\n");
+        let snap: serde_json::Value = serde_json::from_str(&lines[snap_at]).unwrap();
+        let mut state = restore_snapshot(snap["state"].clone(), &db).unwrap();
+
+        // A card in seat 1's hand that no later recorded action touches, swapped
+        // with a differently named card from the bottom of their library; then
+        // the two cards below it trade places.
+        let p1 = 1usize;
+        let name = |state: &GameState, id: ObjectId| state.objects.get(&id).unwrap().name.clone();
+        // Every number in a later recorded action: a conservative superset of
+        // the objects those actions touch.
+        fn numbers(value: &serde_json::Value, out: &mut std::collections::HashSet<u64>) {
+            match value {
+                serde_json::Value::Number(n) => {
+                    out.extend(n.as_u64());
+                }
+                serde_json::Value::Array(items) => items.iter().for_each(|v| numbers(v, out)),
+                serde_json::Value::Object(map) => map.values().for_each(|v| numbers(v, out)),
+                _ => {}
+            }
+        }
+        let mut touched = std::collections::HashSet::new();
+        for line in later_actions.lines() {
+            let entry: serde_json::Value = serde_json::from_str(line).unwrap();
+            if entry["t"] == "act" {
+                numbers(&entry["action"], &mut touched);
+            }
+        }
+        let untouched = |id: ObjectId| !touched.contains(&id.0);
+        let hand = state.players[p1].hand.clone();
+        let library = state.players[p1].library.clone();
+        let n = library.len();
+        assert!(n > 10 && !hand.is_empty());
+        let (hand_pos, hid) = hand
+            .iter()
+            .enumerate()
+            .find(|(_, id)| untouched(**id) && name(&state, **id) != name(&state, library[n - 1]))
+            .map(|(i, id)| (i, *id))
+            .expect("an untouched hand card");
+        let lid = library[n - 1];
+        state.players[p1].hand.set(hand_pos, lid);
+        state.players[p1].library.set(n - 1, hid);
+        state.objects.get_mut(&lid).unwrap().zone = Zone::Hand;
+        state.objects.get_mut(&hid).unwrap().zone = Zone::Library;
+        let (x, y) = (library[n - 2], library[n - 3]);
+        state.players[p1].library.set(n - 2, y);
+        state.players[p1].library.set(n - 3, x);
+        let mut variant = snapshot_line(&state);
+        variant["ts"] = snap["ts"].clone();
+        lines[snap_at] = variant.to_string();
+        let changed = lines.join("\n");
+
+        let index = index_log(&changed, &db).unwrap();
+        assert!(
+            index.decisions.iter().all(|d| d.verified),
+            "the variant replays"
+        );
+        let picks: Vec<_> = index
+            .decisions
+            .iter()
+            .filter(|d| d.actor == 0 && d.line > snap_at + 1)
+            .step_by(4)
+            .take(8)
+            .collect();
+        assert!(picks.len() >= 3, "too few positions: {}", picks.len());
+        for pick in picks {
+            let a = review_position(&text, &db, pick.ordinal, Some(pick.line)).unwrap();
+            let b = review_position(&changed, &db, pick.ordinal, Some(pick.line)).unwrap();
+            assert_eq!(
+                a.prompt, b.prompt,
+                "ordinal {}: prompt differs",
+                pick.ordinal
+            );
+        }
+    }
 }

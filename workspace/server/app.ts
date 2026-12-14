@@ -15,6 +15,7 @@ import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type Out
 import { questionScore, type Game, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent } from '../shared/model.ts';
 import type { Store } from './store.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
+import { mountReviews, type PhaseReviewOptions } from './reviews.ts';
 
 export interface AppOptions {
   store: Store;
@@ -26,6 +27,8 @@ export interface AppOptions {
   voiceDir?: string;
   /** Where engine decision logs (training data) are kept. Off without it. */
   decisionsDir?: string;
+  /** The Phase server that replays logs for blind review (server/reviews.ts). */
+  phase?: PhaseReviewOptions;
 }
 
 const now = () => new Date().toISOString();
@@ -45,7 +48,7 @@ class HttpError extends Error { constructor(public status: number, message: stri
 const bad = (msg: string) => new HttpError(400, msg);
 const notFound = (what: string) => new HttpError(404, `${what} not found.`);
 
-export function createApp({ store, cards, teamPassword, auth, voiceDir, decisionsDir }: AppOptions) {
+export function createApp({ store, cards, teamPassword, auth, voiceDir, decisionsDir, phase }: AppOptions) {
   const app = new Hono();
   if (voiceDir) mkdirSync(voiceDir, { recursive: true });
   if (decisionsDir) mkdirSync(decisionsDir, { recursive: true });
@@ -90,14 +93,20 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   const versionsOf = (deckId: string) => store.all<DeckVersion>('versions').filter((v) => v.deckId === deckId).sort((a, b) => a.number - b.number);
   /** Newest version on a line: the main line by default, or the named variant. */
   const latestOf = (deckId: string, variant?: string) => versionsOf(deckId).filter((v) => (v.variant ?? '') === (variant ?? '')).at(-1);
-  /** Newest version of each variant, keyed by variant name. */
+  /**
+   * Newest version of each variant, keyed by variant name. A variant whose newest version was
+   * made main is left out: main already carries that list, so Play and the game client offer it once.
+   */
   const variantTips = (deckId: string) => {
+    const vs = versionsOf(deckId);
     const tips = new Map<string, DeckVersion>();
-    for (const v of versionsOf(deckId)) if (v.variant) tips.set(v.variant, v);
+    for (const v of vs) if (v.variant) tips.set(v.variant, v);
+    for (const [name, tip] of tips) if (vs.some((m) => !m.variant && m.parentId === tip.id)) tips.delete(name);
     return tips;
   };
-  const mustGet = <T>(col: Parameters<Store['get']>[0], id: string, what: string) => {
-    const d = store.get<T>(col, id);
+  const mustGet = <T>(col: Parameters<Store['get']>[0], id: unknown, what: string) => {
+    // A missing or non-string id from a request body is a 404, not a database error.
+    const d = typeof id === 'string' ? store.get<T>(col, id) : undefined;
     if (!d) throw notFound(what);
     return d;
   };
@@ -404,7 +413,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   const deckName = (id?: string) => (id ? store.get<Deck>('decks', id)?.name : undefined);
   const withNames = (m: Match, vs: Map<string, DeckVersion>) => {
     const a = vs.get(m.aVersionId), b = m.bVersionId ? vs.get(m.bVersionId) : undefined;
-    return { ...m, aDeckName: a ? `${deckName(a.deckId) ?? '?'} v${a.number}` : '?', bDeckName: (deckName(opponentDeckId(m, vs)) ?? '?') + (b ? ` v${b.number}` : '') };
+    return { ...m, aDeckName: a ? `${deckName(a.deckId) ?? '?'}${a.variant ? ` · ${a.variant}` : ''} v${a.number}` : '?', bDeckName: (deckName(opponentDeckId(m, vs)) ?? '?') + (b ? `${b.variant ? ` · ${b.variant}` : ''} v${b.number}` : '') };
   };
   app.get('/api/sessions/:id', (c) => {
     const s = mustGet<Session>('sessions', c.req.param('id'), 'Session');
@@ -688,7 +697,15 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     store.put<DecisionLog>('decisionLogs', { id: decisionLogId(recordId), recordId, bytes: buf.length, receivedAt: now() });
     return c.json({ recordId, bytes: buf.length }, existing ? 200 : 201);
   });
+  // Raw logs hold both hands and every result, so they stay with admins and scripts
+  // (blind review serves positions through server/reviews.ts instead).
+  const { isAdmin } = mountReviews(app, {
+    store, cards, phase, authRequired,
+    logPath: (recordId) => (decisionsDir && RECORD_ID.test(recordId) && store.get('decisionLogs', decisionLogId(recordId)) ? decisionPath(recordId) : undefined),
+  });
+  const adminOnly = (c: Parameters<typeof isAdmin>[0]) => { if (!isAdmin(c)) throw new HttpError(403, 'Admins only.'); };
   app.get('/api/decisions/:recordId/log', (c) => {
+    adminOnly(c);
     const recordId = c.req.param('recordId');
     if (!decisionsDir || !RECORD_ID.test(recordId) || !store.get('decisionLogs', decisionLogId(recordId))) throw notFound('Decision log');
     let buf: Buffer;
@@ -700,6 +717,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
    * pair decisions with flagged mistakes. Seat 0 in the log is side A of the match.
    */
   app.get('/api/export/decisions.jsonl', (c) => {
+    adminOnly(c);
     const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
     const sessions = new Map(store.all<Session>('sessions').map((s) => [s.id, s]));
     const byRecord = new Map(store.all<Match>('matches').filter((m) => m.engine?.recordId).map((m) => [`${m.engine!.name}:${m.engine!.recordId}`, m]));

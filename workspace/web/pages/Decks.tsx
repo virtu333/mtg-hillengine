@@ -15,7 +15,10 @@ export function DecksPage({ id }: { id?: string }) {
   const [q, setQ] = useState('');
   const [importing, setImporting] = useState(false);
   const list = (decks.data ?? []).filter((d) => !d.archived && d.name.toLowerCase().includes(q.toLowerCase()));
-  const selected = id ?? list[0]?.id;
+  const ours = list.filter((d) => d.kind === 'ours');
+  const gauntlet = list.filter((d) => d.kind === 'gauntlet').sort((a, b) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0) || a.name.localeCompare(b.name));
+  // With no deck in the address, open the first one the list shows.
+  const selected = id ?? (ours[0] ?? gauntlet[0])?.id;
 
   return (
     <>
@@ -28,11 +31,11 @@ export function DecksPage({ id }: { id?: string }) {
       {decks.data && decks.data.length === 0 ? (
         <div className="card empty">No decks yet. Import a list from Arena or MTGO.</div>
       ) : (
-        <div className="row">
+        <div className={`row decks${id ? ' open' : ''}`}>
           <nav className="list" aria-label="Decks">
-            {list.filter((d) => d.kind === 'ours').map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
-            {list.some((d) => d.kind === 'gauntlet') && <div className="group" style={{ display: 'flex', justifyContent: 'space-between' }}><span>Gauntlet</span><span>Field</span></div>}
-            {list.filter((d) => d.kind === 'gauntlet').sort((a, b) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0) || a.name.localeCompare(b.name)).map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
+            {ours.map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
+            {gauntlet.length > 0 && <div className="group" style={{ display: 'flex', justifyContent: 'space-between' }}><span>Gauntlet</span><span>Field</span></div>}
+            {gauntlet.map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
           </nav>
           {selected && <DeckView key={selected} id={selected} onChange={decks.reload} />}
         </div>
@@ -59,6 +62,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
   const { data, reload, error } = useApi<DeckDetail>(`/decks/${id}`);
   const [sel, setSel] = useState<string | null>(null);
   const [tab, setTab] = useState<'list' | 'guide'>('list');
+  const [confirmMain, setConfirmMain] = useState(false);
   const [editing, setEditing] = useState<{ base: VersionView; newVariant: boolean } | null>(null);
   const [exporting, setExporting] = useState(false);
   const play = usePlay();
@@ -78,6 +82,8 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
   const r = data.records[v.id];
   const refresh = () => { reload(); onChange(); };
   const makeMain = async () => {
+    if (errors.length && !confirmMain) { setConfirmMain(true); return; }
+    setConfirmMain(false);
     try { const nv = await api<VersionView>(`/versions/${v.id}/make-main`, { method: 'POST' }); toast(`Main is now v${nv.number}`); setSel(nv.id); refresh(); }
     catch (e: any) { toast(e.message); }
   };
@@ -86,6 +92,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
 
   return (
     <section className="card col" style={{ flex: '999 1 520px', gap: 20 }} aria-label={data.deck.name}>
+      <a href="#/decks" className="phone-only small">All decks</a>
       <div className="bar" style={{ gap: 10 }}>
         <h2>{data.deck.name}</h2>
         <ColorPips colors={data.colors} size={15} />
@@ -104,7 +111,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
 
       {data.versions.length > 1 && (
         <div className="builds">
-          <BuildTree versions={data.versions} selected={v.id} onSelect={setSel} records={data.records} />
+          <BuildTree versions={data.versions} selected={v.id} onSelect={(id) => { setSel(id); setConfirmMain(false); }} records={data.records} />
           <div className="col" style={{ flex: '1 1 240px', gap: 6, minWidth: 0 }}>
             <div className="bar" style={{ gap: 8, alignItems: 'baseline' }}>
               <strong>v{v.number} · {line.name}</strong>
@@ -121,7 +128,12 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
               </div>
             )}
             {v.notes && <div className="small muted">{v.notes}</div>}
-            {v.variant && v.id === tip.id && <div><button className="btn small" onClick={makeMain}>Make main</button></div>}
+            {v.variant && v.id === tip.id && (
+              <div className="bar" style={{ gap: 10 }}>
+                <button className="btn small" onClick={makeMain}>{confirmMain ? 'Make main anyway' : 'Make main'}</button>
+                {confirmMain && <span className="small bad">This list isn't legal.</span>}
+              </div>
+            )}
           </div>
         </div>
       )}
