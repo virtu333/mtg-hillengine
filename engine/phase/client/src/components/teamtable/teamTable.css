@@ -149,6 +149,28 @@
   border: 1px solid #3a3a3a;
   z-index: 3;
 }
+/* Keywords the card has now but wasn't printed with. */
+.tt-kw {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 38%;
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: rgba(13, 13, 13, 0.85);
+  border: 1px solid #6c7bd0;
+  color: #dfe3ff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  z-index: 2;
+}
+.tt-tapped .tt-kw { rotate: -90deg; left: -20%; right: -20%; top: 44%; }
 /* Your attacking or blocking card sits close to the step strip: its label goes underneath. */
 .tt-up:not(.tt-tapped) .tt-chip { top: auto; bottom: -12px; }
 .tt-dmg {
@@ -219,6 +241,11 @@
 
 /* ── Plates and piles ─────────────────────────────────── */
 .tt-plate { position: absolute; left: 24px; display: flex; align-items: center; gap: 12px; }
+.tt-pmarks { display: flex; gap: 6px; }
+.tt-pmark { position: relative; width: 64px; height: 40px; padding: 0; border-radius: 6px; overflow: hidden; border: 1px solid var(--tt-line-2); background: #111; }
+.tt-pmark .tt-face { position: absolute; inset: 0; opacity: 0.6; }
+.tt-pmark .tt-face > * { width: 100% !important; height: 300% !important; transform: translateY(-14%); }
+.tt-pmark > span { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 4px; font-size: 10px; font-weight: 600; text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-life {
   width: 60px;
   height: 60px;

@@ -54,7 +54,7 @@ interface GroupedEmblem {
  *  for activatable emblems (the Momir Basic `{X}, Discard a card: …` emblem,
  *  CR 114.4) — so pull from all three definition lists. Falls back to the
  *  generic "Emblem" label only when no text is available. */
-function descriptionOf(emblem: GameObject, fallback: string): string {
+export function descriptionOf(emblem: GameObject, fallback: string): string {
   const descriptionsOf = (defs: unknown[] | undefined): string[] =>
     ((defs as Array<{ description?: string }> | undefined) ?? [])
       .map((def) => def.description)
