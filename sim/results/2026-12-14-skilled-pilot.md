@@ -141,34 +141,41 @@ No difference for either side or for both, at 10 to 45 times the cost a game in 
 
 With the lookahead taken from both, 4c Control wins 17%. Both sides get their points from the same place, the choice of what to cast and when. `hillsim usage --overrules` lists what that is (100 games on the final code): 4c Control's lookahead chooses something else than its policy at 375 of 2,285 such decisions, mostly keeping the mana open where the policy would cast Jeskai Revelation, Inevitable Defeat, Stock Up or Consult the Star Charts in its main phase, and then casting them in response. Mono-Green's does at 302 of 1,511: activating Ba Sing Se where the policy passes or cracks a fetch land first, crewing Lumbering Worldwagon and using Sapling Nursery's protection in response to removal, Earthbender Ascension before Mossborn Hydra.
 
-**Sideboarding, in part.** Public results are matches, and the spell decks do better after sideboarding: 36.6% of game 1s and 41.0% of post-board games in the best-of-three run with the default plans. To see what better plans could add, two pairings were played as single games on fixed lists, 400 games each on the same seeds (final code):
+**Sideboarding, in part.** Public results are matches, and the spell decks do better after sideboarding: 36.6% of game 1s and 41.0% of post-board games in the best-of-three run with the default plans. To see what better plans could add, two pairings were played as single games on fixed lists.
 
-| Dimir Reanimator's 60 | Mono-Green's 60 | Reanimator wins |
+*Corrected after the pull request.* These checks were first separate runs of 400 games a list "on the same seeds", and this section said so. That did not pair them: the shuffle goes by position, so a list with other cards draws other hands from the same seed, and each difference between two rows carried about ±6 points. They were played again with `hillsim compare` (see the README), 800 games a list on the same deals (`2026-12-14-skilled-pilot/paired/`). The first row of each table is a win rate; every other row is the difference from it in points, with its 95% range.
+
+| Dimir Reanimator's 60 | against Mono-Green's main deck | against Mono-Green's default plan |
 |---|---|---|
-| main deck | main deck | 27.8% |
-| default plan: +1 Deadly Cover-Up, −1 Duress | main deck | 26.5% |
-| main deck | default plan: +2 Test of Courage, −2 Sapling Nursery | 32.5% |
-| default plan | default plan | 36.0% |
-| +2 Flashfreeze, −2 Duress | main deck | 33.8% |
-| +2 Day of Black Sun, −2 Duress | main deck | 32.8% |
-| by hand: +2 Flashfreeze, +2 Day of Black Sun, +1 Deadly Cover-Up, −3 Duress, −2 Winternight Stories | main deck | 35.0% |
-| by hand | default plan | 43.5% |
-| main deck | all four Sapling Nursery out for 1 Mossborn Hydra, 2 Sandman, 1 Test of Courage | 34.5% |
+| main deck | 31.5% | 32.2% |
+| default plan: +1 Deadly Cover-Up, −1 Duress | +1.6 (−0.4 to +3.6) | +5.0 (+2.8 to +7.2) |
+| +2 Flashfreeze, −2 Duress | +1.2 (−1.4 to +3.9) | +6.0 (+3.5 to +8.5) |
+| +2 Day of Black Sun, −2 Duress | +1.6 (−1.3 to +4.6) | +7.9 (+5.2 to +10.6) |
+| by hand: +2 Flashfreeze, +2 Day of Black Sun, +1 Deadly Cover-Up, −3 Duress, −2 Winternight Stories | +6.5 (+3.0 to +10.0) | +13.9 (+10.3 to +17.4) |
 
-| 4c Control's 60 | Mono-Green's 60 | 4c Control wins |
-|---|---|---|
-| main deck | main deck | 21.0% |
-| default plan: +2 Day of Judgment, +1 Fire Magic, −3 Spell Snare | main deck | 29.0% |
-| the same and +2 Flashfreeze, −2 Flashback | main deck | 27.8% |
-| the same and +2 Beza, the Bounding Spring, −2 Together as One | main deck | 29.5% |
+| Mono-Green's 60 | against Reanimator's main deck |
+|---|---|
+| main deck | 70.9% |
+| default plan: +2 Test of Courage, −2 Sapling Nursery | −7.8 (−10.4 to −5.1) |
+| +2 Test of Courage, −2 Sazh's Chocobo | −4.2 (−7.0 to −1.5) |
+| all four Sapling Nursery out for 1 Mossborn Hydra, 2 Sandman, 1 Test of Courage | −3.5 (−6.6 to −0.4) |
 
-(Mono-Green's default plan against 4c Control changes no card.) A sensible plan is worth 7 to 8 points a post-board game to the spell deck. But to reach the public match rate from a 37% game 1, the spell side would have to win about 54% of the post-board games, and in these two pairings it gets to 35% and 29%. That puts Reanimator against Mono-Green at about 25% of matches against 39% public (272 matches) and 4c Control at about 17% against 42% (164). Sideboarding is between a fifth and a third of the gap in these two pairings.
+| 4c Control's 60 | against Mono-Green's main deck |
+|---|---|
+| default plan: +2 Day of Judgment, +1 Fire Magic, −3 Spell Snare | 30.8% |
+| main deck | −6.5 (−9.2 to −3.8) |
+| default plan and +2 Flashfreeze, −2 Flashback | +0.6 (−1.9 to +3.2) |
+| that and +2 Beza, the Bounding Spring, −2 Together as One | +0.8 (−2.2 to +3.7) |
+
+(Mono-Green's default plan against 4c Control changes no card.) What held up from the first runs: a sensible plan is worth about 6.5 points a post-board game to the spell deck against the other deck's main 60 (Reanimator's by hand, 4c Control's default plan), and Mono-Green's default plan against Reanimator costs it about 8. What did not hold up is single cards. The first runs gave two Flashfreeze 6 points for Reanimator and two Day of Black Sun 5; on the same deals each is between −1 and +5 against Mono-Green's main deck. Every swap of Reanimator's is worth 3 to 7 points more against Mono-Green's default plan than against its main deck.
+
+To reach the public match rate from a 37% game 1, the spell side would have to win about 54% of the post-board games. Against Mono-Green's main 60, Reanimator's plan by hand gets to 38% and 4c Control's default plan to 31%. That puts Reanimator against Mono-Green at about 29% of matches against 39% public (272 matches) and 4c Control at about 20% against 42% (164): sideboarding is between a fifth and a bit over a third of the gap in these two pairings. If Mono-Green boards by its default plan, Reanimator wins 46% of the post-board games and about 37% of matches, so part of a creature deck's edge in simulated matches can also be given away by its own plan.
 
 Three flaws of the default plan showed up on the way. None is fixed here:
 
-- Among cards of equal score it takes out the one with the highest printed mana value first. Sapling Nursery is printed at eight mana and costs two with six Forests, so Mono-Green cuts two copies of one of its best cards against Reanimator. That costs it 5 points there (Reanimator 32.5% against 27.8%). Taking out two Sazh's Chocobo for the same two cards costs it 2 (29.5%).
+- Among cards of equal score it takes out the one with the highest printed mana value first. Sapling Nursery is printed at eight mana and costs two with six Forests, so Mono-Green cuts two copies against Reanimator for two Test of Courage, and loses 7.8 points. The card coming in is about half of that: the same two Test of Courage for two Sazh's Chocobo cost 4.2, and all four Nursery out for three creatures and one Test of Courage cost 3.5. The plan errs in what it brings in as well as in what it cuts.
 - Day of Black Sun ("Each creature with mana value X or less loses all abilities until end of turn. Destroy those creatures.") is not read as a sweeper.
-- A counterspell is scored by how many instants and sorceries the opponent plays, so Flashfreeze stays in the sideboard against Mono-Green. Two copies were worth 6 points to Reanimator there and nothing to 4c Control. The rule dates from pilots that tapped out; the skilled pilot holds counterspells up.
+- A counterspell is scored by how many instants and sorceries the opponent plays, so Flashfreeze stays in the sideboard against Mono-Green. Two copies for two Duress were worth 1.2 points (−1.4 to +3.9) to Reanimator against Mono-Green's main deck and 6.0 (+3.5 to +8.5) against its default plan, and nothing to 4c Control (+0.6, −1.9 to +3.2). The rule dates from pilots that tapped out; the skilled pilot holds counterspells up.
 
 **What the cards say.** `hillsim usage` now gives, for every card, the games with it in the kept hand and the share of those the deck won. 4c Control against Mono-Green over 1,200 games wins 21.1% and loses with 5.0 cards in hand on average (Mono-Green ends with 1.4). No card stands out as misplayed: every nonland card is within about 6 points of the deck's average in the kept hand (15% to 26%). A sweeper in the opening hand is worth 3 points (Day of Judgment 24%). Spell Snare is cast in 20% of the games it is drawn and is in hand at the end of 74% (it has one target in Mono-Green's deck). Jeskai Revelation is cast in half its games, on turn 7.8 of games that last 7 turns a side. The deck is run over before its cards come on line. Dimir Midrange against Mono-Green over 1,000 games (37.2%): Spell Snare in the kept hand 29%, the three lands that make no coloured mana or enter tapped 30% to 32%, We Say Thee Nay! 47%. Azorius Momo against Mono-Green over 1,000 games (27.2%): games last 5.4 turns a side, half a turn longer than Mono-Green needs against no opponent at all.
 
@@ -195,7 +202,7 @@ The games are paired by seed, and over the 30 pairings the spell side gains 1.4 
 The play itself over more than a turn: which threats a spell deck has to answer and which it can take, when to spend a sweeper, how much life it can pay for a card, and on the other side how a creature deck plays around those answers. A one-turn lookahead with a hand-set evaluation does not see that, and the same lookahead made deeper, wider, nested, better informed or reweighted did not see it either. Two readings fit everything above, and this round cannot tell them apart:
 
 1. The pilot plays creature decks close to their potential and spell decks well below theirs. The spell decks have more decisions that get no lookahead at all (what to take with Stock Up or Consult the Star Charts is decided in the middle of an event, by mana value and lands needed) and more that turn on a plan several turns long.
-2. The simulator's game 1 is nearer the truth than the gap suggests, and the public matches differ for reasons outside the games it plays: sideboard plans (a fifth to a third, above), lists tuned to the field, who plays which deck.
+2. The simulator's game 1 is nearer the truth than the gap suggests, and the public matches differ for reasons outside the games it plays: sideboard plans (a fifth to a bit over a third, above), lists tuned to the field, who plays which deck.
 
 A direct check would be recorded games of these pairings played by the team: how fast Mono-Green kills a spell deck there, and how often the spell deck stabilises.
 
@@ -289,6 +296,12 @@ python3 analysis/calibrate.py data/mtgdecks-standard-60d-2026-12-14.txt round2-d
 ./target/release/hillsim usage $D/4c-control.txt $D/mono-green-landfall.txt --games 100 --seed 1 --overrules
 ```
 
-The two tables in "What it is not" are 100-game runs like the `nest.json` line, with `--pilot-for` naming the variant for one deck or both. The hidden-information and weight checks ran on scratch builds of the merged pilot (commit `c9d1b4a9`) that are not in the code. The fixed-list sideboard checks are single games (`--unit game1 --board none --pairs 200 --seed 1`) between deck files that hold the sideboarded 60, each named like the registered deck so that every version plays the same seeds.
+The two tables in "What it is not" are 100-game runs like the `nest.json` line, with `--pilot-for` naming the variant for one deck or both. The hidden-information and weight checks ran on scratch builds of the merged pilot (commit `c9d1b4a9`) that are not in the code. The fixed-list sideboard checks are `hillsim compare` runs over the lists in `2026-12-14-skilled-pilot/paired/lists/`, each list a 60 after sideboarding (from that folder, with `hillsim` on the path):
+
+```
+hillsim compare lists/reanimator-{main,default,flashfreeze,blacksun,byhand}.txt --vs lists/green-main.txt lists/green-default.txt --pairs 400 --out reanimator.json
+hillsim compare lists/green-{main,default,toc-for-chocobo,no-nursery}.txt --vs lists/reanimator-main.txt --pairs 400 --out green.json
+hillsim compare lists/4c-{default,main,flashfreeze,beza}.txt --vs lists/green-main.txt --pairs 400 --out 4c.json
+```
 
 `--set held` prints per-deck rows for the held-out decks. Anyone who tunes a pilot after reading them has to say so; from then on those decks are development decks.
