@@ -14,6 +14,7 @@ import { buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from
 import { questionScore, type Game, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent } from '../shared/model.ts';
 import type { Store } from './store.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
+import { mountReviews, type PhaseReviewOptions } from './reviews.ts';
 
 export interface AppOptions {
   store: Store;
@@ -25,6 +26,8 @@ export interface AppOptions {
   voiceDir?: string;
   /** Where engine decision logs (training data) are kept. Off without it. */
   decisionsDir?: string;
+  /** The Phase server that replays logs for blind review (server/reviews.ts). */
+  phase?: PhaseReviewOptions;
 }
 
 const now = () => new Date().toISOString();
@@ -44,7 +47,7 @@ class HttpError extends Error { constructor(public status: number, message: stri
 const bad = (msg: string) => new HttpError(400, msg);
 const notFound = (what: string) => new HttpError(404, `${what} not found.`);
 
-export function createApp({ store, cards, teamPassword, auth, voiceDir, decisionsDir }: AppOptions) {
+export function createApp({ store, cards, teamPassword, auth, voiceDir, decisionsDir, phase }: AppOptions) {
   const app = new Hono();
   if (voiceDir) mkdirSync(voiceDir, { recursive: true });
   if (decisionsDir) mkdirSync(decisionsDir, { recursive: true });
@@ -693,7 +696,15 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     store.put<DecisionLog>('decisionLogs', { id: decisionLogId(recordId), recordId, bytes: buf.length, receivedAt: now() });
     return c.json({ recordId, bytes: buf.length }, existing ? 200 : 201);
   });
+  // Raw logs hold both hands and every result, so they stay with admins and scripts
+  // (blind review serves positions through server/reviews.ts instead).
+  const { isAdmin } = mountReviews(app, {
+    store, cards, phase, authRequired,
+    logPath: (recordId) => (decisionsDir && RECORD_ID.test(recordId) && store.get('decisionLogs', decisionLogId(recordId)) ? decisionPath(recordId) : undefined),
+  });
+  const adminOnly = (c: Parameters<typeof isAdmin>[0]) => { if (!isAdmin(c)) throw new HttpError(403, 'Admins only.'); };
   app.get('/api/decisions/:recordId/log', (c) => {
+    adminOnly(c);
     const recordId = c.req.param('recordId');
     if (!decisionsDir || !RECORD_ID.test(recordId) || !store.get('decisionLogs', decisionLogId(recordId))) throw notFound('Decision log');
     let buf: Buffer;
@@ -705,6 +716,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
    * pair decisions with flagged mistakes. Seat 0 in the log is side A of the match.
    */
   app.get('/api/export/decisions.jsonl', (c) => {
+    adminOnly(c);
     const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
     const sessions = new Map(store.all<Session>('sessions').map((s) => [s.id, s]));
     const byRecord = new Map(store.all<Match>('matches').filter((m) => m.engine?.recordId).map((m) => [`${m.engine!.name}:${m.engine!.recordId}`, m]));

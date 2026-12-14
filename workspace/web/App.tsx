@@ -9,6 +9,7 @@ import { GuidesPage } from './pages/Guides.tsx';
 import { QuestionsPage } from './pages/Questions.tsx';
 import { PacketsPage } from './pages/Packets.tsx';
 import { PlayProvider, usePlay } from './play.tsx';
+import { ReviewPage } from './pages/Review.tsx';
 
 // Sideboard guides live on each deck's page; #/sideboarding still works for old links.
 const PAGES = [
@@ -17,6 +18,7 @@ const PAGES = [
   ['matchups', 'Matchups'],
   ['questions', 'Questions'],
   ['packets', 'Events'],
+  ['review', 'Review'],
 ] as const;
 
 export function App() {
@@ -56,6 +58,7 @@ export function App() {
             {page === 'sideboarding' && <GuidesPage id={id} />}
             {page === 'questions' && <QuestionsPage />}
             {page === 'packets' && <PacketsPage id={id} />}
+            {page === 'review' && <ReviewPage id={id} />}
             {page === 'profile' && (me ? <ProfilePage /> : <Login meta={meta} onDone={refresh} />)}
           </main>
         </div>
