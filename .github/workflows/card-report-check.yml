@@ -1,14 +1,15 @@
-# Fails when harness/card-trust/phase-standard.tsv no longer matches the decks
-# the workspace seeds (workspace/seed/standard-meta.json). Fix by rebuilding:
+# Fails when a Phase card report (harness/card-trust/phase-<format>.tsv) no
+# longer matches its deck manifest (workspace/seed/standard-meta.json,
+# workspace/seed/modern-meta.json). Fix by rebuilding:
 #   python3 -I harness/card-trust/build_phase.py PHASE_DIR
 name: Card report check
 
 on:
   push:
     branches: [main]
-    paths: ['workspace/seed/**', 'harness/card-trust/**', '.github/workflows/card-report-check.yml']
+    paths: ['workspace/seed/**', 'harness/card-trust/**', 'harness/gauntlet/**', '.github/workflows/card-report-check.yml']
   pull_request:
-    paths: ['workspace/seed/**', 'harness/card-trust/**', '.github/workflows/card-report-check.yml']
+    paths: ['workspace/seed/**', 'harness/card-trust/**', 'harness/gauntlet/**', '.github/workflows/card-report-check.yml']
   workflow_dispatch:
 
 permissions:

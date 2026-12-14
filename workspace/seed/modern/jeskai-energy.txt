@@ -1,0 +1,40 @@
+# jeskai-energy: MTGGoldfish Modern archetype page, featured list, fetched 2026-12-14
+# (https://www.mtggoldfish.com/archetype/modern-jeskai-energy). Metagame share 2.9% of 1447 decks, 30 days.
+# Modern Challenge 32 2026-12-08, 6th Place, 5-2, 2026-12-08. https://www.mtggoldfish.com/deck/8067298
+4 Arid Mesa
+1 Celestial Colonnade
+4 Day's Undoing
+1 Elegant Parlor
+4 Flooded Strand
+4 Galvanic Discharge
+1 Geier Reach Sanitarium
+2 Hallowed Fountain
+2 Island
+1 Jace, the Mind Sculptor
+1 Meticulous Archive
+1 Monumental Henge
+4 Narset, Parter of Veils
+4 Orim's Chant
+2 Plains
+1 Prismatic Ending
+1 Sacred Foundry
+2 Scalding Tarn
+3 Silence
+2 Solitude
+1 Steam Vents
+1 Stock Up
+1 Teferi, Hero of Dominaria
+4 Teferi, Time Raveler
+1 The Mind Stone
+1 Thundering Falls
+3 Tune the Narrative
+3 Wrath of the Skies
+
+sideboard
+2 Captain Marvel, Earth's Protector
+3 Consign to Memory
+4 Mystical Dispute
+2 Sanctifier en-Vec
+2 Sanctum Prelate
+1 The Wandering Emperor
+1 Wrath of the Skies

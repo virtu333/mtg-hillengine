@@ -12627,6 +12627,91 @@ fn rebind_dead_event_player_damage_recipient(
     }
 }
 
+/// CR 608.2c: in a spell or activated ability (not a trigger), "that creature" /
+/// "that permanent" as a damage recipient names the object the ability
+/// targets, even when instructions with no object of their own sit between
+/// the "Choose target ..." head and the damage ("You get {E}{E}{E}, then you
+/// may pay any amount of {E}. ~ deals that much damage to that permanent.";
+/// "Scry 3, then reveal ... deals damage equal to that card's mana value to
+/// that creature."). The event-context reader maps the demonstrative to the
+/// trigger's event object; this rebinds it to the chain's single declared
+/// target. Triggered bodies keep the event reading
+/// (`effective_spell_anaphor_binding` is `EventSource` there), and a chain
+/// with no declared target, or several, is left alone.
+fn bind_declared_target_damage_demonstrative(
+    target: TargetFilter,
+    recipient: &str,
+    ctx: &ParseContext,
+) -> TargetFilter {
+    use crate::parser::oracle_ir::context::{DeclaredSlotRegistry, SpellAnaphorBinding};
+    if target != TargetFilter::TriggeringSource
+        || ctx.effective_spell_anaphor_binding() != SpellAnaphorBinding::ParentTarget
+    {
+        return target;
+    }
+    let DeclaredSlotRegistry::Known(slots) = &ctx.chain_declared_slots else {
+        return target;
+    };
+    let [slot] = slots.as_slice() else {
+        return target;
+    };
+    // CR 601.2c: the demonstrative's noun must name the declared slot
+    // ("that permanent" names a creature-or-planeswalker target; "that
+    // creature" does not name a player target), and a possessive ("that
+    // creature's controller") is a different referent.
+    let recipient_lower = recipient.trim().to_lowercase();
+    let names_slot = peek(tag::<_, _, OracleError<'_>>("that "))
+        .parse(recipient_lower.as_str())
+        .and_then(|(rest, _)| super::super::oracle_target::parse_definite_anaphor(rest))
+        .is_ok_and(|(rest, anaphor)| {
+            tag::<_, _, OracleError<'_>>("'").parse(rest).is_err()
+                && !crate::types::ability::filter_reads_declared_slot(&slot.filter)
+                && demonstrative_names_damage_slot(&anaphor, &slot.filter)
+        });
+    if names_slot {
+        TargetFilter::ParentTarget
+    } else {
+        target
+    }
+}
+
+/// CR 601.2c + CR 110.1: whether a damage recipient's demonstrative names the
+/// declared slot. Beyond the shared noun match, "that permanent" names a slot
+/// whose types are all permanent types, and an either/or slot ("target
+/// creature or planeswalker") is named when every alternative is.
+fn demonstrative_names_damage_slot(
+    anaphor: &super::super::oracle_target::DefiniteAnaphor,
+    slot: &TargetFilter,
+) -> bool {
+    use super::super::oracle_target::{AnaphorNoun, AnaphorZoneClass};
+    match slot {
+        TargetFilter::Or { filters } => {
+            !filters.is_empty()
+                && filters
+                    .iter()
+                    .all(|leg| demonstrative_names_damage_slot(anaphor, leg))
+        }
+        TargetFilter::Typed(tf) if anaphor.noun == AnaphorNoun::Type(TypeFilter::Permanent) => {
+            anaphor.zone_class == AnaphorZoneClass::BattlefieldPermanent
+                && anaphor.controller.is_none()
+                && !tf.type_filters.is_empty()
+                && tf.type_filters.iter().all(|t| {
+                    matches!(
+                        t,
+                        TypeFilter::Creature
+                            | TypeFilter::Artifact
+                            | TypeFilter::Enchantment
+                            | TypeFilter::Land
+                            | TypeFilter::Planeswalker
+                            | TypeFilter::Battle
+                            | TypeFilter::Permanent
+                    )
+                })
+        }
+        _ => anaphor.names_slot(slot),
+    }
+}
+
 pub(super) fn try_parse_damage_with_remainder<'a>(
     text: &'a str,
     lower: &'a str,
@@ -13204,6 +13289,7 @@ pub(super) fn try_parse_damage_with_remainder<'a>(
     // CR 608.2k: Check for event-context references before standard target parsing.
     if let Some((target, ecr_rem)) = parse_event_context_ref_with_ctx(after_to, ctx) {
         let (target, ecr_rem) = refine_damage_target_remainder(target, ecr_rem);
+        let target = bind_declared_target_damage_demonstrative(target, after_to, ctx);
         let mut amount = amount;
         let target = rebind_dead_event_player_damage_recipient(target, &mut amount, ctx);
         return Some((

@@ -2403,6 +2403,15 @@
     "scopeShortAllTurns": "所有回合",
     "scopeShortOff": "关闭",
     "scopeShortOpponentsTurns": "对手的回合",
+    "sideOnMine": "在你的回合停止。",
+    "sideOffMine": "在你的回合让过。点击以在此停止。",
+    "sideOnTheirs": "在对手的回合停止。",
+    "sideOffTheirs": "在对手的回合让过。点击以在此停止。",
+    "sideShortMine": "我的",
+    "sideShortTheirs": "对手",
+    "rowMine": "你的回合",
+    "rowTheirs": "对手的回合",
+    "editorAria": "双方回合的停止",
     "scopeShortOwnTurn": "我的回合",
     "sheetSubtitle": "点按步骤，即可更改自动让过在该处的停止设置。",
     "sheetTitle": "回合阶段",
@@ -2977,6 +2986,7 @@
   },
   "sandboxTools": {
     "permissionDenied": "Debug actions are disabled for this seat. The host can grant permission from their own Debug panel.",
+    "offInThisGame": "本局已关闭沙盒工具。",
     "actionsTitle": "Debug Actions",
     "clickModeDescription": "Click Mode: when ON, click any card on the board, in a hand, or in a zone viewer to open a debug menu for it (move zones, modify P/T, add counters, remove) instead of playing it normally. A banner appears at the top while it's active.",
     "clickModeOn": "● Click Mode ON",
@@ -3197,11 +3207,13 @@
     "Standard": "普通",
     "SkipLowUseWindows": "减少停顿",
     "AutoPass": "自动让过",
+    "FixedStops": "固定停止",
     "description": {
       "FullControl": "每次获得优先权时都停下。",
       "Standard": "当你可以行动时或在指定的停顿点停下。",
       "SkipLowUseWindows": "堆叠为空时，每个回合都会在维持、抓牌和结束步骤让过，即使你有可用的瞬间或异能。你的停顿点仍然有效。",
-      "AutoPass": "在每个获得优先权的时机都让过，包括对对手的咒语和异能的应对。仅在游戏要求你作出决定时停下，直到你关闭此模式。"
+      "AutoPass": "在每个获得优先权的时机都让过，包括对对手的咒语和异能的应对。仅在游戏要求你作出决定时停下，直到你关闭此模式。",
+      "FixedStops": "无论你能否行动，都会在你的阶段停止点、你的主阶段以及对手向堆叠添加内容时停下。"
     }
   },
   "playerBar": {

@@ -4327,6 +4327,12 @@ mod tests {
             },
         )
         .expect("ninjutsu activation should succeed");
+        // CR 702.49a + CR 117.3c: the ability goes on the stack and its
+        // controller gets priority; it resolves once both players pass.
+        assert_eq!(state.stack.len(), 1, "ninjutsu uses the stack");
+        for _ in 0..2 {
+            apply_as_current(&mut state, GameAction::PassPriority).expect("pass priority");
+        }
 
         assert!(
             !state

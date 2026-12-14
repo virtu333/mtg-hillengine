@@ -1,14 +1,19 @@
 {
+  "format": "standard",
   "manifest": "workspace/seed/standard-meta.json",
   "manifest_id": "standard-meta-2026-12-14",
   "deck_digest": "4dd0b0f0f14891efc3d032d73b97aa65cc14758253e1ddbcb14b13c277cfe3c7",
   "phase_version": "0.145.0",
-  "coverage_data_sha256": "5f0790cfd5e81d5307c1b27bdb5972fcd2d82241c692bb232c183ee9327bce99",
+  "phase_tree": "4d68f0669217932e1b58cb0620d6ad4011d478ac",
+  "mtgjson_version": "5.3.0+20261213",
+  "card_data_sha256": "37ee35318ab8d371471c614d081206a060db403557a183f7b1af8fb0c1e842bb",
+  "coverage_data_sha256": "1c881ea9bee95c2ac21a803438b3c481e81c2226eed11f04ea3e3c5001173362",
   "cards": 246,
   "status_counts": {
     "checked": 1,
     "false-alarm": 4,
-    "fixed": 10,
+    "fixed": 9,
+    "gap": 1,
     "supported": 231
   },
   "team_status_counts": {
@@ -16,5 +21,7 @@
     "false-alarm": 2,
     "fixed": 3,
     "supported": 100
-  }
+  },
+  "not_legal": [],
+  "sim_missing": []
 }

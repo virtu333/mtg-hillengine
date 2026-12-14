@@ -3,8 +3,9 @@
 //! Each seed is played as two matches between the same seats, one with
 //! deck A on the play in game 1 and one with deck B, so game-1 play and
 //! draw are balanced exactly. After game 1 the loser chooses, and the
-//! pilots always choose to play. Nobody sideboards yet: no guide is wired
-//! in, so post-board games are main-deck games.
+//! pilots always choose to play. Between games each deck sideboards by
+//! its plan (`board`): a frozen workspace guide, the default plan, or
+//! nothing, one configuration for the play and one for the draw.
 //!
 //! The unit is the match. A match is unresolved if any game hit the
 //! decision cap (the match crate counts that as a drawn game; the spec
@@ -18,30 +19,32 @@ use std::time::Instant;
 use antikythera_agents::Agent;
 use antikythera_agents::seat::Controller;
 use antikythera_core::card::CardPool;
-use antikythera_match::{GameEnd, MatchConfig, MatchEnd, MatchRecord, MatchView, Pilot, play_match};
+use antikythera_match::{GameEnd, MatchConfig, MatchDeck, MatchEnd, MatchRecord, MatchView, Pilot, play_match};
 use rayon::prelude::*;
 use sha2::{Digest, Sha256};
 
+use crate::board::{self, Mode, Plan};
 use crate::pilot;
 use crate::stats::{Interval, mean_interval};
-use crate::study::{Control, DeckMeta, End3, GameRow, MAX_DECISIONS, Record3, Side, Study, Unresolved, study_id};
+use crate::study::{BoardMeta, Control, DeckMeta, End3, GameRow, MAX_DECISIONS, Record3, Side, Study, Unresolved, study_id};
 use crate::trust::Trust;
 
 /// Pairs replayed to check the results repeat: a tenth, at most this many.
 const REPLAY_PAIRS: usize = 20;
 
-struct MatchPilot {
+struct MatchPilot<'p> {
     name: String,
     agent: Box<dyn Agent>,
+    plan: Option<&'p Plan>,
 }
 
-impl MatchPilot {
-    fn new(name: &str) -> MatchPilot {
-        MatchPilot { name: name.to_string(), agent: pilot::by_name(name, 0).expect("pilot checked") }
+impl<'p> MatchPilot<'p> {
+    fn new(name: &str, plan: Option<&'p Plan>) -> MatchPilot<'p> {
+        MatchPilot { name: name.to_string(), agent: pilot::by_name(name, 0).expect("pilot checked"), plan }
     }
 }
 
-impl Pilot for MatchPilot {
+impl Pilot for MatchPilot<'_> {
     fn name(&self) -> String {
         self.name.clone()
     }
@@ -50,6 +53,12 @@ impl Pilot for MatchPilot {
     }
     fn seat(&mut self) -> &mut dyn Controller {
         &mut self.agent
+    }
+    fn sideboard(&mut self, view: &MatchView<'_>, _registered: &MatchDeck, current: &MatchDeck) -> MatchDeck {
+        match (self.plan, board::next_on_play(view.games)) {
+            (Some(p), Some(on_play)) => p.for_side(on_play == view.seat).deck.clone(),
+            _ => current.clone(),
+        }
     }
 }
 
@@ -65,11 +74,12 @@ fn config(seed: u64, game1_on_play: Option<usize>) -> MatchConfig {
     }
 }
 
-/// One match, seats [a, b]. An escaped panic becomes an aborted record.
-fn one(pool: &Arc<CardPool>, a: &Side, b: &Side, cfg: &MatchConfig) -> Result<MatchRecord, String> {
+/// One match, seats [a, b], each sideboarding by its plan (if any). An
+/// escaped panic becomes an aborted record.
+fn one(pool: &Arc<CardPool>, a: &Side, b: &Side, plans: [Option<&Plan>; 2], cfg: &MatchConfig) -> Result<MatchRecord, String> {
     catch_unwind(AssertUnwindSafe(|| {
-        let mut pa = MatchPilot::new(a.pilot);
-        let mut pb = MatchPilot::new(b.pilot);
+        let mut pa = MatchPilot::new(a.pilot, plans[0]);
+        let mut pb = MatchPilot::new(b.pilot, plans[1]);
         play_match(pool, [&a.deck.md, &b.deck.md], [&mut pa, &mut pb], cfg)
     }))
     .map_err(|p| {
@@ -139,7 +149,13 @@ fn digest_of(ms: &[(u64, Result<MatchRecord, String>)]) -> String {
             Ok(m) => {
                 h.update(format!("{seed} {:?} {:?}\n", m.game1_on_play, m.end).as_bytes());
                 for g in &m.games {
-                    h.update(format!(" {} {} {:?} {} {}\n", g.number, g.on_play, g.end, g.turns, g.decisions).as_bytes());
+                    h.update(format!(" {} {} {:?} {} {}", g.number, g.on_play, g.end, g.turns, g.decisions).as_bytes());
+                    // Which seats sideboarded (left out when neither did, so
+                    // unsideboarded studies keep their old digests).
+                    if g.sideboarded.iter().any(|x| *x) {
+                        h.update(format!(" sb {:?}", g.sideboarded).as_bytes());
+                    }
+                    h.update(b"\n");
                 }
             }
             Err(e) => h.update(format!("{seed} panic {e}\n").as_bytes()),
@@ -148,23 +164,46 @@ fn digest_of(ms: &[(u64, Result<MatchRecord, String>)]) -> String {
     hex::encode(h.finalize())
 }
 
-fn play_pairs(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pairs: u64) -> Vec<(u64, Result<MatchRecord, String>)> {
+fn play_pairs(pool: &Arc<CardPool>, a: &Side, b: &Side, plans: [Option<&Plan>; 2], base_seed: u64, pairs: u64) -> Vec<(u64, Result<MatchRecord, String>)> {
     (0..pairs)
         .into_par_iter()
         .flat_map_iter(|i| {
             let seed = base_seed + i;
-            [Some(0), Some(1)].map(|p| (seed, one(pool, a, b, &config(seed, p))))
+            [Some(0), Some(1)].map(|p| (seed, one(pool, a, b, plans, &config(seed, p))))
         })
         .collect()
 }
 
-pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pairs: u32, trust: &Trust) -> Study {
+/// Post-board games each seat played with its play and its draw
+/// configuration, and games where a seat's configuration was not the one
+/// for the side it ended up on (should be none: the pilots always play).
+fn board_counts(ms: &[(u64, Result<MatchRecord, String>)]) -> ([[u32; 2]; 2], u32) {
+    let mut n = [[0u32; 2]; 2];
+    let mut wrong = 0;
+    for m in ms.iter().filter_map(|(_, m)| m.as_ref().ok()) {
+        for (i, g) in m.games.iter().enumerate().skip(1) {
+            let predicted = board::next_on_play(&m.games[..i]);
+            if predicted != Some(g.on_play) {
+                wrong += 1;
+            }
+            for seat in 0..2 {
+                n[seat][usize::from(g.on_play != seat)] += 1;
+            }
+        }
+    }
+    (n, wrong)
+}
+
+/// Best of three between `a` and `b`. `plans` are each side's sideboard
+/// plans against the other; `None` for no sideboarding.
+#[allow(clippy::too_many_arguments)]
+pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, mode: Mode, plans: [Option<&Plan>; 2], base_seed: u64, pairs: u32, trust: &Trust) -> Study {
     let start = Instant::now();
-    let ms = play_pairs(pool, a, b, base_seed, u64::from(pairs));
+    let ms = play_pairs(pool, a, b, plans, base_seed, u64::from(pairs));
     let seconds = start.elapsed().as_secs_f64();
 
     let k = (pairs as usize / 10).clamp(1, REPLAY_PAIRS).min(pairs as usize);
-    let again = play_pairs(pool, a, b, base_seed, k as u64);
+    let again = play_pairs(pool, a, b, plans, base_seed, k as u64);
     let replay_check = if digest_of(&again) == digest_of(&ms[..2 * k]) {
         format!("ok: first {k} pairs replayed identically")
     } else {
@@ -251,18 +290,26 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
         None
     };
 
-    let meta = |s: &Side| DeckMeta {
+    let (board_n, board_wrong) = board_counts(&ms);
+    let meta = |s: &Side, seat: usize| DeckMeta {
         name: s.deck.name.clone(),
         hash: s.deck.hash.clone(),
         pilot: s.pilot.to_string(),
         list: s.deck.text.clone(),
         unverified: trust.below_verified(&s.deck.names),
+        board: plans[seat].map(|p| BoardMeta {
+            plan: p.clone(),
+            summary: p.summary(),
+            games_play: board_n[seat][0],
+            games_draw: board_n[seat][1],
+        }),
     };
-    let (am, bm) = (meta(a), meta(b));
-    let mut caveats = vec![
-        "Pilots are level-1 heuristics, not yet measured against people.".to_string(),
-        "Nobody sideboards yet: post-board games are main-deck games.".to_string(),
-    ];
+    let (am, bm) = (meta(a, 0), meta(b, 1));
+    let mut caveats = vec!["Pilots are level-1 heuristics, not yet measured against people.".to_string()];
+    caveats.extend(board_caveats(&am, &bm));
+    if board_wrong > 0 {
+        caveats.push(format!("{board_wrong} post-board games used the other side's configuration."));
+    }
     let unverified = am.unverified.len() + bm.unverified.len();
     if unverified > 0 {
         caveats.push(if trust.is_empty() {
@@ -279,7 +326,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
     }
     let win_rate: Interval = mean_interval(&pair_scores);
     Study {
-        id: study_id(a, b, base_seed, pairs, "bo3"),
+        id: study_id(a, b, base_seed, pairs, "bo3", &board_key(mode, plans)),
         a: am,
         b: bm,
         base_seed,
@@ -305,14 +352,15 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
     }
 }
 
-/// The deck against itself in best-of-three, game 1 by coin flip. Seat 0
-/// should win half the matches.
-pub fn run_control(pool: &Arc<CardPool>, side: &Side, base_seed: u64, matches: u32) -> Control {
+/// The deck against itself in best-of-three, game 1 by coin flip, both
+/// seats sideboarding by the same mirror plan. Seat 0 should win half the
+/// matches.
+pub fn run_control(pool: &Arc<CardPool>, side: &Side, plan: Option<&Plan>, base_seed: u64, matches: u32) -> Control {
     let ms: Vec<(u64, Result<MatchRecord, String>)> = (0..u64::from(matches))
         .into_par_iter()
         .map(|i| {
             let seed = base_seed + i;
-            (seed, one(pool, side, side, &config(seed, None)))
+            (seed, one(pool, side, side, [plan, plan], &config(seed, None)))
         })
         .collect();
     let (mut seat0, mut on_play) = (Record3::default(), Record3::default());
@@ -355,6 +403,91 @@ pub fn run_control(pool: &Arc<CardPool>, side: &Side, base_seed: u64, matches: u
         on_play,
         on_play_rate: on_play.interval(),
         unresolved,
+        board: plan.map(Plan::summary),
         digest: digest_of(&ms),
+    }
+}
+
+/// The plans' part of a study id: empty when nobody sideboards, else the
+/// mode and both plans. The mode is in it because the workspace files a
+/// study under its mode: `--board guides` without a fitting guide plays the
+/// same games as `--board default`, but they are different studies.
+fn board_key(mode: Mode, plans: [Option<&Plan>; 2]) -> String {
+    if mode == Mode::None || plans.iter().all(|p| p.is_none_or(|p| p.source == "none")) {
+        return String::new();
+    }
+    let h = |p: Option<&Plan>| p.map_or("-".to_string(), |p| p.hash.clone());
+    format!(" board {} {} {}", mode.label(), h(plans[0]), h(plans[1]))
+}
+
+/// What the report says about sideboarding.
+fn board_caveats(a: &DeckMeta, b: &DeckMeta) -> Vec<String> {
+    let (Some(x), Some(y)) = (&a.board, &b.board) else {
+        return vec!["Nobody sideboards: post-board games are main-deck games.".to_string()];
+    };
+    if x.plan.source == "none" && y.plan.source == "none" {
+        return vec!["Nobody sideboards: post-board games are main-deck games.".to_string()];
+    }
+    let mut v = vec![format!("Sideboarding: {} {}; {} {}.", a.name, x.summary, b.name, y.summary)];
+    if [x, y].iter().any(|m| m.plan.source == "default") {
+        v.push("Default plans are guesses from card text and see the opponent's whole main deck.".to_string());
+    }
+    for (d, m) in [(a, x), (b, y)] {
+        if let Some(n) = &m.plan.note {
+            v.push(format!("{}: {n}.", d.name));
+        }
+    }
+    v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::board::{plan, tests::{library, meta}};
+
+    /// Every post-board game is played with the configuration for the side
+    /// the seat ended up on, and the records say which.
+    #[test]
+    fn post_board_games_use_the_plan_for_their_side() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let (dm, ac) = (meta(&pool, "dimir-midrange"), meta(&pool, "azorius-control"));
+        let lib = library(&pool, &dm, &ac, serde_json::json!([]));
+        let (pa, pb) = (plan(&pool, &lib, Mode::Guides, &dm, &ac), plan(&pool, &lib, Mode::Guides, &ac, &dm));
+        let (sa, sb) = (Side { deck: &dm, pilot: "pilot" }, Side { deck: &ac, pilot: "pilot" });
+        let sorted = |v: Vec<String>| {
+            let mut v = v;
+            v.sort();
+            v
+        };
+        let names = |d: &MatchDeck| sorted(d.main.iter().map(|c| pool.get(*c).name.clone()).collect());
+        let mut post = 0;
+        for seed in 1..=12 {
+            let m = one(&pool, &sa, &sb, [Some(&pa), Some(&pb)], &config(seed, Some((seed % 2) as usize))).unwrap();
+            for g in &m.games {
+                let played = |seat: usize| sorted(g.record.decks[seat].clone());
+                if g.number == 1 {
+                    assert_eq!(played(0), names(&dm.md));
+                    assert!(!g.sideboarded[0]);
+                    continue;
+                }
+                post += 1;
+                assert_eq!(played(0), names(&pa.for_side(g.on_play == 0).deck), "seed {seed} game {}", g.number);
+                assert_eq!(played(1), names(&pb.for_side(g.on_play == 1).deck), "seed {seed} game {}", g.number);
+                assert!(g.sideboarded[0]);
+            }
+        }
+        assert!(post >= 12);
+        // The study reports the plans and the games each one was played in.
+        let s = run_matchup(&pool, &sa, &sb, Mode::Guides, [Some(&pa), Some(&pb)], 1, 6, &Trust::default());
+        let b = s.a.board.as_ref().unwrap();
+        assert_eq!(b.plan.source, "guide");
+        assert!(b.games_play + b.games_draw > 0);
+        assert!(s.replay_check.starts_with("ok"), "{}", s.replay_check);
+        assert!(s.caveats.iter().any(|c| c.starts_with("Sideboarding: dimir-midrange guide Dimir Midrange v3")), "{:?}", s.caveats);
+        assert!(!s.caveats.iter().any(|c| c.contains("other side's configuration")));
+        let plain = run_matchup(&pool, &sa, &sb, Mode::None, [None, None], 1, 6, &Trust::default());
+        assert_ne!(s.id, plain.id);
+        let default = run_matchup(&pool, &sa, &sb, Mode::Default, [Some(&pa), Some(&pb)], 1, 6, &Trust::default());
+        assert_ne!(s.id, default.id);
     }
 }

@@ -7,9 +7,8 @@
 //! opponent's. The stock agents (`greedy`, `random`, `mcts:N`) stay
 //! available so a finding can be checked across pilots.
 //!
-//! Match decisions (best of three): the loser of a game chooses to play,
-//! and nobody sideboards yet, since no guide is wired in. Post-board
-//! games are main-deck games.
+//! Match decisions (best of three): the loser of a game chooses to play.
+//! Sideboarding is in `board` and `matches`.
 
 use antikythera_agents::{Agent, GreedyAgent};
 use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind};

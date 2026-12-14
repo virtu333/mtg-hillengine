@@ -3466,8 +3466,8 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
     if let WaitingFor::SearchChoice {
         player,
         library_owner,
-        ref cards,
-        count,
+        cards: _,
+        count: _,
         reveal,
         up_to,
         allows_partial_find,
@@ -3492,16 +3492,17 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
         } else {
             can_view_private_for_player(player)
         };
+        // CR 401.2 + CR 701.23b: how many cards in a hidden zone match the
+        // search, and so how many the searcher can find, is private to the
+        // searcher. `cards` lists the matches and `count` is clamped to their
+        // number, so both are withheld from every other viewer, exactly as a
+        // scoped search's candidates are, never conditioned on what matched.
         if !can_view {
             filtered.waiting_for = WaitingFor::SearchChoice {
                 player,
                 library_owner,
-                cards: if scoped {
-                    Vec::new()
-                } else {
-                    cards.iter().map(|_| ObjectId(0)).collect()
-                },
-                count: if scoped { 0 } else { count },
+                cards: Vec::new(),
+                count: 0,
                 reveal,
                 up_to,
                 allows_partial_find,
@@ -3963,6 +3964,32 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
         *trigger_event = None;
         if !can_view_private_for_player(*player) {
             cards.clear();
+        }
+    }
+
+    // CR 701.9b + CR 400.2: a `DiscardChoice` lists the discarding player's
+    // eligible HAND cards. A discard that names a quality ("discard a creature
+    // card", or a filtered discard cost) offers only the matching cards, so the
+    // list's membership and length are private to that player. Every other
+    // viewer gets the prompt without candidates, never conditioned on what the
+    // hand holds, so the projection's shape cannot encode it. `count`, `up_to`
+    // and `unless_filter` come from the instruction and stay public.
+    if let WaitingFor::DiscardChoice { player, cards, .. } = &mut filtered.waiting_for {
+        if !can_view_private_for_player(*player) {
+            cards.clear();
+        }
+    }
+
+    // CR 702.47a + CR 400.2: a `SpliceOffer` lists the caster's hand cards that
+    // can be spliced onto the spell being cast. Which cards in a hand have
+    // splice stays private until one is revealed to splice it, so other
+    // viewers get the offer without its eligible list.
+    if let WaitingFor::SpliceOffer {
+        player, eligible, ..
+    } = &mut filtered.waiting_for
+    {
+        if !can_view_private_for_player(*player) {
+            eligible.clear();
         }
     }
 
@@ -11969,16 +11996,188 @@ mod tests {
         match filtered.waiting_for {
             WaitingFor::SearchChoice {
                 cards,
+                count,
                 ordering_hint,
                 ..
             } => {
-                assert_eq!(cards, vec![ObjectId(0)]);
+                assert!(cards.is_empty());
+                assert_eq!(count, 0);
                 assert_eq!(
                     ordering_hint,
                     crate::types::ability::SearchOrderingHint::OrderedToLibraryTop
                 );
             }
             other => panic!("expected SearchChoice, got {other:?}"),
+        }
+    }
+
+    /// CR 401.2 + CR 701.23b: how many library cards match a search is private
+    /// to the searcher. Two searches that differ only in how many cards matched
+    /// project byte-identically for the opponent and for a spectator, while the
+    /// searcher keeps the candidates and the clamped count.
+    #[test]
+    fn search_choice_projection_does_not_depend_on_how_many_cards_match() {
+        let searching = |matches: usize| {
+            let mut state = GameState::new_two_player(42);
+            let library: Vec<ObjectId> = (0..4)
+                .map(|index| {
+                    create_object(
+                        &mut state,
+                        CardId(index + 1),
+                        P0,
+                        format!("Library Card {index}"),
+                        Zone::Library,
+                    )
+                })
+                .collect();
+            state.waiting_for = WaitingFor::SearchChoice {
+                player: P0,
+                library_owner: Some(P0),
+                cards: library[..matches].to_vec(),
+                count: matches.min(2),
+                reveal: false,
+                up_to: true,
+                allows_partial_find: true,
+                constraint: crate::types::ability::SearchSelectionConstraint::None,
+                ordering_hint: Default::default(),
+                split: None,
+            };
+            (state, library)
+        };
+        let (one_match, library) = searching(1);
+        let (three_matches, _) = searching(3);
+
+        let other_viewers: [fn(&GameState) -> GameState; 2] = [
+            |state| filter_state_for_viewer(state, P1),
+            filter_state_for_unseated_viewer,
+        ];
+        for view in other_viewers {
+            assert_eq!(
+                serde_json::to_value(view(&one_match)).unwrap(),
+                serde_json::to_value(view(&three_matches)).unwrap(),
+            );
+        }
+        match filter_state_for_viewer(&three_matches, P0).waiting_for {
+            WaitingFor::SearchChoice { cards, count, .. } => {
+                assert_eq!(cards, library[..3].to_vec());
+                assert_eq!(count, 2);
+            }
+            other => panic!("expected SearchChoice, got {other:?}"),
+        }
+    }
+
+    /// CR 701.9b + CR 400.2: a discard that names a quality offers only the
+    /// matching hand cards, so the candidate list says which cards in the hand
+    /// match and how many. The discarding player keeps it; every other viewer
+    /// gets the prompt without candidates, while the instruction's own count,
+    /// `up_to` and source stay public.
+    #[test]
+    fn discard_choice_candidates_are_private_to_the_discarding_player() {
+        let discarding = |matching: usize| {
+            let mut state = GameState::new_two_player(42);
+            let hand: Vec<ObjectId> = (0..3)
+                .map(|index| {
+                    create_object(
+                        &mut state,
+                        CardId(index + 1),
+                        P0,
+                        format!("Hand Card {index}"),
+                        Zone::Hand,
+                    )
+                })
+                .collect();
+            let source = create_object(
+                &mut state,
+                CardId(9),
+                P1,
+                "Public Discard Spell".to_string(),
+                Zone::Battlefield,
+            );
+            state.waiting_for = WaitingFor::DiscardChoice {
+                player: P0,
+                count: 1,
+                cards: hand[..matching].to_vec(),
+                source_id: source,
+                effect_kind: EffectKind::Discard,
+                up_to: false,
+                unless_filter: None,
+                discard_frame: None,
+                occurrence_owner: None,
+            };
+            (state, hand, source)
+        };
+        let (two_match, hand, source) = discarding(2);
+        let (three_match, _, _) = discarding(3);
+
+        let other_viewers: [fn(&GameState) -> GameState; 2] = [
+            |state| filter_state_for_viewer(state, P1),
+            filter_state_for_unseated_viewer,
+        ];
+        for view in other_viewers {
+            let projected = view(&two_match);
+            match &projected.waiting_for {
+                WaitingFor::DiscardChoice {
+                    player: P0,
+                    count: 1,
+                    cards,
+                    source_id,
+                    up_to: false,
+                    ..
+                } => {
+                    assert!(cards.is_empty());
+                    assert_eq!(*source_id, source);
+                }
+                other => panic!("expected DiscardChoice, got {other:?}"),
+            }
+            assert_eq!(
+                serde_json::to_value(projected).unwrap(),
+                serde_json::to_value(view(&three_match)).unwrap(),
+            );
+        }
+        match filter_state_for_viewer(&two_match, P0).waiting_for {
+            WaitingFor::DiscardChoice { cards, .. } => assert_eq!(cards, hand[..2].to_vec()),
+            other => panic!("expected DiscardChoice, got {other:?}"),
+        }
+    }
+
+    /// CR 702.47a + CR 400.2: which hand cards could be spliced onto a spell is
+    /// private to the caster until one is revealed to splice it, so other
+    /// viewers get the offer without its eligible list.
+    #[test]
+    fn splice_offer_eligible_cards_are_private_to_the_caster() {
+        let mut state = GameState::new_two_player(42);
+        let spell = create_object(
+            &mut state,
+            CardId(1),
+            P0,
+            "Arcane Spell".to_string(),
+            Zone::Stack,
+        );
+        let splice_card = create_object(
+            &mut state,
+            CardId(2),
+            P0,
+            "Splice Card".to_string(),
+            Zone::Hand,
+        );
+        state.waiting_for = WaitingFor::SpliceOffer {
+            player: P0,
+            pending_cast: dummy_pending_cast(spell, CardId(1), P0),
+            eligible: vec![splice_card],
+        };
+
+        for view in [
+            filter_state_for_viewer(&state, P1),
+            filter_state_for_unseated_viewer(&state),
+        ] {
+            match view.waiting_for {
+                WaitingFor::SpliceOffer { eligible, .. } => assert!(eligible.is_empty()),
+                other => panic!("expected SpliceOffer, got {other:?}"),
+            }
+        }
+        match filter_state_for_viewer(&state, P0).waiting_for {
+            WaitingFor::SpliceOffer { eligible, .. } => assert_eq!(eligible, vec![splice_card]),
+            other => panic!("expected SpliceOffer, got {other:?}"),
         }
     }
 
@@ -13088,7 +13287,10 @@ mod tests {
         let filtered = filter_state_for_viewer(&state, PlayerId(2));
 
         match filtered.waiting_for {
-            WaitingFor::SearchChoice { cards, .. } => assert_eq!(cards, vec![ObjectId(0)]),
+            WaitingFor::SearchChoice { cards, count, .. } => {
+                assert!(cards.is_empty());
+                assert_eq!(count, 0);
+            }
             other => panic!("expected SearchChoice, got {other:?}"),
         }
     }
