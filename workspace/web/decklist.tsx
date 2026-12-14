@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { CardInfo, Entry } from './types.ts';
 
 type Cards = Record<string, CardInfo>;
@@ -40,7 +40,7 @@ export function ManaCost({ cost }: { cost?: string }) {
   const syms = manaSymbols(cost ?? '');
   if (!syms.length) return null;
   return (
-    <span className="mana" aria-label={cost}>
+    <span className="mana" role="img" aria-label={cost}>
       {syms.map((s, i) => <i key={i} className={`ms ms-cost ms-${s}`} />)}
     </span>
   );
@@ -52,17 +52,28 @@ export const imageUrl = (c: CardInfo | undefined, size: 'normal' | 'large' = 'no
 /** Follows the pointer over a card name and shows the card. */
 function useCardPreview(cards: Cards) {
   const [p, setP] = useState<{ name: string; x: number; y: number } | null>(null);
+  // Scrolling moves the row out from under a still pointer without a mouseleave.
+  useEffect(() => {
+    if (!p) return;
+    const off = () => setP(null);
+    window.addEventListener('scroll', off, true);
+    return () => window.removeEventListener('scroll', off, true);
+  }, [p]);
+  useEffect(() => setP(null), [cards]);
   const handlers = (name: string) => ({
     onMouseEnter: (e: React.MouseEvent) => setP({ name, x: e.clientX, y: e.clientY }),
     onMouseMove: (e: React.MouseEvent) => setP({ name, x: e.clientX, y: e.clientY }),
     onMouseLeave: () => setP(null),
+    onFocus: (e: React.FocusEvent) => { const r = e.currentTarget.getBoundingClientRect(); setP({ name, x: r.right, y: r.top + r.height / 2 }); },
+    onBlur: () => setP(null),
+    tabIndex: 0,
   });
   const src = p && imageUrl(cards[p.name]);
   const W = 250, H = 349;
   const node = src ? (
     <img className="card-preview" src={src} alt="" width={W} height={H}
       style={{
-        left: p.x + 24 + W > window.innerWidth ? p.x - 24 - W : p.x + 24,
+        left: p.x + 24 + W > window.innerWidth ? Math.max(8, p.x - 24 - W) : p.x + 24,
         top: Math.max(8, Math.min(p.y - H / 2, window.innerHeight - H - 8)),
       }} />
   ) : null;
@@ -77,7 +88,7 @@ function TextList({ main, side, cards }: { main: Entry[]; side: Entry[]; cards: 
       {entries.map((e) => (
         <div key={e.name} className="dl-row">
           <span className="dl-qty">{e.qty}</span>
-          <span className={`dl-name${cards[e.name] ? '' : ' bad'}`} {...handlers(e.name)}>{e.name}</span>
+          <span className={`dl-name${cards[e.name] ? '' : ' bad'}`} title={cards[e.name]?.typeLine} {...handlers(e.name)}>{e.name}</span>
           <ManaCost cost={cards[e.name]?.manaCost} />
         </div>
       ))}
@@ -103,7 +114,7 @@ function VisualList({ title, entries, cards }: { title: ReactNode; entries: Entr
       {title}
       <div className="dl-visual">
         {groups.map((g) => (
-          <div key={g.name} className="dl-stack" aria-label={`${g.name} ${g.n}`}>
+          <div key={g.name} className="dl-stack" role="group" aria-label={`${g.name} ${g.n}`}>
             {g.entries.map((e) => {
               const src = imageUrl(cards[e.name]);
               return (
@@ -124,8 +135,8 @@ function VisualList({ title, entries, cards }: { title: ReactNode; entries: Entr
 const VIEW_KEY = 'decklist-view';
 
 export function Decklist({ main, side, cards, mainCount, sideCount }: { main: Entry[]; side: Entry[]; cards: Cards; mainCount: number; sideCount: number }) {
-  const [view, setView] = useState<'list' | 'visual'>(() => (localStorage.getItem(VIEW_KEY) === 'visual' ? 'visual' : 'list'));
-  const pick = (v: 'list' | 'visual') => { setView(v); localStorage.setItem(VIEW_KEY, v); };
+  const [view, setView] = useState<'list' | 'visual'>(() => { try { return localStorage.getItem(VIEW_KEY) === 'visual' ? 'visual' : 'list'; } catch { return 'list'; } });
+  const pick = (v: 'list' | 'visual') => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage blocked */ } };
   return (
     <div className="col" style={{ gap: 16 }}>
       <div className="bar" style={{ gap: 4 }}>
