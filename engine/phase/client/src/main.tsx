@@ -23,6 +23,7 @@ import { importLegacyStorage, markRemoteLoadOk } from "./services/legacyMigratio
 import { installTelemetry } from "./services/telemetryEvents";
 import { initializeHostPlatform } from "./services/platform";
 import { initializeConnectivity } from "./stores/connectivityStore";
+import { loadTeamProfile } from "./stores/teamProfile";
 
 export async function bootstrap(): Promise<void> {
   // Before anything renders: a tab opened in the background must not start
@@ -38,6 +39,9 @@ export async function bootstrap(): Promise<void> {
   // Connectivity persistence intentionally hydrates after legacy migration and
   // before any React effect or background registration can own a network path.
   await initializeConnectivity();
+
+  // Team deployments: name and stops come from the signed-in profile.
+  await loadTeamProfile();
 
   // StrictMode is scoped inside App.tsx instead of wrapping the root. P2P game
   // sessions own PeerJS resources whose cleanup is intentionally destructive, so

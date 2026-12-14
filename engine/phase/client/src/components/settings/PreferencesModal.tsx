@@ -1,4 +1,5 @@
 import { CustomSleevesSection } from "./CustomSleevesSection";
+import { teamProfileName } from "../../stores/teamIdentity";
 import { SleevePicker } from "../card/SleevePicker.tsx";
 import {
   useCallback,
@@ -972,6 +973,7 @@ export function PreferencesModal({
                         type="text"
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
+                        disabled={teamProfileName() !== null}
                         placeholder={t("multiplayer.displayNamePlaceholder")}
                         maxLength={20}
                         className="w-full rounded-[14px] border border-white/10 bg-black/18 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-400/40 focus:outline-none"

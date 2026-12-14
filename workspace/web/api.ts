@@ -15,7 +15,8 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
     headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
   });
-  if (res.status === 401) { onAuthNeeded(); throw new ApiError(401, 'Team password required.'); }
+  // Sign-in calls report their own 401s (wrong password, signed out).
+  if (res.status === 401 && !path.startsWith('/auth/')) { onAuthNeeded(); throw new ApiError(401, 'Sign in required.'); }
   if (opts.text && res.ok) return (await res.text()) as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, data.error ?? `Request failed (${res.status}).`, data);
@@ -30,7 +31,7 @@ export async function apiBytes(path: string, opts: { body?: Blob; type?: string 
     headers: { ...(opts.type ? { 'content-type': opts.type } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
     body: opts.body,
   });
-  if (res.status === 401) { onAuthNeeded(); throw new ApiError(401, 'Team password required.'); }
+  if (res.status === 401) { onAuthNeeded(); throw new ApiError(401, 'Sign in required.'); }
   if (!res.ok) { const data = await res.json().catch(() => ({})); throw new ApiError(res.status, data.error ?? `Request failed (${res.status}).`, data); }
   return res;
 }

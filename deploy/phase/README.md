@@ -5,7 +5,7 @@ Two Railway services run the vendored Phase engine (`engine/phase`) next to the 
 | Service | Image | Port | What it is |
 |---|---|---|---|
 | `phase-server` | `ghcr.io/virtu333/phase-server:latest` | 9374 | Game server (WebSocket at `/ws`). Posts finished matches to the workspace. |
-| `phase-web` | `ghcr.io/virtu333/phase-web:latest` | 8080 | Browser client on nginx, behind the team password (user `team`). |
+| `phase-web` | `ghcr.io/virtu333/phase-web:latest` | 8080 | Browser client on nginx, behind the workspace sign-in (or the team password, user `team`). |
 
 The images are built by `.github/workflows/phase-images.yml` on every push to `main` that touches `engine/phase/` or this folder, and can be run by hand from the Actions tab. The release WASM build needs more memory than Railway's builders reliably give, so it runs on GitHub and Railway only pulls the images. A full build takes a while (Rust server, card data from MTGJSON, release WASM, Vite).
 
@@ -27,7 +27,13 @@ The images are built by `.github/workflows/phase-images.yml` on every push to `m
      - `TEAM_PASSWORD` = `${{workspace.TEAM_PASSWORD}}`
      - `PHASE_MULTIPLAYER_SERVER_URL` = `wss://${{phase-server.RAILWAY_PUBLIC_DOMAIN}}/ws`
    - Networking → Generate Domain, port 8080.
-5. Optional, for redeploys right after each build: Railway project → Settings → Tokens → create a project token, and save it on GitHub as the repository secret `RAILWAY_TOKEN`. Without it, redeploy the two services by hand after a build.
+5. Sign-in through workspace profiles (replaces the basic-auth prompt). On `phase-web`:
+   - `WORKSPACE_URL` = `http://${{workspace.RAILWAY_PRIVATE_DOMAIN}}:8787`
+   - `WORKSPACE_PUBLIC_URL` = `https://${{workspace.RAILWAY_PUBLIC_DOMAIN}}`
+   - Optional, to put the game socket behind the same sign-in: `PHASE_SERVER_UPSTREAM` = `http://${{phase-server.RAILWAY_PRIVATE_DOMAIN}}:9374`, and change `PHASE_MULTIPLAYER_SERVER_URL` to `wss://${{phase-web.RAILWAY_PUBLIC_DOMAIN}}/ws`.
+
+   On the workspace: `GAME_URL` = `https://${{phase-web.RAILWAY_PUBLIC_DOMAIN}}`. With `WORKSPACE_URL` set, `TEAM_PASSWORD` on `phase-web` is ignored.
+6. Optional, for redeploys right after each build: Railway project → Settings → Tokens → create a project token, and save it on GitHub as the repository secret `RAILWAY_TOKEN`. Without it, redeploy the two services by hand after a build.
 
 ## Build locally
 
@@ -39,4 +45,5 @@ docker build -f deploy/phase/Dockerfile --build-context deploy=deploy/phase --ta
 ## Known gaps
 
 - Server-hosted drafts are off: the build doesn't produce `draft-pools.json`, so the server logs a warning at start. Constructed play is unaffected.
-- The game server has no password of its own. `PHASE_ALLOWED_ORIGIN` keeps other websites' pages from opening game sockets, but a non-browser client that knows the address can still connect.
+- The game server has no password of its own. `PHASE_ALLOWED_ORIGIN` keeps other websites' pages from opening game sockets, but a non-browser client that knows the address can still connect. With `PHASE_SERVER_UPSTREAM` the socket is also served behind the sign-in on the web domain; removing the server's public domain then closes the open one.
+- The game server takes player names from the client. Behind the sign-in the client always sends the profile's name, but the server does not check it.

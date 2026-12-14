@@ -24,11 +24,23 @@ TEAM_PASSWORD=... npm start   # serves the app and API on :8787
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `TEAM_PASSWORD` | unset | Shared password for the app and API. Unset means no login; only do that on a private machine. |
+| `TEAM_PASSWORD` | unset | Old shared password. Still works as an API token (`Authorization: Bearer`) for scripts and the game server, and as an invite code. Without it and before the first profile exists, the app is open; only do that on a private machine. |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | unset | Turns on "Sign in with Discord". Redirect URL: `<PUBLIC_URL>/api/auth/discord/callback`. |
+| `DISCORD_GUILD_ID` | unset | Members of this Discord server can make a profile without an invite code. |
+| `PUBLIC_URL` | from the request | This site's https origin. Set it so the Discord redirect URL never depends on proxy headers. |
+| `GAME_URL` | unset | The game client's https origin. Turns on the Play link and the sign-in hand-off to the game. |
 | `PORT` | 8787 | |
 | `DATA_DIR` | `./data` | Where `workspace.sqlite` and `cards.json` live. Back this folder up. |
 
 Re-run `npm run cards:sync` after a set release or a ban announcement.
+
+## Profiles and sign-in
+
+Everyone signs in with their own profile: a name and password, Discord, or both. A profile is the player of that name, so matches already logged under that name stay theirs. Making a profile needs an invite code (admins make them on their profile page; each works once, for 14 days), the old team password, or membership of the team's Discord server when `DISCORD_GUILD_ID` is set. The first profile is an admin. Admins can make other admins and turn profiles off.
+
+The profile page shows the player's record. The game client takes its player name and stops from the profile and saves stop changes back to it, so they follow the player between devices.
+
+The game client lives on its own domain, so it can't read this site's cookie. Its nginx asks `/api/auth/check` (through `/api/auth/` on its own domain, proxied here) and sends signed-out visitors to `/api/auth/sso` here, which passes a one-time ticket back. Setup is in `deploy/phase/README.md`.
 
 ## Host it on Railway
 
@@ -36,7 +48,7 @@ Re-run `npm run cards:sync` after a set release or a ban announcement.
 
 - Settings → Source: this repo, branch `main`, Root Directory `/workspace`.
 - Add a volume mounted at `/data`. The database and card file live there; without it every deploy starts empty.
-- Variables: `TEAM_PASSWORD`. Railway sets `PORT`.
+- Variables: `TEAM_PASSWORD`, and for profiles `PUBLIC_URL`, `GAME_URL`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_GUILD_ID` (see above). Railway sets `PORT`.
 - Settings → Networking: Generate Domain.
 
 On start the container downloads Scryfall's cards into `/data/cards.json` if the file is missing or more than 7 days old, so a redeploy refreshes cards after a set release. A failed download keeps the old file. The health check is `/api/meta`.

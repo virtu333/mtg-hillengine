@@ -4,7 +4,23 @@ import type { GuideBranch } from './guide.ts';
 
 export type Id = string;
 
-export interface Player { id: Id; name: string; createdAt: string }
+export interface PlayerPrefs {
+  /** Phase stop settings, as the game client stores them. */
+  stops?: { phase: string; scope: string }[];
+}
+
+/** Someone who plays. With a password or Discord account it is also a sign-in profile. */
+export interface Player {
+  id: Id;
+  name: string;
+  createdAt: string;
+  passwordHash?: string;
+  discordId?: string;
+  discordName?: string;
+  admin?: boolean;
+  disabled?: boolean;
+  prefs?: PlayerPrefs;
+}
 
 export interface Deck {
   id: Id;

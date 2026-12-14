@@ -1,0 +1,231 @@
+import { describe, expect, it } from 'vitest';
+import { createApp } from '../server/app.ts';
+import { Store } from '../server/store.ts';
+import { safeNext } from '../server/auth.ts';
+import { cards } from './fixtures.ts';
+
+type App = ReturnType<typeof createApp>;
+
+/** A tiny browser: keeps cookies per host and follows nothing. */
+function browser(app: App, host = 'ws.test') {
+  const jar = new Map<string, string>();
+  const req = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
+    const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
+    const res = await app.request(`http://${host}${path}`, {
+      method,
+      headers: { host, 'content-type': 'application/json', ...(cookie ? { cookie } : {}), ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    for (const sc of res.headers.getSetCookie()) {
+      const [kv] = sc.split(';');
+      const [k, v] = kv.split('=');
+      if (/max-age=0/i.test(sc) || v === '') jar.delete(k); else jar.set(k, v);
+    }
+    const text = await res.text();
+    let json: any; try { json = JSON.parse(text); } catch { json = text; }
+    return { status: res.status, json, location: res.headers.get('location') ?? '' };
+  };
+  return { req, jar };
+}
+
+const make = (extra: Parameters<typeof createApp>[0]['auth'] = {}, teamPassword: string | null = 'team-secret') =>
+  createApp({ store: new Store(':memory:'), cards, teamPassword: teamPassword ?? undefined, auth: extra });
+
+describe('profiles', () => {
+  it('signs up with the team password, signs in, and keeps the team password working', async () => {
+    const app = make();
+    const b = browser(app);
+    expect((await b.req('GET', '/api/decks')).status).toBe(401);
+    expect((await b.req('POST', '/api/auth/signup', { name: 'Dave', password: 'short', invite: 'team-secret' })).status).toBe(400);
+    expect((await b.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'wrong' })).status).toBe(400);
+    const s = await b.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    expect(s.status).toBe(201);
+    expect(s.json).toMatchObject({ name: 'Dave', admin: true, password: true });
+    expect((await b.req('GET', '/api/decks')).status).toBe(200);
+    expect((await b.req('GET', '/api/auth/check')).status).toBe(204);
+
+    await b.req('POST', '/api/auth/logout');
+    expect((await b.req('GET', '/api/decks')).status).toBe(401);
+    expect((await b.req('POST', '/api/auth/login', { name: 'dave', password: 'nope' })).status).toBe(401);
+    expect((await b.req('POST', '/api/auth/login', { name: 'dave', password: 'long enough' })).status).toBe(200);
+    expect((await b.req('GET', '/api/auth/me')).json.name).toBe('Dave');
+
+    // Old clients and scripts with the team password still get in.
+    const legacy = await app.request('/api/decks', { headers: { authorization: 'Bearer team-secret' } });
+    expect(legacy.status).toBe(200);
+  });
+
+  it('never sends password hashes out with players', async () => {
+    const app = make();
+    const b = browser(app);
+    await b.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    const ps = (await b.req('GET', '/api/players')).json;
+    expect(ps).toEqual([expect.objectContaining({ name: 'Dave', profile: true })]);
+    expect(JSON.stringify(ps)).not.toContain('scrypt');
+  });
+
+  it('uses invite codes once, and only admins make them', async () => {
+    const app = make();
+    const admin = browser(app);
+    await admin.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    const code = (await admin.req('POST', '/api/auth/invites')).json.id;
+    const sam = browser(app);
+    expect((await sam.req('POST', '/api/auth/signup', { name: 'Sam', password: 'long enough', invite: code.toLowerCase() })).status).toBe(201);
+    expect((await sam.req('POST', '/api/auth/invites')).status).toBe(403);
+    const kim = browser(app);
+    expect((await kim.req('POST', '/api/auth/signup', { name: 'Kim', password: 'long enough', invite: code })).status).toBe(400);
+    // Names are unique, case aside.
+    expect((await kim.req('POST', '/api/auth/signup', { name: 'SAM', password: 'long enough', invite: 'team-secret' })).status).toBe(409);
+  });
+
+  it('claims a player who already has matches, so their record carries over', async () => {
+    const app = make();
+    const legacy = { authorization: 'Bearer team-secret' };
+    const created = await app.request('/api/players', { method: 'POST', headers: { ...legacy, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Rae' }) });
+    const id = (await created.json()).id;
+    const b = browser(app);
+    const s = await b.req('POST', '/api/auth/signup', { name: 'rae', password: 'long enough', invite: 'team-secret' });
+    expect(s.json.id).toBe(id);
+  });
+
+  it('disables a profile and ends its sessions', async () => {
+    const app = make();
+    const admin = browser(app);
+    await admin.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    const sam = browser(app);
+    const s = await sam.req('POST', '/api/auth/signup', { name: 'Sam', password: 'long enough', invite: 'team-secret' });
+    expect((await admin.req('PATCH', `/api/auth/accounts/${s.json.id}`, { disabled: true })).status).toBe(200);
+    expect((await sam.req('GET', '/api/decks')).status).toBe(401);
+    expect((await sam.req('POST', '/api/auth/login', { name: 'Sam', password: 'long enough' })).status).toBe(401);
+  });
+
+  it('saves stops on the profile', async () => {
+    const app = make();
+    const b = browser(app);
+    await b.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    expect((await b.req('PUT', '/api/auth/me/prefs', { stops: [{ phase: 'Upkeep' }] })).status).toBe(400);
+    const stops = [{ phase: 'Upkeep', scope: 'OpponentsTurns' }];
+    expect((await b.req('PUT', '/api/auth/me/prefs', { stops })).json).toEqual({ stops });
+    expect((await b.req('GET', '/api/auth/me')).json.prefs).toEqual({ stops });
+  });
+
+  it('refuses cross-site writes made with the cookie', async () => {
+    const app = make();
+    const b = browser(app);
+    await b.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    expect((await b.req('POST', '/api/players', { name: 'X' }, { origin: 'https://evil.test' })).status).toBe(403);
+    expect((await b.req('POST', '/api/players', { name: 'X' }, { origin: 'http://ws.test' })).status).toBe(201);
+  });
+
+  it('stays open without a team password until the first profile exists', async () => {
+    const app = make({}, null);
+    const b = browser(app);
+    expect((await b.req('GET', '/api/decks')).status).toBe(200);
+    expect((await b.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough' })).status).toBe(201);
+    const other = browser(app);
+    expect((await other.req('GET', '/api/decks')).status).toBe(401);
+    expect((await other.req('POST', '/api/auth/signup', { name: 'Eve', password: 'long enough' })).status).toBe(400);
+  });
+});
+
+describe('game client hand-off', () => {
+  it('passes a sign-in from the workspace to the game host with a one-time ticket', async () => {
+    const app = make({ gameUrl: 'https://game.test' });
+    const ws = browser(app, 'ws.test');
+    const game = browser(app, 'game.test');
+    expect((await game.req('GET', '/api/auth/check')).status).toBe(401);
+
+    const out = await ws.req('GET', '/api/auth/sso?next=/game/42');
+    expect(out.status).toBe(302);
+    expect(out.location).toBe(`/?next=${encodeURIComponent('/api/auth/sso?next=%2Fgame%2F42')}`);
+
+    await ws.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    const hop = await ws.req('GET', '/api/auth/sso?next=/game/42');
+    const url = new URL(hop.location);
+    expect(url.origin).toBe('https://game.test');
+    const back = await game.req('GET', url.pathname + url.search);
+    expect(back.status).toBe(302);
+    expect(back.location).toBe('/game/42');
+    expect((await game.req('GET', '/api/auth/check')).status).toBe(204);
+    expect((await game.req('GET', '/api/auth/me')).json.name).toBe('Dave');
+    // Tickets work once.
+    expect((await browser(app, 'game.test').req('GET', url.pathname + url.search)).status).toBe(400);
+  });
+
+  it('only redirects to paths on the same site', () => {
+    expect(safeNext('/a?b=1')).toBe('/a?b=1');
+    expect(safeNext('//evil.test')).toBe('/');
+    expect(safeNext('/\\evil.test')).toBe('/');
+    expect(safeNext('https://evil.test')).toBe('/');
+    expect(safeNext(undefined)).toBe('/');
+  });
+});
+
+describe('Discord', () => {
+  const discordApi = (user: { id: string; username: string; global_name?: string }, guilds: string[] = []) =>
+    (async (url: string | URL | Request) => {
+      const u = String(url);
+      if (u.endsWith('/oauth2/token')) return Response.json({ access_token: 'tok' });
+      if (u.endsWith('/users/@me')) return Response.json(user);
+      if (u.endsWith('/users/@me/guilds')) return Response.json(guilds.map((id) => ({ id })));
+      return new Response('no', { status: 404 });
+    }) as typeof fetch;
+
+  async function roundTrip(b: ReturnType<typeof browser>, query = '') {
+    const start = await b.req('GET', `/api/auth/discord${query}`);
+    const state = new URL(start.location).searchParams.get('state');
+    return b.req('GET', `/api/auth/discord/callback?code=abc&state=${state}`);
+  }
+
+  it('signs up a member of the team server without an invite, then signs them in', async () => {
+    const app = make({ discord: { clientId: 'id', clientSecret: 's', guildId: 'g1' }, fetch: discordApi({ id: 'd1', username: 'kim', global_name: 'Kim' }, ['g1']) });
+    const b = browser(app);
+    const cb = await roundTrip(b, '?next=/%23/decks');
+    expect(cb.location).toMatch(/^\/\?signup=discord/);
+    const pend = (await b.req('GET', '/api/auth/pending')).json;
+    expect(pend).toMatchObject({ name: 'Kim', needsInvite: false });
+    expect((await b.req('POST', '/api/auth/signup', { name: 'Kim' })).status).toBe(201);
+    await b.req('POST', '/api/auth/logout');
+    const again = await roundTrip(b);
+    expect(again.location).toBe('/');
+    expect((await b.req('GET', '/api/auth/me')).json).toMatchObject({ name: 'Kim', discord: 'Kim', password: false });
+  });
+
+  it('asks outsiders for an invite', async () => {
+    const app = make({ discord: { clientId: 'id', clientSecret: 's', guildId: 'g1' }, fetch: discordApi({ id: 'd2', username: 'out' }, ['other']) });
+    const b = browser(app);
+    await roundTrip(b);
+    expect((await b.req('GET', '/api/auth/pending')).json.needsInvite).toBe(true);
+    expect((await b.req('POST', '/api/auth/signup', { name: 'Out' })).status).toBe(400);
+    expect((await b.req('POST', '/api/auth/signup', { name: 'Out', invite: 'team-secret' })).status).toBe(201);
+  });
+
+  it('links Discord to a password profile', async () => {
+    const app = make({ discord: { clientId: 'id', clientSecret: 's' }, fetch: discordApi({ id: 'd3', username: 'dave' }) });
+    const b = browser(app);
+    await b.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    const cb = await roundTrip(b, '?link=1');
+    expect(cb.location).toBe('/#/profile');
+    expect((await b.req('GET', '/api/auth/me')).json.discord).toBe('dave');
+  });
+});
+
+describe('player stats', () => {
+  it("counts a player's matches from their own side", async () => {
+    const app = make({}, null);
+    const b = browser(app);
+    const { izzet } = await import('./fixtures.ts');
+    const ours = (await b.req('POST', '/api/decks', { name: 'Izzet', text: izzet })).json;
+    const theirs = (await b.req('POST', '/api/decks', { name: 'Golgari', kind: 'gauntlet', text: izzet.replace('4 Play with Fire', '4 Negate').replace('4 Negate\n4 Abrade', '4 Abrade') })).json;
+    const sess = (await b.req('POST', '/api/sessions', { title: 'T', mode: 'controlled' })).json;
+    const g = (winner: string, aOnPlay = true) => ({ winner, aOnPlay });
+    await b.req('POST', '/api/matches', { sessionId: sess.id, aVersionId: ours.version.id, bVersionId: theirs.version.id, aPlayer: 'Dave', bPlayer: 'Sam', games: [g('a'), g('a')] });
+    await b.req('POST', '/api/matches', { sessionId: sess.id, aVersionId: theirs.version.id, bVersionId: ours.version.id, aPlayer: 'Sam', bPlayer: 'Dave', games: [g('a'), g('b'), g('a')] });
+    const dave = (await b.req('POST', '/api/players', { name: 'Dave' })).json;
+    const st = (await b.req('GET', `/api/players/${dave.id}/stats`)).json;
+    expect(st.matches).toEqual({ w: 1, l: 1, d: 0 });
+    expect(st.games).toEqual({ w: 3, l: 2, d: 0 });
+    expect(st.byDeck).toEqual([expect.objectContaining({ name: 'Izzet', matches: { w: 1, l: 1, d: 0 } })]);
+    expect(st.recent.map((r: any) => r.opponent)).toEqual(['Golgari', 'Golgari']);
+  });
+});
