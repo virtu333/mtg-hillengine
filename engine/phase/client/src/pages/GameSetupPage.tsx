@@ -642,7 +642,7 @@ export function GameSetupPage() {
                     </label>
                   )}
 
-                  {formatConfig.poison_counter_threshold != null && (
+                  {!team && formatConfig.poison_counter_threshold != null && (
                     <label className="flex items-center justify-between">
                       <span className="text-xs text-slate-400">{t("gameSetup.config.poisonCounters")}</span>
                       <IntegerField

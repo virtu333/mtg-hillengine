@@ -28,6 +28,7 @@ import {
 import type { AIDifficulty } from "../constants/ai";
 import { DEFAULT_AI_DIFFICULTY } from "../constants/ai";
 import { isMemoryConstrainedDevice } from "../utils/device";
+import { isTeamMode } from "../config/teamMode";
 import {
   emptyPoolSelection,
   normalizePoolSelection,
@@ -319,7 +320,8 @@ function buildDefaultPreferences(): PreferencesState {
     hudLayout: "inline",
     followActiveOpponent: true,
     logPanelLastChoice: "open",
-    boardBackground: "auto-wubrg",
+    // Team build: a plain table by default (players can still pick art in Settings).
+    boardBackground: isTeamMode() ? "plain_slate" : "auto-wubrg",
     customBackgroundUrl: "",
     vfxQuality: "full",
     // The WebGL card overlay adds GPU contexts and textures on top of an engine

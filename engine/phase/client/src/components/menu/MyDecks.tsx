@@ -435,7 +435,7 @@ const DeckTile = memo(function DeckTile({ deckName, isActive, compatibility, onC
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           <span className="font-display text-xs text-slate-400 tabular-nums">{t("deckTile.cardCount", { count })}</span>
-          {feedBadge && (
+          {feedBadge && !isTeamMode() && (
             <span
               className="max-w-[9rem] truncate rounded bg-white/[0.06] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-slate-400"
               title={feedBadge}
@@ -453,10 +453,10 @@ const DeckTile = memo(function DeckTile({ deckName, isActive, compatibility, onC
             {isPrecon && !preconDeckOverride && !feedDeckOverride?.tags?.length && (
               <StatusBadge label={t("deckTile.preconBadge")} active />
             )}
-            {/* Engine compatibility badges */}
-            {compatibility?.standard.compatible && <StatusBadge label="STD" active />}
-            {!preconDeckOverride && compatibility?.commander.compatible && <StatusBadge label="CMD" active />}
-            {compatibility?.bo3_ready && <StatusBadge label="BO3" active />}
+            {/* Engine compatibility badges (team build: every deck is Standard, so none) */}
+            {!isTeamMode() && compatibility?.standard.compatible && <StatusBadge label="STD" active />}
+            {!isTeamMode() && !preconDeckOverride && compatibility?.commander.compatible && <StatusBadge label="CMD" active />}
+            {!isTeamMode() && compatibility?.bo3_ready && <StatusBadge label="BO3" active />}
             {compatibility && compatibility.unknown_cards.length > 0 && (
               <span
                 className="rounded bg-amber-500/80 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-black"

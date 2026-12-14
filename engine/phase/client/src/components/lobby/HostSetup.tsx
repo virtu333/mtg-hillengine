@@ -405,10 +405,15 @@ export function HostSetup({
       && isServerCompatible(status.serverInfo);
   });
   const dedicatedAvailable = selectableCandidates.length > 0;
+  const team = isTeamMode();
   // A Discord link fixes the mode: a `server` param means a dedicated game.
+  // Team games always use the team server when it is reachable, so results
+  // are reported and the sandbox stays off.
   const isP2P = seed
     ? seed.serverUrl === null
-    : connectionMode === "p2p" || !dedicatedAvailable;
+    : team
+      ? !dedicatedAvailable
+      : connectionMode === "p2p" || !dedicatedAvailable;
 
   // Host setup is also a direct entry point. Discover and connect here as
   // well as in LobbyView, using the store's shared sockets and directory TTL.
@@ -434,10 +439,10 @@ export function HostSetup({
   // Persist the fallback so recovery never switches the form back underneath
   // the player. A submitted action separately retains its chosen transport.
   useEffect(() => {
-    if (connectionMode === "server" && !dedicatedAvailable) {
+    if (!team && connectionMode === "server" && !dedicatedAvailable) {
       onConnectionModeChange("p2p");
     }
-  }, [connectionMode, dedicatedAvailable, onConnectionModeChange]);
+  }, [team, connectionMode, dedicatedAvailable, onConnectionModeChange]);
 
   // Restore the player's last host-setup choices across sessions — but only
   // when they're still hostable in this connection mode. A remembered format
@@ -454,7 +459,6 @@ export function HostSetup({
   // A Discord seed's format and count apply only when this mode can host them;
   // otherwise they fall back to the defaults and the form says so.
   // Team build: Standard only; a Discord seed for another format is ignored (and the form says so).
-  const team = isTeamMode();
   const seedFormat: FormatConfig | null =
     seed?.format != null
     && isKnownFormat(seed.format)
@@ -1199,6 +1203,16 @@ export function HostSetup({
             <p role="status" className="text-amber-200">{t("hostSetup.botSeedIgnored")}</p>
           )}
         </div>
+      ) : team ? (
+        // Team games always go through the team server; only say when it is down.
+        !dedicatedAvailable && (
+          <div className="flex flex-wrap items-center gap-x-3 text-sm text-slate-400">
+            <p role="status">{t("hostSetup.dedicatedUnavailable")}</p>
+            <button type="button" onClick={checkConnections} className="min-h-11 px-2 text-slate-200 underline underline-offset-4 hover:text-white">
+              {t("connectionToast.retry")}
+            </button>
+          </div>
+        )
       ) : (
         <>
           <Field label={t("connectionMode.label")}>
@@ -1223,12 +1237,14 @@ export function HostSetup({
         </>
       )}
 
-      <p className="max-w-2xl text-sm leading-6 text-slate-400">
-        {/* A Discord game is listed by its post, so its copy drops the lobby sentence. */}
-        {t(seed
-          ? (isP2P ? "hostSetup.botP2PNotice" : "hostSetup.botServerNotice")
-          : (isP2P ? "hostSetup.p2pNotice" : "hostSetup.hostServerHelp"))}
-      </p>
+      {!(team && !seed && !isP2P) && (
+        <p className="max-w-2xl text-sm leading-6 text-slate-400">
+          {/* A Discord game is listed by its post, so its copy drops the lobby sentence. */}
+          {t(seed
+            ? (isP2P ? "hostSetup.botP2PNotice" : "hostSetup.botServerNotice")
+            : (isP2P ? "hostSetup.p2pNotice" : "hostSetup.hostServerHelp"))}
+        </p>
+      )}
 
       {/* Two-column table-setup grammar (design mockup HostScreen): form panel
           beside a sticky seat panel + primary CTA. Stacks to one column below lg. */}
@@ -1425,7 +1441,7 @@ export function HostSetup({
           )}
 
           {/* Individual poison-loss threshold (CR 704.5c; absent in Two-Headed Giant) */}
-          {formatConfig.poison_counter_threshold != null && (
+          {!team && formatConfig.poison_counter_threshold != null && (
             <Field label={t("hostSetup.poisonCounters")} htmlFor="host-setup-poison">
               <IntegerField
                 id="host-setup-poison"
