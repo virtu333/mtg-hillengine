@@ -12494,6 +12494,8 @@ impl GameState {
             }
         }
         drop(chars);
+        least_flexible_first(&mut out);
+        least_flexible_first(&mut later);
         out.extend(later);
         if any_sacrificed {
             for id in self.permanents_of(p) {
@@ -14052,6 +14054,95 @@ impl GameState {
         self.pay_from_spending(p, req, sources, exclude, None);
     }
 
+    /// What this payment should spare for `p`'s other cards: the colored
+    /// mana each card in hand asks for, and the lands a plan may choose
+    /// among to keep it (`plain_payment_plan_keeping`), as a player taps
+    /// the land their other spells don't need. A spell being cast is on
+    /// the stack by the time it is paid for, so it isn't counted. `None`:
+    /// no preference.
+    ///
+    /// Only plain lands are chosen among. Restricted mana (which the list
+    /// puts first so that it is spent first), mana creatures, Treasures
+    /// and the cards that help pay (convoke, improvise, delve) keep the
+    /// places the source list gives them, and restricted mana is not
+    /// counted as mana the other cards could use.
+    fn hand_demand(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        req: &ManaRequirement,
+    ) -> Option<Keep> {
+        // The mana spent is being recorded for the spell's own text
+        // (`pay_recorded`): the sources are in the order it wants them.
+        if self.spending.is_some() {
+            return None;
+        }
+        let ps = self.player(p);
+        if ps.hand.is_empty() {
+            return None;
+        }
+        // The ordinary mana sources among `sources`: every entry of the
+        // source is one `mana_sources` lists (Cavern of Souls' any-color
+        // mana is not, nor a creature tapped for convoke).
+        let ordinary = self.mana_sources_ref(p);
+        let mut usable: SmallVec<[ObjId; 16]> = SmallVec::new();
+        let mut not: SmallVec<[ObjId; 8]> = SmallVec::new();
+        for e in sources {
+            if !ordinary.contains(e) && !not.contains(&e.0) {
+                not.push(e.0);
+            }
+        }
+        for (id, _) in sources {
+            if !not.contains(id) && !usable.contains(id) {
+                usable.push(*id);
+            }
+        }
+        drop(ordinary);
+        let lands: SmallVec<[ObjId; 16]> = usable
+            .iter()
+            .copied()
+            .filter(|id| {
+                self.characteristics(*id)
+                    .is_some_and(|c| c.is_land() && !c.is_creature())
+            })
+            .collect();
+        if lands.len() < 2 {
+            return None;
+        }
+        // Mana left once this is paid: only a card it could pay for is
+        // worth keeping a color for.
+        let have = u32::try_from(usable.len()).unwrap_or(u32::MAX) + ps.mana_pool.total();
+        let left = have.saturating_sub(req.total());
+        if left == 0 {
+            return None;
+        }
+        let mut cards: SmallVec<[[u8; 5]; 8]> = SmallVec::new();
+        for id in &ps.hand {
+            let Some(o) = self.objects.get(*id) else {
+                continue;
+            };
+            let def = self.pool.get(o.def);
+            if def.is_land() || def.mana_req.total() > left {
+                continue;
+            }
+            let mut need = [0u8; 5];
+            for (c, k) in need.iter_mut().enumerate() {
+                *k = u8::try_from(def.mana_req.colored[c]).unwrap_or(u8::MAX);
+            }
+            if need != [0; 5] && !cards.contains(&need) {
+                cards.push(need);
+            }
+        }
+        if cards.is_empty() {
+            return None;
+        }
+        Some(Keep {
+            cards,
+            lands,
+            usable,
+        })
+    }
+
     /// `pay_from` for a payment that is for `spend`, as `payable_spending`
     /// judged it: restricted mana abilities may pay where it allows them.
     pub(super) fn pay_from_spending(
@@ -14076,7 +14167,10 @@ impl GameState {
             self.finish_payment(p, &req, life);
             return;
         }
-        let Some((plan, req, life)) = resolve_payment(sources, &ps.mana_pool, req, ps.life) else {
+        let keep = self.hand_demand(p, sources, req);
+        let Some((plan, req, life)) =
+            resolve_payment_keeping(sources, &ps.mana_pool, req, ps.life, keep.as_ref())
+        else {
             let plan = self
                 .ability_plan(p, sources, &ps.mana_pool, req, ps.life, exclude, spend)
                 .expect("cast was offered only when payable");
@@ -32559,6 +32653,36 @@ fn cost_pick_choice(c: ObjId, sacrifice: bool) -> Choice {
     }
 }
 
+/// Order mana sources so the canonical payment taps the least flexible
+/// first: sources of one kind of mana, then two-color ones and so on,
+/// each group in the order it had. A player keeps the dual land for the
+/// spell that needs it. Entries of one source stay together.
+fn least_flexible_first(list: &mut Sources) {
+    if list.len() < 2 {
+        return;
+    }
+    let key = |i: usize| -> (u32, usize) {
+        let id = list[i].0;
+        let mut kinds = 0u8;
+        let mut first = i;
+        for (j, (other, m)) in list.iter().enumerate() {
+            if *other == id {
+                kinds |= pay_kinds(*m);
+                first = first.min(j);
+            }
+        }
+        (kinds.count_ones(), first)
+    };
+    let keys: SmallVec<[(u32, usize); 16]> = (0..list.len()).map(key).collect();
+    if keys.windows(2).all(|w| w[0] <= w[1]) {
+        return;
+    }
+    let mut order: SmallVec<[usize; 16]> = (0..list.len()).collect();
+    order.sort_by_key(|i| keys[*i]);
+    let sorted: Sources = order.iter().map(|i| list[*i]).collect();
+    *list = sorted;
+}
+
 pub(super) fn without(sources: &Sources, gone: &[ObjId]) -> Sources {
     sources
         .iter()
@@ -32649,8 +32773,62 @@ pub(super) fn resolve_payment(
     req: &ManaRequirement,
     life: i32,
 ) -> Option<(Sources, ManaRequirement, u32)> {
+    resolve_payment_keeping(sources, pool, req, life, None)
+}
+
+/// What a payment about to be made spares for the player's other cards
+/// (`GameState::hand_demand`).
+pub(super) struct Keep {
+    /// The colored mana each of those cards asks for, by color.
+    cards: SmallVec<[[u8; 5]; 8]>,
+    /// The sources a plan may choose among: plain lands.
+    lands: SmallVec<[ObjId; 16]>,
+    /// The sources whose mana those cards could be paid with.
+    usable: SmallVec<[ObjId; 16]>,
+}
+
+/// How many of the cards `keep` speaks for could not have their colored
+/// mana paid from the units of `free` (indexes into `units`) that are
+/// usable for them.
+fn stranded(units: &[PayUnit], free: &[usize], keep: &Keep) -> u32 {
+    let rest: SmallVec<[PayUnit; 16]> = free
+        .iter()
+        .map(|u| units[*u])
+        .filter(|u| keep.usable.contains(&u.id))
+        .collect();
+    let mut n = 0;
+    for need in &keep.cards {
+        let mut symbols: SmallVec<[u8; 12]> = SmallVec::new();
+        for (c, k) in need.iter().enumerate() {
+            for _ in 0..*k {
+                symbols.push(u8::try_from(c).unwrap_or(0));
+            }
+        }
+        let mut owner: SmallVec<[Option<usize>; 16]> = smallvec::smallvec![None; rest.len()];
+        let paid = rest.len() >= symbols.len()
+            && (0..symbols.len()).all(|s| {
+                let mut seen: SmallVec<[bool; 16]> = smallvec::smallvec![false; rest.len()];
+                pay_augment(s, &symbols, &rest, &mut seen, &mut owner)
+            });
+        if !paid {
+            n += 1;
+        }
+    }
+    n
+}
+
+/// `resolve_payment` for a payment about to be made: generic mana is
+/// paid so that the lands left can still make what `keep` asks for (see
+/// `plain_payment_plan_keeping`).
+pub(super) fn resolve_payment_keeping(
+    sources: &[(ObjId, Mana)],
+    pool: &crate::mana::ManaPool,
+    req: &ManaRequirement,
+    life: i32,
+    keep: Option<&Keep>,
+) -> Option<(Sources, ManaRequirement, u32)> {
     if req.is_plain() {
-        return plain_payment_plan(sources, pool, req).map(|p| (p, *req, 0));
+        return plain_payment_plan_keeping(sources, pool, req, keep).map(|p| (p, *req, 0));
     }
     // `{S}` needs to know which sources are snow: `snow_payment`.
     if req.snow > 0 {
@@ -32660,7 +32838,7 @@ pub(super) fn resolve_payment(
         if i64::from(l) > i64::from(life) {
             return None;
         }
-        plain_payment_plan(sources, pool, &r).map(|p| (p, r, l))
+        plain_payment_plan_keeping(sources, pool, &r, keep).map(|p| (p, r, l))
     })
 }
 
@@ -32669,61 +32847,225 @@ fn plain_payment_plan(
     pool: &crate::mana::ManaPool,
     req: &ManaRequirement,
 ) -> Option<Sources> {
-    let mut pool = *pool;
-    let mut sources: Sources = SmallVec::from_slice(sources);
-    let mut tapped = Sources::new();
-    let take = |sources: &mut Sources, pos: usize| -> (ObjId, Mana) {
-        let (id, mana) = sources[pos];
-        sources.retain(|(s, _)| *s != id);
-        (id, mana)
+    plain_payment_plan_keeping(sources, pool, req, None)
+}
+
+/// One mana source of a payment plan: a permanent (or a unit of restricted
+/// pool mana) with every kind of mana it can make.
+#[derive(Copy, Clone)]
+struct PayUnit {
+    id: ObjId,
+    /// The kinds it is listed for by name. Bits 0-4: the colors (`Color
+    /// as u8`); bit 5: colorless.
+    named: u8,
+    /// The mana it is listed for first: what it makes for generic mana.
+    first: Mana,
+    /// It makes one mana of any color (named as it is spent).
+    any: bool,
+}
+
+const KIND_COLORLESS: u8 = 1 << 5;
+
+/// The kinds a listed mana names (none for any-color mana).
+fn named_kinds(m: Mana) -> u8 {
+    match m {
+        Mana::Colored(c) => 1 << (c as u8),
+        Mana::Colorless => KIND_COLORLESS,
+        Mana::Any | Mana::Chosen => 0,
+    }
+}
+
+fn pay_kinds(m: Mana) -> u8 {
+    if m == Mana::Any { 0b1_1111 } else { named_kinds(m) }
+}
+
+/// Give symbol `s` a unit of its kind: a free one if there is one, else
+/// by moving other symbols to other units where that frees one (Kuhn's
+/// augmenting path). Units are tried in list order, so the sources
+/// listed first are spent first, and while free units do the plan is the
+/// first-come one: each symbol takes the first source that makes it.
+fn pay_augment(
+    s: usize,
+    symbols: &[u8],
+    units: &[PayUnit],
+    seen: &mut [bool],
+    owner: &mut [Option<usize>],
+) -> bool {
+    let bit = 1u8 << symbols[s];
+    // A source listed for the color itself before one of any color.
+    let fits = |u: &PayUnit, any: bool| {
+        if any {
+            u.any && u.named & bit == 0 && bit != KIND_COLORLESS
+        } else {
+            u.named & bit != 0
+        }
     };
-    for (ci, need) in req.colored.iter().enumerate() {
-        let mut need = *need;
-        let from_pool = need.min(pool.colored[ci]);
-        pool.colored[ci] -= from_pool;
-        need -= from_pool;
-        while need > 0 {
-            let pos = sources
-                .iter()
-                .position(|(_, m)| matches!(m, Mana::Colored(c) if *c as usize == ci))
-                .or_else(|| sources.iter().position(|(_, m)| *m == Mana::Any))?;
-            let (id, mana) = take(&mut sources, pos);
-            // An any-color source pays as the color needed.
-            let mana = if mana == Mana::Any {
-                Mana::Colored(crate::mana::Color::ALL[ci])
-            } else {
-                mana
-            };
-            tapped.push((id, mana));
-            need -= 1;
+    for any in [false, true] {
+        let free = (0..units.len()).find(|u| owner[*u].is_none() && !seen[*u] && fits(&units[*u], any));
+        if let Some(u) = free {
+            seen[u] = true;
+            owner[u] = Some(s);
+            return true;
         }
     }
-    let mut need = req.colorless;
-    let from_pool = need.min(pool.colorless);
-    pool.colorless -= from_pool;
-    need -= from_pool;
-    while need > 0 {
-        let pos = sources.iter().position(|(_, m)| *m == Mana::Colorless)?;
-        tapped.push(take(&mut sources, pos));
-        need -= 1;
+    for any in [false, true] {
+        for u in 0..units.len() {
+            if seen[u] || !fits(&units[u], any) {
+                continue;
+            }
+            seen[u] = true;
+            if owner[u].is_none_or(|t| pay_augment(t, symbols, units, seen, owner)) {
+                owner[u] = Some(s);
+                return true;
+            }
+        }
     }
-    let mut generic = req.generic;
-    let from_pool = generic.min(pool.total());
-    generic -= from_pool;
-    while generic > 0 {
-        if sources.is_empty() {
+    false
+}
+
+/// `plain_payment_plan`, for a payment about to be made when `keep` is
+/// given: where the plan would tap a plain land, it taps the plain land
+/// that leaves the most of the player's other cards castable (`Keep`).
+/// Whether the cost is payable doesn't depend on `keep`, nor does how
+/// many sources are tapped or what any source but a plain land pays.
+///
+/// Each source pays one symbol. A source that can make several kinds of
+/// mana (a dual land) is given to whichever colored symbol needs it, so
+/// {W}{U} is payable from a white-blue land and a white-red land in
+/// either order (a matching, not first come first served). Sources are
+/// used in list order: `mana_sources` lists the least flexible first.
+fn plain_payment_plan_keeping(
+    sources: &[(ObjId, Mana)],
+    pool: &crate::mana::ManaPool,
+    req: &ManaRequirement,
+    keep: Option<&Keep>,
+) -> Option<Sources> {
+    let mut pool = *pool;
+    // The colored and colorless symbols the pool doesn't cover, as kind
+    // indexes (0-4 colors, 5 colorless), in the order they are paid.
+    let mut symbols: SmallVec<[u8; 12]> = SmallVec::new();
+    for (ci, need) in req.colored.iter().enumerate() {
+        let from_pool = (*need).min(pool.colored[ci]);
+        pool.colored[ci] -= from_pool;
+        for _ in from_pool..*need {
+            symbols.push(u8::try_from(ci).unwrap_or(0));
+        }
+    }
+    let from_pool = req.colorless.min(pool.colorless);
+    pool.colorless -= from_pool;
+    for _ in from_pool..req.colorless {
+        symbols.push(5);
+    }
+    let generic = req.generic.saturating_sub(pool.total()) as usize;
+    if symbols.is_empty() && generic == 0 {
+        return Some(Sources::new());
+    }
+    let mut units: SmallVec<[PayUnit; 16]> = SmallVec::new();
+    for &(id, m) in sources {
+        match units.iter_mut().find(|u| u.id == id) {
+            Some(u) => {
+                u.named |= named_kinds(m);
+                u.any |= m == Mana::Any;
+            }
+            None => units.push(PayUnit {
+                id,
+                named: named_kinds(m),
+                first: m,
+                any: m == Mana::Any,
+            }),
+        }
+    }
+    if units.len() < symbols.len() + generic {
+        return None;
+    }
+    let mut owner: SmallVec<[Option<usize>; 16]> = smallvec::smallvec![None; units.len()];
+    for s in 0..symbols.len() {
+        let mut seen: SmallVec<[bool; 16]> = smallvec::smallvec![false; units.len()];
+        if !pay_augment(s, &symbols, &units, &mut seen, &mut owner) {
             return None;
         }
-        let (id, mana) = take(&mut sources, 0);
+    }
+    let mut free: SmallVec<[usize; 16]> =
+        (0..units.len()).filter(|u| owner[*u].is_none()).collect();
+    // A colored symbol paid by a plain land moves to another plain land
+    // that makes the color, where that leaves more of the player's other
+    // cards castable (a {W} spell from Sacred Foundry, not Hallowed
+    // Fountain, with a blue card in hand).
+    if let Some(keep) = keep {
+        for (s, kind) in symbols.iter().enumerate() {
+            let Some(u) = owner.iter().position(|o| *o == Some(s)) else {
+                continue;
+            };
+            if !keep.lands.contains(&units[u].id) {
+                continue;
+            }
+            let mut least = stranded(&units, &free, keep);
+            let mut swap = None;
+            for (i, v) in free.iter().enumerate() {
+                if least == 0 {
+                    break;
+                }
+                if units[*v].named & (1 << *kind) == 0 || !keep.lands.contains(&units[*v].id) {
+                    continue;
+                }
+                let mut alt = free.clone();
+                alt[i] = u;
+                let n = stranded(&units, &alt, keep);
+                if n < least {
+                    least = n;
+                    swap = Some(i);
+                }
+            }
+            if let Some(i) = swap {
+                owner[free[i]] = Some(s);
+                owner[u] = None;
+                free[i] = u;
+                free.sort_unstable();
+            }
+        }
+    }
+    let mut tapped = Sources::new();
+    for (s, kind) in symbols.iter().enumerate() {
+        let u = owner.iter().position(|o| *o == Some(s))?;
+        let mana = if *kind == 5 {
+            Mana::Colorless
+        } else {
+            Mana::Colored(crate::mana::Color::ALL[usize::from(*kind)])
+        };
+        tapped.push((units[u].id, mana));
+    }
+    // Generic mana: the free sources in list order. Where that is a plain
+    // land, the plain land whose loss leaves the most of the player's
+    // other cards castable instead.
+    for _ in 0..generic {
+        let mut pick = 0;
+        if let Some(keep) = keep.filter(|k| k.lands.contains(&units[free[0]].id)) {
+            let mut least = u32::MAX;
+            for (i, u) in free.iter().enumerate() {
+                if !keep.lands.contains(&units[*u].id) {
+                    continue;
+                }
+                let mut rest = free.clone();
+                rest.remove(i);
+                let n = stranded(&units, &rest, keep);
+                if n < least {
+                    least = n;
+                    pick = i;
+                }
+            }
+        }
+        let u = free.remove(pick);
+        let unit = units[u];
+        // What it is listed for first; any-color mana pays generic as
+        // colorless.
         tapped.push((
-            id,
-            if mana == Mana::Any {
+            unit.id,
+            if unit.first == Mana::Any {
                 Mana::Colorless
             } else {
-                mana
+                unit.first
             },
         ));
-        generic -= 1;
     }
     Some(tapped)
 }

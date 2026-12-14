@@ -1,0 +1,2 @@
+# No fitted weights yet: the skilled pilot uses the hand-set evaluation (eval.rs).
+# `hillsim value-fit` writes this file; see sim/README.md.

@@ -285,6 +285,10 @@ pub struct Study {
     pub rows: Vec<GameRow>,
 }
 
+/// Said of every study until a pilot passes `analysis/calibrate.py` on
+/// held-out matchups.
+pub const PILOT_CAVEAT: &str = "No pilot passes the calibration check against public matchup results yet: read win rates as rough.";
+
 pub struct Side<'a> {
     pub deck: &'a DeckIn,
     pub pilot: &'a str,
@@ -416,7 +420,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
     };
     let (am, bm) = (meta(a), meta(b));
     let mut caveats = vec![
-        "Pilots are level-1 heuristics, not yet measured against people.".to_string(),
+        PILOT_CAVEAT.to_string(),
         "Game 1 only: no sideboards and no match points.".to_string(),
     ];
     let unverified = am.unverified.len() + bm.unverified.len();

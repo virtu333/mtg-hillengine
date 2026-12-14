@@ -5,6 +5,13 @@
 //! deck, prints a table and writes a JSON report the workspace can ingest.
 
 mod board;
+mod diag;
+mod eval;
+mod policy;
+mod profile;
+mod search;
+mod train;
+mod value;
 mod matches;
 mod pilot;
 mod stats;
@@ -17,6 +24,7 @@ use std::time::Instant;
 
 use clap::{Parser, Subcommand};
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 
 use study::{Control, ENGINE_REV, Side, Study};
 use trust::Trust;
@@ -39,20 +47,25 @@ enum Cmd {
         #[arg(long, default_value = "bo3", value_parser = ["bo3", "game1"])]
         unit: String,
         /// Seed pairs per pairing: two matches (or games), each deck on the
-        /// play in game 1 of one. 1,200 pairs give about plus or minus 2 points.
-        #[arg(long, default_value_t = 1200)]
+        /// play in game 1 of one. 200 pairs give about plus or minus 5 points,
+        /// 1,200 about plus or minus 2.
+        #[arg(long, default_value_t = 200)]
         pairs: u32,
-        /// First seed; pairs use seed, seed+1, ...
+        /// The run's seed. Each pairing's pairs use its own run of seeds, the
+        /// first one this seed plus an offset from the two deck names (the
+        /// study's base_seed); controls use seed, seed+1, ...
         #[arg(long, default_value_t = 1)]
         seed: u64,
-        /// Pilot for every deck: pilot, pilot-aggro, greedy, random, mcts:N.
-        #[arg(long, default_value = "pilot")]
+        /// Pilot for every deck: skilled (lookahead on a rule policy, about
+        /// a core-second a match), skilled-fast (the rule policy alone), the
+        /// older one-step pilot and pilot-aggro, greedy, random, mcts:N.
+        #[arg(long, default_value = "skilled")]
         pilot: String,
         /// Pilot for one deck, as NAME=PILOT (NAME is the file name without .txt).
         #[arg(long = "pilot-for", value_name = "NAME=PILOT")]
         pilot_for: Vec<String>,
         /// Matches (or games) in each deck's identical-list control (0 to skip).
-        #[arg(long, default_value_t = 1000)]
+        #[arg(long, default_value_t = 400)]
         controls: u32,
         /// Card trust file (tab-separated name, status, note).
         #[arg(long)]
@@ -78,6 +91,88 @@ enum Cmd {
         /// situational cards go out).
         #[arg(long = "core-outs", default_value_t = board::DEFAULT_CORE_OUTS)]
         core_outs: usize,
+    },
+    /// Print one game 1 between two decks, turn by turn (a diagnostic).
+    Trace {
+        #[arg(required = true, num_args = 2)]
+        decks: Vec<PathBuf>,
+        #[arg(long, default_value = "skilled")]
+        pilot: String,
+        #[arg(long = "pilot-for", value_name = "NAME=PILOT")]
+        pilot_for: Vec<String>,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Print the second game of the study pair with this seed: the decks
+        /// swap seats (the second deck named is P1).
+        #[arg(long)]
+        second: bool,
+        /// Seat on the play (0 or 1); the engine flips from the seed otherwise.
+        #[arg(long)]
+        on_play: Option<usize>,
+        /// Also print passes, taps and steps.
+        #[arg(long)]
+        verbose: bool,
+        /// Also print what each lookahead of a skilled pilot weighed.
+        #[arg(long)]
+        explain: bool,
+    },
+    /// Play game 1s between two decks and print what each deck's cards did
+    /// (a diagnostic).
+    Usage {
+        #[arg(required = true, num_args = 2)]
+        decks: Vec<PathBuf>,
+        #[arg(long, default_value = "skilled")]
+        pilot: String,
+        #[arg(long = "pilot-for", value_name = "NAME=PILOT")]
+        pilot_for: Vec<String>,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        #[arg(long, default_value_t = 400)]
+        games: u32,
+        #[arg(long)]
+        threads: Option<usize>,
+    },
+    /// Fit the skilled pilot's position model to self-play between the
+    /// decks, and write the weights.
+    ValueFit {
+        #[arg(required = true, num_args = 2..)]
+        decks: Vec<PathBuf>,
+        /// The pilot that plays the games.
+        #[arg(long, default_value = "skilled-fast")]
+        pilot: String,
+        /// Games per pair of decks (mirrors included).
+        #[arg(long, default_value_t = 2000)]
+        games: u32,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Pull of card weights towards zero.
+        #[arg(long, default_value_t = 0.0005)]
+        l2: f32,
+        #[arg(long, default_value_t = 6)]
+        epochs: u32,
+        /// Sightings a card needs in a zone to get its own weight there.
+        #[arg(long, default_value_t = 200)]
+        min_seen: u32,
+        /// Percent of games played with sideboard cards swapped in.
+        #[arg(long, default_value_t = 40)]
+        boarded: u32,
+        #[arg(long, default_value = "value-weights.tsv")]
+        out: PathBuf,
+        #[arg(long)]
+        threads: Option<usize>,
+    },
+    /// Print every distinct card of the decks with its rules text (a
+    /// diagnostic).
+    Cards {
+        #[arg(required = true, num_args = 1..)]
+        decks: Vec<PathBuf>,
+    },
+    /// Time engine copies and short rollouts (a diagnostic).
+    Bench {
+        #[arg(required = true, num_args = 2)]
+        decks: Vec<PathBuf>,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
     },
     /// Print each deck's sideboard plan against each other deck.
     Board {
@@ -110,6 +205,18 @@ struct Named {
     version: String,
 }
 
+/// The first seed of one pairing: the run's seed plus an offset from the two
+/// deck names. Pairings that shared seeds would share deals (a deck drew the
+/// same hands against every opponent), which ties a deck's results across
+/// its pairings together. The same two decks get the same seeds whatever
+/// else is in the run and in whichever order they are named.
+fn pairing_seed(seed: u64, a: &str, b: &str) -> u64 {
+    let (x, y) = if a <= b { (a, b) } else { (b, a) };
+    let h = Sha256::digest(format!("{x}\n{y}").as_bytes());
+    // Below 2^48, so a seed stays exact in JSON; pairings are 2^24 seeds apart.
+    seed.wrapping_add(u64::from(u32::from_be_bytes([0, h[0], h[1], h[2]])) << 24)
+}
+
 fn main() {
     if let Err(e) = real_main() {
         eprintln!("hillsim: {e}");
@@ -123,6 +230,49 @@ fn real_main() -> Result<(), String> {
             (decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides, core_outs)
         }
         Cmd::Board { decks, board, guides, core_outs } => return print_boards(&decks, &board, &guides, core_outs),
+        Cmd::Trace { decks, pilot, pilot_for, seed, second, on_play, verbose, explain } => {
+            search::EXPLAIN.store(explain, std::sync::atomic::Ordering::Relaxed);
+            let (pool, loaded, pilots) = diag_setup(&decks, &pilot, &pilot_for)?;
+            diag::trace(&pool, [&loaded[0], &loaded[1]], [&pilots[0], &pilots[1]], seed, second, on_play, verbose);
+            return Ok(());
+        }
+        Cmd::Bench { decks, seed } => {
+            let (pool, loaded, _) = diag_setup(&decks, "pilot", &[])?;
+            diag::bench(&pool, [&loaded[0], &loaded[1]], seed);
+            return Ok(());
+        }
+        Cmd::ValueFit { decks, pilot, games, seed, l2, epochs, min_seen, boarded, out, threads } => {
+            if let Some(n) = threads {
+                rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
+            }
+            std::panic::set_hook(Box::new(|_| {}));
+            if pilot::by_name(&pilot, 0).is_none() {
+                return Err(format!("unknown pilot {pilot}; use one of {}", pilot::NAMES));
+            }
+            let pool = Arc::new(antikythera_dsl::builtin_pool());
+            let loaded: Vec<study::DeckIn> = decks.iter().map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
+            let start = Instant::now();
+            let (text, summary) = train::run(&pool, &loaded, &train::Options { pilot: &pilot, games, seed, l2, epochs, min_seen, boarded });
+            std::fs::write(&out, text).map_err(|e| format!("{}: {e}", out.display()))?;
+            println!("{summary}");
+            println!("wrote {} ({:.1}s)", out.display(), start.elapsed().as_secs_f64());
+            return Ok(());
+        }
+        Cmd::Cards { decks } => {
+            let pool = antikythera_dsl::builtin_pool();
+            let loaded: Vec<study::DeckIn> = decks.iter().map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
+            diag::cards(&pool, &loaded);
+            return Ok(());
+        }
+        Cmd::Usage { decks, pilot, pilot_for, seed, games, threads } => {
+            if let Some(n) = threads {
+                rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
+            }
+            std::panic::set_hook(Box::new(|_| {}));
+            let (pool, loaded, pilots) = diag_setup(&decks, &pilot, &pilot_for)?;
+            diag::usage(&pool, [&loaded[0], &loaded[1]], [&pilots[0], &pilots[1]], seed, games);
+            return Ok(());
+        }
     };
     let mode = board::Mode::parse(&board).expect("clap checked");
     let library = board::Library::load(&guides)?;
@@ -163,11 +313,12 @@ fn real_main() -> Result<(), String> {
     let mut studies = Vec::new();
     for i in 0..sides.len() {
         for j in i + 1..sides.len() {
+            let first = pairing_seed(seed, &sides[i].deck.name, &sides[j].deck.name);
             let s = if bo3 {
                 let (pi, pj) = (plan(i, j), plan(j, i));
-                matches::run_matchup(&pool, &sides[i], &sides[j], mode, [pi.as_ref(), pj.as_ref()], seed, pairs, &trust)
+                matches::run_matchup(&pool, &sides[i], &sides[j], mode, [pi.as_ref(), pj.as_ref()], first, pairs, &trust)
             } else {
-                study::run_matchup(&pool, &sides[i], &sides[j], seed, pairs, &trust)
+                study::run_matchup(&pool, &sides[i], &sides[j], first, pairs, &trust)
             };
             print_study(&s);
             studies.push(s);
@@ -223,7 +374,34 @@ fn real_main() -> Result<(), String> {
     let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
     std::fs::write(&out, json).map_err(|e| format!("{}: {e}", out.display()))?;
     println!("wrote {} ({:.1}s)", out.display(), report.seconds);
+    let (pilots, looks, most, spent) = search::lookahead_use();
+    if pilots > 0 {
+        println!(
+            "lookahead: {:.0} decisions a game per pilot, {most} at most; {spent} of {pilots} pilots used their whole budget and finished on the fast policy",
+            looks as f64 / pilots as f64
+        );
+    }
     Ok(())
+}
+
+/// The card pool, the decks and their pilots for a diagnostic.
+type DiagSetup = (Arc<antikythera_core::card::CardPool>, Vec<study::DeckIn>, Vec<String>);
+
+fn diag_setup(decks: &[PathBuf], pilot: &str, pilot_for: &[String]) -> Result<DiagSetup, String> {
+    let pool = Arc::new(antikythera_dsl::builtin_pool());
+    let loaded: Vec<study::DeckIn> = decks.iter().map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
+    let mut pilots: Vec<String> = vec![pilot.to_string(); loaded.len()];
+    for spec in pilot_for {
+        let (name, p) = spec.split_once('=').ok_or_else(|| format!("--pilot-for {spec}: expected NAME=PILOT"))?;
+        let i = loaded.iter().position(|d| d.name == name).ok_or_else(|| format!("--pilot-for: no deck named {name}"))?;
+        pilots[i] = p.to_string();
+    }
+    for p in &pilots {
+        if pilot::by_name(p, 0).is_none() {
+            return Err(format!("unknown pilot {p}; use one of {}", pilot::NAMES));
+        }
+    }
+    Ok((pool, loaded, pilots))
 }
 
 fn print_boards(decks: &[PathBuf], board: &str, guides: &[PathBuf], core_outs: usize) -> Result<(), String> {
@@ -247,7 +425,7 @@ fn print_study(s: &Study) {
         if r.n() == 0 { "-".to_string() } else { format!("{:.1}%", i.p * 100.0) }
     };
     println!(
-        "{} ({}) vs {} ({}): {:.1}% [{:.1}-{:.1}] {}; games on the play {}, on the draw {}{}; {:.1} turns; {:.1}s",
+        "{} ({}) vs {} ({}): {:.1}% [{:.1}-{:.1}] {}; games on the play {}, on the draw {}; {:.1} turns; seeds from {}; {:.1}s",
         s.a.name,
         s.a.pilot,
         s.b.name,
@@ -256,13 +434,13 @@ fn print_study(s: &Study) {
         s.win_rate.lo * 100.0,
         s.win_rate.hi * 100.0,
         match s.matches {
-            Some(m) => format!("of {} matches ({:.2} match points), game 1 {}, games 2-3 {}", m.n(), s.match_points.unwrap_or(f64::NAN), pct(&s.game1), s.post_board.as_ref().map_or("-".into(), |r| pct(r))),
+            Some(m) => format!("of {} matches ({:.2} match points), game 1 {}, games 2-3 {}", m.n(), s.match_points.unwrap_or(f64::NAN), pct(&s.game1), s.post_board.as_ref().map_or("-".into(), &pct)),
             None => format!("of {} games", s.games.n()),
         },
         pct(&s.on_play),
         pct(&s.on_draw),
-        "",
         s.mean_turns,
+        s.base_seed,
         s.seconds
     );
     if s.unresolved.total() > 0 {

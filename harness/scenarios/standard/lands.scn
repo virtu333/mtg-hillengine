@@ -691,3 +691,29 @@ scenario "L67 Theorist's Sanctum empowers Jace 2: a Jace token with 2 loyalty" {
   assert battlefield A contains 1 "Jace"
   assert counters "Jace" loyalty 2
 }
+
+scenario "L68 Hallowed Fountain and Sacred Foundry pay for No More Lies" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hallowed Fountain", "Sacred Foundry"
+  hand A: "Curious Farm Animals"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Farm Animals"
+  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Curious Farm Animals"
+  assert graveyard B contains "No More Lies"
+}
+
+scenario "L68b Sacred Foundry and Hallowed Fountain pay for No More Lies" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Sacred Foundry", "Hallowed Fountain"
+  hand A: "Curious Farm Animals"
+  hand B: "No More Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Farm Animals"
+  turn 1 B: cast "No More Lies" targeting "Curious Farm Animals" in response to "Curious Farm Animals"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Curious Farm Animals"
+  assert graveyard B contains "No More Lies"
+}
