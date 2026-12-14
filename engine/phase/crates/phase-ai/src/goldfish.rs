@@ -2,14 +2,17 @@
 //! sequencing a deck on its own.
 //!
 //! It keeps its opening hand, passes every time it gets priority (so it never
-//! plays a land or casts a spell), declares no attackers and no blockers. Any
-//! other prompt it owes (discarding to hand size, a forced choice from the
-//! player's own spells) is left to the caller, which answers it with the
-//! ordinary AI.
+//! plays a land or casts a spell), declares no attackers and no blockers, and
+//! turns down every optional offer (a "may" ability, a companion, a free or
+//! alternative cast, an "unless pays" cost). Any other prompt it owes
+//! (discarding to hand size, a forced choice from the player's own spells) is
+//! left to the caller, which answers it with the ordinary AI.
 
 use engine::ai_support::AiDecisionContract;
-use engine::types::actions::{GameAction, MulliganChoice};
-use engine::types::game_state::{GameState, MulliganDecisionPhase, WaitingFor};
+use engine::types::actions::{CastChoice, GameAction, MulliganChoice};
+use engine::types::game_state::{
+    CompanionDeclaration, GameState, MulliganDecisionPhase, WaitingFor,
+};
 
 /// Label the client sends as an AI seat's difficulty to get a goldfish seat.
 pub const GOLDFISH_LABEL: &str = "goldfish";
@@ -45,9 +48,42 @@ pub fn goldfish_action(state: &GameState, contract: &AiDecisionContract) -> Opti
                 choice: MulliganChoice::Keep,
             }
         }
+        _ if state.waiting_for.acting_players().contains(&owner) => {
+            return contract
+                .candidates
+                .iter()
+                .map(|candidate| &candidate.action)
+                .find(|action| declines_an_offer(action))
+                .cloned();
+        }
         _ => return None,
     };
     contract.contains_action(state, &action).then_some(action)
+}
+
+/// Whether `action` turns down something optional the seat was offered.
+fn declines_an_offer(action: &GameAction) -> bool {
+    matches!(
+        action,
+        GameAction::DecideOptionalEffect { accept: false }
+            | GameAction::PayUnlessCost { pay: false }
+            | GameAction::RespondToSpliceOffer { card: None }
+            | GameAction::DeclareCompanion {
+                choice: CompanionDeclaration::Decline
+            }
+            | GameAction::DiscoverChoice {
+                choice: CastChoice::Decline
+            }
+            | GameAction::GraveyardPaidCastChoice {
+                choice: CastChoice::Decline
+            }
+            | GameAction::CascadeChoice {
+                choice: CastChoice::Decline
+            }
+            | GameAction::RippleChoice {
+                choice: CastChoice::Decline
+            }
+    )
 }
 
 #[cfg(test)]
@@ -74,6 +110,20 @@ mod tests {
             goldfish_action(&state, &contract),
             Some(GameAction::PassPriority)
         );
+    }
+
+    #[test]
+    fn turns_down_offers_only() {
+        assert!(declines_an_offer(&GameAction::DecideOptionalEffect {
+            accept: false
+        }));
+        assert!(declines_an_offer(&GameAction::CascadeChoice {
+            choice: CastChoice::Decline
+        }));
+        assert!(!declines_an_offer(&GameAction::DecideOptionalEffect {
+            accept: true
+        }));
+        assert!(!declines_an_offer(&GameAction::PassPriority));
     }
 
     #[test]

@@ -230,16 +230,21 @@ export function createApp({ store, cards, teamPassword, voiceDir }: AppOptions) 
   // the latest list of every active deck in a format. Phase's web server proxies this with the team password.
   app.get('/api/phase/feed', (c) => {
     const format = c.req.query('format') ?? 'standard';
-    if (!FORMATS[format]) throw bad(`Unknown format "${format}".`);
+    if (!Object.hasOwn(FORMATS, format)) throw bad(`Unknown format "${format}".`);
     const wubrg = ['W', 'U', 'B', 'R', 'G'];
+    // Phase keys its deck list by name, so two decks sharing a name would overwrite each other.
+    const taken = new Map<string, number>();
     let updated = '';
     const decks = store.all<Deck>('decks').filter((d) => !d.archived && d.format === format).flatMap((d) => {
       const v = latestOf(d.id);
       if (!v?.main.length) return [];
       if (v.createdAt > updated) updated = v.createdAt;
       const colors = new Set(v.main.flatMap((e) => cards.get(e.name)?.colors ?? []));
+      const base = `${d.name} (${d.kind === 'gauntlet' ? 'gauntlet' : 'team'})`;
+      const seen = (taken.get(base) ?? 0) + 1;
+      taken.set(base, seen);
       return [{
-        name: `${d.name} (${d.kind === 'gauntlet' ? 'gauntlet' : 'team'})`,
+        name: seen === 1 ? base : `${base} ${seen}`,
         description: `v${v.number}`,
         colors: wubrg.filter((x) => colors.has(x)),
         main: v.main.map((e) => ({ count: e.qty, name: e.name })),

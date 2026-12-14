@@ -47,8 +47,11 @@ describe('decks', () => {
     expect(izz.description).toBe('v2');
     expect(izz.main).toContainEqual({ count: 2, name: 'Negate' });
     expect(izz.colors).toEqual([]);
+    await call('POST', '/api/decks', { name: 'Izzet', text: izzet });
+    expect((await call('GET', '/api/phase/feed')).json.decks.map((d: any) => d.name)).toContain('Izzet (team) 2');
+    expect((await call('GET', '/api/phase/feed?format=__proto__')).status).toBe(400);
     await call('PATCH', `/api/decks/${ours.deck.id}`, { archived: true });
-    expect((await call('GET', '/api/phase/feed')).json.decks.map((d: any) => d.name)).toEqual(['Golgari (gauntlet)']);
+    expect((await call('GET', '/api/phase/feed')).json.decks.map((d: any) => d.name).sort()).toEqual(['Golgari (gauntlet)', 'Izzet (team)']);
     expect((await call('GET', '/api/phase/feed?format=vintage')).status).toBe(400);
   });
   it('previews a paste with unknown cards and legality', async () => {

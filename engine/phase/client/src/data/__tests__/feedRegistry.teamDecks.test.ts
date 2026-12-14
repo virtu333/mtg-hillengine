@@ -13,12 +13,13 @@ describe("FEED_REGISTRY — team decks", () => {
   });
 
   it("lists the team feed first when the deployment names one", async () => {
-    const registry = await registryWith({ teamDecksUrl: "/team/decks.json" });
+    const registry = await registryWith({ teamDecksUrl: "/feeds/team.json" });
     expect(registry[0]).toMatchObject({
       id: "team-decks",
       type: "bundled",
       format: "standard",
-      url: "/team/decks.json",
+      url: "/feeds/team.json",
+      mayBeEmpty: true,
     });
   });
 

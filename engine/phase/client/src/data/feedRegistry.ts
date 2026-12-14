@@ -15,7 +15,8 @@ function isFeedUrl(value: string): boolean {
 /**
  * The deployment's own team decks, when its `/config.js` names a feed for them.
  * Listed as "bundled" so it is fetched on every start, like the deployment's
- * other feeds, and a deck the team edits shows up without waiting a day.
+ * other feeds, and a deck the team edits shows up without waiting a day. Served
+ * under /feeds/ so the service worker treats it like them (network first).
  */
 function teamDecksSource(): FeedSource[] {
   const url = runtimeConfigValue("teamDecksUrl", isFeedUrl);
@@ -28,6 +29,8 @@ function teamDecksSource(): FeedSource[] {
     format: "standard",
     type: "bundled",
     url,
+    // Archiving the team's last Standard deck must clear it from every list.
+    mayBeEmpty: true,
   }];
 }
 
