@@ -130,3 +130,20 @@ table.t { border-collapse: separate; border-spacing: 0; width: 100%; }
 .curve div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .curve i { display: block; width: 12px; background: var(--muted); border-radius: 2px; }
 .curve span { font-size: 10px; line-height: 10px; color: var(--muted); }
+
+/* Phone: the deck list and an open deck take turns, and tables stack into rows. */
+.phone-only { display: none; }
+@media (max-width: 760px) {
+  .phone-only { display: inline; }
+  .decks.open > nav.list, .decks:not(.open) > section { display: none; }
+  table.stack thead { display: none; }
+  table.stack tr { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  table.stack tbody tr:last-child { border-bottom: none; }
+  table.stack td { display: block; padding: 0; border: none; width: auto !important; }
+  table.stack td:first-child { flex-basis: 100%; }
+  table.stack td:last-child { margin-left: auto; }
+  table.stack td:empty { display: none; }
+  table.stack td[data-label]:not(:empty)::before { content: attr(data-label) ' '; color: var(--muted); }
+  table.stack.lead2 td:first-child { flex-basis: auto; }
+  table.stack.lead2 td:nth-child(2) { order: -1; flex-basis: 100%; }
+}

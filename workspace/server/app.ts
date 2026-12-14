@@ -89,10 +89,15 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   const versionsOf = (deckId: string) => store.all<DeckVersion>('versions').filter((v) => v.deckId === deckId).sort((a, b) => a.number - b.number);
   /** Newest version on a line: the main line by default, or the named variant. */
   const latestOf = (deckId: string, variant?: string) => versionsOf(deckId).filter((v) => (v.variant ?? '') === (variant ?? '')).at(-1);
-  /** Newest version of each variant, keyed by variant name. */
+  /**
+   * Newest version of each variant, keyed by variant name. A variant whose newest version was
+   * made main is left out: main already carries that list, so Play and the game client offer it once.
+   */
   const variantTips = (deckId: string) => {
+    const vs = versionsOf(deckId);
     const tips = new Map<string, DeckVersion>();
-    for (const v of versionsOf(deckId)) if (v.variant) tips.set(v.variant, v);
+    for (const v of vs) if (v.variant) tips.set(v.variant, v);
+    for (const [name, tip] of tips) if (vs.some((m) => !m.variant && m.parentId === tip.id)) tips.delete(name);
     return tips;
   };
   const mustGet = <T>(col: Parameters<Store['get']>[0], id: unknown, what: string) => {

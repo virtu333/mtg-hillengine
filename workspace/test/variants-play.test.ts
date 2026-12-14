@@ -63,6 +63,9 @@ describe('variants', () => {
     expect(main.json.variant).toBeUndefined();
     expect((await call('GET', '/api/decks')).json[0].latest.id).toBe(main.json.id);
     expect((await call('POST', `/api/versions/${main.json.id}/make-main`)).status).toBe(400);
+    // The adopted variant no longer shows as its own build: main carries its list.
+    expect((await call('GET', '/api/decks')).json[0].variants).toEqual([]);
+    expect((await call('GET', '/api/phase/feed')).json.decks.map((x: any) => x.name)).toEqual(['Izzet (team)']);
     // A game with that list now belongs to the new main version.
     const r = (await call('POST', '/api/ingest/match', { engine: { name: 'phase-rs', version: '1' }, recordId: 'mm', complete: true, seats: [{ player: 'Sam', deck: negate }, { player: 'Ana', deck: izzet }], games: [{ onPlay: 0, winner: 0 }] }, team)).json;
     expect((await call('GET', '/api/matches')).json.find((m: any) => m.id === r.matchId).aVersionId).toBe(main.json.id);
