@@ -98,6 +98,14 @@ fn build(scenario: GameScenario) -> GameRunner {
     runner
 }
 
+/// Setup: a real game loads every card name at start (`printed_cards`), and
+/// an open "choose a card name" prompt checks the answer against that list
+/// (CR 201.4). A scenario starts with none, so tests that name a card load
+/// the fixture's names.
+fn load_card_names(runner: &mut GameRunner) {
+    runner.state_mut().all_card_names = db().card_names();
+}
+
 fn add(scenario: &mut GameScenario, player: PlayerId, name: &str, zone: Zone) -> ObjectId {
     scenario.add_real_card(player, name, zone, db())
 }
@@ -2557,6 +2565,7 @@ fn m35_hamlet_naming_fabled_passage_stops_its_ability() {
     library_top_first(&mut s, P0, &[FOREST; 5]);
     let hamlet = add(&mut s, P1, HAMLET, Zone::Hand);
     let mut runner = build(s);
+    load_card_names(&mut runner);
     give_turn_to(&mut runner, P1);
     play_land(&mut runner, hamlet).expect("B plays Hamlet");
     let mut answers = Answers {
@@ -2615,6 +2624,7 @@ fn m35c_hamlet_naming_ba_sing_se_stops_earthbend() {
     let forests = add_n(&mut s, P0, FOREST, Zone::Battlefield, 3);
     let hamlet = add(&mut s, P1, HAMLET, Zone::Hand);
     let mut runner = build(s);
+    load_card_names(&mut runner);
     give_turn_to(&mut runner, P1);
     play_land(&mut runner, hamlet).expect("B plays Hamlet");
     let mut answers = Answers {

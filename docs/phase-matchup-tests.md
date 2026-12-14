@@ -10,7 +10,7 @@ right thing together in a game.
 ## What is tested
 
 Fifty interactions (M01-M50), chosen from the decks' Oracle text and rulings,
-each split into sub-cases. About 360 GameScenario tests on real cards, in
+each split into sub-cases: 352 GameScenario tests on real cards, in
 `engine/phase/crates/engine/tests/integration/` (target `integration_5`):
 
 | File | Interactions |
@@ -107,6 +107,14 @@ left the stack; "destroy the rest" (Divine Reckoning, Last One Standing) now
 fails closed instead of destroying the chosen creatures. Three upstream payment
 tests (`targeted_offer_witness.rs`) were updated because automatic payment now
 handles Citanul Stalwart-style tap legs.
+
+Each fix also has rules-level tests beside Phase's own: new files
+`auto_payment_mana_ability_choices.rs`, `auto_payment_source_selection.rs`,
+`stack_ability_self_target.rs`, `spell_damage_source_triggers.rs`,
+`divine_reckoning_destroy_the_rest.rs` and `until_leaves_return_legend_rule.rs`,
+and additions to existing files (`kaito_integration.rs`,
+`exile_origin_target_acquisition.rs`, `until_source_leaves_cr610_3a.rs` and
+others), plus parser tests.
 
 ## Open
 
