@@ -80,7 +80,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
           <button key={x.id} className={`btn small ${x.number === v.number ? '' : 'ghost'}`} style={x.number === v.number ? { background: '#EEEDE8', border: 'none', fontWeight: 600 } : { color: 'var(--muted)' }} onClick={() => setVn(x.number)}>v{x.number}</button>
         ))}
         <div className="grow" />
-        {game && playableInPhase(data.deck, true) && <a className="btn small" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }} href={phaseSetupUrl(game, data.deck)} target="_blank" rel="noreferrer">Play</a>}
+        {game && v.id === latest.id && playableInPhase(data.deck, true) && <a className="btn small" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }} href={phaseSetupUrl(game, data.deck)} target="_blank" rel="noreferrer">Play</a>}
         <button className="btn small" onClick={() => setExporting(true)}>Export</button>
         <button className="btn small" onClick={() => setEditing(true)}>Edit</button>
       </div>

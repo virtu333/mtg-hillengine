@@ -43,6 +43,7 @@ import {
   ACTIVE_DECK_KEY,
   isRandomDeckSelection,
   loadSavedDeckBracket,
+  STORAGE_KEY_PREFIX,
   touchDeckPlayed,
 } from "../constants/storage";
 import { withSavedDeckLibraryOrSkip } from "../services/savedDeckTransaction";
@@ -360,8 +361,12 @@ export function GameSetupPage() {
   // since initializeGame awaits ensureCardDb itself and an errored warm must not
   // trap the user on this screen.
   const cardDataLoading = cardStatus === "loading";
+  // Team build: a deck named by a link (?deck=) may not exist or may not have
+  // arrived from the team feed yet; never start with it until it is saved here.
+  const teamDeckMissing =
+    team && activeDeckName != null && localStorage.getItem(STORAGE_KEY_PREFIX + activeDeckName) === null;
   const cannotStartAi =
-    !formatSupportsAi || noDeckSelected || deckBlockedForSelectedFormat || noLegalAiDecks || cardDataLoading || !pile.legal;
+    !formatSupportsAi || noDeckSelected || teamDeckMissing || deckBlockedForSelectedFormat || noLegalAiDecks || cardDataLoading || !pile.legal;
 
   // cEDH warning: shown when the human deck is not bracket 5 but the table is
   // in cEDH mode (all AI play cEDH).

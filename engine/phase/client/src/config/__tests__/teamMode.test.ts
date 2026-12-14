@@ -52,6 +52,14 @@ describe("?deck= on arrival", () => {
     expect(`${window.location.pathname}${window.location.search}${window.location.hash}`).toBe("/setup?format=Standard#x");
   });
 
+  it("leaves the deck builder's own ?deck= alone", () => {
+    setConfig({ teamMode: "1" });
+    window.history.replaceState(null, "", "/deck-builder?deck=Mine&returnTo=%2Fsetup");
+    applyDeckQueryParam();
+    expect(localStorage.getItem(ACTIVE_DECK_KEY)).toBeNull();
+    expect(window.location.search).toBe("?deck=Mine&returnTo=%2Fsetup");
+  });
+
   it("does nothing outside team mode or without a deck", () => {
     setConfig(undefined);
     window.history.replaceState(null, "", "/setup?deck=Anything");

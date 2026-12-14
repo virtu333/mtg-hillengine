@@ -24,19 +24,23 @@ export const TEAM_FORMAT: GameFormat = "Standard";
 /** Feed id of the team's own decks (see data/feedRegistry.ts). */
 export const TEAM_DECKS_FEED_ID = "team-decks";
 
+const SETUP_PATH = "/setup";
+
 /** Query parameter that picks the active deck on arrival, e.g. `/setup?deck=Dimir%20Midrange%20(team)`. */
 export const DECK_QUERY_PARAM = "deck";
 
 /**
- * Team build: a link like `/setup?deck=<name>` (the workspace's Play button)
+ * Team build: a link to `/setup?deck=<name>` (the workspace's Play button)
  * makes `<name>` the active deck, then drops the parameter from the address so
  * a reload keeps whatever the player picks next. Runs once, before any page
- * reads the active deck. The deck may still be loading from the team feed; the
- * deck pickers select it by name once it arrives.
+ * reads the active deck. Only on /setup: the deck builder's own `?deck=` names
+ * the deck it edits. The deck may still be loading from the team feed; the
+ * setup page lists it, and lets the match start, once it arrives.
  */
 export function applyDeckQueryParam(): void {
   if (typeof window === "undefined" || !isTeamMode()) return;
   const url = new URL(window.location.href);
+  if (url.pathname.replace(/\/+$/, "") !== SETUP_PATH) return;
   const deck = url.searchParams.get(DECK_QUERY_PARAM)?.trim();
   if (!deck) return;
   localStorage.setItem(ACTIVE_DECK_KEY, deck);

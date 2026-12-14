@@ -27,6 +27,7 @@ import { isTeamMode } from "../../config/teamMode";
 
 const EMPTY_LOG: GameLogEntry[] = [];
 const VIEWS: LogView[] = ["timeline", "details", "diagnostics"];
+const TEAM_VIEWS: LogView[] = ["timeline", "details"];
 
 const VIEW_LABEL_KEYS = {
   timeline: "log.viewTimeline",
@@ -259,13 +260,13 @@ export function GameLogPanel() {
             </div>
           </div>
 
-          {/* Team build: the timeline only; no details/diagnostics switch or entry count. */}
-          {!isTeamMode() && <div role="group" className="flex gap-1 border-b border-gray-800 px-3 py-1.5" aria-label={t("log.viewLabel")}>
-            {VIEWS.map((candidate) => (
+          <div role="group" className="flex gap-1 border-b border-gray-800 px-3 py-1.5" aria-label={t("log.viewLabel")}>
+            {/* Team build: Timeline and Details; no Diagnostics or entry count. */}
+            {(isTeamMode() ? TEAM_VIEWS : VIEWS).map((candidate) => (
               <button key={candidate} type="button" onClick={() => setView(candidate)} aria-pressed={view === candidate} className={`min-h-11 rounded px-2 text-[10px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 ${view === candidate ? "bg-cyan-600 text-white" : "bg-gray-800 text-white hover:bg-gray-700"}`}>{t(VIEW_LABEL_KEYS[candidate])}</button>
             ))}
-            <span className="ml-auto self-center text-[9px] tabular-nums text-gray-500">{filterSummary}</span>
-          </div>}
+            {!isTeamMode() && <span className="ml-auto self-center text-[9px] tabular-nums text-gray-500">{filterSummary}</span>}
+          </div>
           {view === "diagnostics" && <label className="flex min-h-11 items-center gap-2 border-b border-gray-800 px-3 text-[10px] text-gray-300"><input type="checkbox" checked={showHiddenInformation} onChange={(event) => setShowHiddenInformation(event.target.checked)} className="h-4 w-4 accent-cyan-500" />{t("log.showHiddenInformation")}</label>}
 
           <div className="border-b border-gray-800 px-3 py-2">

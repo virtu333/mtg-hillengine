@@ -453,9 +453,12 @@ export function HostSetup({
   // which for a custom format is the only source of truth for these fields.
   // A Discord seed's format and count apply only when this mode can host them;
   // otherwise they fall back to the defaults and the form says so.
+  // Team build: Standard only; a Discord seed for another format is ignored (and the form says so).
+  const team = isTeamMode();
   const seedFormat: FormatConfig | null =
     seed?.format != null
     && isKnownFormat(seed.format)
+    && (!team || seed.format === TEAM_FORMAT)
     && (!isP2P || FORMAT_DEFAULTS[seed.format].min_players <= P2P_MAX_PEERS)
       ? FORMAT_DEFAULTS[seed.format]
       : null;
@@ -477,18 +480,19 @@ export function HostSetup({
         ? FORMAT_DEFAULTS[lastHostConfig.format].min_players
         : lastHostConfig.formatConfig.min_players;
   // A Discord game must not inherit remembered AI seats, visibility or count.
+  // Team build: only a remembered Standard table, so no seats or settings carry over from another format.
   const remembered =
     seed === undefined
     && lastHostConfig != null
+    && (!team || lastHostConfig.format === TEAM_FORMAT)
     && rememberedMinPlayers != null
     && (!isP2P || rememberedMinPlayers <= P2P_MAX_PEERS)
       ? lastHostConfig
       : null;
-  // Team build: Standard only, best-of-three unless the host last chose otherwise.
-  const team = isTeamMode();
-  const initialFormatConfig = seedFormat ?? (team
-    ? (remembered?.formatConfig.format === TEAM_FORMAT ? remembered.formatConfig : FORMAT_DEFAULTS[TEAM_FORMAT])
-    : remembered?.formatConfig ?? storeFormatConfig ?? FORMAT_DEFAULTS.Commander);
+  // Team build: Bo3 unless the host last chose otherwise.
+  const initialFormatConfig = team
+    ? seedFormat ?? remembered?.formatConfig ?? FORMAT_DEFAULTS[TEAM_FORMAT]
+    : seedFormat ?? remembered?.formatConfig ?? storeFormatConfig ?? FORMAT_DEFAULTS.Commander;
   // Clamp a remembered player count to what this mode/format can actually seat.
   const seatCeiling = isP2P
     ? Math.min(initialFormatConfig.max_players, P2P_MAX_PEERS)
@@ -841,7 +845,7 @@ export function HostSetup({
     // Deleting the active selection falls back to a built-in, so the form is
     // never left pointing at a definition that no longer exists.
     if (savedCustomFormatId === id) {
-      handleFormatSelect("Commander");
+      handleFormatSelect(team ? TEAM_FORMAT : "Commander");
     }
   };
 
@@ -1439,12 +1443,13 @@ export function HostSetup({
             </Field>
           )}
 
-          <div className="border-t border-hairline-strong" />
+          {!team && <div className="border-t border-hairline-strong" />}
 
           {/* Axis A — save the current setup as a reusable custom format, and
               pick from previously saved ones. Definitions are built by the
               ENGINE and persisted client-side; there is no server registry. */}
-          <div className="flex flex-col gap-2.5">
+          {/* Team build: Standard only, so no saved custom formats. */}
+          {!team && <div className="flex flex-col gap-2.5">
             <Field
               label={t("hostSetup.savedFormats")}
               htmlFor="host-setup-custom-format-name"
@@ -1523,7 +1528,7 @@ export function HostSetup({
                 ))}
               </ul>
             )}
-          </div>
+          </div>}
 
           <div className="border-t border-hairline-strong" />
 

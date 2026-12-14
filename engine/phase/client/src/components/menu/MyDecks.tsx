@@ -881,6 +881,12 @@ export function MyDecks({
     setDeckNames(listSavedDeckNames());
   }, [selectedFormat]);
 
+  // Team build: the team feed often lands after this mounts (and a ?deck= link
+  // names one of its decks), so re-list whenever a feed sync publishes.
+  useEffect(() => {
+    if (team) setDeckNames(listSavedDeckNames());
+  }, [team, feedCache]);
+
   // Cloud sync's applyRemote() overwrites the user-owned localStorage keys
   // in place (no page reload). Subscribe to the broadcast so the deck list
   // re-fetches when a peer device's snapshot lands.
@@ -1624,8 +1630,9 @@ export function MyDecks({
     t,
   ]);
 
-  const handleImported = (name: string, names: string[], session: ImportSession) => {
-    setDeckNames(names);
+  const handleImported = (name: string, _names: string[], session: ImportSession) => {
+    // Re-list through the team filter rather than the modal's unfiltered list.
+    setDeckNames(listSavedDeckNames());
     if (mode === "select" && session === "open") {
       selectionRequest.current += 1;
       onSelectDeck?.(name);
