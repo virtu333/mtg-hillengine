@@ -1,0 +1,307 @@
+//! How good a position is for one player, as a number.
+//!
+//! The lookahead plays a few turns ahead and then has to stop somewhere:
+//! this is the score it reads there. It adds up what each side has (life,
+//! permanents, cards in hand, mana), then looks one attack ahead for
+//! lethal damage. The units are arbitrary; a card in hand is about 2, a
+//! 2/2 on the battlefield about 4.5, a win 1000.
+//!
+//! Nothing here knows a card by name except the common tokens. A
+//! permanent is worth its size and keywords, blended with what it cost,
+//! which stands in for abilities the numbers don't show.
+
+use antikythera_core::card::{CardRef, CounterKind, Keyword};
+use antikythera_core::ids::{ObjId, PlayerId};
+use antikythera_core::state::{Characteristics, GameObject, GameState, ObjKind};
+
+use crate::profile;
+
+pub const WIN: f64 = 1000.0;
+
+/// Worth of a life total: each point matters more the fewer are left.
+pub fn life_value(life: i32) -> f64 {
+    if life <= 0 {
+        return -50.0;
+    }
+    10.0 * (1.0 + f64::from(life) / 3.0).ln()
+}
+
+/// Worth of the mana a player has developed: lands, plus other permanents
+/// that make mana at a discount.
+fn mana_value(sources: f64) -> f64 {
+    const TABLE: [f64; 9] = [0.0, 3.0, 6.0, 8.8, 11.3, 13.3, 14.8, 15.8, 16.5];
+    let n = sources.max(0.0);
+    let i = n.floor() as usize;
+    if i >= TABLE.len() - 1 {
+        return TABLE[TABLE.len() - 1] + 0.4 * (n - (TABLE.len() - 1) as f64);
+    }
+    TABLE[i] + (TABLE[i + 1] - TABLE[i]) * (n - i as f64)
+}
+
+/// Worth of a creature on the battlefield from its current size and
+/// keywords.
+pub fn creature_stats_value(c: &Characteristics) -> f64 {
+    let p = f64::from(c.power().max(0));
+    let t = f64::from(c.toughness().max(0));
+    let mut v = 0.8 + 1.2 * p + 0.6 * t;
+    if c.has(Keyword::Flying) {
+        v += 0.5 + 0.25 * p;
+    }
+    if c.has(Keyword::Deathtouch) {
+        v += 1.2;
+    }
+    if c.has(Keyword::Lifelink) {
+        v += 0.3 * p;
+    }
+    if c.has(Keyword::DoubleStrike) {
+        v += 0.8 * p;
+    } else if c.has(Keyword::FirstStrike) {
+        v += 0.4 + 0.15 * p;
+    }
+    if c.has(Keyword::Trample) {
+        v += 0.1 * p;
+    }
+    if c.has(Keyword::Menace) {
+        v += 0.15 * p;
+    }
+    if c.has(Keyword::Vigilance) {
+        v += 0.3;
+    }
+    if c.has(Keyword::Hexproof) {
+        v += 0.6;
+    }
+    if c.has(Keyword::Indestructible) {
+        v += 2.0;
+    }
+    if c.has(Keyword::Reach) {
+        v += 0.2;
+    }
+    if c.has(Keyword::Defender) || c.has(Keyword::CantAttack) {
+        v -= 0.9 * p;
+    }
+    if c.has(Keyword::CantBlock) {
+        v -= 0.4 * t;
+    }
+    v
+}
+
+/// Worth of a card for what it cost: a stand-in for everything about it
+/// the evaluation can't read.
+fn cost_value(mv: u32) -> f64 {
+    1.0 + 1.5 * f64::from(mv.min(7))
+}
+
+fn token_value(name: &str) -> f64 {
+    match name {
+        "Treasure" => 1.1,
+        "Clue" | "Lander" => 1.2,
+        "Map" | "Mutagen" => 0.8,
+        "Food" => 0.5,
+        _ => 1.0,
+    }
+}
+
+/// Worth of a permanent to its controller.
+pub fn permanent_value(state: &GameState, id: ObjId) -> f64 {
+    let Some(o) = state.objects.get(id) else { return 0.0 };
+    let Some(c) = state.characteristics(id) else { return 0.0 };
+    permanent_value_of(state, o, &c)
+}
+
+fn permanent_value_of(state: &GameState, o: &GameObject, c: &Characteristics) -> f64 {
+    let token = o.kind == ObjKind::Token;
+    let mv = if token { 0 } else { state.pool.get(o.card).mana_cost.mana_value() };
+    if c.is_creature() {
+        let stats = creature_stats_value(c);
+        if token { stats } else { 0.7 * stats + 0.3 * cost_value(mv) }
+    } else if c.is_land() {
+        0.0
+    } else if c.is_planeswalker() {
+        3.0 + 1.2 * f64::from(mv.min(7)) + 0.6 * f64::from(o.counters(CounterKind::Loyalty))
+    } else if token {
+        token_value(&state.pool.get(o.def).name)
+    } else {
+        1.0 + 1.3 * f64::from(mv.min(6))
+    }
+}
+
+/// Worth of a permanent as its card reads, before it is on the
+/// battlefield.
+pub fn printed_value(state: &GameState, def: CardRef) -> f64 {
+    let card = state.pool.get(def);
+    let mv = card.mana_cost.mana_value();
+    if card.is_creature() {
+        0.7 * creature_stats_value(&state.printed(def)) + 0.3 * cost_value(mv)
+    } else if card.is_land() {
+        0.0
+    } else if card.loyalty > 0 {
+        3.0 + 1.2 * f64::from(mv.min(7)) + 0.6 * f64::from(card.loyalty)
+    } else {
+        1.0 + 1.3 * f64::from(mv.min(6))
+    }
+}
+
+/// Worth of a hand to its owner, who has `lands` on the battlefield. A
+/// land is worth most while the hand's costliest spell still needs it; a
+/// spell is worth more the more it costs, less the further it is from
+/// castable.
+fn hand_value(state: &GameState, me: PlayerId, hand: &[ObjId], lands: u32) -> f64 {
+    let cost = |id: ObjId, def: &antikythera_core::card::CardDef| state.objects.get(id).map_or(def.mana_cost.mana_value(), |o| profile::cost_now(state, me, o.def));
+    let mut hand_lands = 0u32;
+    let mut top = 4u32;
+    for id in hand {
+        if let Some(def) = state.def_of(*id) {
+            if def.is_land() {
+                hand_lands += 1;
+            } else {
+                top = top.max(cost(*id, def).min(7));
+            }
+        }
+    }
+    let reach = lands + hand_lands.min(2) + 1;
+    let mut total = 0.0;
+    let mut land_i = 0u32;
+    for (i, id) in hand.iter().enumerate() {
+        let Some(def) = state.def_of(*id) else { continue };
+        let v = if def.is_land() {
+            land_i += 1;
+            if lands + land_i <= top { 2.2 } else { 0.6 }
+        } else {
+            let mv = def.mana_cost.mana_value();
+            let late = cost(*id, def).saturating_sub(reach).min(6);
+            (1.5 + 0.3 * f64::from(mv.min(6))) * 0.8f64.powi(late as i32)
+        };
+        total += if i < 7 { v } else { 0.5 * v };
+    }
+    total
+}
+
+/// One side's creatures as an attack or a defence sees them.
+#[derive(Clone, Copy)]
+struct Fighter {
+    power: i32,
+    flying: bool,
+    /// Flying or reach.
+    stops_fliers: bool,
+    unblockable: bool,
+    menace: bool,
+    attacks: bool,
+    blocks: bool,
+}
+
+struct Side {
+    total: f64,
+    life: i32,
+    fighters: Vec<Fighter>,
+}
+
+fn side(state: &GameState, p: PlayerId) -> Side {
+    let player = state.player(p);
+    let mut board = 0.0;
+    let mut lands = 0u32;
+    let mut other_mana = 0u32;
+    let mut fighters = Vec::new();
+    for id in state.permanents_of(p) {
+        let o = &state.objects[id];
+        let Some(c) = state.characteristics(id) else { continue };
+        if c.is_land() {
+            lands += 1;
+            if c.is_creature() {
+                board += 0.5;
+            }
+        } else if profile::of(&state.pool, o.def).is(profile::MANA) || (o.kind == ObjKind::Token && state.pool.get(o.def).name == "Treasure") {
+            other_mana += 1;
+        }
+        board += permanent_value_of(state, o, &c);
+        if c.is_creature() {
+            fighters.push(Fighter {
+                power: c.power().max(0),
+                flying: c.has(Keyword::Flying),
+                stops_fliers: c.has(Keyword::Flying) || c.has(Keyword::Reach),
+                unblockable: c.has(Keyword::Unblockable),
+                menace: c.has(Keyword::Menace),
+                attacks: !c.has(Keyword::Defender) && !c.has(Keyword::CantAttack),
+                blocks: !o.tapped && !c.has(Keyword::CantBlock),
+            });
+        }
+    }
+    let hand = hand_value(state, p, &player.hand, lands);
+    let mana = mana_value(f64::from(lands) + 0.7 * f64::from(other_mana));
+    let library = if player.library.len() <= 2 { -6.0 } else { 0.0 };
+    Side {
+        total: life_value(player.life) + board + hand + mana + library,
+        life: player.life,
+        fighters,
+    }
+}
+
+/// Damage `attackers` get through `blockers` in one attack if the
+/// defender blocks the biggest attackers it can. `tapped_block` counts
+/// tapped creatures as blockers too (they will have untapped by then).
+fn unblocked(attackers: &[Fighter], blockers: &[Fighter], tapped_block: bool) -> i32 {
+    let mut air = 0u32;
+    let mut ground = 0u32;
+    for b in blockers {
+        if b.blocks || tapped_block {
+            if b.stops_fliers { air += 1 } else { ground += 1 }
+        }
+    }
+    let mut atk: Vec<&Fighter> = attackers.iter().filter(|a| a.attacks && a.power > 0).collect();
+    atk.sort_by_key(|a| -a.power);
+    let mut through = 0;
+    for a in atk {
+        let need = if a.menace { 2 } else { 1 };
+        let blocked = if a.unblockable {
+            false
+        } else if a.flying {
+            if air >= need {
+                air -= need;
+                true
+            } else {
+                false
+            }
+        } else if ground >= need {
+            ground -= need;
+            true
+        } else if ground + air >= need {
+            air -= need - ground;
+            ground = 0;
+            true
+        } else {
+            false
+        };
+        if !blocked {
+            through += a.power;
+        }
+    }
+    through
+}
+
+/// Damage `me` threatens with one attack into the opponent's untapped
+/// blockers, and damage the opponent threatens back once everything of
+/// theirs has untapped.
+pub fn threats(state: &GameState, me: PlayerId) -> (i32, i32) {
+    let a = side(state, me);
+    let b = side(state, state.opponent(me));
+    (unblocked(&a.fighters, &b.fighters, false), unblocked(&b.fighters, &a.fighters, true))
+}
+
+/// The position from `me`'s side. Meant for the start of `me`'s turn (the
+/// lookahead's horizon), where `me` attacks next.
+pub fn evaluate(state: &GameState, me: PlayerId) -> f64 {
+    let opp = state.opponent(me);
+    let a = side(state, me);
+    let b = side(state, opp);
+    let mut v = a.total - b.total;
+    let mine = unblocked(&a.fighters, &b.fighters, false);
+    let theirs = unblocked(&b.fighters, &a.fighters, true);
+    if b.life > 0 && mine >= b.life {
+        v += 12.0;
+    }
+    if a.life > 0 && theirs >= a.life {
+        v -= 8.0;
+    }
+    let pressure = |dmg: i32, life: i32| (f64::from(dmg) / f64::from(life.max(1))).min(1.0);
+    v += 3.0 * pressure(mine, b.life) - 3.0 * pressure(theirs, a.life);
+    v
+}

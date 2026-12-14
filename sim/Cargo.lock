@@ -117,6 +117,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "antikythera-scenario"
+version = "0.1.0"
+dependencies = [
+ "antikythera-core",
+ "thiserror",
+]
+
+[[package]]
 name = "block-buffer"
 version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -280,6 +288,7 @@ dependencies = [
  "antikythera-dsl",
  "antikythera-formats",
  "antikythera-match",
+ "antikythera-scenario",
  "clap",
  "hex",
  "rayon",

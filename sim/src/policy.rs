@@ -1,0 +1,1856 @@
+//! The fast policy: rules of thumb for every decision the engine asks.
+//!
+//! It is what a player does without thinking hard: play a land, spend
+//! the mana on the best thing in hand, hold counterspells for the
+//! opponent's turn, aim removal at something that dies, attack when
+//! nothing eats the attacker for free, block to kill or to survive. It
+//! knows cards only through `profile` and positions only through `eval`.
+//!
+//! It has two jobs. The lookahead (`search`) plays both seats with it to
+//! see where a choice leads, so it has to be cheap: a few microseconds a
+//! decision, nothing simulated. And it answers the decisions the
+//! lookahead doesn't cover (mulligans, scry, what to discard).
+
+use antikythera_agents::ActivationGuard;
+use antikythera_core::card::{AbilityDef, CardDef, Keyword, TargetSpec};
+use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind};
+use antikythera_core::ids::{ObjId, PlayerId};
+use antikythera_core::state::{Characteristics, GameState, ObjKind, Target, Zone};
+use antikythera_core::turn::Step;
+
+use crate::eval;
+use crate::profile::{self as pf, Entry, Profile};
+
+/// When in the turn a priority decision falls.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Timing {
+    /// Own main phase, nothing on the stack.
+    Main,
+    /// The opponent's spell or ability is on top of the stack.
+    Respond,
+    /// The opponent's end step, nothing on the stack.
+    TheirEnd,
+    /// The opponent's combat once attackers are declared.
+    TheirAttack,
+    /// Own combat once blockers are declared.
+    MyCombat,
+    /// The opponent's combat once our blockers are declared.
+    TheirBlocked,
+    Other,
+}
+
+pub fn timing(state: &GameState, me: PlayerId) -> Timing {
+    if let Some(top) = state.stack.last() {
+        let theirs = state.objects.get(*top).is_some_and(|o| o.controller != me);
+        return if theirs { Timing::Respond } else { Timing::Other };
+    }
+    let my_turn = state.active_player == me;
+    match (my_turn, state.step) {
+        (true, Step::PrecombatMain | Step::PostcombatMain) => Timing::Main,
+        (false, Step::End) => Timing::TheirEnd,
+        (false, Step::DeclareAttackers) if state.combat.as_ref().is_some_and(|c| !c.attackers.is_empty()) => Timing::TheirAttack,
+        (true, Step::DeclareBlockers) if state.combat.as_ref().is_some_and(|c| !c.attackers.is_empty()) => Timing::MyCombat,
+        (false, Step::DeclareBlockers) if state.combat.as_ref().is_some_and(|c| c.attackers.iter().any(|a| !a.blockers.is_empty())) => Timing::TheirBlocked,
+        _ => Timing::Other,
+    }
+}
+
+#[derive(Default)]
+pub struct Policy {
+    mulligans: u32,
+    guard: ActivationGuard,
+    /// The turn on which this player keeps its mana for the opponent's
+    /// turn: nothing is cast at sorcery speed.
+    pub hold_turn: u32,
+}
+
+/// Whether `a` deals lethal combat damage to `b` (`b_damage` already on it).
+fn kills(a: &Characteristics, b: &Characteristics, b_damage: u32) -> bool {
+    if a.power() <= 0 || b.has(Keyword::Indestructible) {
+        return false;
+    }
+    a.has(Keyword::Deathtouch) || a.power() >= b.toughness() - i32::try_from(b_damage).unwrap_or(0)
+}
+
+/// Whether `a` kills `b` in a fight where first strike counts: a first
+/// striker that kills takes nothing back.
+fn wins_fight(a: &Characteristics, a_damage: u32, b: &Characteristics, b_damage: u32) -> (bool, bool) {
+    let a_first = a.has(Keyword::FirstStrike) || a.has(Keyword::DoubleStrike);
+    let b_first = b.has(Keyword::FirstStrike) || b.has(Keyword::DoubleStrike);
+    let mut a_kills = kills(a, b, b_damage);
+    let mut b_kills = kills(b, a, a_damage);
+    if a_first && !b_first && a_kills {
+        b_kills = false;
+    }
+    if b_first && !a_first && b_kills {
+        a_kills = false;
+    }
+    (a_kills, b_kills)
+}
+
+fn evades(attacker: &Characteristics, blocker: &Characteristics) -> bool {
+    attacker.has(Keyword::Unblockable) || (attacker.has(Keyword::Flying) && !(blocker.has(Keyword::Flying) || blocker.has(Keyword::Reach)))
+}
+
+/// The two of `blockers` that gang up on an attacker at a profit, if
+/// any: together they kill it, and what it takes with it is worth less
+/// than it is. `blockers` are the creatures that can block it, each with
+/// the damage already on it and its worth. Returns their indices and the
+/// profit.
+fn gang_block(a: &Characteristics, a_damage: u32, a_value: f64, blockers: &[(Characteristics, u32, f64)]) -> Option<(usize, usize, f64)> {
+    if a.has(Keyword::Indestructible) || a.has(Keyword::FirstStrike) || a.has(Keyword::DoubleStrike) {
+        return None;
+    }
+    let left = a.toughness() - i32::try_from(a_damage).unwrap_or(0);
+    let power = a.power().max(0);
+    let touch = a.has(Keyword::Deathtouch);
+    let mut best: Option<(usize, usize, f64)> = None;
+    for i in 0..blockers.len() {
+        for j in i + 1..blockers.len() {
+            let (c1, d1, v1) = &blockers[i];
+            let (c2, d2, v2) = &blockers[j];
+            let deadly = (c1.has(Keyword::Deathtouch) && c1.power() > 0) || (c2.has(Keyword::Deathtouch) && c2.power() > 0);
+            if !deadly && c1.power().max(0) + c2.power().max(0) < left {
+                continue;
+            }
+            // What it takes to kill each of them (nothing does it for an
+            // indestructible one).
+            let need = |c: &Characteristics, d: u32| -> i32 {
+                if c.has(Keyword::Indestructible) {
+                    i32::MAX / 4
+                } else if touch {
+                    1
+                } else {
+                    (c.toughness() - i32::try_from(d).unwrap_or(0)).max(1)
+                }
+            };
+            let (n1, n2) = (need(c1, *d1), need(c2, *d2));
+            let lost = if power >= n1 + n2 {
+                v1 + v2
+            } else {
+                let mut l: f64 = 0.0;
+                if power >= n1 {
+                    l = l.max(*v1);
+                }
+                if power >= n2 {
+                    l = l.max(*v2);
+                }
+                l
+            };
+            let gain = a_value - lost;
+            if gain >= 0.5 && best.is_none_or(|(_, _, g)| gain > g) {
+                best = Some((i, j, gain));
+            }
+        }
+    }
+    best
+}
+
+fn index_of(d: &Decision, want: &Choice) -> Option<ChoiceId> {
+    d.options.iter().position(|c| c == want).and_then(|i| u32::try_from(i).ok())
+}
+
+fn best_by<F: FnMut(usize, &Choice) -> f64>(d: &Decision, mut score: F) -> ChoiceId {
+    let mut best = (0usize, f64::NEG_INFINITY);
+    for (i, c) in d.options.iter().enumerate() {
+        let s = score(i, c);
+        if s > best.1 {
+            best = (i, s);
+        }
+    }
+    u32::try_from(best.0).unwrap_or(0)
+}
+
+fn same_set<T: PartialEq>(a: &[T], b: &[T]) -> bool {
+    a.len() == b.len() && a.iter().all(|x| b.contains(x))
+}
+
+/// Lands a player controls, and how many of them are untapped.
+pub fn lands_of(state: &GameState, p: PlayerId) -> (u32, u32) {
+    let mut all = 0;
+    let mut untapped = 0;
+    for id in state.permanents_of(p) {
+        let o = &state.objects[id];
+        if state.pool.get(o.def).is_land() {
+            all += 1;
+            if !o.tapped {
+                untapped += 1;
+            }
+        }
+    }
+    (all, untapped)
+}
+
+/// The most mana value castable from `hand` with `mana` mana, biggest
+/// spells first (a stand-in for a real payment check).
+fn best_use(state: &GameState, me: PlayerId, hand: &[ObjId], mana: u32) -> u32 {
+    let mut costs: Vec<u32> = hand
+        .iter()
+        .filter_map(|id| state.objects.get(*id))
+        .filter(|o| !state.pool.get(o.def).is_land())
+        .map(|o| pf::cost_now(state, me, o.def))
+        .filter(|mv| *mv > 0)
+        .collect();
+    costs.sort_unstable_by(|a, b| b.cmp(a));
+    let mut left = mana;
+    let mut used = 0;
+    for c in costs {
+        if c <= left {
+            left -= c;
+            used += c;
+        }
+    }
+    used
+}
+
+/// Colours of the coloured mana symbols in a cost, as a WUBRG bit set.
+fn cost_colors(def: &CardDef) -> u8 {
+    let text = format!("{}", def.mana_cost).to_lowercase();
+    let mut out = 0u8;
+    for (i, c) in ['w', 'u', 'b', 'r', 'g'].iter().enumerate() {
+        if text.contains(*c) {
+            out |= 1 << i;
+        }
+    }
+    out
+}
+
+/// What an effect with `profile` gains by hitting `t`, a permanent or
+/// player on the other side.
+fn harm_value(state: &GameState, me: PlayerId, p: Profile, t: Target) -> f64 {
+    let opp = state.opponent(me);
+    match t {
+        Target::Player(who) if who == opp => {
+            if p.is(pf::BURN) && p.damage > 0 && i32::from(p.damage) >= state.player(opp).life {
+                1000.0
+            } else if p.is(pf::BURN | pf::DISCARD) {
+                0.6
+            } else {
+                0.3
+            }
+        }
+        Target::Player(_) => -100.0,
+        Target::Object(id) => {
+            let Some(o) = state.objects.get(id) else { return -100.0 };
+            if o.controller == me {
+                return -100.0;
+            }
+            let Some(c) = state.characteristics(id) else { return 0.0 };
+            if c.is_land() && !c.is_creature() {
+                return 0.4;
+            }
+            let v = eval::permanent_value(state, id);
+            let hits = p.damage == 0 || p.damage == 99;
+            if c.is_creature() {
+                let left = c.toughness() - i32::try_from(o.damage).unwrap_or(0);
+                if hits || (i32::from(p.damage) >= left && !c.has(Keyword::Indestructible)) { v } else { 0.2 }
+            } else if c.is_planeswalker() {
+                let loyalty = o.counters(antikythera_core::card::CounterKind::Loyalty);
+                if hits || u32::from(p.damage) >= loyalty { v } else { 0.3 * v }
+            } else {
+                v
+            }
+        }
+    }
+}
+
+/// The best `harm_value` among the legal targets of a spell with these
+/// target specs. With no specs (a permanent whose removal is a trigger),
+/// the opponent's best nonland permanent.
+fn best_harm(state: &GameState, me: PlayerId, specs: &[TargetSpec], p: Profile) -> f64 {
+    let opp = state.opponent(me);
+    let mut best = f64::NEG_INFINITY;
+    for id in state.permanents_of(opp) {
+        let t = Target::Object(id);
+        if specs.is_empty() || specs.iter().any(|s| state.is_legal_target(me, *s, t)) {
+            best = best.max(harm_value(state, me, p, t));
+        }
+    }
+    let t = Target::Player(opp);
+    if !specs.is_empty() && specs.iter().any(|s| state.is_legal_target(me, *s, t)) {
+        best = best.max(harm_value(state, me, p, t));
+    }
+    best
+}
+
+/// The target specs a card's spell would choose among, over all its modes.
+fn spell_specs(def: &CardDef) -> Vec<TargetSpec> {
+    let direct = def.cast_targets();
+    if !direct.is_empty() {
+        return direct.to_vec();
+    }
+    def.spell_variants().iter().flat_map(|(specs, _)| specs.iter().copied()).collect()
+}
+
+/// Whether a sweeper helps: the opponent's creatures are worth clearly
+/// more than ours.
+fn sweeper_good(state: &GameState, me: PlayerId) -> bool {
+    let total = |p: PlayerId| -> f64 { state.creatures_of(p).map(|id| eval::permanent_value(state, id)).sum() };
+    let theirs = total(state.opponent(me));
+    theirs >= 5.0 && theirs - total(me) >= 4.0
+}
+
+/// The profile of whatever is choosing targets or modes: a spell (its
+/// chosen mode if modal), or an ability on the stack (its source's card).
+fn stack_profile(state: &GameState, spell: ObjId) -> Profile {
+    let Some(o) = state.objects.get(spell) else { return Profile::default() };
+    if let Some(a) = o.ability {
+        if let AbilityDef::Activated(act) = state.pool.ability(a.ability) {
+            return pf::of_mode(a.def, 200 + (a.ability.0 % 50) as usize, &act.text);
+        }
+        return pf::of(&state.pool, a.def);
+    }
+    if let Some(modes) = state.modes_of(spell) {
+        let m = usize::from(o.cast.mode());
+        if let Some(mode) = modes.get(m) {
+            return pf::of_mode(o.def, m, &mode.text);
+        }
+    }
+    pf::of(&state.pool, o.def)
+}
+
+/// Whether a creature could be declared as an attacker this turn, as
+/// far as tapping and summoning sickness go.
+fn can_attack(state: &GameState, id: ObjId, haste_given: bool) -> bool {
+    let Some(o) = state.objects.get(id) else { return false };
+    let Some(c) = state.characteristics(id) else { return false };
+    !o.tapped && !c.has(Keyword::Defender) && (o.controlled_since_turn_start || haste_given || c.has(Keyword::Haste))
+}
+
+/// The creature of `me`'s in combat that a pump of `+power/+toughness`
+/// helps most, and by how much: 1000 for lethal damage, the value of the
+/// creature saved and the creature killed for a fight it turns, a little
+/// for extra damage from an unblocked attacker. None when it helps
+/// nothing.
+fn combat_pump(state: &GameState, me: PlayerId, pump: (i8, i8)) -> Option<(ObjId, f64)> {
+    let combat = state.combat.as_ref()?;
+    let (pp, pt) = (i32::from(pump.0), i32::from(pump.1));
+    let opp = state.opponent(me);
+    let left = |id: ObjId| -> Option<(i32, i32, bool, bool)> {
+        let c = state.characteristics(id)?;
+        let o = state.objects.get(id)?;
+        Some((c.power(), c.toughness() - i32::try_from(o.damage).unwrap_or(0), c.has(Keyword::Deathtouch), c.has(Keyword::Indestructible)))
+    };
+    // One of ours (pumped or not) against the creatures it fights:
+    // (ours dies, ours kills the first of them).
+    let fight = |mine: ObjId, theirs: &[ObjId], dp: i32, dt: i32| -> Option<(bool, bool)> {
+        let (p, t, death, indestructible) = left(mine)?;
+        let mut taken = 0;
+        let mut touched = false;
+        let mut need = i32::MAX;
+        for id in theirs {
+            let (bp, bt, bdeath, bind) = left(*id)?;
+            taken += bp.max(0);
+            touched |= bdeath && bp > 0;
+            if !bind {
+                need = need.min(bt);
+            }
+        }
+        let dies = !indestructible && (touched || taken >= t + dt);
+        let kills = need != i32::MAX && p + dp > 0 && (death || p + dp >= need);
+        Some((dies, kills))
+    };
+    let mut best: Option<(ObjId, f64)> = None;
+    let mut consider = |id: ObjId, s: f64| {
+        if best.is_none_or(|(_, b)| s > b) {
+            best = Some((id, s));
+        }
+    };
+    if state.active_player == me {
+        let life = state.player(opp).life;
+        let open: i32 = combat
+            .attackers
+            .iter()
+            .filter(|a| !a.blocked && matches!(a.attacking, Target::Player(q) if q == opp))
+            .filter_map(|a| state.characteristics(a.id))
+            .map(|c| c.power().max(0))
+            .sum();
+        for a in &combat.attackers {
+            if state.objects.get(a.id).is_none_or(|o| o.controller != me) {
+                continue;
+            }
+            if !a.blocked {
+                if matches!(a.attacking, Target::Player(q) if q == opp) && pp > 0 {
+                    consider(a.id, if open + pp >= life { 1000.0 } else { 0.5 * f64::from(pp) });
+                }
+                continue;
+            }
+            let theirs: Vec<ObjId> = a.blockers.iter().copied().collect();
+            if theirs.is_empty() {
+                continue;
+            }
+            let (Some((dies, kills)), Some((dies2, kills2))) = (fight(a.id, &theirs, 0, 0), fight(a.id, &theirs, pp, pt)) else { continue };
+            let mut gain = 0.0;
+            if dies && !dies2 {
+                gain += eval::permanent_value(state, a.id);
+            }
+            if !kills && kills2 {
+                gain += theirs.iter().map(|b| eval::permanent_value(state, *b)).fold(f64::INFINITY, f64::min);
+            }
+            if gain > 0.0 {
+                consider(a.id, 2.0 + gain);
+            }
+        }
+    } else {
+        for a in &combat.attackers {
+            for b in &a.blockers {
+                if state.objects.get(*b).is_none_or(|o| o.controller != me) || a.blockers.len() != 1 {
+                    continue;
+                }
+                let (Some((dies, kills)), Some((dies2, kills2))) = (fight(*b, &[a.id], 0, 0), fight(*b, &[a.id], pp, pt)) else { continue };
+                let mut gain = 0.0;
+                if dies && !dies2 {
+                    gain += eval::permanent_value(state, *b);
+                }
+                if !kills && kills2 {
+                    gain += eval::permanent_value(state, a.id);
+                }
+                if gain > 0.0 {
+                    consider(*b, 2.0 + gain);
+                }
+            }
+        }
+    }
+    best
+}
+
+impl Policy {
+    pub fn new() -> Self {
+        Policy::default()
+    }
+
+    /// A policy for a lookahead: no history, holding its mana on
+    /// `hold_turn`.
+    pub fn fresh(hold_turn: u32) -> Self {
+        Policy { hold_turn, ..Policy::default() }
+    }
+
+    pub fn choose(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
+        if d.options.len() <= 1 {
+            return 0;
+        }
+        let c = self.pick(state, d);
+        self.note(d, c);
+        c
+    }
+
+    /// Record a choice made for this player (by the lookahead, say).
+    pub fn note(&mut self, d: &Decision, choice: ChoiceId) {
+        if let Some(c) = d.options.get(choice as usize) {
+            self.guard.note(c);
+            if matches!(d.kind, DecisionKind::Mulligan) && *c == Choice::Mulligan {
+                self.mulligans += 1;
+            }
+        }
+    }
+
+    pub fn allows(&mut self, state: &GameState, c: &Choice) -> bool {
+        self.guard.allows(state, c)
+    }
+
+    #[allow(clippy::too_many_lines)] // one arm per decision kind
+    fn pick(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
+        let me = d.player;
+        match d.kind {
+            DecisionKind::Mulligan => self.mulligan(state, d),
+            DecisionKind::Bottom => Self::bottom(state, d),
+            DecisionKind::PriorityAction => self.priority(state, d),
+            DecisionKind::ChooseTarget { spell, index } | DecisionKind::CopyTarget { spell, index } => Self::target(state, d, spell, index),
+            DecisionKind::ChooseMode { spell } => Self::mode(state, d, spell),
+            DecisionKind::DeclareAttackers => Self::declare_attackers(state, d),
+            DecisionKind::DeclareBlockers => Self::declare_blockers(state, d),
+            DecisionKind::AssignCombatDamage { attacker } => Self::assign_damage(state, d, attacker),
+            DecisionKind::ChooseAttackTarget { attacker } => best_by(d, |_, c| match c {
+                Choice::AttackTarget(Target::Player(_)) => 5.0,
+                Choice::AttackTarget(Target::Object(pw)) => {
+                    let power = state.characteristics(attacker).map_or(0, |c| c.power().max(0));
+                    let loyalty = state.objects.get(*pw).map_or(0, |o| o.counters(antikythera_core::card::CounterKind::Loyalty));
+                    if u32::try_from(power).unwrap_or(0) >= loyalty && loyalty > 0 { 10.0 } else { 2.0 }
+                }
+                _ => f64::NEG_INFINITY,
+            }),
+            DecisionKind::Discard | DecisionKind::ChooseDiscardCost { .. } => Self::discard(state, d),
+            DecisionKind::ChooseSacrifice { .. } | DecisionKind::Edict => best_by(d, |_, c| match c {
+                Choice::Sacrifice(id) => -eval::permanent_value(state, *id) - if state.def_of(*id).is_some_and(CardDef::is_land) { 3.0 } else { 0.0 },
+                _ => f64::NEG_INFINITY,
+            }),
+            DecisionKind::ChooseCard => Self::choose_card(state, d),
+            DecisionKind::Scry { .. } | DecisionKind::Surveil { .. } => Self::scry(state, d),
+            DecisionKind::SearchLibrary => Self::search_library(state, d),
+            DecisionKind::YouMay { def } => Self::you_may(state, d, state.pool.get(def)),
+            DecisionKind::ChooseX { spell } => Self::choose_x(state, d, spell),
+            DecisionKind::ChooseType => Self::choose_type(state, d),
+            DecisionKind::Gift { spell } => Self::gift(state, d, spell),
+            DecisionKind::OptionalCost { spell } => {
+                // Blight shrinks one of our own creatures: not by default.
+                let blight = state.def_of(spell).is_some_and(|x| x.oracle_text.to_lowercase().contains("blight"));
+                index_of(d, if blight { &Choice::Decline } else { &Choice::Accept }).unwrap_or(0)
+            }
+            DecisionKind::Bargain { .. } | DecisionKind::Casualty { .. } | DecisionKind::Kicker { .. } | DecisionKind::Buyback { .. } => {
+                index_of(d, &Choice::Decline).unwrap_or(0)
+            }
+            DecisionKind::ChooseAdditionalCost { spell } => {
+                // "Discard a card or pay 3 life": life while it is cheap.
+                let text = state.def_of(spell).map(|x| x.oracle_text.to_lowercase()).unwrap_or_default();
+                if text.contains("discard a card or pay 3 life") && state.player(me).life >= 10 {
+                    index_of(d, &Choice::Mode(1)).unwrap_or(0)
+                } else {
+                    0
+                }
+            }
+            DecisionKind::ChooseCopy => best_by(d, |_, c| match c {
+                Choice::CopyOf { def, .. } => eval::creature_stats_value(&state.printed(*def)) + f64::from(state.pool.get(*def).mana_cost.mana_value()),
+                Choice::NoCopy => 0.0,
+                _ => f64::NEG_INFINITY,
+            }),
+            // The copy worth more stays; of equals, the one that has been
+            // here longest (it can attack).
+            DecisionKind::LegendRule => best_by(d, |i, c| match c {
+                Choice::KeepLegend { obj, def, .. } => Self::legend_value(state, *obj, *def) - 0.001 * i as f64,
+                _ => f64::NEG_INFINITY,
+            }),
+            DecisionKind::Replicate { .. } | DecisionKind::Multikicker { .. } => u32::try_from(d.options.len() - 1).unwrap_or(0),
+            DecisionKind::Divide { .. } => u32::try_from(d.options.len() / 2).unwrap_or(0),
+            _ => 0,
+        }
+    }
+
+    /// What a legendary permanent is worth when the legend rule asks
+    /// which copy stays. The question can come before the newest copy
+    /// shows in the state: that one is read from its card.
+    fn legend_value(state: &GameState, obj: ObjId, def: antikythera_core::card::CardRef) -> f64 {
+        if state.objects.get(obj).is_some_and(|o| o.zone == Zone::Battlefield) {
+            return eval::permanent_value(state, obj);
+        }
+        eval::printed_value(state, def)
+    }
+
+    // ----- opening hands -----
+
+    /// A spell that does nothing without a creature of ours to put it
+    /// on: a pump, a shield, a "deals damage equal to its power".
+    fn needs_creature(p: Profile) -> bool {
+        !p.is(pf::PERMANENT | pf::LAND) && p.is(pf::PUMP | pf::PROTECT | pf::SAC_OWN) && !p.is(pf::REMOVAL | pf::COUNTER) || p.is(pf::SAC_OWN)
+    }
+
+    /// Creatures in hand, and spells there that need one.
+    fn hand_roles(state: &GameState, me: PlayerId) -> (usize, usize) {
+        let mut creatures = 0;
+        let mut needy = 0;
+        for id in &state.player(me).hand {
+            let Some(o) = state.objects.get(*id) else { continue };
+            let p = pf::of(&state.pool, o.def);
+            if p.is(pf::CREATURE) {
+                creatures += 1;
+            } else if Self::needs_creature(p) {
+                needy += 1;
+            }
+        }
+        (creatures, needy)
+    }
+
+    fn hand_shape(state: &GameState, me: PlayerId) -> (usize, usize, usize) {
+        let hand = &state.player(me).hand;
+        let mut lands = 0;
+        let mut cheap = 0;
+        for id in hand {
+            if let Some(def) = state.def_of(*id) {
+                if def.is_land() {
+                    lands += 1;
+                } else if def.mana_cost.mana_value() <= 2 {
+                    cheap += 1;
+                }
+            }
+        }
+        (lands, cheap, hand.len())
+    }
+
+    /// Seven cards: two to four lands, or five in a land-heavy deck. Six:
+    /// two to five, or one with cheap spells. Five or fewer: keep.
+    fn mulligan(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
+        let me = d.player;
+        let (lands, cheap, size) = Self::hand_shape(state, me);
+        let p = state.player(me);
+        let deck = p.library.len() + p.hand.len();
+        let deck_lands = p.library.iter().chain(p.hand.iter()).filter(|id| state.def_of(**id).is_some_and(CardDef::is_land)).count();
+        let heavy = deck_lands * 100 >= deck * 41;
+        // A hand of tricks with no creature to put them on does nothing.
+        let (creatures, needy) = Self::hand_roles(state, me);
+        let spells = size - lands;
+        let idle = creatures == 0 && needy * 2 >= spells && needy >= 2;
+        let keep = match size {
+            7.. => !idle && ((2..=4).contains(&lands) && (lands > 2 || cheap >= 1 || !heavy) || (lands == 5 && heavy)),
+            6 => (2..=5).contains(&lands) && !(idle && needy >= 3) || (lands == 1 && cheap >= 3),
+            _ => true,
+        };
+        let want = if keep || self.mulligans >= 2 { Choice::Keep } else { Choice::Mulligan };
+        index_of(d, &want).unwrap_or(0)
+    }
+
+    /// Bottom a land while the hand holds more than three (four in a
+    /// hand of costly spells), otherwise the most expensive spell.
+    fn bottom(state: &GameState, d: &Decision) -> ChoiceId {
+        let (lands, _, size) = Self::hand_shape(state, d.player);
+        let (creatures, needy) = Self::hand_roles(state, d.player);
+        best_by(d, |_, c| {
+            let Choice::Bottom(id) = c else { return f64::NEG_INFINITY };
+            let Some(o) = state.objects.get(*id) else { return f64::NEG_INFINITY };
+            let def = state.pool.get(o.def);
+            if def.is_land() {
+                if lands > 3 && lands * 2 > size { 10.0 + lands as f64 } else if lands > 4 { 9.0 } else { -10.0 }
+            } else {
+                let p = pf::of(&state.pool, o.def);
+                let mut s = f64::from(def.mana_cost.mana_value());
+                // Tricks go before the creatures they need; the last
+                // creature in a hand of tricks stays.
+                if Self::needs_creature(p) && needy > creatures {
+                    s += 4.0;
+                }
+                if p.is(pf::CREATURE) && creatures == 1 && needy > 0 {
+                    s -= 6.0;
+                }
+                s
+            }
+        })
+    }
+
+    // ----- priority -----
+
+    fn priority(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
+        let me = d.player;
+        let when = timing(state, me);
+        let mut best = (index_of(d, &Choice::Pass).unwrap_or(0), 0.0);
+        for (i, c) in d.options.iter().enumerate() {
+            let s = self.option_score(state, me, when, c);
+            if s > best.1 {
+                best = (u32::try_from(i).unwrap_or(0), s);
+            }
+        }
+        if matches!(d.options.get(best.0 as usize), Some(Choice::PlayLand(_))) {
+            // A landfall permanent that can be cast before the land sees
+            // the land enter.
+            let mut first: Option<(u32, f64)> = None;
+            for (i, c) in d.options.iter().enumerate() {
+                let Choice::Cast(id) = c else { continue };
+                let Some(o) = state.objects.get(*id) else { continue };
+                let p = pf::of(&state.pool, o.def);
+                if p.is(pf::LANDFALL) && p.is(pf::PERMANENT) {
+                    let s = self.option_score(state, me, when, c);
+                    if s > 0.0 && first.is_none_or(|(_, b)| s > b) {
+                        first = Some((u32::try_from(i).unwrap_or(0), s));
+                    }
+                }
+            }
+            if let Some((i, _)) = first {
+                return i;
+            }
+        }
+        best.0
+    }
+
+    /// How much the policy wants each option of a priority decision; the
+    /// pass is 0, and anything at or below it is not done.
+    pub fn option_score(&mut self, state: &GameState, me: PlayerId, when: Timing, c: &Choice) -> f64 {
+        let holding = self.hold_turn == state.turn_number && state.active_player == me;
+        let face = |card: ObjId, face: u8| -> Option<&CardDef> {
+            let def = state.objects.get(card).map(|o| state.pool.get(o.def))?;
+            def.faces.get(usize::from(face)).map(|f| state.pool.get(*f))
+        };
+        match c {
+            Choice::Pass => 0.0,
+            Choice::PlayLand(id) => 1000.0 + Self::land_score(state, me, *id),
+            Choice::Cast(id) => match state.objects.get(*id) {
+                Some(o) => Self::cast_score(state, me, when, holding, state.pool.get(o.def), pf::of(&state.pool, o.def)),
+                None => -10.0,
+            },
+            Choice::CastFace { card, face: f } => match (face(*card, *f), state.objects.get(*card)) {
+                (Some(def), Some(o)) => {
+                    if def.is_land() {
+                        return 900.0;
+                    }
+                    let fref = state.pool.get(o.def).faces[usize::from(*f)];
+                    Self::cast_score(state, me, when, holding, def, pf::of(&state.pool, fref))
+                }
+                _ => -10.0,
+            },
+            Choice::CastFree(_) => 50.0,
+            Choice::CastWarp(id) | Choice::CastImpending(id) | Choice::CastEvoke(id) | Choice::CastWebSlinging(id) | Choice::CastDisturb(id) | Choice::CastAlt(id) | Choice::CastDash(id) => {
+                match state.objects.get(*id) {
+                    Some(o) => {
+                        let s = Self::cast_score(state, me, when, holding, state.pool.get(o.def), pf::of(&state.pool, o.def));
+                        // Under the full cast when both are on offer.
+                        if s > 0.0 { (s - 2.5).max(1.0) } else { s }
+                    }
+                    None => -10.0,
+                }
+            }
+            Choice::CastHarmonize { card, .. } => match state.objects.get(*card) {
+                Some(o) => {
+                    let s = Self::cast_score(state, me, when, holding, state.pool.get(o.def), pf::of(&state.pool, o.def));
+                    if s > 0.0 { (s - 2.0).max(1.0) } else { s }
+                }
+                None => -10.0,
+            },
+            Choice::Plot(_) | Choice::Foretell(_) | Choice::Suspend(_) | Choice::Unlock { .. } => {
+                if when == Timing::Main && !holding { 1.5 } else { -1.0 }
+            }
+            Choice::Activate { source, ability, .. } => {
+                if !self.guard.allows(state, c) {
+                    return -100.0;
+                }
+                Self::ability_score(state, me, when, holding, *source, *ability)
+            }
+            _ => -10.0,
+        }
+    }
+
+    /// Whether a land played now enters untapped.
+    fn enters_untapped(state: &GameState, me: PlayerId, def: &CardDef) -> (bool, bool) {
+        let (lands, _) = lands_of(state, me);
+        // A land sacrificed for a basic brings it in tapped, unless its
+        // text untaps it late in the game.
+        let text = def.oracle_text.to_lowercase();
+        if text.contains("sacrifice this land: search your library for a basic land") {
+            return (text.contains("four or more lands, untap that land") && lands >= 3, false);
+        }
+        let mine = || state.permanents_of(me).map(|id| state.pool.get(state.objects[id].def)).filter(|d| d.is_land());
+        match pf::land_entry(def) {
+            Entry::Untapped => (true, false),
+            Entry::Tapped => (false, false),
+            Entry::PayLife => (true, true),
+            Entry::FewLands => (lands <= 2, false),
+            Entry::ManyLands => (lands >= 2, false),
+            Entry::WithBasic => (mine().any(|d| d.supertypes.contains(antikythera_core::card::Supertype::Basic)), false),
+            Entry::WithType(types) => (mine().any(|d| pf::land_colors(d) & types != 0 && !d.subtypes.is_empty()), false),
+            Entry::EarlyTurns => (state.player(me).turns_begun <= 3, false),
+        }
+    }
+
+    /// Whether one more untapped mana changes what the hand can cast
+    /// this turn.
+    fn wants_mana_now(state: &GameState, me: PlayerId) -> bool {
+        let (_, untapped) = lands_of(state, me);
+        let hand = &state.player(me).hand;
+        best_use(state, me, hand, untapped + 1) > best_use(state, me, hand, untapped)
+    }
+
+    /// Colours the lands in play make, with `extra` beside them if given.
+    fn land_colors_in_play(state: &GameState, me: PlayerId, extra: Option<&CardDef>) -> u8 {
+        let mine: Vec<&CardDef> = state.permanents_of(me).map(|id| state.pool.get(state.objects[id].def)).filter(|d| d.is_land()).chain(extra).collect();
+        pf::colors_together(mine.iter().copied())
+    }
+
+    /// Colours the hand's spells need.
+    fn hand_colors(state: &GameState, me: PlayerId) -> u8 {
+        let mut need = 0u8;
+        for id in &state.player(me).hand {
+            if let Some(def) = state.def_of(*id)
+                && !def.is_land() {
+                    need |= cost_colors(def);
+                }
+        }
+        need
+    }
+
+    /// Colours the hand's spells need that the lands in play don't make.
+    fn missing_colors(state: &GameState, me: PlayerId) -> u8 {
+        Self::hand_colors(state, me) & !Self::land_colors_in_play(state, me, None)
+    }
+
+    fn land_score(state: &GameState, me: PlayerId, id: ObjId) -> f64 {
+        let Some(def) = state.def_of(id) else { return 0.0 };
+        let (untapped, pays) = Self::enters_untapped(state, me, def);
+        let now = Self::wants_mana_now(state, me);
+        let mut s = 0.0;
+        if now {
+            if untapped {
+                s += if pays { 8.0 } else { 10.0 };
+            }
+        } else if !untapped || pays {
+            // Nothing to spend it on: the turn to play a tapped land.
+            s += 6.0;
+        }
+        // Colours the hand needs that this land brings: its own, and any
+        // it unlocks on a land already in play (an Island beside a Verge).
+        let before = Self::land_colors_in_play(state, me, None);
+        let after = Self::land_colors_in_play(state, me, Some(def));
+        let new = after & !before & Self::hand_colors(state, me);
+        s += 4.0 * f64::from(new.count_ones());
+        s += 0.5 * f64::from((after & !before).count_ones().min(2));
+        s += 0.25 * f64::from(pf::land_colors(def).count_ones().min(2));
+        // A fetch land is two lands entering: twice the landfall.
+        if state.objects.get(id).is_some_and(|o| pf::of(&state.pool, o.def).is(pf::FETCH)) {
+            let payoffs = state.permanents_of(me).filter(|x| pf::of(&state.pool, state.objects[*x].def).is(pf::LANDFALL)).count().min(3);
+            s += 4.0 * payoffs as f64;
+        }
+        s
+    }
+
+    #[allow(clippy::too_many_lines)] // one branch per role and timing
+    fn cast_score(state: &GameState, me: PlayerId, when: Timing, holding: bool, def: &CardDef, p: Profile) -> f64 {
+        let mv = f64::from(p.mv.min(8));
+        let opp = state.opponent(me);
+        let spell = !p.is(pf::PERMANENT);
+        // Counterspells: only at the opponent's spell, and only one worth it.
+        if p.is(pf::COUNTER) && spell {
+            if when != Timing::Respond {
+                return -1.0;
+            }
+            let Some(top) = state.stack.last().and_then(|t| state.objects.get(*t)) else { return -1.0 };
+            if top.ability.is_some() {
+                return -1.0;
+            }
+            let top_def = state.pool.get(top.def);
+            let top_mv = state.mana_value(top);
+            let worth = top_mv >= 2 || top_def.is_creature() || top_def.loyalty > 0;
+            if !worth {
+                return -1.0;
+            }
+            // "Unless its controller pays {N}": no use against open mana.
+            let text = def.oracle_text.to_lowercase();
+            if let Some(at) = text.find("pays {") {
+                let n: u32 = text[at + 6..].chars().take_while(char::is_ascii_digit).collect::<String>().parse().unwrap_or(0);
+                if n > 0 && lands_of(state, opp).1 >= n {
+                    return -1.0;
+                }
+            }
+            return 20.0 + f64::from(top_mv.min(8));
+        }
+        let targeted_removal = p.is(pf::REMOVAL) && !p.is(pf::CREATURE);
+        let harm = || best_harm(state, me, &spell_specs(def), p);
+        match when {
+            Timing::Main => {
+                if holding {
+                    return -1.0;
+                }
+                if p.is(pf::CREATURE) {
+                    return 10.0 + mv + if p.is(pf::HASTE) && state.step == Step::PrecombatMain { 1.5 } else { 0.0 };
+                }
+                if p.is(pf::PLANESWALKER) {
+                    return 12.0 + mv;
+                }
+                if p.is(pf::SWEEPER) {
+                    return if sweeper_good(state, me) { 15.0 } else { -1.0 };
+                }
+                if p.is(pf::SAC_OWN) {
+                    // Throwing a creature at something: only to end the game.
+                    let reach = state.creatures_of(me).filter_map(|id| state.characteristics(id)).map(|c| c.power()).max().unwrap_or(0);
+                    return if reach >= state.player(opp).life { 1000.0 } else { -1.0 };
+                }
+                if targeted_removal {
+                    let h = harm();
+                    if h >= 900.0 {
+                        return 1000.0;
+                    }
+                    if h >= 2.0 {
+                        return 8.0 + mv + (h / 2.0).min(4.0);
+                    }
+                    if p.is(pf::BURN) && state.player(opp).life <= 6 {
+                        return 3.0;
+                    }
+                    return -1.0;
+                }
+                let payoff = state.step == Step::PrecombatMain
+                    && state.permanents_of(me).any(|id| pf::of(&state.pool, state.objects[id].def).is(pf::SPELL_PAYOFF));
+                if p.is(pf::PUMP | pf::PROTECT) {
+                    // An instant waits for combat: after blocks it wins a
+                    // fight or adds damage, before them it only warns the
+                    // blocker. A sorcery has no later, and wants a
+                    // creature that can attack this turn.
+                    if p.is(pf::FAST) || state.step != Step::PrecombatMain {
+                        return -1.0;
+                    }
+                    let attacker = state.creatures_of(me).any(|id| can_attack(state, id, p.is(pf::HASTE)));
+                    return if attacker { 9.0 + mv } else { -1.0 };
+                }
+                if p.is(pf::GRAVEYARD) && spell {
+                    return -1.0;
+                }
+                if p.is(pf::PERMANENT) {
+                    // An enchantment whose removal is a trigger wants a target.
+                    if p.is(pf::REMOVAL) && state.permanents_of(opp).all(|id| state.pool.get(state.objects[id].def).is_land()) {
+                        return -1.0;
+                    }
+                    return 9.0 + mv;
+                }
+                if p.is(pf::DISCARD) {
+                    return if state.player(opp).hand.is_empty() { -1.0 } else { 7.0 + mv };
+                }
+                if p.is(pf::DRAW) {
+                    return 7.0 + 0.5 * mv + if payoff { 4.0 } else { 0.0 };
+                }
+                if p.is(pf::FAST) { if payoff { 5.0 } else { 3.0 } } else { 7.0 + 0.5 * mv }
+            }
+            Timing::TheirEnd => {
+                if !p.is(pf::FAST) {
+                    return -1.0;
+                }
+                if p.is(pf::CREATURE) {
+                    return 10.0 + mv;
+                }
+                if targeted_removal {
+                    let h = harm();
+                    return if h >= 2.0 { 9.0 + (h / 2.0).min(4.0) } else { -1.0 };
+                }
+                if p.is(pf::PUMP | pf::PROTECT | pf::SWEEPER | pf::GRAVEYARD) {
+                    return -1.0;
+                }
+                if p.is(pf::DRAW) { 8.0 } else { 2.0 }
+            }
+            Timing::TheirAttack => {
+                if !p.is(pf::FAST) || !targeted_removal {
+                    return -1.0;
+                }
+                // Removal on an attacker, before blocks.
+                let attacking: Vec<ObjId> = state.combat.as_ref().map(|c| c.attackers.iter().map(|a| a.id).collect()).unwrap_or_default();
+                let specs = spell_specs(def);
+                let best = attacking
+                    .iter()
+                    .filter(|id| specs.iter().any(|s| state.is_legal_target(me, *s, Target::Object(**id))))
+                    .map(|id| harm_value(state, me, p, Target::Object(*id)))
+                    .fold(f64::NEG_INFINITY, f64::max);
+                if best >= 2.0 { 12.0 + (best / 2.0).min(4.0) } else { -1.0 }
+            }
+            Timing::Respond => {
+                if !p.is(pf::FAST) {
+                    return -1.0;
+                }
+                // Shield what their spell is aimed at.
+                if p.is(pf::PROTECT) {
+                    let aimed = state
+                        .stack
+                        .last()
+                        .and_then(|t| state.objects.get(*t))
+                        .is_some_and(|o| o.targets.iter().any(|t| matches!(t, Target::Object(id) if state.objects.get(*id).is_some_and(|x| x.controller == me && x.zone == Zone::Battlefield))));
+                    return if aimed { 15.0 } else { -1.0 };
+                }
+                -1.0
+            }
+            Timing::MyCombat | Timing::TheirBlocked => {
+                if !p.is(pf::FAST) {
+                    return -1.0;
+                }
+                if p.is(pf::PUMP) && p.pump != (0, 0) {
+                    return match combat_pump(state, me, p.pump) {
+                        Some((_, s)) if s >= 900.0 => 1000.0,
+                        Some((_, s)) => 6.0 + s,
+                        None => -1.0,
+                    };
+                }
+                // Burn that ends the game.
+                if when == Timing::MyCombat && p.is(pf::BURN) && !p.is(pf::SAC_OWN) && p.damage > 0 && p.damage < 99 && i32::from(p.damage) >= state.player(opp).life {
+                    return 1000.0;
+                }
+                -1.0
+            }
+            Timing::Other => -1.0,
+        }
+    }
+
+    fn ability_score(state: &GameState, me: PlayerId, when: Timing, holding: bool, source: ObjId, ability: antikythera_core::card::AbilityId) -> f64 {
+        let AbilityDef::Activated(a) = state.pool.ability(ability) else { return -1.0 };
+        if a.is_mana_ability() {
+            return -5.0;
+        }
+        let Some(o) = state.objects.get(source) else { return -1.0 };
+        let src = state.pool.get(o.def);
+        let text = a.text.to_lowercase();
+        let p = pf::of_mode(o.def, 200 + (ability.0 % 50) as usize, &a.text);
+        let main = when == Timing::Main && !holding;
+        let spare = when == Timing::TheirEnd;
+        if a.is_loyalty() {
+            if when != Timing::Main {
+                return -1.0;
+            }
+            if p.is(pf::REMOVAL) {
+                return if best_harm(state, me, &a.targets, p) >= 2.0 { 14.0 } else { 1.0 };
+            }
+            return if p.is(pf::DRAW) { 12.0 } else if text.contains("create") { 11.0 } else { 10.0 };
+        }
+        // A land that fetches a basic: at once, on our own turn.
+        if src.is_land() && text.contains("search your library for a basic land") {
+            return if when == Timing::Main { 30.0 } else { -1.0 };
+        }
+        if src.is_land() {
+            return -1.0;
+        }
+        let token = o.kind == ObjKind::Token;
+        let sac_self = matches!(a.cost.sacrifice, Some(antikythera_core::card::SacCost::This));
+        if token && sac_self {
+            if text.contains("draw a card") || text.contains("search your library for a basic land") {
+                return if spare { 6.0 } else if main && state.step == Step::PostcombatMain { 2.5 } else { -1.0 };
+            }
+            if text.contains("+1/+1 counter") || text.contains("explores") {
+                return if main && state.creatures_of(me).next().is_some() { 3.0 } else { -1.0 };
+            }
+            return -1.0;
+        }
+        if text.starts_with("equip") {
+            return if main && o.attached_to.is_none() && state.creatures_of(me).next().is_some() { 4.0 } else { -1.0 };
+        }
+        if text.contains("+1/+1 counter on this creature") {
+            return if main || spare { 4.0 } else { -1.0 };
+        }
+        if p.is(pf::GRAVEYARD) && a.cost.tap && text.contains("create") {
+            return if main || spare { 5.0 } else { -1.0 };
+        }
+        if p.is(pf::DRAW) && a.cost.sacrifice.is_none() && a.cost.discard == 0 {
+            return if spare && state.player(me).life > 8 { 5.0 } else { -1.0 };
+        }
+        -1.0
+    }
+
+    // ----- targets and modes -----
+
+    fn target(state: &GameState, d: &Decision, spell: ObjId, index: usize) -> ChoiceId {
+        let scores = Self::target_scores(state, d, spell, index);
+        best_by(d, |i, _| scores[i])
+    }
+
+    /// How much the policy wants each option of a target decision.
+    pub fn target_scores(state: &GameState, d: &Decision, spell: ObjId, index: usize) -> Vec<f64> {
+        let me = d.player;
+        let opp = state.opponent(me);
+        let p = stack_profile(state, spell);
+        let text = state.objects.get(spell).map(|o| state.pool.get(o.def).oracle_text.to_lowercase()).unwrap_or_default();
+        let draws_first = index == 0 && text.contains("target player draws");
+        // When every permanent on offer is ours, the effect is meant for us.
+        let mut ours = 0;
+        let mut theirs = 0;
+        for c in &d.options {
+            if let Choice::Target(Target::Object(id)) = c
+                && let Some(o) = state.objects.get(*id)
+                    && o.zone == Zone::Battlefield {
+                        if o.controller == me { ours += 1 } else { theirs += 1 }
+                    }
+        }
+        let own = (ours > 0 && theirs == 0) || (p.is(pf::OWN_TARGET) && !p.is(pf::REMOVAL));
+        // A pump in combat goes where it turns a fight or adds damage;
+        // before combat, on a creature that can attack.
+        let pumped = if p.is(pf::PUMP) && p.pump != (0, 0) { combat_pump(state, me, p.pump).map(|(id, _)| id) } else { None };
+        let precombat = state.active_player == me && state.step == Step::PrecombatMain;
+        // "Deals damage equal to its power to any other target. Then
+        // sacrifice it": the creature thrown, and what its power does.
+        let thrown = if p.is(pf::SAC_OWN) && index >= 1 {
+            state.objects.get(spell).and_then(|o| o.targets.first().copied()).and_then(|t| if let Target::Object(id) = t { state.characteristics(id) } else { None }).map(|c| c.power())
+        } else {
+            None
+        };
+        let aimed_at: Vec<ObjId> = state
+            .stack
+            .iter()
+            .filter_map(|id| state.objects.get(*id))
+            .filter(|o| o.controller == opp)
+            .flat_map(|o| o.targets.iter().filter_map(|t| if let Target::Object(id) = t { Some(*id) } else { None }))
+            .collect();
+        let score = |c: &Choice| match c {
+            Choice::Done => 0.0,
+            Choice::Target(Target::Player(who)) => {
+                if draws_first || (p.is(pf::PUMP) && !p.is(pf::REMOVAL)) || (p.is(pf::DRAW) && !p.is(pf::BURN | pf::REMOVAL | pf::DISCARD)) {
+                    if *who == me { 10.0 } else { -50.0 }
+                } else if *who == opp {
+                    match thrown {
+                        Some(power) if power >= state.player(opp).life => 1000.0,
+                        Some(_) => 0.5,
+                        None => harm_value(state, me, p, Target::Player(opp)).max(0.3),
+                    }
+                } else {
+                    -50.0
+                }
+            }
+            Choice::Target(Target::Object(id)) => {
+                let Some(o) = state.objects.get(*id) else { return -50.0 };
+                match o.zone {
+                    Zone::Stack => {
+                        if o.controller == me { -50.0 } else { 10.0 + f64::from(state.mana_value(o)) }
+                    }
+                    Zone::Battlefield => {
+                        if o.controller == me {
+                            if !own {
+                                return -50.0;
+                            }
+                            let v = eval::permanent_value(state, *id);
+                            if p.is(pf::SELF_BOUNCE) {
+                                // The cheapest thing to replay.
+                                return 3.0 - 0.2 * v;
+                            }
+                            if p.is(pf::SAC_OWN) {
+                                // The hardest hitter; among equals, the least missed.
+                                return 10.0 + 3.0 * f64::from(state.characteristics(*id).map_or(0, |c| c.power())) - 0.1 * v;
+                            }
+                            let combat = state.combat.as_ref().is_some_and(|cb| cb.is_in_combat(*id));
+                            let shielded = p.is(pf::PROTECT) && aimed_at.contains(id);
+                            let mut s = 1.0 + v + if combat { 5.0 } else { 0.0 } + if shielded { 20.0 } else { 0.0 };
+                            if pumped == Some(*id) {
+                                s += 30.0;
+                            }
+                            if p.is(pf::PUMP) && precombat && state.combat.is_none() {
+                                let c = state.characteristics(*id);
+                                if can_attack(state, *id, p.is(pf::HASTE)) {
+                                    s += 8.0;
+                                    if c.is_some_and(|c| c.has(Keyword::Flying) || c.has(Keyword::Trample) || c.has(Keyword::Unblockable) || c.has(Keyword::Menace)) {
+                                        s += 2.0;
+                                    }
+                                }
+                            }
+                            s
+                        } else if own {
+                            -50.0
+                        } else if let Some(power) = thrown {
+                            let c = state.characteristics(*id);
+                            let dies = c.is_some_and(|c| c.is_creature() && !c.has(Keyword::Indestructible) && power >= c.toughness() - i32::try_from(o.damage).unwrap_or(0));
+                            if dies { eval::permanent_value(state, *id) } else { 0.2 }
+                        } else {
+                            harm_value(state, me, p, Target::Object(*id))
+                        }
+                    }
+                    // A card in a graveyard: ours to get back, theirs to
+                    // take away; the costlier the better either way.
+                    _ => 1.0 + 0.2 * f64::from(state.mana_value(o)) + if o.owner == me { 0.5 } else { 0.0 },
+                }
+            }
+            _ => f64::NEG_INFINITY,
+        };
+        d.options.iter().map(score).collect()
+    }
+
+    fn mode(state: &GameState, d: &Decision, spell: ObjId) -> ChoiceId {
+        let me = d.player;
+        let Some(o) = state.objects.get(spell) else { return 0 };
+        let Some(modes) = state.modes_of(spell) else { return 0 };
+        let opp_spell = state.stack.iter().rev().filter_map(|id| state.objects.get(*id)).any(|x| x.controller != me && x.ability.is_none());
+        best_by(d, |_, c| match c {
+            Choice::Mode(i) => {
+                let Some(m) = modes.get(*i) else { return 0.0 };
+                let p = pf::of_mode(o.def, *i, &m.text);
+                let text = m.text.to_lowercase();
+                if p.is(pf::COUNTER) {
+                    return if opp_spell { 12.0 } else { -1.0 };
+                }
+                if p.is(pf::SWEEPER) {
+                    return if sweeper_good(state, me) { 12.0 } else { -1.0 };
+                }
+                if p.is(pf::REMOVAL) {
+                    let h = best_harm(state, me, &m.targets, p);
+                    return if h >= 2.0 { 10.0 + (h / 2.0).min(5.0) } else { -1.0 };
+                }
+                if p.is(pf::DRAW) || text.contains("search your library") {
+                    return 5.0;
+                }
+                if text.contains("create") {
+                    return 4.0;
+                }
+                if p.is(pf::GRAVEYARD) {
+                    return 0.5;
+                }
+                if p.is(pf::PUMP | pf::PROTECT) { 2.0 } else { 3.0 }
+            }
+            Choice::Done => 0.1,
+            _ => f64::NEG_INFINITY,
+        })
+    }
+
+    fn choose_x(state: &GameState, d: &Decision, spell: ObjId) -> ChoiceId {
+        let me = d.player;
+        let p = state.objects.get(spell).map_or(Profile::default(), |o| pf::of(&state.pool, o.def));
+        let last = u32::try_from(d.options.len() - 1).unwrap_or(0);
+        if !p.is(pf::SWEEPER) {
+            return last;
+        }
+        // "Each creature with mana value X or less": no more than it takes.
+        let want = state
+            .creatures_of(state.opponent(me))
+            .filter_map(|id| state.objects.get(id))
+            .map(|o| if o.kind == ObjKind::Token { 0 } else { state.mana_value(o) })
+            .max()
+            .unwrap_or(0);
+        let life = u32::try_from(state.player(me).life.max(0)).unwrap_or(0);
+        let cap = want.min(life.saturating_sub(4));
+        let mut best = 0u32;
+        for (i, c) in d.options.iter().enumerate() {
+            if let Choice::X(n) = c
+                && *n <= cap {
+                    best = u32::try_from(i).unwrap_or(0);
+                }
+        }
+        best
+    }
+
+    fn gift(state: &GameState, d: &Decision, spell: ObjId) -> ChoiceId {
+        let me = d.player;
+        let text = state.def_of(spell).map(|x| x.oracle_text.to_lowercase()).unwrap_or_default();
+        let accept = if text.contains("counter target creature spell") {
+            // The gift widens it to any spell: needed for a noncreature one.
+            state.stack.iter().rev().filter_map(|id| state.objects.get(*id)).find(|o| o.controller != me && o.ability.is_none()).is_some_and(|o| !state.pool.get(o.def).is_creature())
+        } else if text.contains("return target creature an opponent controls") {
+            let opp = state.opponent(me);
+            let best = |creature: bool| {
+                state
+                    .permanents_of(opp)
+                    .filter(|id| state.characteristics(*id).is_some_and(|c| c.is_creature() == creature && !c.is_land()))
+                    .map(|id| eval::permanent_value(state, id))
+                    .fold(0.0, f64::max)
+            };
+            best(false) > best(true) + 2.0
+        } else {
+            false
+        };
+        index_of(d, if accept { &Choice::Accept } else { &Choice::Decline }).unwrap_or(0)
+    }
+
+    fn you_may(state: &GameState, d: &Decision, def: &CardDef) -> ChoiceId {
+        let me = d.player;
+        let text = def.oracle_text.to_lowercase();
+        let accept = if def.is_land() && text.contains("pay 2 life") {
+            // A shock land: untapped only for mana that gets used.
+            state.player(me).life > 4 && Self::wants_mana_now(state, me)
+        } else if text.contains("you may sacrifice") {
+            // Only something small.
+            state.permanents_of(me).any(|id| {
+                let o = &state.objects[id];
+                o.kind == ObjKind::Token && !state.characteristics(id).is_some_and(|c| c.is_creature() && c.power() >= 2)
+            })
+        } else if text.contains("you may remove a +1/+1 counter") {
+            state.creatures_of(me).count() >= 3
+        } else if text.contains("you may remove a counter") {
+            false
+        } else if text.contains("you may discard two cards") {
+            sweeper_good(state, me)
+        } else {
+            true
+        };
+        index_of(d, if accept { &Choice::Accept } else { &Choice::Decline }).unwrap_or(0)
+    }
+
+    // ----- combat -----
+
+    /// Creatures the decision lets attack.
+    pub fn eligible_attackers(d: &Decision) -> Vec<ObjId> {
+        let mut out: Vec<ObjId> = Vec::new();
+        // The full declaration, where there is one, names them all.
+        if let Some(Choice::Attackers(set)) = d.options.iter().filter(|c| matches!(c, Choice::Attackers(_))).max_by_key(|c| if let Choice::Attackers(s) = c { s.len() } else { 0 }) {
+            out.extend(set.iter().copied());
+        }
+        for c in &d.options {
+            if let Choice::AddAttacker(id) = c
+                && !out.contains(id) {
+                    out.push(*id);
+                }
+        }
+        out
+    }
+
+    /// The attack the policy would make with `eligible`.
+    pub fn attack_set(state: &GameState, me: PlayerId, eligible: &[ObjId]) -> Vec<ObjId> {
+        let opp = state.opponent(me);
+        let blockers: Vec<(ObjId, Characteristics)> = state
+            .creatures_of(opp)
+            .filter(|id| !state.objects[*id].tapped)
+            .filter_map(|id| state.characteristics(id).map(|c| (id, c)))
+            .filter(|(_, c)| !c.has(Keyword::CantBlock))
+            .collect();
+        let attackers: Vec<(ObjId, Characteristics)> = eligible.iter().filter_map(|id| state.characteristics(*id).map(|c| (*id, c))).collect();
+        if attackers.is_empty() {
+            return Vec::new();
+        }
+        let opp_life = state.player(opp).life;
+        let my_life = state.player(me).life;
+        // Damage that gets through if the defender blocks the biggest it can.
+        let through = {
+            let mut used = vec![false; blockers.len()];
+            let mut order: Vec<&(ObjId, Characteristics)> = attackers.iter().collect();
+            order.sort_by_key(|(_, c)| -c.power());
+            let mut dmg = 0;
+            for (_, a) in order {
+                let need = if a.has(Keyword::Menace) { 2 } else { 1 };
+                let free: Vec<usize> = (0..blockers.len()).filter(|i| !used[*i] && !evades(a, &blockers[*i].1)).collect();
+                if free.len() >= need {
+                    for i in free.into_iter().take(need) {
+                        used[i] = true;
+                    }
+                } else {
+                    dmg += a.power().max(0);
+                }
+            }
+            dmg
+        };
+        if through >= opp_life {
+            return eligible.to_vec();
+        }
+        // A race we win: everything in.
+        let their_power: i32 = state.creatures_of(opp).filter_map(|id| state.characteristics(id)).map(|c| c.power().max(0)).sum();
+        let my_clock = if through <= 0 { u32::MAX } else { (opp_life.max(1) + through - 1) as u32 / through as u32 };
+        let their_clock = if their_power <= 0 { u32::MAX } else { (my_life.max(1) + their_power - 1) as u32 / their_power as u32 };
+        if my_clock <= 3 && my_clock <= their_clock {
+            return eligible.to_vec();
+        }
+        let mut out = Vec::new();
+        for (id, a) in &attackers {
+            if a.power() <= 0 {
+                continue;
+            }
+            let a_damage = state.objects[*id].damage;
+            let value_a = eval::permanent_value(state, *id);
+            let menace_safe = a.has(Keyword::Menace) && blockers.len() < 2;
+            let fine = menace_safe
+                || blockers.iter().all(|(bid, b)| {
+                    if evades(a, b) {
+                        return true;
+                    }
+                    let (a_kills, b_kills) = wins_fight(a, a_damage, b, state.objects[*bid].damage);
+                    // It survives, or it trades for something worth as much.
+                    !b_kills || (a_kills && eval::permanent_value(state, *bid) + 0.5 >= value_a)
+                });
+            if fine {
+                out.push(*id);
+            }
+        }
+        // Two blockers can gang up on one attacker: the best of ours
+        // stays home when that pays for the defender.
+        if blockers.len() >= 2 {
+            let best = out.iter().copied().max_by(|x, y| eval::permanent_value(state, *x).partial_cmp(&eval::permanent_value(state, *y)).unwrap_or(std::cmp::Ordering::Equal));
+            if let Some((id, a)) = best.and_then(|id| attackers.iter().find(|(x, _)| *x == id)) {
+                let able: Vec<(Characteristics, u32, f64)> =
+                    blockers.iter().filter(|(_, b)| !evades(a, b)).map(|(bid, b)| (*b, state.objects[*bid].damage, eval::permanent_value(state, *bid))).collect();
+                if gang_block(a, state.objects[*id].damage, eval::permanent_value(state, *id), &able).is_some() {
+                    out.retain(|x| x != id);
+                }
+            }
+        }
+        out
+    }
+
+    fn declare_attackers(state: &GameState, d: &Decision) -> ChoiceId {
+        let eligible = Self::eligible_attackers(d);
+        let want = Self::attack_set(state, d.player, &eligible);
+        Self::attack_choice(d, &want)
+    }
+
+    /// The option that declares `want`, or the next step toward it.
+    pub fn attack_choice(d: &Decision, want: &[ObjId]) -> ChoiceId {
+        let mut fallback = None;
+        for (i, c) in d.options.iter().enumerate() {
+            match c {
+                Choice::Attackers(set) if same_set(set, want) => return u32::try_from(i).unwrap_or(0),
+                Choice::Attackers(set) if set.is_empty() => fallback = Some(i),
+                Choice::AddAttacker(id) if want.contains(id) => return u32::try_from(i).unwrap_or(0),
+                Choice::Done => fallback = Some(i),
+                _ => {}
+            }
+        }
+        u32::try_from(fallback.unwrap_or(0)).unwrap_or(0)
+    }
+
+    /// Every (blocker, attacker) pair some option allows.
+    pub fn legal_blocks(d: &Decision) -> Vec<(ObjId, ObjId)> {
+        let mut out: Vec<(ObjId, ObjId)> = Vec::new();
+        for c in &d.options {
+            match c {
+                Choice::Blocks(set) => {
+                    for pair in set {
+                        if !out.contains(pair) {
+                            out.push(*pair);
+                        }
+                    }
+                }
+                Choice::AddBlock { blocker, attacker }
+                    if !out.contains(&(*blocker, *attacker)) => {
+                        out.push((*blocker, *attacker));
+                    }
+                _ => {}
+            }
+        }
+        out
+    }
+
+    /// The blocks the policy would make: kill an attacker for free, trade
+    /// for one worth as much, stand in front of one that can't hurt the
+    /// blocker, and chump when the damage would be lethal.
+    pub fn block_set(state: &GameState, me: PlayerId, legal: &[(ObjId, ObjId)]) -> Vec<(ObjId, ObjId)> {
+        let Some(combat) = state.combat.as_ref() else { return Vec::new() };
+        let mut attackers: Vec<(ObjId, Characteristics, bool)> = combat
+            .attackers
+            .iter()
+            .filter_map(|a| state.characteristics(a.id).map(|c| (a.id, c, matches!(a.attacking, Target::Player(p) if p == me))))
+            .collect();
+        attackers.sort_by_key(|(_, c, _)| -c.power());
+        let life = state.player(me).life;
+        let mut used: Vec<ObjId> = Vec::new();
+        let mut blocks: Vec<(ObjId, ObjId)> = Vec::new();
+        let value = |id: ObjId| eval::permanent_value(state, id);
+        for (aid, a, _) in &attackers {
+            if a.has(Keyword::Menace) {
+                continue;
+            }
+            let a_damage = state.objects[*aid].damage;
+            let mut best: Option<(ObjId, f64)> = None;
+            for (b, at) in legal {
+                if at != aid || used.contains(b) {
+                    continue;
+                }
+                let Some(bc) = state.characteristics(*b) else { continue };
+                let (b_kills, a_kills) = wins_fight(&bc, state.objects[*b].damage, a, a_damage);
+                let vb = value(*b);
+                let score = if b_kills && !a_kills {
+                    20.0 - 0.1 * vb
+                } else if b_kills && a_kills {
+                    if value(*aid) + 0.5 >= vb { 10.0 - 0.1 * vb } else { -1.0 }
+                } else if !a_kills && a.power() > 0 && !a.has(Keyword::Trample) {
+                    5.0 - 0.1 * vb
+                } else {
+                    -1.0
+                };
+                if score > 0.0 && best.is_none_or(|(_, s)| score > s) {
+                    best = Some((*b, score));
+                }
+            }
+            if let Some((b, _)) = best {
+                used.push(b);
+                blocks.push((b, *aid));
+            }
+        }
+        // Two on one: together they kill what neither does alone.
+        for (aid, a, _) in &attackers {
+            if blocks.iter().any(|(_, x)| x == aid) {
+                continue;
+            }
+            let able: Vec<(ObjId, Characteristics, u32, f64)> = legal
+                .iter()
+                .filter(|(b, at)| at == aid && !used.contains(b))
+                .filter_map(|(b, _)| state.characteristics(*b).map(|c| (*b, c, state.objects[*b].damage, value(*b))))
+                .collect();
+            let stats: Vec<(Characteristics, u32, f64)> = able.iter().map(|(_, c, d, v)| (*c, *d, *v)).collect();
+            if let Some((i, j, _)) = gang_block(a, state.objects[*aid].damage, value(*aid), &stats) {
+                for k in [i, j] {
+                    used.push(able[k].0);
+                    blocks.push((able[k].0, *aid));
+                }
+            }
+        }
+        // Chump while the rest would kill us.
+        loop {
+            let incoming: i32 = attackers
+                .iter()
+                .filter(|(aid, _, at_me)| *at_me && !blocks.iter().any(|(_, a)| a == aid))
+                .map(|(_, c, _)| c.power().max(0))
+                .sum();
+            if incoming < life {
+                break;
+            }
+            let mut pick: Option<(ObjId, ObjId, f64)> = None;
+            for (aid, a, at_me) in &attackers {
+                if !*at_me || a.has(Keyword::Menace) || blocks.iter().any(|(_, x)| x == aid) {
+                    continue;
+                }
+                for (b, at) in legal {
+                    if at != aid || used.contains(b) {
+                        continue;
+                    }
+                    // The biggest attacker, the cheapest body.
+                    let s = f64::from(a.power()) * 10.0 - value(*b);
+                    if pick.is_none_or(|(_, _, best)| s > best) {
+                        pick = Some((*b, *aid, s));
+                    }
+                }
+            }
+            match pick {
+                Some((b, a, _)) => {
+                    used.push(b);
+                    blocks.push((b, a));
+                }
+                None => break,
+            }
+        }
+        blocks
+    }
+
+    fn declare_blockers(state: &GameState, d: &Decision) -> ChoiceId {
+        let legal = Self::legal_blocks(d);
+        let want = Self::block_set(state, d.player, &legal);
+        Self::block_choice(d, &want)
+    }
+
+    /// The option that declares `want`, or the next step toward it.
+    pub fn block_choice(d: &Decision, want: &[(ObjId, ObjId)]) -> ChoiceId {
+        let mut fallback = None;
+        for (i, c) in d.options.iter().enumerate() {
+            match c {
+                Choice::Blocks(set) if same_set(set, want) => return u32::try_from(i).unwrap_or(0),
+                Choice::Blocks(set) if set.is_empty() => fallback = Some(i),
+                Choice::AddBlock { blocker, attacker } if want.contains(&(*blocker, *attacker)) => return u32::try_from(i).unwrap_or(0),
+                Choice::Done => fallback = Some(i),
+                _ => {}
+            }
+        }
+        u32::try_from(fallback.unwrap_or(0)).unwrap_or(0)
+    }
+
+    /// Divide a creature's combat damage: kill what it can, the most
+    /// valuable first, and send the rest on to the player when it
+    /// tramples. (The engine lists "everything on the first blocker"
+    /// first, which wastes trample and the second blocker.)
+    fn assign_damage(state: &GameState, d: &Decision, source: ObjId) -> ChoiceId {
+        let touch = state.characteristics(source).is_some_and(|c| c.has(Keyword::Deathtouch));
+        best_by(d, |_, c| {
+            let Choice::Division(parts) = c else { return f64::NEG_INFINITY };
+            let mut s = 0.0;
+            for (t, amount) in parts {
+                let n = i32::try_from(*amount).unwrap_or(i32::MAX);
+                match t {
+                    Target::Player(p) => {
+                        let life = state.player(*p).life;
+                        s += if n >= life { 1000.0 } else { eval::life_value(life) - eval::life_value(life - n) };
+                    }
+                    Target::Object(id) => {
+                        let (Some(c), Some(o)) = (state.characteristics(*id), state.objects.get(*id)) else { continue };
+                        if c.is_creature() {
+                            let need = if touch { 1 } else { (c.toughness() - i32::try_from(o.damage).unwrap_or(0)).max(1) };
+                            if n >= need && !c.has(Keyword::Indestructible) {
+                                s += 1.0 + eval::permanent_value(state, *id);
+                            }
+                        } else if c.is_planeswalker() {
+                            let loyalty = o.counters(antikythera_core::card::CounterKind::Loyalty);
+                            s += if *amount >= loyalty { 1.0 + eval::permanent_value(state, *id) } else { 0.3 * f64::from(*amount) };
+                        }
+                    }
+                }
+            }
+            s
+        })
+    }
+
+    // ----- cards in and out of hand -----
+
+    /// How many lands this deck wants on the battlefield: one more than
+    /// the mana value seven in eight of its spells stay under, between
+    /// four and seven.
+    fn lands_wanted(state: &GameState, me: PlayerId) -> u32 {
+        let p = state.player(me);
+        // A card that makes itself cheaper counts as four at most.
+        let mut costs: Vec<u32> = p
+            .library
+            .iter()
+            .chain(p.hand.iter())
+            .filter_map(|id| state.objects.get(*id))
+            .filter(|o| !state.pool.get(o.def).is_land())
+            .map(|o| {
+                let mv = state.pool.get(o.def).mana_cost.mana_value();
+                if pf::of(&state.pool, o.def).cheaper == pf::Cheaper::No { mv } else { mv.min(4) }
+            })
+            .collect();
+        if costs.is_empty() {
+            return 4;
+        }
+        costs.sort_unstable();
+        let k = (costs.len() * 7 / 8).min(costs.len() - 1);
+        (costs[k] + 1).clamp(4, 7)
+    }
+
+    fn lands_in_hand(state: &GameState, me: PlayerId) -> u32 {
+        state.player(me).hand.iter().filter(|id| state.def_of(**id).is_some_and(CardDef::is_land)).count() as u32
+    }
+
+    /// How much a player with `lands` on the battlefield and `hand_lands`
+    /// more in hand wants this card in hand: a land while the deck is
+    /// short of them (most of all with none in hand), a spell it can cast
+    /// soon, the costlier the better.
+    fn want(def: &CardDef, cost: u32, lands: u32, hand_lands: u32, wanted: u32, missing: u8) -> f64 {
+        let mv = f64::from(def.mana_cost.mana_value());
+        if def.is_land() {
+            let short = wanted.saturating_sub(lands + hand_lands);
+            let need = match (short, hand_lands) {
+                (0, _) => 1.0,
+                (_, 0) => 13.0,
+                (1, _) => 8.0,
+                (2, _) => 9.5,
+                _ => 11.0,
+            };
+            let colors = pf::land_colors(def);
+            need + 4.0 * f64::from((colors & missing).count_ones()) + 0.2 * f64::from(colors.count_ones())
+        } else if cost <= lands + 1 {
+            6.0 + mv
+        } else {
+            4.0 + mv - 2.0 * f64::from(cost - (lands + 1))
+        }
+    }
+
+    /// The card in hand the player wants least.
+    fn discard(state: &GameState, d: &Decision) -> ChoiceId {
+        let me = d.player;
+        let (lands, _) = lands_of(state, me);
+        let in_hand = Self::lands_in_hand(state, me);
+        let wanted = Self::lands_wanted(state, me);
+        let missing = Self::missing_colors(state, me);
+        best_by(d, |_, c| {
+            let Choice::Discard { def: card, .. } = c else { return f64::NEG_INFINITY };
+            let def = state.pool.get(*card);
+            // A land is weighed against the other lands in hand.
+            -Self::want(def, pf::cost_now(state, me, *card), lands, in_hand.saturating_sub(u32::from(def.is_land())), wanted, missing)
+        })
+    }
+
+    /// A card for an effect to act on: the least of ours to give up, the
+    /// best of what we get back.
+    fn choose_card(state: &GameState, d: &Decision) -> ChoiceId {
+        let me = d.player;
+        let (lands, _) = lands_of(state, me);
+        let in_hand = Self::lands_in_hand(state, me);
+        let wanted = Self::lands_wanted(state, me);
+        let missing = Self::missing_colors(state, me);
+        best_by(d, |_, c| match c {
+            Choice::Sacrifice(id) => 5.0 - eval::permanent_value(state, *id),
+            Choice::Discard { card, def: r } => {
+                let def = state.pool.get(*r);
+                let cost = pf::cost_now(state, me, *r);
+                if state.objects.get(*card).is_some_and(|o| o.zone == Zone::Hand) {
+                    (25.0 - Self::want(def, cost, lands, in_hand.saturating_sub(u32::from(def.is_land())), wanted, missing)).max(0.5)
+                } else {
+                    Self::want(def, cost, lands, in_hand, wanted, missing)
+                }
+            }
+            Choice::Done => 0.0,
+            _ => 1.0,
+        })
+    }
+
+    /// Whether a card on top of the library is one to keep.
+    fn wanted(state: &GameState, me: PlayerId, id: ObjId) -> bool {
+        let Some(def) = state.def_of(id) else { return true };
+        let (lands, _) = lands_of(state, me);
+        let hand_lands = Self::lands_in_hand(state, me);
+        if def.is_land() {
+            lands + hand_lands < Self::lands_wanted(state, me)
+        } else {
+            state.objects.get(id).map_or(def.mana_cost.mana_value(), |o| pf::cost_now(state, me, o.def)) <= lands + hand_lands + 2
+        }
+    }
+
+    fn scry(state: &GameState, d: &Decision) -> ChoiceId {
+        let me = d.player;
+        // Every card on offer, from the largest option.
+        let all: Vec<ObjId> = d
+            .options
+            .iter()
+            .filter_map(|c| match c {
+                Choice::ScryBottom(v) | Choice::SurveilGraveyard(v) => Some(v),
+                _ => None,
+            })
+            .max_by_key(|v| v.len())
+            .cloned()
+            .unwrap_or_default();
+        let away: Vec<ObjId> = all.into_iter().filter(|id| !Self::wanted(state, me, *id)).collect();
+        d.options
+            .iter()
+            .position(|c| matches!(c, Choice::ScryBottom(v) | Choice::SurveilGraveyard(v) if same_set(v, &away)))
+            .and_then(|i| u32::try_from(i).ok())
+            .unwrap_or(0)
+    }
+
+    fn search_library(state: &GameState, d: &Decision) -> ChoiceId {
+        let me = d.player;
+        let missing = Self::missing_colors(state, me);
+        let (lands, _) = lands_of(state, me);
+        // "Put it into your graveyard": the best thing to bring back.
+        let to_graveyard = state
+            .stack
+            .last()
+            .and_then(|id| state.def_of(*id))
+            .is_some_and(|def| def.oracle_text.to_lowercase().contains("put it into your graveyard"));
+        let in_hand = Self::lands_in_hand(state, me);
+        let wanted = Self::lands_wanted(state, me);
+        best_by(d, |_, c| match c {
+            Choice::Target(Target::Object(id)) => {
+                let Some(def) = state.def_of(*id) else { return 0.0 };
+                if to_graveyard && !def.is_land() {
+                    let mv = def.mana_cost.mana_value();
+                    return if def.is_creature() && mv <= 4 { 10.0 + f64::from(mv) } else { 1.0 };
+                }
+                let cost = state.objects.get(*id).map_or(def.mana_cost.mana_value(), |o| pf::cost_now(state, me, o.def));
+                Self::want(def, cost, lands, in_hand, wanted, missing)
+            }
+            Choice::Decline | Choice::Done => 0.0,
+            _ => 1.0,
+        })
+    }
+
+    fn choose_type(state: &GameState, d: &Decision) -> ChoiceId {
+        let me = d.player;
+        let p = state.player(me);
+        let names: Vec<&str> = d
+            .options
+            .iter()
+            .map(|c| match c {
+                Choice::Subtype(s) => state.pool.subtype_name(*s),
+                _ => "",
+            })
+            .collect();
+        if names.contains(&"Plains") {
+            // A basic land type: the colour the deck's spells ask for most
+            // and the lands in play make least.
+            let mut need = [0.0f64; 5];
+            for id in p.hand.iter().chain(p.library.iter()) {
+                let Some(def) = state.def_of(*id) else { continue };
+                if def.is_land() {
+                    continue;
+                }
+                let colors = cost_colors(def);
+                let in_hand = state.objects.get(*id).is_some_and(|o| o.zone == Zone::Hand);
+                for (i, n) in need.iter_mut().enumerate() {
+                    if colors & (1 << i) != 0 {
+                        *n += if in_hand { 4.0 } else { 1.0 };
+                    }
+                }
+            }
+            let mut have = [0u32; 5];
+            for id in state.permanents_of(me) {
+                let def = state.pool.get(state.objects[id].def);
+                if def.is_land() {
+                    let colors = pf::land_colors(def);
+                    for (i, h) in have.iter_mut().enumerate() {
+                        if colors & (1 << i) != 0 {
+                            *h += 1;
+                        }
+                    }
+                }
+            }
+            return best_by(d, |i, _| {
+                let k = ["Plains", "Island", "Swamp", "Mountain", "Forest"].iter().position(|t| *t == names[i]);
+                k.map_or(-1.0, |k| need[k] / f64::from(1 + 2 * have[k]))
+            });
+        }
+        // A creature type: the one most of the deck's creatures share.
+        let mut counts: std::collections::HashMap<&str, u32> = std::collections::HashMap::new();
+        for id in p.hand.iter().chain(p.library.iter()) {
+            let Some(def) = state.def_of(*id) else { continue };
+            if def.is_creature() {
+                for s in &def.subtypes {
+                    *counts.entry(s.as_str()).or_insert(0) += 1;
+                }
+            }
+        }
+        best_by(d, |i, _| f64::from(counts.get(names[i]).copied().unwrap_or(0)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::sync::Arc;
+
+    use antikythera_core::decision::StepResult;
+    use antikythera_core::engine::Engine;
+
+    use super::*;
+
+    /// The position a scenario's setup lines describe (see the engine's
+    /// crates/antikythera-scenario/SYNTAX.md).
+    fn position(setup: &str) -> Engine {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let text = format!("scenario \"policy\" {{\n{setup}\n  run_to turn 1 end\n}}\n");
+        let sc = antikythera_scenario::parse(&text).expect("scenario parses");
+        antikythera_scenario::start_engine(&pool, &sc[0]).expect("engine starts")
+    }
+
+    /// Play turn 1 with the fast policy in both seats, except where
+    /// `forced` answers first.
+    fn play_turn(engine: &mut Engine, forced: &dyn Fn(&GameState, &Decision) -> Option<ChoiceId>) {
+        let mut policies = [Policy::new(), Policy::new()];
+        for _ in 0..300 {
+            let d = match engine.current() {
+                StepResult::Decision(d) if engine.state().turn_number == 1 => d.clone(),
+                _ => return,
+            };
+            let c = forced(engine.state(), &d).unwrap_or_else(|| policies[d.player.index()].choose(engine.state(), &d));
+            engine.step(c).expect("a legal choice");
+        }
+        panic!("turn 1 did not end");
+    }
+
+    fn count(state: &GameState, p: PlayerId, name: &str) -> usize {
+        state.permanents_of(p).filter(|id| state.name_of(*id) == name).count()
+    }
+
+    /// The fullest declaration on offer: every attacker, or every block.
+    fn all_in(d: &Decision) -> Option<ChoiceId> {
+        let size = |c: &Choice| match c {
+            Choice::Attackers(s) => s.len(),
+            Choice::Blocks(s) => s.len(),
+            _ => 0,
+        };
+        d.options.iter().enumerate().max_by_key(|(_, c)| size(c)).and_then(|(i, _)| u32::try_from(i).ok())
+    }
+
+    const A: PlayerId = PlayerId(0);
+    const B: PlayerId = PlayerId(1);
+
+    #[test]
+    fn a_blocked_trampler_sends_the_rest_to_the_player() {
+        let mut e = position("  battlefield A: \"Colossal Dreadmaw\"\n  battlefield B: \"Grizzly Bears\"");
+        play_turn(&mut e, &|_, d| if d.player == B && matches!(d.kind, DecisionKind::DeclareBlockers) { all_in(d) } else { None });
+        assert_eq!(e.state().player(B).life, 16);
+        assert_eq!(count(e.state(), B, "Grizzly Bears"), 0);
+    }
+
+    #[test]
+    fn a_double_blocked_attacker_kills_both_blockers_when_it_can() {
+        let mut e = position("  battlefield A: \"Craw Wurm\"\n  battlefield B: 2 \"Grizzly Bears\"");
+        play_turn(&mut e, &|_, d| if matches!(d.kind, DecisionKind::DeclareAttackers | DecisionKind::DeclareBlockers) { all_in(d) } else { None });
+        assert_eq!(count(e.state(), B, "Grizzly Bears"), 0);
+        assert_eq!(count(e.state(), A, "Craw Wurm"), 0);
+    }
+
+    #[test]
+    fn two_blockers_gang_up_when_it_pays() {
+        // Two 2/2s kill a 3/3 that can only take one of them with it.
+        let mut e = position("  battlefield A: \"Hill Giant\"\n  battlefield B: 2 \"Grizzly Bears\"");
+        play_turn(&mut e, &|_, d| if matches!(d.kind, DecisionKind::DeclareAttackers) { all_in(d) } else { None });
+        assert_eq!(count(e.state(), A, "Hill Giant"), 0);
+        assert_eq!(count(e.state(), B, "Grizzly Bears"), 1);
+        assert_eq!(e.state().player(B).life, 20);
+    }
+
+    #[test]
+    fn an_attacker_stays_home_from_a_double_block() {
+        let mut e = position("  battlefield A: \"Hill Giant\"\n  battlefield B: 2 \"Grizzly Bears\"");
+        play_turn(&mut e, &|_, _| None);
+        assert_eq!(e.state().player(B).life, 20);
+        assert_eq!(count(e.state(), A, "Hill Giant"), 1);
+        // One blocker can't hurt it: it attacks, and the 2/2 stays out of the way.
+        let mut e = position("  battlefield A: \"Hill Giant\"\n  battlefield B: \"Grizzly Bears\"");
+        play_turn(&mut e, &|_, _| None);
+        assert_eq!(e.state().player(B).life, 17);
+    }
+
+    #[test]
+    fn the_legend_rule_keeps_the_bigger_copy() {
+        let mut e = position(
+            "  battlefield A: \"Amalia Benavides Aguirre\" with 3 +1/+1, \"Plains\", \"Swamp\"\n  hand A: \"Amalia Benavides Aguirre\"\n  start turn 1 A precombat_main",
+        );
+        let cast = Cell::new(false);
+        play_turn(&mut e, &|_, d| {
+            if cast.get() || !matches!(d.kind, DecisionKind::PriorityAction) {
+                return None;
+            }
+            let i = d.options.iter().position(|c| matches!(c, Choice::Cast(_)))?;
+            cast.set(true);
+            u32::try_from(i).ok()
+        });
+        assert!(cast.get());
+        let state = e.state();
+        let kept: Vec<ObjId> = state.permanents_of(A).filter(|id| state.name_of(*id) == "Amalia Benavides Aguirre").collect();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(state.objects[kept[0]].counters(antikythera_core::card::CounterKind::PlusOnePlusOne), 3);
+    }
+
+    #[test]
+    fn card_selection_takes_a_land_when_short() {
+        // Three lands, none in hand, a seven-drop to cast: Stock Up finds the land.
+        let mut e = position(
+            "  battlefield A: 3 \"Island\"\n  hand A: \"Stock Up\", \"Jeskai Revelation\"\n  library A: \"Sear\", \"Spell Snare\", \"Island\", \"No More Lies\", \"Fire Magic\", 10 \"Plains\"\n  start turn 1 A precombat_main",
+        );
+        play_turn(&mut e, &|_, _| None);
+        let state = e.state();
+        let in_hand = state.player(A).hand.iter().filter(|id| state.name_of(**id) == "Island").count();
+        assert_eq!(count(state, A, "Island") + in_hand, 4);
+    }
+}
