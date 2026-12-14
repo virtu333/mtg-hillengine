@@ -196,8 +196,9 @@ enum Cmd {
         /// Seed pairs per opponent, each played by every list.
         #[arg(long, default_value_t = 400)]
         pairs: u32,
-        /// The run's seed. Each opponent's pairs start at this seed plus an
-        /// offset from the opponent's cards; no file name goes in.
+        /// The run's seed. Each opponent's seeds come from it and the
+        /// opponent's main deck; no file name goes in. Another number gives
+        /// other deals.
         #[arg(long, default_value_t = 1)]
         seed: u64,
         /// Pilot of the lists.
@@ -210,13 +211,16 @@ enum Cmd {
         trust: Option<PathBuf>,
         #[arg(long, default_value = "hillsim-compare.json")]
         out: PathBuf,
-        /// Also write every list and opponent as it was laid out into this
-        /// folder, so `trace` and `usage` can replay a seed of the comparison.
+        /// Also write every list and opponent as it was laid out for game 1
+        /// into this folder, as layout files (one card a line in library
+        /// order), so `trace` and `usage` can replay a seed of the
+        /// comparison. Not the folder the lists themselves are in.
         #[arg(long = "lists-out")]
         lists_out: Option<PathBuf>,
         #[arg(long)]
         threads: Option<usize>,
-        /// Sideboarding with --unit bo3: guides, default or none.
+        /// Sideboarding with --unit bo3: guides, default or none. Game 1
+        /// reads none of the three sideboard options.
         #[arg(long, default_value = "guides", value_parser = ["guides", "default", "none"])]
         board: String,
         #[arg(long = "guides")]
@@ -291,13 +295,26 @@ fn real_main() -> Result<(), String> {
                 pilot::check(p, &pool)?;
             }
             let load = |paths: &[PathBuf]| paths.iter().map(|p| study::load_deck(&pool, p)).collect::<Result<Vec<study::DeckIn>, String>>();
-            let (lists, vs) = (load(&lists)?, load(&vs)?);
+            let (paths, lists, vs) = ([lists.as_slice(), vs.as_slice()].concat(), load(&lists)?, load(&vs)?);
+            compare::check(&pool, &lists, &vs, seed, pairs)?;
+            // A written layout must never land on the list it was read from.
+            let written = |dir: &std::path::Path, name: &str| dir.join(format!("{name}.txt"));
+            if let Some(dir) = &lists_out {
+                for (d, from) in lists.iter().chain(&vs).zip(&paths) {
+                    let to = written(dir, &d.name);
+                    if let (Ok(x), Ok(y)) = (std::fs::canonicalize(&to), std::fs::canonicalize(from))
+                        && x == y
+                    {
+                        return Err(format!("--lists-out {} would overwrite {}: name another folder", dir.display(), from.display()));
+                    }
+                }
+            }
             let trust = match &trust {
                 Some(p) => Trust::load(p)?,
                 None => Trust::default(),
             };
             let bo3 = unit == "bo3";
-            let library = board::Library::load(&guides)?;
+            let library = board::Library::load(if bo3 { &guides } else { &[] })?;
             let o = compare::Options {
                 bo3,
                 pairs,
@@ -310,7 +327,7 @@ fn real_main() -> Result<(), String> {
                 trust: &trust,
             };
             let unit: &str = &unit;
-            println!("{}", compare::describe_lists(&compare::lay(&pool, &lists)?.1, &o));
+            println!("{}", compare::describe_lists(&compare::lay(&pool, &lists, &trust)?.1, &o));
             let report = compare::run(&pool, &lists, &vs, &o, |v| println!("{}", compare::describe(v, unit)))?;
             let overall = compare::describe_overall(&report);
             if !overall.is_empty() {
@@ -323,8 +340,9 @@ fn real_main() -> Result<(), String> {
             std::fs::write(&out, json).map_err(|e| format!("{}: {e}", out.display()))?;
             if let Some(dir) = &lists_out {
                 std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-                for (name, text) in &report.laid {
-                    let path = dir.join(format!("{name}.txt"));
+                let laid = report.lists.iter().map(|l| (&l.name, &l.layout)).chain(report.opponents.iter().map(|v| (&v.opponent, &v.layout)));
+                for (name, text) in laid {
+                    let path = written(dir, name);
                     std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
                 }
             }

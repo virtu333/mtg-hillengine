@@ -12,8 +12,11 @@
 //! seed pair is played with every list, and a variant is judged by its
 //! difference from the base seed by seed.
 //!
-//! Seeds come from `--seed` and the opponent's cards, never from a file
-//! name, and the layout never from the order of a file's lines.
+//! Seeds come from `--seed` and the opponent's main deck, never from a file
+//! name, and the layout never from the order of a file's lines. A sideboard
+//! guide is another matter: it belongs to one registered 75 and can name
+//! its opponents, so in best of three with guides a changed or renamed list
+//! may board by another plan than the base (the report says when).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -56,18 +59,37 @@ fn spread(m: &BTreeMap<Key, usize>) -> Vec<CardRef> {
 /// So the result does not depend on the order a list was written in, a list
 /// differs from the base in exactly as many slots as it has cards the base
 /// lacks, and with two lists it makes no difference which one is the base.
-/// A list of another size than the base can't share its shuffle and is laid
-/// out by name alone.
+/// Variants are lined up with the base, not with each other, and the
+/// base's own layout depends on which variants it is laid out with.
+///
+/// Lists of another size than the first can't share its shuffle. They are
+/// laid out among themselves the same way, the first of each size as the
+/// base of its size.
 pub fn align(pool: &CardPool, lists: &[&[CardRef]]) -> Vec<Vec<CardRef>> {
-    let Some(first) = lists.first() else { return Vec::new() };
-    let n = first.len();
+    let mut out = vec![Vec::new(); lists.len()];
+    let mut sizes: Vec<usize> = Vec::new();
+    for l in lists {
+        if !sizes.contains(&l.len()) {
+            sizes.push(l.len());
+        }
+    }
+    for size in sizes {
+        let group: Vec<usize> = (0..lists.len()).filter(|i| lists[*i].len() == size).collect();
+        let laid = align_one_size(pool, &group.iter().map(|i| lists[*i]).collect::<Vec<_>>());
+        for (i, l) in group.into_iter().zip(laid) {
+            out[i] = l;
+        }
+    }
+    out
+}
+
+/// `align` for lists of one size.
+fn align_one_size(pool: &CardPool, lists: &[&[CardRef]]) -> Vec<Vec<CardRef>> {
     let all: Vec<BTreeMap<Key, usize>> = lists.iter().map(|l| counts(pool, l)).collect();
     let mut common = all[0].clone();
-    for (m, l) in all.iter().zip(lists).skip(1) {
-        if l.len() == n {
-            for (k, c) in &mut common {
-                *c = (*c).min(m.get(k).copied().unwrap_or(0));
-            }
+    for m in all.iter().skip(1) {
+        for (k, c) in &mut common {
+            *c = (*c).min(m.get(k).copied().unwrap_or(0));
         }
     }
     let rest: BTreeMap<Key, usize> = all[0].iter().map(|(k, c)| (k.clone(), c - common[k])).collect();
@@ -75,11 +97,7 @@ pub fn align(pool: &CardPool, lists: &[&[CardRef]]) -> Vec<Vec<CardRef>> {
     base.extend(spread(&rest));
 
     let mut out = Vec::with_capacity(lists.len());
-    for (m, l) in all.iter().zip(lists) {
-        if l.len() != n {
-            out.push(spread(m));
-            continue;
-        }
+    for m in &all {
         let mut left = m.clone();
         let mut laid: Vec<Option<CardRef>> = base
             .iter()
@@ -126,22 +144,37 @@ fn swaps(pool: &CardPool, base: &[CardRef], variant: &[CardRef]) -> String {
     parts.join(", ")
 }
 
-/// The first seed against one opponent: the run's seed plus an offset from
-/// the cards of the opponent's main deck. No name of a file and no order of
-/// lines goes in, so a renamed or rewritten list plays the same games, and
-/// each opponent has seeds of its own.
+/// The first seed against one opponent, from the run's seed and the cards
+/// of the opponent's main deck. No name of a file and no order of lines
+/// goes in, so a renamed or rewritten list plays the same games. The run's
+/// seed is hashed in, not added: `--seed 2` plays other deals than
+/// `--seed 1`, not the same ones moved up by one.
 pub fn first_seed(seed: u64, pool: &CardPool, opponent: &DeckIn) -> u64 {
     let cards: Vec<String> = counts(pool, &opponent.main).iter().map(|((name, _), n)| format!("{n} {name}")).collect();
-    let h = Sha256::digest(format!("compare\n{}", cards.join("\n")).as_bytes());
-    // Below 2^48, like `run`'s pairing seeds.
-    seed.wrapping_add(u64::from(u32::from_be_bytes([0, h[0], h[1], h[2]])) << 24)
+    let h = Sha256::digest(format!("compare seed {seed}\n{}", cards.join("\n")).as_bytes());
+    // 47 bits: exact in JSON, and no run of seeds comes near another.
+    u64::from_be_bytes([0, 0, h[0], h[1], h[2], h[3], h[4], h[5]]) >> 1
 }
 
-/// A laid-out deck as a list file, one card a line in slot order: read
-/// back, it plays the same games, so `trace` and `usage` can replay them.
-pub fn list_text(pool: &CardPool, d: &DeckIn) -> String {
-    let lines = |cs: &[CardRef]| cs.iter().map(|c| format!("1 {}\n", pool.get(*c).name)).collect::<String>();
-    format!("{}\nsideboard\n{}", lines(&d.main), lines(&d.md.sideboard))
+/// A deck with its cards by name: how an opponent is laid out, and the
+/// form a list's sideboard plan is worked out from, so that the order of a
+/// file's lines can't reach a plan either.
+fn by_name(pool: &CardPool, d: &DeckIn) -> DeckIn {
+    d.laid_out(pool, align(pool, &[d.main.as_slice()]).remove(0))
+}
+
+/// Two-sided 95% point of Student's t.
+fn t95(df: usize) -> f64 {
+    const T: [f64; 30] = [
+        12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074,
+        2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042,
+    ];
+    match df {
+        0 => f64::INFINITY,
+        1..=30 => T[df - 1],
+        // Within 0.003 of the tables from here on.
+        _ => 1.96 + 2.4 / df as f64,
+    }
 }
 
 /// A variant against the base over the seed pairs both resolved.
@@ -153,6 +186,7 @@ pub struct Delta {
     pub mean: f64,
     /// Standard error of the mean from the differences seed by seed.
     pub se: f64,
+    /// 95% range (Student's t over the seed pairs).
     pub lo: f64,
     pub hi: f64,
     /// The standard error the same games would give without pairing.
@@ -184,20 +218,21 @@ pub fn delta(base: &[Option<f64>], variant: &[Option<f64>]) -> Option<Delta> {
     let (_, vb) = var(&both.iter().map(|p| p.0).collect::<Vec<_>>());
     let (_, vv) = var(&both.iter().map(|p| p.1).collect::<Vec<_>>());
     let se = (vd / n).sqrt();
+    let t = t95(both.len() - 1);
     Some(Delta {
         pairs: both.len() as u32,
         mean,
         se,
-        lo: mean - 1.96 * se,
-        hi: mean + 1.96 * se,
+        lo: mean - t * se,
+        hi: mean + t * se,
         unpaired_se: ((vb + vv) / n).sqrt(),
         same: d.iter().filter(|x| **x == 0.0).count() as f64 / n,
     })
 }
 
-/// Share of deals in which two lists of a deck open on the same seven
-/// cards, over `pairs` seeds with the deck in each seat.
-fn same_opening(pool: &Arc<CardPool>, a: &[CardRef], b: &[CardRef], opp: &[CardRef], first: u64, pairs: u32) -> f64 {
+/// Share of game-1 deals in which two lists of a deck open on the same
+/// seven cards, over the first `pairs` seed pairs.
+fn same_opening(pool: &Arc<CardPool>, a: &[CardRef], b: &[CardRef], opp: &[CardRef], first: u64, pairs: u32, bo3: bool) -> f64 {
     let seven = |deck: &[CardRef], seat: usize, seed: u64| {
         let decks = if seat == 0 { vec![deck.to_vec(), opp.to_vec()] } else { vec![opp.to_vec(), deck.to_vec()] };
         let engine = Engine::new(pool.clone(), &GameConfig { decks, starting_life: 20, seed, logging: false, ..GameConfig::default() });
@@ -206,13 +241,18 @@ fn same_opening(pool: &Arc<CardPool>, a: &[CardRef], b: &[CardRef], opp: &[CardR
         hand.sort();
         hand
     };
-    let mut same = 0u32;
+    let (mut same, mut deals) = (0u32, 0u32);
     for i in 0..u64::from(pairs) {
-        for seat in 0..2 {
-            same += u32::from(seven(a, seat, first + i) == seven(b, seat, first + i));
+        // A game-1 pair deals the list once in each seat. Both matches of a
+        // pair deal game 1 the same way: the list in seat 0 on the game's
+        // seed, whoever plays first.
+        let seats: &[(usize, u64)] = if bo3 { &[(0, antikythera_match::game_seed(first + i, 1))] } else { &[(0, first + i), (1, first + i)] };
+        for (seat, seed) in seats {
+            same += u32::from(seven(a, *seat, *seed) == seven(b, *seat, *seed));
+            deals += 1;
         }
     }
-    f64::from(same) / f64::from(2 * pairs.max(1))
+    f64::from(same) / f64::from(deals.max(1))
 }
 
 pub struct Options<'a> {
@@ -247,10 +287,6 @@ pub struct Report {
     pub overall: Vec<Overall>,
     pub caveats: Vec<String>,
     pub seconds: f64,
-    /// Every list and opponent as it was laid out (name, list file text),
-    /// for `--lists-out`.
-    #[serde(skip)]
-    pub laid: Vec<(String, String)>,
 }
 
 #[derive(Serialize)]
@@ -265,7 +301,13 @@ pub struct ListMeta {
     pub swaps: String,
     /// Sideboard cards taken from and added to the base's.
     pub side_swaps: String,
+    /// Cards the list adds or cuts that the card check has not verified
+    /// (with `--trust`).
+    pub unverified: Vec<String>,
     pub list: String,
+    /// The list as it was played in game 1, a layout file: one card a line
+    /// in library order (`--lists-out` writes it).
+    pub layout: String,
 }
 
 #[derive(Serialize)]
@@ -273,7 +315,12 @@ pub struct Versus {
     pub opponent: String,
     pub hash: String,
     pub base_seed: u64,
+    pub list: String,
+    /// The opponent as it was played in game 1 (a layout file).
+    pub layout: String,
     pub lists: Vec<ListResult>,
+    /// What the single studies say that the lines above don't.
+    pub notes: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -293,6 +340,9 @@ pub struct ListResult {
     /// What the list does after game 1 (best of three).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sideboards: Option<String>,
+    /// What the opponent does against this list after game 1.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub opponent_sideboards: Option<String>,
     /// The list's score in each seed pair (the mean of its two games or
     /// matches; null without a result), in seed order.
     pub scores: Vec<Option<f64>>,
@@ -319,10 +369,29 @@ fn align_plans(pool: &CardPool, plans: &mut [Plan]) {
     }
 }
 
-/// The lists laid out slot by slot, and what each changes. `lists[0]` is
-/// the base.
-pub fn lay(pool: &CardPool, lists: &[DeckIn]) -> Result<(Vec<DeckIn>, Vec<ListMeta>), String> {
+/// What can't be compared, said before anything is played or printed.
+pub fn check(pool: &CardPool, lists: &[DeckIn], opponents: &[DeckIn], seed: u64, pairs: u32) -> Result<(), String> {
     let base = lists.first().ok_or("compare: no lists")?;
+    if pairs < 2 {
+        return Err("compare needs at least 2 seed pairs: a difference has no range from fewer".to_string());
+    }
+    // Opponents on the same seeds would play the same deals, and the row
+    // over all opponents would count them as separate evidence.
+    let firsts: Vec<u64> = opponents.iter().map(|opp| first_seed(seed, pool, opp)).collect();
+    for (i, a) in opponents.iter().enumerate() {
+        if let Some(j) = (0..i).find(|j| firsts[*j].abs_diff(firsts[i]) < u64::from(pairs)) {
+            return Err(format!(
+                "{} and {} would play on the same seeds (seeds come from an opponent's main deck): leave one out, or run it on its own",
+                opponents[j].name, a.name
+            ));
+        }
+    }
+    // Results and written lists go by name.
+    let mut names: Vec<&str> = lists.iter().chain(opponents).map(|d| d.name.as_str()).collect();
+    names.sort_unstable();
+    if let Some(w) = names.windows(2).find(|w| w[0] == w[1]) {
+        return Err(format!("two of the lists and opponents are named {}: give each file a name of its own", w[0]));
+    }
     for l in &lists[1..] {
         if l.main.len() != base.main.len() {
             return Err(format!(
@@ -334,48 +403,109 @@ pub fn lay(pool: &CardPool, lists: &[DeckIn]) -> Result<(Vec<DeckIn>, Vec<ListMe
             ));
         }
     }
+    Ok(())
+}
+
+/// The lists laid out slot by slot, and what each changes. `lists[0]` is
+/// the base.
+pub fn lay(pool: &CardPool, lists: &[DeckIn], trust: &Trust) -> Result<(Vec<DeckIn>, Vec<ListMeta>), String> {
+    check(pool, lists, &[], 0, 2)?;
+    let base = &lists[0];
     let mains = align(pool, &lists.iter().map(|l| l.main.as_slice()).collect::<Vec<_>>());
     let laid: Vec<DeckIn> = lists.iter().zip(mains).map(|(l, main)| l.laid_out(pool, main)).collect();
     let metas = lists
         .iter()
         .zip(&laid)
-        .map(|(l, d)| ListMeta {
-            name: l.name.clone(),
-            hash: l.hash.clone(),
-            slots: d.main.len(),
-            changed_slots: changed(&laid[0].main, &d.main),
-            swaps: swaps(pool, &base.main, &l.main),
-            side_swaps: swaps(pool, &base.md.sideboard, &l.md.sideboard),
-            list: l.text.clone(),
+        .map(|(l, d)| {
+            let moved = |a: &[CardRef], b: &[CardRef]| -> Vec<String> {
+                let (x, y) = (counts(pool, a), counts(pool, b));
+                x.keys().chain(y.keys()).filter(|k| x.get(*k) != y.get(*k)).map(|k| k.0.clone()).collect()
+            };
+            let mut touched = moved(&base.main, &l.main);
+            touched.extend(moved(&base.md.sideboard, &l.md.sideboard));
+            touched.sort();
+            touched.dedup();
+            ListMeta {
+                name: l.name.clone(),
+                hash: l.hash.clone(),
+                slots: d.main.len(),
+                changed_slots: changed(&laid[0].main, &d.main),
+                swaps: swaps(pool, &base.main, &l.main),
+                side_swaps: swaps(pool, &base.md.sideboard, &l.md.sideboard),
+                unverified: if trust.is_empty() { Vec::new() } else { trust.below_verified(&touched).into_iter().map(|c| c.name).collect() },
+                list: l.text.clone(),
+                layout: d.layout_text(pool),
+            }
         })
         .collect();
     Ok((laid, metas))
+}
+
+/// A sideboard plan by its cards: the summary of a study counts them, and
+/// two plans of the same size are not the same plan.
+fn plan_text(p: &Plan) -> String {
+    let cards = |c: &board::Config| {
+        let part = |sign: char, cs: &[(String, u32)]| cs.iter().map(|(name, n)| format!("{sign}{n} {name}")).collect::<Vec<_>>();
+        let all = [part('+', &c.ins), part('-', &c.outs)].concat();
+        if all.is_empty() { "no changes".to_string() } else { all.join(", ") }
+    };
+    let label = |c: &board::Config| match (p.source, &p.guide) {
+        ("guide", Some(g)) => format!("guide {}, {}", g.deck, c.branch),
+        _ => c.branch.clone(),
+    };
+    let (play, draw) = (cards(&p.play), cards(&p.draw));
+    if p.source == "none" {
+        "no sideboarding".to_string()
+    } else if play == draw && p.play.branch == p.draw.branch {
+        format!("{}: {play}", label(&p.play))
+    } else {
+        format!("on the play {}: {play}; on the draw {}: {draw}", label(&p.play), label(&p.draw))
+    }
+}
+
+/// What the studies of one opponent say beyond the lines `describe` prints,
+/// each said once with the lists it holds for.
+fn notes(studies: &[Study], names: &[&str]) -> Vec<String> {
+    let mut by_text: Vec<(String, Vec<&str>)> = Vec::new();
+    for (s, name) in studies.iter().zip(names) {
+        for c in &s.caveats {
+            // Said by the report itself, or by the lines of each list.
+            if c == study::PILOT_CAVEAT
+                || c.starts_with("Game 1 only")
+                || c.starts_with("Sideboarding: ")
+                || c.starts_with("No card-correctness results loaded")
+                || c.contains("ended without a result")
+            {
+                continue;
+            }
+            match by_text.iter_mut().find(|(t, _)| t == c) {
+                Some((_, who)) => who.push(name),
+                None => by_text.push((c.clone(), vec![name])),
+            }
+        }
+    }
+    by_text.into_iter().map(|(c, who)| if who.len() == studies.len() { c } else { format!("{}: {c}", who.join(", ")) }).collect()
 }
 
 /// Play every list against every opponent on the same seeds. `lists[0]` is
 /// the base. `each` is called with every opponent's results as they come.
 pub fn run(pool: &Arc<CardPool>, lists: &[DeckIn], opponents: &[DeckIn], o: &Options, mut each: impl FnMut(&Versus)) -> Result<Report, String> {
     let start = Instant::now();
-    // Results and written lists go by name.
-    let mut names: Vec<&str> = lists.iter().chain(opponents).map(|d| d.name.as_str()).collect();
-    names.sort_unstable();
-    if let Some(w) = names.windows(2).find(|w| w[0] == w[1]) {
-        return Err(format!("two of the lists and opponents are named {}: give each file a name of its own", w[0]));
-    }
-    let (laid, metas) = lay(pool, lists)?;
+    check(pool, lists, opponents, o.seed, o.pairs)?;
+    let (laid, metas) = lay(pool, lists, o.trust)?;
+    let firsts: Vec<u64> = opponents.iter().map(|opp| first_seed(o.seed, pool, opp)).collect();
+    let names: Vec<&str> = lists.iter().map(|l| l.name.as_str()).collect();
+    // Plans are worked out from each list by name, whatever the layout.
+    let canon: Vec<DeckIn> = lists.iter().map(|l| by_name(pool, l)).collect();
 
     let mut versus = Vec::new();
-    let mut written: Vec<(String, String)> = laid.iter().map(|d| (d.name.clone(), list_text(pool, d))).collect();
-    for opp in opponents {
-        let opp_laid = opp.laid_out(pool, align(pool, &[opp.main.as_slice()]).remove(0));
-        written.push((opp_laid.name.clone(), list_text(pool, &opp_laid)));
-        let first = first_seed(o.seed, pool, opp);
+    for (opp, first) in opponents.iter().zip(firsts) {
+        let opp_laid = by_name(pool, opp);
         let studies: Vec<Study> = if o.bo3 {
-            // Plans come from the lists as written; only their decks are
-            // laid out again, ours across the lists and the opponent's
-            // across its answers to them.
-            let mut ours: Vec<Plan> = lists.iter().map(|l| board::plan(pool, o.library, o.mode, o.core_outs, l, opp)).collect();
-            let mut theirs: Vec<Plan> = lists.iter().map(|l| board::plan(pool, o.library, o.mode, o.core_outs, opp, l)).collect();
+            // Only the decks of the plans are laid out again, ours across
+            // the lists and the opponent's across its answers to them.
+            let mut ours: Vec<Plan> = canon.iter().map(|l| board::plan(pool, o.library, o.mode, o.core_outs, l, &opp_laid)).collect();
+            let mut theirs: Vec<Plan> = canon.iter().map(|l| board::plan(pool, o.library, o.mode, o.core_outs, &opp_laid, l)).collect();
             align_plans(pool, &mut ours);
             align_plans(pool, &mut theirs);
             laid.iter()
@@ -393,7 +523,7 @@ pub fn run(pool: &Arc<CardPool>, lists: &[DeckIn], opponents: &[DeckIn], o: &Opt
                 })
                 .collect()
         };
-        let results = studies
+        let results: Vec<ListResult> = studies
             .iter()
             .zip(&laid)
             .enumerate()
@@ -408,13 +538,34 @@ pub fn run(pool: &Arc<CardPool>, lists: &[DeckIn], opponents: &[DeckIn], o: &Opt
                     unresolved: s.unresolved.total(),
                     pairing_worth: delta.as_ref().and_then(Delta::worth),
                     delta,
-                    same_opening: (k > 0).then(|| same_opening(pool, &laid[0].main, &d.main, &opp_laid.main, first, o.pairs.min(500))),
-                    sideboards: s.a.board.as_ref().map(|b| b.summary.clone()),
+                    same_opening: (k > 0).then(|| same_opening(pool, &laid[0].main, &d.main, &opp_laid.main, first, o.pairs.min(500), o.bo3)),
+                    sideboards: s.a.board.as_ref().map(|b| plan_text(&b.plan)),
+                    opponent_sideboards: s.b.board.as_ref().map(|b| plan_text(&b.plan)),
                     scores: s.by_pair.clone(),
                 }
             })
             .collect();
-        let v = Versus { opponent: opp.name.clone(), hash: opp.hash.clone(), base_seed: first, lists: results };
+        let mut notes = notes(&studies, &names);
+        // A variant's difference from the base is the cards only when both
+        // sides of the table board the same way against both.
+        let kind = |s: &Study| s.a.board.as_ref().map_or("none", |b| b.plan.source);
+        if studies.iter().any(|s| kind(s) != kind(&studies[0])) {
+            let kinds: Vec<String> = studies.iter().zip(&names).map(|(s, n)| format!("{n} {}", kind(s))).collect();
+            notes.push(format!(
+                "The lists don't take their sideboard plans from the same kind of source ({}). A guide belongs to one registered 75; a list without one gets the default plan, and the difference includes that.",
+                kinds.join(", ")
+            ));
+        }
+        let other: Vec<&str> = results.iter().skip(1).filter(|l| l.opponent_sideboards != results[0].opponent_sideboards).map(|l| l.name.as_str()).collect();
+        if !other.is_empty() {
+            notes.push(format!(
+                "{} sideboards differently against {} than against {}: their difference from it includes the opponent's change of plan.",
+                opp.name,
+                other.join(", "),
+                names[0]
+            ));
+        }
+        let v = Versus { opponent: opp.name.clone(), hash: opp.hash.clone(), base_seed: first, list: opp.text.clone(), layout: opp_laid.layout_text(pool), lists: results, notes };
         each(&v);
         versus.push(v);
     }
@@ -427,7 +578,9 @@ pub fn run(pool: &Arc<CardPool>, lists: &[DeckIn], opponents: &[DeckIn], o: &Opt
                     let n = ds.len() as f64;
                     let mean = ds.iter().map(|d| d.mean).sum::<f64>() / n;
                     let se = ds.iter().map(|d| d.se * d.se).sum::<f64>().sqrt() / n;
-                    Overall { name: lists[k].name.clone(), mean, se, lo: mean - 1.96 * se, hi: mean + 1.96 * se }
+                    // The fewest pairs any opponent gave decide the width.
+                    let t = t95(ds.iter().map(|d| d.pairs as usize).min().unwrap_or(1) - 1);
+                    Overall { name: lists[k].name.clone(), mean, se, lo: mean - t * se, hi: mean + t * se }
                 })
             })
             .collect()
@@ -441,12 +594,20 @@ pub fn run(pool: &Arc<CardPool>, lists: &[DeckIn], opponents: &[DeckIn], o: &Opt
     ];
     if lists.len() > 2 {
         caveats.push(format!(
-            "{} variants were tried, so the best of them looks better than it is. Play the one you would pick again with another --seed before believing it.",
+            "{} variants were tried, so the best of them looks better than it is. Play the one you would pick again with another --seed (any other number gives other deals) before believing it.",
             lists.len() - 1
         ));
     }
     if !o.bo3 {
         caveats.push("Game 1 only: no sideboards and no match points.".to_string());
+    }
+    if o.trust.is_empty() {
+        caveats.push("No card-correctness results loaded (--trust): whether the engine plays the swapped cards right is unchecked.".to_string());
+    } else {
+        let all: Vec<&str> = metas.iter().flat_map(|m| m.unverified.iter().map(String::as_str)).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+        if !all.is_empty() {
+            caveats.push(format!("Not verified by the card check among the cards the lists differ in: {}.", all.join(", ")));
+        }
     }
     Ok(Report {
         tool: "hillsim compare",
@@ -464,7 +625,6 @@ pub fn run(pool: &Arc<CardPool>, lists: &[DeckIn], opponents: &[DeckIn], o: &Opt
         overall,
         caveats,
         seconds: start.elapsed().as_secs_f64(),
-        laid: written,
     })
 }
 
@@ -483,7 +643,8 @@ pub fn describe_lists(lists: &[ListMeta], o: &Options) -> String {
         let main = if l.swaps.is_empty() { "the same main deck".to_string() } else { format!("{} ({} of {} slots differ)", l.swaps, l.changed_slots, l.slots) };
         // Game 1 never sees a sideboard.
         let side = if l.side_swaps.is_empty() || !o.bo3 { String::new() } else { format!("; sideboard {}", l.side_swaps) };
-        out.push_str(&format!("\n  {}: {main}{side}", l.name));
+        let unchecked = if l.unverified.is_empty() { String::new() } else { format!("; not verified: {}", l.unverified.join(", ")) };
+        out.push_str(&format!("\n  {}: {main}{side}{unchecked}", l.name));
     }
     out
 }
@@ -498,6 +659,13 @@ pub fn describe(v: &Versus, unit: &str) -> String {
         let more = match &l.delta {
             None if l.same_opening.is_none() => format!(" [{:.1}-{:.1}] of {} {what}", l.win_rate.lo * 100.0, l.win_rate.hi * 100.0, 2 * l.scores.iter().flatten().count()),
             None => "  no difference to give: too few seed pairs with a result".to_string(),
+            // No pair differs: the lists played the same, which is no
+            // measurement of a difference of nothing.
+            Some(d) if d.se == 0.0 => format!(
+                "  the same result as the base in all {} pairs{}",
+                d.pairs,
+                l.same_opening.map_or(String::new(), |s| format!("; same opening seven in {:.0}% of game-1 deals", s * 100.0)),
+            ),
             Some(d) => format!(
                 "  {:+.1} points [{:+.1}, {:+.1}] over {} pairs; same result in {:.0}% of them{}{}",
                 d.mean * 100.0,
@@ -505,8 +673,8 @@ pub fn describe(v: &Versus, unit: &str) -> String {
                 d.hi * 100.0,
                 d.pairs,
                 d.same * 100.0,
-                l.same_opening.map_or(String::new(), |s| format!(", same opening seven in {:.0}% of deals", s * 100.0)),
-                l.pairing_worth.map_or(String::new(), |w| format!("; as precise as {w:.1} times the games unpaired")),
+                l.same_opening.map_or(String::new(), |s| format!(", same opening seven in {:.0}% of game-1 deals", s * 100.0)),
+                l.pairing_worth.map_or(String::new(), |w| format!("; as precise as {w:.1} times the {what} unpaired")),
             ),
         };
         out.push_str(&format!("\n  {rate}{more}"));
@@ -519,6 +687,17 @@ pub fn describe(v: &Versus, unit: &str) -> String {
         if let Some(s) = &l.sideboards {
             out.push_str(&format!("\n  {:<width$}  sideboards: {s}", ""));
         }
+        if l.opponent_sideboards != v.lists[0].opponent_sideboards
+            && let Some(s) = &l.opponent_sideboards
+        {
+            out.push_str(&format!("\n  {:<width$}  {} against it: {s}", "", v.opponent));
+        }
+    }
+    if let Some(s) = &v.lists[0].opponent_sideboards {
+        out.push_str(&format!("\n  {} sideboards against {}: {s}", v.opponent, v.lists[0].name));
+    }
+    for n in &v.notes {
+        out.push_str(&format!("\n  note: {n}"));
     }
     out
 }
@@ -565,9 +744,13 @@ mod tests {
         format!("{}\n\n{side}", lines.join("\n"))
     }
 
+    /// The same list with the lines of its main deck and of its sideboard
+    /// in the opposite order.
     fn reversed(list: &str) -> String {
         let (main, side) = list.split_once("\n\n").unwrap();
-        format!("{}\n\n{side}", main.lines().rev().collect::<Vec<_>>().join("\n"))
+        let (head, cards): (Vec<&str>, Vec<&str>) = side.lines().partition(|l| !l.chars().next().is_some_and(|c| c.is_ascii_digit()));
+        let back = |ls: Vec<&str>| ls.into_iter().rev().collect::<Vec<_>>().join("\n");
+        format!("{}\n\n{}\n{}", back(main.lines().collect()), head.join("\n"), back(cards))
     }
 
     fn options<'a>(library: &'a Library, trust: &'a Trust, pairs: u32) -> Options<'a> {
@@ -604,6 +787,16 @@ mod tests {
         assert_eq!(changed(&three[0], &three[1]), 1);
         assert_eq!(changed(&three[0], &three[2]), 2);
         assert_eq!(counts(&pool, &three[2]), counts(&pool, &w.main));
+
+        // Lists of another size (a plan that brings in more than it takes
+        // out) are lined up with each other.
+        let more = |d: &DeckIn| d.main.iter().copied().chain(std::iter::once(d.md.sideboard[0])).collect::<Vec<_>>();
+        let (bigger, bigger_v) = (more(&b), more(&v));
+        let mixed = align(&pool, &[&b.main, &bigger, &v.main, &bigger_v]);
+        assert_eq!((mixed[0].len(), mixed[1].len()), (60, 61));
+        assert_eq!(changed(&mixed[0], &mixed[2]), 1);
+        assert_eq!(changed(&mixed[1], &mixed[3]), 1);
+        assert_eq!(counts(&pool, &mixed[3]), counts(&pool, &bigger_v));
     }
 
     #[test]
@@ -624,6 +817,12 @@ mod tests {
         // Equal lists: nothing to divide by.
         let z = delta(&s(&[0.0, 1.0, 0.5]), &s(&[0.0, 1.0, 0.5])).unwrap();
         assert!(z.mean == 0.0 && z.se == 0.0 && z.worth().is_none());
+        // Four pairs have three degrees of freedom: the range is 3.182
+        // standard errors each way, not 1.96.
+        assert!((d.hi - d.mean - 3.182 * d.se).abs() < 1e-12, "{d:?}");
+        assert!((t95(399) - 1.966).abs() < 0.001 && (t95(60) - 2.000).abs() < 0.003 && t95(100_000) < 1.9601);
+        // One pair is no measurement.
+        assert!(delta(&s(&[0.5]), &s(&[1.0])).is_none());
     }
 
     /// The same cards under another name and in another order play the
@@ -644,6 +843,13 @@ mod tests {
         let (fb, fv) = (&first.opponents[0].lists[0], &first.opponents[0].lists[1]);
         assert!(fb.replay_check.starts_with("ok") && fv.replay_check.starts_with("ok"));
         assert_eq!(first.lists[1].changed_slots, 1);
+        // What a person reads.
+        let head = describe_lists(&first.lists, &o);
+        assert!(head.contains("base (base) with 1 variant") && head.contains("variant: -1 Consult the Star Charts, +1 Beza, the Bounding Spring (1 of 60 slots differ)"), "{head}");
+        let lines = describe(&first.opponents[0], "game1");
+        assert!(lines.starts_with("vs green (seeds from ") && lines.contains(&format!("of {} games", 2 * pairs)), "{lines}");
+        assert!(lines.contains(" points [") || lines.contains("the same result as the base in all"), "{lines}");
+        assert!(first.caveats.iter().any(|c| c.contains("--trust")), "{:?}", first.caveats);
         // One slot of sixty: most deals open on the same seven.
         assert!(fv.same_opening.unwrap() > 0.7, "{:?}", fv.same_opening);
 
@@ -656,6 +862,7 @@ mod tests {
         assert_eq!(first.opponents[0].base_seed, second.opponents[0].base_seed);
         assert_eq!((&fb.digest, &fv.digest), (&sb.digest, &sv.digest));
         assert_eq!((&fb.scores, &fv.scores), (&sb.scores, &sv.scores));
+        assert_eq!((&fb.study, &fv.study), (&sb.study, &sv.study));
 
         // The variant as the base.
         let turned = run(&pool, &[v.clone(), b.clone()], &opp, &o, |_| {}).unwrap();
@@ -685,16 +892,85 @@ mod tests {
         let r = run(&pool, &lists, &opp, &o, |_| {}).unwrap();
         let ls = &r.opponents[0].lists;
         assert_eq!(r.unit, "bo3");
-        assert_eq!(ls[0].digest, ls[1].digest);
+        assert_eq!((&ls[0].digest, &ls[0].study), (&ls[1].digest, &ls[1].study));
         assert_eq!(ls[1].delta.as_ref().map(|d| (d.mean, d.se)), Some((0.0, 0.0)));
-        assert!(ls[2].delta.is_some() && ls[2].sideboards.is_some());
+        assert!(ls[2].delta.is_some() && ls[2].sideboards.is_some() && ls[2].opponent_sideboards.is_some());
+        let lines = describe(&r.opponents[0], "bo3");
+        assert!(lines.contains("sideboards: ") && lines.contains("green sideboards against base: "), "{lines}");
+
+        // The decks after sideboarding are lined up like the main decks: a
+        // variant's differ from the base's in the cards they differ in and
+        // in no other slot.
+        for (us, them) in [(true, false), (false, true)] {
+            let mut plans: Vec<Plan> = lists
+                .iter()
+                .map(|l| if us { board::plan(&pool, &library, o.mode, o.core_outs, l, &opp[0]) } else { board::plan(&pool, &library, o.mode, o.core_outs, &opp[0], l) })
+                .collect();
+            let before = plans.clone();
+            align_plans(&pool, &mut plans);
+            for on_play in [true, false] {
+                let main = |p: &Plan| p.for_side(on_play).deck.main.clone();
+                for (p, q) in plans.iter().zip(&before) {
+                    assert_eq!(counts(&pool, &main(p)), counts(&pool, &main(q)), "us {us} them {them}");
+                }
+                let (b, v) = (main(&plans[0]), main(&plans[2]));
+                if b.len() == v.len() {
+                    let (cb, cv) = (counts(&pool, &b), counts(&pool, &v));
+                    let cards_apart: usize = cv.iter().map(|(k, n)| n.saturating_sub(cb.get(k).copied().unwrap_or(0))).sum();
+                    assert_eq!(changed(&b, &v), cards_apart);
+                }
+                assert_eq!(main(&plans[0]), main(&plans[1]));
+            }
+        }
+    }
+
+    /// Two opponents play on seeds of their own and both count in the row
+    /// over all of them; opponents that would share seeds are refused.
+    #[test]
+    fn opponents_have_seeds_of_their_own() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let (library, trust) = (Library::load(&[]).unwrap(), Trust::default());
+        let pairs = if cfg!(debug_assertions) { 3 } else { 12 };
+        let o = options(&library, &trust, pairs);
+        let base = text("4c-control");
+        let lists = [deck(&pool, "base", &base), deck(&pool, "variant", &one_swap(&base))];
+        let green = text("mono-green-landfall");
+        let opps = [deck(&pool, "green", &green), deck(&pool, "prowess", &text("izzet-prowess"))];
+        let r = run(&pool, &lists, &opps, &o, |_| {}).unwrap();
+        let (x, y) = (&r.opponents[0], &r.opponents[1]);
+        assert!(x.base_seed.abs_diff(y.base_seed) > 1 << 20 && x.base_seed < 1 << 47 && y.base_seed < 1 << 47);
+        // Each opponent's layout reads back as the deck that was played.
+        assert_eq!(deck(&pool, "g", &x.layout).main, by_name(&pool, &opps[0]).main);
+        match (&x.lists[1].delta, &y.lists[1].delta) {
+            (Some(d), Some(e)) => {
+                let all = &r.overall[0];
+                assert_eq!(all.name, "variant");
+                assert!((all.mean - (d.mean + e.mean) / 2.0).abs() < 1e-12);
+                assert!((all.se - (d.se * d.se + e.se * e.se).sqrt() / 2.0).abs() < 1e-12);
+                assert!(describe_overall(&r).starts_with("all 2 opponents"));
+            }
+            _ => assert!(r.overall.is_empty()),
+        }
+
+        // Another run seed is other deals, not these moved by one.
+        let o2 = Options { seed: o.seed + 1, ..options(&library, &trust, pairs) };
+        assert!(first_seed(o.seed, &pool, &opps[0]).abs_diff(first_seed(o2.seed, &pool, &opps[0])) > 1 << 20);
+
+        // The same main deck under another name and with another sideboard
+        // is the same opponent on the same seeds.
+        let (main, side) = green.split_once("\n\n").unwrap();
+        let fewer = side.lines().filter(|l| !l.starts_with('1')).collect::<Vec<_>>().join("\n");
+        let again = [deck(&pool, "green", &green), deck(&pool, "green-again", &format!("{main}\n\n{fewer}"))];
+        assert_ne!(again[0].hash, again[1].hash);
+        let e = run(&pool, &lists, &again, &o, |_| {}).err().unwrap();
+        assert!(e.contains("green and green-again would play on the same seeds"), "{e}");
     }
 
     #[test]
     fn lists_that_cannot_be_compared_are_refused() {
         let pool = Arc::new(antikythera_dsl::builtin_pool());
         let (library, trust) = (Library::load(&[]).unwrap(), Trust::default());
-        let o = options(&library, &trust, 1);
+        let o = options(&library, &trust, 2);
         let base = text("4c-control");
         let opp = [deck(&pool, "green", &text("mono-green-landfall"))];
         let b = deck(&pool, "base", &base);
@@ -705,6 +981,43 @@ mod tests {
         assert!(e.contains("different sizes"), "{e}");
         let e = run(&pool, &[b.clone(), deck(&pool, "base", &one_swap(&base))], &opp, &o, |_| {}).err().unwrap();
         assert!(e.contains("named base"), "{e}");
+        // A difference needs two seed pairs.
+        for pairs in [0, 1] {
+            let e = run(&pool, &[b.clone(), deck(&pool, "v", &one_swap(&base))], &opp, &options(&library, &trust, pairs), |_| {}).err().unwrap();
+            assert!(e.contains("at least 2 seed pairs"), "{e}");
+        }
+    }
+
+    /// A list written by `--lists-out` reads back slot for slot and plays
+    /// the games the comparison played, also where the copies of a card
+    /// are apart (an ordinary list file can't say that).
+    #[test]
+    fn written_layouts_play_the_same_games() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let (library, trust) = (Library::load(&[]).unwrap(), Trust::default());
+        let pairs = if cfg!(debug_assertions) { 3 } else { 12 };
+        let o = options(&library, &trust, pairs);
+        let base = text("4c-control");
+        let lists = [deck(&pool, "base", &base), deck(&pool, "one", &one_swap(&base)), deck(&pool, "two", &one_swap(&one_swap(&base)))];
+        let opp = [deck(&pool, "green", &text("mono-green-landfall"))];
+        let r = run(&pool, &lists, &opp, &o, |_| {}).unwrap();
+        let (laid, _) = lay(&pool, &lists, &trust).unwrap();
+        let v = &r.opponents[0];
+        let them = deck(&pool, "green", &v.layout);
+        let mut apart = 0;
+        for ((meta, d), played) in r.lists.iter().zip(&laid).zip(&v.lists) {
+            assert!(meta.layout.starts_with(study::LAYOUT_MARK));
+            let back = deck(&pool, &meta.name, &meta.layout);
+            assert_eq!((&back.main, &back.md.main, &back.md.sideboard, &back.order, &back.hash), (&d.main, &d.md.main, &d.md.sideboard, &d.order, &d.hash), "{}", meta.name);
+            // The same lines without the mark are an ordinary list: the
+            // same cards, the copies of each card together.
+            let plain = deck(&pool, &meta.name, &meta.layout.replace(study::LAYOUT_MARK, ""));
+            assert_eq!(plain.hash, d.hash);
+            apart += usize::from(plain.main != d.main);
+            let again = study::run_matchup(&pool, &Side { deck: &back, pilot: o.pilot }, &Side { deck: &them, pilot: o.vs_pilot }, v.base_seed, pairs, &trust);
+            assert_eq!((&again.digest, &again.id, &again.by_pair), (&played.digest, &played.study, &played.scores), "{}", meta.name);
+        }
+        assert!(apart >= 2, "the layouts should have copies of a card apart: {apart}");
     }
 
     /// The order of a list is part of what a study played.
@@ -722,7 +1035,7 @@ mod tests {
         let lay = |d: &DeckIn| d.laid_out(&pool, align(&pool, &[d.main.as_slice()]).remove(0));
         assert_eq!(id(&lay(&a)), id(&lay(&b)));
         // And a laid-out list written to a file reads back as it was.
-        let back = deck(&pool, "x", &list_text(&pool, &lay(&a)));
+        let back = deck(&pool, "x", &lay(&a).layout_text(&pool));
         assert_eq!((&back.main, &back.md.main, &back.order), (&lay(&a).main, &lay(&a).md.main, &lay(&a).order));
         assert_eq!(first_seed(1, &pool, &a), first_seed(1, &pool, &b));
         assert_ne!(first_seed(1, &pool, &a), first_seed(1, &pool, &g));

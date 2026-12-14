@@ -276,6 +276,25 @@ mod tests {
     use super::*;
     use crate::search::{SKIP_ATTACKS, SKIP_BLOCKS, SKIP_INNER, SKIP_LANDS, SKIP_PRIORITY};
 
+    /// A pilot is refused before any game when its name is unknown or its
+    /// weights don't read: it would play by the hand-set evaluation under
+    /// the file's name.
+    #[test]
+    fn a_pilot_that_cannot_play_as_named_is_refused() {
+        let pool = antikythera_dsl::builtin_pool();
+        for ok in ["skilled", "skilled-fast", "pilot", "greedy"] {
+            assert_eq!(check(ok, &pool), Ok(()), "{ok}");
+        }
+        assert!(check("skilful", &pool).unwrap_err().contains("unknown pilot"));
+        let missing = check("skilled@/no/such/weights.txt", &pool).unwrap_err();
+        assert!(missing.contains("/no/such/weights.txt"), "{missing}");
+        let path = std::env::temp_dir().join(format!("hillsim-bad-weights-{}.txt", std::process::id()));
+        std::fs::write(&path, "these are not weights\n").unwrap();
+        let bad = check(&format!("skilled@{}", path.display()), &pool);
+        std::fs::remove_file(&path).unwrap();
+        assert!(bad.is_err(), "{bad:?}");
+    }
+
     #[test]
     fn skilled_names() {
         let plain = skilled("skilled").expect("the default");

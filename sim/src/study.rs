@@ -56,14 +56,70 @@ pub struct DeckIn {
 
 impl DeckIn {
     /// The same deck with its main deck in another order (`compare` lays
-    /// lists out slot by slot).
+    /// lists out slot by slot). The sideboard goes by name: its order
+    /// decides no draw, so it should not tell two studies apart.
     pub fn laid_out(&self, pool: &CardPool, main: Vec<CardRef>) -> DeckIn {
         let mut d = self.clone();
         d.md.main.clone_from(&main);
         d.main = main;
+        d.md.sideboard.sort_by(|x, y| (&pool.get(*x).name, x.0).cmp(&(&pool.get(*y).name, y.0)));
         d.order = order_of(pool, &d.main, &d.md.sideboard);
         d
     }
+
+    /// The deck as a layout file: one card a line in library order under
+    /// `LAYOUT_MARK`. Read back, it is this deck card for card, so `trace`
+    /// and `usage` replay the games it played.
+    pub fn layout_text(&self, pool: &CardPool) -> String {
+        let lines = |cs: &[CardRef]| cs.iter().map(|c| format!("1 {}\n", pool.get(*c).name)).collect::<String>();
+        format!("{LAYOUT_MARK}\n{}\nsideboard\n{}", lines(&self.md.main), lines(&self.md.sideboard))
+    }
+}
+
+/// First line of a layout file. An ordinary list says how many of each
+/// card; its reader adds up lines that name the same card, so the copies of
+/// a card always sit together. A layout file says which card is in which
+/// library slot, and the copies of a card may be apart.
+pub const LAYOUT_MARK: &str = "# hillsim layout: one card a line, in library order";
+
+/// The cards of a layout file slot by slot: main deck, then sideboard.
+/// `refs` are the same list's cards as the ordinary reader resolved them.
+fn slots(text: &str, deck: &antikythera_formats::Deck, refs: [&[CardRef]; 2]) -> Result<[Vec<CardRef>; 2], String> {
+    use antikythera_formats::Deck;
+    use std::collections::HashMap;
+    let by_name = |entries: &[antikythera_formats::Entry], refs: &[CardRef]| -> HashMap<String, CardRef> {
+        let mut at = 0;
+        entries
+            .iter()
+            .map(|e| {
+                let r = refs[at];
+                at += e.count as usize;
+                (e.name.clone(), r)
+            })
+            .collect()
+    };
+    let known = [by_name(&deck.main, refs[0]), by_name(&deck.sideboard, refs[1])];
+    let mut out = [Vec::new(), Vec::new()];
+    let mut section = 0;
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if line.eq_ignore_ascii_case("sideboard") {
+            section = 1;
+            continue;
+        }
+        // One line through the ordinary reader, for the name as it reads it.
+        let one = Deck::parse(line).map_err(|e| e.to_string())?;
+        let [e] = one.main.as_slice() else { return Err(format!("layout file: can't read the line {line:?}")) };
+        let r = known[section].get(&e.name).ok_or_else(|| format!("layout file: can't place {line:?}"))?;
+        out[section].extend(std::iter::repeat_n(*r, e.count as usize));
+    }
+    if out[0].len() != refs[0].len() || out[1].len() != refs[1].len() {
+        return Err("layout file: the slots don't add up to the list".to_string());
+    }
+    Ok(out)
 }
 
 /// Hash of the cards in the order they are played in.
@@ -95,9 +151,15 @@ pub fn deck_from_text(pool: &CardPool, name: &str, text: &str) -> Result<DeckIn,
     let mut names: Vec<String> = deck.main.iter().map(|e| e.name.clone()).collect();
     names.sort();
     names.dedup();
-    let md = antikythera_match::MatchDeck::parse(name, text, pool)?;
+    let mut md = antikythera_match::MatchDeck::parse(name, text, pool)?;
+    let mut main = resolved.main;
+    if text.lines().next().map(str::trim) == Some(LAYOUT_MARK) {
+        let [m, _] = slots(text, &deck, [&main, &resolved.sideboard])?;
+        let [mm, ms] = slots(text, &deck, [&md.main, &md.sideboard])?;
+        (main, md.main, md.sideboard) = (m, mm, ms);
+    }
     let order = order_of(pool, &md.main, &md.sideboard);
-    Ok(DeckIn { name: name.to_string(), md, text: text.to_string(), main: resolved.main, hash, order, names })
+    Ok(DeckIn { name: name.to_string(), md, text: text.to_string(), main, hash, order, names })
 }
 
 pub(crate) fn sha_hex(s: &str) -> String {
@@ -605,6 +667,30 @@ mod tests {
     fn deck(pool: &CardPool, name: &str) -> DeckIn {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../harness/decks").join(name);
         load_deck(pool, &path).unwrap()
+    }
+
+    /// A layout file says which card is in which slot; an ordinary list
+    /// only how many of each.
+    #[test]
+    fn a_layout_file_reads_slot_for_slot() {
+        let pool = antikythera_dsl::builtin_pool();
+        let names = |cs: &[CardRef]| cs.iter().map(|c| pool.get(*c).name.clone()).collect::<Vec<_>>();
+        let lines = "2 Island\n1 Mountain\n1 Island\n2x Mountain\n\nsideboard\n1 Forest\n1 Island\n1 Forest\n";
+        let plain = deck_from_text(&pool, "d", lines).unwrap();
+        assert_eq!(names(&plain.main), ["Island", "Island", "Island", "Mountain", "Mountain", "Mountain"]);
+        let laid = deck_from_text(&pool, "d", &format!("{LAYOUT_MARK}\n{lines}")).unwrap();
+        assert_eq!(names(&laid.main), ["Island", "Island", "Mountain", "Island", "Mountain", "Mountain"]);
+        assert_eq!(names(&laid.md.main), names(&laid.main));
+        assert_eq!(names(&laid.md.sideboard), ["Forest", "Island", "Forest"]);
+        // The same cards, another order: one list, two studies.
+        assert_eq!(plain.hash, laid.hash);
+        assert_ne!(plain.order, laid.order);
+        // Written and read again, it is the same deck.
+        let back = deck_from_text(&pool, "d", &laid.layout_text(&pool)).unwrap();
+        assert_eq!((&back.main, &back.md.sideboard, &back.order), (&laid.main, &laid.md.sideboard, &laid.order));
+        // The mark counts only on the first line.
+        let late = deck_from_text(&pool, "d", &format!("{lines}{LAYOUT_MARK}\n")).unwrap();
+        assert_eq!(late.main, plain.main);
     }
 
     /// The control that found greedy's seat bias, fixed in the fork (run

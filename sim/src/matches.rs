@@ -328,7 +328,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, mode: Mode, plans: 
     }
     let win_rate: Interval = mean_interval(&pair_scores);
     Study {
-        id: study_id(a, b, base_seed, pairs, "bo3", &board_key(mode, plans)),
+        id: study_id(a, b, base_seed, pairs, "bo3", &board_key(pool, mode, plans)),
         a: am,
         b: bm,
         base_seed,
@@ -411,15 +411,23 @@ pub fn run_control(pool: &Arc<CardPool>, side: &Side, plan: Option<&Plan>, base_
     }
 }
 
-/// The plans' part of a study id: empty when nobody sideboards, else the
-/// mode and both plans. The mode is in it because the workspace files a
-/// study under its mode: `--board guides` without a fitting guide plays the
-/// same games as `--board default`, but they are different studies.
-fn board_key(mode: Mode, plans: [Option<&Plan>; 2]) -> String {
+/// The sideboarding part of a study id: nothing when nobody sideboards,
+/// else the mode, both plans and the order of the cards in each plan's
+/// decks. The mode is in it because the workspace files a study under its
+/// mode: `--board guides` without a fitting guide plays the same games as
+/// `--board default`, but they are different studies. The order is in it
+/// because a post-board deck is shuffled by position like any other, and
+/// `compare` lays plans' decks out again across its lists.
+fn board_key(pool: &CardPool, mode: Mode, plans: [Option<&Plan>; 2]) -> String {
     if mode == Mode::None || plans.iter().all(|p| p.is_none_or(|p| p.source == "none")) {
         return String::new();
     }
-    let h = |p: Option<&Plan>| p.map_or("-".to_string(), |p| p.hash.clone());
+    let h = |p: Option<&Plan>| {
+        p.map_or("-".to_string(), |p| {
+            let order = |c: &crate::board::Config| crate::study::order_of(pool, &c.deck.main, &c.deck.sideboard);
+            format!("{} {} {}", p.hash, order(&p.play), order(&p.draw))
+        })
+    };
     format!(" board {} {} {}", mode.label(), h(plans[0]), h(plans[1]))
 }
 
@@ -447,6 +455,25 @@ fn board_caveats(a: &DeckMeta, b: &DeckMeta) -> Vec<String> {
 mod tests {
     use super::*;
     use crate::board::{plan, tests::{library, meta}};
+
+    /// The same plan with its cards in another order is another study: a
+    /// post-board deck is shuffled by position too.
+    #[test]
+    fn the_order_of_a_plans_deck_is_in_the_study_id() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let (c, g) = (meta(&pool, "4c-control"), meta(&pool, "mono-green-landfall"));
+        let lib = crate::board::Library::load(&[]).unwrap();
+        let (pa, pb) = (plan(&pool, &lib, Mode::Default, crate::board::DEFAULT_CORE_OUTS, &c, &g), plan(&pool, &lib, Mode::Default, crate::board::DEFAULT_CORE_OUTS, &g, &c));
+        assert_eq!(pa.source, "default");
+        let key = |p: &Plan| board_key(&pool, Mode::Default, [Some(p), Some(&pb)]);
+        let mut turned = pa.clone();
+        turned.draw.deck.main.reverse();
+        assert_eq!(turned.hash, pa.hash);
+        assert_ne!(key(&turned), key(&pa));
+        assert_eq!(key(&pa.clone()), key(&pa));
+        // Nobody sideboards: nothing to add to the id.
+        assert_eq!(board_key(&pool, Mode::None, [Some(&pa), Some(&pb)]), "");
+    }
 
     /// Every post-board game is played with the configuration for the side
     /// the seat ended up on, and the records say which.
