@@ -21,11 +21,13 @@ The images are built by `.github/workflows/phase-images.yml` on every push to `m
      - `PHASE_WORKSPACE_URL` = `http://${{workspace.RAILWAY_PRIVATE_DOMAIN}}:8787` (use the workspace service's name in place of `workspace`)
      - `PHASE_WORKSPACE_TOKEN` = `${{workspace.TEAM_PASSWORD}}`
      - `PHASE_ALLOWED_ORIGIN` = `https://${{phase-web.RAILWAY_PUBLIC_DOMAIN}}`
+     - `PHASE_DECISIONS_DIR` = `/data/decisions` (records every decision in games between people; see [docs/decision-logs.md](../../docs/decision-logs.md))
    - Networking → Generate Domain, port 9374. Health check path `/health`.
 4. Add `phase-web`: New → Docker Image → `ghcr.io/virtu333/phase-web:latest`.
    - Variables:
      - `TEAM_PASSWORD` = `${{workspace.TEAM_PASSWORD}}`
      - `PHASE_MULTIPLAYER_SERVER_URL` = `wss://${{phase-server.RAILWAY_PUBLIC_DOMAIN}}/ws`
+     - `PHASE_RECORDING_NOTICE` = `Games here are recorded for team training data.` (one line on the multiplayer lobby; set it whenever `PHASE_DECISIONS_DIR` is on)
      - `PHASE_WORKSPACE_URL` = `http://${{workspace.RAILWAY_PRIVATE_DOMAIN}}:8787` (same as the server's). Lists the workspace's Standard decks in every player's Phase deck list, as "Name (team)" and "Name (gauntlet)", refreshed each time Phase starts.
    - Networking → Generate Domain, port 8080.
 5. Sign-in through workspace profiles (replaces the basic-auth prompt). On `phase-web`:

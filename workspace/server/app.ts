@@ -22,6 +22,8 @@ export interface AppOptions {
   auth?: Omit<AuthOptions, 'store' | 'teamPassword'>;
   /** Where voice note audio is kept. Voice notes are off without it. */
   voiceDir?: string;
+  /** Where engine decision logs (training data) are kept. Off without it. */
+  decisionsDir?: string;
 }
 
 const now = () => new Date().toISOString();
@@ -31,6 +33,7 @@ async function readJson(c: { req: { json: () => Promise<unknown> } }): Promise<a
 }
 const MODES: SessionMode[] = ['exploration', 'controlled', 'rehearsal', 'ladder'];
 const MAX_AUDIO = 25 * 1024 * 1024;
+const MAX_DECISION_LOG = 64 * 1024 * 1024;
 
 export function deckHash(lists: DeckLists) {
   return createHash('sha256').update(canonicalDeck(lists)).digest('hex');
@@ -40,9 +43,10 @@ class HttpError extends Error { constructor(public status: number, message: stri
 const bad = (msg: string) => new HttpError(400, msg);
 const notFound = (what: string) => new HttpError(404, `${what} not found.`);
 
-export function createApp({ store, cards, teamPassword, auth, voiceDir }: AppOptions) {
+export function createApp({ store, cards, teamPassword, auth, voiceDir, decisionsDir }: AppOptions) {
   const app = new Hono();
   if (voiceDir) mkdirSync(voiceDir, { recursive: true });
+  if (decisionsDir) mkdirSync(decisionsDir, { recursive: true });
 
   app.onError((err, c) => {
     if (err instanceof HttpError || err instanceof AuthError) return c.json({ error: err.message }, err.status as 400);
@@ -451,7 +455,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir }: AppOpt
     if (voiceDir) rmSync(audioPath(n), { force: true });
   }
   /** Read a request body, refusing it once it passes `max` bytes. */
-  const readLimited = async (req: Request, max: number): Promise<Buffer> => {
+  const readLimited = async (req: Request, max: number, tooLong = 'That recording is too long.'): Promise<Buffer> => {
     if (!req.body) return Buffer.alloc(0);
     const parts: Uint8Array[] = [];
     let size = 0;
@@ -460,7 +464,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir }: AppOpt
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > max) { await reader.cancel(); throw new HttpError(413, 'That recording is too long.'); }
+      if (size > max) { await reader.cancel(); throw new HttpError(413, tooLong); }
       parts.push(value);
     }
     return Buffer.concat(parts);
@@ -572,6 +576,68 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir }: AppOpt
         m.games.filter((g) => g.note).map((g) => `G${g.number}: ${g.note}`).join('\n'), sessions.get(m.sessionId)?.title ?? '', m.venue ?? '']);
     }
     return c.body(rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n', 200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="matches.csv"' });
+  });
+
+  // ---------- decision logs (training data) ----------
+  // The Phase server records every decision in team games and sends the gzipped log here when
+  // the match ends, keyed by the same recordId as the match record. Rows for training come from
+  // the engine's exporter (phase-decisions); this keeps the files and pairs them with our notes.
+  type DecisionLog = { id: string; recordId: string; bytes: number; receivedAt: string };
+  // Phase record ids are game code, generation and seed joined by dashes; anything else is refused
+  // rather than rewritten, so two ids can never share a file.
+  const RECORD_ID = /^[A-Za-z0-9_-]{1,200}$/;
+  const decisionPath = (recordId: string) => path.join(decisionsDir!, `${recordId}.jsonl.gz`);
+  const decisionLogId = (recordId: string) => createHash('sha256').update(recordId).digest('hex').slice(0, 32);
+  app.post('/api/ingest/decisions', async (c) => {
+    if (!decisionsDir) throw new HttpError(503, 'Decision logs are not set up on this server.');
+    const recordId = c.req.query('recordId') ?? '';
+    if (!RECORD_ID.test(recordId)) throw bad('recordId is required: letters, digits, - and _ only.');
+    if (Number(c.req.header('content-length') ?? 0) > MAX_DECISION_LOG) throw new HttpError(413, 'That log is too large.');
+    const buf = await readLimited(c.req.raw, MAX_DECISION_LOG, 'That log is too large.');
+    // gzip magic number: the log must arrive compressed.
+    if (buf.length < 2 || buf[0] !== 0x1f || buf[1] !== 0x8b) throw bad('Send the log gzipped.');
+    writeFileSync(decisionPath(recordId), buf);
+    const existing = store.get<DecisionLog>('decisionLogs', decisionLogId(recordId));
+    store.put<DecisionLog>('decisionLogs', { id: decisionLogId(recordId), recordId, bytes: buf.length, receivedAt: now() });
+    return c.json({ recordId, bytes: buf.length }, existing ? 200 : 201);
+  });
+  app.get('/api/decisions/:recordId/log', (c) => {
+    const recordId = c.req.param('recordId');
+    if (!decisionsDir || !RECORD_ID.test(recordId) || !store.get('decisionLogs', decisionLogId(recordId))) throw notFound('Decision log');
+    let buf: Buffer;
+    try { buf = readFileSync(decisionPath(recordId)); } catch { throw notFound('Decision log'); }
+    return c.body(new Uint8Array(buf), 200, { 'content-type': 'application/gzip', 'content-disposition': `attachment; filename="${recordId}.jsonl.gz"` });
+  });
+  /**
+   * One line per decision log with what the team wrote about that match, so training code can
+   * pair decisions with flagged mistakes. Seat 0 in the log is side A of the match.
+   */
+  app.get('/api/export/decisions.jsonl', (c) => {
+    const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
+    const sessions = new Map(store.all<Session>('sessions').map((s) => [s.id, s]));
+    const byRecord = new Map(store.all<Match>('matches').filter((m) => m.engine?.recordId).map((m) => [`${m.engine!.name}:${m.engine!.recordId}`, m]));
+    const deckOf = (versionId?: string) => {
+      const v = versionId ? vs.get(versionId) : undefined;
+      const d = v ? store.get<Deck>('decks', v.deckId) : undefined;
+      return v ? { deck: d?.name, version: v.number, versionId: v.id } : undefined;
+    };
+    const lines = store.all<DecisionLog>('decisionLogs').map((log) => {
+      const m = byRecord.get(`phase-rs:${log.recordId}`);
+      const s = m ? sessions.get(m.sessionId) : undefined;
+      return JSON.stringify({
+        recordId: log.recordId,
+        log: `/api/decisions/${encodeURIComponent(log.recordId)}/log`,
+        bytes: log.bytes,
+        receivedAt: log.receivedAt,
+        match: m ? {
+          id: m.id, date: s?.date ?? m.createdAt.slice(0, 10), session: s?.title, mode: matchMode(m, sessions),
+          seats: [{ player: m.aPlayer, ...deckOf(m.aVersionId) }, { player: m.bPlayer, ...deckOf(m.bVersionId) }],
+          games: m.games.map((g) => ({ number: g.number, onPlay: g.aOnPlay ? 0 : 1, winner: g.winner === 'a' ? 0 : g.winner === 'b' ? 1 : null, lossReason: g.lossReason, note: g.note })),
+          lossReasons: m.lossReasons ?? [], notes: m.notes, tags: m.tags,
+        } : null,
+      });
+    });
+    return c.body(lines.join('\n') + (lines.length ? '\n' : ''), 200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'content-disposition': 'attachment; filename="decisions.jsonl"' });
   });
 
   // ---------- questions ----------

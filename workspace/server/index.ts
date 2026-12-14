@@ -23,7 +23,7 @@ const discord = env('DISCORD_CLIENT_ID') && env('DISCORD_CLIENT_SECRET')
   ? { clientId: env('DISCORD_CLIENT_ID')!, clientSecret: env('DISCORD_CLIENT_SECRET')!, guildId: env('DISCORD_GUILD_ID') }
   : undefined;
 const app = createApp({
-  store, cards, teamPassword: env('TEAM_PASSWORD'), voiceDir: path.join(dataDir, 'voice'),
+  store, cards, teamPassword: env('TEAM_PASSWORD'), voiceDir: path.join(dataDir, 'voice'), decisionsDir: path.join(dataDir, 'decisions'),
   auth: { discord, publicUrl: env('PUBLIC_URL'), gameUrl: env('GAME_URL'), secureCookies: process.env.NODE_ENV === 'production' },
 });
 
