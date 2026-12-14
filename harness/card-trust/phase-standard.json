@@ -4,10 +4,10 @@
   "manifest_id": "standard-meta-2026-12-14",
   "deck_digest": "4dd0b0f0f14891efc3d032d73b97aa65cc14758253e1ddbcb14b13c277cfe3c7",
   "phase_version": "0.145.0",
-  "phase_tree": "61665ee4bb051430621f3b33ebec5a5b920ddf9e",
+  "phase_tree": "31cd2c2506565f1b7f81869baf6fa4ef3af2bc7e",
   "mtgjson_version": "5.3.0+20261213",
-  "card_data_sha256": "7bda0e66d9e83e535de07a565d9e9adfaceeefbf899037fef6c9b8d4c1f1c979",
-  "coverage_data_sha256": "dee04cd0aba922be8bc2fa088d3cdbd83277fbd95d2878090921a3ce3beac903",
+  "card_data_sha256": "40c0de7a338a8f2b2b45890fa88974f9ad84a68806db663a948446026e282129",
+  "coverage_data_sha256": "cd5f37b8866422ddc25e589dbbdd4d0c12d249079eb50314fa21cd222ce909c1",
   "cards": 246,
   "status_counts": {
     "checked": 43,
