@@ -27,7 +27,7 @@ TEAM_PASSWORD=... npm start   # serves the app and API on :8787
 | `TEAM_PASSWORD` | unset | Old shared password. Still works as an API token (`Authorization: Bearer`) for scripts and the game server, and as an invite code. Without it and before the first profile exists, the app is open; only do that on a private machine. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | unset | Turns on "Sign in with Discord". Redirect URL: `<PUBLIC_URL>/api/auth/discord/callback`. |
 | `DISCORD_GUILD_ID` | unset | Members of this Discord server can make a profile without an invite code. |
-| `PUBLIC_URL` | from the request | This site's https origin. Set it so the Discord redirect URL never depends on proxy headers. |
+| `PUBLIC_URL` | from the request | This site's https origin. Needed for the game sign-in; also keeps the Discord redirect URL off proxy headers. |
 | `GAME_URL` | unset | The game client's https origin. Turns on the Play link and the sign-in hand-off to the game. |
 | `PORT` | 8787 | |
 | `DATA_DIR` | `./data` | Where `workspace.sqlite` and `cards.json` live. Back this folder up. |
@@ -40,7 +40,7 @@ Everyone signs in with their own profile: a name and password, Discord, or both.
 
 The profile page shows the player's record. The game client takes its player name and stops from the profile and saves stop changes back to it, so they follow the player between devices.
 
-The game client lives on its own domain, so it can't read this site's cookie. Its nginx asks `/api/auth/check` (through `/api/auth/` on its own domain, proxied here) and sends signed-out visitors to `/api/auth/sso` here, which passes a one-time ticket back. Setup is in `deploy/phase/README.md`.
+The game client lives on its own domain, so it can't read this site's cookie. Its nginx asks `/api/auth/check` (through `/api/auth/` on its own domain, proxied here) and sends signed-out visitors through `/api/auth/sso/start` to `/api/auth/sso` here, which passes back a one-time ticket that only works in the same browser. Setup is in `deploy/phase/README.md`.
 
 ## Host it on Railway
 

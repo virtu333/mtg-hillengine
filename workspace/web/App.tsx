@@ -24,12 +24,14 @@ export function App() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [meta, setMeta] = useState<AuthMeta | null>(null);
   const refresh = useCallback(() => {
-    api<AuthMeta>('/meta').then(setMeta).catch(() => {});
+    // Without meta, assume sign-in is needed rather than show a blank page.
+    api<AuthMeta>('/meta').then(setMeta).catch(() => setMeta({ authRequired: true, discord: false, game: null }));
     api<Me>('/auth/me').then((m) => { setMe(m); setLocked(false); }).catch((e) => { setMe(null); if (!(e instanceof ApiError && e.status === 401)) return; });
   }, []);
   useEffect(() => { setAuthHandler(() => setLocked(true)); refresh(); }, [refresh]);
   // Sign-in pages (Discord, game hand-off) land here with ?signup= or ?next=.
-  const signingIn = /[?&](signup|next|error)=/.test(window.location.search) && !me;
+  // Team-password users have no cookie, so the game hand-off needs a real sign-in.
+  const signingIn = /[?&](signup|next|error)=/.test(window.location.search) && (!me || !!me.legacy);
   const page = route[0] ?? 'decks';
   const id = route[1];
   if (me === undefined || !meta) return null;

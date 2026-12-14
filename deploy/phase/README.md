@@ -29,10 +29,9 @@ The images are built by `.github/workflows/phase-images.yml` on every push to `m
    - Networking → Generate Domain, port 8080.
 5. Sign-in through workspace profiles (replaces the basic-auth prompt). On `phase-web`:
    - `WORKSPACE_URL` = `http://${{workspace.RAILWAY_PRIVATE_DOMAIN}}:8787`
-   - `WORKSPACE_PUBLIC_URL` = `https://${{workspace.RAILWAY_PUBLIC_DOMAIN}}`
    - Optional, to put the game socket behind the same sign-in: `PHASE_SERVER_UPSTREAM` = `http://${{phase-server.RAILWAY_PRIVATE_DOMAIN}}:9374`, and change `PHASE_MULTIPLAYER_SERVER_URL` to `wss://${{phase-web.RAILWAY_PUBLIC_DOMAIN}}/ws`.
 
-   On the workspace: `GAME_URL` = `https://${{phase-web.RAILWAY_PUBLIC_DOMAIN}}`. With `WORKSPACE_URL` set, `TEAM_PASSWORD` on `phase-web` is ignored.
+   On the workspace: `GAME_URL` = `https://${{phase-web.RAILWAY_PUBLIC_DOMAIN}}` and `PUBLIC_URL` = `https://${{RAILWAY_PUBLIC_DOMAIN}}`. With `WORKSPACE_URL` set, `TEAM_PASSWORD` on `phase-web` is ignored.
 6. Optional, for redeploys right after each build: Railway project → Settings → Tokens → create a project token, and save it on GitHub as the repository secret `RAILWAY_TOKEN`. Without it, redeploy the two services by hand after a build.
 
 ## Build locally

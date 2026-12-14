@@ -1,12 +1,12 @@
 #!/bin/sh
 # Puts the web client behind the team's sign-in.
 #
-# With WORKSPACE_URL (the workspace's private URL, e.g. http://host:8787) and
-# WORKSPACE_PUBLIC_URL (its public https origin): nginx asks the workspace on
-# every request whether the visitor is signed in, and sends anyone who is not
-# to the workspace to sign in. /api/auth/* is passed through to the workspace,
-# which hands the sign-in back to this domain and serves the player's profile
-# (name, stops) to the client.
+# With WORKSPACE_URL (the workspace's private URL, e.g. http://host:8787):
+# nginx asks the workspace on every request whether the visitor is signed in,
+# and sends anyone who is not to the workspace to sign in (the workspace needs
+# PUBLIC_URL and GAME_URL for that). /api/auth/* is passed through to the
+# workspace, which hands the sign-in back to this domain and serves the
+# player's profile (name, stops) to the client.
 #
 # Otherwise, with TEAM_PASSWORD: HTTP basic auth, user "team".
 #
@@ -18,9 +18,8 @@ mkdir -p /tmp/phase-web
 conf=/tmp/phase-web/auth.conf
 strip() { printf '%s' "$1" | sed 's#/*$##'; }
 
-if [ -n "${WORKSPACE_URL:-}" ] && [ -n "${WORKSPACE_PUBLIC_URL:-}" ]; then
+if [ -n "${WORKSPACE_URL:-}" ]; then
   ws=$(strip "$WORKSPACE_URL")
-  pub=$(strip "$WORKSPACE_PUBLIC_URL")
   cat > "$conf" <<EOF
 auth_request /_cw/check;
 error_page 401 = @cw_signin;
@@ -31,8 +30,16 @@ location = /_cw/check {
   proxy_set_header Content-Length "";
   proxy_set_header Host \$http_host;
 }
+# The workspace builds the redirect, so the original URI is never written
+# into a header here.
 location @cw_signin {
-  return 302 $pub/api/auth/sso?next=\$uri;
+  auth_request off;
+  rewrite ^ /api/auth/sso/start break;
+  proxy_pass $ws;
+  proxy_pass_request_body off;
+  proxy_set_header Content-Length "";
+  proxy_set_header Host \$http_host;
+  proxy_set_header X-Original-URI \$request_uri;
 }
 location /api/auth/ {
   auth_request off;
@@ -40,7 +47,6 @@ location /api/auth/ {
   proxy_set_header Host \$http_host;
   proxy_set_header X-Forwarded-Host \$http_host;
   proxy_set_header X-Forwarded-Proto \$http_x_forwarded_proto;
-  proxy_set_header X-Forwarded-For \$http_x_forwarded_for;
 }
 # Browsers fetch the manifest without cookies.
 location = /manifest.webmanifest {
@@ -48,7 +54,7 @@ location = /manifest.webmanifest {
   try_files \$uri =404;
 }
 EOF
-  echo "30-team-auth.sh: team sign-in through $pub"
+  echo "30-team-auth.sh: team sign-in through the workspace"
 elif [ -n "${TEAM_PASSWORD:-}" ]; then
   # nginx accepts {PLAIN} entries; the file never leaves the container.
   printf 'team:{PLAIN}%s\n' "$TEAM_PASSWORD" > /tmp/phase-web/htpasswd

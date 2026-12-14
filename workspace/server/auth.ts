@@ -45,6 +45,10 @@ export interface Invite { id: string; createdBy: string; createdAt: string; expi
 
 const COOKIE = 'cw_session';
 const PENDING_COOKIE = 'cw_pending';
+const OAUTH_COOKIE = 'cw_oauth';
+const SSO_COOKIE = 'cw_sso';
+/** What a session made on the game domain may do: the game client needs no more. */
+const GAME_ROUTES = new Set(['/api/auth/me', '/api/auth/me/prefs', '/api/auth/check', '/api/auth/logout']);
 const SESSION_DAYS = 90;
 const INVITE_DAYS = 14;
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number, opts: object) => Promise<Buffer>;
@@ -81,7 +85,8 @@ function sameSecret(a: string, b: string) {
 
 /** A path on this site to send someone to after signing in. Anything else becomes "/". */
 export function safeNext(next: unknown): string {
-  return typeof next === 'string' && /^\/(?![/\\])/.test(next) && !/[\r\n]/.test(next) ? next : '/';
+  // Browsers drop tabs and newlines from URLs, so "/\t/evil.test" would leave the site.
+  return typeof next === 'string' && /^\/(?![/\\])/.test(next) && !/[\x00-\x1f\x7f]/.test(next) ? next : '/';
 }
 
 export const NAME_MAX = 20;
@@ -91,6 +96,8 @@ export function nameProblem(name: unknown): string | undefined {
   if (n.length > NAME_MAX) return `Names are at most ${NAME_MAX} characters.`;
   if (!/^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u.test(n)) return 'Use letters, numbers, spaces, and . _ \' - only.';
 }
+
+const DUMMY_HASH = 'scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 
 export class AuthError extends Error { constructor(public status: number, message: string) { super(message); } }
 
@@ -105,7 +112,7 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
 
   // Short-lived things live in memory: a restart only cancels a sign-in in progress.
   const oauthStates = new Map<string, { next: string; linkTo?: string; exp: number }>();
-  const tickets = new Map<string, { playerId: string; exp: number }>();
+  const tickets = new Map<string, { playerId: string; nonce: string; exp: number }>();
   const pending = new Map<string, { discordId: string; discordName: string; suggested: string; inGuild: boolean; next: string; exp: number }>();
   const failures = new Map<string, { n: number; until: number }>();
   const sweep = () => {
@@ -128,13 +135,14 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     const s = store.get<Session>('authSessions', sha(t));
     if (!s) return;
     if (s.expiresAt < nowIso()) { store.delete('authSessions', s.id); return; }
+    if (s.via === 'game' && !GAME_ROUTES.has(c.req.path)) return;
     const p = store.get<Player>('players', s.playerId);
     if (!p || p.disabled || !hasLogin(p)) return;
     return { player: p, session: s };
   }
 
-  function endSessionsOf(playerId: string) {
-    for (const s of store.all<Session>('authSessions')) if (s.playerId === playerId) store.delete('authSessions', s.id);
+  function endSessionsOf(playerId: string, keep?: string) {
+    for (const s of store.all<Session>('authSessions')) if (s.playerId === playerId && s.id !== keep) store.delete('authSessions', s.id);
   }
 
   const identify: MiddlewareHandler = async (c, next) => {
@@ -185,10 +193,11 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
   };
 
   /** Invite code, the team password, or Discord server membership. Returns the invite to mark used. */
-  function admission(code: unknown, inGuild: boolean): Invite | 'ok' {
+  type Admission = Invite | 'ok' | 'open';
+  function admission(code: unknown, inGuild: boolean): Admission {
     if (inGuild) return 'ok';
     // An open workspace (no team password, no profiles yet) lets the first person in.
-    if (!teamPassword && !players().some(hasLogin)) return 'ok';
+    if (!teamPassword && !players().some(hasLogin)) return 'open';
     const c = typeof code === 'string' ? code.trim() : '';
     if (!c) throw new AuthError(400, 'Enter an invite code.');
     if (teamPassword && sameSecret(c, teamPassword)) return 'ok';
@@ -208,8 +217,16 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     return store.put('players', p);
   }
 
-  function useInvite(inv: Invite | 'ok', p: Player) {
-    if (inv !== 'ok') store.put<Invite>('invites', { ...inv, usedBy: p.name, usedAt: nowIso() });
+  /** Run inside the sign-up transaction, so two sign-ups can't share one invite. */
+  function useInvite(inv: Admission, p: Player) {
+    if (inv === 'ok') return;
+    if (inv === 'open') {
+      if (players().some((x) => x.id !== p.id && hasLogin(x))) throw new AuthError(400, 'Enter an invite code.');
+      return;
+    }
+    const now = store.get<Invite>('invites', inv.id);
+    if (!now || now.usedBy) throw new AuthError(400, 'That invite code is not valid.');
+    store.put<Invite>('invites', { ...now, usedBy: p.name, usedAt: nowIso() });
   }
 
   const view = (p: Player) => ({ id: p.id, name: p.name, admin: !!p.admin, discord: p.discordName ?? null, password: !!p.passwordHash, prefs: p.prefs ?? {} });
@@ -229,16 +246,19 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
   app.post('/api/auth/login', async (c) => {
     sweep();
     const { name, password } = await body(c);
-    const ip = c.req.header('x-forwarded-for')?.split(',')[0].trim() ?? 'local';
-    const f = failures.get(ip);
+    // Limit by name: client-sent forwarding headers can't reset it.
+    const key = typeof name === 'string' ? name.trim().toLowerCase().slice(0, 40) : '';
+    const f = failures.get(key);
     if (f && f.n >= 10 && f.until > Date.now()) return c.json({ error: 'Too many tries. Wait a few minutes.' }, 429);
-    const p = typeof name === 'string' ? byName(name) : undefined;
-    const ok = !!p?.passwordHash && typeof password === 'string' && !p.disabled && await checkPassword(password, p.passwordHash);
+    const p = key ? byName(key) : undefined;
+    const pw = typeof password === 'string' ? password : '';
+    // Same work whether or not the name has a password, so timing doesn't tell.
+    const ok = (await checkPassword(pw, p?.passwordHash ?? DUMMY_HASH)) && !!p?.passwordHash && !p.disabled;
     if (!ok) {
-      failures.set(ip, { n: (f?.n ?? 0) + 1, until: Date.now() + 15 * 60e3 });
+      if (failures.size < 10000) failures.set(key, { n: (f?.n ?? 0) + 1, until: Date.now() + 15 * 60e3 });
       return c.json({ error: 'Wrong name or password.' }, 401);
     }
-    failures.delete(ip);
+    failures.delete(key);
     startSession(c, p!);
     return c.json(view(p!));
   });
@@ -279,6 +299,8 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     const state = token();
     const linkTo = c.req.query('link') ? c.get('player')?.id : undefined;
     oauthStates.set(state, { next: safeNext(c.req.query('next')), linkTo, exp: Date.now() + 10 * 60e3 });
+    // Tie the state to this browser, so nobody can hand someone else a finished sign-in.
+    setCookie(c, OAUTH_COOKIE, state, { ...cookieOpts, maxAge: 10 * 60 });
     const q = new URLSearchParams({
       client_id: discord.clientId, response_type: 'code', redirect_uri: `${origin(c)}/api/auth/discord/callback`,
       scope: discord.guildId ? 'identify guilds' : 'identify', state, prompt: 'none',
@@ -288,10 +310,13 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
 
   app.get('/api/auth/discord/callback', async (c) => {
     if (!discord) return c.json({ error: 'Discord sign-in is not set up.' }, 404);
-    const st = oauthStates.get(c.req.query('state') ?? '');
-    oauthStates.delete(c.req.query('state') ?? '');
+    const state = c.req.query('state') ?? '';
+    const st = oauthStates.get(state);
+    oauthStates.delete(state);
+    const bound = getCookie(c, OAUTH_COOKIE);
+    deleteCookie(c, OAUTH_COOKIE, { path: '/' });
     const code = c.req.query('code');
-    if (!st || st.exp < Date.now() || !code) return c.redirect('/?error=discord');
+    if (!st || st.exp < Date.now() || !code || !bound || !sameSecret(bound, state)) return c.redirect('/?error=discord');
     let user: { id: string; username: string; global_name?: string | null };
     let inGuild = false;
     try {
@@ -344,22 +369,41 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
   });
 
   // ---------- game client hand-off ----------
+  /**
+   * Game domain, from nginx when a visitor isn't signed in there. Marks this
+   * browser with a nonce, so a ticket only works in the browser that asked.
+   */
+  app.get('/api/auth/sso/start', (c) => {
+    if (!gameUrl || !opts.publicUrl) return c.text('Game sign-in needs GAME_URL and PUBLIC_URL on the workspace.', 404);
+    const nonce = token();
+    setCookie(c, SSO_COOKIE, nonce, { ...cookieOpts, maxAge: 10 * 60 });
+    const next = safeNext(c.req.header('x-original-uri'));
+    return c.redirect(`${opts.publicUrl.replace(/\/$/, '')}/api/auth/sso?${new URLSearchParams({ next, nonce })}`);
+  });
+
+  /** Workspace domain: sign in here if needed, then send a one-time ticket back. */
   app.get('/api/auth/sso', (c) => {
     if (!gameUrl) return c.json({ error: 'No game client is set up.' }, 404);
     sweep();
     const next = safeNext(c.req.query('next'));
+    const nonce = c.req.query('nonce') ?? '';
+    if (!nonce) return c.redirect(`${gameUrl.replace(/\/$/, '')}${next}`);
     const p = c.get('player');
-    if (!p) return c.redirect(`/?next=${encodeURIComponent(`/api/auth/sso?next=${encodeURIComponent(next)}`)}`);
+    if (!p) return c.redirect(`/?next=${encodeURIComponent(`/api/auth/sso?${new URLSearchParams({ next, nonce })}`)}`);
     const t = token();
-    tickets.set(sha(t), { playerId: p.id, exp: Date.now() + 60e3 });
+    tickets.set(sha(t), { playerId: p.id, nonce, exp: Date.now() + 60e3 });
     return c.redirect(`${gameUrl.replace(/\/$/, '')}/api/auth/sso/redeem?${new URLSearchParams({ ticket: t, next })}`);
   });
 
+  /** Game domain: trade the ticket for a session there. */
   app.get('/api/auth/sso/redeem', (c) => {
     const key = sha(c.req.query('ticket') ?? '');
     const tk = tickets.get(key);
     tickets.delete(key);
-    const p = tk && tk.exp > Date.now() ? store.get<Player>('players', tk.playerId) : undefined;
+    const nonce = getCookie(c, SSO_COOKIE);
+    deleteCookie(c, SSO_COOKIE, { path: '/' });
+    const ok = tk && tk.exp > Date.now() && !!nonce && sameSecret(nonce, tk.nonce);
+    const p = ok ? store.get<Player>('players', tk.playerId) : undefined;
     if (!p || p.disabled) return c.html('<p>That sign-in link has expired. <a href="/">Try again</a>.</p>', 400);
     startSession(c, p, 'game');
     return c.redirect(safeNext(c.req.query('next')));
@@ -384,6 +428,8 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     if (p.passwordHash && !(typeof current === 'string' && await checkPassword(current, p.passwordHash))) throw new AuthError(400, 'Current password is wrong.');
     if (typeof password !== 'string' || password.length < 8) throw new AuthError(400, 'Passwords need at least 8 characters.');
     store.put('players', { ...p, passwordHash: await hashPassword(password) });
+    const t = getCookie(c, COOKIE);
+    endSessionsOf(p.id, t ? sha(t) : undefined);
     return c.json({ ok: true });
   });
 

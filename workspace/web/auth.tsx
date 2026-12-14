@@ -13,7 +13,7 @@ const params = () => new URLSearchParams(window.location.search);
 /** After signing in: back to the game client hand-off, or into the workspace. */
 function leave(onDone: () => void) {
   const next = params().get('next');
-  if (next && /^\/(?![/\\])/.test(next)) { window.location.href = next; return; }
+  if (next && /^\/(?![/\\])/.test(next) && !/[\x00-\x1f\x7f]/.test(next)) { window.location.href = next; return; }
   if (window.location.search) window.history.replaceState(null, '', '/' + window.location.hash);
   onDone();
 }

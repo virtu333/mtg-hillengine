@@ -78,6 +78,25 @@ describe('profiles', () => {
     expect((await kim.req('POST', '/api/auth/signup', { name: 'SAM', password: 'long enough', invite: 'team-secret' })).status).toBe(409);
   });
 
+  it('lets two sign-ups at once use one invite only once', async () => {
+    const app = make();
+    const admin = browser(app);
+    await admin.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    const code = (await admin.req('POST', '/api/auth/invites')).json.id;
+    const [a, b] = await Promise.all(['Ann', 'Bob'].map((name) => browser(app).req('POST', '/api/auth/signup', { name, password: 'long enough', invite: code })));
+    expect([a.status, b.status].sort()).toEqual([201, 400]);
+  });
+
+  it('ends other sessions when the password changes', async () => {
+    const app = make();
+    const one = browser(app), two = browser(app);
+    await one.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    await two.req('POST', '/api/auth/login', { name: 'Dave', password: 'long enough' });
+    expect((await one.req('POST', '/api/auth/me/password', { current: 'long enough', password: 'another one' })).status).toBe(200);
+    expect((await one.req('GET', '/api/auth/me')).status).toBe(200);
+    expect((await two.req('GET', '/api/auth/me')).status).toBe(401);
+  });
+
   it('claims a player who already has matches, so their record carries over', async () => {
     const app = make();
     const legacy = { authorization: 'Bearer team-secret' };
@@ -130,26 +149,47 @@ describe('profiles', () => {
 
 describe('game client hand-off', () => {
   it('passes a sign-in from the workspace to the game host with a one-time ticket', async () => {
-    const app = make({ gameUrl: 'https://game.test' });
+    const app = make({ gameUrl: 'https://game.test', publicUrl: 'https://ws.test' });
     const ws = browser(app, 'ws.test');
     const game = browser(app, 'game.test');
     expect((await game.req('GET', '/api/auth/check')).status).toBe(401);
 
-    const out = await ws.req('GET', '/api/auth/sso?next=/game/42');
-    expect(out.status).toBe(302);
-    expect(out.location).toBe(`/?next=${encodeURIComponent('/api/auth/sso?next=%2Fgame%2F42')}`);
+    // nginx on the game host sends a signed-out visitor here.
+    const start = await game.req('GET', '/api/auth/sso/start', undefined, { 'x-original-uri': '/game/42?x=1' });
+    const toWs = new URL(start.location);
+    expect(toWs.origin).toBe('https://ws.test');
+    expect(toWs.searchParams.get('next')).toBe('/game/42?x=1');
+    const wsPath = toWs.pathname + toWs.search;
+
+    const out = await ws.req('GET', wsPath);
+    expect(out.location).toBe(`/?next=${encodeURIComponent(wsPath)}`);
 
     await ws.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
-    const hop = await ws.req('GET', '/api/auth/sso?next=/game/42');
+    const hop = await ws.req('GET', wsPath);
     const url = new URL(hop.location);
     expect(url.origin).toBe('https://game.test');
-    const back = await game.req('GET', url.pathname + url.search);
-    expect(back.status).toBe(302);
+    // A ticket only works in the browser that started the hand-off.
+    const other = browser(app, 'game.test');
+    expect((await other.req('GET', url.pathname + url.search)).status).toBe(400);
+  });
+
+  it('redeems the ticket in the browser that asked, once, with a game-only session', async () => {
+    const app = make({ gameUrl: 'https://game.test', publicUrl: 'https://ws.test' });
+    const ws = browser(app, 'ws.test');
+    const game = browser(app, 'game.test');
+    await ws.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    const start = await game.req('GET', '/api/auth/sso/start', undefined, { 'x-original-uri': '/game/42' });
+    const toWs = new URL(start.location);
+    const hop = new URL((await ws.req('GET', toWs.pathname + toWs.search)).location);
+    const back = await game.req('GET', hop.pathname + hop.search);
     expect(back.location).toBe('/game/42');
     expect((await game.req('GET', '/api/auth/check')).status).toBe(204);
     expect((await game.req('GET', '/api/auth/me')).json.name).toBe('Dave');
-    // Tickets work once.
-    expect((await browser(app, 'game.test').req('GET', url.pathname + url.search)).status).toBe(400);
+    expect((await game.req('PUT', '/api/auth/me/prefs', { stops: [] })).status).toBe(200);
+    // The game-domain session can't do anything else.
+    expect((await game.req('POST', '/api/auth/invites')).status).toBe(401);
+    expect((await game.req('GET', '/api/decks')).status).toBe(401);
+    expect((await game.req('GET', hop.pathname + hop.search)).status).toBe(400);
   });
 
   it('only redirects to paths on the same site', () => {
@@ -158,6 +198,7 @@ describe('game client hand-off', () => {
     expect(safeNext('/\\evil.test')).toBe('/');
     expect(safeNext('https://evil.test')).toBe('/');
     expect(safeNext(undefined)).toBe('/');
+    expect(safeNext('/\t/evil.test')).toBe('/');
   });
 });
 
@@ -198,6 +239,15 @@ describe('Discord', () => {
     expect((await b.req('GET', '/api/auth/pending')).json.needsInvite).toBe(true);
     expect((await b.req('POST', '/api/auth/signup', { name: 'Out' })).status).toBe(400);
     expect((await b.req('POST', '/api/auth/signup', { name: 'Out', invite: 'team-secret' })).status).toBe(201);
+  });
+
+  it('refuses a callback finished in another browser', async () => {
+    const app = make({ discord: { clientId: 'id', clientSecret: 's' }, fetch: discordApi({ id: 'd9', username: 'x' }) });
+    const attacker = browser(app), victim = browser(app);
+    const start = await attacker.req('GET', '/api/auth/discord');
+    const state = new URL(start.location).searchParams.get('state');
+    const cb = await victim.req('GET', `/api/auth/discord/callback?code=abc&state=${state}`);
+    expect(cb.location).toBe('/?error=discord');
   });
 
   it('links Discord to a password profile', async () => {
