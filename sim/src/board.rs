@@ -853,8 +853,9 @@ pub(crate) mod tests {
         let pool = antikythera_dsl::builtin_pool();
         let (red, momo) = (meta(&pool, "mono-red-aggro"), meta(&pool, "azorius-momo"));
         let lib = Library::default();
+        let opp = profile(&momo.md, &pool);
         let core_out = |p: &Plan| {
-            p.play.outs.iter().filter(|(n, _)| !situational(pool.get(pool.lookup(n).unwrap()), &[])).map(|(_, q)| *q as usize).sum::<usize>()
+            p.play.outs.iter().filter(|(n, _)| !situational(pool.get(pool.lookup(n).unwrap()), &opp.nonland)).map(|(_, q)| *q as usize).sum::<usize>()
         };
         let p = plan(&pool, &lib, Mode::Default, DEFAULT_CORE_OUTS, &red, &momo);
         assert!((1..=DEFAULT_CORE_OUTS).contains(&core_out(&p)), "{:?}", p.play.outs);
