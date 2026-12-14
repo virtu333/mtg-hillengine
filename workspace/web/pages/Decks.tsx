@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.ts';
 import { exportArena } from '../../shared/decklist.ts';
 import { fmtDate, go, Modal, useApi, useDebounced, useToast } from '../ui.tsx';
-import type { CardInfo, DeckDetail, DeckSummary, Entry, Issue } from '../types.ts';
+import { Decklist } from '../decklist.tsx';
+import type { DeckDetail, DeckSummary, Issue } from '../types.ts';
 
 export function DecksPage({ id }: { id?: string }) {
   const decks = useApi<DeckSummary[]>('/decks');
@@ -45,15 +46,6 @@ function DeckLink({ d, on }: { d: DeckSummary; on: boolean }) {
   );
 }
 
-const isLand = (c?: CardInfo) => !!c?.typeLine.split(' // ')[0].includes('Land');
-function sortEntries(es: Entry[], cards: Record<string, CardInfo>) {
-  return [...es].sort((a, b) => {
-    const ca = cards[a.name], cb = cards[b.name];
-    return Number(isLand(ca)) - Number(isLand(cb)) || (ca?.cmc ?? 99) - (cb?.cmc ?? 99) || a.name.localeCompare(b.name);
-  });
-}
-const cost = (c?: CardInfo) => (c?.manaCost ?? '').replace(/[{}]/g, '').replace(/\/\/.*$/, '').trim();
-
 function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
   const { data, reload, error } = useApi<DeckDetail>(`/decks/${id}`);
   const [vn, setVn] = useState<number | null>(null);
@@ -74,7 +66,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
       <div className="bar" style={{ gap: 8 }}>
         <h2 style={{ marginRight: 8 }}>{data.deck.name}</h2>
         {data.versions.slice(-6).map((x) => (
-          <button key={x.id} className={`btn small ${x.number === v.number ? '' : 'ghost'}`} style={x.number === v.number ? { background: '#EEEDE8', border: 'none', fontWeight: 600 } : { color: 'var(--muted)' }} onClick={() => setVn(x.number)}>v{x.number}</button>
+          <button key={x.id} className={`btn small ${x.number === v.number ? 'seg-on' : 'ghost'}`} style={x.number === v.number ? undefined : { color: 'var(--muted)' }} onClick={() => setVn(x.number)}>v{x.number}</button>
         ))}
         <div className="grow" />
         <button className="btn small" onClick={() => setExporting(true)}>Export</button>
@@ -92,33 +84,11 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
       {v.notes && <div className="muted">{v.notes}</div>}
       {errors.map((i) => <div key={i.message} className="bad">{i.message}</div>)}
       {v.id === latest.id && !latestGuide.length && olderGuide && <div className="warn">Sideboard guide is for v{versionOf(olderGuide.deckVersionId)}.</div>}
-      <div className="row" style={{ gap: 32 }}>
-        <CardTable title="Main" n={v.mainCount} entries={sortEntries(v.main, data.cards)} cards={data.cards} />
-        <CardTable title="Sideboard" n={v.sideCount} entries={sortEntries(v.side, data.cards)} cards={data.cards} />
-      </div>
+      <Decklist main={v.main} side={v.side} cards={data.cards} mainCount={v.mainCount} sideCount={v.sideCount} />
       {data.deck.kind === 'ours' && <CardNotes deckId={data.deck.id} />}
       {editing && <ImportModal deck={data} onClose={() => setEditing(false)} onDone={() => { setEditing(false); setVn(null); reload(); onChange(); }} />}
       {exporting && <ExportModal versionId={v.id} onClose={() => setExporting(false)} />}
     </section>
-  );
-}
-
-function CardTable({ title, n, entries, cards }: { title: string; n: number; entries: Entry[]; cards: Record<string, CardInfo> }) {
-  return (
-    <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-      <table className="t" aria-label={title}>
-        <thead><tr><th style={{ width: '12%' }}>{n}</th><th>{title}</th><th style={{ width: '20%' }} /></tr></thead>
-        <tbody>
-          {entries.map((e) => (
-            <tr key={e.name}>
-              <td>{e.qty}</td>
-              <td title={cards[e.name]?.typeLine}>{cards[e.name] ? e.name : <span className="bad">{e.name}</span>}</td>
-              <td className="muted">{cost(cards[e.name])}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 
