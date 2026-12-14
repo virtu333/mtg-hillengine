@@ -2859,7 +2859,7 @@ function GamePageContent({
             </>
           )}
 
-          {gameOver && (
+          {gameOver && !teamTable && (
             <GameOverScreen
               winner={waitingFor.data.winner}
               mode={mode}

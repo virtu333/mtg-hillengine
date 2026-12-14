@@ -12,7 +12,7 @@ import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, se
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
-import { questionScore, type Game, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent } from '../shared/model.ts';
+import { LOSS_REASONS, questionScore, type Game, type GameNote, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent } from '../shared/model.ts';
 import type { Store } from './store.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
 import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './formats.ts';
@@ -968,6 +968,60 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return c.json({ id: rep.id, created: !existing }, existing ? 200 : 201);
   });
 
+  // ---------- notes from the game table ----------
+  // The engine's match key: the record id without the seed ("ABCD-3-9f2c" -> "ABCD-3").
+  const matchKey = (recordId: string) => recordId.slice(0, Math.max(0, recordId.lastIndexOf('-')));
+  /** Copy the table notes for this match into its games: one line per player, and the loser's reason. */
+  function applyGameNotes(m: Match) {
+    const rid = m.engine?.recordId;
+    if (!rid) return;
+    const key = matchKey(rid);
+    for (const n of store.all<GameNote>('gameNotes')) {
+      if (n.key !== key || (n.matchId && n.matchId !== m.id)) continue;
+      const g = m.games.find((x) => x.number === n.game);
+      if (!g) continue;
+      const prefix = `${n.player}: `;
+      const lines = (g.note ?? '').split('\n').filter((l) => l.trim() && !l.startsWith(prefix));
+      const text = n.note.replace(/\s+/g, ' ').trim();
+      if (text) lines.push(prefix + text);
+      g.note = lines.join('\n') || undefined;
+      const side = n.player.toLowerCase() === m.aPlayer?.toLowerCase() ? 'a' : n.player.toLowerCase() === m.bPlayer?.toLowerCase() ? 'b' : undefined;
+      if (n.lossReason && side && g.winner !== side && g.winner !== 'draw') g.lossReason = n.lossReason;
+      if (!n.matchId) store.put('gameNotes', { ...n, matchId: m.id });
+    }
+  }
+  app.get('/api/auth/game-notes', (c) => {
+    const p = c.get('player');
+    if (!p) return c.json({ error: 'Sign in required.' }, 401);
+    const key = c.req.query('key') ?? '';
+    return c.json(store.all<GameNote>('gameNotes').filter((n) => n.key === key && n.player === p.name));
+  });
+  app.put('/api/auth/game-notes', async (c) => {
+    const p = c.get('player');
+    if (!p) return c.json({ error: 'Sign in required.' }, 401);
+    const b = await readJson(c);
+    if (typeof b.key !== 'string' || !/^[A-Za-z0-9_]{1,40}-\d{1,12}$/.test(b.key)) throw bad('key must be the game code and generation, e.g. ABCD-3.');
+    if (!Number.isInteger(b.game) || b.game < 1 || b.game > 9) throw bad('game must be a game number.');
+    if (typeof b.note !== 'string' || b.note.length > 2000) throw bad('note must be text, 2000 characters at most.');
+    if (b.lossReason != null && b.lossReason !== '' && !(LOSS_REASONS as readonly string[]).includes(b.lossReason)) throw bad('Unknown loss reason.');
+    const saved = store.transaction(() => {
+      const existing = store.all<GameNote>('gameNotes').find((n) => n.key === b.key && n.game === b.game && n.player === p.name);
+      const n: GameNote = {
+        id: existing?.id ?? store.newId(), key: b.key, game: b.game, player: p.name, note: b.note.trim(),
+        lossReason: b.lossReason || undefined, matchId: existing?.matchId, createdAt: existing?.createdAt ?? now(), updatedAt: now(),
+      };
+      store.put('gameNotes', n);
+      // The match is already in when the note is written after the last game.
+      const m = store.all<Match>('matches').find((x) => x.source === 'engine' && x.engine?.recordId && matchKey(x.engine.recordId) === b.key);
+      if (m) {
+        applyGameNotes(m);
+        store.put('matches', m);
+      }
+      return { ...n, filed: !!m };
+    });
+    return c.json(saved);
+  });
+
   // ---------- engine ingest ----------
   app.post('/api/ingest/match', async (c) => {
     const rec = (await readJson(c)) as GameRecord;
@@ -1113,6 +1167,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       m.lossReasons = existing.lossReasons;
     }
     m.bDeckId = b.deckId;
+    applyGameNotes(m);
     store.put('matches', m);
     const s = store.get<Session>('sessions', sessionId)!;
     return { created: !existing, matchId: m.id, sessionId, counts: m.complete && matchMode(m, new Map([[s.id, s]])) !== 'exploration' };
