@@ -22,7 +22,7 @@ export function LibraryPrompt() {
   const canAct = useCanActForWaitingState();
 
   const prompt =
-    canAct && tableOwnsPrompt(waitingFor?.type) && (waitingFor?.type === "ScryChoice" || waitingFor?.type === "SurveilChoice")
+    canAct && tableOwnsPrompt(waitingFor) && (waitingFor?.type === "ScryChoice" || waitingFor?.type === "SurveilChoice")
       ? waitingFor
       : null;
   const key = prompt ? `${prompt.type}:${prompt.data.cards.join(",")}` : "";

@@ -18,6 +18,8 @@ import { useTableCombat } from "./Combat.tsx";
 import { EventLine } from "./EventLine.tsx";
 import { Hand, OpponentHand } from "./Hand.tsx";
 import { LibraryPrompt } from "./LibraryPrompt.tsx";
+import { OpeningPrompt } from "./OpeningPrompt.tsx";
+import { SearchPrompt } from "./SearchPrompt.tsx";
 import { Peek } from "./Peek.tsx";
 import { Piles, Plate, type ZoneName } from "./Plates.tsx";
 import { StackColumn } from "./StackColumn.tsx";
@@ -72,6 +74,8 @@ export interface TeamTableProps {
   onConcede?: () => void;
   onRequestTakeback?: () => void;
   onOpenSettings: () => void;
+  /** The starting-player roll is still on screen; the opening prompts wait for it. */
+  holdOpening?: boolean;
 }
 
 /**
@@ -79,7 +83,7 @@ export interface TeamTableProps {
  * the board, hand, stack and pass controls; every prompt it doesn't draw yet
  * is answered in Phase's own dialogs, which GamePage keeps mounted above it.
  */
-export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSettings }: TeamTableProps) {
+export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSettings, holdOpening = false }: TeamTableProps) {
   const ref = useRef<HTMLDivElement>(null);
   const stage = useStage(ref);
   const gameState = useGameStore((s) => s.gameState);
@@ -203,6 +207,8 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
         )}
         {openPanel === "stops" && <StopsEditor opponentName={oppName} top={394} />}
         <LibraryPrompt />
+        <SearchPrompt />
+        <OpeningPrompt opponent={opponent} opponentName={oppName} hold={holdOpening} />
       </div>
       {combat.picker}
     </div>

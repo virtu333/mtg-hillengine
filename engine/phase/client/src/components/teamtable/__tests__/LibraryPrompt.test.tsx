@@ -15,7 +15,7 @@ vi.mock("../../../game/dispatch.ts", () => ({
 }));
 
 vi.mock("../../../config/teamTable.ts", () => ({
-  tableOwnsPrompt: (type: string | undefined) => type === "ScryChoice" || type === "SurveilChoice",
+  tableOwnsPrompt: (w: { type: string } | null | undefined) => w?.type === "ScryChoice" || w?.type === "SurveilChoice",
 }));
 
 function card(id: number, name: string): GameObject {

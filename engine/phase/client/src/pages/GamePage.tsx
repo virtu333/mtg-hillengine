@@ -1844,6 +1844,7 @@ function GamePageContent({
               : undefined
           }
           onOpenSettings={() => openPreferences()}
+          holdOpening={startingContestActive}
         />
       ) : (
       <>
@@ -2657,6 +2658,7 @@ function GamePageContent({
               dice aren't hidden behind this modal. */}
           {waitingFor?.type === "MulliganDecision" &&
             !startingContestActive &&
+            !teamTable &&
             (() => {
               const entry = waitingFor.data.pending.find(
                 (e) => e.player === playerId,
@@ -2692,6 +2694,7 @@ function GamePageContent({
 
           {waitingFor?.type === "MulliganDecision" &&
             !startingContestActive &&
+            !teamTable &&
             !waitingFor.data.pending.some((e) => e.player === playerId) && (
               <div className="fixed inset-0 z-50 flex items-center justify-center">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(31,41,55,0.55),rgba(2,6,23,0.92)_58%,rgba(2,6,23,0.98))]" />
@@ -2704,6 +2707,7 @@ function GamePageContent({
             )}
 
           {waitingFor?.type === "OpeningHandBottomCards" &&
+            !teamTable &&
             (() => {
               const entry = waitingFor.data.pending.find(
                 (e) => e.player === playerId,
@@ -2764,6 +2768,7 @@ function GamePageContent({
               the starting-player contest has finished. */}
           {waitingFor?.type === "ChooseStartingPlayer" &&
             !startingContestActive &&
+            !teamTable &&
             canActForWaitingState && (
               <ChoiceModal
                 title={t("gamePage.startingPlayer.title")}
@@ -2789,6 +2794,7 @@ function GamePageContent({
 
           {waitingFor?.type === "ChooseStartingPlayer" &&
             !startingContestActive &&
+            !teamTable &&
             !canActForWaitingState && (
               <div className="fixed inset-0 z-50 flex items-center justify-center">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(31,41,55,0.55),rgba(2,6,23,0.92)_58%,rgba(2,6,23,0.98))]" />
