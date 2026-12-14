@@ -33,6 +33,11 @@ interface PhaseRuntimeConfig {
    */
   supabaseUrl?: string;
   supabaseAnonKey?: string;
+  /**
+   * "1" turns on the team build (config/teamMode.ts): Standard only, Bo3 by
+   * default, team decks, and none of the Commander, draft, feed or report chrome.
+   */
+  teamMode?: string;
 }
 
 interface Window {

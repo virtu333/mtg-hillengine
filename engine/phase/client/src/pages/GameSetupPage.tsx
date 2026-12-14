@@ -56,6 +56,7 @@ import { useCardDataStore } from "../stores/cardDataStore";
 import { saveActiveGame, useGameStore } from "../stores/gameStore";
 import type { DeckCompatibilityResult } from "../services/deckCompatibility";
 import { DEFAULT_PILE_CHOICE, pileSourceParam, type PileChoice } from "../services/pileSource";
+import { isTeamMode, TEAM_FORMAT } from "../config/teamMode";
 
 // --- Format trigger styling ---
 //
@@ -86,6 +87,8 @@ export function GameSetupPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  // Team build: Standard only, two players, best-of-three unless changed here.
+  const team = isTeamMode();
   useAudioContext("menu");
 
   // Warm the shared card DB on mount so deck compat checks below are instant.
@@ -162,6 +165,17 @@ export function GameSetupPage() {
   // Restore last session on mount
   useEffect(() => {
     setActiveDeckName(localStorage.getItem(ACTIVE_DECK_KEY));
+
+    if (team) {
+      const defaults = setupDefaults(TEAM_FORMAT);
+      if (defaults) {
+        setSelectedFormat(TEAM_FORMAT);
+        setFormatConfig(defaults);
+        setPlayerCount(2);
+        setMatchType("Bo3");
+        return;
+      }
+    }
 
     // Allow direct format entry via ?format= search param
     const fmtParam = searchParams.get("format") as GameFormat | null;
@@ -383,10 +397,10 @@ export function GameSetupPage() {
       <div className="menu-scene__haze" />
 
       <MenuShell
-        eyebrow={t("gameSetup.eyebrow")}
+        eyebrow={team ? undefined : t("gameSetup.eyebrow")}
         title={t("gameSetup.title")}
         layout="stacked"
-        aside={(() => {
+        aside={team ? undefined : (() => {
           const meta = selectedFormat ? formatMetadata(selectedFormat) : null;
           const dotTone = meta ? GROUP_DOT_TONE[meta.group] : "bg-white/30";
           return (
@@ -542,11 +556,11 @@ export function GameSetupPage() {
                     )}
                     <span className="text-xs text-gray-300">{t("gameSetup.deckPreview.cardCount", { count: deckCardCount })}</span>
                   </div>
-                  {selectedCompat && (
+                  {selectedCompat && (team ? selectedCompat.unknown_cards.length > 0 : true) && (
                     <div className="mt-2 flex flex-wrap gap-1">
-                      {selectedCompat.standard.compatible && <StatusBadge label="STD" active />}
-                      {selectedCompat.commander.compatible && <StatusBadge label="CMD" active />}
-                      {selectedCompat.bo3_ready && <StatusBadge label="BO3" active />}
+                      {!team && selectedCompat.standard.compatible && <StatusBadge label="STD" active />}
+                      {!team && selectedCompat.commander.compatible && <StatusBadge label="CMD" active />}
+                      {!team && selectedCompat.bo3_ready && <StatusBadge label="BO3" active />}
                       {selectedCompat.unknown_cards.length > 0 && (
                         <span
                           className="rounded bg-amber-500/80 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-black"
@@ -597,7 +611,7 @@ export function GameSetupPage() {
               {/* Config */}
               {formatConfig && (
                 <div className="flex flex-col gap-3">
-                  <label className="flex items-center justify-between">
+                  {!team && <label className="flex items-center justify-between">
                     <span className="text-xs text-slate-400">{t("gameSetup.config.startingLife")}</span>
                     <IntegerField
                       value={formatConfig.starting_life}
@@ -607,7 +621,7 @@ export function GameSetupPage() {
                       }
                       className="w-16 rounded-lg border border-gray-700 bg-gray-800/60 px-2 py-1 text-right text-sm text-white"
                     />
-                  </label>
+                  </label>}
 
                   {formatConfig.commander_damage_threshold != null && (
                     <label className="flex items-center justify-between">
@@ -638,7 +652,7 @@ export function GameSetupPage() {
                     </label>
                   )}
 
-                  {!formatConfig.team_based && formatConfig.max_players > 2 && (
+                  {!team && !formatConfig.team_based && formatConfig.max_players > 2 && (
                     <label className="flex flex-col gap-1">
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-slate-400">{t("gameSetup.config.players")}</span>
@@ -839,7 +853,7 @@ export function GameSetupPage() {
 
       <ModalPanelShell
         open={formatPickerOpen}
-        eyebrow={t("gameSetup.eyebrow")}
+        eyebrow={team ? undefined : t("gameSetup.eyebrow")}
         title={t("gameSetup.formatPicker.title")}
         subtitle={t("gameSetup.formatPicker.subtitle")}
         onClose={() => setFormatPickerOpen(false)}

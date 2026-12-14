@@ -5,6 +5,7 @@ import { BuildBadge } from "./BuildBadge";
 import { activeNavKey, navItemsFor } from "./navItems";
 import { SparkleIcon } from "./SparkleIcon";
 import { usePreferencesStore } from "../../stores/preferencesStore";
+import { isTeamMode } from "../../config/teamMode";
 
 interface TabBarProps {
   onWhatsNew: () => void;
@@ -22,6 +23,7 @@ export function TabBar({ onWhatsNew, hasUnread }: TabBarProps) {
   const experimentalTournamentsEnabled = usePreferencesStore((s) => s.experimentalTournamentsEnabled);
   const navItems = navItemsFor(experimentalTournamentsEnabled);
   const active = activeNavKey(useLocation().pathname, navItems);
+  const team = isTeamMode();
 
   return (
     <nav
@@ -32,7 +34,7 @@ export function TabBar({ onWhatsNew, hasUnread }: TabBarProps) {
           (`bottom-full`) — no magic viewport offset to keep in sync with the
           bar's height. Absolutely positioned so it stays out of the nav's flex
           flow. */}
-      <BuildBadge inline className="absolute bottom-full left-2 mb-2" />
+      {!team && <BuildBadge inline className="absolute bottom-full left-2 mb-2" />}
       {navItems.map(({ key, path, labelKey, Icon }) => {
         const on = active === key;
         return (
@@ -52,7 +54,7 @@ export function TabBar({ onWhatsNew, hasUnread }: TabBarProps) {
         );
       })}
 
-      <button
+      {!team && <button
         onClick={onWhatsNew}
         className="flex flex-1 flex-col items-center gap-1 rounded-[8px] border border-transparent px-0.5 py-1.5 text-[10.5px] font-semibold text-fg-meta transition-colors"
       >
@@ -65,7 +67,7 @@ export function TabBar({ onWhatsNew, hasUnread }: TabBarProps) {
           )}
         </span>
         <span>{t("nav.whatsNew")}</span>
-      </button>
+      </button>}
     </nav>
   );
 }

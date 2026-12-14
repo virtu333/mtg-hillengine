@@ -63,6 +63,7 @@ import { menuButtonClass } from "../menu/buttonStyles";
 import { PileSourceChoice } from "../menu/PileSourceChoice";
 import { DEFAULT_PILE_CHOICE, pileSourceParam, suppliedAiDeckChoice, type PileChoice } from "../../services/pileSource";
 import { ConnectionModeSwitch } from "./ConnectionModeSwitch";
+import { isTeamMode, TEAM_FORMAT } from "../../config/teamMode";
 import { IntegerField } from "../ui/IntegerField";
 import { MenuSelect, type MenuSelectGroup } from "../ui/MenuSelect";
 
@@ -483,8 +484,11 @@ export function HostSetup({
     && (!isP2P || rememberedMinPlayers <= P2P_MAX_PEERS)
       ? lastHostConfig
       : null;
-  const initialFormatConfig =
-    seedFormat ?? remembered?.formatConfig ?? storeFormatConfig ?? FORMAT_DEFAULTS.Commander;
+  // Team build: Standard only, best-of-three unless the host last chose otherwise.
+  const team = isTeamMode();
+  const initialFormatConfig = seedFormat ?? (team
+    ? (remembered?.formatConfig.format === TEAM_FORMAT ? remembered.formatConfig : FORMAT_DEFAULTS[TEAM_FORMAT])
+    : remembered?.formatConfig ?? storeFormatConfig ?? FORMAT_DEFAULTS.Commander);
   // Clamp a remembered player count to what this mode/format can actually seat.
   const seatCeiling = isP2P
     ? Math.min(initialFormatConfig.max_players, P2P_MAX_PEERS)
@@ -505,7 +509,7 @@ export function HostSetup({
   const [playerCount, setPlayerCount] = useState(
     seedPlayers ?? Math.min(Math.max(remembered?.playerCount ?? initialMinPlayers, initialMinPlayers), seatCeiling),
   );
-  const [matchType, setMatchType] = useState<MatchType>(remembered?.matchType ?? "Bo1");
+  const [matchType, setMatchType] = useState<MatchType>(remembered?.matchType ?? (team ? "Bo3" : "Bo1"));
   // CR 732.2a: combo (infinite-loop) detector opt-in, chosen at match creation and
   // immutable during play. Available at every player count (Commander infinites).
   const [loopDetection, setLoopDetection] = useState<LoopDetectionMode>(
@@ -1254,7 +1258,7 @@ export function HostSetup({
             {/* Format — grouped MenuSelect mirrors the engine's FormatGroup
                 taxonomy. fitContainer keeps the trigger inside the grid column;
                 menuLayout="dropdown" anchors below the trigger on all widths. */}
-            <Field label={t("hostSetup.format")} hint={formatDescription}>
+            {!team && <Field label={t("hostSetup.format")} hint={formatDescription}>
               <MenuSelect
                 ariaLabel={t("hostSetup.format")}
                 label={isResolvingFormat ? t("hostSetup.loadingCustomFormat") : formatLabel}
@@ -1266,7 +1270,7 @@ export function HostSetup({
                 wrapperClassName="w-full min-w-0"
                 className={`${inp} min-h-[44px] w-full cursor-pointer font-medium`}
               />
-            </Field>
+            </Field>}
 
             {customFormatHostUnavailable && (
               <p role="status" className="text-xs text-amber-300 sm:col-span-2">
@@ -1282,7 +1286,7 @@ export function HostSetup({
               />
             </div>
 
-            <Field label={t("hostSetup.startingLife")} htmlFor="host-setup-life">
+            {!team && <Field label={t("hostSetup.startingLife")} htmlFor="host-setup-life">
               <IntegerField
                 id="host-setup-life"
                 value={formatConfig.starting_life}
@@ -1292,7 +1296,7 @@ export function HostSetup({
                 }
                 className={inp}
               />
-            </Field>
+            </Field>}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -248,6 +248,7 @@ import {
 } from "../viewmodel/gameStateView.ts";
 import { gameButtonClass } from "../components/ui/buttonStyles.ts";
 import { GAME_Z, GAME_Z_LAYER } from "../constants/ui.ts";
+import { isTeamMode } from "../config/teamMode.ts";
 
 type ZoneRailStyle = CSSProperties & {
   "--card-w": string;
@@ -1147,7 +1148,8 @@ function GamePageContent({
   const perspectivePlayerId = usePerspectivePlayerId();
   const isSpectatorMode = useSpectatorMode();
   // Card-report picker is valid in a live, participating game (never spectate).
-  const canReportCard = gameState != null && !isSpectatorMode;
+  // Team build: card reports go upstream, so the flag and its nudge are off.
+  const canReportCard = gameState != null && !isSpectatorMode && !isTeamMode();
   const canActForWaitingState = useCanActForWaitingState();
   const boardChoiceLayerActive = useMemo(() => {
     const choice = getBoardChoiceView(waitingFor, objects, gameState?.allows_cancel_cast);
@@ -1715,7 +1717,9 @@ function GamePageContent({
     },
     [],
   );
+  // Team build: none of the first-run hints (stops are fixed, sandbox is off).
   const showFlowHelpNudge =
+    !isTeamMode() &&
     !dismissedFlowHelpNudge &&
     !helpSheetOpen &&
     (mode === "ai" || mode === "local") &&
@@ -1737,6 +1741,7 @@ function GamePageContent({
   // first-run hints never stack. Same calm-moment guards as the flow nudge,
   // plus: hidden once the panel is already open (nothing left to advertise).
   const showSandboxToolsNudge =
+    !isTeamMode() &&
     !dismissedSandboxToolsNudge &&
     dismissedFlowHelpNudge &&
     !debugPanelOpen &&

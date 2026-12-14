@@ -58,4 +58,6 @@ RUN sed -i 's#^    index index.html;#    index index.html;\n    include /tmp/pha
 COPY --chmod=0755 client/deploy/phase-web/40-phase-web-config.sh /docker-entrypoint.d/
 COPY --chmod=0755 --from=deploy 30-team-auth.sh /docker-entrypoint.d/
 COPY --from=build /src/client/dist/ /usr/share/nginx/html/
+# Trimmed team client (client/src/config/teamMode.ts): Standard, Bo3, team decks.
+ENV PHASE_TEAM_MODE=1
 EXPOSE 8080

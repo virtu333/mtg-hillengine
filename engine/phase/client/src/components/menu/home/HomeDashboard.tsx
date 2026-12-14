@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import { isAiDifficulty } from "../../../constants/ai";
+import { isTeamMode } from "../../../config/teamMode";
 import { ACTIVE_DECK_KEY, isRandomDeckSelection } from "../../../constants/storage";
 import { MenuShell } from "../MenuShell";
 import { MenuActionTile, type MenuTileTone } from "../MenuActionTile";
@@ -336,6 +337,9 @@ export function HomeDashboard() {
   const { t } = useTranslation("menu");
   const cardStatus = useCardDataStore((s) => s.status);
   const cardsPending = cardStatus !== "ready" && cardStatus !== "error";
+  // Team build: no draft tile, tagline or card-coverage panel.
+  const team = isTeamMode();
+  const actions = team ? ACTIONS.filter((a) => a.key !== "draft") : ACTIONS;
 
   // Left-aligned wordmark masthead at the grid's left edge. The wordmark carries
   // the name without re-stating the sigil the rail already owns, so the brand
@@ -347,9 +351,11 @@ export function HomeDashboard() {
         alt="phase.rs"
         className="h-10 w-auto drop-shadow-[0_0_16px_rgba(251,146,60,0.25)]"
       />
-      <p className="mt-3 max-w-xl text-[1.02rem] leading-relaxed text-fg-muted">
-        {t("home.dashboard.tagline")}
-      </p>
+      {!team && (
+        <p className="mt-3 max-w-xl text-[1.02rem] leading-relaxed text-fg-muted">
+          {t("home.dashboard.tagline")}
+        </p>
+      )}
     </div>
   );
 
@@ -357,14 +363,14 @@ export function HomeDashboard() {
     <MenuShell header={masthead} layout="stacked">
       <div className="flex w-full flex-col gap-4">
         <ResumeHero />
-        <div className="grid grid-cols-1 gap-4 min-[680px]:grid-cols-3">
-          {ACTIONS.map((a) => (
+        <div className={`grid grid-cols-1 gap-4 ${team ? "min-[680px]:grid-cols-2" : "min-[680px]:grid-cols-3"}`}>
+          {actions.map((a) => (
             <CardActionButton key={a.key} action={a} disabled={a.gated && cardsPending} />
           ))}
         </div>
         <div className="grid grid-cols-1 gap-4 min-[760px]:grid-cols-2">
           <ActiveDeckCard />
-          <CoverageCard />
+          {!team && <CoverageCard />}
         </div>
       </div>
     </MenuShell>
