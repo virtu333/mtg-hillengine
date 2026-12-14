@@ -1,0 +1,98 @@
+import { useState } from 'react';
+import type { OutsideCell, OutsideMatrix, PickRow, Range3 } from '../../shared/outside.ts';
+import { fmtDate, pct, useApi } from '../ui.tsx';
+
+/** Outside matchup data (MTGDecks and the like). Its own grid, never merged with our matches or the simulator's. */
+export function OutsideGrid() {
+  const [id, setId] = useState('');
+  const { data, error } = useApi<OutsideMatrix>(`/analytics/outside${id ? `?id=${encodeURIComponent(id)}` : ''}`, [id]);
+  const [sel, setSel] = useState<{ row: string; col: string } | null>(null);
+  if (error) return <div className="card empty">{error}</div>;
+  if (!data) return null;
+  if (!data.study) return <div className="card empty">No outside data yet.</div>;
+  if (!data.rows.length) return <div className="card empty">None of the decks in {data.study.source}'s data match a current deck name.</div>;
+  const s = data.study;
+  const name = (x: string) => data.columns.find((c) => c.id === x)?.name ?? '';
+  const cell = sel && data.rows.find((r) => r.deck.id === sel.row)?.cells[sel.col];
+  return (
+    <>
+      <div className="bar">
+        <span className="small muted">{s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.source}</a> : s.source}, {s.window}. {s.label}.</span>
+        <div className="grow" />
+        {data.studies.length > 1 && (
+          <select className="select" aria-label="Outside data" value={s.id} onChange={(e) => { setId(e.target.value); setSel(null); }}>
+            {data.studies.map((x) => <option key={x.id} value={x.id}>{x.source}, {fmtDate(x.fetchedAt)}</option>)}
+          </select>
+        )}
+      </div>
+      <div className="card scroll" style={{ padding: '8px 16px' }}>
+        <table className="t" style={{ minWidth: 120 * (data.columns.length + 3) }}>
+          <thead><tr><th style={{ width: 200 }} />{data.columns.map((c) => <th key={c.id}>{c.name}</th>)}<th>Field</th><th>All</th></tr></thead>
+          <tbody>
+            {data.rows.map((r) => (
+              <tr key={r.deck.id}>
+                <th scope="row" style={{ fontWeight: 600 }}>{r.deck.name}</th>
+                {data.columns.map((c) => <Cell key={c.id} c={r.cells[c.id]} on={sel?.row === r.deck.id && sel.col === c.id} pick={() => setSel({ row: r.deck.id, col: c.id })} />)}
+                <td>{r.field ? <strong>{pct(r.field.winRate)}</strong> : <span className="muted">—</span>}{r.field && r.field.coverage < 0.999 && <div className="small muted">{pct(r.field.coverage)} of field</div>}</td>
+                <Cell c={r.overall} on={false} pick={() => {}} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {cell && sel && (
+        <section className="card col" style={{ gap: 8, maxWidth: 900 }}>
+          <h2>{name(sel.row)} vs {name(sel.col)}</h2>
+          <div>{pct(cell.winRate.p)} over {cell.n} matches, 95% interval {pct(cell.winRate.lo)}–{pct(cell.winRate.hi)}.</div>
+          <div className="small muted">Read as {s.archetypes[name(sel.row)] ?? name(sel.row)} vs {s.archetypes[name(sel.col)] ?? name(sel.col)}. Average pilots with average lists.</div>
+        </section>
+      )}
+      {s.pick && <Pick pick={s.pick} />}
+      {s.note && <div className="small muted" style={{ maxWidth: 900, whiteSpace: 'pre-wrap' }}>{s.note}</div>}
+    </>
+  );
+}
+
+function Cell({ c, on, pick }: { c?: OutsideCell; on: boolean; pick: () => void }) {
+  if (!c) return <td />;
+  const i = c.winRate;
+  const bg = i.lo > 0.5 ? '#E3F1E7' : i.hi < 0.5 ? '#FBEBDD' : undefined;
+  return (
+    <td style={{ background: bg, cursor: 'pointer', outline: on ? '2px solid var(--accent)' : undefined, outlineOffset: -2 }} onClick={pick}>
+      <strong style={{ fontSize: 15, opacity: c.n < 20 ? 0.5 : 1 }}>{pct(i.p)}</strong>
+      <div className="small muted">{c.n}</div>
+    </td>
+  );
+}
+
+const range = (r: Range3, digits = 0) => {
+  const f = (x: number) => (x * 100).toFixed(digits);
+  return <>{f(r[1])}% <span className="small muted">{f(r[0])}–{f(r[2])}</span></>;
+};
+
+function Pick({ pick }: { pick: NonNullable<NonNullable<OutsideMatrix['study']>['pick']> }) {
+  const [k, setK] = useState(0);
+  const sc = pick.scenarios[Math.min(k, pick.scenarios.length - 1)];
+  const rows: PickRow[] = [...sc.rows].sort((a, b) => b.r11[1] - a.r11[1]);
+  return (
+    <section className="card col" style={{ gap: 12, maxWidth: 900 }}>
+      <div className="bar">
+        <h2>{pick.title}</h2>
+        <div className="grow" />
+        {pick.scenarios.length > 1 && <select className="select" aria-label="Scenario" value={k} onChange={(e) => setK(Number(e.target.value))}>{pick.scenarios.map((x, i) => <option key={x.name} value={i}>{x.name}</option>)}</select>}
+      </div>
+      <table className="t">
+        <thead><tr><th /><th>Vs room</th><th>Vs day two</th><th>Day two</th><th>11 wins+</th><th>Best</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.deck}>
+              <th scope="row" style={{ fontWeight: 600 }}>{r.deck}</th>
+              <td>{range(r.room, 1)}</td><td>{range(r.bracket, 1)}</td><td>{range(r.day2)}</td><td>{range(r.r11, 1)}</td><td>{pct(r.bestShare)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {pick.note && <div className="small muted" style={{ whiteSpace: 'pre-wrap' }}>{pick.note}</div>}
+    </section>
+  );
+}

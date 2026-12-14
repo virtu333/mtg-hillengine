@@ -11,6 +11,7 @@ import { phaseDeckName, phaseSetupUrl } from '../shared/phase.ts';
 import { buildMatrix, matchMode, matchResult, opponentDeckId } from '../shared/analytics.ts';
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
+import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
 import { questionScore, type Game, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent } from '../shared/model.ts';
 import type { Store } from './store.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
@@ -866,6 +867,18 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   });
 
   app.get('/api/analytics/sim-matrix', (c) => c.json(buildSimMatrix(store.all('decks'), store.all('versions'), store.all<SimStudy>('simStudies'), c.req.query('pilot'))));
+
+  app.get('/api/analytics/outside', (c) => c.json(buildOutsideMatrix(store.all('decks'), store.all<OutsideStudy>('outsideStudies'), c.req.query('id'))));
+
+  // Outside matchup data (e.g. MTGDecks). Its own collection; never becomes matches. Re-sending a report replaces it.
+  app.post('/api/ingest/outside', async (c) => {
+    const rep = (await readJson(c)) as OutsideReport;
+    const problems = validateOutsideReport(rep);
+    if (problems.length) return c.json({ error: 'Invalid outside report.', problems }, 400);
+    const existing = store.get<OutsideStudy>('outsideStudies', rep.id);
+    store.put('outsideStudies', { ...rep, receivedAt: existing?.receivedAt ?? now() });
+    return c.json({ id: rep.id, created: !existing }, existing ? 200 : 201);
+  });
 
   // ---------- engine ingest ----------
   app.post('/api/ingest/match', async (c) => {

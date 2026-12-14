@@ -38,6 +38,8 @@ export interface AuthOptions {
   gameUrl?: string;
   secureCookies?: boolean;
   fetch?: typeof fetch;
+  /** A per-process secret for the server's own requests (start-up seeding). Never leaves the process. */
+  internalToken?: string;
 }
 
 export interface Session { id: string; playerId: string; createdAt: string; expiresAt: string; via?: 'game' }
@@ -148,6 +150,7 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
   const identify: MiddlewareHandler = async (c, next) => {
     const sp = sessionPlayer(c);
     if (sp) c.set('player', sp.player);
+    else if (opts.internalToken && sameSecret(c.req.header('authorization')?.replace(/^Bearer\s+/i, '') ?? '', opts.internalToken)) c.set('legacy', true);
     else if (teamPassword) {
       // Bearer <password> from scripts and the engine; Basic (any user) from the Phase site's
       // old basic auth, whose nginx passes the header through for the team-deck feed.
