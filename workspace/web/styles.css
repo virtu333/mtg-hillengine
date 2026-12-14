@@ -20,6 +20,8 @@ button:disabled { cursor: default; opacity: .5; }
 .nav a { color: var(--nav-ink); padding: 10px; border-radius: 8px; text-decoration: none; }
 .nav a.on { color: #fff; background: #2B2D33; font-weight: 500; }
 .main { flex: 999 1 560px; min-width: 0; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; }
+/* The nav stays in view while the page scrolls, so Play and the profile are always reachable. */
+@media (min-width: 761px) { .nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; box-sizing: border-box; } }
 @media (max-width: 760px) { .shell { align-content: flex-start; } .nav { max-width: none; flex-direction: row; flex-wrap: wrap; align-content: flex-start; align-items: center; padding: 12px; } .nav .brand { width: 100%; padding-bottom: 8px; } .main { padding: 20px 16px; } }
 
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
