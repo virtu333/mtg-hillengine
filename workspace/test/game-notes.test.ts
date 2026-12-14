@@ -25,8 +25,10 @@ function browser(app: App) {
   };
 }
 
-const engine = (app: App, path: string, body: unknown) =>
-  app.request(path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer team-secret' }, body: JSON.stringify(body) }).then((r) => r.json() as Promise<any>);
+const engine = async (app: App, path: string, body: unknown): Promise<any> => {
+  const res = await app.request(path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer team-secret' }, body: JSON.stringify(body) });
+  return res.json();
+};
 
 async function setup() {
   const app = createApp({ store: new Store(':memory:'), cards, teamPassword: 'team-secret' });
