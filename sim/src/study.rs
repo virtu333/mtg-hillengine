@@ -480,8 +480,9 @@ fn errors_of(pool: &Arc<CardPool>, a: &Side, b: &Side, rows: &[GameRow]) -> Vec<
 }
 
 /// `board` names the sideboard plans (empty when nobody sideboards, so
-/// older study ids are unchanged in meaning).
-pub fn study_id(a: &Side, b: &Side, base_seed: u64, pairs: u32, unit: &str, board: &str) -> String {
+/// older study ids are unchanged in meaning). A pilot counts by its name
+/// and by the content of any weights file in the name (`pilot::identity`).
+pub fn study_id(pool: &CardPool, a: &Side, b: &Side, base_seed: u64, pairs: u32, unit: &str, board: &str) -> String {
     sha_hex(&format!(
         "hillsim {} {} engine {ENGINE_REV} cards {} a {} {} {} b {} {} {} seed {base_seed} pairs {pairs} unit {unit} cap {MAX_DECISIONS}{board}",
         env!("CARGO_PKG_VERSION"),
@@ -489,10 +490,10 @@ pub fn study_id(a: &Side, b: &Side, base_seed: u64, pairs: u32, unit: &str, boar
         antikythera_dsl::card_db_hash(),
         a.deck.hash,
         a.deck.order,
-        a.pilot,
+        pilot::identity(a.pilot, pool),
         b.deck.hash,
         b.deck.order,
-        b.pilot
+        pilot::identity(b.pilot, pool)
     ))[..16]
         .to_string()
 }
@@ -579,7 +580,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pai
         ));
     }
     Study {
-        id: study_id(a, b, base_seed, pairs, "game1", ""),
+        id: study_id(pool, a, b, base_seed, pairs, "game1", ""),
         a: am,
         b: bm,
         base_seed,

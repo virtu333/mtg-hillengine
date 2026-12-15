@@ -160,6 +160,27 @@ pub fn check(name: &str, pool: &CardPool) -> Result<(), String> {
     Ok(())
 }
 
+/// What tells one pilot from another in a study's id: its name, and for
+/// each file of weights in the name (`+FILE`, `@FILE`) the hash of the
+/// text that was read. A name alone would give a refit written to the
+/// same file the id of the study played with the old weights, and a
+/// reader of reports would take the new results for an update of the old.
+/// A name without a file is its own identity, so those ids keep their
+/// form.
+pub fn identity(name: &str, pool: &CardPool) -> String {
+    let mut key = name.to_string();
+    if name.starts_with("skilled")
+        && let Some(cfg) = skilled(name)
+    {
+        let files = [if let Cards::File(path) = cfg.cards { Some(path) } else { None }, if let Scoring::File(path) = cfg.scoring { Some(path) } else { None }];
+        for path in files.into_iter().flatten() {
+            key.push_str(" weights ");
+            key.push_str(crate::value::file_hash(path, pool).as_deref().unwrap_or("unread"));
+        }
+    }
+    key
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Style {
     /// Greedy's attacks: only creatures no blocker eats for free.
@@ -321,6 +342,53 @@ mod tests {
         let bad = check(&format!("skilled@{}", path.display()), &pool);
         std::fs::remove_file(&path).unwrap();
         assert!(bad.is_err(), "{bad:?}");
+    }
+
+    /// Weights refitted under the same file name play other games, so a
+    /// study's id has to tell them apart: the id reads what the file
+    /// held, not only what it is called.
+    #[test]
+    fn the_content_of_a_weights_file_is_in_a_study_id() {
+        use crate::study::{Side, deck_from_text, sha_hex, study_id};
+        let pool = antikythera_dsl::builtin_pool();
+        // A name without a file is its own identity.
+        for name in ["skilled", "skilled-noC", "skilled-deep:6", "pilot", "greedy"] {
+            assert_eq!(identity(name, &pool), name);
+        }
+        // Two files of the shipped weights, one with a line of comment more:
+        // the same model, another text.
+        let dir = std::env::temp_dir();
+        let file = |tag: &str, text: &str| {
+            let path = dir.join(format!("hillsim-identity-{}-{tag}.tsv", std::process::id()));
+            std::fs::write(&path, text).unwrap();
+            path.display().to_string()
+        };
+        let shipped = crate::strat::SHIPPED;
+        let refit = format!("{shipped}# fitted again\n");
+        let (one, two, twin) = (file("one", shipped), file("two", &refit), file("twin", shipped));
+        let hash = |text: &str| sha_hex(text)[..12].to_string();
+        assert_eq!(identity(&format!("skilled+{one}"), &pool), format!("skilled+{one} weights {}", hash(shipped)));
+        assert_eq!(identity(&format!("skilled@{two}"), &pool), format!("skilled@{two} weights {}", hash(&refit)));
+        // Both files of a name, cards first.
+        assert_eq!(identity(&format!("skilled+{one}@{two}"), &pool), format!("skilled+{one}@{two} weights {} weights {}", hash(shipped), hash(&refit)));
+        // The same text under another name hashes the same: the hash is of
+        // the content alone.
+        assert!(identity(&format!("skilled@{twin}"), &pool).ends_with(&format!(" weights {}", hash(shipped))));
+        assert_ne!(hash(shipped), hash(&refit));
+        // A file that is not there has no content to name.
+        assert_eq!(identity("skilled@/no/such/weights.tsv", &pool), "skilled@/no/such/weights.tsv weights unread");
+        for path in [&one, &two, &twin] {
+            std::fs::remove_file(path).unwrap();
+        }
+        // The id of a study follows the identity of either pilot.
+        let list = "60 Forest\n";
+        let deck = deck_from_text(&pool, "forests", list).unwrap();
+        let id = |a: &str, b: &str| study_id(&pool, &Side { deck: &deck, pilot: a }, &Side { deck: &deck, pilot: b }, 1, 10, "game1", "");
+        let (with_one, with_two) = (format!("skilled@{one}"), format!("skilled@{two}"));
+        assert_eq!(id("skilled", "skilled"), id("skilled", "skilled"));
+        assert_ne!(id(&with_one, "skilled"), id("skilled", "skilled"));
+        assert_ne!(id(&with_one, "skilled"), id(&with_two, "skilled"));
+        assert_ne!(id("skilled", &with_one), id("skilled", &with_two));
     }
 
     #[test]

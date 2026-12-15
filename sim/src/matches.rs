@@ -328,7 +328,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, mode: Mode, plans: 
     }
     let win_rate: Interval = mean_interval(&pair_scores);
     Study {
-        id: study_id(a, b, base_seed, pairs, "bo3", &board_key(pool, mode, plans)),
+        id: study_id(pool, a, b, base_seed, pairs, "bo3", &board_key(pool, mode, plans)),
         a: am,
         b: bm,
         base_seed,

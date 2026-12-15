@@ -6,7 +6,7 @@ Exploratory. Step two of "tests, then a learned evaluation": fit the pilot's eva
 
 - A model with 55 strategic inputs, fitted to 6,600 of the pilot's own games, predicts who wins a held-back position a little better than the hand-set evaluation (log loss 0.535 against 0.556).
 - As the lookahead's evaluation it does not make the pilot stronger: 48.9% head to head (between 47.4 and 50.4), the spell decks' share against the creature decks unchanged (+0.0 points, between −2.2 and +2.3), and 11% more run time. It is left off.
-- For choosing cards it fixes what the test positions found: Stock Up and Duress now take the card the board asks for, and scry sends away a removal spell that kills nothing. In games it is level within what these runs can see (50.6% head to head, between 49.2 and 52.1; spell decks +1.2 points, between −0.1 and +2.6), and it costs 20% more run time. It is on by default, with "a play, then keep the rest of the mana open" from the same work.
+- For choosing cards it fixes what the test positions found: Stock Up and Duress now take the card the board asks for, and scry sends away a removal spell that kills nothing. In games it is level within what these runs can see (50.6% head to head, between 49.2 and 52.1; spell decks +1.2 points, between −0.1 and +2.6), and it costs 20% more run time (about half of that since, see After the merge). It is on by default, with "a play, then keep the rest of the mana open" from the same work.
 - The default pilot passes 89% of the test-position seeds (82% before), 53 of 63 positions on every seed (49 before) and 6 on none (9 before).
 - The gap to public data is where it was: the spell decks win 38.4% of their games against the creature decks on the development decks (37.7% before; public data says 48% to 54%), and the held-out decks score as they did (gap 22.6 points on the 30-day cells, as in the third round, and 24.9 on the 60-day cells against 25.4). No set of cells passes.
 
@@ -124,6 +124,14 @@ Neither is approved, and each is a bet. Two smaller steps would say whether the 
 
 - **The pilot against the team's recorded games.** At each recorded decision, does the pilot choose what the player chose, and where it does not, which kinds of decision. It needs enough recorded games, and positions carried across from the other engine (Phase), which is its own piece of work.
 - **Learning the choice for one deck in one bad pairing.** If a choice learned for 4c Control against Mono-Green alone can't lift it, the wider version won't either, and the gap is somewhere other than the pilot. If it can, it may be by exploiting this creature pilot and not by playing well, so a gain there would be a reason to go on, not a result.
+
+## After the merge
+
+**Run time.** Two changes that alter no game took back about half of what card choices by the model cost. The model's inputs read the two sides of the board once where they read them twice (the hand-set evaluation and the attack each side threatens come from the same reading), and a surveil no longer works out an average it does not use. Every game of the development run plays out as before (all 55 digests of `dev-game1.json`, and the six pairings checked of `dev-scored-game1.json`). Timed in turn on the development decks at 16 seed pairs a pairing, twice: the default pilot took 29% and 23% more core-seconds than `skilled-noC` before, 17% and 11% after, and the new build is 9% faster than the old both times. The rest of the cost is the playouts choosing cards by the model; leaving those to the rules would change games, so it waits with the rest of the pilot work.
+
+Those timings also say how far to trust the run-time figures above. Two runs of one build a few minutes apart differ by about 5% on this machine, and the 20% in the table (one pair of runs) sits beside 29% and 23% here. The 3% for a play, then hold is from runs an hour apart and is inside that noise.
+
+**Study ids.** An outside review found that a pilot with weights from a file (`skilled+FILE`, `skilled@FILE`) counted in a study's id by the file's name alone, so weights fitted again under the same name gave new results the id of the old study. The id now reads what the file held. No report in the repository was made with such a pilot under two fits of one name; the reports beside this file that use `skilled@src/strat_weights.tsv` keep the ids they were made with.
 
 ## Reproduce
 
