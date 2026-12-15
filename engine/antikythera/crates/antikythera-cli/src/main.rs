@@ -74,6 +74,10 @@ enum Command {
         /// Write each match as a workspace ingest body (JSON lines) here.
         #[arg(long)]
         workspace_out: Option<PathBuf>,
+        /// Format the workspace files these matches under (its format key:
+        /// standard, pioneer, modern, ...).
+        #[arg(long, default_value = "standard")]
+        format: String,
         /// Skip the per-turn state-digest checkpoints (the end-of-game
         /// one is skipped too).
         #[arg(long)]
@@ -268,6 +272,7 @@ fn main() -> Result<()> {
             alternate,
             out,
             workspace_out,
+            format,
             no_checkpoints,
         } => matches::run(&matches::Args {
             checkpoints: !no_checkpoints,
@@ -281,6 +286,7 @@ fn main() -> Result<()> {
             alternate,
             out,
             workspace_out,
+            format,
         })?,
         Command::Verify { record } => matches::verify(&record)?,
         Command::Scenario { paths, verbose } => run_scenarios(paths, verbose),

@@ -13,6 +13,8 @@ export class Store {
     this.db = new DatabaseSync(file);
     this.db.exec(`
       PRAGMA journal_mode = WAL;
+      -- Wait for another connection's write (a maintenance script, a backup) instead of failing at once.
+      PRAGMA busy_timeout = 5000;
       CREATE TABLE IF NOT EXISTS docs (
         collection TEXT NOT NULL,
         id TEXT NOT NULL,

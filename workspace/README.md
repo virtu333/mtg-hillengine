@@ -24,10 +24,12 @@ TEAM_PASSWORD=... npm start   # serves the app and API on :8787
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `TEAM_PASSWORD` | unset | Old shared password. Still works as an API token (`Authorization: Bearer`) for scripts and the game server, and as an invite code. Without it and before the first profile exists, the app is open; only do that on a private machine. |
+| `TEAM_PASSWORD` | unset | Old shared password. Works as an invite code, and as an API token (`Authorization: Bearer`, or Basic from the game site) that can only read and send results (`POST /api/ingest/match`, `/decisions`, `/sim`, `/outside`): the game server and the sim scripts use it. It can't edit, and admin routes refuse it. Without it and before the first profile exists, the app is open; only do that on a private machine. |
+| `ADMIN_TOKEN` | unset | A bearer token with admin rights, for scripts that need them (decision-log export, `GET /api/admin/backup`). Off when unset; signed-in admins can do the same in the browser. |
+| `BACKUP_HOURS`, `BACKUP_KEEP`, `BACKUP_DIR` | 24, 14, `$DATA_DIR/backups` | Copies of the database at start and every `BACKUP_HOURS`, keeping the newest `BACKUP_KEEP`. `BACKUP_HOURS=0` turns them off. They live on the same volume, so download one now and then: `GET /api/admin/backup` (admins) returns a fresh copy. Decision logs and voice notes are files next to the database and are not in it. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | unset | Turns on "Sign in with Discord". Redirect URL: `<PUBLIC_URL>/api/auth/discord/callback`. |
 | `DISCORD_GUILD_ID` | unset | Members of this Discord server can make a profile without an invite code. |
-| `PUBLIC_URL` | from the request | This site's https origin. Needed for the game sign-in; also keeps the Discord redirect URL off proxy headers. |
+| `PUBLIC_URL` | from the request | This site's https origin. Needed for the game sign-in; also keeps the Discord redirect URL off proxy headers. Cookies are marked Secure when a request came over https (by the proxy's `X-Forwarded-Proto`), so `npm start` on plain http on your own machine still signs in. |
 | `GAME_URL` | unset | The game client's https origin. Turns on the Play link and the sign-in hand-off to the game. |
 | `PORT` | 8787 | |
 | `DATA_DIR` | `./data` | Where `workspace.sqlite` and `cards.json` live. Back this folder up. |

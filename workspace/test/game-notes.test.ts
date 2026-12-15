@@ -85,7 +85,7 @@ describe('notes from the game table', () => {
   it('needs a signed-in player and a well-formed key', async () => {
     const { app, sam } = await setup();
     const legacy = await app.request('/api/auth/game-notes', { method: 'PUT', headers: { 'content-type': 'application/json', authorization: 'Bearer team-secret' }, body: JSON.stringify({ key: 'ABCD-3', game: 1, note: 'x' }) });
-    expect(legacy.status).toBe(401);
+    expect(legacy.status).toBe(403);
     expect((await sam('PUT', '/api/auth/game-notes', { key: 'ABCD', game: 1, note: 'x' })).status).toBe(400);
     expect((await sam('PUT', '/api/auth/game-notes', { key: 'ABCD-3', game: 1, note: 'x', lossReason: 'Bad luck' })).status).toBe(400);
   });

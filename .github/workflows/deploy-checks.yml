@@ -1,0 +1,21 @@
+# Checks the deploy scripts: the Phase client's sign-in setup must fail closed.
+name: Deploy checks
+
+on:
+  pull_request:
+    paths: ['deploy/**', '.github/workflows/deploy-checks.yml']
+  push:
+    branches: [main]
+    paths: ['deploy/**', '.github/workflows/deploy-checks.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh deploy/phase/test-team-auth.sh

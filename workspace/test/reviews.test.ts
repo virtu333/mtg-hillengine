@@ -61,7 +61,7 @@ beforeEach(() => {
     if (url.includes('ordinal=9')) return Response.json({ error: 'Position unavailable', reason: 'Replay could not reach this decision.' }, { status: 422 });
     return Response.json({ ordinal: 0, line: 3, seat: 1, prompt: { ...prompt, extra: 'not allowed' }, reveal });
   }) as unknown as typeof fetch;
-  app = createApp({ store: new Store(':memory:'), cards, teamPassword: TEAM, decisionsDir: dir, phase: { url: 'http://phase.internal:9374', token: TEAM, fetch: fakePhase } });
+  app = createApp({ store: new Store(':memory:'), cards, teamPassword: TEAM, auth: { adminToken: 'admin-token' }, decisionsDir: dir, phase: { url: 'http://phase.internal:9374', token: TEAM, fetch: fakePhase } });
 });
 
 const legacy = (method: string, p: string, body?: Uint8Array<ArrayBuffer> | Record<string, unknown>) =>
@@ -142,7 +142,10 @@ describe('blind review', () => {
     await legacy('POST', '/api/ingest/decisions?recordId=R-1', new Uint8Array(gzipSync('{"t":"start"}\n')));
     expect((await sam.req('GET', '/api/decisions/R-1/log')).status).toBe(403);
     expect((await sam.req('GET', '/api/export/decisions.jsonl')).status).toBe(403);
-    expect((await legacy('GET', '/api/decisions/R-1/log')).status).toBe(200);
+    // The team password sends logs but can't read them back; the admin token can.
+    expect((await legacy('GET', '/api/decisions/R-1/log')).status).toBe(403);
+    expect((await legacy('GET', '/api/export/decisions.jsonl')).status).toBe(403);
+    expect((await app.request('/api/decisions/R-1/log', { headers: { authorization: 'Bearer admin-token' } })).status).toBe(200);
 
     const bad = await sam.req('POST', '/api/reviews', { recordId: 'R-1', ordinal: 9 });
     expect(bad.status).toBe(422);

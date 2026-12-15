@@ -28,7 +28,7 @@ fn short(h: &str) -> &str {
 }
 
 /// The record id: everything that decides the match (seed, decks,
-/// pilots, format, a fixed game-1 seat), hashed, so the same match sent
+/// pilots, match length, a fixed game-1 seat), hashed, so the same match sent
 /// twice updates one workspace match and a different run never
 /// overwrites it.
 pub fn record_id(m: &MatchRecord) -> String {
@@ -48,8 +48,15 @@ pub fn record_id(m: &MatchRecord) -> String {
 }
 
 /// The ingest body. `players` are the names the workspace shows for each
-/// seat (for simulations, a pilot label such as "sim:greedy").
-pub fn to_workspace(m: &MatchRecord, players: [&str; 2], session_id: Option<&str>) -> Value {
+/// seat (for simulations, a pilot label such as "sim:greedy"). `format` is
+/// the workspace's format key ("standard", "modern", ...): the workspace
+/// files the match under it, and would take a body without one as Standard.
+pub fn to_workspace(
+    m: &MatchRecord,
+    players: [&str; 2],
+    format: &str,
+    session_id: Option<&str>,
+) -> Value {
     let games: Vec<Value> = m
         .games
         .iter()
@@ -77,6 +84,7 @@ pub fn to_workspace(m: &MatchRecord, players: [&str; 2], session_id: Option<&str
             "version": format!("{}+cards.{}", m.engine_version, short(&m.card_db)),
         },
         "recordId": record_id(m),
+        "format": format,
         "seats": [
             { "player": players[0], "deck": deck(&m.decks[0]) },
             { "player": players[1], "deck": deck(&m.decks[1]) },
