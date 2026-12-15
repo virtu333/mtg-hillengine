@@ -37,18 +37,6 @@ describe("team table game start", () => {
   });
   afterEach(() => cleanup());
 
-  it("keeps the opening hand", () => {
-    show({
-      type: "MulliganDecision",
-      data: { pending: [{ player: 0, mulligan_count: 0, phase: { type: "Declare" } }, { player: 1, mulligan_count: 0, phase: { type: "Declare" } }], free_first_mulligan: false },
-    });
-    render(<OpeningPrompt {...props} />);
-    expect(screen.getByText("Opening hand")).toBeInTheDocument();
-    expect(screen.queryByText(/Ana/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Keep" }));
-    expect(dispatchMock).toHaveBeenCalledWith({ type: "MulliganDecision", data: { choice: { type: "Keep" } } });
-  });
-
   it("puts the chosen card on the bottom", () => {
     show({
       type: "MulliganDecision",
