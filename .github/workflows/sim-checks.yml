@@ -1,0 +1,52 @@
+# Builds and tests the simulator (sim/) and our Antikythera fork's match
+# crate, and checks the seam fixtures both sides read (fixtures/seam/).
+name: Simulator checks
+
+on:
+  pull_request:
+    paths:
+      - 'sim/**'
+      - 'engine/antikythera/**'
+      - 'fixtures/seam/**'
+      - 'harness/decks/**'
+      - 'harness/card-trust/**'
+      - '.github/workflows/sim-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'sim/**'
+      - 'engine/antikythera/**'
+      - 'fixtures/seam/**'
+      - 'harness/decks/**'
+      - 'harness/card-trust/**'
+      - '.github/workflows/sim-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            sim -> target
+            engine/antikythera -> target
+      # Release: the tests play games, which take minutes in a debug build.
+      - name: hillsim tests
+        working-directory: sim
+        run: cargo test --release --locked
+      - name: antikythera-match tests
+        working-directory: engine/antikythera
+        run: cargo test --release --locked -p antikythera-match
+      - name: Card names in the harness agree with the seam fixture
+        run: python3 -I fixtures/seam/check_names.py

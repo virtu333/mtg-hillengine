@@ -72,7 +72,7 @@ impl Trust {
     }
 }
 
-fn key(n: &str) -> String {
+pub(crate) fn key(n: &str) -> String {
     n.trim().to_lowercase()
 }
 

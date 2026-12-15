@@ -14,8 +14,12 @@ export interface Interval { p: number; lo: number; hi: number }
 
 export interface SimDeckIn {
   name: string; hash: string; pilot: string; list: string; unverified: { name: string; status: string; note?: string }[];
-  /** Sideboarding in games 2 and 3: where the plan came from and what it swaps (best of three). */
-  board?: { source: 'guide' | 'default' | 'none'; summary: string; games_play: number; games_draw: number };
+  /**
+   * Sideboarding in games 2 and 3: where the plan came from and what it swaps (best of three).
+   * `note` says where the plan isn't the team's guide as written (no exact 75, no frozen guide,
+   * conditional branches skipped...); hillsim puts it in `summary` too.
+   */
+  board?: { source: 'guide' | 'default' | 'none'; summary: string; note?: string; games_play: number; games_draw: number };
 }
 
 /** How the decks sideboarded in a report: frozen guides (default plan where none fits), the default plan, or not at all. */
@@ -95,8 +99,11 @@ export interface SimStudy {
   controls: { a?: boolean; b?: boolean };
   digest: string;
   replayCheck: string;
-  /** Best of three: how each side sideboarded. Unset on studies stored before sideboarding: nobody did. */
-  board?: { mode: BoardMode; a?: string; b?: string };
+  /**
+   * Best of three: how each side sideboarded. Unset on studies stored before sideboarding: nobody did.
+   * aNote/bNote: where a side's plan isn't its guide as written (also inside a/b).
+   */
+  board?: { mode: BoardMode; a?: string; b?: string; aNote?: string; bNote?: string };
   receivedAt: string;
 }
 
@@ -123,6 +130,12 @@ export function validateSimReport(r: any): string[] {
     for (const k of ['pairs', 'base_seed', 'mean_turns']) if (!num(s?.[k])) p.push(`${at}.${k} must be a number.`);
     for (const k of ['label', 'digest', 'replay_check']) if (typeof s?.[k] !== 'string') p.push(`${at}.${k} must be text.`);
     if (s?.caveats !== undefined && !(Array.isArray(s.caveats) && s.caveats.every((c: unknown) => typeof c === 'string'))) p.push(`${at}.caveats must be a list of text.`);
+    for (const side of ['a', 'b']) {
+      const b = s?.[side]?.board;
+      if (b === undefined) continue;
+      if (!b || typeof b.summary !== 'string') p.push(`${at}.${side}.board needs a summary.`);
+      else if (b.note !== undefined && typeof b.note !== 'string') p.push(`${at}.${side}.board.note must be text.`);
+    }
     const u = s?.unresolved;
     if (!u || !Number.isInteger(u.unfinished) || !Number.isInteger(u.engine_errors)) p.push(`${at}.unresolved needs unfinished and engine_errors counts.`);
   });
@@ -156,6 +169,8 @@ export interface SimCell {
   controls: { me?: boolean; opp?: boolean };
   /** How each side sideboarded, in a line. */
   board: { me?: string; opp?: string };
+  /** Where a side's sideboard plan isn't its guide as written. */
+  boardNotes: { me?: string; opp?: string };
 }
 
 export interface SimMatrix { rows: { deck: Deck; cells: Record<Id, SimCell> }[]; columns: Deck[]; pilots: string[]; pilot: string }
@@ -211,6 +226,7 @@ export function buildSimMatrix(decks: Deck[], versions: { id: Id; deckId: Id }[]
         oppUnverified: flipped ? s.unverified.a : s.unverified.b,
         controls: flipped ? { me: s.controls.b, opp: s.controls.a } : { me: s.controls.a, opp: s.controls.b },
         board: flipped ? { me: s.board?.b, opp: s.board?.a } : { me: s.board?.a, opp: s.board?.b },
+        boardNotes: flipped ? { me: s.board?.bNote, opp: s.board?.aNote } : { me: s.board?.aNote, opp: s.board?.bNote },
       };
     };
     put(a, b, false);
