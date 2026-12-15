@@ -43,7 +43,7 @@ Cori-Steel Cutter	supported			izzet-prowess	4+0	legal	2	declared
 Counterspell	supported			dimir-midrange	3+0	legal	3	declared
 Crumbling Vestige	supported			amulet-titan	4+0	legal	3	declared
 Cultivator Colossus	supported			amulet-titan	1+0	legal	3	declared
-Damping Sphere	gap		Effect:effect_structure	affinity:sb esper-blink:sb grixis-reanimator:sb	0+6	legal	1	missing
+Damping Sphere	supported			affinity:sb esper-blink:sb grixis-reanimator:sb	0+6	legal	1	missing
 Dark Matter Manipulator	supported			rakdos-midrange	4+0	legal	2	declared
 Day's Undoing	supported			jeskai-energy	4+0	legal	4	declared
 Desperate Ritual	supported			ruby-storm	4+0	legal	3	declared

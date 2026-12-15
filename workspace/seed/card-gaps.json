@@ -1,8 +1,8 @@
 {
 "built": {
 "phase_version": "0.145.0",
-"phase_tree": "00f354a4cb064ff992328de503aeff6dfc760d4e-dirty",
-"coverage_data_sha256": "efddf30123c0f74dddebeccaa934f0a2ab1a0bfe83aafe50ec6a266f249fcfdc"
+"phase_tree": "54b79e674ab7c07d97b009a432dbd43303c2abe0",
+"coverage_data_sha256": "946191181fb7366cf497bc35a2442e34d2696c996b6885ae3fa28715ac8bcaf3"
 },
 "cards": {
 "+2 mace": "Not supported yet: “Equipped creature gets ~/~.”",
@@ -429,7 +429,6 @@
 "cytoshape": "Not supported yet: “Choose a nonlegendary creature on the battlefield. Target creature becomes a copy of that creature until end of turn.”",
 "dai li indoctrination": "Not supported yet: “You choose a nonland permanent card from it. / That player discards that card.”",
 "dakra mystic": "Not supported yet: “You may put the revealed cards into their owners' graveyards. / If you don't, each player draws a card.”",
-"damping sphere": "Its limit on lands that make more than one mana is not supported yet.",
 "dancing sword": "Not supported yet: “isn't an Equipment”",
 "dangerous": "Not supported yet: “All creatures able to block target creature this turn do so.”",
 "daniels, temporal agent": "Not supported yet: “Put this card from your graveyard on the bottom of your library”",
@@ -1584,7 +1583,6 @@
 "ral and the implicit maze": "Not supported yet: “III — Create a Spellgorger Weird token.”",
 "ral zarek": "Not supported yet: “[−7]: Flip five coins. Take an extra turn after this one for each coin that comes up heads.”",
 "ral's dispersal": "Not supported yet: “If you search your library this way, shuffle.”",
-"ral, leyline prodigy": "Not supported yet: “[+1]: Until your next turn, instant and sorcery spells you cast cost {1} less to cast.”",
 "rally the horde": "Not supported yet: “repeat this process”",
 "rampaging geoderm": "Not supported yet: “If it's attacking a battle, put a +1/+1 counter on it instead”",
 "rampaging raptor": "Not supported yet: “Whenever this creature deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls or battle that player protects.”",
@@ -1982,7 +1980,6 @@
 "tam, mindful first-year": "Not supported yet: “Each other creature you control has hexproof from each of its colors.”",
 "tamiyo meets the story circle": "Not supported yet: “I — Until your next turn, whenever a creature attacks you or a planeswalker you control, it gets -2/-0 until end of turn. / II — Discard any number of cards, then investigate twice for each card discarded this way.”",
 "tamiyo, collector of tales": "Not supported yet: “[+1]: Choose a nonland card name, then reveal the top four cards of your library.”",
-"tamiyo, seasoned scholar": "Not supported yet: “[−3]: Return target instant or sorcery card from your graveyard to your hand. If it's a green card, add one mana of any color.”",
 "tandem takedown": "Not supported yet: “Not handled by the engine (structural): shared_shield_split_unoffered”",
 "tangled colony": "Not supported yet: “create X 1/1 black Rat creature tokens with \"~ can't block,\" where X is the amount of damage dealt to it”",
 "tangled skyline": "Not supported yet: “gain 5 life and incubate 5”",

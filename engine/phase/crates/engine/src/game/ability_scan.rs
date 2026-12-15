@@ -7195,6 +7195,11 @@ fn scan_replacement_condition(x: &ReplacementCondition, mode: ScanMode) -> Axes<
             acc
         }
         ReplacementCondition::HasMaxSpeed => Axes::NONE,
+        // CR 106.12b: reads the replaced production's amount.
+        ReplacementCondition::ProducedManaAtLeast { .. } => Axes {
+            event: true,
+            ..Axes::NONE
+        },
         ReplacementCondition::OnlyIfStatic { condition } => scan_static_condition(condition, mode),
         // CR 702.138b: entry eligibility reads the exact resolving spell for this event.
         ReplacementCondition::CastViaEscape => Axes {

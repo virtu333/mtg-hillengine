@@ -352,6 +352,33 @@ Every item from the review is now fixed.
   Ral leaves the battlefield (a known gap shared with Urza and Rowan).
 - Card data regenerated: only these two cards changed support (both gained).
 
+## Damping Sphere (Dec 15)
+
+"If a land is tapped for two or more mana, it produces {C} instead of any
+other type and amount." (CR 106.12b, 614.1a). Phase adds mana one unit at a
+time, so a replacement can't see the amount. The change:
+
+- New `ReplacementCondition::ProducedManaAtLeast` and
+  `ManaModification::ReplaceWithOne`, parsed from the Oracle line.
+- `replacement::whole_mana_production_replacement` reads a `{T}` mana
+  ability's whole production and turns it into one {C} before the units are
+  deposited (`mana_payment::produce_whole_mana_production`, used by mana
+  abilities and both mana-effect paths). The Sphere is then marked applied on
+  the deposited unit (CR 614.5), so Mana Reflection or Nyxbloom Ancient still
+  double or triple the one {C} and the Sphere doesn't apply again.
+- Automatic payment and castability use the same check
+  (`mana_sources::damped_tap_production`): auto-tap rows, live output
+  projection, capacity (`largest_sizing_resolution`) and mana profiles see Tron
+  lands, bounce lands, Lotus Field, filter lands and Nykthos as one {C}.
+- Tests: `damping_sphere_land_mana.rs` (13), including the outside review's
+  cases (mana doublers, Lotus Field, filter land, City of Brass with Tron).
+- Known gaps: the Sphere always applies before other mana replacements, where
+  CR 616.1 lets the land's controller choose the order (Contamination gives {B}
+  here, {C} if the player picked the other order). CR 106.7 "could produce"
+  checks (Reflecting Pool, Exotic Orchard) still see a bounce land's colors.
+- Card data regenerated: only Damping Sphere changed (gained). Also refreshed
+  `workspace/seed/card-gaps.json`, which still listed Tamiyo and Ral.
+
 ## Keeping up with upstream
 
 Phase releases about every two days. These changes live in the vendored copy;
