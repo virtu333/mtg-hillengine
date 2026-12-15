@@ -16,7 +16,8 @@ import { nextCode } from "./harness/game";
 const deck = { main: copies([60, "Forest"]) };
 let server: RunningServer;
 
-test.beforeAll(async () => { server = await startServer(); });
+// Info-level server log, attached to the report if the walk fails (CI-only hangs, 2026-12-15).
+test.beforeAll(async () => { server = await startServer({ RUST_LOG: "info" }); });
 test.afterAll(async () => { await server?.stop(); });
 
 const KEEP = { type: "MulliganDecision", data: { choice: { type: "Keep" } } };
@@ -37,6 +38,12 @@ test("an action re-sent against an old revision is always refused", async () => 
   let replays = 0;
   let moves = 0;
   const step = fc.record({ pick: fc.nat(), replay: fc.option(fc.nat(), { freq: 3 }) });
+  const trail: string[] = [];
+  const note = (line: string) => {
+    trail.push(`${new Date().toISOString()} ${line}`);
+    if (trail.length > 60) trail.shift();
+  };
+  try {
   await fc.assert(
     fc.asyncProperty(fc.array(step, { minLength: 10, maxLength: 30 }), async (steps) => {
       const code = nextCode();
@@ -70,6 +77,7 @@ test("an action re-sent against an old revision is always refused", async () => 
             await seat.until("caught up", () => seat.revision >= a.revision && seat.revision >= b.revision, 3_000).catch(() => {});
             const before = Math.max(a.revision, b.revision);
             const refusals = seat.rejected.length;
+            note(`${old.seat} replays ${JSON.stringify(old.action)} @${old.revision} (now a=${a.revision} b=${b.revision})`);
             seat.act(old.action, old.revision);
             await seat.until(`a refusal of the stale ${old.action.type}`, () => seat.rejected.length > refusals || seat.revision > before, 3_000).catch(() => {});
             replays++;
@@ -91,6 +99,7 @@ test("an action re-sent against an old revision is always refused", async () => 
           }
           const action = options[pick % options.length];
           const revision = seat.revision;
+          note(`${who} plays ${JSON.stringify(action)} @${revision} (a=${a.revision} b=${b.revision}, ${seat.state?.waiting_for.type})`);
           await seat.play(action);
           sent.push({ seat: who, action, revision });
           moves++;
@@ -102,6 +111,13 @@ test("an action re-sent against an old revision is always refused", async () => 
     }),
     { numRuns: 6, seed: Number(process.env.FC_SEED ?? 20261215), endOnFailure: true },
   );
+  } catch (error) {
+    await test.info().attach("walk trail", { body: trail.join("\n"), contentType: "text/plain" });
+    await test.info().attach("server log", { body: server.output().split("\n").slice(-400).join("\n"), contentType: "text/plain" });
+    console.log(`walk trail (last ${trail.length}):\n${trail.join("\n")}`);
+    console.log(`server log tail:\n${server.output().split("\n").filter((l) => !/Pong|Ping|heartbeat/i.test(l)).slice(-60).join("\n")}`);
+    throw error;
+  }
   // The walk must actually play: a harness that stops at once would pass vacuously.
   console.log(`stale-actions: ${moves} moves, ${replays} stale replays; early stops: ${stops.join("; ") || "none"}`);
   expect(moves).toBeGreaterThan(30);
