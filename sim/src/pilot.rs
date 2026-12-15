@@ -22,7 +22,7 @@ use antikythera_core::state::GameState;
 use crate::search::{Cards, Config, Scoring, Skilled};
 
 /// The pilot names a study accepts.
-pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLITC, skilled-nest, skilled-nestall, skilled-nestboth)";
+pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLITCOR, skilled-nest, skilled-nestall, skilled-nestboth)";
 
 /// The skilled pilot's settings from its name: `skilled`, then any of
 /// `-hand`, `-fast`, `-deep`, `-nest`, `-nestall`, `-nestboth`, `-no` with
@@ -57,8 +57,9 @@ fn skilled(name: &str) -> Option<Config> {
             // No lookahead at the kinds named by letters: Attacks, Blocks,
             // Priority (what to cast), Lands, Inner choices (targets, modes).
             // Not kinds: Then (a play, then the mana kept open), Cards (by
-            // the rules), Order (a play weighed before the land).
-            let letters = r.chars().take_while(|c| "ABPLITCO".contains(*c)).count();
+            // the rules), Order (a play weighed before the land), Role
+            // (what a control deck's rules add).
+            let letters = r.chars().take_while(|c| "ABPLITCOR".contains(*c)).count();
             if letters == 0 {
                 return None;
             }
@@ -74,6 +75,7 @@ fn skilled(name: &str) -> Option<Config> {
                     'L' => crate::search::SKIP_LANDS,
                     'T' => crate::search::SKIP_THEN,
                     'O' => crate::search::SKIP_ORDER,
+                    'R' => crate::search::SKIP_ROLE,
                     _ => crate::search::SKIP_INNER,
                 };
             }
@@ -410,6 +412,9 @@ mod tests {
         assert_eq!(skilled("skilled-noPLI").expect("skips").skip, SKIP_PRIORITY | SKIP_LANDS | SKIP_INNER);
         assert_eq!(skilled("skilled-noO").expect("skips").skip, crate::search::SKIP_ORDER);
         assert_eq!(skilled("skilled-noCO").expect("skips").skip, crate::search::SKIP_ORDER);
+        // The rule policy alone, without what a deck's role adds.
+        let plain_rules = skilled("skilled-fast-noR").expect("skips");
+        assert!(!plain_rules.search && plain_rules.skip == crate::search::SKIP_ROLE);
         assert!(skilled("skilled-no").is_none() && skilled("skilled-noX").is_none());
         // Checks: lookaheads inside the lookahead.
         let nest = skilled("skilled-nest").expect("nest");

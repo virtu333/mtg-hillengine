@@ -1590,6 +1590,76 @@ mod tests {
         }
     }
 
+    /// A control deck plays by its role's rules (`policy.rs`, `control`)
+    /// and another deck does not. The rule policy alone makes each of
+    /// these plays, and none of them without the role (`-noR`). The
+    /// default pilot's lookahead made Great Hall a creature before; the
+    /// Monastery it uses only with the rule.
+    #[test]
+    fn a_control_deck_plays_by_its_role() {
+        use crate::role::{self, Role};
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let all = load(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("positions")]).expect("positions load");
+        let find = |name: &str| all.iter().find(|p| p.name == name).unwrap_or_else(|| panic!("no position {name}"));
+        let passes = |p: &Position, pilot: &'static str, seed: u64| {
+            let o = play(&pool, p, &Seat::Pilot(pilot), "skilled", seed).expect("plays");
+            (broken(p, &o).is_empty(), told(&o.acts, p.seat))
+        };
+        let monastery = "Cori Mountain Monastery with mana that would go unused";
+        for name in [
+            "Great Hall becomes a creature at their end step",
+            "An instant that draws waits for their end step",
+            "Day of Judgment waits for more than one small creature",
+            monastery,
+        ] {
+            let p = find(name);
+            for seed in 1..=3 {
+                let (ok, did) = passes(p, "skilled-fast", seed);
+                assert!(ok, "{name}, seed {seed}: {did}");
+                let (ok, did) = passes(p, "skilled-fast-noR", seed);
+                assert!(!ok, "{name}, seed {seed}, without the role: {did}");
+            }
+        }
+        for seed in 1..=3 {
+            let (ok, did) = passes(find(monastery), "skilled", seed);
+            assert!(ok, "seed {seed}: {did}");
+            let (ok, did) = passes(find(monastery), "skilled-noR", seed);
+            assert!(!ok, "seed {seed}, without the role: {did}");
+        }
+
+        // The wait for the end step has one exception: the draw that may
+        // find this turn's land.
+        for seed in 1..=3 {
+            let (ok, did) = passes(find("A control deck still digs for the land it lacks"), "skilled-fast", seed);
+            assert!(ok, "seed {seed}: {did}");
+        }
+
+        // The role is read from the registered lists the positions deal.
+        let hall = find("Great Hall becomes a creature at their end step");
+        let engine = start(&pool, hall, 1).expect("starts");
+        assert_eq!(role::of(engine.state(), hall.seat), Role::Control);
+        assert_eq!(role::of(engine.state(), engine.state().opponent(hall.seat)), Role::Midrange);
+
+        // One board, two decks: with 26 spells and no creature behind it
+        // Great Hall is a control deck's, with 26 creatures it is not, and
+        // only the first uses the mana left at the end step.
+        let deck = |spells: &str| {
+            let text = format!(
+                "position \"hall\" {{\n  principle mana and tempo\n  battlefield A: 5 \"Island\", \"Great Hall of the Biblioplex\"\n  hand A: \"Island\"\n  library A: 14 \"Island\", 26 \"{spells}\"\n  battlefield B: 4 \"Forest\" tapped\n  library B: 20 \"Forest\"\n  start turn 10 B end\n  foe pass\n  want activate \"Great Hall of the Biblioplex\" during B in end\n}}\n"
+            );
+            parse(&text, Path::new("x.pos")).expect("parses").remove(0)
+        };
+        let (control, creatures) = (deck("Divination"), deck("Hill Giant"));
+        assert_eq!(role::of(start(&pool, &control, 1).expect("starts").state(), control.seat), Role::Control);
+        assert_eq!(role::of(start(&pool, &creatures, 1).expect("starts").state(), creatures.seat), Role::Midrange);
+        for seed in 1..=3 {
+            let (ok, did) = passes(&control, "skilled-fast", seed);
+            assert!(ok, "seed {seed}: {did}");
+            let (ok, did) = passes(&creatures, "skilled-fast", seed);
+            assert!(!ok, "seed {seed}, a creature deck: {did}");
+        }
+    }
+
     /// Every shipped position can be passed: the guide makes the wanted
     /// plays in each of them, on two seeds.
     #[test]

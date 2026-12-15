@@ -93,6 +93,10 @@ pub const SKIP_THEN: u8 = 32;
 /// main phase, as the policy has it (`sooner`, and the plays `land` tries
 /// beside the lands).
 pub const SKIP_ORDER: u8 = 64;
+/// Not a kind of decision: the rule policy without what a deck's role
+/// adds to it (`Policy::no_role`), in the pilot's own decisions and in
+/// the players it imagines.
+pub const SKIP_ROLE: u8 = 128;
 
 /// What reads the position a lookahead ends in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -293,7 +297,9 @@ fn same_set<T: PartialEq>(a: &[T], b: &[T]) -> bool {
 
 impl Skilled {
     pub fn new(seed: u64, cfg: Config) -> Self {
-        Skilled { policy: Policy::new(), cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, looks: 0, model: None, quiet: false, peeking: false, planned: None }
+        let mut policy = Policy::new();
+        policy.no_role = cfg.skip & SKIP_ROLE != 0;
+        Skilled { policy, cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, looks: 0, model: None, quiet: false, peeking: false, planned: None }
     }
 
     /// A policy for a lookahead that chooses cards as this pilot does, so
@@ -302,6 +308,8 @@ impl Skilled {
     fn fresh(&self, hold_turn: u32) -> Policy {
         let mut p = Policy::fresh(hold_turn);
         p.cards = self.policy.cards;
+        p.no_role = self.policy.no_role;
+        p.roles = self.policy.roles;
         p
     }
 

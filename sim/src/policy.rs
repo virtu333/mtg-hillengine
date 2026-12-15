@@ -20,6 +20,7 @@ use antikythera_core::turn::Step;
 
 use crate::cards;
 use crate::eval;
+use crate::role::{self, Role};
 use crate::profile::{self as pf, Entry, Profile};
 
 /// When in the turn a priority decision falls.
@@ -69,6 +70,11 @@ pub struct Policy {
     pub hold_turn: u32,
     /// A strategic model to choose cards by (`cards`); the rules without.
     pub cards: Option<&'static crate::strat::Model>,
+    /// Every deck plays by the same rules: none of what a deck's role
+    /// adds (`control`). The pilot of before the roles, for comparisons.
+    pub no_role: bool,
+    /// Each seat's role, once read.
+    pub roles: [Option<Role>; 2],
 }
 
 /// The combat damage a creature deals over a combat: twice its power
@@ -395,6 +401,13 @@ fn spell_specs(def: &CardDef) -> Vec<TargetSpec> {
     def.spell_variants().iter().flat_map(|(specs, _)| specs.iter().copied()).collect()
 }
 
+/// Whether the opponent's creatures would kill `me` within three attacks
+/// as they stand.
+fn pressed(state: &GameState, me: PlayerId) -> bool {
+    let power: i32 = state.creatures_of(state.opponent(me)).filter_map(|id| state.characteristics(id)).map(|c| hit(&c)).sum();
+    power > 0 && 3 * power >= state.player(me).life
+}
+
 /// What a sweeper with this (lowercase) text would kill: the worth of
 /// the opponent's creatures that go, and of ours. Damage counts against
 /// what is left of each creature's toughness.
@@ -425,13 +438,23 @@ fn sweep_kills(state: &GameState, me: PlayerId, text: &str) -> (f64, f64) {
 /// mana: it has to kill clearly more of theirs than of ours, and more
 /// the more it costs. Zero or more means cast it.
 fn sweep_gain(state: &GameState, me: PlayerId, text: &str, cost: u32) -> f64 {
+    patient_sweep_gain(state, me, text, cost, 1.0)
+}
+
+/// `sweep_gain` with the bar `patience` times as high: a player in no
+/// hurry asks more of a sweep.
+fn patient_sweep_gain(state: &GameState, me: PlayerId, text: &str, cost: u32, patience: f64) -> f64 {
     let (theirs, ours) = sweep_kills(state, me, text);
-    theirs - ours - (1.5 + 0.8 * f64::from(cost))
+    theirs - ours - patience * (1.5 + 0.8 * f64::from(cost))
 }
 
 /// The gain of the best version of sweeper `def` that `mana` pays for: a
 /// tiered card (Fire Magic) is as big as the tier paid.
 fn best_sweep(state: &GameState, me: PlayerId, def: &CardDef, mana: u32) -> f64 {
+    best_patient_sweep(state, me, def, mana, 1.0)
+}
+
+fn best_patient_sweep(state: &GameState, me: PlayerId, def: &CardDef, mana: u32, patience: f64) -> f64 {
     let base = def.mana_cost.mana_value();
     match def.modes() {
         Some(modes) if !def.tiered.is_empty() => modes
@@ -439,9 +462,9 @@ fn best_sweep(state: &GameState, me: PlayerId, def: &CardDef, mana: u32) -> f64 
             .zip(&def.tiered)
             .map(|(m, extra)| (m, base + extra.mana_value()))
             .filter(|(_, cost)| *cost <= mana)
-            .map(|(m, cost)| sweep_gain(state, me, &m.text.to_lowercase(), cost))
+            .map(|(m, cost)| patient_sweep_gain(state, me, &m.text.to_lowercase(), cost, patience))
             .fold(f64::NEG_INFINITY, f64::max),
-        _ => sweep_gain(state, me, &def.oracle_text.to_lowercase(), base),
+        _ => patient_sweep_gain(state, me, &def.oracle_text.to_lowercase(), base, patience),
     }
 }
 
@@ -953,10 +976,28 @@ impl Policy {
         best.0
     }
 
+    /// Whether `me` plays a control deck, and so by the control role's
+    /// rules as well. A control deck wins late, with its mana open on the
+    /// opponent's turn, so it is in no hurry on its own:
+    ///
+    /// - a sweeper cast on its own turn waits for half as much again as
+    ///   another deck's would, unless the board would kill within three
+    ///   attacks (`pressed`);
+    /// - an instant that draws waits for the opponent's end step, once
+    ///   this turn's land is played or in hand;
+    /// - mana left at the opponent's end step goes into a land's ability
+    ///   that finds a card, or that makes the land a creature for good.
+    ///
+    /// The role is read once a seat (`role::of`).
+    fn control(&mut self, state: &GameState, me: PlayerId) -> bool {
+        !self.no_role && *self.roles[me.index()].get_or_insert_with(|| role::of(state, me)) == Role::Control
+    }
+
     /// How much the policy wants each option of a priority decision; the
     /// pass is 0, and anything at or below it is not done.
     pub fn option_score(&mut self, state: &GameState, me: PlayerId, when: Timing, c: &Choice) -> f64 {
         let holding = self.hold_turn == state.turn_number && state.active_player == me;
+        let control = self.control(state, me);
         let face = |card: ObjId, face: u8| -> Option<&CardDef> {
             let def = state.objects.get(card).map(|o| state.pool.get(o.def))?;
             def.faces.get(usize::from(face)).map(|f| state.pool.get(*f))
@@ -965,7 +1006,7 @@ impl Policy {
             Choice::Pass => 0.0,
             Choice::PlayLand(id) => 1000.0 + Self::land_score(state, me, *id),
             Choice::Cast(id) => match state.objects.get(*id) {
-                Some(o) => Self::cast_score(state, me, when, holding, state.pool.get(o.def), pf::of(&state.pool, o.def)),
+                Some(o) => Self::cast_score(state, me, when, holding, control, state.pool.get(o.def), pf::of(&state.pool, o.def)),
                 None => -10.0,
             },
             Choice::CastFace { card, face: f } => match (face(*card, *f), state.objects.get(*card)) {
@@ -974,7 +1015,7 @@ impl Policy {
                         return 900.0;
                     }
                     let fref = state.pool.get(o.def).faces[usize::from(*f)];
-                    Self::cast_score(state, me, when, holding, def, pf::of(&state.pool, fref))
+                    Self::cast_score(state, me, when, holding, control, def, pf::of(&state.pool, fref))
                 }
                 _ => -10.0,
             },
@@ -992,7 +1033,7 @@ impl Policy {
             | Choice::CastGraveyardWay(id) => {
                 match state.objects.get(*id) {
                     Some(o) => {
-                        let s = Self::cast_score(state, me, when, holding, state.pool.get(o.def), pf::of(&state.pool, o.def));
+                        let s = Self::cast_score(state, me, when, holding, control, state.pool.get(o.def), pf::of(&state.pool, o.def));
                         // Under the full cast when both are on offer.
                         if s > 0.0 { (s - 2.5).max(1.0) } else { s }
                     }
@@ -1001,7 +1042,7 @@ impl Policy {
             }
             Choice::CastHarmonize { card, .. } => match state.objects.get(*card) {
                 Some(o) => {
-                    let s = Self::cast_score(state, me, when, holding, state.pool.get(o.def), pf::of(&state.pool, o.def));
+                    let s = Self::cast_score(state, me, when, holding, control, state.pool.get(o.def), pf::of(&state.pool, o.def));
                     if s > 0.0 { (s - 2.0).max(1.0) } else { s }
                 }
                 None => -10.0,
@@ -1013,7 +1054,7 @@ impl Policy {
                 if !self.guard.allows(state, c) {
                     return -100.0;
                 }
-                Self::ability_score(state, me, when, holding, *source, *ability)
+                Self::ability_score(state, me, when, holding, control, *source, *ability)
             }
             _ => -10.0,
         }
@@ -1108,7 +1149,7 @@ impl Policy {
     }
 
     #[allow(clippy::too_many_lines)] // one branch per role and timing
-    fn cast_score(state: &GameState, me: PlayerId, when: Timing, holding: bool, def: &CardDef, p: Profile) -> f64 {
+    fn cast_score(state: &GameState, me: PlayerId, when: Timing, holding: bool, control: bool, def: &CardDef, p: Profile) -> f64 {
         let mv = f64::from(p.mv.min(8));
         let opp = state.opponent(me);
         let spell = !p.is(pf::PERMANENT);
@@ -1151,7 +1192,12 @@ impl Policy {
                     return 12.0 + mv;
                 }
                 if p.is(pf::SWEEPER) {
-                    let g = best_sweep(state, me, def, lands_of(state, me).1);
+                    let mana = lands_of(state, me).1;
+                    let g = best_sweep(state, me, def, mana);
+                    if control && !pressed(state, me) && best_patient_sweep(state, me, def, mana, 1.5) < 0.0 {
+                        // No hurry: they may add to the board first.
+                        return -1.0;
+                    }
                     return if g >= 0.0 { 15.0 + g.min(5.0) } else { -1.0 };
                 }
                 if p.is(pf::SAC_OWN) {
@@ -1199,6 +1245,14 @@ impl Policy {
                     return if state.player(opp).hand.is_empty() { -1.0 } else { 7.0 + mv };
                 }
                 if p.is(pf::DRAW) {
+                    if control && p.is(pf::FAST) && !payoff {
+                        // At their end step it draws the same cards, too
+                        // late only for a land to play this turn.
+                        let pl = state.player(me);
+                        if pl.lands_played_this_turn > 0 || pl.hand.iter().any(|id| state.objects.get(*id).is_some_and(|o| state.pool.get(o.def).is_land())) {
+                            return -1.0;
+                        }
+                    }
                     return 7.0 + 0.5 * mv + if payoff { 4.0 } else { 0.0 };
                 }
                 if p.is(pf::FAST) { if payoff { 5.0 } else { 3.0 } } else { 7.0 + 0.5 * mv }
@@ -1287,7 +1341,7 @@ impl Policy {
         }
     }
 
-    fn ability_score(state: &GameState, me: PlayerId, when: Timing, holding: bool, source: ObjId, ability: antikythera_core::card::AbilityId) -> f64 {
+    fn ability_score(state: &GameState, me: PlayerId, when: Timing, holding: bool, control: bool, source: ObjId, ability: antikythera_core::card::AbilityId) -> f64 {
         let AbilityDef::Activated(a) = state.pool.ability(ability) else { return -1.0 };
         if a.is_mana_ability() {
             return -5.0;
@@ -1312,7 +1366,21 @@ impl Policy {
             return if when == Timing::Main { 30.0 } else { -1.0 };
         }
         if src.is_land() {
-            return -1.0;
+            if !control || !spare {
+                return -1.0;
+            }
+            // A control deck's mana left at their end step: a card to
+            // play next turn, or the land as a creature from now on,
+            // unless a sweeper in hand would take it along.
+            if pf::finds_line(&text) {
+                return 5.0;
+            }
+            // What the land itself becomes, not what the creature it
+            // becomes can do (in quotes).
+            let own: String = text.split('"').step_by(2).collect();
+            let stays = own.contains("becomes a") && own.contains("creature") && !own.contains("until end of turn");
+            let sweeper = state.player(me).hand.iter().any(|id| state.objects.get(*id).is_some_and(|o| pf::of(&state.pool, o.def).is(pf::SWEEPER)));
+            return if stays && !sweeper && state.characteristics(source).is_some_and(|c| !c.is_creature()) { 4.0 } else { -1.0 };
         }
         // A card that returns itself from the graveyard to the
         // battlefield: as good as casting it, after the cards in hand.
