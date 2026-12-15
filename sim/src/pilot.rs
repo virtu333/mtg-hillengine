@@ -85,8 +85,10 @@ fn skilled(name: &str) -> Option<Config> {
         rest = &r[digits..];
     }
     if let Some(r) = rest.strip_prefix('+') {
+        // The file's name runs to the first `@`, so it can't hold one.
+        // With `-noC` the name asks for two things at once.
         let end = r.find('@').unwrap_or(r.len());
-        if end == 0 {
+        if end == 0 || cfg.cards == Cards::Rules {
             return None;
         }
         cfg.cards = Cards::File(crate::value::intern(&r[..end]));

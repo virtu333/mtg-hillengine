@@ -108,8 +108,8 @@ struct Sum {
     /// What each removal spell in hand deals; 0 or 99 when it does not
     /// work by damage.
     removal: Vec<u8>,
-    /// Each creature: the damage that kills it (none does when it is
-    /// indestructible) and its worth.
+    /// Each creature: the damage that kills it (no damage does when it
+    /// is indestructible) and its worth.
     targets: Vec<(Option<i32>, f64)>,
     sweepers: u32,
     counters: u32,
@@ -244,6 +244,9 @@ pub fn features(state: &GameState, me: PlayerId) -> [f32; N] {
     let my_clock = clock(mine, b.life);
     let their_clock = clock(theirs, a.life);
     // Whether removal that deals `dmg` kills a creature that `left` kills.
+    // Removal that does not work by damage is taken to kill anything: the
+    // card roles don't tell destroying from exiling, so an indestructible
+    // creature counts as a target for it.
     let kills = |dmg: u8, left: Option<i32>| dmg == 0 || dmg == 99 || left.is_some_and(|l| i32::from(dmg) >= l);
     // Removal in `s`'s hand that kills a creature of `o`'s, no more spells
     // than creatures; and the worth of the best creature any of it kills.

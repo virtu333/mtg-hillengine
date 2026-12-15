@@ -2,7 +2,7 @@
 
 Exploratory. This says which plays the pilot gets wrong on set boards; it is not a measure of how well it wins.
 
-Since this was written the default pilot has changed (a play followed by holding the rest of the mana, and card choices by a fitted model): it passes 89% of seeds, 53 positions on every seed and 6 on none. Those results, and a change to the "Stock Up takes the sweeper" position, are in `2026-12-15-fitted-evaluation.md`. The pilot measured below is `skilled-noCT` today.
+Since this was written the default pilot has changed (a play followed by holding the rest of the mana, and card choices by a fitted model): it passes 89% of seeds, 53 positions on every seed and 6 on none. Those results are in `2026-12-15-fitted-evaluation.md`. The pilot measured below is `skilled-noCT` today. One position has changed since: "Stock Up takes the sweeper" no longer has a Great Hall of the Biblioplex on the battlefield (that pilot still passes it on no seed).
 
 ## What was run
 

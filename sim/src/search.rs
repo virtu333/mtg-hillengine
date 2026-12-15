@@ -887,12 +887,19 @@ impl Agent for Skilled {
                 Cards::File(path) => value::from_file(path, pool).and_then(Model::strat),
             };
         }
-        if self.cfg.search && self.looks < self.cfg.budget
-            && let Some(c) = self.searched(engine, d)
-                && (c as usize) < d.options.len() && self.policy.allows(engine.state(), &d.options[c as usize]) {
+        if self.cfg.search && self.looks < self.cfg.budget {
+            let held = self.policy.hold_turn;
+            if let Some(c) = self.searched(engine, d) {
+                if (c as usize) < d.options.len() && self.policy.allows(engine.state(), &d.options[c as usize]) {
                     self.policy.note(d, c);
                     return c;
                 }
+                // A choice that isn't made holds nothing: "this play, then
+                // keep the mana open" would leave the turn held without
+                // the play.
+                self.policy.hold_turn = held;
+            }
+        }
         self.policy.choose(engine.state(), d)
     }
 }

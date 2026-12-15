@@ -465,6 +465,14 @@ fn real_main() -> Result<(), String> {
             if let Some(n) = threads {
                 rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
             }
+            // A game's number carries the seed in nine bits and the game
+            // in fifteen, so that runs can be fitted together.
+            if seed >= 512 {
+                return Err(format!("--seed {seed}: strat-dump takes a seed below 512"));
+            }
+            if u64::from(games) * (decks.len() * (decks.len() + 1) / 2) as u64 > 32768 {
+                return Err("strat-dump: more than 32,768 games in one run; split it over seeds".into());
+            }
             std::panic::set_hook(Box::new(|_| {}));
             let pool = Arc::new(antikythera_dsl::builtin_pool());
             pilot::check(&pilot, &pool)?;
