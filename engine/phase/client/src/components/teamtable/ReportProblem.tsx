@@ -107,16 +107,27 @@ export function ReportForm({ viewer, matchKey, onClose }: ReportFormProps) {
     }
   };
 
+  // The live region stays mounted while the form gives way to the Sent view,
+  // so screen readers announce the confirmation (a region that appears with
+  // its text already in it is often not read).
+  const announce = (
+    <span key="announce" className="sr-only" aria-live="polite">
+      {status === "sent" ? "Sent. Thanks for the report." : ""}
+    </span>
+  );
+
   if (status === "sent") {
-    return (
-      <div className="tt-report tt-report-sent" role="status">
+    return [
+      <div key="body" className="tt-report tt-report-sent" aria-hidden="true">
         Sent. Thanks for the report.
-      </div>
-    );
+      </div>,
+      announce,
+    ];
   }
 
-  return (
+  return [
     <form
+      key="body"
       className="tt-report"
       onSubmit={(e) => {
         e.preventDefault();
@@ -153,6 +164,7 @@ export function ReportForm({ viewer, matchKey, onClose }: ReportFormProps) {
           Send
         </button>
       </div>
-    </form>
-  );
+    </form>,
+    announce,
+  ];
 }

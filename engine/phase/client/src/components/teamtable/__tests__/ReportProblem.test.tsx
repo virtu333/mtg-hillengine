@@ -74,7 +74,11 @@ describe("report a problem", () => {
 
   it("posts the note with the game details", async () => {
     const onClose = vi.fn();
-    render(<ReportForm viewer={0} matchKey="ABCD-3" onClose={onClose} />);
+    const { container } = render(<ReportForm viewer={0} matchKey="ABCD-3" onClose={onClose} />);
+    // Screen readers read changes to a live region already on the page, so the
+    // one that announces "Sent" must be there before sending.
+    const live = container.querySelector(".sr-only[aria-live]");
+    expect(live?.textContent).toBe("");
     const send = screen.getByRole("button", { name: "Send" });
     expect((send as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "The blocker prompt never showed" } });
@@ -87,7 +91,9 @@ describe("report a problem", () => {
     expect(JSON.parse(init.body as string)).toMatchObject({ kind: "player", note: "The blocker prompt never showed", key: "ABCD-3", prompt: "NamedChoice" });
     // The form gives way to a plain confirmation, which stays long enough to read
     // even while the table keeps re-rendering, then closes.
-    expect(screen.getByRole("status").textContent).toBe("Sent. Thanks for the report.");
+    expect(container.querySelector(".tt-report-sent")?.textContent).toBe("Sent. Thanks for the report.");
+    expect(container.querySelector(".sr-only[aria-live]")).toBe(live);
+    expect(live?.textContent).toBe("Sent. Thanks for the report.");
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -102,7 +108,7 @@ describe("report a problem", () => {
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: "Send" }));
       });
-      screen.getByText("Sent. Thanks for the report.");
+      expect(document.querySelector(".tt-report-sent")).not.toBeNull();
       // The table re-renders with a fresh onClose many times a second.
       for (let i = 1; i <= 10; i++) {
         await act(async () => {
@@ -133,6 +139,6 @@ describe("report a problem", () => {
       fireEvent.click(screen.getByRole("button", { name: "Send" }));
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    screen.getByText("Sent. Thanks for the report.");
+    expect(document.querySelector(".tt-report-sent")).not.toBeNull();
   });
 });
