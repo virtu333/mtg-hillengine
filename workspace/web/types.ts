@@ -18,6 +18,7 @@ export interface DeckSummary extends Deck {
 export interface DeckColor { color: string; cards: number }
 export interface WLD { w: number; l: number; d: number }
 export interface VersionView extends DeckVersion { checksum: string; mainCount: number; sideCount: number; issues: Issue[]; diff: DiffLine[] }
-export interface DeckDetail { deck: Deck; versions: VersionView[]; guides: { id: string; deckVersionId: string; frozen: boolean; updatedAt: string }[]; records: Record<string, WLD>; colors: DeckColor[]; cards: Record<string, CardInfo> }
+export interface DeckFinal { id: string; versionId: string; event: string; eventId?: string; pilot: string }
+export interface DeckDetail { deck: Deck; versions: VersionView[]; guides: { id: string; deckVersionId: string; frozen: boolean; updatedAt: string }[]; records: Record<string, WLD>; finals: DeckFinal[]; colors: DeckColor[]; cards: Record<string, CardInfo> }
 export interface VersionRef { id: string; deckId: string; number: number; variant?: string; deckName: string; kind: 'ours' | 'gauntlet'; focus: boolean; format?: string; checksum: string; latest: boolean }
 export interface GuideView extends Guide { deck?: { id: string; name: string }; version?: { id: string; number: number }; stale: boolean; compiled: GuideResult | null }

@@ -119,6 +119,43 @@ describe('event list', () => {
   });
 });
 
+describe('event day', () => {
+  it('logs rounds into one tournament session per event, with typed opponent decks', async () => {
+    const deck = (await call(ana, 'POST', '/api/decks', { name: 'Izzet Prowess', text: izzet })).json.deck;
+    const v = ((await call(ana, 'GET', '/api/versions')).json as { id: string; deckId: string }[]).find((x) => x.deckId === deck.id)!;
+    const e = (await call(ana, 'POST', '/api/events', { name: 'Friday Standard', start: '2026-12-15', kind: 'local', format: 'standard', going: true })).json;
+    expect(e.people).toEqual({ Ana: 'going' });
+    expect((await call(ana, 'GET', `/api/events/${e.id}`)).json.session).toBeNull();
+    expect((await call(null, 'POST', `/api/events/${e.id}/session`)).status).toBe(401);
+    const s = (await call(ana, 'POST', `/api/events/${e.id}/session`)).json;
+    expect(s).toMatchObject({ title: 'Friday Standard', mode: 'tournament', format: 'standard', eventId: e.id });
+    expect((await call(sam, 'POST', `/api/events/${e.id}/session`)).json.id).toBe(s.id);
+    expect((await call(ana, 'GET', `/api/events/${e.id}`)).json.session).toBe(s.id);
+
+    const games = [{ winner: 'a', aOnPlay: true }, { winner: 'b', aOnPlay: false }, { winner: 'a', aOnPlay: true }];
+    const m = await call(ana, 'POST', '/api/matches', { sessionId: s.id, aVersionId: v.id, aPlayer: 'Ana', bDeck: 'Five-Color Dragons Brew', games, complete: true });
+    expect(m.status).toBe(201);
+    const jank = store.get<Deck>('decks', m.json.bDeckId)!;
+    expect(jank).toMatchObject({ name: 'Five-Color Dragons Brew', format: 'standard' });
+    // Rounds count in Matchups as tournament games.
+    const grid = (await call(ana, 'GET', '/api/analytics/matrix?modes=tournament&format=standard')).json;
+    expect(JSON.stringify(grid)).toContain('Five-Color Dragons Brew');
+
+    // Each player saves their own finish without dropping anyone else's.
+    await call(sam, 'PUT', `/api/events/${e.id}/result`, { finish: 'Top 8', record: '3-1' });
+    const after = (await call(ana, 'PUT', `/api/events/${e.id}/result`, { finish: 'Dropped', record: '1–0', deckId: deck.id })).json;
+    expect(after.results).toEqual([
+      { player: 'Sam', record: '3-1', finish: 'Top 8', notes: '' },
+      { player: 'Ana', record: '1–0', finish: 'Dropped', notes: '', deckId: deck.id },
+    ]);
+  });
+
+  it('needs a format before rounds can be logged', async () => {
+    const e = (await call(ana, 'POST', '/api/events', { name: 'Cube night', start: '2026-12-15', kind: 'local', format: 'other' })).json;
+    expect((await call(ana, 'POST', `/api/events/${e.id}/session`)).json.error).toBe("Set the event's format first.");
+  });
+});
+
 describe('event plan', () => {
   it('replays pins across the testing window and counts games by deck', () => {
     const deck = (id: string, focus?: boolean): Deck => ({ id, name: id, format: 'standard', kind: 'gauntlet', focus, createdAt: '2026-11-01' });
@@ -180,10 +217,48 @@ describe('event plan', () => {
     await call(sam, 'POST', '/api/questions', { title: 'Negate main?' });
     const view = (await call(ana, 'GET', `/api/events/${stl.id}`)).json;
     expect(view.plan.rows.map((r: any) => r.name)).toEqual(['Izzet']);
-    expect(view.lists).toMatchObject([{ pilot: 'Sam', release: 2, deck: 'Izzet', version: 'v1' }]);
+    expect(view.lists).toMatchObject([{ pilot: 'Sam', deck: 'Izzet', version: 'v1', final: { current: true, version: 'v1' } }]);
     expect(view.questions.map((q: any) => q.title)).toEqual(['Negate main?']);
     const res = (await call(ana, 'PATCH', `/api/events/${stl.id}`, { results: [{ player: 'Sam', record: '7-2', finish: 'Day 2', notes: '' }, { player: '' }], takeaways: 'Lock lists earlier.' })).json;
     expect(res.results).toEqual([{ player: 'Sam', record: '7-2', finish: 'Day 2', notes: '' }]);
+  });
+});
+
+describe('event cross-links', () => {
+  it('starts a pilot list as an event variant, marks it final and shows it on the deck', async () => {
+    vi.setSystemTime(new Date('2027-01-05T12:00:00Z'));
+    const stl = (await call(sam, 'POST', '/api/events', { name: 'SCG CON St. Louis', start: '2027-01-22', end: '2027-01-24', kind: 'national', format: 'standard', going: true })).json;
+    const made = (await call(sam, 'POST', '/api/decks', { name: 'Izzet', format: 'standard', text: izzet, kind: 'ours' })).json;
+    expect((await call(null, 'POST', `/api/events/${stl.id}/lists`, { deckVersionId: made.version.id })).status).toBe(401);
+    const v = (await call(ana, 'POST', `/api/events/${stl.id}/lists`, { deckVersionId: made.version.id })).json;
+    expect(v).toMatchObject({ variant: 'St. Louis · Ana', number: 2, parentId: made.version.id, eventId: stl.id, createdBy: 'Ana' });
+    expect((await call(ana, 'POST', `/api/events/${stl.id}/lists`, { deckVersionId: made.version.id })).status).toBe(409);
+
+    let lists = (await call(sam, 'GET', `/api/events/${stl.id}`)).json.lists;
+    expect(lists).toMatchObject([{ pilot: 'Ana', deck: 'Izzet', variant: 'St. Louis · Ana', versionId: v.id, version: 'St. Louis · Ana · v2' }]);
+    expect(lists[0].final).toBeUndefined();
+    const f = (await call(ana, 'POST', '/api/packets', { event: stl.name, eventId: stl.id, pilot: 'Ana', deckVersionId: v.id })).json;
+    lists = (await call(sam, 'GET', `/api/events/${stl.id}`)).json.lists;
+    expect(lists[0].final).toMatchObject({ id: f.id, current: true });
+
+    const deck = (await call(sam, 'GET', `/api/decks/${made.deck.id}`)).json;
+    expect(deck.finals).toEqual([{ id: f.id, versionId: v.id, event: stl.name, eventId: stl.id, pilot: 'Ana' }]);
+    const evs = (await call(sam, 'GET', `/api/decks/${made.deck.id}/events`)).json;
+    expect(evs.upcoming).toMatchObject([{ id: stl.id, lists: [{ pilot: 'Ana', versionId: v.id }] }]);
+    expect(evs.past).toEqual([]);
+
+    // A question can name the event it is needed for; the event page lists those first.
+    await call(sam, 'POST', '/api/questions', { title: 'Other question', pChange: 0.9 });
+    const q = (await call(sam, 'POST', '/api/questions', { title: 'Negate main?', eventId: stl.id })).json;
+    expect(q.eventId).toBe(stl.id);
+    expect((await call(sam, 'GET', `/api/events/${stl.id}`)).json.questions.map((x: any) => [x.title, x.forEvent])).toEqual([['Negate main?', true], ['Other question', false]]);
+    expect((await call(sam, 'PATCH', `/api/questions/${q.id}`, { eventId: 'nope' })).status).toBe(400);
+  });
+
+  it('refuses a list from another format', async () => {
+    const e = (await call(sam, 'POST', '/api/events', { name: 'Louisville', start: '2027-04-16', kind: 'national', format: 'pioneer' })).json;
+    const made = (await call(sam, 'POST', '/api/decks', { name: 'Izzet', format: 'standard', text: izzet })).json;
+    expect((await call(sam, 'POST', `/api/events/${e.id}/lists`, { deckVersionId: made.version.id })).json.error).toContain('Pioneer');
   });
 });
 
