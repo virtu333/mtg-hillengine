@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
+import { WebSocketAdapter } from "../../adapter/ws-adapter.ts";
 import { loadWsSession } from "../../services/multiplayerSession.ts";
+import { useGameStore } from "../../stores/gameStore.ts";
 import { teamProfileName } from "../../stores/teamIdentity.ts";
 
 /** The workspace's loss reasons (workspace/shared/model.ts LOSS_REASONS); the workspace checks them. */
@@ -15,7 +17,13 @@ const SAVE_DELAY_MS = 800;
 export function gameNotesKey(): string | null {
   if (!teamProfileName()) return null;
   const session = loadWsSession();
-  return session ? `${session.fullKey.game_code}-${session.fullKey.generation}` : null;
+  if (!session) return null;
+  // Only the server game running now. A session saved from an earlier match
+  // stays in storage through bot games and other matches, and must not take
+  // their notes.
+  const adapter = useGameStore.getState().adapter;
+  if (!(adapter instanceof WebSocketAdapter) || adapter.gameCode !== session.gameCode) return null;
+  return `${session.fullKey.game_code}-${session.fullKey.generation}`;
 }
 
 interface GameNotesProps {
@@ -32,29 +40,13 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
   const [note, setNote] = useState("");
   const [reason, setReason] = useState("");
   const [status, setStatus] = useState<"" | "saving" | "saved" | "failed">("");
-  // Typing before the saved note arrives wins over it.
-  const touched = useRef(false);
+  // A save sends both fields, so nothing is sent until the saved note is in
+  // (or can't be read): an earlier save would blank the field not yet loaded.
+  // What the player changed before then wins over it, field by field.
+  const loaded = useRef(false);
+  const edited = useRef({ note: false, reason: false });
+  const current = useRef({ note: "", reason: "" });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  // Pick up what this player already wrote for this game (the screen can reopen).
-  useEffect(() => {
-    let live = true;
-    fetch(`/api/auth/game-notes?key=${encodeURIComponent(matchKey)}`, { credentials: "same-origin", headers: { accept: "application/json" } })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((rows: { game: number; note: string; lossReason?: string }[]) => {
-        if (!live || touched.current || !Array.isArray(rows)) return;
-        const mine = rows.find((r) => r.game === game);
-        if (mine) {
-          setNote(mine.note);
-          setReason(mine.lossReason ?? "");
-        }
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [matchKey, game]);
-
   // The save still waiting for its delay; sent at once if the screen goes away.
   const pending = useRef<string | null>(null);
   const send = (body: string, keepalive = false) =>
@@ -65,11 +57,10 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
       body,
       keepalive,
     });
-  const save = (nextNote: string, nextReason: string) => {
-    touched.current = true;
+  const schedule = () => {
     clearTimeout(timer.current);
     setStatus("saving");
-    const body = JSON.stringify({ key: matchKey, game, note: nextNote, lossReason: lost ? nextReason : "" });
+    const body = JSON.stringify({ key: matchKey, game, note: current.current.note, lossReason: lost ? current.current.reason : "" });
     pending.current = body;
     timer.current = setTimeout(() => {
       pending.current = null;
@@ -78,6 +69,41 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
         .catch(() => setStatus("failed"));
     }, SAVE_DELAY_MS);
   };
+  const edit = (field: "note" | "reason", value: string) => {
+    edited.current[field] = true;
+    current.current = { ...current.current, [field]: value };
+    if (field === "note") setNote(value);
+    else setReason(value);
+    if (loaded.current) schedule();
+    else setStatus("saving");
+  };
+
+  // Pick up what this player already wrote for this game (the screen can reopen).
+  useEffect(() => {
+    let live = true;
+    loaded.current = false;
+    const finish = (saved?: { note: string; lossReason?: string }) => {
+      if (!live) return;
+      loaded.current = true;
+      const next = {
+        note: edited.current.note || !saved ? current.current.note : saved.note,
+        reason: edited.current.reason || !saved ? current.current.reason : (saved.lossReason ?? ""),
+      };
+      current.current = next;
+      setNote(next.note);
+      setReason(next.reason);
+      if (edited.current.note || edited.current.reason) schedule();
+    };
+    fetch(`/api/auth/game-notes?key=${encodeURIComponent(matchKey)}`, { credentials: "same-origin", headers: { accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows: { game: number; note: string; lossReason?: string }[]) => finish(Array.isArray(rows) ? rows.find((r) => r.game === game) : undefined))
+      .catch(() => finish());
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- schedule reads refs; reload only for another game
+  }, [matchKey, game]);
+
   useEffect(
     () => () => {
       clearTimeout(timer.current);
@@ -98,10 +124,7 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
           maxLength={2000}
           value={note}
           placeholder="Keeps, key turns, what you'd board differently"
-          onChange={(e) => {
-            setNote(e.target.value);
-            save(e.target.value, reason);
-          }}
+          onChange={(e) => edit("note", e.target.value)}
         />
       </label>
       {lost && (
@@ -114,11 +137,7 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
                 type="button"
                 className={r === reason ? "on" : ""}
                 aria-pressed={r === reason}
-                onClick={() => {
-                  const next = r === reason ? "" : r;
-                  setReason(next);
-                  save(note, next);
-                }}
+                onClick={() => edit("reason", r === reason ? "" : r)}
               >
                 {r}
               </button>

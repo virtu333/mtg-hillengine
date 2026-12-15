@@ -190,6 +190,7 @@ import { P2PHostAdapter, type P2PAdapterEvent } from "../adapter/p2p-adapter.ts"
 import { WebSocketAdapter } from "../adapter/ws-adapter.ts";
 import type { WsAdapterEvent } from "../adapter/ws-adapter.ts";
 import { MANA_PAYMENT_WAITING_FOR_TYPES } from "../game/waitingForRegistry.ts";
+import { useConcedeHandler } from "../hooks/useConcedeHandler.ts";
 import { useGameDispatch } from "../hooks/useGameDispatch.ts";
 import { useInspectHoverProps } from "../hooks/useInspectHoverProps.ts";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts.ts";
@@ -1366,6 +1367,26 @@ function GamePageContent({
     onHideConcedeDialog();
   }, [adapter, onHideConcedeDialog]);
 
+  // mtg-hillengine fork. CR 104.3a: conceding loses the game, not the match.
+  // Against a bot, a best-of-three goes on to sideboarding after a conceded
+  // game, so Concede asks which one is meant, as it does online. The team
+  // table asks for every bot game: its result screen follows a conceded game.
+  const [concedeSearchParams] = useSearchParams();
+  const isDraftGame = concedeSearchParams.get("source") === "draft" || mode === "draft-match";
+  const botConcedeAsks = mode === "ai" && !isDraftGame && (isBestOfThree || teamTable);
+  const concedeAsks = isOnlineMode || botConcedeAsks;
+  const leaveBotMatch = useConcedeHandler({ gameId, isOnlineMode: false, isDraft: false, isDraftPodMatch: false });
+  const handleBotGameConcede = useCallback(() => {
+    onHideConcedeDialog();
+    void dispatch({ type: "Concede", data: { player_id: playerId } }).catch((err) => {
+      console.error("[GamePage] concede dispatch failed:", err);
+    });
+  }, [dispatch, onHideConcedeDialog, playerId]);
+  const handleBotMatchConcede = useCallback(() => {
+    onHideConcedeDialog();
+    leaveBotMatch();
+  }, [leaveBotMatch, onHideConcedeDialog]);
+
   const handleSendEmote = useCallback(
     (emote: string) => {
       if (adapter && adapter instanceof WebSocketAdapter) {
@@ -1907,7 +1928,7 @@ function GamePageContent({
         <div style={{ display: "contents", pointerEvents: isReconnecting ? "none" : undefined }} data-table-frozen={isReconnecting || undefined}>
         <TeamTable
           onViewZone={handleViewZone}
-          onConcede={isOnlineMode ? onShowConcedeDialog : undefined}
+          onConcede={concedeAsks ? onShowConcedeDialog : undefined}
           onRequestTakeback={
             supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver && assistFeatures.takebacks
               ? handleRequestTakeback
@@ -2254,6 +2275,7 @@ function GamePageContent({
         gameId={gameId}
         isAiMode={mode === "ai" && supportsDebugHandReveal(adapter)}
         isOnlineMode={isOnlineMode}
+        concedeAsks={concedeAsks}
         showAiHand={showAiHand}
         onToggleAiHand={() => setShowAiHand((v) => !v)}
         logPanelOpen={logPanelOpen}
@@ -2847,6 +2869,19 @@ function GamePageContent({
             onDecline={() => handleRespondTakeback(false)}
             onCancel={handleCancelTakeback}
           />
+          {botConcedeAsks && !isOnlineMode && (
+            <ConcedeDialog
+              isOpen={showConcedeDialog}
+              gameAction={{
+                kind: "game",
+                consequence: isBestOfThree ? "best-of-three-game" : "ordinary-game",
+                onConfirm: handleBotGameConcede,
+              }}
+              matchAction={isBestOfThree ? { kind: "match", onConfirm: handleBotMatchConcede } : undefined}
+              onCancel={onHideConcedeDialog}
+              returnFocusRef={gameMenuTriggerRef}
+            />
+          )}
           {isOnlineMode && (
             <>
               <ConcedeDialog

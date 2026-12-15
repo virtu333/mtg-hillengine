@@ -49,6 +49,12 @@ interface GameMenuProps {
   menuTriggerRef?: RefObject<HTMLButtonElement | null>;
   onHelpClick: () => void;
   onConcede?: () => void;
+  /**
+   * Concede opens the confirmation dialog (`onConcede`) instead of leaving at
+   * once. Online games always ask; a best-of-three against a bot asks too
+   * (mtg-hillengine fork), because a conceded game leads to sideboarding.
+   */
+  concedeAsks?: boolean;
   /** The game has ended. The menu stays open for the log and the replay
    *  export, but offers no way out of a live game: no Concede, since there is
    *  nothing left to concede, and no draft exit, since a live draft exit
@@ -95,6 +101,7 @@ export function GameMenu({
   menuTriggerRef,
   onHelpClick,
   onConcede,
+  concedeAsks = isOnlineMode,
   gameOver = false,
   onRequestTakeback,
   takebackAudience = "table",
@@ -351,11 +358,11 @@ export function GameMenu({
               label={t("gameMenu.concede")}
               variant="danger"
               onClick={() => {
-                // Online concedes route through the confirmation dialog
-                // (`onConcede` opens it). All other modes go straight through
+                // Online concedes (and a bot best-of-three) route through the
+                // confirmation dialog (`onConcede` opens it). All other modes go straight through
                 // the unified concede hook, which dispatches `Concede` to the
                 // engine before clearing local state — see useConcedeHandler.
-                if (isOnlineMode && onConcede) {
+                if (concedeAsks && onConcede) {
                   openSurfaceFromMenu(onConcede);
                   return;
                 }

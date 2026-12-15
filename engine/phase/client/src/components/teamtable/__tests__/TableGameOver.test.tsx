@@ -54,8 +54,9 @@ describe("team table game over", () => {
     expect(screen.getByText("Ana won the match 2–1")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "Notes on game 3" }), { target: { value: "Flooded." } });
     fireEvent.click(screen.getByRole("button", { name: "Mulligans and draws" }));
+    // Saved once the earlier note (none here) has loaded, after the save delay.
     await act(async () => {
-      vi.advanceTimersByTime(1000);
+      await vi.advanceTimersByTimeAsync(1000);
     });
     const put = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT");
     expect(put?.[0]).toBe("/api/auth/game-notes");

@@ -54,12 +54,15 @@ let capturedGameId: string | undefined;
 const {
   mockCanActForWaitingState,
   mockClearPromptOverlayState,
+  mockGameDispatch,
   mockIsMobile,
   mockSetGameState,
   storeOverrides,
 } = vi.hoisted(() => ({
   mockCanActForWaitingState: vi.fn(() => true),
   mockClearPromptOverlayState: vi.fn(),
+  // The page's dispatch and the store's: both reach the engine.
+  mockGameDispatch: vi.fn(() => Promise.resolve()),
   mockIsMobile: vi.fn(() => false),
   mockSetGameState: vi.fn(),
   // Mutable slice of the mocked game store. Defaults match the previous
@@ -153,7 +156,7 @@ vi.mock("../../game/sessionCleanup.ts", () => ({
 // useGameDispatch moved out of GameProvider into its own hook module; mock it
 // at the real location.
 vi.mock("../../hooks/useGameDispatch.ts", () => ({
-  useGameDispatch: () => vi.fn(),
+  useGameDispatch: () => mockGameDispatch,
 }));
 
 // game/dispatch.ts runs a module-level `captureSnapshot()` (dispatch.ts:44)
@@ -197,7 +200,7 @@ vi.mock("../../stores/gameStore", async () => {
       vi.fn((selector: (s: Record<string, unknown>) => unknown) => selector(snapshot())),
       // The real `useKeyboardShortcuts` listener reads the store imperatively.
       {
-        getState: () => ({ ...snapshot(), gameSessionGeneration: 0 }),
+        getState: () => ({ ...snapshot(), gameSessionGeneration: 0, dispatch: mockGameDispatch }),
         setState: mockSetGameState,
         // Snapshot-only fixture: no store publications, but subscriptions can be released.
         // The shared priority clock observes store transitions.
@@ -560,6 +563,41 @@ describe("GamePage — cEDH bracket-violation blocking modal", () => {
     } finally {
       mockMultiplayerState.activePlayerId = null;
     }
+  });
+
+  // CR 104.3a: conceding loses the game. A best-of-three against a bot goes
+  // on to sideboarding, so Concede asks which one is meant and a conceded
+  // game keeps the player at the table.
+  it("keeps a bot best-of-three going after a conceded game", async () => {
+    storeOverrides.gameState = gameStateFactory
+      .withPlayers(0, 1)
+      .priority(0)
+      .build({ match_config: { match_type: "Bo3" } as never });
+    renderGamePage("/game/test-game-123?mode=ai");
+    expect(capturedGameMenuProps?.concedeAsks).toBe(true);
+
+    act(() => (capturedGameMenuProps?.onConcede as () => void)());
+    const asked = capturedConcedeDialogProps as {
+      isOpen: boolean;
+      gameAction: { onConfirm: () => void };
+      matchAction?: { onConfirm: () => void };
+    };
+    expect(asked.isOpen).toBe(true);
+    expect(asked.matchAction).toBeDefined();
+    act(() => asked.gameAction.onConfirm());
+    expect(mockGameDispatch).toHaveBeenCalledWith({ type: "Concede", data: { player_id: 0 } });
+    await act(async () => {});
+    expect(screen.queryByText("Home")).toBeNull();
+
+    act(() => (capturedGameMenuProps?.onConcede as () => void)());
+    act(() => (capturedConcedeDialogProps?.matchAction as { onConfirm: () => void }).onConfirm());
+    expect(await screen.findByText("Home")).toBeInTheDocument();
+  });
+
+  it("leaves a single bot game at once from Phase's table", () => {
+    storeOverrides.gameState = gameStateFactory.withPlayers(0, 1).priority(0).build();
+    renderGamePage("/game/test-game-123?mode=ai");
+    expect(capturedGameMenuProps?.concedeAsks).toBe(false);
   });
 
   it("renders the connection-lost banner when a native engine error arrives before close", () => {
