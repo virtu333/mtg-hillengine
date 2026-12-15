@@ -3445,12 +3445,16 @@ mod concede_local_match_tests {
         let mut state = GameState::new_two_player(7);
         state.match_config.match_type = match_type;
         let _ = start_game(&mut state);
+        bind_interaction_session(&mut state);
         install_game_state(Some(state));
     }
 
     #[test]
     fn a_local_best_of_three_ends_as_a_match_the_conceder_lost() {
         install(MatchType::Bo3);
+        let open_slots = with_installed_state(|state| state.active_interaction_slots.len())
+            .expect("a game is installed");
+        assert!(open_slots > 0, "reach guard: the opening prompt holds a slot");
         let submitted = concede_local_match_inner(PlayerId(0)).expect("a game is installed");
         let SubmittedAction::Applied { result, .. } = submitted else {
             panic!("the forfeit applies");
@@ -3469,6 +3473,10 @@ mod concede_local_match_tests {
         assert_eq!(forfeit.forfeiting_player, PlayerId(0));
         assert_eq!(forfeit.winner, PlayerId(1));
         assert_eq!(live.match_score.p1_wins, 2);
+        assert!(
+            live.active_interaction_slots.is_empty(),
+            "the abandoned prompt's slot outlived the match"
+        );
         // Nothing is left to concede.
         assert!(matches!(
             concede_local_match_inner(PlayerId(0)),
