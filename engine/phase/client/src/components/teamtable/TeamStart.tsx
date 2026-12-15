@@ -259,7 +259,7 @@ export function TeamStart() {
           <p className="tt-start-sub">The game has ended, or it was played in another browser. Open it from that browser.</p>
           {workspace && (
             <div className="tt-start-foot">
-              <a className="tt-btn tt-quiet" href={workspace}>Back to the workspace</a>
+              <a className="tt-btn tt-quiet" href={workspace}>Back to the workshop</a>
             </div>
           )}
         </div>
@@ -617,11 +617,11 @@ function TeamStartFlow() {
         <h1>{status}</h1>
         {gapLine(gaps) && <p className="tt-start-sub tt-start-gaps">{gapLine(gaps)}</p>}
         {hosting && hostingStatus === "waiting" && legacy && (
-          <p className="tt-start-sub">Your teammate picks Play → Teammate in the workspace and lands here.</p>
+          <p className="tt-start-sub">Your teammate picks Play → Teammate in the workshop and lands here.</p>
         )}
         {lobbyId && hostingStatus === "waiting" && !joiner && (
           <>
-            <p className="tt-start-sub">Your game is listed in the workspace under Play. Or send someone the link.</p>
+            <p className="tt-start-sub">Your game is listed in the workshop under Play. Or send someone the link.</p>
             {invite && (
               <div className="tt-start-invite">
                 <span>{invite.replace(/^https?:\/\//, "")}</span>
@@ -631,10 +631,10 @@ function TeamStartFlow() {
           </>
         )}
         {lobbyClosed && (
-          <p className="tt-start-sub">You opened another game or stopped this one. Host again from the workspace.</p>
+          <p className="tt-start-sub">You opened another game or stopped this one. Host again from the workshop.</p>
         )}
         {lobbyId && !hosting && !lobbyClosed && triedHost.current && !busy && hostingStatus === "idle" && (
-          <p className="tt-start-sub">Host again from the workspace.</p>
+          <p className="tt-start-sub">Host again from the workshop.</p>
         )}
         {legacy && deckReady && others.length > 0 && (
           <ul className="tt-start-games">

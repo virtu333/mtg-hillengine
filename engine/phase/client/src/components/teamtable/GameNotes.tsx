@@ -243,7 +243,7 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
         </div>
       )}
       <span className={`tt-notes-status${status === "failed" ? " bad" : ""}`} aria-live="polite">
-        {status === "saving" ? "Saving…" : status === "saved" ? "Saved to the workspace" : status === "failed" ? "Couldn't save. Keep this screen open and try again." : ""}
+        {status === "saving" ? "Saving…" : status === "saved" ? "Saved to the workshop" : status === "failed" ? "Couldn't save. Keep this screen open and try again." : ""}
       </span>
     </div>
   );

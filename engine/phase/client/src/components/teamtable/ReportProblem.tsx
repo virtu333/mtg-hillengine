@@ -10,6 +10,8 @@ import { gameNotesKey } from "./GameNotes.tsx";
 /** How much of the log goes with a report. */
 export const REPORT_LOG_LINES = 30;
 const NOTE_MAX = 2000;
+/** How long the "Sent" confirmation stays before the form closes. */
+export const REPORT_SENT_MS = 2500;
 
 export interface PlayerReport {
   kind: "player";
@@ -80,11 +82,15 @@ export function ReportForm({ viewer, matchKey, onClose }: ReportFormProps) {
   if (!snapshot.current) snapshot.current = buildReport("", viewer, matchKey);
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => field.current?.focus(), []);
+  // Callers pass a new onClose each render, and the table re-renders often:
+  // keep the latest in a ref so the close timer isn't restarted by each render.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (status !== "sent") return;
-    const t = window.setTimeout(onClose, 1200);
+    const t = window.setTimeout(() => close.current(), REPORT_SENT_MS);
     return () => window.clearTimeout(t);
-  }, [status, onClose]);
+  }, [status]);
 
   const send = async () => {
     setStatus("sending");
@@ -101,12 +107,20 @@ export function ReportForm({ viewer, matchKey, onClose }: ReportFormProps) {
     }
   };
 
+  if (status === "sent") {
+    return (
+      <div className="tt-report tt-report-sent" role="status">
+        Sent. Thanks for the report.
+      </div>
+    );
+  }
+
   return (
     <form
       className="tt-report"
       onSubmit={(e) => {
         e.preventDefault();
-        if (note.trim() && status !== "sending" && status !== "sent") void send();
+        if (note.trim() && status !== "sending") void send();
       }}
     >
       <label>
@@ -126,18 +140,16 @@ export function ReportForm({ viewer, matchKey, onClose }: ReportFormProps) {
         <span className={`tt-notes-status${status === "failed" || status === "signin" ? " bad" : ""}`} aria-live="polite">
           {status === "sending"
             ? "Sending…"
-            : status === "sent"
-              ? "Sent"
-              : status === "failed"
+            : status === "failed"
                 ? "Couldn't send. Try again."
                 : status === "signin"
-                  ? "Sign in to the workspace to send reports."
+                  ? "Sign in to the workshop to send reports."
                   : "Sends the game code, turn and recent log too."}
         </span>
         <button type="button" className="tt-pill" onClick={onClose}>
           Cancel
         </button>
-        <button type="submit" className="tt-pill on" disabled={!note.trim() || status === "sending" || status === "sent"}>
+        <button type="submit" className="tt-pill on" disabled={!note.trim() || status === "sending"}>
           Send
         </button>
       </div>

@@ -6,7 +6,7 @@ import { useGameStore } from "../../../stores/gameStore.ts";
 import { useMultiplayerStore } from "../../../stores/multiplayerStore.ts";
 import { setTeamProfileName } from "../../../stores/teamIdentity.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
-import { buildReport, canReport, ReportForm, visibleLogLines } from "../ReportProblem.tsx";
+import { buildReport, canReport, REPORT_SENT_MS, ReportForm, visibleLogLines } from "../ReportProblem.tsx";
 
 const PUBLIC: LogPresentation = { importance: "Essential", tone: "Neutral", boundary: "None", visibility: "Public" } as LogPresentation;
 
@@ -85,6 +85,54 @@ describe("report a problem", () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/api/auth/table-reports");
     expect(JSON.parse(init.body as string)).toMatchObject({ kind: "player", note: "The blocker prompt never showed", key: "ABCD-3", prompt: "NamedChoice" });
-    expect(screen.getByText("Sent")).toBeTruthy();
+    // The form gives way to a plain confirmation, which stays long enough to read
+    // even while the table keeps re-rendering, then closes.
+    expect(screen.getByRole("status").textContent).toBe("Sent. Thanks for the report.");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("keeps the confirmation up through re-renders, then closes", async () => {
+    vi.useFakeTimers();
+    try {
+      const closes: number[] = [];
+      const ui = (n: number) => <ReportForm viewer={0} matchKey="ABCD-3" onClose={() => closes.push(n)} />;
+      const { rerender } = render(ui(0));
+      fireEvent.change(screen.getByRole("textbox"), { target: { value: "stuck" } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      });
+      screen.getByText("Sent. Thanks for the report.");
+      // The table re-renders with a fresh onClose many times a second.
+      for (let i = 1; i <= 10; i++) {
+        await act(async () => {
+          vi.advanceTimersByTime(REPORT_SENT_MS / 10 - 1);
+        });
+        rerender(ui(i));
+      }
+      expect(closes).toEqual([]);
+      await act(async () => {
+        vi.advanceTimersByTime(20);
+      });
+      expect(closes).toEqual([10]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says so when sending fails, and lets the player try again", async () => {
+    fetchMock.mockImplementationOnce(() => Promise.resolve(new Response("{}", { status: 502 })));
+    render(<ReportForm viewer={0} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "stuck" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    });
+    screen.getByText("Couldn't send. Try again.");
+    expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    screen.getByText("Sent. Thanks for the report.");
   });
 });
