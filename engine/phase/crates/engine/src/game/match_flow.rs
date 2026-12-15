@@ -1587,6 +1587,84 @@ mod tests {
         );
     }
 
+    /// MTR 2.4 + CR 100.4: under open decklists each sideboarding seat sees the
+    /// other's lists registered for the match (game 1's), never a list the other
+    /// boarded into since. Closed (the default) and spectators see none.
+    #[test]
+    fn open_decklists_show_only_the_other_seats_game_one_lists() {
+        use crate::game::visibility::{filter_state_for_unseated_viewer, filter_state_for_viewer};
+        use crate::types::match_config::Decklists;
+
+        let mut state = bo3_after_game_one(P0);
+        state.match_config.decklists = Decklists::Open;
+        // P0 boards in a sideboard card for game 2 and plays it.
+        apply(&mut state, P0, swap_p0()).unwrap();
+        apply(&mut state, P1, keep_p1()).unwrap();
+        apply(
+            &mut state,
+            P1,
+            GameAction::ChoosePlayDraw { play_first: true },
+        )
+        .unwrap();
+        assert_eq!(state.game_number, 2);
+        state.waiting_for = WaitingFor::GameOver { winner: Some(P1) };
+        handle_game_over_transition(&mut state);
+        // Boarding for game 3: P0 starts this step from its game-2 swap.
+        assert_eq!(pending_seats(&state), vec![P0, P1]);
+
+        let p1_view = filter_state_for_viewer(&state, P1);
+        let theirs = pool(&p1_view, P0);
+        assert_eq!(names(&theirs.match_registered_main), vec![("P0".into(), 7)]);
+        assert_eq!(
+            names(&theirs.match_registered_sideboard),
+            vec![("P0SB".into(), 2)]
+        );
+        // The game-2 list and the working list stay P0's.
+        assert!(theirs.registered_main.is_empty());
+        assert!(theirs.registered_sideboard.is_empty());
+        assert!(theirs.current_main.is_empty());
+        assert!(theirs.current_sideboard.is_empty());
+        // Ready doesn't change what the other seat sees.
+        apply(&mut state, P0, swap_p0()).unwrap();
+        let p1_view = filter_state_for_viewer(&state, P1);
+        assert!(pool(&p1_view, P0).current_main.is_empty());
+        assert_eq!(
+            names(&pool(&p1_view, P0).match_registered_main),
+            vec![("P0".into(), 7)]
+        );
+        let p0_view = filter_state_for_viewer(&state, P0);
+        assert_eq!(
+            names(&pool(&p0_view, P1).match_registered_main),
+            vec![("P1".into(), 7)]
+        );
+
+        // Spectators see no list.
+        let public = filter_state_for_unseated_viewer(&state);
+        assert!(public
+            .deck_pools
+            .iter()
+            .all(|pool| pool.match_registered_main.is_empty() && pool.current_main.is_empty()));
+
+        // Closed lists: nothing of the other seat's.
+        state.match_config.decklists = Decklists::Closed;
+        let p1_view = filter_state_for_viewer(&state, P1);
+        assert!(pool(&p1_view, P0).match_registered_main.is_empty());
+        assert!(pool(&p1_view, P0).match_registered_sideboard.is_empty());
+
+        // Open lists outside the sideboarding step: nothing of the other seat's.
+        state.match_config.decklists = Decklists::Open;
+        apply(
+            &mut state,
+            P0,
+            GameAction::ChoosePlayDraw { play_first: true },
+        )
+        .unwrap();
+        apply(&mut state, P1, keep_p1()).unwrap();
+        assert_eq!(state.match_phase, MatchPhase::InGame);
+        let p1_view = filter_state_for_viewer(&state, P1);
+        assert!(pool(&p1_view, P0).match_registered_main.is_empty());
+    }
+
     #[test]
     fn each_seat_sees_only_its_own_pool_and_submission() {
         use crate::ai_support::legal_actions_for_viewer;

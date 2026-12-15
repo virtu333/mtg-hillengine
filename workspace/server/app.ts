@@ -545,7 +545,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), assist, openGameId: g.id, createdAt: now() } satisfies PlayIntent);
         return g;
       });
-      return c.json({ url: startUrl({ opponent, match, assist, host: { lobbyId: g.id, code: g.code } }), deckName: entry.name, recorded: true, game: lobbyEntry(g, player) });
+      return c.json({ url: startUrl({ opponent, match, assist, lists, host: { lobbyId: g.id, code: g.code } }), deckName: entry.name, recorded: true, game: lobbyEntry(g, player) });
     }
 
     // Only a lobby game (host/join above) files a match by its pick: a pick made here isn't tied to

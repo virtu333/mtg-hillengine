@@ -46,7 +46,11 @@ export const PLAY_READS: readonly PlayRead[] = ['counts', 'standard', 'full', 'p
 /** How a bot opponent plays (the game client's `?style=`): as strong as it can with only the information a player has (the default), or like a typical tournament player. */
 export type PlayStyle = 'strongest' | 'typical';
 export const PLAY_STYLES: readonly PlayStyle[] = ['strongest', 'typical'];
-/** Whether a bot opponent knows the player's list (`open`) or only that it is one of the team's decks (`closed`; the game client's `?lists=`). */
+/**
+ * Open or closed decklists (the game client's `?lists=`). Against a bot: whether it knows the player's
+ * list or only that it is one of the team's decks. In a teammate game the host picks it: under open lists
+ * each player sees the other's game 1 list while sideboarding. Open is the game client's default.
+ */
 export type PlayLists = 'open' | 'closed';
 
 /** A lobby game's code: what the game server's requested codes accept (six of A-Z and 0-9). */
@@ -76,7 +80,7 @@ export function phaseStartUrl(
   if (pick.assist && pick.assist !== 'practice') q.set('assist', pick.assist);
   if (pick.opponent === 'bot' && pick.style === 'typical') q.set('style', 'typical');
   if (pick.opponent === 'bot' && pick.read) q.set('read', pick.read);
-  if (pick.opponent === 'bot' && pick.lists === 'closed') q.set('lists', 'closed');
+  if ((pick.opponent === 'bot' || (pick.opponent === 'teammate' && pick.host)) && pick.lists === 'closed') q.set('lists', 'closed');
   if (pick.opponent === 'bot' && pick.bot) q.set('bot', pick.bot);
   if (pick.opponent === 'teammate' && pick.host) { q.set('lobby', pick.host.lobbyId); q.set('code', pick.host.code); }
   if (pick.opponent === 'teammate' && pick.join) q.set('join', pick.join);

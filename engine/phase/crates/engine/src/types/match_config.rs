@@ -42,6 +42,34 @@ pub struct MatchConfig {
     /// Elided at the default, so existing serialized configs are unchanged.
     #[serde(default, skip_serializing_if = "AssistMode::is_practice")]
     pub assist: AssistMode,
+    /// Team play (mtg-hillengine fork): whether the players see each other's
+    /// lists registered for the match. Chosen by the host at creation, the
+    /// same for every seat and every game. Elided at the `Closed` default, so
+    /// existing serialized configs (and upstream behavior) are unchanged.
+    #[serde(default, skip_serializing_if = "Decklists::is_closed")]
+    pub decklists: Decklists,
+}
+
+/// Whether the players of a match may see each other's registered lists.
+///
+/// MTR 2.4 + CR 100.4: under `Open`, each player may see the main deck and
+/// sideboard the other registered for the match (game 1's lists), as at an
+/// open-decklist event. Never the lists a player boarded into after game 1:
+/// those stay private (`visibility.rs`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+pub enum Decklists {
+    /// Each player sees only their own list, as at most tournaments.
+    #[default]
+    Closed,
+    /// Each player may see the other's registered list.
+    Open,
+}
+
+impl Decklists {
+    /// Takes `&self` so it can serve as a serde `skip_serializing_if` predicate.
+    pub fn is_closed(&self) -> bool {
+        matches!(self, Decklists::Closed)
+    }
 }
 
 /// What the table offers beyond the game's required information. Every mode

@@ -148,3 +148,74 @@ test.describe("between games", () => {
     }
   });
 });
+
+/** A seat's deck lists as the host's (Ana's) server view has them. */
+function poolOf(t: Table, player: number): { match_registered_main?: unknown[]; current_main?: unknown[] } | undefined {
+  const pools = (t.host.state as unknown as { deck_pools?: Array<{ player: number; match_registered_main?: unknown[]; current_main?: unknown[] }> } | null)?.deck_pools;
+  return pools?.find((p) => p.player === player);
+}
+
+test.describe("open decklists", () => {
+  // Ana registers 4 Grizzly Bears and 3 Hill Giants in her sideboard, then boards one Giant in for game 2.
+  const anaDeck = {
+    main: copies([56, "Forest"], [4, "Grizzly Bears"]),
+    sideboard: copies([12, "Island"], [3, "Hill Giant"]),
+  };
+  const anaSwap = {
+    type: "SubmitSideboard",
+    data: {
+      main: [{ name: "Forest", count: 56 }, { name: "Grizzly Bears", count: 3 }, { name: "Hill Giant", count: 1 }],
+      sideboard: [{ name: "Island", count: 12 }, { name: "Hill Giant", count: 2 }, { name: "Grizzly Bears", count: 1 }],
+    },
+  } as const;
+
+  test("while sideboarding, Their list shows the opponent's game 1 lists, not their changes", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck, { hostDeck: anaDeck, match: "Bo3", decklists: "Open" });
+    try {
+      const page = t.guest.page;
+      t.host.send({ type: "Concede" });
+      await t.host.until("sideboarding", () => sideboarding(t));
+      // Ana boards first, so her changes exist before Ben looks.
+      await t.host.play(anaSwap);
+      await t.host.until("Ana's Ready", () => {
+        const wf = t.host.state?.waiting_for;
+        return wf?.type === "BetweenGamesSideboard" && !(wf.data as { pending: Array<{ player: number }> }).pending.some((e) => e.player === t.host.player);
+      });
+      const dialog = page.getByRole("dialog", { name: "Sideboarding for game 2" });
+      await dialog.getByRole("button", { name: "Their list" }).click();
+      const theirs = dialog.getByLabel(/game 1 list/);
+      await expect(theirs.locator(".tt-sb-bar", { hasText: "Grizzly Bears" })).toContainText("×4");
+      await expect(theirs.locator(".tt-sb-bar", { hasText: "Forest" })).toContainText("×56");
+      await expect(theirs.locator(".tt-sb-bar", { hasText: "Hill Giant" })).toHaveCount(0);
+      await expect(theirs.getByText(/sideboard · 15/)).toBeVisible();
+      await expect(theirs.locator(".tt-sb-card", { hasText: "×3" })).toHaveCount(1);
+      // Back to Ben's own deck: his board and Ready are where he left them.
+      await dialog.getByRole("button", { name: "Their list" }).click();
+      await expect(theirs).toHaveCount(0);
+      await expect(dialog.getByText(/Sideboard · 15/)).toBeVisible();
+      // Ana's seat gets Ben's game 1 main deck from the server, and never his working list.
+      expect(poolOf(t, t.me)?.match_registered_main?.length).toBeGreaterThan(0);
+      expect(poolOf(t, t.me)?.current_main ?? []).toHaveLength(0);
+      await page.getByRole("button", { name: "Ready" }).click();
+      await t.host.until("game 2's opening", () => t.host.state?.waiting_for.type !== "BetweenGamesSideboard");
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("closed lists offer no look at the opponent's list", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck, { hostDeck: anaDeck, match: "Bo3" });
+    try {
+      const page = t.guest.page;
+      t.host.send({ type: "Concede" });
+      await t.host.until("sideboarding", () => sideboarding(t));
+      const dialog = page.getByRole("dialog", { name: "Sideboarding for game 2" });
+      await expect(dialog.getByRole("button", { name: "Ready" })).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Their list" })).toHaveCount(0);
+      // Nor does what the server sends either seat carry the other's list.
+      expect(poolOf(t, t.me)?.match_registered_main ?? []).toHaveLength(0);
+    } finally {
+      await closeTable(t);
+    }
+  });
+});

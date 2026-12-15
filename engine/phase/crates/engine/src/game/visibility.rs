@@ -4292,16 +4292,30 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
     if viewer.is_none() || viewer != state.next_game_chooser {
         filtered.next_game_play_first = None;
     }
+    // MTR 2.4 + CR 100.4: under open decklists a sideboarding seat may also see
+    // what each other seat registered for the match (game 1's main deck and
+    // sideboard). Only that: the lists a seat played since, and the one it is
+    // boarding into now, stay its own.
+    let open_list_viewer = sideboarding_player
+        .filter(|_| state.match_config.decklists == crate::types::match_config::Decklists::Open);
     for pool in &mut filtered.deck_pools {
         if Some(pool.player) != sideboarding_player {
+            let shown_registration = open_list_viewer
+                .filter(|_| crate::game::match_flow::is_sideboard_seat(state, pool.player))
+                .map(|_| {
+                    (
+                        Arc::clone(pool.match_main()),
+                        Arc::clone(pool.match_sideboard()),
+                    )
+                });
             // Per-seat redaction: replace the Arc'd decks with fresh empties.
             // Cheaper than `make_mut + clear` because we discard the contents;
             // the original Arcs remain shared by the unfiltered state and any
             // other viewer's filter.
             pool.registered_main = Arc::new(Vec::new());
             pool.registered_sideboard = Arc::new(Vec::new());
-            pool.match_registered_main = Arc::new(Vec::new());
-            pool.match_registered_sideboard = Arc::new(Vec::new());
+            (pool.match_registered_main, pool.match_registered_sideboard) =
+                shown_registration.unwrap_or_default();
             pool.current_main = Arc::new(Vec::new());
             pool.current_sideboard = Arc::new(Vec::new());
             pool.registered_companion = Arc::new(Vec::new());

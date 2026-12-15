@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { persistedGameStateView, type LobbyGame, type MatchType } from "../../adapter/types.ts";
 import { ASSIST_LABEL, assistFromQuery, assistQueryValue } from "../../config/assist.ts";
+import { teamDecklists } from "../../config/decklists.ts";
 import { TEAM_DECKS_FEED_ID, TEAM_FORMAT } from "../../config/teamMode.ts";
 import { ACTIVE_DECK_KEY, loadSavedDeck } from "../../constants/storage.ts";
 import { GOLDFISH_DIFFICULTY } from "../../constants/ai.ts";
@@ -288,6 +289,8 @@ function TeamStartFlow() {
   const matchType = readMatch(params.get("match"));
   // Rehearsal, practice or review: the host's pick holds for the whole match.
   const assist = assistFromQuery(params.get("assist"));
+  // Open or closed decklists: the host's pick, like table help.
+  const decklists = teamDecklists(params.get("lists"));
   const me = teamProfileName() ?? useMultiplayerStore.getState().displayName;
   // The workspace lobby: ?lobby=<id>&code=<CODE> opens that listed game under its code and waits;
   // ?join=<CODE> joins a teammate's listed game. Without either, the older look-then-host below.
@@ -363,10 +366,10 @@ function TeamStartFlow() {
     useGameStore.setState({ gameId });
     const assistParam = assist === "Practice" ? "" : `&assist=${assistQueryValue(assist)}`;
     navigate(
-      `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${TEAM_FORMAT}&players=2&match=${matchType.toLowerCase()}${assistParam}`,
+      `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${TEAM_FORMAT}&players=2&match=${matchType.toLowerCase()}${assistParam}&lists=${decklists.toLowerCase()}`,
       { replace: true, state: { formatConfig } },
     );
-  }, [navigate, opponent, matchType, params, assist]);
+  }, [navigate, opponent, matchType, params, assist, decklists]);
 
   useEffect(() => {
     if (deckReady && botReady && opponent !== "teammate") playBot();
@@ -430,6 +433,7 @@ function TeamStartFlow() {
           matchType,
           loopDetection: { type: "Off" },
           assist,
+          decklists,
           aiSeats: [],
           startWhenFull: true,
           ranked: false,
@@ -445,7 +449,7 @@ function TeamStartFlow() {
     } finally {
       setBusy(false);
     }
-  }, [deckName, hostingServer, matchType, assist, me, lobbyCode]);
+  }, [deckName, hostingServer, matchType, assist, decklists, me, lobbyCode]);
 
   const join = useCallback((code: string, serverUrl: string) => {
     if (!deckName) return;

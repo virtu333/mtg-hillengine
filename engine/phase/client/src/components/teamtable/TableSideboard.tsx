@@ -134,6 +134,11 @@ export function TableSideboard({ opponent, opponentName }: TableSideboardProps) 
   if (waitingFor?.type !== "BetweenGamesSideboard" || !gameState) return null;
   const pool = gameState.deck_pools?.find((p) => p.player === me);
   if (!pool) return null;
+  // Open decklists: the engine sends the other player's game 1 lists, and only then.
+  const theirPool = gameState.deck_pools?.find((p) => p.player === opponent);
+  const theirs = theirPool?.match_registered_main?.length
+    ? { main: theirPool.match_registered_main, side: theirPool.match_registered_sideboard ?? [] }
+    : null;
   const data = waitingFor.data;
   const own = data.pending.find((e) => e.player === me);
   // The game just played, as the engine recorded it, so a reload while boarding still knows.
@@ -153,6 +158,7 @@ export function TableSideboard({ opponent, opponentName }: TableSideboardProps) 
       playFirst={gameState.next_game_play_first}
       matchKey={keyRef.current}
       lostLast={lostLast}
+      theirs={theirs}
     />
   );
 }
@@ -168,13 +174,16 @@ interface BoardProps {
   playFirst: boolean | undefined;
   matchKey: string | null;
   lostLast: boolean;
+  /** The other player's game 1 lists under open decklists, else null. */
+  theirs: { main: readonly DeckPoolEntry[]; side: readonly DeckPoolEntry[] } | null;
 }
 
 const PEEK_W = 250;
 const PEEK_H = 349;
 
-function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, playFirst, matchKey, lostLast }: BoardProps) {
+function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, playFirst, matchKey, lostLast, theirs }: BoardProps) {
   const ready = own == null;
+  const [showTheirs, setShowTheirs] = useState(false);
   // Game 1's lists: what Reset goes back to and what the swaps are counted against.
   const baseMain = useMemo(() => toCounts(pool.match_registered_main ?? pool.registered_main), [pool]);
   const baseSide = useMemo(() => toCounts(pool.match_registered_sideboard ?? pool.registered_sideboard), [pool]);
@@ -294,111 +303,128 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
           <span className="tt-dig-sub">{opponentName} chooses play or draw</span>
         ) : null}
         <span style={{ flex: 1 }} />
+        {theirs && (
+          <button
+            type="button"
+            className={showTheirs ? "tt-sb-theirs on" : "tt-sb-theirs"}
+            aria-pressed={showTheirs}
+            onClick={() => setShowTheirs((v) => !v)}
+          >
+            Their list
+          </button>
+        )}
         <span className={oppReady ? "tt-sb-opp on" : "tt-sb-opp"}>{oppReady ? `${opponentName} is ready` : `${opponentName} is sideboarding`}</span>
       </div>
 
-      <div className="tt-sb-top">
-        <div className="tt-sb-side">
-          <span className="tt-sb-label">Sideboard · {sideN}</span>
-          <div className="tt-sb-cards">
-            {sideNames.map((n) => {
-              const k = side.get(n) ?? 0;
-              return (
-                <button
-                  key={n}
-                  type="button"
-                  className={k ? "tt-sb-card" : "tt-sb-card zero"}
-                  aria-label={`Bring in one ${n}`}
-                  disabled={locked || k === 0}
-                  onClick={() => move(n, true)}
-                  onMouseEnter={(e) => showPeek(n, e.currentTarget)}
-                  onMouseLeave={() => setPeek(null)}
-                >
-                  <CardImage cardName={n} size="small" />
-                  <span className="tt-sb-n">×{k}</span>
-                </button>
-              );
-            })}
+      {theirs && showTheirs ? (
+        <TheirList main={theirs.main} side={theirs.side} opponentName={opponentName} onPeek={showPeek} onLeave={() => setPeek(null)} />
+      ) : (
+        <>
+          <div className="tt-sb-top">
+            <div className="tt-sb-side">
+              <span className="tt-sb-label">Sideboard · {sideN}</span>
+              <div className="tt-sb-cards">
+                {sideNames.map((n) => {
+                  const k = side.get(n) ?? 0;
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      className={k ? "tt-sb-card" : "tt-sb-card zero"}
+                      aria-label={`Bring in one ${n}`}
+                      disabled={locked || k === 0}
+                      onClick={() => move(n, true)}
+                      onMouseEnter={(e) => showPeek(n, e.currentTarget)}
+                      onMouseLeave={() => setPeek(null)}
+                    >
+                      <CardImage cardName={n} size="small" />
+                      <span className="tt-sb-n">×{k}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {matchKey && gameNumber > 1 && (
+              <div className="tt-sb-notes">
+                <GameNotes matchKey={matchKey} game={gameNumber - 1} lost={lostLast} />
+              </div>
+            )}
           </div>
-        </div>
-        {matchKey && gameNumber > 1 && (
-          <div className="tt-sb-notes">
-            <GameNotes matchKey={matchKey} game={gameNumber - 1} lost={lostLast} />
-          </div>
-        )}
-      </div>
 
-      <div className="tt-sb-cols">
-        {columns.map((col) => (
-          <div key={col.title} className="tt-sb-col">
-            <span className="tt-sb-label">
-              {col.title} · {col.count}
-            </span>
-            {col.rows.map((n) => {
-              const now = main.get(n) ?? 0;
-              const was = baseMain.get(n) ?? 0;
-              const cls = ["tt-sb-bar", now > was ? "up" : now < was ? "dn" : "", now ? "" : "zero"].filter(Boolean).join(" ");
-              return (
-                <div key={n} className={cls} onMouseEnter={(e) => showPeek(n, e.currentTarget)} onMouseLeave={() => setPeek(null)}>
-                  <i style={{ background: stripe(info.get(n)) }} />
-                  <span className="tt-sb-name">{n}</span>
-                  {info.get(n)?.mana_cost ? (
-                    <RichLabel text={info.get(n)!.mana_cost.split(" // ")[0]} size="xs" className="tt-sb-cost" />
-                  ) : null}
-                  {!ready && (
-                    <>
-                      <button type="button" aria-label={`Move one ${n} to the sideboard`} disabled={sent || now === 0} onClick={() => move(n, false)}>
-                        −
-                      </button>
-                      <button type="button" aria-label={`Bring in one ${n}`} disabled={sent || (side.get(n) ?? 0) === 0} onClick={() => move(n, true)}>
-                        +
-                      </button>
-                    </>
-                  )}
-                  <span className="tt-sb-x">×{now}</span>
-                </div>
-              );
-            })}
-          </div>
-        ))}
-        {(ins.length > 0 || outs.length > 0) && (
-          <div className="tt-sb-col tt-sb-changes" aria-label="Changes from game 1">
-            <span className="tt-sb-label">
-              Changes · +{nIn} −{nOut}
-            </span>
-            {ins.map(({ name, n }) => (
-              <button
-                key={`in:${name}`}
-                type="button"
-                className="tt-sb-chg in"
-                aria-label={`Take out one ${name}`}
-                disabled={locked}
-                onClick={() => move(name, false)}
-                onMouseEnter={(e) => showPeek(name, e.currentTarget)}
-                onMouseLeave={() => setPeek(null)}
-              >
-                <b>+{n}</b>
-                {name}
-              </button>
+          <div className="tt-sb-cols">
+            {columns.map((col) => (
+              <div key={col.title} className="tt-sb-col">
+                <span className="tt-sb-label">
+                  {col.title} · {col.count}
+                </span>
+                {col.rows.map((n) => {
+                  const now = main.get(n) ?? 0;
+                  const was = baseMain.get(n) ?? 0;
+                  const cls = ["tt-sb-bar", now > was ? "up" : now < was ? "dn" : "", now ? "" : "zero"].filter(Boolean).join(" ");
+                  return (
+                    <div key={n} className={cls} onMouseEnter={(e) => showPeek(n, e.currentTarget)} onMouseLeave={() => setPeek(null)}>
+                      <i style={{ background: stripe(info.get(n)) }} />
+                      <span className="tt-sb-name">{n}</span>
+                      {info.get(n)?.mana_cost ? (
+                        <RichLabel text={info.get(n)!.mana_cost.split(" // ")[0]} size="xs" className="tt-sb-cost" />
+                      ) : null}
+                      {!ready && (
+                        <>
+                          <button type="button" aria-label={`Move one ${n} to the sideboard`} disabled={sent || now === 0} onClick={() => move(n, false)}>
+                            −
+                          </button>
+                          <button type="button" aria-label={`Bring in one ${n}`} disabled={sent || (side.get(n) ?? 0) === 0} onClick={() => move(n, true)}>
+                            +
+                          </button>
+                        </>
+                      )}
+                      <span className="tt-sb-x">×{now}</span>
+                    </div>
+                  );
+                })}
+              </div>
             ))}
-            {outs.map(({ name, n }) => (
-              <button
-                key={`out:${name}`}
-                type="button"
-                className="tt-sb-chg out"
-                aria-label={`Put back one ${name}`}
-                disabled={locked}
-                onClick={() => move(name, true)}
-                onMouseEnter={(e) => showPeek(name, e.currentTarget)}
-                onMouseLeave={() => setPeek(null)}
-              >
-                <b>−{n}</b>
-                {name}
-              </button>
-            ))}
+            {(ins.length > 0 || outs.length > 0) && (
+              <div className="tt-sb-col tt-sb-changes" aria-label="Changes from game 1">
+                <span className="tt-sb-label">
+                  Changes · +{nIn} −{nOut}
+                </span>
+                {ins.map(({ name, n }) => (
+                  <button
+                    key={`in:${name}`}
+                    type="button"
+                    className="tt-sb-chg in"
+                    aria-label={`Take out one ${name}`}
+                    disabled={locked}
+                    onClick={() => move(name, false)}
+                    onMouseEnter={(e) => showPeek(name, e.currentTarget)}
+                    onMouseLeave={() => setPeek(null)}
+                  >
+                    <b>+{n}</b>
+                    {name}
+                  </button>
+                ))}
+                {outs.map(({ name, n }) => (
+                  <button
+                    key={`out:${name}`}
+                    type="button"
+                    className="tt-sb-chg out"
+                    aria-label={`Put back one ${name}`}
+                    disabled={locked}
+                    onClick={() => move(name, true)}
+                    onMouseEnter={(e) => showPeek(name, e.currentTarget)}
+                    onMouseLeave={() => setPeek(null)}
+                  >
+                    <b>−{n}</b>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+
+        </>
+      )}
 
       <div className="tt-sb-foot">
         <div className="tt-sb-sum">
@@ -432,6 +458,71 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
           <CardImage cardName={peek.name} size="normal" />
         </div>
       )}
+    </div>
+  );
+}
+
+interface TheirListProps {
+  main: readonly DeckPoolEntry[];
+  side: readonly DeckPoolEntry[];
+  opponentName: string;
+  onPeek: (name: string, el: HTMLElement) => void;
+  onLeave: () => void;
+}
+
+/**
+ * The other player's game 1 main deck and sideboard, read only, laid out like
+ * your own. Under open decklists that is what they registered; what they
+ * boarded into since stays theirs (the engine never sends it).
+ */
+function TheirList({ main, side, opponentName, onPeek, onLeave }: TheirListProps) {
+  const mainCounts = useMemo(() => toCounts(main), [main]);
+  const sideCounts = useMemo(() => toCounts(side), [side]);
+  const names = useMemo(() => [...new Set([...mainCounts.keys(), ...sideCounts.keys()])], [mainCounts, sideCounts]);
+  const info = useCardInfo(names);
+  const columns = COLUMNS.map((col) => {
+    const rows = [...mainCounts.keys()]
+      .filter((n) => col.has(info.get(n)))
+      .sort((a, b) => (info.get(a)?.cmc ?? 0) - (info.get(b)?.cmc ?? 0) || a.localeCompare(b));
+    return { title: col.title, rows, count: rows.reduce((a, n) => a + (mainCounts.get(n) ?? 0), 0) };
+  }).filter((c) => c.rows.length > 0);
+
+  return (
+    <div className="tt-sb-their" aria-label={`${opponentName}'s game 1 list`}>
+      <div className="tt-sb-top">
+        <div className="tt-sb-side">
+          <span className="tt-sb-label">
+            {opponentName}'s sideboard · {total(sideCounts)}
+          </span>
+          <div className="tt-sb-cards">
+            {[...sideCounts].map(([n, k]) => (
+              <div key={n} className="tt-sb-card" onMouseEnter={(e) => onPeek(n, e.currentTarget)} onMouseLeave={onLeave}>
+                <CardImage cardName={n} size="small" />
+                <span className="tt-sb-n">×{k}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="tt-sb-cols">
+        {columns.map((col) => (
+          <div key={col.title} className="tt-sb-col">
+            <span className="tt-sb-label">
+              {col.title} · {col.count}
+            </span>
+            {col.rows.map((n) => (
+              <div key={n} className="tt-sb-bar" onMouseEnter={(e) => onPeek(n, e.currentTarget)} onMouseLeave={onLeave}>
+                <i style={{ background: stripe(info.get(n)) }} />
+                <span className="tt-sb-name">{n}</span>
+                {info.get(n)?.mana_cost ? (
+                  <RichLabel text={info.get(n)!.mana_cost.split(" // ")[0]} size="xs" className="tt-sb-cost" />
+                ) : null}
+                <span className="tt-sb-x">×{mainCounts.get(n)}</span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
