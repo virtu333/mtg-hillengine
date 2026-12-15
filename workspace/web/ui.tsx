@@ -1,4 +1,5 @@
 import { cloneElement, createContext, useCallback, useContext, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent, type ReactElement, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from './api.ts';
 
 /** Hash router: "#/decks/abc" -> ["decks", "abc"]. */
@@ -49,13 +50,15 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
   }, [onClose]);
-  return (
+  // On body, so a parent's stacking context (the sticky nav) can't put page content above it.
+  return createPortal(
     <div className="modal-bg" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="bar"><h2>{title}</h2><div className="grow" /><button className="btn ghost small" onClick={onClose} aria-label="Close">Close</button></div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
