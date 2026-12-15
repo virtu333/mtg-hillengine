@@ -20,7 +20,7 @@ function PacketList() {
   const live = (data ?? []).filter((p) => !p.superseded);
   return (
     <>
-      <div className="bar"><h1>Events</h1><div className="grow" /><Hint tip="The exact 75, the sideboard guide, keeps and risks for one pilot at one event."><button className="btn primary" onClick={() => setCreating(true)}>New packet</button></Hint></div>
+      <div className="bar"><h1>Packets</h1><div className="grow" /><Hint tip="The exact 75, the sideboard guide, keeps and risks for one pilot at one event."><button className="btn primary" onClick={() => setCreating(true)}>New packet</button></Hint></div>
       {data && !live.length && (
         <Explainer title="What each pilot takes to a tournament.">
           A packet holds the exact 75, the sideboard guide for that build, hands to keep, and the risks. Releasing it freezes everything, so the list a pilot printed is the list they play. Changes go out as a new release.
@@ -39,10 +39,11 @@ function PacketList() {
   );
 }
 
-function PacketForm({ base, onClose }: { base?: PacketFull; onClose: () => void }) {
+/** `event` starts a packet for a tracked event: its name, date and id are filled in. */
+export function PacketForm({ base, event, pilot, onClose }: { base?: PacketFull; event?: { id: string; name: string; start: string }; pilot?: string; onClose: () => void }) {
   const versions = useApi<VersionRef[]>('/versions');
   const guides = useApi<GuideView[]>('/guides');
-  const [f, setF] = useState({ event: base?.event ?? '', date: base?.date ?? '', pilot: base?.pilot ?? '', deckVersionId: base?.deckVersionId ?? '', guideId: base?.guideId ?? '', hardKeeps: base?.hardKeeps ?? '', risks: base?.risks ?? '', minorityView: base?.minorityView ?? '' });
+  const [f, setF] = useState({ event: base?.event ?? event?.name ?? '', date: base?.date ?? event?.start ?? '', pilot: base?.pilot ?? pilot ?? '', deckVersionId: base?.deckVersionId ?? '', guideId: base?.guideId ?? '', hardKeeps: base?.hardKeeps ?? '', risks: base?.risks ?? '', minorityView: base?.minorityView ?? '' });
   const [err, setErr] = useState('');
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const ours = [...(versions.data ?? [])].sort((a, b) => Number(b.focus) - Number(a.focus) || Number(b.latest) - Number(a.latest) || a.deckName.localeCompare(b.deckName) || b.number - a.number);
@@ -51,7 +52,7 @@ function PacketForm({ base, onClose }: { base?: PacketFull; onClose: () => void 
   const save = async () => {
     setErr('');
     try {
-      const p = await api<Packet>('/packets', { body: { ...f, deckVersionId: vid, guideId: f.guideId || undefined, lineage: base?.lineage } });
+      const p = await api<Packet>('/packets', { body: { ...f, deckVersionId: vid, guideId: f.guideId || undefined, lineage: base?.lineage, eventId: base?.eventId ?? event?.id } });
       onClose(); go('packets', p.id);
     } catch (e: any) { setErr(e.message); }
   };
@@ -86,7 +87,7 @@ function PacketView({ id }: { id: string }) {
   return (
     <>
       <div className="bar">
-        <h1>{data.event}{data.date ? ` · ${fmtDate(data.date)}` : ''} · {data.pilot}</h1>
+        <h1>{data.eventId ? <a href={`#/events/${data.eventId}`} style={{ color: 'inherit' }}>{data.event}</a> : data.event}{data.date ? ` · ${fmtDate(data.date)}` : ''} · {data.pilot}</h1>
         <span className="muted">Release {data.release}</span>
         {data.superseded && <span className="warn">Replaced by a newer release</span>}
         <div className="grow" />

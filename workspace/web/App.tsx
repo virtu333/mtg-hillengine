@@ -8,6 +8,7 @@ import { MatchupsPage } from './pages/Matchups.tsx';
 import { GuidesPage } from './pages/Guides.tsx';
 import { QuestionsPage } from './pages/Questions.tsx';
 import { PacketsPage } from './pages/Packets.tsx';
+import { EventsPage } from './pages/Events.tsx';
 import { JOIN_KEY, JoinLink, LobbyStrip, PlayProvider, useLobby, usePlay } from './play.tsx';
 import { ReviewPage } from './pages/Review.tsx';
 
@@ -17,7 +18,7 @@ const PAGES = [
   ['sessions', 'Matches', 'Every match the team plays, grouped into sessions.'],
   ['matchups', 'Matchups', 'How the focus decks do against the field.'],
   ['questions', 'Questions', 'What the team is testing to find out, most useful first.'],
-  ['packets', 'Events', 'What each pilot takes to a tournament: the 75, the guide, notes.'],
+  ['events', 'Events', 'Upcoming tournaments, who is going, and what the team tested for each.'],
   ['review', 'Review', 'Teammates say what they would do at a moment from a recorded game.'],
 ] as const;
 
@@ -50,7 +51,7 @@ export function App() {
           <nav className="nav" aria-label="Main">
             <div className="brand">Clayton's Wizards</div>
             {meta.game && <PlayLink />}
-            {PAGES.map(([key, label, tip]) => <NavLink key={key} href={`#/${key}`} on={page === key || (key === 'decks' && page === 'sideboarding')} tip={tip}>{label}</NavLink>)}
+            {PAGES.map(([key, label, tip]) => <NavLink key={key} href={`#/${key}`} on={page === key || (key === 'decks' && page === 'sideboarding') || (key === 'events' && page === 'packets')} tip={tip}>{label}</NavLink>)}
             <div className="grow" />
             <a href="#/profile" className={page === 'profile' ? 'on' : ''}>{me?.name ?? (me?.legacy ? 'Profile' : 'Sign in')}</a>
           </nav>
@@ -62,6 +63,7 @@ export function App() {
             {page === 'matchups' && <MatchupsPage />}
             {page === 'sideboarding' && <GuidesPage id={id} />}
             {page === 'questions' && <QuestionsPage />}
+            {page === 'events' && <EventsPage id={id} />}
             {page === 'packets' && <PacketsPage id={id} />}
             {page === 'review' && <ReviewPage id={id} sub={route[2]} />}
             {page === 'profile' && (me ? <ProfilePage /> : <Login meta={meta} onDone={refresh} />)}

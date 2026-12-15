@@ -20,6 +20,7 @@ import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts'
 import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './formats.ts';
 import { writeFileAtomic } from './files.ts';
 import { mountReviews, type PhaseReviewOptions } from './reviews.ts';
+import { mountEvents, type EventReaderOptions } from './events.ts';
 
 export interface AppOptions {
   store: Store;
@@ -35,6 +36,8 @@ export interface AppOptions {
   phase?: PhaseReviewOptions;
   /** Meta share refresh: how to fetch a page, and each starting deck's archetype link by "format:lowercase name". */
   meta?: { fetchText?: (url: string) => Promise<string>; seedUrls?: Map<string, string> };
+  /** Reading pasted event links and screenshots with Claude (server/events.ts). Off without a client. */
+  events?: EventReaderOptions;
 }
 
 const now = () => new Date().toISOString();
@@ -54,7 +57,7 @@ class HttpError extends Error { constructor(public status: number, message: stri
 const bad = (msg: string) => new HttpError(400, msg);
 const notFound = (what: string) => new HttpError(404, `${what} not found.`);
 
-export function createApp({ store, cards, teamPassword, auth, voiceDir, decisionsDir, phase, meta }: AppOptions) {
+export function createApp({ store, cards, teamPassword, auth, voiceDir, decisionsDir, phase, meta, events }: AppOptions) {
   const app = new Hono();
   if (voiceDir) mkdirSync(voiceDir, { recursive: true });
   if (decisionsDir) mkdirSync(decisionsDir, { recursive: true });
@@ -944,6 +947,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     logPath: (recordId) => (decisionsDir && RECORD_ID.test(recordId) && store.get('decisionLogs', decisionLogId(recordId)) ? decisionPath(recordId) : undefined),
   });
   const adminOnly = (c: Parameters<typeof isAdmin>[0]) => { if (!isAdmin(c)) throw new HttpError(403, 'Admins only.'); };
+  mountEvents(app, { store, isAdmin, reader: events });
   app.get('/api/decisions/:recordId/log', (c) => {
     adminOnly(c);
     const recordId = c.req.param('recordId');
@@ -1095,10 +1099,12 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     }
     const prev = b.lineage ? store.all<Packet>('packets').filter((p) => p.lineage === b.lineage) : [];
     if (b.lineage && !prev.length) throw notFound('Packet');
+    if (b.eventId && !store.get('events', b.eventId)) throw notFound('Event');
     const p: Packet = {
       id: store.newId(), event: b.event.trim(), date: b.date ?? '', pilot: b.pilot.trim(), deckVersionId: v.id, guideId: b.guideId || undefined, guideSnapshot: snapshot,
       hardKeeps: b.hardKeeps ?? '', risks: b.risks ?? '', minorityView: b.minorityView ?? '',
       release: prev.reduce((m, x) => Math.max(m, x.release), 0) + 1, lineage: b.lineage ?? '', checksum: v.hash.slice(0, 12), createdAt: now(),
+      ...(b.eventId || prev[0]?.eventId ? { eventId: b.eventId || prev[0]?.eventId } : {}),
     };
     if (!p.lineage) p.lineage = p.id;
     return c.json(store.put('packets', p), 201);

@@ -323,6 +323,8 @@ export interface Guide {
 export interface Packet {
   id: Id;
   event: string;
+  /** The tracked event it is for (shared/events.ts). Older packets have only the name. */
+  eventId?: Id;
   date: string;
   pilot: string;
   deckVersionId: Id;
