@@ -81,41 +81,18 @@ describe('variants', () => {
 describe('Play sheet', () => {
   const rec = (id: string, seat0: object, started = new Date().toISOString()) => ({ engine: { name: 'phase-rs', version: '1' }, recordId: id, startedAt: started, complete: true, seats: [{ player: 'Sam', ...seat0 }, { player: 'Ana', deck: izzet.replace('4 Opt', '4 Abrade') }], games: [{ onPlay: 0, winner: 0 }, { onPlay: 1, winner: 0 }] });
 
-  it('files a Counted game into the day\'s team games session', async () => {
+  it('a Play pick without a lobby game does not decide how a match is filed', async () => {
+    // A pick counts only the lobby game it was made for (lobby.test.ts); it doesn't carry over to
+    // the next match the player happens to start.
     const d = await newDeck();
     const p = await call('POST', '/api/play', { versionId: d.version.id, mode: 'counted' });
-    expect(p.json).toMatchObject({ url: `https://game.test/start?deck=Izzet+%28team%29&format=Standard&version=${d.version.id}&vs=teammate&match=bo3`, recorded: true });
+    expect(p.json).toMatchObject({ url: `https://game.test/start?deck=Izzet+%28team%29&format=Standard&version=${d.version.id}&vs=teammate&match=bo3` });
     const r = (await call('POST', '/api/ingest/match', rec('m1', { deck: izzet }), team)).json;
-    expect(r.counts).toBe(true);
-    const s = (await call('GET', `/api/sessions/${r.sessionId}`)).json;
-    expect(s.session ?? s).toMatchObject({ title: 'Team games', mode: 'counted' });
-  });
-
-  it('files a question game into that question\'s session', async () => {
-    const d = await newDeck();
-    const q = (await call('POST', '/api/questions', { title: 'Negate main?', decision: 'Main or side' })).json;
-    await call('POST', '/api/play', { versionId: d.version.id, mode: 'question', questionId: q.id });
-    const r = (await call('POST', '/api/ingest/match', rec('m2', { deck: izzet }), team)).json;
-    const s = (await call('GET', `/api/sessions/${r.sessionId}`)).json;
-    expect(s.session ?? s).toMatchObject({ mode: 'controlled', questionId: q.id });
-    expect((await call('GET', '/api/questions')).json[0].matchCount).toBe(1);
-  });
-
-  it('keeps it as practice when the list played is not the one picked, or when practice was picked', async () => {
-    const d = await newDeck();
-    await call('POST', '/api/play', { versionId: d.version.id, mode: 'counted' });
-    const r = (await call('POST', '/api/ingest/match', rec('m3', { deck: negate }), team)).json;
     expect(r.counts).toBe(false);
-    expect((await call('GET', '/api/matches')).json.find((m: any) => m.id === r.matchId).tags).toContain('not-the-picked-list');
-    await call('POST', '/api/play', { versionId: d.version.id, mode: 'practice' });
-    expect((await call('POST', '/api/ingest/match', rec('m4', { deck: izzet }), team)).json.counts).toBe(false);
   });
 
-  it('ignores picks older than 12 hours and refuses lists the client does not offer', async () => {
+  it('refuses lists the client does not offer', async () => {
     const d = await newDeck();
-    await call('POST', '/api/play', { versionId: d.version.id, mode: 'counted' });
-    const later = new Date(Date.now() + 13 * 3600_000).toISOString();
-    expect((await call('POST', '/api/ingest/match', rec('m5', { deck: izzet }, later), team)).json.counts).toBe(false);
     await call('POST', `/api/decks/${d.deck.id}/versions`, { text: negate });
     expect((await call('POST', '/api/play', { versionId: d.version.id, mode: 'counted' })).status).toBe(400);
   });

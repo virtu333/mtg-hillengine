@@ -451,7 +451,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
 
   /**
    * The Play sheet: remember what the player picked, then send them to the game client with
-   * that list chosen. When the match comes back, ingest files it by this pick, but only if the
+   * that list chosen. When a lobby match comes back, ingest files it by the host's pick, but only if each
    * list actually played is the one picked (matched by its hash).
    *
    * Against a teammate the player either hosts (`host: true`: the game is listed in the lobby
@@ -516,9 +516,10 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       return c.json({ url: startUrl({ opponent, match, assist, host: { lobbyId: g.id, code: g.code } }), deckName: entry.name, recorded: true, game: lobbyEntry(g, player) });
     }
 
-    // Games against the bot are never reported, so only a teammate game leaves an intent to file by.
+    // Only a lobby game (host/join above) files a match by its pick: a pick made here isn't tied to
+    // any one game, so the match is filed as exploration. Kept as a record of what was picked.
     if (player && opponent === 'teammate') store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), assist, createdAt: now() } satisfies PlayIntent);
-    return c.json({ url: startUrl({ opponent, match, assist, style, read, lists }), deckName: entry.name, recorded: !!player && opponent === 'teammate' });
+    return c.json({ url: startUrl({ opponent, match, assist, style, read, lists }), deckName: entry.name, recorded: false });
   });
 
   // ---------- lobby: teammate games waiting for an opponent ----------
@@ -1529,31 +1530,6 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   function questionSession(q: Question, date: string, format: string): Session {
     return daySession(format, (x) => x.questionId === q.id && x.date === date && x.mode === 'controlled', { title: q.title || `Question ${q.number}`, date, mode: 'controlled', questionId: q.id, notes: '' });
   }
-  const INTENT_HOURS = 12;
-  /**
-   * The newest Play pick by either player in the 12 hours before the match started.
-   * It only counts if that player's seat played exactly the picked list.
-   */
-  function intentFor(rec: GameRecord, format: string, played: [DeckVersion, DeckVersion]): { intent: PlayIntent; matches: boolean } | undefined {
-    const at = Date.parse(rec.startedAt ?? now());
-    const since = at - INTENT_HOURS * 3600_000;
-    let best: { intent: PlayIntent; seat: number } | undefined;
-    for (const intent of store.all<PlayIntent>('playIntents')) {
-      // A pick made to host or join a lobby game holds for that game only (lobbyPick, by its code),
-      // so a cancelled lobby game can't decide how some other game is filed.
-      if (intent.openGameId) continue;
-      const t = Date.parse(intent.createdAt);
-      if (t < since || t > at + 60_000) continue;
-      const seat = rec.seats.findIndex((s) => s.player.toLowerCase() === intent.player.toLowerCase());
-      if (seat < 0) continue;
-      if (!best || intent.createdAt > best.intent.createdAt) best = { intent, seat };
-    }
-    if (!best) return undefined;
-    const picked = store.get<DeckVersion>('versions', best.intent.versionId);
-    // The same 75 registered in two formats is two decks: the pick holds only for its own.
-    return { intent: best.intent, matches: !!picked && picked.hash === played[best.seat].hash && formatOfVersion(picked.id) === format };
-  }
-
   /**
    * The lobby game a match was played in: the same game code (a record id starts with it), opened
    * before the match. The code is the match's identity: the game server keeps a seat for a day
@@ -1600,7 +1576,9 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const startedAt = rec.startedAt ?? lobbyGame?.startedAt ?? now();
     if (!sessionId && !existing) {
       const date = startedAt.slice(0, 10);
-      const pick = lobbyPick(lobbyGame, rec, format, [a, b]) ?? intentFor(rec, format, [a, b]);
+      // Only the lobby game a pick was made for decides how a match is filed (Dave, 2026-12-15): a
+      // pick doesn't carry over to other games the player starts later.
+      const pick = lobbyPick(lobbyGame, rec, format, [a, b]);
       const q = pick?.intent.mode === 'question' && pick.intent.questionId ? store.get<Question>('questions', pick.intent.questionId) : undefined;
       if (pick && !pick.matches) pickTag = 'not-the-picked-list';
       else if (pick?.intent.mode === 'counted') sessionId = countedSession(date, format).id;
