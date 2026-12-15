@@ -1,5 +1,9 @@
+import { useEffect, useRef, useState } from "react";
+
 import type { Phase, PhaseStop, PhaseStopScope } from "../../adapter/types.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
+import { useMotionLevel } from "./motion/prefs.ts";
+import type { MotionLevel } from "./motion/timing.ts";
 import { usePreferencesStore } from "../../stores/preferencesStore.ts";
 import { useTableStore } from "./tableStore.ts";
 
@@ -40,23 +44,66 @@ function toggledStops(stops: readonly PhaseStop[], phase: Phase, mine: boolean):
   return scope ? [...rest, { phase, scope }] : rest;
 }
 
+/** With fixed stops the engine always stops you in your own main phases. */
+function forcedStop(fixedStops: boolean, phase: Phase, mine: boolean): boolean {
+  return fixedStops && mine && (phase === "PreCombatMain" || phase === "PostCombatMain");
+}
+
+/** How long the lit step rests on each step it walks through. */
+export const STEP_WALK_MS = 110;
+
+/**
+ * The lit step, walking through the steps the game passed on its way, one at
+ * a time, so a jump from Main to Attackers reads as a move and not a cut. A
+ * new turn walks up from its first step. Only with full motion.
+ */
+export function useWalkingIndex(target: number, turn: number, level: MotionLevel): number {
+  const [shown, setShown] = useState(target);
+  const last = useRef({ target, turn });
+  useEffect(() => {
+    const prev = last.current;
+    last.current = { target, turn };
+    const from = prev.turn === turn ? prev.target : -1;
+    if (level !== "full" || target < 0 || target <= from + 1) {
+      setShown(target);
+      return;
+    }
+    let i = Math.max(from, -1) + 1;
+    setShown(i);
+    const timer = window.setInterval(() => {
+      i += 1;
+      setShown(i);
+      if (i >= target) window.clearInterval(timer);
+    }, STEP_WALK_MS);
+    return () => window.clearInterval(timer);
+  }, [target, turn, level]);
+  return shown;
+}
+
 interface StepStripProps {
-  myTurn: boolean;
   turnLabel: string;
+  opponentName: string;
   top: number;
   left: number;
   right: number;
 }
 
-/** Turn label, the steps with the current one lit and your stops as dots, and Stops. */
-export function StepStrip({ myTurn, turnLabel, top, left, right }: StepStripProps) {
+/**
+ * Turn label, the steps with the current one lit, and Stops. Your stops show
+ * as small arrows on both turns at once: gold above a step for your turn,
+ * blue below it for the opponent's.
+ */
+export function StepStrip({ turnLabel, opponentName, top, left, right }: StepStripProps) {
   const phase = useGameStore((s) => s.gameState?.phase);
+  const turn = useGameStore((s) => s.gameState?.turn_number ?? 0);
+  const fixedStops = useGameStore((s) => s.gameState?.format_config?.fixed_stops === true);
   // CR 702.40a: the engine's table-wide storm count, in plain words, once it can matter.
   const storm = useGameStore((s) => s.gameState?.derived?.storm_count ?? 0);
   const stops = usePreferencesStore((s) => s.phaseStops);
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
   const openPanel = useTableStore((s) => s.openPanel);
-  const cur = stripIndex(phase);
+  const level = useMotionLevel();
+  const cur = useWalkingIndex(stripIndex(phase), turn, level);
   return (
     <div style={{ position: "absolute", top, left, right, display: "flex", justifyContent: "center", alignItems: "center", gap: 14 }}>
       <span style={{ fontSize: 12, color: "var(--tt-muted)", whiteSpace: "nowrap" }}>
@@ -64,12 +111,20 @@ export function StepStrip({ myTurn, turnLabel, top, left, right }: StepStripProp
         {storm > 1 ? ` · ${storm} spells cast this turn` : ""}
       </span>
       <div className="tt-strip">
-        {STRIP.map((s, i) => (
-          <span key={s.phase} className={`tt-stp${i === cur ? " cur" : ""}`}>
-            {s.label}
-            {stopsOn(stops, s.phase, myTurn) && <i className="tt-dot" />}
-          </span>
-        ))}
+        {STRIP.map((s, i) => {
+          const mine = forcedStop(fixedStops, s.phase, true) || stopsOn(stops, s.phase, true);
+          const theirs = stopsOn(stops, s.phase, false);
+          const title = mine && theirs
+            ? "You stop here on both turns"
+            : mine ? "You stop here on your turn" : theirs ? `You stop here on ${opponentName}'s turn` : undefined;
+          return (
+            <span key={s.phase} className={`tt-stp${i === cur ? " cur" : ""}`} title={title}>
+              {s.label}
+              {mine && <i className="tt-arw up" />}
+              {theirs && <i className="tt-arw dn" />}
+            </span>
+          );
+        })}
       </div>
       <button
         type="button"
@@ -91,10 +146,12 @@ export function StopsEditor({ opponentName, top }: { opponentName: string; top: 
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
   const row = (mine: boolean) => (
     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-      <span style={{ width: 96, fontSize: 12, color: "var(--tt-muted)" }}>{mine ? "Your turn" : `${opponentName}'s turn`}</span>
+      <span style={{ width: 110, fontSize: 12, color: "var(--tt-muted)", display: "flex", alignItems: "center", gap: 6 }}>
+        <i className={`tt-arw-key ${mine ? "up" : "dn"}`} aria-hidden />
+        {mine ? "Your turn" : `${opponentName}'s turn`}
+      </span>
       {STRIP.map((s) => {
-        // With fixed stops the engine always stops you in your own main phases.
-        const forced = fixedStops && mine && (s.phase === "PreCombatMain" || s.phase === "PostCombatMain");
+        const forced = forcedStop(fixedStops, s.phase, mine);
         const on = forced || stopsOn(stops, s.phase, mine);
         return (
           <button
@@ -132,6 +189,32 @@ export function StopsEditor({ opponentName, top }: { opponentName: string; top: 
           Done
         </button>
       </div>
+    </div>
+  );
+}
+
+/** How long a new turn's name stays in the middle of the table. */
+export const TURN_BANNER_MS = 1100;
+
+/** "Ana's turn 6" in the middle of the table for a moment when the turn changes. */
+export function TurnBanner({ turn, label, top }: { turn: number; label: string; top: number }) {
+  const [shown, setShown] = useState<string | null>(null);
+  const seen = useRef(turn);
+  const level = useMotionLevel();
+  useEffect(() => {
+    if (seen.current === turn) return;
+    seen.current = turn;
+    if (!label) return;
+    setShown(label);
+    const timer = window.setTimeout(() => setShown(null), TURN_BANNER_MS);
+    return () => window.clearTimeout(timer);
+    // The label follows the turn; a name arriving late is no new turn.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turn]);
+  if (!shown) return null;
+  return (
+    <div className="tt-banner" style={{ top, animation: level === "off" ? "none" : undefined }} aria-live="polite">
+      {shown}
     </div>
   );
 }

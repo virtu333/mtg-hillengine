@@ -17,8 +17,9 @@ import { ActionCorner, useFullControlPerTurn } from "./ActionCorner.tsx";
 import { BattlefieldSide } from "./Battlefield.tsx";
 import { useTableCombat } from "./Combat.tsx";
 import { EventLine } from "./EventLine.tsx";
+import { CardDetail } from "./CardDetail.tsx";
+import { Hand, HandDropZone, OpponentHand } from "./Hand.tsx";
 import { RevealReceipt } from "./RevealReceipt.tsx";
-import { Hand, OpponentHand } from "./Hand.tsx";
 import { LibraryPrompt } from "./LibraryPrompt.tsx";
 import { MotionMenuItems } from "./motion/MotionMenuItems.tsx";
 import { useMotionLevel } from "./motion/prefs.ts";
@@ -31,7 +32,7 @@ import { Peek } from "./Peek.tsx";
 import { Piles, Plate, type ZoneName } from "./Plates.tsx";
 import { canReport, ReportForm } from "./ReportProblem.tsx";
 import { StackColumn } from "./StackColumn.tsx";
-import { StepStrip, StopsEditor } from "./StepStrip.tsx";
+import { StepStrip, StopsEditor, TurnBanner } from "./StepStrip.tsx";
 import { useTableStore } from "./tableStore.ts";
 import { StuckPrompt } from "./StuckPrompt.tsx";
 import { READ_RAIL_W, ReadRail } from "./read/ReadRail.tsx";
@@ -140,7 +141,9 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
   useEffect(() => {
     if (!openPanel) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // One Esc does one thing: the other table Esc handlers skip a handled key.
+      e.preventDefault();
       e.stopPropagation();
       setOpenPanel(null);
     };
@@ -246,6 +249,11 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
       <div
         className="tt-stage"
         style={{ left: rail * stage.scale, width: stage.width, height: stage.height, transform: `scale(${stage.scale})` }}
+        onClick={(e) => {
+          // A click on the bare table puts a picked-up card back. Open panels
+          // close on any press outside them (the listener above).
+          if (e.target === e.currentTarget && useTableStore.getState().liftedId != null) useTableStore.getState().lift(null);
+        }}
       >
         <OpponentHand playerId={opponent} onRead={readOn ? () => setReadOpen(!readOpen) : undefined} />
         <Plate playerId={opponent} name={oppName} sub={oppKnown > 0 ? `Hand ${oppHand} · ${oppKnown} known` : `Hand ${oppHand}`} top={16} near={false} hasPriority={acting.includes(opponent)} />
@@ -254,7 +262,8 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
 
         <EventLine viewer={me} top={360} />
         <RevealReceipt viewer={me} top={404} />
-        <StepStrip myTurn={myTurn} turnLabel={turnLabel} top={350} left={SIDE} right={SIDE} />
+        <StepStrip turnLabel={turnLabel} opponentName={oppName} top={350} left={SIDE} right={SIDE} />
+        <TurnBanner turn={gameState.turn_number} label={turnLabel} top={286} />
 
         <BattlefieldSide playerId={me} near stageWidth={stage.width} sideInset={SIDE} />
         <Piles playerId={me} whose="Your" top={716} onView={onViewZone} />
@@ -273,6 +282,8 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
           </div>
         )}
         <Peek top={170} />
+        <HandDropZone top={176} left={SIDE} right={SIDE} height={500} />
+        <CardDetail />
 
         <div style={{ position: "absolute", top: 16, right: 28, display: "flex", gap: 8, zIndex: 20 }}>
           <button type="button" className="tt-pill" onClick={toggleLog}>

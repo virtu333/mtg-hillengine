@@ -59,6 +59,33 @@ describe('who can change a match', () => {
     expect(store.get('matches', id)).toBeUndefined();
   });
 
+  it('lets only the session\u2019s players and admins change whether a whole session counts', async () => {
+    const store = new Store(':memory:');
+    const app = createApp({ store, cards, teamPassword: 'team-secret' });
+    const dave = browser(app), sam = browser(app), kim = browser(app), bo = browser(app);
+    for (const [b, name] of [[dave, 'Dave'], [sam, 'Sam'], [kim, 'Kim'], [bo, 'Bo']] as const) await b('POST', '/api/auth/signup', { name, password: 'long enough', invite: 'team-secret' });
+    const ours = (await sam('POST', '/api/decks', { name: 'Izzet', text: izzet })).json;
+    const made = (await sam('POST', '/api/sessions', { title: 'Test', mode: 'controlled' })).json;
+    expect(made.createdBy).toBe('Sam');
+    // A day session the workspace made, with an engine match between Kim and Dave.
+    const day = (await sam('POST', '/api/sessions', { title: 'Team games', mode: 'counted' })).json;
+    store.put('sessions', { ...store.get<any>('sessions', day.id), createdBy: undefined });
+    store.put('matches', { id: 'm1', sessionId: day.id, aVersionId: ours.version.id, bDeckId: ours.deck.id, format: 'standard', aPlayer: 'Kim', bPlayer: 'Dave', games: [{ number: 1, winner: 'a', aOnPlay: true }], complete: true, source: 'engine', notes: '', tags: [], createdAt: new Date().toISOString() });
+
+    const can = async (as: ReturnType<typeof browser>, id: string) => (await as('GET', `/api/sessions/${id}`)).json.canSetMode;
+    expect([await can(sam, made.id), await can(kim, made.id), await can(dave, made.id)]).toEqual([true, false, true]);
+    expect([await can(sam, day.id), await can(kim, day.id), await can(bo, day.id)]).toEqual([false, true, false]);
+
+    expect((await bo('PATCH', `/api/sessions/${day.id}`, { mode: 'exploration' })).status).toBe(403);
+    expect((await sam('PATCH', `/api/sessions/${day.id}`, { mode: 'exploration' })).status).toBe(403);
+    expect(store.get<any>('sessions', day.id).mode).toBe('counted');
+    // Other edits and an unchanged mode are not refused.
+    expect((await bo('PATCH', `/api/sessions/${day.id}`, { mode: 'counted', notes: 'x' })).status).toBe(200);
+    expect((await kim('PATCH', `/api/sessions/${day.id}`, { mode: 'exploration' })).status).toBe(200);
+    expect((await dave('PATCH', `/api/sessions/${made.id}`, { mode: 'exploration' })).status).toBe(200);
+    expect((await sam('PATCH', `/api/sessions/${made.id}`, { mode: 'controlled' })).status).toBe(200);
+  });
+
   it('leaves everything open when sign-in is off', async () => {
     const app = createApp({ store: new Store(':memory:'), cards });
     const anyone = browser(app);

@@ -1,6 +1,20 @@
 import { create } from "zustand";
 
-import type { ObjectId } from "../../adapter/types.ts";
+import type { AttackTarget, GameState, ObjectId } from "../../adapter/types.ts";
+
+/**
+ * Which priority window the table shows: a new spell on the stack, the next
+ * step, the next turn or the next game is a different decision, even when the
+ * prompt reads the same (main 1 to main 2 with an empty stack). Mana
+ * abilities don't change it, so a land tapped by hand keeps a picked-up card
+ * in the air.
+ */
+export function priorityWindowKey(g: GameState | null | undefined): string {
+  if (!g) return "";
+  // A partial state (a snapshot before the first full one) may carry no stack.
+  const stack = g.stack ?? [];
+  return `${g.game_number ?? 1}:${g.turn_number}:${g.phase}:${stack.length}:${stack[stack.length - 1]?.id ?? ""}`;
+}
 
 /** Presentation-only state of the team table: what is hovered and highlighted. */
 interface TableUiState {
@@ -15,6 +29,19 @@ interface TableUiState {
   /** Stack entry under the pointer: its source and targets are ringed. */
   stackFocusId: ObjectId | null;
   openPanel: "stops" | "menu" | "more" | "report" | null;
+  /**
+   * The hand card the player picked up. A click only picks a card up; a second
+   * click, the main button or a drop on the table plays it, and Esc puts it back.
+   */
+  liftedId: ObjectId | null;
+  /** The hand card being dragged toward the table. */
+  draggingId: ObjectId | null;
+  /** The card whose full text is open (right-click). */
+  detailId: ObjectId | null;
+  /** Attackers sent at a planeswalker or battle instead of the player. */
+  attackAims: ReadonlyMap<ObjectId, AttackTarget>;
+  /** The attacker just picked: a click on a planeswalker or player now aims it. */
+  aimingAttacker: ObjectId | null;
   peek: (id: ObjectId, note?: string[]) => void;
   unpeek: (id: ObjectId) => void;
   peekCard: (name: string, note?: string[]) => void;
@@ -22,10 +49,17 @@ interface TableUiState {
   setPayIds: (ids: ReadonlySet<ObjectId>) => void;
   setStackFocus: (id: ObjectId | null) => void;
   setOpenPanel: (panel: TableUiState["openPanel"]) => void;
+  lift: (id: ObjectId | null) => void;
+  setDragging: (id: ObjectId | null) => void;
+  openDetail: (id: ObjectId | null) => void;
+  aimAttacker: (attacker: ObjectId, target: AttackTarget | null) => void;
+  setAimingAttacker: (id: ObjectId | null) => void;
+  clearAttackAims: () => void;
   reset: () => void;
 }
 
 const NONE: ReadonlySet<ObjectId> = new Set();
+const NO_AIMS: ReadonlyMap<ObjectId, AttackTarget> = new Map();
 
 export const useTableStore = create<TableUiState>((set, get) => ({
   peekId: null,
@@ -34,6 +68,11 @@ export const useTableStore = create<TableUiState>((set, get) => ({
   payIds: NONE,
   stackFocusId: null,
   openPanel: null,
+  liftedId: null,
+  draggingId: null,
+  detailId: null,
+  attackAims: NO_AIMS,
+  aimingAttacker: null,
   peek: (id, note = []) => set({ peekId: id, peekName: null, peekNote: note }),
   unpeek: (id) => {
     if (get().peekId === id) set({ peekId: null, peekNote: [], payIds: NONE });
@@ -45,7 +84,21 @@ export const useTableStore = create<TableUiState>((set, get) => ({
   setPayIds: (ids) => set({ payIds: ids }),
   setStackFocus: (id) => set({ stackFocusId: id }),
   setOpenPanel: (panel) => set({ openPanel: panel }),
-  reset: () => set({ peekId: null, peekName: null, peekNote: [], payIds: NONE, stackFocusId: null, openPanel: null }),
+  lift: (id) => set({ liftedId: id }),
+  setDragging: (id) => set({ draggingId: id }),
+  openDetail: (id) => set({ detailId: id, peekId: null, peekName: null, peekNote: [] }),
+  aimAttacker: (attacker, target) => {
+    const next = new Map(get().attackAims);
+    if (target) next.set(attacker, target);
+    else next.delete(attacker);
+    set({ attackAims: next });
+  },
+  setAimingAttacker: (id) => set({ aimingAttacker: id }),
+  clearAttackAims: () => set({ attackAims: NO_AIMS, aimingAttacker: null }),
+  reset: () => set({
+    peekId: null, peekName: null, peekNote: [], payIds: NONE, stackFocusId: null, openPanel: null,
+    liftedId: null, draggingId: null, detailId: null, attackAims: NO_AIMS, aimingAttacker: null,
+  }),
 }));
 
 export const NO_IDS = NONE;
