@@ -9,6 +9,7 @@ import { GuidesPage } from './pages/Guides.tsx';
 import { QuestionsPage } from './pages/Questions.tsx';
 import { PacketsPage } from './pages/Packets.tsx';
 import { EventsPage } from './pages/Events.tsx';
+import { MetagamePage } from './pages/Metagame.tsx';
 import { JOIN_KEY, JoinLink, LobbyStrip, PlayProvider, useLobby, usePlay } from './play.tsx';
 import { ReviewPage } from './pages/Review.tsx';
 import { FeedbackLink } from './feedback.tsx';
@@ -16,6 +17,7 @@ import { FeedbackLink } from './feedback.tsx';
 // Sideboard guides live on each deck's page; #/sideboarding still works for old links.
 const PAGES = [
   ['decks', 'Decks', 'Every deck: the ones we focus on first, then the rest of the meta.'],
+  ['metagame', 'Metagame', 'How much each deck is played: on MTGO, MTGGoldfish, the Arena ladder and at recent events.'],
   ['sessions', 'Matches', 'Every match the team plays, grouped into sessions.'],
   ['matchups', 'Matchups', 'How the focus decks do against the field.'],
   ['questions', 'Questions', 'What the team is testing to find out, most useful first.'],
@@ -61,6 +63,7 @@ export function App() {
             {meta.game && me?.name && (page === 'join' && id ? <JoinLink key={id} id={id} /> : <PendingJoin />)}
             {meta.game && <LobbyStrip />}
             {page === 'decks' && <DecksPage id={id} />}
+            {page === 'metagame' && <MetagamePage id={id} />}
             {page === 'sessions' && <SessionsPage id={id} sub={route[2]} />}
             {page === 'matchups' && <MatchupsPage />}
             {page === 'sideboarding' && <GuidesPage id={id} />}

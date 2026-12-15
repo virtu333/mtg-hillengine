@@ -1,0 +1,2704 @@
+[
+{
+"name": "Ajani, Nacatl Pariah // Ajani, Nacatl Avenger",
+"layout": "transform",
+"rarity": "mythic",
+"cmc": 2.0,
+"type_line": "Legendary Creature — Cat Warrior // Legendary Planeswalker — Ajani",
+"color_identity": [
+"R",
+"W"
+],
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+},
+"card_faces": [
+{
+"name": "Ajani, Nacatl Pariah",
+"mana_cost": "{1}{W}",
+"type_line": "Legendary Creature — Cat Warrior",
+"oracle_text": "When Ajani enters, create a 2/1 white Cat Warrior creature token.\nWhenever one or more other Cats you control die, you may exile Ajani, then return him to the battlefield transformed under his owner's control.",
+"colors": [
+"W"
+]
+},
+{
+"name": "Ajani, Nacatl Avenger",
+"mana_cost": "",
+"type_line": "Legendary Planeswalker — Ajani",
+"oracle_text": "+2: Put a +1/+1 counter on each Cat you control.\n0: Create a 2/1 white Cat Warrior creature token. When you do, if you control a red permanent other than Ajani, he deals damage equal to the number of creatures you control to any target.\n−4: Each opponent chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then sacrifices the rest.",
+"colors": [
+"R",
+"W"
+]
+}
+]
+},
+{
+"name": "Arena of Glory",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [
+"R"
+],
+"produced_mana": [
+"R"
+],
+"oracle_text": "This land enters tapped unless you control a Mountain.\n{T}: Add {R}.\n{R}, {T}, Exert this land: Add {R}{R}. If any of that mana is spent on a creature spell, it gains haste until end of turn. (An exerted permanent won't untap during your next untap step.)",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Arid Mesa",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [],
+"oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Plains card, put it onto the battlefield, then shuffle.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Beza, the Bounding Spring",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{2}{W}{W}",
+"cmc": 4.0,
+"type_line": "Legendary Creature — Elemental Elk",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "When Beza enters, create a Treasure token if an opponent controls more lands than you. You gain 4 life if an opponent has more life than you. Create two 1/1 blue Fish creature tokens if an opponent controls more creatures than you. Draw a card if an opponent has more cards in hand than you.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Blood Moon",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{2}{R}",
+"cmc": 3.0,
+"type_line": "Enchantment",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"oracle_text": "Nonbasic lands are Mountains.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Bloodstained Mire",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [],
+"oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "banned",
+"modern": "legal"
+}
+},
+{
+"name": "Boggart Trawler // Boggart Bog",
+"layout": "modal_dfc",
+"rarity": "uncommon",
+"cmc": 3.0,
+"type_line": "Creature — Goblin // Land",
+"color_identity": [
+"B"
+],
+"produced_mana": [
+"B"
+],
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+},
+"card_faces": [
+{
+"name": "Boggart Trawler",
+"mana_cost": "{2}{B}",
+"type_line": "Creature — Goblin",
+"oracle_text": "When this creature enters, exile target player's graveyard.",
+"colors": [
+"B"
+]
+},
+{
+"name": "Boggart Bog",
+"mana_cost": "",
+"type_line": "Land",
+"oracle_text": "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {B}.",
+"colors": []
+}
+]
+},
+{
+"name": "Captain James T. Kirk",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{2}{R}",
+"cmc": 3.0,
+"type_line": "Legendary Creature — Human Officer",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"oracle_text": "Whenever Captain Kirk enters or attacks, choose one. If you have no cards in hand, choose one or more instead.\n• Discard a card, then draw a card.\n• Create a 1/1 red Officer creature token.\n• Creatures you control get +1/+0 until end of turn.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Celestial Purge",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{1}{W}",
+"cmc": 2.0,
+"type_line": "Instant",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "Exile target black or red permanent.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Cling to Dust",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{B}",
+"cmc": 1.0,
+"type_line": "Instant",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"oracle_text": "Exile target card from a graveyard. If it was a creature card, you gain 3 life. Otherwise, you draw a card.\nEscape—{3}{B}, Exile five other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)",
+"games": [
+"arena",
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Consign to Memory",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{U}",
+"cmc": 1.0,
+"type_line": "Instant",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"oracle_text": "Replicate {1} (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)\nCounter target triggered ability or colorless spell.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Consult the Star Charts",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{1}{U}",
+"cmc": 2.0,
+"type_line": "Instant",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"oracle_text": "Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.)\nLook at the top X cards of your library, where X is the number of lands you control. Put one of those cards into your hand. If this spell was kicked, put two of those cards into your hand instead. Put the rest on the bottom of your library in a random order.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Cori Mountain Monastery",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [
+"R"
+],
+"produced_mana": [
+"R"
+],
+"oracle_text": "This land enters tapped unless you control a Plains or an Island.\n{T}: Add {R}.\n{3}{R}, {T}: Exile the top card of your library. Until the end of your next turn, you may play that card.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Counterspell",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{U}{U}",
+"cmc": 2.0,
+"type_line": "Instant",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"oracle_text": "Counter target spell.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Damping Sphere",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{2}",
+"cmc": 2.0,
+"type_line": "Artifact",
+"colors": [],
+"color_identity": [],
+"oracle_text": "If a land is tapped for two or more mana, it produces {C} instead of any other type and amount.\nEach spell a player casts costs {1} more to cast for each other spell that player has cast this turn.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Day of Judgment",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{2}{W}{W}",
+"cmc": 4.0,
+"type_line": "Sorcery",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "Destroy all creatures.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Drown in the Loch",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{U}{B}",
+"cmc": 2.0,
+"type_line": "Instant",
+"colors": [
+"B",
+"U"
+],
+"color_identity": [
+"B",
+"U"
+],
+"oracle_text": "Choose one —\n• Counter target spell with mana value less than or equal to the number of cards in its controller's graveyard.\n• Destroy target creature with mana value less than or equal to the number of cards in its controller's graveyard.",
+"games": [
+"paper"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Elegant Parlor",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land — Mountain Plains",
+"colors": [],
+"color_identity": [
+"R",
+"W"
+],
+"produced_mana": [
+"R",
+"W"
+],
+"oracle_text": "({T}: Add {R} or {W}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Emeritus of Ideation // Ancestral Recall",
+"layout": "prepare",
+"rarity": "mythic",
+"mana_cost": "{3}{U}{U} // {U}",
+"cmc": 5.0,
+"type_line": "Creature — Human Wizard // Instant",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+},
+"card_faces": [
+{
+"name": "Emeritus of Ideation",
+"mana_cost": "{3}{U}{U}",
+"type_line": "Creature — Human Wizard",
+"oracle_text": "Flying, ward {2}\nThis creature enters prepared.\nWhenever this creature attacks, you may exile eight cards from your graveyard. If you do, this creature becomes prepared."
+},
+{
+"name": "Ancestral Recall",
+"mana_cost": "{U}",
+"type_line": "Instant",
+"oracle_text": "Target player draws three cards."
+}
+]
+},
+{
+"name": "Emperor of Bones",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{1}{B}",
+"cmc": 2.0,
+"type_line": "Creature — Skeleton Noble",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"oracle_text": "At the beginning of combat on your turn, exile up to one target card from a graveyard.\n{1}{B}: Adapt 2.\nWhenever one or more +1/+1 counters are put on this creature, put a creature card exiled with this creature onto the battlefield under your control with a finality counter on it. It gains haste. Sacrifice it at the beginning of the next end step.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Engineered Explosives",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{X}",
+"cmc": 0.0,
+"type_line": "Artifact",
+"colors": [],
+"color_identity": [],
+"oracle_text": "Sunburst (This artifact enters with a charge counter on it for each color of mana spent to cast it.)\n{2}, Sacrifice this artifact: Destroy each nonland permanent with mana value equal to the number of charge counters on this artifact.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Ephemerate",
+"layout": "normal",
+"rarity": "common",
+"mana_cost": "{W}",
+"cmc": 1.0,
+"type_line": "Instant",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "Exile target creature you control, then return it to the battlefield under its owner's control.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Fatal Push",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{B}",
+"cmc": 1.0,
+"type_line": "Instant",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"oracle_text": "Destroy target creature if it has mana value 2 or less.\nRevolt — Destroy that creature if it has mana value 4 or less instead if a permanent left the battlefield under your control this turn.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Fire Magic",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{R}",
+"cmc": 1.0,
+"type_line": "Instant",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"oracle_text": "Tiered (Choose one additional cost.)\n• Fire — {0} — Fire Magic deals 1 damage to each creature.\n• Fira — {2} — Fire Magic deals 2 damage to each creature.\n• Firaga — {5} — Fire Magic deals 3 damage to each creature.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Flashback",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{R}",
+"cmc": 1.0,
+"type_line": "Instant",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"oracle_text": "Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (You may cast that card from your graveyard for its flashback cost. Then exile it.)",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Flashfreeze",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{1}{U}",
+"cmc": 2.0,
+"type_line": "Instant",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"oracle_text": "Counter target red or green spell.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Flickerwisp",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{1}{W}{W}",
+"cmc": 3.0,
+"type_line": "Creature — Elemental",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "Flying\nWhen this creature enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Flooded Strand",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [],
+"oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "banned",
+"modern": "legal"
+}
+},
+{
+"name": "Force of Negation",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{1}{U}{U}",
+"cmc": 3.0,
+"type_line": "Instant",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"oracle_text": "If it's not your turn, you may exile a blue card from your hand rather than pay this spell's mana cost.\nCounter target noncreature spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Galvanic Discharge",
+"layout": "normal",
+"rarity": "common",
+"mana_cost": "{R}",
+"cmc": 1.0,
+"type_line": "Instant",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"oracle_text": "Choose target creature or planeswalker. You get {E}{E}{E} (three energy counters), then you may pay any amount of {E}. Galvanic Discharge deals that much damage to that permanent.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Gloomlake Verge",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [
+"B",
+"U"
+],
+"produced_mana": [
+"B",
+"U"
+],
+"oracle_text": "{T}: Add {U}.\n{T}: Add {B}. Activate only if you control an Island or a Swamp.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Goblin Bombardment",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{1}{R}",
+"cmc": 2.0,
+"type_line": "Enchantment",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"oracle_text": "Sacrifice a creature: This enchantment deals 1 damage to any target.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Godless Shrine",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land — Plains Swamp",
+"colors": [],
+"color_identity": [
+"B",
+"W"
+],
+"produced_mana": [
+"B",
+"W"
+],
+"oracle_text": "({T}: Add {W} or {B}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Great Hall of the Biblioplex",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [],
+"produced_mana": [
+"B",
+"C",
+"G",
+"R",
+"U",
+"W"
+],
+"oracle_text": "{T}: Add {C}.\n{T}, Pay 1 life: Add one mana of any color. Spend this mana only to cast an instant or sorcery spell.\n{5}: If this land isn't a creature, it becomes a 2/4 Wizard creature with \"Whenever you cast an instant or sorcery spell, this creature gets +1/+0 until end of turn.\" It's still a land.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Guide of Souls",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{W}",
+"cmc": 1.0,
+"type_line": "Creature — Human Cleric",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "Whenever another creature you control enters, you gain 1 life and get {E} (an energy counter).\nWhenever you attack, you may pay {E}{E}{E}. When you do, put two +1/+1 counters and a flying counter on target attacking creature. It becomes an Angel in addition to its other types.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Hallowed Fountain",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land — Plains Island",
+"colors": [],
+"color_identity": [
+"U",
+"W"
+],
+"produced_mana": [
+"U",
+"W"
+],
+"oracle_text": "({T}: Add {W} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Harbinger of the Seas",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{1}{U}{U}",
+"cmc": 3.0,
+"type_line": "Creature — Merfolk Wizard",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"oracle_text": "Nonbasic lands are Islands.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "High Noon",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{1}{W}",
+"cmc": 2.0,
+"type_line": "Enchantment",
+"colors": [
+"W"
+],
+"color_identity": [
+"R",
+"W"
+],
+"oracle_text": "Each player can't cast more than one spell each turn.\n{4}{R}, Sacrifice this enchantment: It deals 5 damage to any target.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Inevitable Defeat",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{1}{R}{W}{B}",
+"cmc": 4.0,
+"type_line": "Instant",
+"colors": [
+"B",
+"R",
+"W"
+],
+"color_identity": [
+"B",
+"R",
+"W"
+],
+"oracle_text": "This spell can't be countered.\nExile target nonland permanent. Its controller loses 3 life and you gain 3 life.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Island",
+"layout": "normal",
+"rarity": "common",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Basic Land — Island",
+"colors": [],
+"color_identity": [
+"U"
+],
+"produced_mana": [
+"U"
+],
+"oracle_text": "({T}: Add {U}.)",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Jeskai Revelation",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{4}{U}{R}{W}",
+"cmc": 7.0,
+"type_line": "Instant",
+"colors": [
+"R",
+"U",
+"W"
+],
+"color_identity": [
+"R",
+"U",
+"W"
+],
+"oracle_text": "Return target spell or permanent to its owner's hand. Jeskai Revelation deals 4 damage to any target. Create two 1/1 white Monk creature tokens with prowess. Draw two cards. You gain 4 life.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Kaito, Bane of Nightmares",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{2}{U}{B}",
+"cmc": 4.0,
+"type_line": "Legendary Planeswalker — Kaito",
+"colors": [
+"B",
+"U"
+],
+"color_identity": [
+"B",
+"U"
+],
+"oracle_text": "Ninjutsu {1}{U}{B} ({1}{U}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\nDuring your turn, as long as Kaito has one or more loyalty counters on him, he's a 3/4 Ninja creature and has hexproof.\n+1: You get an emblem with \"Ninjas you control get +1/+1.\"\n0: Surveil 2. Then draw a card for each opponent who lost life this turn.\n−2: Tap target creature. Put two stun counters on it.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Leyline of the Void",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{2}{B}{B}",
+"cmc": 4.0,
+"type_line": "Enchantment",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"oracle_text": "If this card is in your opening hand, you may begin the game with it on the battlefield.\nIf a card would be put into an opponent's graveyard from anywhere, exile it instead.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Lightning Bolt",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{R}",
+"cmc": 1.0,
+"type_line": "Instant",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"oracle_text": "Lightning Bolt deals 3 damage to any target.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Marsh Flats",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [],
+"oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Swamp card, put it onto the battlefield, then shuffle.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Meticulous Archive",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land — Plains Island",
+"colors": [],
+"color_identity": [
+"U",
+"W"
+],
+"produced_mana": [
+"U",
+"W"
+],
+"oracle_text": "({T}: Add {W} or {U}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Mistrise Village",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [
+"U"
+],
+"produced_mana": [
+"U"
+],
+"oracle_text": "This land enters tapped unless you control a Mountain or a Forest.\n{T}: Add {U}.\n{U}, {T}: The next spell you cast this turn can't be countered.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Misty Rainforest",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [],
+"oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Island card, put it onto the battlefield, then shuffle.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Mountain",
+"layout": "normal",
+"rarity": "common",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Basic Land — Mountain",
+"colors": [],
+"color_identity": [
+"R"
+],
+"produced_mana": [
+"R"
+],
+"oracle_text": "({T}: Add {R}.)",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Multiversal Passage",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [],
+"oracle_text": "As this land enters, choose a basic land type. Then you may pay 2 life. If you don't, it enters tapped.\nThis land is the chosen type.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Murktide Regent",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{5}{U}{U}",
+"cmc": 7.0,
+"type_line": "Creature — Dragon",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nFlying\nThis creature enters with a +1/+1 counter on it for each instant and sorcery card exiled with it.\nWhenever an instant or sorcery card leaves your graveyard, put a +1/+1 counter on this creature.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Mystical Dispute",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{2}{U}",
+"cmc": 3.0,
+"type_line": "Instant",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"oracle_text": "This spell costs {2} less to cast if it targets a blue spell.\nCounter target spell unless its controller pays {3}.",
+"games": [
+"arena",
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Negate",
+"layout": "normal",
+"rarity": "common",
+"mana_cost": "{1}{U}",
+"cmc": 2.0,
+"type_line": "Instant",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"oracle_text": "Counter target noncreature spell.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "No More Lies",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{W}{U}",
+"cmc": 2.0,
+"type_line": "Instant",
+"colors": [
+"U",
+"W"
+],
+"color_identity": [
+"U",
+"W"
+],
+"oracle_text": "Counter target spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Obsidian Charmaw",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{3}{R}{R}",
+"cmc": 5.0,
+"type_line": "Creature — Dragon",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"oracle_text": "This spell costs {1} less to cast for each land your opponents control that could produce {C}.\nFlying\nWhen this creature enters, destroy target nonbasic land an opponent controls.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Ocelot Pride",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{W}",
+"cmc": 1.0,
+"type_line": "Creature — Cat",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "First strike, lifelink\nAscend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)\nAt the beginning of your end step, if you gained life this turn, create a 1/1 white Cat creature token. Then if you have the city's blessing, for each token you control that entered this turn, create a token that's a copy of it.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Orcish Bowmasters",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{1}{B}",
+"cmc": 2.0,
+"type_line": "Creature — Orc Archer",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"oracle_text": "Flash\nWhen this creature enters and whenever an opponent draws a card except the first one they draw in each of their draw steps, this creature deals 1 damage to any target. Then amass Orcs 1.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Otawara, Soaring City",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Legendary Land",
+"colors": [],
+"color_identity": [
+"U"
+],
+"produced_mana": [
+"U"
+],
+"oracle_text": "{T}: Add {U}.\nChannel — {3}{U}, Discard this card: Return target artifact, creature, enchantment, or planeswalker to its owner's hand. This ability costs {1} less to activate for each legendary creature you control.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Outrageous Robbery",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{X}{B}{B}",
+"cmc": 2.0,
+"type_line": "Instant",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"oracle_text": "Target opponent exiles the top X cards of their library face down. You may look at and play those cards for as long as they remain exiled. If you cast a spell this way, you may spend mana as though it were mana of any type to cast it.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Overlord of the Balemurk",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{3}{B}{B}",
+"cmc": 5.0,
+"type_line": "Enchantment Creature — Avatar Horror",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"oracle_text": "Impending 5—{1}{B} (If you cast this spell for its impending cost, it enters with five time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)\nWhenever this permanent enters or attacks, mill four cards, then you may return a non-Avatar creature card or a planeswalker card from your graveyard to your hand.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Pest Control",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{W}{B}",
+"cmc": 2.0,
+"type_line": "Sorcery",
+"colors": [
+"B",
+"W"
+],
+"color_identity": [
+"B",
+"W"
+],
+"oracle_text": "Destroy all nonland permanents with mana value 1 or less.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Phelia, Exuberant Shepherd",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{1}{W}",
+"cmc": 2.0,
+"type_line": "Legendary Creature — Dog",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "Flash\nWhenever Phelia attacks, exile up to one other target nonland permanent. At the beginning of the next end step, return that card to the battlefield under its owner's control. If it entered under your control, put a +1/+1 counter on Phelia.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Plains",
+"layout": "normal",
+"rarity": "common",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Basic Land — Plains",
+"colors": [],
+"color_identity": [
+"W"
+],
+"produced_mana": [
+"W"
+],
+"oracle_text": "({T}: Add {W}.)",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Polluted Delta",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [],
+"oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "banned",
+"modern": "legal"
+}
+},
+{
+"name": "Prismatic Ending",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{X}{W}",
+"cmc": 1.0,
+"type_line": "Sorcery",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "Converge — Exile target nonland permanent if its mana value is less than or equal to the number of colors of mana spent to cast this spell.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Psychic Frog",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{U}{B}",
+"cmc": 2.0,
+"type_line": "Creature — Frog",
+"colors": [
+"B",
+"U"
+],
+"color_identity": [
+"B",
+"U"
+],
+"oracle_text": "Whenever this creature deals combat damage to a player or planeswalker, draw a card.\nDiscard a card: Put a +1/+1 counter on this creature.\nExile three cards from your graveyard: This creature gains flying until end of turn.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Quantum Riddler",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{3}{U}{U}",
+"cmc": 5.0,
+"type_line": "Creature — Sphinx",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"oracle_text": "Flying\nWhen this creature enters, draw a card.\nAs long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead.\nWarp {1}{U}",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Ragavan, Nimble Pilferer",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{R}",
+"cmc": 1.0,
+"type_line": "Legendary Creature — Monkey Pirate",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"oracle_text": "Whenever Ragavan deals combat damage to a player, create a Treasure token and exile the top card of that player's library. Until end of turn, you may cast that card.\nDash {1}{R} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Rest in Peace",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{1}{W}",
+"cmc": 2.0,
+"type_line": "Enchantment",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "When this enchantment enters, exile all graveyards.\nIf a card or token would be put into a graveyard from anywhere, exile it instead.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Sacred Foundry",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land — Mountain Plains",
+"colors": [],
+"color_identity": [
+"R",
+"W"
+],
+"produced_mana": [
+"R",
+"W"
+],
+"oracle_text": "({T}: Add {R} or {W}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Sanctifier en-Vec",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{W}{W}",
+"cmc": 2.0,
+"type_line": "Creature — Human Cleric",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "Protection from black and from red\nWhen this creature enters, exile all cards that are black or red from all graveyards.\nIf a black or red permanent, spell, or card not on the battlefield would be put into a graveyard, exile it instead.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Sear",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{1}{R}",
+"cmc": 2.0,
+"type_line": "Instant",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"oracle_text": "Sear deals 4 damage to target creature or planeswalker.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Seasoned Pyromancer",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{1}{R}{R}",
+"cmc": 3.0,
+"type_line": "Creature — Human Shaman",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"oracle_text": "When this creature enters, discard two cards, then draw two cards. For each nonland card discarded this way, create a 1/1 red Elemental creature token.\n{3}{R}{R}, Exile this card from your graveyard: Create two 1/1 red Elemental creature tokens.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Shadowy Backstreet",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land — Plains Swamp",
+"colors": [],
+"color_identity": [
+"B",
+"W"
+],
+"produced_mana": [
+"B",
+"W"
+],
+"oracle_text": "({T}: Add {W} or {B}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Shattered Sanctum",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [
+"B",
+"W"
+],
+"produced_mana": [
+"B",
+"W"
+],
+"oracle_text": "This land enters tapped unless you control two or more other lands.\n{T}: Add {W} or {B}.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Sink into Stupor // Soporific Springs",
+"layout": "modal_dfc",
+"rarity": "uncommon",
+"cmc": 3.0,
+"type_line": "Instant // Land",
+"color_identity": [
+"U"
+],
+"produced_mana": [
+"U"
+],
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+},
+"card_faces": [
+{
+"name": "Sink into Stupor",
+"mana_cost": "{1}{U}{U}",
+"type_line": "Instant",
+"oracle_text": "Return target spell or nonland permanent an opponent controls to its owner's hand.",
+"colors": [
+"U"
+]
+},
+{
+"name": "Soporific Springs",
+"mana_cost": "",
+"type_line": "Land",
+"oracle_text": "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {U}.",
+"colors": []
+}
+]
+},
+{
+"name": "Solitude",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{3}{W}{W}",
+"cmc": 5.0,
+"type_line": "Creature — Elemental Incarnation",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "Flash\nLifelink\nWhen this creature enters, exile up to one other target creature. That creature's controller gains life equal to its power.\nEvoke—Exile a white card from your hand.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Spell Snare",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{U}",
+"cmc": 1.0,
+"type_line": "Instant",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"oracle_text": "Counter target spell with mana value 2.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Steam Vents",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land — Island Mountain",
+"colors": [],
+"color_identity": [
+"R",
+"U"
+],
+"produced_mana": [
+"R",
+"U"
+],
+"oracle_text": "({T}: Add {U} or {R}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Stern Scolding",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{U}",
+"cmc": 1.0,
+"type_line": "Instant",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"oracle_text": "Counter target creature spell with power or toughness 2 or less.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Stock Up",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{2}{U}",
+"cmc": 3.0,
+"type_line": "Sorcery",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"oracle_text": "Look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Stormcarved Coast",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [
+"R",
+"U"
+],
+"produced_mana": [
+"R",
+"U"
+],
+"oracle_text": "This land enters tapped unless you control two or more other lands.\n{T}: Add {U} or {R}.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Strategic Betrayal",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{1}{B}",
+"cmc": 2.0,
+"type_line": "Sorcery",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"oracle_text": "Target opponent exiles a creature they control and their graveyard.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Subtlety",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{2}{U}{U}",
+"cmc": 4.0,
+"type_line": "Creature — Elemental Incarnation",
+"colors": [
+"U"
+],
+"color_identity": [
+"U"
+],
+"oracle_text": "Flash\nFlying\nWhen this creature enters, choose up to one target creature spell or planeswalker spell. Its owner puts it on their choice of the top or bottom of their library.\nEvoke—Exile a blue card from your hand.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Sunbillow Verge",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [
+"R",
+"W"
+],
+"produced_mana": [
+"R",
+"W"
+],
+"oracle_text": "{T}: Add {W}.\n{T}: Add {R}. Activate only if you control a Mountain or a Plains.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Sundown Pass",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [
+"R",
+"W"
+],
+"produced_mana": [
+"R",
+"W"
+],
+"oracle_text": "This land enters tapped unless you control two or more other lands.\n{T}: Add {R} or {W}.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Swamp",
+"layout": "normal",
+"rarity": "common",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Basic Land — Swamp",
+"colors": [],
+"color_identity": [
+"B"
+],
+"produced_mana": [
+"B"
+],
+"oracle_text": "({T}: Add {B}.)",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Tablet of Discovery",
+"layout": "normal",
+"rarity": "uncommon",
+"mana_cost": "{2}{R}",
+"cmc": 3.0,
+"type_line": "Artifact",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"produced_mana": [
+"R"
+],
+"oracle_text": "When this artifact enters, mill a card. You may play that card this turn. (To mill a card, put the top card of your library into your graveyard.)\n{T}: Add {R}.\n{T}: Add {R}{R}. Spend this mana only to cast instant and sorcery spells.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar",
+"layout": "transform",
+"rarity": "mythic",
+"cmc": 1.0,
+"type_line": "Legendary Creature — Moonfolk Wizard // Legendary Planeswalker — Tamiyo",
+"color_identity": [
+"G",
+"U"
+],
+"produced_mana": [
+"B",
+"G",
+"R",
+"U",
+"W"
+],
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+},
+"card_faces": [
+{
+"name": "Tamiyo, Inquisitive Student",
+"mana_cost": "{U}",
+"type_line": "Legendary Creature — Moonfolk Wizard",
+"oracle_text": "Flying\nWhenever Tamiyo attacks, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nWhen you draw your third card in a turn, exile Tamiyo, then return her to the battlefield transformed under her owner's control.",
+"colors": [
+"U"
+]
+},
+{
+"name": "Tamiyo, Seasoned Scholar",
+"mana_cost": "",
+"type_line": "Legendary Planeswalker — Tamiyo",
+"oracle_text": "+2: Until your next turn, whenever a creature attacks you or a planeswalker you control, it gets -1/-0 until end of turn.\n−3: Return target instant or sorcery card from your graveyard to your hand. If it's a green card, add one mana of any color.\n−7: Draw cards equal to half the number of cards in your library, rounded up. You get an emblem with \"You have no maximum hand size.\"",
+"colors": [
+"G",
+"U"
+]
+}
+]
+},
+{
+"name": "Teferi, Time Raveler",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{1}{W}{U}",
+"cmc": 3.0,
+"type_line": "Legendary Planeswalker — Teferi",
+"colors": [
+"U",
+"W"
+],
+"color_identity": [
+"U",
+"W"
+],
+"oracle_text": "Each opponent can cast spells only any time they could cast a sorcery.\n+1: Until your next turn, you may cast sorcery spells as though they had flash.\n−3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "banned",
+"modern": "legal"
+}
+},
+{
+"name": "Theorist's Sanctum",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land — Island",
+"colors": [],
+"color_identity": [
+"U"
+],
+"produced_mana": [
+"U"
+],
+"oracle_text": "({T}: Add {U}.)\nAs this land enters, you may behold a Jace. If you don't, this land enters tapped. (To behold a Jace, choose a Jace you control or reveal a Jace card from your hand.)\n{2}{U}, {T}: Empower Jace 2.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Thor, God of Thunder",
+"layout": "normal",
+"rarity": "mythic",
+"mana_cost": "{3}{R}{R}",
+"cmc": 5.0,
+"type_line": "Legendary Creature — God Warrior Hero",
+"colors": [
+"R"
+],
+"color_identity": [
+"R"
+],
+"oracle_text": "Flying\nWhen Thor enters, exile target Equipment, instant, or sorcery card from your graveyard. Until the end of your next turn, you may play that card.\nWhenever you cast a noncreature spell, Thor deals damage equal to that spell's mana value to any target.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Thoughtseize",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{B}",
+"cmc": 1.0,
+"type_line": "Sorcery",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"oracle_text": "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Thraben Charm",
+"layout": "normal",
+"rarity": "common",
+"mana_cost": "{1}{W}",
+"cmc": 2.0,
+"type_line": "Instant",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "Choose one —\n• Thraben Charm deals damage equal to twice the number of creatures you control to target creature.\n• Destroy target enchantment.\n• Exile any number of target players' graveyards.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Together as One",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{6}",
+"cmc": 6.0,
+"type_line": "Sorcery",
+"colors": [],
+"color_identity": [],
+"oracle_text": "Converge — Target player draws X cards, Together as One deals X damage to any target, and you gain X life, where X is the number of colors of mana spent to cast this spell.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Toxic Deluge",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{2}{B}",
+"cmc": 3.0,
+"type_line": "Sorcery",
+"colors": [
+"B"
+],
+"color_identity": [
+"B"
+],
+"oracle_text": "As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn.",
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Undercity Sewers",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land — Island Swamp",
+"colors": [],
+"color_identity": [
+"B",
+"U"
+],
+"produced_mana": [
+"B",
+"U"
+],
+"oracle_text": "({T}: Add {U} or {B}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Verdant Catacombs",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land",
+"colors": [],
+"color_identity": [],
+"oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Forest card, put it onto the battlefield, then shuffle.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+},
+{
+"name": "Voice of Victory",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{1}{W}",
+"cmc": 2.0,
+"type_line": "Creature — Human Bard",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "Mobilize 2 (Whenever this creature attacks, create two tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)\nYour opponents can't cast spells during your turn.",
+"games": [
+"paper",
+"arena",
+"mtgo"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Watery Grave",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "",
+"cmc": 0.0,
+"type_line": "Land — Island Swamp",
+"colors": [],
+"color_identity": [
+"B",
+"U"
+],
+"produced_mana": [
+"B",
+"U"
+],
+"oracle_text": "({T}: Add {U} or {B}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "legal",
+"pioneer": "legal",
+"modern": "legal"
+}
+},
+{
+"name": "Wear // Tear",
+"layout": "split",
+"rarity": "uncommon",
+"mana_cost": "{1}{R} // {W}",
+"cmc": 3.0,
+"type_line": "Instant // Instant",
+"colors": [
+"R",
+"W"
+],
+"color_identity": [
+"R",
+"W"
+],
+"games": [
+"paper",
+"mtgo"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "legal",
+"modern": "legal"
+},
+"card_faces": [
+{
+"name": "Wear",
+"mana_cost": "{1}{R}",
+"type_line": "Instant",
+"oracle_text": "Destroy target artifact.\nFuse (You may cast one or both halves of this card from your hand.)"
+},
+{
+"name": "Tear",
+"mana_cost": "{W}",
+"type_line": "Instant",
+"oracle_text": "Destroy target enchantment.\nFuse (You may cast one or both halves of this card from your hand.)"
+}
+]
+},
+{
+"name": "Witch Enchanter // Witch-Blessed Meadow",
+"layout": "modal_dfc",
+"rarity": "uncommon",
+"cmc": 4.0,
+"type_line": "Creature — Human Warlock // Land",
+"color_identity": [
+"W"
+],
+"produced_mana": [
+"W"
+],
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+},
+"card_faces": [
+{
+"name": "Witch Enchanter",
+"mana_cost": "{3}{W}",
+"type_line": "Creature — Human Warlock",
+"oracle_text": "When this creature enters, destroy target artifact or enchantment an opponent controls.",
+"colors": [
+"W"
+]
+},
+{
+"name": "Witch-Blessed Meadow",
+"mana_cost": "",
+"type_line": "Land",
+"oracle_text": "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {W}.",
+"colors": []
+}
+]
+},
+{
+"name": "Wrath of the Skies",
+"layout": "normal",
+"rarity": "rare",
+"mana_cost": "{X}{W}{W}",
+"cmc": 2.0,
+"type_line": "Sorcery",
+"colors": [
+"W"
+],
+"color_identity": [
+"W"
+],
+"oracle_text": "You get X {E} (energy counters), then you may pay any amount of {E}. Destroy each artifact, creature, and enchantment with mana value less than or equal to the amount of {E} paid this way.",
+"games": [
+"paper",
+"mtgo",
+"arena"
+],
+"legalities": {
+"standard": "not_legal",
+"pioneer": "not_legal",
+"modern": "legal"
+}
+}
+]

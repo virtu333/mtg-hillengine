@@ -3,9 +3,10 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 
 import type { LobbyGame, MatchType } from "../../adapter/types.ts";
 import { assistFromQuery, assistQueryValue } from "../../config/assist.ts";
-import { TEAM_FORMAT } from "../../config/teamMode.ts";
+import { TEAM_DECKS_FEED_ID, TEAM_FORMAT } from "../../config/teamMode.ts";
 import { ACTIVE_DECK_KEY, loadSavedDeck } from "../../constants/storage.ts";
 import { GOLDFISH_DIFFICULTY } from "../../constants/ai.ts";
+import { feedDeckCatalogId, savedDeckCatalogId } from "../../services/deckCatalog.ts";
 import { captureLaunchDeck, submitParsedDeck } from "../../services/deckSubmission.ts";
 import { clearWsSession } from "../../services/multiplayerSession.ts";
 import { saveActiveGame, useGameStore } from "../../stores/gameStore.ts";
@@ -20,6 +21,7 @@ import "./teamStart.css";
 export type Opponent = "teammate" | "bot" | "goldfish";
 
 const DECK_WAIT_MS = 30_000;
+const BOT_DECK_WAIT_MS = 10_000;
 /** How long to look for a teammate's open game before opening one (links from before the workspace lobby). */
 const LOBBY_SETTLE_MS = 1500;
 /** How often a host waiting on a workspace lobby game tells the workspace it is still there. */
@@ -101,6 +103,18 @@ export function teamBotDifficulty(read: string | null, lists: string | null = nu
   return `${bot.level}+read=${strength}${closed}`;
 }
 
+/**
+ * The bot's deck from `?bot=` (its name in the team-decks feed), as an AI deck
+ * catalog id, or null for a random deck. Team decks are mirrored as saved
+ * decks under their feed names; a feed entry not mirrored yet is still in the
+ * catalog under its feed id.
+ */
+export function teamBotDeckId(name: string | null): string | null {
+  const trimmed = name?.trim();
+  if (!trimmed) return null;
+  return loadSavedDeck(trimmed) ? savedDeckCatalogId(trimmed) : feedDeckCatalogId(TEAM_DECKS_FEED_ID, trimmed);
+}
+
 function readMatch(value: string | null): MatchType {
   return value?.toLowerCase() === "bo1" ? "Bo1" : "Bo3";
 }
@@ -179,11 +193,28 @@ export function TeamStart() {
     return () => window.clearInterval(timer);
   }, [deckName, deckReady, version]);
 
+  // The bot's deck from the workspace may be newer than this browser's copy of the team feed.
+  // Wait for it like the player's deck, then go anyway: the feed entry (or a random deck) plays.
+  const botName = opponent === "bot" ? params.get("bot")?.trim() || null : null;
+  const [botReady, setBotReady] = useState(() => botName == null || loadSavedDeck(botName) != null);
+  useEffect(() => {
+    if (botReady || botName == null) return;
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      if (loadSavedDeck(botName) || Date.now() - started > BOT_DECK_WAIT_MS) {
+        setBotReady(true);
+        window.clearInterval(timer);
+      }
+    }, 400);
+    return () => window.clearInterval(timer);
+  }, [botName, botReady]);
+
   const playBot = useCallback(() => {
     const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), params.get("lists"), params.get("style"));
     const formatConfig = FORMAT_DEFAULTS[TEAM_FORMAT];
     const gameId = crypto.randomUUID();
-    saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId: null }], formatConfig });
+    const deckId = opponent === "bot" ? teamBotDeckId(params.get("bot")) : null;
+    saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId }], formatConfig });
     useGameStore.setState({ gameId });
     const assistParam = assist === "Practice" ? "" : `&assist=${assistQueryValue(assist)}`;
     navigate(
@@ -193,8 +224,8 @@ export function TeamStart() {
   }, [navigate, opponent, matchType, params, assist]);
 
   useEffect(() => {
-    if (deckReady && opponent !== "teammate") playBot();
-  }, [deckReady, opponent, playBot]);
+    if (deckReady && botReady && opponent !== "teammate") playBot();
+  }, [deckReady, botReady, opponent, playBot]);
 
   // Teammates' open games on the team server.
   useEffect(() => {
@@ -385,6 +416,7 @@ export function TeamStart() {
   else if (deckMissing && loadSavedDeck(deckName)) status = `This is an older list of ${deckName} than the one you picked. Reload the page to get it.`;
   else if (deckMissing) status = `${deckName} isn't in the team decks.`;
   else if (!deckReady) status = "Getting your deck…";
+  else if (!botReady) status = "Getting the bot's deck…";
   else if (opponent !== "teammate") status = "Starting…";
   else if (joinCode) status = error ? "Couldn't join" : "Joining…";
   else if (lobbyClosed) status = "This game is closed";

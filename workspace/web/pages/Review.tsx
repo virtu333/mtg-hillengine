@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api.ts';
 import { useCardPreview, imageUrl } from '../decklist.tsx';
 import { fmtDate, go, Modal, useApi, useToast } from '../ui.tsx';
+import { AskedHands, AskedHandView } from '../hands.tsx';
 import type { CardInfo, Question } from '../types.ts';
 import {
   CONFIDENCE, DEFAULT_QUESTION, OUTCOMES, kindLabel, phaseLabel,
@@ -25,6 +26,7 @@ interface Detail extends Summary {
 export function ReviewPage({ id, sub }: { id?: string; sub?: string }) {
   // #/review/new/<recordId> opens that game's decisions (from a table report).
   if (id === 'new') return <Picker key={sub} initial={sub} />;
+  if (id === 'hand' && sub) return <AskedHandView key={sub} id={sub} />;
   if (id) return <ReviewView id={id} />;
   return <ReviewList />;
 }
@@ -48,6 +50,7 @@ function ReviewList() {
       {data && !data.length && <div className="card empty">Pick a decision from a recorded game. A teammate sees only that player's side, says what they'd do, then sees what was played.</div>}
       {open.length > 0 && <Table title="To answer">{open.map(row)}</Table>}
       {rest.length > 0 && <Table title={open.length ? 'Done' : undefined}>{rest.map(row)}</Table>}
+      <AskedHands />
     </>
   );
 }
