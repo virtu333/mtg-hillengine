@@ -24,6 +24,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { MotionGlobalConfig } from "framer-motion";
 
 import { GamePage } from "../GamePage";
+import { isTeamTableEnabled, setTeamTableChoice } from "../../config/teamTable";
 import type { FormatConfig, TakebackEvent, TakebackResolution } from "../../adapter/types";
 import type { WsAdapterEvent } from "../../adapter/ws-adapter";
 import type { P2PAdapterEvent } from "../../adapter/p2p-adapter";
@@ -598,6 +599,32 @@ describe("GamePage — cEDH bracket-violation blocking modal", () => {
     storeOverrides.gameState = gameStateFactory.withPlayers(0, 1).priority(0).build();
     renderGamePage("/game/test-game-123?mode=ai");
     expect(capturedGameMenuProps?.concedeAsks).toBe(false);
+  });
+
+  // "Use Phase's table" on the team table's menu has to have a way back.
+  it("offers the team table again from Phase's menu in a team build", () => {
+    const config = window as unknown as { __PHASE_CONFIG__?: Record<string, string> };
+    config.__PHASE_CONFIG__ = { teamMode: "1" };
+    setTeamTableChoice("phase");
+    try {
+      storeOverrides.gameState = gameStateFactory.withPlayers(0, 1).priority(0).build();
+      renderGamePage("/game/test-game-123?mode=ai");
+      const back = capturedGameMenuProps?.onUseTeamTable as (() => void) | undefined;
+      expect(back).toBeDefined();
+      back!();
+      expect(isTeamTableEnabled()).toBe(true);
+      expect(localStorage.getItem("phase-team-table")).toBe("new");
+    } finally {
+      cleanup();
+      delete config.__PHASE_CONFIG__;
+      localStorage.removeItem("phase-team-table");
+    }
+  });
+
+  it("keeps Phase's menu as it is outside a team build", () => {
+    storeOverrides.gameState = gameStateFactory.withPlayers(0, 1).priority(0).build();
+    renderGamePage("/game/test-game-123?mode=ai");
+    expect(capturedGameMenuProps?.onUseTeamTable).toBeUndefined();
   });
 
   it("renders the connection-lost banner when a native engine error arrives before close", () => {

@@ -50,6 +50,11 @@ interface GameMenuProps {
   onHelpClick: () => void;
   onConcede?: () => void;
   /**
+   * Switches back to the team table (mtg-hillengine fork, team builds only):
+   * the team table's menu offers Phase's table, and this is the way back.
+   */
+  onUseTeamTable?: () => void;
+  /**
    * Concede opens the confirmation dialog (`onConcede`) instead of leaving at
    * once. Online games always ask; a best-of-three against a bot asks too
    * (mtg-hillengine fork), because a conceded game leads to sideboarding.
@@ -101,6 +106,7 @@ export function GameMenu({
   menuTriggerRef,
   onHelpClick,
   onConcede,
+  onUseTeamTable,
   concedeAsks = isOnlineMode,
   gameOver = false,
   onRequestTakeback,
@@ -327,6 +333,15 @@ export function GameMenu({
             shortcut="?"
             onClick={() => openSurfaceFromMenu(onHelpClick)}
           />
+          {onUseTeamTable && (
+            <MenuButton
+              label="Use the team table"
+              onClick={() => {
+                setOpen(false);
+                onUseTeamTable();
+              }}
+            />
+          )}
           {isAiMode && (
             <MenuButton
               label={showAiHand ? t("gameMenu.hideAiHand") : t("gameMenu.showAiHand")}

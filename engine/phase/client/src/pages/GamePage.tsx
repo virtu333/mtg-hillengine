@@ -254,7 +254,7 @@ import {
 import { gameButtonClass } from "../components/ui/buttonStyles.ts";
 import { GAME_Z, GAME_Z_LAYER } from "../constants/ui.ts";
 import { isTeamMode } from "../config/teamMode.ts";
-import { isTeamTableEnabled, subscribeTeamTable } from "../config/teamTable.ts";
+import { isTeamTableEnabled, setTeamTableChoice, subscribeTeamTable } from "../config/teamTable.ts";
 import { TeamTable } from "../components/teamtable/TeamTable.tsx";
 import { assistFromQuery, useAssist } from "../config/assist.ts";
 
@@ -2297,6 +2297,7 @@ function GamePageContent({
         onSettingsClick={() => openPreferences()}
         menuTriggerRef={gameMenuTriggerRef}
         onHelpClick={() => setHelpSheetOpen(true)}
+        onUseTeamTable={isTeamMode() && !teamTable && !isSpectatorMode ? () => setTeamTableChoice("new") : undefined}
         onConcede={onShowConcedeDialog}
         // CR 104.1 + CR 104.3a: conceding makes a player leave and lose the
         // game, and once the game has ended there is no game left to leave; the
