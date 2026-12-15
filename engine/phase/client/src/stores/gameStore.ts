@@ -43,6 +43,7 @@ import { claimEngine, currentEngineClaim, isEngineRecovering, isStateLostError, 
 import { resetStackThroughput } from "../utils/stackThroughput";
 import { useAppNotificationStore } from "./appToastStore";
 import { usePreferencesStore } from "./preferencesStore";
+import { archivedGameLog, continueGameLog, loadGameLog, startGameLogArchive } from "../services/gameLogArchive";
 
 /** Map a LegalActionsResult to the store fields it owns â€” single source of truth. */
 export function legalResultState(result: LegalActionsResult): Pick<GameStoreState, "legalActions" | "autoPassRecommended" | "endContinuousEffectOffers" | "manaPaymentShortcutActions" | "spellCosts" | "legalActionsByObject" | "activationBlockReasons" | "stuckDiagnostic" | "viewerInteraction"> {
@@ -1794,6 +1795,7 @@ async function seedResumedServerGame(
   // P2P host initialization completes its persisted automation before a guest
   // reconnects. Consume that exact pair rather than making a second read.
   const snapshot = resumed?.snapshot ?? await adapter.getSnapshot();
+  const archivedLog = archivedGameLog(gameId) ?? await loadGameLog(gameId);
   get().commitEngineSnapshot(snapshot, {
     extraState: {
       gameId,
@@ -1801,8 +1803,7 @@ async function seedResumedServerGame(
       gameSessionGeneration: nextGameSessionGeneration(),
       events: [],
       eventHistory: [],
-      logHistory: [],
-      nextLogSeq: 0,
+      ...continueGameLog(archivedLog, resumed?.presentation.logEntries),
       stateHistory: [],
       turnCheckpoints: [],
       rewindTargets: [],
@@ -2125,6 +2126,8 @@ export const useGameStore = create<GameStore>()(
         if (!admit()) return "superseded";
         const savedCheckpoints = await loadCheckpoints(gameId);
         if (!admit()) return "superseded";
+        const archivedLog = archivedGameLog(gameId) ?? await loadGameLog(gameId);
+        if (!admit()) return "superseded";
         if (!adapter.resumeLocalGame) {
           if (adapter.mutateLocal) throw new Error("The adapter cannot resume a local game");
           await adapter.restoreState(savedState);
@@ -2137,7 +2140,8 @@ export const useGameStore = create<GameStore>()(
           const accepted = get().commitEngineSnapshot(snapshot, {
             extraState: {
               gameId, adapter, gameSessionGeneration: nextGameSessionGeneration(),
-              events: [], eventHistory: [], logHistory: [], nextLogSeq: 0, stateHistory: [],
+              events: [], eventHistory: [], ...continueGameLog(archivedLog, resumed?.presentation.logEntries),
+              stateHistory: [],
               turnCheckpoints: scope ? savedCheckpoints.map((state) => ({ state, scope })) : [],
               rewindTargets: [], restoredStackAutomation: resumed?.presentation ?? null,
             },
@@ -2172,7 +2176,7 @@ export const useGameStore = create<GameStore>()(
           ...(resume && { localResume: resume }),
           extraState: {
             gameId, adapter, gameSessionGeneration: generation,
-            events: [], eventHistory: [], logHistory: [], nextLogSeq: 0,
+            events: [], eventHistory: [], ...continueGameLog(archivedLog, presentation.logEntries),
             stateHistory: [], turnCheckpoints, rewindTargets: [],
             restoredStackAutomation: presentation,
           },
@@ -2431,3 +2435,6 @@ export const useGameStore = create<GameStore>()(
     },
   })),
 );
+
+// Leaving a game and coming back keeps its log (mtg-hillengine fork).
+startGameLogArchive((listener) => useGameStore.subscribe(listener));
