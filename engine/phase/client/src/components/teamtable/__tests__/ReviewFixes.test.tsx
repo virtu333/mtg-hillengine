@@ -209,8 +209,7 @@ describe("team table review fixes", () => {
     show({ type: "DeclareBlockers", data: { player: 0, valid_blocker_ids: [2], valid_block_targets: { 2: [5] } } } as unknown as WaitingFor);
     const { result } = renderHook(() => useTableCombat());
     expect(result.current.prompt?.button.text).toBe("No blocks");
-    act(() => result.current.prompt!.button.onClick());
-    now += CONFIRM_MIN_MS + 1;
+    now += EMPTY_DECLARATION_SETTLE_MS + 1;
     act(() => result.current.prompt!.button.onClick());
     expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareBlockers", data: { assignments: [] } });
     expect(dispatchMock).not.toHaveBeenCalledWith({ type: "DeclareBlockers", data: { assignments: [[1, 5]] } });
