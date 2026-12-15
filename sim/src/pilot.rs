@@ -22,7 +22,7 @@ use antikythera_core::state::GameState;
 use crate::search::{Cards, Config, Scoring, Skilled};
 
 /// The pilot names a study accepts.
-pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLITC, skilled-nest, skilled-nestall, skilled-nestboth)";
+pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLITCOR, skilled-nest, skilled-nestall, skilled-nestboth)";
 
 /// The skilled pilot's settings from its name: `skilled`, then any of
 /// `-hand`, `-fast`, `-deep`, `-nest`, `-nestall`, `-nestboth`, `-no` with
@@ -56,7 +56,10 @@ fn skilled(name: &str) -> Option<Config> {
         } else if let Some(r) = rest.strip_prefix("-no") {
             // No lookahead at the kinds named by letters: Attacks, Blocks,
             // Priority (what to cast), Lands, Inner choices (targets, modes).
-            let letters = r.chars().take_while(|c| "ABPLITC".contains(*c)).count();
+            // Not kinds: Then (a play, then the mana kept open), Cards (by
+            // the rules), Order (a play weighed before the land), Role
+            // (what a control deck's rules add).
+            let letters = r.chars().take_while(|c| "ABPLITCOR".contains(*c)).count();
             if letters == 0 {
                 return None;
             }
@@ -71,6 +74,8 @@ fn skilled(name: &str) -> Option<Config> {
                     'P' => crate::search::SKIP_PRIORITY,
                     'L' => crate::search::SKIP_LANDS,
                     'T' => crate::search::SKIP_THEN,
+                    'O' => crate::search::SKIP_ORDER,
+                    'R' => crate::search::SKIP_ROLE,
                     _ => crate::search::SKIP_INNER,
                 };
             }
@@ -119,7 +124,10 @@ fn skilled(name: &str) -> Option<Config> {
 /// keep the mana open" options, so holding is all or nothing again.
 /// `C` has the rules choose cards (Stock Up, Duress, scry, discards) and
 /// not the shipped strategic model; `+FILE` has the strategic model in
-/// FILE choose them (`skilled+cards.tsv@score.tsv`).
+/// FILE choose them (`skilled+cards.tsv@score.tsv`). `O` plays the land
+/// before anything else, as the policy has it, and `R` leaves out what a
+/// deck's role adds to the policy (`skilled-fast-noR` for the policy
+/// alone).
 /// `skilled-nest` has the imagined opponent look ahead too on its own
 /// turn (two deals), `skilled-nestall` also at its responses on the
 /// pilot's turn, and `skilled-nestboth` has the pilot's own later
@@ -405,6 +413,11 @@ mod tests {
         // Checks: kinds of decision left to the policy.
         assert_eq!(skilled("skilled-noAB").expect("skips").skip, SKIP_ATTACKS | SKIP_BLOCKS);
         assert_eq!(skilled("skilled-noPLI").expect("skips").skip, SKIP_PRIORITY | SKIP_LANDS | SKIP_INNER);
+        assert_eq!(skilled("skilled-noO").expect("skips").skip, crate::search::SKIP_ORDER);
+        assert_eq!(skilled("skilled-noCO").expect("skips").skip, crate::search::SKIP_ORDER);
+        // The rule policy alone, without what a deck's role adds.
+        let plain_rules = skilled("skilled-fast-noR").expect("skips");
+        assert!(!plain_rules.search && plain_rules.skip == crate::search::SKIP_ROLE);
         assert!(skilled("skilled-no").is_none() && skilled("skilled-noX").is_none());
         // Checks: lookaheads inside the lookahead.
         let nest = skilled("skilled-nest").expect("nest");

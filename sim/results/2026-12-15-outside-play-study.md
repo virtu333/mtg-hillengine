@@ -72,7 +72,7 @@ Its Rust test plays three best-of-three matches with the default pilot and the d
 
 ## Not taken, and why
 
-- **A warp or a crew before the land.** It is the correct play and it is cheap to add, either as two more cases of the rule in `policy.rs` or by letting the lookahead compare "this first" with "the land first" when such a play is on offer. It makes Mono-Green and Selesnya Landfall a little stronger, and the creature decks already win too often against the spell decks. It is the first thing to do when pilot work resumes, measured by side on the development decks as before.
+- **A warp or a crew before the land.** It is the correct play and it is cheap to add, either as two more cases of the rule in `policy.rs` or by letting the lookahead compare "this first" with "the land first" when such a play is on offer. It makes Mono-Green and Selesnya Landfall a little stronger, and the creature decks already win too often against the spell decks. It is the first thing to do when pilot work resumes, measured by side on the development decks as before. (Built the same day with the second study's fix, in the lookahead: `2026-12-15-control-seat-study.md`, "The land-order fix".)
 - **Land abilities, crew and protection in the rule policy.** They would change every pilot's games through the turns played inside a lookahead, in a direction nobody has measured.
 - **Colours in the strategic model's inputs.** It needs a refit, and the traced games gave no sign that colours kept a held sweeper from being cast. The Stock Up position stays as the failing test for it.
 - **Writing and tracing best-of-three records.** Useful the next time someone needs to read a post-sideboard game. Nothing needs it today.

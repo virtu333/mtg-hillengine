@@ -53,6 +53,8 @@ pub enum Verb {
     Mode,
     Keep,
     Mulligan,
+    /// Doing the optional thing a card offers ("you may pay 2 life").
+    Accept,
 }
 
 impl Verb {
@@ -70,6 +72,7 @@ impl Verb {
             "mode" => Verb::Mode,
             "keep" => Verb::Keep,
             "mulligan" => Verb::Mulligan,
+            "accept" => Verb::Accept,
             _ => return None,
         })
     }
@@ -88,6 +91,7 @@ impl Verb {
             Verb::Mode => "mode",
             Verb::Keep => "keep",
             Verb::Mulligan => "mulligan",
+            Verb::Accept => "accept",
         }
     }
 
@@ -757,6 +761,7 @@ impl Watch {
                     self.push(Verb::Mill, state.name_of(*id).to_string(), Vec::new());
                 }
             }
+            (DecisionKind::YouMay { def }, Choice::Accept) => self.push(Verb::Accept, state.pool.get(def).name.clone(), Vec::new()),
             (DecisionKind::ChooseMode { .. }, _) => self.push(Verb::Mode, d.describe_option(c, state), Vec::new()),
             _ if picks(state, d, c) => self.push(Verb::Choose, d.describe_option(c, state), Vec::new()),
             _ => {}
@@ -821,6 +826,7 @@ fn option_names(p: &Pattern, state: &GameState, d: &Decision, i: usize) -> bool 
         Verb::Bottom => matches!(d.options[i], Choice::Bottom(_)) && named("put ", &[" on the bottom"]),
         Verb::Choose => picks(state, d, i) && p.name.as_ref().is_none_or(|n| desc.contains(n.as_str())),
         Verb::Mode => matches!(d.kind, DecisionKind::ChooseMode { .. }) && p.name.as_ref().is_none_or(|n| desc.contains(n.as_str())),
+        Verb::Accept => matches!(d.kind, DecisionKind::YouMay { def } if p.name.as_ref().is_none_or(|n| *n == state.pool.get(def).name)) && d.options[i] == Choice::Accept,
         Verb::Keep => d.options[i] == Choice::Keep,
         Verb::Mulligan => d.options[i] == Choice::Mulligan,
         Verb::Attack | Verb::Block | Verb::Mill => false,
@@ -1523,6 +1529,185 @@ mod tests {
         }
         watch.events(engine.state());
         assert_eq!(watch.acts.iter().filter(|a| a.verb == Verb::Activate && a.name == hall).count(), 1, "{}", told(&watch.acts, p.seat));
+    }
+
+    /// `accept` is the optional thing a card offers as it is played, here
+    /// the 2 life of an untapped Sacred Foundry with a one-mana spell in
+    /// hand. The rule policy pays. The reference player pays too unless a
+    /// line refuses that card's offer, and a seat that pays is seen to.
+    #[test]
+    fn an_optional_payment_can_be_refused() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let foundry = "Sacred Foundry";
+        let with = |lines: &str| {
+            let text = format!(
+                "position \"shock\" {{\n  principle life as a resource\n  hand A: \"{foundry}\", \"Burst Lightning\"\n  library A: 10 \"Mountain\"\n  library B: 10 \"Forest\"\n  start turn 1 A precombat_main\n  want play \"{foundry}\"\n{lines}}}\n"
+            );
+            parse(&text, Path::new("x.pos")).expect("parses").remove(0)
+        };
+        let paid = |o: &Outcome| o.acts.iter().filter(|a| a.verb == Verb::Accept && a.name == foundry).count();
+        let refuse = format!("  avoid accept \"{foundry}\"\n  want life A >= 20\n");
+        for seed in 1..=4 {
+            // Refused by name, or whatever the card: the land enters
+            // tapped and no life is paid.
+            for lines in [refuse.as_str(), "  avoid accept\n  want life A >= 20\n"] {
+                let p = with(lines);
+                let o = play(&pool, &p, &Seat::Guide, "skilled-fast", seed).expect("plays");
+                assert!(broken(&p, &o).is_empty(), "{:?} {}", broken(&p, &o), told(&o.acts, p.seat));
+                assert_eq!((paid(&o), o.life[0]), (0, 20), "{}", told(&o.acts, p.seat));
+            }
+            // Another card's offer refused, or this one wanted: it pays.
+            for lines in ["  avoid accept \"Steam Vents\"\n  want life A <= 18\n".to_string(), format!("  want accept \"{foundry}\"\n  want life A <= 18\n")] {
+                let p = with(&lines);
+                let o = play(&pool, &p, &Seat::Guide, "skilled-fast", seed).expect("plays");
+                assert!(broken(&p, &o).is_empty(), "{:?} {}", broken(&p, &o), told(&o.acts, p.seat));
+                assert_eq!((paid(&o), o.life[0]), (1, 18), "{}", told(&o.acts, p.seat));
+            }
+            // A pilot that pays breaks the line that refuses it.
+            let p = with(&refuse);
+            let o = play(&pool, &p, &Seat::Pilot("skilled-fast"), "skilled-fast", seed).expect("plays");
+            assert_eq!((paid(&o), o.life[0]), (1, 18), "{}", told(&o.acts, p.seat));
+            assert_eq!(broken(&p, &o), vec![format!("avoid accept \"{foundry}\""), "want life A >= 20".to_string()]);
+        }
+    }
+
+    /// The default pilot makes a play before its land where the play
+    /// gains from it: Tablet of Discovery, whose milled land is then the
+    /// land drop; a warp or a crew that the land's trigger then sees.
+    /// Without the order rule (`-noO`) it plays the land first in each.
+    #[test]
+    fn the_default_pilot_puts_these_plays_before_its_land() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let all = load(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("positions")]).expect("positions load");
+        for name in ["Tablet of Discovery before the land, for the land it mills", "Warp before the first Passage trigger", "Crew before the land that doubles Worldwagon"] {
+            let p = all.iter().find(|p| p.name == name).unwrap_or_else(|| panic!("no position {name}"));
+            for seed in 1..=3 {
+                let o = play(&pool, p, &Seat::Pilot("skilled"), "skilled", seed).expect("plays");
+                assert!(broken(p, &o).is_empty(), "{name}, seed {seed}: {:?} {}", broken(p, &o), told(&o.acts, p.seat));
+                let o = play(&pool, p, &Seat::Pilot("skilled-noO"), "skilled", seed).expect("plays");
+                assert!(!broken(p, &o).is_empty(), "{name}, seed {seed}, land first: {}", told(&o.acts, p.seat));
+            }
+        }
+    }
+
+    /// A control deck plays by its role's rules (`policy.rs`, `control`)
+    /// and another deck does not. The rule policy alone makes each of
+    /// these plays, and none of them without the role (`-noR`). The
+    /// default pilot's lookahead made Great Hall a creature before; the
+    /// Monastery it uses only with the rule.
+    #[test]
+    fn a_control_deck_plays_by_its_role() {
+        use crate::role::{self, Role};
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let all = load(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("positions")]).expect("positions load");
+        let find = |name: &str| all.iter().find(|p| p.name == name).unwrap_or_else(|| panic!("no position {name}"));
+        let passes = |p: &Position, pilot: &'static str, seed: u64| {
+            let o = play(&pool, p, &Seat::Pilot(pilot), "skilled", seed).expect("plays");
+            (broken(p, &o).is_empty(), told(&o.acts, p.seat))
+        };
+        let monastery = "Cori Mountain Monastery with mana that would go unused";
+        for name in [
+            "Great Hall becomes a creature at their end step",
+            "An instant that draws waits for their end step",
+            "Day of Judgment waits for more than one small creature",
+            monastery,
+        ] {
+            let p = find(name);
+            for seed in 1..=3 {
+                let (ok, did) = passes(p, "skilled-fast", seed);
+                assert!(ok, "{name}, seed {seed}: {did}");
+                let (ok, did) = passes(p, "skilled-fast-noR", seed);
+                assert!(!ok, "{name}, seed {seed}, without the role: {did}");
+            }
+        }
+        for seed in 1..=3 {
+            let (ok, did) = passes(find(monastery), "skilled", seed);
+            assert!(ok, "seed {seed}: {did}");
+            let (ok, did) = passes(find(monastery), "skilled-noR", seed);
+            assert!(!ok, "seed {seed}, without the role: {did}");
+        }
+
+        // The wait for the end step has one exception: the draw that may
+        // find this turn's land.
+        for seed in 1..=3 {
+            let (ok, did) = passes(find("A control deck still digs for the land it lacks"), "skilled-fast", seed);
+            assert!(ok, "seed {seed}: {did}");
+        }
+
+        // The role is read from the registered lists the positions deal.
+        let hall = find("Great Hall becomes a creature at their end step");
+        let engine = start(&pool, hall, 1).expect("starts");
+        assert_eq!(role::of(engine.state(), hall.seat), Role::Control);
+        assert_eq!(role::of(engine.state(), engine.state().opponent(hall.seat)), Role::Midrange);
+
+        // One board, two decks: with 26 spells and no creature behind it
+        // Great Hall is a control deck's, with 26 creatures it is not, and
+        // only the first uses the mana left at the end step.
+        let deck = |spells: &str| {
+            let text = format!(
+                "position \"hall\" {{\n  principle mana and tempo\n  battlefield A: 5 \"Island\", \"Great Hall of the Biblioplex\"\n  hand A: \"Island\"\n  library A: 14 \"Island\", 26 \"{spells}\"\n  battlefield B: 4 \"Forest\" tapped\n  library B: 20 \"Forest\"\n  start turn 10 B end\n  foe pass\n  want activate \"Great Hall of the Biblioplex\" during B in end\n}}\n"
+            );
+            parse(&text, Path::new("x.pos")).expect("parses").remove(0)
+        };
+        let (control, creatures) = (deck("Divination"), deck("Hill Giant"));
+        assert_eq!(role::of(start(&pool, &control, 1).expect("starts").state(), control.seat), Role::Control);
+        assert_eq!(role::of(start(&pool, &creatures, 1).expect("starts").state(), creatures.seat), Role::Midrange);
+        for seed in 1..=3 {
+            let (ok, did) = passes(&control, "skilled-fast", seed);
+            assert!(ok, "seed {seed}: {did}");
+            let (ok, did) = passes(&creatures, "skilled-fast", seed);
+            assert!(!ok, "seed {seed}, a creature deck: {did}");
+        }
+    }
+
+    /// Where the control role's rules stop, each on a control deck's board
+    /// at the opponent's end step with the rule policy alone: a land is
+    /// made a creature once, and not into a sweeper in hand that would
+    /// kill it; a land that is a creature only until end of turn is left
+    /// alone; a card-finding ability that costs a permanent is not spare
+    /// mana. And the sweeper's wait ends where the board would kill.
+    #[test]
+    fn the_control_rules_keep_to_their_limits() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let board = |battlefield: &str, hand: &str, lines: &str| {
+            let text = format!(
+                "position \"limits\" {{\n  principle mana and tempo\n  battlefield A: {battlefield}\n  hand A: \"{hand}\"\n  library A: 14 \"Island\", 26 \"Cancel\"\n  battlefield B: 4 \"Forest\" tapped\n  library B: 20 \"Forest\"\n  start turn 10 B end\n  foe pass\n{lines}}}\n"
+            );
+            parse(&text, Path::new("x.pos")).expect("parses").remove(0)
+        };
+        let check = |p: &Position, what: &str| {
+            for seed in 1..=3 {
+                let o = play(&pool, p, &Seat::Pilot("skilled-fast"), "skilled", seed).expect("plays");
+                assert!(broken(p, &o).is_empty(), "{what}, seed {seed}: {:?} {}", broken(p, &o), told(&o.acts, p.seat));
+            }
+        };
+        let hall = "Great Hall of the Biblioplex";
+        let halls = format!("5 \"Island\", \"{hall}\"");
+        let (does, not) = (format!("  want activate \"{hall}\"\n"), format!("  avoid activate \"{hall}\"\n"));
+        check(&board(&halls, "Island", &does), "a 2/4 for good");
+        check(&board(&halls, "Day of Judgment", &not), "Day of Judgment in hand would kill it");
+        check(&board(&halls, "Fire Magic", &does), "Fire Magic's 3 damage would not");
+        // Two of their end steps with the mana free: it is a creature
+        // after the first.
+        check(&board(&halls, "Island", &format!("  until turn 12\n{does}  avoid activate \"{hall}\" times 2\n")), "once");
+        check(&board("2 \"Plains\", 2 \"Island\", \"Restless Anchorage\"", "Island", "  avoid activate \"Restless Anchorage\"\n"), "a creature until end of turn");
+        check(&board("4 \"Island\", \"Fountainport\", \"Fish\"", "Island", "  avoid activate \"Fountainport\"\n"), "a token is not spare mana");
+
+        // The sweeper: the shipped position has one creature, too little
+        // to sweep for a deck in no hurry. At 5 life it is swept, at 20
+        // it is not.
+        let name = "Day of Judgment at once when the board would kill";
+        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("positions/control-role.pos");
+        let text = std::fs::read_to_string(&file).expect("reads");
+        assert!(text.contains("  life A 5\n"));
+        for (text, swept) in [(text.clone(), true), (text.replace("  life A 5\n", "  life A 20\n"), false)] {
+            let all = parse(&text, &file).expect("parses");
+            let p = all.iter().find(|p| p.name == name).expect("the position");
+            for seed in 1..=3 {
+                let o = play(&pool, p, &Seat::Pilot("skilled-fast"), "skilled", seed).expect("plays");
+                assert_eq!(broken(p, &o).is_empty(), swept, "seed {seed}: {}", told(&o.acts, p.seat));
+            }
+        }
     }
 
     /// Every shipped position can be passed: the guide makes the wanted

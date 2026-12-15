@@ -537,6 +537,12 @@ fn print_overrules(rows: &[search::Overrule], decks: [&DeckIn; 2]) {
 /// which decks play it, cost, types, size, and rules text.
 pub fn cards(pool: &CardPool, decks: &[DeckIn]) {
     use std::collections::BTreeMap;
+    // The role the skilled pilot reads each list as (`role`).
+    for d in decks {
+        let (role, creatures, nonland, mv) = crate::role::of_list(pool, &d.main);
+        println!("{}: {} ({creatures} creatures among {nonland} nonland cards, mean mana value {mv:.1})", d.name, role.name());
+    }
+    println!();
     let mut seen: BTreeMap<String, (CardRef, Vec<String>)> = BTreeMap::new();
     for d in decks {
         let mut refs: Vec<CardRef> = d.main.clone();
