@@ -145,6 +145,24 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
     if (table.aimingAll && selectedAttackers.length === 0) table.setAimingAll(false);
   }, [selectedAttackers]);
 
+  // Esc stops choosing where attackers go (Attack all's question, or one
+  // attacker's redirect); they keep attacking what they were aimed at. An
+  // open panel or card detail takes Esc first.
+  const choosingTarget = aimingAll || aimingAttacker != null;
+  useEffect(() => {
+    if (!choosingTarget) return;
+    const onKey = (e: KeyboardEvent) => {
+      const table = useTableStore.getState();
+      if (e.key !== "Escape" || e.defaultPrevented || table.openPanel || table.detailId != null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      table.setAimingAll(false);
+      table.setAimingAttacker(null);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [choosingTarget]);
+
   // A new blockers prompt drops a half-made pick from the last one.
   const blockerPrompt = waitingFor?.type === "DeclareBlockers" ? waitingFor : null;
   useEffect(() => {

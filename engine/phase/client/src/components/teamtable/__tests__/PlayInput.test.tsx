@@ -377,6 +377,23 @@ describe("Attack all", () => {
     expect(result.current.prompt!.prompt).toBe("Choose attackers");
   });
 
+  it("Esc stops asking and leaves them all on the player; an open panel takes Esc first", () => {
+    declare({ [CURIOSITY]: [ana, vivien], [SIREN]: [ana, vivien] });
+    render(<Corner />);
+    fireEvent.click(screen.getByRole("button", { name: "Attack all" }));
+    expect(promptText()).toBe("Choose what they attack");
+
+    act(() => useTableStore.getState().setOpenPanel("menu"));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(promptText()).toBe("Choose what they attack");
+    act(() => useTableStore.getState().setOpenPanel(null));
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(promptText()).toBe("Choose attackers");
+    attack();
+    expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareAttackers", data: { attacks: [[CURIOSITY, ana], [SIREN, ana]] } });
+  });
+
   it("leaves an attacker that can't attack the planeswalker on the player", () => {
     declare({ [CURIOSITY]: [ana], [SIREN]: [ana, vivien] });
     render(<Corner />);
