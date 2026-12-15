@@ -4,22 +4,22 @@ import type { GameState, PlayerId } from "../../../adapter/types.ts";
 import { TEAM_DECKS_FEED_ID } from "../../../config/teamMode.ts";
 import { getCachedFeed } from "../../../services/feedPersistence.ts";
 import { useGameStore } from "../../../stores/gameStore.ts";
-import type { FeedDeck } from "../../../types/feed.ts";
+import type { Feed, FeedDeck } from "../../../types/feed.ts";
 import { knownPileCards } from "../../../viewmodel/knownCards.ts";
 import { ManaCostSymbols } from "../../mana/ManaCostSymbols.tsx";
 import { CardFace } from "../CardFace.tsx";
 import { useTableStore } from "../tableStore.ts";
 import { NameCard } from "./NameCard.tsx";
 import {
-  cardKey,
-  chanceInHand,
   deckRows,
   hiddenKnown,
+  listedName,
+  listKeys,
+  oddsLines,
   publicCards,
   rankDecks,
   verdictText,
   type DeckRow,
-  type HiddenKnown,
   type Mark,
   type RowGroup,
   type Verdict,
@@ -34,22 +34,30 @@ const VERDICT_TONE: Record<Verdict, string> = {
   right: "tt-read-v-right",
   had: "tt-read-v-had",
   has_now: "tt-read-v-quiet",
+  had_later: "tt-read-v-quiet",
+  unclear: "tt-read-v-quiet",
   called: "tt-read-v-called",
   missed: "tt-read-v-quiet",
 };
 
 /** What they have shown or the engine shows this seat, by card: the evidence for which list they are on. */
-function evidenceOf(shown: ReadonlyMap<string, { name: string; count: number }>, gameState: GameState, player: PlayerId, viewer: PlayerId) {
+function evidenceOf(
+  shown: ReadonlyMap<string, { name: string; count: number }>,
+  gameState: GameState,
+  player: PlayerId,
+  viewer: PlayerId,
+  listed: ReadonlySet<string>,
+) {
   const all = new Map<string, { name: string; count: number }>();
   for (const [key, card] of shown) all.set(key, { ...card });
   const add = (ids: number[]) => {
     for (const id of ids) {
-      const name = gameState.objects[id]?.name;
-      if (!name) continue;
-      const key = cardKey(name);
+      const obj = gameState.objects[id];
+      if (!obj?.name) continue;
+      const { key, name } = listedName(obj, listed);
       const entry = all.get(key);
       if (entry) entry.count += 1;
-      else all.set(key, { name: name.split(" // ")[0].trim(), count: 1 });
+      else all.set(key, { name, count: 1 });
     }
   };
   add(knownPileCards(gameState, player, "hand", viewer).map((c) => c.id));
@@ -58,25 +66,13 @@ function evidenceOf(shown: ReadonlyMap<string, { name: string; count: number }>,
 }
 
 /** The team's decks (ours and the gauntlet), once each. The feed is loaded before a game starts. */
-function teamDecks(): FeedDeck[] {
+function teamDecks(feed: Feed | null): FeedDeck[] {
   const names = new Set<string>();
-  return (getCachedFeed(TEAM_DECKS_FEED_ID)?.decks ?? []).filter((deck) => {
+  return (feed?.decks ?? []).filter((deck) => {
     if (deck.main.length === 0 || names.has(deck.name)) return false;
     names.add(deck.name);
     return true;
   });
-}
-
-function oddsLines(row: DeckRow, seen: number, knownCount: number, known: HiddenKnown, pool: number): string[] {
-  if (row.group === "Sideboard") return ["In their sideboard. They may have brought it in."];
-  if (known.handSize === 0) return ["Their hand is empty."];
-  if (known.unknownInHand === 0) {
-    return (known.hand.get(row.key) ?? 0) > 0 ? ["In their hand. You've seen it."] : ["Not in their hand: every card there is known."];
-  }
-  const left = Math.max(0, row.count - seen - knownCount);
-  if (left === 0) return ["Every copy is accounted for."];
-  const chance = Math.round(100 * chanceInHand(left, pool, known.unknownInHand));
-  return [`By count alone, ${chance}% they hold one.`, `${left} of ${row.count} not seen yet.`];
 }
 
 function Chevron({ up }: { up: boolean }) {
@@ -127,13 +123,15 @@ export function ReadRail({ opponent, me, oppName, height }: { opponent: PlayerId
 
   const turn = gameState?.turn_number ?? 0;
   const gameNumber = gameState?.game_number ?? 1;
-  const shown = useMemo(() => publicCards(gameState, opponent), [gameState, opponent]);
-  const known = useMemo(() => hiddenKnown(gameState, opponent, me), [gameState, opponent, me]);
+  const feed = getCachedFeed(TEAM_DECKS_FEED_ID);
+  const decks = useMemo(() => teamDecks(feed), [feed]);
+  const listed = useMemo(() => listKeys(decks), [decks]);
+  const shown = useMemo(() => publicCards(gameState, opponent, listed), [gameState, opponent, listed]);
+  const known = useMemo(() => hiddenKnown(gameState, opponent, me, listed), [gameState, opponent, me, listed]);
   const evidence = useMemo(
-    () => (gameState ? evidenceOf(shown, gameState, opponent, me) : new Map<string, { name: string; count: number }>()),
-    [gameState, shown, opponent, me],
+    () => (gameState ? evidenceOf(shown, gameState, opponent, me, listed) : new Map<string, { name: string; count: number }>()),
+    [gameState, shown, opponent, me, listed],
   );
-  const decks = teamDecks();
   const ranked = useMemo(() => rankDecks(decks, evidence), [decks, evidence]);
   const deckName = read.deck && decks.some((d) => d.name === read.deck) ? read.deck : evidence.size > 0 ? ranked[0] ?? null : null;
   const deck = decks.find((d) => d.name === deckName) ?? null;
@@ -155,7 +153,7 @@ export function ReadRail({ opponent, me, oppName, height }: { opponent: PlayerId
   }
 
   const markAt = (row: DeckRow, mark: Mark | null) => {
-    setMark(row.key, row.name, mark, { turn, draws: read.draws, seen: shown.get(row.key)?.count ?? 0 });
+    setMark(row.key, row.name, mark, { turn, draws: read.draws });
     if (mark === "out") {
       setWhyFor(row.key);
       setWhyText("");
@@ -322,7 +320,7 @@ export function ReadRail({ opponent, me, oppName, height }: { opponent: PlayerId
                 !inHand && accounted ? "dim" : "",
               ].filter(Boolean).join(" ");
               const cost = info.get(row.key)?.cost;
-              const odds = oddsLines(row, seen, knownCount, known, pool);
+              const odds = oddsLines(row, seen, known, pool);
               return (
                 <div key={row.key}>
                   <div

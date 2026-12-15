@@ -1,4 +1,4 @@
-import type { GameState, PlayerId } from "../../../adapter/types.ts";
+import type { GameEvent, GameObject, GameState, PlayerId } from "../../../adapter/types.ts";
 import type { FeedDeck } from "../../../types/feed.ts";
 import { knownPileCards } from "../../../viewmodel/knownCards.ts";
 
@@ -23,23 +23,62 @@ export interface ReadMark {
   why: string;
   /** Their draw count when the mark was made: the read ages with each draw. */
   draws: number;
-  /** Copies of the card seen in public when the mark was made. */
-  seen: number;
+  /** Their draw count when a copy first left their hand in view after the mark (played, discarded). */
+  left?: number;
+  /** A card left their hand unseen after the mark (put back on the library, exiled face down). */
+  unseen?: boolean;
 }
 
-/** How a mark fared when their hand was seen. */
-export type Verdict = "right" | "had" | "has_now" | "called" | "missed";
+/**
+ * How a mark fared when their hand was seen. "has_now", "had_later" and
+ * "unclear" are honest blanks: they drew, or a card left unseen, so the
+ * panel can't tell whether they held the card when the mark was made.
+ */
+export type Verdict = "right" | "had" | "has_now" | "had_later" | "unclear" | "called" | "missed";
 
 export interface CheckLine {
   name: string;
   verdict: Verdict;
-  /** Draws between the mark and the check (for "has it now"). */
+  /** Draws between the mark and the first sign they held the card. */
   since: number;
 }
 
 /** Card names compare by their front face, case-insensitively. */
 export function cardKey(name: string): string {
-  return name.split(" // ")[0].trim().toLowerCase();
+  return frontName(name).toLowerCase();
+}
+
+function frontName(name: string): string {
+  return name.split(" // ")[0].trim();
+}
+
+/** Every card the team's lists name, by key: how a card on the table is matched to a list. */
+export function listKeys(decks: readonly Pick<FeedDeck, "main" | "sideboard">[]): Set<string> {
+  const keys = new Set<string>();
+  for (const deck of decks) for (const entry of [...deck.main, ...deck.sideboard]) keys.add(cardKey(entry.name));
+  return keys;
+}
+
+/**
+ * The names a card on the table may go by. A card shows one face at a time:
+ * an Adventure or Omen cast shows its spell, a modal card played as its back
+ * face shows that face, a split card may show one half. The engine keeps the
+ * other face or half in `back_face`, so both are listed, the face shown first.
+ */
+export function objectNames(obj: Pick<GameObject, "name" | "back_face">): { key: string; name: string }[] {
+  const names = [{ key: cardKey(obj.name), name: frontName(obj.name) }];
+  const other = obj.back_face?.name;
+  if (other && cardKey(other) !== names[0].key) names.push({ key: cardKey(other), name: frontName(other) });
+  return names;
+}
+
+/**
+ * The name a card goes by on the lists (which name a card by its front face):
+ * the face shown, unless only its other face is listed.
+ */
+export function listedName(obj: Pick<GameObject, "name" | "back_face">, listed?: ReadonlySet<string>): { key: string; name: string } {
+  const names = objectNames(obj);
+  return (listed && names.find((n) => listed.has(n.key))) || names[0];
 }
 
 export type RowGroup = "Sideboard" | "Creatures" | "Spells" | "Lands" | "Other cards";
@@ -109,16 +148,20 @@ const PUBLIC_ZONES = new Set(["Battlefield", "Graveyard", "Exile", "Stack"]);
  * graveyard, face-up exile and spells on the stack. Tokens and copies are not
  * cards from their list and are left out.
  */
-export function publicCards(gameState: GameState | null | undefined, player: PlayerId): Map<string, { name: string; count: number }> {
+export function publicCards(
+  gameState: GameState | null | undefined,
+  player: PlayerId,
+  listed?: ReadonlySet<string>,
+): Map<string, { name: string; count: number }> {
   const seen = new Map<string, { name: string; count: number }>();
   if (!gameState) return seen;
   for (const obj of Object.values(gameState.objects)) {
     if (!obj || obj.owner !== player || !PUBLIC_ZONES.has(obj.zone)) continue;
     if (obj.is_token || obj.is_copy || obj.face_down || obj.display_visible_to_viewer === false || !obj.name) continue;
-    const key = cardKey(obj.name);
+    const { key, name } = listedName(obj, listed);
     const entry = seen.get(key);
     if (entry) entry.count += 1;
-    else seen.set(key, { name: obj.name.split(" // ")[0].trim(), count: 1 });
+    else seen.set(key, { name, count: 1 });
   }
   return seen;
 }
@@ -136,19 +179,24 @@ export interface HiddenKnown {
   unknownInHand: number;
 }
 
-function namesOf(gameState: GameState, ids: number[]): Map<string, number> {
+function namesOf(gameState: GameState, ids: number[], listed?: ReadonlySet<string>): Map<string, number> {
   const out = new Map<string, number>();
   for (const id of ids) {
-    const name = gameState.objects[id]?.name;
-    if (!name) continue;
-    const key = cardKey(name);
+    const obj = gameState.objects[id];
+    if (!obj?.name) continue;
+    const { key } = listedName(obj, listed);
     out.set(key, (out.get(key) ?? 0) + 1);
   }
   return out;
 }
 
 /** The opponent's hidden cards that the engine shows this viewer. */
-export function hiddenKnown(gameState: GameState | null | undefined, player: PlayerId, viewer: PlayerId): HiddenKnown {
+export function hiddenKnown(
+  gameState: GameState | null | undefined,
+  player: PlayerId,
+  viewer: PlayerId,
+  listed?: ReadonlySet<string>,
+): HiddenKnown {
   const empty: HiddenKnown = { hand: new Map(), library: new Map(), top: null, handSize: 0, librarySize: 0, unknownInHand: 0 };
   if (!gameState) return empty;
   const p = gameState.players[player];
@@ -157,9 +205,9 @@ export function hiddenKnown(gameState: GameState | null | undefined, player: Pla
   const library = knownPileCards(gameState, player, "library", viewer);
   const topCard = library[0]?.index === 0 ? gameState.objects[library[0].id] : undefined;
   return {
-    hand: namesOf(gameState, hand.map((c) => c.id)),
-    library: namesOf(gameState, library.map((c) => c.id)),
-    top: topCard?.name ? { key: cardKey(topCard.name), name: topCard.name } : null,
+    hand: namesOf(gameState, hand.map((c) => c.id), listed),
+    library: namesOf(gameState, library.map((c) => c.id), listed),
+    top: topCard?.name ? listedName(topCard, listed) : null,
     handSize: p.hand.length,
     librarySize: p.library.length,
     unknownInHand: p.hand.length - hand.length,
@@ -209,29 +257,61 @@ export function chanceInHand(copies: number, pool: number, hand: number): number
 }
 
 /**
- * How a mark fared when their whole hand was seen. A ruled-out card they hold
- * after drawing since the mark may have been drawn later ("has it now"); the
- * after-match review can tell, the live panel can't. A likely card counts as
- * called if they hold it, or showed a copy since the mark.
+ * The hover note for a row. Copies already known in their hand are said as
+ * known; the odds are only ever for a copy among the cards you can't see.
  */
-export function verdictFor(mark: ReadMark, inHand: boolean, seenNow: number, drawsNow: number): CheckLine["verdict"] {
-  const since = Math.max(0, drawsNow - mark.draws);
-  if (mark.mark === "up") return inHand || seenNow > mark.seen ? "called" : "missed";
-  if (!inHand) return "right";
-  return since > 0 ? "has_now" : "had";
+export function oddsLines(row: DeckRow, seen: number, known: HiddenKnown, pool: number): string[] {
+  if (row.group === "Sideboard") return ["In their sideboard. They may have brought it in."];
+  if (known.handSize === 0) return ["Their hand is empty."];
+  const held = known.hand.get(row.key) ?? 0;
+  const lines = held === 0 ? [] : [held === 1 ? "One is in their hand. You've seen it." : `${held} are in their hand. You've seen them.`];
+  if (known.unknownInHand === 0) return held > 0 ? lines : ["Not in their hand: every card there is known."];
+  const left = Math.max(0, row.count - seen - held - (known.library.get(row.key) ?? 0));
+  if (left === 0) return [...lines, held > 0 ? "Every other copy is accounted for." : "Every copy is accounted for."];
+  const chance = Math.round(100 * chanceInHand(left, pool, known.unknownInHand));
+  return [...lines, `By count alone, ${chance}% they hold ${held > 0 ? "another" : "one"}.`, `${left} of ${row.count} not seen yet.`];
+}
+
+/**
+ * Their draw count at the first sign they held the card after the mark: a
+ * copy leaving their hand in view, or a copy in their hand now. Null if
+ * neither happened.
+ */
+function heldAt(mark: ReadMark, inHand: boolean, drawsNow: number): number | null {
+  if (mark.left != null) return mark.left;
+  return inHand ? drawsNow : null;
+}
+
+/**
+ * How a mark fared when their whole hand was seen. They held the card when
+ * the mark was made only if it showed (left their hand, or sits in it now)
+ * before they drew again. If they drew first, the card may be one of those
+ * draws: the live panel can't tell, so it says so instead of grading. A card
+ * that never showed was not there, unless a card left their hand unseen.
+ */
+export function verdictFor(mark: ReadMark, inHand: boolean, drawsNow: number): Verdict {
+  const at = heldAt(mark, inHand, drawsNow);
+  if (at != null) {
+    if (at - mark.draws <= 0) return mark.mark === "up" ? "called" : "had";
+    return mark.left != null ? "had_later" : "has_now";
+  }
+  if (mark.unseen) return "unclear";
+  return mark.mark === "up" ? "missed" : "right";
 }
 
 export function checkLines(
   marks: Readonly<Record<string, ReadMark & { name: string }>>,
   inHand: ReadonlyMap<string, number>,
-  seen: ReadonlyMap<string, { count: number }>,
   drawsNow: number,
 ): CheckLine[] {
-  return Object.entries(marks).map(([key, mark]) => ({
-    name: mark.name,
-    verdict: verdictFor(mark, (inHand.get(key) ?? 0) > 0, seen.get(key)?.count ?? 0, drawsNow),
-    since: Math.max(0, drawsNow - mark.draws),
-  }));
+  return Object.entries(marks).map(([key, mark]) => {
+    const held = (inHand.get(key) ?? 0) > 0;
+    return {
+      name: mark.name,
+      verdict: verdictFor(mark, held, drawsNow),
+      since: Math.max(0, (heldAt(mark, held, drawsNow) ?? drawsNow) - mark.draws),
+    };
+  });
 }
 
 export function verdictText(line: CheckLine): string {
@@ -242,11 +322,69 @@ export function verdictText(line: CheckLine): string {
       return "They had it";
     case "has_now":
       return `Has it now, ${line.since} ${line.since === 1 ? "draw" : "draws"} since your mark`;
+    case "had_later":
+      return `Had it ${line.since} ${line.since === 1 ? "draw" : "draws"} after your mark`;
+    case "unclear":
+      return "Can't tell: a card left their hand unseen";
     case "called":
       return "Called it";
     case "missed":
       return "Not there";
   }
+}
+
+export interface HandMoves {
+  /** Cards that reached their hand unseen: draws, and anything else the hand grew by. */
+  draws: number;
+  /**
+   * Cards that left their hand in view, with how many of this update's draws
+   * came before each. `keys` are every name the card goes by (see objectNames):
+   * a card cast as its Adventure still answers to its creature's name.
+   */
+  left: { keys: string[]; after: number }[];
+  /** Cards that left their hand unseen. */
+  unseenLeft: number;
+}
+
+/**
+ * What happened to `player`'s hand in one engine update, as this seat saw
+ * it. Draws come from the events. A card leaving the hand in view (cast,
+ * played, discarded) is named by its zone-change event and the card where it
+ * landed. The rest is the hand's size: growth beyond draws and cards returned
+ * in view counts as more unseen arrivals (put before the departures, so a
+ * departure is never graded as held before a draw it may have followed), and
+ * shrinkage beyond the departures in view is cards that left unseen.
+ */
+export function handMoves(
+  events: readonly GameEvent[],
+  next: GameState,
+  player: PlayerId,
+  handBefore: number | null,
+): HandMoves {
+  let drawn = 0;
+  let cameBack = 0;
+  const left: { keys: string[]; after: number }[] = [];
+  for (const event of events) {
+    if (event.type === "CardDrawn" && event.data.player_id === player) {
+      drawn += 1;
+      continue;
+    }
+    if (event.type !== "ZoneChanged") continue;
+    const { object_id: id, from, to } = event.data;
+    if ((from === "Hand") === (to === "Hand")) continue;
+    const obj = next.objects[id];
+    if (!obj || obj.owner !== player || obj.face_down || obj.display_visible_to_viewer === false || !obj.name) continue;
+    if (to === "Hand") cameBack += 1;
+    else left.push({ keys: objectNames(obj).map((n) => n.key), after: drawn });
+  }
+  const handNow = next.players[player]?.hand.length ?? 0;
+  const rest = handBefore == null ? 0 : handNow - handBefore - drawn - cameBack + left.length;
+  const extra = Math.max(0, rest);
+  return {
+    draws: drawn + extra,
+    left: left.map((move) => ({ ...move, after: move.after + extra })),
+    unseenLeft: Math.max(0, -rest),
+  };
 }
 
 /**
