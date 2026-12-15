@@ -1924,8 +1924,9 @@ function GamePageContent({
       {teamTable ? (
         <>
         {sessionBanners}
-        {/* While the connection is down the table shows the last state; nothing on it may be clicked. */}
-        <div style={{ display: "contents", pointerEvents: isReconnecting ? "none" : undefined }} data-table-frozen={isReconnecting || undefined}>
+        {/* While the connection is down the table shows the last state; nothing on it may be clicked
+            or focused. `inert` also covers parts that set their own pointer-events. */}
+        <div style={{ display: "contents", pointerEvents: isReconnecting ? "none" : undefined }} inert={isReconnecting} data-table-frozen={isReconnecting || undefined}>
         <TeamTable
           onViewZone={handleViewZone}
           onConcede={concedeAsks ? onShowConcedeDialog : undefined}
