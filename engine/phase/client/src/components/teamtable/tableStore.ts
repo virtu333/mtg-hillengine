@@ -1,6 +1,16 @@
 import { create } from "zustand";
 
-import type { AttackTarget, ObjectId } from "../../adapter/types.ts";
+import type { AttackTarget, GameState, ObjectId } from "../../adapter/types.ts";
+
+/**
+ * Which priority window the table shows: a new spell on the stack, the next
+ * step or the next turn is a different decision. Mana abilities don't change
+ * it, so a land tapped by hand keeps a picked-up card in the air.
+ */
+export function priorityWindowKey(g: GameState | null | undefined): string {
+  if (!g) return "";
+  return `${g.turn_number}:${g.phase}:${g.stack.length}:${g.stack[g.stack.length - 1]?.id ?? ""}`;
+}
 
 /** Presentation-only state of the team table: what is hovered and highlighted. */
 interface TableUiState {

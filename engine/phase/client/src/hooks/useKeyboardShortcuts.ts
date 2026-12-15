@@ -20,7 +20,6 @@ import {
 } from "../services/gameStateExport";
 import { setFullControl } from "../components/teamtable/ActionCorner.tsx";
 import { PROMPT_SETTLE_MS } from "../components/teamtable/promptClick.ts";
-import { isTeamMode } from "../config/teamMode";
 import { togglePriorityHold } from "../game/priorityHold.ts";
 
 function isActivationKey(key: string): boolean {
@@ -33,23 +32,27 @@ const CONTROL = "button, a[href], summary, [role=button], [role=menuitem], [role
  * mtg-hillengine fork: the control the player moved focus to with the
  * keyboard (Tab, arrows), if focus is still there. A control that took focus
  * from a click is not it, so Enter after a click on a card still passes the
- * turn instead of clicking that card again. Read at focus time: a browser
- * marks any focused control `:focus-visible` once a key is pressed, so the
- * keydown itself can't tell the two apart.
+ * turn instead of clicking that card again. Only the navigation keys count:
+ * focus the app moves itself after another key (a card detail closed with
+ * Esc hands focus back to its card, a dialog's Enter restores focus) is not
+ * the player's pick. Read at focus time: a browser marks any focused control
+ * `:focus-visible` once a key is pressed, so the keydown itself can't tell
+ * the two apart.
  */
-let lastInput: "keyboard" | "pointer" | null = null;
+const NAVIGATION_KEYS = new Set(["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"]);
+let lastInput: "navigation" | "other" | null = null;
 let keyboardFocused: Element | null = null;
 
 function trackFocusOrigin(): () => void {
-  const onKey = () => {
-    lastInput = "keyboard";
+  const onKey = (e: KeyboardEvent) => {
+    lastInput = NAVIGATION_KEYS.has(e.key) ? "navigation" : "other";
   };
   const onPointer = () => {
-    lastInput = "pointer";
+    lastInput = null;
     keyboardFocused = null;
   };
   const onFocusIn = (e: FocusEvent) => {
-    keyboardFocused = lastInput !== "pointer" && e.target instanceof Element ? e.target : null;
+    keyboardFocused = lastInput === "navigation" && e.target instanceof Element ? e.target : null;
   };
   const onFocusOut = (e: FocusEvent) => {
     if (e.target === keyboardFocused) keyboardFocused = null;
@@ -309,7 +312,7 @@ export function useKeyboardShortcuts({
           // current turn's end.
           if (canCancelAutoPass) {
             dispatchAction({ type: "CancelAutoPass" });
-          } else if (isTeamMode() && waitingFor != null && waitingFor.type !== "Priority" && getCanActForWaitingState()) {
+          } else if (document.documentElement.hasAttribute("data-team-table") && waitingFor != null && waitingFor.type !== "Priority" && getCanActForWaitingState()) {
             // mtg-hillengine fork: on the team table Enter never passes the
             // turn past a decision that is still open (blocks, a target, an
             // amount): that decision is answered with its own button.

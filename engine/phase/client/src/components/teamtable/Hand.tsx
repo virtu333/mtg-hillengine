@@ -11,7 +11,7 @@ import { playLabel, playLiftedCard, previewPayment } from "./handPlay.ts";
 import { CardFace } from "./CardFace.tsx";
 import { TableCard } from "./TableCard.tsx";
 import { type Placed, useMovedAt } from "./settle.ts";
-import { NO_IDS, useTableStore } from "./tableStore.ts";
+import { NO_IDS, priorityWindowKey, useTableStore } from "./tableStore.ts";
 
 const CARD_W = 130;
 const OVERLAP = 34;
@@ -92,6 +92,17 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
   useEffect(() => {
     if (liftedId != null && !playable.has(liftedId)) lift(null);
   }, [liftedId, playable, lift]);
+
+  // So does one carried into another priority window (the opponent passed
+  // straight back, an ability went on the stack): the button there should
+  // offer that window's pass, not the card picked up for the last one.
+  const priorityWindow = useGameStore((s) => priorityWindowKey(s.gameState));
+  const seenWindow = useRef(priorityWindow);
+  useEffect(() => {
+    if (seenWindow.current === priorityWindow) return;
+    seenWindow.current = priorityWindow;
+    if (useTableStore.getState().liftedId != null) lift(null);
+  }, [priorityWindow, lift]);
 
   // A card put back (Esc, played, priority gone) takes its lit lands with it.
   useEffect(() => {

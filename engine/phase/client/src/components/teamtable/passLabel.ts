@@ -18,7 +18,8 @@ const STEP_WORDS: Record<Phase, string | null> = {
 /**
  * What the main button says when passing would move the game on: the step the
  * engine says a pass leads to (`derived.pass_destination`), in table words.
- * Leaving your own turn reads "End turn"; leaving theirs, "To your turn".
+ * Leaving your own turn reads "End turn"; leaving theirs, "To your turn". A
+ * pass that stops at your own end step says so: the turn doesn't end there.
  */
 export function passLabel(destination: PassDestination | null | undefined, myTurn: boolean): string {
   if (!destination) return "Pass";
@@ -30,7 +31,7 @@ export function passLabel(destination: PassDestination | null | undefined, myTur
     case "NextTurn":
       return myTurn ? "End turn" : "To your turn";
     case "Step":
-      if (destination.data === "Cleanup" || (myTurn && destination.data === "End")) {
+      if (destination.data === "Cleanup") {
         return myTurn ? "End turn" : "To your turn";
       }
       return STEP_WORDS[destination.data] ?? "Pass";

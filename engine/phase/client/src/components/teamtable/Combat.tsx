@@ -210,7 +210,7 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
           const attacks = declaredAttacks(state, chosen, useTableStore.getState().attackAims);
           if (attacks == null) {
             // The picker hands focus back to the button that opened it.
-            confirmRef.current = document.querySelector<HTMLButtonElement>(".tt-btn");
+            confirmRef.current = document.querySelector<HTMLButtonElement>("[data-main-button]");
             setPickerOpen(true);
             return;
           }

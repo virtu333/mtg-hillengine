@@ -9,11 +9,6 @@ import { useKeyboardShortcuts } from "../useKeyboardShortcuts";
 
 const dispatchActionMock = vi.hoisted(() => vi.fn<(action: GameAction) => Promise<void>>());
 vi.mock("../../game/dispatch", () => ({ dispatchAction: dispatchActionMock }));
-const team = vi.hoisted(() => ({ on: false }));
-vi.mock("../../config/teamMode", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../config/teamMode")>()),
-  isTeamMode: () => team.on,
-}));
 
 function Harness() {
   useKeyboardShortcuts();
@@ -56,7 +51,7 @@ describe("Enter on the table", () => {
   });
   afterEach(() => {
     cleanup();
-    team.on = false;
+    document.documentElement.removeAttribute("data-team-table");
   });
 
   it("leaves Enter to a card the player reached with the keyboard", () => {
@@ -81,6 +76,21 @@ describe("Enter on the table", () => {
     expect(armed()).toBe(1);
   });
 
+  // Review 2026-12-15: a card detail closed with Esc hands focus back to its
+  // card; that card is not the player's pick, so Enter still passes.
+  it("still passes to end of turn when the app moved focus to a card after Esc", () => {
+    const { getByRole } = render(<Harness />);
+    const card = getByRole("button", { name: "Watery Grave" });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+      card.blur();
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      card.focus();
+    });
+    enter(card);
+    expect(armed()).toBe(1);
+  });
+
   it("passes to end of turn once for a held Enter, not again on each repeat", () => {
     render(<Harness />);
     enter(window);
@@ -90,7 +100,7 @@ describe("Enter on the table", () => {
   });
 
   it("on the team table, does not pass the turn while blocks are still open", () => {
-    team.on = true;
+    document.documentElement.setAttribute("data-team-table", "");
     seedPriority("DeclareBlockers");
     render(<Harness />);
     enter(window);
@@ -98,7 +108,7 @@ describe("Enter on the table", () => {
   });
 
   it("on the team table, still passes to end of turn from a priority window", () => {
-    team.on = true;
+    document.documentElement.setAttribute("data-team-table", "");
     render(<Harness />);
     enter(window);
     expect(armed()).toBe(1);

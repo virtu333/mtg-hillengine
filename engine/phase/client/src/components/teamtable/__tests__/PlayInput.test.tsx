@@ -147,6 +147,40 @@ describe("picking up a hand card", () => {
     });
     expect(useTableStore.getState().liftedId).toBeNull();
   });
+
+  // Review 2026-12-15: with the opponent passing straight back, the viewer
+  // goes from main 1 to main 2 without losing priority on the client, and
+  // the button kept saying "Cast Spyglass Siren" in the new step.
+  it("puts the card back in the next priority window even when it can still be cast there", () => {
+    priorityWithSiren();
+    const { container } = render(
+      <>
+        <Hand playerId={0} stageWidth={1440} top={722} />
+        <ActionCorner opponentName="Ana" combat={null} />
+      </>,
+    );
+    fireEvent.click(container.querySelector(`.tt-hand [data-object-id="${SIREN}"]`) as HTMLElement);
+    expect(screen.getByRole("button", { name: "Cast Spyglass Siren" })).toBeTruthy();
+    act(() => {
+      const g = useGameStore.getState().gameState!;
+      const waitingFor = { type: "Priority", data: { player: 0 } } as WaitingFor;
+      useGameStore.setState({ gameState: { ...g, phase: "PostCombatMain", waiting_for: waitingFor }, waitingFor });
+    });
+    expect(useTableStore.getState().liftedId).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cast Spyglass Siren" })).toBeNull();
+  });
+
+  it("keeps the card up while the player taps a land for mana", () => {
+    priorityWithSiren();
+    const { container } = render(<Hand playerId={0} stageWidth={1440} top={722} />);
+    fireEvent.click(container.querySelector(`.tt-hand [data-object-id="${SIREN}"]`) as HTMLElement);
+    act(() => {
+      const g = useGameStore.getState().gameState!;
+      const waitingFor = { type: "Priority", data: { player: 0 } } as WaitingFor;
+      useGameStore.setState({ gameState: { ...g, waiting_for: waitingFor }, waitingFor });
+    });
+    expect(useTableStore.getState().liftedId).toBe(SIREN);
+  });
 });
 
 describe("attacking by clicking", () => {
@@ -243,5 +277,35 @@ describe("card details", () => {
     const flying = "Flying" as unknown as Keyword;
     expect(keywordHelp([flying], "Flying\nWhen this creature enters, create a Map token.").map((k) => k.name)).toEqual(["Flying"]);
     expect(keywordHelp([flying], "Flying (This creature can't be blocked except by creatures with flying or reach.)")).toEqual([]);
+  });
+});
+
+describe("the pass button names where it goes", () => {
+  function priority(destination: unknown, activePlayer = 0) {
+    show({ type: "Priority", data: { player: 0 } } as WaitingFor, {
+      active_player: activePlayer,
+      derived: { pass_destination: destination },
+    } as unknown as Partial<GameState>);
+    render(<ActionCorner opponentName="Ana" combat={null} />);
+  }
+
+  it("names the next step on your turn", () => {
+    priority({ type: "Step", data: "PostCombatMain" });
+    expect(screen.getByRole("button", { name: "To second main" })).toBeTruthy();
+  });
+
+  // Review 2026-12-15: a pass that stops at your own end step read "End turn",
+  // and the player then got priority again there.
+  it("says the end step when the pass stops there on your turn", () => {
+    priority({ type: "Step", data: "End" });
+    expect(screen.getByRole("button", { name: "To end step" })).toBeTruthy();
+  });
+
+  it("says End turn when the pass leaves your turn, To your turn when it leaves theirs", () => {
+    priority({ type: "NextTurn" });
+    expect(screen.getByRole("button", { name: "End turn" })).toBeTruthy();
+    cleanup();
+    priority({ type: "NextTurn" }, 1);
+    expect(screen.getByRole("button", { name: "To your turn" })).toBeTruthy();
   });
 });

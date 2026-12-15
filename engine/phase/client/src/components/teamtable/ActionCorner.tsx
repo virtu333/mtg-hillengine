@@ -13,7 +13,7 @@ import { ActionButton } from "../board/ActionButton.tsx";
 import type { CombatPrompt } from "./Combat.tsx";
 import { playLabel, playLiftedCard } from "./handPlay.ts";
 import { passLabel } from "./passLabel.ts";
-import { useTableStore } from "./tableStore.ts";
+import { priorityWindowKey, useTableStore } from "./tableStore.ts";
 
 /**
  * Full control is a per-turn switch on this table: turning it on remembers
@@ -142,11 +142,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const stackLength = useGameStore((s) => s.gameState?.stack.length ?? 0);
   // Which priority window this is: a new spell on the stack, the next step or
   // the next turn makes Resolve or Pass a different decision.
-  const priorityWindow = useGameStore((s) => {
-    const g = s.gameState;
-    if (!g) return "";
-    return `${g.turn_number}:${g.phase}:${g.stack.length}:${g.stack[g.stack.length - 1]?.id ?? ""}`;
-  });
+  const priorityWindow = useGameStore((s) => priorityWindowKey(s.gameState));
   const stackRunPause = useGameStore((s) => s.gameState?.derived?.stack_run_pause);
   const passDestination = useGameStore((s) => s.gameState?.derived?.pass_destination);
   const myTurn = useGameStore((s) => s.gameState?.active_player) === usePlayerId();
